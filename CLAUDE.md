@@ -4,8 +4,11 @@ Read this first in every session, then README.md, ROADMAP.md (working rules,
 decisions, status) and CHANGELOG.md.
 
 - Talk to the owner in Italian: short, plain, no jargon. Repository documentation stays in English.
-- Arch Linux / CachyOS only. The multiplatform branches and pull requests
-  (#16, #14, #13, #11, #10) stay in standby: never touch or delete them.
+- Arch Linux / CachyOS only. The multiplatform pull requests (#16, #14, #13,
+  #11, #10) were closed on 2026-11-20 by the owner's decision; their branches
+  (windows/port, windows/engine, linux/packages, linux/flatpak,
+  linux/distro-checks, automation/audit, docs/multiplatform-plan) are the
+  archive: never delete them.
 - Priorities: simplicity, speed, protection, privacy. I.K.E. must run on old
   PCs (e.g. an old processor) and on any graphics card (NVIDIA, AMD,
   Intel, old and new); the web engine chooses the GPU path, no forced flags.
