@@ -300,12 +300,13 @@ class ShieldButton(QToolButton):
         return QSize(side + self.GAP + int(round(self.CELLS * self.cell() + 0.49)) + self.RAIL_CUT, side)
 
     RAIL_CUT = 3                   # px of the rails' ends cut at 45 degrees
+    RAIL_SPACE = 2                 # px between the octagon's rim and the rails (1.1.33, the owner)
 
     def rails(self):
         """The two rails (1.1.33, the owner's choice "A" of the preview): the octagon's
         rim goes on, above and below the number, as far as its first figure, the
-        ends cut at 45 degrees as the logo's letters. Each rail leaves the octagon
-        where its slanted edge crosses the rail's height, so it grows out of the rim.
+        ends cut at 45 degrees as the logo's letters. Each rail starts RAIL_SPACE pixels
+        from where the octagon's slanted edge crosses the rail's height, following its rim.
         Returns ([top points, bottom points], the rail's width)."""
         from math import floor, sqrt
         r = self.icon_rect()
@@ -326,8 +327,9 @@ class ShieldButton(QToolButton):
         lines = []
         for y, toward in ((top, 1), (bottom, -1)):
             off = abs(y - cy)
-            # where the line at this height meets the octagon's slanted edge (its outer side)
-            meet = edge - max(0.0, off - cut_oct) - stroke * 0.25
+            # where the line at this height meets the octagon's slanted edge (its outer side),
+            # then RAIL_SPACE pixels away from it (the owner: not stuck to the shield)
+            meet = edge - max(0.0, off - cut_oct) + stroke / 2 + self.RAIL_SPACE
             if rtl:
                 inner, outer = cx + meet, end + 2
                 lines.append([QPointF(inner, y), QPointF(outer - cut, y), QPointF(outer, y + cut * toward)])
