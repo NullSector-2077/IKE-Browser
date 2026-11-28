@@ -300,6 +300,15 @@ are agreed with the project owner; do not reopen them without asking.
   history kept for a chosen time, print preview). Published on 2026-11-28
   (#227, two test rounds: the first found `kontrol.html` missing from
   `tools/inventory.py` and a fade test that raced on a fast runner).
+- **1.1.33** is prepared as one release (one pull request, one test round,
+  the owner's decision of 2026-11-28): the fingerprinting study's work
+  (Kontrol and Maximum told apart again for the sites' own workers, two
+  read-backs noised, the absolute invariants test), the new tab page's
+  widgets as the toolbar's menus, the print window (variant B), no panel
+  cutting its texts, joined with the Dark Engine contrast session's work;
+  AUTOMAT merges it into `main` when every check is green. Allowlist entries
+  for "Nothing gets worse", if any, go in a separate small pull request the
+  owner accepts.
 - **1.1.32** is prepared as one release (one pull request, one test round):
   the sites' own workers at Kontrol and Maximum (WhatsApp, Telegram) except
   on pages of I.K.E.'s safety warnings or where the user blocks them, the

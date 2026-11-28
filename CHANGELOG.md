@@ -1,6 +1,6 @@
 # Changelog
 
-## Next version (in preparation, no number yet)
+## 1.1.33
 
 - **Kontrol and Maximum told apart again for the sites' own workers** (the
   owner's decision of 2026-11-28, after two feasibility studies of a "worker

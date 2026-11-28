@@ -11,9 +11,9 @@ The interface, protections, password manager and updater are I.K.E.'s own code
 provided and kept up to date by Arch Linux. I.K.E. is made for KDE Plasma on
 Arch Linux and CachyOS and works on the other Arch-based desktops.
 
-**Version 1.1.32** - see [CHANGELOG.md](CHANGELOG.md).
+**Version 1.1.33** - see [CHANGELOG.md](CHANGELOG.md).
 
-What is marked *(next version)* below is already in this repository and comes
+What is marked *(1.1.33)* below is already in this repository and comes
 with the next release.
 
 ## Install (Arch Linux, CachyOS)
@@ -22,7 +22,7 @@ Install a ready-made package from the
 [releases page](https://github.com/NullSector-2077/IKE-Browser/releases):
 
 ```bash
-sudo pacman -U ike-browser-1.1.32-1-x86_64.pkg.tar.zst
+sudo pacman -U ike-browser-1.1.33-1-x86_64.pkg.tar.zst
 ```
 
 or build it from a clone of this repository:
@@ -67,7 +67,7 @@ profiles: `ike-browser --profile NAME`.
   - "Protection settings…".
 - Content blocking with EasyList, EasyPrivacy, uBlock filters, the Malicious
   URL Blocklist, the Phishing URL Blocklist (pages that imitate a bank, a shop
-  or a mail service to steal passwords; *next version*) and EasyList Italy (any other list by its address), network
+  or a mail service to steal passwords; *1.1.33*) and EasyList Italy (any other list by its address), network
   and cosmetic filters, your own filters. Lists update daily. YouTube video ads
   are removed by the lists' scriptlets; an ad that still starts is muted,
   hidden and skipped.
@@ -173,12 +173,12 @@ profiles: `ike-browser --profile NAME`.
   into a form of the page (not inside embedded frames), generator, CSV import
   and export; passkeys on FIDO2 security keys. The vault locks itself after
   15 minutes without using I.K.E. (or 5, 30, 60, never) and when the screen
-  locks or the computer sleeps *(next version)*.
+  locks or the computer sleeps *(1.1.33)*.
 - Spell checking while typing, with Hunspell's dictionaries on this computer
   (install the `hunspell-*` package of your language, e.g. `hunspell-it`)
-  *(next version)*.
+  *(1.1.33)*.
 - The history kept always (the default) or only for 1, 3, 6 months, 1 or 2
-  years (Settings → Privacy). Print preview before printing *(next version)*:
+  years (Settings → Privacy). Print preview before printing *(1.1.33)*:
   the sheets exactly as they come out, with the paper, orientation, margins,
   pages and copies beside them (install `python-pyqt6-pdf`; without it, Qt's
   own preview).
@@ -330,7 +330,7 @@ profiles: `ike-browser --profile NAME`.
 - The address of the link under the mouse in a small box at the page's
   corner (the page never moves); short messages in Plasma's style; a file that
   starts downloading flies to the Downloads button, which shows a ring while
-  it downloads; no white flash between pages *(next version)*.
+  it downloads; no white flash between pages *(1.1.33)*.
 - Touchpad: two fingers swipe back and forward, with an arrow that shows the
   swipe coming, and a pinch zooms.
 - Light interface effects (short fades, a loading mark on tabs, icons and bars
