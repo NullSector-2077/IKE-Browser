@@ -2792,9 +2792,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             return False
         if self.app.shields.worker_danger(host):
             return False                        # a page of a warning the user went through: never green
-        from .shields import site_of
-        if site_of(host) in getattr(self.app.shields, "workers_open_sites", ()) \
-                and cfg.site_opt(host, "workers") is not True:
+        if self.app.shields.workers_ran(host, self.private) and cfg.site_opt(host, "workers") is not True:
             # Kontrol: the site's own workers that cannot be protected ran in
             # this session (its service and shared workers live on): the
             # protection is not whole there, so no green (2026-11-28)
@@ -3810,6 +3808,12 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         if view is not None and host:
             # the probable cause, when the diagnosis found one (incompat.py, 1.1.32)
             f = self.app.diagnosis.finding(view)
+            if f is not None and f.host == host and tuple(f.keys) == ("kontrol",):
+                # Maximum refused the site's unprotectable workers (incompat.MaximumWorkers): no
+                # search turns protections off; the shield explains and offers "Use Kontrol on
+                # this site", the user's own choice (the owner's decision of 2026-11-28)
+                self.show_shield_menu()
+                return
             self.repair_bar.start(view, host, f.keys if f is not None and f.host == host else ())
 
     def closeEvent(self, event):

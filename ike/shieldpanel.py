@@ -34,7 +34,6 @@ from PyQt6.QtWidgets import (
 from . import APP_NAME
 from .config import LEVEL_NAMES, LEVELS, rank
 from .i18n import T
-from .shields import site_of
 from .uistyle import Switch
 
 LEVEL_LETTER = {"compatibility": "C", "balanced": "B", "strict": "K", "maximum": "M"}
@@ -657,8 +656,7 @@ class ShieldPanel(QWidget):
                 self.workers_btn.setText(T(self.USE_KONTROL))
         else:
             blocked = bool(host) and cfg.site_opt(host, "workers") is True
-            ran = bool(host) and (bool(st.get("workers_open"))
-                                  or site_of(host) in getattr(sh, "workers_open_sites", ()))
+            ran = bool(host) and (bool(st.get("workers_open")) or sh.workers_ran(host, self.win.private))
             show = bool(host) and lv == 3 and fp_on and (ran or blocked) and not danger
             if show:
                 self.workers_line.setText(T(self.WORKERS_BLOCKED if blocked else self.WORKERS_RUN))
@@ -674,7 +672,7 @@ class ShieldPanel(QWidget):
         host = self.win.current_host()
         if not host:
             return
-        self.win.app.config.set_site_level(host, "strict")
+        self.win.app.config.set_site_level(host, "strict", explicit=True)
         v = self.win.current_view()
         if v is not None:
             self.win.app.diagnosis.resolved(v)

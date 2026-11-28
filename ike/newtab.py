@@ -181,6 +181,9 @@ def tiles(config, storage):
     return found
 
 
+_MENU_ROW = {}                      # (font, style) -> the height of a menu's row
+
+
 def menu_style():
     """The variables of the page's panels (newtab.html, --m-* and --sw-*): the toolbar's menus' own
     measures and colours, from the same functions and constants that draw them in Qt (uistyle.py,
@@ -198,14 +201,18 @@ def menu_style():
     h = sh - 1 - 2 * inset
     knob = max(2.0, h - (4 if h >= 12 else 2.5))
     radius = uistyle.switch_radius(h)
-    m = QMenu()                                         # a menu of I.K.E.'s, measured: the style's row
-    a = QAction("x", m)
-    a.setCheckable(True)
-    m.addAction(a)
-    m.ensurePolished()
-    m.adjustSize()
-    row = max(m.actionGeometry(a).height(), fm.height() + 8)
-    m.deleteLater()
+    key = (font.key(), QApplication.style().name() if QApplication.style() else "")
+    row = _MENU_ROW.get(key)
+    if row is None:
+        m = QMenu()                                     # a menu of I.K.E.'s, measured: the style's row
+        a = QAction("x", m)
+        a.setCheckable(True)
+        m.addAction(a)
+        m.ensurePolished()
+        m.adjustSize()
+        row = max(m.actionGeometry(a).height(), fm.height() + 8)
+        m.deleteLater()
+        _MENU_ROW[key] = row                            # once per font and style (the review: not per tab)
 
     def c(role, alpha=None):
         col = pal.color(role)
