@@ -752,11 +752,13 @@ class Config:
         if not o:
             self.data["site_opts"].pop(host, None)
 
-    def set_site_level(self, host, level):
+    def set_site_level(self, host, level, explicit=False):
+        """explicit: kept even when it equals the global level, so a level set on a
+        parent domain does not apply to host ("Use Kontrol on this site")."""
         host = (host or "").lower()
         if not host:
             return
-        if level is None or level == self.data["shield_level"]:
+        if level is None or (level == self.data["shield_level"] and not explicit):
             self.data["site_levels"].pop(host, None)
         else:
             self.data["site_levels"][host] = level

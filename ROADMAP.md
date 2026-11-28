@@ -66,6 +66,24 @@ are agreed with the project owner; do not reopen them without asking.
 
 ## Owner's decisions
 
+- 2026-11-28, **no worker guard; Kontrol and Maximum told apart again**
+  (the owner, after two feasibility studies, docs/review/worker-guard-study.md):
+  no privileged DevTools channel or equivalent component, official Qt
+  WebEngine only, security before anti-fingerprinting. Workers per level:
+  Compatibility and Balanced unchanged; **Kontrol** protects every worker that
+  can be protected and lets the site's own unprotectable ones run (service
+  workers, shared workers, a file worker whose protected copy the site's policy
+  refuses), says clearly that they may show real values, and the user can block
+  them on a site and undo it; **Maximum** protects every worker that can be
+  protected and refuses the others, as 1.1.31 did, with 1.1.32's code: no
+  exception lets them in at Maximum (a "workers allowed" choice made at Kontrol
+  stays stored and counts only at Kontrol), the level is never lowered by
+  itself; "Repair this site" at Maximum explains the cause and may offer
+  "Switch this site to Kontrol" as the user's own choice. This replaces the
+  decision of 2026-11-28 that let the sites' own workers run at Maximum.
+  The same brief: performance work measured against 1.1.32, a graphic review
+  of the new tab page (widget menus as the toolbar's, buttons) and of the
+  print preview, each shown to the owner before it is adopted.
 - 2026-11-28, **"Ripara sito" becomes a diagnosis centre, and the octagon
   has four colours** (the owner's brief "Evoluzione strutturale della
   compatibilità, delle protezioni e di «Ripara sito»" and its two additions):
@@ -282,6 +300,15 @@ are agreed with the project owner; do not reopen them without asking.
   history kept for a chosen time, print preview). Published on 2026-11-28
   (#227, two test rounds: the first found `kontrol.html` missing from
   `tools/inventory.py` and a fade test that raced on a fast runner).
+- **1.1.33** is prepared as one release (one pull request, one test round,
+  the owner's decision of 2026-11-28): the fingerprinting study's work
+  (Kontrol and Maximum told apart again for the sites' own workers, two
+  read-backs noised, the absolute invariants test), the new tab page's
+  widgets as the toolbar's menus, the print window (variant B), no panel
+  cutting its texts, joined with the Dark Engine contrast session's work;
+  AUTOMAT merges it into `main` when every check is green. Allowlist entries
+  for "Nothing gets worse", if any, go in a separate small pull request the
+  owner accepts.
 - **1.1.32** is prepared as one release (one pull request, one test round):
   the sites' own workers at Kontrol and Maximum (WhatsApp, Telegram) except
   on pages of I.K.E.'s safety warnings or where the user blocks them, the

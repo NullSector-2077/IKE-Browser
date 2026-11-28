@@ -2,6 +2,71 @@
 
 ## 1.1.33
 
+- **Kontrol and Maximum told apart again for the sites' own workers** (the
+  owner's decision of 2026-11-28, after two feasibility studies of a "worker
+  guard", docs/review/worker-guard-study.md, which is not adopted: it would
+  need a privileged DevTools channel that cannot be narrowed). Workers that
+  get I.K.E.'s protection (made from a page's text, dedicated workers from a
+  site's file through their protected copy, the workers they start) are
+  protected at both levels as before. The ones that cannot be protected (a
+  site's own service workers and shared workers, and a dedicated worker
+  whose protected copy the site's policy refuses):
+  - **Kontrol** lets them run, as in 1.1.32; the shield now says plainly
+    that they can show the computer's real details, the user can block them
+    on the site and allow them again, and the octagon never plays its green
+    on a site where they ran in this session (their service and shared
+    workers live on across its pages) nor on a page a service worker serves;
+  - **Maximum** refuses them again, as 1.1.31 did, with 1.1.32's code
+    (nested workers, queues and transfers, Trusted Types, frames): no
+    exception lets them in at Maximum, neither a "workers allowed" choice
+    made at Kontrol (it stays stored and counts at Kontrol only) nor the
+    site's fingerprinting switch (1.1.31 let the latter in). Where a site
+    waits on them, the octagon turns orange and the shield explains why and
+    offers "Use Kontrol on this site", the user's own choice (the site's level
+    in the shield undoes it); "Repair this site" never lets them in at
+    Maximum, and the level is never lowered by itself. A service worker
+    registered before at a lower level still serves the page it was started
+    for (Qt WebEngine cannot stop it at once): it is unregistered, its script
+    refused, and the octagon gives no green on such a page.
+- **Two read-backs that gave the real values now get the site's noise**
+  (found by the experiments of the fingerprinting study, every level): a
+  `VideoEncoder` encoding a frame made from a canvas (the frame, or an
+  `ImageBitmap` of the canvas, is now made from the canvas's exported, noisy
+  copy, in pages and workers), and the samples an `AudioWorkletNode` reads,
+  its inputs and its own parameters (they now pass through a gain of the
+  site's tiny factor, as Brave does). `tests/test_fp_media_reads.py` checks
+  both and fails on 1.1.32's code. Limits in docs/SECURITY.md (a canvas's
+  `captureStream()`; the audio factor is one number per input; a 720p frame
+  made from a canvas costs about 7-10 ms more).
+- **The new tab page's widgets look like the toolbar's menus** (the owner's
+  choices from the previews): the weather's and the counter's panels take
+  their sizes, switches, rows, highlight and colours from the functions that
+  draw I.K.E.'s Qt menus, the switch before its text; the gear that opens
+  them sits inside its widget, top left. The site buttons, Settings and
+  Background photo are a frosted glass in the page's colour, and a site's
+  icon lies on a light plate (a dark one under an icon drawn light on
+  nothing, so a white logo stays visible).
+- **A new print window** (the owner's choice of the previews, "variant B"):
+  Print… shows the sheets exactly as they come out, the engine's own PDF of
+  the page drawn by QtPdf, sharp at any zoom and white whatever the dark
+  mode does, with the choices beside them, as I.K.E.'s panels draw them: the
+  printer or "Save as PDF", all the pages or some ("1-3, 5"), the copies,
+  the orientation, the paper, the margins and the page's background colours
+  and pictures; "More printer settings…" opens the system's window for what
+  only the printer knows. The preview stays in memory (a private window
+  leaves no file); "Save as PDF" writes the very PDF shown. It needs Arch's
+  `python-pyqt6-pdf` (a new optional dependency, 312 KiB); without it Qt's
+  own preview, as before.
+- **No panel cuts a text any more** (the owner: the broom's panel cut its
+  switches' texts). The broom's panel grows with its longest line (a switch,
+  its title and the site's name), up to twice its width, where a very long
+  site name shortens in its middle, whole in its tooltip. A test opens every
+  toolbar panel and the shield's in every shipped language, with the
+  desktop's font and a bigger one, and finds no cut text.
+  (`ike/shields.py`, `ike/resources/fingerprint.js`, `ike/incompat.py`,
+  `ike/repair.py`, `ike/shieldpanel.py`, `ike/window.py`,
+  tests/test_site_workers.py.)
+
 - **Dark Engine: a site's dark logo with a small coloured mark is made light**
   (the owner: on one site its name stayed dark on the dark page).
   The logo is a picture of dark grey letters beside a small coloured mark, on
