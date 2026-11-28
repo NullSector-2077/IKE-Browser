@@ -57,8 +57,8 @@ itself; the owner only signs.
    next free provider, up to `FIX_ATTEMPTS` (`tools/ai-providers.py`), the
    tests again after each. On a candidate of the engine (adblock, pyo3, a
    major crate) the AI may adapt I.K.E.'s wrapper; on a builder's branch it may
-   only re-anchor I.K.E.'s existing change (since 1.1.30 uBlock Origin's
-   library path only). An AI never edits a workflow: what
+   only re-anchor I.K.E.'s existing change (uBlock Origin's library path
+   only). An AI never edits a workflow: what
    it wanted there is a written proposal for a person. The cap is per day:
    when today's attempts are used up the branch stays open, the ledger says
    "retrying" and the next day it goes on (AUTOMAT).
@@ -508,13 +508,13 @@ The one place an external integrated component is declared: its upstream
 whose newest commit is the version; npm or PyPI), the files it produces, an existing
 builder of I.K.E.'s or a plain download with its sha256, its licence file and
 the test categories it needs (never fewer than the default, `no-regression`
-among them). Dark Reader's lists (since 1.1.30 without its engine) and uBlock
+among them). Dark Reader's lists (without its engine) and uBlock
 Origin's scriptlets are declared there,
-and since 1.1.24 KDE's Breeze icons (`breeze-icons`: the icons I.K.E. uses,
+and KDE's Breeze icons (`breeze-icons`: the icons I.K.E. uses,
 built by `tools/build-breeze-icons.py` from breeze-icons' newest release tag;
 only a change of those icons makes an update, and a release that lost one of
 them is refused and kept at the version in use, as it has no patches an AI
-could re-anchor), and since 1.1.30 Brave's debounce list (`brave-debounce`:
+could re-anchor), and Brave's debounce list (`brave-debounce`:
 `ike/resources/brave-debounce.json`, a plain download of
 `brave-lists/debounce.json` from https://github.com/brave/adblock-lists,
 followed on its `master` branch: any newer commit is a candidate, checked by
@@ -1281,7 +1281,7 @@ group of them, `--only <id>`):
 
 The browser itself runs on Arch Linux's `qt6-webengine`, updated with the
 system (`sudo pacman -Syu`); the Chrome version presented to sites is the one of
-that engine (1.1.14). Filter lists and user
+that engine. Filter lists and user
 scripts update themselves inside the browser (the daily check loads today's
 lists into the bundled engine: see "The default filter lists" below).
 
@@ -1374,8 +1374,8 @@ itself (`autofix.yml`, work `builder/<id>/<date>`, with the refusal above as
 the failure description): on the isolated branch `automation/builder/<id>`
 an AI may **only re-anchor I.K.E.'s existing change**, never add one, never
 change upstream code (`tools/builder-anchor.py`, enforced by the guard's
-`--builder <id>` mode and again by the verified merge). Since 1.1.30 only one
-builder has something to re-anchor:
+`--builder <id>` mode and again by the verified merge). Only one builder
+has something to re-anchor:
 
 - uBlock Origin (`tools/build-ubo-scriptlets.mjs`): only the path of the
   library it imports (a file under the checkout, ending in `.js`).
@@ -1448,14 +1448,14 @@ outside I.K.E.'s releases. These are followed as components too
 (`ARCH_PACKAGES` in `tools/check-components.py`): `qt6-webengine`,
 `qt6-base`, `qt6-webchannel`, `qt6-svg`, `python-pyqt6`,
 `python-pyqt6-webengine`, `python`, `python-cryptography`, `python-jeepney`,
-`publicsuffix-list` and `rust` (it brings `cargo`, for the build). Since
-1.1.22 also the packages features of 1.1.21 and 1.1.22 depend on:
-`fontconfig`, `noto-fonts` and `ttf-dejavu` (the font allowlist,
-`ike/fontallow.py`), `breeze`, `oxygen`, `kvantum`, `plasma-integration` and
-`breeze-icons` (the widget styles, KDE's theme and the icon test) and
-`ffmpeg` (video). `arch.yml` installs them from the branch `fix/1.1.22` on;
-until then a run records them as "not installed": the report says **not
-verified** for them, and Arch's new versions of a package a run did not
+`publicsuffix-list` and `rust` (it brings `cargo`, for the build), and the
+packages I.K.E.'s features depend on: `fontconfig`, `noto-fonts` and
+`ttf-dejavu` (the font allowlist, `ike/fontallow.py`), `breeze`, `oxygen`,
+`kvantum`, `plasma-integration` and `breeze-icons` (the widget styles, KDE's
+theme and the icon test), `ffmpeg` (video) and `python-pyqt6-pdf` (the print
+window, `ike/printpreview.py`). `arch.yml` installs them; a run that did not
+install one records it as "not installed": the report says **not
+verified** for it, and Arch's new versions of a package a run did not
 install never start `arch.yml` (a package no run recorded at all still
 does, once).
 
@@ -3040,7 +3040,7 @@ computer) and without a display, with the real browser of each commit:
   because each navigation undoes the engine's touch emulation. The page
   reads its values twice: in the page, protected, and in a world of its own,
   where they are the real ones under that configuration. The languages are
-  the configuration's own, since the engine itself disguises them at Strict
+  the configuration's own, since the engine itself disguises them at Kontrol
   and Maximum. A session's value is worse (`matrix/<session>/<value>`) where
   the page shows that configuration's real value, `main` did not, and `main`
   never shows that value at that level in any session, so neither a draw
@@ -3148,7 +3148,7 @@ computer) and without a display, with the real browser of each commit:
     masked (but the six every system has). A font found and left unmasked
     where `main` masked it is worse; another list that masks every font
     found is "changed"; not measured on the candidate, it cannot be judged.
-    And at Strict and Maximum each of those fonts is tested **inside the
+    And at Kontrol and Maximum each of those fonts is tested **inside the
     protected page and in a frame of it** (`fonts_found`,
     `fonts_found_frame`): none may keep its own width there; one more than
     on `main` is worse (a name taken out of the list, or out of the masks at

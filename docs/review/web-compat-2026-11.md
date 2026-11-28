@@ -1,11 +1,11 @@
 # Web compatibility campaign, 2026-11-28 (I.K.E. 1.1.30)
 
+> Written for 1.1.30. S1 and S2 (section 6), with a bar above the page at
+> Maximum, were built in 1.1.32 on top of the Cloudflare fix (#233): see
+> CHANGELOG.md and `tests/test_site_workers.py`. The rest describes 1.1.30.
+
 Investigation, diagnosis and plan; nothing in the browser was changed by the
-campaign itself. **Follow-up (the owner's decision of the same day):** S1
-and S2 below, with a bar above the page at Maximum, were built for 1.1.32 on
-top of the Cloudflare fix (#233); see CHANGELOG.md and
-`tests/test_site_workers.py`. The rest of this document describes 1.1.30.
-The tools are in [tests/compat/](../../tests/compat/README.md) and can be run
+campaign itself. The tools are in [tests/compat/](../../tests/compat/README.md) and can be run
 again at any time; they are not part of AUTOMAT nor of the automatic tests.
 
 ## 1. How it was tested
@@ -31,19 +31,19 @@ again at any time; they are not part of AUTOMAT nor of the automatic tests.
   Anomalies were repeated with the Dark Engine off and with the engine's own
   dark mode, and with level changes while the page is open (after the full
   load and 2.5 s after the start of the load).
-- **Baselines**: Chromium 140.0.7339.207 (Chrome for Testing, the same
-  Chromium as the engine) and Brave 1.82.172 (Chromium 140), driven by
-  Playwright on the same network.
+- **Baseline**: the plain engine, Chromium 140.0.7339.207 (Chrome for
+  Testing, the same Chromium as Qt WebEngine's), driven by Playwright on the
+  same network.
 - **Experiments** (no code changed): Python run inside I.K.E. before the first
   site (`COMPAT_PATCH`) lifted one rule at a time, to prove causes.
 
-Limits of the environment (they apply to every browser tested):
+Limits of the environment (they apply to the baseline as well):
 
 - The traffic leaves from a data centre: Google (Search, YouTube) answered
   with "unusual traffic", Microsoft refused Outlook's page as "an automated
   process", Cloudflare asked Claude and Vimeo for a human check, eBay showed
   an empty page, RaiPlay's live channels are only for Italy. These are marked
-  `env` and compared with the baselines, never counted against I.K.E.
+  `env` and compared with the baseline, never counted against I.K.E.
 - No UDP and no DNS of its own: WebRTC through STUN cannot be tested; local
   WebRTC (two peers in one page) can.
 - No accounts were used or created: Gmail, Drive, Docs, Facebook, Instagram,
@@ -57,83 +57,83 @@ Limits of the environment (they apply to every browser tested):
 
 `ok` the main function works; `part` the page works, its main function was
 not reached (or needs an account: "partial"); `FAIL` not working; `env` a
-captcha or block of the data centre that the baseline browsers get too;
-`n/t` the run stopped on that page; `-` not run. A `FAIL` of every browser
+captcha or block of the data centre that the baseline gets too;
+`n/t` the run stopped on that page; `-` not run. A `FAIL` of I.K.E. and the baseline
 alike is the environment's (4.6). Kontrol and Maximum of the video sites come
 from a second run with the corrected probe (the first one read the result
 before the video check had finished).
 
-| Site | Compat. | Balanced | Kontrol | Maximum | Chromium 140 | Brave 1.82 |
-|---|---|---|---|---|---|---|
-| Google Search | env | env | env | env | env | env |
-| Gmail (partial) | ok | ok | ok | ok | ok | ok |
-| Google Maps | ok | ok | ok | ok | ok | ok |
-| Google Earth | ok | ok | ok | ok | ok | ok |
-| Google Drive (partial) | ok | ok | ok | ok | ok | ok |
-| Google Docs (partial) | ok | ok | ok | ok | ok | ok |
-| Google Translate | ok | ok | ok | ok | ok | ok |
-| Facebook (partial) | ok | ok | ok | ok | ok | ok |
-| Instagram (partial) | ok | ok | ok | ok | ok | ok |
-| X (home) (partial) | ok | ok | ok | ok | ok | ok |
-| X (profile) | ok | ok | ok | ok | ok | ok |
-| Reddit | ok | ok | ok | ok | FAIL | ok |
-| WhatsApp Web (partial) | ok | ok | part | part | ok | ok |
-| Telegram Web K (partial) | ok | ok | FAIL | FAIL | ok | ok |
-| Telegram Web A (partial) | ok | ok | part | part | ok | ok |
-| Discord (partial) | FAIL* | FAIL* | FAIL* | FAIL* | ok | ok |
-| Microsoft Teams (partial) | ok | ok | ok | ok | ok | ok |
-| YouTube | FAIL | FAIL | FAIL | FAIL | FAIL | FAIL |
-| Twitch | ok | ok | ok | ok | ok | ok |
-| Dailymotion | part | part | part | part | part | part |
-| Dailymotion (player) | FAIL | FAIL | FAIL | FAIL | - | FAIL |
-| Vimeo | FAIL | FAIL | FAIL | FAIL | FAIL | FAIL |
-| Vimeo (player) | ok | ok | ok | ok | - | n/t |
-| Spotify (partial) | ok | ok | ok | ok | ok | ok |
-| SoundCloud | part | part | part | part | part | part |
-| RaiPlay | ok | ok | ok | ok | ok | ok |
-| RaiPlay (live) (partial) | FAIL | FAIL | FAIL | FAIL | FAIL | FAIL |
-| Mediaset Infinity | ok | ok | ok | ok | ok | ok |
-| Bitmovin | FAIL | FAIL | ok | FAIL | FAIL | FAIL |
-| Shaka Player | ok | ok | ok | ok | ok | ok |
-| HLS.js | ok | ok | ok | ok | ok | ok |
-| Amazon | ok | ok | ok | ok | ok | ok |
-| eBay | FAIL | FAIL | FAIL | FAIL | FAIL | FAIL |
-| AliExpress | ok | ok | ok | ok | ok | ok |
-| Booking | ok | ok | ok | ok | ok | ok |
-| PayPal (partial) | FAIL | FAIL | ok | ok | FAIL | FAIL |
-| Photopea | part | part | part | part | part | part |
-| Canva (partial) | ok | ok | ok | ok | FAIL | ok |
-| GitHub | ok | ok | ok | ok | ok | ok |
-| Outlook (partial) | FAIL | FAIL | FAIL | FAIL | ok | FAIL |
-| Microsoft 365 (partial) | ok | ok | ok | ok | ok | ok |
-| ChatGPT (partial) | ok | ok | ok | ok | FAIL | ok |
-| Claude (partial) | FAIL | FAIL | FAIL | FAIL | FAIL | FAIL |
-| Gemini (partial) | ok | ok | ok | ok | ok | ok |
+| Site | Compat. | Balanced | Kontrol | Maximum | Chromium 140 |
+|---|---|---|---|---|---|
+| Google Search | env | env | env | env | env |
+| Gmail (partial) | ok | ok | ok | ok | ok |
+| Google Maps | ok | ok | ok | ok | ok |
+| Google Earth | ok | ok | ok | ok | ok |
+| Google Drive (partial) | ok | ok | ok | ok | ok |
+| Google Docs (partial) | ok | ok | ok | ok | ok |
+| Google Translate | ok | ok | ok | ok | ok |
+| Facebook (partial) | ok | ok | ok | ok | ok |
+| Instagram (partial) | ok | ok | ok | ok | ok |
+| X (home) (partial) | ok | ok | ok | ok | ok |
+| X (profile) | ok | ok | ok | ok | ok |
+| Reddit | ok | ok | ok | ok | FAIL |
+| WhatsApp Web (partial) | ok | ok | part | part | ok |
+| Telegram Web K (partial) | ok | ok | FAIL | FAIL | ok |
+| Telegram Web A (partial) | ok | ok | part | part | ok |
+| Discord (partial) | FAIL* | FAIL* | FAIL* | FAIL* | ok |
+| Microsoft Teams (partial) | ok | ok | ok | ok | ok |
+| YouTube | FAIL | FAIL | FAIL | FAIL | FAIL |
+| Twitch | ok | ok | ok | ok | ok |
+| Dailymotion | part | part | part | part | part |
+| Dailymotion (player) | FAIL | FAIL | FAIL | FAIL | - |
+| Vimeo | FAIL | FAIL | FAIL | FAIL | FAIL |
+| Vimeo (player) | ok | ok | ok | ok | - |
+| Spotify (partial) | ok | ok | ok | ok | ok |
+| SoundCloud | part | part | part | part | part |
+| RaiPlay | ok | ok | ok | ok | ok |
+| RaiPlay (live) (partial) | FAIL | FAIL | FAIL | FAIL | FAIL |
+| Mediaset Infinity | ok | ok | ok | ok | ok |
+| Bitmovin | FAIL | FAIL | ok | FAIL | FAIL |
+| Shaka Player | ok | ok | ok | ok | ok |
+| HLS.js | ok | ok | ok | ok | ok |
+| Amazon | ok | ok | ok | ok | ok |
+| eBay | FAIL | FAIL | FAIL | FAIL | FAIL |
+| AliExpress | ok | ok | ok | ok | ok |
+| Booking | ok | ok | ok | ok | ok |
+| PayPal (partial) | FAIL | FAIL | ok | ok | FAIL |
+| Photopea | part | part | part | part | part |
+| Canva (partial) | ok | ok | ok | ok | FAIL |
+| GitHub | ok | ok | ok | ok | ok |
+| Outlook (partial) | FAIL | FAIL | FAIL | FAIL | ok |
+| Microsoft 365 (partial) | ok | ok | ok | ok | ok |
+| ChatGPT (partial) | ok | ok | ok | ok | FAIL |
+| Claude (partial) | FAIL | FAIL | FAIL | FAIL | FAIL |
+| Gemini (partial) | ok | ok | ok | ok | ok |
 
 Summary: at Compatibility and Balanced every page that works in Chromium 140
 works in I.K.E., except Outlook's public page
-(Microsoft refuses Brave too, 4.3). *Discord: the test setup, not I.K.E.
+(Microsoft's page refuses bare Qt WebEngine too, 4.3). *Discord: the test setup, not I.K.E.
 (4.2): it works at every level in a real window. At Kontrol and Maximum the
 same, plus the three messaging pages of 4.1. Twitch, Vimeo's player, Shaka,
 HLS.js and (when Cloudflare let it through) Bitmovin play at Kontrol and
-Maximum, as the owner saw.
+Maximum.
 
 ## 3. Anomalies (one line each; details and evidence in section 4)
 
-| # | Site, function | Levels | Chromium 140 / Brave | Dark Engine on / off / engine's dark | Cause | Severity | Evidence | Structural solution |
+| # | Site, function | Levels | Chromium 140 | Dark Engine on / off / engine's dark | Cause | Severity | Evidence | Structural solution |
 |---|---|---|---|---|---|---|---|---|
-| A1 | WhatsApp Web: QR code never drawn (login impossible) | Kontrol, Maximum | works / works | same in all three | site's workers refused (R1 service worker, R3 dedicated workers vs the site's CSP) — proved | High | blocked `sw.js`; 6 × "Refused to create a worker from 'blob:'"; works with R1+R2+R3 lifted; works with Repair | S1 (+S2) |
-| A2 | Telegram Web K: empty page (the "white page") | Kontrol, Maximum | works / works | white / dark-empty / dark-empty | shared workers (MTProto, crypto) and service worker refused (R1) — proved | High | blocked `index.worker`, `crypto.worker`, `sw`; works with R1 lifted | S1 (+S2) |
-| A3 | Telegram Web A: QR shown, shared state and service worker missing | Kontrol, Maximum | works / works | same | R1 + R3 — proved | Medium | blocked `sharedState.worker`, `service.worker`; 6 CSP refusals; clean with R1-R3 lifted | S1 (+S2) |
+| A1 | WhatsApp Web: QR code never drawn (login impossible) | Kontrol, Maximum | works | same in all three | site's workers refused (R1 service worker, R3 dedicated workers vs the site's CSP) — proved | High | blocked `sw.js`; 6 × "Refused to create a worker from 'blob:'"; works with R1+R2+R3 lifted; works with Repair | S1 (+S2) |
+| A2 | Telegram Web K: empty page (the "white page") | Kontrol, Maximum | works | white / dark-empty / dark-empty | shared workers (MTProto, crypto) and service worker refused (R1) — proved | High | blocked `index.worker`, `crypto.worker`, `sw`; works with R1 lifted | S1 (+S2) |
+| A3 | Telegram Web A: QR shown, shared state and service worker missing | Kontrol, Maximum | works | same | R1 + R3 — proved | Medium | blocked `sharedState.worker`, `service.worker`; 6 CSP refusals; clean with R1-R3 lifted | S1 (+S2) |
 | A4 | White page after a level change | Balanced → Kontrol/Maximum | n/a | white only with dark mode off | A1/A2 after the reload the level change makes; back to Balanced recovers | High (same as A1/A2) | screenshots: 100 % white pixels; recovery at Balanced; no lasting damage after early changes | S1 |
-| A5 | Service workers of many sites (offline, push, faster start): Reddit, Twitch, Spotify, SoundCloud, RaiPlay, Amazon, AliExpress, Teams | Kontrol, Maximum | work / work | same | R1/R2 | Low (no visible break before sign-in) | blocked service worker scripts | S1 |
-| A6 | Teams (and Google apps, GitHub, Gemini) after sign-in: dedicated workers refused | Kontrol, Maximum | work / work | same | R1/R3 with `worker-src 'self'` | Unverified (needs account) | 2 blocked `Worker` requests on Teams; site policies measured | S1 |
-| A7 | Discord: sign-in page never rendered | every level (first runs) | works / works | same | **test setup** (offscreen, or software WebGL forced): works in I.K.E. at every level in a real X window, as in Falkon | none | 4.2 | none |
-| A8 | Outlook: "request blocked, automated process" page for visitors not signed in | every level | works / **blocked too** | same | Microsoft's page refuses browsers that are not Chrome (Brave too, bare Qt too); not headers, not kernel version, not `window.chrome` | Low (sign-in at login.live.com works) | curl with the same headers passes; Brave gets the same page | none for now; check from home |
-| A9 | WebAuthn capability questions never answered | every level | answered / — | same | Qt WebEngine | Low (latent) | bare Qt test | S3 |
-| A10 | WebRTC between two peers in one page | every level | works / — | same | "Hide the IP address in WebRTC" (public interfaces only) in a container without a public interface | Low / to verify on a PC | works with the option off | S4 |
+| A5 | Service workers of many sites (offline, push, faster start): Reddit, Twitch, Spotify, SoundCloud, RaiPlay, Amazon, AliExpress, Teams | Kontrol, Maximum | work | same | R1/R2 | Low (no visible break before sign-in) | blocked service worker scripts | S1 |
+| A6 | Teams (and Google apps, GitHub, Gemini) after sign-in: dedicated workers refused | Kontrol, Maximum | work | same | R1/R3 with `worker-src 'self'` | Unverified (needs account) | 2 blocked `Worker` requests on Teams; site policies measured | S1 |
+| A7 | Discord: sign-in page never rendered | every level (first runs) | works | same | **test setup** (offscreen, or software WebGL forced): works in I.K.E. at every level in a real X window | none | 4.2 | none |
+| A8 | Outlook: "request blocked, automated process" page for visitors not signed in | every level | works | same | Microsoft's page refuses it (bare Qt WebEngine too); not headers, not kernel version, not `window.chrome` | Low (sign-in at login.live.com works) | curl with the same headers passes; bare Qt WebEngine gets the same page | none for now; check from a residential connection |
+| A9 | WebAuthn capability questions never answered | every level | answered | same | Qt WebEngine | Low (latent) | bare Qt test | S3 |
+| A10 | WebRTC between two peers in one page | every level | works | same | "Hide the IP address in WebRTC" (public interfaces only) in a container without a public interface | Low / to verify on a PC | works with the option off | S4 |
 
-Not anomalies of I.K.E. (all browsers alike, section 4.6): Google Search and
+Not anomalies of I.K.E. (the baseline alike, section 4.6): Google Search and
 YouTube ("unusual traffic"), Vimeo and Claude (Cloudflare check), eBay,
 PayPal's bot check, RaiPlay live (Italy only), Bitmovin's demo (no video
 element reached), Dailymotion's player page alone.
@@ -157,7 +157,7 @@ their dedicated workers cannot be started either; what this breaks after
 sign-in was not testable without an account.
 
 **Levels:** Kontrol and Maximum only. Compatibility and Balanced work.
-Chromium 140 and Brave 1.82 (Chromium 140): work. Same result with the Dark
+Chromium 140: works. Same result with the Dark
 Engine on, off, and with the engine's own dark mode: **the Dark Engine is not
 involved.**
 
@@ -221,33 +221,32 @@ workers (the browser allows nothing else); a page's third-party scripts
 cannot start them, except through files the site itself serves (a push SDK
 imported by the site's service worker, for example).
 
-### 4.2 Discord: not a problem (corrected after the comparison with Falkon)
+### 4.2 Discord: not a problem (corrected after a run in a real window)
 
 In the first runs Discord's sign-in page stayed empty at every level and in a
-bare Qt WebEngine window. Falkon, on the same Qt WebEngine 6.140 in the same
-container, showed it at once; so did a bare Qt WebEngine window and I.K.E.
-itself at Balanced, Kontrol and Maximum, once they ran in a real X window
+bare Qt WebEngine window. A bare Qt WebEngine window and I.K.E. itself at
+Balanced, Kontrol and Maximum showed it once they ran in a real X window
 (Xvfb) **without** the test switch `--ignore-gpu-blocklist` and waited 25 s.
 The empty page came from the test setup (the offscreen platform, or software
 WebGL forced on by that switch), not from I.K.E. or the engine. The matrix
 below keeps the first result with this note; tests/compat/README.md warns
 about it.
 
-### 4.3 Microsoft's Outlook page calls I.K.E. (and Brave) "an automated process" — LOW
+### 4.3 Microsoft's Outlook page calls I.K.E. "an automated process" — LOW
 
 `outlook.live.com/mail/` sends a visitor who is not signed in to
 `www.microsoft.com/.../outlook...`, and that page answers I.K.E. "Your
 request has been blocked ... Your current User-Agent string appears to be
-from an automated process", at every level, in bare Qt WebEngine **and in
-Brave 1.82**; only Chromium 140 gets the normal page. The Microsoft account sign-in
+from an automated process", at every level and in bare Qt WebEngine; the
+Chromium 140 baseline gets the normal page. The Microsoft account sign-in
 (`login.live.com`) and Teams' sign-in work at every level, so signing in
 is possible. Ruled out: the request headers (the same headers sent with curl
 get the normal page), the hidden kernel version (sending it changed
 nothing), `window.chrome` (I.K.E. already gives Chromium's shape since
-1.1.30). The decision is made by the page's own scripts; since Brave is
-refused as well, it is Microsoft's choice about browsers that are not Chrome
-(seen from a data centre), not a defect of I.K.E. Nothing to change in
-I.K.E. for now; to check again from a home connection.
+1.1.30). The decision is made by the page's own scripts, and bare Qt WebEngine is
+refused as well: it is Microsoft's choice (seen from a data centre), not a
+defect of I.K.E. Nothing to change in I.K.E. for now; to check again from a
+residential connection.
 
 ### 4.4 Qt WebEngine never answers three WebAuthn questions — LOW (engine, latent)
 
@@ -255,12 +254,12 @@ I.K.E. for now; to check again from a home connection.
 `isConditionalMediationAvailable()` and
 `isUserVerifyingPlatformAuthenticatorAvailable()` never settle, at every level
 and in bare Qt WebEngine, with Arch's `qt6-webengine 6.140.0` (measured again
-with an 8 s wait); with the pip build of PyQt6-WebEngine the Cloudflare
-session saw the last two answer (false, true) and only
+with an 8 s wait); with the pip build of PyQt6-WebEngine another run
+saw the last two answer (false, true) and only
 `getClientCapabilities()` never settle. Chromium 140 answers all three at once. A sign-in page that
 waits for them before showing its form would stay empty. None of the tested
 sign-in pages (Google, Microsoft, PayPal, Facebook, Instagram, Claude)
-was affected; it is also a way to tell Qt WebEngine apart from Chrome.
+was affected; it is also a way to tell Qt WebEngine apart from Chromium.
 
 ### 4.5 WebRTC without host candidates where there is no public interface — LOW / to verify
 
@@ -275,24 +274,24 @@ Discord) need a test on a real PC.
 
 ### 4.6 Environment only (not I.K.E.)
 
-Answers given to every browser from this data centre, Chromium 140 and
-Brave included: Google's "unusual traffic" page on Search and YouTube,
+Answers given to every program from this data centre, the Chromium 140
+baseline included: Google's "unusual traffic" page on Search and YouTube,
 Cloudflare's human check on Vimeo's and Claude's pages, eBay's empty page,
 PayPal's "Invalid request" (its bot check, also for Chromium 140; at Kontrol
 I.K.E. got the sign-in form), Dailymotion's player "Forbidden" outside a
 page that embeds it, RaiPlay's live channels only for Italy. They need a run
-from a home connection.
+from a residential connection.
 
 ### 4.7 Cloudflare (handed to the separate investigation)
 
 At Kontrol and Maximum the Turnstile frame of Vimeo's and Claude's checks
 logged "Refused to create a worker from 'https://challenges.cloudflare.com/
-...turnstile...'". The Cloudflare session found the cause, and it is not R3:
+...turnstile...'". A separate investigation found the cause, and it is not R3:
 Turnstile starts `blob:` workers in a frame that allows only its own Trusted
 Types policies; I.K.E.'s policy is refused, the bare protected address goes
 through Turnstile's default policy, which turns it into an address the
-frame's `worker-src` refuses. Fixed there in `fingerprint.js` only (branch
-`claude/trusting-tesla-k117lz`, verified at Balanced, Kontrol and Maximum).
+frame's `worker-src` refuses. Fixed in `fingerprint.js` only (#233, verified at Balanced, Kontrol and
+Maximum).
 S1 touches the same part of `fingerprint.js` (the Worker proxy, `fromFile`,
 `asTrusted`): it must be built on top of that fix.
 
@@ -370,7 +369,7 @@ Work:
    worker, sends it the messages the page posted meanwhile and passes its
    messages and errors on, and hides the engine's error about the refused
    copy (`sameErrors` already does this for other errors), on top of the
-   Cloudflare session's Trusted Types fix of the same Worker proxy (4.7).
+   Cloudflare fix (#233) of the same Worker proxy (4.7).
    After the first
    refusal the document starts file workers directly. Only pages that both
    forbid `blob:` workers and start workers pay anything; no page pays at
@@ -431,24 +430,22 @@ measurement.
 1. S1 (and S2) on one branch, with tests, measured before and after
    (`tests/measure_perf.py`, the compat suite at all four levels).
 2. The Qt reports of S3.
-3. S4 on the owner's PC (five minutes, a guided procedure).
+3. S4 on a real PC (five minutes, a guided procedure).
 
 ## 7. Not verified
 
 - Anything after a sign-in (no account was used or created): the chats of
   WhatsApp and Telegram, Gmail, Drive, Docs, Teams, Spotify playback,
   ChatGPT, Claude and Gemini conversations. A logged-in WhatsApp at Kontrol
-  (the owner's "white page" with the Dark Engine on) could not be seen; the
-  cause above explains it, the screenshot does not prove it.
+  (a reported "white page" with the Dark Engine on) could not be seen; the
+  cause above explains it, without proof.
 - A real graphics card (WebGPU, hardware video decoding, the engine's GPU
   blocklist on old cards), real cameras and microphones, notifications shown
   by the desktop, WebRTC calls across the Internet.
-- Brave with maximum protection: Brave 1.82 ran with its default Shields.
-  Brave protects inside workers because it changes the Chromium engine
-  itself; I.K.E. on Qt WebEngine cannot, which is the origin of the choice
-  between refusing the workers and letting them run.
-- qutebrowser could not be run through the test proxy; its source was read
-  instead (section 9).
+- Protection inside the sites' own workers would need changes to the
+  Chromium engine itself; I.K.E. on Qt WebEngine cannot make them, which is
+  the origin of the choice between refusing those workers and letting them
+  run.
 - The engine sandbox was off (container); the sandbox does not change what a
   page can do.
 - One crash at the end of a run in Xvfb (Maximum, after the last site, while
@@ -460,37 +457,24 @@ measurement.
 `tests/compat/` (see its README): `run.py` (I.K.E. at one level, real lists,
 fresh profile, level changes, experiments), `steps.py` and `probe.js` (what
 each page did), `sites.json` (44 pages and their checks), `baseline.js`
-(the same checks in Chromium or Brave), `matrix.py` (the table above),
+(the same checks in the plain Chromium baseline), `matrix.py` (the table above),
 `webtech/` (technologies, streaming, DRM). One full matrix takes about 45
 minutes per level on 4 cores; two levels can run at once. Not part of
 AUTOMAT, of `python3 -m pytest` or of GitHub Actions, as asked.
 
-## 9. Other Qt WebEngine browsers (Falkon 26.08, qutebrowser 3.7)
+## 9. Site quirks (assessed, not needed)
 
-Asked by the owner: do the other browsers on the same engine have these
-problems, and how do they solve them?
-
-- **Workers**: neither Falkon nor qutebrowser refuses a site's workers, and
-  neither has fingerprinting protection in workers (or in pages): WhatsApp
-  and Telegram work there for that reason. The breakage at Kontrol and
-  Maximum was I.K.E.'s own rule (4.1), not the engine; I.K.E. now lets the
+- **Workers**: the breakage at Kontrol and Maximum was I.K.E.'s own rule
+  (4.1), not the engine: Qt WebEngine runs those workers. I.K.E. now lets the
   site's own workers run at Kontrol and keeps every worker a page's script
-  can make protected, which neither of them does.
-- **Site quirks** (qutebrowser, `content.site_specific_quirks`, on by
-  default): small scripts per site: WhatsApp (unregister the service worker
-  and reload when WhatsApp shows its "update your browser" page, from the
-  time WhatsApp refused Qt's user agent), Discord (`outerWidth` = `innerWidth`,
-  against Discord's logging out with vertical tabs), Google Docs (a Firefox
-  user agent, for dead keys, a Qt bug), `String.replaceAll` and `Array.at`
-  for old engines, user agents for Google and GNOME's GitLab. I.K.E. needs
-  none of them today: its user agent has no "QtWebEngine" (WhatsApp and
-  Google accept it; Google's sign-in gets a Firefox identity since 1.1.27),
-  and the engine is recent. The Discord one did not change the test result
-  (4.2). Site lists are against the campaign's rules anyway; noted only for
-  comparison.
-- **Outlook's public page**: Falkon gets the same "automated process" page
-  as I.K.E. and Brave (4.3): Microsoft's choice.
-- **Discord**: Falkon shows it; so does I.K.E. in a real window (4.2).
+  can make protected.
+- **Per-site quirk scripts** (for example: unregister WhatsApp's service
+  worker when it shows "update your browser" to a Qt user agent; Discord's
+  `outerWidth`; a different user agent for Google Docs' dead keys;
+  `String.replaceAll` and `Array.at` for old engines) are not needed today:
+  I.K.E.'s user agent has no "QtWebEngine" (WhatsApp and Google accept it;
+  Google's sites are given a current Firefox identity, `ike/config.py`), and
+  the engine is recent. The Discord one did not change the test result
+  (4.2). Site lists are against the campaign's rules anyway.
 - **WebAuthn questions that never settle** (4.4): an engine gap, the same in
-  every Qt browser.
-
+  every program built on Qt WebEngine.
