@@ -1,5 +1,5 @@
-"""The big-site check of the I.K.E. Dark Engine experiment, for the owner's own
-computer (the sites below cannot be reached from the machines that built the
+"""The big-site check of the I.K.E. Dark Engine, for a computer that can reach
+the sites (the sites below cannot be reached from the machines that built the
 engine). Started by owner-check.sh; not part of the automatic tests.
 
 Each site is opened three times, in a private profile that keeps nothing (no
