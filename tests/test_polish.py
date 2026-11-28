@@ -473,19 +473,23 @@ def steps(ike, qapp, out):
     edge = win.chrome_edge
     out["edge"] = [edge.isVisible(), edge.height(), edge.y() == win.content.y(), edge.width() == win.content.width()]
     view = win.current_view()
-    # on the new tab page: no translation sign in the address bar
-    out["translate_newtab"] = win.urlbar.translate_act.isVisible()
+    # on the new tab page: the fixed Translate button (1.1.33) is there, greyed
+    out["translate_newtab"] = [win.act_tb_translate.isVisible(), win.act_tb_translate.isEnabled()]
     yield from load(view, SITE + "/article")
     yield 800
-    out["translate_site"] = win.urlbar.translate_act.isVisible()
+    out["translate_site"] = [win.act_tb_translate.isVisible(), win.act_tb_translate.isEnabled()]
     # the bookmark button of the toolbar: a real click
     btn = [w for w in win.nav.findChildren(QToolButton) if w.defaultAction() is win.act_tb_bookmark][0]
     QTest.mouseClick(btn, Qt.MouseButton.LeftButton)
     yield 300
     out["bookmarked"] = [ike.storage.is_bookmarked(view.url().toString()), win.act_tb_bookmark.toolTip()]
-    # the translation sign: a real click opens the page through the translation service
-    tbtn = [w for w in win.urlbar.findChildren(QToolButton) if w.defaultAction() is win.urlbar.translate_act][0]
+    # the Translate button: a real click opens its panel, a real click on its button opens
+    # the page through the translation service (1.1.33)
+    tbtn = [w for w in win.nav.findChildren(QToolButton) if w.defaultAction() is win.act_tb_translate][0]
     QTest.mouseClick(tbtn, Qt.MouseButton.LeftButton)
+    yield 400
+    tmenu, tpanel = win.panel_of("translate")
+    QTest.mouseClick(tpanel.go, Qt.MouseButton.LeftButton)
     yield 1200
     out["translated"] = view.url().toString()
     # the arrow of the Downloads button moves while files arrive, and stops after
@@ -515,7 +519,7 @@ def test_toolbar_window_buttons_and_address_bar(run_ike, pages):
     assert out["normal_again"] == "Maximize"
     assert out["hover_mid"] is True and out["hover_end"] == 1.0
     assert out["edge"] == [True, 1, True, True]
-    assert out["translate_newtab"] is False and out["translate_site"] is True
+    assert out["translate_newtab"] == [True, False] and out["translate_site"] == [True, True]
     assert out["bookmarked"] == [True, "Remove bookmark"]
     assert out["translated"].startswith(pages + "/translated?u=")
     assert out["arrow"] is True and out["arrow_end"] is False
@@ -576,8 +580,8 @@ def steps(ike, qapp, out):
     view.page().runJavaScript("new Image().src = 'http://ads.example.test/late.png'; 1")
     yield 1200
     out["count"] = [win.shield_btn.text(), win.shield_count.shown]
-    # the "+N" starts right of the shield icon and of the number, never over the icon
-    out["plus_left"] = [win.shield_count.text_left(), win.shield_btn.iconSize().width()]
+    # the "+N" rises before the number, never over the octagon (1.1.33: the number before it)
+    out["plus_left"] = [win.shield_count.span()[1], win.shield_btn.count_start(), win.shield_btn.icon_rect().left()]
     # the shield panel and the site panel show the site's icon
     win.shield_menu.popup(win.shield_btn.mapToGlobal(win.shield_btn.rect().bottomLeft()))
     yield 300
@@ -620,7 +624,7 @@ def test_touches_of_117(run_ike, pages):
     assert out["photo_opens"] == "newtab" and out["settings_fade"] is True
     assert out["site_opens"] is False
     assert out["count"][0] and int(out["count"][0]) >= 1 and out["count"][1] >= 1
-    assert out["plus_left"][0] > out["plus_left"][1] + 8
+    assert out["plus_left"][0] < out["plus_left"][1] < out["plus_left"][2]
     assert out["shield_icon"] is True and out["info_icon"] is True
     assert out["zoom_pill"] == [True, "Zoom: 110%", False] and out["zoom_gone"] is False
     assert out["note"] == [True, "A note"]

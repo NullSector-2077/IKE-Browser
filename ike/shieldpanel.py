@@ -222,35 +222,65 @@ def shield_icon(level, size=22, grow=1.0, letter=1.0):
 
 
 class ShieldButton(QToolButton):
-    """Draw both the icon and the counter on the same vertical centre line."""
+    """The octagon and its number on the same vertical centre line.
 
-    GAP = 4
+    1.1.33 (the owner: the octagon moved at every block, as its number grew):
+    the octagon keeps its place at the end of the address bar and the number
+    stands before it, right-aligned, a little smaller, in three cells of the
+    same width (from 1000 on "1k", "2k"...). The button is always as wide as an
+    octagon and three cells, so neither the octagon nor the icons Qt shows
+    before it in the bar move any more."""
+
+    GAP = 3
+    CELLS = 3
+    # the number in the logo's typeface and the colour of its K, discreet (1.1.30);
+    # 1.1.33: 0.5 of the octagon's side (it was 0.6)
+    COUNT_SIZE = 0.5               # of the octagon's side, in pixels of the typeface
 
     def icon_rect(self):
-        """Where the octagon is drawn (the pulse ring opens around it, 1.1.27)."""
+        """Where the octagon is drawn: the end of the button (the pulse ring
+        opens and the interference runs around it, 1.1.27)."""
         side = min(self.width(), self.height(), self.iconSize().height())
-        x = self.width() - side if self.isRightToLeft() else 0
+        x = 0 if self.isRightToLeft() else self.width() - side
         return QRectF(x, (self.height() - side) / 2, side, side)
 
-    def count_end(self):
-        """Where the number beside the octagon ends (the "+N" rises after it)."""
-        r = self.icon_rect()
+    def shown_text(self):
+        """The number as drawn: three signs at most (the full number is the
+        button's text, its tooltip and the shield panel's)."""
         text = self.text()
-        if not text:
-            return r.right()
-        return r.right() + self.GAP + self.count_width(text)
-
-    # 1.1.30, the owner: the number in the logo's typeface and the colour of its K, discreet
-    COUNT_SIZE = 0.6               # of the octagon's side, in pixels of the typeface
+        if not text.isdigit():
+            return text
+        n = int(text)
+        return text if n < 1000 else "%dk" % min(99, n // 1000)
 
     def count_pixels(self):
         return max(9, round(self.iconSize().height() * self.COUNT_SIZE))
 
-    def count_width(self, text):
+    def cell(self):
+        """The width of one cell: the typeface's widest figure."""
         from . import cyberfont
-        if cyberfont.usable(text, self.count_pixels()):
-            return cyberfont.width(text, self.count_pixels())
-        return self.fontMetrics().horizontalAdvance(text)
+        if cyberfont.usable("0", self.count_pixels()):
+            return cyberfont.width("0", self.count_pixels())
+        return self.fontMetrics().horizontalAdvance("0")
+
+    def count_width(self, text):
+        return self.cell() * len(text)
+
+    def count_span(self):
+        """(left, right) of the number as drawn, in the button; empty at the octagon."""
+        r = self.icon_rect()
+        w = self.count_width(self.shown_text()) if self.text() else 0
+        if self.isRightToLeft():
+            return (r.right() + self.GAP, r.right() + self.GAP + w) if w else (r.right(), r.right())
+        return (r.left() - self.GAP - w, r.left() - self.GAP) if w else (r.left(), r.left())
+
+    def count_start(self):
+        """Where the number begins (the "+N" rises before it)."""
+        return self.count_span()[0]
+
+    def count_end(self):
+        """Where the number ends."""
+        return self.count_span()[1]
 
     def count_colour(self):
         from . import cyberfont
@@ -259,17 +289,15 @@ class ShieldButton(QToolButton):
         return cyberfont.k_colour(pal.color(QPalette.ColorRole.Base), pal.color(QPalette.ColorRole.Text))
 
     def _count_area(self, x, side, rtl):
-        """Where the count is drawn: beside the octagon, the whole height."""
+        """Where the number is drawn: beside the octagon, the whole height."""
         from PyQt6.QtCore import QRect
         gap = self.GAP
-        return (QRect(0, 0, max(0, int(x - gap)), self.height()) if rtl
-                else QRect(int(x + side + gap), 0, self.width(), self.height()))
+        return (QRect(int(x + side + gap), 0, self.width(), self.height()) if rtl
+                else QRect(0, 0, max(0, int(x - gap) + 1), self.height()))
 
     def sizeHint(self):
         side = self.iconSize().height()
-        text = self.text()
-        count_width = self.GAP + int(round(self.count_width(text) + 0.49)) if text else 0
-        return QSize(side + count_width, side)
+        return QSize(side + self.GAP + int(round(self.CELLS * self.cell() + 0.49)), side)
 
     def paintEvent(self, event):
         option = QStyleOptionToolButton()
@@ -280,7 +308,7 @@ class ShieldButton(QToolButton):
         self.style().drawComplexControl(QStyle.ComplexControl.CC_ToolButton, option, p, self)
         side = min(self.width(), self.height(), self.iconSize().height())
         rtl = self.isRightToLeft()
-        x = self.width() - side if rtl else 0
+        x = self.icon_rect().x()
         pm = self.icon().pixmap(QSize(side, side), self.devicePixelRatioF())
         p.drawPixmap(QPointF(x, (self.height() - pm.deviceIndependentSize().height()) / 2), pm)
         anim = getattr(self, "interference", None)
@@ -288,21 +316,26 @@ class ShieldButton(QToolButton):
             # I.K.E. Interference (1.1.32): over the octagon's own rim, never over its letter
             polygon, _side, stroke = octagon(self.icon_rect(), TOOLBAR_SHIELD_GROW)
             anim.paint(p, polygon, stroke)
-        text = self.text()
+        text = self.shown_text() if self.text() else ""
         if text and not event.rect().intersects(self._count_area(x, side, rtl)):
             text = ""                  # only the octagon is painted again (its animation)
-        from . import cyberfont
-        if text and cyberfont.usable(text, self.count_pixels()):
-            w = self.count_width(text)
-            left = x - self.GAP - w if rtl else x + side + self.GAP
-            cyberfont.paint(p, left, self.height() / 2, text, self.count_pixels(), self.count_colour())
-        elif text:
+        if text:
+            from . import cyberfont
+            px, cell = self.count_pixels(), self.cell()
+            left = self.count_start()
+            colour = self.count_colour()
+            cyber = cyberfont.usable(text, px)
             fm = p.fontMetrics()
-            left = x - self.GAP - fm.horizontalAdvance(text) if rtl else x + side + self.GAP
-            p.setPen(self.palette().color(QPalette.ColorRole.ButtonText))
-            bounds = QFontMetricsF(p.font()).tightBoundingRect(text)
-            baseline = self.height() / 2 - bounds.center().y()
-            p.drawText(QPointF(left, baseline), text)
+            if not cyber:
+                p.setPen(self.palette().color(QPalette.ColorRole.ButtonText))
+                baseline = self.height() / 2 - QFontMetricsF(p.font()).tightBoundingRect(text).center().y()
+            for i, ch in enumerate(text):
+                # each sign centred in its cell: a narrow "1" moves nothing
+                centre = left + cell * (i + 0.5)
+                if cyber:
+                    cyberfont.paint(p, centre - cyberfont.width(ch, px) / 2, self.height() / 2, ch, px, colour)
+                else:
+                    p.drawText(QPointF(centre - fm.horizontalAdvance(ch) / 2, baseline), ch)
         p.end()
 
 

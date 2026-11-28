@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.33
 
 - **Dark Engine: a site's dark logo with a small coloured mark is made light**
   (the owner: on one site its name stayed dark on the dark page).
@@ -21,6 +21,58 @@
   logo from another site that does not allow it (it cannot be read), and
   text drawn in a canvas (charts) (`ike/darkengine.js`,
   tests/test_dark_engine_experiment.py).
+
+- **The octagon stays still** (the owner: it moved at every block, as its
+  number grew): the number stands before the octagon, a little smaller (half
+  the octagon's height, it was 0.6), in three cells of the same width (from
+  1000 on "1k", "2k"... "99k"; the full number stays in the shield's panel),
+  so the shield's button keeps one width and neither the octagon nor the
+  icons Qt shows before it in the address bar (the zoom's sign, a site's
+  question) move any more. The "+N" rises before the number; the pulse ring
+  and I.K.E. Interference follow the octagon where it is
+  (`ike/shieldpanel.py` ShieldButton, `ike/polish.py` ShieldCount).
+- **No clear button in the address bar** (the owner): a click on the bar
+  chooses its whole text, so typing replaces it (`ike/urlbar.py`).
+- **Translate, fixed beside the address bar, with its panel** (the owner):
+  out of the bar, right after the bookmark button, neither moved nor hidden
+  (but where I.K.E.'s translation is switched off), greyed on pages that
+  cannot be translated; the bar, the bookmark button and Translate are
+  centred as one block. Its panel, in the style of the other buttons'
+  panels: the page's own language, the languages to translate from and
+  into, "Translate the page into ...", "Show the original page" on a
+  translation, the service for pages (Google Translate, I.K.E.'s since
+  1.1.6; Yandex Translate; or an address of one's own, the Settings'
+  "Translation service" of before, kept as it was), the text selected in
+  the page sent to DeepL, Google or Lingva in a new tab (at most 3000
+  characters), the sites always translated (never in a private window, and
+  not again in a tab where its original was asked for), and a line on what
+  leaves I.K.E. and when. Measured on 2026-11-28: Google's and Yandex's
+  page addresses translate a whole page; Microsoft's page translator no
+  longer answers, so it is not offered (`ike/translate.py`,
+  `ike/translatepanel.py`, three new settings: translate_service,
+  translate_target, translate_sites; its texts in the 59 language packs).
+- **The vertical tabs keep the width the user gave them** (the owner: "once
+  set, it must follow the user's decision in every case; only when the user
+  changes it is it kept again"): only a drag of the panel's edge keeps a
+  width now. A start with the tabs hidden wrote the panel's smallest width
+  (120) over the user's, so after a restart the panel came back narrow, and
+  the hidden panel slid in at least 160 wide whatever the user's width
+  (`ike/features.py`).
+- **The bookmarks bar a few pixels lower** (the owner): each bookmark's
+  button 4 px lower than the style makes it, 34 → 30 px with Breeze, its
+  icon and text unchanged (`ike/window.py` BookmarksBar).
+- **A private window all in its purple** (the owner): the bookmarks bar and
+  the tabs, the horizontal row or the vertical panel, get the navigation
+  bar's purple, also with an interface theme (`polish.PrivateTint`); the
+  "Private" badge as Breeze marks a chosen item (the owner's choice "A" of
+  the preview): a light purple fill, a clear purple edge, the icon in
+  purple, the text deep purple on light themes and pale on dark ones.
+- **The window buttons as in Dolphin** (the owner, without the system's
+  title bar): minimize and maximize under the mouse show a full circle in
+  the text's colour (white on a dark theme) with the symbol in the window's
+  colour, as Breeze's window buttons; the circle exactly as large as the
+  close button's red disc and placed as it is, the buttons the same square
+  ("no asymmetry").
 
 ## 1.1.32
 

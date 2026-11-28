@@ -4,7 +4,6 @@ video, site permissions and session (de)serialisation."""
 
 import json
 import time
-from urllib.parse import quote
 
 from PyQt6.QtCore import QRect, QSize, Qt, QTimer, QUrl
 from PyQt6.QtGui import QColor, QIcon, QPainter, QPixmap
@@ -483,8 +482,9 @@ class WindowFeatures:
                                     "the left edge)"))
         if show and auto:
             if not self._vtabs_floating:
-                if self.vtab_panel.width() > 100 and not self.app.config["vtabs_icons_only"]:
-                    self.app.config["vtabs_width"] = self.vtab_panel.width()
+                # 1.1.33 (the owner): the width is the user's, kept only when the user drags
+                # the panel's edge (_vtabs_resized). Here the panel's width of the moment was
+                # written over it: at a start with the tabs hidden, the smallest one (120)
                 self.vtab_panel.setParent(self.centralWidget())
                 self._vtabs_floating = True
                 self.vtab_panel.hide()
@@ -513,7 +513,8 @@ class WindowFeatures:
                 self._vtabs_place(self.vtabs_width_now())
 
     def _vtabs_resized(self, *_a):
-        """Remember the width the user gave to the tab panel."""
+        """Remember the width the user gave to the tab panel: the only place it is
+        kept (the splitter tells only of the user's own moves of its handle)."""
         if self._vtabs_floating or not self.vtab_panel.isVisible() or self.app.config["vtabs_icons_only"]:
             return
         anim = getattr(self, "_vtabs_width_anim", None)
@@ -566,8 +567,9 @@ class WindowFeatures:
         if self.vtab_panel.isVisible() and not hiding:
             return
         root = self.centralWidget()
+        # the user's width as when pinned (1.1.33; it was never under 160 here), within half the window
         w = self.VTABS_ICONS_WIDTH if self.app.config["vtabs_icons_only"] else \
-            max(160, min(self.vtabs_width_now(), root.width() // 2))
+            min(self.vtabs_width_now(), max(self.VTABS_MIN, root.width() // 2))
         if not hiding:
             self.vtab_panel.setGeometry(-w, 0, w, root.height())
         self._vtabs_hiding = False
@@ -739,7 +741,10 @@ class WindowFeatures:
                 from .closebutton import CloseButtonStyle, WindowCloseButton  # like the tab close button
                 b = WindowCloseButton(self, round(CloseButtonStyle.SIZE * self.WINDOW_BUTTON_SCALE))
             else:
-                b = WindowButton(self, side, getattr(self.app, "config", None))
+                # its hover's circle as large as the close button's disc (1.1.33, the owner: no asymmetry)
+                from .closebutton import CloseButtonStyle
+                b = WindowButton(self, side, getattr(self.app, "config", None),
+                                 disc=round(CloseButtonStyle.SIZE * self.WINDOW_BUTTON_SCALE))
                 b.setAutoRaise(True)
                 b.setIcon(_theme((name, name + "-symbolic"), fallback))
                 if name == "window-maximize":
@@ -1359,26 +1364,94 @@ class WindowFeatures:
         # in I.K.E.'s own world: the page's scripts do not see the settings
         v.page().runJavaScript(src, 1, done)
 
-    def translate_page(self):
+    def translate_page(self, lang=None, src="auto"):
+        """Show the page in front translated (1.1.33: by the service chosen in the
+        Translate panel, translate.py). The first time, I.K.E. asks: the page's
+        address goes to the service."""
+        from . import translate
         v = self.current_view()
         if not v or v.url().scheme() not in ("http", "https") or not self.ext_on("translate"):
-            return
-        cfg = self.app.config
-        if not cfg["translate_confirmed"]:
-            box = QMessageBox(self)
-            box.setIcon(QMessageBox.Icon.Question)
-            box.setWindowTitle(T("Translate page"))
-            box.setText(T("I.K.E. has no built-in translator. The page address will be sent to "
-                          "an external translation service (Google Translate by default; you "
-                          "can change it in the settings). Continue?"))
-            box.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
-            if box.exec() != QMessageBox.StandardButton.Yes:
-                return
-            cfg["translate_confirmed"] = True
-            cfg.save()
-        target = (cfg["translate_url"].replace("{lang}", i18n.current())
-                  .replace("{url}", quote(v.url().toString(), safe="")))
+            return False
+        if not self.translate_allowed():
+            return False
+        target = translate.page_url(self.app.config, v.url().toString(), lang or self.translate_target(), src)
+        if not target:
+            return False
         v.load(QUrl(target))
+        return True
+
+    def translate_allowed(self):
+        """The first translation asks once whether the page's address may go to the service."""
+        cfg = self.app.config
+        if cfg["translate_confirmed"]:
+            return True
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.Question)
+        box.setWindowTitle(T("Translate page"))
+        box.setText(T("I.K.E. has no built-in translator. The page address will be sent to "
+                      "an external translation service (Google Translate by default; you "
+                      "can change it in the settings). Continue?"))
+        box.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+        if box.exec() != QMessageBox.StandardButton.Yes:
+            return False
+        cfg["translate_confirmed"] = True
+        cfg.save()
+        return True
+
+    def translate_target(self):
+        """The language pages are translated into: the one chosen in the panel, else I.K.E.'s."""
+        chosen = self.app.config.get("translate_target")
+        return chosen if isinstance(chosen, str) and chosen else i18n.current()
+
+    def translate_text(self, service, lang=None):
+        """The text selected in the page in front, in a new tab of a text service
+        (translate.TEXT); a note when nothing is selected."""
+        from . import translate
+        v = self.current_view()
+        if not v or not self.ext_on("translate"):
+            return
+        lang = lang or self.translate_target()
+
+        def got(text):
+            target = translate.text_url(service, text if isinstance(text, str) else "", lang)
+            if not target:
+                self.app._notify(T("Select some text in the page first."))
+                return
+            self.add_tab(QUrl(target), after=v)
+        from PyQt6.QtWebEngineCore import QWebEngineScript
+        v.page().runJavaScript("String(window.getSelection ? window.getSelection() : '')",
+                               QWebEngineScript.ScriptWorldId.ApplicationWorld, got)
+
+    def show_original(self):
+        """Back from a translation to the page it shows (and that page is not
+        translated again by itself in this tab)."""
+        from . import translate
+        v = self.current_view()
+        page = translate.original(v.url().toString()) if v else None
+        if not page:
+            return False
+        v.translate_skip = QUrl(page).host().lower()
+        v.load(QUrl(page))
+        return True
+
+    def translate_always(self, view):
+        """A page of a site the user has always translated: shown translated
+        (never in a private window, never once the user asked for its original)."""
+        from . import translate
+        url = view.url()
+        host = url.host().lower()
+        if getattr(view, "translate_skip", None) not in (None, host):
+            view.translate_skip = None                    # another site: the choice is over
+        if (getattr(self, "private", False) or url.scheme() not in ("http", "https")
+                or not self.ext_on("translate") or not self.app.config["translate_confirmed"]
+                or getattr(view, "translate_skip", None) == host
+                or not translate.always(self.app.config, host)):
+            return False
+        target = translate.page_url(self.app.config, url.toString(), self.translate_target())
+        if not target:
+            return False
+        view.load(QUrl(target))
+        return True
 
     def float_video(self):
         v = self.current_view()
@@ -1508,13 +1581,16 @@ class WindowFeatures:
 
 class WindowButton(QToolButton):
     """Minimize / maximize: a tool button whose icon keeps its own size (inside a
-    toolbar Qt would draw it at the toolbar's icon size). Under the mouse a soft
-    circle in the theme's colour comes in, as the close button's red one (1.1.6)."""
+    toolbar Qt would draw it at the toolbar's icon size). Under the mouse a circle
+    comes in, as the close button's red one (1.1.6); since 1.1.33 as Breeze's
+    window buttons in Dolphin: full, in the text's colour, the symbol on it in
+    the window's colour."""
 
-    def __init__(self, parent, side, config=None):
+    def __init__(self, parent, side, config=None, disc=None):
         super().__init__(parent)
         self.setProperty("ike_own_hover", True)      # its own circle (polish.HoverGlides leaves it)
         self._side = side
+        self._disc = disc               # the hover circle's diameter: the close button's disc
         from .effects import Glide
         self._glide = Glide(self, config, self.update)
 
@@ -1535,7 +1611,21 @@ class WindowButton(QToolButton):
 
     def sizeHint(self):
         opt = self._option()
-        return self.style().sizeFromContents(QStyle.ContentsType.CT_ToolButton, opt, opt.iconSize, self)
+        hint = self.style().sizeFromContents(QStyle.ContentsType.CT_ToolButton, opt, opt.iconSize, self)
+        if self._disc:
+            # as large as the close button (closebutton.WindowCloseButton.sizeHint)
+            side = max(hint.height(), self._disc + 8)
+            return QSize(side, side)
+        return hint
+
+    def circle(self):
+        """The hover's circle: the close button's disc, placed as it places it."""
+        from PyQt6.QtCore import QRectF
+        if self._disc:
+            c, d = self.rect().center(), float(self._disc)
+            return QRectF(c.x() - d / 2 + 0.5, c.y() - d / 2 + 0.5, d, d)
+        d = min(self.width(), self.height()) - 4
+        return QRectF((self.width() - d) / 2, (self.height() - d) / 2, d, d)
 
     def minimumSizeHint(self):
         return self.sizeHint()
@@ -1547,25 +1637,54 @@ class WindowButton(QToolButton):
             p = QStylePainter(self)
             p.drawComplexControl(QStyle.ComplexControl.CC_ToolButton, self._option())
             return
-        from PyQt6.QtCore import QRectF
-        from PyQt6.QtGui import QIcon, QPainter, QPen
+        from PyQt6.QtGui import QColor, QIcon, QPainter, QPalette
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         level = self._glide.value
         if self.isDown():
             level = 1.4
-        d = min(self.width(), self.height()) - 4
-        circle = QRectF((self.width() - d) / 2, (self.height() - d) / 2, d, d)
-        if level > 0:
-            # 1.1.23: Breeze's hover, as the toolbar's buttons (polish.hover_fill)
-            fill, edge = polish.hover_fill(self.palette(), level)
-            p.setPen(QPen(edge, 1.0))
-            p.setBrush(fill)
-            p.drawEllipse(circle.adjusted(0.5, 0.5, -0.5, -0.5))
+        circle = self.circle()
+        # 1.1.33 (the owner): as Breeze's window buttons in Dolphin, a full circle in the
+        # text's colour (white on a dark theme) under the mouse, the symbol in the
+        # window's colour on it; pressed, a little softer
+        pal = self.palette()
+        strength = min(1.0, level) * (0.75 if self.isDown() else 1.0)
+        if strength > 0:
+            ink = QColor(pal.color(QPalette.ColorRole.WindowText))
+            ink.setAlphaF(strength)
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(ink)
+            p.drawEllipse(circle)
         if polish.keyboard_focus(self):          # reached with Tab: Breeze's ring
-            polish.focus_ring(p, circle.adjusted(-1.5, -1.5, 1.5, 1.5), self.palette())
+            polish.focus_ring(p, circle.adjusted(-1.5, -1.5, 1.5, 1.5), pal)
         mode = QIcon.Mode.Normal if self.isEnabled() else QIcon.Mode.Disabled
         s = self._side
-        self.icon().paint(p, QRect((self.width() - s) // 2, (self.height() - s) // 2, s, s),
-                          Qt.AlignmentFlag.AlignCenter, mode)
+        target = QRect((self.width() - s) // 2, (self.height() - s) // 2, s, s)
+        if strength <= 0:
+            self.icon().paint(p, target, Qt.AlignmentFlag.AlignCenter, mode)
+        else:
+            # the symbol fades from its own colour to the window's as the circle comes in
+            p.setOpacity(1.0 - min(1.0, level))
+            self.icon().paint(p, target, Qt.AlignmentFlag.AlignCenter, mode)
+            p.setOpacity(min(1.0, level))
+            p.drawPixmap(target, self._symbol(pal.color(QPalette.ColorRole.Window), mode))
+            p.setOpacity(1.0)
         p.end()
+
+    def _symbol(self, colour, mode):
+        """The icon in one colour (the window's: on the hover's circle)."""
+        from PyQt6.QtGui import QPainter, QPixmap
+        dpr = self.devicePixelRatioF()
+        key = (colour.rgba(), mode, dpr, self.icon().cacheKey(), self._side)
+        if key != getattr(self, "_symbol_key", None):
+            src = self.icon().pixmap(QSize(self._side, self._side), dpr, mode)
+            pm = QPixmap(src.size())
+            pm.setDevicePixelRatio(src.devicePixelRatio())
+            pm.fill(Qt.GlobalColor.transparent)
+            q = QPainter(pm)
+            q.drawPixmap(0, 0, src)
+            q.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
+            q.fillRect(pm.rect(), colour)
+            q.end()
+            self._symbol_key, self._symbol_pm = key, pm
+        return self._symbol_pm
