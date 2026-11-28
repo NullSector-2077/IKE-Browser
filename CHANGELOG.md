@@ -1002,10 +1002,12 @@ Interface:
   at Maximum, when the engine already speaks English, dates, numbers, sorting
   and case that ask for no language go straight to the engine. Tests compare
   the quick and the usual ways' answers. I.K.E.'s own work costs a few percent
-  of the whole benchmark (docs/review/tests-and-performance.md, "1.1.23").
+  of the whole benchmark (docs/review/tests-and-performance.md, "1.1.23,
+  Speedometer: the engine and the protection").
 - Dark Reader skips the frames nobody sees (hidden or a pixel or two, as
   trackers use): about 20 ms less per such frame; shown frames look exactly as
-  before (tests/test_darkreader_frames.py).
+  before (tests/test_darkreader_frames.py; docs/review/tests-and-performance.md,
+  "1.1.23, Dark Reader in frames").
 - Dark Reader: the colours of selected text written as colours instead of a
   variable (the owner's decision), which saved a full restyle of the selection
   style on pages with many variables; selected text has the same colours,
@@ -1027,7 +1029,8 @@ Interface:
 - Rust crates of the AdBlock engine: 88 crates -> 88 crates (psl 2.1.253 -> 2.1.261; regex 1.13.1 -> 1.13.2; regex-automata 0.4.18 -> 0.4.19; regex-syntax 0.8.11 -> 0.8.12; smallvec 1.16.5 -> 1.16.6)
 - Dark Reader (engine and lists): 4.9.135, lists 30e8a10e65 (2026-11-16) -> 4.9.135, lists 16a1eccbfa (2026-11-21) (lists changed)
 
-Speed and fluidity (numbers in docs/review/tests-and-performance.md, "1.1.23"):
+Speed and fluidity (numbers in docs/review/tests-and-performance.md, "1.1.23,
+speed and fluidity"):
 
 - Pages with blocked ads load sooner: I.K.E.'s page scripts no longer run in
   the error page of a frame the shield blocked, and a site's own scriptlets
@@ -1447,7 +1450,7 @@ Security review (each point has a test that plays the attack):
 - The Passwords window asks for the master password before it shows, copies
   or exports a saved password (once every five minutes).
 - GitHub actions pinned by their commit; Dependabot keeps them current.
-- Full audit of the browser (docs/review/security-audit.md, "Full audit"):
+- Full audit of the browser (docs/review/security-audit.md, "Full audit of 1.1.17"):
   user scripts never fetch @require and @resource from this computer or the
   home network unless installed from there; one click of the user is worth one
   download; the new tab page's own links that change something carry a key of
