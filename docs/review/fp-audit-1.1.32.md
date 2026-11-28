@@ -1,10 +1,14 @@
 # Fingerprinting audit after the 1.1.32 changes (2026-11-28)
 
+> Written for 1.1.32. Two read-backs found later by the worker guard study
+> (a `VideoEncoder` of a canvas frame, an `AudioWorklet`'s input) are fixed
+> since 1.1.33 (worker-guard-study.md, section 3); the rest stands.
+
 The owner's brief for 1.1.32, point 3.3: after the worker, Trusted Types and
 passkey changes, check the anti-fingerprinting protection level by level, in
 every place a site can read values. Tool: `tests/fp_audit.py` (not part of the
-automatic tests; it prints a table per level). Setup: this repository at the
-merge of both sessions' branches (18b0084 and later), PyQt6-WebEngine 6.140.1
+automatic tests; it prints a table per level). Setup: this repository at
+18b0084 and later, PyQt6-WebEngine 6.140.1
 (Chromium 140.0.7339.264), software WebGL (llvmpipe), 4 cores, 8 GB, UTC,
 en-US, offscreen. What the container cannot show: a real graphics card,
 WebGPU (no adapter here), other time zones and languages, a real desktop's
@@ -47,7 +51,7 @@ the page and its workers (by design); a data: worker's own seed noises them.
 
 1. **Kontrol: a site's own shared and service workers show the engine's
    values** (since the 1.1.32 rule that lets a site's own workers run at
-   Kontrol, the owner's decision, the other session's area): the full Chrome
+   Kontrol, the owner's decision): the full Chrome
    version, the real graphics card's name and an unnoised canvas, where the
    page says 140.0.0.0, no card name and a noised canvas. Only the site's own
    code runs there (a third-party script cannot start a worker from its own
@@ -66,7 +70,7 @@ the page and its workers (by design); a data: worker's own seed noises them.
    sign-in; Qt WebEngine treats it as an ordinary request
    (`webAuthUxRequested`, Discovery): a key plugged in would blink, and the
    request blocks the next one. Fixed: I.K.E. answers `conditionalCreate:
-   false` (as Firefox does), its only difference from Chromium's list.
+   false`, its only difference from the engine's own list.
    Conditional sign-in (`conditionalGet`) waits silently, as in Chromium with
    no passkey saved (tests/test_passkeys.py).
 4. **Ways a site can make the protection step back on purpose**, all
@@ -74,7 +78,7 @@ the page and its workers (by design); a data: worker's own seed noises them.
    Trusted Types names and a default policy (workers start as asked: the
    Cloudflare compromise; Qt offers no other way to give the worker its
    protection under that policy); at Kontrol a worker-src without blob: (the
-   site's own file runs as asked, the other session's rule); a site's own
+   site's own file runs as asked); a site's own
    shared and service workers (point 1). None of them can be used by a
    third-party script alone, and none from a `<meta>` a script adds (tests in
    tests/test_trusted_types_workers.py and tests/test_worker_addresses.py).

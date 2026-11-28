@@ -1,5 +1,9 @@
 # Security audit (1.0.3)
 
+> Written for 1.0.3 (2026-11-16), with the reviews of 1.1.17 added at the
+> end. The current status of every finding and limit is in
+> [docs/SECURITY.md](../SECURITY.md).
+
 Date: 2026-11-16. Scope: the whole repository at 1.0.2 — Python modules, the
 Rust module and its interface, packaging, workflows, the way Qt WebEngine is
 configured.
@@ -87,16 +91,16 @@ Not fixed in 1.0.3, with the reason. None is rated above Medium.
 
 | # | Rating | Issue | Why it is open |
 |---|---|---|---|
-| A | Medium | **Widevine** (optional, installed only when the user asks): the module is downloaded over HTTPS from Google and checked for being a 64-bit Linux library, but there is no pinned hash or signature to compare with, and an installed module is never updated (`drm.update_available()` exists and is not called). | Google publishes no detached signature for it; pinning a hash means a release of I.K.E. for every Widevine release. Needs a decision of the owner: pin and release, or keep as is and say so in Settings. Belongs to the component manager of the platform study. |
-| B | Medium | **Chrome extensions** (experimental, off by default): the signature inside the CRX file is not verified; the download is HTTPS from the Chrome Web Store only. | Verifying CRX3 needs the protobuf header and RSA / ECDSA checks; planned with the extension work, not a quick fix. |
+| A | Medium | **Widevine** (optional, installed only when the user asks): the module is downloaded over HTTPS from Google and checked for being a 64-bit Linux library, but there is no pinned hash or signature to compare with, and an installed module is never updated (`drm.update_available()` exists and is not called). | Google publishes no detached signature for it; pinning a hash means a release of I.K.E. for every Widevine release. Later: I.K.E. gets and updates the module through Chrome's component updater, with the CRX3 package and its SHA-256 checked (`ike/drm.py`, `tests/test_platform.py`). |
+| B | Medium | **Chrome extensions** (experimental, off by default): the signature inside the CRX file is not verified; the download is HTTPS from the Chrome Web Store only. | Verifying CRX3 needs the protobuf header and RSA / ECDSA checks; planned with the extension work, not a quick fix. Later: CRX3 only, signed by the key of the extension asked for (docs/SECURITY.md, L8). |
 | C | Medium | ~~**Saved passwords are filled when the page loads**~~ — fixed in 1.1.17: filled only on a real click or Tab into the form (see below). | — |
 | D | Low | ~~The vault's scrypt parameters are constants~~ — 1.1.17: read from the file, N raised to 2^17 with an automatic upgrade at unlock. **No automatic lock** after a time: left as is by the owner's choice (the fill menu asks before any login reaches a page). | — |
 | E | Low | **Downloads made by I.K.E. itself** (filter lists, updates, Chrome version, Widevine) use Python's `urllib`: they follow proxy environment variables but not a proxy set only in Plasma's settings, unlike the pages. | Moving them to Qt's network stack touches four modules and their tests. |
 | F | Low | ~~**GitHub Actions are pinned by tag**~~ — 1.1.17: pinned by commit hash, Dependabot updates hash and version comment. | — |
 | G | Low | ~~**Permission questions of background tabs** appear over the current tab~~ — 1.1.17: they wait until the tab is shown. | — |
-| H | Low | The set of redirect targets remembered by the shield (`shields.redirected`) grows during a long session. | Small (one short string per redirect); to be bounded. |
+| H | Low | The set of redirect targets remembered by the shield (`shields.redirected`) grows during a long session. | Small (one short string per redirect). Later: bounded (cleared above 200 entries). |
 | I | Low | "Delete data of this site" clears the storage of the page's own origin through the page; data of other subdomains of the same site stays until "Clear browsing data". | Qt WebEngine has no per-site storage deletion. |
-| J | Low | Starting I.K.E. **as administrator** switches the sandbox off (Chromium does not run it as root). | Shown in Help → About. Refusing to start as root is the owner's choice. |
+| J | Low | Starting I.K.E. **as administrator** switches the sandbox off (Chromium does not run it as root). | Shown in Help → About. Later (1.1.18): I.K.E. refuses to start as root unless asked (docs/SECURITY.md, F8). |
 | K | Low | Known limits already listed in the ROADMAP: DNS rebinding in user scripts' requests, user scripts of the same world trust each other, the presented graphics card can be told apart by a rendering comparison. | Unchanged. |
 
 For the record, not a vulnerability: `IKE_TEST_HOOK` makes the browser run a
