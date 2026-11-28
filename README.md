@@ -47,9 +47,9 @@ checked.
 
 Sites can recognise a computer by small details: how it draws a picture, how
 it plays a sound, how many processor cores it has. From Balanced up, I.K.E.
-adds a tiny noise to these details that is different for every site and for
-every session, so the same computer looks different to each site and from
-one day to the next. The noise also follows into the workers a page starts
+adds a tiny noise to these details that is different for every site and
+changes every time I.K.E. starts, so the same computer looks different to
+each site and from one session to the next. The noise also follows into the workers a page starts
 for its scripts, and into two places where a page could read the real values
 back: a video encoder fed with a canvas drawing, and the sound samples an
 audio worklet reads.
