@@ -1583,12 +1583,13 @@ class LinkPreview(QWidget):
 class ShieldCount(QWidget):
     """When the shield's number grows, a small "+N" in the accent colour rises
     beside the number and fades (several blocks close together count as one).
-    It is drawn right of the number, never over the shield icon (1.1.8: over
-    the icon, in the colour of the icon's edge, it could not be seen)."""
+    It is drawn beside the number, never over the shield icon (1.1.8: over
+    the icon, in the colour of the icon's edge, it could not be seen): 1.1.33,
+    the number stands before the octagon, so the "+N" rises before the number."""
 
     MS = 1100
     HOLD = 0.4          # fully visible for the first part, then it fades
-    ROOM = 34           # px right of the button for the "+N"
+    ROOM = 40           # px beside the button for the "+N" (before it; after it right to left)
 
     def __init__(self, button, config, host=None):
         super().__init__(host or button.parentWidget())
@@ -1626,7 +1627,7 @@ class ShieldCount(QWidget):
         self.delta = (self.delta if running else 0) + (n - old)
         b = self.button
         at = b.mapTo(self.parentWidget(), QPoint(0, 0)) if b.parentWidget() is not self.parentWidget() else b.pos()
-        self.setGeometry(at.x(), at.y(), b.width() + self.ROOM, b.height())
+        self.setGeometry(at.x() - self.lead(), at.y(), b.width() + self.ROOM, b.height())
         self.show()
         self.raise_()
         if not running:
@@ -1646,19 +1647,48 @@ class ShieldCount(QWidget):
         self.delta = 0
         self.hide()
 
-    def text_left(self):
-        """Where the "+N" starts: right of the shield icon and of the number."""
-        from PyQt6.QtGui import QFontMetrics
+    def lead(self):
+        """How far the widget starts before the button: the room of the "+N"
+        when it rises before the number (1.1.33)."""
         b = self.button
-        if hasattr(b, "count_end") and not b.isRightToLeft():
-            return round(b.count_end()) + 5                # after the number beside the octagon (1.1.27)
+        return self.ROOM if hasattr(b, "count_start") and not b.isRightToLeft() else 0
+
+    def plus_width(self):
+        """The width of the "+N" as drawn (its halo left out)."""
+        from PyQt6.QtGui import QFontMetrics
+
+        from . import cyberfont
+        text = "+%d" % max(1, self.delta)
+        b = self.button
+        px = b.count_pixels() if hasattr(b, "count_pixels") else 0
+        if px and cyberfont.usable(text, px):
+            return cyberfont.width(text, px)
+        f = b.font()
+        f.setBold(True)
+        return QFontMetrics(f).horizontalAdvance(text)
+
+    def span(self):
+        """(left, right) of the "+N", in the button's coordinates."""
+        b = self.button
+        if hasattr(b, "count_start"):
+            if b.isRightToLeft():
+                left = round(b.count_end()) + 5              # after the number, right to left
+            else:
+                left = round(b.count_start()) - 5 - round(self.plus_width())   # before the number (1.1.33)
+            return left, left + round(self.plus_width())
+        from PyQt6.QtGui import QFontMetrics
         fm = QFontMetrics(b.font())
-        return b.iconSize().width() + 8 + fm.horizontalAdvance(b.text() or "0") + 3
+        left = b.iconSize().width() + 8 + fm.horizontalAdvance(b.text() or "0") + 3
+        return left, left + round(self.plus_width())
+
+    def text_left(self):
+        """Where the "+N" starts, in this widget."""
+        return self.span()[0] + self.lead()
 
     def _band(self):
         """The part of the widget the "+N" moves through."""
         x = max(0, self.text_left() - 4)
-        return QRect(x, 0, max(0, self.width() - x), self.height())
+        return QRect(x, 0, max(0, min(self.width() - x, round(self.plus_width()) + 12)), self.height())
 
     def alpha(self, t):
         return 1.0 if t <= self.HOLD else max(0.0, 1.0 - (t - self.HOLD) / (1.0 - self.HOLD))

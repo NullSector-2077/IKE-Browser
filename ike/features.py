@@ -4,7 +4,6 @@ video, site permissions and session (de)serialisation."""
 
 import json
 import time
-from urllib.parse import quote
 
 from PyQt6.QtCore import QRect, QSize, Qt, QTimer, QUrl
 from PyQt6.QtGui import QColor, QIcon, QPainter, QPixmap
@@ -483,8 +482,9 @@ class WindowFeatures:
                                     "the left edge)"))
         if show and auto:
             if not self._vtabs_floating:
-                if self.vtab_panel.width() > 100 and not self.app.config["vtabs_icons_only"]:
-                    self.app.config["vtabs_width"] = self.vtab_panel.width()
+                # 1.1.33 (the owner): the width is the user's, kept only when the user drags
+                # the panel's edge (_vtabs_resized). Here the panel's width of the moment was
+                # written over it: at a start with the tabs hidden, the smallest one (120)
                 self.vtab_panel.setParent(self.centralWidget())
                 self._vtabs_floating = True
                 self.vtab_panel.hide()
@@ -513,7 +513,8 @@ class WindowFeatures:
                 self._vtabs_place(self.vtabs_width_now())
 
     def _vtabs_resized(self, *_a):
-        """Remember the width the user gave to the tab panel."""
+        """Remember the width the user gave to the tab panel: the only place it is
+        kept (the splitter tells only of the user's own moves of its handle)."""
         if self._vtabs_floating or not self.vtab_panel.isVisible() or self.app.config["vtabs_icons_only"]:
             return
         anim = getattr(self, "_vtabs_width_anim", None)
@@ -566,8 +567,9 @@ class WindowFeatures:
         if self.vtab_panel.isVisible() and not hiding:
             return
         root = self.centralWidget()
+        # the user's width as when pinned (1.1.33; it was never under 160 here), within half the window
         w = self.VTABS_ICONS_WIDTH if self.app.config["vtabs_icons_only"] else \
-            max(160, min(self.vtabs_width_now(), root.width() // 2))
+            min(self.vtabs_width_now(), max(self.VTABS_MIN, root.width() // 2))
         if not hiding:
             self.vtab_panel.setGeometry(-w, 0, w, root.height())
         self._vtabs_hiding = False
@@ -1359,26 +1361,94 @@ class WindowFeatures:
         # in I.K.E.'s own world: the page's scripts do not see the settings
         v.page().runJavaScript(src, 1, done)
 
-    def translate_page(self):
+    def translate_page(self, lang=None, src="auto"):
+        """Show the page in front translated (1.1.33: by the service chosen in the
+        Translate panel, translate.py). The first time, I.K.E. asks: the page's
+        address goes to the service."""
+        from . import translate
         v = self.current_view()
         if not v or v.url().scheme() not in ("http", "https") or not self.ext_on("translate"):
-            return
-        cfg = self.app.config
-        if not cfg["translate_confirmed"]:
-            box = QMessageBox(self)
-            box.setIcon(QMessageBox.Icon.Question)
-            box.setWindowTitle(T("Translate page"))
-            box.setText(T("I.K.E. has no built-in translator. The page address will be sent to "
-                          "an external translation service (Google Translate by default; you "
-                          "can change it in the settings). Continue?"))
-            box.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
-            if box.exec() != QMessageBox.StandardButton.Yes:
-                return
-            cfg["translate_confirmed"] = True
-            cfg.save()
-        target = (cfg["translate_url"].replace("{lang}", i18n.current())
-                  .replace("{url}", quote(v.url().toString(), safe="")))
+            return False
+        if not self.translate_allowed():
+            return False
+        target = translate.page_url(self.app.config, v.url().toString(), lang or self.translate_target(), src)
+        if not target:
+            return False
         v.load(QUrl(target))
+        return True
+
+    def translate_allowed(self):
+        """The first translation asks once whether the page's address may go to the service."""
+        cfg = self.app.config
+        if cfg["translate_confirmed"]:
+            return True
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.Question)
+        box.setWindowTitle(T("Translate page"))
+        box.setText(T("I.K.E. has no built-in translator. The page address will be sent to "
+                      "an external translation service (Google Translate by default; you "
+                      "can change it in the settings). Continue?"))
+        box.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+        if box.exec() != QMessageBox.StandardButton.Yes:
+            return False
+        cfg["translate_confirmed"] = True
+        cfg.save()
+        return True
+
+    def translate_target(self):
+        """The language pages are translated into: the one chosen in the panel, else I.K.E.'s."""
+        chosen = self.app.config.get("translate_target")
+        return chosen if isinstance(chosen, str) and chosen else i18n.current()
+
+    def translate_text(self, service, lang=None):
+        """The text selected in the page in front, in a new tab of a text service
+        (translate.TEXT); a note when nothing is selected."""
+        from . import translate
+        v = self.current_view()
+        if not v or not self.ext_on("translate"):
+            return
+        lang = lang or self.translate_target()
+
+        def got(text):
+            target = translate.text_url(service, text if isinstance(text, str) else "", lang)
+            if not target:
+                self.app._notify(T("Select some text in the page first."))
+                return
+            self.add_tab(QUrl(target), after=v)
+        from PyQt6.QtWebEngineCore import QWebEngineScript
+        v.page().runJavaScript("String(window.getSelection ? window.getSelection() : '')",
+                               QWebEngineScript.ScriptWorldId.ApplicationWorld, got)
+
+    def show_original(self):
+        """Back from a translation to the page it shows (and that page is not
+        translated again by itself in this tab)."""
+        from . import translate
+        v = self.current_view()
+        page = translate.original(v.url().toString()) if v else None
+        if not page:
+            return False
+        v.translate_skip = QUrl(page).host().lower()
+        v.load(QUrl(page))
+        return True
+
+    def translate_always(self, view):
+        """A page of a site the user has always translated: shown translated
+        (never in a private window, never once the user asked for its original)."""
+        from . import translate
+        url = view.url()
+        host = url.host().lower()
+        if getattr(view, "translate_skip", None) not in (None, host):
+            view.translate_skip = None                    # another site: the choice is over
+        if (getattr(self, "private", False) or url.scheme() not in ("http", "https")
+                or not self.ext_on("translate") or not self.app.config["translate_confirmed"]
+                or getattr(view, "translate_skip", None) == host
+                or not translate.always(self.app.config, host)):
+            return False
+        target = translate.page_url(self.app.config, url.toString(), self.translate_target())
+        if not target:
+            return False
+        view.load(QUrl(target))
+        return True
 
     def float_video(self):
         v = self.current_view()
