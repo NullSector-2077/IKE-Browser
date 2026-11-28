@@ -1,5 +1,152 @@
 # Changelog
 
+## 1.1.33
+
+- **Kontrol and Maximum told apart again for the sites' own workers** (the
+  owner's decision of 2026-11-28, after two feasibility studies of a "worker
+  guard", docs/review/worker-guard-study.md, which is not adopted: it would
+  need a privileged DevTools channel that cannot be narrowed). Workers that
+  get I.K.E.'s protection (made from a page's text, dedicated workers from a
+  site's file through their protected copy, the workers they start) are
+  protected at both levels as before. The ones that cannot be protected (a
+  site's own service workers and shared workers, and a dedicated worker
+  whose protected copy the site's policy refuses):
+  - **Kontrol** lets them run, as in 1.1.32; the shield now says plainly
+    that they can show the computer's real details, the user can block them
+    on the site and allow them again, and the octagon never plays its green
+    on a site where they ran in this session (their service and shared
+    workers live on across its pages) nor on a page a service worker serves;
+  - **Maximum** refuses them again, as 1.1.31 did, with 1.1.32's code
+    (nested workers, queues and transfers, Trusted Types, frames): no
+    exception lets them in at Maximum, neither a "workers allowed" choice
+    made at Kontrol (it stays stored and counts at Kontrol only) nor the
+    site's fingerprinting switch (1.1.31 let the latter in). Where a site
+    waits on them, the octagon turns orange and the shield explains why and
+    offers "Use Kontrol on this site", the user's own choice (the site's level
+    in the shield undoes it); "Repair this site" never lets them in at
+    Maximum, and the level is never lowered by itself. A service worker
+    registered before at a lower level still serves the page it was started
+    for (Qt WebEngine cannot stop it at once): it is unregistered, its script
+    refused, and the octagon gives no green on such a page.
+- **Two read-backs that gave the real values now get the site's noise**
+  (found by the experiments of the fingerprinting study, every level): a
+  `VideoEncoder` encoding a frame made from a canvas (the frame, or an
+  `ImageBitmap` of the canvas, is now made from the canvas's exported, noisy
+  copy, in pages and workers), and the samples an `AudioWorkletNode` reads,
+  its inputs and its own parameters (they now pass through a gain of the
+  site's tiny factor, as Brave does). `tests/test_fp_media_reads.py` checks
+  both and fails on 1.1.32's code. Limits in docs/SECURITY.md (a canvas's
+  `captureStream()`; the audio factor is one number per input; a 720p frame
+  made from a canvas costs about 7-10 ms more).
+- **The new tab page's widgets look like the toolbar's menus** (the owner's
+  choices from the previews): the weather's and the counter's panels take
+  their sizes, switches, rows, highlight and colours from the functions that
+  draw I.K.E.'s Qt menus, the switch before its text; the gear that opens
+  them sits inside its widget, top left. The site buttons, Settings and
+  Background photo are a frosted glass in the page's colour, and a site's
+  icon lies on a light plate (a dark one under an icon drawn light on
+  nothing, so a white logo stays visible).
+- **A new print window** (the owner's choice of the previews, "variant B"):
+  Print… shows the sheets exactly as they come out, the engine's own PDF of
+  the page drawn by QtPdf, sharp at any zoom and white whatever the dark
+  mode does, with the choices beside them, as I.K.E.'s panels draw them: the
+  printer or "Save as PDF", all the pages or some ("1-3, 5"), the copies,
+  the orientation, the paper, the margins and the page's background colours
+  and pictures; "More printer settings…" opens the system's window for what
+  only the printer knows. The preview stays in memory (a private window
+  leaves no file); "Save as PDF" writes the very PDF shown. It needs Arch's
+  `python-pyqt6-pdf` (a new dependency of the package, 312 KiB: the owner's
+  decision; pacman installs it with I.K.E.'s package). A copy updated by
+  I.K.E.'s own update channel before the package is installed again keeps
+  Qt's own preview until then.
+- **No panel cuts a text any more** (the owner: the broom's panel cut its
+  switches' texts). The broom's panel grows with its longest line (a switch,
+  its title and the site's name), up to twice its width, where a very long
+  site name shortens in its middle, whole in its tooltip. A test opens every
+  toolbar panel and the shield's in every shipped language, with the
+  desktop's font and a bigger one, and finds no cut text.
+  (`ike/shields.py`, `ike/resources/fingerprint.js`, `ike/incompat.py`,
+  `ike/repair.py`, `ike/shieldpanel.py`, `ike/window.py`,
+  tests/test_site_workers.py.)
+
+- **Dark Engine: a site's dark logo with a small coloured mark is made light**
+  (the owner: on one site its name stayed dark on the dark page).
+  The logo is a picture of dark grey letters beside a small coloured mark, on
+  transparency; the engine lifts a flat dark drawing (a logo, an icon) but
+  the coloured mark made this one look like a cut-out photo of many tones.
+  Now a picture that is mostly dark grey ink with hardly anything bright is
+  lifted too, but only when the page itself says it is its logo (the owner:
+  "recognise whether they are logos, do not generalise"): "logo" in its file
+  name or in its link's or holder's name, the link back to the site's home,
+  or the site's name as its text. The same picture anywhere else, a dark
+  product or a portrait stays as before. A battery of 26 ways a light site
+  puts dark text on screen found three more of the same kind, now lifted
+  as well, logos only: a logo drawn large for fine screens (pictures over
+  512 x 512 were left as photos), a logo from another site that allows it
+  (CORS; it is asked once more without credentials, as backgrounds are) and
+  a logo given as a background whose file is named "logo". Still left: a
+  logo from another site that does not allow it (it cannot be read), and
+  text drawn in a canvas (charts) (`ike/darkengine.js`,
+  tests/test_dark_engine_experiment.py).
+
+- **The octagon stays still** (the owner: it moved at every block, as its
+  number grew): the number stands before the octagon, a little smaller (half
+  the octagon's height, it was 0.6), in three cells of the same width (from
+  1000 on "1k", "2k"... "99k"; the full number stays in the shield's panel),
+  so the shield's button keeps one width and neither the octagon nor the
+  icons Qt shows before it in the address bar (the zoom's sign, a site's
+  question) move any more. Two rails frame the number (the owner's choice
+  "A" of the preview): the octagon's rim goes on above and below it, 2 px
+  away from its slanted edges, as far as the number's first figure (shorter for "7",
+  longer for "128"), the ends cut at 45 degrees as the logo's letters, the
+  rim's blue lighter towards them; drawn as one path made once for each
+  width of the number. The "+N" rises before the number; the pulse ring
+  and I.K.E. Interference follow the octagon where it is
+  (`ike/shieldpanel.py` ShieldButton, `ike/polish.py` ShieldCount).
+- **No clear button in the address bar** (the owner): a click on the bar
+  chooses its whole text, so typing replaces it; a long address stops 8 px
+  before the number's rails instead of running into them (`ike/urlbar.py`).
+- **Translate, fixed beside the address bar, with its panel** (the owner):
+  out of the bar, right after the bookmark button, neither moved nor hidden
+  (but where I.K.E.'s translation is switched off), greyed on pages that
+  cannot be translated; the bar, the bookmark button and Translate are
+  centred as one block. Its panel, in the style of the other buttons'
+  panels: the page's own language, the languages to translate from and
+  into, "Translate the page into ...", "Show the original page" on a
+  translation, the service for pages (Google Translate, I.K.E.'s since
+  1.1.6; Yandex Translate; or an address of one's own, the Settings'
+  "Translation service" of before, kept as it was), the text selected in
+  the page sent to DeepL, Google or Lingva in a new tab (at most 3000
+  characters), the sites always translated (never in a private window, and
+  not again in a tab where its original was asked for), and a line on what
+  leaves I.K.E. and when. Measured on 2026-11-28: Google's and Yandex's
+  page addresses translate a whole page; Microsoft's page translator no
+  longer answers, so it is not offered (`ike/translate.py`,
+  `ike/translatepanel.py`, three new settings: translate_service,
+  translate_target, translate_sites; its texts in the 59 language packs).
+- **The vertical tabs keep the width the user gave them** (the owner: "once
+  set, it must follow the user's decision in every case; only when the user
+  changes it is it kept again"): only a drag of the panel's edge keeps a
+  width now. A start with the tabs hidden wrote the panel's smallest width
+  (120) over the user's, so after a restart the panel came back narrow, and
+  the hidden panel slid in at least 160 wide whatever the user's width
+  (`ike/features.py`).
+- **The bookmarks bar a few pixels lower** (the owner): each bookmark's
+  button 4 px lower than the style makes it, 34 → 30 px with Breeze, its
+  icon and text unchanged (`ike/window.py` BookmarksBar).
+- **A private window all in its purple** (the owner): the bookmarks bar and
+  the tabs, the horizontal row or the vertical panel, get the navigation
+  bar's purple, also with an interface theme (`polish.PrivateTint`); the
+  "Private" badge as Breeze marks a chosen item (the owner's choice "A" of
+  the preview): a light purple fill, a clear purple edge, the icon in
+  purple, the text deep purple on light themes and pale on dark ones.
+- **The window buttons as in Dolphin** (the owner, without the system's
+  title bar): minimize and maximize under the mouse show a full circle in
+  the text's colour (white on a dark theme) with the symbol in the window's
+  colour, as Breeze's window buttons; the circle exactly as large as the
+  close button's red disc and placed as it is, the buttons the same square
+  ("no asymmetry").
+
 ## 1.1.32
 
 - **Sign-in pages no longer wait for ever for passkeys** (the owner: "we must

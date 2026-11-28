@@ -222,35 +222,65 @@ def shield_icon(level, size=22, grow=1.0, letter=1.0):
 
 
 class ShieldButton(QToolButton):
-    """Draw both the icon and the counter on the same vertical centre line."""
+    """The octagon and its number on the same vertical centre line.
 
-    GAP = 4
+    1.1.33 (the owner: the octagon moved at every block, as its number grew):
+    the octagon keeps its place at the end of the address bar and the number
+    stands before it, right-aligned, a little smaller, in three cells of the
+    same width (from 1000 on "1k", "2k"...). The button is always as wide as an
+    octagon and three cells, so neither the octagon nor the icons Qt shows
+    before it in the bar move any more."""
+
+    GAP = 3
+    CELLS = 3
+    # the number in the logo's typeface and the colour of its K, discreet (1.1.30);
+    # 1.1.33: 0.5 of the octagon's side (it was 0.6)
+    COUNT_SIZE = 0.5               # of the octagon's side, in pixels of the typeface
 
     def icon_rect(self):
-        """Where the octagon is drawn (the pulse ring opens around it, 1.1.27)."""
+        """Where the octagon is drawn: the end of the button (the pulse ring
+        opens and the interference runs around it, 1.1.27)."""
         side = min(self.width(), self.height(), self.iconSize().height())
-        x = self.width() - side if self.isRightToLeft() else 0
+        x = 0 if self.isRightToLeft() else self.width() - side
         return QRectF(x, (self.height() - side) / 2, side, side)
 
-    def count_end(self):
-        """Where the number beside the octagon ends (the "+N" rises after it)."""
-        r = self.icon_rect()
+    def shown_text(self):
+        """The number as drawn: three signs at most (the full number is the
+        button's text, its tooltip and the shield panel's)."""
         text = self.text()
-        if not text:
-            return r.right()
-        return r.right() + self.GAP + self.count_width(text)
-
-    # 1.1.30, the owner: the number in the logo's typeface and the colour of its K, discreet
-    COUNT_SIZE = 0.6               # of the octagon's side, in pixels of the typeface
+        if not text.isdigit():
+            return text
+        n = int(text)
+        return text if n < 1000 else "%dk" % min(99, n // 1000)
 
     def count_pixels(self):
         return max(9, round(self.iconSize().height() * self.COUNT_SIZE))
 
-    def count_width(self, text):
+    def cell(self):
+        """The width of one cell: the typeface's widest figure."""
         from . import cyberfont
-        if cyberfont.usable(text, self.count_pixels()):
-            return cyberfont.width(text, self.count_pixels())
-        return self.fontMetrics().horizontalAdvance(text)
+        if cyberfont.usable("0", self.count_pixels()):
+            return cyberfont.width("0", self.count_pixels())
+        return self.fontMetrics().horizontalAdvance("0")
+
+    def count_width(self, text):
+        return self.cell() * len(text)
+
+    def count_span(self):
+        """(left, right) of the number as drawn, in the button; empty at the octagon."""
+        r = self.icon_rect()
+        w = self.count_width(self.shown_text()) if self.text() else 0
+        if self.isRightToLeft():
+            return (r.right() + self.GAP, r.right() + self.GAP + w) if w else (r.right(), r.right())
+        return (r.left() - self.GAP - w, r.left() - self.GAP) if w else (r.left(), r.left())
+
+    def count_start(self):
+        """Where the number begins (the "+N" rises before it)."""
+        return self.count_span()[0]
+
+    def count_end(self):
+        """Where the number ends."""
+        return self.count_span()[1]
 
     def count_colour(self):
         from . import cyberfont
@@ -259,17 +289,85 @@ class ShieldButton(QToolButton):
         return cyberfont.k_colour(pal.color(QPalette.ColorRole.Base), pal.color(QPalette.ColorRole.Text))
 
     def _count_area(self, x, side, rtl):
-        """Where the count is drawn: beside the octagon, the whole height."""
+        """Where the number is drawn: beside the octagon, the whole height."""
         from PyQt6.QtCore import QRect
         gap = self.GAP
-        return (QRect(0, 0, max(0, int(x - gap)), self.height()) if rtl
-                else QRect(int(x + side + gap), 0, self.width(), self.height()))
+        return (QRect(int(x + side + gap), 0, self.width(), self.height()) if rtl
+                else QRect(0, 0, max(0, int(x - gap) + 1), self.height()))
 
     def sizeHint(self):
         side = self.iconSize().height()
-        text = self.text()
-        count_width = self.GAP + int(round(self.count_width(text) + 0.49)) if text else 0
-        return QSize(side + count_width, side)
+        return QSize(side + self.GAP + int(round(self.CELLS * self.cell() + 0.49)) + self.RAIL_CUT, side)
+
+    RAIL_CUT = 3                   # px of the rails' ends cut at 45 degrees
+    RAIL_SPACE = 2                 # px between the octagon's rim and the rails (1.1.33, the owner)
+
+    def rails(self):
+        """The two rails (1.1.33, the owner's choice "A" of the preview): the octagon's
+        rim goes on, above and below the number, as far as its first figure, the
+        ends cut at 45 degrees as the logo's letters. Each rail starts RAIL_SPACE pixels
+        from where the octagon's slanted edge crosses the rail's height, following its rim.
+        Returns ([top points, bottom points], the rail's width)."""
+        from math import floor, sqrt
+        r = self.icon_rect()
+        _poly, side, stroke = octagon(r, TOOLBAR_SHIELD_GROW)
+        edge = (side - stroke) / 2                  # as octagon() draws it
+        cut_oct = edge * (sqrt(2) - 1)
+        dpr = max(1.0, self.devicePixelRatioF())
+        width = max(1.0, round(stroke * 0.62 * dpr)) / dpr
+        cx, cy = r.center().x(), self.height() / 2
+        half = self.count_pixels() * 0.5             # half the figures' height
+        d = min(half + 3.5, edge)                    # how far from the middle the rails run
+        # on whole device pixels, so a thin line stays sharp
+        top = floor((cy - d) * dpr) / dpr + width / 2
+        bottom = floor((cy + d) * dpr) / dpr + width / 2
+        rtl = self.isRightToLeft()
+        start, end = self.count_span()
+        cut = self.RAIL_CUT
+        lines = []
+        for y, toward in ((top, 1), (bottom, -1)):
+            off = abs(y - cy)
+            # where the line at this height meets the octagon's slanted edge (its outer side),
+            # then RAIL_SPACE pixels away from it (the owner: not stuck to the shield)
+            meet = edge - max(0.0, off - cut_oct) + stroke / 2 + self.RAIL_SPACE
+            if rtl:
+                inner, outer = cx + meet, end + 2
+                lines.append([QPointF(inner, y), QPointF(outer - cut, y), QPointF(outer, y + cut * toward)])
+            else:
+                inner, outer = cx - meet, start - 2
+                lines.append([QPointF(inner, y), QPointF(outer + cut, y), QPointF(outer, y + cut * toward)])
+        return lines, width
+
+    def _paint_rails(self, p):
+        """The rails, as a path made once for each number's width and the button's
+        size (a repaint of the octagon's animation only strokes it again): the
+        rim's blue, full at the octagon and lighter towards the cut ends."""
+        from PyQt6.QtGui import QBrush, QLinearGradient, QPainterPath, QPen
+        key = (self.width(), self.height(), self.iconSize().height(), len(self.shown_text()),
+               self.isRightToLeft(), self.devicePixelRatioF())
+        if key != getattr(self, "_rails_key", None):
+            lines, width = self.rails()
+            path = QPainterPath()
+            for pts in lines:
+                path.moveTo(pts[0])
+                for q in pts[1:]:
+                    path.lineTo(q)
+            rim = QColor("#3DAEE9")
+            soft = QColor(rim)
+            soft.setAlphaF(0.72)
+            g = QLinearGradient(lines[0][0], QPointF(lines[0][2].x(), lines[0][0].y()))
+            g.setColorAt(0.0, rim)
+            g.setColorAt(1.0, soft)
+            self._rails_key = key
+            self._rails_path = path
+            self._rails_pen = QPen(QBrush(g), width, Qt.PenStyle.SolidLine,
+                                   Qt.PenCapStyle.FlatCap, Qt.PenJoinStyle.MiterJoin)
+        p.save()
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setPen(self._rails_pen)
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.drawPath(self._rails_path)
+        p.restore()
 
     def paintEvent(self, event):
         option = QStyleOptionToolButton()
@@ -280,7 +378,7 @@ class ShieldButton(QToolButton):
         self.style().drawComplexControl(QStyle.ComplexControl.CC_ToolButton, option, p, self)
         side = min(self.width(), self.height(), self.iconSize().height())
         rtl = self.isRightToLeft()
-        x = self.width() - side if rtl else 0
+        x = self.icon_rect().x()
         pm = self.icon().pixmap(QSize(side, side), self.devicePixelRatioF())
         p.drawPixmap(QPointF(x, (self.height() - pm.deviceIndependentSize().height()) / 2), pm)
         anim = getattr(self, "interference", None)
@@ -288,21 +386,28 @@ class ShieldButton(QToolButton):
             # I.K.E. Interference (1.1.32): over the octagon's own rim, never over its letter
             polygon, _side, stroke = octagon(self.icon_rect(), TOOLBAR_SHIELD_GROW)
             anim.paint(p, polygon, stroke)
-        text = self.text()
+        if self.text():
+            self._paint_rails(p)
+        text = self.shown_text() if self.text() else ""
         if text and not event.rect().intersects(self._count_area(x, side, rtl)):
             text = ""                  # only the octagon is painted again (its animation)
-        from . import cyberfont
-        if text and cyberfont.usable(text, self.count_pixels()):
-            w = self.count_width(text)
-            left = x - self.GAP - w if rtl else x + side + self.GAP
-            cyberfont.paint(p, left, self.height() / 2, text, self.count_pixels(), self.count_colour())
-        elif text:
+        if text:
+            from . import cyberfont
+            px, cell = self.count_pixels(), self.cell()
+            left = self.count_start()
+            colour = self.count_colour()
+            cyber = cyberfont.usable(text, px)
             fm = p.fontMetrics()
-            left = x - self.GAP - fm.horizontalAdvance(text) if rtl else x + side + self.GAP
-            p.setPen(self.palette().color(QPalette.ColorRole.ButtonText))
-            bounds = QFontMetricsF(p.font()).tightBoundingRect(text)
-            baseline = self.height() / 2 - bounds.center().y()
-            p.drawText(QPointF(left, baseline), text)
+            if not cyber:
+                p.setPen(self.palette().color(QPalette.ColorRole.ButtonText))
+                baseline = self.height() / 2 - QFontMetricsF(p.font()).tightBoundingRect(text).center().y()
+            for i, ch in enumerate(text):
+                # each sign centred in its cell: a narrow "1" moves nothing
+                centre = left + cell * (i + 0.5)
+                if cyber:
+                    cyberfont.paint(p, centre - cyberfont.width(ch, px) / 2, self.height() / 2, ch, px, colour)
+                else:
+                    p.drawText(QPointF(centre - fm.horizontalAdvance(ch) / 2, baseline), ch)
         p.end()
 
 
@@ -561,8 +666,18 @@ class ShieldPanel(QWidget):
         QTimer.singleShot(0, self._resize_popup)     # rows may have appeared or gone
 
     def _repair(self):
+        f = self.win.app.diagnosis.finding(self.win.current_view())
+        if f is not None and f.keys == ("kontrol",):
+            # Maximum refused the site's own workers (2026-11-28): no repair
+            # lets them in at Maximum; the user chooses Kontrol for the site
+            self._use_kontrol()
+            return
         self.win.shield_menu.hide()
         self.win.repair_site()
+
+    # Maximum's own finding (incompat.MaximumWorkers): what the one choice means
+    KONTROL_CHOICE = _t("“Use Kontrol on this site” lets them run on this site only, "
+                        "with your computer's real details; Maximum stays on everywhere else.")
 
     # the consequence of the narrow repair, said before the user chooses it
     REPAIR_CHANGES = _t("“Repair this site” turns off only that protection, for this site only; "
@@ -574,6 +689,7 @@ class ShieldPanel(QWidget):
         forward (1.1.32). Opening or closing the panel changes nothing."""
         state, text = self.win.interference_state()
         lines = []
+        f = None
         if state == "danger":
             lines.append("⛔ " + T(text))
         elif state is not None:
@@ -581,7 +697,10 @@ class ShieldPanel(QWidget):
             lines.append("⚠ " + T(text))
             if f is not None:
                 lines.append(T(f.cause))
-                lines.append(T(self.REPAIR_CHANGES) if f.keys else T(self.HELP))
+                if f.keys == ("kontrol",):
+                    lines.append(T(self.KONTROL_CHOICE))
+                else:
+                    lines.append(T(self.REPAIR_CHANGES) if f.keys else T(self.HELP))
         v = self.win.current_view()
         if state is None and v is not None and getattr(v, "_ike_confirmed", None) is not None \
                 and v._ike_confirmed == getattr(v, "_ike_loads", None):
@@ -597,6 +716,11 @@ class ShieldPanel(QWidget):
             font.setBold(incompat)
             self.repair_btn.setFont(font)
         self.repair_btn.setDefault(incompat)
+        # at Maximum the one choice for refused workers is Kontrol for the site
+        kontrol = f is not None and f.keys == ("kontrol",)
+        label = T(self.USE_KONTROL) if kontrol else T("Repair this site…")
+        if self.repair_btn.text() != label:
+            self.repair_btn.setText(label)
         host = self.win.current_host()
         cfg = self.win.app.config
         if incompat:
@@ -609,30 +733,65 @@ class ShieldPanel(QWidget):
         else:
             self.repair_btn.setVisible(bool(host) and cfg.level_for(host) != "off" and bool(cfg["repair_button"]))
 
-    WORKERS_RUN = _t("This site uses background programs: it works better, but protects you a little less.")
+    WORKERS_RUN = _t("This site uses background programs that cannot be protected: "
+                     "they can show your computer's real details. Block them if you prefer more protection.")
     WORKERS_BLOCKED = _t("This site's background programs are blocked: more protection, but the site may not work.")
+    WORKERS_MAX = _t("Maximum blocks this site's background programs, because they cannot be protected: "
+                     "the site may not work. Kontrol lets them run on this site.")
+    USE_KONTROL = _t("Use Kontrol on this site")
 
     def _show_workers(self, host, level, st):
-        """The quiet line about the site's own workers (1.1.32): shown only
-        where they ran, or where the user blocked them; never on a page of a
-        safety warning (they stay out there, whatever is chosen here)."""
+        """The quiet line about the site's own workers that cannot be
+        protected: at Kontrol (1.1.32) shown where they ran in this session or
+        where the user blocked them, with the block and its undo; at Maximum
+        (2026-11-28) shown where they were refused, with Kontrol for the site
+        as the user's own choice (no exception at Maximum). Never on a page
+        of a safety warning (they stay out there at every level)."""
         cfg = self.win.app.config
         sh = self.win.app.shields
-        blocked = bool(host) and cfg.site_opt(host, "workers") is True
-        ran = bool(host) and bool(st.get("workers_open"))
-        show = (bool(host) and rank(level) >= 3 and cfg.site_opt(host, "fp") is not False
-                and (ran or blocked) and not sh.worker_danger(host))
+        lv = rank(level)
+        fp_on = bool(host) and cfg.site_opt(host, "fp") is not False
+        danger = bool(host) and sh.worker_danger(host)
+        self._workers_kontrol = False
+        if lv >= 4:
+            show = bool(host) and bool(st.get("workers")) and not danger
+            if show:
+                self._workers_kontrol = True
+                self.workers_line.setText(T(self.WORKERS_MAX))
+                self.workers_btn.setText(T(self.USE_KONTROL))
+        else:
+            blocked = bool(host) and cfg.site_opt(host, "workers") is True
+            ran = bool(host) and (bool(st.get("workers_open")) or sh.workers_ran(host, self.win.private))
+            show = bool(host) and lv == 3 and fp_on and (ran or blocked) and not danger
+            if show:
+                self.workers_line.setText(T(self.WORKERS_BLOCKED if blocked else self.WORKERS_RUN))
+                self.workers_btn.setText(T("Allow them again") if blocked else T("Block them on this site"))
         self.workers_line.setVisible(show)
         self.workers_btn.setVisible(show)
-        if show:
-            self.workers_line.setText(T(self.WORKERS_BLOCKED if blocked else self.WORKERS_RUN))
-            self.workers_btn.setText(T("Allow them again") if blocked else T("Block them on this site"))
+
+    def _use_kontrol(self):
+        """Kontrol for this site, chosen by the user (2026-11-28): the site's
+        own workers that cannot be protected run there, with the computer's
+        own values; every other protection of Kontrol stays on. Undone from
+        the site's level in this panel."""
+        host = self.win.current_host()
+        if not host:
+            return
+        self.win.app.config.set_site_level(host, "strict", explicit=True)
+        v = self.win.current_view()
+        if v is not None:
+            self.win.app.diagnosis.resolved(v)
+        self._apply()
 
     def _toggle_workers(self):
         """Block the site's own workers on this site, or allow them again:
-        remembered for the site, the page loaded again (1.1.32)."""
+        remembered for the site, the page loaded again (1.1.32). At Maximum
+        the button offers Kontrol for the site instead."""
         host = self.win.current_host()
         if not host:
+            return
+        if getattr(self, "_workers_kontrol", False):
+            self._use_kontrol()
             return
         cfg = self.win.app.config
         if cfg.site_opt(host, "workers") is True:

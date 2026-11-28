@@ -54,13 +54,15 @@ def steps(ike, qapp, out):
     out["movable"] = "bookmark" in [k for k, _a, _x in win._nav_items]
     b = nav.widgetForAction(win.act_tb_bookmark)
     ub = win.urlbar
+    tr = nav.widgetForAction(win.act_tb_translate)
     def place():
         u = QPoint(ub.mapTo(nav, QPoint(0, 0)))
         p = b.mapTo(nav, QPoint(0, 0))
+        # the block: the bar, the bookmark button and (1.1.33) the fixed Translate button after it
         return [p.x() - (u.x() + ub.width()),                                # the gap
                 (2 * p.y() + b.height()) - (2 * u.y() + ub.height()),        # 2 x the difference of the middles
-                ub.mapTo(win, QPoint(0, 0)).x(), b.mapTo(win, QPoint(0, 0)).x() + b.width(), win.width(),
-                b.isVisible(), min(w.width() for w in win._nav_spacers)]
+                ub.mapTo(win, QPoint(0, 0)).x(), tr.mapTo(win, QPoint(0, 0)).x() + tr.width(), win.width(),
+                b.isVisible() and tr.isVisible(), min(w.width() for w in win._nav_spacers)]
     out["place"] = {}
     for width in (1920, 1500, 1280, 1000):
         win.resize(width, 800)

@@ -33,6 +33,15 @@ MODERN = """<!doctype html><style id="modern">
 <p class="translucent">Translucent text</p>"""
 ICON = ('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24">'
         '<path fill="%s" d="M4 4H20V20H4Z"/></svg>')
+# a site's logo: dark grey letters beside a small coloured mark, on transparency
+LOGO = ('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="44">'
+        '<polygon fill="#1ea860" points="2,42 22,2 42,42"/><circle fill="#fff" cx="22" cy="28" r="5"/>'
+        '<g fill="#222">' + "".join('<rect x="%d" y="6" width="22" height="32"/>' % x
+                                    for x in (52, 80, 108, 136, 164)) + '</g></svg>')
+# a cut-out portrait: corners as clear, but skin, hair and clothes of many tones
+AVATAR = ('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">'
+          '<circle fill="#e0b090" cx="32" cy="26" r="14"/><path fill="#3a2a20" d="M18 22a14 14 0 0 1 28 0z"/>'
+          '<path fill="#2050a0" d="M8 64a24 20 0 0 1 48 0z"/></svg>')
 SVG = """<!doctype html><style>#specific { fill: blue }</style>
 <svg width="24" height="24"><path id="specific" fill="red" d="M4 4H20V20H4Z"/>
 <path id="dynamic" fill="black" d="M4 4H20V20H4Z"/></svg>"""
@@ -59,6 +68,7 @@ def site():
         def do_GET(self):
             nonlocal tile
             content_type = "text/html; charset=utf-8"
+            extra = {}
             if self.path == "/slow.js":
                 time.sleep(0.3)
                 content_type = "application/javascript"
@@ -66,6 +76,20 @@ def site():
             elif self.path in ("/black.svg", "/white.svg"):
                 content_type = "image/svg+xml"
                 data = (ICON % self.path[1:-4]).encode()
+            elif self.path in ("/mark.svg", "/site-logo.svg", "/avatar.svg", "/cors-mark.svg"):
+                content_type = "image/svg+xml"
+                data = (AVATAR if self.path == "/avatar.svg" else LOGO).encode()
+                if self.path == "/cors-mark.svg":
+                    extra["Access-Control-Allow-Origin"] = "*"
+            elif self.path == "/big-mark.svg":
+                # a sharp logo for fine screens: drawn 1646 x 362, shown small
+                content_type = "image/svg+xml"
+                data = LOGO.replace('width="200" height="44">',
+                                    'width="1646" height="362" viewBox="0 0 200 44">').encode()
+            elif self.path == "/logo-background":
+                data = b"""<!doctype html><style>.box{display:block;width:200px;height:44px}</style>
+                    <a href="/" id="named" class="box" style="background-image:url(/site-logo.svg)"></a>
+                    <a href="/" id="unnamed" class="box" style="background-image:url(/mark.svg)"></a>"""
             elif self.path == "/delayed.svg":
                 release_image.wait(15)
                 content_type = "image/svg+xml"
@@ -133,6 +157,8 @@ def site():
             self.send_response(200)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(data)))
+            for name, value in extra.items():
+                self.send_header(name, value)
             self.end_headers()
             self.wfile.write(data)
 
@@ -379,6 +405,89 @@ def steps(ike, qapp, out):
     out = run_ike(steps.replace("__SITE__", site).replace("__FOREIGN__", site.replace("127.0.0.1", "localhost")),
                   settings={"dark_mode": "on", "dark_engine": "reader", "dark_engine_experiment": True})
     assert out["images"] == [False, True, False], out
+
+
+def test_dark_logo_with_a_coloured_mark_is_lifted_only_where_the_page_says_it_is_its_logo(run_ike, site):
+    """A site's logo: dark letters beside a small coloured mark. The same picture is lifted as the
+    site's logo (the link home, "logo" in its name) and left alone anywhere else; a
+    portrait in the link home is left alone too."""
+    steps = JS + '''
+def steps(ike, qapp, out):
+    view = ike.windows[0].current_view()
+    yield from load(view, "__SITE__/page")
+    yield from js(view, """(async () => {
+      const shown = [];
+      for (const [src, home] of [["/mark.svg", false], ["/mark.svg", true],
+                                 ["/site-logo.svg", false], ["/avatar.svg", true]]) {
+        const img = new Image();
+        if (home) {
+          const link = document.body.appendChild(document.createElement("a"));
+          link.href = "/";
+          link.appendChild(img);
+        } else document.body.appendChild(img);
+        img.src = src;
+        await img.decode();
+        shown.push(img);
+      }
+      await new Promise(done => setTimeout(done, 150));
+      window.liftResult = shown.map(img => img.classList.contains("ike-de-lift"));
+    })()""")
+    for _ in range(100):
+        result = yield from js(view, "JSON.stringify(window.liftResult || null)")
+        if result != "null":
+            out["lifted"] = json.loads(result)
+            break
+        yield 50
+'''
+    out = run_ike(steps.replace("__SITE__", site), settings={
+        "dark_mode": "on", "dark_engine": "ike", "shield_level": "maximum"})
+    assert out["lifted"] == [False, True, True, False], out
+
+
+def test_large_foreign_and_background_logos_are_lifted_only_as_the_sites_logo(run_ike, site):
+    """The same logo drawn large for fine screens, from another site that allows it
+    (CORS) and as a background named "logo" is lifted; large anywhere else, from
+    another site that does not allow it, and as a background of another name it is not."""
+    steps = JS + '''
+def steps(ike, qapp, out):
+    view = ike.windows[0].current_view()
+    yield from load(view, "__SITE__/page")
+    yield from js(view, """(async () => {
+      const shown = [];
+      for (const [src, home] of [["/big-mark.svg", true], ["/big-mark.svg", false],
+                                 ["__FOREIGN__/cors-mark.svg", true], ["__FOREIGN__/mark.svg", true]]) {
+        const img = new Image();
+        if (home) {
+          const link = document.body.appendChild(document.createElement("a"));
+          link.href = "/";
+          link.appendChild(img);
+        } else document.body.appendChild(img);
+        img.src = src;
+        await img.decode();
+        shown.push(img);
+      }
+      await new Promise(done => setTimeout(done, 400));
+      window.liftResult = shown.map(img => img.classList.contains("ike-de-lift"));
+    })()""")
+    for _ in range(100):
+        result = yield from js(view, "JSON.stringify(window.liftResult || null)")
+        if result != "null":
+            out["lifted"] = json.loads(result)
+            break
+        yield 50
+    yield from load(view, "__SITE__/logo-background")
+    for _ in range(100):
+        result = json.loads((yield from js(view, """JSON.stringify(['named', 'unnamed'].map(id =>
+            getComputedStyle(document.getElementById(id)).backgroundImage.indexOf('data:') >= 0))""")))
+        if result[0]:
+            break
+        yield 50
+    out["backgrounds"] = result
+'''
+    out = run_ike(steps.replace("__SITE__", site).replace("__FOREIGN__", site.replace("127.0.0.1", "localhost")),
+                  settings={"dark_mode": "on", "dark_engine": "reader", "dark_engine_experiment": True})
+    assert out["lifted"] == [True, False, True, False], out
+    assert out["backgrounds"] == [True, False], out
 
 
 def test_svg_presentation_colors_keep_their_cascade_and_follow_changes(run_ike, site):

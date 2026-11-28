@@ -484,8 +484,9 @@ def steps(ike, qapp, out):
     out["checks"] = {}
     def note(name, least=180):
         ub = win.urlbar
-        # the middle of the address bar and its bookmark button, one block (1.1.25)
-        bm = win.nav.widgetForAction(win.act_tb_bookmark)
+        # the middle of the address bar and its bookmark button, one block (1.1.25); since 1.1.33
+        # the fixed Translate button after it is part of the block
+        bm = win.nav.widgetForAction(win.act_tb_translate)
         middle = (ub.mapTo(win, QPoint(0, 0)).x() + bm.mapTo(win, QPoint(bm.width(), 0)).x()) // 2
         out["checks"][name] = [check(win, least), ub.width(), win.width(), middle, sorted(win.toolbar_spilled),
                                win._nav_spacers[0].width()]

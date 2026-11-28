@@ -32,7 +32,7 @@ from PyQt6.QtWidgets import (
 )
 
 from . import APP_LONG_NAME, APP_NAME, __version__, effects, polish
-from .config import LEVEL_NAMES, LEVELS
+from .config import LEVEL_NAMES, LEVELS, rank
 from .features import WindowFeatures, tab_icon
 from .i18n import T
 from .shieldpanel import TOOLBAR_LETTER, TOOLBAR_SHIELD_GROW, ShieldButton, ShieldPanel, shield_icon
@@ -387,6 +387,7 @@ class BookmarksBar(QToolBar):
             a.setData(title)
             a.triggered.connect(lambda _c=False, u=url: open_url(u))
             self._marks.append(a)
+            self._trim(self.widgetForAction(a))
         if not entries and hint:
             lab = QLabel("  " + hint, self)
             lab.setEnabled(False)
@@ -397,6 +398,30 @@ class BookmarksBar(QToolBar):
         self._more_action = self.addWidget(self._more)
         self._more_action.setVisible(False)
         self._timer.start()
+
+    TRIM = 4            # 1.1.33, the owner: the bar a few pixels lower (34 → 30 px with Breeze)
+
+    def _trim(self, btn):
+        """A bookmark's button TRIM pixels lower than the style makes it; its icon and
+        its text keep their size and stay in the middle."""
+        if btn is None:
+            return
+        btn.setMaximumHeight(16777215)
+        natural = btn.sizeHint().height()
+        least = max(self.iconSize().height(), btn.fontMetrics().height()) + 4
+        btn.setMaximumHeight(max(least, natural - self.TRIM))
+
+    private = False          # a private window's: the navigation bar's purple (1.1.33)
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        if self.private:
+            from PyQt6.QtGui import QPainter
+
+            from . import polish
+            p = QPainter(self)
+            p.fillRect(event.rect(), polish.private_tint())     # over the style's bar, under the buttons
+            p.end()
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -682,6 +707,13 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self._bookmark_gap.setFixedSize(0, 1)
         self.bookmark_gap_act = tb.addWidget(self._bookmark_gap)
         tb.addAction(self.act_tb_bookmark)
+        # 1.1.33 (the owner): "Translate" out of the address bar, fixed right after the bookmark
+        # button, with its panel (translatepanel.py); neither moved nor hidden, but where I.K.E.'s
+        # translation is switched off (Settings → Extensions)
+        self.act_tb_translate = self._action(T("Translate"), self.show_translate_panel, None,
+                                             ("translate", "crow-translate-tray", "preferences-desktop-locale"),
+                                             T("Translate this page or the text you selected"))
+        tb.addAction(self.act_tb_translate)
         # the lock opens the site information panel (siteinfo.py)
         from .siteinfo import SiteInfoPanel
         self.site_info_menu = polish.round_menu(QMenu(self))
@@ -867,6 +899,12 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.bookbar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.addToolBarBreak()
         self.addToolBar(self.bookbar)
+        if self.private:
+            # 1.1.33 (the owner): the bookmarks bar and the tabs, horizontal or vertical,
+            # in the navigation bar's purple
+            self.bookbar.private = True
+            self._private_tint = polish.PrivateTint(self, (self.htab_row, self.tabbar, self.vtab_panel,
+                                                           self.vtabs.viewport()))
         self._build_customise_bar()
 
     def _build_customise_bar(self):
@@ -2280,7 +2318,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             self.act_tb_bookmark.setIcon(icon("bookmarks-bookmarked" if marked else "bookmark-new",
                                               SP.SP_DialogApplyButton if marked else SP.SP_DialogOpenButton))
         self.act_tb_bookmark.setToolTip(T("Remove bookmark") if marked else T("Bookmark this page"))
-        self.urlbar.translate_act.setVisible(scheme in ("http", "https") and self.ext_on("translate"))
+        self.act_tb_translate.setVisible(self.ext_on("translate"))
+        self.act_tb_translate.setEnabled(scheme in ("http", "https"))
         self.sync_engine()
         self.sync_dark_icon(url)
         self._sync_forward_icon()
@@ -2315,6 +2354,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         if getattr(view, "site_colour_host", None) != host:
             view.site_colour_host = host             # another site: its own colour comes with it
             view.site_colour = None
+        self.translate_always(view)                  # a site the user has always translated (1.1.33)
         if view is self.current_view():
             self.lookalike_bar.show_for(view)
             self.secure_bar.show_for(view)
@@ -2542,7 +2582,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         return popups[key]
 
     PANEL_ACTIONS = {"dark": "act_dark", "zoom": "act_tb_zoom", "downloads": "act_downloads",
-                     "clean": "act_tb_clean"}
+                     "clean": "act_tb_clean", "translate": "act_tb_translate"}
 
     def _panel_anchor(self, key):
         """The panel's button, or » when it did not fit in the toolbar, or the menu."""
@@ -2612,6 +2652,16 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         """The zoom panel under the toolbar's Zoom button: it stays open while the
         zoom is changed."""
         return self._show_panel("zoom", self._zoom_factory)
+
+    # the translate panel (translatepanel.py, 1.1.33)
+    @staticmethod
+    def _translate_factory(win):
+        from .translatepanel import TranslatePanel
+        return TranslatePanel(win)
+
+    def show_translate_panel(self, *_):
+        """The translate panel under the fixed Translate button."""
+        return self._show_panel("translate", self._translate_factory)
 
     # the downloads panel (downloadpanel.py)
     @staticmethod
@@ -2792,6 +2842,11 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             return False
         if self.app.shields.worker_danger(host):
             return False                        # a page of a warning the user went through: never green
+        if self.app.shields.workers_ran(host, self.private) and cfg.site_opt(host, "workers") is not True:
+            # Kontrol: the site's own workers that cannot be protected ran in
+            # this session (its service and shared workers live on): the
+            # protection is not whole there, so no green (2026-11-28)
+            return False
         if not self.app.diagnosis.settled(view):
             return False
         now = time.monotonic()
@@ -2819,9 +2874,31 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             return True
         return any(cfg.site_opt(host, k) is False for k in self.EXCEPTION_KEYS)
 
-    def _confirm(self, view, load_no):
+    # in I.K.E.'s own world (the page cannot answer it): is the page in the
+    # hands of a service worker? At Kontrol and Maximum no service worker of a
+    # site's file has the protection; one registered before (at a lower level,
+    # in an earlier session) still serves the page it was started for, as the
+    # engine keeps a page's controller until it is left (fingerprint.js
+    # unregisters it at Maximum, Qt cannot stop it at once): no green there
+    SW_CONTROLLER_JS = "!!(navigator.serviceWorker && navigator.serviceWorker.controller)"
+
+    def _confirm(self, view, load_no, checked=False):
         if not self.confirm_due(view, load_no):
             return
+        if not checked:
+            try:
+                level = rank(self.app.config.level_for(view.url().host().lower()))
+            except RuntimeError:
+                return
+            if level >= 3:
+                from PyQt6.QtWebEngineCore import QWebEngineScript
+                try:
+                    view.page().runJavaScript(
+                        self.SW_CONTROLLER_JS, QWebEngineScript.ScriptWorldId.ApplicationWorld,
+                        lambda r, v=view, n=load_no: None if r is not False else self._confirm(v, n, True))
+                except RuntimeError:
+                    pass
+                return
         if self.shield_btn.interference.confirm():
             view._ike_confirmed = load_no
             view._ike_confirmed_site = (view.url().host().lower(), time.monotonic())
@@ -2998,6 +3075,20 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             from PyQt6.QtPrintSupport import QPrintPreviewDialog
         except ImportError:
             QPrintPreviewDialog = None
+        old = getattr(self, "_print_preview", None)
+        if old is not None:
+            try:
+                old.close()
+            except RuntimeError:
+                pass
+        from . import printpreview
+        if printpreview.available():
+            # the engine's own PDF of the page, in I.K.E.'s print window (printpreview.py)
+            dlg = printpreview.PrintPreview(v, self)
+            dlg.finished.connect(lambda _r, d=dlg: self._print_preview_closed(d))
+            self._print_preview = dlg
+            dlg.open()
+            return
         printer = QPrinter(QPrinter.PrinterMode.HighResolution)
         if QPrintPreviewDialog is None:
             dlg = QPrintDialog(printer, self)
@@ -3005,14 +3096,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                 self._printer = printer
                 v.print(printer)
             return
-        # the preview first: the pages as they will be printed, then the
-        # system's print window from its Print button (Qt's own example)
-        old = getattr(self, "_print_preview", None)
-        if old is not None:
-            try:
-                old.close()
-            except RuntimeError:
-                pass
+        # without QtPdf (python-pyqt6-pdf, optional): Qt's own preview first, then
+        # the system's print window from its Print button (Qt's own example)
         dlg = QPrintPreviewDialog(printer, self)
         dlg.setWindowTitle(T("Print preview") + " — " + (v.title() or v.url().toString()))
         dlg.resize(980, 760)
@@ -3021,6 +3106,10 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self._printer = printer
         self._print_preview = dlg
         dlg.open()
+
+    def _print_preview_closed(self, dlg):
+        if getattr(self, "_print_preview", None) is dlg:
+            self._print_preview = None
 
     def _paint_for_print(self, view, printer):
         """The page drawn into the preview's or the printer's pages. The engine
@@ -3338,11 +3427,12 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.bookmark_gap_act.setVisible(width > 0)
 
     def _bookmark_block(self):
-        """The width the bookmark button adds to the address bar (its gap and the
-        button), as the toolbar lays them out."""
+        """The width the bookmark button adds to the address bar (its gap, the
+        button and, since 1.1.33, the Translate button after it), as the toolbar
+        lays them out."""
         gap = max(0, self.nav.layout().spacing())
         extra = 0
-        for a in (self.bookmark_gap_act, self.act_tb_bookmark):
+        for a in (self.bookmark_gap_act, self.act_tb_bookmark, self.act_tb_translate):
             w = self.nav.widgetForAction(a)
             if w is not None and a.isVisible():
                 extra += w.sizeHint().width() + gap
@@ -3769,6 +3859,12 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         if view is not None and host:
             # the probable cause, when the diagnosis found one (incompat.py, 1.1.32)
             f = self.app.diagnosis.finding(view)
+            if f is not None and f.host == host and tuple(f.keys) == ("kontrol",):
+                # Maximum refused the site's unprotectable workers (incompat.MaximumWorkers): no
+                # search turns protections off; the shield explains and offers "Use Kontrol on
+                # this site", the user's own choice (the owner's decision of 2026-11-28)
+                self.show_shield_menu()
+                return
             self.repair_bar.start(view, host, f.keys if f is not None and f.host == host else ())
 
     def closeEvent(self, event):

@@ -85,6 +85,7 @@ kind; fixed too:
 | FP-H-B | The site's seed readable from an inline worker's own address (`fetch(self.location.href)`, `ErrorEvent.filename`, a `data:` address) | The prelude revokes its address first; location and errors name the page's address and line; a `data:` worker gets a seed of its own | A worker's `Error().stack` still names the revoked address |
 | FP-H-D | Fonts at Kontrol: `local()`, the masks as an oracle (U+E000, `fonts.load()`), another realm's `clear()`, workers, names outside the list | Masks over U+D800 (no text reaches them), `local()` of a masked name fails, any realm's `clear()` refills, `load()` filtered, masks in inline workers, every installed family masked | CSS `@font-face { src: local() }` and workers loaded from an address still find installed fonts: only a font allowlist for the whole engine closes them (to decide) |
 | FP-H-E, M-1, M-8 | Pixels without noise through WebGL2 pack buffers, `readPixels` into other arrays and in workers, `VideoFrame.copyTo`; analyser byte data; float16 reads corrupted | Each route noised (bytes only; float results stay exact); float16 values get their own noise | WebGPU read-back not checked (no adapter in the tests) |
+| EPL-1, EPL-2 (2026-11-28) | A `VideoEncoder`'s chunks of a `VideoFrame` made from a canvas (or from an `ImageBitmap` of one, an `OffscreenCanvas`, a worker's), and the samples an `AudioWorkletNode` reads (its inputs and its own parameters), were the engine's real values at every level | A `VideoFrame` or an `ImageBitmap` made from a canvas (page or worker, `transferToImageBitmap` too) is made from its exported, noisy copy; what reaches a worklet's input or any `AudioParam` comes through a `GainNode` of the site's factor (±0.1 %, never 1), connect and disconnect answering as the engine's (`tests/test_fp_media_reads.py`, reviewed by Fable 5.2) | The audio factor is one plain number per input: ratios between samples stay, and a page that feeds a known constant (a `ConstantSourceNode`) can read the factor and divide it out (as in Brave; `getChannelData` and the analyser keep their per-sample noise). A canvas's `captureStream()` (and what a `MediaStreamTrackProcessor` reads of it) stays the engine's. Cost: a frame made from a 1280×720 canvas takes about 7-10 ms more (measured on Arch, software GL; under 1 ms with the protection off) |
 | N3 | Noise removable by a majority vote over reads with one corner changed, and audio factors read from a buffer of known samples | The noise depends on each pixel's colour and its neighbour's, each sample's value and the one before it: neither the place nor the whole picture | Areas of one plain colour are left as they are (they say nothing about the computer); noise of any kind cannot resist a script written against it (audit, I-1) |
 | FP-M-5 | Error stacks named the protection (`userscript:ike-fp`) | Neutral script names; the protection's lines taken out of stacks | A page that sets `Error.prepareStackTrace` still sees the frames |
 | FP-M-6 | The plugin list recognisable (the prototype's `item()`/`length`/`name` threw; own properties on the invented entries) | The engine's own getters and methods answer for the list and the invented entries | - |
@@ -134,11 +135,18 @@ routes useless; it cannot stop a script written against it:
   the page; elsewhere such a worker keeps the protection or does not start.
   A worker from a site's file at Maximum is still refused rather than run
   without the protection (at Kontrol see the next point).
-- **The site's own workers at Kontrol and Maximum** (1.1.32, the owner's
-  decisions after the web compatibility campaign,
-  docs/review/web-compat-2026-11.md, and for Maximum the same day: "i siti
-  devono funzionare, almeno quelli fidati"; docs/review/fp-audit-1.1.32.md
-  measured what they show): a
+- **The site's own workers at Kontrol** (1.1.32, the owner's decision after
+  the web compatibility campaign, docs/review/web-compat-2026-11.md;
+  docs/review/fp-audit-1.1.32.md measured what they show). **At Maximum they
+  are always refused** (the owner's decision of 2026-11-28 after the worker
+  guard study, docs/review/worker-guard-study.md: the strictness of 1.1.31,
+  with no exception at Maximum, neither the site's "workers allowed" choice
+  made at Kontrol nor its fingerprinting switch; the shield explains it and
+  offers Kontrol for the site as the user's own choice; "Repair this site"
+  opens that explanation instead of a search that would turn protections
+  off). The one older carve-out stays: PayPal's and Stripe's own frames in a
+  shop are never blocked or changed by the network rules (1.1.14), their
+  workers included. At Kontrol: a
   site's service workers, shared workers, and dedicated workers from its own
   files when its policy refuses the protected copy (WhatsApp, Telegram,
   Google's apps, GitHub) run with the engine's own values: the real graphics
@@ -149,14 +157,15 @@ routes useless; it cannot stop a script written against it:
   can make one either), plus what those files import themselves (a push
   notification library, for example). Every worker a page's script can make
   from its own text keeps the protection. Balanced has always let them run
-  (the same values). They stay out, at Kontrol and Maximum, on a page of one
+  (the same values). They stay out at Kontrol on a page of one
   of I.K.E.'s safety warnings (`shields.worker_danger`: a page of the
   malware and phishing lists opened anyway, a site opened without its secure
   connection or allowed into the home network, a lookalike of a famous
   site) and on a site where the user blocked them in the shield (the quiet
-  line "This site uses background programs: it works better, but protects
-  you a little less.", "Block them on this site"; the octagon does not light
-  up for them). The request check refuses their files there; fingerprint.js
+  line "This site uses background programs that cannot be protected: they
+  can show your computer's real details. Block them if you prefer more
+  protection.", "Block them on this site"; the octagon does not light up for
+  them, and plays no green on that site for the rest of the session). The request check refuses their files there; fingerprint.js
   is told (`wkout`) and unregisters an older service worker. A block made
   while a tab of the site still runs its workers: a page there gets a shared
   worker of its own (whose file the request check refuses) and cannot take
