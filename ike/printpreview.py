@@ -57,7 +57,8 @@ PAPERS = (QPageSize.PageSizeId.A4, QPageSize.PageSizeId.A3, QPageSize.PageSizeId
           QPageSize.PageSizeId.Letter, QPageSize.PageSizeId.Legal)
 # margins in millimetres: Chromium's own default is about 1 cm
 MARGINS = (("Normal", 10.0), ("Narrow", 5.0), ("None", 0.0))
-RENDER_DELAY_MS = 150            # choices changed quickly make one new PDF, not one each
+RENDER_DELAY_MS = 150
+MAX_PAGES = 10000                # a list of pages read before the sheets are counted            # choices changed quickly make one new PDF, not one each
 
 
 def available():
@@ -80,7 +81,7 @@ def parse_pages(text, count):
             return None
         a = int(m.group(1))
         b = int(m.group(2)) if m.group(2) else a
-        if a < 1 or b < a or (count and b > count):
+        if a < 1 or b < a or b > (count or MAX_PAGES):
             return None
         pages.update(range(a, b + 1))
     return sorted(pages)
@@ -149,6 +150,10 @@ class PrintPreview(QDialog):
         self._render_timer.setSingleShot(True)
         self._render_timer.setInterval(RENDER_DELAY_MS)
         self._render_timer.timeout.connect(self._render)
+        self._wait = QTimer(self)
+        self._wait.setSingleShot(True)
+        self._wait.setInterval(100)
+        self._wait.timeout.connect(lambda: None)
 
         root = QHBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -345,7 +350,7 @@ class PrintPreview(QDialog):
     def _backgrounds_changed(self, on):
         try:
             self.view.page().settings().setAttribute(self._bg_attr, on)
-        except RuntimeError:
+        except (RuntimeError, AttributeError):
             return
         self._render_timer.start()
 
@@ -361,7 +366,7 @@ class PrintPreview(QDialog):
         self.state.setText(T("Preparing the pages…"))
         try:
             self.view.page().printToPdf(self._rendered, self.page_layout())
-        except RuntimeError:
+        except (RuntimeError, AttributeError):
             self._busy = False
 
     def _rendered(self, data):
@@ -450,94 +455,115 @@ class PrintPreview(QDialog):
         self._show_counts()
 
     def _go_clicked(self):
-        pages = self.pages()
-        if pages is None or not self.doc.pageCount():
+        if self._pending or self._printing or self.pages() is None or not self.doc.pageCount():
             return
         if self._to_pdf():
-            self._save(pages)
+            self._save()
         else:
-            self._print(pages)
+            self._setup_printer()
+            self._commit(self._print)
 
-    def _save(self, pages):
+    def _alive(self):
+        try:
+            self.isVisible()
+            return True
+        except RuntimeError:
+            return False
+
+    def _commit(self, then):
+        """then() once the preview of the last choice is made (the engine makes one PDF,
+        or prints one thing, at a time): the file or the paper is what the preview
+        shows. The wait is a timer of this window: it ends with it."""
+        self._pending = True
+        self.more.setEnabled(False)
+        self._show_counts()
+        if self._busy or self._render_timer.isActive():
+            self._wait.timeout.disconnect()
+            self._wait.timeout.connect(lambda: self._commit(then))
+            self._wait.start()
+            return
+        self._pending = False
+        then()
+
+    def _save(self):
         name = re.sub(r"[^\w .-]", "_", self.view.title() or "page")[:80] + ".pdf"
         path, _f = QFileDialog.getSaveFileName(self, T("Save as PDF"), str(self.win.app.download_dir() / name),
                                                "PDF (*.pdf)")
-        if not path:
-            return
-        self._pending = True
-        self.go.setEnabled(False)
-        self._save_to(path, pages)
+        if path and self._alive():
+            self._commit(lambda: self._save_to(path))
 
-    def _save_to(self, path, pages):
-        try:
-            if self._busy or self._render_timer.isActive():
-                # the preview of the last choice still being made (the engine makes one
-                # PDF at a time): after it, so the file is the very PDF shown
-                QTimer.singleShot(100, lambda: self._save_to(path, pages))
-                return
-        except RuntimeError:
+    def _save_to(self, path):
+        pages = self.pages()                        # read again: the sheets may have changed
+        if pages is None:
+            self.more.setEnabled(True)
+            self._show_counts()
             return
-        self._pending, self._printing = False, True      # no new preview meanwhile
+        self._printing = True                       # no new preview meanwhile
         self._show_counts()
         if not pages and self.pdf:
-            self._write(path, self.pdf)            # the very PDF the preview shows
+            self._write(path, self.pdf)             # the very PDF the preview shows
             return
         self.state.setText(T("Preparing the pages…"))
-        self.view.page().printToPdf(lambda data, p=path: self._write(p, bytes(data or b"")),
-                                    self.page_layout(), page_ranges(pages))
+        try:
+            self.view.page().printToPdf(lambda data, p=path: self._write(p, bytes(data or b"")),
+                                        self.page_layout(), page_ranges(pages))
+        except (RuntimeError, AttributeError):
+            self._failed()
 
     def _write(self, path, data):
-        try:
-            self.isVisible()
-        except RuntimeError:
+        if not self._alive():
             return
-        self._printing = False
         if not data:
-            self.state.setText(T("The pages could not be prepared."))
-            self._show_counts()
+            self._failed()
             return
         try:
             with open(path, "wb") as f:
                 f.write(data)
         except OSError as e:
-            self.state.setText(T("The pages could not be prepared.") + " " + (e.strerror or ""))
-            self._show_counts()
+            self._failed(e.strerror)
             return
+        self._printing = False
         self.accept()
 
-    def _setup_printer(self, pages):
+    def _failed(self, why=""):
+        self._printing = self._pending = False
+        self.state.setText(T("The pages could not be prepared.") + (" " + why if why else ""))
+        self.more.setEnabled(True)
+        self._render_timer.start()                  # the preview of the choices as they are now
+        self._show_counts()
+
+    def _setup_printer(self):
         self.printer.setPrinterName(self.dest.currentData())
         self.printer.setPageLayout(self.page_layout())
         self.printer.setCopyCount(self.copies.value())
-        self.printer.setPageRanges(page_ranges(pages))
+        self.printer.setPageRanges(page_ranges(self.pages() or []))
 
-    def _print(self, pages, ready=False):
-        if not ready:
-            self._setup_printer(pages)
-        try:
-            if self._busy or self._render_timer.isActive():
-                # a preview still being made (the engine prints one thing at a time): after it
-                self._pending = True
-                self.go.setEnabled(False)
-                QTimer.singleShot(100, lambda: self._print(pages, True))
+    def _print(self, from_system=False):
+        if not from_system:
+            if self.pages() is None:                # read again: the sheets may have changed
+                self.more.setEnabled(True)
+                self._show_counts()
                 return
-        except RuntimeError:
-            return
-        self._pending, self._printing = False, True
+            self._setup_printer()
+        self._printing = True
         self._show_counts()
         self.state.setText(T("Printing…"))
         self.win._printer = self.printer
-        self.view.printFinished.connect(self._printed)
-        self.view.print(self.printer)
+        try:
+            self.view.printFinished.connect(self._printed)
+            self.view.print(self.printer)
+        except (RuntimeError, AttributeError):
+            self._failed()
 
-    def _printed(self, _ok):
+    def _printed(self, ok):
         try:
             self.view.printFinished.disconnect(self._printed)
         except (RuntimeError, TypeError):
             pass
-        try:
-            self.isVisible()
-        except RuntimeError:
+        if not self._alive():
+            return
+        if not ok:
+            self._failed()
             return
         self._printing = False
         self.accept()
@@ -545,19 +571,28 @@ class PrintPreview(QDialog):
     def _more(self):
         """The system's print window, for what only the printer knows; it prints from there."""
         from PyQt6.QtPrintSupport import QPrintDialog
-        pages = self.pages()
-        self._setup_printer(pages or [])
+        if self._pending or self._printing or self.pages() is None:
+            return
+        self._setup_printer()
         dlg = QPrintDialog(self.printer, self)
-        if dlg.exec():
-            self._print(None, True)
+        if dlg.exec() and self._alive():
+            self._commit(lambda: self._print(True))
 
     # --- the end -----------------------------------------------------------------------------
     def _restore(self, *_a):
-        """The page's own printing of its backgrounds, as it was."""
+        """The page's own printing of its backgrounds, as it was: back to the profile's
+        own setting when it was the same (no setting of the page's left behind)."""
         self._render_timer.stop()
+        self._wait.stop()
+        self._pending = False
         try:
-            self.view.page().settings().setAttribute(self._bg_attr, self._bg_before)
-        except RuntimeError:
+            page = self.view.page()
+            profile_value = page.profile().settings().testAttribute(self._bg_attr)
+            if profile_value == self._bg_before:
+                page.settings().resetAttribute(self._bg_attr)
+            else:
+                page.settings().setAttribute(self._bg_attr, self._bg_before)
+        except (RuntimeError, AttributeError):
             pass
 
     def _tab_gone(self, *_a):

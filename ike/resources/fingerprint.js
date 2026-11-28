@@ -2116,6 +2116,33 @@
         Object.defineProperty(self, 'VideoFrame', { value: PVFW, writable: true, configurable: true });
       } catch (e) {}
     }
+    // an OffscreenCanvas taken as an ImageBitmap: from its noisy copy, as in the page
+    var isOffW = function (o) {
+      if (!o || typeof o !== 'object' || !OCV.w) return false;
+      try { RAW(OCV.w, o, []); return true; } catch (e) { return false; }
+    };
+    if (typeof self.createImageBitmap === 'function') {
+      wrap(self, 'createImageBitmap', function (orig) {
+        return function (img) {
+          if (!isOffW(img)) return RAW(orig, this, arguments);
+          var a = [];
+          for (var i = 0; i < arguments.length; i++) putW(a, i, arguments[i]);
+          putW(a, 0, offCopyW(img));
+          return RAW(orig, this, a);
+        };
+      });
+    }
+    if (OCW && OCWP.transferToImageBitmap) {
+      wrap(OCWP, 'transferToImageBitmap', function (orig) {
+        return function () {
+          var copy = isOffW(this) ? offCopyW(this) : this;
+          if (copy === this) return RAW(orig, this, arguments);
+          var bitmap = RAW(orig, copy, []);
+          RAW(orig, this, arguments);
+          return bitmap;
+        };
+      });
+    }
     if (c.strict && self.NavigatorUAData) {
       // the same reduced Chrome version as the page and the headers (1.1.18,
       // docs review: a worker read the full one)
@@ -2818,6 +2845,39 @@
         Object.defineProperty(w, 'VideoFrame', { value: PVF, writable: true, configurable: true });
       } catch (e) {}
     }
+    // A canvas taken as an ImageBitmap (createImageBitmap, an OffscreenCanvas's
+    // transferToImageBitmap) is taken from its noisy copy too: a VideoFrame, a
+    // texture or an encoder fed with the bitmap got the real picture (review of
+    // the EPL work). A canvas's captureStream() stays the engine's (docs/SECURITY.md).
+    var canvasKind = function (o) {
+      if (!o || typeof o !== 'object') return 0;
+      try { RAPPLY(CV.w, o, []); return 1; } catch (e) {}
+      try { if (CV.ow) { RAPPLY(CV.ow, o, []); return 2; } } catch (e) {}
+      return 0;
+    };
+    if (typeof w.createImageBitmap === 'function') {
+      wrap(w, 'createImageBitmap', function (orig) {
+        return function (img) {
+          var k = canvasKind(img);
+          if (!k) return RAPPLY(orig, this, arguments);
+          var a = [];
+          for (var i = 0; i < arguments.length; i++) put(a, i, arguments[i]);
+          put(a, 0, k === 1 ? noisyCopy(img) : offNoisyCopy(img));
+          return RAPPLY(orig, this, a);
+        };
+      });
+    }
+    if (w.OffscreenCanvas && w.OffscreenCanvas.prototype.transferToImageBitmap) {
+      wrap(w.OffscreenCanvas.prototype, 'transferToImageBitmap', function (orig) {
+        return function () {
+          var copy = canvasKind(this) === 2 ? offNoisyCopy(this) : this;
+          if (copy === this) return RAPPLY(orig, this, arguments);
+          var bitmap = RAPPLY(orig, copy, []);
+          RAPPLY(orig, this, arguments);           // the canvas left as the engine leaves it
+          return bitmap;
+        };
+      });
+    }
     if (strict) {
       // as Chrome on a card it does not support: WebGPU there, no adapter (M5)
       // on a wrong object Chrome's rejects, as every promise of the engine's
@@ -2933,63 +2993,83 @@
       });
     }
 
-    // What an AudioWorkletNode reads arrives through a GainNode of the site's own
-    // tiny factor (the EPL study, 2026-11-28: the samples a worklet read were the
-    // engine's real ones at every level; Brave does the same, a "fudge factor").
-    // One gain per input of the worklet, in its context; the source is connected
-    // to it, and disconnecting the worklet disconnects the source from its gain.
-    // The worklet's own parameters (AudioParam) are left as they are.
+    // What an AudioWorkletNode reads, and what reaches an AudioParam (a worklet's
+    // own parameters are AudioParams too, handed to its process()), arrives
+    // through a GainNode of the site's own tiny factor (the EPL study,
+    // 2026-11-28: the samples a worklet read were the engine's real ones at every
+    // level; Brave does the same, a "fudge factor"). One gain per input of a
+    // worklet, one per AudioParam, in the source's context; disconnecting the
+    // destination disconnects the source from its gain. A plain factor keeps
+    // the ratios between samples (docs/SECURITY.md).
     var AWN = w.AudioWorkletNode && w.AudioWorkletNode.prototype, ANP = w.AudioNode && w.AudioNode.prototype;
     var awPort = getterOf(AWN, 'port'), anCtx = getterOf(ANP, 'context');
     var mkGain = w.BaseAudioContext && w.BaseAudioContext.prototype.createGain;
     var gainOf = getterOf(w.GainNode && w.GainNode.prototype, 'gain');
-    var setValue = setterOf(w.AudioParam && w.AudioParam.prototype, 'value');
-    if (ANP && awPort && anCtx && mkGain && gainOf && setValue) {
+    var APP = w.AudioParam && w.AudioParam.prototype;
+    var setValue = setterOf(APP, 'value'), paramValue = getterOf(APP, 'value');
+    if (ANP && awPort && anCtx && mkGain && gainOf && setValue && paramValue) {
       var fx = mul32((seed ^ 0x2545F491) >>> 0, 0x9E3779B1);
       fx ^= fx >>> 15;
-      var fudge = 1 + ((((fx >>> 0) % 2000) + 1) * (fx & 1 ? 1 : -1)) / 2000000;   // never 1, at most +-0.1 %
-      var feeds = hardMap();          // worklet node -> [gain of input 0, of input 1...]
-      var isWorklet = function (o) {
+      var fudge = 1 + ((((fx >>> 0) % 2000) + 1) * ((fx >>> 11) & 1 ? 1 : -1)) / 2000000;   // never 1, +-0.1 % at most
+      // destination -> its gains, by input; tables without a prototype, so no
+      // element is ever read from the page's Array.prototype
+      var feeds = hardMap();
+      var brand = function (o, get) {
         if (!o || typeof o !== 'object') return false;
-        try { RAPPLY(awPort, o, []); return true; } catch (e) { return false; }
+        try { RAPPLY(get, o, []); return true; } catch (e) { return false; }
       };
-      var feed = function (node, input) {
-        var list = feeds.get(node);
-        if (!list) { list = []; feeds.set(node, list); }
+      var rawConnect = ANP.connect;
+      var feed = function (src, dest, input, param) {
+        var list = feeds.get(dest);
+        if (!list) { list = { __proto__: null, n: 0 }; feeds.set(dest, list); }
         var g = list[input];
         if (!g) {
-          g = RAPPLY(mkGain, RAPPLY(anCtx, node, []), []);
+          // the gain lives in the source's context (an AudioParam names none); another
+          // context, or a wrong input, throws here and the engine's own call answers
+          g = RAPPLY(mkGain, RAPPLY(anCtx, param ? src : dest, []), []);
           RAPPLY(setValue, RAPPLY(gainOf, g, []), [fudge]);
-          RAPPLY(rawConnect, g, [node, 0, input]);
-          put(list, input, g);
+          RAPPLY(rawConnect, g, param ? [dest, 0] : [dest, 0, input]);
+          list[input] = g;
+          if (input + 1 > list.n) list.n = input + 1;
         }
         return g;
       };
-      var rawConnect = ANP.connect, rawDisconnect = ANP.disconnect;
       wrap(ANP, 'connect', function (orig) {
         return function (dest) {
-          if (!isWorklet(dest)) return RAPPLY(orig, this, arguments);
-          var output = arguments.length > 1 ? arguments[1] >>> 0 : 0, input = arguments.length > 2 ? arguments[2] >>> 0 : 0;
+          var n = arguments.length, param = brand(dest, paramValue);
+          if (!param && !brand(dest, awPort)) return RAPPLY(orig, this, arguments);
+          // each number read once, and those values are what the engine gets
+          var output = n > 1 ? arguments[1] >>> 0 : 0, input = !param && n > 2 ? arguments[2] >>> 0 : 0;
+          var a = [dest];
+          if (n > 1) put(a, 1, output);
+          if (n > 2) put(a, 2, param ? arguments[2] : input);
           var g;
-          // a wrong input or another context: the engine's own error, from its own call
-          try { g = feed(dest, input); } catch (e) { return RAPPLY(orig, this, arguments); }
+          try { g = feed(this, dest, input, param); } catch (e) {
+            try { return RAPPLY(orig, this, a); } catch (e2) { clean(e2); throw e2; }
+          }
           try { RAPPLY(orig, this, [g, output, 0]); } catch (e) { clean(e); throw e; }
-          return dest;
+          return param ? undefined : dest;
         };
       });
       wrap(ANP, 'disconnect', function (orig) {
         return function (dest) {
-          var list = arguments.length && isWorklet(dest) ? feeds.get(dest) : null;
+          var n = arguments.length, list = n && dest && typeof dest === 'object' ? feeds.get(dest) : null;
           if (!list) return RAPPLY(orig, this, arguments);
-          var output = arguments.length > 1 ? arguments[1] : undefined;
-          var only = arguments.length > 2 ? arguments[2] >>> 0 : -1, done = false, err = null;
-          for (var i = 0; i < list.length; i++) {
-            if (!list[i] || (only >= 0 && i !== only)) continue;
-            try { RAPPLY(orig, this, output === undefined ? [list[i]] : [list[i], output]); done = true; } catch (e) { err = e; }
+          // each number read once, and those values are what the engine gets
+          var output = n > 1 ? arguments[1] >>> 0 : 0;
+          var only = n > 2 ? arguments[2] >>> 0 : -1, done = false;
+          for (var i = 0; i < list.n; i++) {
+            var g = list[i];
+            if (!g || (only >= 0 && i !== only)) continue;
+            try { RAPPLY(orig, this, n > 1 ? [g, output] : [g]); done = true; } catch (e) {}
           }
-          // not connected through its gains: the engine's own answer (its error, or a direct connection)
+          // not connected through its gains: the engine's own answer (its error, or a
+          // direct connection made before the protection)
           if (!done) {
-            try { return RAPPLY(orig, this, arguments); } catch (e) { clean(e); throw err || e; }
+            var a = [dest];
+            if (n > 1) put(a, 1, output);
+            if (n > 2) put(a, 2, only);
+            try { return RAPPLY(orig, this, a); } catch (e) { clean(e); throw e; }
           }
         };
       });

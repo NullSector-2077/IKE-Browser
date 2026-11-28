@@ -581,3 +581,76 @@ def test_the_quiet_line_in_the_shield(run_ike, site):
     assert out["line_blocked"][2] == "Allow them again", out
     assert out["allowed_opt"] is None and out["again"]["shared"] == "shared hi", out
     assert out["danger"]["shared"] == "error" and out["line_danger"] is False, out
+
+
+# The review of 1.1.33: no green where the protection is not whole, and Maximum's
+# finding never starts a search that turns protections off.
+GREEN = LOAD + SETTLE + r'''
+def steps(ike, qapp, out):
+    from PyQt6.QtWebEngineCore import QWebEngineScript
+    win = ike.windows[0]
+    view = win.current_view()
+    yield from load(view, "http://127.0.0.1:%d/page", "p", out)
+    yield from settle(win, out, "p")
+    sh = ike.shields
+    out["ran"] = [sh.workers_ran("127.0.0.1"), sh.workers_ran("127.0.0.1", True)]
+    out["due"] = win.confirm_due(view)
+    saved = set(sh.workers_open_sites)
+    sh.workers_open_sites.clear()                  # as if they had not run: the rule alone told
+    out["due_without"] = win.confirm_due(view)
+    # the page is in the hands of the site's service worker (it claimed it): I.K.E.'s
+    # own world sees it, and no green plays even with the rule above set aside
+    res = {}
+    view.page().runJavaScript(win.SW_CONTROLLER_JS, QWebEngineScript.ScriptWorldId.ApplicationWorld,
+                              lambda r: res.setdefault("r", r))
+    while "r" not in res:
+        yield 20
+    out["sw_controls"] = res["r"]
+    n = getattr(view, "_ike_loads", 0)
+    win._confirm(view, n)
+    yield 1500
+    out["confirmed"] = getattr(view, "_ike_confirmed", None) == n
+    sh.workers_open_sites.update(saved)
+'''
+
+
+def test_no_green_where_unprotected_workers_ran_or_a_service_worker_serves(run_ike, site):
+    out = run_ike(GREEN % site, settings={"shield_level": "strict", "https_only": False}, timeout=150)
+    assert out["p"]["sw"] == "sw hi", out                       # Kontrol: the site's service worker runs
+    assert out["ran"] == [True, False], out                      # in the normal profile only
+    assert out["due"] is False, out
+    assert out["due_without"] is True, out                       # the rule is what kept the green away
+    assert out["sw_controls"] is True and out["confirmed"] is False, out
+
+
+MENU_REPAIR = LOAD + SETTLE + r'''
+def steps(ike, qapp, out):
+    win = ike.windows[0]
+    view = win.current_view()
+    yield from load(view, "http://127.0.0.1:%d/page", "p", out)
+    yield from settle(win, out, "p")
+    win.act_repair.trigger()                       # "Repair this site" from the menus
+    yield 800
+    out["bar"] = win.repair_bar.isVisible()
+    out["shield"] = win.shield_menu.isVisible()
+    out["level"] = ike.config.level_for("127.0.0.1")
+    out["site_levels"] = dict(ike.config["site_levels"])
+    win.shield_menu.close()
+'''
+
+
+def test_the_menus_repair_at_maximum_explains_and_lowers_nothing(run_ike, site):
+    out = run_ike(MENU_REPAIR % site, settings={"shield_level": "maximum", "https_only": False}, timeout=150)
+    assert out["p_state"] == "serious", out
+    assert out["bar"] is False and out["shield"] is True, out    # no search: the shield and its choice
+    assert out["level"] == "maximum" and out["site_levels"] == {}, out
+
+
+def test_kontrol_for_the_site_beats_a_parent_domains_maximum():
+    from ike.config import Config
+    c = Config.__new__(Config)
+    c.data = {"shield_level": "strict", "site_levels": {"example.com": "maximum"}}
+    c.set_site_level("app.example.com", "strict", explicit=True)
+    assert c.data["site_levels"]["app.example.com"] == "strict"
+    c.set_site_level("app.example.com", "strict")                # the usual rule: equal to the global
+    assert "app.example.com" not in c.data["site_levels"]

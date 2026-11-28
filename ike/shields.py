@@ -788,7 +788,7 @@ class Interceptor(QWebEngineUrlRequestInterceptor):
                 # for the rest of the session: a service or shared worker
                 # started now keeps running across this site's later pages
                 # without asking for its script again (no green there)
-                self.s.workers_open_sites.add(first_site)
+                (self.s.workers_open_private if self.private else self.s.workers_open_sites).add(first_site)
         if cfg["login_compat"]:
             try:
                 init_host = info.initiator().host().lower()
@@ -1059,8 +1059,10 @@ class Shields(QObject):
         self.lan_allowed = set()        # public sites the user let open local addresses (session)
         self._lookalikes = {}           # host -> imitates a famous site? (worker_danger, 1.1.32)
         # the sites whose own unprotected workers ran at Kontrol in this session:
-        # their service and shared workers live on across later pages (no green)
+        # their service and shared workers live on across later pages (no green);
+        # those of private windows apart, as their profile is (review of 1.1.33)
         self.workers_open_sites = set()
+        self.workers_open_private = set()
         self.profiles = []
         self.user_scripts = None         # set by the application
         self.interceptor = Interceptor(self)
@@ -1593,6 +1595,11 @@ class Shields(QObject):
                 s.setFontFamily(kind, family)
 
     # --- the sites' own workers and I.K.E.'s safety warnings (1.1.32) --------
+    def workers_ran(self, host, private=False):
+        """True when the site's own unprotected workers ran at Kontrol in this session,
+        in a private window's profile or in the normal one."""
+        return site_of((host or "").lower()) in (self.workers_open_private if private else self.workers_open_sites)
+
     def worker_danger(self, host):
         """Is `host` a page of one of I.K.E.'s safety warnings? Its own
         workers stay out there at every level (the owner's decision: they run
