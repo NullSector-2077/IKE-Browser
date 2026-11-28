@@ -197,6 +197,24 @@
     "task": "rust"
    }
   ],
+  "automation/update/drill-qt@0791331cadfdd3a2": [
+   {
+    "attempt": 4,
+    "date": "2026-11-28",
+    "detail": "",
+    "files": [
+     "ike/shieldpanel.py"
+    ],
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "outcome": "published",
+    "patch": "diff --git a/ike/shieldpanel.py b/ike/shieldpanel.py\nindex 42a1660..2eedca3 100644\n--- a/ike/shieldpanel.py\n+++ b/ike/shieldpanel.py\n@@ -676,7 +676,7 @@ class ShieldPanel(QWidget):\n         if reload:\n             v = self.win.current_view()\n             if v:   # skip the cache so already-loaded trackers are checked again\n-                v.page().triggerAction(QWebEnginePage.WebAction.ReloadAndBypassCache)\n+                v.page().triggerAction(QWebEnginePage.WebAction.ReloadBypassingCache)\n \n     def _master_clicked(self, on):\n         cfg = self.win.app.config\n",
+    "ph": "c823dbea694ed038",
+    "provider": "OpenRouter",
+    "sig": "0791331cadfdd3a2",
+    "summary": "Il test fallisce perch\u00e9 PyQt6 7.0 ha rinominato WebAction.ReloadAndBypassCache in ReloadBypassingCache. Il codice in ike/shieldpanel.py usa il nome vecchio su line 679. Bisogna sostituire QWebEnginePage.WebAction.ReloadAndBypassCache con QWebEnginePage.WebAction.ReloadBypassingCa",
+    "task": "multi-file"
+   }
+  ],
   "automation/update/drill-qt@0a6a2ce5339349a6": [
    {
     "attempt": 2,
@@ -403,13 +421,12 @@
    {
     "attempt": 3,
     "date": "2026-11-28",
-    "detail": "",
+    "detail": "its tests failed after it (error 0791331cadfdd3a2)",
     "files": [
      "ike/window.py"
     ],
     "model": "gemini-3.8-flash",
-    "outcome": "published",
-    "patch": "diff --git a/ike/window.py b/ike/window.py\nindex 12a22b4..5df205e 100644\n--- a/ike/window.py\n+++ b/ike/window.py\n@@ -1517,7 +1517,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):\n             prefix = \"\ud83d\udca4 \"\n         elif view.page().isAudioMuted():\n             prefix = \"\ud83d\udd07 \"\n-        elif view.page().recentlyAudible():\n+        elif (view.page().isRecentlyAudible() if hasattr(view.page(), \"isRecentlyAudible\")\n+              else view.page().recentlyAudible()):\n             prefix = \"\ud83d\udd0a \"\n         tip = title\n         g = self.groups.get(view.group) if view.group else None\n",
+    "outcome": "tests-failed",
     "ph": "126d1ccacdc3a908",
     "provider": "Antigravity",
     "sig": "e287ba69b64bf497",
@@ -584,10 +601,10 @@
    "since": "2026-11-28"
   },
   "automation/update/drill-qt": {
-   "at": "2026-11-28T19:47:12Z",
+   "at": "2026-11-28T20:36:44Z",
    "date": "2026-11-28",
    "n": 0,
-   "sig": "e287ba69b64bf497",
+   "sig": "0791331cadfdd3a2",
    "since": "2026-11-28"
   },
   "automation/update/lists-2026-11-22": {
