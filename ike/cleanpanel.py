@@ -73,7 +73,10 @@ class CleanPanel(QWidget):
         head, self.head_icon, self.title = panelkit.title_row(
             self, _icon(("edit-clear-history", "edit-clear-all-symbolic", "edit-clear-all", "edit-clear")),
             T("Clear this site's data"))
-        self.host = panelkit.dim(QLabel(self), 1.0)
+        # the site's name shortens itself in its middle (its whole name in its tooltip) only
+        # when the panel cannot grow any more (panelkit.fit_width)
+        self.host = panelkit.dim(panelkit.ElideLabel("", self), 1.0)
+        self.host.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)   # its whole width
         self.host.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         head.addWidget(self.host)
         lay.addLayout(head)
@@ -124,7 +127,12 @@ class CleanPanel(QWidget):
                                                "opens. You are signed out of it each time."), self))
         self.auto_hint.setWordWrap(True)
         lay.addWidget(self.auto_hint)
-        self.setFixedWidth(panelkit.WIDTH)
+        self._fit_width()
+
+    def _fit_width(self):
+        """As wide as its longest switch, title and site name need (panelkit.fit_width)."""
+        host = self.host.fontMetrics().horizontalAdvance(self.host.full) + 2 if self.host.full else 0
+        panelkit.fit_width(self, extra=host + 8 if host else 0)
 
     # --- what the panel shows ------------------------------------------------
     def refresh(self):
@@ -135,7 +143,8 @@ class CleanPanel(QWidget):
         web = v is not None and v.url().scheme() in ("http", "https") and bool(v.url().host())
         self.view = v if web else None
         self.site = site_of(v.url().host().lower()) if web else ""
-        self.host.setText(self.site)
+        self.host.set_full(self.site)
+        self._fit_width()
         self.done.hide()
         self.clear.setEnabled(web)
         self.clear.setText(T("Clear"))

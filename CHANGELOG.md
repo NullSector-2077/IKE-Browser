@@ -28,6 +28,20 @@
     registered before at a lower level still serves the page it was started
     for (Qt WebEngine cannot stop it at once): it is unregistered, its script
     refused, and the octagon gives no green on such a page.
+- **The new tab page's widgets look like the toolbar's menus** (the owner's
+  choices from the previews): the weather's and the counter's panels take
+  their sizes, switches, rows, highlight and colours from the functions that
+  draw I.K.E.'s Qt menus, the switch before its text; the gear that opens
+  them sits inside its widget, top left. The site buttons, Settings and
+  Background photo are a frosted glass in the page's colour, and a site's
+  icon lies on a light plate (a dark one under an icon drawn light on
+  nothing, so a white logo stays visible).
+- **No panel cuts a text any more** (the owner: the broom's panel cut its
+  switches' texts). The broom's panel grows with its longest line (a switch,
+  its title and the site's name), up to twice its width, where a very long
+  site name shortens in its middle, whole in its tooltip. A test opens every
+  toolbar panel and the shield's in every shipped language, with the
+  desktop's font and a bigger one, and finds no cut text.
   (`ike/shields.py`, `ike/resources/fingerprint.js`, `ike/incompat.py`,
   `ike/repair.py`, `ike/shieldpanel.py`, `ike/window.py`,
   tests/test_site_workers.py.)
