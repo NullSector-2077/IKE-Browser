@@ -1632,6 +1632,27 @@
 "“Use Kontrol on this site” lets them run on this site only, with your computer's real details; Maximum stays on everywhere else.": "„Користи Kontrol на овој сајт“ им дозволува да работат само на овој сајт, со вистинските карактеристики на вашиот компјутер; Максимално останува вклучено на сите други места.",
 "This site uses background programs that cannot be protected: they can show your computer's real details. Block them if you prefer more protection.": "Овој сајт користи позадински програми што не можат да се заштитат: тие можат да ги покажат вистинските карактеристики на вашиот компјутер. Блокирајте ги ако сакате повеќе заштита.",
 "Maximum blocks this site's background programs, because they cannot be protected: the site may not work. Kontrol lets them run on this site.": "Нивото Максимално ги блокира позадинските програми на овој сајт, бидејќи не можат да се заштитат: сајтот можеби нема да работи. Kontrol им дозволува да работат на овој сајт.",
-"Use Kontrol on this site": "Користи Kontrol на овој сајт"
+"Use Kontrol on this site": "Користи Kontrol на овој сајт",
+"All pages": "Сите страници",
+"Background colours and pictures": "Бои и слики во позадина",
+"Copies": "Копии",
+"Fit width": "Прилагоди на ширина",
+"Landscape": "Пејзаж",
+"Margins": "Маргини",
+"More printer settings…": "Повеќе поставки за печатачот…",
+"Narrow": "Тесни",
+"Normal": "Нормални",
+"Only pages:": "Само страниците:",
+"Orientation": "Ориентација",
+"Page %d of %d": "Страница %d од %d",
+"Pages": "Страници",
+"Paper size": "Големина на хартија",
+"Portrait": "Портрет",
+"Preparing the pages…": "Се подготвуваат страниците…",
+"Print": "Печати",
+"Printing…": "Се печати…",
+"Sheets of paper: %d": "Листови хартија: %d",
+"The pages could not be prepared.": "Страниците не можеа да се подготват.",
+"for example 1-3, 5": "на пример 1-3, 5"
 }
 }

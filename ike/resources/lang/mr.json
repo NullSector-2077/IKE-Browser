@@ -1632,6 +1632,27 @@
 "“Use Kontrol on this site” lets them run on this site only, with your computer's real details; Maximum stays on everywhere else.": "“या साइटवर Kontrol वापरा” त्यांना फक्त या साइटवर, तुमच्या संगणकाच्या खऱ्या वैशिष्ट्यांसह चालू देते; इतर सर्व ठिकाणी कमाल स्तर चालूच राहतो.",
 "This site uses background programs that cannot be protected: they can show your computer's real details. Block them if you prefer more protection.": "ही साइट असे पार्श्वभूमी प्रोग्राम वापरते ज्यांचे संरक्षण करता येत नाही: ते तुमच्या संगणकाची खरी वैशिष्ट्ये दाखवू शकतात. अधिक संरक्षण हवे असल्यास त्यांना अडवा.",
 "Maximum blocks this site's background programs, because they cannot be protected: the site may not work. Kontrol lets them run on this site.": "कमाल स्तर या साइटचे पार्श्वभूमी प्रोग्राम अडवतो, कारण त्यांचे संरक्षण करता येत नाही: साइट कदाचित काम करणार नाही. Kontrol त्यांना या साइटवर चालू देते.",
-"Use Kontrol on this site": "या साइटवर Kontrol वापरा"
+"Use Kontrol on this site": "या साइटवर Kontrol वापरा",
+"All pages": "सर्व पाने",
+"Background colours and pictures": "पार्श्वभूमीचे रंग आणि चित्रे",
+"Copies": "प्रती",
+"Fit width": "रुंदीत बसवा",
+"Landscape": "लँडस्केप",
+"Margins": "समास",
+"More printer settings…": "प्रिंटरची आणखी सेटिंग्ज…",
+"Narrow": "अरुंद",
+"Normal": "सामान्य",
+"Only pages:": "फक्त ही पाने:",
+"Orientation": "ओरिएंटेशन",
+"Page %d of %d": "पान %d / %d",
+"Pages": "पाने",
+"Paper size": "कागदाचा आकार",
+"Portrait": "पोर्ट्रेट",
+"Preparing the pages…": "पाने तयार केली जात आहेत…",
+"Print": "प्रिंट करा",
+"Printing…": "प्रिंट होत आहे…",
+"Sheets of paper: %d": "कागदाच्या शीट: %d",
+"The pages could not be prepared.": "पाने तयार करता आली नाहीत.",
+"for example 1-3, 5": "उदाहरणार्थ १-३, ५"
 }
 }

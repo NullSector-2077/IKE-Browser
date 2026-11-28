@@ -19,7 +19,8 @@ optdepends=('noto-fonts-cjk: Chinese, Japanese and Korean interface text'
             'libva-nvidia-driver: video decoding with NVIDIA graphics cards (Settings, experimental)'
             'intel-media-driver: video decoding with Intel graphics cards'
             'hunspell-en_us: spell checking in English (other languages: their hunspell-* package)'
-            'hunspell-it: spell checking in Italian')
+            'hunspell-it: spell checking in Italian'
+            'python-pyqt6-pdf: the print preview of I.K.E. (sharp, the same as the saved PDF)')
 install=ike-browser.install
 options=('!debug')
 source=()

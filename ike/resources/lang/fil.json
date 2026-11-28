@@ -1632,6 +1632,27 @@
 "“Use Kontrol on this site” lets them run on this site only, with your computer's real details; Maximum stays on everywhere else.": "Ang “Gamitin ang Kontrol sa site na ito” ay hinahayaan silang tumakbo sa site na ito lang, gamit ang totoong katangian ng iyong computer; nananatiling naka-on ang Maximum sa lahat ng iba pang lugar.",
 "This site uses background programs that cannot be protected: they can show your computer's real details. Block them if you prefer more protection.": "Gumagamit ang site na ito ng mga background program na hindi mapoprotektahan: maaari nilang ipakita ang totoong katangian ng iyong computer. Harangin sila kung mas gusto mo ang mas maraming proteksyon.",
 "Maximum blocks this site's background programs, because they cannot be protected: the site may not work. Kontrol lets them run on this site.": "Hinaharang ng Maximum ang mga background program ng site na ito, dahil hindi sila mapoprotektahan: maaaring hindi gumana ang site. Hinahayaan sila ng Kontrol na tumakbo sa site na ito.",
-"Use Kontrol on this site": "Gamitin ang Kontrol sa site na ito"
+"Use Kontrol on this site": "Gamitin ang Kontrol sa site na ito",
+"All pages": "Lahat ng pahina",
+"Background colours and pictures": "Mga kulay at larawan ng background",
+"Copies": "Mga kopya",
+"Fit width": "Ikasya sa lapad",
+"Landscape": "Landscape",
+"Margins": "Mga margin",
+"More printer settings…": "Higit pang setting ng printer…",
+"Narrow": "Makitid",
+"Normal": "Normal",
+"Only pages:": "Mga pahinang ito lang:",
+"Orientation": "Oryentasyon",
+"Page %d of %d": "Pahina %d ng %d",
+"Pages": "Mga pahina",
+"Paper size": "Laki ng papel",
+"Portrait": "Portrait",
+"Preparing the pages…": "Inihahanda ang mga pahina…",
+"Print": "I-print",
+"Printing…": "Nagpi-print…",
+"Sheets of paper: %d": "Mga sheet ng papel: %d",
+"The pages could not be prepared.": "Hindi maihanda ang mga pahina.",
+"for example 1-3, 5": "halimbawa 1-3, 5"
 }
 }

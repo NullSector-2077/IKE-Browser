@@ -178,7 +178,10 @@ profiles: `ike-browser --profile NAME`.
   (install the `hunspell-*` package of your language, e.g. `hunspell-it`)
   *(next version)*.
 - The history kept always (the default) or only for 1, 3, 6 months, 1 or 2
-  years (Settings → Privacy). Print preview before printing *(next version)*.
+  years (Settings → Privacy). Print preview before printing *(next version)*:
+  the sheets exactly as they come out, with the paper, orientation, margins,
+  pages and copies beside them (install `python-pyqt6-pdf`; without it, Qt's
+  own preview).
 - User scripts (Greasemonkey / Tampermonkey / Violentmonkey style), installed
   from a file, an address or by opening a `.user.js` link, updated daily. Each
   script gets only the functions its `@grant` lines ask for and reaches only

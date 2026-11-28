@@ -1632,6 +1632,27 @@
 "“Use Kontrol on this site” lets them run on this site only, with your computer's real details; Maximum stays on everywhere else.": "“Bu saytda Kontrol ishlatish” ularga faqat shu saytda, kompyuteringizning haqiqiy xususiyatlari bilan ishlashga ruxsat beradi; boshqa barcha joylarda Maksimal yoniq qoladi.",
 "This site uses background programs that cannot be protected: they can show your computer's real details. Block them if you prefer more protection.": "Bu sayt himoya qilib boʻlmaydigan fon dasturlaridan foydalanadi: ular kompyuteringizning haqiqiy xususiyatlarini koʻrsatishi mumkin. Koʻproq himoyani afzal koʻrsangiz, ularni bloklang.",
 "Maximum blocks this site's background programs, because they cannot be protected: the site may not work. Kontrol lets them run on this site.": "Maksimal daraja bu saytning fon dasturlarini bloklaydi, chunki ularni himoya qilib boʻlmaydi: sayt ishlamasligi mumkin. Kontrol ularga shu saytda ishlashga ruxsat beradi.",
-"Use Kontrol on this site": "Bu saytda Kontrol ishlatish"
+"Use Kontrol on this site": "Bu saytda Kontrol ishlatish",
+"All pages": "Barcha sahifalar",
+"Background colours and pictures": "Fon ranglari va rasmlari",
+"Copies": "Nusxalar",
+"Fit width": "Kenglikka moslash",
+"Landscape": "Albom",
+"Margins": "Chetlar",
+"More printer settings…": "Boshqa printer sozlamalari…",
+"Narrow": "Tor",
+"Normal": "Oddiy",
+"Only pages:": "Faqat sahifalar:",
+"Orientation": "Yoʻnalish",
+"Page %d of %d": "Sahifa %d / %d",
+"Pages": "Sahifalar",
+"Paper size": "Qogʻoz oʻlchami",
+"Portrait": "Kitob",
+"Preparing the pages…": "Sahifalar tayyorlanmoqda…",
+"Print": "Chop etish",
+"Printing…": "Chop etilmoqda…",
+"Sheets of paper: %d": "Qogʻoz varaqlari: %d",
+"The pages could not be prepared.": "Sahifalarni tayyorlab boʻlmadi.",
+"for example 1-3, 5": "masalan, 1-3, 5"
 }
 }

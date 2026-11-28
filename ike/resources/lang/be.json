@@ -1632,6 +1632,27 @@
 "“Use Kontrol on this site” lets them run on this site only, with your computer's real details; Maximum stays on everywhere else.": "«Выкарыстоўваць Kontrol на гэтым сайце» дазваляе ім працаваць толькі на гэтым сайце, з сапраўднымі характарыстыкамі вашага камп’ютара; Максімальны ўзровень застаецца ўключаным на ўсіх астатніх сайтах.",
 "This site uses background programs that cannot be protected: they can show your computer's real details. Block them if you prefer more protection.": "Гэты сайт выкарыстоўвае фонавыя праграмы, якія немагчыма абараніць: яны могуць паказаць сапраўдныя характарыстыкі вашага камп’ютара. Заблакуйце іх, калі хочаце больш абароны.",
 "Maximum blocks this site's background programs, because they cannot be protected: the site may not work. Kontrol lets them run on this site.": "Максімальны ўзровень блакуе фонавыя праграмы гэтага сайта, бо іх немагчыма абараніць: сайт можа не працаваць. Kontrol дазваляе ім працаваць на гэтым сайце.",
-"Use Kontrol on this site": "Выкарыстоўваць Kontrol на гэтым сайце"
+"Use Kontrol on this site": "Выкарыстоўваць Kontrol на гэтым сайце",
+"All pages": "Усе старонкі",
+"Background colours and pictures": "Колеры і выявы фону",
+"Copies": "Копіі",
+"Fit width": "Па шырыні",
+"Landscape": "Альбомная",
+"Margins": "Палі",
+"More printer settings…": "Іншыя налады прынтара…",
+"Narrow": "Вузкія",
+"Normal": "Звычайныя",
+"Only pages:": "Толькі старонкі:",
+"Orientation": "Арыентацыя",
+"Page %d of %d": "Старонка %d з %d",
+"Pages": "Старонкі",
+"Paper size": "Памер паперы",
+"Portrait": "Кніжная",
+"Preparing the pages…": "Падрыхтоўка старонак…",
+"Print": "Друк",
+"Printing…": "Ідзе друк…",
+"Sheets of paper: %d": "Аркушаў паперы: %d",
+"The pages could not be prepared.": "Не ўдалося падрыхтаваць старонкі.",
+"for example 1-3, 5": "напрыклад, 1-3, 5"
 }
 }

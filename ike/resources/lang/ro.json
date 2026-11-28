@@ -1632,6 +1632,27 @@
 "“Use Kontrol on this site” lets them run on this site only, with your computer's real details; Maximum stays on everywhere else.": "„Folosește Kontrol pe acest site” le lasă să ruleze doar pe acest site, cu caracteristicile reale ale computerului tău; nivelul Maxim rămâne activ peste tot în rest.",
 "This site uses background programs that cannot be protected: they can show your computer's real details. Block them if you prefer more protection.": "Acest site folosește programe de fundal care nu pot fi protejate: ele pot arăta caracteristicile reale ale computerului tău. Blochează-le dacă preferi mai multă protecție.",
 "Maximum blocks this site's background programs, because they cannot be protected: the site may not work. Kontrol lets them run on this site.": "Nivelul Maxim blochează programele de fundal ale acestui site, pentru că nu pot fi protejate: site-ul poate să nu funcționeze. Kontrol le lasă să ruleze pe acest site.",
-"Use Kontrol on this site": "Folosește Kontrol pe acest site"
+"Use Kontrol on this site": "Folosește Kontrol pe acest site",
+"All pages": "Toate paginile",
+"Background colours and pictures": "Culori și imagini de fundal",
+"Copies": "Copii",
+"Fit width": "Potrivește la lățime",
+"Landscape": "Peisaj",
+"Margins": "Margini",
+"More printer settings…": "Mai multe setări ale imprimantei…",
+"Narrow": "Înguste",
+"Normal": "Normale",
+"Only pages:": "Doar paginile:",
+"Orientation": "Orientare",
+"Page %d of %d": "Pagina %d din %d",
+"Pages": "Pagini",
+"Paper size": "Dimensiunea hârtiei",
+"Portrait": "Portret",
+"Preparing the pages…": "Se pregătesc paginile…",
+"Print": "Tipărește",
+"Printing…": "Se tipărește…",
+"Sheets of paper: %d": "Coli de hârtie: %d",
+"The pages could not be prepared.": "Paginile nu au putut fi pregătite.",
+"for example 1-3, 5": "de exemplu 1-3, 5"
 }
 }

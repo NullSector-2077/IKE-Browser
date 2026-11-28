@@ -1632,6 +1632,27 @@
 "“Use Kontrol on this site” lets them run on this site only, with your computer's real details; Maximum stays on everywhere else.": "“Brug Kontrol på dette websted” lader dem køre kun på dette websted, med din computers rigtige egenskaber; Maksimal forbliver slået til alle andre steder.",
 "This site uses background programs that cannot be protected: they can show your computer's real details. Block them if you prefer more protection.": "Dette websted bruger baggrundsprogrammer, der ikke kan beskyttes: de kan vise din computers rigtige egenskaber. Bloker dem, hvis du foretrækker mere beskyttelse.",
 "Maximum blocks this site's background programs, because they cannot be protected: the site may not work. Kontrol lets them run on this site.": "Niveauet Maksimal blokerer dette websteds baggrundsprogrammer, fordi de ikke kan beskyttes: webstedet virker måske ikke. Kontrol lader dem køre på dette websted.",
-"Use Kontrol on this site": "Brug Kontrol på dette websted"
+"Use Kontrol on this site": "Brug Kontrol på dette websted",
+"All pages": "Alle sider",
+"Background colours and pictures": "Baggrundsfarver og -billeder",
+"Copies": "Kopier",
+"Fit width": "Tilpas til bredde",
+"Landscape": "Liggende",
+"Margins": "Margener",
+"More printer settings…": "Flere printerindstillinger…",
+"Narrow": "Smalle",
+"Normal": "Normale",
+"Only pages:": "Kun siderne:",
+"Orientation": "Retning",
+"Page %d of %d": "Side %d af %d",
+"Pages": "Sider",
+"Paper size": "Papirstørrelse",
+"Portrait": "Stående",
+"Preparing the pages…": "Forbereder siderne…",
+"Print": "Udskriv",
+"Printing…": "Udskriver…",
+"Sheets of paper: %d": "Ark papir: %d",
+"The pages could not be prepared.": "Siderne kunne ikke forberedes.",
+"for example 1-3, 5": "for eksempel 1-3, 5"
 }
 }

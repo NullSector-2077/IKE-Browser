@@ -1632,6 +1632,27 @@
 "“Use Kontrol on this site” lets them run on this site only, with your computer's real details; Maximum stays on everywhere else.": "Το «Χρήση Kontrol σε αυτόν τον ιστότοπο» τους επιτρέπει να εκτελούνται μόνο σε αυτόν τον ιστότοπο, με τα πραγματικά χαρακτηριστικά του υπολογιστή σας· το Μέγιστο μένει ενεργό παντού αλλού.",
 "This site uses background programs that cannot be protected: they can show your computer's real details. Block them if you prefer more protection.": "Αυτός ο ιστότοπος χρησιμοποιεί προγράμματα παρασκηνίου που δεν μπορούν να προστατευτούν: μπορούν να δείξουν τα πραγματικά χαρακτηριστικά του υπολογιστή σας. Αποκλείστε τα αν προτιμάτε περισσότερη προστασία.",
 "Maximum blocks this site's background programs, because they cannot be protected: the site may not work. Kontrol lets them run on this site.": "Το επίπεδο Μέγιστο αποκλείει τα προγράμματα παρασκηνίου αυτού του ιστότοπου, επειδή δεν μπορούν να προστατευτούν: ο ιστότοπος ίσως δεν λειτουργεί. Το Kontrol τους επιτρέπει να εκτελούνται σε αυτόν τον ιστότοπο.",
-"Use Kontrol on this site": "Χρήση Kontrol σε αυτόν τον ιστότοπο"
+"Use Kontrol on this site": "Χρήση Kontrol σε αυτόν τον ιστότοπο",
+"All pages": "Όλες οι σελίδες",
+"Background colours and pictures": "Χρώματα και εικόνες φόντου",
+"Copies": "Αντίγραφα",
+"Fit width": "Προσαρμογή στο πλάτος",
+"Landscape": "Οριζόντιος",
+"Margins": "Περιθώρια",
+"More printer settings…": "Περισσότερες ρυθμίσεις εκτυπωτή…",
+"Narrow": "Στενά",
+"Normal": "Κανονικά",
+"Only pages:": "Μόνο οι σελίδες:",
+"Orientation": "Προσανατολισμός",
+"Page %d of %d": "Σελίδα %d από %d",
+"Pages": "Σελίδες",
+"Paper size": "Μέγεθος χαρτιού",
+"Portrait": "Κατακόρυφος",
+"Preparing the pages…": "Προετοιμασία σελίδων…",
+"Print": "Εκτύπωση",
+"Printing…": "Εκτυπώνεται…",
+"Sheets of paper: %d": "Φύλλα χαρτιού: %d",
+"The pages could not be prepared.": "Δεν ήταν δυνατή η προετοιμασία των σελίδων.",
+"for example 1-3, 5": "για παράδειγμα 1-3, 5"
 }
 }

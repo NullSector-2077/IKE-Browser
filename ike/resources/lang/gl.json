@@ -1632,6 +1632,27 @@
 "“Use Kontrol on this site” lets them run on this site only, with your computer's real details; Maximum stays on everywhere else.": "“Usar Kontrol neste sitio” permítelles funcionar só neste sitio web, coas características reais do teu ordenador; Máximo segue activo en todos os demais.",
 "This site uses background programs that cannot be protected: they can show your computer's real details. Block them if you prefer more protection.": "Este sitio web usa programas en segundo plano que non se poden protexer: poden mostrar as características reais do teu ordenador. Bloquéaos se prefires máis protección.",
 "Maximum blocks this site's background programs, because they cannot be protected: the site may not work. Kontrol lets them run on this site.": "O nivel Máximo bloquea os programas en segundo plano deste sitio web, porque non se poden protexer: pode que o sitio non funcione. Kontrol permítelles funcionar neste sitio.",
-"Use Kontrol on this site": "Usar Kontrol neste sitio"
+"Use Kontrol on this site": "Usar Kontrol neste sitio",
+"All pages": "Todas as páxinas",
+"Background colours and pictures": "Cores e imaxes de fondo",
+"Copies": "Copias",
+"Fit width": "Axustar ao ancho",
+"Landscape": "Horizontal",
+"Margins": "Marxes",
+"More printer settings…": "Máis axustes da impresora…",
+"Narrow": "Estreitas",
+"Normal": "Normais",
+"Only pages:": "Só as páxinas:",
+"Orientation": "Orientación",
+"Page %d of %d": "Páxina %d de %d",
+"Pages": "Páxinas",
+"Paper size": "Tamaño do papel",
+"Portrait": "Vertical",
+"Preparing the pages…": "Preparando as páxinas…",
+"Print": "Imprimir",
+"Printing…": "Imprimindo…",
+"Sheets of paper: %d": "Follas de papel: %d",
+"The pages could not be prepared.": "Non se puideron preparar as páxinas.",
+"for example 1-3, 5": "por exemplo 1-3, 5"
 }
 }

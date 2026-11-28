@@ -1632,6 +1632,27 @@
 "“Use Kontrol on this site” lets them run on this site only, with your computer's real details; Maximum stays on everywhere else.": "„Kontrol auf dieser Website verwenden“ lässt sie nur auf dieser Website laufen, mit den echten Merkmalen Ihres Computers; Maximal bleibt überall sonst an.",
 "This site uses background programs that cannot be protected: they can show your computer's real details. Block them if you prefer more protection.": "Diese Website verwendet Hintergrundprogramme, die sich nicht schützen lassen: Diese können die echten Merkmale Ihres Computers verraten. Blockieren Sie sie, wenn Sie mehr Schutz möchten.",
 "Maximum blocks this site's background programs, because they cannot be protected: the site may not work. Kontrol lets them run on this site.": "Die Stufe Maximal blockiert die Hintergrundprogramme dieser Website, weil sie sich nicht schützen lassen: Die Website funktioniert vielleicht nicht. Kontrol lässt sie auf dieser Website laufen.",
-"Use Kontrol on this site": "Kontrol auf dieser Website verwenden"
+"Use Kontrol on this site": "Kontrol auf dieser Website verwenden",
+"All pages": "Alle Seiten",
+"Background colours and pictures": "Hintergrundfarben und -bilder",
+"Copies": "Kopien",
+"Fit width": "An Breite anpassen",
+"Landscape": "Querformat",
+"Margins": "Ränder",
+"More printer settings…": "Weitere Druckereinstellungen…",
+"Narrow": "Schmal",
+"Normal": "Normal",
+"Only pages:": "Nur Seiten:",
+"Orientation": "Ausrichtung",
+"Page %d of %d": "Seite %d von %d",
+"Pages": "Seiten",
+"Paper size": "Papierformat",
+"Portrait": "Hochformat",
+"Preparing the pages…": "Seiten werden vorbereitet…",
+"Print": "Drucken",
+"Printing…": "Wird gedruckt…",
+"Sheets of paper: %d": "Blätter Papier: %d",
+"The pages could not be prepared.": "Die Seiten konnten nicht vorbereitet werden.",
+"for example 1-3, 5": "zum Beispiel 1-3, 5"
 }
 }

@@ -1632,6 +1632,27 @@
 "“Use Kontrol on this site” lets them run on this site only, with your computer's real details; Maximum stays on everywhere else.": "「このサイトでKontrolを使う」を選ぶと、このサイトでだけそれらのプログラムが動作し、コンピューターの本当の特徴が使われます。ほかの場所では最大のままです。",
 "This site uses background programs that cannot be protected: they can show your computer's real details. Block them if you prefer more protection.": "このサイトは保護できないバックグラウンドのプログラムを使っています：コンピューターの本当の特徴が見えてしまう可能性があります。保護を強めたい場合はブロックしてください。",
 "Maximum blocks this site's background programs, because they cannot be protected: the site may not work. Kontrol lets them run on this site.": "このサイトのバックグラウンドのプログラムは保護できないため、最大レベルがブロックしています：サイトが動作しない可能性があります。Kontrolなら、このサイトでそれらを動作させられます。",
-"Use Kontrol on this site": "このサイトでKontrolを使う"
+"Use Kontrol on this site": "このサイトでKontrolを使う",
+"All pages": "すべてのページ",
+"Background colours and pictures": "背景の色と画像",
+"Copies": "部数",
+"Fit width": "幅に合わせる",
+"Landscape": "横",
+"Margins": "余白",
+"More printer settings…": "その他のプリンター設定…",
+"Narrow": "狭い",
+"Normal": "標準",
+"Only pages:": "指定したページ:",
+"Orientation": "向き",
+"Page %d of %d": "%d / %d ページ",
+"Pages": "ページ",
+"Paper size": "用紙サイズ",
+"Portrait": "縦",
+"Preparing the pages…": "ページを準備しています…",
+"Print": "印刷",
+"Printing…": "印刷しています…",
+"Sheets of paper: %d": "用紙の枚数: %d",
+"The pages could not be prepared.": "ページを準備できませんでした。",
+"for example 1-3, 5": "例: 1-3, 5"
 }
 }

@@ -1632,6 +1632,27 @@
 "“Use Kontrol on this site” lets them run on this site only, with your computer's real details; Maximum stays on everywhere else.": "«Օգտագործել Kontrol-ը այս կայքում» գործառույթը թույլ է տալիս դրանց աշխատել միայն այս կայքում՝ ձեր համակարգչի իրական բնութագրերով. Առավելագույն մակարդակը միացված է մնում մնացած բոլոր տեղերում։",
 "This site uses background programs that cannot be protected: they can show your computer's real details. Block them if you prefer more protection.": "Այս կայքն օգտագործում է ֆոնային ծրագրեր, որոնք հնարավոր չէ պաշտպանել. դրանք կարող են ցույց տալ ձեր համակարգչի իրական բնութագրերը։ Արգելափակեք դրանք, եթե ավելի շատ պաշտպանություն եք նախընտրում։",
 "Maximum blocks this site's background programs, because they cannot be protected: the site may not work. Kontrol lets them run on this site.": "Առավելագույն մակարդակն արգելափակում է այս կայքի ֆոնային ծրագրերը, քանի որ դրանք հնարավոր չէ պաշտպանել. կայքը կարող է չաշխատել։ Kontrol-ը թույլ է տալիս դրանց աշխատել այս կայքում։",
-"Use Kontrol on this site": "Օգտագործել Kontrol-ը այս կայքում"
+"Use Kontrol on this site": "Օգտագործել Kontrol-ը այս կայքում",
+"All pages": "Բոլոր էջերը",
+"Background colours and pictures": "Ֆոնի գույներն ու պատկերները",
+"Copies": "Պատճեններ",
+"Fit width": "Հարմարեցնել լայնությանը",
+"Landscape": "Հորիզոնական",
+"Margins": "Լուսանցքներ",
+"More printer settings…": "Տպիչի այլ կարգավորումներ…",
+"Narrow": "Նեղ",
+"Normal": "Սովորական",
+"Only pages:": "Միայն էջերը:",
+"Orientation": "Կողմնորոշում",
+"Page %d of %d": "Էջ %d / %d",
+"Pages": "Էջեր",
+"Paper size": "Թղթի չափը",
+"Portrait": "Ուղղաձիգ",
+"Preparing the pages…": "Էջերը պատրաստվում են…",
+"Print": "Տպել",
+"Printing…": "Տպվում է…",
+"Sheets of paper: %d": "Թղթի թերթեր: %d",
+"The pages could not be prepared.": "Չհաջողվեց պատրաստել էջերը։",
+"for example 1-3, 5": "օրինակ՝ 1-3, 5"
 }
 }
