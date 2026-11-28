@@ -47,8 +47,9 @@ profiles: `ike-browser --profile NAME`.
 - **The shield**, inside the address bar at its end: an octagon with the
   letter of the level in its own colour (C yellow, B green, K the light blue of
   the logo's K, M pink; a white X when protection is off for the site), and
-  beside it the number of ads and scripts blocked on the page, in the logo's
-  lettering, with a "+N" that rises when more are blocked. Five levels — Off,
+  before it the number of ads and scripts blocked on the page, in the logo's
+  lettering (from 1000 on "1k", "2k"...), with a "+N" that rises when more are
+  blocked; the octagon never moves as the number grows (1.1.33). Five levels — Off,
   Compatibility, Balanced (the default), Kontrol (called Strict up to 1.1.28),
   Maximum — for every site or for one site. A click opens its panel:
   - the site, a button that turns every protection on or off for it, and how
@@ -187,7 +188,10 @@ profiles: `ike-browser --profile NAME`.
 - Import of bookmarks and history from Firefox and Chromium-based browsers
   (passwords through CSV), local backup and restore,
   download manager, PDF viewer, reader mode, picture-in-picture, translation
-  through an external service, site permissions.
+  through an external service (the Translate button beside the address bar:
+  whole pages through Google Translate, Yandex Translate or an address you
+  choose, a selected text through DeepL, Google or Lingva, sites always
+  translated if you want), site permissions.
 - Email links written with the web mail you choose (Gmail, Outlook.com, Proton
   Mail, Yahoo Mail) or with the computer's mail program; I.K.E. can also take
   the email links of other programs.
@@ -360,7 +364,8 @@ I.K.E. has no servers of its own and sends no telemetry. It contacts only:
 | The search engine you chose | when you search; suggestions while typing, if on | what you type in the address bar |
 | The sites of the installed search engines | once per engine, until its icon is known | a plain request for the site's icon (favicon.ico), nothing else |
 | Encrypted DNS provider | only if you turn DNS over HTTPS on | the names of the sites you visit |
-| Google Translate (or the address you set) | only when you translate a page | the address of the page |
+| Google Translate, Yandex Translate or the address you set (the Translate panel's service) | only when you translate a page, or open a page of a site you chose to have always translated (never in a private window) | the address of the page |
+| DeepL, Google Translate or Lingva (lingva.ml) | only when you choose one of them for a selected text | the text you selected (at most 3000 characters), in a new tab |
 | Google's update service for Chrome components (update.googleapis.com), then Google's download servers (dl.google.com, *.gvt1.com) | only if you ask I.K.E. to install Widevine or to check for a newer one | one request that says only "a Chromium on x64 Linux, engine version N, wants the Widevine component" (as if none were installed; no cookies, no user or installation id, no other component), then a plain download of the package it names; the old dl.google.com/widevine-cdm/ folder only if that offers nothing |
 | Open-Meteo (open-meteo.com), free, no account, no key | weather on the new tab page, only after you choose a city | finding the city: its name, once; then only the city's coordinates (rounded) asking for the current temperature, weather, wind (speed and direction), felt temperature, humidity, pressure and chance of precipitation (one request), at most every 30 minutes and only when a new tab is open. Your location is never asked. Can be switched off in Settings → New tab page |
 | The pages you chose to watch | at the interval you chose, only while I.K.E. is open | a normal page load, like a private window: without your cookies |
