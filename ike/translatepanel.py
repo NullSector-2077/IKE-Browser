@@ -30,11 +30,17 @@ from . import i18n, translate
 from .i18n import T
 from .panelkit import MARGINS, WIDTH, dim, link_button, title_row
 
+
+def _t(text):
+    """Marks a text for the language packs (tools/check-lang.py); T() translates it when shown."""
+    return text
+
+
 # the notes of the page services (their names are their own and stay as they are)
-SERVICE_NOTES = {"google": "The whole page · included with I.K.E.",
-                 "yandex": "The whole page",
-                 "custom": "An address of your choice, in the Settings"}
-OWN = "Another service…"
+SERVICE_NOTES = {"google": _t("The whole page · included with I.K.E."),
+                 "yandex": _t("The whole page"),
+                 "custom": _t("An address of your choice, in the Settings")}
+OWN = _t("Another service…")
 
 
 def _icon(names):
