@@ -328,10 +328,12 @@ are agreed with the project owner; do not reopen them without asking.
   engine's permission request to the browser. Certificate Transparency, HSTS
   preload and Arch's V8 hardening to be verified on a real system.
 - **Smooth page loading**: measured with `tests/measure_smooth.py`
-  (docs/review/tests-and-performance.md): pictures, big photos, lazy
-  pictures, growing feeds and slow pages show no cost of I.K.E. beyond the
-  page dark mode, whose lighter choice is Chromium's own. Scrolling with a
-  real graphics card is still to be measured on real hardware.
+  (docs/review/tests-and-performance.md, "1.1.19", when the page dark mode
+  was still Dark Reader's engine): pictures, big photos, lazy pictures,
+  growing feeds and slow pages showed no cost of I.K.E. beyond the page dark
+  mode, whose lighter choice is Chromium's own. Not measured again with the
+  I.K.E. Dark Engine. Scrolling with a real graphics card is still to be
+  measured on real hardware.
 - **Workers started from a file**: `experiment/file-workers` (see Known
   limits); merged only if the owner wants it, probably as an option.
 - **Fingerprinting** (docs/SECURITY.md): left from the work of 2026-11-24:
@@ -379,8 +381,9 @@ docs/MAINTENANCE.md when the task touches them.
   mismatch. At Kontrol and Maximum no model is named (one shared set of
   extensions and a floor of limits for everyone).
 - The I.K.E. Dark Engine costs more than Chromium's own dark mode (it
-  rewrites the page's style sheets): measured in
-  docs/review/tests-and-performance.md; Chromium's is the lighter choice.
+  rewrites the page's style sheets): measured in docs/DARK-ENGINE.md
+  (Speedometer 3.1, about 15 % slower than a page without dark mode);
+  Chromium's is the lighter choice.
 - A worker a site starts from a file of its own (`new Worker("/w.js")`) sees
   the real values (graphics card, cores): Qt WebEngine gives no way to add a
   script to it. A partial way around it is on the branch
