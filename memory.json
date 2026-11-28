@@ -201,13 +201,12 @@
    {
     "attempt": 2,
     "date": "2026-11-28",
-    "detail": "",
+    "detail": "its tests failed after it (error e287ba69b64bf497)",
     "files": [
      "ike/window.py"
     ],
     "model": "particle-ai/particle-1:free",
-    "outcome": "published",
-    "patch": "diff --git a/ike/window.py b/ike/window.py\nindex ef2145c..12a22b4 100644\n--- a/ike/window.py\n+++ b/ike/window.py\n@@ -1517,7 +1517,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):\n             prefix = \"\ud83d\udca4 \"\n         elif view.page().isAudioMuted():\n             prefix = \"\ud83d\udd07 \"\n-        elif view.page().isRecentlyAudible():\n+        elif view.page().recentlyAudible():\n             prefix = \"\ud83d\udd0a \"\n         tip = title\n         g = self.groups.get(view.group) if view.group else None\n",
+    "outcome": "tests-failed",
     "ph": "470332443ac9c6c0",
     "provider": "OpenRouter",
     "sig": "0a6a2ce5339349a6",
@@ -400,6 +399,22 @@
     "sig": "e287ba69b64bf497",
     "summary": "Il componente aggiornato ha cambiato nome a recentlyAudible (ora isRecentlyAudible): un programma ha sostituito il vecchio nome con il nuovo nei file di I.K.E. coinvolti, senza chiedere a nessuna AI. _(ricetta automatica \"renamed-symbol\", nessuna AI)_",
     "task": "python"
+   },
+   {
+    "attempt": 3,
+    "date": "2026-11-28",
+    "detail": "",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "published",
+    "patch": "diff --git a/ike/window.py b/ike/window.py\nindex 12a22b4..5df205e 100644\n--- a/ike/window.py\n+++ b/ike/window.py\n@@ -1517,7 +1517,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):\n             prefix = \"\ud83d\udca4 \"\n         elif view.page().isAudioMuted():\n             prefix = \"\ud83d\udd07 \"\n-        elif view.page().recentlyAudible():\n+        elif (view.page().isRecentlyAudible() if hasattr(view.page(), \"isRecentlyAudible\")\n+              else view.page().recentlyAudible()):\n             prefix = \"\ud83d\udd0a \"\n         tip = title\n         g = self.groups.get(view.group) if view.group else None\n",
+    "ph": "126d1ccacdc3a908",
+    "provider": "Antigravity",
+    "sig": "e287ba69b64bf497",
+    "summary": "In QtWebEngine il metodo recentlyAudible() di QWebEnginePage \u00e8 stato rinominato in isRecentlyAudible(). All'avvio del browser la chiamata a recentlyAudible() sollevava un errore AttributeError che causava la chiusura immediata dell'applicazione durante l'apertura delle schede. In",
+    "task": "multi-file"
    }
   ],
   "automation/update/drill-qt@e98371377381cad5": [
@@ -569,10 +584,10 @@
    "since": "2026-11-28"
   },
   "automation/update/drill-qt": {
-   "at": "2026-11-28T19:10:50Z",
+   "at": "2026-11-28T19:47:12Z",
    "date": "2026-11-28",
    "n": 0,
-   "sig": "0a6a2ce5339349a6",
+   "sig": "e287ba69b64bf497",
    "since": "2026-11-28"
   },
   "automation/update/lists-2026-11-22": {
