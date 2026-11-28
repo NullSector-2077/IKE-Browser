@@ -741,7 +741,10 @@ class WindowFeatures:
                 from .closebutton import CloseButtonStyle, WindowCloseButton  # like the tab close button
                 b = WindowCloseButton(self, round(CloseButtonStyle.SIZE * self.WINDOW_BUTTON_SCALE))
             else:
-                b = WindowButton(self, side, getattr(self.app, "config", None))
+                # its hover's circle as large as the close button's disc (1.1.33, the owner: no asymmetry)
+                from .closebutton import CloseButtonStyle
+                b = WindowButton(self, side, getattr(self.app, "config", None),
+                                 disc=round(CloseButtonStyle.SIZE * self.WINDOW_BUTTON_SCALE))
                 b.setAutoRaise(True)
                 b.setIcon(_theme((name, name + "-symbolic"), fallback))
                 if name == "window-maximize":
@@ -1583,10 +1586,11 @@ class WindowButton(QToolButton):
     window buttons in Dolphin: full, in the text's colour, the symbol on it in
     the window's colour."""
 
-    def __init__(self, parent, side, config=None):
+    def __init__(self, parent, side, config=None, disc=None):
         super().__init__(parent)
         self.setProperty("ike_own_hover", True)      # its own circle (polish.HoverGlides leaves it)
         self._side = side
+        self._disc = disc               # the hover circle's diameter: the close button's disc
         from .effects import Glide
         self._glide = Glide(self, config, self.update)
 
@@ -1607,7 +1611,21 @@ class WindowButton(QToolButton):
 
     def sizeHint(self):
         opt = self._option()
-        return self.style().sizeFromContents(QStyle.ContentsType.CT_ToolButton, opt, opt.iconSize, self)
+        hint = self.style().sizeFromContents(QStyle.ContentsType.CT_ToolButton, opt, opt.iconSize, self)
+        if self._disc:
+            # as large as the close button (closebutton.WindowCloseButton.sizeHint)
+            side = max(hint.height(), self._disc + 8)
+            return QSize(side, side)
+        return hint
+
+    def circle(self):
+        """The hover's circle: the close button's disc, placed as it places it."""
+        from PyQt6.QtCore import QRectF
+        if self._disc:
+            c, d = self.rect().center(), float(self._disc)
+            return QRectF(c.x() - d / 2 + 0.5, c.y() - d / 2 + 0.5, d, d)
+        d = min(self.width(), self.height()) - 4
+        return QRectF((self.width() - d) / 2, (self.height() - d) / 2, d, d)
 
     def minimumSizeHint(self):
         return self.sizeHint()
@@ -1619,15 +1637,13 @@ class WindowButton(QToolButton):
             p = QStylePainter(self)
             p.drawComplexControl(QStyle.ComplexControl.CC_ToolButton, self._option())
             return
-        from PyQt6.QtCore import QRectF
         from PyQt6.QtGui import QColor, QIcon, QPainter, QPalette
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         level = self._glide.value
         if self.isDown():
             level = 1.4
-        d = min(self.width(), self.height()) - 4
-        circle = QRectF((self.width() - d) / 2, (self.height() - d) / 2, d, d)
+        circle = self.circle()
         # 1.1.33 (the owner): as Breeze's window buttons in Dolphin, a full circle in the
         # text's colour (white on a dark theme) under the mouse, the symbol in the
         # window's colour on it; pressed, a little softer
