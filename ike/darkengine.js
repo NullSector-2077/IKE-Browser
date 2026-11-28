@@ -1222,17 +1222,44 @@
       probe = null;
       return;
     }
-    var clear = 0, n = 0, lum = 0, sq = 0;
+    var clear = 0, n = 0, lum = 0, sq = 0, ink = 0, bright = 0;
     for (var i = 0; i < d.length; i += 4) {
       if (d[i + 3] < 30) { clear++; continue; }
       n++;
       var y = (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
       lum += y; sq += y * y;
+      if (y > 0.7) bright++;
+      else if (y < 0.3 && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) < 40) ink++;
     }
     // a flat dark drawing on transparency (a logo, an icon); a round avatar or a
     // cut-out photo has corners as clear but many tones, and is left as it is
     var mean = n ? lum / n : 1, sdev = n ? Math.sqrt(Math.max(0, sq / n - mean * mean)) : 1;
-    if (clear > 0.3 * 576 && n && mean < 0.3 && sdev < 0.15) img.classList.add('ike-de-lift');
+    if (clear > 0.3 * 576 && n && ((mean < 0.3 && sdev < 0.15) ||
+        // the site's own logo of dark grey letters beside a small coloured mark:
+        // its tones vary, so only a picture the page itself marks as
+        // its logo is taken, never another dark picture (a product, a portrait)
+        (ink >= 0.7 * n && bright <= 0.1 * n && siteLogo(img)))) {
+      img.classList.add('ike-de-lift');
+    }
+  }
+  // the page says the picture is its logo: "logo" in its name or in its link's or
+  // holder's, the link back to the site's home, or the site's name as its text
+  var LOGO_WORD = /(^|[^a-z])(logo|logotype|wordmark|brand)([^a-z]|$)/i;
+  function siteLogo(img) {
+    var file = (img.currentSrc || '').split(/[?#]/)[0].split('/').pop();
+    if (LOGO_WORD.test(file)) return true;
+    var el = img;
+    for (var up = 0; el && up < 3; up++, el = el.parentElement) {
+      if (LOGO_WORD.test(el.id || '') || LOGO_WORD.test(typeof el.className === 'string' ? el.className : '')) return true;
+    }
+    var link = img.closest('a[href]');
+    if (link && link.origin === location.origin && (link.pathname === '/' || link.pathname === '') &&
+        !link.search && !link.hash) return true;
+    var alt = (img.getAttribute('alt') || '').trim().toLowerCase();
+    if (alt.length < 2) return false;
+    var site = location.hostname.replace(/^www\./, '').split('.')[0];
+    return alt.replace(/[^a-z0-9]/g, '') === site.replace(/[^a-z0-9]/g, '') ||
+      (document.querySelector('meta[property="og:site_name"]') || { content: '' }).content.trim().toLowerCase() === alt;
   }
 
   // --- shadow roots (open ones) are treated as small documents -------------------

@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- **Dark Engine: a site's dark logo with a small coloured mark is made light**
+  (the owner: on one site its name stayed dark on the dark page).
+  The logo is a picture of dark grey letters beside a small coloured mark, on
+  transparency; the engine lifts a flat dark drawing (a logo, an icon) but
+  the coloured mark made this one look like a cut-out photo of many tones.
+  Now a picture that is mostly dark grey ink with hardly anything bright is
+  lifted too, but only when the page itself says it is its logo (the owner:
+  "recognise whether they are logos, do not generalise"): "logo" in its file
+  name or in its link's or holder's name, the link back to the site's home,
+  or the site's name as its text. The same picture anywhere else, a dark
+  product or a portrait stays as before (`ike/darkengine.js`,
+  tests/test_dark_engine_experiment.py).
+
 ## 1.1.32
 
 - **Sign-in pages no longer wait for ever for passkeys** (the owner: "we must
