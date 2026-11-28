@@ -113,15 +113,17 @@ def test_toolbar_shield_is_larger_in_the_same_button(run_ike):
                     out["scales"]["%s@%s" % (level, dpr)] = {
                         "size": [big.width(), big.height(), int(side * dpr + 0.5)],
                         "plain": box(plain), "big": box(big), "soft": soft_edge(big)}
-            # what the button really shows: the rows of its left part that are not background
+            # what the button really shows: the rows of its octagon's part (1.1.33: at the
+            # button's end, the number before it) that are not background
             win.update_shield()
             yield 150
             shot = btn.grab().toImage()
             ratio = shot.devicePixelRatio() or 1.0
-            back = QColor(shot.pixel(1, 1))
+            back = QColor(shot.pixel(shot.width() - 1, 1))
+            octagon_left = int(btn.icon_rect().left() * ratio)
             rows = []
             for y in range(shot.height()):
-                for x in range(min(shot.width(), int((side + 8) * ratio))):
+                for x in range(octagon_left, shot.width()):
                     c = QColor(shot.pixel(x, y))
                     if abs(c.red() - back.red()) + abs(c.green() - back.green()) + abs(c.blue() - back.blue()) > 90:
                         rows.append(y)
@@ -134,10 +136,11 @@ def test_toolbar_shield_is_larger_in_the_same_button(run_ike):
                 win.urlbar.place_end()
                 yield 50
                 img = btn.grab().toImage()
-                bg = img.pixelColor(img.width() - 1, 0)
+                bg = img.pixelColor(0, 0)
+                # the number and its rails, before the octagon (1.1.33)
                 rows = [y for y in range(img.height())
                         if any(abs(img.pixelColor(x, y).lightness() - bg.lightness()) > 70
-                               for x in range(round((side + btn.GAP) * ratio), img.width() - 1))]
+                               for x in range(1, round((btn.icon_rect().left() - btn.GAP) * ratio)))]
                 out["counter"].append((min(rows) + max(rows) + 1 - img.height()) / (2 * ratio))
             btn.setText("")
             win.urlbar.place_end()
@@ -262,7 +265,7 @@ def test_window_buttons_and_centred_address_bar(run_ike):
                 yield 600
                 ub = win.urlbar
                 # 1.1.25: the address bar and its bookmark button are centred as one block
-                bm = win.nav.widgetForAction(win.act_tb_bookmark)
+                bm = win.nav.widgetForAction(win.act_tb_translate)   # the block ends at Translate (1.1.33)
                 centre = (ub.mapTo(win, QPoint(0, 0)).x() + bm.mapTo(win, QPoint(bm.width(), 0)).x()) // 2
                 out["sizes"].append([win.width(), centre, ub.width()])
                 out.setdefault("diag", []).append([width, win.nav.width(), getattr(win, "_urlbar_room", None),
