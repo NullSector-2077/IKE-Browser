@@ -98,8 +98,8 @@ are agreed with the project owner; do not reopen them without asking.
   absorbed into the shield.
 - 2026-11-28, **Maximum runs the sites' own workers too, except where it is
   not safe** (replaced for Maximum by the decision "no worker guard" above;
-  what it says of the shield's quiet line holds at Kontrol; the owner's explicit authorisation to change Maximum, in the
-  Cloudflare session: "no lo sblocchi anche a maximum, i siti devono
+  the owner's explicit authorisation to change Maximum, in the Cloudflare
+  session: "no lo sblocchi anche a maximum, i siti devono
   funzionare, almeno quelli fidati", then "ok fai come hai detto te" and
   "ok fai così"). As Kontrol: a site's own service, shared and file workers
   run; they stay out on a page of I.K.E.'s safety warnings (no list of
