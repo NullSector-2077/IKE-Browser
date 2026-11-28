@@ -95,7 +95,12 @@
   1000 on "1k", "2k"... "99k"; the full number stays in the shield's panel),
   so the shield's button keeps one width and neither the octagon nor the
   icons Qt shows before it in the address bar (the zoom's sign, a site's
-  question) move any more. The "+N" rises before the number; the pulse ring
+  question) move any more. Two rails frame the number (the owner's choice
+  "A" of the preview): the octagon's rim goes on above and below it, out of
+  its slanted edges, as far as the number's first figure (shorter for "7",
+  longer for "128"), the ends cut at 45 degrees as the logo's letters, the
+  rim's blue lighter towards them; drawn as one path made once for each
+  width of the number. The "+N" rises before the number; the pulse ring
   and I.K.E. Interference follow the octagon where it is
   (`ike/shieldpanel.py` ShieldButton, `ike/polish.py` ShieldCount).
 - **No clear button in the address bar** (the owner): a click on the bar

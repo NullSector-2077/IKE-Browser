@@ -297,7 +297,75 @@ class ShieldButton(QToolButton):
 
     def sizeHint(self):
         side = self.iconSize().height()
-        return QSize(side + self.GAP + int(round(self.CELLS * self.cell() + 0.49)), side)
+        return QSize(side + self.GAP + int(round(self.CELLS * self.cell() + 0.49)) + self.RAIL_CUT, side)
+
+    RAIL_CUT = 3                   # px of the rails' ends cut at 45 degrees
+
+    def rails(self):
+        """The two rails (1.1.33, the owner's choice "A" of the preview): the octagon's
+        rim goes on, above and below the number, as far as its first figure, the
+        ends cut at 45 degrees as the logo's letters. Each rail leaves the octagon
+        where its slanted edge crosses the rail's height, so it grows out of the rim.
+        Returns ([top points, bottom points], the rail's width)."""
+        from math import floor, sqrt
+        r = self.icon_rect()
+        _poly, side, stroke = octagon(r, TOOLBAR_SHIELD_GROW)
+        edge = (side - stroke) / 2                  # as octagon() draws it
+        cut_oct = edge * (sqrt(2) - 1)
+        dpr = max(1.0, self.devicePixelRatioF())
+        width = max(1.0, round(stroke * 0.62 * dpr)) / dpr
+        cx, cy = r.center().x(), self.height() / 2
+        half = self.count_pixels() * 0.5             # half the figures' height
+        d = min(half + 3.5, edge)                    # how far from the middle the rails run
+        # on whole device pixels, so a thin line stays sharp
+        top = floor((cy - d) * dpr) / dpr + width / 2
+        bottom = floor((cy + d) * dpr) / dpr + width / 2
+        rtl = self.isRightToLeft()
+        start, end = self.count_span()
+        cut = self.RAIL_CUT
+        lines = []
+        for y, toward in ((top, 1), (bottom, -1)):
+            off = abs(y - cy)
+            # where the line at this height meets the octagon's slanted edge (its outer side)
+            meet = edge - max(0.0, off - cut_oct) - stroke * 0.25
+            if rtl:
+                inner, outer = cx + meet, end + 2
+                lines.append([QPointF(inner, y), QPointF(outer - cut, y), QPointF(outer, y + cut * toward)])
+            else:
+                inner, outer = cx - meet, start - 2
+                lines.append([QPointF(inner, y), QPointF(outer + cut, y), QPointF(outer, y + cut * toward)])
+        return lines, width
+
+    def _paint_rails(self, p):
+        """The rails, as a path made once for each number's width and the button's
+        size (a repaint of the octagon's animation only strokes it again): the
+        rim's blue, full at the octagon and lighter towards the cut ends."""
+        from PyQt6.QtGui import QBrush, QLinearGradient, QPainterPath, QPen
+        key = (self.width(), self.height(), self.iconSize().height(), len(self.shown_text()),
+               self.isRightToLeft(), self.devicePixelRatioF())
+        if key != getattr(self, "_rails_key", None):
+            lines, width = self.rails()
+            path = QPainterPath()
+            for pts in lines:
+                path.moveTo(pts[0])
+                for q in pts[1:]:
+                    path.lineTo(q)
+            rim = QColor("#3DAEE9")
+            soft = QColor(rim)
+            soft.setAlphaF(0.72)
+            g = QLinearGradient(lines[0][0], QPointF(lines[0][2].x(), lines[0][0].y()))
+            g.setColorAt(0.0, rim)
+            g.setColorAt(1.0, soft)
+            self._rails_key = key
+            self._rails_path = path
+            self._rails_pen = QPen(QBrush(g), width, Qt.PenStyle.SolidLine,
+                                   Qt.PenCapStyle.FlatCap, Qt.PenJoinStyle.MiterJoin)
+        p.save()
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setPen(self._rails_pen)
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.drawPath(self._rails_path)
+        p.restore()
 
     def paintEvent(self, event):
         option = QStyleOptionToolButton()
@@ -316,6 +384,8 @@ class ShieldButton(QToolButton):
             # I.K.E. Interference (1.1.32): over the octagon's own rim, never over its letter
             polygon, _side, stroke = octagon(self.icon_rect(), TOOLBAR_SHIELD_GROW)
             anim.paint(p, polygon, stroke)
+        if self.text():
+            self._paint_rails(p)
         text = self.shown_text() if self.text() else ""
         if text and not event.rect().intersects(self._count_area(x, side, rtl)):
             text = ""                  # only the octagon is painted again (its animation)
