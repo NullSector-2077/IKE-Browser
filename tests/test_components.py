@@ -337,7 +337,9 @@ ARCH_NOW = {"qt6-webengine": "6.140.0-1", "qt6-base": "6.12.0-5", "qt6-webchanne
             # 1.1.21-1.1.22: the font allowlist, the widget styles and KDE's theme, video
             "fontconfig": "2:2.17.1-1", "noto-fonts": "1:2026.11.01-1", "ttf-dejavu": "2.37+18+g9b5d1b2f-7",
             "breeze": "6.5.3-1", "oxygen": "6.5.3-1", "kvantum": "1.1.5-1", "plasma-integration": "6.5.3-1",
-            "breeze-icons": "6.20.0-1", "ffmpeg": "2:8.0-3"}
+            "breeze-icons": "6.20.0-1", "ffmpeg": "2:8.0-3",
+            # 1.1.33: the print window
+            "python-pyqt6-pdf": "6.140.1-1"}
 
 
 def arch_site(versions, down=(), testing=None):

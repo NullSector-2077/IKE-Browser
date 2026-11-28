@@ -4,7 +4,7 @@ they will be printed before anything is printed.
 Since the owner's choice of the previews ("variante B"): I.K.E.'s own print
 window (printpreview.py) shows the engine's PDF of the page with QtPdf, the
 choices beside it; the PDF stays in memory, "Save as PDF" writes the file the
-user chose and nothing else. Without QtPdf (python-pyqt6-pdf, optional) Qt's
+user chose and nothing else. Without QtPdf (python-pyqt6-pdf, not yet installed) Qt's
 QPrintPreviewDialog, as before.
 """
 
@@ -129,8 +129,7 @@ PAGE = ("<!doctype html><meta charset=utf-8><title>Long page</title>"
 
 
 # the words tools/test-categories.py knows as verified by arch.yml
-NO_QTPDF = ("optional dependency python-pyqt6-pdf is not installed here (an Arch package: arch.yml installs it "
-            "and runs this case)")
+NO_QTPDF = "python-pyqt6-pdf is not installed here (an Arch package: arch.yml installs it and runs this case)"
 
 
 def test_print_shows_ikes_preview_first(run_ike, tmp_path):

@@ -10,7 +10,8 @@ arch=('x86_64')
 url="https://github.com/NullSector-2077/IKE-Browser"
 license=('GPL-3.0-or-later')
 depends=('python' 'python-pyqt6' 'python-pyqt6-webengine' 'qt6-webengine' 'qt6-webchannel'
-         'qt6-svg' 'python-cryptography' 'python-jeepney' 'hicolor-icon-theme' 'publicsuffix-list')
+         'qt6-svg' 'python-cryptography' 'python-jeepney' 'hicolor-icon-theme' 'publicsuffix-list'
+         'python-pyqt6-pdf')
 makedepends=('rust' 'gcc')
 optdepends=('noto-fonts-cjk: Chinese, Japanese and Korean interface text'
             'noto-fonts: Arabic, Hebrew, Indic, Thai, Georgian, Armenian and other scripts'
@@ -19,8 +20,7 @@ optdepends=('noto-fonts-cjk: Chinese, Japanese and Korean interface text'
             'libva-nvidia-driver: video decoding with NVIDIA graphics cards (Settings, experimental)'
             'intel-media-driver: video decoding with Intel graphics cards'
             'hunspell-en_us: spell checking in English (other languages: their hunspell-* package)'
-            'hunspell-it: spell checking in Italian'
-            'python-pyqt6-pdf: the print preview of I.K.E. (sharp, the same as the saved PDF)')
+            'hunspell-it: spell checking in Italian')
 install=ike-browser.install
 options=('!debug')
 source=()
