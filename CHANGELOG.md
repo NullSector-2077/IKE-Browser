@@ -28,6 +28,13 @@
     registered before at a lower level still serves the page it was started
     for (Qt WebEngine cannot stop it at once): it is unregistered, its script
     refused, and the octagon gives no green on such a page.
+- **Two read-backs that gave the real values now get the site's noise**
+  (found by the experiments of the fingerprinting study, every level): a
+  `VideoEncoder` encoding a frame made from a canvas (the frame is now made
+  from the canvas's exported, noisy copy, in pages and workers), and the
+  samples an `AudioWorkletNode` reads (they now pass through a gain of the
+  site's tiny factor, as Brave does). `tests/test_fp_media_reads.py` checks
+  both and fails on 1.1.32's code.
 - **The new tab page's widgets look like the toolbar's menus** (the owner's
   choices from the previews): the weather's and the counter's panels take
   their sizes, switches, rows, highlight and colours from the functions that

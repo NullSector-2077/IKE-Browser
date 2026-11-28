@@ -2945,7 +2945,8 @@ computer) and without a display, with the real browser of each commit:
 - **Fingerprinting surface.** What a probe page's scripts read at every level
   (navigator, screen, fonts, canvas, WebGL and WebGL2, audio by
   `getChannelData`, `copyFromChannel` and an `AnalyserNode`, `toBlob`,
-  `convertToBlob`, `VideoFrame.copyTo`, matchMedia, Client Hints, workers
+  `convertToBlob`, `VideoFrame.copyTo` (a `VideoEncoder` and an
+  `AudioWorkletNode`: `tests/test_fp_media_reads.py`), matchMedia, Client Hints, workers
   (dedicated from a blob, shared, and from a file of the site), frames (added,
   made by `innerHTML` and from `srcdoc`, each with its card, extensions,
   sound, languages and cores), permissions, storage, battery, the `ike:`

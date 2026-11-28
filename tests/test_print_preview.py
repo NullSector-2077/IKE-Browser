@@ -128,8 +128,13 @@ PAGE = ("<!doctype html><meta charset=utf-8><title>Long page</title>"
                   for i in range(150)))
 
 
+# the words tools/test-categories.py knows as verified by arch.yml
+NO_QTPDF = ("optional dependency python-pyqt6-pdf is not installed here (an Arch package: arch.yml installs it "
+            "and runs this case)")
+
+
 def test_print_shows_ikes_preview_first(run_ike, tmp_path):
-    pytest.importorskip("PyQt6.QtPdf", reason="python-pyqt6-pdf is not installed: not verified")
+    pytest.importorskip("PyQt6.QtPdf", reason=NO_QTPDF)
     page = tmp_path / "long.html"
     page.write_text(PAGE, "utf-8")
     target = tmp_path / "saved.pdf"
