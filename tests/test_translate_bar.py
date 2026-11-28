@@ -124,6 +124,18 @@ def steps(ike, qapp, out):
         rails.append([round(lines[0][2].x(), 1), round(lines[0][0].x(), 1), round(b.count_start(), 1),
                       round(lines[0][0].y(), 1) < b.height() / 2 < round(lines[1][0].y(), 1)])
     out["rails"] = rails
+    # a long address stops before the number's rails, with room to spare (the owner)
+    out["margin"] = [win.urlbar.textMargins().right() if not win.urlbar.isRightToLeft()
+                     else win.urlbar.textMargins().left(), b.width(), win.urlbar.END_MARGIN, win.urlbar.END_GAP]
+    # the rails start a little away from the octagon's rim
+    from ike.shieldpanel import TOOLBAR_SHIELD_GROW, octagon
+    lines, _w = b.rails()
+    poly, _side, stroke = octagon(b.icon_rect(), TOOLBAR_SHIELD_GROW)
+    y = lines[0][0].y()
+    a, c = poly[7], poly[0]                       # the slanted edge between the left side and the top
+    t = (y - a.y()) / (c.y() - a.y()) if c.y() != a.y() else 0
+    edge_x = a.x() + max(0.0, min(1.0, t)) * (c.x() - a.x())
+    out["rail_start"] = [round(edge_x - stroke / 2 - lines[0][0].x(), 2)]
     out["cells"] = [b.count_width("7"), b.count_width("1k"), b.cell()]
     out["octagon_end"] = [b.icon_rect().right(), b.width()]
     win.zoom(0)
@@ -183,6 +195,9 @@ def test_the_octagon_stays_and_translate_is_fixed_beside_the_star(run_ike, site)
     (end7, start7, num7, around7), (end128, start128, num128, around128), (end1k, _s, num1k, _a) = out["rails"]
     assert start7 == start128 and around7 and around128, out["rails"]       # from the octagon, above and below
     assert end128 < end7 and end1k > end128 and end7 < num7 and end128 < num128 and end128 >= 0, out["rails"]
+    margin, width, end_margin, gap = out["margin"]
+    assert gap == 8 and margin >= width + end_margin + gap - 1, out["margin"]
+    assert 1.5 <= out["rail_start"][0] <= 3, out["rail_start"]           # a couple of pixels from the rim
     seven, onek, cell = out["cells"]
     assert seven == cell and onek == 2 * cell
     # Translate right after the bookmark button, both after the bar

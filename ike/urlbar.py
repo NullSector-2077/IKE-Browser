@@ -171,8 +171,10 @@ class UrlBar(QLineEdit):
             self._shift(b)
         w.raise_()
 
+    END_GAP = 8          # 1.1.33 (the owner): a long address stops this far before the number's rails
+
     def _margins(self):
-        start, end = self._start_room, max(0, self._end_room - 2)
+        start, end = self._start_room, max(0, self._end_room + self.END_GAP)
         if self.isRightToLeft():
             start, end = end, start          # the margins are left and right, not start and end
         self.setTextMargins(start, 0, end, 0)
