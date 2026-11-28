@@ -55,8 +55,10 @@
   and pictures; "More printer settings…" opens the system's window for what
   only the printer knows. The preview stays in memory (a private window
   leaves no file); "Save as PDF" writes the very PDF shown. It needs Arch's
-  `python-pyqt6-pdf` (a new optional dependency, 312 KiB); without it Qt's
-  own preview, as before.
+  `python-pyqt6-pdf` (a new dependency of the package, 312 KiB: the owner's
+  decision; pacman installs it with I.K.E.'s package). A copy updated by
+  I.K.E.'s own update channel before the package is installed again keeps
+  Qt's own preview until then.
 - **No panel cuts a text any more** (the owner: the broom's panel cut its
   switches' texts). The broom's panel grows with its longest line (a switch,
   its title and the site's name), up to twice its width, where a very long
