@@ -1999,8 +1999,10 @@ class PrivateTint(QObject):
     def eventFilter(self, obj, event):
         from PyQt6.QtCore import QEvent
         if event.type() == QEvent.Type.Paint and self._own_ground(obj):
+            # the event may come as a plain QEvent: its rectangle, or the whole widget
+            rect = event.rect() if hasattr(event, "rect") else obj.rect()
             p = QPainter(obj)
-            p.fillRect(event.rect(), private_tint())     # over its ground, under what it draws
+            p.fillRect(rect, private_tint())             # over its ground, under what it draws
             p.end()
         return False
 
