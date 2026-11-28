@@ -84,6 +84,7 @@ class ElideLabel(QLabel):
         self.full = ""
         self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.setMinimumWidth(10)
+        self.setProperty("ike_elides", True)     # shortened on purpose, whole in its tooltip (tests/textfit.py)
         self.set_full(text)
 
     def set_full(self, text):
