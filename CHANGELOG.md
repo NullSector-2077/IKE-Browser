@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.31
+## 1.1.32
 
 - **WhatsApp and Telegram work at Kontrol**. The web compatibility campaign of 2026-11-28
   (docs/review/web-compat-2026-11.md: I.K.E. built with makepkg and
@@ -72,6 +72,8 @@
   name in the refusal (`securitypolicyviolation`'s `sample`, and the report its
   server receives); with the seed the noise can be taken off. The name is now
   random, another in every document.
+## 1.1.31
+
 - **Pages that steal passwords are stopped** (the owner's choice after the
   comparison with the best-known browsers): the Phishing URL Blocklist
   (curben's malware-filter, from OpenPhish, IPThreat and PhishTank, updated
