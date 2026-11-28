@@ -1977,14 +1977,44 @@ def private_tint():
     return c
 
 
+class PrivateTint(QObject):
+    """The same purple over the other parts of a private window's chrome (1.1.33,
+    the owner: the bookmarks bar and the tabs, horizontal or vertical, the colour
+    of the navigation bar): laid over each watched widget's own background, under
+    what it draws (its tabs, its rows, its buttons)."""
+
+    def __init__(self, parent, widgets):
+        super().__init__(parent)
+        self.widgets = set(widgets)
+        for w in widgets:
+            w.installEventFilter(self)
+            w.update()
+
+    def _own_ground(self, w):
+        """Does w paint a ground of its own? A widget that shows its parent's (no
+        background of its own, as the tab bar without an interface theme) under a
+        watched parent gets the purple from that parent, not twice."""
+        return w.autoFillBackground() or not any(x is not w and x.isAncestorOf(w) for x in self.widgets)
+
+    def eventFilter(self, obj, event):
+        from PyQt6.QtCore import QEvent
+        if event.type() == QEvent.Type.Paint and self._own_ground(obj):
+            p = QPainter(obj)
+            p.fillRect(event.rect(), private_tint())     # over its ground, under what it draws
+            p.end()
+        return False
+
+
 class PrivateBadge(QLabel):
-    """"Private" in a rounded badge on the toolbar of a private window: the
-    private-browsing icon of the desktop's theme before the text, a fill of
-    purple mixed into the highlight colour, and a 1-px border a shade darker
-    (light themes) or lighter (dark themes) than the fill. A label: its text
-    is measured as every other text of the window (the text-fit tests)."""
+    """"Private" in a badge on the toolbar of a private window, as Breeze marks a
+    chosen item (1.1.33, the owner's choice "A" of the preview): a light purple
+    fill, a clear purple edge, the private-browsing icon of the desktop's theme in
+    purple before the text, the text a deep purple (light themes) or a pale one
+    (dark themes), readable on its fill. A label: its text is measured as every
+    other text of the window (the text-fit tests)."""
 
     PAD_X, PAD_Y, GAP, ICON = 10, 3, 6, 16
+    LIGHT_PURPLE = QColor("#b07fd0")       # the purple for dark themes (edge and icon)
 
     def __init__(self, text, parent=None):
         super().__init__(text, parent)
@@ -1992,24 +2022,32 @@ class PrivateBadge(QLabel):
         self.setObjectName("privateWindowBadge")
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.icon = themed(("view-private", "security-high"))
+        self._icon_key = None
         self._restyle()
 
+    def dark(self):
+        return self.palette().color(QPalette.ColorRole.Window).lightnessF() < 0.5
+
     def colours(self):
+        """(fill, edge, text, ink of the icon) for the theme in use."""
         pal = self.palette()
-        fill = effects.blend(pal.color(QPalette.ColorRole.Highlight), PRIVATE_PURPLE, 0.35)
-        dark_theme = pal.color(QPalette.ColorRole.Window).lightnessF() < 0.5
-        edge = fill.lighter(140) if dark_theme else fill.darker(135)
+        dark = self.dark()
+        window = pal.color(QPalette.ColorRole.Window)
+        purple = self.LIGHT_PURPLE if dark else QColor(PRIVATE_PURPLE)
+        fill = effects.blend(window, PRIVATE_PURPLE, 0.22 if dark else 0.14)
+        edge = effects.blend(window, purple, 0.85)
         from .uistyle import readable
-        text = readable(pal.color(QPalette.ColorRole.HighlightedText), fill, QColor("#ffffff"))
-        return fill, edge, text
+        text = readable(QColor("#e9dcf3") if dark else QColor("#5b2a74"), fill,
+                        pal.color(QPalette.ColorRole.WindowText))
+        return fill, edge, text, purple
 
     def _restyle(self):
-        fill, edge, text = self.colours()
+        fill, edge, text, _ink = self.colours()
         rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
         icon_room = self.PAD_X + self.ICON + self.GAP
         sheet = ("#privateWindowBadge { background: %s; color: %s; border: 1px solid %s; border-radius: %dpx;"
                  " font-weight: 600; padding: %dpx %dpx %dpx %dpx; }" % (
-                     fill.name(), text.name(), edge.name(), round(RADIUS + 2), self.PAD_Y,
+                     fill.name(), text.name(), edge.name(), round(RADIUS), self.PAD_Y,
                      icon_room if rtl else self.PAD_X, self.PAD_Y, self.PAD_X if rtl else icon_room))
         if sheet != self.styleSheet():
             self.setStyleSheet(sheet)
@@ -2020,12 +2058,29 @@ class PrivateBadge(QLabel):
         if event.type() in (QEvent.Type.PaletteChange, QEvent.Type.LayoutDirectionChange):
             self._restyle()          # a theme changed: the colours follow (the same sheet is not set again)
 
+    def _purple_icon(self):
+        """The icon drawn in the badge's purple (kept until the theme or the scale changes)."""
+        _fill, _edge, _text, ink = self.colours()
+        dpr = self.devicePixelRatioF()
+        key = (ink.rgba(), dpr, self.icon.cacheKey())
+        if key != self._icon_key:
+            src = self.icon.pixmap(QSize(self.ICON, self.ICON), dpr)
+            pm = QPixmap(src.size())
+            pm.setDevicePixelRatio(src.devicePixelRatio())
+            pm.fill(Qt.GlobalColor.transparent)
+            q = QPainter(pm)
+            q.drawPixmap(0, 0, src)
+            q.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
+            q.fillRect(pm.rect(), ink)
+            q.end()
+            self._icon_key, self._icon_pm = key, pm
+        return self._icon_pm
+
     def paintEvent(self, event):
         super().paintEvent(event)
         p = QPainter(self)
         r = QRect(self.PAD_X + 1, (self.height() - self.ICON) // 2, self.ICON, self.ICON)
-        self.icon.paint(p, QStyle.visualRect(self.layoutDirection(), self.rect(), r),
-                        Qt.AlignmentFlag.AlignCenter, QIcon.Mode.Selected)
+        p.drawPixmap(QStyle.visualRect(self.layoutDirection(), self.rect(), r), self._purple_icon())
         p.end()
 
 

@@ -1578,8 +1578,10 @@ class WindowFeatures:
 
 class WindowButton(QToolButton):
     """Minimize / maximize: a tool button whose icon keeps its own size (inside a
-    toolbar Qt would draw it at the toolbar's icon size). Under the mouse a soft
-    circle in the theme's colour comes in, as the close button's red one (1.1.6)."""
+    toolbar Qt would draw it at the toolbar's icon size). Under the mouse a circle
+    comes in, as the close button's red one (1.1.6); since 1.1.33 as Breeze's
+    window buttons in Dolphin: full, in the text's colour, the symbol on it in
+    the window's colour."""
 
     def __init__(self, parent, side, config=None):
         super().__init__(parent)
@@ -1618,7 +1620,7 @@ class WindowButton(QToolButton):
             p.drawComplexControl(QStyle.ComplexControl.CC_ToolButton, self._option())
             return
         from PyQt6.QtCore import QRectF
-        from PyQt6.QtGui import QIcon, QPainter, QPen
+        from PyQt6.QtGui import QColor, QIcon, QPainter, QPalette
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         level = self._glide.value
@@ -1626,16 +1628,47 @@ class WindowButton(QToolButton):
             level = 1.4
         d = min(self.width(), self.height()) - 4
         circle = QRectF((self.width() - d) / 2, (self.height() - d) / 2, d, d)
-        if level > 0:
-            # 1.1.23: Breeze's hover, as the toolbar's buttons (polish.hover_fill)
-            fill, edge = polish.hover_fill(self.palette(), level)
-            p.setPen(QPen(edge, 1.0))
-            p.setBrush(fill)
-            p.drawEllipse(circle.adjusted(0.5, 0.5, -0.5, -0.5))
+        # 1.1.33 (the owner): as Breeze's window buttons in Dolphin, a full circle in the
+        # text's colour (white on a dark theme) under the mouse, the symbol in the
+        # window's colour on it; pressed, a little softer
+        pal = self.palette()
+        strength = min(1.0, level) * (0.75 if self.isDown() else 1.0)
+        if strength > 0:
+            ink = QColor(pal.color(QPalette.ColorRole.WindowText))
+            ink.setAlphaF(strength)
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(ink)
+            p.drawEllipse(circle)
         if polish.keyboard_focus(self):          # reached with Tab: Breeze's ring
-            polish.focus_ring(p, circle.adjusted(-1.5, -1.5, 1.5, 1.5), self.palette())
+            polish.focus_ring(p, circle.adjusted(-1.5, -1.5, 1.5, 1.5), pal)
         mode = QIcon.Mode.Normal if self.isEnabled() else QIcon.Mode.Disabled
         s = self._side
-        self.icon().paint(p, QRect((self.width() - s) // 2, (self.height() - s) // 2, s, s),
-                          Qt.AlignmentFlag.AlignCenter, mode)
+        target = QRect((self.width() - s) // 2, (self.height() - s) // 2, s, s)
+        if strength <= 0:
+            self.icon().paint(p, target, Qt.AlignmentFlag.AlignCenter, mode)
+        else:
+            # the symbol fades from its own colour to the window's as the circle comes in
+            p.setOpacity(1.0 - min(1.0, level))
+            self.icon().paint(p, target, Qt.AlignmentFlag.AlignCenter, mode)
+            p.setOpacity(min(1.0, level))
+            p.drawPixmap(target, self._symbol(pal.color(QPalette.ColorRole.Window), mode))
+            p.setOpacity(1.0)
         p.end()
+
+    def _symbol(self, colour, mode):
+        """The icon in one colour (the window's: on the hover's circle)."""
+        from PyQt6.QtGui import QPainter, QPixmap
+        dpr = self.devicePixelRatioF()
+        key = (colour.rgba(), mode, dpr, self.icon().cacheKey(), self._side)
+        if key != getattr(self, "_symbol_key", None):
+            src = self.icon().pixmap(QSize(self._side, self._side), dpr, mode)
+            pm = QPixmap(src.size())
+            pm.setDevicePixelRatio(src.devicePixelRatio())
+            pm.fill(Qt.GlobalColor.transparent)
+            q = QPainter(pm)
+            q.drawPixmap(0, 0, src)
+            q.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
+            q.fillRect(pm.rect(), colour)
+            q.end()
+            self._symbol_key, self._symbol_pm = key, pm
+        return self._symbol_pm
