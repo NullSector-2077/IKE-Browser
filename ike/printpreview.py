@@ -605,4 +605,4 @@ class PrintPreview(QDialog):
 
 def _print_icon():
     from .icons import themed
-    return themed(("document-print", "printer"))
+    return themed(("document-print",))

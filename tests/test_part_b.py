@@ -163,8 +163,10 @@ def test_address_bar_domain_highlight(run_ike):
         def measure(bar, text):
             spans = {}
             start, length = bar.domain_span()
+            # the path: its first characters, always in view (1.1.33: a long address
+            # stops before the shield's rails, so its end may be under the field's margin)
             for name, (a, b) in (("scheme", (0, start - 3)), ("host", (start, start + length)),
-                                 ("path", (start + length + 1, len(text)))):
+                                 ("path", (start + length + 1, min(len(text), start + length + 8)))):
                 bar.setCursorPosition(a)
                 xa = bar.cursorRect().center().x()
                 bar.setCursorPosition(b)
@@ -173,6 +175,7 @@ def test_address_bar_domain_highlight(run_ike):
             # only the text: not the shield and the field's buttons on the right (1.1.10)
             end = min([w.x() for w in bar.children() if w.isWidgetType() and w.isVisible()
                        and w.x() > bar.width() // 2] or [bar.width()])
+            end = min(end, bar.width() - bar.textMargins().right())    # where the text stops (1.1.33)
             spans = {k: (a, min(b, end - 2)) for k, (a, b) in spans.items()}
             bar.setCursorPosition(0)
             img = bar.grab().toImage()
@@ -181,6 +184,8 @@ def test_address_bar_domain_highlight(run_ike):
         def steps(ike, qapp, out):
             yield 400
             win = ike.windows[0]
+            win.resize(1400, 800)                  # room for the host and the path's start in the bar
+            yield 300
             bar = win.urlbar
             text = "https://www.example.org/some/long/path?query=1"
             win.current_view().setFocus()
