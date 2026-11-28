@@ -68,6 +68,7 @@ def site():
         def do_GET(self):
             nonlocal tile
             content_type = "text/html; charset=utf-8"
+            extra = {}
             if self.path == "/slow.js":
                 time.sleep(0.3)
                 content_type = "application/javascript"
@@ -75,9 +76,20 @@ def site():
             elif self.path in ("/black.svg", "/white.svg"):
                 content_type = "image/svg+xml"
                 data = (ICON % self.path[1:-4]).encode()
-            elif self.path in ("/mark.svg", "/site-logo.svg", "/avatar.svg"):
+            elif self.path in ("/mark.svg", "/site-logo.svg", "/avatar.svg", "/cors-mark.svg"):
                 content_type = "image/svg+xml"
                 data = (AVATAR if self.path == "/avatar.svg" else LOGO).encode()
+                if self.path == "/cors-mark.svg":
+                    extra["Access-Control-Allow-Origin"] = "*"
+            elif self.path == "/big-mark.svg":
+                # a sharp logo for fine screens: drawn 1646 x 362, shown small
+                content_type = "image/svg+xml"
+                data = LOGO.replace('width="200" height="44">',
+                                    'width="1646" height="362" viewBox="0 0 200 44">').encode()
+            elif self.path == "/logo-background":
+                data = b"""<!doctype html><style>.box{display:block;width:200px;height:44px}</style>
+                    <a href="/" id="named" class="box" style="background-image:url(/site-logo.svg)"></a>
+                    <a href="/" id="unnamed" class="box" style="background-image:url(/mark.svg)"></a>"""
             elif self.path == "/delayed.svg":
                 release_image.wait(15)
                 content_type = "image/svg+xml"
@@ -145,6 +157,8 @@ def site():
             self.send_response(200)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(data)))
+            for name, value in extra.items():
+                self.send_header(name, value)
             self.end_headers()
             self.wfile.write(data)
 
@@ -428,6 +442,52 @@ def steps(ike, qapp, out):
     out = run_ike(steps.replace("__SITE__", site), settings={
         "dark_mode": "on", "dark_engine": "ike", "shield_level": "maximum"})
     assert out["lifted"] == [False, True, True, False], out
+
+
+def test_large_foreign_and_background_logos_are_lifted_only_as_the_sites_logo(run_ike, site):
+    """The same logo drawn large for fine screens, from another site that allows it
+    (CORS) and as a background named "logo" is lifted; large anywhere else, from
+    another site that does not allow it, and as a background of another name it is not."""
+    steps = JS + '''
+def steps(ike, qapp, out):
+    view = ike.windows[0].current_view()
+    yield from load(view, "__SITE__/page")
+    yield from js(view, """(async () => {
+      const shown = [];
+      for (const [src, home] of [["/big-mark.svg", true], ["/big-mark.svg", false],
+                                 ["__FOREIGN__/cors-mark.svg", true], ["__FOREIGN__/mark.svg", true]]) {
+        const img = new Image();
+        if (home) {
+          const link = document.body.appendChild(document.createElement("a"));
+          link.href = "/";
+          link.appendChild(img);
+        } else document.body.appendChild(img);
+        img.src = src;
+        await img.decode();
+        shown.push(img);
+      }
+      await new Promise(done => setTimeout(done, 400));
+      window.liftResult = shown.map(img => img.classList.contains("ike-de-lift"));
+    })()""")
+    for _ in range(100):
+        result = yield from js(view, "JSON.stringify(window.liftResult || null)")
+        if result != "null":
+            out["lifted"] = json.loads(result)
+            break
+        yield 50
+    yield from load(view, "__SITE__/logo-background")
+    for _ in range(100):
+        result = json.loads((yield from js(view, """JSON.stringify(['named', 'unnamed'].map(id =>
+            getComputedStyle(document.getElementById(id)).backgroundImage.indexOf('data:') >= 0))""")))
+        if result[0]:
+            break
+        yield 50
+    out["backgrounds"] = result
+'''
+    out = run_ike(steps.replace("__SITE__", site).replace("__FOREIGN__", site.replace("127.0.0.1", "localhost")),
+                  settings={"dark_mode": "on", "dark_engine": "reader", "dark_engine_experiment": True})
+    assert out["lifted"] == [True, False, True, False], out
+    assert out["backgrounds"] == [True, False], out
 
 
 def test_svg_presentation_colors_keep_their_cascade_and_follow_changes(run_ike, site):

@@ -12,7 +12,14 @@
   "recognise whether they are logos, do not generalise"): "logo" in its file
   name or in its link's or holder's name, the link back to the site's home,
   or the site's name as its text. The same picture anywhere else, a dark
-  product or a portrait stays as before (`ike/darkengine.js`,
+  product or a portrait stays as before. A battery of 26 ways a light site
+  puts dark text on screen found three more of the same kind, now lifted
+  as well, logos only: a logo drawn large for fine screens (pictures over
+  512 x 512 were left as photos), a logo from another site that allows it
+  (CORS; it is asked once more without credentials, as backgrounds are) and
+  a logo given as a background whose file is named "logo". Still left: a
+  logo from another site that does not allow it (it cannot be read), and
+  text drawn in a canvas (charts) (`ike/darkengine.js`,
   tests/test_dark_engine_experiment.py).
 
 ## 1.1.32
