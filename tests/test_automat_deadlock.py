@@ -57,6 +57,7 @@ def load(name):
 quota = load("ai-quota")
 notice = load("release-notice")
 LIMITS = quota.load_limits()
+LIMITS["providers"]["Antigravity"]["requests_per_day"] = 20     # as on 2026-11-25 (250 since 2026-11-28)
 
 # Z.AI's own answers (docs.z.ai's codes, as remembered: tools/ai-quota.json words_source)
 ZAI_CONCURRENCY = '{"error": {"code": "1302", "message": "High concurrency usage of this API, please reduce concurrency"}}'
@@ -183,9 +184,11 @@ def run_reserve(reserve, tmp_path, answers, env, extra, failure=None, files=None
 
 
 def that_day(tmp_path):
-    """tools/ai-quota.json as it was on 2026-11-25 for Groq (6,000 tokens a minute; Groq's own page gives 8,000)."""
+    """tools/ai-quota.json as it was on 2026-11-25 for Groq (6,000 tokens a minute; Groq's own page gives 8,000)
+    and for Gemini (20 requests a day)."""
     data = json.loads((ROOT / "tools/ai-quota.json").read_text("utf-8"))
     data["providers"]["Groq"]["tokens_per_minute"] = 6000
+    data["providers"]["Antigravity"]["requests_per_day"] = 20
     path = tmp_path / "ai-quota-that-day.json"
     path.write_text(json.dumps(data))
     return path

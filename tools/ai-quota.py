@@ -142,7 +142,7 @@ def load_limits(path=None):
         raw = data["providers"].get(name)
         conf = dict(FALLBACK)
         if isinstance(raw, dict):
-            for key in LIMIT_KEYS + ("session_requests",):
+            for key in LIMIT_KEYS + ("session_requests", "models_counted"):
                 value = raw.get(key, conf.get(key))
                 conf[key] = value if value is None or (isinstance(value, int) and not isinstance(value, bool)
                                                        and value >= 0) else FALLBACK.get(key)
@@ -1152,10 +1152,16 @@ class Budget:
                 p["observed"]["tokens"] = {"limit": tpm, "window": "minute", "mark": p["tokens"], "learned": True,
                                            "at": int(self.now.timestamp() + max(0, self.clock() - self.started))}
         if status == 429:
+            # 2026-11-28: Gemini's quota is per model ("...PerDayPerProjectPerModel..."): one model's exhausted day
+            # is not the provider's spent day (the next model goes on), and the value it names is learned as one
+            # model's day times the models counted (learn)
+            one_model = per_model(conf, body)
             self.learn(provider, body)
             scope, wait, why = rate_limit_scope(conf, headers, body)
             self.last_429[provider] = (scope, wait, why)
-            if scope == "day":
+            if one_model:
+                pass
+            elif scope == "day":
                 # work of class 3 or 4 spends it only for itself: security fixes and real updates still ask
                 self._set_mark(p, "spent_low" if self.priority >= CI else "spent", why)
             elif not per_model(conf, body):
@@ -1172,6 +1178,9 @@ class Budget:
         found = learned_quotas(body)
         p = self._p(provider)
         at = self.moment()
+        if found.get("day_requests") and "PerModel" in str(body or ""):
+            # one model's day (Gemini): the provider's day is that of the models it asks (models_counted, data)
+            found["day_requests"] *= max(1, int(self.conf(provider).get("models_counted") or 1))
         if found.get("day_requests"):
             p["observed"]["requests"] = {"limit": found["day_requests"], "window": "day", "mark": p["requests"],
                                          "learned": True, "at": at}

@@ -612,6 +612,10 @@ def ask(url, key, model, messages, timeout=REQUEST_TIMEOUT, opener=urllib.reques
             # matching your data policy"): an owner's setting, never a quota and never a model that is gone
             raise Stop("policy", "HTTP 404, the account's privacy setting", 0, 404)
         words = redact(error_words(said), [key])
+        if e.code == 429 and "generativelanguage.googleapis.com/" in url and "PerModel" in said:
+            # Gemini's quota is per model (2026-11-28): this model's day or minute, the next model at once
+            raise Stop("quota", "HTTP 429, this model's own quota" + (": " + words if words else ""), 0, 429,
+                       "model")
         if e.code == 429 and "openrouter.ai/" in url and model_busy(said):
             # one free model's own pool, busy upstream: the next model at once, nothing waited
             raise Stop("quota", "HTTP 429, this model is busy upstream" + (": " + words if words else ""), 0, 429,
