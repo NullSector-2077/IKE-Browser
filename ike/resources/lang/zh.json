@@ -1632,6 +1632,27 @@
 "“Use Kontrol on this site” lets them run on this site only, with your computer's real details; Maximum stays on everywhere else.": "“在此网站上使用 Kontrol”只允许它们在此网站上运行，并会使用你电脑的真实特征；其他所有地方仍保持“最高”。",
 "This site uses background programs that cannot be protected: they can show your computer's real details. Block them if you prefer more protection.": "此网站使用了无法受到保护的后台程序：它们可能会显示你电脑的真实特征。如果你希望获得更多保护，请阻止它们。",
 "Maximum blocks this site's background programs, because they cannot be protected: the site may not work. Kontrol lets them run on this site.": "由于此网站的后台程序无法受到保护，“最高”级别会阻止它们：网站可能无法正常工作。Kontrol 允许它们在此网站上运行。",
-"Use Kontrol on this site": "在此网站上使用 Kontrol"
+"Use Kontrol on this site": "在此网站上使用 Kontrol",
+"All pages": "所有页面",
+"Background colours and pictures": "背景颜色和图像",
+"Copies": "份数",
+"Fit width": "适合宽度",
+"Landscape": "横向",
+"Margins": "页边距",
+"More printer settings…": "更多打印机设置…",
+"Narrow": "窄",
+"Normal": "标准",
+"Only pages:": "仅限页面:",
+"Orientation": "方向",
+"Page %d of %d": "第 %d 页，共 %d 页",
+"Pages": "页面",
+"Paper size": "纸张尺寸",
+"Portrait": "纵向",
+"Preparing the pages…": "正在准备页面…",
+"Print": "打印",
+"Printing…": "正在打印…",
+"Sheets of paper: %d": "纸张数: %d",
+"The pages could not be prepared.": "无法准备页面。",
+"for example 1-3, 5": "例如 1-3, 5"
 }
 }

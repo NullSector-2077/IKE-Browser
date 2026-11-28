@@ -1632,6 +1632,27 @@
 "“Use Kontrol on this site” lets them run on this site only, with your computer's real details; Maximum stays on everywhere else.": "“এই সাইটে Kontrol ব্যবহার করুন” এগুলোকে শুধু এই সাইটে চলতে দেয়, আপনার কম্পিউটারের আসল বৈশিষ্ট্যসহ; অন্য সব জায়গায় সর্বোচ্চ স্তর চালু থাকে।",
 "This site uses background programs that cannot be protected: they can show your computer's real details. Block them if you prefer more protection.": "এই সাইট এমন ব্যাকগ্রাউন্ড প্রোগ্রাম ব্যবহার করে যেগুলোকে সুরক্ষিত করা যায় না: এগুলো আপনার কম্পিউটারের আসল বৈশিষ্ট্য দেখাতে পারে। আরও সুরক্ষা চাইলে এগুলো অবরুদ্ধ করুন।",
 "Maximum blocks this site's background programs, because they cannot be protected: the site may not work. Kontrol lets them run on this site.": "সর্বোচ্চ স্তর এই সাইটের ব্যাকগ্রাউন্ড প্রোগ্রাম অবরুদ্ধ করে, কারণ এগুলোকে সুরক্ষিত করা যায় না: সাইটটি কাজ নাও করতে পারে। Kontrol এগুলোকে এই সাইটে চলতে দেয়।",
-"Use Kontrol on this site": "এই সাইটে Kontrol ব্যবহার করুন"
+"Use Kontrol on this site": "এই সাইটে Kontrol ব্যবহার করুন",
+"All pages": "সব পাতা",
+"Background colours and pictures": "পটভূমির রং ও ছবি",
+"Copies": "কপি",
+"Fit width": "প্রস্থে মানানসই",
+"Landscape": "ল্যান্ডস্কেপ",
+"Margins": "মার্জিন",
+"More printer settings…": "প্রিন্টারের আরও সেটিংস…",
+"Narrow": "সরু",
+"Normal": "সাধারণ",
+"Only pages:": "শুধু এই পাতাগুলো:",
+"Orientation": "ওরিয়েন্টেশন",
+"Page %d of %d": "পাতা %d / %d",
+"Pages": "পাতা",
+"Paper size": "কাগজের আকার",
+"Portrait": "পোর্ট্রেট",
+"Preparing the pages…": "পাতাগুলো প্রস্তুত করা হচ্ছে…",
+"Print": "প্রিন্ট করুন",
+"Printing…": "প্রিন্ট করা হচ্ছে…",
+"Sheets of paper: %d": "কাগজের শিট: %d",
+"The pages could not be prepared.": "পাতাগুলো প্রস্তুত করা যায়নি।",
+"for example 1-3, 5": "যেমন ১-৩, ৫"
 }
 }

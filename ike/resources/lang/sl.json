@@ -1632,6 +1632,27 @@
 "“Use Kontrol on this site” lets them run on this site only, with your computer's real details; Maximum stays on everywhere else.": "»Uporabi Kontrol na tem spletnem mestu« jim dovoli delovati samo na tem spletnem mestu, z resničnimi lastnostmi vašega računalnika; Največja zaščita ostane vklopljena povsod drugje.",
 "This site uses background programs that cannot be protected: they can show your computer's real details. Block them if you prefer more protection.": "To spletno mesto uporablja programe v ozadju, ki jih ni mogoče zaščititi: lahko razkrijejo resnične lastnosti vašega računalnika. Blokirajte jih, če želite več zaščite.",
 "Maximum blocks this site's background programs, because they cannot be protected: the site may not work. Kontrol lets them run on this site.": "Največja zaščita blokira programe tega spletnega mesta v ozadju, ker jih ni mogoče zaščititi: spletno mesto morda ne bo delovalo. Kontrol jim dovoli delovati na tem spletnem mestu.",
-"Use Kontrol on this site": "Uporabi Kontrol na tem spletnem mestu"
+"Use Kontrol on this site": "Uporabi Kontrol na tem spletnem mestu",
+"All pages": "Vse strani",
+"Background colours and pictures": "Barve in slike ozadja",
+"Copies": "Kopije",
+"Fit width": "Prilagodi širini",
+"Landscape": "Ležeče",
+"Margins": "Robovi",
+"More printer settings…": "Več nastavitev tiskalnika…",
+"Narrow": "Ozki",
+"Normal": "Običajni",
+"Only pages:": "Samo strani:",
+"Orientation": "Usmerjenost",
+"Page %d of %d": "Stran %d od %d",
+"Pages": "Strani",
+"Paper size": "Velikost papirja",
+"Portrait": "Pokončno",
+"Preparing the pages…": "Pripravljanje strani…",
+"Print": "Natisni",
+"Printing…": "Tiskanje…",
+"Sheets of paper: %d": "Listov papirja: %d",
+"The pages could not be prepared.": "Strani ni bilo mogoče pripraviti.",
+"for example 1-3, 5": "na primer 1-3, 5"
 }
 }

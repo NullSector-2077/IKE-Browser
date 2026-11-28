@@ -1632,6 +1632,27 @@
 "“Use Kontrol on this site” lets them run on this site only, with your computer's real details; Maximum stays on everywhere else.": "„Použít Kontrol na tomto webu“ jim dovolí běžet jen na tomto webu, se skutečnými vlastnostmi vašeho počítače; úroveň Maximální zůstane zapnutá všude jinde.",
 "This site uses background programs that cannot be protected: they can show your computer's real details. Block them if you prefer more protection.": "Tento web používá programy na pozadí, které nelze ochránit: mohou prozradit skutečné vlastnosti vašeho počítače. Pokud chcete více ochrany, zablokujte je.",
 "Maximum blocks this site's background programs, because they cannot be protected: the site may not work. Kontrol lets them run on this site.": "Úroveň Maximální blokuje programy tohoto webu na pozadí, protože je nelze ochránit: web nemusí fungovat. Kontrol jim dovolí běžet na tomto webu.",
-"Use Kontrol on this site": "Použít Kontrol na tomto webu"
+"Use Kontrol on this site": "Použít Kontrol na tomto webu",
+"All pages": "Všechny stránky",
+"Background colours and pictures": "Barvy a obrázky pozadí",
+"Copies": "Kopie",
+"Fit width": "Přizpůsobit šířce",
+"Landscape": "Na šířku",
+"Margins": "Okraje",
+"More printer settings…": "Další nastavení tiskárny…",
+"Narrow": "Úzké",
+"Normal": "Normální",
+"Only pages:": "Pouze stránky:",
+"Orientation": "Orientace",
+"Page %d of %d": "Stránka %d z %d",
+"Pages": "Stránky",
+"Paper size": "Velikost papíru",
+"Portrait": "Na výšku",
+"Preparing the pages…": "Připravují se stránky…",
+"Print": "Tisk",
+"Printing…": "Tiskne se…",
+"Sheets of paper: %d": "Listů papíru: %d",
+"The pages could not be prepared.": "Stránky se nepodařilo připravit.",
+"for example 1-3, 5": "například 1-3, 5"
 }
 }

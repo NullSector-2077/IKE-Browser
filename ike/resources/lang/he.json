@@ -1632,6 +1632,27 @@
 "“Use Kontrol on this site” lets them run on this site only, with your computer's real details; Maximum stays on everywhere else.": "“להשתמש ב-Kontrol באתר זה” מאפשר להן לפעול באתר הזה בלבד, עם המאפיינים האמיתיים של המחשב שלך; הרמה מרבי נשארת פעילה בכל מקום אחר.",
 "This site uses background programs that cannot be protected: they can show your computer's real details. Block them if you prefer more protection.": "האתר הזה משתמש בתוכניות רקע שאי אפשר להגן עליהן: הן עלולות לחשוף את המאפיינים האמיתיים של המחשב שלך. אפשר לחסום אותן אם מעדיפים יותר הגנה.",
 "Maximum blocks this site's background programs, because they cannot be protected: the site may not work. Kontrol lets them run on this site.": "הרמה מרבי חוסמת את תוכניות הרקע של האתר הזה, כי אי אפשר להגן עליהן: ייתכן שהאתר לא יעבוד. Kontrol מאפשר להן לפעול באתר הזה.",
-"Use Kontrol on this site": "להשתמש ב-Kontrol באתר זה"
+"Use Kontrol on this site": "להשתמש ב-Kontrol באתר זה",
+"All pages": "כל העמודים",
+"Background colours and pictures": "צבעים ותמונות רקע",
+"Copies": "עותקים",
+"Fit width": "התאמה לרוחב",
+"Landscape": "לרוחב",
+"Margins": "שוליים",
+"More printer settings…": "הגדרות מדפסת נוספות…",
+"Narrow": "צרים",
+"Normal": "רגילים",
+"Only pages:": "רק העמודים:",
+"Orientation": "כיוון",
+"Page %d of %d": "עמוד %d מתוך %d",
+"Pages": "עמודים",
+"Paper size": "גודל נייר",
+"Portrait": "לאורך",
+"Preparing the pages…": "העמודים בהכנה…",
+"Print": "הדפסה",
+"Printing…": "מתבצעת הדפסה…",
+"Sheets of paper: %d": "גיליונות נייר: %d",
+"The pages could not be prepared.": "לא ניתן היה להכין את העמודים.",
+"for example 1-3, 5": "לדוגמה 1-3, 5"
 }
 }

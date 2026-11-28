@@ -1632,6 +1632,27 @@
 "“Use Kontrol on this site” lets them run on this site only, with your computer's real details; Maximum stays on everywhere else.": "“Бұл сайтта Kontrol қолдану” оларға тек осы сайтта, компьютеріңіздің нақты сипаттамаларымен жұмыс істеуге мүмкіндік береді; басқа барлық жерде Максимум қосулы қалады.",
 "This site uses background programs that cannot be protected: they can show your computer's real details. Block them if you prefer more protection.": "Бұл сайт қорғау мүмкін емес фондық бағдарламаларды пайдаланады: олар компьютеріңіздің нақты сипаттамаларын көрсетуі мүмкін. Көбірек қорғауды қаласаңыз, оларды бұғаттаңыз.",
 "Maximum blocks this site's background programs, because they cannot be protected: the site may not work. Kontrol lets them run on this site.": "Максимум деңгейі бұл сайттың фондық бағдарламаларын бұғаттайды, өйткені оларды қорғау мүмкін емес: сайт жұмыс істемеуі мүмкін. Kontrol оларға осы сайтта жұмыс істеуге мүмкіндік береді.",
-"Use Kontrol on this site": "Бұл сайтта Kontrol қолдану"
+"Use Kontrol on this site": "Бұл сайтта Kontrol қолдану",
+"All pages": "Барлық беттер",
+"Background colours and pictures": "Фон түстері мен суреттері",
+"Copies": "Көшірмелер",
+"Fit width": "Ені бойынша",
+"Landscape": "Альбомдық",
+"Margins": "Жиектер",
+"More printer settings…": "Принтердің басқа баптаулары…",
+"Narrow": "Тар",
+"Normal": "Қалыпты",
+"Only pages:": "Тек беттер:",
+"Orientation": "Бағдар",
+"Page %d of %d": "Бет %d / %d",
+"Pages": "Беттер",
+"Paper size": "Қағаз өлшемі",
+"Portrait": "Кітаптық",
+"Preparing the pages…": "Беттер дайындалуда…",
+"Print": "Басып шығару",
+"Printing…": "Басып шығарылуда…",
+"Sheets of paper: %d": "Қағаз парақтары: %d",
+"The pages could not be prepared.": "Беттерді дайындау мүмкін болмады.",
+"for example 1-3, 5": "мысалы, 1-3, 5"
 }
 }

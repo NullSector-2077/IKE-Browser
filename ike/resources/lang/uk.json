@@ -1632,6 +1632,27 @@
 "“Use Kontrol on this site” lets them run on this site only, with your computer's real details; Maximum stays on everywhere else.": "«Використовувати Kontrol на цьому сайті» дозволяє їм працювати лише на цьому сайті, зі справжніми характеристиками вашого комп’ютера; Максимальний рівень залишається ввімкненим на всіх інших сайтах.",
 "This site uses background programs that cannot be protected: they can show your computer's real details. Block them if you prefer more protection.": "Цей сайт використовує фонові програми, які неможливо захистити: вони можуть показати справжні характеристики вашого комп’ютера. Заблокуйте їх, якщо хочете більше захисту.",
 "Maximum blocks this site's background programs, because they cannot be protected: the site may not work. Kontrol lets them run on this site.": "Максимальний рівень блокує фонові програми цього сайту, бо їх неможливо захистити: сайт може не працювати. Kontrol дозволяє їм працювати на цьому сайті.",
-"Use Kontrol on this site": "Використовувати Kontrol на цьому сайті"
+"Use Kontrol on this site": "Використовувати Kontrol на цьому сайті",
+"All pages": "Усі сторінки",
+"Background colours and pictures": "Кольори та зображення тла",
+"Copies": "Копії",
+"Fit width": "За шириною",
+"Landscape": "Альбомна",
+"Margins": "Поля",
+"More printer settings…": "Інші налаштування принтера…",
+"Narrow": "Вузькі",
+"Normal": "Звичайні",
+"Only pages:": "Лише сторінки:",
+"Orientation": "Орієнтація",
+"Page %d of %d": "Сторінка %d з %d",
+"Pages": "Сторінки",
+"Paper size": "Розмір паперу",
+"Portrait": "Книжкова",
+"Preparing the pages…": "Підготовка сторінок…",
+"Print": "Друк",
+"Printing…": "Триває друк…",
+"Sheets of paper: %d": "Аркушів паперу: %d",
+"The pages could not be prepared.": "Не вдалося підготувати сторінки.",
+"for example 1-3, 5": "наприклад, 1-3, 5"
 }
 }

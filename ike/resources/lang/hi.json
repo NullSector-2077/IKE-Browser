@@ -1632,6 +1632,27 @@
 "“Use Kontrol on this site” lets them run on this site only, with your computer's real details; Maximum stays on everywhere else.": "“इस साइट पर Kontrol इस्तेमाल करें” इन्हें केवल इस साइट पर चलने देता है, आपके कंप्यूटर की असली विशेषताओं के साथ; बाकी हर जगह अधिकतम स्तर चालू रहता है।",
 "This site uses background programs that cannot be protected: they can show your computer's real details. Block them if you prefer more protection.": "यह साइट ऐसे बैकग्राउंड प्रोग्राम इस्तेमाल करती है जिन्हें सुरक्षित नहीं किया जा सकता: वे आपके कंप्यूटर की असली विशेषताएँ दिखा सकते हैं। ज़्यादा सुरक्षा चाहें तो इन्हें रोकें।",
 "Maximum blocks this site's background programs, because they cannot be protected: the site may not work. Kontrol lets them run on this site.": "अधिकतम स्तर इस साइट के बैकग्राउंड प्रोग्राम रोकता है, क्योंकि उन्हें सुरक्षित नहीं किया जा सकता: साइट शायद काम न करे। Kontrol इन्हें इस साइट पर चलने देता है।",
-"Use Kontrol on this site": "इस साइट पर Kontrol इस्तेमाल करें"
+"Use Kontrol on this site": "इस साइट पर Kontrol इस्तेमाल करें",
+"All pages": "सभी पन्ने",
+"Background colours and pictures": "पृष्ठभूमि के रंग और चित्र",
+"Copies": "प्रतियाँ",
+"Fit width": "चौड़ाई में फ़िट करें",
+"Landscape": "लैंडस्केप",
+"Margins": "मार्जिन",
+"More printer settings…": "प्रिंटर की और सेटिंग…",
+"Narrow": "संकरा",
+"Normal": "सामान्य",
+"Only pages:": "केवल ये पन्ने:",
+"Orientation": "ओरिएंटेशन",
+"Page %d of %d": "पन्ना %d / %d",
+"Pages": "पन्ने",
+"Paper size": "कागज़ का आकार",
+"Portrait": "पोर्ट्रेट",
+"Preparing the pages…": "पन्ने तैयार किए जा रहे हैं…",
+"Print": "प्रिंट करें",
+"Printing…": "प्रिंट हो रहा है…",
+"Sheets of paper: %d": "कागज़ की शीटें: %d",
+"The pages could not be prepared.": "पन्ने तैयार नहीं किए जा सके।",
+"for example 1-3, 5": "उदाहरण के लिए 1-3, 5"
 }
 }

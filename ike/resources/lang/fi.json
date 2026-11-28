@@ -1632,6 +1632,27 @@
 "“Use Kontrol on this site” lets them run on this site only, with your computer's real details; Maximum stays on everywhere else.": "“Käytä tasoa Kontrol tällä sivustolla” antaa niiden toimia vain tällä sivustolla, ja ne näkevät tietokoneesi todelliset ominaisuudet; Maksimi pysyy päällä kaikkialla muualla.",
 "This site uses background programs that cannot be protected: they can show your computer's real details. Block them if you prefer more protection.": "Tämä sivusto käyttää taustaohjelmia, joita ei voi suojata: ne voivat paljastaa tietokoneesi todelliset ominaisuudet. Estä ne, jos haluat enemmän suojaa.",
 "Maximum blocks this site's background programs, because they cannot be protected: the site may not work. Kontrol lets them run on this site.": "Maksimi-taso estää tämän sivuston taustaohjelmat, koska niitä ei voi suojata: sivusto ei ehkä toimi. Kontrol-taso antaa niiden toimia tällä sivustolla.",
-"Use Kontrol on this site": "Käytä tasoa Kontrol tällä sivustolla"
+"Use Kontrol on this site": "Käytä tasoa Kontrol tällä sivustolla",
+"All pages": "Kaikki sivut",
+"Background colours and pictures": "Taustavärit ja -kuvat",
+"Copies": "Kopiot",
+"Fit width": "Sovita leveyteen",
+"Landscape": "Vaaka",
+"Margins": "Marginaalit",
+"More printer settings…": "Lisää tulostinasetuksia…",
+"Narrow": "Kapeat",
+"Normal": "Normaalit",
+"Only pages:": "Vain sivut:",
+"Orientation": "Suunta",
+"Page %d of %d": "Sivu %d / %d",
+"Pages": "Sivut",
+"Paper size": "Paperikoko",
+"Portrait": "Pysty",
+"Preparing the pages…": "Valmistellaan sivuja…",
+"Print": "Tulosta",
+"Printing…": "Tulostetaan…",
+"Sheets of paper: %d": "Paperiarkkeja: %d",
+"The pages could not be prepared.": "Sivuja ei voitu valmistella.",
+"for example 1-3, 5": "esimerkiksi 1-3, 5"
 }
 }

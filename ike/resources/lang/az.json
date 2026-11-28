@@ -1632,6 +1632,27 @@
 "“Use Kontrol on this site” lets them run on this site only, with your computer's real details; Maximum stays on everywhere else.": "“Bu saytda Kontrol istifadə et” onların yalnız bu saytda, kompüterinizin real xüsusiyyətləri ilə işləməsinə imkan verir; Maksimum bütün digər yerlərdə aktiv qalır.",
 "This site uses background programs that cannot be protected: they can show your computer's real details. Block them if you prefer more protection.": "Bu sayt qorunması mümkün olmayan fon proqramlarından istifadə edir: onlar kompüterinizin real xüsusiyyətlərini göstərə bilər. Daha çox qoruma istəyirsinizsə, onları bloklayın.",
 "Maximum blocks this site's background programs, because they cannot be protected: the site may not work. Kontrol lets them run on this site.": "Maksimum bu saytın fon proqramlarını bloklayır, çünki onları qorumaq mümkün deyil: sayt işləməyə bilər. Kontrol onların bu saytda işləməsinə imkan verir.",
-"Use Kontrol on this site": "Bu saytda Kontrol istifadə et"
+"Use Kontrol on this site": "Bu saytda Kontrol istifadə et",
+"All pages": "Bütün səhifələr",
+"Background colours and pictures": "Fon rəngləri və şəkilləri",
+"Copies": "Nüsxələr",
+"Fit width": "Enə uyğunlaşdır",
+"Landscape": "Albom",
+"Margins": "Kənar boşluqlar",
+"More printer settings…": "Digər printer ayarları…",
+"Narrow": "Dar",
+"Normal": "Normal",
+"Only pages:": "Yalnız səhifələr:",
+"Orientation": "İstiqamət",
+"Page %d of %d": "Səhifə %d / %d",
+"Pages": "Səhifələr",
+"Paper size": "Kağız ölçüsü",
+"Portrait": "Portret",
+"Preparing the pages…": "Səhifələr hazırlanır…",
+"Print": "Çap et",
+"Printing…": "Çap edilir…",
+"Sheets of paper: %d": "Kağız vərəqləri: %d",
+"The pages could not be prepared.": "Səhifələri hazırlamaq mümkün olmadı.",
+"for example 1-3, 5": "məsələn, 1-3, 5"
 }
 }

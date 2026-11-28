@@ -1632,6 +1632,27 @@
 "“Use Kontrol on this site” lets them run on this site only, with your computer's real details; Maximum stays on everywhere else.": "“Gunakan Kontrol di situs ini” membiarkannya berjalan hanya di situs ini, dengan ciri asli komputer Anda; Maksimum tetap aktif di tempat lain.",
 "This site uses background programs that cannot be protected: they can show your computer's real details. Block them if you prefer more protection.": "Situs ini menggunakan program latar yang tidak dapat dilindungi: program tersebut dapat menampilkan ciri asli komputer Anda. Blokir jika Anda lebih memilih perlindungan yang lebih kuat.",
 "Maximum blocks this site's background programs, because they cannot be protected: the site may not work. Kontrol lets them run on this site.": "Maksimum memblokir program latar situs ini, karena program tersebut tidak dapat dilindungi: situs mungkin tidak berfungsi. Kontrol membiarkannya berjalan di situs ini.",
-"Use Kontrol on this site": "Gunakan Kontrol di situs ini"
+"Use Kontrol on this site": "Gunakan Kontrol di situs ini",
+"All pages": "Semua halaman",
+"Background colours and pictures": "Warna dan gambar latar belakang",
+"Copies": "Salinan",
+"Fit width": "Sesuaikan lebar",
+"Landscape": "Lanskap",
+"Margins": "Margin",
+"More printer settings…": "Setelan printer lainnya…",
+"Narrow": "Sempit",
+"Normal": "Normal",
+"Only pages:": "Hanya halaman:",
+"Orientation": "Orientasi",
+"Page %d of %d": "Halaman %d dari %d",
+"Pages": "Halaman",
+"Paper size": "Ukuran kertas",
+"Portrait": "Potret",
+"Preparing the pages…": "Menyiapkan halaman…",
+"Print": "Cetak",
+"Printing…": "Mencetak…",
+"Sheets of paper: %d": "Lembar kertas: %d",
+"The pages could not be prepared.": "Halaman tidak dapat disiapkan.",
+"for example 1-3, 5": "misalnya 1-3, 5"
 }
 }

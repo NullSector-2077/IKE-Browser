@@ -1632,6 +1632,27 @@
 "“Use Kontrol on this site” lets them run on this site only, with your computer's real details; Maximum stays on everywhere else.": "“Erabili Kontrol gune honetan” aukerak webgune honetan bakarrik exekutatzen uzten die, zure ordenagailuaren benetako ezaugarriekin; Gehienezkoa aktibo jarraitzen du beste leku guztietan.",
 "This site uses background programs that cannot be protected: they can show your computer's real details. Block them if you prefer more protection.": "Webgune honek babestu ezin diren atzeko planoko programak erabiltzen ditu: zure ordenagailuaren benetako ezaugarriak erakuts ditzakete. Blokeatu itzazu babes handiagoa nahiago baduzu.",
 "Maximum blocks this site's background programs, because they cannot be protected: the site may not work. Kontrol lets them run on this site.": "Gehienezkoa mailak webgune honen atzeko planoko programak blokeatzen ditu, ezin direlako babestu: baliteke webguneak ez funtzionatzea. Kontrol mailak gune honetan exekutatzen uzten die.",
-"Use Kontrol on this site": "Erabili Kontrol gune honetan"
+"Use Kontrol on this site": "Erabili Kontrol gune honetan",
+"All pages": "Orri guztiak",
+"Background colours and pictures": "Atzeko planoko koloreak eta irudiak",
+"Copies": "Kopiak",
+"Fit width": "Doitu zabalerara",
+"Landscape": "Horizontala",
+"Margins": "Marjinak",
+"More printer settings…": "Inprimagailuaren ezarpen gehiago…",
+"Narrow": "Estuak",
+"Normal": "Normalak",
+"Only pages:": "Orri hauek soilik:",
+"Orientation": "Orientazioa",
+"Page %d of %d": "%d. orria / %d",
+"Pages": "Orriak",
+"Paper size": "Paper-tamaina",
+"Portrait": "Bertikala",
+"Preparing the pages…": "Orriak prestatzen…",
+"Print": "Inprimatu",
+"Printing…": "Inprimatzen…",
+"Sheets of paper: %d": "Paper-orriak: %d",
+"The pages could not be prepared.": "Ezin izan dira orriak prestatu.",
+"for example 1-3, 5": "adibidez 1-3, 5"
 }
 }

@@ -36,6 +36,17 @@
   Background photo are a frosted glass in the page's colour, and a site's
   icon lies on a light plate (a dark one under an icon drawn light on
   nothing, so a white logo stays visible).
+- **A new print window** (the owner's choice of the previews, "variant B"):
+  Print… shows the sheets exactly as they come out, the engine's own PDF of
+  the page drawn by QtPdf, sharp at any zoom and white whatever the dark
+  mode does, with the choices beside them, as I.K.E.'s panels draw them: the
+  printer or "Save as PDF", all the pages or some ("1-3, 5"), the copies,
+  the orientation, the paper, the margins and the page's background colours
+  and pictures; "More printer settings…" opens the system's window for what
+  only the printer knows. The preview stays in memory (a private window
+  leaves no file); "Save as PDF" writes the very PDF shown. It needs Arch's
+  `python-pyqt6-pdf` (a new optional dependency, 312 KiB); without it Qt's
+  own preview, as before.
 - **No panel cuts a text any more** (the owner: the broom's panel cut its
   switches' texts). The broom's panel grows with its longest line (a switch,
   its title and the site's name), up to twice its width, where a very long

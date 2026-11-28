@@ -3027,6 +3027,20 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             from PyQt6.QtPrintSupport import QPrintPreviewDialog
         except ImportError:
             QPrintPreviewDialog = None
+        old = getattr(self, "_print_preview", None)
+        if old is not None:
+            try:
+                old.close()
+            except RuntimeError:
+                pass
+        from . import printpreview
+        if printpreview.available():
+            # the engine's own PDF of the page, in I.K.E.'s print window (printpreview.py)
+            dlg = printpreview.PrintPreview(v, self)
+            dlg.finished.connect(lambda _r, d=dlg: self._print_preview_closed(d))
+            self._print_preview = dlg
+            dlg.open()
+            return
         printer = QPrinter(QPrinter.PrinterMode.HighResolution)
         if QPrintPreviewDialog is None:
             dlg = QPrintDialog(printer, self)
@@ -3034,14 +3048,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                 self._printer = printer
                 v.print(printer)
             return
-        # the preview first: the pages as they will be printed, then the
-        # system's print window from its Print button (Qt's own example)
-        old = getattr(self, "_print_preview", None)
-        if old is not None:
-            try:
-                old.close()
-            except RuntimeError:
-                pass
+        # without QtPdf (python-pyqt6-pdf, optional): Qt's own preview first, then
+        # the system's print window from its Print button (Qt's own example)
         dlg = QPrintPreviewDialog(printer, self)
         dlg.setWindowTitle(T("Print preview") + " — " + (v.title() or v.url().toString()))
         dlg.resize(980, 760)
@@ -3050,6 +3058,10 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self._printer = printer
         self._print_preview = dlg
         dlg.open()
+
+    def _print_preview_closed(self, dlg):
+        if getattr(self, "_print_preview", None) is dlg:
+            self._print_preview = None
 
     def _paint_for_print(self, view, printer):
         """The page drawn into the preview's or the printer's pages. The engine

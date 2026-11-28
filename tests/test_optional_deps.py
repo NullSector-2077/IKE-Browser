@@ -113,6 +113,12 @@ def check_hunspell_it():
     _dictionary("it_IT")
 
 
+def check_python_pyqt6_pdf():
+    """The print preview (ike/printpreview.py): QtPdf's Python module is found and used."""
+    from ike import printpreview
+    assert printpreview.available(), "PyQt6.QtPdf or PyQt6.QtPdfWidgets cannot be imported"
+
+
 CHECKS = {
     "noto-fonts-cjk": check_noto_fonts_cjk,
     "noto-fonts": check_noto_fonts,
@@ -122,6 +128,7 @@ CHECKS = {
     "intel-media-driver": check_intel_media_driver,
     "hunspell-en_us": check_hunspell_en_us,
     "hunspell-it": check_hunspell_it,
+    "python-pyqt6-pdf": check_python_pyqt6_pdf,
 }
 
 
