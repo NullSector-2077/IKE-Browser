@@ -682,6 +682,13 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self._bookmark_gap.setFixedSize(0, 1)
         self.bookmark_gap_act = tb.addWidget(self._bookmark_gap)
         tb.addAction(self.act_tb_bookmark)
+        # 1.1.33 (the owner): "Translate" out of the address bar, fixed right after the bookmark
+        # button, with its panel (translatepanel.py); neither moved nor hidden, but where I.K.E.'s
+        # translation is switched off (Settings → Extensions)
+        self.act_tb_translate = self._action(T("Translate"), self.show_translate_panel, None,
+                                             ("translate", "crow-translate-tray", "preferences-desktop-locale"),
+                                             T("Translate this page or the text you selected"))
+        tb.addAction(self.act_tb_translate)
         # the lock opens the site information panel (siteinfo.py)
         from .siteinfo import SiteInfoPanel
         self.site_info_menu = polish.round_menu(QMenu(self))
@@ -2280,7 +2287,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             self.act_tb_bookmark.setIcon(icon("bookmarks-bookmarked" if marked else "bookmark-new",
                                               SP.SP_DialogApplyButton if marked else SP.SP_DialogOpenButton))
         self.act_tb_bookmark.setToolTip(T("Remove bookmark") if marked else T("Bookmark this page"))
-        self.urlbar.translate_act.setVisible(scheme in ("http", "https") and self.ext_on("translate"))
+        self.act_tb_translate.setVisible(self.ext_on("translate"))
+        self.act_tb_translate.setEnabled(scheme in ("http", "https"))
         self.sync_engine()
         self.sync_dark_icon(url)
         self._sync_forward_icon()
@@ -2315,6 +2323,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         if getattr(view, "site_colour_host", None) != host:
             view.site_colour_host = host             # another site: its own colour comes with it
             view.site_colour = None
+        self.translate_always(view)                  # a site the user has always translated (1.1.33)
         if view is self.current_view():
             self.lookalike_bar.show_for(view)
             self.secure_bar.show_for(view)
@@ -2542,7 +2551,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         return popups[key]
 
     PANEL_ACTIONS = {"dark": "act_dark", "zoom": "act_tb_zoom", "downloads": "act_downloads",
-                     "clean": "act_tb_clean"}
+                     "clean": "act_tb_clean", "translate": "act_tb_translate"}
 
     def _panel_anchor(self, key):
         """The panel's button, or » when it did not fit in the toolbar, or the menu."""
@@ -2612,6 +2621,16 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         """The zoom panel under the toolbar's Zoom button: it stays open while the
         zoom is changed."""
         return self._show_panel("zoom", self._zoom_factory)
+
+    # the translate panel (translatepanel.py, 1.1.33)
+    @staticmethod
+    def _translate_factory(win):
+        from .translatepanel import TranslatePanel
+        return TranslatePanel(win)
+
+    def show_translate_panel(self, *_):
+        """The translate panel under the fixed Translate button."""
+        return self._show_panel("translate", self._translate_factory)
 
     # the downloads panel (downloadpanel.py)
     @staticmethod
@@ -3338,11 +3357,12 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.bookmark_gap_act.setVisible(width > 0)
 
     def _bookmark_block(self):
-        """The width the bookmark button adds to the address bar (its gap and the
-        button), as the toolbar lays them out."""
+        """The width the bookmark button adds to the address bar (its gap, the
+        button and, since 1.1.33, the Translate button after it), as the toolbar
+        lays them out."""
         gap = max(0, self.nav.layout().spacing())
         extra = 0
-        for a in (self.bookmark_gap_act, self.act_tb_bookmark):
+        for a in (self.bookmark_gap_act, self.act_tb_bookmark, self.act_tb_translate):
             w = self.nav.widgetForAction(a)
             if w is not None and a.isVisible():
                 extra += w.sizeHint().width() + gap

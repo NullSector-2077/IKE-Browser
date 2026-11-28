@@ -360,6 +360,12 @@ DEFAULTS = {
     # translation (external service, asked before first use)
     "translate_url": "https://translate.google.com/translate?sl=auto&tl={lang}&u={url}",
     "translate_confirmed": False,
+    # 1.1.33, the Translate panel (translatepanel.py, translate.py): the page service
+    # ("google", "yandex", "custom": translate_url; "" = from translate_url, as before),
+    # the language pages are translated into ("" = I.K.E.'s), the sites always translated
+    "translate_service": "",
+    "translate_target": "",
+    "translate_sites": [],
     # program updates
     # auto | ask | off. "auto" is the default (1.1.13, the owner's rule): users only
     # browse, every signed release installs by itself; "off" is the user's choice

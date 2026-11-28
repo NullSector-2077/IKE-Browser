@@ -58,7 +58,9 @@ class UrlBar(QLineEdit):
     def __init__(self, window):
         super().__init__(window)
         self.win = window
-        self.setClearButtonEnabled(True)
+        # 1.1.33 (the owner): no clear button in the address bar; the text is all
+        # chosen when the bar is clicked, so typing replaces it
+        self.setClearButtonEnabled(False)
         self.setMinimumHeight(30)
         self._model = QStringListModel(self)
         self._completer = QCompleter(self._model, self)
@@ -97,13 +99,8 @@ class UrlBar(QLineEdit):
         self._badge.hide()
         self.lock = self.addAction(icon(("globe", "web-browser-symbolic"), QStyle.StandardPixmap.SP_FileIcon),
                                    QLineEdit.ActionPosition.LeadingPosition)
-        # "Translate page" in the address bar, as other browsers have it (1.1.6; the star of the
-        # bookmarks went to the toolbar)
-        self.translate_act = self.addAction(icon(("translate", "crow-translate-tray", "preferences-desktop-locale")),
-                                            QLineEdit.ActionPosition.TrailingPosition)
-        self.translate_act.setToolTip(T("Translate page"))
-        self.translate_act.triggered.connect(window.translate_page)
-        self.translate_act.setVisible(False)
+        # "Translate page" left the address bar (1.1.6-1.1.32 it was here): 1.1.33, the owner,
+        # a fixed button beside the bookmark star, with its panel (translatepanel.py)
         # shown only while the page is not at its usual zoom (window._zoom_sign); a click resets it
         self.zoom_act = self.addAction(icon("zoom-in", QStyle.StandardPixmap.SP_ArrowUp),
                                        QLineEdit.ActionPosition.TrailingPosition)
@@ -136,8 +133,8 @@ class UrlBar(QLineEdit):
 
     def set_end_widget(self, widget):
         """Put widget at the right end inside the field. Qt's own buttons on
-        the right (clear, translate, zoom) move left of it, and the text stops
-        before them."""
+        the right (zoom, a permission's question) move left of it, and the text
+        stops before them."""
         self._end = widget
         widget.setParent(self)
         widget.setCursor(Qt.CursorShape.ArrowCursor)

@@ -12,7 +12,7 @@ permissions, the command bar); since 1.1.24 also the menus of the toolbar
 buttons a user can add, the Settings' search with nothing found and the
 four steps of the welcome of the first start; since 1.1.25 the dark mode
 panel of the toolbar (1.1.30: the I.K.E. Dark Engine's, also with Chromium's own dark
-mode), the zoom panel and the downloads panel (empty, and with a download of
+mode), the zoom panel, the translate panel (1.1.33) and the downloads panel (empty, and with a download of
 each kind).
 tests/textfit.py says what is checked: a button's text at least 4 px from
 its frame on each side, labels, check boxes and combo boxes with all of
@@ -177,6 +177,15 @@ def steps(ike, qapp, out):
             problems.extend(textfit.check(zscroll, code + ": zoom panel"))
             problems.extend(textfit.check_menu(zmenu, code + ": zoom panel"))
             zmenu.hide()
+        if hasattr(win, "show_translate_panel"):
+            # 1.1.33: the Translate panel (its service cards, the selected text's buttons)
+            win.show_translate_panel()
+            settle()
+            tmenu, _tp, tscroll, _ta = win._panels["translate"]
+            problems.extend(textfit.check(tscroll, code + ": translate panel"))
+            problems.extend(textfit.check_menu(tmenu, code + ": translate panel"))
+            tmenu.hide()
+        if hasattr(win, "show_downloads_panel"):
             win.show_downloads_panel()
             settle()
             dmenu, dpanel, dscroll, _da = win._panels["downloads"]
