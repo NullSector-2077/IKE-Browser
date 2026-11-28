@@ -9,7 +9,9 @@ a frame of the same site, a srcdoc frame, an empty frame the page fills, blob, d
 workers, shared workers from a blob and from a file, and a service worker.
 
 - Balanced, Kontrol, Maximum: every place the protection reaches gives the page's own values (the
-  data: worker has a seed of its own, by design, and is left out of the comparison).
+  data: worker has a seed of its own, by design, and is left out of the comparison), for every value
+  the engine itself (Off) gives the same there (a shared worker's own process may draw text in
+  another font on a runner: at most three such values, said by name).
 - Balanced: a site's own file workers, shared and service workers keep the engine's values (the
   owner's decisions), they are not compared.
 - Kontrol: the site's own shared and service workers run with the engine's values (said to the
@@ -31,12 +33,29 @@ KEYS = ("cores", "mem", "langs", "lang", "tz", "locale", "ua", "platform", "bran
         "glVendor", "glRenderer", "glExts", "glMax", "glPixels", "webgpu", "fontLocal")
 
 
-def differ(page, other):
-    return {k: [page.get(k), other.get(k)] for k in KEYS if page.get(k) != other.get(k)}
+def differ(page, other, keys=KEYS):
+    return {k: [page.get(k), other.get(k)] for k in keys if page.get(k) != other.get(k)}
+
+
+@pytest.fixture(scope="module")
+def engine_own(request):
+    return {}
+
+
+def same_in_the_engine(run_ike, site, cache):  # noqa: F811
+    """Per place, the keys where the engine itself (Off) gives the page's values: a shared
+    worker runs in a process of its own, where a runner's fonts can draw text in another
+    font (GitHub's Ubuntu runners); such a key says nothing of the protection there."""
+    if "off" not in cache:
+        cache["off"] = measure(run_ike, site, "off")
+    off = cache["off"]
+    return {ctx: [k for k in KEYS if isinstance(v, dict) and off["page"].get(k) == v.get(k)]
+            for ctx, v in off.items()}
 
 
 @pytest.mark.parametrize("level", ["balanced", "strict", "maximum"])
-def test_every_protected_place_gives_the_pages_values(run_ike, site, level):  # noqa: F811
+def test_every_protected_place_gives_the_pages_values(run_ike, site, level, engine_own):  # noqa: F811
+    same = same_in_the_engine(run_ike, site, engine_own)
     got = measure(run_ike, site, level)
     page = got["page"]
     protected = ["frame", "srcdoc", "emptyFrame", "blobWorker", "nestedWorker", "sharedBlob"]
@@ -48,7 +67,9 @@ def test_every_protected_place_gives_the_pages_values(run_ike, site, level):  # 
         if not isinstance(v, dict):
             bad[ctx] = v
             continue
-        d = differ(page, v)
+        keys = same.get(ctx) or KEYS
+        assert len(keys) >= len(KEYS) - 3, (ctx, "the engine itself differs in", sorted(set(KEYS) - set(keys)))
+        d = differ(page, v, keys)
         if d:
             bad[ctx] = d
     assert not bad, (level, json.dumps(bad)[:3000])
