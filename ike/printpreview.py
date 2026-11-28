@@ -15,9 +15,10 @@ writes, the file the user chose. Printing goes to the engine's own printing
 "More printer settings…" opens the system's print window for what only the
 printer knows (both sides, colour, trays).
 
-QtPdf's Python module comes with Arch's python-pyqt6-pdf, an optional
-dependency (I.K.E.'s own updates do not install packages): without it,
-window.print_page keeps Qt's QPrintPreviewDialog, as before (available()).
+QtPdf's Python module comes with Arch's python-pyqt6-pdf, a dependency of
+the package (the owner's decision); I.K.E.'s own updates install no
+package, so a copy updated that way before the package is installed again
+keeps Qt's QPrintPreviewDialog until then (available(), window.print_page).
 """
 
 import re
@@ -46,7 +47,7 @@ from . import panelkit
 from .i18n import T
 from .uistyle import Switch
 
-try:                                    # Arch's python-pyqt6-pdf, optional
+try:                                    # Arch's python-pyqt6-pdf (PKGBUILD depends)
     from PyQt6.QtPdf import QPdfDocument
     from PyQt6.QtPdfWidgets import QPdfView
 except ImportError:
