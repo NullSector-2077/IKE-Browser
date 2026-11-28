@@ -387,6 +387,7 @@ class BookmarksBar(QToolBar):
             a.setData(title)
             a.triggered.connect(lambda _c=False, u=url: open_url(u))
             self._marks.append(a)
+            self._trim(self.widgetForAction(a))
         if not entries and hint:
             lab = QLabel("  " + hint, self)
             lab.setEnabled(False)
@@ -397,6 +398,28 @@ class BookmarksBar(QToolBar):
         self._more_action = self.addWidget(self._more)
         self._more_action.setVisible(False)
         self._timer.start()
+
+    TRIM = 4            # 1.1.33, the owner: the bar a few pixels lower (34 → 30 px with Breeze)
+
+    def _trim(self, btn):
+        """A bookmark's button TRIM pixels lower than the style makes it; its icon and
+        its text keep their size and stay in the middle."""
+        if btn is None:
+            return
+        btn.setMaximumHeight(16777215)
+        natural = btn.sizeHint().height()
+        least = max(self.iconSize().height(), btn.fontMetrics().height()) + 4
+        btn.setMaximumHeight(max(least, natural - self.TRIM))
+
+    def retrim(self):
+        """The buttons trimmed again (another font, style or scale)."""
+        for a in self._marks:
+            self._trim(self.widgetForAction(a))
+        self._more.setFixedHeight(max(16, min(self._more.height(), self._row_height())))
+
+    def _row_height(self):
+        hs = [self.widgetForAction(a).maximumHeight() for a in self._marks if self.widgetForAction(a) is not None]
+        return min(hs) if hs else 16777215
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
