@@ -24,9 +24,23 @@ import re
 
 from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, QMarginsF, Qt, QTimer
 from PyQt6.QtGui import QColor, QPageLayout, QPageRanges, QPageSize, QPalette
-from PyQt6.QtWidgets import (QButtonGroup, QComboBox, QDialog, QFileDialog, QFrame, QHBoxLayout, QLabel,
-                             QLineEdit, QPushButton, QRadioButton, QSizePolicy, QSpinBox, QToolButton,
-                             QVBoxLayout, QWidget)
+from PyQt6.QtWidgets import (
+    QButtonGroup,
+    QComboBox,
+    QDialog,
+    QFileDialog,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QRadioButton,
+    QSizePolicy,
+    QSpinBox,
+    QToolButton,
+    QVBoxLayout,
+    QWidget,
+)
 
 from . import panelkit
 from .i18n import T

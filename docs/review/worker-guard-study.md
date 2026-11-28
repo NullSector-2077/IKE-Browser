@@ -101,6 +101,18 @@ Without any privileged channel:
   script, canvas read-backs that may bypass the noise (`VideoFrame.copyTo`,
   `createImageBitmap`, WebCodecs; Brave lists the first as a known bypass of
   its own), an inventory of the APIs per context after each engine update.
+  **Run on 2026-11-28** (Arch, official Qt WebEngine 6.140, software GL, two
+  loads per session, two sessions per level): `getImageData`,
+  `createImageBitmap`, `VideoFrame.copyTo` and a WebGL texture of a canvas
+  were noised at every level, the same within a session and different across
+  sessions. Two read-backs gave the engine's real values at every level: a
+  `VideoEncoder`'s chunks of a `VideoFrame` made from a canvas, and the
+  samples an `AudioWorkletNode` reads. Both are fixed in the next version (a
+  frame made from a canvas is made from its exported, noisy copy; a worklet's
+  inputs arrive through a `GainNode` of the site's tiny factor, as Brave's
+  "fudge factor"), and `tests/test_fp_media_reads.py` keeps them so: it fails
+  on 1.1.32's code. The gain is one factor for a whole input: ratios between
+  samples stay, as in Brave.
 - Known limits stay written down: service and shared workers from a file
   cannot be protected; a service worker already running cannot be stopped at
   once by Qt (it is unregistered, its script refused, and it ends with its
