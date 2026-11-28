@@ -181,7 +181,87 @@ def tiles(config, storage):
     return found
 
 
-def tiles_html(config, storage):
+def menu_style():
+    """The variables of the page's panels (newtab.html, --m-* and --sw-*): the toolbar's menus' own
+    measures and colours, from the same functions and constants that draw them in Qt (uistyle.py,
+    polish.py), so the two look the same (the owner's choice of the next version)."""
+    from PyQt6.QtGui import QAction, QFontMetrics, QGuiApplication, QPalette
+    from PyQt6.QtWidgets import QApplication, QMenu
+
+    from . import polish, uistyle
+    font = QApplication.font()
+    fm = QFontMetrics(font)
+    pal = QGuiApplication.palette()
+    R = QPalette.ColorRole
+    sw, sh = uistyle.menu_switch_size(fm)
+    inset = 1.5 if sh >= 14 else 0.0                    # as paint_switch: the track inside its box
+    h = sh - 1 - 2 * inset
+    knob = max(2.0, h - (4 if h >= 12 else 2.5))
+    radius = uistyle.switch_radius(h)
+    m = QMenu()                                         # a menu of I.K.E.'s, measured: the style's row
+    a = QAction("x", m)
+    a.setCheckable(True)
+    m.addAction(a)
+    m.ensurePolished()
+    m.adjustSize()
+    row = max(m.actionGeometry(a).height(), fm.height() + 8)
+    m.deleteLater()
+
+    def c(role, alpha=None):
+        col = pal.color(role)
+        if alpha is not None:
+            col.setAlphaF(alpha)
+        return "rgba(%d,%d,%d,%.3f)" % (col.red(), col.green(), col.blue(), col.alphaF())
+    sep = polish.separator(pal)
+    px = font.pixelSize() if font.pixelSize() > 0 else round(font.pointSizeF() * 96 / 72)
+    family = font.family().replace("\\", "").replace('"', "").replace("<", "")
+    v = {"--m-font": '"%s"' % family, "--m-size": "%dpx" % px, "--m-row": "%dpx" % row,
+         "--m-pad": "%dpx" % uistyle.MENU_PAD, "--m-gap": "%dpx" % uistyle.MENU_GAP,
+         "--m-radius": "%.1fpx" % polish.RADIUS, "--m-sel-radius": "%.1fpx" % (polish.RADIUS - 1),
+         "--m-sel-fill": c(R.Highlight, 0.22), "--m-sel-line": c(R.Highlight),
+         "--m-sep": "rgba(%d,%d,%d,%.3f)" % (sep.red(), sep.green(), sep.blue(), sep.alphaF()),
+         "--m-head-scale": str(uistyle.MENU_HEADER_SCALE), "--m-head-dim": str(uistyle.MENU_HEADER_DIM),
+         "--m-bg": c(R.Window), "--m-fg": c(R.WindowText), "--m-mid": c(R.Mid),
+         "--sw-w": "%dpx" % sw, "--sw-h": "%dpx" % sh, "--sw-r": "%.2fpx" % radius,
+         "--sw-knob": "%.2fpx" % knob, "--sw-knob-r": "%.2fpx" % (radius * 0.7),
+         "--sw-on": c(R.Highlight), "--sw-off": c(R.Mid), "--sw-knob-c": c(R.Base),
+         "--sw-line-on": c(R.Mid), "--sw-line-off": c(R.WindowText, 0.45)}
+    return ":root{%s}" % ";".join("%s:%s" % kv for kv in v.items())
+
+
+_LIGHT = {}                         # PNG's hash -> a light drawing on nothing? (computed once)
+
+
+def light_logo(png):
+    """Is this site icon a light drawing on nothing, which would vanish on the tile's light plate (the
+    owner's choice C: a dark plate for it)? The opaque pixels' mean lightness above 0.82."""
+    if not png:
+        return False
+    import hashlib
+    key = hashlib.sha1(png).digest()
+    if key in _LIGHT:
+        return _LIGHT[key]
+    from PyQt6.QtGui import QImage
+    img = QImage.fromData(png)
+    found = False
+    if not img.isNull():
+        img = img.scaled(24, 24)
+        n = lum = 0.0
+        for y in range(img.height()):
+            for x in range(img.width()):
+                col = img.pixelColor(x, y)
+                if col.alphaF() > 0.4:
+                    n += 1
+                    lum += col.lightnessF()
+        found = n > 0 and lum / n > 0.82
+    if len(_LIGHT) > 500:
+        _LIGHT.clear()
+    _LIGHT[key] = found
+    return found
+
+
+def tiles_html(config, storage, icon_png=None):
+    """icon_png(host) -> the site icon's PNG or b"" (the plate behind it, light_logo)."""
     mode = config.data.get("newtab_tiles")
     if mode not in ("bookmarks", "visited"):
         return ""
@@ -190,11 +270,12 @@ def tiles_html(config, storage):
         host = _host(url)
         letter = (_name(host)[:1] or "?").upper()
         out.append(
-            '<div class="tile"><a href="%s" title="%s"><span class="ico"><i>%s</i>'
+            '<div class="tile"><a href="%s" title="%s"><span class="ico%s"><i>%s</i>'
             '<img src="ike:favicon?h=%s" alt="" onerror="this.remove()"></span>'
             '<span class="name">%s</span></a>'
             '<a class="hide" href="ike:tile?hide=%s" title="%s" aria-label="%s">×</a></div>' % (
-                html.escape(url, quote=True), html.escape(url, quote=True), html.escape(letter),
+                html.escape(url, quote=True), html.escape(url, quote=True),
+                " light" if icon_png and light_logo(icon_png(host)) else "", html.escape(letter),
                 quote(host, safe=""), html.escape(title[:60]), quote(url, safe=""),
                 html.escape(T("Hide this tile"), quote=True), html.escape(T("Hide this tile"), quote=True)))
     if mode == "bookmarks":
