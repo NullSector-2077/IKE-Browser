@@ -2,6 +2,7 @@
 <html><head><meta charset="utf-8"><title>I.K.E.</title>
 <style>
 :root{--bg:{{bg}};--fg:{{fg}};--mute:{{mute}};--card:{{card}};--line:{{line}};--acc:{{acc}};--k:{{k}}}
+{{menustyle}}
 {{cyberfont}}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -33,12 +34,26 @@ input:focus{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(-
 .tile .open{width:100%;background:none;border:0;font-family:inherit}
 .tile>a:first-child:hover,.tile>a:first-child:focus-visible,.tile .open:hover,.tile .open:focus-visible{color:var(--fg);outline:none}
 .tile .open:hover .ico,.tile .open:focus-visible .ico{border-color:var(--acc);color:var(--fg)}
+/* the buttons of the page (the sites, Settings, the background photo), the owner's choice C of the next
+   version: a frosted glass in the page's colour with a thin edge (as the page's groups of text), and
+   behind a site's icon a light plate, dark only for an icon that is a light drawing on nothing
+   (newtab.light_logo), so every icon stands out with its own colours */
 .ico{position:relative;display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:8px;
- background:var(--card);border:1px solid var(--line);color:var(--fg);font-size:20px;font-weight:600;
- transition:border-color .12s,box-shadow .14s,transform .14s}
-.ico i{font-style:normal}
-.ico img{position:absolute;width:28px;height:28px;inset:0;margin:auto;background:var(--card)}
-.tile>a:first-child:hover .ico,.tile>a:first-child:focus-visible .ico{border-color:var(--acc)}
+ background:color-mix(in srgb,var(--bg) 55%,transparent);border:1px solid color-mix(in srgb,var(--fg) 24%,transparent);
+ -webkit-backdrop-filter:blur(12px) saturate(140%);backdrop-filter:blur(12px) saturate(140%);
+ box-shadow:0 1px 3px rgba(0,0,0,.25);color:var(--fg);font-size:20px;font-weight:600;
+ transition:border-color .12s,box-shadow .14s,transform .14s,filter .12s}
+.tile .ico::before{content:"";position:absolute;inset:9px;border-radius:7px;background:#f4f5f6;
+ box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.tile .ico.light::before{background:#2b2f33;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.tile.add .ico::before{display:none}
+.ico i{position:relative;font-style:normal}
+.tile .ico i{color:#232627}
+.tile .ico.light i{color:#fcfcfc}
+.tile.add .ico i{color:inherit}
+.ico img{position:absolute;z-index:1;width:28px;height:28px;inset:0;margin:auto;background:transparent}
+.tile>a:first-child:active .ico,.tile .open:active .ico,.nt-btn:active .ico{transform:translateY(1px);filter:brightness(.92)}
+.tile>a:first-child:hover .ico,.tile>a:first-child:focus-visible .ico{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc),0 3px 10px rgba(0,0,0,.35)}
 .name{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hide{position:absolute;top:0;right:8px;width:20px;height:20px;line-height:18px;text-align:center;border-radius:50%;
  background:var(--card);border:1px solid var(--line);color:var(--mute);text-decoration:none;font-size:14px;opacity:0}
@@ -69,7 +84,8 @@ input:focus{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(-
 .nt-btn .ico{color:var(--fg)}
 .nt-btn svg{width:26px;height:26px}
 .nt-btn:hover,.nt-btn:focus-visible{color:var(--fg);outline:none}
-.nt-btn:hover .ico,.nt-btn:focus-visible .ico{border-color:var(--acc)}
+.nt-btn:hover .ico,.nt-btn:focus-visible .ico,.tile .open:hover .ico,.tile .open:focus-visible .ico{border-color:var(--acc);
+ box-shadow:0 0 0 1px var(--acc),0 3px 10px rgba(0,0,0,.35)}
 .fx .nt-btn:hover .ico,.fx .nt-btn:focus-visible .ico{transform:translateY(-2px);
  box-shadow:0 4px 12px color-mix(in srgb,var(--fg) 16%,transparent)}
 /* 1.1.31 (the owner): the two buttons a little smaller */
@@ -169,68 +185,80 @@ input:focus{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(-
    small words elsewhere */
 .tile>a:first-child,.tile .open{color:var(--fg)}
 .tile .name{font-weight:500}
-/* 1.1.31: the page's own small panels, in the style of Plasma's widgets (newtab.panel_html): a gear
-   beside the corner (clock and weather) and one beside the counter, discreet until the mouse is over
-   them; each opens a small panel with the settings of that part of the page */
+/* 1.1.31: the page's own small panels (newtab.panel_html), each opened by a gear. Their look is the
+   toolbar's menus' own (the owner's choice of the next version): every measure and colour below comes from
+   the variables --m-* and --sw-*, which newtab.menu_style() works out from the same functions and constants
+   that draw I.K.E.'s menus in Qt (uistyle.menu_switch_size, switch_radius, MENU_PAD/GAP, polish.RADIUS,
+   the selected row: the accent's line and 22 % of it inside, the section's name at 0.86 and 62 %) */
 .np-wrap{position:relative;display:flex;align-items:center}
 .corner .np-wrap{position:static}
-/* the counter's gear beside it, out of its row: the row keeps its width (the weather's details beside it
-   are measured against it, newtab.html "fitMore") */
+/* the gear inside its group, top left (the owner's choice): the group keeps its content and its place,
+   a little more room on its left */
 .stats{position:relative}
-.stats .np-wrap{position:absolute;right:100%;top:50%;margin:-11px 26px 0 0}
+.corner .np-gear{position:absolute;left:7px;top:7px;margin:0}
+.stats .np-wrap{position:absolute;left:7px;top:7px;margin:0}
+.glass .corner{padding:8px 14px 8px 40px}
+.glass .stats{padding:8px 18px 8px 44px}
+body:not(.glass) .corner{padding-left:40px}
+body:not(.glass) .stats{padding-left:44px}
 /* an open panel lies over the rest of the page (the corner comes first in the page, the tiles after it) */
-.corner:has(.np-wrap.on),.stats:has(.np-wrap.on){position:relative;z-index:40}
+.corner:has(.np-wrap.on),.stats:has(.np-wrap.on){z-index:40}
 .corner:has(.np-wrap.on){position:fixed}
-/* 1.1.31 (the owner): both gears in the same place, at the left of their group, in its middle */
-.corner .np-gear{position:absolute;right:calc(100% + 22px);top:50%;margin-top:-11px}
-.np-gear{display:flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border-radius:5px;
- border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;opacity:.55;
- transition:opacity .15s,border-color .12s}
-.np-gear svg{width:14px;height:14px}
-/* the corner's gear always shows, discreet, as the counter's (the owner did not find it when it showed
-   only under the mouse) */
-.corner:hover .np-gear,.stats:hover .np-gear,.np-gear:focus-visible,.np-wrap.on .np-gear{opacity:1}
-.np-gear:hover,.np-gear:focus-visible,.np-wrap.on .np-gear{border-color:var(--acc);outline:none}
+.np-gear{display:flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;
+ border-radius:var(--m-sel-radius);border:1px solid color-mix(in srgb,var(--m-fg) 24%,transparent);
+ background:color-mix(in srgb,var(--m-bg) 55%,transparent);color:var(--m-fg);cursor:pointer;
+ transition:border-color .12s,background-color .12s}
+.np-gear svg{width:16px;height:16px}
+.np-gear:hover,.np-gear:focus-visible,.np-wrap.on .np-gear{background:var(--m-sel-fill);border-color:var(--m-sel-line);outline:none}
 .np{display:none;position:absolute;z-index:30;bottom:calc(100% + 10px);width:310px;max-width:calc(100vw - 16px);
- padding:6px;overflow:auto;translate:var(--dx,0px) 0;text-align:start;text-shadow:none;
- font:13px/1.3 system-ui,"Noto Sans",sans-serif;letter-spacing:normal;color:var(--fg);
- background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.4)}
+ max-height:calc(100vh - 24px);padding:4px 0;overflow:auto;translate:var(--dx,0px) 0;text-align:start;text-shadow:none;
+ font:var(--m-size)/1.3 var(--m-font),system-ui,"Noto Sans",sans-serif;letter-spacing:normal;color:var(--m-fg);
+ background:var(--m-bg);border:1px solid color-mix(in srgb,var(--m-fg) 16%,transparent);border-radius:var(--m-radius);
+ box-shadow:0 2px 6px rgba(0,0,0,.28)}
 .corner .np{right:0}
-.stats .np{left:11px;margin-left:-155px}
+.stats .np{left:0}
 .np-wrap.on .np{display:block}
 .fx .np-wrap.on .np{animation:ike-menu-in .14s ease-out}
 .np span{font-size:inherit;line-height:inherit;color:inherit;letter-spacing:inherit}
-.np-head{padding:5px 8px 8px;margin-bottom:4px;border-bottom:1px solid var(--line);font-weight:600}
-.np-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:34px;padding:4px 8px;
- border-radius:5px;color:var(--fg);text-decoration:none}
-.np-choice{flex-wrap:wrap;row-gap:4px}
+.np-head{display:flex;align-items:center;min-height:calc(var(--m-row) - 4px);padding:0 calc(var(--m-pad) + 4px);
+ font-weight:600;font-size:calc(var(--m-size) * var(--m-head-scale));
+ color:color-mix(in srgb,var(--m-fg) calc(var(--m-head-dim) * 100%),transparent)}
+.np-row,.np-radio{display:flex;align-items:center;gap:var(--m-gap);min-height:var(--m-row);padding:0 var(--m-pad);
+ margin:0 3px;box-sizing:border-box;border:1px solid transparent;border-radius:var(--m-sel-radius);
+ color:var(--m-fg);text-decoration:none;justify-content:space-between}
+.np-choice{flex-wrap:wrap;row-gap:4px;padding-top:4px;padding-bottom:4px}
+.np-choice>.np-l{flex:1 0 100%}
 a.np-row:hover,a.np-row:focus-visible,.np-radio:hover,.np-radio:focus-visible,.np-foot:hover,.np-foot:focus-visible{
- background:color-mix(in srgb,var(--acc) 16%,transparent);outline:none}
-/* the switches as the interface's own (uistyle.paint_switch, the owner's choice): squared with slightly
-   rounded corners, not a pill; the track in the accent when on, a square knob in the field colour */
-.np-knob{flex:none;position:relative;width:34px;height:18px;border-radius:3px;
- border:1px solid color-mix(in srgb,var(--fg) 45%,transparent);background:var(--line);
- transition:background-color .15s,border-color .15s}
-.np-knob::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:2px;
- background:var(--card);transition:transform .15s}
-.np-sw[aria-checked="true"] .np-knob{background:var(--acc);border-color:var(--line)}
-.np-sw[aria-checked="true"] .np-knob::after{transform:translateX(16px)}
-.np-segs{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:5px;overflow:hidden}
-.np-seg{padding:3px 8px;border-left:1px solid var(--line);color:var(--fg);text-decoration:none;font-size:12px;
- white-space:nowrap}
+ background:var(--m-sel-fill);border-color:var(--m-sel-line);outline:none}
+/* the switch as in the menus (uistyle.paint_switch): before the text, squared with rounded corners, the
+   track in the accent when on, a square knob in the field colour */
+.np-sw{justify-content:flex-start}
+.np-sw .np-knob{order:-1}
+.np-knob{flex:none;position:relative;width:var(--sw-w);height:var(--sw-h);box-sizing:border-box;border-radius:var(--sw-r);
+ border:1px solid var(--sw-line-off);background:var(--sw-off);transition:background-color .15s,border-color .15s}
+.np-knob::after{content:"";position:absolute;top:50%;left:calc(var(--sw-h) / 2 - var(--sw-knob) / 2 - 1px);
+ width:var(--sw-knob);height:var(--sw-knob);margin-top:calc(var(--sw-knob) / -2);border-radius:var(--sw-knob-r);
+ background:var(--sw-knob-c);transition:transform .15s}
+.np-sw[aria-checked="true"] .np-knob{background:var(--sw-on);border-color:var(--sw-line-on)}
+.np-sw[aria-checked="true"] .np-knob::after{transform:translateX(calc(var(--sw-w) - var(--sw-h)))}
+.np-segs{display:inline-flex;flex-wrap:wrap;border:1px solid var(--m-mid);border-radius:var(--m-sel-radius);overflow:hidden}
+.np-seg{padding:2px 8px;border-left:1px solid var(--m-mid);color:var(--m-fg);text-decoration:none;
+ font-size:calc(var(--m-size) * .92);white-space:nowrap}
 .np-seg:first-child{border-left:0}
-.np-seg:hover,.np-seg:focus-visible{background:color-mix(in srgb,var(--acc) 14%,transparent);outline:none}
-.np-seg[aria-checked="true"]{background:color-mix(in srgb,var(--acc) 32%,var(--card));font-weight:600}
+.np-seg:hover,.np-seg:focus-visible{background:var(--m-sel-fill);outline:none}
+.np-seg[aria-checked="true"]{background:var(--m-sel-fill);box-shadow:inset 0 0 0 1px var(--m-sel-line);font-weight:600}
 .np-group{padding:2px 0 4px}
-.np-sub{padding:6px 8px 3px;font-weight:600}
-.np-radio{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:5px;color:var(--fg);
- text-decoration:none}
-.np-dot{flex:none;width:14px;height:14px;border-radius:50%;border:1px solid var(--line);background:var(--card)}
-.np-radio[aria-checked="true"] .np-dot{border-color:var(--acc);background:var(--acc);box-shadow:inset 0 0 0 3px var(--card)}
+.np-sub{padding:6px calc(var(--m-pad) + 4px) 3px;font-weight:600}
+.np-dot{flex:none;width:14px;height:14px;border-radius:50%;border:1px solid color-mix(in srgb,var(--m-fg) 50%,transparent);
+ background:var(--sw-knob-c)}
+.np-radio{justify-content:flex-start}
+.np-radio[aria-checked="true"] .np-dot{border-color:var(--sw-on);background:radial-gradient(circle,var(--sw-on) 3.5px,var(--sw-knob-c) 4px)}
 .np-v{font-weight:600;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .np-v::after{content:" \203A"}
-.np-foot{display:block;margin-top:4px;padding:8px;border-top:1px solid var(--line);border-radius:0 0 5px 5px;
- color:var(--fg);text-decoration:none;text-align:end}
+.np-foot{position:relative;display:flex;align-items:center;justify-content:flex-end;min-height:var(--m-row);
+ margin:5px 3px 0;padding:0 var(--m-pad);border:1px solid transparent;border-radius:var(--m-sel-radius);
+ color:var(--m-fg);text-decoration:none}
+.np-foot::before{content:"";position:absolute;left:-4px;right:-4px;top:-4px;border-top:1px solid var(--m-sep)}
 .still .tile,.still .greet,.still .np{animation:none!important}
 @media (prefers-reduced-motion:reduce){.fx .np-wrap.on .np{animation:none}.np-knob,.np-knob::after,.np-gear{transition:none}}
 /* 1.1.31 (the owner): the logo's circuit lights up while the new tab is shown: a light of about 3 s, then 2 s of rest, a

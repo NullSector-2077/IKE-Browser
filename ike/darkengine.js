@@ -412,6 +412,8 @@
     if (kept.size >= 20000) kept.clear();
     kept.add(url);
   }
+  // "logo" as a word in a name (a file, an id, a class): lookAt, picture
+  var LOGO_WORD = /(^|[^a-z])(logo|logotype|wordmark|brand)([^a-z]|$)/i;
   function picture(url, done) {
     var p = pics.get(url);
     if (!p && kept.has(url)) return KEPT;
@@ -450,15 +452,20 @@
         if (!work) work = new OffscreenCanvas(32, 32).getContext('2d', { willReadFrequently: true });
         work.clearRect(0, 0, 32, 32);
         work.drawImage(img, 0, 0, 32, 32);
-        var d = work.getImageData(0, 0, 32, 32).data, clear = 0, n = 0, sum = 0, sq = 0;
+        var d = work.getImageData(0, 0, 32, 32).data, clear = 0, n = 0, sum = 0, sq = 0, ink = 0, bright = 0;
         for (var i = 0; i < d.length; i += 4) {
           if (d[i + 3] < 30) { clear++; continue; }
           var y = (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
           n++; sum += y; sq += y * y;
+          if (y > 0.7) bright++;
+          else if (y < 0.3 && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) < 40) ink++;
         }
         if (!n) { end(null); return; }
         var avg = sum / n, sd = Math.sqrt(Math.max(0, sq / n - avg * avg)), small = w <= 256 && h <= 256;
-        var darkIcon = clear > 256 && avg < 0.3 && sd < 0.15 && small; // a flat dark drawing on transparency
+        var darkIcon = clear > 256 && ((avg < 0.3 && sd < 0.15 && small) || // a flat dark drawing on transparency
+          // the site's logo as a background: only by its file name ("logo" in it),
+          // as for a logo picture (lookAt), never another dark picture
+          (logoInk(ink, bright, n) && LOGO_WORD.test(url.split(/[?#]/)[0].split('/').pop())));
         var lightPanel = clear < 50 && avg > 0.75 && (small || sd < 0.08); // light texture or plain light area
         // a large light backdrop (text is drawn on it): Dark Reader hides it, here
         // it is made dark and keeps its details: a drawing inverted, a photo dimmed
@@ -1210,29 +1217,75 @@
     if (!img.complete || !img.naturalWidth || !src || imageSource.get(img) === src) return;
     imageSource.set(img, src);
     img.classList.remove('ike-de-lift');
-    if (skipElementImage(img) || img.naturalWidth * img.naturalHeight > 512 * 512 || /\.jpe?g($|\?)/i.test(src)) return;
+    if (skipElementImage(img) || /\.jpe?g($|\?)/i.test(src)) return;
+    // a large picture is a photo, unless the page says it is its logo (a sharp
+    // logo for fine screens is drawn several times its size)
+    var logo = null;
+    if (img.naturalWidth * img.naturalHeight > 512 * 512 &&
+        (img.naturalWidth > 2048 || img.naturalHeight > 2048 || !(logo = siteLogo(img)))) return;
+    if (measure(img, img, logo)) return;
+    // a picture of another site cannot be read here: the site's logo is asked
+    // once more as the backgrounds are, without credentials; without the site's
+    // permission (CORS) it stays as it is
+    if (logo === null) logo = siteLogo(img);
+    if (!logo || /^(data|blob):/.test(src)) return;
+    var copy = new Image();
+    copy.crossOrigin = 'anonymous';
+    copy.onload = function () { if (img.currentSrc === src) measure(img, copy, true); };
+    copy.src = src;
+  }
+  // false when the picture cannot be read
+  function measure(img, from, logo) {
     var d;
     try {
       if (!probe) probe = new OffscreenCanvas(24, 24).getContext('2d', { willReadFrequently: true });
       probe.clearRect(0, 0, 24, 24);
-      probe.drawImage(img, 0, 0, 24, 24);
-      d = probe.getImageData(0, 0, 24, 24).data;   // a picture of another site cannot be read here
+      probe.drawImage(from, 0, 0, 24, 24);
+      d = probe.getImageData(0, 0, 24, 24).data;
     } catch (e) {
       // Clearing pixels does not restore origin cleanliness after a foreign image.
       probe = null;
-      return;
+      return false;
     }
-    var clear = 0, n = 0, lum = 0, sq = 0;
+    var clear = 0, n = 0, lum = 0, sq = 0, ink = 0, bright = 0;
     for (var i = 0; i < d.length; i += 4) {
       if (d[i + 3] < 30) { clear++; continue; }
       n++;
       var y = (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
       lum += y; sq += y * y;
+      if (y > 0.7) bright++;
+      else if (y < 0.3 && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) < 40) ink++;
     }
     // a flat dark drawing on transparency (a logo, an icon); a round avatar or a
     // cut-out photo has corners as clear but many tones, and is left as it is
     var mean = n ? lum / n : 1, sdev = n ? Math.sqrt(Math.max(0, sq / n - mean * mean)) : 1;
-    if (clear > 0.3 * 576 && n && mean < 0.3 && sdev < 0.15) img.classList.add('ike-de-lift');
+    if (clear > 0.3 * 576 && n && ((mean < 0.3 && sdev < 0.15) ||
+        // the site's own logo of dark grey letters beside a small coloured mark:
+        // its tones vary, so only a picture the page itself marks as
+        // its logo is taken, never another dark picture (a product, a portrait)
+        (logoInk(ink, bright, n) && (logo === null ? siteLogo(img) : logo)))) {
+      img.classList.add('ike-de-lift');
+    }
+    return true;
+  }
+  function logoInk(ink, bright, n) { return ink >= 0.7 * n && bright <= 0.1 * n; }
+  // the page says the picture is its logo: "logo" in its name or in its link's or
+  // holder's, the link back to the site's home, or the site's name as its text
+  function siteLogo(img) {
+    var file = (img.currentSrc || '').split(/[?#]/)[0].split('/').pop();
+    if (LOGO_WORD.test(file)) return true;
+    var el = img;
+    for (var up = 0; el && up < 3; up++, el = el.parentElement) {
+      if (LOGO_WORD.test(el.id || '') || LOGO_WORD.test(typeof el.className === 'string' ? el.className : '')) return true;
+    }
+    var link = img.closest('a[href]');
+    if (link && link.origin === location.origin && (link.pathname === '/' || link.pathname === '') &&
+        !link.search && !link.hash) return true;
+    var alt = (img.getAttribute('alt') || '').trim().toLowerCase();
+    if (alt.length < 2) return false;
+    var site = location.hostname.replace(/^www\./, '').split('.')[0];
+    return alt.replace(/[^a-z0-9]/g, '') === site.replace(/[^a-z0-9]/g, '') ||
+      (document.querySelector('meta[property="og:site_name"]') || { content: '' }).content.trim().toLowerCase() === alt;
   }
 
   // --- shadow roots (open ones) are treated as small documents -------------------

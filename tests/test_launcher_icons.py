@@ -97,8 +97,8 @@ def steps(ike, qapp, out):
     xs = [x for x in range(ring.width()) if ring.pixelColor(x, y).alpha() > 40]
     out["ring_centre"] = (xs[0] + xs[-1]) / 2 if xs else None
     out["icon_centre"] = r.center().x()
-    out["count_end"] = b.count_end()
-    out["plus_left"] = w.shield_count.text_left()
+    out["count"] = [b.count_start(), b.count_end(), r.left()]
+    out["plus"] = list(w.shield_count.span())
     out["width"] = b.width()
 '''
 
@@ -107,7 +107,10 @@ def test_the_ring_and_the_plus_n_sit_on_the_octagon(run_ike):
     out = run_ike(RING, settings={"shield_level": "balanced"}, timeout=60)
     assert "error" not in out, out.get("error")
     assert out["ring_centre"] is not None and abs(out["ring_centre"] - out["icon_centre"]) <= 1.0, out
-    assert out["count_end"] <= out["width"] and 3 <= out["plus_left"] - out["count_end"] <= 7, out
+    # 1.1.33: the number before the octagon, the "+N" before the number
+    start, end, octagon_left = out["count"]
+    assert 0 <= start < end <= octagon_left and 3 <= octagon_left - end <= 4, out
+    assert out["plus"][1] < start and 3 <= start - out["plus"][1] <= 7, out
 
 
 def _luminance(hex_colour):

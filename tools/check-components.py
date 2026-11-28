@@ -108,7 +108,9 @@ ARCH_PACKAGES = ("qt6-webengine", "qt6-base", "qt6-webchannel", "qt6-svg", "pyth
                  # the widget styles, KDE's theme and the icon test
                  "breeze", "oxygen", "kvantum", "plasma-integration", "breeze-icons",
                  # video
-                 "ffmpeg")
+                 "ffmpeg",
+                 # 1.1.33: the print window (ike/printpreview.py), QtPdf's Python module
+                 "python-pyqt6-pdf")
 ARCH_REPOS = ("core", "extra")             # the official repositories (not the -testing ones)
 ARCH_WORKFLOW = "arch.yml"
 ARCH_ARTIFACT = "arch-versions"            # the artifact arch.yml keeps, holding ARCH_FILE

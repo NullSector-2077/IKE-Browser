@@ -283,11 +283,12 @@
   var strict = lv >= 3;
   var maximum = lv >= 4;
   // The sites' own workers (service workers, shared workers, dedicated
-  // workers from the site's files) run at Kontrol and Maximum (1.1.32: the web
-  // compatibility campaign, then the owner's decision for Maximum: "i siti
-  // devono funzionare, almeno quelli fidati"), except where they stay out
-  // (CFG.wkout): a site where the user blocked them (the shield), or a page of
-  // one of I.K.E.'s safety warnings (shields.py worker_danger). Only the
+  // workers from the site's files that cannot get the protection) run at
+  // Kontrol (1.1.32: the web compatibility campaign), except where they stay
+  // out (CFG.wkout): a site where the user blocked them (the shield), or a page
+  // of one of I.K.E.'s safety warnings (shields.py worker_danger). At Maximum
+  // they always stay out (the owner's decision of 2026-11-28, after the worker
+  // guard study: the strictness of 1.1.31, no exception at Maximum). Only the
   // site's own files can be in them; every worker a page's script can make
   // from its own text (blob:, data:) keeps the protection at every level.
   // Reports to I.K.E.'s diagnosis of incompatibilities (1.1.32, incompat.py):
@@ -303,7 +304,11 @@
     reported[kind] = 1;
     try { RAPPLY(REPORT_LOG, REPORT_CON, [REPORT_KEY + ' ' + kind]); } catch (e) {}
   }
-  var keepWorkersOut = strict && (function () {
+  // Maximum (the owner's decision after the worker guard study, 2026-11-28):
+  // the site's own workers that cannot be protected stay out, as in 1.1.31,
+  // whatever was chosen for the site at Kontrol; the user who wants them
+  // chooses Kontrol for the site. Kontrol: the rules below.
+  var keepWorkersOut = strict && (maximum || (function () {
     // the request check's own rules (shields.py workers_out, the review)
     var W = CFG.wkout || {}, map = W.map || {}, exact = W.exact || [], sites = W.sites || [];
     if (exact.indexOf(host) >= 0) return true;
@@ -318,7 +323,7 @@
       h = h.slice(i + 1);
     }
     return null;          // the home network's sites: below, once siteOf is known
-  })();
+  })());
 
   // ---- seed: random per browser session, different for every site ----------
   function hash(str) {
@@ -2010,25 +2015,27 @@
         return img;
       };
     });
+    // an OffscreenCanvas about to be exported: its copy with the site's noise
+    var offCopyW = function (src) {
+      if (!rawGet) return src;
+      try {
+        var ow = RAW(OCV.w, src, []), oh = RAW(OCV.h, src, []);
+        if (ow && oh && !(trackW && trackW.plain(src))) {
+          var copy = new OCW(ow, oh);
+          var ctx = RAW(OCV.ctx, copy, ['2d']);
+          RAW(OCV.draw, ctx, [src, 0, 0]);
+          var img = RAW(rawGet, ctx, [0, 0, ow, oh]);
+          noiseImage(img, trackW ? [ow, oh, null] : null);      // the whole canvas: transparent around it
+          exported(img, ow, oh);
+          RAW(OCV.put, ctx, [img, 0, 0]);
+          return copy;
+        }
+      } catch (e) {}
+      return src;
+    };
     if (self.OffscreenCanvas && rawGet) {
       wrap(OffscreenCanvas.prototype, 'convertToBlob', function (orig) {
-        return function () {
-          var src = this;
-          try {
-            var ow = RAW(OCV.w, src, []), oh = RAW(OCV.h, src, []);
-            if (ow && oh && !(trackW && trackW.plain(src))) {
-              var copy = new OCW(ow, oh);
-              var ctx = RAW(OCV.ctx, copy, ['2d']);
-              RAW(OCV.draw, ctx, [src, 0, 0]);
-              var img = RAW(rawGet, ctx, [0, 0, ow, oh]);
-              noiseImage(img, trackW ? [ow, oh, null] : null);      // the whole canvas: transparent around it
-              exported(img, ow, oh);
-              RAW(OCV.put, ctx, [img, 0, 0]);
-              src = copy;
-            }
-          } catch (e) { src = this; }
-          return RAW(orig, src, arguments);
-        };
+        return function () { return RAW(orig, offCopyW(this), arguments); };
       });
     }
     var packedW = (function () {
@@ -2085,6 +2092,54 @@
             viewNoise(TW, dest, 0, -1, c.seed, rng, farble, false);
             return layout;
           });
+        };
+      });
+    }
+    // a VideoFrame made from an OffscreenCanvas: from its noisy copy, as in the page
+    if (typeof self.VideoFrame === 'function' && self.Proxy && self.Reflect && OCV.w) {
+      var VFW = self.VideoFrame, VCONW = Reflect.construct;
+      var PVFW = new Proxy(VFW, {
+        construct: function (t, args, nt) {
+          var a = [];
+          for (var i = 0; i < args.length; i++) putW(a, i, args[i]);
+          if (a.length && a[0] && typeof a[0] === 'object') {
+            var oc = false;
+            try { RAW(OCV.w, a[0], []); oc = true; } catch (e) {}
+            if (oc) putW(a, 0, offCopyW(a[0]));
+          }
+          return VCONW(t, a, nt === PVFW ? t : nt);
+        }
+      });
+      nat.set(PVFW, RAW(toStr, VFW, []));
+      try {
+        Object.defineProperty(VFW.prototype, 'constructor', { value: PVFW, writable: true, configurable: true });
+        Object.defineProperty(self, 'VideoFrame', { value: PVFW, writable: true, configurable: true });
+      } catch (e) {}
+    }
+    // an OffscreenCanvas taken as an ImageBitmap: from its noisy copy, as in the page
+    var isOffW = function (o) {
+      if (!o || typeof o !== 'object' || !OCV.w) return false;
+      try { RAW(OCV.w, o, []); return true; } catch (e) { return false; }
+    };
+    if (typeof self.createImageBitmap === 'function') {
+      wrap(self, 'createImageBitmap', function (orig) {
+        return function (img) {
+          if (!isOffW(img)) return RAW(orig, this, arguments);
+          var a = [];
+          for (var i = 0; i < arguments.length; i++) putW(a, i, arguments[i]);
+          putW(a, 0, offCopyW(img));
+          return RAW(orig, this, a);
+        };
+      });
+    }
+    if (OCW && OCWP.transferToImageBitmap) {
+      wrap(OCWP, 'transferToImageBitmap', function (orig) {
+        return function () {
+          var copy = isOffW(this) ? offCopyW(this) : this;
+          if (copy === this) return RAW(orig, this, arguments);
+          var bitmap = RAW(orig, copy, []);
+          RAW(orig, this, arguments);
+          return bitmap;
         };
       });
     }
@@ -2674,22 +2729,24 @@
         return img;
       };
     });
+    // an OffscreenCanvas about to be exported: its copy with the site's noise
+    function offNoisyCopy(src) {
+      if (!rawOffGet) return src;
+      try {
+        var ow = RAPPLY(CV.ow, src, []), oh = RAPPLY(CV.oh, src, []);
+        if (ow && oh && !(otrack && otrack.plain(src))) {
+          var copy = new OC(ow, oh);
+          var ctx = RAPPLY(CV.octx, copy, ['2d']);
+          RAPPLY(CV.odraw, ctx, [src, 0, 0]);
+          RAPPLY(CV.oput, ctx, [exported(noiseAll(ctx, rawOffGet, ow, oh), ow, oh), 0, 0]);
+          return copy;
+        }
+      } catch (e) {}
+      return src;
+    }
     if (w.OffscreenCanvas && rawOffGet) {
       wrap(w.OffscreenCanvas.prototype, 'convertToBlob', function (orig) {
-        return function () {
-          var src = this;
-          try {
-            var ow = RAPPLY(CV.ow, src, []), oh = RAPPLY(CV.oh, src, []);
-            if (ow && oh && !(otrack && otrack.plain(src))) {
-              var copy = new OC(ow, oh);
-              var ctx = RAPPLY(CV.octx, copy, ['2d']);
-              RAPPLY(CV.odraw, ctx, [src, 0, 0]);
-              RAPPLY(CV.oput, ctx, [exported(noiseAll(ctx, rawOffGet, ow, oh), ow, oh), 0, 0]);
-              src = copy;
-            }
-          } catch (e) { src = this; }
-          return RAPPLY(orig, src, arguments);
-        };
+        return function () { return RAPPLY(orig, offNoisyCopy(this), arguments); };
       });
     }
     if (strict && w.TextMetrics) {
@@ -2759,6 +2816,65 @@
             viewNoise(TV, dest, 0, -1, seed, rng, farble, false);
             return layout;
           }, WPr);
+        };
+      });
+    }
+    // A VideoFrame made from a canvas is made from its exported copy, with the
+    // site's noise (the EPL study, 2026-11-28: a VideoEncoder's chunks of a
+    // canvas were the engine's own at every level, as were the pictures drawn
+    // from the frame): its bytes, its encoding and its drawings are those of
+    // the picture toDataURL gives. Told apart by the engine's own getters (a
+    // brand check), never by instanceof, which the page can answer.
+    if (typeof w.VideoFrame === 'function' && w.Proxy && w.Reflect) {
+      var VF = w.VideoFrame, VCON = w.Reflect.construct;
+      var isCanvas = function (o, get) { try { RAPPLY(get, o, []); return !!get; } catch (e) { return false; } };
+      var PVF = new w.Proxy(VF, {
+        construct: function (t, args, nt) {
+          var a = [];
+          for (var i = 0; i < args.length; i++) put(a, i, args[i]);
+          if (a.length && a[0] && typeof a[0] === 'object') {
+            if (isCanvas(a[0], CV.w)) put(a, 0, noisyCopy(a[0]));
+            else if (isCanvas(a[0], CV.ow)) put(a, 0, offNoisyCopy(a[0]));
+          }
+          try { return VCON(t, a, nt === PVF ? t : nt); } catch (e) { clean(e); throw e; }
+        }
+      });
+      natives.set(PVF, nativeText(VF, '', 'VideoFrame'));
+      try {
+        Object.defineProperty(VF.prototype, 'constructor', { value: PVF, writable: true, configurable: true });
+        Object.defineProperty(w, 'VideoFrame', { value: PVF, writable: true, configurable: true });
+      } catch (e) {}
+    }
+    // A canvas taken as an ImageBitmap (createImageBitmap, an OffscreenCanvas's
+    // transferToImageBitmap) is taken from its noisy copy too: a VideoFrame, a
+    // texture or an encoder fed with the bitmap got the real picture (review of
+    // the EPL work). A canvas's captureStream() stays the engine's (docs/SECURITY.md).
+    var canvasKind = function (o) {
+      if (!o || typeof o !== 'object') return 0;
+      try { RAPPLY(CV.w, o, []); return 1; } catch (e) {}
+      try { if (CV.ow) { RAPPLY(CV.ow, o, []); return 2; } } catch (e) {}
+      return 0;
+    };
+    if (typeof w.createImageBitmap === 'function') {
+      wrap(w, 'createImageBitmap', function (orig) {
+        return function (img) {
+          var k = canvasKind(img);
+          if (!k) return RAPPLY(orig, this, arguments);
+          var a = [];
+          for (var i = 0; i < arguments.length; i++) put(a, i, arguments[i]);
+          put(a, 0, k === 1 ? noisyCopy(img) : offNoisyCopy(img));
+          return RAPPLY(orig, this, a);
+        };
+      });
+    }
+    if (w.OffscreenCanvas && w.OffscreenCanvas.prototype.transferToImageBitmap) {
+      wrap(w.OffscreenCanvas.prototype, 'transferToImageBitmap', function (orig) {
+        return function () {
+          var copy = canvasKind(this) === 2 ? offNoisyCopy(this) : this;
+          if (copy === this) return RAPPLY(orig, this, arguments);
+          var bitmap = RAPPLY(orig, copy, []);
+          RAPPLY(orig, this, arguments);           // the canvas left as the engine leaves it
+          return bitmap;
         };
       });
     }
@@ -2874,6 +2990,88 @@
             return r;
           };
         });
+      });
+    }
+
+    // What an AudioWorkletNode reads, and what reaches an AudioParam (a worklet's
+    // own parameters are AudioParams too, handed to its process()), arrives
+    // through a GainNode of the site's own tiny factor (the EPL study,
+    // 2026-11-28: the samples a worklet read were the engine's real ones at every
+    // level; Brave does the same, a "fudge factor"). One gain per input of a
+    // worklet, one per AudioParam, in the source's context; disconnecting the
+    // destination disconnects the source from its gain. A plain factor keeps
+    // the ratios between samples (docs/SECURITY.md).
+    var AWN = w.AudioWorkletNode && w.AudioWorkletNode.prototype, ANP = w.AudioNode && w.AudioNode.prototype;
+    var awPort = getterOf(AWN, 'port'), anCtx = getterOf(ANP, 'context');
+    var mkGain = w.BaseAudioContext && w.BaseAudioContext.prototype.createGain;
+    var gainOf = getterOf(w.GainNode && w.GainNode.prototype, 'gain');
+    var APP = w.AudioParam && w.AudioParam.prototype;
+    var setValue = setterOf(APP, 'value'), paramValue = getterOf(APP, 'value');
+    if (ANP && awPort && anCtx && mkGain && gainOf && setValue && paramValue) {
+      var fx = mul32((seed ^ 0x2545F491) >>> 0, 0x9E3779B1);
+      fx ^= fx >>> 15;
+      var fudge = 1 + ((((fx >>> 0) % 2000) + 1) * ((fx >>> 11) & 1 ? 1 : -1)) / 2000000;   // never 1, +-0.1 % at most
+      // destination -> its gains, by input; tables without a prototype, so no
+      // element is ever read from the page's Array.prototype
+      var feeds = hardMap();
+      var brand = function (o, get) {
+        if (!o || typeof o !== 'object') return false;
+        try { RAPPLY(get, o, []); return true; } catch (e) { return false; }
+      };
+      var rawConnect = ANP.connect;
+      var feed = function (src, dest, input, param) {
+        var list = feeds.get(dest);
+        if (!list) { list = { __proto__: null, n: 0 }; feeds.set(dest, list); }
+        var g = list[input];
+        if (!g) {
+          // the gain lives in the source's context (an AudioParam names none); another
+          // context, or a wrong input, throws here and the engine's own call answers
+          g = RAPPLY(mkGain, RAPPLY(anCtx, param ? src : dest, []), []);
+          RAPPLY(setValue, RAPPLY(gainOf, g, []), [fudge]);
+          RAPPLY(rawConnect, g, param ? [dest, 0] : [dest, 0, input]);
+          list[input] = g;
+          if (input + 1 > list.n) list.n = input + 1;
+        }
+        return g;
+      };
+      wrap(ANP, 'connect', function (orig) {
+        return function (dest) {
+          var n = arguments.length, param = brand(dest, paramValue);
+          if (!param && !brand(dest, awPort)) return RAPPLY(orig, this, arguments);
+          // each number read once, and those values are what the engine gets
+          var output = n > 1 ? arguments[1] >>> 0 : 0, input = !param && n > 2 ? arguments[2] >>> 0 : 0;
+          var a = [dest];
+          if (n > 1) put(a, 1, output);
+          if (n > 2) put(a, 2, param ? arguments[2] : input);
+          var g;
+          try { g = feed(this, dest, input, param); } catch (e) {
+            try { return RAPPLY(orig, this, a); } catch (e2) { clean(e2); throw e2; }
+          }
+          try { RAPPLY(orig, this, [g, output, 0]); } catch (e) { clean(e); throw e; }
+          return param ? undefined : dest;
+        };
+      });
+      wrap(ANP, 'disconnect', function (orig) {
+        return function (dest) {
+          var n = arguments.length, list = n && dest && typeof dest === 'object' ? feeds.get(dest) : null;
+          if (!list) return RAPPLY(orig, this, arguments);
+          // each number read once, and those values are what the engine gets
+          var output = n > 1 ? arguments[1] >>> 0 : 0;
+          var only = n > 2 ? arguments[2] >>> 0 : -1, done = false;
+          for (var i = 0; i < list.n; i++) {
+            var g = list[i];
+            if (!g || (only >= 0 && i !== only)) continue;
+            try { RAPPLY(orig, this, n > 1 ? [g, output] : [g]); done = true; } catch (e) {}
+          }
+          // not connected through its gains: the engine's own answer (its error, or a
+          // direct connection made before the protection)
+          if (!done) {
+            var a = [dest];
+            if (n > 1) put(a, 1, output);
+            if (n > 2) put(a, 2, only);
+            try { return RAPPLY(orig, this, a); } catch (e) { clean(e); throw e; }
+          }
+        };
       });
     }
 

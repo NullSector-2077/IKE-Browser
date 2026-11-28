@@ -11,9 +11,9 @@ The interface, protections, password manager and updater are I.K.E.'s own code
 provided and kept up to date by Arch Linux. I.K.E. is made for KDE Plasma on
 Arch Linux and CachyOS and works on the other Arch-based desktops.
 
-**Version 1.1.32** - see [CHANGELOG.md](CHANGELOG.md).
+**Version 1.1.33** - see [CHANGELOG.md](CHANGELOG.md).
 
-What is marked *(next version)* below is already in this repository and comes
+What is marked *(1.1.33)* below is already in this repository and comes
 with the next release.
 
 ## Install (Arch Linux, CachyOS)
@@ -22,7 +22,7 @@ Install a ready-made package from the
 [releases page](https://github.com/NullSector-2077/IKE-Browser/releases):
 
 ```bash
-sudo pacman -U ike-browser-1.1.32-1-x86_64.pkg.tar.zst
+sudo pacman -U ike-browser-1.1.33-1-x86_64.pkg.tar.zst
 ```
 
 or build it from a clone of this repository:
@@ -47,8 +47,9 @@ profiles: `ike-browser --profile NAME`.
 - **The shield**, inside the address bar at its end: an octagon with the
   letter of the level in its own colour (C yellow, B green, K the light blue of
   the logo's K, M pink; a white X when protection is off for the site), and
-  beside it the number of ads and scripts blocked on the page, in the logo's
-  lettering, with a "+N" that rises when more are blocked. Five levels — Off,
+  before it the number of ads and scripts blocked on the page, in the logo's
+  lettering (from 1000 on "1k", "2k"...), with a "+N" that rises when more are
+  blocked; the octagon never moves as the number grows (1.1.33). Five levels — Off,
   Compatibility, Balanced (the default), Kontrol (called Strict up to 1.1.28),
   Maximum — for every site or for one site. A click opens its panel:
   - the site, a button that turns every protection on or off for it, and how
@@ -67,7 +68,7 @@ profiles: `ike-browser --profile NAME`.
   - "Protection settings…".
 - Content blocking with EasyList, EasyPrivacy, uBlock filters, the Malicious
   URL Blocklist, the Phishing URL Blocklist (pages that imitate a bank, a shop
-  or a mail service to steal passwords; *next version*) and EasyList Italy (any other list by its address), network
+  or a mail service to steal passwords; *1.1.33*) and EasyList Italy (any other list by its address), network
   and cosmetic filters, your own filters. Lists update daily. YouTube video ads
   are removed by the lists' scriptlets; an ad that still starts is muted,
   hidden and skipped.
@@ -173,12 +174,15 @@ profiles: `ike-browser --profile NAME`.
   into a form of the page (not inside embedded frames), generator, CSV import
   and export; passkeys on FIDO2 security keys. The vault locks itself after
   15 minutes without using I.K.E. (or 5, 30, 60, never) and when the screen
-  locks or the computer sleeps *(next version)*.
+  locks or the computer sleeps *(1.1.33)*.
 - Spell checking while typing, with Hunspell's dictionaries on this computer
   (install the `hunspell-*` package of your language, e.g. `hunspell-it`)
-  *(next version)*.
+  *(1.1.33)*.
 - The history kept always (the default) or only for 1, 3, 6 months, 1 or 2
-  years (Settings → Privacy). Print preview before printing *(next version)*.
+  years (Settings → Privacy). Print preview before printing *(1.1.33)*:
+  the sheets exactly as they come out, with the paper, orientation, margins,
+  pages and copies beside them (QtPdf, Arch's `python-pyqt6-pdf`, which the
+  package brings).
 - User scripts (Greasemonkey / Tampermonkey / Violentmonkey style), installed
   from a file, an address or by opening a `.user.js` link, updated daily. Each
   script gets only the functions its `@grant` lines ask for and reaches only
@@ -187,7 +191,10 @@ profiles: `ike-browser --profile NAME`.
 - Import of bookmarks and history from Firefox and Chromium-based browsers
   (passwords through CSV), local backup and restore,
   download manager, PDF viewer, reader mode, picture-in-picture, translation
-  through an external service, site permissions.
+  through an external service (the Translate button beside the address bar:
+  whole pages through Google Translate, Yandex Translate or an address you
+  choose, a selected text through DeepL, Google or Lingva, sites always
+  translated if you want), site permissions.
 - Email links written with the web mail you choose (Gmail, Outlook.com, Proton
   Mail, Yahoo Mail) or with the computer's mail program; I.K.E. can also take
   the email links of other programs.
@@ -327,7 +334,7 @@ profiles: `ike-browser --profile NAME`.
 - The address of the link under the mouse in a small box at the page's
   corner (the page never moves); short messages in Plasma's style; a file that
   starts downloading flies to the Downloads button, which shows a ring while
-  it downloads; no white flash between pages *(next version)*.
+  it downloads; no white flash between pages *(1.1.33)*.
 - Touchpad: two fingers swipe back and forward, with an arrow that shows the
   swipe coming, and a pinch zooms.
 - Light interface effects (short fades, a loading mark on tabs, icons and bars
@@ -360,7 +367,8 @@ I.K.E. has no servers of its own and sends no telemetry. It contacts only:
 | The search engine you chose | when you search; suggestions while typing, if on | what you type in the address bar |
 | The sites of the installed search engines | once per engine, until its icon is known | a plain request for the site's icon (favicon.ico), nothing else |
 | Encrypted DNS provider | only if you turn DNS over HTTPS on | the names of the sites you visit |
-| Google Translate (or the address you set) | only when you translate a page | the address of the page |
+| Google Translate, Yandex Translate or the address you set (the Translate panel's service) | only when you translate a page, or open a page of a site you chose to have always translated (never in a private window) | the address of the page |
+| DeepL, Google Translate or Lingva (lingva.ml) | only when you choose one of them for a selected text | the text you selected (at most 3000 characters), in a new tab |
 | Google's update service for Chrome components (update.googleapis.com), then Google's download servers (dl.google.com, *.gvt1.com) | only if you ask I.K.E. to install Widevine or to check for a newer one | one request that says only "a Chromium on x64 Linux, engine version N, wants the Widevine component" (as if none were installed; no cookies, no user or installation id, no other component), then a plain download of the package it names; the old dl.google.com/widevine-cdm/ folder only if that offers nothing |
 | Open-Meteo (open-meteo.com), free, no account, no key | weather on the new tab page, only after you choose a city | finding the city: its name, once; then only the city's coordinates (rounded) asking for the current temperature, weather, wind (speed and direction), felt temperature, humidity, pressure and chance of precipitation (one request), at most every 30 minutes and only when a new tab is open. Your location is never asked. Can be switched off in Settings → New tab page |
 | The pages you chose to watch | at the interval you chose, only while I.K.E. is open | a normal page load, like a private window: without your cookies |

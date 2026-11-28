@@ -84,12 +84,14 @@ class ElideLabel(QLabel):
         self.full = ""
         self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.setMinimumWidth(10)
+        self.setProperty("ike_elides", True)     # shortened on purpose, whole in its tooltip (tests/textfit.py)
         self.set_full(text)
 
     def set_full(self, text):
         if text != self.full:
             self.full = text or ""
             self._elide()
+            self.updateGeometry()           # its size hint is its whole text's
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
@@ -102,8 +104,29 @@ class ElideLabel(QLabel):
         self.setToolTip(self.full if shown != self.full else "")
 
     def sizeHint(self):
+        # its whole text's width, whatever it shows now (a shortened text would ask for
+        # its short width only, and never get back its room)
         s = super().sizeHint()
-        return QSize(min(s.width(), self.fontMetrics().horizontalAdvance(self.full) + 2), s.height())
+        m = self.contentsMargins()
+        return QSize(self.fontMetrics().horizontalAdvance(self.full) + 2 + m.left() + m.right(), s.height())
+
+
+def fit_width(panel, extra=0, base=WIDTH):
+    """A panel as wide as its widest line that cannot wrap (a switch's text, a title,
+    a button), never narrower than base nor wider than the screen allows: a text in
+    a longer language, or in a bigger font, is never cut (the broom's panel
+    cut "Clean it when I close its last tab" in many languages). extra: the room a
+    line that can shorten itself (an ElideLabel) would like on top."""
+    from PyQt6.QtGui import QGuiApplication
+    lay = panel.layout()
+    lay.activate()
+    need = lay.totalMinimumSize().width() + extra
+    screen = panel.screen() or QGuiApplication.primaryScreen()
+    cap = max(base, min(2 * base, screen.availableGeometry().width() - 32)) if screen else 2 * base
+    width = max(base, min(need, cap))
+    if panel.minimumWidth() != width or panel.maximumWidth() != width:
+        panel.setFixedWidth(width)
+    return width
 
 
 def negative():

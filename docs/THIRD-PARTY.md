@@ -95,6 +95,7 @@ are **not verified**.
 | chromium-widevine (optional) | Widevine from the system | proprietary (Google) |
 | libva-nvidia-driver (optional) | video decoding, NVIDIA | MIT |
 | intel-media-driver (optional) | video decoding, Intel | MIT / BSD-3-Clause |
+| python-pyqt6-pdf | the print preview (QtPdf's Python module) | GPL-3.0-or-later |
 | hunspell-en_us, hunspell-it (optional) | spell checking dictionaries | BSD-3-Clause-Modification / LGPL-2.1 (English); GPL-3.0 (Italian), as Arch records them |
 
 The optional packages' licences are recorded from their upstream projects and
