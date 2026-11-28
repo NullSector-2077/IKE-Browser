@@ -411,15 +411,17 @@ class BookmarksBar(QToolBar):
         least = max(self.iconSize().height(), btn.fontMetrics().height()) + 4
         btn.setMaximumHeight(max(least, natural - self.TRIM))
 
-    def retrim(self):
-        """The buttons trimmed again (another font, style or scale)."""
-        for a in self._marks:
-            self._trim(self.widgetForAction(a))
-        self._more.setFixedHeight(max(16, min(self._more.height(), self._row_height())))
+    private = False          # a private window's: the navigation bar's purple (1.1.33)
 
-    def _row_height(self):
-        hs = [self.widgetForAction(a).maximumHeight() for a in self._marks if self.widgetForAction(a) is not None]
-        return min(hs) if hs else 16777215
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        if self.private:
+            from PyQt6.QtGui import QPainter
+
+            from . import polish
+            p = QPainter(self)
+            p.fillRect(event.rect(), polish.private_tint())     # over the style's bar, under the buttons
+            p.end()
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -897,6 +899,12 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.bookbar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.addToolBarBreak()
         self.addToolBar(self.bookbar)
+        if self.private:
+            # 1.1.33 (the owner): the bookmarks bar and the tabs, horizontal or vertical,
+            # in the navigation bar's purple
+            self.bookbar.private = True
+            self._private_tint = polish.PrivateTint(self, (self.htab_row, self.tabbar, self.vtab_panel,
+                                                           self.vtabs.viewport()))
         self._build_customise_bar()
 
     def _build_customise_bar(self):
