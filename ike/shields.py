@@ -1271,7 +1271,8 @@ class Shields(QObject):
             "{{buttons}}": self._newtab_buttons(),
             "{{greeting}}": self._newtab_greeting(),
             "{{engines}}": newtab.engines_html(self.config),
-            "{{tiles}}": newtab.tiles_html(self.config, getattr(app, "storage", None)),
+            "{{tiles}}": newtab.tiles_html(self.config, getattr(app, "storage", None), self.favicon_png),
+            "{{menustyle}}": newtab.menu_style(),
             "{{stats}}": newtab.stats_html(self.config, T("Protection level"),
                                            T(LEVEL_NAMES[self.config["shield_level"]]))
             + newtab.panel_html(self.config, "stats", gear),
