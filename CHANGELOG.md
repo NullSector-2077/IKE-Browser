@@ -42,6 +42,17 @@
   names stay after them for the other desktops). Only the protection
   levels' shields, the containers' colours, I.K.E.'s logo and the red of
   closing and deleting keep their colours.
+- **Octagonal switches** (the owner: to set I.K.E. apart): every switch of
+  I.K.E. (Settings, the menus, the lists) is an octagon, as I.K.E.'s shield,
+  its knob a smaller octagon, their corners just softened; the colours as
+  before, the knob in the middle of the track's height and as far from its
+  end as from its top and bottom, with a little of the track's colour all
+  round it.
+- **Menus put in order** (the owner): "Save as PDF…" and "Page source" have
+  the same icon in every menu (the red PDF and the coloured globe); the new
+  tab page's "Background photo" a line icon; "Insert a generated password"
+  KDE's password wand; "Open “…”" KDE's go-to-address icon. In Italian,
+  "Redo" is "Rifai" as in KDE, and "workspace" is "area di lavoro".
 - **Symbolic icons at full size on a high-density screen**: a theme's icon
   whose name ends in "-symbolic" (drawn in the text colour) came out at half
   its size at 2x scaling (icons.py asked the theme for a 2x picture and drew

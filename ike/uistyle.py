@@ -103,10 +103,52 @@ def menu_switch_size(fm):
     return round(h * 1.8), h
 
 
+def octagon_path(rect, cut, round_by):
+    """An octagon in rect: its corners cut at 45 degrees by `cut`, each of its eight corners then
+    rounded a little (round_by, along each side) - the shape of I.K.E.'s switches (1.1.34, the
+    owner: octagons as I.K.E.'s shield, the corners slightly softened)."""
+    from PyQt6.QtGui import QPainterPath
+    l, t, r, b = rect.left(), rect.top(), rect.right(), rect.bottom()
+    cut = max(0.0, min(cut, rect.width() / 2, rect.height() / 2))
+    pts = [QPointF(l + cut, t), QPointF(r - cut, t), QPointF(r, t + cut), QPointF(r, b - cut),
+           QPointF(r - cut, b), QPointF(l + cut, b), QPointF(l, b - cut), QPointF(l, t + cut)]
+    # two corners on the same point (a side of no length) are one corner
+    pts = [q for i, q in enumerate(pts) if (q - pts[i - 1]).manhattanLength() > 1e-6]
+    n = len(pts)
+
+    def towards(a, b, d):
+        v = b - a
+        length = (v.x() ** 2 + v.y() ** 2) ** 0.5
+        if length <= 1e-6:
+            return QPointF(a)
+        d = min(d, length / 2)
+        return QPointF(a.x() + v.x() * d / length, a.y() + v.y() * d / length)
+
+    path = QPainterPath()
+    for i in range(n):
+        prev, here, nxt = pts[i - 1], pts[i], pts[(i + 1) % n]
+        start, end = towards(here, prev, round_by), towards(here, nxt, round_by)
+        if i == 0:
+            path.moveTo(start)
+        else:
+            path.lineTo(start)
+        path.quadTo(here, end)
+    path.closeSubpath()
+    return path
+
+
+SWITCH_CUT = 0.34          # of the switch's height: the 45-degree cut of its corners
+KNOB_CUT = 0.24            # of the knob's side: longer straight sides than a regular octagon (0.293),
+                           # so a small knob reads as an octagon, not a circle
+SWITCH_ROUND = 0.035       # of the height: how much each corner is softened (just softened, not round)
+
+
 def paint_switch(p, rect, on, palette, enabled=True, focus=False, rtl=False, selected=False):
     """A sliding switch in rect: the knob at the end (the right, or the left
     from right to left) when on. focus: a ring around it (the keyboard is on
-    it); selected: on a highlighted menu entry (its colours turned round)."""
+    it); selected: on a highlighted menu entry (its colours turned round).
+    1.1.34 (the owner): an octagon, as I.K.E.'s shield, and an octagonal knob, their corners
+    softened a little; the colours as before."""
     R = QPalette.ColorRole
     p.save()
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -130,22 +172,23 @@ def paint_switch(p, rect, on, palette, enabled=True, focus=False, rtl=False, sel
             # of its own track); a thin outline in the text colour, half seen, draws its shape
             line = QColor(palette.color(R.WindowText))
             line.setAlphaF(0.45)
-    radius = switch_radius(h)
+    soft = max(0.4, h * SWITCH_ROUND)
     if focus:
         p.setPen(QPen(palette.color(R.Highlight), 1))
         p.setBrush(Qt.BrushStyle.NoBrush)
-        ring = switch_radius(outer.height())
-        p.drawRoundedRect(outer, ring, ring)
+        p.drawPath(octagon_path(outer, outer.height() * SWITCH_CUT, soft))
     p.setPen(QPen(line, 1))
     p.setBrush(track)
-    p.drawRoundedRect(r, radius, radius)
+    p.drawPath(octagon_path(r, h * SWITCH_CUT, soft))
     end = on != rtl
-    side = max(2.0, h - (4 if h >= 12 else 2.5))
+    # a little room all round the knob, so the track's blue (or grey) frames it on every side (1.1.34)
+    side = max(2.0, h - (4 if h >= 12 else 3))
     k = QRectF(0, 0, side, side)
+    # the knob in the middle of the track's height, as far from its end as from its top and bottom
     k.moveCenter(QPointF(r.right() - h / 2 if end else r.left() + h / 2, r.center().y()))
     p.setPen(Qt.PenStyle.NoPen)
     p.setBrush(knob)
-    p.drawRoundedRect(k, radius * 0.7, radius * 0.7)       # a square knob with rounded corners
+    p.drawPath(octagon_path(k, side * KNOB_CUT, max(0.3, side * SWITCH_ROUND)))
     p.restore()
 
 

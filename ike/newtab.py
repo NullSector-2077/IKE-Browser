@@ -199,7 +199,7 @@ def menu_style():
     sw, sh = uistyle.menu_switch_size(fm)
     inset = 1.5 if sh >= 14 else 0.0                    # as paint_switch: the track inside its box
     h = sh - 1 - 2 * inset
-    knob = max(2.0, h - (4 if h >= 12 else 2.5))
+    knob = max(2.0, h - (4 if h >= 12 else 3))
     radius = uistyle.switch_radius(h)
     key = (font.key(), QApplication.style().name() if QApplication.style() else "")
     row = _MENU_ROW.get(key)
