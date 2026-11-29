@@ -5,7 +5,7 @@ second whole round on main for code that already passed it on its pull request).
 A push to main that is one merge commit on top of the main before it (first parent = the push's
 "before"), whose files are exactly those of the pull request's head (the same git tree: the pull
 request held main when it was tested, so GitHub's test merge and this merge are the same files),
-was already tested: the last finished run of the workflow on that head whose gate job passed is
+was already tested: the last finished run of the workflow on that head whose gate job passed, within the last 48 hours, is
 printed (its id), and the workflow on main takes its results instead of running everything again.
 
 Anything else prints nothing, and the workflow runs everything as before: a push of more than one
@@ -28,7 +28,22 @@ def gh_api(path):
     return json.loads(out.stdout or "null")
 
 
-def tested_run(repo, sha, before, workflow, gate, api=gh_api):
+MAX_AGE_HOURS = 48
+
+
+def recent(run, now=None):
+    """The run ended within MAX_AGE_HOURS (the audit of 2026-11-29, B: older results were measured on machines
+    and packages that may have changed since; then everything runs)."""
+    import datetime as dt
+    try:
+        ended = dt.datetime.fromisoformat(str(run.get("updated_at") or "").replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    now = now or dt.datetime.now(dt.timezone.utc)
+    return dt.timedelta(0) <= now - ended <= dt.timedelta(hours=MAX_AGE_HOURS)
+
+
+def tested_run(repo, sha, before, workflow, gate, api=gh_api, now=None):
     """The id of the run that tested these very files, or "" (see the module's text)."""
     commit = api("repos/%s/commits/%s" % (repo, sha)) or {}
     parents = [p.get("sha") for p in commit.get("parents") or []]
@@ -43,6 +58,8 @@ def tested_run(repo, sha, before, workflow, gate, api=gh_api):
     for run in sorted(runs, key=lambda r: r.get("created_at") or "", reverse=True):
         if run.get("head_sha") != parents[1] or run.get("conclusion") != "success":
             continue
+        if not recent(run, now):
+            continue                         # GitHub's machines and Arch's packages may have moved since
         jobs = (api("repos/%s/actions/runs/%s/jobs?filter=latest&per_page=100" % (repo, run.get("id")))
                 or {}).get("jobs") or []
         if any(j.get("name") == gate and j.get("conclusion") == "success" for j in jobs):
