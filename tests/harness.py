@@ -81,6 +81,7 @@ def _note(text):
 
 _loads = {}
 _asked = [0]
+_told = [0]
 
 
 def _pages():
@@ -117,6 +118,13 @@ def _where():
     # the pages only for a test already slow (a third of its time gone): a test on time is not touched
     if __import__("time").monotonic() - _started > _limit / 3:
         _pages()
+    try:                                   # the browser's own errors so far (they end in the results, never read)
+        from ike.app import INTERNAL_ERRORS
+        for err in INTERNAL_ERRORS[_told[0]:]:
+            _note("internal error of the browser:\n" + str(err))
+        _told[0] = len(INTERNAL_ERRORS)
+    except ImportError:
+        pass
 
 
 _limit = float(os.environ.get("IKE_TEST_TIMEOUT") or 0)
