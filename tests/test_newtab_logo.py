@@ -62,3 +62,25 @@ def steps(ike, qapp, out):
     out["r"] = yield from js(view, "[getComputedStyle(document.querySelector('.logo-glow')).display, document.querySelector('.logo-glow').classList.contains('on'), document.body.className]")
 ''', settings={"ui_effects": False, "welcome_done": True}, env={"IKE_TEST_WEATHER": "http://127.0.0.1:9"}, timeout=90)
     assert out["r"][0] == "none" and out["r"][1] is False, out["r"]
+
+
+def test_the_pulse_runs_the_rim_the_circuit_and_the_letters_in_order():
+    """1.1.34 (the owner): in the same pulse, the circuit's light as before, two lights on the logo's
+    rim meeting at the bottom as the circuit's meet in the middle, then I, K and E lighting in turn."""
+    import re
+
+    from conftest import APP
+    page = (APP / "ike" / "resources" / "newtab.html").read_text("utf-8")
+    glow = page[page.index('<svg class="logo-glow"'):page.index("</svg>", page.index('<svg class="logo-glow"'))]
+    # the circuit's light is all there (traces, the meeting in the middle, the pads)
+    for part in ('class="lg-t lg-far"', 'class="lg-t lg-core"', 'class="lg-meet lg-core"', 'class="lg-pads lg-core"'):
+        assert part in glow, part
+    # the rim: two halves from the top (627, 31.5) to the bottom, in every layer
+    assert glow.count('<path d="M627 31.5 H868') == 4 and glow.count('<path d="M627 31.5 H386') == 4
+    assert 'class="lg-r-meet" cx="627" cy="1222.5"' in glow
+    # the letters: I first, then K, then E, after the meeting in the middle (1.217 s)
+    delays = {k: float(v) for k, v in re.findall(r'class="lg-([ike])" d="[^"]*" style="animation-delay:([\d.]+)s"', glow)}
+    assert delays and 1.217 < delays["i"] < delays["k"] < delays["e"], delays
+    for rule in (".logo-glow.on .lg-rim path{animation:", ".logo-glow.on .lg-letters path{animation:",
+                 ".logo-glow.on .lg-t path{animation-name:ike-trace"):
+        assert rule in page, rule

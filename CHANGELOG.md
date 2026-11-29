@@ -12,6 +12,15 @@
   shown again in place. The Background photo button has its own menu too:
   choose a photo, I.K.E.'s own photo or none, its placement and its veil.
   Only the page itself can ask for these menus (the session's key).
+- **The logo on the new tab page comes alive a little more** (the owner's
+  choice D, seen in a preview): in the same pulse as the circuit's light,
+  which stays as it was, two lights in a lighter blue run along the logo's
+  light blue rim from the top in opposite directions, as the octagon in the
+  address bar does, and meet at the bottom as the circuit's lights meet in
+  the middle; then the current reaches the letters, and I, K and E light up
+  one after the other and go out slowly. Light on the computer as before:
+  nothing between two pulses, nothing in a tab not shown, nothing without
+  the interface's effects or with reduced motion.
 - **No black corners behind site icons on the new tab page**: an icon on its
   own white square was taken for a light drawing and put on a dark plate;
   only a light drawing with empty room around it is.
