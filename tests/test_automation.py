@@ -2070,7 +2070,7 @@ def test_no_dead_parts_in_the_workflows():
     users = [p.name for p in WORKFLOWS.glob("*.yml") if "uses: ./.github/actions/ike-test-env" in p.read_text()]
     # 1.1.18: the sandbox job uses it too; part 2 of AUTOMAT: the automatic fix's job try runs the tests
     # that failed on a fix before the whole suite (a job with no key and a token that only reads)
-    assert sorted(users) == ["autofix.yml", "security.yml", "tests.yml"]
+    assert sorted(users) == ["autofix.yml", "draft-tests.yml", "security.yml", "tests.yml"]   # draft: 2026-11-29
     assert jobs_of((WORKFLOWS / "autofix.yml").read_text())["try"].count("uses: ./.github/actions/ike-test-env") == 1
     assert "autofix.yml:" not in env and "shared by tests.yml and autofix.yml" not in env
     assert "guard-refused.md" not in (WORKFLOWS / "autofix.yml").read_text()
