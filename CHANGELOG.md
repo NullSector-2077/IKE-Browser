@@ -15,11 +15,17 @@
   and above the page take the same purple mixed into their own colours, so
   the darker vertical tabs stay darker than the toolbar, as in a normal
   window.
-- **The shield's number rolls** (the owner: the digits come up from
-  below): when the count of blocked items changes, each digit that changes
-  slides up and out while the new one rises from below, as an odometer,
-  in about a third of a second; the digits that stay the same do not move.
-  With the effects turned off the number changes at once, as before.
+- **The shield's number turns as a counter's wheel** (the owner: as a
+  little wheel that spins with the number): each figure that changes, or
+  appears, is on a small drum that spins up through the figures before it
+  and stops on the new one with a light click, the figures on its sides
+  leaning away and darker, in about two fifths of a second; the figures that
+  stay the same do not move. With the effects turned off the number changes
+  at once, as before.
+- **Calmer shield** (the owner): the ring that opened around the octagon and
+  the "+N" that rose from it when something was blocked are gone; the
+  octagon's safety animations (Interference, the turn to another level, its
+  colours) stay.
 - **"Edit page" on the new tab page, made after KDE Plasma's own edit
   mode** (the owner: as when one edits KDE's desktop). A right click on an
   empty part of the page, "Enter Edit Mode": the page zooms out on a card

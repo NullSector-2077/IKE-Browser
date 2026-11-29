@@ -370,10 +370,10 @@ def steps(ike, qapp, out):
     # tab still shows the address it is leaving cannot open the ring
     view.page().runJavaScript("new Image().src = 'http://ads.example.test/late.png'; 1")
     yield 1200
-    # the page asked for an ad: the shield blocked it and its ring opened once
+    # the page asked for an ad: the shield blocked it; 1.1.34 (the owner): no ring opens any more
     out["pulse"] = [win.shield_pulse.fired, ike.shields.site_stats("127.0.0.1")["ads"]]
     win.shield_pulse.fire()
-    out["pulse_again"] = win.shield_pulse.fire()          # at once again: no, it rests a moment
+    out["pulse_again"] = win.shield_pulse.fire()          # never, now
     # the shield panel shows the bars by kind
     win.shield_menu.popup(win.shield_btn.mapToGlobal(win.shield_btn.rect().bottomLeft()))
     yield 400
@@ -422,7 +422,7 @@ def test_shield_downloads_suggestions_and_reader(run_ike, pages, tmp_path):
     out = run_ike(SHIELD_READER.replace("__SITE__", pages), env={"IKE_REDUCED_MOTION": "0"},
                   settings={"download_dir": str(tmp_path / "dl"), "ask_download_location": False}, timeout=150)
     fired, ads = out["pulse"]
-    assert ads >= 1 and fired >= 1 and out["pulse_again"] is False
+    assert ads >= 1 and fired == 0 and out["pulse_again"] is False
     assert out["bars"][0] is True and out["bars"][1][0] >= 1 and out["bars"][2] is True
     assert out["engine_icon"] == "#123456"
     # smaller, larger, light, sepia, dark; since 1.1.24 also the narrow, medium and wide
@@ -582,14 +582,14 @@ def steps(ike, qapp, out):
     yield 1000
     dlg = ike._dialogs.get("settings")
     out["site_opens"] = bool(dlg is not None and dlg.isVisible())
-    # the shield: its number grew on this page, and a "+N" rose. One more
-    # advert asked for once the shield shows the first one: with a single
+    # the shield: its number grew on this page, turning as a counter's wheel; 1.1.34 (the owner): no
+    # "+N" rises any more. One more advert asked for once the shield shows the first one: with a single
     # block the shield could see it at once and have nothing to grow from.
     view.page().runJavaScript("new Image().src = 'http://ads.example.test/late.png'; 1")
     yield 1200
-    out["count"] = [win.shield_btn.text(), win.shield_count.shown]
-    # the "+N" rises before the number, never over the octagon (1.1.33: the number before it)
-    out["plus_left"] = [win.shield_count.span()[1], win.shield_btn.count_start(), win.shield_btn.icon_rect().left()]
+    out["count"] = [win.shield_btn.text(), win.shield_count.shown, getattr(win.shield_btn, "roll_frames", 0)]
+    # the number before the octagon, never over it (1.1.33)
+    out["plus_left"] = [win.shield_btn.count_start(), win.shield_btn.count_end(), win.shield_btn.icon_rect().left()]
     # the shield panel and the site panel show the site's icon
     win.shield_menu.popup(win.shield_btn.mapToGlobal(win.shield_btn.rect().bottomLeft()))
     yield 300
@@ -632,7 +632,7 @@ def test_touches_of_117(run_ike, pages):
     assert out["photo_menu"] == "ike_newtab_menu_photo", out.get("photo_menu")
     assert out["photo_opens"] == "general" and out["settings_fade"] is True
     assert out["site_opens"] is False
-    assert out["count"][0] and int(out["count"][0]) >= 1 and out["count"][1] >= 1
+    assert out["count"][0] and int(out["count"][0]) >= 1 and out["count"][1] == 0 and out["count"][2] >= 1
     assert out["plus_left"][0] < out["plus_left"][1] < out["plus_left"][2]
     assert out["shield_icon"] is True and out["info_icon"] is True
     assert out["zoom_pill"] == [True, "Zoom: 110%", False] and out["zoom_gone"] is False

@@ -299,15 +299,17 @@ def steps(ike, qapp, out):
     nav = win.nav.geometry()
     out["colours"] = [QColor(img.pixel(nav.right() - 2, nav.bottom() - 1)).name(),
                       win.palette().color(win.palette().ColorRole.Window).name()]
-    # the "+N" rises at 30 pictures a second, not one per frame of the screen
-    count = win.shield_count
-    count.last, count.key = 0, ("k", "h")
-    win.shield_btn.setText("1")
+    # the shield's number turns as a counter's wheel (1.1.34) at 30 pictures a second, not one per
+    # frame of the screen
+    btn = win.shield_btn
+    btn.setText("1")
+    yield 600
+    btn.roll_frames = 0
     start = time.monotonic()
-    count.count(5, ("k", "h"))
-    while count.isVisible() and time.monotonic() - start < 3:
+    btn.setText("5")
+    while btn._roll.state() == btn._roll.State.Running and time.monotonic() - start < 3:
         yield 20
-    out["count"] = [count.frames, round(time.monotonic() - start, 2)]
+    out["count"] = [btn.roll_frames, round(time.monotonic() - start, 2)]
 '''
 
 

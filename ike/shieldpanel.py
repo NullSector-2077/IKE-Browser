@@ -369,36 +369,67 @@ class ShieldButton(QToolButton):
         p.drawPath(self._rails_path)
         p.restore()
 
-    # 1.1.34 (the owner): a figure that changes rolls up, as on a counter: the old one leaves upwards
-    # and fades, the new one comes in from below, between the rails; figures that stay keep still
-    ROLL_MS = 320
+    # 1.1.34 (the owner): the number turns as the little wheel of a mechanical counter. Each figure
+    # that changes, or appears, is on a drum that spins up through the figures before it and stops on
+    # the new one with a small click; the figures on the drum's sides lean away and darken; figures that
+    # stay keep still. Only while it turns: nothing moves at rest.
+    ROLL_MS = 380            # one step of the wheel; a few more steps add a little (ROLL_STEP_MS each)
+    ROLL_STEP_MS = 70
+    ROLL_MOST = 4            # the steps shown at most (a jump from 1 to 9 shows the last ones)
+    ROLL_ANGLE = 60.0        # degrees between two figures on the drum
 
     def setText(self, text):
         old = self.shown_text() if self.text() else ""
         super().setText(text)
         new = self.shown_text() if self.text() else ""
-        if old == new or not old or not new or not self._rolling_on():
+        if old == new or not new or not self._rolling_on():
             return
-        from PyQt6.QtCore import QEasingCurve, QVariantAnimation
+        from PyQt6.QtCore import QVariantAnimation
         anim = getattr(self, "_roll", None)
         if anim is None:
             anim = self._roll = QVariantAnimation(self)
-            anim.setDuration(self.ROLL_MS)
             anim.setStartValue(0.0)
             anim.setEndValue(1.0)
-            anim.setEasingCurve(QEasingCurve.Type.OutCubic)
             anim.valueChanged.connect(self._roll_frame)
             anim.finished.connect(self._roll_done)
         anim.stop()
-        self._roll_from = old
+        self._wheels = self._wheels_for(old, new)
+        steps = max((len(w) - 1 for w in self._wheels.values()), default=1)
+        anim.setDuration(self.ROLL_MS + self.ROLL_STEP_MS * max(0, steps - 1))
+        self._roll_from = old or " "
         self._roll_at = 0.0
         anim.start()
+
+    def _wheels_for(self, old, new):
+        """For each place (counted from the right) whose figure changes: the figures its wheel shows,
+        from the old one (or nothing) to the new one, a figure up each step."""
+        wheels = {}
+        for k in range(len(new)):
+            ch = new[-1 - k]
+            was = old[-1 - k] if k < len(old) else ""
+            if ch == was:
+                continue
+            if ch.isdigit():
+                start = int(was) if was.isdigit() else (int(ch) - self.ROLL_MOST + 1) % 10
+                seq = [str((start + i) % 10) for i in range((int(ch) - start) % 10 + 1)]
+                if not was.isdigit():
+                    seq = [""] + seq            # a new figure: the wheel turns in from an empty face
+                if len(seq) > self.ROLL_MOST + 1:
+                    seq = [seq[0]] + seq[-self.ROLL_MOST:]
+                if len(seq) < 2:
+                    seq = [was, ch]
+            else:
+                seq = [was, ch]
+            wheels[k] = seq
+        for k in range(len(new), len(old)):     # a place that goes away turns to an empty face
+            wheels[k] = [old[-1 - k], ""]
+        return wheels
 
     def _rolling_on(self):
         from . import polish
         app = getattr(self.window(), "app", None)
         config = getattr(app, "config", None)
-        return config is not None and self.isVisible() and polish.moving(config, "shield_count")
+        return config is not None and self.isVisible() and polish.moving(config, "shield_roll")
 
     def _roll_frame(self, v):
         import time
@@ -408,6 +439,7 @@ class ShieldButton(QToolButton):
         self._roll_at = float(v)
         if now - getattr(self, "_roll_painted", -1e9) >= polish.FRAME_MS or self._roll_at >= 1.0:
             self._roll_painted = now
+            self.roll_frames = getattr(self, "roll_frames", 0) + 1
             side = min(self.width(), self.height(), self.iconSize().height())
             self.update(self._count_area(self.icon_rect().x(), side, self.isRightToLeft()))
 
@@ -415,6 +447,14 @@ class ShieldButton(QToolButton):
         self._roll_from = None
         side = min(self.width(), self.height(), self.iconSize().height())
         self.update(self._count_area(self.icon_rect().x(), side, self.isRightToLeft()))
+
+    @staticmethod
+    def _wheel_ease(t):
+        """The wheel's turn: quick, then it passes the figure a little and clicks back on it."""
+        from PyQt6.QtCore import QEasingCurve
+        curve = QEasingCurve(QEasingCurve.Type.OutBack)
+        curve.setOvershoot(1.1)
+        return curve.valueForProgress(max(0.0, min(1.0, t)))
 
     def paintEvent(self, event):
         option = QStyleOptionToolButton()
@@ -450,35 +490,50 @@ class ShieldButton(QToolButton):
                 baseline = self.height() / 2 - QFontMetricsF(p.font()).tightBoundingRect(text).center().y()
             old = getattr(self, "_roll_from", None) or ""
             t = getattr(self, "_roll_at", 1.0) if old else 1.0
-            rise = px * 1.35                      # how far a figure travels as it rolls
-            if old and t < 1.0:
-                p.save()                          # rolling between the rails only
-                p.setClipRect(QRectF(0, self.height() / 2 - px * 0.75, self.width(), px * 1.5))
+            wheels = getattr(self, "_wheels", {}) if t < 1.0 else {}
+            if wheels:
+                p.save()                          # the wheels turn between the rails only
+                p.setClipRect(QRectF(0, self.height() / 2 - px * 0.8, self.width(), px * 1.6))
+                p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
 
-            def draw(ch, centre, dy, alpha):
-                if alpha <= 0:
+            def draw(ch, centre, dy, alpha, squash=1.0):
+                if alpha <= 0 or not ch or squash <= 0.02:
                     return
                 p.setOpacity(alpha)
+                mid = self.height() / 2 + dy
+                if squash < 1.0:
+                    p.save()
+                    p.translate(0, mid)
+                    p.scale(1.0, squash)
+                    p.translate(0, -mid)
                 if cyber and cyberfont.usable(ch, px):
-                    cyberfont.paint(p, centre - cyberfont.width(ch, px) / 2, self.height() / 2 + dy, ch, px, colour)
+                    cyberfont.paint(p, centre - cyberfont.width(ch, px) / 2, mid, ch, px, colour)
                 else:
                     p.drawText(QPointF(centre - fm.horizontalAdvance(ch) / 2, baseline + dy), ch)
+                if squash < 1.0:
+                    p.restore()
+            import math
+            radius = px * 0.95                    # the drum: a figure 60 degrees round sits 0.8 figure away
+            turn = self._wheel_ease(t)
             right = self.count_end() if not self.isRightToLeft() else left + cell * len(text)
-            for k in range(max(len(text), len(old) if t < 1.0 else 0)):
+            for k in range(max(len(text), max(wheels, default=-1) + 1)):
                 # each sign centred in its cell, counted from the octagon: a narrow "1" moves nothing
                 centre = (right - cell * (k + 0.5)) if not self.isRightToLeft() else (left + cell * (len(text) - k - 0.5))
-                ch = text[-1 - k] if k < len(text) else ""
-                was = old[-1 - k] if k < len(old) else ""
-                if t >= 1.0 or ch == was:
-                    if ch:
-                        draw(ch, centre, 0, 1.0)
+                seq = wheels.get(k)
+                if seq is None:
+                    if k < len(text):
+                        draw(text[-1 - k], centre, 0, 1.0)
                     continue
-                if was:
-                    draw(was, centre, -rise * t, 1.0 - t)          # the old one leaves upwards
-                if ch:
-                    draw(ch, centre, rise * (1.0 - t), t)          # the new one comes from below
+                at = turn * (len(seq) - 1)          # where the wheel is, in figures (past the last a little)
+                for i, ch in enumerate(seq):
+                    angle = math.radians((i - at) * self.ROLL_ANGLE)
+                    if abs(angle) >= math.pi / 2:
+                        continue
+                    lean = math.cos(angle)
+                    # a figure further round leans away (shorter) and darkens; below comes up, above goes
+                    draw(ch, centre, radius * math.sin(angle), lean ** 1.6, lean)
             p.setOpacity(1.0)
-            if old and t < 1.0:
+            if wheels:
                 p.restore()
         p.end()
 
