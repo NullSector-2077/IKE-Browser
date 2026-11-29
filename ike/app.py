@@ -70,6 +70,8 @@ class IkeApp(QObject):
         self.font_check = FontCheck(self.shields, self)   # fonts a page could find (Strict / Maximum)
         self.font_check.start()
         self.shields.open_requested.connect(self._open_from_newtab, Qt.ConnectionType.QueuedConnection)
+        self.shields.menu_requested.connect(self._menu_from_newtab, Qt.ConnectionType.QueuedConnection)
+        self.shields.edit_mode.connect(self._edit_mode_from_newtab, Qt.ConnectionType.QueuedConnection)
         self.shields.engine_chosen.connect(self._engine_from_newtab, Qt.ConnectionType.QueuedConnection)
         from .userscripts import UserScripts
         self.userscripts = UserScripts(self)
@@ -271,6 +273,18 @@ class IkeApp(QObject):
             w.apply_layout()
             w.sync_urlbar()
             w.refresh_lookalike()
+
+    def _menu_from_newtab(self, which, x, y, top, editing=False):
+        """An element's menu asked for on the new tab page (a right click on it, "Configure" in
+        "Edit page", the photo's button): its menu (newtabmenu.py)."""
+        win = self.active_window()
+        if win is not None:
+            win.show_newtab_menu(which, x, y, top, editing)
+
+    def _edit_mode_from_newtab(self, on):
+        """"Edit page" closed on a new tab page (1.1.34): every new tab page drawn again with its layout."""
+        if not on:
+            self.reload_newtabs()
 
     def _open_from_newtab(self, what):
         """The Settings button of the new tab page, or its background photo button."""
@@ -667,6 +681,7 @@ class IkeApp(QObject):
         elif self.blocker.needs_fast_update():
             self.blocker.update(fast=True)
         self._update_dark_lists()
+        self._update_debounce()
         cfg = self.config
         if (cfg["app_updates"] != "off" and self.updater.configured()
                 and time.time() - cfg["last_app_check"] > 24 * 3600):
@@ -702,6 +717,28 @@ class IkeApp(QObject):
                 print("I.K.E.: Dark Reader's lists not updated: %s" % why, file=sys.stderr)
         self._dark_lists.done.connect(done)
         background.start(self._dark_lists)
+
+    def _update_debounce(self):
+        """Brave's debounce list, fetched once a day by the browser itself (1.1.34, the owner's
+        decision): no new version of I.K.E. for a change of the list only (debounce.py)."""
+        from . import debounce
+        if getattr(self, "_debounce_list", None) is not None or not debounce.needs_update(self.config):
+            return
+        self._debounce_list = debounce.make_thread(self)
+
+        def done(ok, why):
+            self._debounce_list = None
+            now = int(time.time())
+            # a failure is tried again in a few hours, not at every check
+            self.config["last_debounce_update"] = (
+                now if ok else now - debounce.UPDATE_INTERVAL + debounce.RETRY_FAILED_AFTER)
+            self.config.save()
+            if ok:
+                debounce.reset()                # the links opened next take the new list
+            elif why:
+                print("I.K.E.: Brave's debounce list not updated: %s" % why, file=sys.stderr)
+        self._debounce_list.done.connect(done)
+        background.start(self._debounce_list)
 
     def check_app_update(self, manual=False):
         from .i18n import T

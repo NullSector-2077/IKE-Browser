@@ -465,20 +465,27 @@ def test_switches_are_squared_with_rounded_corners_and_a_little_smaller():
         c = img.pixelColor(x, y)
         return all(abs(a - b) <= tol for a, b in ((c.red(), colour.red()), (c.green(), colour.green()),
                                                   (c.blue(), colour.blue())))
-    # a pill (radius h / 2) leaves these corner pixels black; a squared switch fills
-    # them with its track (the knob covers the far end: on, its left; off, its right)
+    # 1.1.34 (the owner): an octagon - its track fills the straight end (the knob covers the
+    # other end: on, its left; off, its right) and leaves the very corners black, cut off
     img = drawn(False)
-    for x, y in ((W - 5, 4), (W - 5, H - 5)):
-        assert near(img, x, y, QColor("#bdc3c7")), (x, y, img.pixelColor(x, y).name())
+    assert near(img, W - 4, H // 2, QColor("#bdc3c7")), img.pixelColor(W - 4, H // 2).name()
+    for x, y in ((W - 3, 2), (W - 3, H - 3)):
+        assert near(img, x, y, QColor("#000000")), (x, y, img.pixelColor(x, y).name())
     img = drawn(True)
-    for x, y in ((4, 4), (4, H - 5)):
-        assert near(img, x, y, QColor("#3daee9")), (x, y, img.pixelColor(x, y).name())
-    # the knob is a square: its corner region is white, where a round knob leaves the track
+    assert near(img, 3, H // 2, QColor("#3daee9")), img.pixelColor(3, H // 2).name()
+    for x, y in ((2, 2), (2, H - 3)):
+        assert near(img, x, y, QColor("#000000")), (x, y, img.pixelColor(x, y).name())
+    # 1.1.34 (the owner): the knob is an octagon, as I.K.E.'s shield: white across its middle and
+    # along its sides, its corners cut, where the track shows
     side = (H - 4) - 4
     right = W - 2 - (H - 4) / 2 + side / 2
     top = H / 2 - side / 2
-    assert near(img, int(right) - 2, int(top) + 1, QColor("#ffffff")), \
-        img.pixelColor(int(right) - 2, int(top) + 1).name()
+    assert near(img, int(right) - 1, int(H / 2), QColor("#ffffff")), img.pixelColor(int(right) - 1, int(H / 2)).name()
+    assert near(img, int(right - side / 2), int(top) + 1, QColor("#ffffff"))
+    # its corner towards the track's middle is cut: the track's blue shows there
+    assert near(img, int(right - side), int(top), QColor("#3daee9")), img.pixelColor(int(right - side), int(top)).name()
+    # and the track an octagon too: its very corner cut, where a rounded square fills it
+    assert not near(img, 2, 2, QColor("#3daee9"), tol=60), img.pixelColor(2, 2).name()
 
 
 def test_the_knob_keeps_its_colour_on_and_off():

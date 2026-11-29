@@ -2,8 +2,10 @@
 
 A link that only passes through a tracker, with the real address written
 inside it, opens that address at once; the rules are Brave's public debounce
-list, shipped unchanged and followed by the daily maintenance (components.json,
-entry brave-debounce, a branch upstream). What must never happen: a script,
+list, shipped unchanged (components.json, entry brave-debounce, a branch
+upstream) and, since 1.1.34, fetched by the browser itself once a day and
+checked before use (a list that is not JSON rules, too large, cut, redirected
+or with too many rules I.K.E. refuses is refused, the last good copy stays). What must never happen: a script,
 a file, the home network, an address with a user name in it, a stop that also
 protects the user (Facebook, Steam, Google's and YouTube's redirects), a
 sign-in or payment service, a loop.
@@ -395,3 +397,130 @@ def test_off_below_balanced_and_without_the_setting(run_ike):
         assert out["link"] is None and out["amp"] is None, (settings, out)
     out = run_ike(STEPS, settings={"shield_level": "maximum", "strip_tracking_params": True})
     assert out["link"] == "https://shop.example.com/item", out
+
+
+# --- 1.1.34: the browser fetches the list itself once a day (the owner's decision) ----------------
+
+class _Response:
+    def __init__(self, data, url, length=None):
+        import io
+        self._io = io.BytesIO(data)
+        self._url = url
+        self.headers = {"Content-Length": str(length)} if length else {}
+
+    def read(self, n=-1):
+        return self._io.read(n)
+
+    def geturl(self):
+        return self._url
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+def _opener(data, redirect=None, length=None):
+    seen = []
+
+    def open_(req, timeout=None):
+        seen.append((req.full_url, dict(req.header_items())))
+        return _Response(data, redirect or req.full_url, length)
+    open_.seen = seen
+    return open_
+
+
+def _shipped():
+    return json.loads((APP / "ike/resources/brave-debounce.json").read_text("utf-8"))
+
+
+def test_the_list_is_fetched_from_brave_s_repository_and_checked():
+    data = _shipped()
+    op = _opener(json.dumps(data).encode())
+    assert debounce.fetch(data, opener=op) == data
+    url, headers = op.seen[0]
+    assert url == "https://raw.githubusercontent.com/brave/adblock-lists/master/brave-lists/debounce.json"
+    assert not any(k.lower() == "cookie" for k in headers)                 # nothing about the user
+    assert debounce.check(data, data) == ""
+
+
+@pytest.mark.parametrize("raw, why", [
+    (b"not json", "not JSON"),
+    (b'{"a": 1}', "not a list"),
+    (b"[]", "not a list"),
+    (b"[1, 2]", "not a list"),
+])
+def test_a_list_that_is_not_json_rules_is_refused(raw, why):
+    with pytest.raises(ValueError, match=why):
+        debounce.fetch(None, opener=_opener(raw))
+
+
+def test_a_list_with_many_rules_i_k_e_refuses_is_refused():
+    good = [{"include": ["*://t%d.example/*" % i], "action": "redirect", "param": "u"} for i in range(8)]
+    bad = [{"include": ["*://*/*"], "action": "redirect", "param": "u"} for _ in range(3)]   # every site
+    assert debounce.check(good + bad[:1]) == ""                                        # 1 of 9: fine
+    assert "refused" in debounce.check(good + bad)                                     # 3 of 11: more than a fifth
+    with pytest.raises(ValueError, match="refused"):
+        debounce.fetch(None, opener=_opener(json.dumps(good + bad).encode()))
+
+
+def test_a_cut_too_large_or_redirected_list_is_refused():
+    data = _shipped()
+    with pytest.raises(ValueError, match="usable rules"):
+        debounce.fetch(data, opener=_opener(json.dumps(data[:3]).encode()))      # much shorter than the shipped copy
+    with pytest.raises(ValueError, match="redirected"):
+        debounce.fetch(None, opener=_opener(json.dumps(data).encode(), redirect="https://evil.example/d.json"))
+    with pytest.raises(ValueError, match="redirected"):
+        debounce.fetch(None, opener=_opener(json.dumps(data).encode(),
+                                            redirect="http://raw.githubusercontent.com/brave/x.json"))
+    with pytest.raises(ValueError, match="too large"):
+        debounce.fetch(None, opener=_opener(b"[]", length=debounce.MAX_BYTES + 1))
+    with pytest.raises(ValueError, match="too large"):
+        debounce.fetch(None, opener=_opener(b"[" + b" " * (debounce.MAX_BYTES + 1) + b"]"))
+
+
+def test_the_fetched_list_is_used_and_a_bad_copy_falls_back_to_the_shipped_one(tmp_path, monkeypatch):
+    store = tmp_path / "brave-debounce.json"
+    monkeypatch.setattr(debounce, "store_path", lambda: store)
+    shipped = len(debounce.compile_rules(_shipped()))
+    debounce.reset()
+    assert len(debounce.rules()) == shipped                       # nothing fetched yet: the copy I.K.E. came with
+    mine = [{"include": ["*://only.example/*"], "action": "redirect", "param": "to"}]
+    debounce.save(mine)
+    debounce.reset()
+    assert len(debounce.rules()) == 1                             # the fetched list, once kept
+    assert debounce.skip("https://only.example/?to=https%3A%2F%2Fshop.example%2F", site) == "https://shop.example/"
+    store.write_text("{broken", "utf-8")                          # a damaged copy: the shipped list again
+    debounce.reset()
+    assert len(debounce.rules()) == shipped
+    store.write_text(json.dumps([{"include": ["*://*/*"], "action": "redirect", "param": "u"}]), "utf-8")
+    debounce.reset()
+    assert len(debounce.rules()) == shipped                       # a copy that breaks the limits: never used
+    debounce.reset()
+
+
+def test_once_a_day_only_with_updates_on():
+    import time
+    assert debounce.needs_update({"auto_update": True, "last_debounce_update": 0})
+    assert not debounce.needs_update({"auto_update": True, "last_debounce_update": time.time()})
+    assert not debounce.needs_update({"auto_update": False, "last_debounce_update": 0})
+
+
+def test_the_maintenance_makes_no_version_for_the_list(monkeypatch):
+    """1.1.34: the browser fetches Brave's list itself, as Dark Reader's lists: a newer commit is noted,
+    never a candidate; the shipped copy keeps its sha256 (the first-start and offline fallback)."""
+    manifest, cc = load("component-manifest"), load("check-components")
+    entry = manifest.components(ROOT)["brave-debounce"]
+    assert entry["fetched_by_browser"] is True and entry["download"][0]["sha256"]
+    assert manifest.entry_problems("brave-debounce", dict(entry, fetched_by_browser="yes"))
+    mf = cc._manifest()
+    monkeypatch.setattr(mf, "check_entry", lambda r, c, **kw: {"current": "1" * 40, "latest": "2" * 40,
+                                                               "update": True, "note": ""})
+    monkeypatch.setattr(cc, "_manifest", lambda: mf)
+    checks = {c[4]: c[1] for c in cc.manifest_checks(ROOT)}
+    got = checks["brave-debounce"](ROOT)
+    assert got["update"] is False and got["note"] == "(the browser fetches it itself)", got
+    others = [cid for cid, e in manifest.components(ROOT).items() if e.get("download") and not e.get("fetched_by_browser")]
+    for cid in others:                                       # every other plain download stays a candidate
+        assert checks[cid](ROOT)["update"] is True, cid

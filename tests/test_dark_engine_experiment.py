@@ -355,7 +355,13 @@ def steps(ike, qapp, out):
     page = "native-palette" if native else "declared-but-light"
     out = run_ike(steps.replace("__SITE__", site).replace("__PAGE__", page), settings={
         "dark_mode": "on", "dark_engine": "ike", "shield_level": "maximum"})
-    assert out["before"] == ("rgb(34, 51, 68)" if native else "rgb(24, 26, 27)"), out
+    # since the review of 1.1.34 (the owner, 2026-11-29) a dark data-theme on no list is not
+    # taken at its word: the page is made dark as any other (its own blue-grey mapped, still dark)
+    if native:
+        r, g, b = (int(x) for x in out["before"][4:-1].split(","))
+        assert out["before"] != "rgb(34, 51, 68)" and (0.2126 * r + 0.7152 * g + 0.0722 * b) < 60, out
+    else:
+        assert out["before"] == "rgb(24, 26, 27)", out
     assert out["after"] == "rgb(24, 26, 27)", out
 
 

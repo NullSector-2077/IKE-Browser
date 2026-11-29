@@ -15,25 +15,27 @@ APP = Path(os.environ.get("IKE_TEST_APP") or ROOT)
 SHOTS = os.environ.get("IKE_TEST_SHOTS", "")
 OLD_NAME = re.compile(r"I\.C\.E|\bICE\b|\bIce\b|\bice[-_.:]\w")
 # Hashes of the approved assets as supplied by the project owner (16, 22 and 24 px
-# redrawn on 2026-11-27 at the owner's request: I K E inside the octagon, not a plain dot).
+# redrawn on 2026-11-27 at the owner's request: I K E inside the octagon, not a plain dot;
+# 16, 22, 24 and 32 px drawn again pixel by pixel on 2026-11-29, the owner's approval: I K E with
+# a small circuit as the logo's, the 32 px I.K.E with its dots).
 ASSET_SHA256 = {'ike.svg': '02e809d5688cb12c5ff858b54dd29c03a9ddd6bf0bdc1f6a52c58198d84ab1aa',
  'newtab-background.webp': '1a19c03e487fe347e80aea413cf8fc71d85811523904a6e96c93c37aa1d50583',
  'newtab-preview.png': '8f4ff86982dc2dcaa94b360831e73aba5f4122369dd89023d5116aa8b322f6fd',
  'wordmark.svg': '243492fe1eef8d65fbc483de9fe06052bcde871b88e81e2245839f795ac72ab1'}
-PNG_SHA256 = {16: '6fa050086ba2a67202579948aed322ef9613cdb56525f04c9cc799d5fc68a58f',
- 22: '1da5bf88af14f8a5934b3594e4592a0643ef2edd85e7058bcfdefd840792aace',
- 24: 'e3670974f4bfba6fdc2502afd6b7c96fd672e93b391953206662c748855ce07c',
- 32: '4ecb2ed2bdf23853d6f0d9fd97785a5fba8d6fd55266927b9456534e8e00c0e0',
+PNG_SHA256 = {16: 'e8823aa42f108c27c6857a041d0e2175e7553e57d0583328756c93a602098da2',
+ 22: '849312f8d9895f73e746b8dbe61b6d0c7251d1d5f213d576797abdafbb162c32',
+ 24: '5a5f33146cd02c0b45bcd7d87e5ef7cffcc0b8ad85c374a6c31463417a18c6e5',
+ 32: '2e9b0fec31492afe84af3ca2bd9ed2dae1e33fd66d46c3cd2d67ceebb09f89e7',
  48: 'd0fb16bc270c33faac09af465593afa03e4d67efed5d5deeb9f183104c672545',
  64: 'f6daf5a963bc6e234957fd71948197b5957ef289927d072b854263ec41d07502',
  128: 'bc2a77b9b3e93ed6dd00c7ce09b9fbb2a2b765602496b4c4d3f1678796e8ca5f',
  256: '647da4186b5964ba09e62d81f942fbc168fe7889f094c784cf1d7583f822b4da',
  512: '1e3bf27c5a6bfa20dfd781c6f275462c4442b81130754b47b644094df49085f5',
  1024: '8235d4a181d211a7a11d821e3b173de1c81a8df33c869762aff48315e342f5d6'}
-SMALL_SVG_SHA256 = {16: '193c884e0cc94b6cb1f24f88276fd013e3161e9ae99604de296080a3c6ed92c6',
- 22: '6692e4d12c0b3c5f706024edf49f2cbf3e6fcae5740403de3fa571a55914ab99',
- 24: '82207cf62903e511ad2a6afd35716f08f79d48bda1c9d2e5f968e3e889ffb360',
- 32: '91db670157d03bd0cd19e6b770627680d26a93dadbb610e17e739fe070ae52de',
+SMALL_SVG_SHA256 = {16: '1c433041824c6ebe21b9bb068ba954f8a94138dde695c271ac27232ea45e984e',
+ 22: '72be23acf6611a9a73ee25d0b81f8b79e01fd7c627c1d19caf1b99e51e6d9d66',
+ 24: '45163afd0285dc871c7d1e26e130ed964364b80bb59a7ffc4f226af984caecf7',
+ 32: '5f46ba81bb94864be509f7a331059b2570fa99058bc0b950ab9038400306e151',
  48: 'ffb097a2be1e95faea3890329d170ed26366e2e1a0a995e4efc0108cff078c96',
  64: '3d68835324cdfddd739438e3356185ff0206d67ff4ade0fb1d761e83664abae6'}
 # files of other projects, where the three letters mean something else

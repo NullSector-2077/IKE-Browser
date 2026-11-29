@@ -299,8 +299,9 @@ class ShieldButton(QToolButton):
         side = self.iconSize().height()
         return QSize(side + self.GAP + int(round(self.CELLS * self.cell() + 0.49)) + self.RAIL_CUT, side)
 
+    RAIL_WEIGHT = 0.8              # of the octagon's rim (1.1.34, the owner: a little thicker; it was 0.62)
     RAIL_CUT = 3                   # px of the rails' ends cut at 45 degrees
-    RAIL_SPACE = 2                 # px between the octagon's rim and the rails (1.1.33, the owner)
+    RAIL_SPACE = 4                 # px between the octagon's rim and the rails (1.1.33; 1.1.34: two more, the owner)
 
     def rails(self):
         """The two rails (1.1.33, the owner's choice "A" of the preview): the octagon's
@@ -314,7 +315,7 @@ class ShieldButton(QToolButton):
         edge = (side - stroke) / 2                  # as octagon() draws it
         cut_oct = edge * (sqrt(2) - 1)
         dpr = max(1.0, self.devicePixelRatioF())
-        width = max(1.0, round(stroke * 0.62 * dpr)) / dpr
+        width = max(1.0, round(stroke * self.RAIL_WEIGHT * dpr)) / dpr
         cx, cy = r.center().x(), self.height() / 2
         half = self.count_pixels() * 0.5             # half the figures' height
         d = min(half + 3.5, edge)                    # how far from the middle the rails run
@@ -369,6 +370,226 @@ class ShieldButton(QToolButton):
         p.drawPath(self._rails_path)
         p.restore()
 
+    # 1.1.34 (the owner): the number turns as the little wheel of a mechanical counter. Each figure
+    # that changes, or appears, is on a drum that spins up through the figures before it and stops on
+    # the new one with a small click; the figures on the drum's sides lean away and darken; figures that
+    # stay keep still. Only while it turns: nothing moves at rest.
+    ROLL_MS = 380            # one step of the wheel; a few more steps add a little (ROLL_STEP_MS each)
+    ROLL_STEP_MS = 70
+    ROLL_MOST = 4            # the steps shown at most (a jump from 1 to 9 shows the last ones)
+    ROLL_ANGLE = 60.0        # degrees between two figures on the drum
+
+    def setText(self, text):
+        old = self.shown_text() if self.text() else ""
+        super().setText(text)
+        new = self.shown_text() if self.text() else ""
+        if new and not old:
+            self._trail_wake()
+        if old == new or not new or not self._rolling_on():
+            return
+        from PyQt6.QtCore import QVariantAnimation
+        anim = getattr(self, "_roll", None)
+        if anim is None:
+            anim = self._roll = QVariantAnimation(self)
+            anim.setStartValue(0.0)
+            anim.setEndValue(1.0)
+            anim.valueChanged.connect(self._roll_frame)
+            anim.finished.connect(self._roll_done)
+        anim.stop()
+        self._wheels = self._wheels_for(old, new)
+        steps = max((len(w) - 1 for w in self._wheels.values()), default=1)
+        anim.setDuration(self.ROLL_MS + self.ROLL_STEP_MS * max(0, steps - 1))
+        self._roll_from = old or " "
+        self._roll_at = 0.0
+        anim.start()
+
+    def _wheels_for(self, old, new):
+        """For each place (counted from the right) whose figure changes: the figures its wheel shows,
+        from the old one (or nothing) to the new one, a figure up each step."""
+        wheels = {}
+        for k in range(len(new)):
+            ch = new[-1 - k]
+            was = old[-1 - k] if k < len(old) else ""
+            if ch == was:
+                continue
+            if ch.isdigit():
+                start = int(was) if was.isdigit() else (int(ch) - self.ROLL_MOST + 1) % 10
+                seq = [str((start + i) % 10) for i in range((int(ch) - start) % 10 + 1)]
+                if not was.isdigit():
+                    seq = [""] + seq            # a new figure: the wheel turns in from an empty face
+                if len(seq) > self.ROLL_MOST + 1:
+                    seq = [seq[0]] + seq[-self.ROLL_MOST:]
+                if len(seq) < 2:
+                    seq = [was, ch]
+            else:
+                seq = [was, ch]
+            wheels[k] = seq
+        for k in range(len(new), len(old)):     # a place that goes away turns to an empty face
+            wheels[k] = [old[-1 - k], ""]
+        return wheels
+
+    def _rolling_on(self):
+        from . import polish
+        app = getattr(self.window(), "app", None)
+        config = getattr(app, "config", None)
+        return config is not None and self.isVisible() and polish.moving(config, "shield_roll")
+
+    def _roll_frame(self, v):
+        import time
+
+        from . import polish
+        now = time.monotonic()
+        self._roll_at = float(v)
+        if now - getattr(self, "_roll_painted", -1e9) >= polish.FRAME_MS or self._roll_at >= 1.0:
+            self._roll_painted = now
+            self.roll_frames = getattr(self, "roll_frames", 0) + 1
+            side = min(self.width(), self.height(), self.iconSize().height())
+            self.update(self._count_area(self.icon_rect().x(), side, self.isRightToLeft()))
+
+    def _roll_done(self):
+        self._roll_from = None
+        side = min(self.width(), self.height(), self.iconSize().height())
+        self.update(self._count_area(self.icon_rect().x(), side, self.isRightToLeft()))
+
+    # 1.1.34 (the owner): a light runs along the rails, as along the logo's circuits, there and straight
+    # back in one run, then two seconds of rest, in the colour of the protection level. Only the run
+    # itself moves (TRAIL_MS each way), in the rest nothing is drawn again; none while the number is not shown, the window is not
+    # on the screen, the level is off or the interface's effects are off
+    TRAIL_MS = 700           # each way
+    TRAIL_REST = 2000        # after a run, before the next
+    TRAIL_LENGTH = 0.45      # of the rail
+    level = None             # the protection level shown (MainWindow.update_shield)
+
+    def set_level(self, level):
+        if level != self.level:
+            self.level = level
+            self.update()
+        self._trail_wake()
+
+    def _trail_on(self):
+        from . import polish
+        app = getattr(self.window(), "app", None)
+        config = getattr(app, "config", None)
+        win = self.window()
+        return (config is not None and bool(self.text()) and self.level in LEVEL_COLOUR and self.isVisible()
+                and not win.isMinimized() and polish.moving(config, "shield_trail"))
+
+    def _trail_wake(self):
+        """Starts the runs when they may run and are not running yet."""
+        from PyQt6.QtCore import QTimer
+        if getattr(self, "_trail_timer", None) is None:
+            self._trail_timer = QTimer(self)
+            self._trail_timer.setSingleShot(True)
+            self._trail_timer.timeout.connect(self._trail_run)
+        if not self._trail_timer.isActive() and getattr(self, "_trail_at", None) is None and self._trail_on():
+            self._trail_timer.start(400)
+
+    def _trail_run(self):
+        from PyQt6.QtCore import QVariantAnimation
+        if not self._trail_on():
+            return                        # asleep until the number, the level or the window wakes it
+        anim = getattr(self, "_trail", None)
+        if anim is None:
+            anim = self._trail = QVariantAnimation(self)
+            anim.setStartValue(0.0)
+            anim.setEndValue(1.0)
+            anim.setDuration(self.TRAIL_MS * 2)          # there, then straight back
+            anim.valueChanged.connect(self._trail_frame)
+            anim.finished.connect(self._trail_done)
+        self._trail_at = 0.0
+        anim.start()
+
+    def _trail_frame(self, v):
+        import time
+
+        from . import polish
+        now = time.monotonic()
+        self._trail_at = float(v)
+        if now - getattr(self, "_trail_painted", -1e9) >= polish.FRAME_MS:
+            self._trail_painted = now
+            self.trail_frames = getattr(self, "trail_frames", 0) + 1
+            side = min(self.width(), self.height(), self.iconSize().height())
+            self.update(self._count_area(self.icon_rect().x(), side, self.isRightToLeft()))
+
+    def _trail_done(self):
+        self._trail_at = None
+        self._trail_timer.start(self.TRAIL_REST)            # the rest, then the next run
+        side = min(self.width(), self.height(), self.iconSize().height())
+        self.update(self._count_area(self.icon_rect().x(), side, self.isRightToLeft()))
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self._trail_wake()
+
+    def _paint_trail(self, p):
+        """The light on the rails: a short bright stretch in the level's colour, fading behind it."""
+        from PyQt6.QtGui import QLinearGradient, QPen
+        at = getattr(self, "_trail_at", None)
+        if at is None or self.level not in LEVEL_COLOUR:
+            return
+        lines, width = self.rails()
+        colour = QColor(LEVEL_COLOUR[self.level])
+        from PyQt6.QtCore import QEasingCurve
+        curve = QEasingCurve(QEasingCurve.Type.InOutSine)
+        back = at >= 0.5                                       # the second half of the run: on its way back
+        go = curve.valueForProgress(at * 2 if not back else 2 - at * 2)
+        p.save()
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        from PyQt6.QtGui import QPainterPath
+
+        def point(pts, d):
+            """The point d pixels along the rail from the octagon's end (its straight part, then its cut)."""
+            for q0, q1 in zip(pts, pts[1:]):
+                seg = math.hypot(q1.x() - q0.x(), q1.y() - q0.y())
+                if d <= seg or q1 is pts[-1]:
+                    f = max(0.0, min(1.0, d / seg)) if seg else 0.0
+                    return QPointF(q0.x() + (q1.x() - q0.x()) * f, q0.y() + (q1.y() - q0.y()) * f)
+                d -= seg
+            return pts[-1]
+
+        import math
+        for pts in lines:
+            # the whole rail, the 45-degree cut at its end included (the owner)
+            lens = [math.hypot(q1.x() - q0.x(), q1.y() - q0.y()) for q0, q1 in zip(pts, pts[1:])]
+            total = sum(lens)
+            head = total * go
+            tail = head - total * self.TRAIL_LENGTH * (1 if not back else -1)
+            lo, hi = max(0.0, min(head, tail)), min(total, max(head, tail))
+            if hi - lo < 0.5:
+                continue
+            path = QPainterPath(point(pts, lo))
+            run = 0.0
+            for q, seg in zip(pts[1:], lens):       # the rail's own corner, where it falls inside the light
+                run += seg
+                if lo < run < hi:
+                    path.lineTo(q)
+            path.lineTo(point(pts, hi))
+            t_pt, h_pt = point(pts, max(0.0, min(total, tail))), point(pts, max(0.0, min(total, head)))
+            g = QLinearGradient(t_pt, h_pt)
+            fade = QColor(colour)
+            fade.setAlphaF(0.0)
+            g.setColorAt(0.0, fade)
+            g.setColorAt(1.0, colour)
+            glow = QColor(colour)
+            glow.setAlphaF(0.38)
+            soft = QLinearGradient(t_pt, h_pt)
+            soft.setColorAt(0.0, fade)
+            soft.setColorAt(1.0, glow)
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            p.setPen(QPen(soft, width + 2.2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+            p.drawPath(path)
+            p.setPen(QPen(g, width + 0.4, Qt.PenStyle.SolidLine, Qt.PenCapStyle.FlatCap, Qt.PenJoinStyle.MiterJoin))
+            p.drawPath(path)
+        p.restore()
+
+    @staticmethod
+    def _wheel_ease(t):
+        """The wheel's turn: quick, then it passes the figure a little and clicks back on it."""
+        from PyQt6.QtCore import QEasingCurve
+        curve = QEasingCurve(QEasingCurve.Type.OutBack)
+        curve.setOvershoot(1.1)
+        return curve.valueForProgress(max(0.0, min(1.0, t)))
+
     def paintEvent(self, event):
         option = QStyleOptionToolButton()
         self.initStyleOption(option)
@@ -388,6 +609,8 @@ class ShieldButton(QToolButton):
             anim.paint(p, polygon, stroke)
         if self.text():
             self._paint_rails(p)
+            self._paint_trail(p)
+
         text = self.shown_text() if self.text() else ""
         if text and not event.rect().intersects(self._count_area(x, side, rtl)):
             text = ""                  # only the octagon is painted again (its animation)
@@ -401,13 +624,53 @@ class ShieldButton(QToolButton):
             if not cyber:
                 p.setPen(self.palette().color(QPalette.ColorRole.ButtonText))
                 baseline = self.height() / 2 - QFontMetricsF(p.font()).tightBoundingRect(text).center().y()
-            for i, ch in enumerate(text):
-                # each sign centred in its cell: a narrow "1" moves nothing
-                centre = left + cell * (i + 0.5)
-                if cyber:
-                    cyberfont.paint(p, centre - cyberfont.width(ch, px) / 2, self.height() / 2, ch, px, colour)
+            old = getattr(self, "_roll_from", None) or ""
+            t = getattr(self, "_roll_at", 1.0) if old else 1.0
+            wheels = getattr(self, "_wheels", {}) if t < 1.0 else {}
+            if wheels:
+                p.save()                          # the wheels turn between the rails only
+                p.setClipRect(QRectF(0, self.height() / 2 - px * 0.8, self.width(), px * 1.6))
+                p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+
+            def draw(ch, centre, dy, alpha, squash=1.0):
+                if alpha <= 0 or not ch or squash <= 0.02:
+                    return
+                p.setOpacity(alpha)
+                mid = self.height() / 2 + dy
+                if squash < 1.0:
+                    p.save()
+                    p.translate(0, mid)
+                    p.scale(1.0, squash)
+                    p.translate(0, -mid)
+                if cyber and cyberfont.usable(ch, px):
+                    cyberfont.paint(p, centre - cyberfont.width(ch, px) / 2, mid, ch, px, colour)
                 else:
-                    p.drawText(QPointF(centre - fm.horizontalAdvance(ch) / 2, baseline), ch)
+                    p.drawText(QPointF(centre - fm.horizontalAdvance(ch) / 2, baseline + dy), ch)
+                if squash < 1.0:
+                    p.restore()
+            import math
+            radius = px * 0.95                    # the drum: a figure 60 degrees round sits 0.8 figure away
+            turn = self._wheel_ease(t)
+            right = self.count_end() if not self.isRightToLeft() else left + cell * len(text)
+            for k in range(max(len(text), max(wheels, default=-1) + 1)):
+                # each sign centred in its cell, counted from the octagon: a narrow "1" moves nothing
+                centre = (right - cell * (k + 0.5)) if not self.isRightToLeft() else (left + cell * (len(text) - k - 0.5))
+                seq = wheels.get(k)
+                if seq is None:
+                    if k < len(text):
+                        draw(text[-1 - k], centre, 0, 1.0)
+                    continue
+                at = turn * (len(seq) - 1)          # where the wheel is, in figures (past the last a little)
+                for i, ch in enumerate(seq):
+                    angle = math.radians((i - at) * self.ROLL_ANGLE)
+                    if abs(angle) >= math.pi / 2:
+                        continue
+                    lean = math.cos(angle)
+                    # a figure further round leans away (shorter) and darkens; below comes up, above goes
+                    draw(ch, centre, radius * math.sin(angle), lean ** 1.6, lean)
+            p.setOpacity(1.0)
+            if wheels:
+                p.restore()
         p.end()
 
 

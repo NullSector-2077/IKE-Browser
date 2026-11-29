@@ -112,6 +112,47 @@ def permission_box(parent, origin, ptype):
     careful(box, allow, block)
     return box, allow, block
 
+def perm_kinds(ptype):
+    """The kinds of Settings -> Permissions -> "always block" (config
+    "perm_block") a permission type belongs to."""
+    from PyQt6.QtWebEngineCore import QWebEnginePermission as P
+    PT = P.PermissionType
+    return {PT.Geolocation: ("location",), PT.MediaAudioCapture: ("microphone",),
+            PT.MediaVideoCapture: ("camera",),
+            PT.MediaAudioVideoCapture: ("camera", "microphone"),
+            PT.Notifications: ("notifications",), PT.ClipboardReadWrite: ("clipboard",),
+            PT.DesktopVideoCapture: ("screen",), PT.DesktopAudioVideoCapture: ("screen",),
+            PT.LocalFontsAccess: ("fonts",)}.get(ptype, ())
+
+
+def enforce_blocks(profile, config):
+    """A kind blocked for every site also for the sites that were allowed it
+    before (1.1.34, Native Privacy Layer review: the engine answers a site
+    with a decision it keeps on its own, without asking I.K.E., so a site
+    allowed notifications kept them after "always block notifications" was
+    chosen, restarts included). The kept "allowed" goes back to "ask": the
+    next question comes to I.K.E., which refuses it as for any other site
+    (the engine then keeps that refusal, as before). Checked once per
+    profile for each set of blocked kinds (new pages, Settings). Returns how
+    many were withdrawn."""
+    blocked = tuple(sorted(config["perm_block"] or ()))
+    if getattr(profile, "_ike_blocks_checked", None) == blocked:
+        return 0
+    profile._ike_blocks_checked = blocked
+    if not blocked:
+        return 0
+    from PyQt6.QtWebEngineCore import QWebEnginePermission as P
+    n = 0
+    try:
+        for perm in profile.listAllPermissions():
+            if perm.state() == P.State.Granted and any(k in blocked for k in perm_kinds(perm.permissionType())):
+                perm.reset()
+                n += 1
+    except (AttributeError, RuntimeError):
+        pass
+    return n
+
+
 class WebPage(QWebEnginePage):
     def __init__(self, profile, window, parent=None):
         super().__init__(profile, parent)
@@ -135,6 +176,7 @@ class WebPage(QWebEnginePage):
         self.loadStarted.connect(self._backdrop_again)
         self.urlChanged.connect(self._backdrop_again)
         self.permissionRequested.connect(self._permission)
+        enforce_blocks(profile, self.app.config)     # once per profile and set of blocked kinds
         self.fullScreenRequested.connect(self._fullscreen)
         self.urlChanged.connect(self._inject_cosmetics)
         self.loadFinished.connect(self._load_finished)
@@ -664,19 +706,13 @@ class WebPage(QWebEnginePage):
             self.window_ref.show_exclusive_notice(origin_text(perm.origin()), "mouse")
             return
         PT = P.PermissionType
-        kinds = {PT.Geolocation: ("location",), PT.MediaAudioCapture: ("microphone",),
-                 PT.MediaVideoCapture: ("camera",),
-                 PT.MediaAudioVideoCapture: ("camera", "microphone"),
-                 PT.Notifications: ("notifications",), PT.ClipboardReadWrite: ("clipboard",),
-                 PT.DesktopVideoCapture: ("screen",), PT.DesktopAudioVideoCapture: ("screen",),
-                 PT.LocalFontsAccess: ("fonts",)}
         blocked = self.app.config["perm_block"]
         origin = perm.origin().host() or perm.origin().toString()
         if (perm.permissionType() == PT.LocalFontsAccess and
                 rank(self.app.config.level_for(origin)) >= rank("strict")):
             perm.deny()
             return
-        if any(k in blocked for k in kinds.get(perm.permissionType(), ())):
+        if any(k in blocked for k in perm_kinds(perm.permissionType())):
             perm.deny()
             return
         from .osinfo import test_switch

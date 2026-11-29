@@ -183,10 +183,17 @@ def steps(ike, qapp, out):
     level = btn.property("ike_glow")
     out["glow_mid"] = level is not None and 0.0 < float(level) < 1.0
     yield 250
-    out["glow_end"] = [float(btn.property("ike_glow")), red(btn) > 10]
+    # 1.1.34 (the owner: as KDE's): under the mouse the close button is Breeze's red.lighter()
+    # (its plain red in a window that is not the active one, as Breeze)
+    def lit(w):
+        im = w.grab().toImage()
+        light = QColor(polish.close_red()).lighter()
+        return sum(1 for x in range(im.width()) for y in range(im.height())
+                   if near(im.pixelColor(x, y), light, 30) or near(im.pixelColor(x, y), polish.close_red(), 30))
+    out["glow_end"] = [float(btn.property("ike_glow")), lit(btn) > 10]
     QApplication.sendEvent(btn, QEvent(QEvent.Type.Leave))
     yield 300
-    out["glow_gone"] = [float(btn.property("ike_glow")), red(btn)]
+    out["glow_gone"] = [float(btn.property("ike_glow")), lit(btn)]
     # --- 4: Qt's own slide of the tabs: its time follows I.K.E.'s switch
     from PyQt6.QtWidgets import QStyle
     out["slide_ms"] = bar.style().styleHint(QStyle.StyleHint.SH_Widget_Animation_Duration, None, bar)

@@ -1,9 +1,14 @@
 """Repair this site: find the protection that breaks a page and turn off only that one.
 
-The user starts it from the shield. Every protection that is active on the site
-is turned off and the page reloaded; if the page then works, protections are
-turned back on a group at a time (halves, then quarters...) and the user says
-after each reload whether the page still works. What breaks it stays off for
+The user starts it from the shield. 1.1.34 (the owner): one protection at a
+time. The probable cause the diagnosis found comes first, then the others in
+the order they usually break pages (ONE_BY_ONE); only that one is off on the
+site, every other protection stays on, the page is reloaded and the user says
+whether it works. The first one that makes it work is the one that stays off.
+Only when none alone helps does the search ask before going on the old way:
+every protection off for a moment, then turned back on a group at a time
+(halves, then quarters...), the user saying after each reload whether the
+page still works (a page broken by two protections together). What breaks it stays off for
 that site only, and is remembered (``site_opts[host]["repaired"]``) so it can be
 undone from the shield. Nothing runs and nothing is stored until it is used.
 
@@ -41,6 +46,13 @@ PROTECTIONS = (
     ("scripts", "Script blocking"),
 )
 NAMES = dict(PROTECTIONS)
+# 1.1.34: the order of the one-by-one search, after the diagnosis's own guess:
+# what most often breaks a page first (the filter lists, the cookie-banner
+# refusal, cross-site cookies, the user's own script block), what rarely does
+# last. "workers" before "fp": the worker rule acts only while "fp" is on, so
+# with "fp" first the fingerprinting protection would be found guilty for the
+# workers (WhatsApp, Telegram at Kontrol)
+ONE_BY_ONE = ("ads", "consent", "cookies", "scripts", "workers", "fp", "https", "params", "dark", "webrtc")
 
 
 def active(cfg, host):
@@ -177,7 +189,14 @@ class Repair(QObject):
         # 1.1.32: the probable cause the diagnosis found (incompat.py): tried
         # alone first; if the page still does not work, the full search
         self.suggested = [k for k in suggested if k in self.candidates]
-        self.phase = "suggested" if self.suggested else "all"   # suggested -> all -> groups -> level
+        # 1.1.34, one at a time: the diagnosis's guess first, then ONE_BY_ONE
+        order = [k for k in self.suggested] + [k for k in ONE_BY_ONE if k not in self.suggested]
+        self.singles = [k for k in order if k in self.candidates] + \
+            [k for k in self.candidates if k not in order]
+        self.single = None              # the one off in the current reload
+        # several guessed together: tried together first (still not everything off)
+        self.phase = "suggested" if len(self.suggested) > 1 else "single"
+        # suggested -> single -> (the user agrees: "widen") all -> groups -> level
         self.state = "ask"
         self.step = 0
 
@@ -227,7 +246,36 @@ class Repair(QObject):
             self.state = "none"
             self.changed.emit()
             return
-        self._apply(self.suggested or self.candidates)
+        if self.phase == "suggested":
+            self._apply(self.suggested)
+        else:
+            self._next_single()
+
+    def _next_single(self):
+        if self.singles:
+            self.single = self.singles.pop(0)
+            self._apply([self.single])          # only this one off, every other on
+            return
+        # none alone helped: ask before turning every protection off at once
+        self.single = None
+        self._restore()
+        self.state = "widen"
+        self.app.shields.apply_settings()
+        self.app.refresh_windows()
+        self.changed.emit()
+
+    def widen(self, go_on):
+        """The user's answer after no single protection helped: go on with
+        every protection off for a moment (the search by groups), or stop
+        with everything as it was."""
+        if self.state != "widen":
+            return
+        if not go_on:
+            self.cancel()
+            return
+        self.state = "ask"
+        self.phase = "all"
+        self._apply(self.candidates)
 
     def answer(self, works):
         if self.state == "level":
@@ -239,8 +287,16 @@ class Repair(QObject):
             if works:
                 self._keep(self.suggested)      # only the probable cause stays off
             else:
-                self.phase = "all"              # not that one alone: the full search
-                self._apply(self.candidates)
+                self.phase = "single"           # not those together: one at a time
+                self.singles = [k for k in self.singles if k not in self.suggested] + \
+                    [k for k in self.suggested if k in self.singles]
+                self._next_single()
+            return
+        if self.phase == "single":
+            if works:
+                self._keep([self.single])       # the first one that helps stays off
+            else:
+                self._next_single()
             return
         if self.phase == "all":
             if not works:
@@ -305,7 +361,7 @@ class Repair(QObject):
         self._reload()
 
     def cancel(self):
-        if self.state in ("ask", "level"):
+        if self.state in ("ask", "level", "widen"):
             self._restore()
             self.state = "cancelled"
             self._reload()
@@ -343,8 +399,8 @@ class RepairBar(QWidget):
         for b in (self.yes, self.no, self.undo_btn):
             lay.addWidget(b)
         lay.addWidget(close)
-        self.yes.clicked.connect(lambda: self.repair and self.repair.answer(True))
-        self.no.clicked.connect(lambda: self.repair and self.repair.answer(False))
+        self.yes.clicked.connect(lambda: self.repair and self._yes_no(True))
+        self.no.clicked.connect(lambda: self.repair and self._yes_no(False))
         self.undo_btn.clicked.connect(self._undo)
         close.clicked.connect(self.cancel)
         self.setAutoFillBackground(True)
@@ -361,6 +417,15 @@ class RepairBar(QWidget):
         self.show()
         self.repair.start()
         self._show()
+
+    def _yes_no(self, yes):
+        r = self.repair
+        if r.state == "widen":
+            r.widen(yes)
+            if r.state == "cancelled":
+                self.cancel()
+        else:
+            r.answer(yes)
 
     def _view_gone(self, *_):
         if self.repair is not None:
@@ -394,11 +459,20 @@ class RepairBar(QWidget):
         r = self.repair
         if r is None:
             return
-        asking = r.state in ("ask", "level")
+        asking = r.state in ("ask", "level", "widen")
         self.yes.setVisible(asking)
         self.no.setVisible(asking)
+        widen = r.state == "widen"
+        self.yes.setText(T("Go on") if widen else T("Yes, it works"))
+        self.no.setText(T("Cancel") if widen else T("No, still broken"))
         self.undo_btn.setVisible(r.state in ("found", "level-kept"))
-        if r.state == "ask" and r.phase == "suggested":
+        if r.state == "ask" and r.phase == "single":
+            msg = T("Repair, step %d: one protection is off on this site for a moment (%s), every other "
+                    "one stays on. Does the page work now?") % (r.step, T(NAMES[r.single]))
+        elif widen:
+            msg = T("Turning off one protection at a time did not help. To go on, every protection is "
+                    "turned off on this site for a moment. Go on?")
+        elif r.state == "ask" and r.phase == "suggested":
             msg = T("Repair: the probable cause is off on this site for a moment, every other "
                     "protection stays on. Does the page work now?")
         elif r.state == "ask" and r.phase == "all":

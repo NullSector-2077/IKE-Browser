@@ -350,6 +350,15 @@ are agreed with the project owner; do not reopen them without asking.
   work at Maximum, but its prototype is not safe yet (second study step);
   service workers stay refused at Maximum. Five questions for the owner are
   in its section 9.
+- **I.K.E. Native Protection Layer, first steps** (1.1.34, experimental;
+  docs/review/npl-review.md): the font filter of Kontrol and Maximum takes
+  the families from the system's folders only; permission blocks reach the
+  sites allowed before; the device memory hint says 8 as JavaScript.
+  Measured and waiting: one common name for the fallback fonts (588 → 96
+  masks per document, but Qt's interface loses scripts: needs another
+  approach), Qt's client-hints switch at Kontrol and Maximum (the owner's
+  choice on sites at Off and the untouched services),
+  `ReduceHardwareConcurrency` (npl-study.md).
 - **Still open from the fingerprinting audit**: Balanced's open values
   (L-4, owner's choice), workers loaded from an address (H-C, Qt limit;
   `experiment/file-workers`). Review 4's N11 (the embedded video click

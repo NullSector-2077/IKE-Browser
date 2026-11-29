@@ -371,6 +371,7 @@ def steps(ike, qapp, out):
     win.repair_site()                                      # "Repair this site": the probable cause first
     rep = win.repair_bar.repair
     out["phase"] = rep.phase
+    out["single"] = rep.single
     out["during"] = win.interference_state()[0]            # stays on while the repair asks
     out["kept_during"] = repair.repaired(ike.config, "127.0.0.1")   # a trial, not kept yet
     yield 1500
@@ -393,7 +394,8 @@ def test_repair_puts_the_cause_first_and_undo(run_ike, site):
     assert out["anim"] == "serious", out
     assert "background programs" in out["panel"]["note"], out               # the probable cause, in words
     assert out["panel"]["ok"] is True and out["panel"]["repair_default"] is True, out
-    assert out["phase"] == "suggested" and out["during"] == "serious", out
+    # 1.1.34 (one protection at a time): the probable cause alone, first
+    assert out["phase"] == "single" and out["single"] == "workers" and out["during"] == "serious", out
     assert out["kept_during"] == [], out                   # nothing kept before the user's answer
     assert out["after_state"] is None and out["ended"] == "resolved", out
     assert out["opts"].get("workers") is False and out["repaired"] == ["workers"], out
