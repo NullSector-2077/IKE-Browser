@@ -120,7 +120,7 @@ class FindBar(QWidget):
         if polish.part("find_pill"):
             # the number of matches in a small pill, in the theme's colours
             self.info.setObjectName("ikeFindCount")
-            self.info.setStyleSheet("#ikeFindCount { padding: 1px 9px; border-radius: 9px;"
+            self.info.setStyleSheet("#ikeFindCount { padding: 1px 9px; border-radius: 3px;"
                                     " background: palette(midlight); color: palette(window-text); }")
             self.info.hide()
         self.case = Switch(T("Match case"), self)
@@ -2024,7 +2024,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
             label.setAlignment(Qt.AlignmentFlag.AlignCenter)
             label.setStyleSheet("#ikeExclusiveNotice { background: rgba(32, 33, 36, 235); color: white;"
-                                " border-radius: 10px; padding: 12px 20px; }")
+                                " border-radius: 5px; padding: 12px 20px; }")
             f = label.font()
             f.setPointSizeF(f.pointSizeF() * 1.15)
             label.setFont(f)
