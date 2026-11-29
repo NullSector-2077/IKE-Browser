@@ -6,8 +6,10 @@
 
 - **The logo's light is lighter on the computer** (the owner): the light
   that runs round the logo's outline now trails two strokes on each side, a
-  short brighter one and a longer fainter one, without the wide halo; before,
-  18 faint strokes and 6 wide halo strokes moved at once. The circuits, the
+  shorter brighter one and a long fainter one, without the wide halo, and
+  its white head is a bigger dot (the owner's choice: a longer trail, a much
+  bigger head); before, 18 faint strokes and 6 wide halo strokes moved at
+  once. The circuits, the
   letters and the name's light are unchanged. The old outline light could
   use up the engine's shared memory: with Docker's 64 MB the new tab page
   stopped answering (found with a bisect on Arch: with the new outline the
