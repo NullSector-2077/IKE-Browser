@@ -114,7 +114,9 @@ def _where():
         traceback.print_stack(frame, file=_trace)
     else:
         _note("the steps have not started" if _gen is None else "the steps have ended")
-    _pages()
+    # the pages only for a test already slow (a third of its time gone): a test on time is not touched
+    if __import__("time").monotonic() - _started > _limit / 3:
+        _pages()
 
 
 _limit = float(os.environ.get("IKE_TEST_TIMEOUT") or 0)
