@@ -341,6 +341,15 @@ are agreed with the project owner; do not reopen them without asking.
   "trash", no lie) and behavioural probes of the real WebGL limits. The limits of the noise on read-backs (a
   canvas's `captureStream()`; the audio factor is one number per input) are
   listed there too.
+- **Native Privacy Layer study** (docs/review/npl-study.md, 2026-11-28,
+  study only, waiting for the owner): the engine itself can report 8 cores
+  in every context (`ReduceHardwareConcurrency`, no site changed in the
+  compatibility run) and one language everywhere (with two traps); per-site
+  noise, canvas, WebGL, audio and fonts stay with fingerprint.js; a hub that
+  shares a protected copy of a site's shared worker could let Telegram Web
+  work at Maximum, but its prototype is not safe yet (second study step);
+  service workers stay refused at Maximum. Five questions for the owner are
+  in its section 9.
 - **Still open from the fingerprinting audit**: Balanced's open values
   (L-4, owner's choice), workers loaded from an address (H-C, Qt limit;
   `experiment/file-workers`). Review 4's N11 (the embedded video click
