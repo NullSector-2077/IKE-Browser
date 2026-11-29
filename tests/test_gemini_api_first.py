@@ -95,3 +95,22 @@ def test_geminis_answers_are_read_as_they_come():
                 opener=lambda req, timeout=0: (seen.update(t2=timeout), Answer(json.dumps(
                     {"choices": [{"message": {"content": "ok"}}]}).encode()))[1])
     assert seen["t2"] == reserve.REQUEST_TIMEOUT
+
+
+def test_one_models_day_moves_to_the_next_model():
+    """Gemini's quota is per model (2026-11-28): one model's 429 of its day is not all of Gemini's."""
+    import io
+    import urllib.error
+    reserve, reg = load("autofix-reserve"), load("ai-providers")
+    said = ('{"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "details": [{"@type": '
+            '"type.googleapis.com/google.rpc.QuotaFailure", "violations": [{"quotaId": '
+            '"GenerateRequestsPerDayPerProjectPerModel-FreeTier", "quotaValue": "20"}]}]}}')
+
+    def opener(req, timeout=0):
+        raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", {}, io.BytesIO(said.encode()))
+    try:
+        reserve.ask(reg.GEMINI_OPENAI, "g", "gemini-3.8-flash", [{"role": "user", "content": "x"}], opener=opener)
+    except reserve.Stop as s:
+        assert s.args[0] == "quota" and s.args[-1] == "model", s.args
+    else:
+        raise AssertionError("no Stop")

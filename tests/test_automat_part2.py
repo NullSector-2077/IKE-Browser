@@ -969,8 +969,12 @@ def test_antigravity_is_not_started_without_budget_and_counts_its_session(tmp_pa
     prompt = tmp_path / "prompt.md"
     prompt.write_text("RULES")
     state, usage, status = tmp_path / "quota.json", tmp_path / "usage.json", tmp_path / "status.json"
+    # the careful limit of 2026-11-19 (20 requests a day, two sessions): the shares below are counted from it
+    careful = json.loads((ROOT / "tools/ai-quota.json").read_text("utf-8"))
+    careful["providers"]["Antigravity"]["requests_per_day"] = 20
+    (tmp_path / "ai-quota.json").write_text(json.dumps(careful))
     args = ["--workdir", str(work), "--prompt", str(prompt), "--out", str(tmp_path / "out"), "--status", str(status),
-            "--auto", "--quota-limits", str(ROOT / "tools/ai-quota.json"), "--quota-state", str(state),
+            "--auto", "--quota-limits", str(tmp_path / "ai-quota.json"), "--quota-state", str(state),
             "--quota-usage", str(usage), "--candidate", "automation/update/crates", "--agent-cmd", "false"]
     monkeypatch.setenv("GEMINI_API_KEY", "AIzaTESTONLY")
     monkeypatch.setenv("AUTOFIX_REVIEWERS", "Antigravity,Groq,Z.AI,OpenRouter")
