@@ -9,6 +9,12 @@ and the corrections found go into 1.1.34, as the first, experimental steps of
 the **I.K.E. Native Protection Layer**: the engine itself does what it can do
 for everyone, the EPL keeps what only it can do.
 
+**Outcome for 1.1.34**: the font filter from the system's folders (1a), the
+two corrections, and "Repair this site" one protection at a time are in.
+The common name for the fallback families (1c), the change that cut the
+masks and gave the speed gain, was built, measured and then **taken out**:
+the final tests found that it breaks I.K.E.'s own interface (section 2.5).
+
 Follows [npl-study.md](npl-study.md) (2026-11-28, the feasibility study).
 
 Base: 1.1.33 at `49b5947`, built with `makepkg` and installed with pacman, on
@@ -35,7 +41,7 @@ process, read by a sampler outside the browser.
 |---|---|---|
 | 1a fontconfig: the allowed families only from the system's font folders | **In 1.1.34** | Closes a leak of 1.1.33 (section 2.1); loses no script, site font, interface font or PDF font; cost within noise |
 | 1b fontconfig: a smaller catalogue by dropping families | Rejected | 9 scripts lose every font (Devanagari, Bengali, Tamil, Thai, Ethiopic, Khmer, Sinhala, Myanmar, Tibetan) |
-| 1c fontconfig: the other families kept for their characters under one common name | **In 1.1.34, experimental** | The largest gain found: 588 → 96 font masks per document and frame (section 2.4), every script still drawn |
+| 1c fontconfig: the other families kept for their characters under one common name | Built and measured, **not in 1.1.34** | The largest gain found (588 → 96 font masks per document and frame, section 2.4) and every script still drawn in pages, but I.K.E.'s own interface loses scripts (section 2.5) |
 | 2 Client hints: Qt's switch off in the profile | Experimental, not in 1.1.34 | Works (section 3), small gain; the switch is per profile, so it would also reach sites at Off and the services I.K.E. leaves untouched: the owner's decision |
 | 3 Permissions kept for the session only (`StoreInMemory`) | Rejected; the defect it touched is fixed instead | No gain (one write of about 80 bytes per decision); asks again at every start; the old file stays on disk, hidden from "Clear data" (section 4) |
 
@@ -118,6 +124,22 @@ the common name included: `installed()` lists it), the measurement and
 are unchanged (no filter, no masks). The filter stays global and read at
 start.
 
+### 2.5 Why 1c is not in 1.1.34
+
+The interface of I.K.E. is drawn by Qt in the same process as the engine,
+with the same fontconfig file. Qt chooses its fallback fonts by family name:
+with every fallback family under one name it finds one font for that name
+and cannot reach the others. Measured with Qt's own text layout at Kontrol
+(the interface's font): Thai 12 and Ethiopic 6 empty boxes (`.notdef`
+glyphs) in the samples, Tamil, Hindi and Telugu drawn in another font and
+1.7 to 2.5 times wider (`tests/test_panel_texts_fit.py` found texts cut in
+Tamil, Hindi, Nepali and Telugu). Pages were fine (the engine's fallback
+chooses by characters). Pages and interface cannot get two fontconfig
+files in one process, so 1c waits for another approach (for example a name
+per script that is the same on every computer, which keeps Qt working but
+gives back fewer masks). `tests/test_npl_134.py` now checks that the
+interface draws these scripts at Kontrol.
+
 ## 3. Client hints (experimental, not in 1.1.34)
 
 | Test (bare engine and I.K.E.) | Result |
@@ -189,9 +211,16 @@ were already refused at Kontrol by the EPL itself (measured).
 signing tool, `test_n12`); 1a and 1c: the same, plus the test that checked
 1.1.33's filter text (updated); the client-hints switch: plus 4 tests that
 expect the reduced hints to be sent; `StoreInMemory`: the same as 1.1.33.
-1.1.34's own tests: `tests/test_npl_134.py` (9 passed). The 1.1.34 build itself, sandbox on, from the source tree: 19 test files (fingerprinting in pages, frames and workers, coverage, Kontrol, Site Isolation, sandbox, site workers, languages, settings, Cover Your Tracks...), 231 tests, no failure besides two of `test_npl_134.py`'s first draft, corrected and passed since.
+1.1.34's own tests: `tests/test_npl_134.py` (9 passed). The 1.1.34 build itself, sandbox on, from the source tree: 19 test files (fingerprinting in pages, frames and workers, coverage, Kontrol, Site Isolation, sandbox, site workers, languages, settings, Cover Your Tracks...), 231 tests, no failure besides two of `test_npl_134.py`'s first draft, corrected and passed since. The combined 1.1.34
+head (the interface branch merged): `test_panel_texts_fit` failed with 1c in
+(section 2.5), passed without it.
 
-## 6. 1.1.34 on real sites (the built package, Kontrol)
+## 6. Real sites (the package with 1a and 1c, Kontrol)
+
+These measurements were made with 1c in the package, before it was taken
+out (section 2.5): the performance and the BrowserLeaks figures of the first
+seconds belong to 1c; the private font result belongs to 1a and holds for
+1.1.34.
 
 **Performance**: 15 real sites that answer a data-centre address (several
 news sites refuse it with 403: Repubblica, Corriere, the Guardian, the BBC,
@@ -200,7 +229,7 @@ TGCom24, Libero, Aranzulla, MSN, YouTube, GitHub, IKEA, archlinux.org. Each
 site loaded in a fresh start of 1.1.33 and of 1.1.34, alternated, three
 rounds, the real filter lists, CPU counted per process (45 pairs):
 
-| | 1.1.33 → 1.1.34 |
+| | 1.1.33 → with 1c |
 |---|---|
 | Masks per document | 585 → 96 |
 | PSS after the page, per site | median −8.8 MB [IQR −28.2, −1.7], lower in 35 of 45 |
@@ -214,7 +243,7 @@ here): it grows with the frames a page keeps and with the fonts installed.
 **Privacy** (CreepJS and BrowserLeaks' font page; private fonts in
 `~/.local/share/fonts/NotoCorp/` and `~/.fonts/LiberationCorp-Regular.ttf`):
 
-| | 1.1.33 | 1.1.34 |
+| | 1.1.33 | with 1a and 1c |
 |---|---|---|
 | A style sheet's `local()` finds the private font (both sites, Kontrol and Maximum) | yes | no |
 | BrowserLeaks with the masks ready | 12 fonts, 5 unique metrics, 586 masks | 12 fonts, 5 unique metrics, 96 masks |
