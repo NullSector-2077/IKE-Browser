@@ -310,6 +310,18 @@ def steps(ike, qapp, out):
     while btn._roll.state() == btn._roll.State.Running and time.monotonic() - start < 3:
         yield 20
     out["count"] = [btn.roll_frames, round(time.monotonic() - start, 2)]
+    # the light on the number's rails (1.1.34): one run, at 30 pictures a second at most, then nothing
+    # until the next run two seconds later
+    btn.set_level("balanced")
+    btn.trail_frames = 0
+    btn._trail_run()
+    start = time.monotonic()
+    while btn._trail_at is not None and time.monotonic() - start < 3:
+        yield 20
+    ran = round(time.monotonic() - start, 2)
+    idle = btn.trail_frames
+    yield 800
+    out["trail"] = [idle, ran, btn.trail_frames - idle, btn._trail_timer.isActive()]
 '''
 
 
@@ -320,3 +332,6 @@ def test_the_toolbar_stops_repaints_and_the_count_rises_at_30_pictures(run_ike):
     assert out["colours"][0] == out["colours"][1], out
     frames, seconds = out["count"]
     assert frames and frames <= seconds * 30 + 3, out
+    trail, ran, after, waiting = out["trail"]
+    assert trail and trail <= ran * 30 + 3 and ran < 1.5, out
+    assert after == 0 and waiting, out              # still between two runs, the next one on its way

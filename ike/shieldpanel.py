@@ -382,6 +382,8 @@ class ShieldButton(QToolButton):
         old = self.shown_text() if self.text() else ""
         super().setText(text)
         new = self.shown_text() if self.text() else ""
+        if new and not old:
+            self._trail_wake()
         if old == new or not new or not self._rolling_on():
             return
         from PyQt6.QtCore import QVariantAnimation
@@ -447,6 +449,115 @@ class ShieldButton(QToolButton):
         self._roll_from = None
         side = min(self.width(), self.height(), self.iconSize().height())
         self.update(self._count_area(self.icon_rect().x(), side, self.isRightToLeft()))
+
+    # 1.1.34 (the owner): a light runs along the rails, as along the logo's circuits, there and back
+    # every two seconds, in the colour of the protection level. Only the run itself moves (TRAIL_MS),
+    # between two runs nothing is drawn again; none while the number is not shown, the window is not
+    # on the screen, the level is off or the interface's effects are off
+    TRAIL_MS = 700
+    TRAIL_EVERY = 2000
+    TRAIL_LENGTH = 0.45      # of the rail
+    level = None             # the protection level shown (MainWindow.update_shield)
+
+    def set_level(self, level):
+        if level != self.level:
+            self.level = level
+            self.update()
+        self._trail_wake()
+
+    def _trail_on(self):
+        from . import polish
+        app = getattr(self.window(), "app", None)
+        config = getattr(app, "config", None)
+        win = self.window()
+        return (config is not None and bool(self.text()) and self.level in LEVEL_COLOUR and self.isVisible()
+                and not win.isMinimized() and polish.moving(config, "shield_trail"))
+
+    def _trail_wake(self):
+        """Starts the runs when they may run and are not running yet."""
+        from PyQt6.QtCore import QTimer
+        if getattr(self, "_trail_timer", None) is None:
+            self._trail_timer = QTimer(self)
+            self._trail_timer.setSingleShot(True)
+            self._trail_timer.timeout.connect(self._trail_run)
+        if not self._trail_timer.isActive() and getattr(self, "_trail_at", None) is None and self._trail_on():
+            self._trail_timer.start(400)
+
+    def _trail_run(self):
+        from PyQt6.QtCore import QEasingCurve, QVariantAnimation
+        if not self._trail_on():
+            return                        # asleep until the number, the level or the window wakes it
+        anim = getattr(self, "_trail", None)
+        if anim is None:
+            anim = self._trail = QVariantAnimation(self)
+            anim.setStartValue(0.0)
+            anim.setEndValue(1.0)
+            anim.setDuration(self.TRAIL_MS)
+            anim.setEasingCurve(QEasingCurve.Type.InOutSine)
+            anim.valueChanged.connect(self._trail_frame)
+            anim.finished.connect(self._trail_done)
+        self._trail_back = not getattr(self, "_trail_back", True)     # there, then back
+        self._trail_at = 0.0
+        anim.start()
+        self._trail_timer.start(self.TRAIL_EVERY)
+
+    def _trail_frame(self, v):
+        import time
+
+        from . import polish
+        now = time.monotonic()
+        self._trail_at = float(v)
+        if now - getattr(self, "_trail_painted", -1e9) >= polish.FRAME_MS:
+            self._trail_painted = now
+            self.trail_frames = getattr(self, "trail_frames", 0) + 1
+            side = min(self.width(), self.height(), self.iconSize().height())
+            self.update(self._count_area(self.icon_rect().x(), side, self.isRightToLeft()))
+
+    def _trail_done(self):
+        self._trail_at = None
+        side = min(self.width(), self.height(), self.iconSize().height())
+        self.update(self._count_area(self.icon_rect().x(), side, self.isRightToLeft()))
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self._trail_wake()
+
+    def _paint_trail(self, p):
+        """The light on the rails: a short bright stretch in the level's colour, fading behind it."""
+        from PyQt6.QtGui import QLinearGradient, QPen
+        at = getattr(self, "_trail_at", None)
+        if at is None or self.level not in LEVEL_COLOUR:
+            return
+        lines, width = self.rails()
+        colour = QColor(LEVEL_COLOUR[self.level])
+        p.save()
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        for pts in lines:
+            a, b = pts[0].x(), pts[1].x()          # the octagon's end, the cut end
+            y = pts[0].y()
+            span = b - a
+            go = at if not self._trail_back else 1.0 - at
+            head = a + span * go
+            tail = head - span * self.TRAIL_LENGTH * (1 if not self._trail_back else -1)
+            lo, hi = sorted((head, tail))
+            lo, hi = max(lo, min(a, b)), min(hi, max(a, b))
+            if hi - lo < 0.5:
+                continue
+            g = QLinearGradient(QPointF(tail, y), QPointF(head, y))
+            fade = QColor(colour)
+            fade.setAlphaF(0.0)
+            g.setColorAt(0.0, fade)
+            g.setColorAt(1.0, colour)
+            glow = QColor(colour)
+            glow.setAlphaF(0.28)
+            soft = QLinearGradient(QPointF(tail, y), QPointF(head, y))
+            soft.setColorAt(0.0, fade)
+            soft.setColorAt(1.0, glow)
+            p.setPen(QPen(soft, width + 2.2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+            p.drawLine(QPointF(lo, y), QPointF(hi, y))
+            p.setPen(QPen(g, width + 0.4, Qt.PenStyle.SolidLine, Qt.PenCapStyle.FlatCap))
+            p.drawLine(QPointF(lo, y), QPointF(hi, y))
+        p.restore()
 
     DRUM_ALPHA = 0.30        # the drum behind a turning figure at its strongest (the figure stays on top)
 
@@ -516,6 +627,7 @@ class ShieldButton(QToolButton):
             anim.paint(p, polygon, stroke)
         if self.text():
             self._paint_rails(p)
+            self._paint_trail(p)
 
         text = self.shown_text() if self.text() else ""
         if text and not event.rect().intersects(self._count_area(x, side, rtl)):
