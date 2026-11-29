@@ -2212,6 +2212,9 @@ class SettingsDialog(QDialog):
         cfg["smooth_scrolling"] = self.smooth.isChecked()
         cfg["battery_saver"] = self.battery_saver.isChecked()
         cfg["perm_block"] = [k for k, c in self.perm_block.items() if c.isChecked()]
+        from .webview import enforce_blocks
+        for prof in self.app.all_profiles():
+            enforce_blocks(prof, cfg)         # the sites allowed before are blocked too (1.1.34)
         cfg["experimental_extensions"] = self.ext_on.isChecked()
         old = {c["name"]: c["color"] for c in cfg["containers"]}
         palette = ["#3daee9", "#f67400", "#27ae60", "#9b59b6", "#da4453", "#fdbc4b", "#1abc9c"]

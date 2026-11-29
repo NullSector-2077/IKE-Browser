@@ -339,6 +339,11 @@ def _referer(info):
 
 
 _FULL_VERSION = (b"sec-ch-ua-full-version", b"sec-ch-ua-full-version-list")
+# 1.1.34 (Native Privacy Layer review): at Strict and Maximum JavaScript gives
+# deviceMemory 8 (fingerprint.js) in pages and workers; the client hint a site
+# asked for carried the engine's own value, the computer's memory rounded
+# (4 on a computer with 4 GB), so the page saw two values and the real one
+_DEVICE_MEMORY = (b"sec-ch-device-memory", b"device-memory")
 
 # Strict and Maximum (1.1.25): the network a page is told about, one common
 # set for everyone, the same in JavaScript (fingerprint.js, navigator.connection)
@@ -400,8 +405,9 @@ def _reduce_full_version(info):
     """At Strict and Maximum JavaScript gives Chrome's version as 140.0.0.0
     (fingerprint.js, getHighEntropyValues); the client hints a site asked for
     say the same (1.1.18, owner's decision): before, the headers carried the
-    full version, so the page saw two different ones. Only hints the engine is
-    already sending are changed; none is added."""
+    full version, so the page saw two different ones. The device memory too
+    (1.1.34). Only hints the engine is already sending are changed; none is
+    added."""
     try:
         headers = info.httpHeaders()
     except Exception:
@@ -413,6 +419,8 @@ def _reduce_full_version(info):
             reduced = re.sub(rb'"(\d+)(?:\.\d+)+"', rb'"\1.0.0.0"', value)
             if reduced != value:
                 info.setHttpHeader(name, reduced)
+        elif name.lower() in _DEVICE_MEMORY and bytes(v) != b"8":
+            info.setHttpHeader(name, b"8")          # as JavaScript says (1.1.34)
 
 
 # The names of the two scripts that run in the page's own world: an error's
