@@ -1056,12 +1056,13 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.act_bookbar = A(T("Bookmarks bar"), self._toggle_bookbar, "Ctrl+Shift+B",
                              ("bookmark-toolbar", "user-bookmarks-symbolic"),
                              T("Switch between: only on a new tab, always, hidden"))
-        self.m_dark = menu(T("Dark mode for pages"), "weather-clear-night",
+        self.m_dark = menu(T("Dark mode for pages"), ("contrast", "weather-clear-night"),
                            T("Dark mode: everywhere or only on this site"))
         self.act_dark_all = QAction(icon(("globe", "applications-internet", "web-browser")), T("On everywhere"),
                                     self, checkable=True)
         self.act_dark_all.triggered.connect(lambda on: self._set_dark("on" if on else "off"))
-        self.act_dark_site = QAction(icon(("internet-web-browser", "web-browser", "applications-internet", "globe")),
+        self.act_dark_site = QAction(icon(("view-web-browser-dom-tree", "internet-web-browser", "web-browser",
+                                           "applications-internet", "globe")),
                                      T("On for this site"), self, checkable=True)
         self.act_dark_site.triggered.connect(
             lambda on: self.app.set_site_dark(self.current_host(), on))
@@ -1132,7 +1133,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             a.triggered.connect(lambda on, i=e.id: ikeextensions.set_on(self.app, i, on))
             self.ext_actions[e.id] = a
         self.act_manage_ext = A(T("Manage extensions…"), lambda: self.open_settings("extensions"),
-                                "Ctrl+Shift+A", ("preferences-plugin", "application-x-addon"),
+                                "Ctrl+Shift+A", ("package", "plugins", "preferences-plugin", "application-x-addon"),
                                 T("Switch I.K.E.'s own extensions on and off and change their options"))
 
         # --- Tools
@@ -1145,7 +1146,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
 
         # --- Help
         self.act_shortcuts = A(T("Keyboard shortcuts"), self.show_shortcuts, "F1",
-                               "preferences-desktop-keyboard", T("List the keyboard shortcuts"))
+                               ("configure-shortcuts", "preferences-desktop-keyboard"),
+                               T("List the keyboard shortcuts"))
         self.act_about_qt = QAction(icon(("help-about", "dialog-information")), T("About Qt"), self)
         self.act_about_qt.triggered.connect(lambda: QMessageBox.aboutQt(self))
 
