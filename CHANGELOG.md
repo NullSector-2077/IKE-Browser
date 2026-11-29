@@ -4,6 +4,23 @@
 
 ### Interface
 
+- **The window's buttons are KDE's own** (the owner: "check how KDE's are
+  made"): drawn from Breeze's decoration source (`breezebutton.cpp`). The
+  close button (the window's, the vertical tabs', a tab's under the mouse)
+  is a red disc plain to see at rest with the cross in the title bar's
+  colour, `red.lighter()` under the mouse, `red.darker()` pressed, the
+  inactive window's text colour on an inactive window; the cross runs from
+  5 to 13 of the button's 18 units with Breeze's 1.01 pen. Minimize,
+  maximize and restore are Breeze's own chevrons and diamond, no longer the
+  icon theme's pictures; pressed, their circle is the window's colour mixed
+  30 % toward the text's, as Breeze's.
+- **Toolbar buttons hover as Breeze's flat buttons**: only the Highlight's
+  1-px outline under the mouse, the Highlight at 30 % inside it while
+  pressed, Breeze's rectangle and 4.5-px radius (the fill under the mouse
+  is gone). The translate panel's button is drawn by the desktop's style
+  (Breeze's default button); the error page's button follows Breeze's
+  default button colours, and it, the address box and the theme dialog's
+  colour buttons have Breeze's 5-px corners.
 - **A private window says so with its own button** (the owner): the
   "Private" badge of 1.1.33 is gone; in a private window the toolbar's
   "New private window" button is shown on, its icon a light pink on a soft
