@@ -15,4 +15,5 @@ version it was written and what supersedes parts of it.
 | [web-compat-2026-11.md](web-compat-2026-11.md) | Web compatibility campaign (1.1.30): 44 sites and the web technologies at every protection level, the worker problem at Kontrol and Maximum, its solutions |
 | [worker-guard-study.md](worker-guard-study.md) | Worker guard study (1.1.32): protecting the sites' own workers through a DevTools channel, and why it is not adopted |
 | [fp-audit-1.1.32.md](fp-audit-1.1.32.md) | Fingerprinting audit of 1.1.32: what a site can read in each place (page, frames, workers) at each level |
+| [npl-study.md](npl-study.md) | Native Privacy Layer study (1.1.33): which fingerprinting values the engine itself can normalise in every context (cores: yes; per-site noise, canvas, WebGL, fonts: no), a shared-worker hub for Maximum (sharing proven, protection not yet), compared with Brave; pending owner decisions |
 | [tests-and-performance.md](tests-and-performance.md) | Measurements from 1.0.1 to 1.1.25: start, tabs, page loads, memory, fingerprinting and frame guard costs, Speedometer |
