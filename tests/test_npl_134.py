@@ -88,6 +88,32 @@ def test_the_interface_draws_every_script_at_kontrol(run_ike):
         assert out[k]["notdef"] == 0 and all(out[k]["families"]), (k, out[k])
 
 
+def test_fallback_scripts_keep_regular_and_bold_only(tmp_path):
+    """1.1.35: at Kontrol and Maximum the Noto families of single scripts are
+    read only in Regular and Bold (CORE_FILES keep every weight): every script
+    still has a font, and their other weights are not names a page can find
+    (fewer masks in every document)."""
+    if not shutil.which("fc-list"):
+        pytest.skip("fontconfig's tools are not installed")
+    from ike import fontallow
+    base = {k: v for k, v in os.environ.items() if not k.startswith(("FONTCONFIG", "XDG_"))}
+    env = dict(base)
+    (tmp_path / "cfg").mkdir()
+    if fontallow.apply("strict", tmp_path / "cfg", env) is None:
+        pytest.skip("none of the allowed families is installed")
+    text = open(env["FONTCONFIG_FILE"]).read()
+    assert "/usr/share/fonts/*/Noto*-Regular.*" in text and "/usr/share/fonts/*/Noto*</glob>" not in text
+    names = {n.strip() for line in subprocess.run(["fc-list", ":", "family"], env=env, capture_output=True,
+                                                  text=True).stdout.splitlines() for n in line.split(",")}
+    single = [n for n in names if n.startswith(("Noto Sans ", "Noto Serif ")) and "CJK" not in n
+              and n.split()[-1] in ("Light", "Medium", "Thin", "Black", "ExtraLight", "SemiBold", "ExtraBold")]
+    assert not single, sorted(single)[:10]
+    for cp in ("0915", "0e01", "1200", "1780", "0d9a", "1000", "0f40", "13a0", "4e2d", "0628"):
+        if subprocess.run(["fc-list", ":charset=" + cp, "family"], env=base, capture_output=True, text=True).stdout.strip():
+            assert subprocess.run(["fc-list", ":charset=" + cp, "family"], env=env, capture_output=True,
+                                  text=True).stdout.strip(), cp
+
+
 PERM_PAGE = b"""<!doctype html><body><script>
 window.res = {before: Notification.permission};
 Notification.requestPermission().then(function (r) { window.res.after = r; window.res.done = 1; });
