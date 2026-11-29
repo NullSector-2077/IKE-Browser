@@ -79,6 +79,34 @@ def _note(text):
         _trace.flush()
 
 
+_loads = {}
+_asked = [0]
+
+
+def _pages():
+    """Each tab's page: its address, whether it loads, its renderer and how often it (re)loaded; and a
+    trivial question to each, answered in the report when it comes (a page that never answers has a
+    renderer that is busy or stuck)."""
+    try:
+        for wi, w in enumerate(list(ike.windows)):             # noqa: F821
+            for vi, v in enumerate(list(w.all_views())):
+                key = id(v)
+                if key not in _loads:
+                    _loads[key] = [0, 0]
+                    v.loadStarted.connect(lambda k=key: _loads[k].__setitem__(0, _loads[k][0] + 1))
+                    v.loadFinished.connect(lambda _ok, k=key: _loads[k].__setitem__(1, _loads[k][1] + 1))
+                page = v.page()
+                _note("  tab %d.%d %s loading=%s renderer=%s loads started/finished=%s"
+                      % (wi, vi, v.url().toString()[:60], getattr(v, "loading", "?"),
+                         page.renderProcessPid(), _loads[key]))
+                _asked[0] += 1
+                n = _asked[0]
+                page.runJavaScript("1 + 1", 0, lambda r, n=n, t=(wi, vi): _note("  answer %d from tab %d.%d: %r" % (n, t[0], t[1], r)))
+                _note("  question %d sent to tab %d.%d" % (n, wi, vi))
+    except Exception as e:                     # the report never stops the test
+        _note("  (pages not read: %r)" % e)
+
+
 def _where():
     frame = getattr(_gen, "gi_frame", None) if _gen is not None else None
     if frame is not None:
@@ -86,6 +114,7 @@ def _where():
         traceback.print_stack(frame, file=_trace)
     else:
         _note("the steps have not started" if _gen is None else "the steps have ended")
+    _pages()
 
 
 _limit = float(os.environ.get("IKE_TEST_TIMEOUT") or 0)
