@@ -180,7 +180,7 @@ def build(view, req):
             add(T("Fill login on this page"), win.fill_login,
                 ("password-show-on", "dialog-password-symbolic", "object-locked"))
             add(T("Insert a generated password"), lambda: _insert_password(view),
-                ("dialog-password", "object-locked"))
+                ("password-generate", "dialog-password", "object-locked"))
     if sel:
         short = sel.strip().replace("\n", " ")
         short = short if len(short) < 28 else short[:27] + "…"
@@ -189,7 +189,8 @@ def build(view, req):
                                 container=container), "edit-find")
         if not has_link and "." in sel and " " not in sel.strip() and len(sel) < 300:
             add(T("Open “%s”") % short, lambda: win.add_tab(QUrl.fromUserInput(sel.strip()),
-                                                           after=view, container=container))
+                                                           after=view, container=container),
+                ("go-jump-locationbar", "go-jump", "globe"))
     if sel or editable:
         menu.addSeparator()
 
@@ -200,7 +201,7 @@ def build(view, req):
             # 1.1.34: the new tab page's own entries, as KDE's desktop menu has "Enter Edit Mode"
             from . import newtabmenu
             add(T("Enter Edit Mode"), lambda: newtabmenu.enter_edit(win), ("document-edit", "document-edit-symbolic", "preferences-desktop-theme"))
-            add(T("Background photo"), lambda: _photo_menu(win), ("preferences-desktop-wallpaper", "image-x-generic"))
+            add(T("Background photo"), lambda: _photo_menu(win), ("viewimage", "image-x-generic", "preferences-desktop-wallpaper"))
             add(T("New tab page settings…"), lambda: win.open_settings("newtab"), ("configure", "emblem-system-symbolic"))
             menu.addSeparator()
         h = view.history()

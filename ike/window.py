@@ -983,7 +983,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                                  "Ctrl+Shift+N", ("view-private", "preferences-system-privacy-symbolic"),
                                  T("Browse without saving history, cookies or cache"))
         self.act_pdf = A(T("Save as PDF…"), self.save_pdf, None,
-                         ("document-export", "application-pdf", "document-save"),
+                         ("application-pdf", "document-export", "document-save"),
                          T("Export the page as a PDF document"))
         self.act_print = A(T("Print…"), self.print_page, "Ctrl+P", "document-print",
                            T("Print the current page"))
@@ -1074,7 +1074,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.act_fullscreen = A(T("Full screen"), self.toggle_fullscreen, "F11", "view-fullscreen",
                                 T("Show the page on the whole screen"))
         self.act_source = A(T("Page source"), self.view_source, "Ctrl+U",
-                            ("format-text-code", "text-html", "view-source"),
+                            ("text-html", "format-text-code", "view-source"),
                             T("Show the HTML source of the page"))
         self.act_devtools = A(T("Developer tools"), lambda: self.open_devtools(), ["F12", "Ctrl+Shift+I"],
                               ("tools-report-bug", "bug-symbolic", "utilities-terminal-symbolic"),
