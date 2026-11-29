@@ -297,7 +297,7 @@ class WindowFeatures:
                           QStyle.StandardPixmap.SP_FileDialogListView))
         ws.aboutToShow.connect(lambda: self._fill_ws_menu(ws))
         self.act_passwords = A(T("Passwords…"), self.app.show_passwords, "Ctrl+Shift+K",
-                               ("dialog-password", "object-locked"),
+                               ("password-copy", "dialog-password", "object-locked"),
                                T("Saved logins, password generator, import and export"))
         self.act_fill_login = A(T("Fill login on this page"), self.fill_login, "Ctrl+Shift+L",
                                 ("password-show-on", "dialog-password-symbolic", "object-locked"),
@@ -316,16 +316,18 @@ class WindowFeatures:
                              ("system-suspend", "media-playback-pause-symbolic", "media-playback-pause"),
                              T("Free the memory used by background tabs"))
         self.act_resources = A(T("Site resources…"), self.app.show_resources, "Shift+Esc",
-                               "utilities-system-monitor",
+                               ("view-statistics", "utilities-system-monitor"),
                                T("Memory, CPU and network used by each site, with optional limits"))
         self.act_watches = A(T("Watched pages…"), self.app.show_watches, None,
                              ("view-visible", "view-reveal-symbolic", "document-open-recent-symbolic", "view-history"),
                              T("Pages and parts of pages you get notified about when they change"))
         self.act_permissions = A(T("Site permissions…"), self.app.show_permissions, None,
-                                 ("preferences-security", "object-locked", "security-high-symbolic"),
+                                 ("firewall-applet-shields_up-symbolic", "preferences-security", "object-locked",
+                                  "security-high-symbolic"),
                                  T("Camera, microphone, location, notifications and clipboard access per site"))
         self.act_store = A(T("Chrome Web Store"), self.open_web_store, None,
-                           ("plugins", "application-x-addon-symbolic", "application-x-addon", "preferences-plugin"),
+                           ("view-app-grid-symbolic", "plugins", "application-x-addon-symbolic", "application-x-addon",
+                            "preferences-plugin"),
                            T("Browse extensions; on an extension page use “Install in I.K.E.”"))
 
     def ext_on(self, ext_id):
@@ -653,6 +655,10 @@ class WindowFeatures:
                     btn.setProperty("ike_no_arrow", True)
                     self._hover.take(btn)
         # the toolbar builds a new button whenever an action is inserted
+        if self.private and (self.act_tb_private in want_left or self.act_tb_private in want_right):
+            # the private window's own button stays on, in pink (1.1.34)
+            from . import polish
+            polish.private_button(nav.widgetForAction(self.act_tb_private), self.act_tb_private)
         for key, act in by_key.items():
             if act in want_left or act in want_right:
                 button = nav.widgetForAction(act)
@@ -747,6 +753,7 @@ class WindowFeatures:
                                  disc=round(CloseButtonStyle.SIZE * self.WINDOW_BUTTON_SCALE))
                 b.setAutoRaise(True)
                 b.setIcon(_theme((name, name + "-symbolic"), fallback))
+                b.kind = name[len("window-"):]       # Breeze's own symbol (WindowButton.SYMBOLS)
                 if name == "window-maximize":
                     self._max_btn = b
             b.setToolTip(tip)
@@ -770,6 +777,8 @@ class WindowFeatures:
         SP = QStyle.StandardPixmap
         b.setIcon(_theme(("window-restore", "window-restore-symbolic"), SP.SP_TitleBarNormalButton) if big
                   else _theme(("window-maximize", "window-maximize-symbolic"), SP.SP_TitleBarMaxButton))
+        b.kind = "restore" if big else "maximize"
+        b.update()
         b.setToolTip(T("Restore") if big else T("Maximize"))
 
     def _toggle_titlebar(self):
@@ -1584,7 +1593,8 @@ class WindowButton(QToolButton):
     toolbar Qt would draw it at the toolbar's icon size). Under the mouse a circle
     comes in, as the close button's red one (1.1.6); since 1.1.33 as Breeze's
     window buttons in Dolphin: full, in the text's colour, the symbol on it in
-    the window's colour."""
+    the window's colour; since 1.1.34 the symbol is Breeze's own drawing too
+    (SYMBOLS), not the icon theme's picture."""
 
     def __init__(self, parent, side, config=None, disc=None):
         super().__init__(parent)
@@ -1619,16 +1629,41 @@ class WindowButton(QToolButton):
         return hint
 
     def circle(self):
-        """The hover's circle: the close button's disc, placed as it places it."""
+        """The hover's circle, in the middle of the button (the close button's disc's size)."""
         from PyQt6.QtCore import QRectF
-        if self._disc:
-            c, d = self.rect().center(), float(self._disc)
-            return QRectF(c.x() - d / 2 + 0.5, c.y() - d / 2 + 0.5, d, d)
-        d = min(self.width(), self.height()) - 4
+        d = float(self._disc) if self._disc else min(self.width(), self.height()) - 4
         return QRectF((self.width() - d) / 2, (self.height() - d) / 2, d, d)
 
     def minimumSizeHint(self):
         return self.sizeHint()
+
+    # Breeze's own window buttons (kdecoration/breezebutton.cpp, drawIcon), in
+    # the 18 units of the button's circle
+    SYMBOLS = {
+        "minimize": ((4, 7), (9, 12), (14, 7)),
+        "maximize": ((4, 11), (9, 6), (14, 11)),
+        "restore": ((4, 9), (9, 4), (14, 9), (9, 14)),     # closed: the diamond
+    }
+
+    def colours(self, level, pressed):
+        """(circle, symbol) as Breeze's decoration: nothing at rest and the symbol
+        in the text's colour; under the mouse a circle in the text's colour
+        coming in, the symbol turning to the window's colour; pressed, the
+        circle the window's colour mixed 30 % toward the text's."""
+        from PyQt6.QtGui import QColor, QPalette
+
+        from .effects import blend
+        pal = self.palette()
+        title = QColor(pal.color(QPalette.ColorRole.Window))
+        font = QColor(pal.color(QPalette.ColorRole.WindowText))
+        if pressed:
+            return blend(title, font, 0.3), title
+        level = max(0.0, min(1.0, level))
+        if level <= 0:
+            return None, font
+        circle = QColor(font)
+        circle.setAlphaF(font.alphaF() * level)
+        return circle, blend(font, title, level)
 
     def paintEvent(self, event):
         from . import polish
@@ -1637,54 +1672,35 @@ class WindowButton(QToolButton):
             p = QStylePainter(self)
             p.drawComplexControl(QStyle.ComplexControl.CC_ToolButton, self._option())
             return
-        from PyQt6.QtGui import QColor, QIcon, QPainter, QPalette
+        from PyQt6.QtCore import QPointF
+        from PyQt6.QtGui import QPainter, QPen, QPolygonF
+
+        from .closebutton import BREEZE_PEN
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        level = self._glide.value
-        if self.isDown():
-            level = 1.4
         circle = self.circle()
-        # 1.1.33 (the owner): as Breeze's window buttons in Dolphin, a full circle in the
-        # text's colour (white on a dark theme) under the mouse, the symbol in the
-        # window's colour on it; pressed, a little softer
-        pal = self.palette()
-        strength = min(1.0, level) * (0.75 if self.isDown() else 1.0)
-        if strength > 0:
-            ink = QColor(pal.color(QPalette.ColorRole.WindowText))
-            ink.setAlphaF(strength)
+        # 1.1.34 (the owner): exactly KDE's own buttons, as Breeze's source draws them
+        fill, ink = self.colours(self._glide.value, self.isDown() and self.isEnabled())
+        if not self.isEnabled():
+            fill = None
+            ink.setAlphaF(ink.alphaF() * 0.5)
+        if fill is not None:
             p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(ink)
+            p.setBrush(fill)
             p.drawEllipse(circle)
         if polish.keyboard_focus(self):          # reached with Tab: Breeze's ring
-            polish.focus_ring(p, circle.adjusted(-1.5, -1.5, 1.5, 1.5), pal)
-        mode = QIcon.Mode.Normal if self.isEnabled() else QIcon.Mode.Disabled
-        s = self._side
-        target = QRect((self.width() - s) // 2, (self.height() - s) // 2, s, s)
-        if strength <= 0:
-            self.icon().paint(p, target, Qt.AlignmentFlag.AlignCenter, mode)
+            polish.focus_ring(p, circle.adjusted(-1.5, -1.5, 1.5, 1.5), self.palette())
+        u = circle.width() / 18.0
+        pen = QPen(ink, max(BREEZE_PEN, BREEZE_PEN * u))
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        kind = getattr(self, "kind", "minimize")
+        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin if kind == "restore" else Qt.PenJoinStyle.MiterJoin)
+        p.setPen(pen)
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        points = QPolygonF([QPointF(circle.left() + x * u, circle.top() + y * u)
+                            for x, y in self.SYMBOLS.get(kind, self.SYMBOLS["minimize"])])
+        if kind == "restore":
+            p.drawPolygon(points)
         else:
-            # the symbol fades from its own colour to the window's as the circle comes in
-            p.setOpacity(1.0 - min(1.0, level))
-            self.icon().paint(p, target, Qt.AlignmentFlag.AlignCenter, mode)
-            p.setOpacity(min(1.0, level))
-            p.drawPixmap(target, self._symbol(pal.color(QPalette.ColorRole.Window), mode))
-            p.setOpacity(1.0)
+            p.drawPolyline(points)
         p.end()
-
-    def _symbol(self, colour, mode):
-        """The icon in one colour (the window's: on the hover's circle)."""
-        from PyQt6.QtGui import QPainter, QPixmap
-        dpr = self.devicePixelRatioF()
-        key = (colour.rgba(), mode, dpr, self.icon().cacheKey(), self._side)
-        if key != getattr(self, "_symbol_key", None):
-            src = self.icon().pixmap(QSize(self._side, self._side), dpr, mode)
-            pm = QPixmap(src.size())
-            pm.setDevicePixelRatio(src.devicePixelRatio())
-            pm.fill(Qt.GlobalColor.transparent)
-            q = QPainter(pm)
-            q.drawPixmap(0, 0, src)
-            q.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
-            q.fillRect(pm.rect(), colour)
-            q.end()
-            self._symbol_key, self._symbol_pm = key, pm
-        return self._symbol_pm

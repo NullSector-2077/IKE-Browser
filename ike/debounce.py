@@ -13,10 +13,16 @@ click, and the page opens sooner. Google's AMP copies of articles
 way to the article on the publisher's own site.
 
 The rules are Brave's own public list (``brave-lists/debounce.json`` of
-https://github.com/brave/adblock-lists, MPL-2.0, shipped unchanged as
-``ike/resources/brave-debounce.json``; ``components.json`` entry
-``brave-debounce`` keeps it up to date). A link no rule names is never
-touched. On top of the list, I.K.E.'s own limits:
+https://github.com/brave/adblock-lists, MPL-2.0). Since 1.1.34 the browser
+fetches it itself once a day (the owner's decision, as Dark Reader's lists
+since 1.1.27: no new version of I.K.E. for a change of a list): https only,
+from raw.githubusercontent.com only, no cookies, nothing about the user;
+a download too large, not JSON, not a list of rules, much shorter than the
+copy I.K.E. came with or with too many rules I.K.E. refuses is refused, and
+the last good copy stays. ``ike/resources/brave-debounce.json`` (the copy
+I.K.E. came with) is used at the first start and whenever no good copy was
+fetched. A link no rule names is never touched; a list that cannot be read
+touches no link. On top of the list, I.K.E.'s own limits:
 
 - a rule only names trackers: a pattern for every site ("*://*/*") or for a
   whole public suffix ("*.co.uk") is left out, a template may only lead to
@@ -44,6 +50,7 @@ import binascii
 import functools
 import json
 import re
+import time
 from urllib.parse import parse_qsl, unquote, urlsplit
 
 try:                                       # the parser of re (Python 3.11 and later)
@@ -80,16 +87,141 @@ def _rules_path():
     return RES_DIR / LIST_FILE
 
 
+def bundled():
+    """The list I.K.E. came with (raw JSON data), or None."""
+    try:
+        return json.loads(_rules_path().read_text("utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
 @functools.lru_cache(maxsize=1)
 def rules():
-    """The usable rules of the shipped list, compiled once: a tuple of
+    """The usable rules, compiled once: those of the list the browser fetched (load_fetched)
+    when there is a good one, else of the list I.K.E. came with: a tuple of
     (include patterns, exclude patterns, action, param, prepend scheme, template).
     An unreadable list gives no rules (nothing is skipped)."""
-    try:
-        data = json.loads(_rules_path().read_text("utf-8"))
-    except (OSError, ValueError):
+    data = load_fetched()
+    if data is None:
+        data = bundled()
+    if data is None:
         return ()
     return compile_rules(data)
+
+
+def reset():
+    """The next link opened takes the list fetched now."""
+    rules.cache_clear()
+
+
+# --- the list fetched by the browser (1.1.34) ------------------------------------------
+SOURCE = "https://raw.githubusercontent.com/brave/adblock-lists/master/brave-lists/debounce.json"
+HOST = "raw.githubusercontent.com"
+MAX_BYTES = 2 * 1024 * 1024
+UPDATE_INTERVAL = 24 * 3600
+RETRY_FAILED_AFTER = 3 * 3600
+# a list with more than this share of its rules refused by I.K.E.'s limits is taken for a list
+# I.K.E. cannot trust (Brave's list is all trackers and AMP: almost every rule is usable)
+MAX_REFUSED_SHARE = 0.2
+# a list with less than this share of the usable rules of the copy I.K.E. came with is taken
+# for a cut or broken download (Brave's list only grows)
+MIN_SHARE = 0.5
+STORE_NAME = "brave-debounce.json"
+
+
+def check(data, bundled_data=None):
+    """Why a fetched list cannot be used, or "" (bundled_data: the copy I.K.E. came with)."""
+    if not isinstance(data, list) or not data or not all(isinstance(r, dict) for r in data):
+        return "not a list of rules"
+    refused = []
+    usable = compile_rules(data, refused=refused)
+    if len(refused) > len(data) * MAX_REFUSED_SHARE:
+        return "%d of %d rules refused by I.K.E.'s limits" % (len(refused), len(data))
+    if bundled_data:
+        have = len(compile_rules(bundled_data))
+        if have and len(usable) < have * MIN_SHARE:
+            return "%d usable rules where I.K.E. came with %d" % (len(usable), have)
+    if not usable:
+        return "no usable rule"
+    return ""
+
+
+def store_path():
+    from .config import DATA_DIR
+    return DATA_DIR / STORE_NAME
+
+
+def load_fetched():
+    """The list the browser fetched and kept (raw JSON data), or None when there is none or it
+    is not good (then the copy I.K.E. came with is used)."""
+    try:
+        data = json.loads(store_path().read_text("utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if not check(data) else None
+
+
+def fetch(bundled_data=None, opener=None):
+    """Fetch and check Brave's list (blocking; the background thread runs it). Returns the
+    list to keep, or raises ValueError with the reason."""
+    if opener is None:
+        from . import doh
+        opener = doh.urlopen
+    import urllib.request
+
+    from . import osinfo
+    req = urllib.request.Request(SOURCE, headers={"User-Agent": osinfo.browser_user_agent()})
+    with opener(req, timeout=40) as r:
+        final = urlsplit(r.geturl())
+        if final.scheme != "https" or (final.hostname or "").lower() != HOST:
+            raise ValueError("redirected away from %s" % HOST)
+        length = r.headers.get("Content-Length")
+        if length and int(length) > MAX_BYTES:
+            raise ValueError("too large")
+        raw = r.read(MAX_BYTES + 1)
+    if len(raw) > MAX_BYTES or b"\x00" in raw:
+        raise ValueError("too large or not text")
+    try:
+        data = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        raise ValueError("not JSON") from None
+    why = check(data, bundled_data)
+    if why:
+        raise ValueError(why)
+    return data
+
+
+def save(data):
+    path = store_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, separators=(",", ":")), "utf-8")
+    tmp.replace(path)
+
+
+def needs_update(config):
+    if not config["auto_update"]:
+        return False
+    return time.time() - (config.get("last_debounce_update") or 0) > UPDATE_INTERVAL
+
+
+def make_thread(parent=None):
+    """A background thread that fetches, checks and keeps the list; its signal done(ok, reason)
+    comes back on the thread that made it. A failure keeps the list in use."""
+    from PyQt6.QtCore import QThread, pyqtSignal
+    bundled_data = bundled()
+
+    class Fetch(QThread):
+        done = pyqtSignal(bool, str)
+
+        def run(self):
+            try:
+                save(fetch(bundled_data))
+                self.done.emit(True, "")
+            except Exception as e:          # the list in use stays as it is
+                self.done.emit(False, str(e)[:300])
+
+    return Fetch(parent)
 
 
 def compile_rules(data, site_of=None, refused=None):

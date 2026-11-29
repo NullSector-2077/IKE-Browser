@@ -46,7 +46,7 @@ class Pill(QLabel):
         pal = self.palette()
         back = QColor(pal.color(QPalette.ColorRole.Highlight) if strong else pal.color(QPalette.ColorRole.Mid))
         back.setAlphaF(0.30 if strong else 0.35)
-        self.setStyleSheet("QLabel { background: rgba(%d, %d, %d, %d); border-radius: 9px; padding: 1px 8px; }"
+        self.setStyleSheet("QLabel { background: rgba(%d, %d, %d, %d); border-radius: 3px; padding: 1px 8px; }"
                            % (back.red(), back.green(), back.blue(), back.alpha()))
 
     def show_count(self, n):

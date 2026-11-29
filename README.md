@@ -12,7 +12,7 @@ The interface, the protections, the password manager and the updater are
 I.K.E.'s own code (Python and Qt). Pages are drawn by Qt WebEngine, the
 Chromium engine, which Arch Linux provides and keeps up to date.
 
-**Version 1.1.33** - see [CHANGELOG.md](CHANGELOG.md).
+**Version 1.1.34** - see [CHANGELOG.md](CHANGELOG.md).
 
 ## What makes I.K.E. special
 
@@ -30,9 +30,10 @@ The octagon also tells you how the page went. A short green glow means the
 page loaded well and I.K.E. has nothing to report (it does not prove the
 site is safe). Slow yellow or orange pulses mean a protection may be stopping
 a feature of the site; red means one of I.K.E.'s safety warnings is in
-effect. Nothing is ever switched off by itself: "Repair this site" finds the
-protection that is the probable cause and turns off only that one, for that
-site only, and "Undo the repair" brings it back.
+effect. Nothing is ever switched off by itself: "Repair this site" turns off
+one protection at a time, the probable cause first, every other staying on,
+until the page works; only that one stays off, for that site only, and
+"Undo the repair" brings it back.
 
 ### Same site, free way
 
@@ -42,6 +43,19 @@ companies stay blocked. Fewer sites break, and the protection that matters
 stays on. Ads served from the site's own domain are only hidden. Kontrol and
 Maximum check every request, and video sites such as YouTube are always
 checked.
+
+### I.K.E. Native Protection Layer (experimental)
+
+Since 1.1.34 part of the protection happens inside the web engine itself,
+before any page script runs: the **I.K.E. Native Protection Layer (NPL)**.
+At Kontrol and Maximum the engine itself keeps a font of the user's own
+private (only the common families, and only from the system's font
+folders), and tells sites the same memory as I.K.E.'s page scripts; those
+scripts, the Engine Privacy Layer, keep doing what only they can do, such as
+the noise that differs for every site. Each step is measured before it goes
+in, so that the engine takes over work only where it gives at least the
+same protection; it is experimental and grows one step at a time
+([docs/review/npl-review.md](docs/review/npl-review.md)).
 
 ### Fingerprinting noise for each site
 
@@ -115,7 +129,7 @@ Install a ready-made package from the
 [releases page](https://github.com/NullSector-2077/IKE-Browser/releases):
 
 ```bash
-sudo pacman -U ike-browser-1.1.33-1-x86_64.pkg.tar.zst
+sudo pacman -U ike-browser-1.1.34-1-x86_64.pkg.tar.zst
 ```
 
 or build it from a clone of this repository:
