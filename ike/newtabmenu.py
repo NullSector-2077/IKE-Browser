@@ -265,7 +265,7 @@ def build(win, which, editing=False):
         if which in newtab.ELEMENTS:
             a = m.addAction(_icon(("edit-delete-remove", "edit-delete")), T("Remove"))
             a.triggered.connect(lambda _c=False, el=which: _remove(win, el))
-        a = m.addAction(_icon(("document-edit", "edit-entry")), T("Enter Edit Mode"))
+        a = m.addAction(_icon(("document-edit",)), T("Enter Edit Mode"))
         a.triggered.connect(lambda _c=False: enter_edit(win))
     m.addSeparator()
     a = m.addAction(_icon(("configure",)), T("Settings"))

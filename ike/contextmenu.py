@@ -199,7 +199,7 @@ def build(view, req):
         if is_newtab(view.url()):
             # 1.1.34: the new tab page's own entries, as KDE's desktop menu has "Enter Edit Mode"
             from . import newtabmenu
-            add(T("Enter Edit Mode"), lambda: newtabmenu.enter_edit(win), ("document-edit", "edit-entry"))
+            add(T("Enter Edit Mode"), lambda: newtabmenu.enter_edit(win), ("document-edit",))
             add(T("Background photo"), lambda: _photo_menu(win), ("preferences-desktop-wallpaper", "image-x-generic"))
             add(T("New tab page settings…"), lambda: win.open_settings("newtab"), "configure")
             menu.addSeparator()
