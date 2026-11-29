@@ -252,6 +252,9 @@ def steps(ike, qapp, out):
                     rec["cross"] = yield from read(f, CROSS_READ)
                     rec["cross_stats"] = yield from read(f, "__STATS__", 1)
             rec["processes"] = processes()
+            import sys
+            rec["engine_flags"] = [a for a in (os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", "").split() + sys.argv)
+                                   if "sandbox" in a or "site" in a]
         rec["hits"] = hits()
 '''
 

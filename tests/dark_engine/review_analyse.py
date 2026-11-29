@@ -224,6 +224,8 @@ def perf(folder):
             "frame_p95_ms": summary(series(lambda r: frames(r) is not None and float(np.percentile(frames(r), 95)) or None)),
             "frame_max_ms": summary(series(lambda r: frames(r) is not None and float(frames(r).max()) or None)),
             "long_tasks_ms": summary(series(lambda r: r.get("scroll") and float(sum(r["scroll"]["lt"])))),
+            "seen_ms_total": summary(series(lambda r: r["stats_scroll"] and r["stats_scroll"].get("seenMs"))),
+            "seen_runs": summary(series(lambda r: r["stats_scroll"] and r["stats_scroll"].get("seen"))),
             "pictures": summary(series(lambda r: r["stats_load"] and r["stats_load"]["pictures"])),
         }
     return out

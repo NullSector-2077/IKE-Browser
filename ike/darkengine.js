@@ -438,7 +438,7 @@
       p.state = data ? 'dark' : 'keep';
       p.data = data;
       pendingPictures--;
-      if (!data) halosLater();
+      if (!data) seenLater();
       if (data) pictureChars += data.length;
       stats.pictureCacheChars = pictureChars;
       var w = p.waiting;
@@ -909,7 +909,7 @@
   // while adopted, so their records must not keep replaced sheets alive.
   var recs = new Map(), adoptedRecords = new WeakMap(), generatedStyles = new WeakSet();
   var stats = { sheets: 0, fetched: 0, rules: 0, ms: 0, batches: 0, looks: 0, looksMs: 0, pictures: 0,
-    pictureCacheEntries: 0, pictureCacheChars: 0, sniffs: 0, moving: 0,
+    pictureCacheEntries: 0, pictureCacheChars: 0, sniffs: 0, moving: 0, seen: 0, seenMs: 0,
     shadowRoots: 0 };
   function own(el) { return generatedStyles.has(el); }
   // The first value of every property written into the page's own rules and
@@ -984,10 +984,22 @@
     if (haloTimer || off) return;
     haloTimer = setTimeout(function () { haloTimer = 0; if (ready.done) quiet(halos); }, 300);
   }
+  // the window's points are looked at once the page is still: 400 ms after the
+  // last scroll, press or picture (not while it scrolls: 25 hit tests each time)
+  var seenTimer = 0;
+  function seenLater() {
+    if (off) return;
+    clearTimeout(seenTimer);
+    seenTimer = setTimeout(function () {
+      seenTimer = 0;
+      if (ready.done) quiet(function () { var marks = []; seenNow(marks); halo(marks); });
+    }, 400);
+  }
+  function halo(marks) { for (var m = 0; m < marks.length; m++) marks[m].classList.add('ike-de-halo'); }
   // only the pictures near the window (the rest when the page is scrolled to
   // them), everything read first and the marks written once at the end, so
   // that the page is laid out once
-  function halos() {
+  function halos(all) {
     if (off || !ready.done) return;
     var imgs = dqa('img'), far = innerHeight, marks = [];
     for (var i = 0; i < imgs.length; i++) {
@@ -1004,14 +1016,13 @@
         textsOver(box, img, r, marks);
       }
     }
-    seenNow(marks);
-    for (var m = 0; m < marks.length; m++) marks[m].classList.add('ike-de-halo');
+    if (all === true) seenNow(marks);
+    halo(marks);
   }
-  addEventListener('scroll', halosLater, { passive: true, capture: true });
-  // what the page shows when it is used (a panel opened by a click, a menu by a key)
+  addEventListener('scroll', function () { halosLater(); seenLater(); }, { passive: true, capture: true });
+  // what the page shows when it is used (a panel opened by a click or a touch)
   var tapped = null;
-  addEventListener('pointerdown', function (e) { tapped = e.target; halosLater(); }, { passive: true, capture: true });
-  addEventListener('keydown', halosLater, { passive: true, capture: true });
+  addEventListener('pointerdown', function (e) { tapped = e.target; seenLater(); }, { passive: true, capture: true });
   // --- what the window shows, looked at in a few points ------------------------------
   // The elements at 25 points of the window and their ancestors, when the page has
   // settled, is scrolled or used (no scan of the whole page, no timer of its own): a
@@ -1021,6 +1032,10 @@
   // is judged once.
   var looked = new WeakSet(), canvasTries = new WeakMap(), chartProbe = null;
   function seenNow(marks) {
+    var t0 = performance.now();
+    try { seenAt(marks); } finally { stats.seen++; stats.seenMs += performance.now() - t0; }
+  }
+  function seenAt(marks) {
     var w = innerWidth, h = innerHeight, body = dBody(), root = dRoot(), at = new Set();
     hosts.forEach(function (x) { if (!x.isConnected) hosts.delete(x); else if (x.shadowRoot) shadow(x); });
     // what the reader last pressed on (a widget that drew itself in a shadow root since)
@@ -2158,7 +2173,7 @@
     // CSS-in-JS and components that start late: looked at again a few times
     // (at 1.5 s once more every element: a page's script that attaches its shadow roots
     // just after the page arrived; later ones are found where the window shows them)
-    [500, 1500, 4000, 10000].forEach(function (t) { setTimeout(function () { quiet(function () { hosts.forEach(function (h) { if (h.shadowRoot) shadow(h); }); if (t === 1500) scanRoots(); grown(true); checkIcons(); halos(); }); }, t); });
+    [500, 1500, 4000, 10000].forEach(function (t) { setTimeout(function () { quiet(function () { hosts.forEach(function (h) { if (h.shadowRoot) shadow(h); }); if (t === 1500) scanRoots(); grown(true); checkIcons(); halos(true); }); }, t); });
     // pictures that arrive later (as the page is scrolled): their captions too
     _listen.call(document, 'load', function (e) { if (e.target && e.target.localName === 'img') halosLater(); }, true);
   }
