@@ -74,9 +74,9 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # how many parallel jobs run the suite, for the sources and for the installed
-  # package each: the one number to change (the gate checks every one of them)
-  SHARDS: "4"
+  # how many parallel jobs run the suite as installed: the one number to change (the gate checks every one
+  # of them). 5 since 2026-11-29 (the owner): a release round then fills GitHub's 20 machines, no more
+  SHARDS: "5"
 
 jobs:
   # A push to main of code that already passed this workflow on its pull request (the owner's order of
@@ -151,6 +151,10 @@ jobs:
     if: ${{ !cancelled() && needs.adopt.outputs.run == '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    # actions: read for main's last test results (the durations); the code it runs is main's own copy
+    permissions:
+      contents: read
+      actions: read
     outputs:
       parts: ${{ steps.parts.outputs.matrix }}
       snapshot: ${{ steps.snapshot.outputs.snapshot }}
@@ -195,6 +199,41 @@ jobs:
           parts.append({"kind": "styles", "shard": 0, "name": "Arch Linux styles"})
           print("matrix=" + json.dumps({"include": parts}, separators=(",", ":")))
           PY
+      # The durations every part and the gate balance the parts by (2026-11-29, the owner: dynamic balancing
+      # on Arch too): tools/test-timings.json brought up to date with the durations of main's last run of
+      # tests.yml (as tests.yml's own plan), with main's own copy of the tool; without them, the file as it is.
+      # Every part and the gate read the same file (artifact arch-timings), so all use the same plan.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: main
+          path: main-code
+      - name: The durations
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/timings" "$RUNNER_TEMP/main-run"
+          cp main-code/tools/test-timings.json "$RUNNER_TEMP/timings/timings.json"
+          run=$(gh run list --repo "$REPO" --workflow tests.yml --branch main --event push --limit 20 \
+              --json databaseId,conclusion \
+              --jq '[.[] | select(.conclusion == "success" or .conclusion == "failure")][0].databaseId // empty' \
+              2> /dev/null || true)
+          if [ -n "$run" ] && gh run download "$run" --repo "$REPO" -n test-results -D "$RUNNER_TEMP/main-run" \
+              > /dev/null 2>&1 && ls "$RUNNER_TEMP"/main-run/junit*.xml > /dev/null 2>&1; then
+            args=""
+            for f in "$RUNNER_TEMP"/main-run/junit*.xml; do args="$args --junit $f"; done
+            # shellcheck disable=SC2086
+            python3 main-code/tools/shard-tests.py timings $args --timings "$RUNNER_TEMP/timings/timings.json"
+          else
+            echo "no results of main's last run: the recorded durations as they are"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: arch-timings
+          path: ${{ runner.temp }}/timings/timings.json
+          if-no-files-found: error
+          retention-days: 30
 
   # One part per job, in Arch's container: the suite on the sources (a shard),
   # the suite against the package built with makepkg and installed with pacman
@@ -441,6 +480,11 @@ jobs:
           fi
           pacman -U --noconfirm "$pkg"
           ike-browser --version
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: matrix.kind == 'installed'
+        with:
+          name: arch-timings
+          path: timings
       - name: Tests of the installed package (Arch)
         if: matrix.kind == 'installed'
         env:
@@ -451,7 +495,8 @@ jobs:
           IKE_PACKAGE_SHA256=$(sha256sum out/ike-browser-*-x86_64.pkg.tar.zst | cut -d' ' -f1)
           export IKE_PACKAGE_SHA256
           IKE_TEST_APP=/usr/lib/ike-browser python3 tools/shard-tests.py run --kind installed --shard "$SHARD" \
-              --shards "$SHARDS" --out out/shard -- -ra 2>&1 | tee out/tests-arch-installed.log
+              --shards "$SHARDS" --out out/shard --timings timings/timings.json -- -ra 2>&1 \
+              | tee out/tests-arch-installed.log
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -489,7 +534,7 @@ jobs:
         run: |
           set -o pipefail
           python3 tools/shard-tests.py verify --kind installed --shards "$SHARDS" --dir "$RUNNER_TEMP/parts" \
-              --collected "$RUNNER_TEMP/parts/arch-styles-0/collected.txt" --sha "$GITHUB_SHA" \
+              --timings "$RUNNER_TEMP/parts/arch-timings/timings.json" --collected "$RUNNER_TEMP/parts/arch-styles-0/collected.txt" --sha "$GITHUB_SHA" \
               --run-id "$GITHUB_RUN_ID" | tee -a "$GITHUB_STEP_SUMMARY"
       # each part installed Arch's packages itself (from the plan's snapshot):
       # the run tested one set of packages only when every part recorded the same
