@@ -98,7 +98,7 @@ BURGER = (
      _t("Undo, cut, copy and paste"), (
          "act_undo", "act_redo", "-",
          "act_cut", "act_copy", "act_paste", "act_select_all")),
-    ("category", "file", _t("File and downloads"), ("document-multiple", "folder-documents", "document-open"),
+    ("category", "file", _t("File and downloads"), ("document-open", "folder-documents", "document-open-folder"),
      _t("Open a file, save or print the page, screenshots and downloads"), (
          "act_open_file", "act_save_page", "act_pdf", "act_print",
          ("inline", "m_shot"), "-",
