@@ -445,6 +445,15 @@ def test_arch_yml_gate_is_arch_linux_and_fails_on_anything_missing():
     assert '"Arch Linux shard %d/%d"' not in plan and '"kind": "source"' not in plan
     # arch-testing.yml calls it as it is
     assert "uses: ./.github/workflows/arch.yml" in (WORKFLOWS / "arch-testing.yml").read_text()
+    # (2026-11-29) the parts and the gate balance by the same durations, main's last run's, read by main's
+    # own copy of the tool in the plan (the one job with actions: read, no checkout of this commit)
+    head = jobs["plan"].split("steps:", 1)[0]
+    assert "actions: read" in head and "write" not in head
+    assert "ref: main\n          path: main-code" in jobs["plan"] and "python3 main-code/tools/shard-tests.py timings" in \
+        jobs["plan"] and "name: arch-timings" in jobs["plan"]
+    assert "name: arch-timings" in part and "--timings timings/timings.json" in part
+    assert '--timings "$RUNNER_TEMP/parts/arch-timings/timings.json"' in gate
+    assert re.findall(r'^  SHARDS: "(\d+)"$', text, re.M) == ["5"]
 
 
 # --- the automatic fix reads the part that failed, not the gate ------------------------------------

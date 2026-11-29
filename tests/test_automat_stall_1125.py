@@ -148,10 +148,14 @@ def test_gemini_real_quota_is_learned_from_its_429(quota):
     assert quota.learned_quotas(GEMINI_429) == {"day_requests": 250}
     budget = quota.Budget(state=quota.empty_state(), candidate=CANDIDATE, now=NOW)
     budget.note("Antigravity", 10, status=429, body=GEMINI_429)
-    assert budget.day_limit("Antigravity", "requests") == 250
+    # the quota is one model's (PerProjectPerModel, 2026-11-28): Gemini's day is that of the models it asks, and
+    # the provider is not spent: the next model goes on
+    models = quota.load_limits()["providers"]["Antigravity"]["models_counted"]
+    assert budget.day_limit("Antigravity", "requests") == 250 * models
+    assert not budget._p("Antigravity").get("spent")
     state = quota.merge(quota.empty_state(), budget.delta(), now=NOW)
     again = quota.Budget(state=state, candidate=CANDIDATE, now=NOW)
-    assert again.day_limit("Antigravity", "requests") == 250
+    assert again.day_limit("Antigravity", "requests") == 250 * models
 
 
 def test_nothing_is_learned_from_words_without_a_value(quota):
@@ -166,7 +170,8 @@ def test_a_learned_limit_is_kept_for_the_next_days(quota):
     budget.note("Antigravity", 10, status=429, body=GEMINI_429)
     state = quota.merge(quota.empty_state(), budget.delta(), now=NOW)
     later = quota.Budget(state=state, candidate=CANDIDATE, now=NOW + dt.timedelta(days=2))
-    assert later.day_limit("Antigravity", "requests") == 250
+    assert later.day_limit("Antigravity", "requests") == 250 * quota.load_limits()["providers"]["Antigravity"][
+        "models_counted"]
     assert quota.Budget(state=quota.empty_state(), candidate=CANDIDATE, now=NOW).day_limit(
         "Antigravity", "requests") == quota.load_limits()["providers"]["Antigravity"]["requests_per_day"]
 def test_the_drill_may_use_the_quotas_at_any_hour_until_the_owners_date(quota):
