@@ -20,6 +20,11 @@
 # session's branch (claude/*) does not run this workflow: draft-tests.yml runs the tests of the files it changes
 # on one machine. This workflow, the required check "tests", runs when it is marked ready, and nothing merges
 # without it. AUTOMAT's branches and every other pull request run the whole suite as before.
+# Since 2026-11-29 too (the owner's order: no second round for the same code) a push to main that is one
+# merge whose files are exactly those of the pull request's head that passed this workflow takes that
+# run's results (job "tests already passed", tools/same-tree.py): its results and package are kept again
+# under this run, the gate "tests" says which run it took, and nothing else runs. Any other push to main
+# (main moved, the files differ, no passed run) runs everything as before.
 name: Tests
 
 on:
@@ -46,6 +51,62 @@ env:
   SHARDS: "4"
 
 jobs:
+  # A push to main of code that already passed (tools/same-tree.py): the run that tested it, its results
+  # and package kept again under this run (the artifacts main's next runs and the downloads read), or
+  # nothing (everything runs). Only on a push to main: main's own code, no pull request's.
+  adopt:
+    name: tests already passed
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      run: ${{ steps.take.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: The run that tested these files
+        id: take
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          into="$RUNNER_TEMP/adopted"
+          run=$(python3 tools/same-tree.py --repo "$REPO" --sha "$SHA" --before "$BEFORE" \
+              --workflow tests.yml --gate tests || true)
+          # its results must come along (main's next "Nothing gets worse" reads them): else everything runs
+          if [ -n "$run" ] && gh run download "$run" --repo "$REPO" -n test-results -D "$into/test-results" \
+              > /dev/null 2>&1; then
+            gh run download "$run" --repo "$REPO" -n ike-browser-package -D "$into/package" > /dev/null 2>&1 || true
+            echo "$run" > "$into/test-results/adopted-run.txt"
+            echo "These files passed the whole suite in run $run (the pull request's head): taken, not run again" \
+                | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            run=""
+            echo "No earlier run of these very files: everything runs" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.take.outputs.run != ''
+        with:
+          name: tests-adopted
+          path: ${{ runner.temp }}/adopted/test-results/
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.take.outputs.run != ''
+        with:
+          name: ike-browser-package
+          path: ${{ runner.temp }}/adopted/package/
+          if-no-files-found: ignore
+          retention-days: 30
+
   # main's own test results, for "Nothing gets worse" (the evidence that a change is needed,
   # 2026-11-24): the last run of this workflow pushed to main on main's commit that ended in success
   # or failure (never a cancelled or skipped one, never another branch's or event's). The only job
@@ -54,7 +115,8 @@ jobs:
   main-results:
     name: tests main results
     # a draft of a Claude session's branch runs draft-tests.yml instead (the whole suite when it is ready)
-    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
+    needs: adopt
+    if: ${{ !cancelled() && needs.adopt.outputs.run == '' && !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -102,7 +164,8 @@ jobs:
   plan:
     name: tests plan
     # a draft of a Claude session's branch runs draft-tests.yml instead (the whole suite when it is ready)
-    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
+    needs: adopt
+    if: ${{ !cancelled() && needs.adopt.outputs.run == '' && !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -119,7 +182,8 @@ jobs:
   package:
     name: tests package
     # a draft of a Claude session's branch runs draft-tests.yml instead (the whole suite when it is ready)
-    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
+    needs: adopt
+    if: ${{ !cancelled() && needs.adopt.outputs.run == '' && !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
@@ -615,7 +679,8 @@ jobs:
   base-tests:
     name: tests of the starting commit
     # a draft of a Claude session's branch runs draft-tests.yml instead (the whole suite when it is ready)
-    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
+    needs: adopt
+    if: ${{ !cancelled() && needs.adopt.outputs.run == '' && !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
     runs-on: ubuntu-24.04
     # the whole suite of the starting commit, in one job
     timeout-minutes: 100
@@ -707,7 +772,7 @@ jobs:
   # names, from the outcome of the step itself in its job: skipped there,
   # skipped here (not verified); failed there, failed here.
   tests:
-    needs: [plan, package, shard, installed, checks, base-tests]
+    needs: [adopt, plan, package, shard, installed, checks, base-tests]
     if: ${{ always() && !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -742,8 +807,19 @@ jobs:
         run: |
           echo "\"Lint\", in the job \"tests checks\": $OUTCOME"
           test "$OUTCOME" = success
+      # code that already passed (job "tests already passed"): that run's results, nothing run again
+      - name: Taken from the run that tested these files
+        if: ${{ !cancelled() && needs.adopt.outputs.run != '' }}
+        env:
+          RUN: ${{ needs.adopt.outputs.run }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/test-results"
+          cp -r "$RUNNER_TEMP/parts/tests-adopted/." "$RUNNER_TEMP/test-results/"
+          test -s "$RUNNER_TEMP/test-results/junit.xml"
+          echo "The same files passed the whole suite in run $RUN (the pull request's head):" \
+              "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$RUN" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Tests
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && needs.adopt.outputs.run == '' }}
         env:
           RESULT: ${{ needs.shard.result }}
         run: |
@@ -775,7 +851,7 @@ jobs:
           echo "\"The package runs on an old processor\", in the job \"tests package\": $OUTCOME"
           test "$OUTCOME" = success
       - name: Tests of the installed package
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && needs.adopt.outputs.run == '' }}
         env:
           RESULT: ${{ needs.installed.result }}
           PACKAGE: ${{ needs.package.outputs.sha256 }}
@@ -842,6 +918,11 @@ jobs:
           python3 -I - <<'PY'
           import json, os, sys
           needs = json.loads(os.environ["NEEDS"])
+          taken = ((needs.get("adopt") or {}).get("outputs") or {}).get("run") or ""
+          if taken and (needs.get("adopt") or {}).get("result") == "success" \
+                  and os.path.isfile(os.path.join(os.environ["RUNNER_TEMP"], "test-results", "junit.xml")):
+              print("these files passed every part in run %s: taken, nothing run again" % taken)
+              sys.exit(0)
           bad = []
           for job in ("plan", "package", "shard", "installed", "checks", "base-tests"):
               result = (needs.get(job) or {}).get("result") or "no result"

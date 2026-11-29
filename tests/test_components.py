@@ -576,8 +576,10 @@ def test_the_arch_workflows():
     record = arch.split("- name: The versions tested", 1)[1].split("- name:", 1)[0]
     assert "tools/check-components.py --record-arch out/arch-versions.json" in record
     assert '"$GITHUB_STEP_SUMMARY"' in record
-    upload = arch.split("name: %s\n" % mod.ARCH_ARTIFACT, 1)
-    assert len(upload) == 2 and "path: out/%s" % mod.ARCH_FILE in upload[1].split("\n      - ", 1)[0]
+    # the part's record, and (2026-11-29) the same record taken again from the run that tested the same files
+    upload = arch.split("name: %s\n" % mod.ARCH_ARTIFACT)
+    assert len(upload) == 3 and "path: out/%s" % mod.ARCH_FILE in upload[2].split("\n      - ", 1)[0]
+    assert "path: ${{ runner.temp }}/adopted/%s" % mod.ARCH_FILE in upload[1].split("\n      - ", 1)[0]
     assert arch.index("- name: The versions tested") < arch.index("- name: Tests (Arch's Qt)")
     daily = (ROOT / ".github/workflows/daily-check.yml").read_text()
     parts = re.split(r"^  ([a-z-]+):\n", daily.split("\njobs:\n", 1)[1], flags=re.M)

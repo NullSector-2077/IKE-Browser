@@ -1,0 +1,83 @@
+"""A push to main of code that already passed takes that run (the owner's order of 2026-11-29: no second
+whole round for the same files); anything else runs everything (tools/same-tree.py, tests.yml, arch.yml)."""
+import importlib.util
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+spec = importlib.util.spec_from_file_location("same_tree", ROOT / "tools" / "same-tree.py")
+same_tree = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(same_tree)
+
+R = "o/r"
+
+
+def _api(merge_parents=("main0", "head1"), merge_tree="T", head_tree="T", runs=None, jobs=None):
+    runs = [{"id": 7, "head_sha": "head1", "conclusion": "success", "created_at": "2026-11-29T10:00:00Z"}] \
+        if runs is None else runs
+    jobs = {7: [{"name": "tests", "conclusion": "success"}]} if jobs is None else jobs
+
+    def api(path):
+        if path == "repos/o/r/commits/m":
+            return {"parents": [{"sha": s} for s in merge_parents], "commit": {"tree": {"sha": merge_tree}}}
+        if path == "repos/o/r/commits/head1":
+            return {"parents": [{"sha": "x"}], "commit": {"tree": {"sha": head_tree}}}
+        if path.startswith("repos/o/r/actions/workflows/tests.yml/runs?head_sha=head1&status=completed"):
+            return {"workflow_runs": runs}
+        if path.startswith("repos/o/r/actions/runs/"):
+            return {"jobs": jobs.get(int(path.split("/")[5]), [])}
+        raise AssertionError(path)
+    return api
+
+
+def _take(api, before="main0"):
+    return same_tree.tested_run(R, "m", before, "tests.yml", "tests", api=api)
+
+
+def test_a_merge_of_the_tested_head_takes_its_run():
+    assert _take(_api()) == "7"
+
+
+@pytest.mark.parametrize("api, before", [
+    (_api(merge_tree="T2"), "main0"),                          # the files differ: main moved meanwhile
+    (_api(), "other"),                                         # more than this one merge was pushed
+    (_api(merge_parents=("main0",)), "main0"),                 # not a merge
+    (_api(merge_parents=("main0", "head1", "x")), "main0"),    # an octopus
+    (_api(), ""),                                              # no "before" (a new branch)
+    (_api(runs=[]), "main0"),                                  # the head never passed
+    (_api(runs=[{"id": 7, "head_sha": "head1", "conclusion": "failure"}]), "main0"),
+    (_api(jobs={7: [{"name": "tests", "conclusion": "skipped"}]}), "main0"),   # a draft round only
+    (_api(jobs={7: [{"name": "tests", "conclusion": "failure"}]}), "main0"),
+    (_api(runs=[{"id": 7, "head_sha": "other", "conclusion": "success"}]), "main0"),
+])
+def test_anything_else_runs_everything(api, before):
+    assert _take(api, before) == ""
+
+
+def test_the_newest_passed_run_is_taken():
+    runs = [{"id": 5, "head_sha": "head1", "conclusion": "success", "created_at": "2026-11-29T09:00:00Z"},
+            {"id": 9, "head_sha": "head1", "conclusion": "success", "created_at": "2026-11-29T11:00:00Z"}]
+    jobs = {5: [{"name": "tests", "conclusion": "success"}], 9: [{"name": "tests", "conclusion": "success"}]}
+    assert _take(_api(runs=runs, jobs=jobs)) == "9"
+
+
+def test_an_error_of_the_api_runs_everything(monkeypatch, capsys):
+    def broken(path):
+        raise RuntimeError("HTTP 502")
+    monkeypatch.setattr(same_tree, "gh_api", broken)
+    monkeypatch.setattr(same_tree, "tested_run", lambda *a: same_tree.gh_api("x"))
+    assert same_tree.main(["--repo", R, "--sha", "m", "--before", "b", "--workflow", "tests.yml",
+                           "--gate", "tests"]) == 0
+    assert capsys.readouterr().out.strip() == ""
+
+
+def test_the_workflows_take_it_only_on_a_push_to_main():
+    for name, gate, artifact in (("tests.yml", "tests", "test-results"), ("arch.yml", "Arch Linux", "arch-versions")):
+        text = (ROOT / ".github" / "workflows" / name).read_text()
+        adopt = text.split("\n  adopt:\n", 1)[1].split("\n\n  ", 1)[0]
+        assert "if: github.event_name == 'push' && github.ref == 'refs/heads/main'" in adopt, name
+        assert "tools/same-tree.py" in adopt and '--gate "%s"' % gate in adopt or "--gate %s" % gate in adopt, name
+        # the results must come along, else everything runs
+        assert "-n %s" % artifact in adopt and 'run=""' in adopt, name
+        assert "actions: read" in adopt and "contents: write" not in adopt and "persist-credentials: false" in adopt

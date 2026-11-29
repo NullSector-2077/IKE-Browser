@@ -257,3 +257,19 @@ suite, the installed package, "Nothing gets worse") runs when the pull request i
 merges without it. AUTOMAT's branches (`automation/*`) and every other pull request run the whole suite as before.
 
 For a release: open its pull request as a draft, push the fixes, then mark it ready for the one whole round.
+
+## One whole round per version (2026-11-29)
+
+The owner's order: no second whole round for the same code. When a pull request is merged with a merge commit
+and its files are exactly those of its head (the pull request held `main` when its whole round ran), the push
+to `main` does not run the suite again: the job "tests already passed" (`tools/same-tree.py`) finds the run
+that passed on that head, keeps its results (`test-results`) and package (`ike-browser-package`) again under
+main's run, and the gate "tests" says which run it took. `arch.yml` does the same with "Arch Linux already
+passed" and its record of Arch's versions (`arch-versions`). The checks `tests` and `sandbox` are on the merge
+commit as before, so `tools/publish.py` and the release notice work unchanged; `sandbox` (a few minutes) still
+runs.
+
+Anything else runs everything as before: `main` moved after the pull request's round (its files then differ
+from the merge's), more than one merge pushed at once, a head whose whole round did not pass (a draft round
+alone never counts), or any doubt reading GitHub's API. So: bring a release's pull request up to date with
+`main` **before** its whole round, and merge it as soon as that round is green.

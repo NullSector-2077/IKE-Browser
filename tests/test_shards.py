@@ -323,13 +323,14 @@ def test_tests_yml_gate_is_the_required_check_and_fails_on_anything_missing():
     jobs = _jobs(text)
     # "main-results" (2026-11-24, "Nothing gets worse"'s evidence): main's junit for the job "tests checks";
     # it never fails (anything unread is a notice), and has no if either
-    assert set(jobs) == {"main-results", "plan", "package", "shard", "installed", "checks", "base-tests", "tests",
-                         "hand-over", "merge-ready"}
+    # "adopt" (2026-11-29): a push to main of files that already passed takes that run (test_same_tree.py)
+    assert set(jobs) == {"adopt", "main-results", "plan", "package", "shard", "installed", "checks", "base-tests",
+                         "tests", "hand-over", "merge-ready"}
     # (since 2026-11-29 its one condition skips the whole chain for a draft of a Claude session, draft-tests.yml)
     head = jobs["main-results"].split("steps:", 1)[0]
     assert "needs: main-results" in jobs["checks"] and head.count("\n    if:") == 1 and \
-        "\n    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && " \
-        "startsWith(github.head_ref, 'claude/')) }}\n" in head
+        "\n    if: ${{ !cancelled() && needs.adopt.outputs.run == '' && !(github.event_name == 'pull_request' && " \
+        "github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}\n" in head
     assert "exit 1" not in jobs["main-results"] and "if-no-files-found: ignore" in jobs["main-results"]
     # one number of shards, for both kinds of shard, read by the plan, the shards and the gate
     assert len(re.findall(r'^  SHARDS: "(\d+)"$', text, re.M)) == 1 and text.count("SHARDS:") == 1
@@ -343,11 +344,11 @@ def test_tests_yml_gate_is_the_required_check_and_fails_on_anything_missing():
     # the job's name is "tests": no other name (main's protection asks for the check "tests")
     assert "\n    name:" not in gate.split("steps:", 1)[0]
     # always(), but for a draft of a Claude session (2026-11-29, draft-tests.yml): then no part runs at all
-    assert "needs: [plan, package, shard, installed, checks, base-tests]" in gate and \
+    assert "needs: [adopt, plan, package, shard, installed, checks, base-tests]" in gate and \
         "\n    if: ${{ always() && !(github.event_name == 'pull_request' && github.event.pull_request.draft && " \
         "startsWith(github.head_ref, 'claude/')) }}\n" in gate
     source = gate.split("- name: Tests\n", 1)[1].split("\n      - ", 1)[0]
-    assert "if: ${{ !cancelled() }}" in source and "set -o pipefail" in source
+    assert "if: ${{ !cancelled() && needs.adopt.outputs.run == '' }}" in source and "set -o pipefail" in source
     assert "tools/shard-tests.py verify --kind source" in source and "--jobs-result \"$RESULT\"" in source
     assert "RESULT: ${{ needs.shard.result }}" in source and '--sha "$GITHUB_SHA"' in source
     assert '--collected "$RUNNER_TEMP/parts/tests-checks/collected.txt"' in source        # the independent one
@@ -363,7 +364,9 @@ def test_tests_yml_gate_is_the_required_check_and_fails_on_anything_missing():
     assert 'if result != "success":' in final
     # nothing on the way can be skipped (a skipped need would skip merge-ready): only the gate has an if, and the
     # roots of the chain the one condition that skips all of it for a draft of a Claude session (2026-11-29)
-    draft = ("\n    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && "
+    # (and, since 2026-11-29, nothing when a push to main takes the run that already tested its files)
+    draft = ("\n    needs: adopt\n    if: ${{ !cancelled() && needs.adopt.outputs.run == '' && "
+             "!(github.event_name == 'pull_request' && github.event.pull_request.draft && "
              "startsWith(github.head_ref, 'claude/')) }}\n")
     for name in ("plan", "package", "shard", "installed", "checks", "base-tests"):
         head = jobs[name].split("steps:", 1)[0]
@@ -409,7 +412,7 @@ def test_the_categories_read_the_step_itself_restated_by_the_gate():
 def test_arch_yml_gate_is_arch_linux_and_fails_on_anything_missing():
     text = (WORKFLOWS / "arch.yml").read_text()
     jobs = _jobs(text)
-    assert set(jobs) == {"plan", "part", "arch", "hand-over", "merge-ready"}
+    assert set(jobs) == {"adopt", "plan", "part", "arch", "hand-over", "merge-ready"}
     assert len(re.findall(r'^  SHARDS: "(\d+)"$', text, re.M)) == 1 and text.count("SHARDS:") == 1
     part = jobs["part"]
     assert "name: ${{ matrix.name }}" in part and "matrix: ${{ fromJSON(needs.plan.outputs.parts) }}" in part
@@ -419,11 +422,12 @@ def test_arch_yml_gate_is_arch_linux_and_fails_on_anything_missing():
     # the engine's cache: by the Cargo.lock, its sources and the compiler
     assert "key: arch-adblock-${{ steps.packages.outputs.rust }}-${{ hashFiles('ike-adblock/Cargo.lock'," in part
     gate = jobs["arch"]
-    assert "    name: Arch Linux\n" in gate and "needs: [plan, part]" in gate and "\n    if: always()\n" in gate
+    assert "    name: Arch Linux\n" in gate and "needs: [adopt, plan, part]" in gate and "\n    if: always()\n" in gate
     assert "tools/shard-tests.py verify --kind source" in gate and "tools/shard-tests.py verify --kind installed" in gate
     final = gate.split("- name: Every part of Arch Linux passed\n", 1)[1]
     assert final.lstrip().startswith("if: always()") and '("plan", "part")' in final
-    assert "\n    if:" not in jobs["plan"].split("steps:", 1)[0] and "\n    if:" not in part.split("steps:", 1)[0]
+    assert "\n    needs: adopt\n    if: ${{ !cancelled() && needs.adopt.outputs.run == '' }}\n" in \
+        jobs["plan"].split("steps:", 1)[0] and "\n    if:" not in part.split("steps:", 1)[0]
     assert "needs: arch" in jobs["hand-over"] and "needs: arch" in jobs["merge-ready"]
     # the parts' names: no " / " (a called workflow's check is "<caller> / <job>")
     plan = jobs["plan"]
@@ -627,7 +631,7 @@ def test_the_installed_suite_is_held_to_the_sources_collection():
 def _same_packages_script():
     gate = _jobs((WORKFLOWS / "arch.yml").read_text())["arch"]
     body = gate.split("- name: The same Arch packages in every part\n", 1)[1].split("\n      - ", 1)[0]
-    assert "if: ${{ !cancelled() }}" in body
+    assert "if: ${{ !cancelled() && needs.adopt.outputs.run == '' }}" in body
     import textwrap
     script = body.split("<<'PY'\n", 1)[1].split("\n          PY", 1)[0]
     return textwrap.dedent(script)
