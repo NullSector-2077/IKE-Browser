@@ -14,8 +14,8 @@ R = "o/r"
 
 
 def _api(merge_parents=("main0", "head1"), merge_tree="T", head_tree="T", runs=None, jobs=None):
-    runs = [{"id": 7, "head_sha": "head1", "conclusion": "success", "created_at": "2026-11-29T10:00:00Z"}] \
-        if runs is None else runs
+    runs = [{"id": 7, "head_sha": "head1", "conclusion": "success", "created_at": "2026-11-29T10:00:00Z",
+             "updated_at": "2026-11-29T10:20:00Z"}] if runs is None else runs
     jobs = {7: [{"name": "tests", "conclusion": "success"}]} if jobs is None else jobs
 
     def api(path):
@@ -31,8 +31,11 @@ def _api(merge_parents=("main0", "head1"), merge_tree="T", head_tree="T", runs=N
     return api
 
 
-def _take(api, before="main0"):
-    return same_tree.tested_run(R, "m", before, "tests.yml", "tests", api=api)
+NOW = __import__("datetime").datetime(2026, 11, 29, 12, 0, tzinfo=__import__("datetime").timezone.utc)
+
+
+def _take(api, before="main0", now=NOW):
+    return same_tree.tested_run(R, "m", before, "tests.yml", "tests", api=api, now=now)
 
 
 def test_a_merge_of_the_tested_head_takes_its_run():
@@ -56,8 +59,10 @@ def test_anything_else_runs_everything(api, before):
 
 
 def test_the_newest_passed_run_is_taken():
-    runs = [{"id": 5, "head_sha": "head1", "conclusion": "success", "created_at": "2026-11-29T09:00:00Z"},
-            {"id": 9, "head_sha": "head1", "conclusion": "success", "created_at": "2026-11-29T11:00:00Z"}]
+    runs = [{"id": 5, "head_sha": "head1", "conclusion": "success", "created_at": "2026-11-29T09:00:00Z",
+             "updated_at": "2026-11-29T09:20:00Z"},
+            {"id": 9, "head_sha": "head1", "conclusion": "success", "created_at": "2026-11-29T11:00:00Z",
+             "updated_at": "2026-11-29T11:20:00Z"}]
     jobs = {5: [{"name": "tests", "conclusion": "success"}], 9: [{"name": "tests", "conclusion": "success"}]}
     assert _take(_api(runs=runs, jobs=jobs)) == "9"
 
@@ -101,3 +106,12 @@ def test_the_gate_reads_the_taken_results_wherever_the_download_put_them(tmp_pat
     done = subprocess.run(["bash", "-e", "-c", script], env=env, capture_output=True, text=True, timeout=30)
     assert done.returncode == 0, done.stdout + done.stderr
     assert (tmp_path / "test-results" / "junit.xml").read_text() == "<testsuites/>"
+
+
+def test_results_older_than_two_days_run_everything_again():
+    """The audit of 2026-11-29 (B): a pull request's round from days before was measured on machines and
+    packages that may have moved since."""
+    import datetime as dt
+    assert _take(_api(), now=NOW + dt.timedelta(hours=46)) == "7"
+    assert _take(_api(), now=NOW + dt.timedelta(hours=47)) == ""
+    assert _take(_api(runs=[{"id": 7, "head_sha": "head1", "conclusion": "success"}])) == ""   # no time: no
