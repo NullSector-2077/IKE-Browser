@@ -142,9 +142,17 @@ def run_ike(tmp_path):
             cmd = list(command)
         if out_file.exists():
             out_file.unlink()
-        proc = subprocess.run([*cmd, *args],
-                              cwd=str(tmp_path), env=e, capture_output=True, text=True,
-                              encoding="utf-8", errors="replace", timeout=timeout)
+        e.setdefault("IKE_TEST_TIMEOUT", str(timeout))      # harness.py: where a hang is, before the end
+        try:
+            proc = subprocess.run([*cmd, *args],
+                                  cwd=str(tmp_path), env=e, capture_output=True, text=True,
+                                  encoding="utf-8", errors="replace", timeout=timeout)
+        except subprocess.TimeoutExpired as late:
+            err = late.stderr or ""
+            if isinstance(err, bytes):
+                err = err.decode("utf-8", "replace")
+            raise AssertionError("the browser did not finish in %s s; the end of its stderr:\n%s"
+                                 % (timeout, err[-8000:])) from None
         if wait_results and not out_file.exists():
             import time
             end = time.time() + wait_results
