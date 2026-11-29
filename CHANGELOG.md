@@ -22,6 +22,17 @@
   the octagon, runs off the far end, comes back and goes into the octagon
   whole (it stopped half seen at the octagon and went out at once), and the
   last picture of a run is always drawn.
+- **The bookmarks bar no longer piles up what it showed before** (issue
+  #257). The windows refresh at every site icon that arrives, and each
+  refresh cleared the bar and added everything again: `QToolBar.clear()`
+  deletes nothing, so the old bookmarks' actions and the holders of the
+  bar's fixed pieces stayed in the bar, and the "more" button and the room
+  before it were given to no window and back each time (measured: after
+  1500 refreshes, 45,000 actions, 3000 holders and 1500 windows never
+  shown). The bar's fixed pieces are now made once; the same bookmarks only
+  take their new icons; other bookmarks replace the old ones, which are
+  deleted. After 1500 refreshes the bar holds exactly what it shows, and a
+  refresh of the windows takes about 2.5 ms instead of 15.
 
 ## 1.1.34
 
