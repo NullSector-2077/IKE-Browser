@@ -949,7 +949,7 @@ class IkeSchemeHandler(QWebEngineUrlSchemeHandler):
             q = q.replace("+", " ")
             job.redirect(QUrl(self.s.search_url(q)))
             return
-        if path in ("open", "engine", "tile", "greet", "ntset") and not secrets.compare_digest(
+        if path in ("open", "engine", "tile", "greet", "ntset", "menu") and not secrets.compare_digest(
                 QUrlQuery_value(url, "k") or "", self.s.action_key):
             # an address that changes something works only from the new tab
             # page itself, which carries this session's key in its links: a
@@ -963,6 +963,20 @@ class IkeSchemeHandler(QWebEngineUrlSchemeHandler):
             if what in ("settings", "background", "newtab"):
                 self.s.open_requested.emit(what)
             job.redirect(QUrl("ike:newtab"))
+            return
+        if path == "menu":
+            # a widget's gear on the new tab page: its menu, a real one of I.K.E.'s
+            # (newtabmenu.py), under the gear (x, y: the page's own pixels)
+            try:
+                x, y = int(QUrlQuery_value(url, "x") or 0), int(QUrlQuery_value(url, "y") or 0)
+                top = int(QUrlQuery_value(url, "t") or y)
+            except ValueError:
+                x = y = top = 0
+            self.s.menu_requested.emit(QUrlQuery_value(url, "w") or "", x, y, top)
+            buf = QBuffer(job)
+            buf.setData(QByteArray(b""))
+            buf.open(QIODevice.OpenModeFlag.ReadOnly)
+            job.reply(b"image/gif", buf)
             return
         if path == "greet":
             # the little the greeting remembers, sent home by the new tab page itself (greeting.py)
@@ -1030,6 +1044,7 @@ class Shields(QObject):
     blocked = pyqtSignal(str)  # first-party host
     open_requested = pyqtSignal(str)     # "settings" / "background" asked for on the new tab page
     engine_chosen = pyqtSignal(str)      # an engine chosen on the new tab page (1.1.10)
+    menu_requested = pyqtSignal(str, int, int, int)   # a widget's menu asked for on the new tab page: which, x, y, top
 
     def __init__(self, config, blocker, parent=None):
         super().__init__(parent)
@@ -1329,6 +1344,7 @@ class Shields(QObject):
         import re
         key = self.action_key
         html = re.sub(r'href="(ike:(?:open|engine|tile|ntset)\?[^"]*)"', lambda m: 'href="%s&amp;k=%s"' % (m.group(1), key), html)
+        html = re.sub(r'data-menu="(ike:menu\?[^"]*)"', lambda m: 'data-menu="%s&amp;k=%s"' % (m.group(1), key), html)
         # the key goes last in the form: the page's script looks for its first field
         start = html.find('action="ike:tile"')
         end = html.find("</form>", start) if start >= 0 else -1
@@ -1376,8 +1392,10 @@ class Shields(QObject):
                     svg = (RES_DIR / "icons" / "sets" / "lucide" / (icon + ".svg")).read_text("utf-8")
                 except OSError:
                     svg = ""
-            out.append('<a class="nt-btn %s" href="ike:open?what=%s" title="%s"><span class="ico">%s</span>'
-                       '<span class="name">%s</span></a>' % (cls, what, _html.escape(label, quote=True), svg,
+            # the photo's button opens its own menu (newtabmenu.py, the owner), Settings the window
+            menu = ' data-menu="ike:menu?w=photo"' if what == "background" else ""
+            out.append('<a class="nt-btn %s" href="ike:open?what=%s"%s title="%s"><span class="ico">%s</span>'
+                       '<span class="name">%s</span></a>' % (cls, what, menu, _html.escape(label, quote=True), svg,
                                                             _html.escape(label)))
         return "".join(out)
 

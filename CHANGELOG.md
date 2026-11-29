@@ -1,5 +1,37 @@
 # Changelog
 
+## 1.1.34
+
+### Interface
+
+- **The new tab page's menus are real menus of I.K.E.** (the owner: the
+  page's own panels did not look like the toolbar's). The gear inside the
+  clock and weather widget and the one inside the counter open a menu drawn
+  by Qt exactly as the toolbar's menus, with its switches, its choices and
+  its submenus (the weather's units); a choice is saved and the page is
+  shown again in place. The Background photo button has its own menu too:
+  choose a photo, I.K.E.'s own photo or none, its placement and its veil.
+  Only the page itself can ask for these menus (the session's key).
+- **No black corners behind site icons on the new tab page**: an icon on its
+  own white square was taken for a light drawing and put on a dark plate;
+  only a light drawing with empty room around it is.
+- **The window buttons' circles centred**: the hover circle is in the middle
+  of the button and the symbol's own drawing in the middle of the circle (an
+  icon theme draws the minimize chevron low).
+
+### Dark Engine
+
+- **A picture of a light screen is made dark with the page** (the owner: a
+  white screenshot of an app glared in the middle of a page made dark). A
+  large picture that is nearly all white or light grey, its text and lines
+  grey and only a few coloured marks, gets the page's dark (its colours
+  kept); photos, a product on white and small icons are left as they are,
+  and JPEG pictures are never touched.
+- **Dark scrollbars on pages that are dark already**: a page left as it is
+  because it is dark already still gets the dark scheme for what the engine
+  itself draws there (its scrollbars and its form controls), so they are no
+  longer white and light grey.
+
 ## 1.1.33
 
 ### Protection

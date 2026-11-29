@@ -1,7 +1,8 @@
 """The I.K.E. Dark Engine leaves alone a page that is dark already, also when the
 page does not say so (no color-scheme, no data-theme, not in Dark Reader's
-lists), and darkens a light page that only has dark parts. Real engine, local
-pages."""
+lists), and darkens a light page that only has dark parts. A page left alone
+still gets the dark scheme for what the engine draws there (its scrollbars and
+controls). Real engine, local pages."""
 
 import threading
 import time
@@ -31,6 +32,30 @@ PAGES = {
     "/dark-light-cards": ("<!doctype html><title>cards</title><style>body{background:#111;color:#eee;margin:0}"
                           ".sheet{background:#fff;color:#222;margin:30px;min-height:90vh}</style>"
                           "<div class='sheet'>%s</div>" % TEXT, "text/html"),
+    # pictures on a light page made dark: a light screen's picture (an app's window: white ground,
+    # grey text and lines, a few coloured marks), a photo-like picture with colour everywhere, a
+    # product on white, a small light icon; drawn in the page, given as PNG pictures
+    "/pictures": ("<!doctype html><title>pictures</title><style>body{background:#fff;color:#222}"
+                  "img{display:block;margin:8px}</style><p id='t'>Pictures</p><script>"
+                  "function pic(w, h, draw, show) { var c = document.createElement('canvas'); c.width = w;"
+                  " c.height = h; draw(c.getContext('2d'), w, h); var i = new Image(); i.id = show[0];"
+                  " i.width = show[1]; i.height = show[2]; i.src = c.toDataURL('image/png');"
+                  " document.body.appendChild(i); }"
+                  "pic(800, 440, function (g, w, h) { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);"
+                  " g.fillStyle = '#f3f4f6'; g.fillRect(0, 0, w, 40); g.fillStyle = '#22c55e'; g.fillRect(20, 10, 70, 20);"
+                  " g.fillStyle = '#374151'; for (var y = 70; y < h - 20; y += 26) { g.fillRect(30, y, 260, 6);"
+                  " g.fillRect(420, y, 120, 6); } g.strokeStyle = '#e5e7eb'; for (var x = 0; x < w; x += 200)"
+                  " { g.strokeRect(x + 10, 60, 180, h - 80); } }, ['screen', 600, 330]);"
+                  "pic(600, 330, function (g, w, h) { var gr = g.createLinearGradient(0, 0, w, h);"
+                  " gr.addColorStop(0, '#87ceeb'); gr.addColorStop(0.5, '#f4e4bc'); gr.addColorStop(1, '#2e8b57');"
+                  " g.fillStyle = gr; g.fillRect(0, 0, w, h); }, ['photo', 600, 330]);"
+                  "pic(600, 330, function (g, w, h) { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);"
+                  " var gr = g.createRadialGradient(300, 165, 10, 300, 165, 150); gr.addColorStop(0, '#ff6b6b');"
+                  " gr.addColorStop(1, '#8b0000'); g.fillStyle = gr; g.beginPath(); g.arc(300, 165, 150, 0, 7);"
+                  " g.fill(); }, ['product', 600, 330]);"
+                  "pic(64, 64, function (g, w, h) { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);"
+                  " g.fillStyle = '#555'; g.fillRect(20, 20, 24, 24); }, ['icon', 48, 48]);"
+                  "</script>", "text/html"),
     # dark text on a dark background is not a dark theme (a broken page is not left as it is)
     "/plain-light": ("<!doctype html><title>plain</title><style>body{background:#fafafa;color:#333}</style>%s"
                      % TEXT, "text/html"),
@@ -86,7 +111,10 @@ SITE = "__SITE__"
 READ = """JSON.stringify({
   body: getComputedStyle(document.body).backgroundColor,
   text: getComputedStyle(document.getElementById('t')).color,
-  mapped: !!document.querySelector('style.ike-de') || document.adoptedStyleSheets.length > 0})"""
+  scheme: getComputedStyle(document.documentElement).colorScheme,
+  mapped: !!document.querySelector('style.ike-de') || document.adoptedStyleSheets.some(function (s) {
+    // the dark scheme alone (scrollbars and controls of a page left alone) is not a mapping
+    return s.cssRules.length !== 1 || !/^:root \{ color-scheme: dark; \}$/.test(s.cssRules[0].cssText); })})"""
 
 def steps(ike, qapp, out):
     view = ike.windows[0].current_view()
@@ -98,6 +126,10 @@ def steps(ike, qapp, out):
         yield from load(view, SITE + "/" + name)
         yield 2500
         out[name] = json.loads((yield from js(view, READ)))
+    yield from load(view, SITE + "/pictures")
+    yield 3000
+    out["pictures"] = json.loads((yield from js(view, """JSON.stringify([].map.call(document.images,
+      function (i) { return [i.id, i.className, getComputedStyle(i).filter]; }))""")))
 '''
 
 
@@ -108,6 +140,9 @@ def test_a_page_dark_already_is_left_alone(run_ike, site):
         p = out[name]
         assert p["body"] == "rgb(18, 18, 18)" and p["text"] == "rgb(221, 221, 221)", (name, p)
         assert p["mapped"] is False, (name, p)
+        # the engine's own scrollbars and controls dark there too (the owner: light scrollbars
+        # on dark sites that do not say color-scheme: dark)
+        assert p["scheme"] == "dark", (name, p)
     for name in ("light-header", "dark-light-cards", "plain-light"):
         p = out[name]
         assert p["mapped"] is True, (name, p)
@@ -116,3 +151,9 @@ def test_a_page_dark_already_is_left_alone(run_ike, site):
     # the light parts were made dark, their text light
     assert out["light-header"]["body"] != "rgb(255, 255, 255)", out["light-header"]
     assert out["plain-light"]["body"] != "rgb(250, 250, 250)", out["plain-light"]
+    # a light screen's picture is made dark with the page (the owner: a white screenshot glared
+    # in the middle of a page made dark); a photo, a product on white and a small icon are not
+    pics = {i[0]: i for i in out["pictures"]}
+    assert "ike-de-shot" in pics["screen"][1] and "invert" in pics["screen"][2], pics
+    for name in ("photo", "product", "icon"):
+        assert "ike-de-shot" not in pics[name][1] and "invert" not in pics[name][2], (name, pics)
