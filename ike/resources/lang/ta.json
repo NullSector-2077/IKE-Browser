@@ -1671,6 +1671,9 @@
 "Printing…": "அச்சிடப்படுகிறது…",
 "Sheets of paper: %d": "காகிதத் தாள்கள்: %d",
 "The pages could not be prepared.": "பக்கங்களைத் தயாரிக்க முடியவில்லை.",
-"for example 1-3, 5": "எடுத்துக்காட்டாக 1-3, 5"
+"for example 1-3, 5": "எடுத்துக்காட்டாக 1-3, 5",
+"Repair, step %d: one protection is off on this site for a moment (%s), every other one stays on. Does the page work now?": "சரிசெய்தல், படி %d: இந்தத் தளத்தில் ஒரு பாதுகாப்பு சிறிது நேரம் அணைக்கப்பட்டுள்ளது (%s), மற்றவை அனைத்தும் இயக்கத்தில் உள்ளன. பக்கம் இப்போது வேலை செய்கிறதா?",
+"Turning off one protection at a time did not help. To go on, every protection is turned off on this site for a moment. Go on?": "பாதுகாப்புகளை ஒவ்வொன்றாக அணைத்தது உதவவில்லை. தொடர, இந்தத் தளத்தின் எல்லாப் பாதுகாப்புகளும் சிறிது நேரம் அணைக்கப்படும். தொடரவா?",
+"Go on": "தொடர்க"
 }
 }

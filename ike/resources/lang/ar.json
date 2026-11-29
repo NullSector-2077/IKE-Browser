@@ -1671,6 +1671,9 @@
 "Printing…": "جارٍ الطباعة…",
 "Sheets of paper: %d": "عدد الأوراق: %d",
 "The pages could not be prepared.": "تعذّر تجهيز الصفحات.",
-"for example 1-3, 5": "مثلاً 1-3, 5"
+"for example 1-3, 5": "مثلاً 1-3, 5",
+"Repair, step %d: one protection is off on this site for a moment (%s), every other one stays on. Does the page work now?": "الإصلاح، الخطوة %d: حماية واحدة متوقفة على هذا الموقع للحظة (%s)، وتبقى كل الحمايات الأخرى مفعّلة. هل تعمل الصفحة الآن؟",
+"Turning off one protection at a time did not help. To go on, every protection is turned off on this site for a moment. Go on?": "لم يُجدِ إيقاف حماية واحدة في كل مرة. للمتابعة، ستُوقَف كل الحمايات على هذا الموقع للحظة. هل تريد المتابعة؟",
+"Go on": "متابعة"
 }
 }

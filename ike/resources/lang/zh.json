@@ -1671,6 +1671,9 @@
 "Printing…": "正在打印…",
 "Sheets of paper: %d": "纸张数: %d",
 "The pages could not be prepared.": "无法准备页面。",
-"for example 1-3, 5": "例如 1-3, 5"
+"for example 1-3, 5": "例如 1-3, 5",
+"Repair, step %d: one protection is off on this site for a moment (%s), every other one stays on. Does the page work now?": "修复，第 %d 步：此网站上的一项保护暂时关闭（%s），其他保护全部保持开启。页面现在能正常工作吗？",
+"Turning off one protection at a time did not help. To go on, every protection is turned off on this site for a moment. Go on?": "逐项关闭保护没有解决问题。若要继续，将暂时关闭此网站上的全部保护。继续吗？",
+"Go on": "继续"
 }
 }

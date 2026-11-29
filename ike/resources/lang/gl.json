@@ -1671,6 +1671,9 @@
 "Printing…": "Imprimindo…",
 "Sheets of paper: %d": "Follas de papel: %d",
 "The pages could not be prepared.": "Non se puideron preparar as páxinas.",
-"for example 1-3, 5": "por exemplo 1-3, 5"
+"for example 1-3, 5": "por exemplo 1-3, 5",
+"Repair, step %d: one protection is off on this site for a moment (%s), every other one stays on. Does the page work now?": "Reparación, paso %d: unha protección está desactivada un momento neste sitio (%s), todas as demais seguen activas. Funciona agora a páxina?",
+"Turning off one protection at a time did not help. To go on, every protection is turned off on this site for a moment. Go on?": "Desactivar as proteccións dunha en unha non serviu. Para continuar, desactivaranse todas as proteccións deste sitio un momento. Continuar?",
+"Go on": "Continuar"
 }
 }

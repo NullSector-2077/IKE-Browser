@@ -1671,6 +1671,9 @@
 "Printing…": "מתבצעת הדפסה…",
 "Sheets of paper: %d": "גיליונות נייר: %d",
 "The pages could not be prepared.": "לא ניתן היה להכין את העמודים.",
-"for example 1-3, 5": "לדוגמה 1-3, 5"
+"for example 1-3, 5": "לדוגמה 1-3, 5",
+"Repair, step %d: one protection is off on this site for a moment (%s), every other one stays on. Does the page work now?": "תיקון, שלב %d: הגנה אחת כבויה לרגע באתר הזה (%s), כל השאר נשארות פעילות. האם הדף עובד עכשיו?",
+"Turning off one protection at a time did not help. To go on, every protection is turned off on this site for a moment. Go on?": "כיבוי ההגנות אחת־אחת לא עזר. כדי להמשיך, כל ההגנות באתר הזה ייכבו לרגע. להמשיך?",
+"Go on": "המשך"
 }
 }

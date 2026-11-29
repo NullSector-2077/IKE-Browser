@@ -1671,6 +1671,9 @@
 "Printing…": "Nagpi-print…",
 "Sheets of paper: %d": "Mga sheet ng papel: %d",
 "The pages could not be prepared.": "Hindi maihanda ang mga pahina.",
-"for example 1-3, 5": "halimbawa 1-3, 5"
+"for example 1-3, 5": "halimbawa 1-3, 5",
+"Repair, step %d: one protection is off on this site for a moment (%s), every other one stays on. Does the page work now?": "Pag-aayos, hakbang %d: isang proteksyon ang naka-off sandali sa site na ito (%s), naka-on pa rin ang lahat ng iba. Gumagana na ba ang pahina?",
+"Turning off one protection at a time did not help. To go on, every protection is turned off on this site for a moment. Go on?": "Hindi nakatulong ang pag-off ng isang proteksyon sa bawat pagkakataon. Para magpatuloy, io-off sandali ang lahat ng proteksyon sa site na ito. Magpatuloy?",
+"Go on": "Magpatuloy"
 }
 }

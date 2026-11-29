@@ -1671,6 +1671,9 @@
 "Printing…": "Chop etilmoqda…",
 "Sheets of paper: %d": "Qogʻoz varaqlari: %d",
 "The pages could not be prepared.": "Sahifalarni tayyorlab boʻlmadi.",
-"for example 1-3, 5": "masalan, 1-3, 5"
+"for example 1-3, 5": "masalan, 1-3, 5",
+"Repair, step %d: one protection is off on this site for a moment (%s), every other one stays on. Does the page work now?": "Tuzatish, %d-qadam: bu saytda bitta himoya bir lahzaga o‘chirilgan (%s), qolganlarining hammasi yoqilgan qoladi. Sahifa endi ishlayaptimi?",
+"Turning off one protection at a time did not help. To go on, every protection is turned off on this site for a moment. Go on?": "Himoyalarni birma-bir o‘chirish yordam bermadi. Davom etish uchun bu saytdagi barcha himoyalar bir lahzaga o‘chiriladi. Davom etilsinmi?",
+"Go on": "Davom etish"
 }
 }

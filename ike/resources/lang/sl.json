@@ -1671,6 +1671,9 @@
 "Printing…": "Tiskanje…",
 "Sheets of paper: %d": "Listov papirja: %d",
 "The pages could not be prepared.": "Strani ni bilo mogoče pripraviti.",
-"for example 1-3, 5": "na primer 1-3, 5"
+"for example 1-3, 5": "na primer 1-3, 5",
+"Repair, step %d: one protection is off on this site for a moment (%s), every other one stays on. Does the page work now?": "Popravilo, korak %d: ena zaščita je na tem spletnem mestu za trenutek izklopljena (%s), vse druge ostanejo vklopljene. Ali stran zdaj deluje?",
+"Turning off one protection at a time did not help. To go on, every protection is turned off on this site for a moment. Go on?": "Izklapljanje zaščit eno za drugo ni pomagalo. Za nadaljevanje bodo vse zaščite na tem spletnem mestu za trenutek izklopljene. Želite nadaljevati?",
+"Go on": "Nadaljuj"
 }
 }

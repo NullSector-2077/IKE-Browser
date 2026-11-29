@@ -189,9 +189,41 @@ were already refused at Kontrol by the EPL itself (measured).
 signing tool, `test_n12`); 1a and 1c: the same, plus the test that checked
 1.1.33's filter text (updated); the client-hints switch: plus 4 tests that
 expect the reduced hints to be sent; `StoreInMemory`: the same as 1.1.33.
-1.1.34's own tests: `tests/test_npl_134.py`.
+1.1.34's own tests: `tests/test_npl_134.py` (9 passed). The 1.1.34 build itself, sandbox on, from the source tree: 19 test files (fingerprinting in pages, frames and workers, coverage, Kontrol, Site Isolation, sandbox, site workers, languages, settings, Cover Your Tracks...), 231 tests, no failure besides two of `test_npl_134.py`'s first draft, corrected and passed since.
 
-## 6. Still to check on a real Arch or CachyOS computer
+## 6. 1.1.34 on real sites (the built package, Kontrol)
+
+**Performance**: 15 real sites that answer a data-centre address (several
+news sites refuse it with 403: Repubblica, Corriere, the Guardian, the BBC,
+Reddit...): Wikipedia, ANSA, CNN, ilMeteo, il Post, Il Sole 24 Ore, Sky TG24,
+TGCom24, Libero, Aranzulla, MSN, YouTube, GitHub, IKEA, archlinux.org. Each
+site loaded in a fresh start of 1.1.33 and of 1.1.34, alternated, three
+rounds, the real filter lists, CPU counted per process (45 pairs):
+
+| | 1.1.33 → 1.1.34 |
+|---|---|
+| Masks per document | 585 → 96 |
+| PSS after the page, per site | median −8.8 MB [IQR −28.2, −1.7], lower in 35 of 45 |
+| CPU per page | median −1.2 % [IQR −12.9 %, +1.9 %], lower in 29 of 45; sum over the 15 sites 94.6 → 91.3 s (−3.6 %) |
+| Load time | median −106 ms [IQR −487, +140]: within the network's noise |
+
+The gain on real sites is smaller than on the 30-frame page because at
+Kontrol I.K.E. already blocks most advertising frames (0 to 7 frames per site
+here): it grows with the frames a page keeps and with the fonts installed.
+
+**Privacy** (CreepJS and BrowserLeaks' font page; private fonts in
+`~/.local/share/fonts/NotoCorp/` and `~/.fonts/LiberationCorp-Regular.ttf`):
+
+| | 1.1.33 | 1.1.34 |
+|---|---|---|
+| A style sheet's `local()` finds the private font (both sites, Kontrol and Maximum) | yes | no |
+| BrowserLeaks with the masks ready | 12 fonts, 5 unique metrics, 586 masks | 12 fonts, 5 unique metrics, 96 masks |
+| BrowserLeaks in the first seconds of a session whose font check has not run yet (first start, fonts changed, cache cleared: the 714 built-in names only) | 251 fonts, 109 unique metrics | 65 fonts, 18 unique metrics |
+| CreepJS's font section | the same hash | the same hash |
+
+**Compatibility**: COMPAT_RESULTS
+
+## 7. Still to check on a real Arch or CachyOS computer
 
 - The number of masks and the per-frame cost on an old computer without
   AVX2 and with a real graphics card (`fonts-findable.json`); the gain grows

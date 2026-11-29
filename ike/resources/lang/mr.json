@@ -1671,6 +1671,9 @@
 "Printing…": "प्रिंट होत आहे…",
 "Sheets of paper: %d": "कागदाच्या शीट: %d",
 "The pages could not be prepared.": "पाने तयार करता आली नाहीत.",
-"for example 1-3, 5": "उदाहरणार्थ १-३, ५"
+"for example 1-3, 5": "उदाहरणार्थ १-३, ५",
+"Repair, step %d: one protection is off on this site for a moment (%s), every other one stays on. Does the page work now?": "दुरुस्ती, पायरी %d: या साइटवर एक संरक्षण क्षणभर बंद आहे (%s), बाकी सर्व चालू राहतात. पृष्ठ आता काम करते का?",
+"Turning off one protection at a time did not help. To go on, every protection is turned off on this site for a moment. Go on?": "एकावेळी एक संरक्षण बंद केल्याने मदत झाली नाही. पुढे जाण्यासाठी या साइटवरील सर्व संरक्षणे क्षणभर बंद केली जातील. पुढे जायचे?",
+"Go on": "पुढे जा"
 }
 }

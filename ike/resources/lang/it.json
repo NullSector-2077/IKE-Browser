@@ -1671,6 +1671,9 @@
 "Printing…": "Stampa in corso…",
 "Sheets of paper: %d": "Fogli di carta: %d",
 "The pages could not be prepared.": "Impossibile preparare le pagine.",
-"for example 1-3, 5": "per esempio 1-3, 5"
+"for example 1-3, 5": "per esempio 1-3, 5",
+"Repair, step %d: one protection is off on this site for a moment (%s), every other one stays on. Does the page work now?": "Riparazione, passo %d: una sola protezione è spenta per un momento su questo sito (%s), tutte le altre restano attive. Ora la pagina funziona?",
+"Turning off one protection at a time did not help. To go on, every protection is turned off on this site for a moment. Go on?": "Spegnere una protezione alla volta non è bastato. Per continuare, tutte le protezioni vengono spente per un momento su questo sito. Continuare?",
+"Go on": "Continua"
 }
 }

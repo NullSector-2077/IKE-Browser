@@ -1671,6 +1671,9 @@
 "Printing…": "Εκτυπώνεται…",
 "Sheets of paper: %d": "Φύλλα χαρτιού: %d",
 "The pages could not be prepared.": "Δεν ήταν δυνατή η προετοιμασία των σελίδων.",
-"for example 1-3, 5": "για παράδειγμα 1-3, 5"
+"for example 1-3, 5": "για παράδειγμα 1-3, 5",
+"Repair, step %d: one protection is off on this site for a moment (%s), every other one stays on. Does the page work now?": "Επιδιόρθωση, βήμα %d: μία προστασία είναι απενεργοποιημένη για λίγο σε αυτόν τον ιστότοπο (%s), όλες οι άλλες μένουν ενεργές. Λειτουργεί τώρα η σελίδα;",
+"Turning off one protection at a time did not help. To go on, every protection is turned off on this site for a moment. Go on?": "Η απενεργοποίηση των προστασιών μία μία δεν βοήθησε. Για να συνεχίσετε, όλες οι προστασίες θα απενεργοποιηθούν για λίγο σε αυτόν τον ιστότοπο. Συνέχεια;",
+"Go on": "Συνέχεια"
 }
 }

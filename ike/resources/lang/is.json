@@ -1671,6 +1671,9 @@
 "Printing…": "Prentar…",
 "Sheets of paper: %d": "Pappírsblöð: %d",
 "The pages could not be prepared.": "Ekki tókst að undirbúa síðurnar.",
-"for example 1-3, 5": "til dæmis 1-3, 5"
+"for example 1-3, 5": "til dæmis 1-3, 5",
+"Repair, step %d: one protection is off on this site for a moment (%s), every other one stays on. Does the page work now?": "Viðgerð, skref %d: ein vörn er óvirk í smástund á þessu vefsvæði (%s), allar hinar eru áfram virkar. Virkar síðan núna?",
+"Turning off one protection at a time did not help. To go on, every protection is turned off on this site for a moment. Go on?": "Það hjálpaði ekki að slökkva á einni vörn í einu. Til að halda áfram verður slökkt á öllum vörnum á þessu vefsvæði í smástund. Halda áfram?",
+"Go on": "Halda áfram"
 }
 }
