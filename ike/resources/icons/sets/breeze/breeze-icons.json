@@ -28,6 +28,7 @@
   "configure-toolbars": "actions/22/configure-toolbars.svg -> actions/22/configure.svg",
   "crow-translate-tray": "status/16/crow-translate-tray.svg -> actions/16/translate.svg",
   "document-edit": "actions/22/document-edit.svg",
+  "document-edit-symbolic": "actions/22/document-edit-symbolic.svg -> actions/22/document-edit.svg",
   "document-new": "actions/22/document-new.svg",
   "document-open": "actions/22/document-open.svg",
   "document-open-folder": "actions/22/document-open-folder.svg",
