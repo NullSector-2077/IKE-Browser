@@ -42,6 +42,13 @@
   names stay after them for the other desktops). Only the protection
   levels' shields, the containers' colours, I.K.E.'s logo and the red of
   closing and deleting keep their colours.
+- **Small icons with a circuit** (the owner): I.K.E.'s icon at 16, 22, 24
+  and 32 pixels (tabs, the window, the menus and the desktop's panels) is
+  drawn again pixel by pixel: I K E with a small circuit as the logo's, a
+  line above and below the letters with their traces and dots; at 32 pixels
+  I.K.E with its dots, the letters lit above and darker below as in the logo
+  (it was the large logo made smaller, blurred). 48 pixels and up stay the
+  logo itself.
 - **Octagonal switches** (the owner: to set I.K.E. apart): every switch of
   I.K.E. (Settings, the menus, the lists) is an octagon, as I.K.E.'s shield,
   its knob the track's own end made smaller, so the same room shows all
