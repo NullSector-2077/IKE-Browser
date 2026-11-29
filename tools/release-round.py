@@ -3,8 +3,8 @@
 only when no new version is being tested", so a release round has every machine and nothing queues).
 
 A release round is running when an open pull request to main that is not a draft and not AUTOMAT's own
-(its branch not automation/*) carries another version than main (ike/__init__.py) and the Tests workflow
-is running or queued on its head. `wait` waits, a minute at a time, until no release round is running (at
+(its branch not automation/*) carries another version than main (ike/__init__.py) and a workflow of its round
+(Tests, Arch Linux, Security) is running or queued on its head. `wait` waits, a minute at a time, until no release round is running (at
 most --minutes), then returns 0 either way: AUTOMAT is delayed, never stopped. Any error of the API counts
 as no release round (AUTOMAT goes on as before).
 
@@ -20,6 +20,7 @@ import time
 
 VERSION = re.compile(r'^__version__ = "([0-9.]+)"$', re.M)
 OWN = "automation/"
+ROUND = ("Tests", "Arch Linux", "Security")       # the workflows of a release's whole round
 
 
 def gh_api(path):
@@ -46,9 +47,11 @@ def release_rounds(repo, api=gh_api):
         version = version_at(repo, head["sha"], api)
         if not version or version == main:
             continue
-        runs = (api("repos/%s/actions/workflows/tests.yml/runs?head_sha=%s&per_page=20" % (repo, head["sha"]))
+        # any workflow of its round, not only Tests: Arch Linux often ends last (the audit of 2026-11-29, C)
+        runs = (api("repos/%s/actions/runs?head_sha=%s&per_page=50" % (repo, head["sha"]))
                 or {}).get("workflow_runs") or []
-        if any(r.get("status") in ("queued", "in_progress", "waiting", "pending", "requested") for r in runs):
+        if any(r.get("name") in ROUND and r.get("status") in ("queued", "in_progress", "waiting", "pending",
+                                                               "requested") for r in runs):
             found.append((pr.get("number"), version))
     return found
 
