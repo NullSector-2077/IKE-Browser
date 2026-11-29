@@ -40,9 +40,14 @@ mode button.
   - pictures are read from the browser's cache and decoded away from the
     page's thread (`fetch` and `createImageBitmap`; an `<img>` for SVG and
     for a page whose policy forbids it).
-- An icon drawn with a CSS mask (`mask-image`, at most 64 px, no text) gets
-  its colour mapped as text, with its `:hover`, `:focus-visible` and
-  `:disabled` rules.
+- An icon drawn with a CSS mask (`mask-image`, at most 64 px, also a size
+  written as `calc()` of lengths and variables' fallbacks, no text) gets its
+  colour mapped as text, with its `:hover`, `:focus-visible` and `:disabled`
+  rules. An icon of such a rule (or of a mask whose size another rule gives)
+  that cannot be told from what is behind it once drawn is given the colour of
+  the text around it (`currentColor`), looked at on the page's few checks.
+- Colours held in variables as channels: `59 130 246`, `59, 130, 246`,
+  `0 0% 100%` (shadcn/ui) and `0, 0%, 100%` (Vercel's Geist).
 - What the window shows is looked at in 25 points when the page is still:
   captions over a background photo get a dark halo, a dark chart on a
   transparent canvas is made light, a shadow root attached late is made
@@ -64,15 +69,58 @@ mode button.
   (`darkfixes.engine_css`). The panel and Settings: `ike/darkenginepanel.py`,
   `ike/darkengine.py`.
 
+## The techniques of light pages (the review of 1.1.34)
+
+How pages put colour on the screen, one small page each in
+`tests/dark_engine/techniques.py` (107 of them, judged from screenshots by
+`review_techniques.py`: the box dark, its text at least 4.5:1, a picture or an
+icon standing out). With the Dark Engine of the review 105 are right (1.1.34:
+91).
+
+- Colours however written: hex, names, `rgb`/`hsl`/`hwb`, `lab`/`lch`,
+  `oklab`/`oklch`, `color()`, `color-mix()`, relative colours, system colours,
+  `light-dark()` (the page's own dark value, as its scheme is made dark),
+  `currentColor` (also as a box's background), `!important`, inline styles,
+  `bgcolor` and `<font color>`, `inherit`, translucent colours.
+- Variables: direct, channels by spaces or commas (rgb and hsl), nested, with
+  fallbacks, with a variable alpha, set or changed by script, `@property`,
+  inside shorthands.
+- Gradients of every kind, layers of pictures and gradients, light textures,
+  `image-set()`, SVG backgrounds, large light backdrops (dimmed), animated
+  ones (kept moving), `border-image`.
+- Pictures that must stay visible: dark logos and icons as `<img>`, as CSS
+  backgrounds, as masks, as `content: url()`, as list bullets, inline SVG
+  (attributes, `<style>`, `currentColor`, sprites of the page or of a file),
+  icon fonts, a logo made black with `filter: brightness(0)`, light
+  illustrations and charts (as screenshots are). Photos and videos are kept.
+- Effects: `mix-blend-mode: multiply` (a product photographed on white is
+  shown as photographed), `background-blend-mode`, opacity, `backdrop-filter`,
+  text drawn by its shadow (`color: transparent` and `text-shadow: 0 0 0`),
+  white glows.
+- The browser's parts: fields, menus, buttons, check boxes, `<mark>`,
+  `<code>`, placeholders, scrollbars (`scrollbar-color`), dialogs.
+- What scripts build: `insertRule`, adopted sheets, open shadow roots, inline
+  styles set later, Web Animations (`element.animate`), frames (`srcdoc`, of
+  another site), canvases.
+- CSS structure: `@layer`, nesting, `:has()`, `@container`, `@scope`,
+  `@media`, `@import`, sheets of another site, keyframes, transitions.
+- Common parts: zebra tables, fieldsets, the "inset shadow" fill of fields,
+  skeleton loaders, fade-out overlays, sticky headers, list markers.
+
 ## Known limits
+
+- A closed shadow root (`attachShadow({mode: 'closed'})`) cannot be reached
+  from I.K.E.'s scripts: what it holds keeps its own colours.
+- A part a page inverts itself (`filter: invert(1)` on a box with its own
+  dark colours) is shown inverted, light.
 
 - A logo from another site that does not allow it (no CORS) cannot be read,
   so it stays as it is.
 - Text drawn in a canvas is changed only on a chart drawn dark on a
   transparent canvas (the whole canvas is made light).
-- An icon drawn with a mask larger than 64 px, or sized by another rule than
-  its mask's, keeps the background mapping; a `:hover` rule written before
-  the icon's own rule is not recognised.
+- An icon drawn with a mask larger than 64 px keeps the background mapping;
+  a `:hover` rule written before the icon's own rule is not recognised.
+- A video is never changed (GitHub's home page shows a light one).
 - A small animated light texture is shown still (its first frame, made
   dark).
 - A shadow root attached after the first seconds, on an element that is not

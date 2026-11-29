@@ -269,9 +269,11 @@
   var COLRE = new RegExp('#[0-9a-f]{3,8}\\b|rgba?\\([^)]*\\)|hsla?\\([^)]*\\)|(?:ok)?l(?:ab|ch)\\([^)]*\\)|hwb\\([^)]*\\)|(?<![\\w\\-./#])(?:' +
     NAMES.join('|') + ')(?![\\w\\-.(])', 'gi');
   var COLTEST = new RegExp(COLRE.source, 'i');
-  var PRE = /color|background|border|outline|shadow|fill|stroke|--|caret/;
+  var PRE = /color|background|border|outline|shadow|fill|stroke|--|caret|filter|blend|content/;
   var TRIPLE = /^\s*(\d{1,3})\s*[, ]\s*(\d{1,3})\s*[, ]\s*(\d{1,3})\s*$/;
-  var HSL_TRIPLE = /^\s*(-?[\d.]+)(?:deg)?\s+([\d.]+)%\s+([\d.]+)%\s*$/;
+  // hue, saturation and lightness, by spaces (shadcn/ui: 0 0% 100%) or by commas (Vercel's
+  // Geist: 0, 0%, 100%, used as hsla(var(--x), 1): a page's background stayed white)
+  var HSL_TRIPLE = /^\s*(-?[\d.]+)(?:deg)?(\s*,\s*|\s+)([\d.]+)%\2([\d.]+)%\s*$/;
   var COLOR_NAME = /colou?r|bg|background|foreground|text|border|fill|stroke|rgb|accent|primary|secondary|surface|muted|ring|shadow|link/i;
   // the mappings of a value, kept by kind and text (pages repeat a few colours thousands of times)
   var mapped = { bg: new Map(), fg: new Map(), border: new Map() };
@@ -303,9 +305,10 @@
     return m[0] + (sep || ', ') + m[1] + (sep || ', ') + m[2];
   }
   // "hsla(h,s%,l%,a)" as written by css() -> "h s% l%" for a variable used inside hsl()
-  function hslTriple(c) {
+  function hslTriple(c, sep) {
     var m = /hsla\(([\d.]+),([\d.]+)%,([\d.]+)%/.exec(c);
-    return m ? m[1] + ' ' + m[2] + '% ' + m[3] + '%' : null;
+    sep = sep || ' ';
+    return m ? m[1] + sep + m[2] + '%' + sep + m[3] + '%' : null;
   }
   // a colour whose alpha is a variable (Tailwind: rgb(255 255 255 / var(--tw-bg-opacity))):
   // its channels mapped, the alpha kept as written
@@ -360,10 +363,11 @@
     // hue, saturation and lightness (shadcn/ui: --background: 0 0% 100%, used as hsl(var(--background)))
     var hl = v.match(HSL_TRIPLE);
     if (hl) {
-      var hc = parse('hsl(' + hl[1] + ',' + hl[2] + '%,' + hl[3] + '%)');
+      var hc = parse('hsl(' + hl[1] + ',' + hl[3] + '%,' + hl[4] + '%)'), hs = hl[2].indexOf(',') >= 0 ? ', ' : ' ';
       if (hc) {
-        var hb = hslTriple(mapColor([hc[0], hc[1], hc[2], 1], 'bg')), hf = hslTriple(mapColor([hc[0], hc[1], hc[2], 1], 'fg')),
-          hd = hslTriple(mapColor([hc[0], hc[1], hc[2], 1], 'border'));
+        var hb = hslTriple(mapColor([hc[0], hc[1], hc[2], 1], 'bg'), hs),
+          hf = hslTriple(mapColor([hc[0], hc[1], hc[2], 1], 'fg'), hs),
+          hd = hslTriple(mapColor([hc[0], hc[1], hc[2], 1], 'border'), hs);
         if (hb && hf && hd) return n + ':' + hb + ';--ike-fg-' + name + ':' + hf + ';--ike-bd-' + name + ':' + hd + ';';
       }
     }
@@ -475,7 +479,7 @@
         var convert = function () {
           try {
             var cv = new OffscreenCanvas(w, h), c2 = cv.getContext('2d');
-            c2.filter = lightBackdrop && !lightPanel && !drawing ? 'brightness(40%)' : 'invert(100%) hue-rotate(180deg)';
+            c2.filter = lightBackdrop && !lightPanel && !drawing ? 'brightness(32%)' : 'invert(100%) hue-rotate(180deg)';
             c2.drawImage(src, 0, 0, w, h);
             release();
             cv.convertToBlob().then(function (blob) {
@@ -671,10 +675,20 @@
       return parts[parts.length - 1];
     });
   }
-  function cssPx(v) {                      // null: not given; NaN: not a length we can judge
+  // null: not given; NaN: not a length we can judge. A size written as a formula of
+  // lengths (Wikipedia's icons: calc(var(--font-size-medium, 1rem) + 4px)) is judged by
+  // its variables' own fallbacks and the sum of its lengths, never less than it can be
+  function cssPx(v) {
     if (!v) return null;
-    var m = /^(\d*\.?\d+)(px|r?em)$/.exec(v.trim());
-    return m ? +m[1] * (m[2] === 'px' ? 1 : 16) : NaN;
+    v = v.trim();
+    var m = /^(\d*\.?\d+)(px|r?em)$/.exec(v);
+    if (m) return +m[1] * (m[2] === 'px' ? 1 : 16);
+    if (!/^(?:calc|min|max|clamp|var)\(/.test(v) || v.length > 200) return NaN;
+    for (var i = 0; i < 5 && v.indexOf('var(') >= 0; i++) v = v.replace(/var\(\s*--[\w-]+\s*,\s*([^()]*(?:\([^()]*\))?[^()]*)\)/g, '$1');
+    if (v.indexOf('var(') >= 0 || /\d(?:%|v[whib]|vmin|vmax|ch|ex|cq\w*)/.test(v) || /[*\/]/.test(v)) return NaN;
+    var sum = 0, any = false, re = /(\d*\.?\d+)(px|r?em)\b/g, t;
+    while ((t = re.exec(v))) { sum += +t[1] * (t[2] === 'px' ? 1 : 16); any = true; }
+    return any ? sum : NaN;
   }
   function smallBox(st) {
     var w = cssPx(st.getPropertyValue('width')), h = cssPx(st.getPropertyValue('height'));
@@ -694,6 +708,10 @@
     if (st.getPropertyValue('background-image').indexOf('url(') >= 0) return false;
     var sel = (typeof selector === 'function' ? selector() : selector) || '';
     if (masked(st)) {
+      // a mask whose size another rule gives (Wikipedia's search field): its elements are
+      // looked at as they are drawn (iconColours), never taken for an icon here
+      if (sel && sel.indexOf(':') < 0 && iconSelectors.size < 100 && !st.getPropertyValue('width') &&
+          !st.getPropertyValue('height')) iconSelectors.add(sel);
       if (!smallBox(st) || st.getPropertyValue('color') || words(st.getPropertyValue('content')) || TYPE.some(function (t) {
         return st.getPropertyValue(t);
       })) return false;
@@ -714,6 +732,35 @@
     }
     return icon && !(el.textContent || '').trim();
   }
+  // --- other techniques of the pages (the review of 1.1.34, tests/dark_engine/techniques.py) ---
+  // n, v: a property and its value as written; -> the value to write, or null
+  //  mix-blend-mode multiply: a product photographed on white "cut out" of a light grey
+  //    page (shops) turned nearly black on the dark one: drawn as it is
+  //  filter: brightness(0): a logo made black for a light page was black on black: made light
+  //  text-shadow 0 0 0 with a transparent text colour: the shadow is the text's colour
+  //  scrollbar-color, border-image-source, content: url(): colours and pictures as elsewhere
+  var BLEND = /^\s*(?:multiply|darken|color-burn|plus-darker)\s*$/i, BLACKEN = /brightness\(\s*0*(?:\.0*)?%?\s*\)/i;
+  function zeroShadow(v) {
+    var layers = v.split(/,(?![^(]*\))/);
+    for (var i = 0; i < layers.length; i++) {
+      var rest = layers[i].replace(COLRE, ' ').trim().split(/\s+/);
+      for (var j = 0; j < rest.length; j++) if (rest[j] && !/^0(?:px|r?em)?$/.test(rest[j])) return false;
+    }
+    return true;
+  }
+  function technique(n, v, base, again) {
+    if (!v || v.indexOf('var(') >= 0) return null;
+    if (n === 'mix-blend-mode') return BLEND.test(v) ? 'normal' : null;
+    if (n === 'filter') return BLACKEN.test(v) && !/invert\(/i.test(v.slice(v.search(BLACKEN))) ? v + ' invert(0.88)' : null;
+    if (n === 'scrollbar-color') return v === 'auto' ? null : mapColors(v, 'bg');
+    if (n === 'border-image-source' || n === 'content') {
+      if (n === 'content' && v.indexOf('url(') < 0 && v.indexOf('gradient(') < 0) return null;
+      var m = mapImage(v, base, again, false, 'bg');
+      return m.value && m.value !== v ? m.value : null;
+    }
+    return null;
+  }
+  var TECHNIQUES = { 'mix-blend-mode': 1, filter: 1, 'scrollbar-color': 1, 'border-image-source': 1, content: 1 };
   var KIND = {}, KEYWORD = /^(transparent|inherit|currentcolor|initial|unset|none|revert)$/i;
   PROPS.forEach(function (p) { KIND[p[0]] = p[1]; });
   function imp(st, n) { return st.getPropertyPriority(n) ? ' !important' : ''; }
@@ -736,6 +783,7 @@
     }
     for (var j = 0; j < st.length; j++) {
       var n = st[j], k = KIND[n];
+      if (n === 'mask-image') isIcon();                 // a mask with no colour of its own: its elements looked at
       if (n.charCodeAt(0) === 45 && n.charCodeAt(1) === 45) {
         v = st.getPropertyValue(n);
         if (!mine || mine[n] !== v) {
@@ -750,6 +798,12 @@
         v = st.getPropertyValue(n);
         if (!v) { shorts = true; continue; }
         if (mine && mine[n] === v) continue;
+        if (n === 'background-color' && /^currentcolor$/i.test(v) && !isIcon()) {
+          // a background of the text's own colour (background: currentColor on a box): the
+          // text is made light, its box must not be
+          var cc = parse(st.getPropertyValue('color'));
+          if (cc) { add(n, mapColor(cc, 'bg')); continue; }
+        }
         if (n === 'background-color' && !KEYWORD.test(v) && isIcon()) k = 'fg';
         if (v.indexOf('var(') >= 0) {
           var uv = useVars(v, k);
@@ -772,9 +826,15 @@
         v = st.getPropertyValue(n);
         if (mine && mine[n] === v) continue;
         if (v && v !== 'none') {
-          if (v.indexOf('var(') < 0) add(n, mapColors(v, 'bg'));
+          if (v.indexOf('var(') < 0) add(n, mapColors(v, n === 'text-shadow' && zeroShadow(v) ? 'fg' : 'bg'));
           else if (keep) add(n, v);
         }
+      } else if (TECHNIQUES[n]) {
+        v = st.getPropertyValue(n);
+        if (mine && mine[n] === v) continue;
+        var tv = technique(n, v, base, again);
+        if (tv) add(n, tv);
+        else if (keep && v && n !== 'content') add(n, v);
       }
     }
     if (shorts) {
@@ -849,6 +909,7 @@
     }
     if (l.icon && mine['background-color'] !== undefined && iconChecks.length < 500 &&
         (r.selectorText || ':').indexOf(':') < 0) iconChecks.push([r, mine, 0]);
+    if (l.icon && iconSelectors.size < 100 && (r.selectorText || ':').indexOf(':') < 0) iconSelectors.add(r.selectorText);
     stats.rules++;
   }
   // a rule taken for an icon's whose element holds words after all (an avatar's
@@ -869,6 +930,80 @@
       if (m) try { c[1]['background-color'] = writeProp(c[0], st, 'background-color', m, p[1]); } catch (e) {}
     }
     iconChecks = left;
+    iconColours();
+  }
+  // An icon whose colour another rule gives (Wikipedia: .vector-icon is the icon,
+  // .cdx-button .cdx-button__icon its colour, a button's own) stayed dark on the
+  // dark button (1.4:1): the elements of the icons' rules are looked at, once each, and
+  // one that cannot be told from what is behind it while the text around reads is
+  // drawn in that text's colour (as most icon sets draw theirs: currentColor)
+  var iconSelectors = new Set(), iconsSeen = new WeakSet();
+  // Colours animated by a page's script (element.animate: Web Animations) are in no
+  // style sheet: a box animated white stayed white under its text made light (1.5:1).
+  // Their keyframes are mapped as the sheets' are, once per animation, on the page's
+  // few checks (CSS animations and transitions come from the sheets, mapped there)
+  var animsDone = new WeakSet();
+  var ANIM_KIND = { backgroundColor: 'bg', color: 'fg', borderColor: 'border', borderTopColor: 'border',
+    borderRightColor: 'border', borderBottomColor: 'border', borderLeftColor: 'border', outlineColor: 'border',
+    fill: 'fg', stroke: 'fg', textDecorationColor: 'fg', caretColor: 'fg' };
+  function animations() {
+    if (typeof document.getAnimations !== 'function') return;
+    var list = document.getAnimations();
+    for (var i = 0; i < list.length && i < 500; i++) {
+      var a = list[i];
+      if (animsDone.has(a)) continue;
+      animsDone.add(a);
+      if ((window.CSSAnimation && a instanceof CSSAnimation) || (window.CSSTransition && a instanceof CSSTransition)) continue;
+      var fx = a.effect;
+      if (!fx || typeof fx.getKeyframes !== 'function' || typeof fx.setKeyframes !== 'function') continue;
+      try {
+        var kfs = fx.getKeyframes(), changed = false;
+        kfs.forEach(function (kf) {
+          for (var p in kf) {
+            var kind = ANIM_KIND[p], v = kf[p];
+            if (typeof v !== 'string') continue;
+            var m = kind ? (v.indexOf('var(') >= 0 ? useVars(v, kind) : mapValue(v, kind)) :
+              (p === 'boxShadow' || p === 'backgroundImage') && v.indexOf('url(') < 0 ? mapColors(v, 'bg') : null;
+            if (m && m !== v) { kf[p] = m; changed = true; }
+          }
+        });
+        if (changed) { fx.setKeyframes(kfs); stats.animations = (stats.animations || 0) + 1; }
+      } catch (e) {}
+    }
+  }
+  function groundOf(el) {
+    for (var x = el; x && x.nodeType === 1; x = x.parentElement) {
+      var c = parse(getComputedStyle(x).backgroundColor);
+      if (c && c[3] >= 0.5) return c;
+    }
+    return parse(BGHEX);
+  }
+  function iconColours() {
+    var looked = 0;
+    iconSelectors.forEach(function (sel) {
+      var els;
+      try { els = dqa(sel); } catch (e) { return; }
+      for (var i = 0; i < els.length && i < 200 && looked < 1000; i++) {
+        var el = els[i];
+        if (iconsSeen.has(el)) continue;
+        looked++;
+        var box = el.getBoundingClientRect();
+        if (el.firstElementChild || (el.textContent || '').trim() || box.width > 64 || box.height > 64) {
+          iconsSeen.add(el);
+          continue;
+        }
+        var cs = getComputedStyle(el), bg = parse(cs.backgroundColor), fc = parse(cs.color);
+        // judged once its mask and colours are there and the text around reads (a sheet of
+        // the page may still be on its way, or not made dark yet): looked at again until then
+        if (!bg || bg[3] < 0.5 || !fc || fc[3] < 0.5 || cs.maskImage.indexOf('url(') < 0) continue;
+        var g = groundOf(el.parentElement), lg = lum(g);
+        if (contrast(bg, g, lg) >= 2) { iconsSeen.add(el); continue; }
+        if (contrast(fc, g, lg) < 3) continue;
+        iconsSeen.add(el);
+        try { writeProp(el, el.style, 'background-color', 'currentcolor', 'important'); } catch (e) {}
+        stats.iconColours = (stats.iconColours || 0) + 1;
+      }
+    });
   }
   // a registered custom property (@property) gives its initial value where
   // nothing sets it: a page's light default would stay light (a band of a
@@ -984,6 +1119,7 @@
     });
     undoMap = new Map();
     iconChecks = [];
+    iconsSeen = new WeakSet();
     // what was done is forgotten: a later start maps everything again
     ruleWrote = new WeakMap(); applied = new WeakMap(); wrote = new WeakMap();
     presentationSheets = new WeakMap(); editRules = {};
@@ -1018,7 +1154,7 @@
     clearTimeout(seenTimer);
     seenTimer = setTimeout(function () {
       seenTimer = 0;
-      if (ready.done) quiet(function () { var marks = []; seenNow(marks); halo(marks); });
+      if (ready.done) quiet(function () { var marks = []; animations(); seenNow(marks); halo(marks); });
     }, 400);
   }
   function halo(marks) { for (var m = 0; m < marks.length; m++) marks[m].classList.add('ike-de-halo'); }
@@ -1122,16 +1258,23 @@
       chartProbe = null;                   // a canvas holding another site's picture cannot be read
       return true;
     }
-    var clear = 0, n = 0, ink = 0, bright = 0;
+    var clear = 0, n = 0, ink = 0, bright = 0, white = 0, colours = new Set(), rest = 0;
     for (var i = 0; i < d.length; i += 4) {
       if (d[i + 3] < 30) { clear++; continue; }
       n++;
       var y = (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
+      var chroma = Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]);
       if (y > 0.7) bright++;
-      else if (y < 0.35 && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) < 40) ink++;
+      else if (y < 0.35 && chroma < 40) ink++;
+      if (y > 0.86 && chroma < 24) white++;
+      else { rest++; colours.add((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]); }
     }
     if (!n) return false;
     if (clear >= 0.5 * 4096 && ink >= 0.03 * n && bright <= 0.1 * n) cv.classList.add('ike-de-lift');
+    // a chart drawn on white (an opaque canvas, nearly all white, its marks in a few colours;
+    // not a photo, a map or a game filling the window): made dark as a light screenshot is
+    else if (clear < 0.05 * 4096 && white >= 0.6 * n && (!rest || colours.size <= 0.5 * rest) &&
+             r.width * r.height < 0.6 * innerWidth * innerHeight) cv.classList.add('ike-de-shot');
     return true;
   }
   function textsOver(box, img, r, marks) {
@@ -1496,7 +1639,10 @@
             v.indexOf('gradient(') >= 0 && (icon === undefined ? (icon = iconElement(el, st)) : icon) ? 'fg' : null);
           if (nb) set(n, nb);
         } else if ((n === 'box-shadow' || n === 'text-shadow') && v && v !== 'none' && v.indexOf('var(') < 0) {
-          set(n, mapColors(v, 'bg'));
+          set(n, mapColors(v, n === 'text-shadow' && zeroShadow(v) ? 'fg' : 'bg'));
+        } else if (TECHNIQUES[n]) {
+          var tv = technique(n, v, dBase(), again);
+          if (tv) set(n, tv);
         } else if (n.charCodeAt(0) === 45 && n.charCodeAt(1) === 45 && n.indexOf('--ike-') !== 0 &&
                    v.indexOf('url(') >= 0) {
           var pic = mapImage(v.trim(), dBase(), again, skipElementImage(el));
@@ -1705,7 +1851,51 @@
     if (e.localName === 'style') sheetOf(e);
     else if (e.localName === 'link') { trackLink(e); sheetOf(e); }
     else if (e.tagName === 'IMG') look(e);
+    else if (e.localName === 'use') sprite(e);
     else if (e.shadowRoot || e.localName.indexOf('-') > 0) shadow(e);
+  }
+  // --- an icon of a sprite file (<use href="/icons.svg#search">) ----------------------
+  // drawn from another document, out of the engine's reach: a dark icon stayed dark on the
+  // dark page. The file is read once (from the browser's cache) and the icon's own colours
+  // looked at: drawn dark and not in the text's colour (currentColor), it is made light as a
+  // dark logo is. A file of another site without its permission (CORS) is left as it is.
+  var sprites = new Map();
+  function sprite(use) {
+    var href = use.getAttribute('href') || use.getAttribute('xlink:href') || '', svg = use.ownerSVGElement;
+    if (!href || href[0] === '#' || href.indexOf('#') < 0 || !svg) return;
+    var abs;
+    try { abs = new URL(href, dBase()).href; } catch (e) { return; }
+    var file = abs.split('#')[0], id = abs.split('#')[1], rec = sprites.get(file);
+    var judge = function () {
+      if (rec.doc === null) return;
+      var sym = rec.doc.getElementById(id);
+      if (!sym || !svg.isConnected) return;
+      var dark = 0, other = 0;
+      [sym].concat(Array.prototype.slice.call(sym.querySelectorAll('*'))).forEach(function (n) {
+        ['fill', 'stroke'].forEach(function (a) {
+          var v = n.getAttribute(a) || (n.style && n.style.getPropertyValue(a));
+          if (!v || v === 'none') return;
+          var c = parse(v);
+          if (!c) { other++; return; }                 // currentColor, a gradient: the page's own
+          if (c[3] > 0.3) { if (lum(c) < 0.15) dark++; else other++; }
+        });
+      });
+      if (dark && !other) svg.classList.add('ike-de-lift');
+    };
+    if (rec) { if (rec.doc !== undefined) judge(); else rec.waiting.push(judge); return; }
+    if (sprites.size >= 50) return;
+    rec = { doc: undefined, waiting: [judge] };
+    sprites.set(file, rec);
+    fetch(file, { credentials: 'omit', cache: 'force-cache' }).then(function (r) {
+      if (!r.ok) throw new Error('sprite');
+      return r.text();
+    }).then(function (text) {
+      rec.doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+    }, function () { rec.doc = null; }).then(function () {
+      var w = rec.waiting;
+      rec.waiting = [];
+      quiet(function () { w.forEach(function (f) { try { f(); } catch (e) {} }); });
+    });
   }
   function tree(root) {
     var l, i;
@@ -1740,6 +1930,9 @@
       ':where(html,body){color:' + FGHEX + ';border-color:' + hex(FG[0], FG[1], 0.41) + '}' +
       ':where(input,textarea,select,button){color:' + FGHEX + '}:where(a:any-link){color:' + LINK + '}' +
       '::selection{background-color:' + SELECTION + '!important;color:' + FGHEX + '!important}' +
+      // an SVG drawn with no colour at all is black (the browser's default: lit.dev's,
+      // W3Schools' icons, black on the dark page): the text's colour, below any the page gives
+      ':where(svg:not([fill])){fill:currentColor}' +
       (LOOK.pictures ? ':where(img,video):not(.ike-de-lift){filter:brightness(' + (100 - LOOK.pictures) + '%)}' : '');
     // one selector the engine cannot read would void the whole list: each is checked
     var inv = (fix.invert || []).filter(function (sel) {
@@ -1997,7 +2190,14 @@
       touched.forEach(function (el) { try { if (el.isConnected) inline(el); } catch (e) {} });
       touched.clear();
     }
+    if (iconSelectors.size) iconsLater();
     schedule();
+  }
+  // the icons of elements a page adds later (a search field its script draws again)
+  var iconsTimer = 0;
+  function iconsLater() {
+    if (iconsTimer || off || !ready.done) return;
+    iconsTimer = setTimeout(function () { iconsTimer = 0; quiet(iconColours); }, 500);
   }
   // The page's changes wait for the next frame and are handled then, before it
   // is drawn: a node added and taken away again in between costs nothing, and
@@ -2111,7 +2311,7 @@
     // CSS-in-JS and components that start late: looked at again a few times
     // (at 1.5 s once more every element: a page's script that attaches its shadow roots
     // just after the page arrived; later ones are found where the window shows them)
-    [500, 1500, 4000, 10000].forEach(function (t) { setTimeout(function () { quiet(function () { hosts.forEach(function (h) { if (h.shadowRoot) shadow(h); }); if (t === 1500) scanRoots(); grown(true); checkIcons(); halos(true); }); }, t); });
+    [500, 1500, 4000, 10000].forEach(function (t) { setTimeout(function () { quiet(function () { hosts.forEach(function (h) { if (h.shadowRoot) shadow(h); }); if (t === 1500) scanRoots(); grown(true); checkIcons(); animations(); halos(true); }); }, t); });
     // pictures that arrive later (as the page is scrolled): their captions too
     _listen.call(document, 'load', function (e) { if (e.target && e.target.localName === 'img') halosLater(); }, true);
   }
