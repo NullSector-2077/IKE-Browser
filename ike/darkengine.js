@@ -438,6 +438,7 @@
       p.state = data ? 'dark' : 'keep';
       p.data = data;
       pendingPictures--;
+      if (!data) halosLater();
       if (data) pictureChars += data.length;
       stats.pictureCacheChars = pictureChars;
       var w = p.waiting;
@@ -1000,14 +1001,86 @@
         textsOver(box, img, r, marks);
       }
     }
+    seenNow(marks);
     for (var m = 0; m < marks.length; m++) marks[m].classList.add('ike-de-halo');
   }
   addEventListener('scroll', halosLater, { passive: true, capture: true });
+  // what the page shows when it is used (a panel opened by a click, a menu by a key)
+  addEventListener('pointerdown', halosLater, { passive: true, capture: true });
+  addEventListener('keydown', halosLater, { passive: true, capture: true });
+  // --- what the window shows, looked at in a few points ------------------------------
+  // The elements at 16 points of the window and their ancestors, when the page has
+  // settled, is scrolled or used (no scan of the whole page, no timer of its own): a
+  // photo kept as an element's background picture (its captions get the halo, as on
+  // an <img>), a shadow root attached since (on any element: no change of the
+  // document tells of it), a chart drawn dark on a transparent canvas. Each element
+  // is judged once.
+  var looked = new WeakSet(), canvasTries = new WeakMap(), chartProbe = null;
+  function seenNow(marks) {
+    var w = innerWidth, h = innerHeight, body = dBody(), root = dRoot(), at = new Set();
+    hosts.forEach(function (x) { if (!x.isConnected) hosts.delete(x); else if (x.shadowRoot) shadow(x); });
+    for (var iy = 0; iy < 4; iy++) {
+      for (var ix = 0; ix < 4; ix++) {
+        var el = _efp.call(document, (ix + 0.5) * w / 4, (iy + 0.5) * h / 4);
+        for (var up = 0; el && up < 6 && el !== body && el !== root && !at.has(el); up++, el = el.parentElement) {
+          at.add(el);
+          if (el.shadowRoot && !roots.has(el.shadowRoot)) shadow(el);
+          if (looked.has(el)) continue;
+          if (el.localName === 'canvas') { if (chart(el)) looked.add(el); continue; }
+          var bi = getComputedStyle(el).backgroundImage, state = bi.indexOf('url(') < 0 ? 'none' : keptPicture(bi);
+          if (state === 'wait') continue;
+          looked.add(el);
+          if (state !== 'keep') continue;
+          var r = el.getBoundingClientRect();
+          if (r.width >= 120 && r.height >= 40) textsOver(el, null, r, marks);
+        }
+      }
+    }
+  }
+  // 'keep': one of the value's pictures is shown as it is (a photo, a picture of
+  // another site, a moving one); 'wait': not judged yet
+  function keptPicture(bi) {
+    var state = 'other';
+    bi.replace(URL_RE, function (m, dq, sq, bare) {
+      var u = (dq !== undefined ? dq : sq !== undefined ? sq : bare).replace(/\\(.)/g, '$1'), p = pics.get(u);
+      if (kept.has(u) || (p && p.state === 'keep')) state = 'keep';
+      else if (p && p.state === 'wait' && state !== 'keep') state = 'wait';
+      return m;
+    });
+    return state;
+  }
+  // a chart drawn dark on a transparent canvas (its labels, axes and bars on the page's
+  // white): made light as a dark logo is. True once judged; a canvas with nothing drawn
+  // yet is looked at again, three times at most (a 3D canvas reads empty)
+  function chart(cv) {
+    var r = cv.getBoundingClientRect(), tries = (canvasTries.get(cv) || 0) + 1;
+    if (r.width < 120 || r.height < 60 || tries > 3) return true;
+    canvasTries.set(cv, tries);
+    var d;
+    try {
+      if (!chartProbe) chartProbe = new OffscreenCanvas(48, 48).getContext('2d', { willReadFrequently: true });
+      chartProbe.clearRect(0, 0, 48, 48);
+      chartProbe.drawImage(cv, 0, 0, 48, 48);
+      d = chartProbe.getImageData(0, 0, 48, 48).data;
+    } catch (e) {
+      chartProbe = null;                   // a canvas holding another site's picture cannot be read
+      return true;
+    }
+    var clear = 0, n = 0, sum = 0;
+    for (var i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 30) { clear++; continue; }
+      n++;
+      sum += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
+    }
+    if (!n) return false;
+    if (clear >= 0.5 * 2304 && sum / n < 0.35) cv.classList.add('ike-de-lift');
+    return true;
+  }
   function textsOver(box, img, r, marks) {
     var els = box.querySelectorAll('*'), k = 0;
-    for (var j = 0; j < els.length && k < 60; j++) {
-      var e = els[j];
-      if (e === img || e.contains(img) || e.classList.contains('ike-de-halo')) continue;
+    for (var j = -1; j < els.length && k < 60; j++) {
+      var e = j < 0 ? box : els[j];
+      if (e === img || (img && e.contains(img)) || e.classList.contains('ike-de-halo')) continue;
       var words = false;
       for (var c = e.firstChild; c; c = c.nextSibling) if (c.nodeType === 3 && c.data.trim()) { words = true; break; }
       if (!words) continue;
@@ -2067,7 +2140,7 @@
     mo.takeRecords();
     stats.ms += performance.now() - t0;
     // CSS-in-JS and components that start late: looked at again a few times
-    [500, 1500, 4000].forEach(function (t) { setTimeout(function () { quiet(function () { hosts.forEach(function (h) { if (h.shadowRoot) shadow(h); }); grown(true); checkIcons(); halos(); }); }, t); });
+    [500, 1500, 4000, 10000].forEach(function (t) { setTimeout(function () { quiet(function () { hosts.forEach(function (h) { if (h.shadowRoot) shadow(h); }); grown(true); checkIcons(); halos(); }); }, t); });
     // pictures that arrive later (as the page is scrolled): their captions too
     _listen.call(document, 'load', function (e) { if (e.target && e.target.localName === 'img') halosLater(); }, true);
   }
