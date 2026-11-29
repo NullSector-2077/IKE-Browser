@@ -187,7 +187,9 @@ class _SymbolicEngine(QIconEngine):
         if pm is None:
             if len(self.pixmaps) > 64:
                 self.pixmaps.clear()
-            base = self.icon.pixmap(size, QIcon.Mode.Normal, state)
+            # exactly `size` device pixels (1.1.34): QIcon.pixmap(size) alone gives a 2x screen's pixmap
+            # of twice the pixels, which was then drawn at its own ratio into a quarter of the icon
+            base = self.icon.pixmap(size, 1.0, QIcon.Mode.Normal, state)
             pm = QPixmap(base.size())
             pm.fill(Qt.GlobalColor.transparent)
             p = QPainter(pm)

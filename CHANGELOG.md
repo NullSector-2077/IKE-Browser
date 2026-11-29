@@ -1,5 +1,205 @@
 # Changelog
 
+## 1.1.34
+
+### Interface
+
+- **A private window says so with its own button** (the owner): the
+  "Private" badge of 1.1.33 is gone; in a private window the toolbar's
+  "New private window" button is shown on, its icon a light pink on a soft
+  pink ground with a pink edge, the toolbar a little purple as before. The
+  button keeps it when the toolbar's buttons are moved. Every grey of a
+  private window's chrome is now its own purple (the owner: the same steps
+  as a dark normal window): the address field and the find bar's field, the
+  find bar and the notice bars, the separator lines beside the vertical tabs
+  and above the page take the same purple mixed into their own colours, so
+  the darker vertical tabs stay darker than the toolbar, as in a normal
+  window.
+- **The shield's number turns as a counter's wheel** (the owner: as a
+  little wheel that spins with the number): each figure that changes, or
+  appears, is on a small drum that spins up through the figures before it
+  and stops on the new one with a light click, the figures on its sides
+  leaning away and darker, in about two fifths of a second; the figures that
+  stay the same do not move; with the effects turned off the number
+  changes at once, as before. The rails above and below the number are a
+  little thicker and start two pixels further from the octagon, and a
+  light runs along them, as
+  along the logo's circuits, the whole rail to the end of its 45-degree
+  cut, there and straight back in one run, then two
+  seconds of rest, in the colour of the protection level chosen (yellow,
+  green, blue, pink). Only the run itself moves (1.4 s); in the rest
+  nothing is drawn again, and it
+  stops while the number is not shown, the window is minimized, protection
+  is off or the effects are turned off.
+- **The main menu's icons in one style** (the owner: some were coloured
+  application pictures among the line icons): "File and downloads" has the
+  desktop's "Open" icon (in Breeze its old one, several documents, was the
+  same picture as "Edit"'s Copy); "Web page", "Audio and video", "Browser
+  appearance", "I.K.E. extensions", the site permissions, the passwords, the
+  site resources, the keyboard shortcuts, the dark mode for pages, the user
+  scripts, the cookie banners, the weather, the Plasma integration and the
+  Chrome Web Store ask the desktop for its plain line icons first (the old
+  names stay after them for the other desktops). Only the protection
+  levels' shields, the containers' colours, I.K.E.'s logo and the red of
+  closing and deleting keep their colours.
+- **The last rounded parts in KDE's style** (the owner): the page shown when
+  a site cannot be opened has KDE's warning sign and a Breeze button and
+  field (it had a ringed "!" and a pill button); the Translate panel's
+  cards and button, the broom panel's counts, the find bar's "1 of 145" and
+  the full-screen notice have corners just softened as KDE's (3 or 5 px)
+  instead of pills and large curves.
+- **Reader mode's toolbar in KDE's style** (the owner: corners just
+  softened as KDE's, not round): a panel with a thin edge and a light
+  shadow, flat buttons that take KDE's blue under the mouse and when chosen,
+  colour swatches and thin lines between the groups (size, colours, width, type),
+  in the light, sepia and dark readings alike.
+- **Small icons with a circuit** (the owner): I.K.E.'s icon at 16, 22, 24
+  and 32 pixels (tabs, the window, the menus and the desktop's panels) is
+  drawn again pixel by pixel: I K E with a small circuit as the logo's, a
+  line above and below the letters with their traces and dots; at 32 pixels
+  I.K.E with its dots, the letters lit above and darker below as in the logo
+  (it was the large logo made smaller, blurred). 48 pixels and up stay the
+  logo itself.
+- **Octagonal switches** (the owner: to set I.K.E. apart): every switch of
+  I.K.E. (Settings, the menus, the lists) is an octagon, as I.K.E.'s shield,
+  its knob the track's own end made smaller, so the same room shows all
+  round it, along the slanted sides too; their corners just softened; the
+  colours as before.
+- **Menus put in order** (the owner): "Save as PDF…" and "Page source" have
+  the same icon in every menu (the red PDF and the coloured globe); the new
+  tab page's "Background photo" a line icon; "Insert a generated password"
+  KDE's password wand; "Open “…”" KDE's go-to-address icon. In Italian,
+  "Redo" is "Rifai" as in KDE, and "workspace" is "area di lavoro".
+- **Symbolic icons at full size on a high-density screen**: a theme's icon
+  whose name ends in "-symbolic" (drawn in the text colour) came out at half
+  its size at 2x scaling (icons.py asked the theme for a 2x picture and drew
+  it as a 1x one into a quarter of the icon); it is now exactly as large as
+  the others.
+- **Automatic scrolling shows KDE's sign** (the owner): the ring that marks
+  where the middle button was pressed now holds KDE's sign for moving up and
+  down, two arrows and a dot; the arrow of the way the page scrolls turns
+  blue.
+- **Calmer shield** (the owner): the ring that opened around the octagon and
+  the "+N" that rose from it when something was blocked are gone; the
+  octagon's safety animations (Interference, the turn to another level, its
+  colours) stay.
+- **"Edit page" on the new tab page, made after KDE Plasma's own edit
+  mode** (the owner: as when one edits KDE's desktop). A right click on an
+  empty part of the page, "Enter Edit Mode": the page zooms out on a card
+  with the toolbar as its header ("Add Elements…", "Grid", "Background
+  photo", "Reset to default layout", "Exit Edit Mode"), the page around it
+  blurred and dimmed, as Plasma does. Every element of the page (the
+  greeting, the logo, the name, the search bar, the site tiles, the
+  counter, the clock and the weather, the two buttons) can be dragged on a
+  grid it snaps to and cannot leave, the place where it lands shown while
+  it moves; beside the element under the pointer, as a KDE widget's,
+  "Configure…", its own background (with a photo) and "Remove", with round
+  handles at its corners to make it larger or smaller. "Add Elements…"
+  opens the side panel of the page's elements, as Plasma's widgets: a
+  search, each element with the desktop's icon, a green 1 on those shown;
+  one dragged onto the page goes back there. Escape, a click outside the
+  page or "Exit Edit Mode" closes it; the layout is kept, and a window of
+  another size keeps each element where it was (it sits on the grid by its
+  nearer side). Nothing changed: the page exactly as before, in the same
+  tidy column. KDE Plasma's own words in every language that has them.
+- **Each element's options with a right click, as KDE's widgets** (the
+  owner: no gear inside the widgets any more): the clock and the weather,
+  the counter, the site tiles, the logo and the greeting open their own
+  menu, a real menu of I.K.E.'s drawn by Qt as the toolbar's, ending with
+  "Remove" and "Enter Edit Mode"; a site's tile and the search box keep the
+  page's own menu. The Background photo button has its own menu on a click
+  (a photo, I.K.E.'s own or none, its placement, its veil). Every choice in
+  these menus is a switch, as in the toolbar's, never a round mark. The
+  page's own right-click menu starts with "Enter Edit Mode", "Background
+  photo" and "New tab page settings…". Only the page itself can ask for
+  these menus or change its layout (the session's key); a web page cannot.
+- **The logo's menu**: its light on or off, the whole show or only the
+  circuit, and "Calm after a while" (on by default): three pulses with 2
+  seconds of rest, then 3 seconds of rest after each pulse (the owner) while
+  the page stays in front.
+- **The greeting's menu**: on or off, its tone (greetings only, or also
+  friendly messages), how often a new message comes (at every new tab,
+  every hour, every two hours, once a day), the holidays to remember.
+- **The Reader mode button has its own menu**: the text of the article
+  only, its theme (automatic, light, sepia, dark), the column's width, the
+  font and the size of the text, applied at once; F9 and the page's menu
+  still switch Reader mode directly.
+- **The site tiles' icons sharp and steady** (the owner: perfect icons
+  that do not keep changing, no strange black parts). Each tile shows the
+  site's own large icon, the one it gives for a phone's home screen (its
+  home page names it, else /apple-touch-icon.png), kept apart from the
+  tabs' icons, so a site's badge, its dark variant or a passing icon no
+  longer changes the tile; it is asked for once and again after 30 days,
+  PNG and ICO only. An icon meant for a dark theme is never taken (the
+  black parts came from those). The icon is put in the page itself, so
+  the tile is drawn whole at once, with no letter first. Every icon is
+  shown whole and as the site made it, never cut, stretched or recoloured,
+  with the same small margin in a squarer button with slightly rounded
+  corners; a plain white ground around a drawing that stays readable on
+  the page's glass is left out (the drawing in its own colours on the
+  glass), a dark drawing keeps its own white square; a dark drawing on
+  nothing gets a light plate (never dark on dark); a site with only a
+  small icon shows it at its own size, never blurred; a site with none,
+  its letter on a colour of its own, always the same. The labels under the
+  tiles and the buttons are squarer too, as KDE's.
+- **The logo on the new tab page comes alive a little more** (the owner's
+  choice D, seen in a preview): in the same pulse as the circuit's light,
+  which stays as it was, two lights in a lighter blue run along the logo's
+  light blue rim from the top in opposite directions, as the octagon in the
+  address bar does, and meet at the bottom as the circuit's lights meet in
+  the middle; then the current reaches the letters, and I, K and E light up
+  one after the other and go out slowly. Light on the computer as before:
+  nothing between two pulses, nothing in a tab not shown, nothing without
+  the interface's effects or with reduced motion. Lighter than the old
+  logo: each step moves only the lights running at that moment, about 17
+  steps a second (measured with everything on and the calm rhythm: about
+  5% of one core with software drawing; the old logo about 11%).
+- **The name under the logo lights up with it** (the owner): in the same
+  pulse a pale blue light runs along the whole of "Internet Kontrol
+  Experience" from left to right, passing I, K and E as the logo's own
+  letters light up, and the K turns round once as the light goes over it;
+  then all is as before, the page never moving. Off with the logo's light (its menu), with only
+  the circuit, without the interface's effects or with reduced motion.
+- **The window buttons' circles centred**: the hover circle is in the middle
+  of the button and the symbol's own drawing in the middle of the circle (an
+  icon theme draws the minimize chevron low).
+
+### Privacy
+
+- **Brave's list of tracker stops kept up to date by I.K.E. itself** (the
+  owner's decision): the list that lets a link skip the tracker's stop on
+  the way to its page (1.1.30) is now fetched by the browser once a day,
+  as Dark Reader's lists, so a change of the list needs no new version.
+  Https only, from Brave's repository on GitHub only, no cookies, nothing
+  about the user; a download too large, not a list of rules, much shorter
+  than the copy I.K.E. came with or with more than a fifth of its rules
+  outside I.K.E.'s limits is refused and the last good copy stays; the
+  copy I.K.E. came with serves the first start and a computer offline. A
+  link no rule names is never touched, and a list that cannot be read
+  touches no link.
+
+### Dark Engine
+
+- **A picture of a light screen is made dark with the page** (the owner: a
+  white screenshot of an app glared in the middle of a page made dark). A
+  large picture that is nearly all white or light grey, its text and lines
+  grey and only a few coloured marks, gets the page's dark (its colours
+  kept); photos, a product on white and small icons are left as they are,
+  and JPEG pictures are never touched.
+- **Dark scrollbars on pages that are dark already**: a page left as it is
+  because it is dark already still gets the dark scheme for what the engine
+  itself draws there (its scrollbars and its form controls), so they are no
+  longer white and light grey.
+- **Rules a page adds inside its own groups are made dark too** (the owner:
+  on a site with a dark look the band of moving pictures at the bottom
+  stayed white). Some CSS-in-JS libraries make their groups at the start
+  (an empty `@media{}` block per kind of rule) and later insert every rule
+  into those, so the style sheet's own length never changes and the Dark
+  Engine never saw the new rules: a band drawn later stayed white, and text
+  coloured with the page's palette kept the palette's background mapping
+  (dark text on the dark page). The first groups of each sheet are now
+  watched as the sheet itself is.
+
 ## 1.1.33
 
 ### Protection

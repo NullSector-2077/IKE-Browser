@@ -299,15 +299,29 @@ def steps(ike, qapp, out):
     nav = win.nav.geometry()
     out["colours"] = [QColor(img.pixel(nav.right() - 2, nav.bottom() - 1)).name(),
                       win.palette().color(win.palette().ColorRole.Window).name()]
-    # the "+N" rises at 30 pictures a second, not one per frame of the screen
-    count = win.shield_count
-    count.last, count.key = 0, ("k", "h")
-    win.shield_btn.setText("1")
+    # the shield's number turns as a counter's wheel (1.1.34) at 30 pictures a second, not one per
+    # frame of the screen
+    btn = win.shield_btn
+    btn.setText("1")
+    yield 600
+    btn.roll_frames = 0
     start = time.monotonic()
-    count.count(5, ("k", "h"))
-    while count.isVisible() and time.monotonic() - start < 3:
+    btn.setText("5")
+    while btn._roll.state() == btn._roll.State.Running and time.monotonic() - start < 3:
         yield 20
-    out["count"] = [count.frames, round(time.monotonic() - start, 2)]
+    out["count"] = [btn.roll_frames, round(time.monotonic() - start, 2)]
+    # the light on the number's rails (1.1.34): one run there and back, at 30 pictures a second at most,
+    # then nothing for two seconds
+    btn.set_level("balanced")
+    btn.trail_frames = 0
+    btn._trail_run()
+    start = time.monotonic()
+    while btn._trail_at is not None and time.monotonic() - start < 3:
+        yield 20
+    ran = round(time.monotonic() - start, 2)
+    idle = btn.trail_frames
+    yield 800
+    out["trail"] = [idle, ran, btn.trail_frames - idle, btn._trail_timer.isActive()]
 '''
 
 
@@ -318,3 +332,6 @@ def test_the_toolbar_stops_repaints_and_the_count_rises_at_30_pictures(run_ike):
     assert out["colours"][0] == out["colours"][1], out
     frames, seconds = out["count"]
     assert frames and frames <= seconds * 30 + 3, out
+    trail, ran, after, waiting = out["trail"]
+    assert trail and trail <= ran * 30 + 3 and ran < 2.0, out      # there and back, 1.4 s
+    assert after == 0 and waiting, out              # still between two runs, the next one on its way

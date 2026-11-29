@@ -297,7 +297,7 @@ class WindowFeatures:
                           QStyle.StandardPixmap.SP_FileDialogListView))
         ws.aboutToShow.connect(lambda: self._fill_ws_menu(ws))
         self.act_passwords = A(T("Passwords…"), self.app.show_passwords, "Ctrl+Shift+K",
-                               ("dialog-password", "object-locked"),
+                               ("password-copy", "dialog-password", "object-locked"),
                                T("Saved logins, password generator, import and export"))
         self.act_fill_login = A(T("Fill login on this page"), self.fill_login, "Ctrl+Shift+L",
                                 ("password-show-on", "dialog-password-symbolic", "object-locked"),
@@ -316,16 +316,18 @@ class WindowFeatures:
                              ("system-suspend", "media-playback-pause-symbolic", "media-playback-pause"),
                              T("Free the memory used by background tabs"))
         self.act_resources = A(T("Site resources…"), self.app.show_resources, "Shift+Esc",
-                               "utilities-system-monitor",
+                               ("view-statistics", "utilities-system-monitor"),
                                T("Memory, CPU and network used by each site, with optional limits"))
         self.act_watches = A(T("Watched pages…"), self.app.show_watches, None,
                              ("view-visible", "view-reveal-symbolic", "document-open-recent-symbolic", "view-history"),
                              T("Pages and parts of pages you get notified about when they change"))
         self.act_permissions = A(T("Site permissions…"), self.app.show_permissions, None,
-                                 ("preferences-security", "object-locked", "security-high-symbolic"),
+                                 ("firewall-applet-shields_up-symbolic", "preferences-security", "object-locked",
+                                  "security-high-symbolic"),
                                  T("Camera, microphone, location, notifications and clipboard access per site"))
         self.act_store = A(T("Chrome Web Store"), self.open_web_store, None,
-                           ("plugins", "application-x-addon-symbolic", "application-x-addon", "preferences-plugin"),
+                           ("view-app-grid-symbolic", "plugins", "application-x-addon-symbolic", "application-x-addon",
+                            "preferences-plugin"),
                            T("Browse extensions; on an extension page use “Install in I.K.E.”"))
 
     def ext_on(self, ext_id):
@@ -653,6 +655,10 @@ class WindowFeatures:
                     btn.setProperty("ike_no_arrow", True)
                     self._hover.take(btn)
         # the toolbar builds a new button whenever an action is inserted
+        if self.private and (self.act_tb_private in want_left or self.act_tb_private in want_right):
+            # the private window's own button stays on, in pink (1.1.34)
+            from . import polish
+            polish.private_button(nav.widgetForAction(self.act_tb_private), self.act_tb_private)
         for key, act in by_key.items():
             if act in want_left or act in want_right:
                 button = nav.widgetForAction(act)
@@ -1619,13 +1625,33 @@ class WindowButton(QToolButton):
         return hint
 
     def circle(self):
-        """The hover's circle: the close button's disc, placed as it places it."""
+        """The hover's circle, in the middle of the button (the close button's disc's size)."""
         from PyQt6.QtCore import QRectF
-        if self._disc:
-            c, d = self.rect().center(), float(self._disc)
-            return QRectF(c.x() - d / 2 + 0.5, c.y() - d / 2 + 0.5, d, d)
-        d = min(self.width(), self.height()) - 4
+        d = float(self._disc) if self._disc else min(self.width(), self.height()) - 4
         return QRectF((self.width() - d) / 2, (self.height() - d) / 2, d, d)
+
+    def _ink_offset(self, pm):
+        """How far the symbol's drawing is from the middle of its picture (an icon theme
+        draws the minimize chevron low, the restore square to one side): the symbol is
+        moved by it, so that its ink is in the middle of the circle (the owner)."""
+        key = pm.cacheKey()
+        if key == getattr(self, "_ink_key", None):
+            return self._ink
+        img = pm.toImage()
+        xs, ys = [], []
+        for y in range(img.height()):
+            for x in range(img.width()):
+                if img.pixelColor(x, y).alphaF() > 0.3:
+                    xs.append(x)
+                    ys.append(y)
+        dpr = pm.devicePixelRatio() or 1.0
+        if xs:
+            dx = ((min(xs) + max(xs) + 1) / 2 - img.width() / 2) / dpr
+            dy = ((min(ys) + max(ys) + 1) / 2 - img.height() / 2) / dpr
+        else:
+            dx = dy = 0.0
+        self._ink_key, self._ink = key, (dx, dy)
+        return self._ink
 
     def minimumSizeHint(self):
         return self.sizeHint()
@@ -1657,17 +1683,22 @@ class WindowButton(QToolButton):
             p.drawEllipse(circle)
         if polish.keyboard_focus(self):          # reached with Tab: Breeze's ring
             polish.focus_ring(p, circle.adjusted(-1.5, -1.5, 1.5, 1.5), pal)
+        from PyQt6.QtCore import QPointF
         mode = QIcon.Mode.Normal if self.isEnabled() else QIcon.Mode.Disabled
         s = self._side
-        target = QRect((self.width() - s) // 2, (self.height() - s) // 2, s, s)
+        own = self.icon().pixmap(QSize(s, s), self.devicePixelRatioF(), mode)
+        dx, dy = self._ink_offset(own)
+        c = circle.center()
+        # the symbol's ink in the middle of the circle, on whole pixels (sharp)
+        at = QPointF(round(c.x() - s / 2 - dx), round(c.y() - s / 2 - dy))
         if strength <= 0:
-            self.icon().paint(p, target, Qt.AlignmentFlag.AlignCenter, mode)
+            p.drawPixmap(at, own)
         else:
             # the symbol fades from its own colour to the window's as the circle comes in
             p.setOpacity(1.0 - min(1.0, level))
-            self.icon().paint(p, target, Qt.AlignmentFlag.AlignCenter, mode)
+            p.drawPixmap(at, own)
             p.setOpacity(min(1.0, level))
-            p.drawPixmap(target, self._symbol(pal.color(QPalette.ColorRole.Window), mode))
+            p.drawPixmap(at, self._symbol(pal.color(QPalette.ColorRole.Window), mode))
             p.setOpacity(1.0)
         p.end()
 

@@ -36,6 +36,29 @@ def js(view, code):
         yield 20
     return box["r"]
 
+def settled(view):
+    # the new tab pages drawn again after a choice in the Settings: done before a web page is opened
+    # (on a slow machine the reload came after the web page's own load and took its place)
+    quiet = 0
+    for _ in range(40):
+        quiet = quiet + 1 if not getattr(view, "loading", False) and view.url().scheme() == "ike" else 0
+        if quiet >= 3:
+            return
+        yield 200
+
+def attack_loaded(view, url):
+    # the web page's own tries: its script has run (a slow machine can take more than a
+    # few seconds to load it; opened once more if a late reload took its place), then 3 s
+    # for its requests to be answered
+    for attempt in range(2):
+        for _ in range(40):
+            if (yield from js(view, "typeof window.res === 'object'")):
+                yield 3000
+                return
+            yield 250
+        view.load(QUrl(url))
+    yield 3000
+
 LOOK = """JSON.stringify((function () {
     var h = getComputedStyle(document.documentElement), b = getComputedStyle(document.body),
         v = getComputedStyle(document.body, "::before"), root = getComputedStyle(document.documentElement);
@@ -363,8 +386,9 @@ def steps(ike, qapp, out):
     yield 600
     out["newtab_loads"] = yield from js(view, "window.again")
     # a web page tries every way
+    yield from settled(view)
     view.load(QUrl("http://127.0.0.1:%d/" % int(os.environ["IKE_BG_PORT"])))
-    yield 3000
+    yield from attack_loaded(view, "http://127.0.0.1:%d/" % int(os.environ["IKE_BG_PORT"]))
     out["page"] = json.loads((yield from js(view, "JSON.stringify(res)")))
     out["frame"] = yield from js(view, "document.getElementById('f').contentDocument === null ? 'cross' : 'same'")
     # ... and tries to send the tab there
@@ -462,8 +486,9 @@ def steps(ike, qapp, out):
     dlg.apply()
     yield 800
     # a web page cannot get I.K.E.'s photo either
+    yield from settled(view)
     view.load(QUrl("http://127.0.0.1:%d/" % int(os.environ["IKE_BG_PORT"])))
-    yield 3000
+    yield from attack_loaded(view, "http://127.0.0.1:%d/" % int(os.environ["IKE_BG_PORT"]))
     out["attack"] = json.loads((yield from js(view, "JSON.stringify(res)")))
     dlg.close()
     ''', settings={"newtab_bg": "default"}, env={"IKE_BG_WORK": str(work), "IKE_BG_PORT": str(site)}, timeout=180)

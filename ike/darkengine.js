@@ -821,6 +821,7 @@
       } catch (e) {}
     });
     dqa('.ike-de-lift').forEach(function (el) { el.classList.remove('ike-de-lift'); });
+    dqa('.ike-de-shot').forEach(function (el) { el.classList.remove('ike-de-shot'); });
     dqa('.ike-de-halo').forEach(function (el) { el.classList.remove('ike-de-halo'); });
     haloDone = new WeakSet();
   }
@@ -945,11 +946,47 @@
   // rules added at the end (CSS-in-JS): only those; any other change: every rule not done yet
   function grow(rec, list, base) {
     var n = list.length;
-    if (rec.n === n && (!n || list[n - 1] === rec.last)) return;
+    if (rec.n === n && (!n || list[n - 1] === rec.last)) {
+      if (rec.groups) intoGroups(rec.groups, base);
+      return;
+    }
     var from = rec.n > 0 && n > rec.n && list[rec.n - 1] === rec.last ? rec.n : 0;
     inPlace(list, base, from);
     rec.n = n;
     rec.last = n ? list[n - 1] : null;
+    rec.groups = groupsOf(list);
+  }
+  // a page can put its rules into groups it made at the start (CSS-in-JS that
+  // keeps one @media{} block per kind of rule and inserts into those): the
+  // sheet's own length never changes, and a text colour written with the page's
+  // palette was left with its background mapping (dark text on a dark page).
+  // The first groups' lengths are looked at too. -> [[group, length, last], ...]
+  var GROUPS = 16;
+  function groupsOf(list) {
+    var g = [];
+    for (var i = 0; i < list.length && g.length < GROUPS; i++) {
+      var r = list[i], l;
+      if (!r.cssRules || r.style) continue;
+      try { l = r.cssRules; } catch (e) { continue; }
+      g.push([r, l.length, l.length ? l[l.length - 1] : null]);
+    }
+    return g.length ? g : null;
+  }
+  function groupsGrew(groups) {
+    for (var i = 0; i < groups.length; i++) {
+      var l = groups[i][0].cssRules, n = l.length;
+      if (n !== groups[i][1] || (n && l[n - 1] !== groups[i][2])) return true;
+    }
+    return false;
+  }
+  function intoGroups(groups, base) {
+    for (var i = 0; i < groups.length; i++) {
+      var g = groups[i], l = g[0].cssRules, n = l.length;
+      if (n === g[1] && (!n || l[n - 1] === g[2])) continue;
+      inPlace(l, base, g[1] > 0 && n > g[1] && l[g[1] - 1] === g[2] ? g[1] : 0);
+      g[1] = n;
+      g[2] = n ? l[n - 1] : null;
+    }
   }
   function put(node, rec) {
     var root = node.getRootNode();
@@ -1056,7 +1093,7 @@
       }
       if (rec.fetching) return;
       try { l = sh.cssRules; } catch (e) { return; }
-      if (l.length !== rec.n || (l.length && l[l.length - 1] !== rec.last)) sheetOf(owner);
+      if (l.length !== rec.n || (l.length && l[l.length - 1] !== rec.last) || (rec.groups && groupsGrew(rec.groups))) sheetOf(owner);
     });
     adopted(document);
     if (all) roots.forEach(function (r) { if (r.host.isConnected) adopted(r); });
@@ -1217,7 +1254,12 @@
     if (!img.complete || !img.naturalWidth || !src || imageSource.get(img) === src) return;
     imageSource.set(img, src);
     img.classList.remove('ike-de-lift');
+    img.classList.remove('ike-de-shot');
     if (skipElementImage(img) || /\.jpe?g($|\?)/i.test(src)) return;
+    // a large picture of a light screen (an app's window, a dashboard, a document):
+    // made dark as the page is (the owner: a white screenshot glared in the middle of
+    // a page made dark). Photos are left as they are: JPEG (above), many tones, colour
+    if (lightScreen(img)) { img.classList.add('ike-de-shot'); return; }
     // a large picture is a photo, unless the page says it is its logo (a sharp
     // logo for fine screens is drawn several times its size)
     var logo = null;
@@ -1267,6 +1309,37 @@
       img.classList.add('ike-de-lift');
     }
     return true;
+  }
+  // A picture of a light screen: drawn at least 240 x 120, nearly all of it white or
+  // light grey with little colour (the window's own ground), and what is not light
+  // mostly grey (text, lines) with a few coloured marks; a photo has its tones
+  // spread and its colours everywhere. A picture of another site cannot be read
+  // here (the engine's own canvas) and is left as it is.
+  var shotProbe = null;
+  function lightScreen(img) {
+    var r = img.getBoundingClientRect();
+    if (r.width < 240 || r.height < 120) return false;
+    var d;
+    try {
+      if (!shotProbe) shotProbe = new OffscreenCanvas(48, 48).getContext('2d', { willReadFrequently: true });
+      shotProbe.clearRect(0, 0, 48, 48);
+      shotProbe.drawImage(img, 0, 0, 48, 48);
+      d = shotProbe.getImageData(0, 0, 48, 48).data;
+    } catch (e) {
+      shotProbe = null;
+      return false;
+    }
+    var n = 0, light = 0, rest = 0, grey = 0, lum = 0;
+    for (var i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 200) continue;
+      n++;
+      var y = (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
+      var chroma = Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]);
+      lum += y;
+      if (y > 0.86 && chroma < 24) light++;
+      else { rest++; if (chroma < 40) grey++; }
+    }
+    return n >= 0.9 * 2304 && lum / n > 0.8 && light >= 0.6 * n && (!rest || grey >= 0.55 * rest);
   }
   function logoInk(ink, bright, n) { return ink >= 0.7 * n && bright <= 0.1 * n; }
   // the page says the picture is its logo: "logo" in its name or in its link's or
@@ -1385,6 +1458,8 @@
     t += ':where(button,select,input[type=button],input[type=submit],input[type=reset]){background-color:' +
       hex(BG[0], BG[1], LB + 0.07) + '}';
     t += '.ike-de-lift{filter:invert(100%) hue-rotate(180deg)!important}';
+    // a light screen's picture: its white made the page's dark (not quite black), its colours kept
+    t += '.ike-de-shot{filter:invert(90%) hue-rotate(180deg)!important}';
     // text made light over a photo the engine keeps as it is: a dark halo keeps it readable
     t += '.ike-de-halo{text-shadow:0 0 2px rgba(0,0,0,.95),0 0 6px rgba(0,0,0,.7)!important}';
     var s = makeStyle();
@@ -1490,6 +1565,12 @@
     }
   }
   function isDarkAlready() {
+    // the page's own scheme is judged, not the dark one given to a page left as it is
+    if (!schemeSheet) return judgeDarkAlready();
+    schemeSheet.disabled = true;
+    try { return judgeDarkAlready(); } finally { schemeSheet.disabled = false; }
+  }
+  function judgeDarkAlready() {
     if (dq('meta[name="darkreader-lock"]')) return true;
     if (!LOOK.detect) return false;
     if (siteFix.chosen) return false;
@@ -1524,6 +1605,7 @@
     off = true;
     queue = [];
     undo();
+    darkScheme(false);
     coverSheet = coverRule = null;
     if (wait) wait.disconnect();
     mo.disconnect();
@@ -1534,8 +1616,27 @@
       }));
     }
   }
+  // A page left alone because it is dark already still gets the dark scheme for what
+  // the engine itself draws there, its scrollbars and its controls (the owner: light
+  // scrollbars on dark sites that do not say color-scheme: dark). Nothing else of the
+  // page changes; it goes when the page turns light and the engine starts again.
+  var schemeSheet = null;
+  function darkScheme(on) {
+    if (on && !schemeSheet) {
+      try {
+        schemeSheet = new CSSStyleSheet();
+        schemeSheet.replaceSync(':root{color-scheme:dark}');
+        adopt(document, schemeSheet);
+      } catch (e) { schemeSheet = null; }
+    } else if (!on && schemeSheet) {
+      var gone = schemeSheet;
+      schemeSheet = null;
+      setAdopted(document, adoptedOf(document).filter(function (sheet) { return sheet !== gone; }));
+    }
+  }
   function waitForLightTheme() {
     stop();
+    darkScheme(true);
     var preference = matchMedia('(prefers-color-scheme: dark)');
     var observer = new MutationObserver(check);
 
@@ -1564,6 +1665,7 @@
       if (!dRoot() || isDarkAlready()) { watch(); return; }
       observer.disconnect();
       preference.removeEventListener('change', check);
+      darkScheme(false);
       // No author declarations were changed while the site used its theme.
       baseEl = baseSheet = null;
       csp = off = false;

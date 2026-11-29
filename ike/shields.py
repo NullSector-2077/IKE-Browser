@@ -957,7 +957,7 @@ class IkeSchemeHandler(QWebEngineUrlSchemeHandler):
             q = q.replace("+", " ")
             job.redirect(QUrl(self.s.search_url(q)))
             return
-        if path in ("open", "engine", "tile", "greet", "ntset") and not secrets.compare_digest(
+        if path in ("open", "engine", "tile", "greet", "ntset", "menu", "layout", "icon") and not secrets.compare_digest(
                 QUrlQuery_value(url, "k") or "", self.s.action_key):
             # an address that changes something works only from the new tab
             # page itself, which carries this session's key in its links: a
@@ -971,6 +971,39 @@ class IkeSchemeHandler(QWebEngineUrlSchemeHandler):
             if what in ("settings", "background", "newtab"):
                 self.s.open_requested.emit(what)
             job.redirect(QUrl("ike:newtab"))
+            return
+        if path == "menu":
+            # a widget's gear on the new tab page: its menu, a real one of I.K.E.'s
+            # (newtabmenu.py), under the gear (x, y: the page's own pixels)
+            try:
+                x, y = int(QUrlQuery_value(url, "x") or 0), int(QUrlQuery_value(url, "y") or 0)
+                top = int(QUrlQuery_value(url, "t") or y)
+            except ValueError:
+                x = y = top = 0
+            editing = QUrlQuery_value(url, "m") == "1"
+            if editing:
+                self.s.edit_touch()
+            self.s.menu_requested.emit(QUrlQuery_value(url, "w") or "", x, y, top, editing)
+            buf = QBuffer(job)
+            buf.setData(QByteArray(b""))
+            buf.open(QIODevice.OpenModeFlag.ReadOnly)
+            job.reply(b"image/gif", buf)
+            return
+        if path == "layout":
+            # 1.1.34: "Edit page": the page's layout as the page sent it (cleaned and kept, newtab.set_layout);
+            # e=1 / e=0: the page went into or out of the edit mode (out: the other new tab pages drawn again)
+            self.s.layout_from_page(QUrlQuery_value(url, "set"), QUrlQuery_value(url, "e"))
+            buf = QBuffer(job)
+            buf.setData(QByteArray(b""))
+            buf.open(QIODevice.OpenModeFlag.ReadOnly)
+            job.reply(b"image/gif", buf)
+            return
+        if path == "icon":
+            # 1.1.34: an icon of the desktop's theme for "Edit page" (only the names it uses, newtab.EDIT_ICONS)
+            buf = QBuffer(job)
+            buf.setData(QByteArray(self.s.edit_icon_png(QUrlQuery_value(url, "n"), QUrlQuery_value(url, "s"))))
+            buf.open(QIODevice.OpenModeFlag.ReadOnly)
+            job.reply(b"image/png", buf)
             return
         if path == "greet":
             # the little the greeting remembers, sent home by the new tab page itself (greeting.py)
@@ -1038,6 +1071,9 @@ class Shields(QObject):
     blocked = pyqtSignal(str)  # first-party host
     open_requested = pyqtSignal(str)     # "settings" / "background" asked for on the new tab page
     engine_chosen = pyqtSignal(str)      # an engine chosen on the new tab page (1.1.10)
+    # an element's menu asked for on the new tab page: which, x, y, top, in "Edit page"
+    menu_requested = pyqtSignal(str, int, int, int, bool)
+    edit_mode = pyqtSignal(bool)                      # "Edit page" opened (True) or closed on a new tab page (1.1.34)
 
     def __init__(self, config, blocker, parent=None):
         super().__init__(parent)
@@ -1134,6 +1170,17 @@ class Shields(QObject):
             return b""
         row = icons.db.execute("SELECT png FROM icons WHERE host=?", (host.lower(),)).fetchone()
         return bytes(row[0]) if row and row[0] else b""
+
+    def tile_icon(self, host):
+        """(png, kind) of a tile's own icon (favicons.Favicons.tile), or None; when there is none yet,
+        or the one kept is old, it is asked for (once, in the background: the next page shows it)."""
+        icons = getattr(self.parent(), "favicons", None)
+        if icons is None or not host or len(host) > 255:
+            return None
+        got = icons.tile(host)
+        from PyQt6.QtCore import QTimer
+        QTimer.singleShot(0, lambda h=host: icons.fetch_tile("https://%s/" % h))
+        return got
 
     def newtab_answer(self, what, query):
         """A choice made on the new tab page: a tile hidden or added."""
@@ -1254,14 +1301,13 @@ class Shields(QObject):
                 '<span class="wtxt">%s</span>' % _html.escape(rest) if rest else "",
                 more.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026"))
         from . import i18n, newtab, newtabbg
-        # 1.1.31: the corner's own small panel (clock and weather), there also with both off
-        gear = self._newtab_gear()
-        corner = newtab.panel_html(self.config, "corner", gear) + corner
+        # 1.1.34: no gear in the widgets any more (the owner): each element's options open with a right
+        # click on it, or with "Configure" beside it in "Edit page", as KDE's widgets do
         html = html.replace("{{corner}}", corner).replace("{{lang}}", i18n.current().replace("_", "-"))
         from . import timezone
         # the clock in the user's own zone while pages see UTC (1.1.24); a checked name only
         html = html.replace("{{tz}}", timezone.real_zone() if timezone.active() else "")
-        from . import effects, newtab
+        from . import effects
         photo = newtabbg.style(self.config)
         if photo:
             # a soft pane behind each group of text, as strong as the photo under it needs: the page
@@ -1276,16 +1322,18 @@ class Shields(QObject):
             "{{placeholder}}": _html.escape(T("Search with %s or enter address") % e["name"], quote=True),
             # tiles lift on hover, only with the interface effects on (polish.py)
             "{{fx}}": "fx" if effects.on(self.config) else "",
+            "{{logofx}}": self.config["newtab_logo_fx"] if self.config["newtab_logo_fx"] in ("full", "circuits", "off") else "full",
+            "{{logocalm}}": "1" if self.config["newtab_logo_calm"] else "0",
             "{{photo}}": " photo glass" if photo else "",
             "{{again}}": self._panel_open_again(),
             "{{buttons}}": self._newtab_buttons(),
             "{{greeting}}": self._newtab_greeting(),
             "{{engines}}": newtab.engines_html(self.config),
-            "{{tiles}}": newtab.tiles_html(self.config, getattr(app, "storage", None), self.favicon_png),
+            "{{tiles}}": newtab.tiles_html(self.config, getattr(app, "storage", None), self.favicon_png, self.tile_icon),
             "{{menustyle}}": newtab.menu_style(),
             "{{stats}}": newtab.stats_html(self.config, T("Protection level"),
-                                           T(LEVEL_NAMES[self.config["shield_level"]]))
-            + newtab.panel_html(self.config, "stats", gear),
+                                           T(LEVEL_NAMES[self.config["shield_level"]])),
+            "{{layout}}": self._newtab_layout_data(),
         }.items():
             html = html.replace(k, v)
         return self.with_action_key(html)
@@ -1316,6 +1364,8 @@ class Shields(QObject):
         parts = newtab.kontrol_parts(self.config, self.stats, self.private_hosts)
         for k, v in {
             "{{fx}}": "fx" if effects.on(self.config) else "",
+            "{{logofx}}": self.config["newtab_logo_fx"] if self.config["newtab_logo_fx"] in ("full", "circuits", "off") else "full",
+            "{{logocalm}}": "1" if self.config["newtab_logo_calm"] else "0",
             "{{sub}}": _html.escape(T("What I.K.E. stopped for you, counted on this computer only.")),
             "{{level}}": _html.escape(T(LEVEL_NAMES[self.config["shield_level"]])),
             "{{level_label}}": _html.escape(T("Protection level")),
@@ -1336,7 +1386,9 @@ class Shields(QObject):
         key never reaches a web page."""
         import re
         key = self.action_key
+        html = html.replace('"k": "__IKE_KEY__"', '"k": "%s"' % key)
         html = re.sub(r'href="(ike:(?:open|engine|tile|ntset)\?[^"]*)"', lambda m: 'href="%s&amp;k=%s"' % (m.group(1), key), html)
+        html = re.sub(r'data-menu="(ike:menu\?[^"]*)"', lambda m: 'data-menu="%s&amp;k=%s"' % (m.group(1), key), html)
         # the key goes last in the form: the page's script looks for its first field
         start = html.find('action="ike:tile"')
         end = html.find("</form>", start) if start >= 0 else -1
@@ -1353,18 +1405,65 @@ class Shields(QObject):
             return ""
         return ' still" data-np="%s.%s' % (again[0], again[1])
 
-    def _newtab_gear(self):
-        """The small gear of the page's own panels (1.1.31): the desktop's Settings icon, as on the
-        page's Settings button, the shipped one otherwise."""
-        from . import icons
-        from .config import RES_DIR
-        svg = icons.theme_svg("configure")
-        if not svg:
-            try:
-                svg = (RES_DIR / "icons" / "sets" / "lucide" / "configure.svg").read_text("utf-8")
-            except OSError:
-                svg = ""
-        return svg
+    def _newtab_layout_data(self):
+        """The page's own layout (newtab.layout) and what "Edit page" shows (its words in the user's
+        language, the icons it asks for), as JSON data for the page (1.1.34); never script."""
+        from . import newtab
+        from .i18n import T
+        data = {"layout": newtab.layout(self.config), "grid": list(newtab.GRID), "sizes": list(newtab.SIZES),
+                "bg": list(newtab.HAS_BACKGROUND), "words": {k: T(v) for k, v in newtab.EDIT_WORDS.items()},
+                "elements": [[el, T(name), T(about) if about != newtab.NAME_TEXT else about]
+                             for el, name, about in newtab.EDIT_ELEMENTS],
+                "k": "__IKE_KEY__", "edit": self.editing_again()}
+        text = json.dumps(data, ensure_ascii=True).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+        return '<script type="application/json" id="layout-data">%s</script>' % text
+
+    def layout_from_page(self, text, editing):
+        """"Edit page" sent the page's layout (newtab.set_layout) and/or went in or out of the edit mode."""
+        from . import newtab
+        if text:
+            self.edit_touch()
+            if newtab.set_layout(self.config, text):
+                self.config.save()
+        if editing in ("0", "1"):
+            self._editing = editing == "1"
+            if self._editing:
+                self.edit_touch()
+            self.edit_mode.emit(self._editing)
+
+    def edit_touch(self):
+        """"Edit page" is at work (a menu of its, a change): a new tab page drawn again within a few
+        seconds (a choice made in its menus) goes on in it, as it was."""
+        import time as _time
+        self._edit_touched = _time.monotonic()
+
+    def editing_again(self):
+        """True while "Edit page" is open and was at work in the last 5 seconds (editing_again: the page
+        drawn again after a choice in one of its menus); a page opened later starts as always."""
+        import time as _time
+        return bool(getattr(self, "_editing", False)) and _time.monotonic() - getattr(self, "_edit_touched", -99) < 5
+
+    def edit_icon_png(self, name, size):
+        """An icon of the desktop's theme for "Edit page", as PNG: only the names it uses (newtab.EDIT_ICONS),
+        16 to 128 pixels; an empty picture otherwise."""
+        from PyQt6.QtCore import QBuffer, QByteArray, QIODevice
+
+        from . import icons, newtab
+        names = newtab.EDIT_ICONS.get(name or "")
+        try:
+            px = max(16, min(128, int(size or 22)))
+        except ValueError:
+            px = 22
+        if not names:
+            return b""
+        pm = icons.themed(names).pixmap(px, px)
+        if pm.isNull():
+            return b""
+        data = QByteArray()
+        buf = QBuffer(data)
+        buf.open(QIODevice.OpenModeFlag.WriteOnly)
+        pm.save(buf, "PNG")
+        return bytes(data)
 
     def _newtab_buttons(self):
         """Settings (top right) and the background photo (bottom left) on the new tab page;
@@ -1384,9 +1483,12 @@ class Shields(QObject):
                     svg = (RES_DIR / "icons" / "sets" / "lucide" / (icon + ".svg")).read_text("utf-8")
                 except OSError:
                     svg = ""
-            out.append('<a class="nt-btn %s" href="ike:open?what=%s" title="%s"><span class="ico">%s</span>'
-                       '<span class="name">%s</span></a>' % (cls, what, _html.escape(label, quote=True), svg,
-                                                            _html.escape(label)))
+            # the photo's button opens its own menu (newtabmenu.py, the owner), Settings the window
+            menu = ' data-menu="ike:menu?w=photo"' if what == "background" else ""
+            out.append('<a class="nt-btn %s" data-el="%s" href="ike:open?what=%s"%s title="%s"><span class="ico">%s'
+                       '</span><span class="name">%s</span></a>' % (
+                           cls, "settings" if what == "settings" else "photo", what, menu,
+                           _html.escape(label, quote=True), svg, _html.escape(label)))
         return "".join(out)
 
     def weather_info(self):
@@ -1425,13 +1527,15 @@ class Shields(QObject):
         cfg = self.config
         if self._greeting_js is None:
             self._greeting_js = (RES_DIR / "greeting.js").read_text("utf-8")
-        return ('<div class="greet" id="greet" dir="auto"><div class="greet-t" id="greet-t"></div>'
+        return ('<div class="greet" id="greet" dir="auto" data-el="greet">'
+                '<div class="greet-t" id="greet-t"></div>'
                 '<div class="greet-l" id="greet-l"></div></div>'
                 '<script type="application/json" id="greet-data">%s</script>'
                 '<script>%s</script>'
                 % (greeting.page_data(T, self.weather_info(), self.greeting_hemisphere(), __version__,
                                       cfg["newtab_greeting_tone"], cfg["greeting_holidays"],
-                                      cfg["greeting_state"], self.action_key), self._greeting_js))
+                                      cfg["greeting_state"], self.action_key, cfg["newtab_greeting_every"]),
+                   self._greeting_js))
 
     def weather_text(self):
         """"☁ 12 °C · Cloudy · Rome", or "" (no city, switched off, not known yet)."""
