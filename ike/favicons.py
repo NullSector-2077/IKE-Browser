@@ -82,6 +82,76 @@ def _dark_drawing(img):
     return n > 0 and total / n < 0.28
 
 
+def _clear_light_ground(img):
+    """A plain light ground all round the drawing (every edge pixel opaque, light and alike) made clear,
+    from the edges inwards as far as it reaches, the drawing's soft edge kept soft. -> True when done."""
+    w, h = img.width(), img.height()
+    edge = [(x, 0) for x in range(w)] + [(x, h - 1) for x in range(w)] + [(0, y) for y in range(h)] + \
+           [(w - 1, y) for y in range(h)]
+    cols = [img.pixel(x, y) for x, y in edge]
+    if any((c >> 24) & 255 < 250 for c in cols):
+        return False
+    rs, gs, bs = sorted((c >> 16) & 255 for c in cols), sorted((c >> 8) & 255 for c in cols), sorted(c & 255 for c in cols)
+    mid = len(cols) // 2
+    ground = (rs[mid], gs[mid], bs[mid])
+    if min(ground) < 225:
+        return False
+
+    def far(c):
+        return max(abs(((c >> 16) & 255) - ground[0]), abs(((c >> 8) & 255) - ground[1]), abs((c & 255) - ground[2]))
+    if sum(1 for c in cols if far(c) > 14) > len(cols) * 0.02:
+        return False
+    seen = bytearray(w * h)
+    todo = list(edge)
+    cleared = 0
+    while todo:
+        x, y = todo.pop()
+        i = y * w + x
+        if seen[i]:
+            continue
+        seen[i] = 1
+        c = img.pixel(x, y)
+        d = far(c)
+        if d > 60:
+            continue
+        if d <= 14:
+            img.setPixel(x, y, 0)
+            cleared += 1
+            for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if 0 <= nx < w and 0 <= ny < h and not seen[ny * w + nx]:
+                    todo.append((nx, ny))
+        else:                               # the drawing's soft edge: clear in part, as much as it is ground
+            a = int(((c >> 24) & 255) * (d - 14) / 46)
+            img.setPixel(x, y, (a << 24) | (c & 0xFFFFFF))
+    return cleared > w * h * 0.15
+
+
+def _one_colour(img):
+    """True when the drawn part has (nearly) no colour: black, greys."""
+    n = sat = 0
+    step = max(1, img.width() // 32)
+    for y in range(0, img.height(), step):
+        for x in range(0, img.width(), step):
+            c = img.pixelColor(x, y)
+            if c.alpha() > 128:
+                n += 1
+                sat += c.hsvSaturationF() if c.hsvSaturationF() >= 0 else 0
+    return n > 0 and sat / n < 0.15
+
+
+def _lighten(img):
+    """A one-colour dark drawing made light (its shape and its soft edges kept), as a site's own icon for a
+    dark theme."""
+    for y in range(img.height()):
+        for x in range(img.width()):
+            c = img.pixel(x, y)
+            a = (c >> 24) & 255
+            if a:
+                lum = (((c >> 16) & 255) * 2126 + ((c >> 8) & 255) * 7152 + (c & 255) * 722) // 10000
+                v = 255 - lum * 3 // 10
+                img.setPixel(x, y, (a << 24) | (v << 16) | (v << 8) | min(255, v + 4))
+
+
 class Favicons(QObject, Deferred):
     changed = pyqtSignal()          # a new icon is available
 
@@ -266,11 +336,18 @@ class Favicons(QObject, Deferred):
         p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
         p.drawImage((side - img.width()) // 2, (side - img.height()) // 2, img)
         p.end()
+        # the owner: no white behind the icons. A drawing on a plain light ground (a flat white all round
+        # it, as many sites draw their home-screen icon) loses the ground and sits on the page's glass, as
+        # the site's own dark-theme icon would; a one-colour dark drawing turns light, as those icons do
+        cleared = hd and _clear_light_ground(out)
+        if _dark_drawing(out) and _one_colour(out):
+            _lighten(out)
         # filled to its corners (an app's square icon) or a drawing on nothing (put on the page's glass)
         corners = [out.pixelColor(x, y).alpha() for x, y in ((3, 3), (side - 4, 3), (3, side - 4), (side - 4, side - 4))]
-        opaque = hd and img.width() >= side - 2 and img.height() >= side - 2 and min(corners) > 200
+        opaque = (hd and not cleared and img.width() >= side - 2 and img.height() >= side - 2
+                  and min(corners) > 200)
         if not opaque and _dark_drawing(out):
-            opaque = 2                    # a dark drawing on nothing: on a light plate, never dark on dark
+            opaque = 2                    # a dark drawing in colours on nothing: on a light plate, never dark on dark
         data_out = QByteArray()
         buf = QBuffer(data_out)
         buf.open(QIODevice.OpenModeFlag.WriteOnly)
