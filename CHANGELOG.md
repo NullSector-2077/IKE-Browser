@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.1.35
+
+### Dark Engine
+
+- **The techniques of light pages, studied one by one** (the owner: the
+  Dark Engine must know how pages are built; `tests/dark_engine/techniques.py`,
+  108 small pages: 106 right, 1.1.34: 91). A product photo "cut out" with
+  `mix-blend-mode: multiply` no longer turns black; a logo made black with
+  `filter: brightness(0)` is made light; icons given by `content: url()`, by
+  a sprite file (`<use href="icons.svg#...">`) and SVGs with no colour at all
+  (black by default) are made light; text drawn by its shadow keeps a
+  readable colour; `scrollbar-color`, `border-image` and a box's
+  `background: currentColor` are made dark; colours animated by script (Web
+  Animations) are mapped; a chart on a white canvas is made dark as a
+  screenshot; large light backdrops are dimmed more (their text 3.8:1
+  before). Left as they are: a closed shadow root, a part a page inverts
+  itself.
+- **Icons found on real sites**: a size written as a formula (Wikipedia:
+  `calc(var(--font-size-medium, 1rem) + 4px)`) is understood, and an icon
+  whose colour another rule gives (Wikipedia's menu and search icons, 1.4:1
+  and 1.0:1) is drawn in the colour of the text around it.
+- **Colours written as "h, s%, l%"** (Vercel's Geist, used as
+  `hsla(var(--x), 1)`) are made dark as the "h s% l%" of shadcn/ui were:
+  vercel.com stayed white.
+- Measured on 20 public sites against 1.1.34: words and icons unreadable 12
+  → 5, light left on the screen 10.5 % → 6.1 %, sites with no fault 14 → 18.
+  Speedometer 3.1: 14.7 % slower than the page without dark mode (1.1.34:
+  10.8 %, Dark Reader about 28 %).
+
 ## 1.1.34
 
 ### Interface
@@ -282,24 +311,7 @@
   `:focus-visible` and `:disabled` (11.3:1, 14:1, 7.9:1, 6.8:1). Only what is
   plainly an icon (a mask of pictures, at most 64 px, no text); a large panel
   cut by a mask stays dark, and an avatar's initials on a masked shape keep
-  their dark ground. Found on real sites: a size written as a formula
-  (Wikipedia: `calc(var(--font-size-medium, 1rem) + 4px)`) is understood, and
-  an icon whose colour another rule gives (Wikipedia's menu and search icons,
-  1.4:1 and 1.0:1) is drawn in the colour of the text around it.
-- **The techniques of light pages, studied one by one** (the owner: the
-  Dark Engine must know how pages are built; `tests/dark_engine/techniques.py`,
-  107 small pages; 105 right, 1.1.34: 91). New: a product photo "cut out"
-  with `mix-blend-mode: multiply` no longer turns black; a logo made black
-  with `filter: brightness(0)` is made light; icons given by
-  `content: url()` and by a sprite file (`<use href="icons.svg#...">`) are
-  made light when dark; text drawn by its shadow keeps a readable colour;
-  `scrollbar-color`, `border-image` and a box's `background: currentColor`
-  are made dark; colours animated by script (Web Animations) are mapped; a
-  chart on a white canvas is made dark as a screenshot; large light
-  backdrops are dimmed more (their text 3.8:1 before).
-- **Colours written as "h, s%, l%"** (Vercel's Geist, used as
-  `hsla(var(--x), 1)`) are made dark as the "h s% l%" of shadcn/ui were:
-  vercel.com stayed white.
+  their dark ground.
 - **Light photos saved as PNG are no longer shown as negatives**: a silver
   product on white or a snowy landscape passed for a screenshot. A photo's
   own pixels have nearly all a colour of their own, a screen's only a few;
