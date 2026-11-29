@@ -129,7 +129,9 @@ def captions(rec, img):
 
 def canvas(rec, img):
     out = {}
-    for k in ("c1", "c2"):
+    for k in ("c1", "c2", "c3"):
+        if k not in rec["read"]:
+            continue
         v = rec["read"][k]
         x, y = v["rect"][:2]
         out[k] = {"title": pixel_contrast(crop(img, x + 58, y + 1, 120, 20)),

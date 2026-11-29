@@ -264,6 +264,8 @@ function chart(id, opaque){var c=document.getElementById(id),g=c.getContext('2d'
  g.fillStyle='#333';g.font='bold 16px sans-serif';g.fillText('Monthly sales',60,16);
  g.font='13px sans-serif';for(var j=0;j<8;j++)g.fillText('M'+(j+1),74+j*50,198);}
 chart('c1',false);chart('c2',true);
+(function(){var c=document.getElementById('c3'),g=c.getContext('2d');var cols=['#ffd54f','#ff8a80','#80d8ff','#ccff90','#fff'];
+ for(var i=0;i<160;i++){g.fillStyle=cols[i%5];g.beginPath();g.arc((i*97)%500,(i*53)%210,4+(i%5),0,7);g.fill();}})();
 """
 
 SHADOW_JS = """
@@ -318,7 +320,8 @@ def pages(other):
                                 '<p id="p4">Dark caption</p></div>')),
         "/canvas": ({}, _page("canvas", "body{background:#fff;color:#222;margin:8px}canvas{display:block;margin:6px}",
                               '<canvas id="c1" width="500" height="210"></canvas>'
-                              '<canvas id="c2" width="500" height="210"></canvas>', CANVAS_JS)),
+                              '<canvas id="c2" width="500" height="210"></canvas><canvas id="c3" width="500" height="210"></canvas>',
+                              CANVAS_JS)),
         "/shadow": ({}, _page("shadow", "body{background:#fff;color:#222;margin:8px}",
                               '<div id="s1"></div><div id="s2"></div><late-card id="s3"></late-card>', SHADOW_JS)),
         "/dark": ({}, _page("dark", dark_css, '<button class="btn" id="br"><span id="ir" class="ico"></span>Search</button>'
