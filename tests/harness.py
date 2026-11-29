@@ -81,6 +81,8 @@ def _where():
 
 _limit = float(os.environ.get("IKE_TEST_TIMEOUT") or 0)
 if _limit > 20:
-    QTimer.singleShot(int((_limit - 12) * 1000), _where)
-    faulthandler.dump_traceback_later(_limit - 6, exit=False, file=sys.stderr)
+    # well before the end: the browser itself starts some seconds after the test's clock (Arch's
+    # runners: 10 s and more), and the report must be read before the browser is stopped
+    QTimer.singleShot(int(_limit * 0.7 * 1000), _where)
+    faulthandler.dump_traceback_later(_limit * 0.8, exit=False, file=sys.stderr)
 
