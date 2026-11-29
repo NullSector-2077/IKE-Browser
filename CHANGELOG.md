@@ -42,6 +42,11 @@
   names stay after them for the other desktops). Only the protection
   levels' shields, the containers' colours, I.K.E.'s logo and the red of
   closing and deleting keep their colours.
+- **Symbolic icons at full size on a high-density screen**: a theme's icon
+  whose name ends in "-symbolic" (drawn in the text colour) came out at half
+  its size at 2x scaling (icons.py asked the theme for a 2x picture and drew
+  it as a 1x one into a quarter of the icon); it is now exactly as large as
+  the others.
 - **Automatic scrolling shows KDE's sign** (the owner): the ring that marks
   where the middle button was pressed now holds KDE's sign for moving up and
   down, two arrows and a dot; the arrow of the way the page scrolls turns
