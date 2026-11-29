@@ -882,7 +882,11 @@ jobs:
           RUN: ${{ needs.adopt.outputs.run }}
         run: |
           mkdir -p "$RUNNER_TEMP/test-results"
-          cp -r "$RUNNER_TEMP/parts/tests-adopted/." "$RUNNER_TEMP/test-results/"
+          # the one artifact of this run that matches "tests-*": download-artifact puts a single match straight
+          # into parts/, more than one each into its own folder (main 530d098, the first run that took results)
+          from="$RUNNER_TEMP/parts/tests-adopted"
+          [ -d "$from" ] || from="$RUNNER_TEMP/parts"
+          cp -r "$from/." "$RUNNER_TEMP/test-results/"
           test -s "$RUNNER_TEMP/test-results/junit.xml"
           echo "The same files passed the whole suite in run $RUN (the pull request's head):" \
               "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$RUN" | tee -a "$GITHUB_STEP_SUMMARY"
