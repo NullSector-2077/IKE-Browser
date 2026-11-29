@@ -265,3 +265,36 @@ here): it grows with the frames a page keeps and with the fonts installed.
   Maximum any more).
 - The device memory on a computer with less than 8 GB.
 - The first start at Kontrol after updating (one font read, about 0.3 s here).
+
+## 8. 1.1.35: the fallback fonts in Regular and Bold only (the owner's go)
+
+Measured on main 777f223 (1.1.34), Arch container as above, Kontrol. Three
+ways to have fewer names for fingerprint.js to mask, compared with fontconfig
+and Qt's own text layout (the interface):
+
+| | Names | Pages: scripts with a font (21 tried) | Interface, 59 languages | Interface, scripts with no I.K.E. language (titles of tabs) |
+|---|---|---|---|---|
+| 1.1.34 | 584 | all | reference | reference |
+| C4: one common name, the scripts of I.K.E.'s languages keep theirs | 183 | all | identical | Myanmar, Tibetan, Cherokee, Ethiopic: empty boxes; Sinhala, Khmer: another font |
+| **C5: the other Noto families only in Regular and Bold** | **321** | all | identical | identical |
+
+C5 is in 1.1.35 (`fontallow.CORE_FILES`). Speed against 1.1.34:
+
+| | 1.1.34 | C5 |
+|---|---|---|
+| Masks per document | 585 | 322 |
+| 30-frame page, 4 alternated rounds | 1264 ms [1190–1394] | **911 ms [853–960] (−28 %)** |
+| CPU per load | 2.11 ± 0.31 s | **1.53 ± 0.12 s (−27 %)** |
+| PSS after the load | 1005 MB | 941 MB |
+| 15 real sites, 2 rounds, 30 pairs | | load time unchanged (−0.3 %, noise); CPU −1.1 %; memory median −4.8 MB a site |
+
+The gain shows on pages that keep many frames and on computers with many
+fonts; on ordinary sites at Kontrol most frames are already blocked.
+Non-conflict, sandbox on: `test_npl_134` (private fonts hidden, the interface's
+scripts, the new Regular/Bold test), `test_fp_coverage`, `test_fingerprint_125`,
+`test_panel_texts_fit`, `test_languages`, the font allowlist's own test: all
+passed. Lost: a page that asks a Light or Medium weight of a script's fallback
+font gets Regular or Bold. A further cut (the serif and "UI" twins of 27 and
+11 scripts, 38 names more) was not taken: little more speed, the serif look
+of those scripts lost.
+

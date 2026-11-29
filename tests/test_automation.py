@@ -2070,7 +2070,7 @@ def test_no_dead_parts_in_the_workflows():
     users = [p.name for p in WORKFLOWS.glob("*.yml") if "uses: ./.github/actions/ike-test-env" in p.read_text()]
     # 1.1.18: the sandbox job uses it too; part 2 of AUTOMAT: the automatic fix's job try runs the tests
     # that failed on a fix before the whole suite (a job with no key and a token that only reads)
-    assert sorted(users) == ["autofix.yml", "security.yml", "tests.yml"]
+    assert sorted(users) == ["autofix.yml", "draft-tests.yml", "security.yml", "tests.yml"]   # draft: 2026-11-29
     assert jobs_of((WORKFLOWS / "autofix.yml").read_text())["try"].count("uses: ./.github/actions/ike-test-env") == 1
     assert "autofix.yml:" not in env and "shared by tests.yml and autofix.yml" not in env
     assert "guard-refused.md" not in (WORKFLOWS / "autofix.yml").read_text()
@@ -3441,20 +3441,20 @@ def _arch_run(**kw):
     ([_with_steps("hand-over", "Hand the failure to the automatic fix")], "success", "main", "issue", "infra",
      "only the job that reports"),
     # the build or the tests with Tests green on the same commit: Arch alone, fixed
-    ([_with_steps("Arch Linux", "Tests (Arch's Qt)")], "success", "main", "fix", "main", "Tests passed"),
+    ([_with_steps("Arch Linux", "Tests of the installed package (Arch)")], "success", "main", "fix", "main", "Tests passed"),
     ([_with_steps("Arch Linux", "AdBlock engine")], "success", "main", "fix", "main", "Tests passed"),
     ([_with_steps("Arch Linux", "Engine versions")], "success", "main", "fix", "main", "Tests passed"),
     ([_with_steps("Arch Linux", "Tests of the installed package (Arch)")], "success", "main", "fix", "main", ""),
     ([{"name": "Arch Linux", "conclusion": "failure", "steps": []}], "success", "main", "fix", "main", ""),
     # Tests red on the same commit: its own fix handles it
-    ([_with_steps("Arch Linux", "Tests (Arch's Qt)")], "failure", "main", "skip", "", "Tests failed"),
+    ([_with_steps("Arch Linux", "Tests of the installed package (Arch)")], "failure", "main", "skip", "", "Tests failed"),
     # Tests without a result: no blind fix, no silence; looked at again tomorrow (the ids are the old ones)
-    pytest.param([_with_steps("Arch Linux", "Tests (Arch's Qt)")], "", "main", "retry", "", "no run",
+    pytest.param([_with_steps("Arch Linux", "Tests of the installed package (Arch)")], "", "main", "retry", "", "no run",
                  id="jobs_12--main-issue--no run"),
-    pytest.param([_with_steps("Arch Linux", "Tests (Arch's Qt)")], "running", "main", "retry", "", "running",
+    pytest.param([_with_steps("Arch Linux", "Tests of the installed package (Arch)")], "running", "main", "retry", "", "running",
                  id="jobs_13-running-main-issue--running"),
     # the automation's branches only, as for Tests
-    ([_with_steps("Arch Linux", "Tests (Arch's Qt)")], "success", "fix/1.1.20-review", "skip", "", "not one"),
+    ([_with_steps("Arch Linux", "Tests of the installed package (Arch)")], "success", "fix/1.1.20-review", "skip", "", "not one"),
 ])
 def test_an_arch_failure_is_classified(jobs_, tests, branch, action, kind, why):
     run = _arch_run(head_branch=branch, _tests=tests)
@@ -3470,7 +3470,7 @@ def test_an_arch_failure_is_classified(jobs_, tests, branch, action, kind, why):
 
 
 def test_an_arch_failure_follows_the_rules_of_the_tests():
-    tests_failed = [_with_steps("Arch Linux", "Tests (Arch's Qt)")]
+    tests_failed = [_with_steps("Arch Linux", "Tests of the installed package (Arch)")]
     # a test that failed once runs once more before any AI, also on Arch
     p = plan_tool.decide(_arch_run(run_attempt=1, _tests=""), tests_failed, "")
     assert p["action"] == "rerun"
@@ -3579,7 +3579,7 @@ def _arch_main(monkeypatch, tmp_path, capsys, tests="success", green_record=True
         if path.endswith("/runs/9"):
             return run
         if path.endswith("/runs/9/jobs?per_page=100"):
-            return {"jobs": [dict(_with_steps("Arch Linux", "Tests (Arch's Qt)"), id=7)]}
+            return {"jobs": [dict(_with_steps("Arch Linux", "Tests of the installed package (Arch)"), id=7)]}
         if path.endswith("/jobs/7/logs"):
             return ARCH_LOG
         if "workflows/tests.yml/runs?head_sha=abc" in path:
@@ -3670,7 +3670,7 @@ def test_arch_reaches_the_automatic_fix_and_comes_back_tested_there():
     # since 2026-11-24 the work runs in parallel parts (job "part": the shards and the styles) and
     # "Arch Linux" (job "arch") is their gate: every step the plan runs again is a step of the parts
     # and of the gate (which proves every collected test ran once); the gate installs nothing
-    assert set(jobs) == {"plan", "part", "arch", "hand-over", "merge-ready"}
+    assert set(jobs) == {"adopt", "plan", "part", "arch", "hand-over", "merge-ready"}
     assert "    name: %s\n" % plan_tool.ARCH_JOB in jobs["arch"] and plan_tool.GATES["Arch Linux"] == plan_tool.ARCH_JOB
     names = re.findall(r"^      - name: (.+)$", jobs["part"], re.M)
     gate = re.findall(r"^      - name: (.+)$", jobs["arch"], re.M)

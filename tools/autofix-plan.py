@@ -217,7 +217,8 @@ LOG_TRIES = 3
 # Steps where a test may fail only sometimes (Qt WebEngine under load): failed
 # there once, the tests run once more before any AI is asked (audit of #65, M5)
 RERUN_STEPS = ("Tests", "Tests of the installed package")
-ARCH_RERUN_STEPS = ("Tests (Arch's Qt)", "Tests of the installed package (Arch)")
+# (since 2026-11-29 the one suite on Arch is the installed package's: no "Tests (Arch's Qt)" any more)
+ARCH_RERUN_STEPS = ("Tests of the installed package (Arch)",)
 # An Arch failure is fixed only when "Tests" passed on the same commit: its
 # result is waited for (arch.yml may end first), at most this long
 TESTS_WAIT_TRIES, TESTS_WAIT_PAUSE = 50, 60

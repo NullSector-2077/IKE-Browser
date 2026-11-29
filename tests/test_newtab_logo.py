@@ -25,10 +25,11 @@ def steps(ike, qapp, out):
     out["start"] = yield from js(view, probe)
     yield 9000
     out["shown"] = yield from js(view, probe)
-    # between two pulses nothing runs
+    # between two pulses nothing runs, and nothing of the pulses before stays on the logo (1.1.35: their
+    # paused animations stayed, piled up, and the old rim's fade-out hid the next pulses' rim)
     idle = []
     for _ in range(40):
-        r = yield from js(view, "[document.querySelector('.logo-glow').classList.contains('on'), document.getAnimations().filter(function (a) { return a.playState === 'running'; }).length]")
+        r = yield from js(view, "[document.querySelector('.logo-glow').classList.contains('on'), document.getAnimations().filter(function (a) { return a.playState === 'running'; }).length, document.querySelector('.logo-glow').getAnimations({subtree: true}).length]")
         idle.append(r)
         yield 100
     out["idle"] = idle
@@ -49,6 +50,7 @@ def test_the_logo_lights_up_only_while_shown(run_ike):
     assert out["shown"]["on"] >= 2, out["shown"]                    # a pulse, 2 s of rest, a pulse
     assert all(r[1] == 0 for r in out["idle"]), out["idle"]          # never left running by itself
     assert any(not r[0] for r in out["idle"]), out["idle"]           # and a rest between the pulses
+    assert all(r[2] == 0 for r in out["idle"] if not r[0]), out["idle"]     # the rest holds none of the pulse
     b, a, hidden = out["hidden"]
     assert hidden is True and a - b <= 1, out["hidden"]
 
@@ -88,6 +90,10 @@ def test_the_pulse_runs_the_rim_the_circuit_and_the_letters_in_order():
     # the letters: I first, then K, then E, after the meeting in the middle (1.217 s)
     delays = {k: float(v) for k, v in re.findall(r'class="lg-([ike])" d="[^"]*" style="animation-delay:([\d.]+)s"', glow)}
     assert delays and 1.217 < delays["i"] < delays["k"] < delays["e"], delays
+    # the name's light: one animation for both layers of its mask (1.1.35: a second one for the K's hole set
+    # the same mask-position after it, and the light never ran)
+    name_rule = page[page.index(".wm-glow.on{animation:"):].split("}", 1)[0]
+    assert "ike-wm " in name_rule and "," not in name_rule, name_rule
     for rule in (".logo-glow.on .lg-rim path{animation:", ".logo-glow.on .lg-letters path{animation:",
                  ".logo-glow.on .lg-t path{animation-name:ike-trace"):
         assert rule in page, rule

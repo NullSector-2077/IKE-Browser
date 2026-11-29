@@ -1,5 +1,95 @@
 # Changelog
 
+## 1.1.35
+
+### Interface
+
+- **The logo's outline light runs the same every round** (the owner: it
+  worked once, then went wrong from the second round). The page pauses each
+  pulse's animations to move them on itself, and a paused CSS animation
+  stays on its element after the class that made it is gone: each pulse
+  left its finished copies behind, the old outline's fade-out (held at its
+  end) hid the next rounds' outline light until their very end, and the
+  copies piled up, pulse after pulse. Each pulse's animations are now
+  cancelled when it ends: every round identical, none left at rest (160 in
+  the logo during a pulse, 0 between two; before, 160 more each round).
+- **The light runs along the name under the logo again** (the owner:
+  "Kontrol" did not light up). The K's turn cut the K out of the light with
+  a second animation of the same mask position, and the later animation
+  sets the whole property: the light never ran, it stood at the name's left
+  end and then jumped to its middle. One animation now moves both layers
+  of the mask: the light runs from left to right and leaves the turning K
+  out, one animation fewer.
+- **The logo's outline light, cooler at the same cost** (the owner's choice
+  "B" of the preview): the same strokes as before, nothing more to draw;
+  the two lights speed up from the top and slow down as they meet, the
+  white head sparkles and turns pale blue halfway, its soft edge breathes,
+  the long trail is a deeper blue, and where the lights meet a ring of
+  light opens (it was a small filled flash). The logo still runs 160
+  animations during a pulse, none at rest.
+- **The light on the number's two lines next to the octagon ends the same
+  way each time and leaves no dot** (the owner). The lines' octagon end and
+  the light's soft edge reach past the part a step of the light painted
+  again: what the octagon's own animation painted there stayed on the
+  screen (measured: 4 to 39 pixels of light left after a run, now none in
+  12 runs). Each step now paints both lines whole; the light comes out of
+  the octagon, runs off the far end, comes back and goes into the octagon
+  whole (it stopped half seen at the octagon and went out at once), and the
+  last picture of a run is always drawn.
+- **The bookmarks bar no longer piles up what it showed before** (issue
+  #257). The windows refresh at every site icon that arrives, and each
+  refresh cleared the bar and added everything again: `QToolBar.clear()`
+  deletes nothing, so the old bookmarks' actions and the holders of the
+  bar's fixed pieces stayed in the bar, and the "more" button and the room
+  before it were given to no window and back each time (measured: after
+  1500 refreshes, 45,000 actions, 3000 holders and 1500 windows never
+  shown). The bar's fixed pieces are now made once; the same bookmarks only
+  take their new icons; other bookmarks replace the old ones, which are
+  deleted. After 1500 refreshes the bar holds exactly what it shows, and a
+  refresh of the windows takes about 2.5 ms instead of 15.
+
+### I.K.E. Native Protection Layer (experimental)
+
+- **Fewer font masks at Kontrol and Maximum** (the owner): the Noto families
+  of single scripts (Thai, Hindi, Ethiopic…) are read only in their Regular
+  and Bold files, while the families pages name in full (DejaVu, Liberation,
+  Noto Sans/Serif/Mono, the CJK and emoji fonts) keep every weight. Every
+  script is still drawn and I.K.E.'s own interface is unchanged in all 59
+  languages and the other scripts, but pages can find 321 font names
+  instead of 584, so the fingerprinting protection makes 45 % fewer masks in
+  every page and frame. Measured on Arch: a page with 30 frames loads 28 %
+  faster with 27 % less processor time and 64 MB less memory; on 15 real
+  sites about 1 % less processor time and 5 MB less memory a site, the load
+  time unchanged. A page asking a Light or Medium weight of such a script
+  gets Regular or Bold (docs/review/npl-review.md).
+
+### Dark Engine
+
+- **The techniques of light pages, studied one by one** (the owner: the
+  Dark Engine must know how pages are built; `tests/dark_engine/techniques.py`,
+  108 small pages: 106 right, 1.1.34: 91). A product photo "cut out" with
+  `mix-blend-mode: multiply` no longer turns black; a logo made black with
+  `filter: brightness(0)` is made light; icons given by `content: url()`, by
+  a sprite file (`<use href="icons.svg#...">`) and SVGs with no colour at all
+  (black by default) are made light; text drawn by its shadow keeps a
+  readable colour; `scrollbar-color`, `border-image` and a box's
+  `background: currentColor` are made dark; colours animated by script (Web
+  Animations) are mapped; a chart on a white canvas is made dark as a
+  screenshot; large light backdrops are dimmed more (their text 3.8:1
+  before). Left as they are: a closed shadow root, a part a page inverts
+  itself.
+- **Icons found on real sites**: a size written as a formula (Wikipedia:
+  `calc(var(--font-size-medium, 1rem) + 4px)`) is understood, and an icon
+  whose colour another rule gives (Wikipedia's menu and search icons, 1.4:1
+  and 1.0:1) is drawn in the colour of the text around it.
+- **Colours written as "h, s%, l%"** (Vercel's Geist, used as
+  `hsla(var(--x), 1)`) are made dark as the "h s% l%" of shadcn/ui were:
+  vercel.com stayed white.
+- Measured on 20 public sites against 1.1.34: words and icons unreadable 12
+  → 5, light left on the screen 10.5 % → 6.1 %, sites with no fault 14 → 18.
+  Speedometer 3.1: 14.7 % slower than the page without dark mode (1.1.34:
+  10.8 %, Dark Reader about 28 %).
+
 ## 1.1.34
 
 ### Interface
