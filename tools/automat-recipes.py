@@ -18,7 +18,15 @@ records that this recipe failed for this error, so it is not tried again for it)
    involves; in Python, ``a.x`` becomes ``(a.x if hasattr(a, "x") else a.y)``, so the code works with
    both releases (the old name first: today's Qt on Arch, and the tests that stub it).
 
-(Until 1.1.30 a third recipe re-anchored a builder's patch of Dark Reader's engine; the engine left
+3. **The renames the upstream notes declare** (upstream-renames, 2026-11-29, the drill: two of its six
+   breaks are silent, an exception swallowed inside try/except, so no error names them): every rename
+   the upstream change is sure of (tools/upstream-diff.py: "renamed X to Y" in its notes, or a definition
+   moved to a new name) is read, in the ordinary modules of I.K.E. only (never a protected one: there an
+   AI adds the branch the static guard allows), where Python reads it as an attribute, ``a.x`` becoming
+   ``(a.x if hasattr(a, "x") else a.y)``: the same code with today's release, the new name with the next.
+   Code that already reads both is left as it is.
+
+(Until 1.1.30 a fourth recipe re-anchored a builder's patch of Dark Reader's engine; the engine left
 I.K.E. and with it the only builder with such patches.)
 
     automat-recipes.py --workdir DIR --failure FILE --status FILE [--memory FILE --component ID]
@@ -35,7 +43,7 @@ import sys
 from pathlib import Path
 
 AUTHOR = "Recipe"
-RECIPES = ("remembered-fix", "renamed-symbol")
+RECIPES = ("remembered-fix", "upstream-renames", "renamed-symbol")
 MAX_RENAME_LINES = 60
 MAX_FILE = 600_000
 MISSING = re.compile(r"has no attribute '(\w+)'|cannot find (?:function|value|type|struct|trait|macro|method) `(\w+)`"
@@ -49,6 +57,9 @@ SUMMARY = {
                       "controlli e dai test.",
     "renamed-symbol": "Il componente aggiornato ha cambiato nome a %s: un programma ha sostituito il vecchio nome "
                       "con il nuovo nei file di I.K.E. coinvolti, senza chiedere a nessuna AI.",
+    "upstream-renames": "Le note del componente aggiornato dicono che sono cambiati dei nomi (%s): un programma li "
+                        "ha letti dal codice di I.K.E. con il nome vecchio quando c'è, altrimenti con il nuovo, "
+                        "anche dove l'errore non si vede (dentro un try), senza chiedere a nessuna AI.",
 }
 
 
@@ -115,11 +126,20 @@ def compatible_python(text, old, new):
     a plain rename passed Qt 7's tests and broke today's Qt, Arch Linux and a test that stubs the old name, and
     the AIs then undid it): ``x.old`` becomes ``(x.old if hasattr(x, "old") else x.new)``, the old name first.
     A bare name or an imported one is renamed. None when the text cannot be parsed or does not use it."""
+    return compatible_attrs(text, [(old, new)], names=True)
+
+
+def compatible_attrs(text, pairs, names=False):
+    """The Python source with every attribute use of each (old, new) pair read from both releases, as
+    compatible_python(); with names, bare and imported names renamed too. A use already inside its own
+    ``... if hasattr(x, "old") else ...`` is left as it is, so applying it twice changes nothing. None when
+    the text cannot be parsed or uses none of them."""
     import ast
     try:
         tree = ast.parse(text)
     except (SyntaxError, ValueError):
         return None
+    pairs = dict(pairs)
     data = text.encode("utf-8")
     starts = [0]
     for line in data.split(b"\n")[:-1]:
@@ -127,31 +147,78 @@ def compatible_python(text, old, new):
 
     def at(line, col):
         return starts[line - 1] + col
+    guarded = []                             # (start, end) of the uses that already read both releases
+    for node in ast.walk(tree):
+        if isinstance(node, ast.IfExp) and isinstance(node.test, ast.Call) and \
+                isinstance(node.test.func, ast.Name) and node.test.func.id == "hasattr" and \
+                len(node.test.args) == 2 and isinstance(node.test.args[1], ast.Constant) and \
+                node.test.args[1].value in pairs and node.end_lineno is not None:
+            guarded.append((at(node.lineno, node.col_offset), at(node.end_lineno, node.end_col_offset)))
     spans = []
     for node in ast.walk(tree):
-        if isinstance(node, ast.Attribute) and node.attr == old and node.end_lineno is not None:
+        if isinstance(node, ast.Attribute) and node.attr in pairs and node.end_lineno is not None:
+            s0, s1 = at(node.lineno, node.col_offset), at(node.end_lineno, node.end_col_offset)
+            if any(g0 <= s0 and s1 <= g1 for g0, g1 in guarded):
+                continue
             v0, v1 = at(node.value.lineno, node.value.col_offset), at(node.value.end_lineno, node.value.end_col_offset)
             value = data[v0:v1].decode("utf-8")
             if "\n" in value:
                 continue
-            spans.append((at(node.lineno, node.col_offset), at(node.end_lineno, node.end_col_offset),
-                          '(%s.%s if hasattr(%s, "%s") else %s.%s)' % (value, old, value, old, value, new)))
-        elif isinstance(node, ast.Name) and node.id == old:
-            spans.append((at(node.lineno, node.col_offset), at(node.end_lineno, node.end_col_offset), new))
-        elif isinstance(node, ast.alias) and node.name == old and getattr(node, "lineno", None):
+            old, new = node.attr, pairs[node.attr]
+            spans.append((s0, s1, '(%s.%s if hasattr(%s, "%s") else %s.%s)' % (value, old, value, old, value, new)))
+        elif names and isinstance(node, ast.Name) and node.id in pairs:
+            spans.append((at(node.lineno, node.col_offset), at(node.end_lineno, node.end_col_offset), pairs[node.id]))
+        elif names and isinstance(node, ast.alias) and node.name in pairs and getattr(node, "lineno", None):
             s0 = at(node.lineno, node.col_offset)            # "old" or "old as x": the name only
-            spans.append((s0, s0 + len(old.encode("utf-8")), new))
+            spans.append((s0, s0 + len(node.name.encode("utf-8")), pairs[node.name]))
     if not spans:
         return None
     spans.sort()
     kept, end = [], -1
-    for s in spans:                          # the outermost of overlapping uses only
-        if s[0] >= end:
-            kept.append(s)
-            end = s[1]
+    for sp in spans:                         # the outermost of overlapping uses only
+        if sp[0] >= end:
+            kept.append(sp)
+            end = sp[1]
     for s0, s1, repl in reversed(kept):
         data = data[:s0] + repl.encode("utf-8") + data[s1:]
     return data.decode("utf-8")
+
+
+def upstream_pairs(upstream):
+    """[(old, new)] every rename the upstream change is sure of, an old name with one new name only."""
+    found = {}
+    for change in (upstream or {}).get("changes") or []:
+        for r in change.get("renames") or []:
+            if isinstance(r, (list, tuple)) and len(r) == 2 and all(isinstance(x, str) and IDENT.match(x) for x in r) \
+                    and r[0] != r[1]:
+                found.setdefault(r[0], set()).add(r[1])
+    return sorted((old, sorted(news)[0]) for old, news in found.items() if len(news) == 1)
+
+
+def upstream_renamed(upstream, workdir, files):
+    """(changed files, summary) after reading every declared rename from both releases in the given Python
+    files of I.K.E.; None when the upstream change declares none or no file uses one."""
+    pairs = upstream_pairs(upstream)
+    if not pairs:
+        return None
+    changed, lines, used = {}, 0, []
+    for name in files:
+        path = Path(workdir) / name
+        if not name.endswith(".py") or not path.is_file() or path.is_symlink() or path.stat().st_size > MAX_FILE:
+            continue
+        text = path.read_text("utf-8", "replace")
+        both = compatible_attrs(text, pairs)
+        if both is None or both == text:
+            continue
+        changed[name] = both
+        lines += sum(1 for a, b in zip(text.split("\n"), both.split("\n")) if a != b)
+        used += [old for old, _ in pairs if old in text and old not in used]
+    if not changed or lines > 2 * MAX_RENAME_LINES:
+        return None
+    for name, text in changed.items():
+        (Path(workdir) / name).write_text(text, "utf-8")
+    return sorted(changed), SUMMARY["upstream-renames"] % ", ".join(
+        "%s (ora %s)" % (old, dict(pairs)[old]) for old in used)
 
 
 def renamed(failure, upstream, workdir, files):
@@ -261,6 +328,13 @@ def main(argv=None):
         try:
             if recipe == "remembered-fix" and not a.builder:
                 got = remembered(memory, sig, apply_check, apply)
+                summary = got[1] if got else None
+            elif recipe == "upstream-renames" and not a.builder and not a.lists:
+                # every ordinary module of I.K.E. (a silent break names no file), never a protected one
+                guard = _tool("fix-guard")
+                files = sorted(str(p.relative_to(workdir)) for p in (workdir / "ike").glob("*.py"))
+                files = [f for f in files if guard.tier(f) == "" and reserve.editable(f, a.allow_adblock)]
+                got = upstream_renamed(upstream, workdir, files)
                 summary = got[1] if got else None
             elif recipe == "renamed-symbol" and not a.builder and not a.lists:
                 files = [f for f in dict.fromkeys(related + _tool("automat-route").code_files(error_part(failure)))
