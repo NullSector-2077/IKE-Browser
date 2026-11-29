@@ -20,17 +20,14 @@
   appears, is on a small drum that spins up through the figures before it
   and stops on the new one with a light click, the figures on its sides
   leaning away and darker, in about two fifths of a second; the figures that
-  stay the same do not move. While a figure turns, the wheel it is printed
-  on shows faintly behind it, in the octagon's blue, its ridges running up
-  with the figures; it fades in as the turn starts and is gone when the
-  figure stops, the figures as readable as at rest. The rails above and
-  below the number start one pixel further from the octagon, and a light
-  runs along them, as along the logo's circuits, there and back every two
-  seconds, in the colour of the protection level chosen (yellow, green,
-  blue, pink). Only the run itself moves (0.7 s); in between nothing is
-  drawn again, and it stops while the number is not shown, the window is
-  minimized, protection is off or the effects are turned off.
-  With the effects turned off the number changes at once, as before.
+  stay the same do not move; with the effects turned off the number
+  changes at once, as before. The rails above and below the number start
+  one pixel further from the octagon, and a light runs along them, as
+  along the logo's circuits, there and back every two seconds, in the
+  colour of the protection level chosen (yellow, green, blue, pink). Only
+  the run itself moves (0.7 s); in between nothing is drawn again, and it
+  stops while the number is not shown, the window is minimized, protection
+  is off or the effects are turned off.
 - **Calmer shield** (the owner): the ring that opened around the octagon and
   the "+N" that rose from it when something was blocked are gone; the
   octagon's safety animations (Interference, the turn to another level, its
