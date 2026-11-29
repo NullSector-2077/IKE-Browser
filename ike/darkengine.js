@@ -1009,7 +1009,8 @@
   }
   addEventListener('scroll', halosLater, { passive: true, capture: true });
   // what the page shows when it is used (a panel opened by a click, a menu by a key)
-  addEventListener('pointerdown', halosLater, { passive: true, capture: true });
+  var tapped = null;
+  addEventListener('pointerdown', function (e) { tapped = e.target; halosLater(); }, { passive: true, capture: true });
   addEventListener('keydown', halosLater, { passive: true, capture: true });
   // --- what the window shows, looked at in a few points ------------------------------
   // The elements at 25 points of the window and their ancestors, when the page has
@@ -1022,6 +1023,11 @@
   function seenNow(marks) {
     var w = innerWidth, h = innerHeight, body = dBody(), root = dRoot(), at = new Set();
     hosts.forEach(function (x) { if (!x.isConnected) hosts.delete(x); else if (x.shadowRoot) shadow(x); });
+    // what the reader last pressed on (a widget that drew itself in a shadow root since)
+    for (var t = tapped, up0 = 0; t && t.nodeType === 1 && up0 < 6; up0++, t = t.parentElement) {
+      if (t.shadowRoot && !roots.has(t.shadowRoot)) shadow(t);
+    }
+    tapped = null;
     for (var iy = 0; iy < 5; iy++) {
       for (var ix = 0; ix < 5; ix++) {
         var el = _efp.call(document, (ix + 0.5) * w / 5, (iy + 0.5) * h / 5);
@@ -2104,14 +2110,13 @@
   }, true);
   // begun while the page arrived: shadow roots attached by its scripts meanwhile
   // (on any element: no change of the document tells of them) are found now
-  function lateRoots() {
-    quiet(function () {
-      var all = dqa('*');
-      for (var i = 0; i < all.length; i++) {
-        var sr = all[i].shadowRoot;
-        if (sr && !roots.has(sr)) { try { shadow(all[i]); } catch (e) {} }
-      }
-    });
+  function lateRoots() { quiet(scanRoots); }
+  function scanRoots() {
+    var all = dqa('*');
+    for (var i = 0; i < all.length; i++) {
+      var sr = all[i].shadowRoot;
+      if (sr && !roots.has(sr)) { try { shadow(all[i]); } catch (e) {} }
+    }
   }
   function ready() {
     if (ready.done && earlyDone && !lateRoots.done) { lateRoots.done = true; lateRoots(); }
@@ -2151,7 +2156,9 @@
     mo.takeRecords();
     stats.ms += performance.now() - t0;
     // CSS-in-JS and components that start late: looked at again a few times
-    [500, 1500, 4000, 10000].forEach(function (t) { setTimeout(function () { quiet(function () { hosts.forEach(function (h) { if (h.shadowRoot) shadow(h); }); grown(true); checkIcons(); halos(); }); }, t); });
+    // (at 1.5 s once more every element: a page's script that attaches its shadow roots
+    // just after the page arrived; later ones are found where the window shows them)
+    [500, 1500, 4000, 10000].forEach(function (t) { setTimeout(function () { quiet(function () { hosts.forEach(function (h) { if (h.shadowRoot) shadow(h); }); if (t === 1500) scanRoots(); grown(true); checkIcons(); halos(); }); }, t); });
     // pictures that arrive later (as the page is scrolled): their captions too
     _listen.call(document, 'load', function (e) { if (e.target && e.target.localName === 'img') halosLater(); }, true);
   }
