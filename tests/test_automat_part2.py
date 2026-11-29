@@ -1318,7 +1318,11 @@ def test_the_failing_tests_run_first_in_a_job_with_no_key():
     same = "F.\nFAILED tests/test_tabs.py::test_title - TypeError: title() takes 1 positional argument but 3 were given\n1 failed, 1 passed\n"
     assert inner.try_verdict(before, same, ids, 1) == "failed"                  # the same error (numbers apart)
     other = "F.\nFAILED tests/test_tabs.py::test_title - ImportError: libEGL.so.1: cannot open shared object file\n1 failed\n"
-    assert inner.try_verdict(before, other, ids, 1) == "not-run"                # another error now: GitHub decides
+    assert inner.try_verdict(before, other, ids, 1) == "not-run"                # the machine's own: GitHub decides
+    # another error of the code now (2026-11-28, the drill: a fix broke a test that stubs the old name): the fix's
+    # own failure, back to the same AI with the output
+    broke = "F.\nFAILED tests/test_tabs.py::test_close - AttributeError: 'Stub' object has no attribute 'isX'\n1 failed\n"
+    assert inner.try_verdict(before, broke, ids, 1) == "failed"
     elsewhere = "F\nFAILED tests/test_other.py::test_x - AssertionError: assert 3 == 4\n1 failed\n"
     assert inner.try_verdict(before, elsewhere, ids, 1) == "not-run"
     for output, code in (("", 0), ("no tests ran in 0.01s\n", 0), ("1 passed, 1 failed\n", 0), ("2 passed\n", 2),
