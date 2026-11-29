@@ -7,8 +7,10 @@ is written as JSON to IKE_TEST_OUT, then the browser quits. An exception is
 reported as out["error"].
 """
 
+import faulthandler
 import json
 import os
+import sys
 import traceback
 
 from PyQt6.QtCore import QTimer
@@ -60,3 +62,25 @@ def _start():
 
 
 QTimer.singleShot(int(os.environ.get("IKE_TEST_DELAY", "300")), _start)
+
+
+# A browser that does not finish in time (the test's timeout, IKE_TEST_TIMEOUT): before it is
+# stopped, where it is shows in its stderr - the test's step it waits in (when the event loop
+# still runs) and the stack of every thread (when it does not), so a hang on GitHub can be
+# found from the log alone
+def _where():
+    frame = getattr(_gen, "gi_frame", None) if _gen is not None else None
+    sys.stderr.write("\n[harness] the test has not finished: ")
+    if frame is not None:
+        sys.stderr.write("its steps wait at %s line %d\n" % (frame.f_code.co_filename, frame.f_lineno))
+        traceback.print_stack(frame, file=sys.stderr)
+    else:
+        sys.stderr.write("its steps have not started or have ended\n")
+    sys.stderr.flush()
+
+
+_limit = float(os.environ.get("IKE_TEST_TIMEOUT") or 0)
+if _limit > 20:
+    QTimer.singleShot(int((_limit - 12) * 1000), _where)
+    faulthandler.dump_traceback_later(_limit - 6, exit=False, file=sys.stderr)
+
