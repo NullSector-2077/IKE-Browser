@@ -946,11 +946,47 @@
   // rules added at the end (CSS-in-JS): only those; any other change: every rule not done yet
   function grow(rec, list, base) {
     var n = list.length;
-    if (rec.n === n && (!n || list[n - 1] === rec.last)) return;
+    if (rec.n === n && (!n || list[n - 1] === rec.last)) {
+      if (rec.groups) intoGroups(rec.groups, base);
+      return;
+    }
     var from = rec.n > 0 && n > rec.n && list[rec.n - 1] === rec.last ? rec.n : 0;
     inPlace(list, base, from);
     rec.n = n;
     rec.last = n ? list[n - 1] : null;
+    rec.groups = groupsOf(list);
+  }
+  // a page can put its rules into groups it made at the start (CSS-in-JS that
+  // keeps one @media{} block per kind of rule and inserts into those): the
+  // sheet's own length never changes, and a text colour written with the page's
+  // palette was left with its background mapping (dark text on a dark page).
+  // The first groups' lengths are looked at too. -> [[group, length, last], ...]
+  var GROUPS = 16;
+  function groupsOf(list) {
+    var g = [];
+    for (var i = 0; i < list.length && g.length < GROUPS; i++) {
+      var r = list[i], l;
+      if (!r.cssRules || r.style) continue;
+      try { l = r.cssRules; } catch (e) { continue; }
+      g.push([r, l.length, l.length ? l[l.length - 1] : null]);
+    }
+    return g.length ? g : null;
+  }
+  function groupsGrew(groups) {
+    for (var i = 0; i < groups.length; i++) {
+      var l = groups[i][0].cssRules, n = l.length;
+      if (n !== groups[i][1] || (n && l[n - 1] !== groups[i][2])) return true;
+    }
+    return false;
+  }
+  function intoGroups(groups, base) {
+    for (var i = 0; i < groups.length; i++) {
+      var g = groups[i], l = g[0].cssRules, n = l.length;
+      if (n === g[1] && (!n || l[n - 1] === g[2])) continue;
+      inPlace(l, base, g[1] > 0 && n > g[1] && l[g[1] - 1] === g[2] ? g[1] : 0);
+      g[1] = n;
+      g[2] = n ? l[n - 1] : null;
+    }
   }
   function put(node, rec) {
     var root = node.getRootNode();
@@ -1057,7 +1093,7 @@
       }
       if (rec.fetching) return;
       try { l = sh.cssRules; } catch (e) { return; }
-      if (l.length !== rec.n || (l.length && l[l.length - 1] !== rec.last)) sheetOf(owner);
+      if (l.length !== rec.n || (l.length && l[l.length - 1] !== rec.last) || (rec.groups && groupsGrew(rec.groups))) sheetOf(owner);
     });
     adopted(document);
     if (all) roots.forEach(function (r) { if (r.host.isConnected) adopted(r); });
