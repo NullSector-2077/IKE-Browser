@@ -42,6 +42,12 @@
   names stay after them for the other desktops). Only the protection
   levels' shields, the containers' colours, I.K.E.'s logo and the red of
   closing and deleting keep their colours.
+- **The last rounded parts in KDE's style** (the owner): the page shown when
+  a site cannot be opened has KDE's warning sign and a Breeze button and
+  field (it had a ringed "!" and a pill button); the Translate panel's
+  cards and button, the broom panel's counts, the find bar's "1 of 145" and
+  the full-screen notice have corners just softened as KDE's (3 or 5 px)
+  instead of pills and large curves.
 - **Reader mode's toolbar in KDE's style** (the owner: corners just
   softened as KDE's, not round): a panel with a thin edge and a light
   shadow, flat buttons that take KDE's blue under the mouse and when chosen,
