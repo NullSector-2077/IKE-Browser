@@ -89,6 +89,14 @@ def _product():
     return _noise(im, 3.0, 11)
 
 
+def _pure(im):
+    """the same photo with its white backdrop blown to pure white, as shops publish it"""
+    from PIL import Image
+    import numpy as np
+    a = np.asarray(im)
+    return Image.fromarray(np.where(a.min(axis=2, keepdims=True) >= 245, 255, a).astype("uint8"))
+
+
 def _snow():
     """A light winter landscape: pale sky, snow, a few dark trees, noise."""
     from PIL import Image, ImageDraw, ImageFilter
@@ -157,6 +165,8 @@ def assets():
         "/product.png": ("image/png", _png(_product())),
         "/snow.png": ("image/png", _png(_snow())),
         "/photo.jpg": ("image/jpeg", _jpeg(_product())),
+        "/shot-scaled.png": ("image/png", _png(_screenshot().resize((480, 300), 1))),     # resampled (LANCZOS)
+        "/product-pure.png": ("image/png", _png(_pure(_product()))),
         "/hero-mid.jpg": ("image/jpeg", _jpeg(_hero(165, 21))),
         "/hero-light.jpg": ("image/jpeg", _jpeg(_hero(205, 22))),
     }
@@ -291,7 +301,8 @@ def pages(other):
         "/anim": ({}, _page("anim", anim_css, anim_body)),
         "/photos": ({}, _page("photos", "body{background:#fff;color:#222;margin:8px}img{width:380px;margin:4px}",
                               '<img id="shot" src="/shot.png"><img id="product" src="/product.png">'
-                              '<img id="snow" src="/snow.png"><img id="jpeg" src="/photo.jpg">')),
+                              '<img id="snow" src="/snow.png"><img id="jpeg" src="/photo.jpg">'
+                              '<img id="scaled" src="/shot-scaled.png"><img id="pure" src="/product-pure.png">')),
         "/captions": ({}, _page("captions",
                                 "body{background:#fff;color:#222;margin:8px;font:16px sans-serif}"
                                 ".hero{width:760px;height:150px;background-size:cover;position:relative;margin:6px}"

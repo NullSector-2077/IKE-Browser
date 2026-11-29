@@ -193,7 +193,7 @@ READS = {
       out.gifs = s('gifs').backgroundImage.slice(0, 60); out.body = getComputedStyle(document.body).backgroundColor;
       return out;''',
 }
-WAIT = {"shadow": 9500, "anim": 3000, "captions": 3500, "canvas": 2500, "photos": 3000}
+WAIT = {"shadow": 11500, "anim": 3000, "captions": 3500, "canvas": 2500, "photos": 3000}
 
 PAGES_STEPS = HELPERS + r'''
 SITE = "__SITE__"
