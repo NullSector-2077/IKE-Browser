@@ -908,6 +908,13 @@ class WebView(QWebEngineView):
     def reload(self):
         # 1.1.31: the page fade knows the same page is coming again (pagefade.py)
         self.ike_reloading = True
+        url = self.url()
+        if url.scheme() == "ike":
+            # 1.1.34: I.K.E.'s own pages (the new tab page after a choice in the Settings) are opened
+            # anew rather than reloaded: on Arch's Qt WebEngine such a reload could stay "loading" for
+            # ever, the page answering nothing (test_newtab_background on Arch)
+            super().load(url)
+            return
         super().reload()
 
     def load(self, url):
