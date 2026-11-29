@@ -237,8 +237,8 @@ code, maintained by hand (fix-guard refuses AI changes that reach out).
 
 ## 7. Trade-offs of what is usable
 
-- **Cores fixed at 8**: the per-site 4/8 variation goes; a 4-core PC (the
-  i5-3570K) announces 8, and sites that size thread pools from it
+- **Cores fixed at 8**: the per-site 4/8 variation goes; a 4-core PC announces
+  8, and sites that size thread pools from it
   oversubscribe; a 16-core PC announces 8 and sites use fewer threads. The
   switch is global: sites at Off and the hands-off Google, PayPal and Stripe
   pages get 8 too, which touches "pages must not see I.K.E. outside the chosen
