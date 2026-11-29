@@ -205,7 +205,11 @@ input:focus{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(-
    effects" on (that is also off with reduced motion asked and with the battery saver at work); nothing
    moves between two pulses, and a tab not shown runs none (the page's script, at the end) */
 .logo-wrap{position:relative;line-height:0}
-.logo-glow{display:none;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+/* 1.1.34 (the owner): light on the computer - the lights drawn only inside the logo's own box (a
+   layer that cannot grow over the page: little memory for the engine), without the two widest, faintest
+   halos (the outer glow of the traces and of the rim); the rest of the light as it was */
+.logo-glow{display:none;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden;contain:strict}
+.lg-far,.lg-r-halo{display:none}
 .fx .logo-glow{display:block}
 /* the light a little wider than the logo's white traces (18 of its 1254): full colour over the trace and a
    glow that fades outwards, in layers (no blur: light to draw); the pads the same, in their own octagons
