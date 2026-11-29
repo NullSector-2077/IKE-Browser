@@ -30,11 +30,16 @@ def picture(name, w, h, colour="#c02020", alpha=False, fmt=None):
     return path
 
 def js(view, code):
-    box = {}
-    view.page().runJavaScript(code, lambda r: box.setdefault("r", r))
-    while "r" not in box:
-        yield 20
-    return box["r"]
+    # a page drawn again while it is asked (the new tab pages, after a choice in the Settings) can
+    # leave the question without an answer (Arch's Qt WebEngine): asked again after a few seconds
+    for _ in range(8):
+        box = {}
+        view.page().runJavaScript(code, lambda r, box=box: box.setdefault("r", r))
+        for _ in range(250):
+            if "r" in box:
+                return box["r"]
+            yield 20
+    raise AssertionError("the page never answered: " + code[:80])
 
 def settled(view):
     # the new tab pages drawn again after a choice in the Settings: done before a web page is opened
@@ -474,6 +479,7 @@ def steps(ike, qapp, out):
     out["pending"] = [dlg.bg_info.text(), dlg.bg_default.isEnabled(), ike.config["newtab_bg"]]
     dlg.apply()
     yield 1200
+    yield from settled(view)
     look = json.loads((yield from js(view, LOOK)))
     out["back"] = [ike.config["newtab_bg"], look["image"][:20],
                    sorted(p.name for p in data.iterdir() if p.name.startswith("newtab"))]
