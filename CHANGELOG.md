@@ -40,6 +40,15 @@
   because it is dark already still gets the dark scheme for what the engine
   itself draws there (its scrollbars and its form controls), so they are no
   longer white and light grey.
+- **Rules a page adds inside its own groups are made dark too** (the owner:
+  on a site with a dark look the band of moving pictures at the bottom
+  stayed white). Some CSS-in-JS libraries make their groups at the start
+  (an empty `@media{}` block per kind of rule) and later insert every rule
+  into those, so the style sheet's own length never changes and the Dark
+  Engine never saw the new rules: a band drawn later stayed white, and text
+  coloured with the page's palette kept the palette's background mapping
+  (dark text on the dark page). The first groups of each sheet are now
+  watched as the sheet itself is.
 
 ## 1.1.33
 
