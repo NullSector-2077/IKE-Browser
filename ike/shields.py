@@ -1299,7 +1299,7 @@ class Shields(QObject):
         from . import timezone
         # the clock in the user's own zone while pages see UTC (1.1.24); a checked name only
         html = html.replace("{{tz}}", timezone.real_zone() if timezone.active() else "")
-        from . import effects, newtab
+        from . import effects
         photo = newtabbg.style(self.config)
         if photo:
             # a soft pane behind each group of text, as strong as the photo under it needs: the page
