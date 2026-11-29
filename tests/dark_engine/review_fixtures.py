@@ -33,6 +33,17 @@ def _tile(colour, mark):
     return im
 
 
+def _backdrop(shift):
+    """a large light backdrop (a banner's picture): soft light shapes, a frame moved by shift"""
+    from PIL import Image, ImageDraw, ImageFilter
+    im = Image.new("RGB", (480, 300), (236, 238, 242))
+    d = ImageDraw.Draw(im)
+    for i in range(6):
+        x = (40 + i * 80 + shift) % 520 - 20
+        d.ellipse([x, 60 + (i % 3) * 50, x + 90, 150 + (i % 3) * 50], fill=(214, 220, 230))
+    return im.filter(ImageFilter.GaussianBlur(3))
+
+
 def _frames():
     return [_tile((242, 242, 242), 8), _tile((230, 230, 242), 40)]
 
@@ -170,6 +181,14 @@ def assets():
         "/hero-mid.jpg": ("image/jpeg", _jpeg(_hero(165, 21))),
         "/hero-light.jpg": ("image/jpeg", _jpeg(_hero(205, 22))),
     }
+    big = [_backdrop(0), _backdrop(40)]
+    out["/big-anim.gif"] = ("image/gif", _save(big, "GIF", True))
+    out["/big-static.gif"] = ("image/gif", _save(big, "GIF", False))
+    out["/big-anim.png"] = ("image/png", _save(big, "PNG", True))
+    out["/big-anim.webp"] = ("image/webp", _save(big, "WEBP", True, quality=85))
+    out["/big-anim.avif"] = ("image/avif", _save(big, "AVIF", True, quality=80))
+    out["/big-static.webp"] = ("image/webp", _save(big, "WEBP", False, quality=85))
+    out["/big/anim"] = ("image/webp", out["/big-anim.webp"][1])
     # no extension: the server's Content-Type says what it is, or nothing useful
     out["/tile/anim"] = ("image/gif", out["/anim.gif"][1])
     out["/tile/static"] = ("image/gif", out["/static.gif"][1])
@@ -246,7 +265,10 @@ ANIM = [("gif", "/anim.gif"), ("gif-static", "/static.gif"), ("apng-as-png", "/a
         ("png-static", "/static.png"), ("webp", "/anim.webp"), ("webp-static", "/static.webp"),
         ("avif", "/anim.avif"), ("avif-static", "/static.avif"), ("noext-gif", "/tile/anim"),
         ("noext-static", "/tile/static"), ("noext-webp", "/tile/anim-webp"), ("noext-octet", "/tile/anim-octet"),
-        ("gif-nostore", "/anim.gif?nostore=1")]
+        ("gif-nostore", "/anim.gif?nostore=1"),
+        ("big-gif", "/big-anim.gif"), ("big-gif-static", "/big-static.gif"), ("big-apng-as-png", "/big-anim.png"),
+        ("big-webp", "/big-anim.webp"), ("big-avif", "/big-anim.avif"), ("big-webp-static", "/big-static.webp"),
+        ("big-noext", "/big/anim")]
 
 
 def _page(title, css, body, script=""):
@@ -288,7 +310,8 @@ html[data-theme=dark] .ico{background-color:#ddd}
 def pages(other):
     """path -> (extra headers, html); other: the address of the other site (frames)."""
     anim_css = ("body{background:#fff;color:#222;margin:8px;font:15px sans-serif}"
-                ".p{width:250px;height:64px;margin:3px;display:inline-block;color:#222;vertical-align:top}" +
+                ".p{width:250px;height:64px;margin:3px;display:inline-block;color:#222;vertical-align:top}"
+                ".p[id^=big]{width:250px;height:110px;background-size:cover}" +
                 "".join("#%s{background-image:url(%s)}" % (k, u) for k, u in ANIM))
     anim_body = "".join('<div class="p" id="%s">Caption %s</div>' % (k, k) for k, _ in ANIM)
     mini_css = ICON_CSS + ".p{width:250px;height:64px;color:#222;background-image:url(/anim.gif)}"

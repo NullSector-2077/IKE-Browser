@@ -471,7 +471,7 @@
         // a large light backdrop (text is drawn on it): Dark Reader hides it, here
         // it is made dark and keeps its details: a drawing inverted, a photo dimmed
         var drawing = /^data:image\/svg|\.svg(?:[?#]|$)/i.test(url);
-        var lightBackdrop = !small && clear < 50 && avg > 0.7 && !/\.(gif|apng)(?:[?#]|$)/i.test(url);
+        var lightBackdrop = !small && clear < 50 && avg > 0.7;
         if (!(darkIcon || lightPanel || lightBackdrop) || w > 2048 || h > 2048) { end(null); return; }
         var convert = function () {
           try {
@@ -486,21 +486,24 @@
             }, function () { end(null); });
           } catch (e) { end(null); }
         };
-        // a dark icon is still made light (a spinner stays visible, still); a light
-        // texture or backdrop that moves is kept moving, as the page has it
-        if (darkIcon || drawing) convert();
+        // a large light backdrop that moves is kept moving, as the page has it (its
+        // captions get the halo: seenNow). A small light texture or a dark icon is
+        // still made dark or light, its first frame (kept light, the words drawn on
+        // it read 1.2 to 3:1: the review of 1.1.34)
+        if (!lightBackdrop || lightPanel || darkIcon || drawing) convert();
         else moving(url).then(function (m) { if (m) { stats.moving++; end(null); } else convert(); });
       } catch (e) { end(null); }             // a picture of another site without permission
     };
     img.src = url;
     return p;
   }
-  // --- an animated picture is never made a still one --------------------------------
-  // A GIF, an APNG, an animated WebP or AVIF made dark through the canvas became its
-  // first frame. Told by its first bytes (an address or a server's type does not say
-  // it: a .png can move, a .gif can be still), read again from the browser's cache
-  // (the picture was just loaded: no download where the server lets it be kept) and
-  // not decoded again. Only for a picture that would be changed.
+  // --- a large animated backdrop is not made a still one -----------------------------
+  // A GIF, an APNG, an animated WebP or AVIF dimmed through the canvas became its
+  // first frame (GIF and APNG were left alone by their name, still ones too). Told by
+  // its first bytes (an address or a server's type does not say it: a .png can move,
+  // a .gif can be still), read again from the browser's cache (the picture was just
+  // loaded: no download where the server lets it be kept), not decoded again. A page
+  // whose policy forbids the engine to read it: by the name, as before.
   function moving(url) {
     if (/^(?:blob:|data:image\/(?:svg|jpe?g))|\.(?:svg|jpe?g)(?:[?#]|$)/i.test(url)) return Promise.resolve(false);
     stats.sniffs++;
@@ -508,7 +511,7 @@
       var type = (r.headers.get('content-type') || '').toLowerCase();
       if (!r.ok || /^(?:image\/(?:jpeg|svg)|text\/)/.test(type)) return false;
       return r.arrayBuffer().then(function (b) { return animatedBytes(new Uint8Array(b)); });
-    }).catch(function () { return false; });
+    }).catch(function () { return /\.(?:gif|apng)(?:[?#]|$)/i.test(url); });
   }
   function animatedBytes(b) {
     var n = b.length;
