@@ -431,8 +431,6 @@
     stats.pictures++;
     pendingPictures++;
     stats.pictureCacheEntries = pics.size;
-    var img = new Image();
-    img.crossOrigin = 'anonymous';          // no cross-origin credentials; non-CORS pictures stay as they are
     var end = function (data) {
       if (p.state !== 'wait') return;
       p.state = data ? 'dark' : 'keep';
@@ -446,13 +444,14 @@
       for (var i = 0; i < w.length; i++) w[i]();
       trimPicturesLater();
     };
-    img.onerror = function () { end(null); };
-    img.onload = function () {
+    // the picture, decoded (src: an ImageBitmap, or an <img>), is judged; bytes: its
+    // file when it was read (a Blob), so that a moving one is told without reading it again
+    var judge = function (src, w, h, bytes) {
+      var release = function () { if (src.close) src.close(); };
       try {
-        var w = img.naturalWidth || 64, h = img.naturalHeight || 64;
         if (!work) work = new OffscreenCanvas(32, 32).getContext('2d', { willReadFrequently: true });
         work.clearRect(0, 0, 32, 32);
-        work.drawImage(img, 0, 0, 32, 32);
+        work.drawImage(src, 0, 0, 32, 32);
         var d = work.getImageData(0, 0, 32, 32).data, clear = 0, n = 0, sum = 0, sq = 0, ink = 0, bright = 0;
         for (var i = 0; i < d.length; i += 4) {
           if (d[i + 3] < 30) { clear++; continue; }
@@ -461,7 +460,7 @@
           if (y > 0.7) bright++;
           else if (y < 0.3 && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) < 40) ink++;
         }
-        if (!n) { end(null); return; }
+        if (!n) { release(); end(null); return; }
         var avg = sum / n, sd = Math.sqrt(Math.max(0, sq / n - avg * avg)), small = w <= 256 && h <= 256;
         var darkIcon = clear > 256 && ((avg < 0.3 && sd < 0.15 && small) || // a flat dark drawing on transparency
           // the site's logo as a background: only by its file name ("logo" in it),
@@ -472,29 +471,53 @@
         // it is made dark and keeps its details: a drawing inverted, a photo dimmed
         var drawing = /^data:image\/svg|\.svg(?:[?#]|$)/i.test(url);
         var lightBackdrop = !small && clear < 50 && avg > 0.7;
-        if (!(darkIcon || lightPanel || lightBackdrop) || w > 2048 || h > 2048) { end(null); return; }
+        if (!(darkIcon || lightPanel || lightBackdrop) || w > 2048 || h > 2048) { release(); end(null); return; }
         var convert = function () {
           try {
             var cv = new OffscreenCanvas(w, h), c2 = cv.getContext('2d');
             c2.filter = lightBackdrop && !lightPanel && !drawing ? 'brightness(40%)' : 'invert(100%) hue-rotate(180deg)';
-            c2.drawImage(img, 0, 0, w, h);
-            cv.convertToBlob().then(function (b) {
+            c2.drawImage(src, 0, 0, w, h);
+            release();
+            cv.convertToBlob().then(function (blob) {
               var r = new FileReader();
               r.onload = function () { end(r.result); };
               r.onerror = function () { end(null); };
-              r.readAsDataURL(b);
+              r.readAsDataURL(blob);
             }, function () { end(null); });
-          } catch (e) { end(null); }
+          } catch (e) { release(); end(null); }
         };
         // a large light backdrop that moves is kept moving, as the page has it (its
         // captions get the halo: seenNow). A small light texture or a dark icon is
         // still made dark or light, its first frame (kept light, the words drawn on
         // it read 1.2 to 3:1: the review of 1.1.34)
         if (!lightBackdrop || lightPanel || darkIcon || drawing) convert();
-        else moving(url).then(function (m) { if (m) { stats.moving++; end(null); } else convert(); });
-      } catch (e) { end(null); }             // a picture of another site without permission
+        else moving(url, bytes).then(function (m) {
+          if (m) { stats.moving++; release(); end(null); } else convert();
+        });
+      } catch (e) { release(); end(null); }   // a picture of another site without permission
     };
-    img.src = url;
+    var viaImage = function () {
+      var img = new Image();
+      img.crossOrigin = 'anonymous';        // no cross-origin credentials; non-CORS pictures stay as they are
+      img.onerror = function () { end(null); };
+      img.onload = function () { judge(img, img.naturalWidth || 64, img.naturalHeight || 64, null); };
+      img.src = url;
+    };
+    // Its bytes read from the browser's cache (the page has just loaded the picture),
+    // decoded away from the page's thread: an <img> of the engine's held up the page's
+    // load event and was decoded on the page's thread when it was first drawn (the
+    // review of 1.1.34: 21 backgrounds, 30 ms of the page's thread, a load event later
+    // than Dark Reader's). A drawing (SVG), or a page whose policy forbids the engine
+    // to read it: an <img>, as before.
+    if (typeof createImageBitmap !== 'function' || /^data:image\/svg|\.svg(?:[?#]|$)/i.test(url)) viaImage();
+    else {
+      fetch(url, { credentials: 'omit', cache: 'force-cache' }).then(function (r) {
+        if (!r.ok || (r.headers.get('content-type') || '').toLowerCase().indexOf('svg') >= 0) throw new Error('img');
+        return r.blob();
+      }).then(function (blob) {
+        return createImageBitmap(blob).then(function (bmp) { judge(bmp, bmp.width, bmp.height, blob); });
+      }).catch(function () { if (p.state === 'wait') viaImage(); });
+    }
     return p;
   }
   // --- a large animated backdrop is not made a still one -----------------------------
@@ -504,9 +527,12 @@
   // a .gif can be still), read again from the browser's cache (the picture was just
   // loaded: no download where the server lets it be kept), not decoded again. A page
   // whose policy forbids the engine to read it: by the name, as before.
-  function moving(url) {
+  function moving(url, bytes) {
     if (/^(?:blob:|data:image\/(?:svg|jpe?g))|\.(?:svg|jpe?g)(?:[?#]|$)/i.test(url)) return Promise.resolve(false);
     stats.sniffs++;
+    if (bytes) {
+      return bytes.arrayBuffer().then(function (b) { return animatedBytes(new Uint8Array(b)); }, function () { return false; });
+    }
     return fetch(url, { credentials: 'omit', cache: 'force-cache' }).then(function (r) {
       var type = (r.headers.get('content-type') || '').toLowerCase();
       if (!r.ok || /^(?:image\/(?:jpeg|svg)|text\/)/.test(type)) return false;
