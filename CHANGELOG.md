@@ -42,10 +42,10 @@
   names stay after them for the other desktops). Only the protection
   levels' shields, the containers' colours, I.K.E.'s logo and the red of
   closing and deleting keep their colours.
-- **Reader mode's toolbar in KDE's style** (the owner: no rounding): a
-  straight panel with a thin edge and a light shadow, flat square buttons
-  that take KDE's blue under the mouse and when chosen, square colour
-  swatches and thin lines between the groups (size, colours, width, type),
+- **Reader mode's toolbar in KDE's style** (the owner: corners just
+  softened as KDE's, not round): a panel with a thin edge and a light
+  shadow, flat buttons that take KDE's blue under the mouse and when chosen,
+  colour swatches and thin lines between the groups (size, colours, width, type),
   in the light, sepia and dark readings alike.
 - **Small icons with a circuit** (the owner): I.K.E.'s icon at 16, 22, 24
   and 32 pixels (tabs, the window, the menus and the desktop's panels) is
