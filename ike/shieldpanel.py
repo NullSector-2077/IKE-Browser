@@ -297,7 +297,69 @@ class ShieldButton(QToolButton):
 
     def sizeHint(self):
         side = self.iconSize().height()
-        return QSize(side + self.GAP + int(round(self.CELLS * self.cell() + 0.49)) + self.RAIL_CUT, side)
+        return QSize(side + self.GAP + int(round(self.CELLS * self.cell() + 0.49)) + self.RAIL_CUT
+                     + self.WHEEL_GAP + self.WHEEL_W, side)
+
+    # 1.1.34 (the owner): a little wheel before the number, as a counter's thumbwheel seen from the
+    # side, that turns with it: a rounded drum in the rim's blue, its ridges running up as the figures
+    # roll, still at rest
+    WHEEL_W = 5                    # px
+    WHEEL_GAP = 2                  # px between the rails' cut ends and the wheel
+    WHEEL_RIDGE = 32.0             # degrees between two ridges on the drum
+
+    def wheel_rect(self):
+        """Where the wheel is drawn: before the rails' cut ends, as tall as the rails."""
+        lines, width = self.rails()
+        top, bottom = lines[0][0].y() - width / 2, lines[1][0].y() + width / 2
+        start, end = self.count_span()
+        if self.isRightToLeft():
+            left = end + 2 + self.WHEEL_GAP
+        else:
+            left = start - 2 - self.WHEEL_GAP - self.WHEEL_W
+        return QRectF(left, top, self.WHEEL_W, bottom - top)
+
+    def _paint_wheel(self, p, phase):
+        """The wheel, turned by phase degrees: its outline and the ridges on its front half, closer
+        and fainter towards its top and bottom as on a drum."""
+        import math
+
+        from PyQt6.QtGui import QLinearGradient, QPen
+        r = self.wheel_rect()
+        rim = QColor("#3DAEE9")
+        p.save()
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        # the drum: lit in the middle, darker at its ends
+        g = QLinearGradient(r.topLeft(), r.bottomLeft())
+        for at, alpha in ((0.0, 0.05), (0.5, 0.30), (1.0, 0.05)):
+            c = QColor(rim)
+            c.setAlphaF(alpha)
+            g.setColorAt(at, c)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(g)
+        radius = min(r.width() / 2, 2.0)
+        p.drawRoundedRect(r, radius, radius)
+        # the ridges
+        half = r.height() / 2 - 1.0
+        cy = r.center().y()
+        step = self.WHEEL_RIDGE
+        first = (phase % step) - 90.0
+        a = first
+        while a < 90.0:
+            if a > -90.0:
+                lean = math.cos(math.radians(a))
+                y = cy + half * math.sin(math.radians(a))
+                c = QColor(rim)
+                c.setAlphaF(0.25 + 0.75 * lean)
+                p.setPen(QPen(c, 1.0))
+                p.drawLine(QPointF(r.left() + 0.8, y), QPointF(r.right() - 0.8, y))
+            a += step
+        # its outline
+        c = QColor(rim)
+        c.setAlphaF(0.9)
+        p.setPen(QPen(c, 1.0))
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.drawRoundedRect(r.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius)
+        p.restore()
 
     RAIL_CUT = 3                   # px of the rails' ends cut at 45 degrees
     RAIL_SPACE = 2                 # px between the octagon's rim and the rails (1.1.33, the owner)
@@ -398,6 +460,7 @@ class ShieldButton(QToolButton):
         anim.setDuration(self.ROLL_MS + self.ROLL_STEP_MS * max(0, steps - 1))
         self._roll_from = old or " "
         self._roll_at = 0.0
+        self._wheel_steps = steps
         anim.start()
 
     def _wheels_for(self, old, new):
@@ -444,6 +507,8 @@ class ShieldButton(QToolButton):
             self.update(self._count_area(self.icon_rect().x(), side, self.isRightToLeft()))
 
     def _roll_done(self):
+        # the wheel stays where the turn left it
+        self._wheel_base = (getattr(self, "_wheel_base", 0.0) - self.ROLL_ANGLE * getattr(self, "_wheel_steps", 1)) % 360
         self._roll_from = None
         side = min(self.width(), self.height(), self.iconSize().height())
         self.update(self._count_area(self.icon_rect().x(), side, self.isRightToLeft()))
@@ -475,6 +540,11 @@ class ShieldButton(QToolButton):
             anim.paint(p, polygon, stroke)
         if self.text():
             self._paint_rails(p)
+            phase = getattr(self, "_wheel_base", 0.0)
+            if getattr(self, "_roll_from", None) and getattr(self, "_roll_at", 1.0) < 1.0:
+                # turning with the figures: up, as far as they go, with the same click at the end
+                phase -= self.ROLL_ANGLE * getattr(self, "_wheel_steps", 1) * self._wheel_ease(self._roll_at)
+            self._paint_wheel(p, phase)
         text = self.shown_text() if self.text() else ""
         if text and not event.rect().intersects(self._count_area(x, side, rtl)):
             text = ""                  # only the octagon is painted again (its animation)
