@@ -75,10 +75,11 @@ def test_the_pulse_runs_the_rim_the_circuit_and_the_letters_in_order():
     # the circuit's light is all there (traces, the meeting in the middle, the pads)
     for part in ('class="lg-t lg-far"', 'class="lg-t lg-core"', 'class="lg-meet lg-core"', 'class="lg-pads lg-core"'):
         assert part in glow, part
-    # the rim: two halves from the top (627, 31.5) to the bottom, each a white head and a trail of two
-    # strokes, a short brighter one and a longer fainter one (1.1.34: no halo, no many dashes - they took
-    # the engine's shared memory, the page stopped answering in a container's 64 MB)
-    assert glow.count('d="M627 31.5 H868') == glow.count('d="M627 31.5 H386') == 3
+    # the rim: two halves from the top (627, 31.5) to the bottom, each a white head with its soft edge and
+    # a trail of two strokes, a short brighter one and a longer fainter one (1.1.34: no halo, no many
+    # dashes - they took the engine's shared memory, the page stopped answering in a container's 64 MB)
+    assert glow.count('d="M627 31.5 H868') == glow.count('d="M627 31.5 H386') == 4
+    assert glow.count('class="lg-r-glow"') == 2
     assert "H386 L31.5 868 V386 L386 31.5 H627" in glow           # the whole round, back to the top
     assert 'class="lg-r-trail"' in glow and 'class="lg-r-head"' in glow and 'lg-r-halo' not in glow
     assert glow.count('class="lg-r-long"') == 2
