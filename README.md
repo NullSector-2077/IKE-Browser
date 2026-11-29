@@ -30,9 +30,10 @@ The octagon also tells you how the page went. A short green glow means the
 page loaded well and I.K.E. has nothing to report (it does not prove the
 site is safe). Slow yellow or orange pulses mean a protection may be stopping
 a feature of the site; red means one of I.K.E.'s safety warnings is in
-effect. Nothing is ever switched off by itself: "Repair this site" finds the
-protection that is the probable cause and turns off only that one, for that
-site only, and "Undo the repair" brings it back.
+effect. Nothing is ever switched off by itself: "Repair this site" turns off
+one protection at a time, the probable cause first, every other staying on,
+until the page works; only that one stays off, for that site only, and
+"Undo the repair" brings it back.
 
 ### Same site, free way
 
@@ -42,6 +43,19 @@ companies stay blocked. Fewer sites break, and the protection that matters
 stays on. Ads served from the site's own domain are only hidden. Kontrol and
 Maximum check every request, and video sites such as YouTube are always
 checked.
+
+### I.K.E. Native Protection Layer (experimental)
+
+Since 1.1.34 part of the protection happens inside the web engine itself,
+before any page script runs: the **I.K.E. Native Protection Layer (NPL)**.
+At Kontrol and Maximum the engine shows sites the same small set of font
+names, while every script (Thai, Hindi, Chinese...) is still drawn, and a
+font of the user's own stays private; I.K.E.'s own page scripts, the Engine
+Privacy Layer, keep doing what only they can do, such as the noise that
+differs for every site, and have less to do: far fewer font masks in every
+page and frame, less work and less memory on old computers. It is
+experimental and grows one measured step at a time
+([docs/review/npl-review.md](docs/review/npl-review.md)).
 
 ### Fingerprinting noise for each site
 
