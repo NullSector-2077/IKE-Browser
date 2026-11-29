@@ -4,10 +4,10 @@
 |---|---|
 | Filter lists | daily, by I.K.E. (Settings → Updates) |
 | Dark Reader's lists (the Dark Engine's fixes for single sites) | daily, by I.K.E. itself (`ike/darklists.py`, checked before use); a copy comes with each release |
-| Chrome version presented to sites | the engine's own version (1.1.14), so it follows the system's `qt6-webengine` (at Kontrol and Maximum only its major number, 140.0.0.0, since 1.1.18); the current stable Chrome is checked daily (Google's public version list) only to show the engine's age in Help -> About |
+| Chrome version presented to sites | the engine's own version, so it follows the system's `qt6-webengine` (at Kontrol and Maximum only its major number, 140.0.0.0); the current stable Chrome is checked daily (Google's public version list) only to show the engine's age in Help -> About |
 | User scripts | daily, from their update address |
 | Web engine (Qt WebEngine) | with the system (`sudo pacman -Syu`); GitHub tests I.K.E. on every new version of Arch's packages it runs on (docs/MAINTENANCE.md, "Arch Linux's own packages") |
-| I.K.E. itself, AdBlock engine included | signed update channel on GitHub Releases, described below; installed automatically by default (1.1.13), once a day at most, used at the next start |
+| I.K.E. itself, AdBlock engine included | signed update channel on GitHub Releases, described below; checked once every 24 hours, installed automatically by default, used at the next start |
 | Components inside I.K.E. (AdBlock engine and its Rust crates, uBlock Origin scriptlets, Brave's debounce list, KDE's Breeze icons; `components.json`) | checked daily and prepared as a tested candidate by GitHub Actions on a separate branch; merged once its tests are green, then signed and published by the owner ([MAINTENANCE.md](MAINTENANCE.md)) |
 
 ## The I.K.E. update channel
@@ -25,15 +25,17 @@ The channel is the latest GitHub release of the repository. Each release has
 these assets (fixed names, so `releases/latest/download/<name>` always points
 to the newest release):
 
-- `stable.json` — the manifest:
-  `{"version": "1.0.1", "payload": "ike-1.0.1.tar.gz", "sha256": "<hex>", "min_system": "1.0.0"}`
+- `stable.json` — the manifest, for example:
+  `{"version": "1.0.1", "payload": "ike-1.0.1.tar.gz", "sha256": "<hex>", "min_system": "1.0.0", "channel": "stable", "issued": <time>, "expires": <time>, "rollout": {"start": <time>, "hours": 24}}`
+  (each manifest names its channel, so one signed for beta cannot be offered
+  as stable; `engine_advisory` and `halt` are added when used, see below)
 - `stable.json.sig` — base64 Ed25519 signature of the exact bytes of `stable.json`
 - `beta.json`, `beta.json.sig` — the same for the beta channel (for now a copy
   of stable, so users who chose "beta" are not left without updates)
 - the payload `ike-<version>.tar.gz` — the `ike/` folder of the new version,
-  with the AdBlock engine module built for the release in `ike/_engine/adblock/`
-  (1.1.12): I.K.E. uses that engine first and the installed one as the
-  fallback, so a new engine reaches every user without a new package
+  with the AdBlock engine module built for the release in `ike/_engine/adblock/`:
+  I.K.E. uses that engine first and the installed one as the fallback, so a
+  new engine reaches every user without a new package
 - the package `ike-browser-<version>-1-x86_64.pkg.tar.zst`, for installing by hand
 
 I.K.E. checks the signature, then the hash, unpacks the new version in the
@@ -41,7 +43,7 @@ user's data folder (`~/.local/share/ike-browser/updates`), runs a self-test, and
 uses it from the next start. A version that fails to start is rolled back
 automatically and never installed again. Nothing under `/usr` is touched.
 
-The launcher's icons (menu, task bar) follow too: since 1.1.27 I.K.E. copies
+The launcher's icons (menu, task bar) follow too: I.K.E. copies
 the icons of the version in use into the user's own icon folder
 (`~/.local/share/icons/hicolor`, read before `/usr/share/icons`) a few
 seconds after each start, only the files that differ (`ike/desktopicons.py`).
@@ -52,13 +54,14 @@ package by hand (Plasma may show it from the next login).
 system part (`ike_boot.py`, the launcher, the desktop entry and its icons) the
 new `ike/` folder goes with. The project's rule is that every release reaches
 every user by itself (ROADMAP.md): raise it only when a release cannot work
-without a new system part. The AdBlock engine is not such a part since 1.1.12.
-An installation older than that is not self-updated: it shows once "I.K.E. X is
-available, but it needs a newer installation package".
+without a new system part. The AdBlock engine is not such a part: it travels
+in the payload. An installation whose system part is older than `min_system`
+is not self-updated: it shows once "I.K.E. X is available, but it needs a
+newer installation package".
 
 Pre-releases and drafts are not "latest" on GitHub, so they are never offered.
 
-## Expiry, staged release and stopping a release (1.1.18)
+## Expiry, staged release and stopping a release
 
 Every manifest signed by `tools/make-release.py` carries `issued`, `expires`
 (180 days later) and `rollout` (`start` and `hours`, 24 by default). The
@@ -76,9 +79,10 @@ updater (`ike/updater.py`, `manifest_problem`):
   behind does not wait either;
 - installs nothing from a manifest with **`"halt": true`**;
 - trusts no manifest issued before one it has already seen (a replay of the
-  original would undo a halt), and, from 1.1.18 on, none without an expiry
-  (only releases before 1.1.18 lacked one): both are reported as "out of
-  date" and nothing is installed.
+  original would undo a halt), and none without an expiry: both are reported
+  as "out of date" and nothing is installed;
+- accepts a manifest only for the channel it names (a manifest without the
+  field, from an old release, is still accepted).
 
 To publish a security fix to everybody at once:
 `python3 tools/publish.py --urgente`. To stop a release that went wrong,
@@ -97,7 +101,7 @@ Downgrades were already refused (only a newer version than the running or
 staged one is installed), and every payload is checked against the signed
 SHA-256 before it is unpacked.
 
-## The web engine's advisory: "Update the system" (1.1.24)
+## The web engine's advisory: "Update the system"
 
 The web engine is the system's `qt6-webengine`; I.K.E. cannot update it. When
 a security problem of the engine is published and fixed in a newer version,

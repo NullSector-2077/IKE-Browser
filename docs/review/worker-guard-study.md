@@ -1,5 +1,8 @@
 # Worker guard: feasibility study (2026-11-28) — not adopted
 
+> Written for 1.1.32. Its reusable results are in I.K.E. since 1.1.32 and
+> 1.1.33 (section 3); the worker guard itself stays rejected.
+
 Two read-only research phases on one question (the owner's brief "Studio di
 fattibilità per l'evoluzione strutturale dell'antifingerprinting" and its second
 phase): can I.K.E. give the sites' own workers (dedicated workers from a file,
@@ -99,38 +102,19 @@ Without any privileged channel:
   2026-11-28, ROADMAP.md).
 - Experiments to run before any claim: AudioWorklet noise from the page's own
   script, canvas read-backs that may bypass the noise (`VideoFrame.copyTo`,
-  `createImageBitmap`, WebCodecs; Brave lists the first as a known bypass of
-  its own), an inventory of the APIs per context after each engine update.
+  `createImageBitmap`, WebCodecs), an inventory of the APIs per context after each engine update.
   **Run on 2026-11-28** (Arch, official Qt WebEngine 6.140, software GL, two
   loads per session, two sessions per level): `getImageData`,
   `createImageBitmap`, `VideoFrame.copyTo` and a WebGL texture of a canvas
   were noised at every level, the same within a session and different across
   sessions. Two read-backs gave the engine's real values at every level: a
   `VideoEncoder`'s chunks of a `VideoFrame` made from a canvas, and the
-  samples an `AudioWorkletNode` reads. Both are fixed in the next version (a
+  samples an `AudioWorkletNode` reads. Both are fixed in 1.1.33 (a
   frame made from a canvas is made from its exported, noisy copy; a worklet's
-  inputs arrive through a `GainNode` of the site's tiny factor, as Brave's
-  "fudge factor"), and `tests/test_fp_media_reads.py` keeps them so: it fails
-  on 1.1.32's code. The gain is one factor for a whole input: ratios between
-  samples stay, as in Brave.
+  inputs arrive through a `GainNode` of the site's tiny factor), and
+  `tests/test_fp_media_reads.py` keeps them so: it fails on 1.1.32's code.
+  The gain is one factor for a whole input: ratios between samples stay.
 - Known limits stay written down: service and shared workers from a file
   cannot be protected; a service worker already running cannot be stopped at
   once by Qt (it is unregistered, its script refused, and it ends with its
   site's tabs).
-
-## 4. Brave, for comparison (brave-core master, read 2026-11-28)
-
-Brave farbles in Blink's C++ on `ExecutionContext`, so every worker and worklet
-is covered and nothing is detectable through `toString`. Its token is a random
-128-bit value per site (scheme + eTLD+1), per profile and per browser session,
-made in the browser process; frames use the top-level site, dedicated workers
-their parent frame, shared and service workers their own origin. Canvas:
-HMAC-SHA256 of the pixels with an LFSR, 512 bits flipped; audio: a factor of
-0.999-1.000; hardwareConcurrency in [4, real]; screen and media queries
-rounded to a standard size. On Linux its font allowlist exists only for
-Ubuntu and Fedora (none on Arch), and Standard keeps the real WebGL renderer
-name: there I.K.E.'s Kontrol and Maximum are stricter. Brave hid its Strict
-mode (1.62-1.64): it broke sites and fewer than 0.5% of users chose it, which
-made them stand out. Brave's iOS version protects with injected JavaScript, as
-I.K.E. does. Licence MPL-2.0: ideas may be reimplemented freely; copied code
-would stay MPL file by file.
