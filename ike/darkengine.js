@@ -269,7 +269,7 @@
   var COLRE = new RegExp('#[0-9a-f]{3,8}\\b|rgba?\\([^)]*\\)|hsla?\\([^)]*\\)|(?:ok)?l(?:ab|ch)\\([^)]*\\)|hwb\\([^)]*\\)|(?<![\\w\\-./#])(?:' +
     NAMES.join('|') + ')(?![\\w\\-.(])', 'gi');
   var COLTEST = new RegExp(COLRE.source, 'i');
-  var PRE = /color|background|border|outline|shadow|fill|stroke|--|caret|filter|blend|content/;
+  var PRE = /color|background|border|outline|shadow|fill|stroke|--|caret|filter|mix-blend|(?:^|[;\s])content\s*:/;
   var TRIPLE = /^\s*(\d{1,3})\s*[, ]\s*(\d{1,3})\s*[, ]\s*(\d{1,3})\s*$/;
   // hue, saturation and lightness, by spaces (shadcn/ui: 0 0% 100%) or by commas (Vercel's
   // Geist: 0, 0%, 100%, used as hsla(var(--x), 1): a page's background stayed white)
@@ -930,7 +930,7 @@
       if (m) try { c[1]['background-color'] = writeProp(c[0], st, 'background-color', m, p[1]); } catch (e) {}
     }
     iconChecks = left;
-    iconColours();
+    iconColours(null);
   }
   // An icon whose colour another rule gives (Wikipedia: .vector-icon is the icon,
   // .cdx-button .cdx-button__icon its colour, a button's own) stayed dark on the
@@ -978,11 +978,23 @@
     }
     return parse(BGHEX);
   }
-  function iconColours() {
+  // roots: the elements a page has just added (only they and what they hold are looked
+  // at); none: the whole page, on its few checks
+  function iconColours(roots) {
     var looked = 0;
     iconSelectors.forEach(function (sel) {
-      var els;
-      try { els = dqa(sel); } catch (e) { return; }
+      var els = [];
+      try {
+        if (!roots) els = dqa(sel);
+        else {
+          for (var r = 0; r < roots.length && els.length < 200; r++) {
+            var root = roots[r];
+            if (!root.isConnected) continue;
+            if (root.matches(sel)) els.push(root);
+            if (root.firstElementChild) Array.prototype.push.apply(els, root.querySelectorAll(sel));
+          }
+        }
+      } catch (e) { return; }
       for (var i = 0; i < els.length && i < 200 && looked < 1000; i++) {
         var el = els[i];
         if (iconsSeen.has(el)) continue;
@@ -2182,6 +2194,7 @@
           // a page that asks later not to be darkened (Dark Reader's lock) gets its colours back
           if (n.localName === 'meta' && n.getAttribute('name') === 'darkreader-lock') { stop(); return; }
           try { tree(n); } catch (e) {}
+          if (iconSelectors.size) iconsLater(n);
         }
       }
       if (t && t.localName === 'style' && !own(t)) { try { sheetOf(t); } catch (e) {} }
@@ -2190,14 +2203,21 @@
       touched.forEach(function (el) { try { if (el.isConnected) inline(el); } catch (e) {} });
       touched.clear();
     }
-    if (iconSelectors.size) iconsLater();
     schedule();
   }
-  // the icons of elements a page adds later (a search field its script draws again)
-  var iconsTimer = 0;
-  function iconsLater() {
-    if (iconsTimer || off || !ready.done) return;
-    iconsTimer = setTimeout(function () { iconsTimer = 0; quiet(iconColours); }, 500);
+  // the icons of elements a page adds later (a search field its script draws again):
+  // only those elements, together, half a second after
+  var iconsTimer = 0, iconRoots = [];
+  function iconsLater(n) {
+    if (off || !ready.done || iconRoots.length >= 300) return;
+    iconRoots.push(n);
+    if (iconsTimer) return;
+    iconsTimer = setTimeout(function () {
+      iconsTimer = 0;
+      var roots = iconRoots;
+      iconRoots = [];
+      quiet(function () { iconColours(roots); });
+    }, 500);
   }
   // The page's changes wait for the next frame and are handled then, before it
   // is drawn: a node added and taken away again in between costs nothing, and
