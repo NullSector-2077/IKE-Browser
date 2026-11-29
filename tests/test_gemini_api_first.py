@@ -114,3 +114,42 @@ def test_one_models_day_moves_to_the_next_model():
         assert s.args[0] == "quota" and s.args[-1] == "model", s.args
     else:
         raise AssertionError("no Stop")
+
+
+def test_json_mode_where_offered_and_without_it_when_refused():
+    """2026-11-28: "no JSON object in the answer" from Gemini. Gemini, Groq and Z.AI are asked for JSON mode; a
+    model that refuses it is asked again at once without it; OpenRouter is never asked for it."""
+    import io
+    import urllib.error
+    reserve, reg = load("autofix-reserve"), load("ai-providers")
+    sent = []
+
+    class Answer(io.BytesIO):
+        headers = {}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def opener(req, timeout=0):
+        body = json.loads(req.data)
+        sent.append(body)
+        if "response_format" in body and len(sent) == 1:
+            raise urllib.error.HTTPError(req.full_url, 400, "Bad Request", {}, io.BytesIO(
+                b'{"error": {"message": "response_format json_object is not supported by this model"}}'))
+        return Answer(json.dumps({"choices": [{"message": {"content": "{}"}}]}).encode())
+    msg = [{"role": "user", "content": "answer in JSON"}]
+    assert reserve.ask(reg.GEMINI_OPENAI, "g", "gemini-x", msg, opener=opener) == "{}"
+    assert sent[0]["response_format"] == {"type": "json_object"} and "response_format" not in sent[1]
+    sent.clear()
+    reserve.ask("https://api.groq.com/openai/v1/chat/completions", "k", "m", msg,
+                opener=lambda req, timeout=0: (sent.append(json.loads(req.data)), Answer(json.dumps(
+                    {"choices": [{"message": {"content": "{}"}}]}).encode()))[1])
+    assert sent[0].get("response_format") == {"type": "json_object"}
+    sent.clear()
+    reserve.ask("https://openrouter.ai/api/v1/chat/completions", "k", "m:free", msg,
+                opener=lambda req, timeout=0: (sent.append(json.loads(req.data)), Answer(json.dumps(
+                    {"choices": [{"message": {"content": "{}"}}]}).encode()))[1])
+    assert "response_format" not in sent[0]
