@@ -533,21 +533,22 @@
   function layerList(v) {
     return v && v.indexOf('initial') >= 0 ? v.replace(/(^|,)(\s*)initial(?=\s*(,|$))/g, '$1$2none') : v;
   }
-  function background(st, value, mine, base, again, skipPicture) {
+  function background(st, value, mine, base, again, skipPicture, kind) {
     var ours = mine && mine['background-image'] === value;
+    kind = kind || (clipsText(st) ? 'fg' : 'bg');
     var source = ours ? imageSources.get(st) : value;
     if (source && source.indexOf('var(') >= 0 && source.indexOf('gradient(') >= 0) {
       // a gradient next to a variable (linear-gradient(#fff, #fff), var(--picture)):
       // its colours are mapped, the variable left to its own definition
       imageSources.delete(st);
-      var g = layerList(mapGradients(source, clipsText(st) ? 'fg' : 'bg'));
+      var g = layerList(mapGradients(source, kind));
       return g !== value ? g : null;
     }
     if (!source || source === 'none' || source.indexOf('var(') >= 0) {
       imageSources.delete(st);
       return null;
     }
-    var mapped = mapImage(source, base, again, skipPicture, clipsText(st) ? 'fg' : 'bg');
+    var mapped = mapImage(source, base, again, skipPicture, kind);
     // Retain the author value only while asynchronous layers can still change
     // our output. A new value written by the page takes precedence.
     if (mine && mapped.pending) imageSources.set(st, source);
@@ -564,6 +565,66 @@
     var c = parse(v);
     return !!c && toHsl(c[0], c[1], c[2])[2] >= 0.5;
   }
+  // --- icons drawn through a mask ---------------------------------------------------
+  // A small element whose picture is a mask (mask-image: url(icon.svg)) shows its
+  // background colour only through the icon's shape: that colour is the icon's, and
+  // is mapped as text is (a dark icon on a light button stayed dark on the button
+  // made dark: 1.02:1). Only what is plainly an icon: a mask of pictures (no
+  // gradient, no variable), a size of at most 64 px given in the same declaration,
+  // no text, no picture of its own; and the page's other rules for the same element
+  // (:hover, :focus-visible, :disabled, a toolbar's own colour), known by the last
+  // part of their selectors.
+  var iconKeys = new Set();
+  var STATE = /:(?:hover|focus-visible|focus-within|focus|active|disabled|enabled|checked|indeterminate|visited|any-link|link|target)(?![\w-])/g;
+  function keysOf(sel) {
+    return sel.split(',').map(function (one) {
+      var parts = one.replace(STATE, '').trim().split(/\s*[\s>+~]\s*/);
+      return parts[parts.length - 1];
+    });
+  }
+  function cssPx(v) {                      // null: not given; NaN: not a length we can judge
+    if (!v) return null;
+    var m = /^(\d*\.?\d+)(px|r?em)$/.exec(v.trim());
+    return m ? +m[1] * (m[2] === 'px' ? 1 : 16) : NaN;
+  }
+  function smallBox(st) {
+    var w = cssPx(st.getPropertyValue('width')), h = cssPx(st.getPropertyValue('height'));
+    if (w === null && h === null) return false;
+    return (w === null || w <= 64) && (h === null || h <= 64);
+  }
+  function masked(st) {
+    var m = st.getPropertyValue('mask-image');
+    if (m && m !== 'none') return m.indexOf('url(') >= 0 && !/gradient\(|var\(/.test(m);
+    return !!(st.getPropertyValue('mask-size') || st.getPropertyValue('mask-repeat'));
+  }
+  // what is set only for an element that holds words (an avatar's initials)
+  var TYPE = ['font-size', 'font-weight', 'font-family', 'line-height', 'text-align', 'text-transform', 'letter-spacing',
+    'justify-content'];
+  function words(c) { return !!c && c !== 'none' && c !== 'normal' && !/^(?:""|'')$/.test(c); }
+  function iconRule(st, selector) {
+    if (st.getPropertyValue('background-image').indexOf('url(') >= 0) return false;
+    var sel = (typeof selector === 'function' ? selector() : selector) || '';
+    if (masked(st)) {
+      if (!smallBox(st) || st.getPropertyValue('color') || words(st.getPropertyValue('content')) || TYPE.some(function (t) {
+        return st.getPropertyValue(t);
+      })) return false;
+      if (sel && iconKeys.size < 4000) keysOf(sel).forEach(function (k) { if (/[.#[]/.test(k)) iconKeys.add(k); });
+      return true;
+    }
+    if (!iconKeys.size || !sel) return false;
+    var keys = keysOf(sel);
+    for (var i = 0; i < keys.length; i++) if (!iconKeys.has(keys[i])) return false;
+    return true;
+  }
+  function iconElement(el, st) {
+    if (st.getPropertyValue('background-image').indexOf('url(') >= 0 || el.firstElementChild) return false;
+    var icon = false;
+    if (masked(st) && (st.getPropertyValue('width') || st.getPropertyValue('height'))) icon = smallBox(st);
+    else if (iconKeys.size) {
+      for (var i = 0; i < el.classList.length && !icon; i++) icon = iconKeys.has('.' + CSS.escape(el.classList[i]));
+    }
+    return icon && !(el.textContent || '').trim();
+  }
   var KIND = {}, KEYWORD = /^(transparent|inherit|currentcolor|initial|unset|none|revert)$/i;
   PROPS.forEach(function (p) { KIND[p[0]] = p[1]; });
   function imp(st, n) { return st.getPropertyPriority(n) ? ' !important' : ''; }
@@ -574,7 +635,8 @@
   // page's cascade order with them); mine: the values written into this
   // declaration before (never mapped twice)
   function items(st, base, again, keep, mine, selector) {
-    var out = [], shorts = false, v;
+    var out = [], shorts = false, v, icon;
+    function isIcon() { if (icon === undefined) icon = iconRule(st, selector); return icon; }
     function add(n, val) { out.push([n, val, st.getPropertyPriority(n)]); }
     function addText(t, priority) {
       if (!t) return;
@@ -599,6 +661,7 @@
         v = st.getPropertyValue(n);
         if (!v) { shorts = true; continue; }
         if (mine && mine[n] === v) continue;
+        if (n === 'background-color' && !KEYWORD.test(v) && isIcon()) k = 'fg';
         if (v.indexOf('var(') >= 0) {
           var uv = useVars(v, k);
           if (uv !== v || keep) add(n, uv);                 // nothing to write when nothing changes
@@ -613,7 +676,8 @@
         v = st.getPropertyValue(n);
         if (!v) { shorts = true; continue; }
         var nb = background(st, v, mine, base, again,
-          fix.ignoreImage.length ? skipRuleImage(typeof selector === 'function' ? selector() : selector) : false);
+          fix.ignoreImage.length ? skipRuleImage(typeof selector === 'function' ? selector() : selector) : false,
+          v.indexOf('gradient(') >= 0 && isIcon() ? 'fg' : null);
         if (nb) add(n, nb);
       } else if (n === 'box-shadow' || n === 'text-shadow') {
         v = st.getPropertyValue(n);
@@ -629,12 +693,13 @@
         var sn = SHORT[i][0];
         v = st.getPropertyValue(sn);
         if (v && v.indexOf('var(') >= 0 && (!mine || mine[sn] !== v)) {
-          var us = useVars(v, SHORT[i][1]);
+          var us = useVars(v, sn === 'background' && isIcon() ? 'fg' : SHORT[i][1]);
           if (us !== v || keep) add(sn, us);
         }
       }
     }
-    if (!mine || (mine.color === undefined && mine['background-color'] === undefined)) guard(st, out);
+    if (!icon && (!mine || (mine.color === undefined && mine['background-color'] === undefined))) guard(st, out);
+    out.icon = !!icon;
     return out;
   }
   function decl(st, base, again, selector) {
@@ -693,7 +758,28 @@
     for (var i = 0; i < l.length; i++) {
       try { mine[l[i][0]] = writeProp(r, st, l[i][0], l[i][1], l[i][2]); } catch (e) {}
     }
+    if (l.icon && mine['background-color'] !== undefined && iconChecks.length < 500 &&
+        (r.selectorText || ':').indexOf(':') < 0) iconChecks.push([r, mine, 0]);
     stats.rules++;
+  }
+  // a rule taken for an icon's whose element holds words after all (an avatar's
+  // initials drawn on a shape cut by a mask): its background is mapped as a
+  // background again. The page's first element of the rule is looked at a few
+  // times while the page arrives, never again after.
+  var iconChecks = [];
+  function checkIcons() {
+    var left = [];
+    for (var i = 0; i < iconChecks.length; i++) {
+      var c = iconChecks[i], el = null;
+      try { el = _qs.call(document, c[0].selectorText); } catch (e) {}
+      if (!el) { if (++c[2] < 4) left.push(c); continue; }
+      if (!el.firstElementChild && !(el.textContent || '').trim()) continue;
+      var st = c[0].style, rec = undoMap.get(st), p = rec && rec.props.get('background-color');
+      if (!p || st.getPropertyValue('background-color') !== p[2]) continue;
+      var m = p[0] && (p[0].indexOf('var(') >= 0 ? useVars(p[0], 'bg') : mapValue(p[0], 'bg'));
+      if (m) try { c[1]['background-color'] = writeProp(c[0], st, 'background-color', m, p[1]); } catch (e) {}
+    }
+    iconChecks = left;
   }
   // a registered custom property (@property) gives its initial value where
   // nothing sets it: a page's light default would stay light (a band of a
@@ -808,6 +894,7 @@
       });
     });
     undoMap = new Map();
+    iconChecks = [];
     // what was done is forgotten: a later start maps everything again
     ruleWrote = new WeakMap(); applied = new WeakMap(); wrote = new WeakMap();
     presentationSheets = new WeakMap(); editRules = {};
@@ -1202,7 +1289,7 @@
     };
     if (attr && PRE.test(attr)) {
       var again = function () { if (calm(el)) { applied.delete(el); quiet(function () { inline(el); }); } };
-      var names = [], shorts = false;
+      var names = [], shorts = false, icon;
       for (var i = 0; i < st.length; i++) names.push(st[i]);
       for (var q = 0; q < names.length; q++) {
         var n = names[q], k = KIND[n], v = st.getPropertyValue(n);
@@ -1210,11 +1297,13 @@
         if (k) {
           if (!v) { shorts = true; continue; }
           if (keepLight(n, v, st)) continue;
+          if (n === 'background-color' && !KEYWORD.test(v) && (icon === undefined ? (icon = iconElement(el, st)) : icon)) k = 'fg';
           var m = v.indexOf('var(') >= 0 ? useVars(v, k) : mapValue(v, k);
           if (m && m !== v) set(n, m, st.getPropertyPriority(n));
         } else if (n === 'background-image') {
           if (!v) { shorts = true; continue; }
-          var nb = background(st, v, done, dBase(), again, skipElementImage(el));
+          var nb = background(st, v, done, dBase(), again, skipElementImage(el),
+            v.indexOf('gradient(') >= 0 && (icon === undefined ? (icon = iconElement(el, st)) : icon) ? 'fg' : null);
           if (nb) set(n, nb);
         } else if ((n === 'box-shadow' || n === 'text-shadow') && v && v !== 'none' && v.indexOf('var(') < 0) {
           set(n, mapColors(v, 'bg'));
@@ -1887,10 +1976,11 @@
       try { if (coverSheet && coverSheet.cssRules[0] === coverRule) coverSheet.deleteRule(0); } catch (e) {}
       coverSheet = coverRule = null;
     }
+    checkIcons();
     mo.takeRecords();
     stats.ms += performance.now() - t0;
     // CSS-in-JS and components that start late: looked at again a few times
-    [500, 1500, 4000].forEach(function (t) { setTimeout(function () { quiet(function () { hosts.forEach(function (h) { if (h.shadowRoot) shadow(h); }); grown(true); halos(); }); }, t); });
+    [500, 1500, 4000].forEach(function (t) { setTimeout(function () { quiet(function () { hosts.forEach(function (h) { if (h.shadowRoot) shadow(h); }); grown(true); checkIcons(); halos(); }); }, t); });
     // pictures that arrive later (as the page is scrolled): their captions too
     _listen.call(document, 'load', function (e) { if (e.target && e.target.localName === 'img') halosLater(); }, true);
   }
