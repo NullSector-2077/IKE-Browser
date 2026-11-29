@@ -90,6 +90,10 @@ def test_the_pulse_runs_the_rim_the_circuit_and_the_letters_in_order():
     # the letters: I first, then K, then E, after the meeting in the middle (1.217 s)
     delays = {k: float(v) for k, v in re.findall(r'class="lg-([ike])" d="[^"]*" style="animation-delay:([\d.]+)s"', glow)}
     assert delays and 1.217 < delays["i"] < delays["k"] < delays["e"], delays
+    # the name's light: one animation for both layers of its mask (1.1.35: a second one for the K's hole set
+    # the same mask-position after it, and the light never ran)
+    name_rule = page[page.index(".wm-glow.on{animation:"):].split("}", 1)[0]
+    assert "ike-wm " in name_rule and "," not in name_rule, name_rule
     for rule in (".logo-glow.on .lg-rim path{animation:", ".logo-glow.on .lg-letters path{animation:",
                  ".logo-glow.on .lg-t path{animation-name:ike-trace"):
         assert rule in page, rule
