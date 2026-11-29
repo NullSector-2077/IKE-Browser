@@ -162,7 +162,7 @@ def _logo_menu(win, m):
     c.setCheckable(True)
     c.setChecked(bool(cfg.data.get("newtab_logo_calm", True)))
     c.setEnabled(fx != "off")
-    c.setToolTip(T("Three pulses, then one about every 12 seconds: lighter on the computer"))
+    c.setToolTip(T("Three pulses, then one about every 4 seconds: lighter on the computer"))
     c.triggered.connect(lambda on: _look(win, "newtab_logo_calm", bool(on)))
     m.addAction(c)
 

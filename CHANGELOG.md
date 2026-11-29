@@ -57,8 +57,9 @@
   photo" and "New tab page settings…". Only the page itself can ask for
   these menus or change its layout (the session's key); a web page cannot.
 - **The logo's menu**: its light on or off, the whole show or only the
-  circuit, and "Calm after a while" (on by default): three pulses, then one
-  about every 12 seconds while the page stays in front.
+  circuit, and "Calm after a while" (on by default): three pulses with 2
+  seconds of rest, then 4 seconds of rest after each pulse (the owner) while
+  the page stays in front.
 - **The greeting's menu**: on or off, its tone (greetings only, or also
   friendly messages), how often a new message comes (at every new tab,
   every hour, every two hours, once a day), the holidays to remember.
