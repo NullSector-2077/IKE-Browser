@@ -21,8 +21,9 @@
   and stops on the new one with a light click, the figures on its sides
   leaning away and darker, in about two fifths of a second; the figures that
   stay the same do not move; with the effects turned off the number
-  changes at once, as before. The rails above and below the number start
-  one pixel further from the octagon, and a light runs along them, as
+  changes at once, as before. The rails above and below the number are a
+  little thicker and start two pixels further from the octagon, and a
+  light runs along them, as
   along the logo's circuits, there and back every two seconds, in the
   colour of the protection level chosen (yellow, green, blue, pink). Only
   the run itself moves (0.7 s); in between nothing is drawn again, and it

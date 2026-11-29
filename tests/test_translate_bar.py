@@ -197,7 +197,7 @@ def test_the_octagon_stays_and_translate_is_fixed_beside_the_star(run_ike, site)
     assert end128 < end7 and end1k > end128 and end7 < num7 and end128 < num128 and end128 >= 0, out["rails"]
     margin, width, end_margin, gap = out["margin"]
     assert gap == 8 and margin >= width + end_margin + gap - 1, out["margin"]
-    assert 2.5 <= out["rail_start"][0] <= 4, out["rail_start"]           # three pixels from the rim (1.1.34)
+    assert 3.5 <= out["rail_start"][0] <= 5, out["rail_start"]           # four pixels from the rim (1.1.34)
     seven, onek, cell = out["cells"]
     assert seven == cell and onek == 2 * cell
     # Translate right after the bookmark button, both after the bar
