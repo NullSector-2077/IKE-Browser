@@ -309,6 +309,17 @@ def test_fixed_toolbar_buttons_and_private_button(run_ike):
                                and "border-radius" in button.styleSheet() and button.isVisible())
             normal = win.nav.widgetForAction(win.act_tb_private)
             out["normal_plain"] = normal is None or normal.objectName() != "privateWindowButton"
+            # every grey of its chrome in purple, each keeping its step (1.1.34): the fields too
+            from PyQt6.QtGui import QPalette
+            from ike import polish
+            base = QPalette.ColorRole.Base
+            out["fields"] = [polish.private_mix(e.parentWidget().palette().color(base)).name() ==
+                             e.palette().color(base).name() for e in (private.urlbar, private.findbar.edit)]
+            out["plain_field"] = win.urlbar.palette().color(base).name() == win.palette().color(base).name()
+            out["edges"] = [private.chrome_edge.private, private.vtabs_edge.private,
+                            win.chrome_edge.private, win.vtabs_edge.private]
     """)
     assert out["fixed_order"] == [0, 1, 2, 3, 4, 1] and out["home_separator"]
     assert out["no_badge"] and out["pink"] and out["normal_plain"], out
+    assert all(out["fields"]) and out["plain_field"], out
+    assert out["edges"] == [True, True, False, False], out

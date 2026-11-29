@@ -1012,12 +1012,16 @@ def paint_pill(widget, level):
     pal = field_palette(widget)
     r = QRectF(widget.rect()).adjusted(1, 1, -1, -1)
     radius = r.height() / 2
+    private = getattr(widget, "private", False)     # a private window's field: its own grey, in purple
+    base, mid = pal.color(QPalette.ColorRole.Base), pal.color(QPalette.ColorRole.Mid)
+    if private:
+        base, mid = private_mix(base), private_mix(mid)
     p = QPainter(widget)
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
     p.setPen(Qt.PenStyle.NoPen)
-    p.setBrush(pal.color(QPalette.ColorRole.Base))
+    p.setBrush(base)
     p.drawRoundedRect(r, radius, radius)
-    edge = effects.blend(pal.color(QPalette.ColorRole.Mid), pal.color(QPalette.ColorRole.Highlight), level)
+    edge = effects.blend(mid, pal.color(QPalette.ColorRole.Highlight), level)
     p.setBrush(Qt.BrushStyle.NoBrush)
     p.setPen(QPen(edge, 1.0 + 0.6 * level))
     inset = 0.5 + 0.3 * level
@@ -1317,9 +1321,12 @@ class ChromeEdge(QWidget):
             self._place()
         return False
 
+    private = False          # a private window's: the separator's grey in purple (1.1.34)
+
     def paintEvent(self, _event):
         p = QPainter(self)
-        p.fillRect(self.rect(), separator(self.palette()))
+        colour = separator(self.palette())
+        p.fillRect(self.rect(), private_mix(colour) if self.private else colour)
         p.end()
 
 
@@ -1354,9 +1361,12 @@ class VTabsEdge(QWidget):
     def colour(palette):
         return separator(palette)
 
+    private = False          # a private window's: the separator's grey in purple (1.1.34)
+
     def paintEvent(self, _event):
         p = QPainter(self)
-        p.fillRect(self.rect(), self.colour(self.palette()))
+        colour = self.colour(self.palette())
+        p.fillRect(self.rect(), private_mix(colour) if self.private else colour)
         p.end()
 
 
@@ -1975,6 +1985,27 @@ def private_tint():
     c = QColor(PRIVATE_PURPLE)
     c.setAlphaF(PRIVATE_MIX)
     return c
+
+
+def private_mix(colour):
+    """colour as it shows under private_tint(): the same purple mixed in at the same share, so
+    every grey of a private window's chrome keeps its step from the others (1.1.34, the owner:
+    the darker vertical tabs, the address field, the separators, each a purple of its own grey)."""
+    return effects.blend(QColor(colour), PRIVATE_PURPLE, PRIVATE_MIX)
+
+
+def private_field(edit):
+    """A text field of a private window (the address field, the find bar's): the system's own
+    field, its ground the theme's in purple (private_mix), its text and edge untouched. Called
+    again when the theme changes (MainWindow.changeEvent): the theme's colour is read from the
+    field's parent, which keeps it."""
+    from PyQt6.QtWidgets import QApplication
+    parent = edit.parentWidget()
+    source = parent.palette() if parent is not None else QApplication.palette(edit)
+    pal = edit.palette()
+    for group in (QPalette.ColorGroup.Active, QPalette.ColorGroup.Inactive, QPalette.ColorGroup.Disabled):
+        pal.setColor(group, QPalette.ColorRole.Base, private_mix(source.color(group, QPalette.ColorRole.Base)))
+    edit.setPalette(pal)
 
 
 class PrivateTint(QObject):
