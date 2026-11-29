@@ -164,6 +164,55 @@
   of the button and the symbol's own drawing in the middle of the circle (an
   icon theme draws the minimize chevron low).
 
+### I.K.E. Native Protection Layer (experimental)
+
+- **The first steps of the I.K.E. Native Protection Layer (NPL)** (the
+  owner): the engine itself now does part of the protection that the Engine
+  Privacy Layer (EPL, I.K.E.'s own page scripts and request check) did by
+  hand, and the two work together without doing the same work twice: what is
+  the same for everyone belongs to the engine, the noise that differs per
+  site stays with the EPL. Experimental; the review and every measurement
+  are in docs/review/npl-review.md.
+- **Fonts at Kontrol and Maximum: lighter and tighter.** The families other
+  than the common ones (the many "Noto Sans <script>" of noto-fonts, a Nerd
+  Font installed as a package...) keep drawing their letters, Thai, Hindi,
+  Ethiopic and every other script as before, under one common name that
+  pages cannot use to tell them apart. A page can find about 26 names
+  instead of about 250, so the fingerprinting protection makes 96 masks in
+  every page and frame instead of 588: a page with 30 frames opens in 0.6 s
+  instead of 1.5 s and takes 765 MB instead of 1045 MB; on 15 real sites
+  about 9 MB less per site and 3.6 % less processor time. In the first
+  seconds after a start whose font check has not run yet, BrowserLeaks finds
+  65 fonts instead of 251. The first start at Kontrol or Maximum reads the
+  fonts once (about 0.3 s).
+- **Private fonts stay private** (found by the review): 1.1.33 let a page
+  find a font of the user's own whose folder or file name began like an
+  allowed family (`~/.local/share/fonts/NotoCorp/…`, a patched Nerd Font in
+  the home folder): the allowed families now come only from the system's
+  font folders. Checked on CreepJS and BrowserLeaks.
+- **"Always block" blocks every site** (found by the review): a site that
+  had been allowed notifications, the camera, the microphone or the location
+  kept that permission after the kind was blocked for every site in
+  Settings, restarts included, because the engine answered it on its own.
+  Now the old "allowed" is withdrawn and the site is refused as any other.
+- **The memory the computer reports is the same everywhere** (Kontrol and
+  Maximum): JavaScript said 8 GB, while the hint a site could ask for said
+  the computer's own memory (4 on a 4 GB computer); now both say 8.
+
+### Repair this site
+
+- **One protection at a time** (the owner): "Repair this site" no longer
+  turns every protection off at once. The probable cause comes first, then
+  the protections in the order they usually break pages (the filter lists,
+  the cookie-banner refusal, cross-site cookies, the scripts blocked on the
+  site, the site's workers, the fingerprinting protection...): only that one
+  is off for a moment, every other stays on, and the bar asks whether the
+  page works; the first one that makes it work is the one that stays off,
+  for that site only. A site is never left without every protection while
+  the search runs: only when no single protection helps does the bar ask
+  "Go on?" before trying them all off and in groups, as before (a page
+  broken by two of them), and "Cancel" puts everything back.
+
 ### Privacy
 
 - **Brave's list of tracker stops kept up to date by I.K.E. itself** (the
