@@ -306,7 +306,7 @@ def test_the_workflows_are_wired():
     assert tail.index("if not verified:") < tail.index("merge_it(a.repo, pr, a.sha)")
     assert tail.index('if kind == "ready":') < tail.index("merge_it(")
     rr = (WORKFLOWS / "release-ready.yml").read_text()
-    assert "for check in tests sandbox" in rr and "group: release-ready" in rr          # H3, M6
+    assert "tools/release-gate.py" in rr and "group: release-ready" in rr          # H3, M6 (2026-11-29: + Arch)
     assert 'select(.author.login == "github-actions")' in rr and "--state closed" in rr   # M6
     assert "(merged by itself" in rr                                                    # C1: listed for the owner
     pub = load("publish")
@@ -723,7 +723,7 @@ def test_after_a_merge_the_release_notice_starts(monkeypatch):
         assert "github.ref_name == 'automation/daily-maintenance'" in ready
         assert "startsWith(github.ref_name, 'automation/update/')" in ready
     rr = (WORKFLOWS / "release-ready.yml").read_text()
-    assert "workflow_dispatch:" in rr and "for check in tests sandbox" in rr
+    assert "workflow_dispatch:" in rr and "tools/release-gate.py" in rr
 
 
 def test_a_candidate_short_of_verified_names_the_owner_once(monkeypatch):
@@ -1279,6 +1279,8 @@ def test_only_one_release_notice_goes_out(tmp_path):
     repo = tmp_path / "main"
     (repo / "ike").mkdir(parents=True)
     (repo / "ike" / "__init__.py").write_text('__version__ = "1.1.23"\n')
+    (repo / "tools").mkdir()
+    (repo / "tools" / "release-gate.py").write_text((ROOT / "tools" / "release-gate.py").read_text())
     subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
     subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "x"],
                    cwd=repo, check=True)
@@ -1306,7 +1308,10 @@ def test_only_one_release_notice_goes_out(tmp_path):
         elif a[:2] == ["issue", "list"]:
             out = "0"
         elif a[0] == "api" and "/check-runs" in a[1]:
-            out = "success"
+            # tools/release-gate.py (2026-11-29): every required check passed on that commit
+            name = a[1].split("check_name=")[1].split("&")[0].replace("%%20", " ")
+            out = json.dumps({"check_runs": [{"name": name, "status": "completed", "conclusion": "success",
+                                              "completed_at": "2026-11-29T10:00:00Z", "id": 1}]})
         elif a[0] == "api" and "/compare/" in a[1]:
             out = "\\n".join(s["merged"])
         elif a[:2] == ["issue", "create"]:
