@@ -451,12 +451,12 @@ class ShieldButton(QToolButton):
         side = min(self.width(), self.height(), self.iconSize().height())
         self.update(self._count_area(self.icon_rect().x(), side, self.isRightToLeft()))
 
-    # 1.1.34 (the owner): a light runs along the rails, as along the logo's circuits, there and back
-    # every two seconds, in the colour of the protection level. Only the run itself moves (TRAIL_MS),
-    # between two runs nothing is drawn again; none while the number is not shown, the window is not
+    # 1.1.34 (the owner): a light runs along the rails, as along the logo's circuits, there and straight
+    # back in one run, then two seconds of rest, in the colour of the protection level. Only the run
+    # itself moves (TRAIL_MS each way), in the rest nothing is drawn again; none while the number is not shown, the window is not
     # on the screen, the level is off or the interface's effects are off
-    TRAIL_MS = 700
-    TRAIL_EVERY = 2000
+    TRAIL_MS = 700           # each way
+    TRAIL_REST = 2000        # after a run, before the next
     TRAIL_LENGTH = 0.45      # of the rail
     level = None             # the protection level shown (MainWindow.update_shield)
 
@@ -485,7 +485,7 @@ class ShieldButton(QToolButton):
             self._trail_timer.start(400)
 
     def _trail_run(self):
-        from PyQt6.QtCore import QEasingCurve, QVariantAnimation
+        from PyQt6.QtCore import QVariantAnimation
         if not self._trail_on():
             return                        # asleep until the number, the level or the window wakes it
         anim = getattr(self, "_trail", None)
@@ -493,14 +493,11 @@ class ShieldButton(QToolButton):
             anim = self._trail = QVariantAnimation(self)
             anim.setStartValue(0.0)
             anim.setEndValue(1.0)
-            anim.setDuration(self.TRAIL_MS)
-            anim.setEasingCurve(QEasingCurve.Type.InOutSine)
+            anim.setDuration(self.TRAIL_MS * 2)          # there, then straight back
             anim.valueChanged.connect(self._trail_frame)
             anim.finished.connect(self._trail_done)
-        self._trail_back = not getattr(self, "_trail_back", True)     # there, then back
         self._trail_at = 0.0
         anim.start()
-        self._trail_timer.start(self.TRAIL_EVERY)
 
     def _trail_frame(self, v):
         import time
@@ -516,6 +513,7 @@ class ShieldButton(QToolButton):
 
     def _trail_done(self):
         self._trail_at = None
+        self._trail_timer.start(self.TRAIL_REST)            # the rest, then the next run
         side = min(self.width(), self.height(), self.iconSize().height())
         self.update(self._count_area(self.icon_rect().x(), side, self.isRightToLeft()))
 
@@ -531,33 +529,57 @@ class ShieldButton(QToolButton):
             return
         lines, width = self.rails()
         colour = QColor(LEVEL_COLOUR[self.level])
+        from PyQt6.QtCore import QEasingCurve
+        curve = QEasingCurve(QEasingCurve.Type.InOutSine)
+        back = at >= 0.5                                       # the second half of the run: on its way back
+        go = curve.valueForProgress(at * 2 if not back else 2 - at * 2)
         p.save()
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        from PyQt6.QtGui import QPainterPath
+
+        def point(pts, d):
+            """The point d pixels along the rail from the octagon's end (its straight part, then its cut)."""
+            for q0, q1 in zip(pts, pts[1:]):
+                seg = math.hypot(q1.x() - q0.x(), q1.y() - q0.y())
+                if d <= seg or q1 is pts[-1]:
+                    f = max(0.0, min(1.0, d / seg)) if seg else 0.0
+                    return QPointF(q0.x() + (q1.x() - q0.x()) * f, q0.y() + (q1.y() - q0.y()) * f)
+                d -= seg
+            return pts[-1]
+
+        import math
         for pts in lines:
-            a, b = pts[0].x(), pts[1].x()          # the octagon's end, the cut end
-            y = pts[0].y()
-            span = b - a
-            go = at if not self._trail_back else 1.0 - at
-            head = a + span * go
-            tail = head - span * self.TRAIL_LENGTH * (1 if not self._trail_back else -1)
-            lo, hi = sorted((head, tail))
-            lo, hi = max(lo, min(a, b)), min(hi, max(a, b))
+            # the whole rail, the 45-degree cut at its end included (the owner)
+            lens = [math.hypot(q1.x() - q0.x(), q1.y() - q0.y()) for q0, q1 in zip(pts, pts[1:])]
+            total = sum(lens)
+            head = total * go
+            tail = head - total * self.TRAIL_LENGTH * (1 if not back else -1)
+            lo, hi = max(0.0, min(head, tail)), min(total, max(head, tail))
             if hi - lo < 0.5:
                 continue
-            g = QLinearGradient(QPointF(tail, y), QPointF(head, y))
+            path = QPainterPath(point(pts, lo))
+            run = 0.0
+            for q, seg in zip(pts[1:], lens):       # the rail's own corner, where it falls inside the light
+                run += seg
+                if lo < run < hi:
+                    path.lineTo(q)
+            path.lineTo(point(pts, hi))
+            t_pt, h_pt = point(pts, max(0.0, min(total, tail))), point(pts, max(0.0, min(total, head)))
+            g = QLinearGradient(t_pt, h_pt)
             fade = QColor(colour)
             fade.setAlphaF(0.0)
             g.setColorAt(0.0, fade)
             g.setColorAt(1.0, colour)
             glow = QColor(colour)
             glow.setAlphaF(0.38)
-            soft = QLinearGradient(QPointF(tail, y), QPointF(head, y))
+            soft = QLinearGradient(t_pt, h_pt)
             soft.setColorAt(0.0, fade)
             soft.setColorAt(1.0, glow)
-            p.setPen(QPen(soft, width + 2.2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
-            p.drawLine(QPointF(lo, y), QPointF(hi, y))
-            p.setPen(QPen(g, width + 0.4, Qt.PenStyle.SolidLine, Qt.PenCapStyle.FlatCap))
-            p.drawLine(QPointF(lo, y), QPointF(hi, y))
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            p.setPen(QPen(soft, width + 2.2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+            p.drawPath(path)
+            p.setPen(QPen(g, width + 0.4, Qt.PenStyle.SolidLine, Qt.PenCapStyle.FlatCap, Qt.PenJoinStyle.MiterJoin))
+            p.drawPath(path)
         p.restore()
 
     @staticmethod

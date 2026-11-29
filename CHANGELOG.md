@@ -24,9 +24,11 @@
   changes at once, as before. The rails above and below the number are a
   little thicker and start two pixels further from the octagon, and a
   light runs along them, as
-  along the logo's circuits, there and back every two seconds, in the
-  colour of the protection level chosen (yellow, green, blue, pink). Only
-  the run itself moves (0.7 s); in between nothing is drawn again, and it
+  along the logo's circuits, the whole rail to the end of its 45-degree
+  cut, there and straight back in one run, then two
+  seconds of rest, in the colour of the protection level chosen (yellow,
+  green, blue, pink). Only the run itself moves (1.4 s); in the rest
+  nothing is drawn again, and it
   stops while the number is not shown, the window is minimized, protection
   is off or the effects are turned off.
 - **Calmer shield** (the owner): the ring that opened around the octagon and
