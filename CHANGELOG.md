@@ -6,7 +6,7 @@
 
 - **A private window says so with its own button** (the owner): the
   "Private" badge of 1.1.33 is gone; in a private window the toolbar's
-  "New private window" button is shown on, its icon a bright pink on a soft
+  "New private window" button is shown on, its icon a light pink on a soft
   pink ground with a pink edge, the toolbar a little purple as before. The
   button keeps it when the toolbar's buttons are moved. Every grey of a
   private window's chrome is now its own purple (the owner: the same steps
