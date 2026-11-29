@@ -299,8 +299,9 @@ class ShieldButton(QToolButton):
         side = self.iconSize().height()
         return QSize(side + self.GAP + int(round(self.CELLS * self.cell() + 0.49)) + self.RAIL_CUT, side)
 
+    RAIL_WEIGHT = 0.8              # of the octagon's rim (1.1.34, the owner: a little thicker; it was 0.62)
     RAIL_CUT = 3                   # px of the rails' ends cut at 45 degrees
-    RAIL_SPACE = 3                 # px between the octagon's rim and the rails (1.1.33; 1.1.34: one more, the owner)
+    RAIL_SPACE = 4                 # px between the octagon's rim and the rails (1.1.33; 1.1.34: two more, the owner)
 
     def rails(self):
         """The two rails (1.1.33, the owner's choice "A" of the preview): the octagon's
@@ -314,7 +315,7 @@ class ShieldButton(QToolButton):
         edge = (side - stroke) / 2                  # as octagon() draws it
         cut_oct = edge * (sqrt(2) - 1)
         dpr = max(1.0, self.devicePixelRatioF())
-        width = max(1.0, round(stroke * 0.62 * dpr)) / dpr
+        width = max(1.0, round(stroke * self.RAIL_WEIGHT * dpr)) / dpr
         cx, cy = r.center().x(), self.height() / 2
         half = self.count_pixels() * 0.5             # half the figures' height
         d = min(half + 3.5, edge)                    # how far from the middle the rails run
@@ -549,7 +550,7 @@ class ShieldButton(QToolButton):
             g.setColorAt(0.0, fade)
             g.setColorAt(1.0, colour)
             glow = QColor(colour)
-            glow.setAlphaF(0.28)
+            glow.setAlphaF(0.38)
             soft = QLinearGradient(QPointF(tail, y), QPointF(head, y))
             soft.setColorAt(0.0, fade)
             soft.setColorAt(1.0, glow)
