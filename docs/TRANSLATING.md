@@ -1,7 +1,8 @@
 # Translating I.K.E.
 
-Interface strings are written in English in the source. Every language,
-Italian included, is a JSON file in `ike/resources/lang/`:
+Interface strings are written in English in the source. Every other
+language, Italian included, is a JSON file in `ike/resources/lang/` (59
+packs):
 
 ```json
 {
@@ -36,6 +37,8 @@ A translation longer than the English text is fine: buttons grow, long
 texts wrap. Check that every text of the pack fits the interface with
 `IKE_FIT_LANGS=es python3 -m pytest tests/test_text_fit.py` (the language
 codes separated by commas; without the variable, every pack).
+`tests/test_panel_texts_fit.py` checks the toolbar panels and the shield's
+panel in every pack, with the desktop's font and a bigger one.
 
 Users can also add a language pack from a file in Settings → Language; it is
 stored in `~/.local/share/ike-browser/lang/` and takes precedence over the

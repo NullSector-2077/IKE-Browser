@@ -51,18 +51,17 @@ are agreed with the project owner; do not reopen them without asking.
   automatically at the next start of I.K.E., the AdBlock engine and the other
   bundled components included. Nobody (the owner included) has to visit
   GitHub, run a command or install a package by hand. The self-update carries
-  everything it can (since 1.1.12 also the engine, in `ike/_engine`);
+  everything it can (the AdBlock engine too, in `ike/_engine`);
   `__min_system__` is raised only when nothing else is possible, and then the
   release must say how it still reaches users without commands. The web engine
   of the system (Arch's `qt6-webengine`) updates with the system. Automatic
-  installation is the default (1.1.13); users may turn updates off, at their
-  own risk.
+  installation is the default; users may turn updates off, at their own risk.
 - Pages must not be able to see I.K.E.: outside the protections the user
-  chose, nothing in a page is changed (1.1.12), and on sensitive services
-  (sign-in, AI Studio, cloud consoles, payments) the protections stay light
-  (1.1.14: Google's own requests there are left alone, and PayPal's and Stripe's parts of any shop too;
-  other companies' trackers stay blocked), so
-  anti-abuse checks never refuse the user.
+  chose, nothing in a page is changed, and on sensitive services (sign-in,
+  AI Studio, cloud consoles, payments) the protections stay light (Google's
+  own requests there are left alone, and PayPal's and Stripe's parts of any
+  shop too; other companies' trackers stay blocked), so anti-abuse checks
+  never refuse the user.
 
 ## Owner's decisions
 
@@ -81,9 +80,7 @@ are agreed with the project owner; do not reopen them without asking.
   itself; "Repair this site" at Maximum explains the cause and may offer
   "Switch this site to Kontrol" as the user's own choice. This replaces the
   decision of 2026-11-28 that let the sites' own workers run at Maximum.
-  The same brief: performance work measured against 1.1.32, a graphic review
-  of the new tab page (widget menus as the toolbar's, buttons) and of the
-  print preview, each shown to the owner before it is adopted.
+  Built in 1.1.33.
 - 2026-11-28, **"Ripara sito" becomes a diagnosis centre, and the octagon
   has four colours** (the owner's brief "Evoluzione strutturale della
   compatibilità, delle protezioni e di «Ripara sito»" and its two additions):
@@ -100,8 +97,9 @@ are agreed with the project owner; do not reopen them without asking.
   Precedence red, orange, yellow, green. The bar for Maximum's workers is
   absorbed into the shield.
 - 2026-11-28, **Maximum runs the sites' own workers too, except where it is
-  not safe** (the owner's explicit authorisation to change Maximum, in the
-  Cloudflare session: "no lo sblocchi anche a maximum, i siti devono
+  not safe** (replaced for Maximum by the decision "no worker guard" above;
+  the owner's explicit authorisation to change Maximum, in the Cloudflare
+  session: "no lo sblocchi anche a maximum, i siti devono
   funzionare, almeno quelli fidati", then "ok fai come hai detto te" and
   "ok fai così"). As Kontrol: a site's own service, shared and file workers
   run; they stay out on a page of I.K.E.'s safety warnings (no list of
@@ -119,8 +117,8 @@ are agreed with the project owner; do not reopen them without asking.
   says so (a bar above the page and the shield) and lets the user allow them
   for one site; "Repair this site" turns off only the workers there, not the
   whole fingerprinting protection. Nothing is turned off by itself. This
-  replaces, for Kontrol, the worker rule of 2026-11-24. Done together with
-  the Cloudflare fix (#233).
+  replaces, for Kontrol, the worker rule of 2026-11-24. (For Maximum, the
+  decision "no worker guard" above applies: no exception lets them in.)
 - 2026-11-24, **a stricter gate for an AI's change of the fingerprint
   protection, permanent** (the owner's decision; the owner never has to
   intervene). An independent review showed weakened copies of
@@ -242,25 +240,15 @@ are agreed with the project owner; do not reopen them without asking.
   blocked in the ledger. ChatGPT's and people's PRs keep waiting for the
   owner's order. The owner's standing order to Claude: Claude merges the PRs
   the owner asked for when all checks are green.
-- 2026-11-21, for 1.1.21 (obsolete since 1.1.30: Dark Reader's engine left
-  I.K.E., only its lists remain, `tools/build-darkreader-lists.py`): I.K.E.'s
-  changes to Dark Reader (then `tools/build-darkreader.py`) stay only when their speed gain was
-  measured (larger than the spread in two runs). Kept, 9 families:
-  color-variables, style-groups, shadow-texts, shadow-host-walk (measured
-  against all of 1.1.20's changes); dark-copy with shadow-styles-once,
-  declarations-modifiable, variables-none (measured when added back to a
-  build with only the first four); style-moves (measured when added back to
-  a build with those eight). Removed, 7 families: svg-sizes, adopted-once,
-  adopted-vars-first, one-text, var-rule-same-text, image-selectors,
-  inline-style-key. The engine stays
-  closer to Dark Reader's own and its automatic updates have fewer texts to
-  match (numbers: docs/review/tests-and-performance.md, "1.1.21"). A new
-  change to Dark Reader comes in only with a measured gain.
+- 2026-11-21, for 1.1.21 (obsolete since Dark Reader's engine left I.K.E.;
+  only its lists remain, `tools/build-darkreader-lists.py`): I.K.E.'s changes
+  to Dark Reader stayed only when their speed gain was measured (larger than
+  the spread in two runs); the numbers are in
+  docs/review/tests-and-performance.md, "1.1.21".
 - 2026-11-21, for 1.1.20: menus and Settings regrouped with icons and short
   explanations, an "I.K.E. extensions" section with a switch for each;
   Ctrl+Shift+A opens the extensions; Chrome's default font families for
-  every page; at the global level Maximum the engine itself runs in en-US;
-  the font allowlist waits for 1.1.21.
+  every page; at the global level Maximum the engine itself runs in en-US.
 - **Arch Linux / CachyOS only** (2026-11-17). Other Linux distributions and
   Windows were suspended, and on 2026-11-20 their pull requests (#10, #11,
   #13, #14, #16) were closed; the branches stay as the archive and are never
@@ -275,13 +263,13 @@ are agreed with the project owner; do not reopen them without asking.
   card; the web engine chooses the GPU path, no forced flags.
 - The update check runs once every 24 hours; every signed release reaches
   every user by itself (rule above).
-- At Strict and Maximum Chrome's version is the reduced one (140.0.0.0) in
+- At Kontrol and Maximum Chrome's version is the reduced one (140.0.0.0) in
   JavaScript and in the client hints alike (2026-11-20).
 - Filter lists without a licence are not shipped (one was removed in 1.1.18,
   CHANGELOG).
 - Android would be a separate project (Qt WebEngine does not exist there).
 - **Menus, Settings and I.K.E. extensions** (2026-11-21, asked and approved
-  by the owner, branch `ui/1.1.20-menus`): the ☰ menu and the menu bar
+  by the owner): the ☰ menu and the menu bar
   grouped by what an ordinary user looks for, eleven Settings pages with an
   explanation under each option, and the built-in features listed as "I.K.E.
   extensions" with an on/off switch each (`ike/ikeextensions.py`). No option
@@ -291,54 +279,31 @@ are agreed with the project owner; do not reopen them without asking.
 
 ## Status
 
-- **1.1.31** is prepared as one release (the owner: one test round for the
-  whole release): the new tab page customised from itself (its own small
-  panels), a clearer glass, the logo's light, I.K.E. Kontrol (`ike:kontrol`),
-  pages that change softly, the sun and the moon, the shield's turn, the
-  Dark Engine's empty layers and the backdrop between pages (#224), and the
-  comparison session's package (#226: phishing list, vault lock, spelling,
-  history kept for a chosen time, print preview). Published on 2026-11-28
-  (#227, two test rounds: the first found `kontrol.html` missing from
-  `tools/inventory.py` and a fade test that raced on a fast runner).
-- **1.1.33** is prepared as one release (one pull request, one test round,
-  the owner's decision of 2026-11-28): the fingerprinting study's work
-  (Kontrol and Maximum told apart again for the sites' own workers, two
-  read-backs noised, the absolute invariants test), the new tab page's
-  widgets as the toolbar's menus, the print window (variant B), no panel
-  cutting its texts, joined with the Dark Engine contrast session's work;
-  AUTOMAT merges it into `main` when every check is green. Allowlist entries
-  for "Nothing gets worse", if any, go in a separate small pull request the
-  owner accepts.
-- **1.1.32** is prepared as one release (one pull request, one test round):
-  the sites' own workers at Kontrol and Maximum (WhatsApp, Telegram) except
-  on pages of I.K.E.'s safety warnings or where the user blocks them, the
-  Cloudflare fix, passkeys answered, "Repair this site" as a diagnosis
-  centre and the shield's four colours (I.K.E. Interference), the worker
-  queue checked against Chrome 140, lower bars, the fingerprinting audit;
-  reviewed by Fable 5.2 (its findings fixed). Until it is published AUTOMAT
-  merges nothing into `main` (the owner's decision of 2026-11-28): "Merge
-  green fixes" (`automerge.yml`) is disabled and AUTOMAT re-enables it when
-  1.1.32 is out. AUTOMAT's own fixes (#229,
-  #230, #231, #234) go in together as #235, at the owner's request.
-- **Dark Engine**: the white flash on a fast dark site (1.1.31 gives the
-  backdrop again at every new page and fades pages) and the white box on one
-  site (empty layers, #224) are fixed, verified by the owner on his PC with
-  1.1.31 (2026-11-28). No open point. The diagnosis on the owner's own
-  I.K.E., when a new case comes, is `tests/dark_engine/live-diag.py`
-  (its docstring says how), the private-profile one `owner-check.sh`
-  (`docs/DARK-ENGINE.md`). The branches `feature/1.1.29-dark-engine` and
-  `experiment/ike-dark-engine` are kept by the owner: never delete them.
-- **1.1.30** (1.1.29 included, never published on its own) is published.
-  Its work: the I.K.E. Dark Engine as the only page dark mode (Dark Reader's
-  engine removed, its lists kept), the menus and Settings reorganised, the
-  level Strict shown as Kontrol, Brave's debounce list (skip the tracker's
-  stop), the shield's figures in the logo's typeface, the privacy package
-  (common English, the broom's panel, Cover Your Tracks' "randomized").
-- **AUTOMAT** (the maintenance session), 2026-11-28. Open: #205 (learned
-  limits kept for the next days), #212, #215. Next: the drill as the AIs'
-  field test after 1.1.30 (#208); then one AI caller in place of five
-  (simplification D). Waiting for the owner: the weekly Claude session for
-  tier B; the start-up rescue path in ike_boot.py.
+- **1.1.33** is the current version, prepared as one release in pull request
+  #249 (one pull request, one test round, the owner's decision of
+  2026-11-28; CHANGELOG.md, "1.1.33"): Kontrol and Maximum told apart again
+  for the sites' own workers, two read-backs noised (a frame made from a
+  canvas, what an `AudioWorkletNode` reads), the absolute invariants test,
+  the new tab page's widgets as the toolbar's menus, the print window
+  (variant B, with Arch's `python-pyqt6-pdf` as a new dependency), no panel
+  cutting its texts, and the Dark Engine and interface work (dark logos made
+  light, the octagon standing still with its rails, Translate beside the
+  address bar, the vertical tabs' width kept, the bookmarks bar lower, the
+  private window in purple, the window buttons). Open: AUTOMAT merges #249
+  into `main` when every check is green (no agent merges its own work), then
+  the owner signs and publishes. Allowlist entries for "Nothing gets worse",
+  if any, go in a separate small pull request the owner accepts.
+- **1.1.32** is the last published release (2026-11-28). "Merge green fixes"
+  (`automerge.yml`), held while 1.1.32 was prepared, runs again.
+- **Dark Engine**: no open point. When a new case comes, the diagnosis tools
+  are `tests/dark_engine/live-diag.py` (its docstring says how) and, for a
+  private profile, `owner-check.sh` (`docs/DARK-ENGINE.md`). The branches
+  `feature/1.1.29-dark-engine` and `experiment/ike-dark-engine` are kept by
+  the owner: never delete them.
+- **AUTOMAT** (the maintenance session). Open: #250 (Gemini's free quota
+  counted per model, learned from Google's answers). Next: one AI caller in
+  place of five (simplification D). Waiting for the owner: the weekly Claude
+  session for tier B; the start-up rescue path in ike_boot.py.
 - AUTOMAT block 1 (2026-11-24, branch `automation/block1-priority`, merged):
   real updates may use all of the free quota, background work (the drill,
   the CI's updates) only the day's leftovers and never while a real update
@@ -351,43 +316,31 @@ are agreed with the project owner; do not reopen them without asking.
 
 ## Open work
 
-- **Security** (docs/SECURITY.md): 1.1.19 turns on the engine's Local
-  Network Access (it covers DNS rebinding) for every site, with no per-site
-  exceptions: the engine has no per-site permission, and its only way to let
-  a device through (`--ip-address-space-overrides`, now an unsafe switch)
-  opens it to every site (tried: an exception for one site let another
-  through). Left open: WebSockets by a public name that points home (the
-  engine only warns in Chromium 140), and behind a proxy the engine sees
-  only the proxy's address. The owner's decision (2026-11-21): no setting to
-  turn the protection off; a per-site permission comes when Qt WebEngine
-  passes the engine's permission request to the browser. Certificate Transparency, HSTS preload
-  and Arch's V8 hardening to be verified on a real system.
-- **Smooth page loading (1.1.19, owner's request)**: measured with
-  `tests/measure_smooth.py` (docs/review/tests-and-performance.md):
-  pictures, big photos, lazy pictures, growing feeds and slow pages show no
-  cost of I.K.E. beyond the page dark mode, whose lighter choice is
-  Chromium's own. Scrolling with a real graphics card is still to be
+- **Security** (docs/SECURITY.md): the engine's Local Network Access (it
+  covers DNS rebinding) is on for every site, with no per-site exceptions:
+  the engine has no per-site permission, and its only way to let a device
+  through (`--ip-address-space-overrides`, now an unsafe switch) opens it to
+  every site (tried: an exception for one site let another through). Left
+  open: WebSockets by a public name that points home (the engine only warns
+  in Chromium 140), and behind a proxy the engine sees only the proxy's
+  address. The owner's decision (2026-11-21): no setting to turn the
+  protection off; a per-site permission comes when Qt WebEngine passes the
+  engine's permission request to the browser. Certificate Transparency, HSTS
+  preload and Arch's V8 hardening to be verified on a real system.
+- **Smooth page loading**: measured with `tests/measure_smooth.py`
+  (docs/review/tests-and-performance.md, "1.1.19", when the page dark mode
+  was still Dark Reader's engine): pictures, big photos, lazy pictures,
+  growing feeds and slow pages showed no cost of I.K.E. beyond the page dark
+  mode, whose lighter choice is Chromium's own. Not measured again with the
+  I.K.E. Dark Engine. Scrolling with a real graphics card is still to be
   measured on real hardware.
 - **Workers started from a file**: `experiment/file-workers` (see Known
   limits); merged only if the owner wants it, probably as an option.
-- **Fingerprinting, done for 1.1.21** (docs/SECURITY.md): the font
-  allowlist at the global levels Kontrol (then called Strict) and Maximum
-  (owner's decision of 2026-11-21; the interface font follows it on KDE
-  Plasma), cores 4 or 8, `matchMedia` and the shown screen size (M-2,
-  partial: style sheets remain the engine's), the Public Suffix List for the
-  noise's site (L-2), `window.name` across sites (L-3). The GPU name at
-  Strict stays hidden (evaluated: rarer than "not available").
-- **Fingerprinting, done for 1.1.25** (docs/SECURITY.md, the owner's
-  decisions of 2026-11-24, from a run against browserleaks.com and CreepJS
-  and two rounds of an independent adversarial review): every kind of worker
-  and the headers agree with the page (the engine's own brand list and
-  order, no kernel version); at Strict and Maximum workers from a site's own
-  file get the protection (service and shared ones are not started), and
-  there Chrome's own PDF plugins, one WebGL identity for everyone (no card
-  name), canvas noise only on edges, the languages and the network speed as
-  the headers say them. Left: CreepJS's list of real cards' limits
-  ("suspicious capabilities" as "trash", no lie); behavioural probes of the
-  real WebGL limits.
+- **Fingerprinting** (docs/SECURITY.md): left from the work of 2026-11-24:
+  CreepJS's list of real cards' limits ("suspicious capabilities" as
+  "trash", no lie) and behavioural probes of the real WebGL limits. The limits of the noise on read-backs (a
+  canvas's `captureStream()`; the audio factor is one number per input) are
+  listed there too.
 - **Still open from the fingerprinting audit**: Balanced's open values
   (L-4, owner's choice), workers loaded from an address (H-C, Qt limit;
   `experiment/file-workers`). Review 4's N11 (the embedded video click
@@ -425,20 +378,23 @@ docs/MAINTENANCE.md when the task touches them.
   one's messages (scripts are installed by the user).
 - The graphics card presented to sites at Balanced is a common Intel or NVIDIA
   model; a script comparing rendering with the model could notice the
-  mismatch. At Kontrol and Maximum no model is named (1.1.25: with one shared
-  set of extensions and a floor of limits for everyone).
+  mismatch. At Kontrol and Maximum no model is named (one shared set of
+  extensions and a floor of limits for everyone).
 - The I.K.E. Dark Engine costs more than Chromium's own dark mode (it
-  rewrites the page's style sheets): measured in
-  docs/review/tests-and-performance.md; Chromium's is the lighter choice.
+  rewrites the page's style sheets): measured in docs/DARK-ENGINE.md
+  (Speedometer 3.1, about 15 % slower than a page without dark mode);
+  Chromium's is the lighter choice.
 - A worker a site starts from a file of its own (`new Worker("/w.js")`) sees
   the real values (graphics card, cores): Qt WebEngine gives no way to add a
   script to it. A partial way around it is on the branch
-  `experiment/file-workers`, waiting for the owner's decision. At Strict and
-  Maximum (1.1.25) such a worker gets the protection (its script runs after
-  it from a blob address; refused where a page's policy forbids that), and
-  service and shared workers from a file are not started; what still differs
-  from the engine is in docs/SECURITY.md (its script's request, timelines,
-  one blob line under a stack, a `text/plain` file refused).
+  `experiment/file-workers`, waiting for the owner's decision. At Kontrol and
+  Maximum such a worker gets the protection (its script runs after it from a
+  blob address). What cannot be protected (a site's own service and shared
+  workers, and a worker whose protected copy the page's policy refuses) runs
+  at Kontrol, with a notice in the shield and a block for the site the user
+  can undo, and is refused at Maximum. What still differs from the engine is
+  in docs/SECURITY.md (its script's request, timelines, one blob line under a
+  stack, a `text/plain` file refused).
 - The ad-blocking engine is adblock-rust (open-source library, MPL-2.0)
   with uBlock Origin / EasyList filter lists and uBlock Origin scriptlets; the
   integration around them is I.K.E.'s own.
