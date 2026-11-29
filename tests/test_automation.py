@@ -3441,20 +3441,20 @@ def _arch_run(**kw):
     ([_with_steps("hand-over", "Hand the failure to the automatic fix")], "success", "main", "issue", "infra",
      "only the job that reports"),
     # the build or the tests with Tests green on the same commit: Arch alone, fixed
-    ([_with_steps("Arch Linux", "Tests (Arch's Qt)")], "success", "main", "fix", "main", "Tests passed"),
+    ([_with_steps("Arch Linux", "Tests of the installed package (Arch)")], "success", "main", "fix", "main", "Tests passed"),
     ([_with_steps("Arch Linux", "AdBlock engine")], "success", "main", "fix", "main", "Tests passed"),
     ([_with_steps("Arch Linux", "Engine versions")], "success", "main", "fix", "main", "Tests passed"),
     ([_with_steps("Arch Linux", "Tests of the installed package (Arch)")], "success", "main", "fix", "main", ""),
     ([{"name": "Arch Linux", "conclusion": "failure", "steps": []}], "success", "main", "fix", "main", ""),
     # Tests red on the same commit: its own fix handles it
-    ([_with_steps("Arch Linux", "Tests (Arch's Qt)")], "failure", "main", "skip", "", "Tests failed"),
+    ([_with_steps("Arch Linux", "Tests of the installed package (Arch)")], "failure", "main", "skip", "", "Tests failed"),
     # Tests without a result: no blind fix, no silence; looked at again tomorrow (the ids are the old ones)
-    pytest.param([_with_steps("Arch Linux", "Tests (Arch's Qt)")], "", "main", "retry", "", "no run",
+    pytest.param([_with_steps("Arch Linux", "Tests of the installed package (Arch)")], "", "main", "retry", "", "no run",
                  id="jobs_12--main-issue--no run"),
-    pytest.param([_with_steps("Arch Linux", "Tests (Arch's Qt)")], "running", "main", "retry", "", "running",
+    pytest.param([_with_steps("Arch Linux", "Tests of the installed package (Arch)")], "running", "main", "retry", "", "running",
                  id="jobs_13-running-main-issue--running"),
     # the automation's branches only, as for Tests
-    ([_with_steps("Arch Linux", "Tests (Arch's Qt)")], "success", "fix/1.1.20-review", "skip", "", "not one"),
+    ([_with_steps("Arch Linux", "Tests of the installed package (Arch)")], "success", "fix/1.1.20-review", "skip", "", "not one"),
 ])
 def test_an_arch_failure_is_classified(jobs_, tests, branch, action, kind, why):
     run = _arch_run(head_branch=branch, _tests=tests)
@@ -3470,7 +3470,7 @@ def test_an_arch_failure_is_classified(jobs_, tests, branch, action, kind, why):
 
 
 def test_an_arch_failure_follows_the_rules_of_the_tests():
-    tests_failed = [_with_steps("Arch Linux", "Tests (Arch's Qt)")]
+    tests_failed = [_with_steps("Arch Linux", "Tests of the installed package (Arch)")]
     # a test that failed once runs once more before any AI, also on Arch
     p = plan_tool.decide(_arch_run(run_attempt=1, _tests=""), tests_failed, "")
     assert p["action"] == "rerun"
@@ -3579,7 +3579,7 @@ def _arch_main(monkeypatch, tmp_path, capsys, tests="success", green_record=True
         if path.endswith("/runs/9"):
             return run
         if path.endswith("/runs/9/jobs?per_page=100"):
-            return {"jobs": [dict(_with_steps("Arch Linux", "Tests (Arch's Qt)"), id=7)]}
+            return {"jobs": [dict(_with_steps("Arch Linux", "Tests of the installed package (Arch)"), id=7)]}
         if path.endswith("/jobs/7/logs"):
             return ARCH_LOG
         if "workflows/tests.yml/runs?head_sha=abc" in path:
