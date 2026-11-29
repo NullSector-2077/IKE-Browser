@@ -108,16 +108,22 @@ def _pages():
         _note("  (pages not read: %r)" % e)
 
 
+_last = [None]
+
+
 def _where():
     frame = getattr(_gen, "gi_frame", None) if _gen is not None else None
+    line = frame.f_lineno if frame is not None else None
     if frame is not None:
-        _note("the steps wait at line %d" % frame.f_lineno)
+        _note("the steps wait at line %d" % line)
         traceback.print_stack(frame, file=_trace)
     else:
         _note("the steps have not started" if _gen is None else "the steps have ended")
-    # the pages only for a test already slow (a third of its time gone): a test on time is not touched
-    if __import__("time").monotonic() - _started > _limit / 3:
+    # the pages only when the steps stay at one line from one report to the next (stuck), or a third of
+    # the test's time is gone: a test that goes on is not touched
+    if (line is not None and line == _last[0]) or __import__("time").monotonic() - _started > _limit / 3:
         _pages()
+    _last[0] = line
     try:                                   # the browser's own errors so far (they end in the results, never read)
         from ike.app import INTERNAL_ERRORS
         for err in INTERNAL_ERRORS[_told[0]:]:
