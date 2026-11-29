@@ -1671,6 +1671,9 @@
 "Printing…": "Drukā…",
 "Sheets of paper: %d": "Papīra loksnes: %d",
 "The pages could not be prepared.": "Lapas neizdevās sagatavot.",
-"for example 1-3, 5": "piemēram, 1-3, 5"
+"for example 1-3, 5": "piemēram, 1-3, 5",
+"Repair, step %d: one protection is off on this site for a moment (%s), every other one stays on. Does the page work now?": "Labošana, %d. solis: viena aizsardzība šajā vietnē uz brīdi ir izslēgta (%s), visas pārējās paliek ieslēgtas. Vai lapa tagad darbojas?",
+"Turning off one protection at a time did not help. To go on, every protection is turned off on this site for a moment. Go on?": "Aizsardzību izslēgšana pa vienai nepalīdzēja. Lai turpinātu, šajā vietnē uz brīdi tiks izslēgtas visas aizsardzības. Turpināt?",
+"Go on": "Turpināt"
 }
 }

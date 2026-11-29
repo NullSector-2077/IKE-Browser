@@ -1671,6 +1671,9 @@
 "Printing…": "Штампање…",
 "Sheets of paper: %d": "Листова папира: %d",
 "The pages could not be prepared.": "Странице нису могле да се припреме.",
-"for example 1-3, 5": "на пример 1-3, 5"
+"for example 1-3, 5": "на пример 1-3, 5",
+"Repair, step %d: one protection is off on this site for a moment (%s), every other one stays on. Does the page work now?": "Поправка, корак %d: једна заштита је на тренутак искључена на овом сајту (%s), све остале остају укључене. Да ли страница сада ради?",
+"Turning off one protection at a time did not help. To go on, every protection is turned off on this site for a moment. Go on?": "Искључивање заштита једне по једне није помогло. За наставак, све заштите на овом сајту биће на тренутак искључене. Наставити?",
+"Go on": "Настави"
 }
 }

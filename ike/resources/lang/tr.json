@@ -1671,6 +1671,9 @@
 "Printing…": "Yazdırılıyor…",
 "Sheets of paper: %d": "Kâğıt sayısı: %d",
 "The pages could not be prepared.": "Sayfalar hazırlanamadı.",
-"for example 1-3, 5": "örneğin 1-3, 5"
+"for example 1-3, 5": "örneğin 1-3, 5",
+"Repair, step %d: one protection is off on this site for a moment (%s), every other one stays on. Does the page work now?": "Onarım, adım %d: bu sitede bir koruma kısa bir süre kapalı (%s), diğerlerinin hepsi açık kalıyor. Sayfa şimdi çalışıyor mu?",
+"Turning off one protection at a time did not help. To go on, every protection is turned off on this site for a moment. Go on?": "Korumaları tek tek kapatmak işe yaramadı. Devam etmek için bu sitedeki tüm korumalar kısa bir süre kapatılacak. Devam edilsin mi?",
+"Go on": "Devam et"
 }
 }

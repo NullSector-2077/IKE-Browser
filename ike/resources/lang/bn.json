@@ -1671,6 +1671,9 @@
 "Printing…": "প্রিন্ট করা হচ্ছে…",
 "Sheets of paper: %d": "কাগজের শিট: %d",
 "The pages could not be prepared.": "পাতাগুলো প্রস্তুত করা যায়নি।",
-"for example 1-3, 5": "যেমন ১-৩, ৫"
+"for example 1-3, 5": "যেমন ১-৩, ৫",
+"Repair, step %d: one protection is off on this site for a moment (%s), every other one stays on. Does the page work now?": "মেরামত, ধাপ %d: এই সাইটে একটি সুরক্ষা কিছুক্ষণের জন্য বন্ধ (%s), বাকি সব চালু থাকে। পৃষ্ঠাটি কি এখন কাজ করছে?",
+"Turning off one protection at a time did not help. To go on, every protection is turned off on this site for a moment. Go on?": "একবারে একটি করে সুরক্ষা বন্ধ করে কাজ হয়নি। এগিয়ে যেতে এই সাইটে সব সুরক্ষা কিছুক্ষণের জন্য বন্ধ করা হবে। এগিয়ে যাবেন?",
+"Go on": "এগিয়ে যান"
 }
 }

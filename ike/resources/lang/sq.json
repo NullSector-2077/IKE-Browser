@@ -1671,6 +1671,9 @@
 "Printing…": "Po shtypet…",
 "Sheets of paper: %d": "Fletë letre: %d",
 "The pages could not be prepared.": "Faqet nuk mund të përgatiteshin.",
-"for example 1-3, 5": "për shembull 1-3, 5"
+"for example 1-3, 5": "për shembull 1-3, 5",
+"Repair, step %d: one protection is off on this site for a moment (%s), every other one stays on. Does the page work now?": "Riparim, hapi %d: një mbrojtje është e fikur për një çast në këtë sajt (%s), të gjitha të tjerat mbeten të ndezura. A funksionon faqja tani?",
+"Turning off one protection at a time did not help. To go on, every protection is turned off on this site for a moment. Go on?": "Fikja e mbrojtjeve një nga një nuk ndihmoi. Për të vazhduar, të gjitha mbrojtjet në këtë sajt do të fiken për një çast. Të vazhdohet?",
+"Go on": "Vazhdo"
 }
 }

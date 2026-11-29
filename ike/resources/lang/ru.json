@@ -1671,6 +1671,9 @@
 "Printing…": "Идёт печать…",
 "Sheets of paper: %d": "Листов бумаги: %d",
 "The pages could not be prepared.": "Не удалось подготовить страницы.",
-"for example 1-3, 5": "например, 1-3, 5"
+"for example 1-3, 5": "например, 1-3, 5",
+"Repair, step %d: one protection is off on this site for a moment (%s), every other one stays on. Does the page work now?": "Исправление, шаг %d: одна защита на этом сайте ненадолго выключена (%s), все остальные остаются включёнными. Страница теперь работает?",
+"Turning off one protection at a time did not help. To go on, every protection is turned off on this site for a moment. Go on?": "Отключение защит по одной не помогло. Чтобы продолжить, все защиты на этом сайте будут ненадолго выключены. Продолжить?",
+"Go on": "Продолжить"
 }
 }

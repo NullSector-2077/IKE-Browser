@@ -1671,6 +1671,9 @@
 "Printing…": "در حال چاپ…",
 "Sheets of paper: %d": "تعداد برگه‌ها: %d",
 "The pages could not be prepared.": "آماده‌سازی صفحه‌ها ممکن نشد.",
-"for example 1-3, 5": "برای مثال ۱-۳, ۵"
+"for example 1-3, 5": "برای مثال ۱-۳, ۵",
+"Repair, step %d: one protection is off on this site for a moment (%s), every other one stays on. Does the page work now?": "تعمیر، مرحلهٔ %d: یک محافظت برای لحظه‌ای در این سایت خاموش است (%s)، بقیه روشن می‌مانند. آیا صفحه اکنون کار می‌کند؟",
+"Turning off one protection at a time did not help. To go on, every protection is turned off on this site for a moment. Go on?": "خاموش کردن محافظت‌ها یکی‌یکی کمکی نکرد. برای ادامه، همهٔ محافظت‌ها برای لحظه‌ای در این سایت خاموش می‌شوند. ادامه می‌دهید؟",
+"Go on": "ادامه"
 }
 }

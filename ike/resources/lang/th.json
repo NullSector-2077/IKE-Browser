@@ -1671,6 +1671,9 @@
 "Printing…": "กำลังพิมพ์…",
 "Sheets of paper: %d": "จำนวนแผ่นกระดาษ: %d",
 "The pages could not be prepared.": "ไม่สามารถเตรียมหน้าได้",
-"for example 1-3, 5": "เช่น 1-3, 5"
+"for example 1-3, 5": "เช่น 1-3, 5",
+"Repair, step %d: one protection is off on this site for a moment (%s), every other one stays on. Does the page work now?": "ซ่อมแซม ขั้นที่ %d: ปิดการป้องกันหนึ่งอย่างบนเว็บไซต์นี้ชั่วครู่ (%s) การป้องกันอื่นทั้งหมดยังเปิดอยู่ ตอนนี้หน้าเว็บใช้งานได้หรือไม่?",
+"Turning off one protection at a time did not help. To go on, every protection is turned off on this site for a moment. Go on?": "การปิดการป้องกันทีละอย่างไม่ได้ช่วย หากต้องการดำเนินการต่อ การป้องกันทั้งหมดบนเว็บไซต์นี้จะถูกปิดชั่วครู่ ดำเนินการต่อหรือไม่?",
+"Go on": "ดำเนินการต่อ"
 }
 }

@@ -1671,6 +1671,9 @@
 "Printing…": "S'està imprimint…",
 "Sheets of paper: %d": "Fulls de paper: %d",
 "The pages could not be prepared.": "No s'han pogut preparar les pàgines.",
-"for example 1-3, 5": "per exemple 1-3, 5"
+"for example 1-3, 5": "per exemple 1-3, 5",
+"Repair, step %d: one protection is off on this site for a moment (%s), every other one stays on. Does the page work now?": "Reparació, pas %d: una protecció està desactivada un moment en aquest lloc (%s), totes les altres continuen actives. Ara funciona la pàgina?",
+"Turning off one protection at a time did not help. To go on, every protection is turned off on this site for a moment. Go on?": "Desactivar les proteccions d'una en una no ha servit. Per continuar, es desactivaran totes les proteccions d'aquest lloc un moment. Voleu continuar?",
+"Go on": "Continua"
 }
 }

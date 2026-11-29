@@ -1671,6 +1671,9 @@
 "Printing…": "Skriver ut…",
 "Sheets of paper: %d": "Pappersark: %d",
 "The pages could not be prepared.": "Sidorna kunde inte förberedas.",
-"for example 1-3, 5": "till exempel 1-3, 5"
+"for example 1-3, 5": "till exempel 1-3, 5",
+"Repair, step %d: one protection is off on this site for a moment (%s), every other one stays on. Does the page work now?": "Reparation, steg %d: ett skydd är avstängt en stund på den här webbplatsen (%s), alla andra förblir på. Fungerar sidan nu?",
+"Turning off one protection at a time did not help. To go on, every protection is turned off on this site for a moment. Go on?": "Att stänga av ett skydd i taget hjälpte inte. För att fortsätta stängs alla skydd av en stund på den här webbplatsen. Fortsätta?",
+"Go on": "Fortsätt"
 }
 }

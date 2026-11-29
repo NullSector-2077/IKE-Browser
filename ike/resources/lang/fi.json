@@ -1671,6 +1671,9 @@
 "Printing…": "Tulostetaan…",
 "Sheets of paper: %d": "Paperiarkkeja: %d",
 "The pages could not be prepared.": "Sivuja ei voitu valmistella.",
-"for example 1-3, 5": "esimerkiksi 1-3, 5"
+"for example 1-3, 5": "esimerkiksi 1-3, 5",
+"Repair, step %d: one protection is off on this site for a moment (%s), every other one stays on. Does the page work now?": "Korjaus, vaihe %d: yksi suojaus on hetken pois päältä tällä sivustolla (%s), kaikki muut pysyvät päällä. Toimiiko sivu nyt?",
+"Turning off one protection at a time did not help. To go on, every protection is turned off on this site for a moment. Go on?": "Suojausten poistaminen käytöstä yksi kerrallaan ei auttanut. Jatkaaksesi kaikki tämän sivuston suojaukset poistetaan hetkeksi käytöstä. Jatketaanko?",
+"Go on": "Jatka"
 }
 }

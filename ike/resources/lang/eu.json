@@ -1671,6 +1671,9 @@
 "Printing…": "Inprimatzen…",
 "Sheets of paper: %d": "Paper-orriak: %d",
 "The pages could not be prepared.": "Ezin izan dira orriak prestatu.",
-"for example 1-3, 5": "adibidez 1-3, 5"
+"for example 1-3, 5": "adibidez 1-3, 5",
+"Repair, step %d: one protection is off on this site for a moment (%s), every other one stays on. Does the page work now?": "Konponketa, %d. urratsa: babes bat une batez desaktibatuta dago gune honetan (%s), beste guztiak aktibo jarraitzen dute. Orria orain dabil?",
+"Turning off one protection at a time did not help. To go on, every protection is turned off on this site for a moment. Go on?": "Babesak banan-banan desaktibatzeak ez du balio izan. Jarraitzeko, gune honetako babes guztiak une batez desaktibatuko dira. Jarraitu?",
+"Go on": "Jarraitu"
 }
 }

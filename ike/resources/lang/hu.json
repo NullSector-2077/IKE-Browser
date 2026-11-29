@@ -1671,6 +1671,9 @@
 "Printing…": "Nyomtatás folyamatban…",
 "Sheets of paper: %d": "Papírlapok: %d",
 "The pages could not be prepared.": "Az oldalakat nem sikerült előkészíteni.",
-"for example 1-3, 5": "például 1-3, 5"
+"for example 1-3, 5": "például 1-3, 5",
+"Repair, step %d: one protection is off on this site for a moment (%s), every other one stays on. Does the page work now?": "Javítás, %d. lépés: egy védelem egy pillanatra ki van kapcsolva ezen a webhelyen (%s), az összes többi bekapcsolva marad. Működik most az oldal?",
+"Turning off one protection at a time did not help. To go on, every protection is turned off on this site for a moment. Go on?": "A védelmek egyenkénti kikapcsolása nem segített. A folytatáshoz ezen a webhelyen egy pillanatra minden védelem kikapcsol. Folytatja?",
+"Go on": "Folytatás"
 }
 }

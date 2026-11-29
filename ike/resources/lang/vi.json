@@ -1671,6 +1671,9 @@
 "Printing…": "Đang in…",
 "Sheets of paper: %d": "Số tờ giấy: %d",
 "The pages could not be prepared.": "Không thể chuẩn bị các trang.",
-"for example 1-3, 5": "ví dụ 1-3, 5"
+"for example 1-3, 5": "ví dụ 1-3, 5",
+"Repair, step %d: one protection is off on this site for a moment (%s), every other one stays on. Does the page work now?": "Sửa chữa, bước %d: một lớp bảo vệ tạm tắt trên trang này (%s), mọi lớp khác vẫn bật. Trang đã hoạt động chưa?",
+"Turning off one protection at a time did not help. To go on, every protection is turned off on this site for a moment. Go on?": "Tắt từng lớp bảo vệ một không giúp được. Để tiếp tục, mọi lớp bảo vệ trên trang này sẽ tạm tắt. Tiếp tục?",
+"Go on": "Tiếp tục"
 }
 }

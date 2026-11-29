@@ -1671,6 +1671,9 @@
 "Printing…": "Отпечатване…",
 "Sheets of paper: %d": "Листове хартия: %d",
 "The pages could not be prepared.": "Страниците не можаха да бъдат подготвени.",
-"for example 1-3, 5": "например 1-3, 5"
+"for example 1-3, 5": "например 1-3, 5",
+"Repair, step %d: one protection is off on this site for a moment (%s), every other one stays on. Does the page work now?": "Поправка, стъпка %d: една защита е изключена за момент на този сайт (%s), всички останали остават включени. Работи ли страницата сега?",
+"Turning off one protection at a time did not help. To go on, every protection is turned off on this site for a moment. Go on?": "Изключването на защитите една по една не помогна. За да продължите, всички защити ще бъдат изключени за момент на този сайт. Продължаване?",
+"Go on": "Продължи"
 }
 }

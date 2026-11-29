@@ -1671,6 +1671,9 @@
 "Printing…": "ప్రింట్ చేస్తోంది…",
 "Sheets of paper: %d": "కాగితపు షీట్లు: %d",
 "The pages could not be prepared.": "పేజీలను సిద్ధం చేయడం సాధ్యపడలేదు.",
-"for example 1-3, 5": "ఉదాహరణకు 1-3, 5"
+"for example 1-3, 5": "ఉదాహరణకు 1-3, 5",
+"Repair, step %d: one protection is off on this site for a moment (%s), every other one stays on. Does the page work now?": "మరమ్మతు, దశ %d: ఈ సైట్‌లో ఒక రక్షణ కొద్దిసేపు ఆఫ్‌లో ఉంది (%s), మిగతావన్నీ ఆన్‌లోనే ఉంటాయి. పేజీ ఇప్పుడు పని చేస్తోందా?",
+"Turning off one protection at a time did not help. To go on, every protection is turned off on this site for a moment. Go on?": "రక్షణలను ఒక్కొక్కటిగా ఆఫ్ చేయడం సహాయపడలేదు. కొనసాగడానికి, ఈ సైట్‌లోని అన్ని రక్షణలు కొద్దిసేపు ఆఫ్ చేయబడతాయి. కొనసాగించాలా?",
+"Go on": "కొనసాగించు"
 }
 }

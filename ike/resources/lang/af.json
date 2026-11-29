@@ -1671,6 +1671,9 @@
 "Printing…": "Druk tans…",
 "Sheets of paper: %d": "Velle papier: %d",
 "The pages could not be prepared.": "Die bladsye kon nie voorberei word nie.",
-"for example 1-3, 5": "byvoorbeeld 1-3, 5"
+"for example 1-3, 5": "byvoorbeeld 1-3, 5",
+"Repair, step %d: one protection is off on this site for a moment (%s), every other one stays on. Does the page work now?": "Herstel, stap %d: een beskerming is vir 'n oomblik op hierdie webwerf af (%s), al die ander bly aan. Werk die bladsy nou?",
+"Turning off one protection at a time did not help. To go on, every protection is turned off on this site for a moment. Go on?": "Om een beskerming op 'n slag af te skakel het nie gehelp nie. Om voort te gaan, word elke beskerming vir 'n oomblik op hierdie webwerf afgeskakel. Gaan voort?",
+"Go on": "Gaan voort"
 }
 }
