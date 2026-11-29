@@ -3853,6 +3853,37 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             self._sync_forward_icon()
         super().changeEvent(event)
 
+    def show_newtab_menu(self, which, x, y, top=None):
+        """The menu of a new tab page's widget, under its gear, or above it where the
+        screen has no room below (x, y: the gear's bottom left, top: its top, in the
+        page's own pixels, its zoom applied here); only on the new tab page in front."""
+        from . import newtabmenu
+        from .webview import is_newtab
+        view = self.current_view()
+        if view is None or not is_newtab(view.url()):
+            return
+        old = getattr(self, "_newtab_menu", None)
+        if old is not None:
+            try:
+                old.close()
+                old.deleteLater()
+            except RuntimeError:
+                pass
+        m = newtabmenu.build(self, which)
+        if m is None:
+            return
+        self._newtab_menu = m
+        z = view.zoomFactor()
+        target = view.focusProxy() or view
+        below = target.mapToGlobal(QPoint(round(x * z), round(y * z) + 4))
+        screen = (target.screen() or QGuiApplication.primaryScreen()).availableGeometry()
+        h = m.sizeHint().height()
+        if below.y() + h > screen.bottom() and top is not None:
+            above = target.mapToGlobal(QPoint(round(x * z), round(top * z) - 4 - h))
+            if above.y() >= screen.top():
+                below = above
+        m.popup(below)
+
     def repair_site(self):
         """Start "Repair this site" on the current tab (see repair.py)."""
         view, host = self.current_view(), self.current_host()

@@ -70,6 +70,7 @@ class IkeApp(QObject):
         self.font_check = FontCheck(self.shields, self)   # fonts a page could find (Strict / Maximum)
         self.font_check.start()
         self.shields.open_requested.connect(self._open_from_newtab, Qt.ConnectionType.QueuedConnection)
+        self.shields.menu_requested.connect(self._menu_from_newtab, Qt.ConnectionType.QueuedConnection)
         self.shields.engine_chosen.connect(self._engine_from_newtab, Qt.ConnectionType.QueuedConnection)
         from .userscripts import UserScripts
         self.userscripts = UserScripts(self)
@@ -271,6 +272,12 @@ class IkeApp(QObject):
             w.apply_layout()
             w.sync_urlbar()
             w.refresh_lookalike()
+
+    def _menu_from_newtab(self, which, x, y, top):
+        """A widget's gear (or the photo's button) on the new tab page: its menu (newtabmenu.py)."""
+        win = self.active_window()
+        if win is not None:
+            win.show_newtab_menu(which, x, y, top)
 
     def _open_from_newtab(self, what):
         """The Settings button of the new tab page, or its background photo button."""

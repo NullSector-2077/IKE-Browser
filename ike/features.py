@@ -1619,13 +1619,33 @@ class WindowButton(QToolButton):
         return hint
 
     def circle(self):
-        """The hover's circle: the close button's disc, placed as it places it."""
+        """The hover's circle, in the middle of the button (the close button's disc's size)."""
         from PyQt6.QtCore import QRectF
-        if self._disc:
-            c, d = self.rect().center(), float(self._disc)
-            return QRectF(c.x() - d / 2 + 0.5, c.y() - d / 2 + 0.5, d, d)
-        d = min(self.width(), self.height()) - 4
+        d = float(self._disc) if self._disc else min(self.width(), self.height()) - 4
         return QRectF((self.width() - d) / 2, (self.height() - d) / 2, d, d)
+
+    def _ink_offset(self, pm):
+        """How far the symbol's drawing is from the middle of its picture (an icon theme
+        draws the minimize chevron low, the restore square to one side): the symbol is
+        moved by it, so that its ink is in the middle of the circle (the owner)."""
+        key = pm.cacheKey()
+        if key == getattr(self, "_ink_key", None):
+            return self._ink
+        img = pm.toImage()
+        xs, ys = [], []
+        for y in range(img.height()):
+            for x in range(img.width()):
+                if img.pixelColor(x, y).alphaF() > 0.3:
+                    xs.append(x)
+                    ys.append(y)
+        dpr = pm.devicePixelRatio() or 1.0
+        if xs:
+            dx = ((min(xs) + max(xs) + 1) / 2 - img.width() / 2) / dpr
+            dy = ((min(ys) + max(ys) + 1) / 2 - img.height() / 2) / dpr
+        else:
+            dx = dy = 0.0
+        self._ink_key, self._ink = key, (dx, dy)
+        return self._ink
 
     def minimumSizeHint(self):
         return self.sizeHint()
@@ -1657,17 +1677,22 @@ class WindowButton(QToolButton):
             p.drawEllipse(circle)
         if polish.keyboard_focus(self):          # reached with Tab: Breeze's ring
             polish.focus_ring(p, circle.adjusted(-1.5, -1.5, 1.5, 1.5), pal)
+        from PyQt6.QtCore import QPointF
         mode = QIcon.Mode.Normal if self.isEnabled() else QIcon.Mode.Disabled
         s = self._side
-        target = QRect((self.width() - s) // 2, (self.height() - s) // 2, s, s)
+        own = self.icon().pixmap(QSize(s, s), self.devicePixelRatioF(), mode)
+        dx, dy = self._ink_offset(own)
+        c = circle.center()
+        # the symbol's ink in the middle of the circle, on whole pixels (sharp)
+        at = QPointF(round(c.x() - s / 2 - dx), round(c.y() - s / 2 - dy))
         if strength <= 0:
-            self.icon().paint(p, target, Qt.AlignmentFlag.AlignCenter, mode)
+            p.drawPixmap(at, own)
         else:
             # the symbol fades from its own colour to the window's as the circle comes in
             p.setOpacity(1.0 - min(1.0, level))
-            self.icon().paint(p, target, Qt.AlignmentFlag.AlignCenter, mode)
+            p.drawPixmap(at, own)
             p.setOpacity(min(1.0, level))
-            p.drawPixmap(target, self._symbol(pal.color(QPalette.ColorRole.Window), mode))
+            p.drawPixmap(at, self._symbol(pal.color(QPalette.ColorRole.Window), mode))
             p.setOpacity(1.0)
         p.end()
 
