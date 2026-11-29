@@ -571,13 +571,21 @@ def reasoning_params(url, model, level):
     return {}
 
 
+# the providers whose OpenAI-compatible endpoint offers JSON mode (response_format json_object): the answer is
+# then always one JSON object (2026-11-28, the drill: "no JSON object in the answer" from Gemini). OpenRouter's
+# free models differ from one to the next: not asked there
+JSON_MODE = ("generativelanguage.googleapis.com/", "api.groq.com/", "api.z.ai/")
+
+
 def ask(url, key, model, messages, timeout=REQUEST_TIMEOUT, opener=urllib.request.urlopen,
-        max_tokens=MAX_TOKENS, temperature=0.1, meter=None, reasoning="less"):
+        max_tokens=MAX_TOKENS, temperature=0.1, meter=None, reasoning="less", json_mode=True):
     """The model's answer text, or raises (kind, detail). meter(status, headers, usage, body): what
     the answer says about the quota (tools/ai-quota.py), also for an error."""
     request = {"model": model, "messages": messages, "temperature": 0.1, "max_tokens": max_tokens}
     # 2026-11-25/27: free reasoning models spent the whole answer on their reasoning and gave no text
     request.update(reasoning_params(url, model, reasoning))
+    if json_mode and any(host in url for host in JSON_MODE):
+        request["response_format"] = {"type": "json_object"}
     if temperature != 0.1:
         request["temperature"] = min(0.3, max(0.0, float(temperature)))      # always low: never above 0.3
     body = json.dumps(request).encode()
@@ -603,6 +611,9 @@ def ask(url, key, model, messages, timeout=REQUEST_TIMEOUT, opener=urllib.reques
             said = e.read(20_000).decode("utf-8", "replace") if e.fp is not None else ""
         except Exception:
             said = ""
+        if e.code == 400 and "response_format" in request and re.search(r"response_format|json", said, re.I):
+            # a model that does not take JSON mode: asked again at once without it (the answer is still checked)
+            return ask(url, key, model, messages, timeout, opener, max_tokens, temperature, meter, reasoning, False)
         if meter:
             meter(402 if billing_in(said) else e.code, e.headers, None, said[:2000])
         if billing_in(said):                # never a quota to wait for: money is asked
@@ -612,6 +623,10 @@ def ask(url, key, model, messages, timeout=REQUEST_TIMEOUT, opener=urllib.reques
             # matching your data policy"): an owner's setting, never a quota and never a model that is gone
             raise Stop("policy", "HTTP 404, the account's privacy setting", 0, 404)
         words = redact(error_words(said), [key])
+        if e.code == 429 and "generativelanguage.googleapis.com/" in url and "PerModel" in said:
+            # Gemini's quota is per model (2026-11-28): this model's day or minute, the next model at once
+            raise Stop("quota", "HTTP 429, this model's own quota" + (": " + words if words else ""), 0, 429,
+                       "model")
         if e.code == 429 and "openrouter.ai/" in url and model_busy(said):
             # one free model's own pool, busy upstream: the next model at once, nothing waited
             raise Stop("quota", "HTTP 429, this model is busy upstream" + (": " + words if words else ""), 0, 429,

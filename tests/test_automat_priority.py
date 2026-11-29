@@ -868,23 +868,27 @@ def test_a_lone_real_update_may_use_all_of_a_provider_and_two_pending_share_it()
     """M1 (the owner, 2026-11-24: no fixed share for real updates): the share of one candidate holds only while
     another security fix or real update is pending at the same time."""
     sec = "automation/update/security-x"
-    limit = quota.load_limits()["providers"]["Antigravity"]["requests_per_day"]
-    session = quota.load_limits()["providers"]["Antigravity"]["session_requests"]
-    lone = quota.Budget(quota.load_limits(), None, sec, now=NOW, pending=[sec, quota.UNKNOWN])
+    # the careful limit of 2026-11-19 (20 requests a day: two sessions), so that a share is one session
+    careful = quota.load_limits()
+    careful["providers"]["Antigravity"]["requests_per_day"] = 20
+    quota_limits = lambda: careful                                   # noqa: E731
+    limit = quota_limits()["providers"]["Antigravity"]["requests_per_day"]
+    session = quota_limits()["providers"]["Antigravity"]["session_requests"]
+    lone = quota.Budget(quota_limits(), None, sec, now=NOW, pending=[sec, quota.UNKNOWN])
     for _ in range(limit // session):
         assert lone.allows("Antigravity", 0, requests=session) == (True, "")
         lone.note("Antigravity", 0, "fix", requests=session)
     assert "used up" in lone.allows("Antigravity", 0, requests=session)[1]        # only the provider's own quota
     # with another real update pending at the same time: the second session of the same candidate waits
-    two = quota.Budget(quota.load_limits(), None, sec, now=NOW, pending=[sec, REAL])
+    two = quota.Budget(quota_limits(), None, sec, now=NOW, pending=[sec, REAL])
     assert two.allows("Antigravity", 0, requests=session) == (True, "")
     two.note("Antigravity", 0, "fix", requests=session)
     ok, why = two.allows("Antigravity", 0, requests=session)
     assert ok is False and "already used its share" in why and "while another real update is pending" in why
-    other = quota.Budget(quota.load_limits(), two.state, REAL, now=NOW, pending=[sec, REAL])
+    other = quota.Budget(quota_limits(), two.state, REAL, now=NOW, pending=[sec, REAL])
     assert other.allows("Antigravity", 0, requests=session) == (True, "")             # the other one gets its half
     # the candidate's own id (without the prefix) is not "another one"
-    assert quota.Budget(quota.load_limits(), two.state, "security-x", now=NOW, pending=[sec]).allows(
+    assert quota.Budget(quota_limits(), two.state, "security-x", now=NOW, pending=[sec]).allows(
         "Antigravity", 0, requests=session) == (True, "")
 
 
