@@ -580,7 +580,7 @@ def test_the_arch_workflows():
     upload = arch.split("name: %s\n" % mod.ARCH_ARTIFACT)
     assert len(upload) == 3 and "path: out/%s" % mod.ARCH_FILE in upload[2].split("\n      - ", 1)[0]
     assert "path: ${{ runner.temp }}/adopted/%s" % mod.ARCH_FILE in upload[1].split("\n      - ", 1)[0]
-    assert arch.index("- name: The versions tested") < arch.index("- name: Tests (Arch's Qt)")
+    assert arch.index("- name: The versions tested") < arch.index("- name: Tests of the installed package (Arch)")
     daily = (ROOT / ".github/workflows/daily-check.yml").read_text()
     parts = re.split(r"^  ([a-z-]+):\n", daily.split("\njobs:\n", 1)[1], flags=re.M)
     jobs = dict(zip(parts[1::2], parts[2::2]))

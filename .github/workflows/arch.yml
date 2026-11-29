@@ -27,10 +27,9 @@
 # [core-testing] and [extra-testing] (input testing) once a week, and when the
 # daily check finds news in [testing] (daily-check.yml, job start-arch-testing).
 # Since 2026-11-24 (the owner's priority, AUTOMAT block 1, step 1) the work is
-# split across parallel jobs in the same container: the suite on the sources in
-# SHARDS parts ("Arch Linux shard k/N"), the suite against the package built and
-# installed with pacman in SHARDS parts ("Arch Linux installed k/N"), and the
-# widget styles ("Arch Linux styles"), by whole test files balanced by their
+# split across parallel jobs in the same container: the suite against the package
+# built and installed with pacman in SHARDS parts ("Arch Linux installed k/N"),
+# and the widget styles ("Arch Linux styles"), by whole test files balanced by their
 # recorded durations (tools/shard-tests.py, tools/test-timings.json). Every part
 # installs the same packages: one day's snapshot of Arch's repositories (the Arch
 # Linux Archive, today's when it is there), chosen once by the job "plan". The job
@@ -38,6 +37,9 @@
 # every test pytest collects ran exactly once (tools/shard-tests.py verify) and
 # that every part had the same packages, and fails when any part failed, was
 # cancelled or is missing.
+# Since 2026-11-29 (the owner: shorter rounds, nothing lost) no part runs the
+# suite on the sources here: tests.yml runs it on the sources, and here every test
+# runs from the package as pacman installed it, the copy Arch's users run.
 # A failure goes to the automatic fix (tools/autofix-plan.py, "Arch Linux"):
 # pacman, mirrors, keyring or downloads are GitHub's or Arch's matter (an
 # issue, no AI); a build or test failure is fixed only when "Tests" passed on
@@ -169,9 +171,11 @@ jobs:
           python3 -I - <<'PY' | tee -a "$GITHUB_OUTPUT"
           import json, os
           n = int(os.environ["SHARDS"])
-          parts = [{"kind": "source", "shard": k, "name": "Arch Linux shard %d/%d" % (k, n)} for k in range(1, n + 1)]
-          parts += [{"kind": "installed", "shard": k, "name": "Arch Linux installed %d/%d" % (k, n)}
-                    for k in range(1, n + 1)]
+          # 2026-11-29 (the owner: shorter rounds, nothing lost): the suite as installed only. The sources
+          # run on Ubuntu (tests.yml) and the package as installed here: the sources on Arch's Qt are no
+          # copy anyone runs, and every test there runs again here, from the package pacman installed
+          parts = [{"kind": "installed", "shard": k, "name": "Arch Linux installed %d/%d" % (k, n)}
+                   for k in range(1, n + 1)]
           parts.append({"kind": "styles", "shard": 0, "name": "Arch Linux styles"})
           print("matrix=" + json.dumps({"include": parts}, separators=(",", ":")))
           PY
@@ -376,14 +380,6 @@ jobs:
       - name: The tests to run
         if: matrix.kind == 'styles'
         run: python3 tools/shard-tests.py collect --out out/collected.txt
-      - name: Tests (Arch's Qt)
-        if: matrix.kind == 'source'
-        env:
-          SHARD: ${{ matrix.shard }}
-        run: |
-          set -o pipefail
-          python3 tools/shard-tests.py run --kind source --shard "$SHARD" --shards "$SHARDS" --out out/shard -- -ra \
-              2>&1 | tee out/tests-arch.log
       # The interface in the widget styles of Arch's desktops (1.1.22): every
       # text, switch and the tab preview in each language, as the owner's KDE
       # (Breeze) and the others draw them; the run above used Qt's Fusion.
@@ -472,13 +468,6 @@ jobs:
         with:
           pattern: arch-*
           path: ${{ runner.temp }}/parts
-      - name: Tests (Arch's Qt)
-        if: ${{ !cancelled() && needs.adopt.outputs.run == '' }}
-        run: |
-          set -o pipefail
-          python3 tools/shard-tests.py verify --kind source --shards "$SHARDS" --dir "$RUNNER_TEMP/parts" \
-              --collected "$RUNNER_TEMP/parts/arch-styles-0/collected.txt" --sha "$GITHUB_SHA" \
-              --run-id "$GITHUB_RUN_ID" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Tests of the installed package (Arch)
         if: ${{ !cancelled() && needs.adopt.outputs.run == '' }}
         run: |
@@ -505,7 +494,7 @@ jobs:
               except ValueError:
                   data = {}
               records[f.parent.name] = json.dumps({k: data.get(k) for k in KEYS}, sort_keys=True)
-          want = 2 * n + 1
+          want = n + 1
           print("%d of %d parts recorded their Arch packages" % (len(records), want))
           bad = []
           if len(records) != want:

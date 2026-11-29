@@ -261,6 +261,14 @@ merges without it. AUTOMAT's branches (`automation/*`) and every other pull requ
 
 For a release: open its pull request as a draft, push the fixes, then mark it ready for the one whole round.
 
+## Arch Linux runs the suite once, as installed (2026-11-29)
+
+`arch.yml` ran the whole suite twice: on the sources and on the package pacman installed. Since 2026-11-29 it
+runs it once, on the installed package (`Arch Linux installed k/N`), the copy Arch's users run. The sources
+run in `tests.yml`. Every test that ran on the sources on Arch runs again on the installed package there. The
+unit tests import the copy under test; the package holds the sources' own `ike/` files (`PKGBUILD`, `cp -r
+ike`). So nothing is lost, and a release round needs four machines fewer.
+
 ## Even shards, with no file to keep by hand (2026-11-29)
 
 The shards are balanced by the seconds each test file took. Since 2026-11-29 the job "tests plan" brings
