@@ -13,6 +13,20 @@
   copies piled up, pulse after pulse. Each pulse's animations are now
   cancelled when it ends: every round identical, none left at rest (160 in
   the logo during a pulse, 0 between two; before, 160 more each round).
+- **The light runs along the name under the logo again** (the owner:
+  "Kontrol" did not light up). The K's turn cut the K out of the light with
+  a second animation of the same mask position, and the later animation
+  sets the whole property: the light never ran, it stood at the name's left
+  end and then jumped to its middle. One animation now moves both layers
+  of the mask: the light runs from left to right and leaves the turning K
+  out, one animation fewer.
+- **The logo's outline light, cooler at the same cost** (the owner's choice
+  "B" of the preview): the same strokes as before, nothing more to draw;
+  the two lights speed up from the top and slow down as they meet, the
+  white head sparkles and turns pale blue halfway, its soft edge breathes,
+  the long trail is a deeper blue, and where the lights meet a ring of
+  light opens (it was a small filled flash). The logo still runs 160
+  animations during a pulse, none at rest.
 - **The light on the number's two lines next to the octagon ends the same
   way each time and leaves no dot** (the owner). The lines' octagon end and
   the light's soft edge reach past the part a step of the light painted
