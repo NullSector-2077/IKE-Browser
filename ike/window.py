@@ -336,7 +336,22 @@ class BookmarksBar(QToolBar):
         self._menu = QMenu(self._more)
         self._menu.setToolTipsVisible(True)
         self._more.setMenu(self._menu)
-        self._more_action = None
+        # 1.1.35: the row's fixed parts are made once and stay: the text shown with no bookmarks, the
+        # room that pushes the "more" button to the right end and that button. The bookmarks go in
+        # before them. (Before, every refresh cleared the bar and added everything again: QToolBar.clear()
+        # deletes nothing, so each refresh left its bookmarks' actions and the pieces' holders in the bar,
+        # and gave the room and the "more" button to no window and back: after 1500 refreshes, 45,000
+        # actions and 1500 windows never shown. The windows refresh at every site icon that arrives.)
+        self._key = None
+        self._hint = QLabel("", self)
+        self._hint.setEnabled(False)
+        self._hint_action = self.addWidget(self._hint)
+        self._hint_action.setVisible(False)
+        spacer = QWidget(self)
+        spacer.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        self.addWidget(spacer)
+        self._more_action = self.addWidget(self._more)
+        self._more_action.setVisible(False)
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.setInterval(0)
@@ -385,25 +400,30 @@ class BookmarksBar(QToolBar):
         return result
 
     def set_marks(self, entries, open_url, hint=""):
-        """entries: [(icon, title, url)]. hint: text shown when there are none."""
-        self.clear()                     # also removes the "more" button from the row
-        self._marks = []
+        """entries: [(icon, title, url)]. hint: text shown when there are none.
+        The same bookmarks again (a refresh of the windows) only take their icons, which may have
+        arrived since; other bookmarks replace the old ones, which are deleted (1.1.35)."""
+        key = ([(title, url) for _icon, title, url in entries], open_url, hint)
+        if key == self._key:
+            for a, (icon, _title, _url) in zip(self._marks, entries):
+                if a.icon().cacheKey() != icon.cacheKey():
+                    a.setIcon(icon)
+            return
+        self._key = key
+        old, self._marks = self._marks, []
+        for a in old:
+            self.removeAction(a)
+            a.deleteLater()
         for icon, title, url in entries:
-            a = self.addAction(icon, title[:24])
+            a = QAction(icon, title[:24], self)
             a.setToolTip(url)
             a.setData(title)
             a.triggered.connect(lambda _c=False, u=url: open_url(u))
+            self.insertAction(self._hint_action, a)
             self._marks.append(a)
             self._trim(self.widgetForAction(a))
-        if not entries and hint:
-            lab = QLabel("  " + hint, self)
-            lab.setEnabled(False)
-            self.addWidget(lab)
-        spacer = QWidget(self)
-        spacer.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
-        self.addWidget(spacer)
-        self._more_action = self.addWidget(self._more)
-        self._more_action.setVisible(False)
+        self._hint.setText("  " + hint)
+        self._hint_action.setVisible(not entries and bool(hint))
         self._timer.start()
 
     TRIM = 4            # 1.1.33, the owner: the bar a few pixels lower (34 → 30 px with Breeze)

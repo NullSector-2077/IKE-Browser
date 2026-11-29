@@ -322,6 +322,11 @@ def steps(ike, qapp, out):
     idle = btn.trail_frames
     yield 800
     out["trail"] = [idle, ran, btn.trail_frames - idle, btn._trail_timer.isActive()]
+    # each step of the light paints again all of both rails, their octagon end too (1.1.35: a dot of
+    # light stayed there, past the number's part)
+    lines, width = btn.rails()
+    area = btn._trail_area()
+    out["trail_area"] = all(area.contains(q.toPoint()) for pts in lines for q in pts)
 '''
 
 
@@ -335,3 +340,4 @@ def test_the_toolbar_stops_repaints_and_the_count_rises_at_30_pictures(run_ike):
     trail, ran, after, waiting = out["trail"]
     assert trail and trail <= ran * 30 + 3 and ran < 2.0, out      # there and back, 1.4 s
     assert after == 0 and waiting, out              # still between two runs, the next one on its way
+    assert out["trail_area"], out
