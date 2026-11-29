@@ -10,7 +10,9 @@
    "download": [{"url": "https://raw.githubusercontent.com/brave/adblock-lists/{version}/brave-lists/debounce.json", "file": "ike/resources/brave-debounce.json", "sha256": "fb2396985a78983c8f88ee701100c5cb4681731239ac6624e86da1212645dbf8"}],
    "licence": "licenses/LICENSE.brave-adblock-lists",
    "kinds": ["integrated"],
-   "tests": ["unit-integration", "licences", "installed", "tests-kept", "no-regression"]
+   "tests": ["unit-integration", "licences", "installed", "tests-kept", "no-regression"],
+   "fetched_by_browser": true,
+   "note": "1.1.34: the browser fetches the list itself once a day (ike/debounce.py); this copy is its first-start and offline fallback, kept with its sha256, no daily candidate"
   },
   "darkreader": {
    "name": "Dark Reader (lists)",

@@ -180,7 +180,7 @@ def build(view, req):
             add(T("Fill login on this page"), win.fill_login,
                 ("password-show-on", "dialog-password-symbolic", "object-locked"))
             add(T("Insert a generated password"), lambda: _insert_password(view),
-                ("dialog-password", "object-locked"))
+                ("password-generate", "dialog-password", "object-locked"))
     if sel:
         short = sel.strip().replace("\n", " ")
         short = short if len(short) < 28 else short[:27] + "…"
@@ -189,12 +189,21 @@ def build(view, req):
                                 container=container), "edit-find")
         if not has_link and "." in sel and " " not in sel.strip() and len(sel) < 300:
             add(T("Open “%s”") % short, lambda: win.add_tab(QUrl.fromUserInput(sel.strip()),
-                                                           after=view, container=container))
+                                                           after=view, container=container),
+                ("go-jump-locationbar", "go-jump", "globe"))
     if sel or editable:
         menu.addSeparator()
 
     # --- page ------------------------------------------------------------
     if not (has_link or sel or editable or mtype != MT.MediaTypeNone):
+        from .webview import is_newtab
+        if is_newtab(view.url()):
+            # 1.1.34: the new tab page's own entries, as KDE's desktop menu has "Enter Edit Mode"
+            from . import newtabmenu
+            add(T("Enter Edit Mode"), lambda: newtabmenu.enter_edit(win), ("document-edit", "document-edit-symbolic", "preferences-desktop-theme"))
+            add(T("Background photo"), lambda: _photo_menu(win), ("viewimage", "image-x-generic", "preferences-desktop-wallpaper"))
+            add(T("New tab page settings…"), lambda: win.open_settings("newtab"), ("configure", "emblem-system-symbolic"))
+            menu.addSeparator()
         h = view.history()
         add(T("Back"), engine(WA.Back), "go-previous", h.canGoBack())
         add(T("Forward"), engine(WA.Forward), "go-next", h.canGoForward())
@@ -235,6 +244,17 @@ def build(view, req):
     add(T("Inspect element"), lambda: win.open_devtools(view),
         ("tools-report-bug", "bug-symbolic", "utilities-terminal-symbolic"))
     return menu
+
+
+def _photo_menu(win):
+    """The Background photo's own menu (newtabmenu.py), where the pointer is."""
+    from PyQt6.QtGui import QCursor
+
+    from . import newtabmenu
+    m = newtabmenu.build(win, "photo", True)
+    if m is not None:
+        win._newtab_menu = m
+        m.popup(QCursor.pos())
 
 
 def _insert_password(view):
