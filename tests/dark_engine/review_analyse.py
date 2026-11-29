@@ -106,12 +106,12 @@ def icons(rec, img, which="read"):
     return out
 
 
-def anim(rec, img, img2):
+def anim(rec, img, later):
     out = {}
     for k, v in rec["read"].items():
         x, y, w, h = v["rect"]
-        a, b = crop(img, x, y, w, h).astype(int), crop(img2, x, y, w, h).astype(int)
-        moving = float((np.abs(a - b).max(axis=2) > 6).mean())
+        a = crop(img, x, y, w, h).astype(int)
+        moving = max(float((np.abs(a - crop(b, x, y, w, h).astype(int)).max(axis=2) > 6).mean()) for b in later)
         text = crop(img, x, y, 130, 20)
         out[k] = {"converted": v["img"].startswith('url("data:image/png'), "moving": round(moving, 3),
                   "caption": pixel_contrast(text), "panel_lum": round(float(lum(a.reshape(-1, 3)).mean()), 3)}
@@ -155,7 +155,8 @@ def analyse(folder):
             R["icons_hover"]["hovered"] = p["hover"]["_hover"]
             R["icons_hits"] = p["hits"]
         if "anim" in pages:
-            R["anim"] = anim(pages["anim"], load(d / "anim.png"), load(d / "anim_b.png"))
+            R["anim"] = anim(pages["anim"], load(d / "anim.png"),
+                             [load(p) for p in sorted(d.glob("anim_?.png"))])
             R["anim_hits"] = pages["anim"]["hits"]
             R["anim_stats"] = pages["anim"]["stats"]
         if "photos" in pages:
