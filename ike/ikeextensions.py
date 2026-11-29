@@ -227,6 +227,15 @@ AUTOSCROLL_JS = r"""(function () {
       'video,audio,iframe,frame,embed,object,[contenteditable=""],[contenteditable="true"],' +
       '[role="button"],[role="link"],[role="textbox"],[role="slider"],[draggable="true"]';
   var active = false, moved = false, sx = 0, sy = 0, mx = 0, my = 0, raf = 0, box = null, mark = null;
+  var up = null, down = null, way = 0;
+  var SVG = 'http://www.w3.org/2000/svg', INK = '#232629', LIT = '#3daee9';
+  // 1.1.34 (the owner): KDE's sign for moving up and down, two arrows and a dot, in the blue ring;
+  // the arrow of the way the page scrolls lights up
+  function shape(tag, attrs) {
+    var n = document.createElementNS(SVG, tag);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    return n;
+  }
 
   function scrollable(el) {
     for (; el && el.nodeType === 1 && el !== document.body && el !== document.documentElement;
@@ -251,6 +260,12 @@ AUTOSCROLL_JS = r"""(function () {
       if (box === (document.scrollingElement || document.documentElement)) window.scrollBy(dx, dy);
       else box.scrollBy(dx, dy);
     }
+    var w = dy < 0 ? -1 : dy > 0 ? 1 : 0;
+    if (w !== way && up) {
+      way = w;
+      up.setAttribute('fill', w < 0 ? LIT : INK);
+      down.setAttribute('fill', w > 0 ? LIT : INK);
+    }
     raf = requestAnimationFrame(step);
   }
   function stop() {
@@ -258,7 +273,7 @@ AUTOSCROLL_JS = r"""(function () {
     active = false;
     cancelAnimationFrame(raf);
     if (mark && mark.parentNode) mark.parentNode.removeChild(mark);
-    mark = null;
+    mark = up = down = null;
     document.documentElement.removeAttribute('data-ike-autoscroll');
   }
   function swallow(e) { e.preventDefault(); e.stopPropagation(); }
@@ -272,11 +287,18 @@ AUTOSCROLL_JS = r"""(function () {
     swallow(e);
     active = true; moved = false;
     sx = mx = e.clientX; sy = my = e.clientY;
-    mark = document.createElement('div');
+    mark = shape('svg', {width: '30', height: '30', viewBox: '0 0 30 30'});
     mark.setAttribute('style', 'all:initial;position:fixed;z-index:2147483647;pointer-events:none;' +
-      'width:26px;height:26px;border-radius:50%;box-sizing:border-box;' +
-      'border:2px solid rgba(61,174,233,.9);background:rgba(255,255,255,.75);' +
-      'box-shadow:0 0 3px rgba(0,0,0,.4);left:' + (sx - 13) + 'px;top:' + (sy - 13) + 'px');
+      'width:30px;height:30px;filter:drop-shadow(0 0 2px rgba(0,0,0,.45));' +
+      'left:' + (sx - 15) + 'px;top:' + (sy - 15) + 'px');
+    mark.appendChild(shape('circle', {cx: '15', cy: '15', r: '13.5', fill: 'rgba(255,255,255,.88)',
+                                      stroke: 'rgba(61,174,233,.95)', 'stroke-width': '2'}));
+    up = shape('path', {d: 'M15 5 L19 11 L11 11 Z', fill: INK});
+    down = shape('path', {d: 'M15 25 L19 19 L11 19 Z', fill: INK});
+    way = 0;
+    mark.appendChild(up);
+    mark.appendChild(shape('circle', {cx: '15', cy: '15', r: '2', fill: INK}));
+    mark.appendChild(down);
     (document.body || document.documentElement).appendChild(mark);
     document.documentElement.setAttribute('data-ike-autoscroll', '1');
     raf = requestAnimationFrame(step);
