@@ -559,47 +559,6 @@ class ShieldButton(QToolButton):
             p.drawLine(QPointF(lo, y), QPointF(hi, y))
         p.restore()
 
-    DRUM_ALPHA = 0.30        # the drum behind a turning figure at its strongest (the figure stays on top)
-
-    def _paint_drum(self, p, centre, cell, px, at, t):
-        """While a figure turns (1.1.34, the owner: the wheel inside the number, only while it turns), the
-        wheel it is printed on shows behind it: a drum in the rim's blue, lit in the middle and dark at its
-        top and bottom, its ridges running up with the figures; it comes in as the turn starts and is gone
-        when the figure stops. Faint, behind the figure: the figures read as well as at rest."""
-        import math
-
-        from PyQt6.QtGui import QLinearGradient, QPen
-        show = math.sin(math.pi * max(0.0, min(1.0, t))) ** 0.7   # in, then out
-        if show <= 0.01:
-            return
-        rim = QColor("#3DAEE9")
-        mid = self.height() / 2
-        half = px * 0.78
-        r = QRectF(centre - cell / 2 + 0.5, mid - half, cell - 1.0, half * 2)
-        p.save()
-        p.setOpacity(1.0)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        g = QLinearGradient(r.topLeft(), r.bottomLeft())
-        for pos, alpha in ((0.0, 0.0), (0.5, self.DRUM_ALPHA), (1.0, 0.0)):
-            c = QColor(rim)
-            c.setAlphaF(alpha * show)
-            g.setColorAt(pos, c)
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(g)
-        p.drawRoundedRect(r, 1.5, 1.5)
-        # the ridges between the figures, on the same drum as them
-        for k in range(-2, 4):
-            angle = math.radians((k + 0.5 - (at % 1.0)) * self.ROLL_ANGLE)
-            if abs(angle) >= math.pi / 2:
-                continue
-            lean = math.cos(angle)
-            y = mid + px * 0.95 * math.sin(angle)
-            c = QColor(rim)
-            c.setAlphaF(0.55 * show * lean)
-            p.setPen(QPen(c, 1.0))
-            p.drawLine(QPointF(r.left() + 1.0, y), QPointF(r.right() - 1.0, y))
-        p.restore()
-
     @staticmethod
     def _wheel_ease(t):
         """The wheel's turn: quick, then it passes the figure a little and clicks back on it."""
@@ -679,7 +638,6 @@ class ShieldButton(QToolButton):
                         draw(text[-1 - k], centre, 0, 1.0)
                     continue
                 at = turn * (len(seq) - 1)          # where the wheel is, in figures (past the last a little)
-                self._paint_drum(p, centre, cell, px, at, t)
                 for i, ch in enumerate(seq):
                     angle = math.radians((i - at) * self.ROLL_ANGLE)
                     if abs(angle) >= math.pi / 2:
