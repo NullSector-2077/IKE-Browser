@@ -236,7 +236,7 @@ DEFAULTS = {
     "newtab_clock": True,               # clock and date on the new tab page
     "newtab_greeting": True,            # a greeting top left on the new tab page (see greeting.py)
     "newtab_logo_fx": "full",           # the logo's light: full (rim, circuit, grid, letters) | circuits | off (1.1.34)
-    "newtab_logo_calm": True,           # after three pulses, one about every 12 s (1.1.34: light on the computer)
+    "newtab_logo_calm": True,           # after three pulses, a rest of 4 s between pulses (1.1.34: light on the computer)
     "newtab_greeting_tone": "friendly",  # "friendly" (also short friendly lines) or "greetings" (only the greeting)
     "newtab_greeting_every": 120,       # how long a friendly line stays, minutes: 0 (every new tab), 60, 120, 1440
     # 1.1.34: the page's own layout, set in "Edit page" (made after KDE Plasma's edit mode, newtab.layout):
