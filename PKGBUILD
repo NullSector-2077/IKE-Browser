@@ -28,7 +28,7 @@ sha256sums=()
 
 build() {
   cd "$startdir"
-  # Every x86_64 processor, old ones too (an i5-3570K): the package and the
+  # Every x86_64 processor, old ones too (without AVX2): the package and the
   # AdBlock engine carried by the self-update are built on the owner's
   # computer, whose makepkg.conf may target its own newer processor
   # (-march=native, x86-64-v3...); such code stops with "illegal
