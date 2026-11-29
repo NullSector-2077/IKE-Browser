@@ -904,8 +904,16 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             # 1.1.33 (the owner): the bookmarks bar and the tabs, horizontal or vertical,
             # in the navigation bar's purple
             self.bookbar.private = True
+            # 1.1.34 (the owner): every grey of the chrome in purple, each keeping its step from the
+            # others as in a normal window (the find bar and the notice bars too; the address field
+            # and the separator lines mix the same purple into their own colours)
             self._private_tint = polish.PrivateTint(self, (self.htab_row, self.tabbar, self.vtab_panel,
-                                                           self.vtabs.viewport()))
+                                                           self.vtabs.viewport(), self.findbar,
+                                                           self.repair_bar, self.lookalike_bar,
+                                                           self.secure_bar))
+            for part in (self.urlbar, self.chrome_edge, self.vtabs_edge):
+                part.private = True
+            self._private_fields()
         self._build_customise_bar()
 
     def _build_customise_bar(self):
@@ -3852,7 +3860,15 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                 and hasattr(self, "bookbar")):
             self.sync_dark_icon()
             self._sync_forward_icon()
+            if self.private:
+                self._private_fields()
         super().changeEvent(event)
+
+    def _private_fields(self):
+        """A private window's text fields: the theme's own ground in purple (1.1.34)."""
+        if self.urlbar._pill is None:            # the rounded field paints its own (polish.paint_pill)
+            polish.private_field(self.urlbar)
+        polish.private_field(self.findbar.edit)
 
     def show_reader_menu(self, *_):
         """The Reader mode button's menu (readermenu.py)."""

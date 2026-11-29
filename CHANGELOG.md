@@ -8,7 +8,13 @@
   "Private" badge of 1.1.33 is gone; in a private window the toolbar's
   "New private window" button is shown on, its icon a bright pink on a soft
   pink ground with a pink edge, the toolbar a little purple as before. The
-  button keeps it when the toolbar's buttons are moved.
+  button keeps it when the toolbar's buttons are moved. Every grey of a
+  private window's chrome is now its own purple (the owner: the same steps
+  as a dark normal window): the address field and the find bar's field, the
+  find bar and the notice bars, the separator lines beside the vertical tabs
+  and above the page take the same purple mixed into their own colours, so
+  the darker vertical tabs stay darker than the toolbar, as in a normal
+  window.
 - **The shield's number rolls** (the owner: the digits come up from
   below): when the count of blocked items changes, each digit that changes
   slides up and out while the new one rises from below, as an odometer,
