@@ -66,7 +66,9 @@ ASSETS = {"/icon.svg": ("image/svg+xml", ICON.encode()), "/shape.svg": ("image/s
           "/dot.svg": ("image/svg+xml", b'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><circle cx="19" cy="5" r="4"/></svg>'),
           "/big.webp": ("image/webp", BIG_WEBP), "/big.png": ("image/png", BIG_APNG),
           "/still.gif": ("image/gif", BIG_GIF_STILL), "/tile.gif": ("image/gif", TILE_GIF),
-          "/pic/backdrop": ("image/webp", BIG_WEBP)}
+          "/pic/backdrop": ("image/webp", BIG_WEBP),
+          "/sprite.svg": ("image/svg+xml", b'<svg xmlns="http://www.w3.org/2000/svg"><symbol id="box" viewBox="0 0 24 24">'
+                          b'<path fill="#222" d="M3 3h18v18H3z"/></symbol></svg>')}
 
 ICONS = """<!doctype html><style>
   body{background:#fff;color:#222;margin:8px;font:14px sans-serif}
@@ -80,6 +82,13 @@ ICONS = """<!doctype html><style>
   .avatar{display:inline-block;width:40px;height:40px;background-color:#e0e0e0;mask:url(/shape.svg) center/100% 100%}
   .panel{width:600px;height:90px;background-color:#ececec;mask-image:url(/shape.svg);mask-size:100% 100%}
   .cur{display:inline-block;width:20px;height:20px;background-color:currentColor;mask:url(/icon.svg) center/contain}
+  /* Wikipedia: a size as a formula, the colour from a button's rule */
+  .wicon{display:inline-block;width:calc(var(--fs,1rem) + 4px);height:calc(var(--fs,1rem) + 4px);
+    mask-image:url(/icon.svg);mask-size:contain;background-color:var(--base,#202122)}
+  .btn .wcolour{background-color:#333}
+  /* Wikipedia's search field: the mask in one rule, the size in another */
+  .smask{mask-image:url(/icon.svg);mask-size:contain}
+  .ssize{display:inline-block;width:var(--fs,1rem);height:var(--fs,1rem);background-color:#444}
 </style>
 <button id="focus" class="btn pb">Focus</button><button id="hover" class="btn pb">Hover</button>
 <button id="off" class="btn pb" disabled>Disabled</button>
@@ -88,6 +97,8 @@ ICONS = """<!doctype html><style>
   background-color:#222;mask-image:url(/icon.svg);mask-size:contain"></span>Inline</button>
 <button id="b-two" class="btn"><span id="two" class="two"></span>Two masks</button>
 <button id="b-cur" class="btn"><span id="cur" class="cur"></span>currentColor</button>
+<button id="b-wiki" class="btn"><span id="wiki" class="wicon wcolour"></span>Menu</button>
+<button id="b-search" class="btn"><span id="search" class="smask ssize"></span>Search</button>
 <button id="b-avatar" class="btn"><span id="avatar" class="avatar">AB</span>Avatar</button>
 <div id="panel" class="panel"></div>"""
 
@@ -146,7 +157,29 @@ SHADOW = """<!doctype html><style>body{background:#fff;color:#222;margin:8px}#la
   setTimeout(function () { fill(document.getElementById('late')); }, 5000);
   </script>"""
 
-PAGES = {"/icons": ICONS, "/anim": ANIM, "/pictures": PICTURES, "/shadow": SHADOW}
+# Vercel's Geist: colours as "h, s%, l%" used in hsla(var(--x), 1) (the page stayed white)
+GEIST = """<!doctype html><style>:root{--bg-value:0, 0%, 100%;--fg-value:0, 0%, 9%}
+  body{background:hsla(var(--bg-value), 1);color:hsla(var(--fg-value), 1)}</style><p id="t">Geist text</p>"""
+
+# techniques of light pages found in the review's catalogue (tests/dark_engine/techniques.py)
+TECHNIQUES = """<!doctype html><style>body{background:#fff;color:#222;margin:8px}
+  #multiply{mix-blend-mode:multiply} #black{filter:brightness(0)} #content::before{content:url(/icon.svg)}
+  #shadow{color:transparent;text-shadow:0 0 0 #333} #scroll{scrollbar-color:#ccc #fff;height:40px;overflow:auto}
+  #border{border:10px solid;border-image:linear-gradient(#fff,#eee) 1} #current{color:#f5f5f5;background:currentColor}
+  #current span{color:#222} #animated{color:#222;height:30px}</style>
+  <canvas id="chart" width="300" height="120"></canvas>
+  <img id="multiply" src="/still.gif" width="60" height="24"><img id="black" src="/still.gif" width="60" height="24">
+  <span id="content"></span><p id="shadow">Text drawn by its shadow</p><div id="scroll">a<br>b<br>c<br>d<br>e</div>
+  <div id="border">Border</div><div id="current"><span>Text on a box of the text's colour</span></div>
+  <svg id="sprite" width="24" height="24"><use href="/sprite.svg#box"/></svg>
+  <svg id="plain" width="24" height="24"><path d="M3 3h18v18H3z"/></svg><div id="animated">Animated</div>
+  <script>document.getElementById('animated').animate([{backgroundColor:'#fff'},{backgroundColor:'#fafafa'}],
+    {duration:100000,iterations:Infinity});
+  var g=document.getElementById('chart').getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,300,120);
+  g.fillStyle='#333';g.font='14px sans-serif';g.fillText('A chart drawn on white',10,20);g.fillStyle='#4e79a7';
+  g.fillRect(10,40,50,70);g.fillRect(80,60,50,50);</script>"""
+
+PAGES = {"/icons": ICONS, "/anim": ANIM, "/pictures": PICTURES, "/shadow": SHADOW, "/geist": GEIST, "/techniques": TECHNIQUES}
 
 
 @pytest.fixture
@@ -197,13 +230,14 @@ ICONS = """function s(id, ps) { return getComputedStyle(document.getElementById(
     rule: [s('rule').backgroundColor, s('b-rule').backgroundColor], inline: [s('inline').backgroundColor, s('b-inline').backgroundColor],
     two: [s('two').backgroundColor, s('b-two').backgroundColor], cur: [s('cur').backgroundColor, s('b-cur').backgroundColor],
     avatar: [s('avatar').color, s('avatar').backgroundColor], panel: s('panel').backgroundColor, at: b('hover'),
+    wiki: [s('wiki').backgroundColor, s('b-wiki').backgroundColor], search: [s('search').backgroundColor, s('b-search').backgroundColor],
     active: document.activeElement && document.activeElement.id, hovered: !!document.querySelector('#hover:hover')};"""
 
 def steps(ike, qapp, out):
     view = ike.windows[0].current_view()
     yield 500
     yield from load(view, SITE + "/icons")
-    yield 1500
+    yield 2500
     out["icons"] = yield from read(view, ICONS)
     target = view.focusProxy() or view
     view.setFocus()
@@ -214,6 +248,18 @@ def steps(ike, qapp, out):
     QTest.mouseMove(target, QPoint(int(x), int(y)))
     yield 300
     out["hovered"] = yield from read(view, ICONS)
+    yield from load(view, SITE + "/geist")
+    yield 1500
+    out["geist"] = yield from read(view, "return [getComputedStyle(document.body).backgroundColor,"
+                                         "getComputedStyle(document.getElementById('t')).color];")
+    yield from load(view, SITE + "/techniques")
+    yield 2500
+    out["techniques"] = yield from read(view, """function s(id, ps) { return getComputedStyle(document.getElementById(id), ps || null); }
+      return {multiply: s('multiply').mixBlendMode, black: s('black').filter, content: s('content', '::before').content.slice(0, 30),
+        shadow: s('shadow').textShadow, scroll: s('scroll').scrollbarColor, border: s('border').borderImageSource,
+        current: [s('current').backgroundColor, s('current').color], sprite: document.getElementById('sprite').getAttribute('class'),
+        animated: s('animated').backgroundColor, chart: document.getElementById('chart').className,
+        plain: getComputedStyle(document.querySelector('#plain path')).fill};""")
     yield from load(view, SITE + "/anim")
     yield 2500
     out["anim"] = yield from read(view, "var o = {}; ['tile','webp','apng','still','noext'].forEach(function (id) {"
@@ -261,7 +307,7 @@ def test_review_cases_with_the_dark_engine(run_ike, site):
     url, hits = site
     out = run_ike(STEPS.replace("__SITE__", url), settings={"dark_mode": "on", "dark_engine": "ike"}, timeout=240)
     i = out["icons"]
-    for k in ("rule", "inline", "two", "focus", "hover", "off"):     # the icon reads on its button made dark
+    for k in ("rule", "inline", "two", "focus", "hover", "off", "wiki", "search"):   # the icon reads on its dark button
         assert lum(i[k][1]) < 0.05 and contrast(*i[k]) >= 4.5, (k, i[k])
     assert contrast(*i["cur"]) >= 4.5, i                              # currentColor: as before
     assert lum(i["panel"]) < 0.05, i                                  # a large masked panel stays dark
@@ -269,6 +315,18 @@ def test_review_cases_with_the_dark_engine(run_ike, site):
     f, h = out["focused"], out["hovered"]
     assert f["active"] == "focus" and contrast(*f["focus"]) >= 4.5, f        # :focus-visible's own colour
     assert h["hovered"] and contrast(*h["hover"]) >= 4.5, h                 # :hover's own colour
+    g = out["geist"]                                                  # colours as "h, s%, l%"
+    assert lum(g[0]) < 0.05 and contrast(*g) >= 4.5, g
+    t = out["techniques"]                                             # the catalogue's techniques
+    assert t["multiply"] == "normal" and "invert" in t["black"] and "data:image" in t["content"], t
+    assert lum(re.search(r"rgba?\([^)]*\)", t["shadow"]).group(0)) > 0.3, t        # the shadow is the text
+    assert all(lum(c) < 0.05 for c in re.findall(r"rgba?\([^)]*\)", t["scroll"])), t
+    assert all(lum(c) < 0.05 for c in re.findall(r"rgba?\([^)]*\)", t["border"])), t
+    assert lum(t["current"][0]) < 0.05, t
+    assert "ike-de-lift" in (t["sprite"] or ""), t                    # a dark icon of a sprite file
+    assert lum(t["animated"]) < 0.05, t                               # colours animated by script
+    assert "ike-de-shot" in t["chart"], t                             # a chart on a white canvas
+    assert lum(t["plain"]) > 0.3, t                                   # an SVG with no colour: no longer black
     a = out["anim"]
     assert a["tile"].startswith('url("data:image/png'), a            # a small light texture: made dark, as before
     assert a["still"].startswith('url("data:image/png'), a           # a still GIF backdrop: made dark (was kept by its name)
@@ -279,7 +337,7 @@ def test_review_cases_with_the_dark_engine(run_ike, site):
     p = out["pictures"]
     assert "ike-de-shot" in p["shot"] and "ike-de-shot" not in p["photo"], p
     assert "rgba(0, 0, 0" in p["caption"], p                          # a caption on a background photo: halo
-    assert "invert" in p["chart"] and p["solid"] == "none", p
+    assert "invert(1)" in p["chart"] and "invert(0.9)" in p["solid"], p   # transparent: lifted; on white: as a screenshot
     s = out["shadow"]
     assert lum(s["early"]) < 0.05 and lum(s["defined"]) < 0.05, s      # attached after the start, defined late
     assert lum(out["pressed"]) < 0.05, out["pressed"]                  # found when the reader presses on it
