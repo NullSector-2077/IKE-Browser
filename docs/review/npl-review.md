@@ -221,7 +221,7 @@ here): it grows with the frames a page keeps and with the fonts installed.
 | BrowserLeaks in the first seconds of a session whose font check has not run yet (first start, fonts changed, cache cleared: the 714 built-in names only) | 251 fonts, 109 unique metrics | 65 fonts, 18 unique metrics |
 | CreepJS's font section | the same hash | the same hash |
 
-**Compatibility**: COMPAT_RESULTS
+**Compatibility** (tests/compat, the 44 sites of the campaign, real filter lists, dark mode on, 1.1.33 and 1.1.34 the same day): Kontrol identical on all 44 sites; Maximum identical except Amazon (FAIL with 1.1.33, ok with 1.1.34: the site's own variation, not attributed to the change). The failures common to both are the environment's, as in the campaign of 2026-11-28 (data centre, no GPU, software video).
 
 ## 7. Still to check on a real Arch or CachyOS computer
 
