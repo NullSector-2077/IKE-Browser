@@ -42,6 +42,10 @@
   names stay after them for the other desktops). Only the protection
   levels' shields, the containers' colours, I.K.E.'s logo and the red of
   closing and deleting keep their colours.
+- **Automatic scrolling shows KDE's sign** (the owner): the ring that marks
+  where the middle button was pressed now holds KDE's sign for moving up and
+  down, two arrows and a dot; the arrow of the way the page scrolls turns
+  blue.
 - **Calmer shield** (the owner): the ring that opened around the octagon and
   the "+N" that rose from it when something was blocked are gone; the
   octagon's safety animations (Interference, the turn to another level, its
