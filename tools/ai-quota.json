@@ -61,13 +61,13 @@
  "providers": {
   "Antigravity": {
    "what": "Gemini's free tier, used by the Antigravity agent (one session reads and edits files in several requests) and by the reviewers through the Gemini API",
-   "requests_per_day": 20,
+   "requests_per_day": 80,
    "requests_per_minute": 5,
    "tokens_per_day": null,
    "tokens_per_minute": 100000,
    "session_requests": 10,
    "verified": false,
-   "source": "ai.google.dev/gemini-api/docs/rate-limits (read on 2026-11-25): limits are per project, not per API key; no free-tier numbers are published for the text models any more (\"can be viewed in Google AI Studio\"). requests_per_day and session_requests stay this repository's own careful note of 2026-11-19; the others are careful guesses",
+   "source": "ai.google.dev/gemini-api/docs/rate-limits (read on 2026-11-25): limits are per project, not per API key; no free-tier numbers are published for the text models any more (\"can be viewed in Google AI Studio\"). requests_per_day: 80 since 2026-11-29, the day of the four models asked (Gemini 4 Hydrogen, 3.8 Flash, 3.6 Flash, 3.5 Flash Lite: tools/ai-providers.py GEMINI_MODELS): Google's quota is per model (its 429's quotaId GenerateRequestsPerDayPerProjectPerModel-FreeTier) and the free Flash models are reported at 20 requests a day each (discuss.ai.google.dev, users' reports; Google publishes no number, re-checked on 2026-11-28); the note of 2026-11-19 counted 20 for all of Gemini together, and the drill used it up with Google's busy answers while Gemini fixed its first break. One model's day used up (model_words) moves to the next model; it neither spends Gemini nor teaches its total; session_requests stays the note of 2026-11-19; the others are careful guesses",
    "headers": {},
    "day_words": [
     "PerDay",
@@ -83,6 +83,11 @@
     "rate_limit_exceeded",
     "too_many_requests"
    ],
+   "models_counted": 4,
+   "model_words": [
+    "PerModel"
+   ],
+   "model_words_source": "2026-11-28: Gemini's quota is per model (its QuotaFailure's quotaId names PerProjectPerModel): that model's quota, the next model at once",
    "day_wait_seconds": 300,
    "signals_source": "read on 2026-11-25. Google's own gemini-cli code (packages/core/src/utils/googleQuotaErrors.ts @08e9a20f, not Google's documentation): a QuotaFailure quotaId with PerDay or Daily, or 'limit: 0', is the day, read before a short retryDelay; PerMinute is a minute; a retryDelay over 300 s is the day (day_wait_seconds). The documentation lists no quotaId strings. The Interactions API (ai.google.dev/gemini-api/docs/api-errors) names them: rate_limit_exceeded and too_many_requests (a minute, a burst), quota_exceeded ('exceeded your daily quota'). generateContent's 429 RESOURCE_EXHAUSTED alone says only 'one of the API's rate limits (RPM, TPM, RPD, spend)' (aistudio.google.com/docs/api-errors.md)",
    "reset": {
