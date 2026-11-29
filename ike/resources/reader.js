@@ -97,6 +97,16 @@
     main.style.setProperty('--ike-width', WIDTHS[width]);
     document.documentElement.setAttribute('data-font', font);
   }
+  // the reader button's menu (readermenu.py) changes the look of the page being read, in I.K.E.'s world
+  var refreshTools = null;
+  window.__ikeReaderSet = function (p) {
+    if (p.theme) theme = p.theme;
+    if (p.size) size = Math.max(14, Math.min(28, p.size | 0));
+    if (p.width) width = p.width;
+    if (p.font) font = p.font;
+    apply();
+    if (refreshTools) refreshTools();
+  };
   function save() {
     if (R.prefix) console.log(R.prefix + JSON.stringify({ theme: theme, size: size, width: width, font: font }));
   }
@@ -127,6 +137,7 @@
     function refresh() {
       buttons.forEach(function (b) { if (b._pressed) b.setAttribute('aria-pressed', String(b._pressed())); });
     }
+    refreshTools = refresh;
     button('A\u2212', L.smaller, function () { size = Math.max(14, size - 1); });
     button('A+', L.larger, function () { size = Math.min(28, size + 1); });
     button(swatch('#fbfbf8'), L.light, function () { theme = theme === 'light' ? 'auto' : 'light'; },

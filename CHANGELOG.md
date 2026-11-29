@@ -4,14 +4,60 @@
 
 ### Interface
 
-- **The new tab page's menus are real menus of I.K.E.** (the owner: the
-  page's own panels did not look like the toolbar's). The gear inside the
-  clock and weather widget and the one inside the counter open a menu drawn
-  by Qt exactly as the toolbar's menus, with its switches, its choices and
-  its submenus (the weather's units); a choice is saved and the page is
-  shown again in place. The Background photo button has its own menu too:
-  choose a photo, I.K.E.'s own photo or none, its placement and its veil.
-  Only the page itself can ask for these menus (the session's key).
+- **"Edit page" on the new tab page, made after KDE Plasma's own edit
+  mode** (the owner: as when one edits KDE's desktop). A right click on an
+  empty part of the page, "Enter Edit Mode": the page zooms out on a card
+  with the toolbar as its header ("Add Elements…", "Grid", "Background
+  photo", "Reset to default layout", "Exit Edit Mode"), the page around it
+  blurred and dimmed, as Plasma does. Every element of the page (the
+  greeting, the logo, the name, the search bar, the site tiles, the
+  counter, the clock and the weather, the two buttons) can be dragged on a
+  grid it snaps to and cannot leave, the place where it lands shown while
+  it moves; beside the element under the pointer, as a KDE widget's,
+  "Configure…", its own background (with a photo) and "Remove", with round
+  handles at its corners to make it larger or smaller. "Add Elements…"
+  opens the side panel of the page's elements, as Plasma's widgets: a
+  search, each element with the desktop's icon, a green 1 on those shown;
+  one dragged onto the page goes back there. Escape, a click outside the
+  page or "Exit Edit Mode" closes it; the layout is kept, and a window of
+  another size keeps each element where it was (it sits on the grid by its
+  nearer side). Nothing changed: the page exactly as before, in the same
+  tidy column. KDE Plasma's own words in every language that has them.
+- **Each element's options with a right click, as KDE's widgets** (the
+  owner: no gear inside the widgets any more): the clock and the weather,
+  the counter, the site tiles, the logo and the greeting open their own
+  menu, a real menu of I.K.E.'s drawn by Qt as the toolbar's, ending with
+  "Remove" and "Enter Edit Mode"; a site's tile and the search box keep the
+  page's own menu. The Background photo button has its own menu on a click
+  (a photo, I.K.E.'s own or none, its placement, its veil). Every choice in
+  these menus is a switch, as in the toolbar's, never a round mark. The
+  page's own right-click menu starts with "Enter Edit Mode", "Background
+  photo" and "New tab page settings…". Only the page itself can ask for
+  these menus or change its layout (the session's key); a web page cannot.
+- **The logo's menu**: its light on or off, the whole show or only the
+  circuit, and "Calm after a while" (on by default): three pulses, then one
+  about every 12 seconds while the page stays in front.
+- **The greeting's menu**: on or off, its tone (greetings only, or also
+  friendly messages), how often a new message comes (at every new tab,
+  every hour, every two hours, once a day), the holidays to remember.
+- **The Reader mode button has its own menu**: the text of the article
+  only, its theme (automatic, light, sepia, dark), the column's width, the
+  font and the size of the text, applied at once; F9 and the page's menu
+  still switch Reader mode directly.
+- **The site tiles' icons sharp and steady** (the owner: perfect icons
+  that do not keep changing, no strange black parts). Each tile shows the
+  site's own large icon, the one it gives for a phone's home screen (its
+  home page names it, else /apple-touch-icon.png), kept apart from the
+  tabs' icons, so a site's badge, its dark variant or a passing icon no
+  longer changes the tile; it is asked for once and again after 30 days,
+  PNG and ICO only. An icon meant for a dark theme is never taken (the
+  black parts came from those). The icon is put in the page itself, so
+  the tile is drawn whole at once, with no letter first. Every icon is
+  shown whole, never cut or stretched, with the same small margin in a
+  squarer button with slightly rounded corners; a dark drawing on nothing
+  gets a light plate of its own (never dark on dark); a site with only a
+  small icon shows it at its own size, never blurred; a site with none,
+  its letter on a colour of its own, always the same.
 - **The logo on the new tab page comes alive a little more** (the owner's
   choice D, seen in a preview): in the same pulse as the circuit's light,
   which stays as it was, two lights in a lighter blue run along the logo's
@@ -20,10 +66,16 @@
   the middle; then the current reaches the letters, and I, K and E light up
   one after the other and go out slowly. Light on the computer as before:
   nothing between two pulses, nothing in a tab not shown, nothing without
-  the interface's effects or with reduced motion.
-- **No black corners behind site icons on the new tab page**: an icon on its
-  own white square was taken for a light drawing and put on a dark plate;
-  only a light drawing with empty room around it is.
+  the interface's effects or with reduced motion. Lighter than the old
+  logo: each step moves only the lights running at that moment, about 17
+  steps a second (measured with everything on and the calm rhythm: about
+  5% of one core with software drawing; the old logo about 11%).
+- **The name under the logo lights up with it** (the owner): in the same
+  pulse a pale blue light runs along the whole of "Internet Kontrol
+  Experience" from left to right, passing I, K and E as the logo's own
+  letters light up, and the K turns round once as the light goes over it;
+  then all is as before. Off with the logo's light (its menu), with only
+  the circuit, without the interface's effects or with reduced motion.
 - **The window buttons' circles centred**: the hover circle is in the middle
   of the button and the symbol's own drawing in the middle of the circle (an
   icon theme draws the minimize chevron low).
