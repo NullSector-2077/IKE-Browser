@@ -71,7 +71,7 @@ def test_wait_waits_until_the_round_ends_and_never_stops_automat():
 
 
 def test_the_workflows_wait_on_automats_branches_only_with_mains_own_tool():
-    for name, job in (("tests.yml", "main-results"), ("arch.yml", "plan")):
+    for name, job in (("tests.yml", "adopt"), ("arch.yml", "adopt")):   # the root job of each chain
         text = (ROOT / ".github" / "workflows" / name).read_text()
         body = text.split("\n  %s:\n" % job, 1)[1].split("\n\n  ", 1)[0]
         assert "python3 main-code/tools/release-round.py wait" in body and "ref: main" in body, name

@@ -87,13 +87,29 @@ jobs:
   adopt:
     name: Arch Linux already passed
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 100
     permissions:
       contents: read
       actions: read
+      pull-requests: read
     outputs:
       run: ${{ steps.take.outputs.run }}
     steps:
+      # AUTOMAT steps aside while a release is tested (the owner's rule of 2026-11-29: a release round has
+      # every machine): on AUTOMAT's own branches this waits until no release round runs (tools/release-round.py,
+      # read from main: main's code, never this branch's), at most 90 minutes, then goes on
+      - if: startsWith(github.head_ref || github.ref_name, 'automation/')
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: main
+          path: main-code
+      - name: A release round first
+        if: startsWith(github.head_ref || github.ref_name, 'automation/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: python3 main-code/tools/release-round.py wait --repo "$REPO" --minutes 90
       - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -134,30 +150,11 @@ jobs:
     needs: adopt
     if: ${{ !cancelled() && needs.adopt.outputs.run == '' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 100
-    permissions:
-      contents: read
-      actions: read
-      pull-requests: read
+    timeout-minutes: 5
     outputs:
       parts: ${{ steps.parts.outputs.matrix }}
       snapshot: ${{ steps.snapshot.outputs.snapshot }}
     steps:
-      # AUTOMAT steps aside while a release is tested (the owner's rule of 2026-11-29: a release round has
-      # every machine): on AUTOMAT's own branches this waits until no release round runs (tools/release-round.py,
-      # read from main: main's code, never this branch's), at most 90 minutes, then goes on
-      - if: startsWith(github.head_ref || github.ref_name, 'automation/')
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: main
-          path: main-code
-      - name: A release round first
-        if: startsWith(github.head_ref || github.ref_name, 'automation/')
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-        run: python3 main-code/tools/release-round.py wait --repo "$REPO" --minutes 90
       # One day of Arch's repositories for every part (and for a part run again):
       # the Arch Linux Archive's snapshot of today when it is there, else of
       # yesterday; with the testing repositories when this is arch-testing.yml's
