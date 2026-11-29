@@ -77,9 +77,58 @@ env:
   SHARDS: "4"
 
 jobs:
+  # A push to main of code that already passed this workflow on its pull request (the owner's order of
+  # 2026-11-29, tools/same-tree.py, as tests.yml): that run's record of Arch's versions is kept again under
+  # this run (the daily check reads it from main's last green run) and nothing else runs; any other run
+  # runs everything as before. Only on a push to main: main's own code.
+  adopt:
+    name: Arch Linux already passed
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      run: ${{ steps.take.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: The run that tested these files
+        id: take
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          into="$RUNNER_TEMP/adopted"
+          run=$(python3 tools/same-tree.py --repo "$REPO" --sha "$SHA" --before "$BEFORE" \
+              --workflow arch.yml --gate "Arch Linux" || true)
+          if [ -n "$run" ] && gh run download "$run" --repo "$REPO" -n arch-versions -D "$into" > /dev/null 2>&1 \
+              && [ -s "$into/arch-versions.json" ]; then
+            echo "These files passed Arch Linux in run $run (the pull request's head): taken, not run again" \
+                | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            run=""
+            echo "No earlier run of these very files: everything runs" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.take.outputs.run != ''
+        with:
+          name: arch-versions
+          path: ${{ runner.temp }}/adopted/arch-versions.json
+          if-no-files-found: error
+          retention-days: 90
+
   # The parts' matrix, from SHARDS (a matrix cannot read the workflow's env)
   plan:
     name: Arch Linux plan
+    needs: adopt
+    if: ${{ !cancelled() && needs.adopt.outputs.run == '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -402,7 +451,7 @@ jobs:
   # before it, so a cancelled or skipped part is never taken for a pass.
   arch:
     name: Arch Linux
-    needs: [plan, part]
+    needs: [adopt, plan, part]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -417,14 +466,14 @@ jobs:
           pattern: arch-*
           path: ${{ runner.temp }}/parts
       - name: Tests (Arch's Qt)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && needs.adopt.outputs.run == '' }}
         run: |
           set -o pipefail
           python3 tools/shard-tests.py verify --kind source --shards "$SHARDS" --dir "$RUNNER_TEMP/parts" \
               --collected "$RUNNER_TEMP/parts/arch-styles-0/collected.txt" --sha "$GITHUB_SHA" \
               --run-id "$GITHUB_RUN_ID" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Tests of the installed package (Arch)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && needs.adopt.outputs.run == '' }}
         run: |
           set -o pipefail
           python3 tools/shard-tests.py verify --kind installed --shards "$SHARDS" --dir "$RUNNER_TEMP/parts" \
@@ -436,7 +485,7 @@ jobs:
       # is no fault of the code: the automatic fix runs the whole run again, then
       # tells a person (tools/autofix-plan.py, gate_alone), never an AI.
       - name: The same Arch packages in every part
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && needs.adopt.outputs.run == '' }}
         run: |
           python3 -I - "$RUNNER_TEMP/parts" "$SHARDS" <<'PY'
           import json, pathlib, sys
@@ -472,6 +521,10 @@ jobs:
           python3 -I - <<'PY'
           import json, os, sys
           needs = json.loads(os.environ["NEEDS"])
+          taken = ((needs.get("adopt") or {}).get("outputs") or {}).get("run") or ""
+          if taken and (needs.get("adopt") or {}).get("result") == "success":
+              print("these files passed every part of Arch Linux in run %s: taken, nothing run again" % taken)
+              sys.exit(0)
           bad = []
           for job in ("plan", "part"):
               result = (needs.get(job) or {}).get("result") or "no result"
