@@ -31,10 +31,29 @@ mode button.
     credentials, as backgrounds are) and a logo given as a background whose
     file name contains "logo";
   - a large light backdrop behind text is made dark and keeps its details
-    (a drawing inverted, a photo dimmed).
-- Pages that are dark by their own design are recognised, also when they do
-  not declare it, and left as they are. Dark Reader's lock
-  (`<meta name="darkreader-lock">`) is honoured.
+    (a drawing inverted, a photo dimmed); one that moves (an animated GIF,
+    APNG, WebP or AVIF, told by its first bytes) is kept moving, and the
+    captions over it get a dark halo. A small light texture is made dark
+    from its first frame;
+  - a light screenshot is made dark with the page; a light photo saved as
+    PNG is told from it by its grain and kept;
+  - pictures are read from the browser's cache and decoded away from the
+    page's thread (`fetch` and `createImageBitmap`; an `<img>` for SVG and
+    for a page whose policy forbids it).
+- An icon drawn with a CSS mask (`mask-image`, at most 64 px, no text) gets
+  its colour mapped as text, with its `:hover`, `:focus-visible` and
+  `:disabled` rules.
+- What the window shows is looked at in 25 points when the page is still:
+  captions over a background photo get a dark halo, a dark chart on a
+  transparent canvas is made light, a shadow root attached late is made
+  dark.
+- A page is left as it is only when Dark Reader's lists know it (the sites
+  dark already, the hints of a site's own dark theme), when it asks for it
+  with Dark Reader's lock (`<meta name="darkreader-lock">`) or when its
+  colour scheme is `dark` (`<meta name="color-scheme">`). Any other page is
+  made dark, also a site's own dark theme with white parts left in it (the
+  owner's decision of 2026-11-29): a site dark by its own design is shown in
+  its colours by turning the Dark Engine off for it.
 - What the user writes in editors and mails keeps its colours. Printing uses
   the page's own colours.
 - Dark Reader's lists (`ike/resources/darkreader-data.json`, MIT): its fixes
@@ -49,7 +68,32 @@ mode button.
 
 - A logo from another site that does not allow it (no CORS) cannot be read,
   so it stays as it is.
-- Text drawn in a canvas (charts) is not changed.
+- Text drawn in a canvas is changed only on a chart drawn dark on a
+  transparent canvas (the whole canvas is made light).
+- An icon drawn with a mask larger than 64 px, or sized by another rule than
+  its mask's, keeps the background mapping; a `:hover` rule written before
+  the icon's own rule is not recognised.
+- A small animated light texture is shown still (its first frame, made
+  dark).
+- A shadow root attached after the first seconds, on an element that is not
+  a custom element, is found only where the window shows it or where the
+  reader presses.
+
+## Measurements (version 1.1.34, the review)
+
+Qt WebEngine 6.140.0, Chromium 140.0.7339.264, software rendering, a new
+profile for each start; Dark Reader from I.K.E. 1.1.28 (`drcompare.py`).
+
+- Speedometer 3.1 (local copy, 4 and 6 alternating rounds): the Dark Engine
+  4 to 11 % slower than the page without dark mode, Dark Reader 28 to 29 %.
+  One round varies by 5 to 10 %.
+- Load of the review's pages (`tests/dark_engine/review_fixtures.py`, 10
+  alternating loads, median; time added to the page without dark mode):
+  21 light backgrounds +13 ms (Dark Reader +48), captions on photos +25 ms
+  (+45), icons +28 ms (+48), a page of 1,300 elements +68 ms (+115).
+- The study's own figures (contrast from screenshots, pictures, frames,
+  CSP, sandbox): `tests/dark_engine/review_study.py` and
+  `review_analyse.py`; a live site: `review_live.py`.
 
 ## Measurements (version 1.1.28)
 
@@ -68,7 +112,7 @@ mode button.
 
 ## Tests and tools
 
-- Automatic tests: `test_dark_engine_experiment.py`, `test_dark_engine_hard.py`,
+- Automatic tests: `test_dark_engine_review.py`, `test_dark_engine_experiment.py`, `test_dark_engine_hard.py`,
   `test_dark_engine_detect.py`, `test_dark_engine_lists.py`,
   `test_dark_engine_panel.py`, `test_dark_csp.py`, `test_dark_blank.py`,
   `test_darklists.py`, `test_darkreader_lists.py` (docs/TESTING.md).
