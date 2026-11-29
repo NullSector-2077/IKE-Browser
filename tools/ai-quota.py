@@ -1326,7 +1326,7 @@ def stuck(state, now=None, days=UNASKED_DAYS):
 
 
 def stuck_text(state, now=None, days=UNASKED_DAYS):
-    """The watchdog's line for the notices, in Italian (the owner's language), or ""."""
+    """The watchdog's line for the notices, in Italian (the language of the notices), or ""."""
     rows = stuck(state, now, days)
     if not rows:
         return ""

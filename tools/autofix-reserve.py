@@ -254,8 +254,8 @@ You cannot open files or run anything. Everything you can see is below: the
 failure, the code it points at, and the full text of the files involved.
 Answer with ONE JSON object and nothing else:
 
-{"summary": "in Italian, plain and short (at most 10 lines), for an owner who
-  is not a programmer: what failed, why, what you changed",
+{"summary": "in Italian, plain and short (at most 10 lines), in plain words
+  with no jargon: what failed, why, what you changed",
  "fixable": true,
  "edits": [{"file": "ike/example.py",
             "find": "exact text copied from the file (several whole lines, enough to be unique)",

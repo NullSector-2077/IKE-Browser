@@ -28,7 +28,7 @@ steps, in this order:
 3. If it can be fixed in the code, make the smallest correct fix (a few lines,
    at most 5 files).
 4. Write `.autofix/summary.md` right away, in Italian, plain and short (at most
-   15 lines), for an owner who is not a programmer: what failed, why, what you
+   15 lines), in plain words with no jargon: what failed, why, what you
    changed, what you could not check.
 
 Do not try to run commands or tests: you cannot, and GitHub runs all the tests

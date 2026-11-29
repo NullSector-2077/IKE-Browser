@@ -3,8 +3,8 @@
 Read this first in every session, then README.md, ROADMAP.md (working rules,
 decisions, status) and CHANGELOG.md.
 
-- Talk to the owner in Italian: short, plain, no jargon. The owner is not a
-  programmer. Repository documentation stays in English.
+- Talk to the owner in Italian: short, plain, no jargon. Repository
+  documentation stays in English.
 - Arch Linux / CachyOS only. The multiplatform pull requests (#16, #14, #13,
   #11, #10) were closed on 2026-11-20 by the owner's decision; their branches
   (windows/port, windows/engine, linux/packages, linux/flatpak,
