@@ -10,7 +10,7 @@ decisions, status) and CHANGELOG.md.
   linux/distro-checks, automation/audit, docs/multiplatform-plan) are the
   archive: never delete them.
 - Priorities: simplicity, speed, protection, privacy. I.K.E. must run on old
-  PCs (e.g. an old processor) and on any graphics card (NVIDIA, AMD,
+  PCs (about 10-15 years old, processors without AVX2) and on any graphics card (NVIDIA, AMD,
   Intel, old and new); the web engine chooses the GPU path, no forced flags.
 - Do not change YouTube ad blocking and do not reorganize menus or settings
   without asking.
