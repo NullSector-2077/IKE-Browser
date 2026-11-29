@@ -27,10 +27,9 @@
 # [core-testing] and [extra-testing] (input testing) once a week, and when the
 # daily check finds news in [testing] (daily-check.yml, job start-arch-testing).
 # Since 2026-11-24 (the owner's priority, AUTOMAT block 1, step 1) the work is
-# split across parallel jobs in the same container: the suite on the sources in
-# SHARDS parts ("Arch Linux shard k/N"), the suite against the package built and
-# installed with pacman in SHARDS parts ("Arch Linux installed k/N"), and the
-# widget styles ("Arch Linux styles"), by whole test files balanced by their
+# split across parallel jobs in the same container: the suite against the package
+# built and installed with pacman in SHARDS parts ("Arch Linux installed k/N"),
+# and the widget styles ("Arch Linux styles"), by whole test files balanced by their
 # recorded durations (tools/shard-tests.py, tools/test-timings.json). Every part
 # installs the same packages: one day's snapshot of Arch's repositories (the Arch
 # Linux Archive, today's when it is there), chosen once by the job "plan". The job
@@ -38,6 +37,9 @@
 # every test pytest collects ran exactly once (tools/shard-tests.py verify) and
 # that every part had the same packages, and fails when any part failed, was
 # cancelled or is missing.
+# Since 2026-11-29 (the owner: shorter rounds, nothing lost) no part runs the
+# suite on the sources here: tests.yml runs it on the sources, and here every test
+# runs from the package as pacman installed it, the copy Arch's users run.
 # A failure goes to the automatic fix (tools/autofix-plan.py, "Arch Linux"):
 # pacman, mirrors, keyring or downloads are GitHub's or Arch's matter (an
 # issue, no AI); a build or test failure is fixed only when "Tests" passed on
@@ -77,9 +79,76 @@ env:
   SHARDS: "4"
 
 jobs:
+  # A push to main of code that already passed this workflow on its pull request (the owner's order of
+  # 2026-11-29, tools/same-tree.py, as tests.yml): that run's record of Arch's versions is kept again under
+  # this run (the daily check reads it from main's last green run) and nothing else runs; any other run
+  # runs everything as before. Only on a push to main: main's own code (the job runs on every event, its
+  # steps only then: GitHub skips every job after a skipped one).
+  adopt:
+    name: Arch Linux already passed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      run: ${{ steps.take.outputs.run }}
+    steps:
+      # AUTOMAT steps aside while a release is tested (the owner's rule of 2026-11-29: a release round has
+      # every machine): on AUTOMAT's own branches this waits until no release round runs (tools/release-round.py,
+      # read from main: main's code, never this branch's), at most 90 minutes, then goes on
+      - if: startsWith(github.head_ref || github.ref_name, 'automation/')
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: main
+          path: main-code
+      - name: A release round first
+        if: startsWith(github.head_ref || github.ref_name, 'automation/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: python3 main-code/tools/release-round.py wait --repo "$REPO" --minutes 90
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: The run that tested these files
+        id: take
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          into="$RUNNER_TEMP/adopted"
+          run=$(python3 tools/same-tree.py --repo "$REPO" --sha "$SHA" --before "$BEFORE" \
+              --workflow arch.yml --gate "Arch Linux" || true)
+          if [ -n "$run" ] && gh run download "$run" --repo "$REPO" -n arch-versions -D "$into" > /dev/null 2>&1 \
+              && [ -s "$into/arch-versions.json" ]; then
+            echo "These files passed Arch Linux in run $run (the pull request's head): taken, not run again" \
+                | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            run=""
+            echo "No earlier run of these very files: everything runs" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.take.outputs.run != ''
+        with:
+          name: arch-versions
+          path: ${{ runner.temp }}/adopted/arch-versions.json
+          if-no-files-found: error
+          retention-days: 90
+
   # The parts' matrix, from SHARDS (a matrix cannot read the workflow's env)
   plan:
     name: Arch Linux plan
+    needs: adopt
+    if: ${{ !cancelled() && needs.adopt.outputs.run == '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -118,9 +187,11 @@ jobs:
           python3 -I - <<'PY' | tee -a "$GITHUB_OUTPUT"
           import json, os
           n = int(os.environ["SHARDS"])
-          parts = [{"kind": "source", "shard": k, "name": "Arch Linux shard %d/%d" % (k, n)} for k in range(1, n + 1)]
-          parts += [{"kind": "installed", "shard": k, "name": "Arch Linux installed %d/%d" % (k, n)}
-                    for k in range(1, n + 1)]
+          # 2026-11-29 (the owner: shorter rounds, nothing lost): the suite as installed only. The sources
+          # run on Ubuntu (tests.yml) and the package as installed here: the sources on Arch's Qt are no
+          # copy anyone runs, and every test there runs again here, from the package pacman installed
+          parts = [{"kind": "installed", "shard": k, "name": "Arch Linux installed %d/%d" % (k, n)}
+                   for k in range(1, n + 1)]
           parts.append({"kind": "styles", "shard": 0, "name": "Arch Linux styles"})
           print("matrix=" + json.dumps({"include": parts}, separators=(",", ":")))
           PY
@@ -325,14 +396,6 @@ jobs:
       - name: The tests to run
         if: matrix.kind == 'styles'
         run: python3 tools/shard-tests.py collect --out out/collected.txt
-      - name: Tests (Arch's Qt)
-        if: matrix.kind == 'source'
-        env:
-          SHARD: ${{ matrix.shard }}
-        run: |
-          set -o pipefail
-          python3 tools/shard-tests.py run --kind source --shard "$SHARD" --shards "$SHARDS" --out out/shard -- -ra \
-              2>&1 | tee out/tests-arch.log
       # The interface in the widget styles of Arch's desktops (1.1.22): every
       # text, switch and the tab preview in each language, as the owner's KDE
       # (Breeze) and the others draw them; the run above used Qt's Fusion.
@@ -407,7 +470,7 @@ jobs:
   # before it, so a cancelled or skipped part is never taken for a pass.
   arch:
     name: Arch Linux
-    needs: [plan, part]
+    needs: [adopt, plan, part]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -421,15 +484,8 @@ jobs:
         with:
           pattern: arch-*
           path: ${{ runner.temp }}/parts
-      - name: Tests (Arch's Qt)
-        if: ${{ !cancelled() }}
-        run: |
-          set -o pipefail
-          python3 tools/shard-tests.py verify --kind source --shards "$SHARDS" --dir "$RUNNER_TEMP/parts" \
-              --collected "$RUNNER_TEMP/parts/arch-styles-0/collected.txt" --sha "$GITHUB_SHA" \
-              --run-id "$GITHUB_RUN_ID" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Tests of the installed package (Arch)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && needs.adopt.outputs.run == '' }}
         run: |
           set -o pipefail
           python3 tools/shard-tests.py verify --kind installed --shards "$SHARDS" --dir "$RUNNER_TEMP/parts" \
@@ -441,7 +497,7 @@ jobs:
       # is no fault of the code: the automatic fix runs the whole run again, then
       # tells a person (tools/autofix-plan.py, gate_alone), never an AI.
       - name: The same Arch packages in every part
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && needs.adopt.outputs.run == '' }}
         run: |
           python3 -I - "$RUNNER_TEMP/parts" "$SHARDS" <<'PY'
           import json, pathlib, sys
@@ -454,7 +510,7 @@ jobs:
               except ValueError:
                   data = {}
               records[f.parent.name] = json.dumps({k: data.get(k) for k in KEYS}, sort_keys=True)
-          want = 2 * n + 1
+          want = n + 1
           print("%d of %d parts recorded their Arch packages" % (len(records), want))
           bad = []
           if len(records) != want:
@@ -477,6 +533,10 @@ jobs:
           python3 -I - <<'PY'
           import json, os, sys
           needs = json.loads(os.environ["NEEDS"])
+          taken = ((needs.get("adopt") or {}).get("outputs") or {}).get("run") or ""
+          if taken and (needs.get("adopt") or {}).get("result") == "success":
+              print("these files passed every part of Arch Linux in run %s: taken, nothing run again" % taken)
+              sys.exit(0)
           bad = []
           for job in ("plan", "part"):
               result = (needs.get(job) or {}).get("result") or "no result"

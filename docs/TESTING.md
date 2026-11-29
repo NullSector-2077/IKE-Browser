@@ -246,3 +246,60 @@ How a test works: `tests/conftest.py` starts `ike_boot.py` with
 `IKE_TEST_HOOK=tests/harness.py`; the harness runs the test's `steps()`
 generator inside the browser (each `yield` waits that many milliseconds with
 the event loop running), saves what it recorded and closes the browser.
+
+## The draft round (2026-11-29)
+
+A **draft** pull request of a Claude session's branch (`claude/*`) does not run the whole suite at every push:
+`draft-tests.yml` runs, on one machine, only the test files that name what it changes (`tools/test-select.py`:
+the module or file name in a test, the test files named after it, the changed tests themselves). A change to
+what every test uses (`tests/conftest.py`, the harness, `ike/app.py`, the package, the test environment), or a
+selection above 40% of the suite's recorded time, runs the smoke tests only and says so.
+
+The draft round decides nothing. Its check is "draft tests"; the required check "tests" (`tests.yml`, the whole
+suite, the installed package, "Nothing gets worse") runs when the pull request is **marked ready**, and nothing
+merges without it. AUTOMAT's branches (`automation/*`) and every other pull request run the whole suite as before.
+
+For a release: open its pull request as a draft, push the fixes, then mark it ready for the one whole round.
+
+## A release round has every machine (2026-11-29)
+
+The owner's rule: AUTOMAT's work starts only when no new version is being tested. A release round is an open
+pull request to `main`, not a draft and not AUTOMAT's own, that carries another version than `main` and whose
+Tests are running. While one runs, every round of `tests.yml` and `arch.yml` on an AUTOMAT branch
+(`automation/*`) waits in its first job ("A release round first", `tools/release-round.py`, read from `main`),
+for at most 90 minutes, then goes on. AUTOMAT is delayed, never stopped. So `tests.yml` runs in 6 shards
+(`SHARDS`) for the sources and 6 for the installed package. Arch Linux stays at 4, and a release round uses
+about the 20 machines GitHub gives, with nothing queued.
+
+## Arch Linux runs the suite once, as installed (2026-11-29)
+
+`arch.yml` ran the whole suite twice: on the sources and on the package pacman installed. Since 2026-11-29 it
+runs it once, on the installed package (`Arch Linux installed k/N`), the copy Arch's users run. The sources
+run in `tests.yml`. Every test that ran on the sources on Arch runs again on the installed package there. The
+unit tests import the copy under test; the package holds the sources' own `ike/` files (`PKGBUILD`, `cp -r
+ike`). So nothing is lost, and a release round needs four machines fewer.
+
+## Even shards, with no file to keep by hand (2026-11-29)
+
+The shards are balanced by the seconds each test file took. Since 2026-11-29 the job "tests plan" brings
+`tools/test-timings.json` up to date with the durations of main's last run (the results the job "tests main
+results" already reads for "Nothing gets worse") and hands the result to every shard and to the gate (artifact
+`tests-timings`), so all of them use the same plan. Before, the file had been recorded once and named half the
+files, and one shard took 26 minutes while another took 12. The plan's log lists the 25 slowest files: those
+are the ones to shorten.
+
+## One whole round per version (2026-11-29)
+
+The owner's order: no second whole round for the same code. When a pull request is merged with a merge commit
+and its files are exactly those of its head (the pull request held `main` when its whole round ran), the push
+to `main` does not run the suite again: the job "tests already passed" (`tools/same-tree.py`) finds the run
+that passed on that head, keeps its results (`test-results`) and package (`ike-browser-package`) again under
+main's run, and the gate "tests" says which run it took. `arch.yml` does the same with "Arch Linux already
+passed" and its record of Arch's versions (`arch-versions`). The checks `tests` and `sandbox` are on the merge
+commit as before, so `tools/publish.py` and the release notice work unchanged; `sandbox` (a few minutes) still
+runs.
+
+Anything else runs everything as before: `main` moved after the pull request's round (its files then differ
+from the merge's), more than one merge pushed at once, a head whose whole round did not pass (a draft round
+alone never counts), or any doubt reading GitHub's API. So: bring a release's pull request up to date with
+`main` **before** its whole round, and merge it as soon as that round is green.

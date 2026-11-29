@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""The tests of the files a draft pull request changes (the draft round; no AI here).
+
+The owner (2026-11-29): the release work makes five or six rounds of 30 minutes in a row, and the runners are
+shared with AUTOMAT. A draft pull request of a Claude session's branch (``claude/*``) gets a short round instead:
+the test files that name what it changes, plus the changed tests themselves. It decides nothing: the whole suite
+(tests.yml, the required check "tests") runs when the pull request is marked ready, and nothing merges without it.
+AUTOMAT's own branches always run the whole suite.
+
+What a test file "names": for ``ike/<m>.py`` the module (``from ike import m``, ``ike.m``, ``ike/m.py``); for
+``ike/resources/<f>`` and every other file its file name; for ``tools/<t>.py`` its file name and its importable
+name. A change to what every test uses (tests/conftest.py, the harness, the package, ike/app.py, the workflows'
+test environment...) selects every test, and so does a selection of more than half of them.
+
+    test-select.py --base REF --head REF --out FILE
+        (one test file per line; or the line ALL, then the smoke tests the draft round runs instead)
+"""
+
+import argparse
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+EVERYTHING = ("tests/conftest.py", "tests/harness.py", "tests/desktops.py", "tests/dbus_standins.py", "ike/app.py",
+              "ike/__init__.py", "ike_boot.py", "PKGBUILD", "pyproject.toml", "tools/test-requirements.txt",
+              "tools/shard-tests.py", ".github/actions/", "ike/config.py", "ike/i18n.py")
+SHARE = 0.4                     # of the suite's recorded time (one machine instead of eight)
+DEFAULT_SECONDS = 10
+# when every test would be needed, the draft round runs these (does I.K.E. start, its first pages), and says that
+# the whole suite runs when the pull request is ready
+SMOKE = ("tests/test_startup.py", "tests/test_startpage_default.py")
+
+
+def changed(base, head, cwd=ROOT):
+    out = subprocess.run(["git", "diff", "--name-only", "%s...%s" % (base, head)], cwd=str(cwd),
+                         capture_output=True, text=True, check=False)
+    if out.returncode:
+        raise RuntimeError(out.stderr.strip()[:200])
+    return [line.strip() for line in out.stdout.splitlines() if line.strip()]
+
+
+def words_for(path):
+    """The words a test file uses when it tests this file (plain text; STEM below for the name alone)."""
+    p = Path(path)
+    out = {p.name}
+    if path.startswith("ike/") and p.suffix == ".py" and len(p.parts) == 2:
+        m = p.stem
+        out |= {"from ike import %s" % m, "ike.%s" % m, "import %s" % m, "ike/%s.py" % m}
+    if path.startswith("tools/") and p.suffix == ".py":
+        out |= {p.stem, p.stem.replace("-", "_")}
+    return out
+
+
+def select(paths, tests, timings=None):
+    """{test files} for the changed paths, or None for all of them. tests: {test file: its text}; timings: {test
+    file: seconds} (tools/test-timings.json): more than SHARE of the suite's time is all of it."""
+    if any(path == e or (e.endswith("/") and path.startswith(e)) for path in paths for e in EVERYTHING):
+        return None
+    chosen = set()
+    for path in paths:
+        if path.startswith("tests/") and path in tests:
+            chosen.add(path)
+            continue
+        if path.endswith((".md", ".txt")) and not path.startswith(("ike/", "tools/")):
+            continue                                        # the documents: no test reads them as code
+        words = words_for(path)
+        stem = Path(path).stem
+        named = re.compile(r"\b%s\b" % re.escape(stem)) if len(stem) >= 5 else None
+        flat = stem.replace("_", "").replace("-", "").lower()
+        for name, text in tests.items():
+            # the test files named after it too (ike/darkengine.js: tests/test_dark_engine_*.py)
+            by_name = len(flat) >= 5 and flat in Path(name).stem[5:].replace("_", "").lower()
+            if by_name or any(w in text for w in words) or (named and named.search(text)):
+                chosen.add(name)
+    if timings:
+        total = sum(timings.get(n, DEFAULT_SECONDS) for n in tests) or 1
+        if sum(timings.get(n, DEFAULT_SECONDS) for n in chosen) > SHARE * total:
+            return None
+    elif len(chosen) > SHARE * max(1, len(tests)):
+        return None
+    return chosen
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--base", required=True)
+    ap.add_argument("--head", default="HEAD")
+    ap.add_argument("--out", required=True)
+    a = ap.parse_args(argv)
+    tests = {"tests/" + p.name: p.read_text("utf-8", "replace") for p in sorted((ROOT / "tests").glob("test_*.py"))}
+    timings = {}
+    try:
+        import json
+        data = json.loads((ROOT / "tools" / "test-timings.json").read_text("utf-8"))
+        data = data.get("files", data) if isinstance(data, dict) else {}
+        timings = {k: float(v) for k, v in data.items() if isinstance(v, (int, float))}
+    except (OSError, ValueError, AttributeError):
+        timings = {}
+    try:
+        chosen = select(changed(a.base, a.head), tests, timings)
+    except RuntimeError as e:
+        print("the changed files could not be read (%s): all of them" % e)
+        chosen = None
+    lines = ["ALL"] + [s for s in SMOKE if s in tests] if chosen is None else sorted(chosen)
+    Path(a.out).write_text("".join(x + "\n" for x in lines), "utf-8")
+    print("the draft round: %s" % ("every test (a file every test uses changed, or more than half)" if chosen is None
+                                   else "%d test file(s): %s" % (len(chosen), ", ".join(sorted(chosen)) or "none")))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

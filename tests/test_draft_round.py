@@ -1,0 +1,51 @@
+"""The draft round (2026-11-29): a draft of a Claude session's branch runs the tests of the files it changes;
+the whole suite, the required check "tests", runs when it is ready, and AUTOMAT's branches always run it."""
+
+import importlib.util
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+WORKFLOWS = ROOT / ".github" / "workflows"
+
+
+def load():
+    spec = importlib.util.spec_from_file_location("test_select_tool", ROOT / "tools" / "test-select.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+TESTS = {
+    "tests/test_repair.py": "from ike import repair\n",
+    "tests/test_dark_engine_hard.py": "from test_security import JS\n",
+    "tests/test_fp.py": "SCRIPT = 'ike/resources/fingerprint.js'\n",
+    "tests/test_tools.py": "load('automat-recipes')\n",
+    "tests/test_other.py": "x = 1\n",
+}
+
+
+def test_the_tests_of_the_changed_files():
+    sel = load()
+    assert sel.select(["ike/repair.py"], TESTS) == {"tests/test_repair.py"}
+    assert sel.select(["ike/darkengine.js"], TESTS) == {"tests/test_dark_engine_hard.py"}      # by its name
+    assert sel.select(["ike/resources/fingerprint.js"], TESTS) == {"tests/test_fp.py"}
+    assert sel.select(["tools/automat-recipes.py"], TESTS) == {"tests/test_tools.py"}
+    assert sel.select(["tests/test_other.py"], TESTS) == {"tests/test_other.py"}
+    assert sel.select(["README.md"], TESTS) == set()
+    # what every test uses, or more than the share of the suite's time: every test
+    for path in ("tests/conftest.py", "ike/app.py", "PKGBUILD", ".github/actions/ike-test-env/action.yml"):
+        assert sel.select([path], TESTS) is None, path
+    assert sel.select(["ike/repair.py"], TESTS, {"tests/test_repair.py": 900, "tests/test_other.py": 100}) is None
+
+
+def test_the_whole_suite_decides_and_automats_branches_always_run_it():
+    tests = (WORKFLOWS / "tests.yml").read_text("utf-8")
+    draft = (WORKFLOWS / "draft-tests.yml").read_text("utf-8")
+    cond = "!(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/'))"
+    # every job the others need, and the gate, skip only a draft of claude/*; ready_for_review starts the suite
+    assert tests.count(cond) == 5 and "ready_for_review" in tests
+    assert "if: ${{ always() && %s }}" % cond in tests
+    # the draft round only for those drafts, under its own name, never the required check's
+    assert "if: ${{ github.event.pull_request.draft && startsWith(github.head_ref, 'claude/') }}" in draft
+    assert "name: draft tests" in draft and "\n    name: tests\n" not in draft
+    assert "secrets." not in draft and "permissions:\n  contents: read" in draft

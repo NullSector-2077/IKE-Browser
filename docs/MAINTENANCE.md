@@ -1226,9 +1226,9 @@ parallel jobs, with no test lost and no gate weakened:
   writes the run's `test-results` (the merged `junit.xml`,
   `junit-installed.xml`, `summary.json`, "Nothing gets worse"'s report) as
   before, and only from every shard's results.
-- `arch.yml`: in Arch's container, `Arch Linux shard k/N`, `Arch Linux
-  installed k/N` (each builds the package with makepkg and installs it with
-  pacman) and `Arch Linux styles` (the widget styles, an independent
+- `arch.yml`: in Arch's container, `Arch Linux installed k/N` (each builds the
+  package with makepkg and installs it with pacman; since 2026-11-29 the one
+  suite on Arch: the sources run in `tests.yml`) and `Arch Linux styles` (the widget styles, an independent
   collection of the tests, and the record `arch-versions` of the daily check);
   the engine's crates and build are kept in GitHub's cache by `Cargo.lock`, its
   sources and the Rust compiler. Every part installs the same packages: the job
