@@ -88,15 +88,16 @@ def test_the_gate_reads_the_taken_results_wherever_the_download_put_them(tmp_pat
     """main 530d098 (2026-11-29): a single matching artifact is downloaded straight into parts/, not into
     parts/tests-adopted/; the gate's step finds the results either way."""
     import subprocess
-
-    import yaml
-    jobs = yaml.safe_load((ROOT / ".github" / "workflows" / "tests.yml").read_text())["jobs"]
-    step = [s for s in jobs["tests"]["steps"] if s.get("name") == "Taken from the run that tested these files"][0]
+    import textwrap
+    text = (ROOT / ".github" / "workflows" / "tests.yml").read_text()
+    # the step's script, read as text (the test environment has no YAML parser)
+    body = text.split("      - name: Taken from the run that tested these files\n", 1)[1].split("\n      - ", 1)[0]
+    script = textwrap.dedent(body.split("        run: |\n", 1)[1])
     parts = tmp_path / "parts" / ("tests-adopted" if layout == "own-folder" else "")
     parts.mkdir(parents=True, exist_ok=True)
     (parts / "junit.xml").write_text("<testsuites/>")
     env = {"RUNNER_TEMP": str(tmp_path), "RUN": "7", "GITHUB_SERVER_URL": "https://x", "GITHUB_REPOSITORY": "o/r",
            "GITHUB_STEP_SUMMARY": str(tmp_path / "summary"), "PATH": "/usr/bin:/bin"}
-    done = subprocess.run(["bash", "-e", "-c", step["run"]], env=env, capture_output=True, text=True, timeout=30)
+    done = subprocess.run(["bash", "-e", "-c", script], env=env, capture_output=True, text=True, timeout=30)
     assert done.returncode == 0, done.stdout + done.stderr
     assert (tmp_path / "test-results" / "junit.xml").read_text() == "<testsuites/>"
