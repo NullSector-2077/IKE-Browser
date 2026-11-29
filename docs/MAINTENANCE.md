@@ -859,11 +859,12 @@ over a drill that runs.
 ("PyQt6 7.0 / Qt 7.0", simulated), with jeepney 1.0 moving at the same time, changes some of the
 APIs I.K.E. really uses, as such releases do: enum members renamed, methods renamed, a method that no
 longer takes a callback. The breaks touch different files of I.K.E., ordinary interface modules and
-one protected (tier A) module; some are easy (a rename the release notes name, which the recipe
-`renamed-symbol` may try before any AI), some need the AI to understand the change (a callback
-replaced by a signal; a break inside `try` that fails silently; a renamed getter in the first line
-of a handler of the protected module, where the static guard's additive rule allows only adding
-code). The list, with what each break touches, the tests
+one protected (tier A) module; some are easy (a rename the release notes name, which the recipes
+`upstream-renames` and `renamed-symbol` may try before any AI), some need the AI to understand the
+change (a callback replaced by a signal; a renamed getter in the first line of a handler of the
+protected module, where the static guard's additive rule allows only adding code). Since 2026-11-29
+the recipe `upstream-renames` also reads the renames the notes declare where no error names them (a
+break inside `try` that fails silently), in the ordinary modules only, from both releases. The list, with what each break touches, the tests
 it breaks and **the expected solution, for judging the drill**, is in `tools/automat-drill.json`
 on `main` (a drill's branch carries only the breaks: the AIs' checkout does not hold the answers).
 The scenario's release notes (also there) are what "What changed upstream" gives the AIs, read
