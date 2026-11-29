@@ -847,10 +847,10 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                   self.act_tb_send, self.act_tb_resources):
             tb.addAction(a)
         if self.private:
-            # 1.1.23: the private-browsing icon before the text, a border, and
-            # the toolbar a little purple (NavBar.tint)
-            self.private_badge = polish.PrivateBadge(T("Private"), self)
-            tb.addWidget(self.private_badge)
+            # 1.1.34 (the owner): no "Private" badge any more; the private window's own button says it,
+            # its icon a brighter pink on a soft pink ground, as a button that is on (polish.private_button),
+            # and the toolbar a little purple as before (NavBar.tint)
+            polish.private_button(tb.widgetForAction(self.act_tb_private), self.act_tb_private)
             tb.private = True
         self.menu_btn = QToolButton(self)
         self.menu_btn.setIcon(icon(("application-menu", "open-menu-symbolic"), SP.SP_TitleBarMenuButton))

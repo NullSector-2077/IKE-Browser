@@ -653,6 +653,10 @@ class WindowFeatures:
                     btn.setProperty("ike_no_arrow", True)
                     self._hover.take(btn)
         # the toolbar builds a new button whenever an action is inserted
+        if self.private and (self.act_tb_private in want_left or self.act_tb_private in want_right):
+            # the private window's own button stays on, in pink (1.1.34)
+            from . import polish
+            polish.private_button(nav.widgetForAction(self.act_tb_private), self.act_tb_private)
         for key, act in by_key.items():
             if act in want_left or act in want_right:
                 button = nav.widgetForAction(act)

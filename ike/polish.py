@@ -30,7 +30,7 @@ from PyQt6.QtGui import (
     QPen,
     QPixmap,
 )
-from PyQt6.QtWidgets import QLabel, QProxyStyle, QStyle, QStyledItemDelegate, QStyleOptionTab, QToolButton, QWidget
+from PyQt6.QtWidgets import QProxyStyle, QStyle, QStyledItemDelegate, QStyleOptionTab, QToolButton, QWidget
 
 from . import effects
 
@@ -2007,83 +2007,45 @@ class PrivateTint(QObject):
         return False
 
 
-class PrivateBadge(QLabel):
-    """"Private" in a badge on the toolbar of a private window, as Breeze marks a
-    chosen item (1.1.33, the owner's choice "A" of the preview): a light purple
-    fill, a clear purple edge, the private-browsing icon of the desktop's theme in
-    purple before the text, the text a deep purple (light themes) or a pale one
-    (dark themes), readable on its fill. A label: its text is measured as every
-    other text of the window (the text-fit tests)."""
+PRIVATE_PINK = QColor("#ff4fa8")     # the private window's own button, on (1.1.34, the owner)
 
-    PAD_X, PAD_Y, GAP, ICON = 10, 3, 6, 16
-    LIGHT_PURPLE = QColor("#b07fd0")       # the purple for dark themes (edge and icon)
 
-    def __init__(self, text, parent=None):
-        super().__init__(text, parent)
-        from .icons import themed
-        self.setObjectName("privateWindowBadge")
-        self.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.icon = themed(("view-private", "security-high"))
-        self._icon_key = None
-        self._restyle()
-
-    def dark(self):
-        return self.palette().color(QPalette.ColorRole.Window).lightnessF() < 0.5
-
-    def colours(self):
-        """(fill, edge, text, ink of the icon) for the theme in use."""
-        pal = self.palette()
-        dark = self.dark()
-        window = pal.color(QPalette.ColorRole.Window)
-        purple = self.LIGHT_PURPLE if dark else QColor(PRIVATE_PURPLE)
-        fill = effects.blend(window, PRIVATE_PURPLE, 0.22 if dark else 0.14)
-        edge = effects.blend(window, purple, 0.85)
-        from .uistyle import readable
-        text = readable(QColor("#e9dcf3") if dark else QColor("#5b2a74"), fill,
-                        pal.color(QPalette.ColorRole.WindowText))
-        return fill, edge, text, purple
-
-    def _restyle(self):
-        fill, edge, text, _ink = self.colours()
-        rtl = self.layoutDirection() == Qt.LayoutDirection.RightToLeft
-        icon_room = self.PAD_X + self.ICON + self.GAP
-        sheet = ("#privateWindowBadge { background: %s; color: %s; border: 1px solid %s; border-radius: %dpx;"
-                 " font-weight: 600; padding: %dpx %dpx %dpx %dpx; }" % (
-                     fill.name(), text.name(), edge.name(), round(RADIUS), self.PAD_Y,
-                     icon_room if rtl else self.PAD_X, self.PAD_Y, self.PAD_X if rtl else icon_room))
-        if sheet != self.styleSheet():
-            self.setStyleSheet(sheet)
-
-    def changeEvent(self, event):
-        super().changeEvent(event)
-        from PyQt6.QtCore import QEvent
-        if event.type() in (QEvent.Type.PaletteChange, QEvent.Type.LayoutDirectionChange):
-            self._restyle()          # a theme changed: the colours follow (the same sheet is not set again)
-
-    def _purple_icon(self):
-        """The icon drawn in the badge's purple (kept until the theme or the scale changes)."""
-        _fill, _edge, _text, ink = self.colours()
-        dpr = self.devicePixelRatioF()
-        key = (ink.rgba(), dpr, self.icon.cacheKey())
-        if key != self._icon_key:
-            src = self.icon.pixmap(QSize(self.ICON, self.ICON), dpr)
-            pm = QPixmap(src.size())
-            pm.setDevicePixelRatio(src.devicePixelRatio())
-            pm.fill(Qt.GlobalColor.transparent)
-            q = QPainter(pm)
-            q.drawPixmap(0, 0, src)
-            q.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
-            q.fillRect(pm.rect(), ink)
-            q.end()
-            self._icon_key, self._icon_pm = key, pm
-        return self._icon_pm
-
-    def paintEvent(self, event):
-        super().paintEvent(event)
-        p = QPainter(self)
-        r = QRect(self.PAD_X + 1, (self.height() - self.ICON) // 2, self.ICON, self.ICON)
-        p.drawPixmap(QStyle.visualRect(self.layoutDirection(), self.rect(), r), self._purple_icon())
+def pink_icon(icon, colour=PRIVATE_PINK):
+    """The icon drawn in one colour (its shape kept, its own colours left out), at the usual sizes."""
+    out = QIcon()
+    for side in (16, 22, 24, 32, 48):
+        pm = icon.pixmap(side, side)
+        if pm.isNull():
+            continue
+        tinted = QPixmap(pm.size())
+        tinted.setDevicePixelRatio(pm.devicePixelRatio())
+        tinted.fill(Qt.GlobalColor.transparent)
+        p = QPainter(tinted)
+        p.drawPixmap(0, 0, pm)
+        p.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
+        p.fillRect(tinted.rect(), colour)
         p.end()
+        out.addPixmap(tinted)
+    return out
+
+
+def private_button(button, action):
+    """In a private window (1.1.34, the owner: in place of the "Private" badge), the button that
+    opens a private window is shown on: its icon in a bright pink, on a soft pink ground with a pink
+    edge, as Breeze draws a button that is on."""
+    if not action.property("ike_pink"):
+        action.setIcon(pink_icon(action.icon()))
+        action.setProperty("ike_pink", True)
+    if button is None:
+        return
+    pink = PRIVATE_PINK
+    button.setObjectName("privateWindowButton")
+    button.setStyleSheet(
+        "#privateWindowButton { background: rgba(%d,%d,%d,0.20); border: 1px solid rgba(%d,%d,%d,0.75);"
+        " border-radius: %dpx; }"
+        "#privateWindowButton:hover { background: rgba(%d,%d,%d,0.32); }"
+        % (pink.red(), pink.green(), pink.blue(), pink.red(), pink.green(), pink.blue(), int(RADIUS - 1),
+           pink.red(), pink.green(), pink.blue()))
 
 
 # --- popups: one radius and a light shadow (1.1.23) ---------------------------------

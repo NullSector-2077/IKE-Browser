@@ -369,6 +369,53 @@ class ShieldButton(QToolButton):
         p.drawPath(self._rails_path)
         p.restore()
 
+    # 1.1.34 (the owner): a figure that changes rolls up, as on a counter: the old one leaves upwards
+    # and fades, the new one comes in from below, between the rails; figures that stay keep still
+    ROLL_MS = 320
+
+    def setText(self, text):
+        old = self.shown_text() if self.text() else ""
+        super().setText(text)
+        new = self.shown_text() if self.text() else ""
+        if old == new or not old or not new or not self._rolling_on():
+            return
+        from PyQt6.QtCore import QEasingCurve, QVariantAnimation
+        anim = getattr(self, "_roll", None)
+        if anim is None:
+            anim = self._roll = QVariantAnimation(self)
+            anim.setDuration(self.ROLL_MS)
+            anim.setStartValue(0.0)
+            anim.setEndValue(1.0)
+            anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+            anim.valueChanged.connect(self._roll_frame)
+            anim.finished.connect(self._roll_done)
+        anim.stop()
+        self._roll_from = old
+        self._roll_at = 0.0
+        anim.start()
+
+    def _rolling_on(self):
+        from . import polish
+        app = getattr(self.window(), "app", None)
+        config = getattr(app, "config", None)
+        return config is not None and self.isVisible() and polish.moving(config, "shield_count")
+
+    def _roll_frame(self, v):
+        import time
+
+        from . import polish
+        now = time.monotonic()
+        self._roll_at = float(v)
+        if now - getattr(self, "_roll_painted", -1e9) >= polish.FRAME_MS or self._roll_at >= 1.0:
+            self._roll_painted = now
+            side = min(self.width(), self.height(), self.iconSize().height())
+            self.update(self._count_area(self.icon_rect().x(), side, self.isRightToLeft()))
+
+    def _roll_done(self):
+        self._roll_from = None
+        side = min(self.width(), self.height(), self.iconSize().height())
+        self.update(self._count_area(self.icon_rect().x(), side, self.isRightToLeft()))
+
     def paintEvent(self, event):
         option = QStyleOptionToolButton()
         self.initStyleOption(option)
@@ -401,13 +448,38 @@ class ShieldButton(QToolButton):
             if not cyber:
                 p.setPen(self.palette().color(QPalette.ColorRole.ButtonText))
                 baseline = self.height() / 2 - QFontMetricsF(p.font()).tightBoundingRect(text).center().y()
-            for i, ch in enumerate(text):
-                # each sign centred in its cell: a narrow "1" moves nothing
-                centre = left + cell * (i + 0.5)
-                if cyber:
-                    cyberfont.paint(p, centre - cyberfont.width(ch, px) / 2, self.height() / 2, ch, px, colour)
+            old = getattr(self, "_roll_from", None) or ""
+            t = getattr(self, "_roll_at", 1.0) if old else 1.0
+            rise = px * 1.35                      # how far a figure travels as it rolls
+            if old and t < 1.0:
+                p.save()                          # rolling between the rails only
+                p.setClipRect(QRectF(0, self.height() / 2 - px * 0.75, self.width(), px * 1.5))
+
+            def draw(ch, centre, dy, alpha):
+                if alpha <= 0:
+                    return
+                p.setOpacity(alpha)
+                if cyber and cyberfont.usable(ch, px):
+                    cyberfont.paint(p, centre - cyberfont.width(ch, px) / 2, self.height() / 2 + dy, ch, px, colour)
                 else:
-                    p.drawText(QPointF(centre - fm.horizontalAdvance(ch) / 2, baseline), ch)
+                    p.drawText(QPointF(centre - fm.horizontalAdvance(ch) / 2, baseline + dy), ch)
+            right = self.count_end() if not self.isRightToLeft() else left + cell * len(text)
+            for k in range(max(len(text), len(old) if t < 1.0 else 0)):
+                # each sign centred in its cell, counted from the octagon: a narrow "1" moves nothing
+                centre = (right - cell * (k + 0.5)) if not self.isRightToLeft() else (left + cell * (len(text) - k - 0.5))
+                ch = text[-1 - k] if k < len(text) else ""
+                was = old[-1 - k] if k < len(old) else ""
+                if t >= 1.0 or ch == was:
+                    if ch:
+                        draw(ch, centre, 0, 1.0)
+                    continue
+                if was:
+                    draw(was, centre, -rise * t, 1.0 - t)          # the old one leaves upwards
+                if ch:
+                    draw(ch, centre, rise * (1.0 - t), t)          # the new one comes from below
+            p.setOpacity(1.0)
+            if old and t < 1.0:
+                p.restore()
         p.end()
 
 
