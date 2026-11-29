@@ -44,9 +44,9 @@ PAGES = {
                   "  c.replaceSync('#a { background-color: rgb(240, 240, 240) } #t { font-weight: bold }');"
                   "  document.adoptedStyleSheets = [c]; document.title = 'later set'; }, 300); });",
                   {"Content-Type": "application/javascript"}),
-    # a site with a dark theme of its own under the same policy, which says so (the class "dark"),
-    # is recognised and left alone (since the review of 1.1.34 only what a page says is judged)
-    "/own": ("<!doctype html><html class='dark'><head><title>own</title><link rel='stylesheet' href='/own.css'></head>"
+    # a site with a dark theme of its own under the same policy, which says so (its colour scheme),
+    # is recognised and left alone (since the review of 1.1.34: only the lists and a dark colour scheme)
+    "/own": ("<!doctype html><html><head><meta name='color-scheme' content='dark'><title>own</title><link rel='stylesheet' href='/own.css'></head>"
              + BODY, {"Content-Security-Policy": "default-src 'self'"}),
     "/own.css": ("html, body { background-color: rgb(18, 18, 18); color: rgb(238, 238, 238) }"
                  "body { min-height: 600px }", {"Content-Type": "text/css"}),
