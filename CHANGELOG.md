@@ -44,10 +44,9 @@
   closing and deleting keep their colours.
 - **Octagonal switches** (the owner: to set I.K.E. apart): every switch of
   I.K.E. (Settings, the menus, the lists) is an octagon, as I.K.E.'s shield,
-  its knob a smaller octagon, their corners just softened; the colours as
-  before, the knob in the middle of the track's height and as far from its
-  end as from its top and bottom, with a little of the track's colour all
-  round it.
+  its knob the track's own end made smaller, so the same room shows all
+  round it, along the slanted sides too; their corners just softened; the
+  colours as before.
 - **Menus put in order** (the owner): "Save as PDF…" and "Page source" have
   the same icon in every menu (the red PDF and the coloured globe); the new
   tab page's "Background photo" a line icon; "Insert a generated password"
