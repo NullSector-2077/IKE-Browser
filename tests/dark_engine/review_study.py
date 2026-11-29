@@ -172,7 +172,7 @@ READS = {
       var e = document.getElementById(id), s = getComputedStyle(e), b = e.getBoundingClientRect();
       out[id] = {color: s.color, shadow: s.textShadow, img: s.backgroundImage.slice(0, 40), cls: e.className,
                  rect: [b.left, b.top, b.width, b.height]}; }); return out;''',
-    "canvas": r'''var out = {}; ['c1','c2'].forEach(function (id) { var e = document.getElementById(id), b = e.getBoundingClientRect();
+    "canvas": r'''var out = {}; ['c1','c2','c3'].forEach(function (id) { var e = document.getElementById(id), b = e.getBoundingClientRect();
       out[id] = {cls: e.className, filter: getComputedStyle(e).filter, rect: [b.left, b.top, b.width, b.height]}; });
       out._body = getComputedStyle(document.body).backgroundColor; return out;''',
     "shadow": r'''var out = {}; ['s1','s2','s3'].forEach(function (id) { var h = document.getElementById(id), r = h.shadowRoot;
@@ -200,6 +200,7 @@ SITE = "__SITE__"
 OUTDIR = "__OUTDIR__"
 READS = __READS__
 WAIT = __WAIT__
+ONLY = [x for x in os.environ.get("REVIEW_PAGES", "").split(",") if x]
 CROSS_READ = """var i = document.getElementById('ir'), g = document.getElementById('gif');
   return {icon: getComputedStyle(i).backgroundColor, btn: getComputedStyle(document.getElementById('br')).backgroundColor,
           gif: getComputedStyle(g).backgroundImage.slice(0, 60)};"""
@@ -210,6 +211,8 @@ def steps(ike, qapp, out):
     yield 500
     hits()
     for name, code in READS.items():
+        if ONLY and name not in ONLY:
+            continue
         rec = out[name] = {}
         t0 = time.monotonic()
         ok = yield from load(view, SITE + "/" + name)

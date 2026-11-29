@@ -1049,48 +1049,40 @@
     });
     return state;
   }
-  // a chart drawn dark on a transparent canvas (its labels, axes and bars on the page's
-  // white): made light as a dark logo is. True once judged; a canvas with nothing drawn
-  // yet is looked at again, three times at most (a 3D canvas reads empty)
+  // a chart drawn dark on a transparent canvas (its labels and axes in dark grey, on
+  // the page's white): made light as a dark logo is. The canvas's own pixels (not
+  // averaged: thin text and lines would fade into the transparency): mostly
+  // transparent, some dark grey ink, hardly anything light. True once judged; a
+  // canvas with nothing drawn yet is looked at again, three times at most (a 3D
+  // canvas can read empty)
   function chart(cv) {
     var r = cv.getBoundingClientRect(), tries = (canvasTries.get(cv) || 0) + 1;
     if (r.width < 120 || r.height < 60 || tries > 3) return true;
     canvasTries.set(cv, tries);
     var d;
     try {
-      if (!chartProbe) chartProbe = new OffscreenCanvas(48, 48).getContext('2d', { willReadFrequently: true });
-      chartProbe.clearRect(0, 0, 48, 48);
-      chartProbe.drawImage(cv, 0, 0, 48, 48);
-      d = chartProbe.getImageData(0, 0, 48, 48).data;
+      if (!chartProbe) {
+        chartProbe = new OffscreenCanvas(64, 64).getContext('2d', { willReadFrequently: true });
+        chartProbe.imageSmoothingEnabled = false;
+      }
+      chartProbe.clearRect(0, 0, 64, 64);
+      chartProbe.drawImage(cv, 0, 0, 64, 64);
+      d = chartProbe.getImageData(0, 0, 64, 64).data;
     } catch (e) {
       chartProbe = null;                   // a canvas holding another site's picture cannot be read
       return true;
     }
-    var clear = 0, n = 0, sum = 0;
+    var clear = 0, n = 0, ink = 0, bright = 0;
     for (var i = 0; i < d.length; i += 4) {
       if (d[i + 3] < 30) { clear++; continue; }
       n++;
-      sum += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
+      var y = (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
+      if (y > 0.7) bright++;
+      else if (y < 0.35 && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) < 40) ink++;
     }
     if (!n) return false;
-    if (clear >= 0.5 * 2304 && sum / n < 0.35) cv.classList.add('ike-de-lift');
+    if (clear >= 0.5 * 4096 && ink >= 0.03 * n && bright <= 0.1 * n) cv.classList.add('ike-de-lift');
     return true;
-  }
-  function textsOver(box, img, r, marks) {
-    var els = box.querySelectorAll('*'), k = 0;
-    for (var j = -1; j < els.length && k < 60; j++) {
-      var e = j < 0 ? box : els[j];
-      if (e === img || (img && e.contains(img)) || e.classList.contains('ike-de-halo')) continue;
-      var words = false;
-      for (var c = e.firstChild; c; c = c.nextSibling) if (c.nodeType === 3 && c.data.trim()) { words = true; break; }
-      if (!words) continue;
-      k++;
-      var tr = e.getBoundingClientRect();
-      var ox = Math.min(tr.right, r.right) - Math.max(tr.left, r.left), oy = Math.min(tr.bottom, r.bottom) - Math.max(tr.top, r.top);
-      if (!tr.width || ox <= 0 || oy <= 0 || ox * oy < 0.5 * tr.width * tr.height) continue;
-      var tc = parse(getComputedStyle(e).color);
-      if (tc && lum(tc) >= 0.3 && marks.indexOf(e) < 0) marks.push(e);
-    }
   }
   function makeStyle() {
     var style = _create.call(document, 'style');
