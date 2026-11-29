@@ -1775,11 +1775,24 @@
   }
 
   // --- a page that is dark already is left alone --------------------------------
+  // The page says it shows a dark theme: its own attribute or class (data-theme,
+  // Bootstrap's data-bs-theme, GitHub's data-color-mode, the class "dark" of Tailwind
+  // and many others). What a page says is checked against its colours (darkPalette).
+  // A page that says nothing is made dark: the lists know the sites dark already, and
+  // the Dark Engine can be turned off for a site (the owner, 2026-11-29). Before, 25
+  // points of the window were looked at with the engine's sheet turned off: the page
+  // was matched and laid out twice more (23 ms on 1,300 elements, the review of 1.1.34).
+  var DARK_WORD = /(^|[\s_-])dark([\s_-]|$)/i;
+  function saysDark() {
+    var root = dRoot(), body = dBody(), theme = (root.getAttribute('data-theme') || '').toLowerCase();
+    if (theme === 'system') return matchMedia('(prefers-color-scheme: dark)').matches;
+    var cls = function (e) { return e && typeof e.className === 'string' ? e.className : ''; };
+    return DARK_WORD.test(theme) || DARK_WORD.test(root.getAttribute('data-bs-theme') || '') ||
+      DARK_WORD.test(root.getAttribute('data-color-mode') || '') || DARK_WORD.test(cls(root)) ||
+      DARK_WORD.test(cls(body)) || DARK_WORD.test((body && body.getAttribute('data-theme')) || '');
+  }
   function darkPalette() {
-    var theme = (dRoot().getAttribute('data-theme') || '').toLowerCase();
-    if (theme !== 'dark' && (theme !== 'system' || !matchMedia('(prefers-color-scheme: dark)').matches)) {
-      return false;
-    }
+    if (!saysDark()) return false;
     // Verify a declared palette against the author's canvas colors. Our
     // temporary cover and default foreground would otherwise bias the result.
     var sheet = baseSheet || (baseEl && baseEl.sheet);
@@ -1797,80 +1810,6 @@
       if (sheet) sheet.disabled = false;
     }
   }
-  // A page built dark without saying so: its own colours are looked at where the
-  // reader sees them. 25 points of the window; at each, the background really
-  // drawn there (the element's and its ancestors' colours, translucent ones
-  // blended, down to the page's canvas). Dark when nearly every point is dark
-  // and the text there reads light. Pictures do not count (a dark photo on a
-  // light page is not a dark page). The engine's own cover is left out.
-  function canvasColor() {
-    var scheme = getComputedStyle(dRoot()).colorScheme || '';
-    return /^\s*dark\b|only dark/.test(scheme) ? [18, 18, 18, 1] : [255, 255, 255, 1];
-  }
-  function drawnBackground(el, canvas) {
-    var layers = [];
-    for (var x = el; x && x.nodeType === 1; x = x.parentElement) {
-      var c = parse(getComputedStyle(x).backgroundColor);
-      if (c && c[3] > 0) {
-        layers.push(c);
-        if (c[3] >= 0.95) break;
-      }
-    }
-    var out = layers.length && layers[layers.length - 1][3] >= 0.95 ? layers.pop() : canvas;
-    for (var i = layers.length - 1; i >= 0; i--) {
-      var l = layers[i];
-      out = [l[0] * l[3] + out[0] * (1 - l[3]), l[1] * l[3] + out[1] * (1 - l[3]), l[2] * l[3] + out[2] * (1 - l[3]), 1];
-    }
-    return out;
-  }
-  function looksDark() {
-    var t0 = performance.now();
-    try { return looksDarkNow(); } finally { stats.looks++; stats.looksMs += performance.now() - t0; }
-  }
-  function looksDarkNow() {
-    if (!dBody() || innerWidth < 8 || innerHeight < 8) return false;
-    var sheet = baseSheet || (baseEl && baseEl.sheet);
-    if (sheet) sheet.disabled = true;
-    try {
-      var canvas = canvasColor(), dark = 0, seen = 0, w = innerWidth, h = innerHeight;
-      // a frame shows its parent through a transparent canvas: only an opaque one counts
-      if (window !== window.top) {
-        var own = drawnBackground(dBody(), [0, 0, 0, 0]);
-        if (own[3] < 0.95) return false;
-      }
-      // three points first (the middle, the top, the left): two light ones and
-      // the page cannot be dark at 85 % of the points
-      var light = 0, quick = [[2, 2], [2, 0], [0, 2]];
-      for (var q = 0; q < quick.length; q++) {
-        var qe = _efp.call(document, (quick[q][0] + 0.5) * w / 5, (quick[q][1] + 0.5) * h / 5);
-        if (qe && lum(drawnBackground(qe, canvas)) >= 0.2 && ++light >= 2) return false;
-      }
-      for (var iy = 0; iy < 5; iy++) {
-        for (var ix = 0; ix < 5; ix++) {
-          var el = _efp.call(document, (ix + 0.5) * w / 5, (iy + 0.5) * h / 5);
-          if (!el || el.tagName === 'IMG' || el.tagName === 'VIDEO' || el.tagName === 'CANVAS') continue;
-          var bg = drawnBackground(el, canvas), lb = lum(bg);
-          seen++;
-          if (lb >= 0.2) continue;
-          var fg = parse(getComputedStyle(el).color);
-          if (fg && fg[3] > 0.3 && contrast(fg, bg, lb) < 3) continue;     // dark text on dark: not a theme
-          dark++;
-        }
-      }
-      if (seen < 8 || dark < 0.85 * seen) return false;
-      // a dark hero, splash or scrim filling the window over a light page is not a
-      // dark page: the page's own background must be dark too, or the page no
-      // taller than what is seen, all of it dark
-      var bodyBg = drawnBackground(dBody(), canvas);
-      if (lum(bodyBg) < 0.2) return true;
-      var root = dRoot();
-      return dark === seen && Math.max(root.scrollHeight, dBody().scrollHeight) <= h * 1.5;
-    } catch (e) {
-      return false;
-    } finally {
-      if (sheet) sheet.disabled = false;
-    }
-  }
   function isDarkAlready() {
     // the page's own scheme is judged, not the dark one given to a page left as it is
     if (!schemeSheet) return judgeDarkAlready();
@@ -1884,7 +1823,7 @@
     var m = dq('meta[name="color-scheme"]');
     if (m && /^\s*(?:only\s+dark|dark(?:\s+only)?)\s*$/i.test(m.content)) return true;
     var hint = fix.hint;
-    if (!hint) return (window === window.top && darkPalette()) || looksDark();
+    if (!hint) return window === window.top && darkPalette();
     if (hint.noDarkTheme || (window !== window.top && !hint.iframe)) return false;
     if (hint.systemTheme && matchMedia('(prefers-color-scheme: dark)').matches) return true;
     if (!hint.target || !hint.match || !hint.match.length) return false;
@@ -2206,10 +2145,10 @@
   // --- an early start: the page is darkened while it arrives -----------------------
   // A page that comes slowly (a big shop) was drawn with its own light panels until
   // DOMContentLoaded: seconds of white. As soon as its <body> exists and its style
-  // sheets are there, a page that is plainly light is darkened at once, and what
-  // arrives after is handled as it comes. Anything that may say "dark already"
-  // (Dark Reader's lock, a dark colour scheme, a dark theme marker, a hint of the
-  // lists, a dark canvas or body) leaves the judgement to DOMContentLoaded, as before.
+  // sheets are there, the page is darkened at once, and what arrives after is
+  // handled as it comes. Anything that says "dark already" (Dark Reader's lock, a
+  // dark colour scheme, a dark theme marker, a hint of the lists) leaves the
+  // judgement to DOMContentLoaded, as before.
   var earlyWatch = null, earlyDone = false;
   function earlyLight() {
     if (dq('meta[name="darkreader-lock"]')) return false;
@@ -2217,17 +2156,7 @@
     if (m && /dark/i.test(m.content || '')) return false;
     if (!LOOK.detect || siteFix.chosen) return true;
     if (fix.hint && !fix.hint.noDarkTheme) return false;
-    var root = dRoot();
-    if (/dark/i.test((root.getAttribute('data-theme') || '') + ' ' + (root.className && root.className.baseVal === undefined ? root.className : ''))) return false;
-    var sheet = baseSheet || (baseEl && baseEl.sheet);
-    if (sheet) sheet.disabled = true;
-    try {
-      return lum(drawnBackground(dBody(), canvasColor())) >= 0.2;
-    } catch (e) {
-      return false;
-    } finally {
-      if (sheet) sheet.disabled = false;
-    }
+    return !saysDark();                     // what it says is judged at DOMContentLoaded
   }
   function early() {
     if (off || ready.done || earlyDone || !dBody() || sheetsPending()) return;
