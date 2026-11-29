@@ -16,11 +16,17 @@
 # names the steps the categories of tools/test-categories.py read (job "tests",
 # step "Lint", "Tests", "Nothing gets worse"...), keeps the run's "test-results"
 # as before, and fails when any part failed, was cancelled or is missing.
+# Since 2026-11-29 (the owner: faster release rounds, more room for AUTOMAT) a DRAFT pull request of a Claude
+# session's branch (claude/*) does not run this workflow: draft-tests.yml runs the tests of the files it changes
+# on one machine. This workflow, the required check "tests", runs when it is marked ready, and nothing merges
+# without it. AUTOMAT's branches and every other pull request run the whole suite as before.
 name: Tests
 
 on:
   pull_request:
     branches: [main]
+    # ready_for_review: a draft of a Claude session (draft-tests.yml) gets the whole suite when it is marked ready
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
   workflow_dispatch:
@@ -47,6 +53,8 @@ jobs:
   # code: no checkout, only gh. What it reads goes to the job "tests checks" as an artifact of this run.
   main-results:
     name: tests main results
+    # a draft of a Claude session's branch runs draft-tests.yml instead (the whole suite when it is ready)
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -93,6 +101,8 @@ jobs:
   # The shards' numbers, from SHARDS (a matrix cannot read the workflow's env)
   plan:
     name: tests plan
+    # a draft of a Claude session's branch runs draft-tests.yml instead (the whole suite when it is ready)
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -108,6 +118,8 @@ jobs:
   # and the one every "tests installed" shard tests (by its sha256)
   package:
     name: tests package
+    # a draft of a Claude session's branch runs draft-tests.yml instead (the whole suite when it is ready)
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
@@ -602,6 +614,8 @@ jobs:
   # only on those branches)
   base-tests:
     name: tests of the starting commit
+    # a draft of a Claude session's branch runs draft-tests.yml instead (the whole suite when it is ready)
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
     runs-on: ubuntu-24.04
     # the whole suite of the starting commit, in one job
     timeout-minutes: 100
@@ -694,7 +708,7 @@ jobs:
   # skipped here (not verified); failed there, failed here.
   tests:
     needs: [plan, package, shard, installed, checks, base-tests]
-    if: always()
+    if: ${{ always() && !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

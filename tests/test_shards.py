@@ -325,7 +325,11 @@ def test_tests_yml_gate_is_the_required_check_and_fails_on_anything_missing():
     # it never fails (anything unread is a notice), and has no if either
     assert set(jobs) == {"main-results", "plan", "package", "shard", "installed", "checks", "base-tests", "tests",
                          "hand-over", "merge-ready"}
-    assert "needs: main-results" in jobs["checks"] and "\n    if:" not in jobs["main-results"].split("steps:", 1)[0]
+    # (since 2026-11-29 its one condition skips the whole chain for a draft of a Claude session, draft-tests.yml)
+    head = jobs["main-results"].split("steps:", 1)[0]
+    assert "needs: main-results" in jobs["checks"] and head.count("\n    if:") == 1 and \
+        "\n    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && " \
+        "startsWith(github.head_ref, 'claude/')) }}\n" in head
     assert "exit 1" not in jobs["main-results"] and "if-no-files-found: ignore" in jobs["main-results"]
     # one number of shards, for both kinds of shard, read by the plan, the shards and the gate
     assert len(re.findall(r'^  SHARDS: "(\d+)"$', text, re.M)) == 1 and text.count("SHARDS:") == 1
@@ -338,7 +342,10 @@ def test_tests_yml_gate_is_the_required_check_and_fails_on_anything_missing():
     gate = jobs["tests"]
     # the job's name is "tests": no other name (main's protection asks for the check "tests")
     assert "\n    name:" not in gate.split("steps:", 1)[0]
-    assert "needs: [plan, package, shard, installed, checks, base-tests]" in gate and "\n    if: always()\n" in gate
+    # always(), but for a draft of a Claude session (2026-11-29, draft-tests.yml): then no part runs at all
+    assert "needs: [plan, package, shard, installed, checks, base-tests]" in gate and \
+        "\n    if: ${{ always() && !(github.event_name == 'pull_request' && github.event.pull_request.draft && " \
+        "startsWith(github.head_ref, 'claude/')) }}\n" in gate
     source = gate.split("- name: Tests\n", 1)[1].split("\n      - ", 1)[0]
     assert "if: ${{ !cancelled() }}" in source and "set -o pipefail" in source
     assert "tools/shard-tests.py verify --kind source" in source and "--jobs-result \"$RESULT\"" in source
@@ -354,9 +361,14 @@ def test_tests_yml_gate_is_the_required_check_and_fails_on_anything_missing():
     for job in ("plan", "package", "shard", "installed", "checks", "base-tests"):
         assert '"%s"' % job in final, job
     assert 'if result != "success":' in final
-    # nothing on the way can be skipped (a skipped need would skip merge-ready): only the gate has an if
+    # nothing on the way can be skipped (a skipped need would skip merge-ready): only the gate has an if, and the
+    # roots of the chain the one condition that skips all of it for a draft of a Claude session (2026-11-29)
+    draft = ("\n    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft && "
+             "startsWith(github.head_ref, 'claude/')) }}\n")
     for name in ("plan", "package", "shard", "installed", "checks", "base-tests"):
-        assert "\n    if:" not in jobs[name].split("steps:", 1)[0], name
+        head = jobs[name].split("steps:", 1)[0]
+        assert head.count("\n    if:") == (1 if name in ("plan", "package", "base-tests") else 0), name
+        assert name not in ("plan", "package", "base-tests") or draft in head, name
     assert "needs: tests" in jobs["hand-over"] and "needs: tests" in jobs["merge-ready"]
 
 

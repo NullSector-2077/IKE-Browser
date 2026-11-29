@@ -243,3 +243,17 @@ How a test works: `tests/conftest.py` starts `ike_boot.py` with
 `IKE_TEST_HOOK=tests/harness.py`; the harness runs the test's `steps()`
 generator inside the browser (each `yield` waits that many milliseconds with
 the event loop running), saves what it recorded and closes the browser.
+
+## The draft round (2026-11-29)
+
+A **draft** pull request of a Claude session's branch (`claude/*`) does not run the whole suite at every push:
+`draft-tests.yml` runs, on one machine, only the test files that name what it changes (`tools/test-select.py`:
+the module or file name in a test, the test files named after it, the changed tests themselves). A change to
+what every test uses (`tests/conftest.py`, the harness, `ike/app.py`, the package, the test environment), or a
+selection above 40% of the suite's recorded time, runs the smoke tests only and says so.
+
+The draft round decides nothing. Its check is "draft tests"; the required check "tests" (`tests.yml`, the whole
+suite, the installed package, "Nothing gets worse") runs when the pull request is **marked ready**, and nothing
+merges without it. AUTOMAT's branches (`automation/*`) and every other pull request run the whole suite as before.
+
+For a release: open its pull request as a draft, push the fixes, then mark it ready for the one whole round.

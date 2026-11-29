@@ -1,0 +1,66 @@
+# The draft round (the owner, 2026-11-29: faster release rounds, more room for AUTOMAT on the shared runners).
+# A DRAFT pull request of a Claude session's branch (claude/*) runs, on one machine, only the test files that name
+# what it changes (tools/test-select.py); when every test would be needed it runs the smoke tests and says so.
+# It decides nothing: its check is "draft tests", never the required "tests". The whole suite (tests.yml) runs
+# when the pull request is marked ready, and nothing merges without it. AUTOMAT's own branches never come here.
+name: Draft tests
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, converted_to_draft]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: draft-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  QTWEBENGINE_DISABLE_SANDBOX: "1"
+
+jobs:
+  draft:
+    name: draft tests
+    if: ${{ github.event.pull_request.draft && startsWith(github.head_ref, 'claude/') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: The tests of the changed files
+        id: select
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          python3 tools/test-select.py --base "$BASE" --head HEAD --out "$RUNNER_TEMP/selected.txt"
+          if head -n 1 "$RUNNER_TEMP/selected.txt" | grep -qx ALL; then echo "all=true" >> "$GITHUB_OUTPUT"; fi
+          grep -v -x ALL "$RUNNER_TEMP/selected.txt" > "$RUNNER_TEMP/run.txt" || true
+          echo "count=$(wc -l < "$RUNNER_TEMP/run.txt" | tr -d ' ')" >> "$GITHUB_OUTPUT"
+      - name: Test environment
+        if: steps.select.outputs.count != '0'
+        uses: ./.github/actions/ike-test-env
+      - name: Draft round
+        if: steps.select.outputs.count != '0'
+        run: xargs -d "\n" -a "$RUNNER_TEMP/run.txt" python -m pytest -q -p no:cacheprovider
+      - name: What this round was
+        if: always()
+        env:
+          ALL: ${{ steps.select.outputs.all }}
+          COUNT: ${{ steps.select.outputs.count }}
+        run: |
+          {
+            echo "### Draft round"
+            echo
+            if [ "$ALL" = "true" ]; then
+              echo "A file every test uses changed: only the smoke tests ran here."
+            else
+              echo "${COUNT:-0} test file(s) of the changed files ran here."
+            fi
+            echo
+            echo "This round decides nothing. The whole suite (Tests) runs when the pull request is marked ready."
+          } >> "$GITHUB_STEP_SUMMARY"
