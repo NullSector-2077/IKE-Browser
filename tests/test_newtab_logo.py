@@ -75,8 +75,12 @@ def test_the_pulse_runs_the_rim_the_circuit_and_the_letters_in_order():
     # the circuit's light is all there (traces, the meeting in the middle, the pads)
     for part in ('class="lg-t lg-far"', 'class="lg-t lg-core"', 'class="lg-meet lg-core"', 'class="lg-pads lg-core"'):
         assert part in glow, part
-    # the rim: two halves from the top (627, 31.5) to the bottom, in every layer
-    assert glow.count('<path d="M627 31.5 H868') == 4 and glow.count('<path d="M627 31.5 H386') == 4
+    # the rim: two halves from the top (627, 31.5) to the bottom, one smooth trail of many faint dashes
+    # (the owner: no visible pieces), a blurred halo and a white head
+    assert glow.count('d="M627 31.5 H868') == glow.count('d="M627 31.5 H386') >= 12
+    assert "H386 L31.5 868 V386 L386 31.5 H627" in glow           # the whole round, back to the top
+    assert 'class="lg-r-trail"' in glow and 'class="lg-r-head"' in glow and 'class="lg-r-halo"' in glow
+    assert 'feGaussianBlur' not in glow and '<mask' not in glow          # light on the computer (the measure)
     assert 'class="lg-r-meet" cx="627" cy="1222.5"' in glow
     # the letters: I first, then K, then E, after the meeting in the middle (1.217 s)
     delays = {k: float(v) for k, v in re.findall(r'class="lg-([ike])" d="[^"]*" style="animation-delay:([\d.]+)s"', glow)}

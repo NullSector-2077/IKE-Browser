@@ -235,7 +235,17 @@ DEFAULTS = {
     "urlbar_width_117": False,          # the old default of 60 was moved to 50 once (1.1.7)
     "newtab_clock": True,               # clock and date on the new tab page
     "newtab_greeting": True,            # a greeting top left on the new tab page (see greeting.py)
+    "newtab_logo_fx": "full",           # the logo's light: full (rim, circuit, grid, letters) | circuits | off (1.1.34)
+    "newtab_logo_calm": True,           # after three pulses, one about every 12 s (1.1.34: light on the computer)
     "newtab_greeting_tone": "friendly",  # "friendly" (also short friendly lines) or "greetings" (only the greeting)
+    "newtab_greeting_every": 120,       # how long a friendly line stays, minutes: 0 (every new tab), 60, 120, 1440
+    # 1.1.34: the page's own layout, set in "Edit page" (made after KDE Plasma's edit mode, newtab.layout):
+    # where each element moved sits on the page's grid, the elements removed, their sizes, those without
+    # their own background; nothing set: the page as it always was
+    "newtab_layout": {},
+    "newtab_hidden": [],
+    "newtab_size": {},
+    "newtab_plain": [],
     "greeting_holidays": [],            # the traditions whose holidays are greeted: none unless chosen (greeting.py)
     "greeting_state": {},               # what the greeting remembers, local only (greeting.py)
     "newtab_weather": True,             # weather on the new tab page (needs a city, see weather.py)

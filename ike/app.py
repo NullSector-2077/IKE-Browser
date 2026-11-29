@@ -71,6 +71,7 @@ class IkeApp(QObject):
         self.font_check.start()
         self.shields.open_requested.connect(self._open_from_newtab, Qt.ConnectionType.QueuedConnection)
         self.shields.menu_requested.connect(self._menu_from_newtab, Qt.ConnectionType.QueuedConnection)
+        self.shields.edit_mode.connect(self._edit_mode_from_newtab, Qt.ConnectionType.QueuedConnection)
         self.shields.engine_chosen.connect(self._engine_from_newtab, Qt.ConnectionType.QueuedConnection)
         from .userscripts import UserScripts
         self.userscripts = UserScripts(self)
@@ -273,11 +274,17 @@ class IkeApp(QObject):
             w.sync_urlbar()
             w.refresh_lookalike()
 
-    def _menu_from_newtab(self, which, x, y, top):
-        """A widget's gear (or the photo's button) on the new tab page: its menu (newtabmenu.py)."""
+    def _menu_from_newtab(self, which, x, y, top, editing=False):
+        """An element's menu asked for on the new tab page (a right click on it, "Configure" in
+        "Edit page", the photo's button): its menu (newtabmenu.py)."""
         win = self.active_window()
         if win is not None:
-            win.show_newtab_menu(which, x, y, top)
+            win.show_newtab_menu(which, x, y, top, editing)
+
+    def _edit_mode_from_newtab(self, on):
+        """"Edit page" closed on a new tab page (1.1.34): every new tab page drawn again with its layout."""
+        if not on:
+            self.reload_newtabs()
 
     def _open_from_newtab(self, what):
         """The Settings button of the new tab page, or its background photo button."""

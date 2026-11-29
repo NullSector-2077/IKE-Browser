@@ -35,21 +35,32 @@ input:focus{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(-
 .tile>a:first-child:hover,.tile>a:first-child:focus-visible,.tile .open:hover,.tile .open:focus-visible{color:var(--fg);outline:none}
 .tile .open:hover .ico,.tile .open:focus-visible .ico{border-color:var(--acc);color:var(--fg)}
 /* the buttons of the page (the sites, Settings, the background photo), the owner's choice C of the next
-   version: a frosted glass in the page's colour with a thin edge (as the page's groups of text), and
-   behind a site's icon a light plate, dark only for an icon that is a light drawing on nothing
-   (newtab.light_logo), so every icon stands out with its own colours */
+   version: a frosted glass in the page's colour with a thin edge (as the page's groups of text); behind a
+   site's icon a clear glass plate since 1.1.34 (below; newtab.light_logo still marks a light drawing) */
 .ico{position:relative;display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:8px;
  background:color-mix(in srgb,var(--bg) 55%,transparent);border:1px solid color-mix(in srgb,var(--fg) 24%,transparent);
  -webkit-backdrop-filter:blur(12px) saturate(140%);backdrop-filter:blur(12px) saturate(140%);
  box-shadow:0 1px 3px rgba(0,0,0,.25);color:var(--fg);font-size:20px;font-weight:600;
  transition:border-color .12s,box-shadow .14s,transform .14s,filter .12s}
-.tile .ico::before{content:"";position:absolute;inset:9px;border-radius:7px;background:#f4f5f6;
- box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
-.tile .ico.light::before{background:#2b2f33;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+/* 1.1.34 (the owner: the tiles' icons perfect, never changing, never altered): each site's own large icon
+   (favicons.Favicons.tile, put in the page itself: drawn whole at once), whole and undistorted, in a squarer
+   button with slightly rounded corners, always with the same small margin around it, so every tile looks
+   alike: an app's square icon keeps its own rounded corners, a drawing on nothing sits on the button's
+   glass, a dark drawing on a light inner plate (never dark on dark), a small icon at its own size (never
+   blurred); a site with no icon: its letter on its own colour (newtab.letter_colour) */
+.tile .ico.sq{width:58px;height:58px;border-radius:8px;overflow:hidden;
+ background:color-mix(in srgb,var(--bg) 62%,transparent);-webkit-backdrop-filter:blur(12px) saturate(140%);
+ backdrop-filter:blur(12px) saturate(140%);border:1px solid color-mix(in srgb,var(--fg) 24%,transparent);
+ box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.tile .ico.sq img{position:static;width:44px;height:44px;object-fit:contain;margin:0;border-radius:6px}
+.tile .ico.sq.tr img{border-radius:0}
+.tile .ico.sq.dk img{background:rgba(246,247,248,.95);border-radius:6px;padding:4px}
+.tile .ico.sq.sm img{width:32px;height:32px;border-radius:0}
+.tile .ico.sq.lt{background:var(--c);border-color:transparent}
+.tile .ico.sq.lt i{color:#fff;font-size:23px;font-weight:600}
+.tile>a:first-child:hover .ico.sq,.tile>a:first-child:focus-visible .ico.sq{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc),0 4px 14px rgba(0,0,0,.45)}
 .tile.add .ico::before{display:none}
 .ico i{position:relative;font-style:normal}
-.tile .ico i{color:#232627}
-.tile .ico.light i{color:#fcfcfc}
 .tile.add .ico i{color:inherit}
 .ico img{position:absolute;z-index:1;width:28px;height:28px;inset:0;margin:auto;background:transparent}
 .tile>a:first-child:active .ico,.tile .open:active .ico,.nt-btn:active .ico{transform:translateY(1px);filter:brightness(.92)}
@@ -61,7 +72,7 @@ input:focus{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(-
 .hide:hover{color:var(--fg);border-color:var(--acc)}
 /* 1.1.24: the Add tile is as visible as the Settings button: solid border, the + and the name in the text colour */
 .tile.add .open{color:var(--fg)}
-.tile.add .ico{font-size:26px;font-weight:400}
+.tile.add .ico{font-size:26px;font-weight:400;width:58px;height:58px;border-radius:8px}
 .tile.add input{display:none;position:absolute;top:66px;left:50%;transform:translateX(-50%);width:220px;z-index:2;
  font-size:13px;padding:7px 10px}
 .tile.add.on input{display:block}
@@ -185,26 +196,10 @@ input:focus{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(-
    small words elsewhere */
 .tile>a:first-child,.tile .open{color:var(--fg)}
 .tile .name{font-weight:500}
-/* the widgets' gears: each opens its widget's menu, a real menu of I.K.E.'s (newtabmenu.py); the gear's
-   colours come from --m-* (newtab.menu_style), the toolbar's menus' own */
-.np-wrap{position:relative;display:flex;align-items:center}
-.corner .np-wrap{position:static}
-/* the gear inside its group, top left (the owner's choice): the group keeps its content and its place,
-   a little more room on its left */
+/* 1.1.34: no gear inside the widgets (the owner): each element's options open with a right click on it, or
+   with "Configure" beside it in "Edit page", as KDE's widgets (the page's script at the end, newtabmenu.py) */
 .stats{position:relative}
-.corner .np-gear{position:absolute;left:7px;top:7px;margin:0}
-.stats .np-wrap{position:absolute;left:7px;top:7px;margin:0}
-.glass .corner{padding:8px 14px 8px 40px}
-.glass .stats{padding:8px 18px 8px 44px}
-body:not(.glass) .corner{padding-left:40px}
-body:not(.glass) .stats{padding-left:44px}
-.np-gear{display:flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;
- border-radius:var(--m-sel-radius);border:1px solid color-mix(in srgb,var(--m-fg) 24%,transparent);
- background:color-mix(in srgb,var(--m-bg) 55%,transparent);color:var(--m-fg);cursor:pointer;
- transition:border-color .12s,background-color .12s}
-.np-gear svg{width:16px;height:16px}
-.np-gear:hover,.np-gear:focus-visible{background:var(--m-sel-fill);border-color:var(--m-sel-line);outline:none}
-@media (prefers-reduced-motion:reduce){.np-gear{transition:none}}
+.glass .corner{padding:8px 14px}
 /* 1.1.31 (the owner): the logo's circuit lights up while the new tab is shown: a light of about 3 s, then 2 s of rest, a
    light runs along its traces, from the main lines to the pads, which flash. Only with "Interface
    effects" on (that is also off with reduced motion asked and with the battery saver at work); nothing
@@ -245,20 +240,46 @@ body:not(.glass) .stats{padding-left:44px}
 .logo-glow.on .lg-pads.lg-far path{animation-name:ike-pad-bloom;animation-duration:.95s}
 /* 1.1.34 (the owner): the logo's light rim runs as the octagon in the address bar does: two lights start
    together at the top, run along the light blue rim in opposite directions, each with its trail, and
-   meet at the bottom in a small flash as the circuit's lights meet in the middle; in a lighter blue than
-   the rim, to be seen. Every layer's head is at the same place: its dash starts --dl before it */
+   meet at the bottom in a small flash as the circuit's lights meet in the middle, then go on, each round
+   the other half, at the same even speed, and meet again at the top where they started; in a lighter blue than
+   the rim, to be seen. One smooth trail (the owner: no visible pieces): faint dashes of growing length
+   whose heads are at the same place (each starts --dl before it), so the light adds up near the head
+   and fades evenly towards the tail; a soft blurred halo around it and a white head */
 .lg-rim path{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:calc(var(--dl) * 1px) 5000px;
  stroke-dashoffset:calc(var(--dl) * 1px);opacity:0}
-.lg-r-far path{stroke:#9be9ff;stroke-width:84;stroke-opacity:.34}
-.lg-r-near path{stroke:#b4efff;stroke-width:52;stroke-opacity:.6}
-.lg-r-core path{stroke:#dcf8ff;stroke-width:30;stroke-opacity:.95}
-.lg-r-hot path{stroke:#ffffff;stroke-width:13}
-.lg-r-meet{fill:#e9fbff;opacity:0;transform-box:fill-box;transform-origin:center}
+.lg-r-halo path{stroke:#9be9ff;stroke-width:64;stroke-opacity:.14}
+.lg-r-trail path{stroke:#c9f4ff;stroke-width:26;stroke-opacity:.22}
+.lg-r-head path{stroke:#ffffff;stroke-width:16;stroke-opacity:.95}
+.lg-r-meet{fill:#d2f6ff;fill-opacity:.7;opacity:0;transform-box:fill-box;transform-origin:center}
 @keyframes ike-rim-run{from{opacity:1;stroke-dashoffset:calc(var(--dl) * 1px)}
  to{opacity:1;stroke-dashoffset:calc((var(--dl) - var(--len)) * 1px)}}
 @keyframes ike-rim-out{from{opacity:1}to{opacity:0}}
-.logo-glow.on .lg-rim path{animation:ike-rim-run 1.22s cubic-bezier(.45,.05,.55,.95) both,ike-rim-out .45s 1.22s ease-out forwards}
+.logo-glow.on .lg-rim path{animation:ike-rim-run 2.44s linear both,ike-rim-out .45s 2.44s ease-out forwards}
 .logo-glow.on .lg-r-meet{animation:ike-meet .7s 1.15s ease-out both}
+.logo-glow.on .lg-r-meet.lg-r-top{animation-delay:2.37s}
+/* 1.1.34 (the owner): a hexagonal grid in the logo's dark face, unseen at rest; it lights up column by
+   column from left to right with the letters' flow (I, K, E) and goes out again; above and below the
+   letters, never over them (no cell in their band) nor outside the face (a clip of it); thin and discreet.
+   Light on the computer: no blur, no mask (the measure of 2026-11-29) */
+.lg-gc{fill:none;stroke:#4fd8ff;stroke-width:5;stroke-linejoin:round;opacity:0}
+@keyframes ike-grid{0%{opacity:0}30%{opacity:.42}100%{opacity:0}}
+.logo-glow.on .lg-gc{animation:ike-grid 1.1s ease-out both}
+/* 1.1.34 (the owner): circuits in the logo's dark face, above and below the letters, unseen at rest; as the
+   light reaches the middle they appear faintly and a light runs along them from left to right, under I,
+   then K, then E as each lights up, the vias flashing as it passes; then they go out with the letters.
+   The same smooth trail as the rim's (faint dashes of growing length, their heads together) */
+.lg-flow path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.lg-f-base{stroke:#5fdcff;stroke-width:11;opacity:0}
+.lg-f-trail path{stroke:#d2f6ff;stroke-width:18;stroke-opacity:.22;stroke-dasharray:calc(var(--dl) * 1px) 3000px;
+ stroke-dashoffset:calc(var(--dl) * 1px);opacity:0}
+.lg-f-trail .lg-f-head{stroke:#fff;stroke-width:15;stroke-opacity:1}
+.lg-f-via{fill:#bff2ff;opacity:0;transform-box:fill-box;transform-origin:center}
+@keyframes ike-flow-base{0%{opacity:0}25%{opacity:.7}70%{opacity:.7}100%{opacity:0}}
+@keyframes ike-flow-run{from{opacity:1;stroke-dashoffset:calc(var(--dl) * 1px)}
+ to{opacity:1;stroke-dashoffset:calc((var(--dl) - var(--len)) * 1px)}}
+.logo-glow.on .lg-f-base{animation:ike-flow-base 1.5s 1.15s ease-in-out both}
+.logo-glow.on .lg-f-trail path{animation:ike-flow-run .55s 1.22s linear both,ike-rim-out .4s 1.77s ease-out forwards}
+.logo-glow.on .lg-f-via{animation:ike-pad-bloom .8s ease-out both}
 /* 1.1.34 (the owner's choice D): the current reaches the letters. As the two lights meet in the
    middle, I, then K, then E (each with its dot) light up in a pale blue with a soft halo and go out
    slowly; drawn over the logo's own letters (their shapes copied from ike.svg), in the same pulse */
@@ -268,6 +289,120 @@ body:not(.glass) .stats{padding-left:44px}
 @keyframes ike-letter{0%{opacity:0}22%{opacity:1}100%{opacity:0}}
 .logo-glow.on .lg-letters path{animation:ike-letter 1.05s ease-out both}
 @media (prefers-reduced-motion:reduce){.logo-glow{display:none!important}}
+/* the logo's menu (1.1.34): only the circuit's light, or none at all (no animation is even made) */
+body[data-logo="circuits"] :is(.lg-rim,.lg-letters,.lg-flow,.lg-grid,.wm-glow){display:none}
+body[data-logo="off"] :is(.logo-glow,.wm-glow){display:none!important}
+/* 1.1.34 (the owner: the name under the logo with the logo's own light, in step): in the same pulse a pale
+   blue light runs along "Internet Kontrol Experience" from left to right, passing I, K and E as the logo's
+   I, K and E light up; the name's own drawing lit (a copy of it, whitened and tinted, with a soft edge),
+   shown only under a moving band (a gradient mask: nothing fetched); light on the computer: a small area,
+   only during the pulse, stepped with the logo's lights */
+h1{position:relative}
+.wm-glow{display:none!important;position:absolute;left:16px;top:9px;width:calc(100% - 32px)!important;height:calc(100% - 18px)!important;
+ pointer-events:none;opacity:0;filter:brightness(0) invert(1) sepia(1) hue-rotate(155deg) saturate(2.6) brightness(1.08)
+ drop-shadow(0 0 4px rgba(63,210,255,1))}
+.fx .wm-glow{display:block!important}
+@keyframes ike-wm{0%{opacity:0;-webkit-mask-position:-52% 0,0 0;mask-position:-52% 0,0 0}10%{opacity:1}90%{opacity:1}
+ 100%{opacity:0;-webkit-mask-position:152% 0,0 0;mask-position:152% 0,0 0}}
+.wm-glow.on{animation:ike-wm .8s 1.19s linear both,ike-k-hole .62s 1.44s linear both}
+/* and the K turns round as the light passes over it (the owner): a copy of the name cut to its K turns once
+   about its own middle, lit, while the K under it (in the name and in its light) is left out; then all is as
+   before. The K is 32.7% to 39.7% of the name's width, 10% to 77.5% of its height (wordmark.svg) */
+.wm-base{-webkit-mask:linear-gradient(90deg,#000 44.1%,transparent 44.1%,transparent 46.75%,#000 46.75%) 0 0 / 300% 100% no-repeat;
+ mask:linear-gradient(90deg,#000 44.1%,transparent 44.1%,transparent 46.75%,#000 46.75%) 0 0 / 300% 100% no-repeat}
+.wm-glow{-webkit-mask:linear-gradient(90deg,transparent 0,#000 38%,#000 62%,transparent 100%) -52% 0 / 34% 100% no-repeat,
+ linear-gradient(90deg,#000 44.1%,transparent 44.1%,transparent 46.75%,#000 46.75%) 0 0 / 300% 100% no-repeat;
+ mask:linear-gradient(90deg,transparent 0,#000 38%,#000 62%,transparent 100%) -52% 0 / 34% 100% no-repeat,
+ linear-gradient(90deg,#000 44.1%,transparent 44.1%,transparent 46.75%,#000 46.75%) 0 0 / 300% 100% no-repeat;
+ -webkit-mask-composite:source-in;mask-composite:intersect}
+@keyframes ike-k-hole{0%{-webkit-mask-position:0 0;mask-position:0 0}.2%,99.8%{-webkit-mask-position:50% 0;mask-position:50% 0}
+ 100%{-webkit-mask-position:0 0;mask-position:0 0}}
+.wm-base.on{animation:ike-k-hole .62s 1.44s linear both}
+.wm-k{display:none!important;position:absolute;left:16px;top:9px;width:calc(100% - 32px)!important;height:calc(100% - 18px)!important;
+ pointer-events:none;opacity:0;clip-path:inset(8% 59.8% 20.5% 32.4%);transform-origin:36.2% 43.8%;
+ filter:brightness(1.25) saturate(1.2)}
+.fx .wm-k{display:block!important}
+@keyframes ike-k-turn{0%{opacity:0;transform:perspective(260px) rotateY(0deg)}.2%{opacity:1}
+ 99.8%{opacity:1;transform:perspective(260px) rotateY(360deg)}100%{opacity:0;transform:perspective(260px) rotateY(360deg)}}
+.wm-k.on{animation:ike-k-turn .62s 1.44s ease-in-out both}
+body[data-logo="circuits"] .wm-k,body[data-logo="off"] .wm-k{display:none!important}
+body[data-logo="circuits"] .wm-base.on,body[data-logo="off"] .wm-base.on{animation:none}
+@media (prefers-reduced-motion:reduce){.wm-glow,.wm-k{display:none!important}.wm-base.on{animation:none}}
+/* 1.1.34: the page's own layout (newtab.layout): an element moved sits on a point of the page's grid,
+   kept inside the page; one resized grows or shrinks from that point; one removed is not drawn */
+.el-gone,.corner:empty{display:none!important}
+.el-free{position:fixed!important;margin:0!important;right:auto!important;bottom:auto!important;z-index:2}
+.el-sized{transform:scale(var(--s,1))}
+.el-free.stats,.el-free.tiles{margin:0!important}
+.glass .plain{background:none!important;border-color:transparent!important;-webkit-backdrop-filter:none!important;
+ backdrop-filter:none!important}
+/* "Edit page" (1.1.34), made after KDE Plasma's own edit mode (DesktopEditMode.qml and its widgets'
+   ConfigOverlay, BasicResizeHandle, PlaceHolder, WidgetExplorer), in the desktop's own colours (--m-*):
+   the page behind blurred and dimmed with the window colour (0.7), the page zoomed out on a card with a
+   soft shadow and the toolbar as its header, a handle beside the element under the pointer (Configure,
+   its background, Remove) and round handles at its corners, the place a dragged element lands drawn as
+   KDE's, the side panel of the page's elements as Plasma's widgets */
+html.editing{overflow:hidden}
+html.editing body{height:100vh;min-height:0;overflow:hidden;transform-origin:0 0;border-radius:calc(6px / var(--ks,1));
+ transform:translate(var(--kx,0),var(--ky,0)) scale(var(--ks,1));position:relative;z-index:3;
+ background:var(--kbg,var(--bg)) center / cover no-repeat;transition:transform .25s ease-in-out}
+html.editing.kd-quick body,html.editing.kd-still body{transition:none}
+html.editing [data-el]{cursor:grab;user-select:none;touch-action:none}
+html.editing [data-el] *{pointer-events:none}
+html.editing [data-el].kd-on{border-radius:8px;box-shadow:0 0 0 1px var(--m-sel-line)}
+html.editing [data-el].kd-drag{cursor:grabbing;opacity:.9;z-index:6;filter:drop-shadow(0 10px 18px rgba(0,0,0,.5))}
+.kd-blur{position:fixed;inset:-80px;z-index:0;background:var(--bg) center / cover no-repeat;filter:blur(40px)}
+.kd-dim{position:fixed;inset:0;z-index:1;background:var(--m-bg);opacity:.7}
+.kd-card{position:fixed;z-index:2;background:var(--m-bg);border-radius:6px;box-shadow:0 0 0 1px var(--m-sep),0 6px 26px rgba(0,0,0,.3);
+ transition:left .25s ease-in-out,top .25s ease-in-out,width .25s ease-in-out,height .25s ease-in-out}
+html.kd-quick .kd-card,html.kd-still .kd-card{transition:none}
+.kd-bar,.kd-handle,.kd-side{font:var(--m-size) var(--m-font),sans-serif;color:var(--m-fg)}
+.kd-bar{position:absolute;left:0;right:0;top:0;height:40px;display:flex;align-items:center;gap:2px;padding:0 4px}
+.kd-bar .kd-sp{flex:1}
+.kd-btn{display:flex;align-items:center;gap:6px;height:30px;padding:0 9px;border:0;border-radius:var(--m-sel-radius);
+ background:none;color:inherit;font:inherit;cursor:pointer;white-space:nowrap}
+.kd-btn img{width:16px;height:16px}
+.kd-btn:hover,.kd-btn:focus-visible{background:var(--m-sel-fill);outline:none}
+.kd-btn.on{background:var(--m-sel-fill);box-shadow:inset 0 0 0 1px var(--m-sel-line)}
+.kd-grid{position:fixed;inset:0;z-index:1;pointer-events:none;display:none;
+ background-image:radial-gradient(circle,color-mix(in srgb,var(--fg) 45%,transparent) 1.5px,transparent 1.7px);
+ background-size:calc(100vw / var(--gc)) calc(100vh / var(--gr));
+ background-position:calc(-50vw / var(--gc)) calc(-50vh / var(--gr))}
+html.kd-grid-on .kd-grid{display:block}
+.kd-handle{position:fixed;z-index:8;display:none;flex-direction:column;gap:2px;padding:5px;border-radius:var(--m-radius);
+ background:var(--m-bg);box-shadow:0 0 0 1px var(--m-sep),0 3px 12px rgba(0,0,0,.4)}
+.kd-handle.on{display:flex}
+.kd-handle button{display:flex;width:32px;height:32px;align-items:center;justify-content:center;border:0;padding:0;
+ border-radius:var(--m-sel-radius);background:none;cursor:pointer}
+.kd-handle button:hover{background:var(--m-sel-fill)}
+.kd-handle button[hidden]{display:none}
+.kd-handle img{width:22px;height:22px}
+.kd-rh{position:fixed;z-index:8;display:none;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;
+ background:var(--m-bg);box-shadow:0 0 0 1px color-mix(in srgb,var(--m-fg) 35%,var(--m-bg)),0 1px 4px rgba(0,0,0,.25);cursor:nwse-resize}
+.kd-rh.on{display:block}
+.kd-rh.ne,.kd-rh.sw{cursor:nesw-resize}
+.kd-place{position:fixed;z-index:5;display:none;border-radius:6px;pointer-events:none;background:var(--m-sel-fill);
+ box-shadow:inset 0 0 0 1px var(--m-sel-line);opacity:.8}
+.kd-place.on{display:block}
+.kd-side{position:fixed;left:0;top:0;bottom:0;width:470px;z-index:20;display:flex;flex-direction:column;background:var(--m-bg);
+ box-shadow:1px 0 0 var(--m-sep),4px 0 18px rgba(0,0,0,.35)}
+.kd-side .kd-hd{padding:8px 8px 8px 14px;border-bottom:1px solid var(--m-sep)}
+.kd-side .kd-r1{display:flex;align-items:center;gap:6px}
+.kd-side h2{flex:1;margin:0;font:400 20px var(--m-font),sans-serif}
+.kd-side .kd-r2{display:flex;gap:6px;margin-top:8px}
+.kd-side input{flex:1;height:30px;padding:0 8px 0 30px;font:inherit;border-radius:var(--m-sel-radius);
+ background:var(--card) no-repeat 8px center / 16px;border:1px solid var(--m-sep);color:var(--m-fg)}
+.kd-side .kd-gr{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:10px 8px;overflow:auto}
+.kd-it{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:10px 6px 12px;
+ border-radius:var(--m-sel-radius);cursor:grab;user-select:none;touch-action:none}
+.kd-it:hover{background:var(--m-sel-fill);box-shadow:inset 0 0 0 1px var(--m-sel-line)}
+.kd-it img{width:84px;height:84px;margin-bottom:8px;pointer-events:none}
+.kd-it b{font-weight:600;margin-bottom:3px}
+.kd-it small{opacity:.7;font-size:.88em;line-height:1.3}
+.kd-it .kd-badge{position:absolute;top:8px;right:22px;min-width:20px;height:20px;border-radius:10px;background:#27ae60;color:#fff;
+ font-size:12px;font-weight:600;line-height:20px;text-align:center}
+.kd-ghost{position:fixed;z-index:40;width:64px;height:64px;margin:-32px 0 0 -32px;pointer-events:none;opacity:.85}
+@media (prefers-reduced-motion:reduce){html.editing body,.kd-card{transition:none}}
 </style>
 <script>
 // an engine's icon not known yet: the magnifier shows, and the icon is asked for once more
@@ -279,8 +414,8 @@ function ikeIconLater(img) {
   setTimeout(function () { img.src = img.src + "&again=1"; }, 2500);
 }
 </script>{{background}}</head>
-<body class="{{fx}}{{photo}}{{again}}">
-<div class="corner">{{corner}}</div>
+<body class="{{fx}}{{photo}}{{again}}" data-logo="{{logofx}}" data-calm="{{logocalm}}">
+<div class="corner" data-el="clock">{{corner}}</div>
 <svg class="wx-defs" aria-hidden="true" focusable="false">
 <symbol id="wx-feels" viewBox="0 0 16 16"><path d="M6.5 9.4V3.2a1.5 1.5 0 0 1 3 0v6.2a3 3 0 1 1-3 0z"/><path d="M8 6.2v5"/></symbol>
 <symbol id="wx-wind" viewBox="0 0 16 16"><path d="M1.5 6h8.2a2 2 0 1 0-2-2"/><path d="M1.5 10h10.3a2 2 0 1 1-2 2"/><path d="M1.5 8h5"/></symbol>
@@ -290,11 +425,362 @@ function ikeIconLater(img) {
 </svg>
 {{buttons}}
 {{greeting}}
-<div class="logo-wrap"><img class="logo" src="ike:logo" alt="I.K.E."><svg class="logo-glow" viewBox="0 0 1254 1254" aria-hidden="true" focusable="false"><g class="lg-rim" style="--len:1966.7"><g class="lg-r-far" style="--dl:560"><path d="M627 31.5 H868 L1222.5 386 V868 L868 1222.5 H627"/><path d="M627 31.5 H386 L31.5 386 V868 L386 1222.5 H627"/></g><g class="lg-r-near" style="--dl:400"><path d="M627 31.5 H868 L1222.5 386 V868 L868 1222.5 H627"/><path d="M627 31.5 H386 L31.5 386 V868 L386 1222.5 H627"/></g><g class="lg-r-core" style="--dl:250"><path d="M627 31.5 H868 L1222.5 386 V868 L868 1222.5 H627"/><path d="M627 31.5 H386 L31.5 386 V868 L386 1222.5 H627"/></g><g class="lg-r-hot" style="--dl:95"><path d="M627 31.5 H868 L1222.5 386 V868 L868 1222.5 H627"/><path d="M627 31.5 H386 L31.5 386 V868 L386 1222.5 H627"/></g><circle class="lg-r-meet" cx="627" cy="1222.5" r="40"/></g><g class="lg-t lg-far"><path d="M132 384 H230 L263 352 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M1122 384 H1014 L981 352 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M132 869 H230 L263 901 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M1122 869 H1014 L981 901 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M505 352 V309 L456 264 H365" style="--len:200.5;animation-duration:0.817s;animation-delay:1.016s"/><path d="M643 352 V259 L624 235 V175" style="--len:183.6;animation-duration:0.773s;animation-delay:1.295s"/><path d="M777 352 V310 L826 263 H886" style="--len:169.9;animation-duration:0.737s;animation-delay:0.942s"/><path d="M465 901 V936 L390 1008" style="--len:139.0;animation-duration:0.655s;animation-delay:0.910s"/><path d="M625 901 V1007 L643 1032 V1086" style="--len:190.8;animation-duration:0.792s;animation-delay:1.331s"/><path d="M783 901 V936 L852 1003" style="--len:131.2;animation-duration:0.635s;animation-delay:0.926s"/></g><g class="lg-t lg-near"><path d="M132 384 H230 L263 352 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M1122 384 H1014 L981 352 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M132 869 H230 L263 901 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M1122 869 H1014 L981 901 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M505 352 V309 L456 264 H365" style="--len:200.5;animation-duration:0.817s;animation-delay:1.016s"/><path d="M643 352 V259 L624 235 V175" style="--len:183.6;animation-duration:0.773s;animation-delay:1.295s"/><path d="M777 352 V310 L826 263 H886" style="--len:169.9;animation-duration:0.737s;animation-delay:0.942s"/><path d="M465 901 V936 L390 1008" style="--len:139.0;animation-duration:0.655s;animation-delay:0.910s"/><path d="M625 901 V1007 L643 1032 V1086" style="--len:190.8;animation-duration:0.792s;animation-delay:1.331s"/><path d="M783 901 V936 L852 1003" style="--len:131.2;animation-duration:0.635s;animation-delay:0.926s"/></g><g class="lg-t lg-core"><path d="M132 384 H230 L263 352 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M1122 384 H1014 L981 352 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M132 869 H230 L263 901 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M1122 869 H1014 L981 901 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M505 352 V309 L456 264 H365" style="--len:200.5;animation-duration:0.817s;animation-delay:1.016s"/><path d="M643 352 V259 L624 235 V175" style="--len:183.6;animation-duration:0.773s;animation-delay:1.295s"/><path d="M777 352 V310 L826 263 H886" style="--len:169.9;animation-duration:0.737s;animation-delay:0.942s"/><path d="M465 901 V936 L390 1008" style="--len:139.0;animation-duration:0.655s;animation-delay:0.910s"/><path d="M625 901 V1007 L643 1032 V1086" style="--len:190.8;animation-duration:0.792s;animation-delay:1.331s"/><path d="M783 901 V936 L852 1003" style="--len:131.2;animation-duration:0.635s;animation-delay:0.926s"/></g><g class="lg-t lg-hot"><path d="M132 384 H230 L263 352 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M1122 384 H1014 L981 352 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M132 869 H230 L263 901 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M1122 869 H1014 L981 901 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M505 352 V309 L456 264 H365" style="--len:200.5;animation-duration:0.817s;animation-delay:1.016s"/><path d="M643 352 V259 L624 235 V175" style="--len:183.6;animation-duration:0.773s;animation-delay:1.295s"/><path d="M777 352 V310 L826 263 H886" style="--len:169.9;animation-duration:0.737s;animation-delay:0.942s"/><path d="M465 901 V936 L390 1008" style="--len:139.0;animation-duration:0.655s;animation-delay:0.910s"/><path d="M625 901 V1007 L643 1032 V1086" style="--len:190.8;animation-duration:0.792s;animation-delay:1.331s"/><path d="M783 901 V936 L852 1003" style="--len:131.2;animation-duration:0.635s;animation-delay:0.926s"/></g><g class="lg-meet lg-far"><circle cx="627" cy="352" r="30"/><circle cx="627" cy="901" r="30"/></g><g class="lg-meet lg-core"><circle cx="627" cy="352" r="13"/><circle cx="627" cy="901" r="13"/></g><g class="lg-pads lg-far"><path d="M330.745166,232.000000 L357.254834,232.000000 L376.000000,250.745166 L376.000000,277.254834 L357.254834,296.000000 L330.745166,296.000000 L312.000000,277.254834 L312.000000,250.745166 Z" style="animation-delay:1.543s"/><path d="M610.745166,121.000000 L637.254834,121.000000 L656.000000,139.745166 L656.000000,166.254834 L637.254834,185.000000 L610.745166,185.000000 L592.000000,166.254834 L592.000000,139.745166 Z" style="animation-delay:1.778s"/><path d="M894.745166,231.000000 L921.254834,231.000000 L940.000000,249.745166 L940.000000,276.254834 L921.254834,295.000000 L894.745166,295.000000 L876.000000,276.254834 L876.000000,249.745166 Z" style="animation-delay:1.389s"/><path d="M364.745166,988.000000 L391.254834,988.000000 L410.000000,1006.745166 L410.000000,1033.254834 L391.254834,1052.000000 L364.745166,1052.000000 L346.000000,1033.254834 L346.000000,1006.745166 Z" style="animation-delay:1.276s"/><path d="M629.745166,1068.000000 L656.254834,1068.000000 L675.000000,1086.745166 L675.000000,1113.254834 L656.254834,1132.000000 L629.745166,1132.000000 L611.000000,1113.254834 L611.000000,1086.745166 Z" style="animation-delay:1.834s"/><path d="M851.745166,984.000000 L878.254834,984.000000 L897.000000,1002.745166 L897.000000,1029.254834 L878.254834,1048.000000 L851.745166,1048.000000 L833.000000,1029.254834 L833.000000,1002.745166 Z" style="animation-delay:1.271s"/></g><g class="lg-pads lg-near"><path d="M330.745166,232.000000 L357.254834,232.000000 L376.000000,250.745166 L376.000000,277.254834 L357.254834,296.000000 L330.745166,296.000000 L312.000000,277.254834 L312.000000,250.745166 Z" style="animation-delay:1.543s"/><path d="M610.745166,121.000000 L637.254834,121.000000 L656.000000,139.745166 L656.000000,166.254834 L637.254834,185.000000 L610.745166,185.000000 L592.000000,166.254834 L592.000000,139.745166 Z" style="animation-delay:1.778s"/><path d="M894.745166,231.000000 L921.254834,231.000000 L940.000000,249.745166 L940.000000,276.254834 L921.254834,295.000000 L894.745166,295.000000 L876.000000,276.254834 L876.000000,249.745166 Z" style="animation-delay:1.389s"/><path d="M364.745166,988.000000 L391.254834,988.000000 L410.000000,1006.745166 L410.000000,1033.254834 L391.254834,1052.000000 L364.745166,1052.000000 L346.000000,1033.254834 L346.000000,1006.745166 Z" style="animation-delay:1.276s"/><path d="M629.745166,1068.000000 L656.254834,1068.000000 L675.000000,1086.745166 L675.000000,1113.254834 L656.254834,1132.000000 L629.745166,1132.000000 L611.000000,1113.254834 L611.000000,1086.745166 Z" style="animation-delay:1.834s"/><path d="M851.745166,984.000000 L878.254834,984.000000 L897.000000,1002.745166 L897.000000,1029.254834 L878.254834,1048.000000 L851.745166,1048.000000 L833.000000,1029.254834 L833.000000,1002.745166 Z" style="animation-delay:1.271s"/></g><g class="lg-pads lg-core"><path d="M330.745166,232.000000 L357.254834,232.000000 L376.000000,250.745166 L376.000000,277.254834 L357.254834,296.000000 L330.745166,296.000000 L312.000000,277.254834 L312.000000,250.745166 Z" style="animation-delay:1.543s"/><path d="M610.745166,121.000000 L637.254834,121.000000 L656.000000,139.745166 L656.000000,166.254834 L637.254834,185.000000 L610.745166,185.000000 L592.000000,166.254834 L592.000000,139.745166 Z" style="animation-delay:1.778s"/><path d="M894.745166,231.000000 L921.254834,231.000000 L940.000000,249.745166 L940.000000,276.254834 L921.254834,295.000000 L894.745166,295.000000 L876.000000,276.254834 L876.000000,249.745166 Z" style="animation-delay:1.389s"/><path d="M364.745166,988.000000 L391.254834,988.000000 L410.000000,1006.745166 L410.000000,1033.254834 L391.254834,1052.000000 L364.745166,1052.000000 L346.000000,1033.254834 L346.000000,1006.745166 Z" style="animation-delay:1.276s"/><path d="M629.745166,1068.000000 L656.254834,1068.000000 L675.000000,1086.745166 L675.000000,1113.254834 L656.254834,1132.000000 L629.745166,1132.000000 L611.000000,1113.254834 L611.000000,1086.745166 Z" style="animation-delay:1.834s"/><path d="M851.745166,984.000000 L878.254834,984.000000 L897.000000,1002.745166 L897.000000,1029.254834 L878.254834,1048.000000 L851.745166,1048.000000 L833.000000,1029.254834 L833.000000,1002.745166 Z" style="animation-delay:1.271s"/></g><g class="lg-letters" transform="translate(627 624) scale(.96 1.035) translate(-627 -624)"><g class="lg-l lg-far"><path class="lg-i" d="M84 450 L161 450 L219 513 L274 513 L338 450 L413 450 L350 522 L317 522 L294 544 L294 718 L307 729 L344 729 L397 798 L326 798 L272 742 L219 742 L171 798 L98 798 L156 729 L195 729 L208 718 L208 545 L195 522 L147 522 Z M182 450 L318 450 L273 499 L227 499 Z M228 755 L274 755 L310 798 L191 798 Z" style="animation-delay:1.300s"/><path class="lg-k" d="M453 485 L488 450 L545 450 L545 587 L641 487 L700 548 L623 627 L754 798 L661 798 L563 670 L540 693 L540 771 L514 798 L453 798 Z M651 477 L676 450 L799 450 L711 537 Z" style="animation-delay:1.480s"/><path class="lg-e" d="M807 531 L886 450 L1167 450 L1104 521 L935 521 L807 650 Z M807 674 L903 574 L1159 574 L1090 655 L933 655 L881 718 L1170 718 L1104 798 L831 798 L807 776 Z" style="animation-delay:1.660s"/><path class="lg-i" d="M418.615224,772.000000 L429.384776,772.000000 L437.000000,779.615224 L437.000000,790.384776 L429.384776,798.000000 L418.615224,798.000000 L411.000000,790.384776 L411.000000,779.615224 Z" style="animation-delay:1.300s"/><path class="lg-k" d="M774.615224,772.000000 L785.384776,772.000000 L793.000000,779.615224 L793.000000,790.384776 L785.384776,798.000000 L774.615224,798.000000 L767.000000,790.384776 L767.000000,779.615224 Z" style="animation-delay:1.480s"/></g><g class="lg-l lg-core"><path class="lg-i" d="M84 450 L161 450 L219 513 L274 513 L338 450 L413 450 L350 522 L317 522 L294 544 L294 718 L307 729 L344 729 L397 798 L326 798 L272 742 L219 742 L171 798 L98 798 L156 729 L195 729 L208 718 L208 545 L195 522 L147 522 Z M182 450 L318 450 L273 499 L227 499 Z M228 755 L274 755 L310 798 L191 798 Z" style="animation-delay:1.300s"/><path class="lg-k" d="M453 485 L488 450 L545 450 L545 587 L641 487 L700 548 L623 627 L754 798 L661 798 L563 670 L540 693 L540 771 L514 798 L453 798 Z M651 477 L676 450 L799 450 L711 537 Z" style="animation-delay:1.480s"/><path class="lg-e" d="M807 531 L886 450 L1167 450 L1104 521 L935 521 L807 650 Z M807 674 L903 574 L1159 574 L1090 655 L933 655 L881 718 L1170 718 L1104 798 L831 798 L807 776 Z" style="animation-delay:1.660s"/><path class="lg-i" d="M418.615224,772.000000 L429.384776,772.000000 L437.000000,779.615224 L437.000000,790.384776 L429.384776,798.000000 L418.615224,798.000000 L411.000000,790.384776 L411.000000,779.615224 Z" style="animation-delay:1.300s"/><path class="lg-k" d="M774.615224,772.000000 L785.384776,772.000000 L793.000000,779.615224 L793.000000,790.384776 L785.384776,798.000000 L774.615224,798.000000 L767.000000,790.384776 L767.000000,779.615224 Z" style="animation-delay:1.480s"/></g></g></svg></div>
-<h1><img src="ike:wordmark" alt="Internet Kontrol Experience"></h1>
-<div class="search"><form action="ike:search" method="get"><input name="q" autofocus autocomplete="off" placeholder="{{placeholder}}"></form>{{engines}}</div>
+<div class="logo-wrap" data-el="logo"><img class="logo" src="ike:logo" alt="I.K.E."><svg class="logo-glow" viewBox="0 0 1254 1254" aria-hidden="true" focusable="false"><defs><clipPath id="lg-face"><path d="M390.555124,65.828427 Q393.383551,63.000000 397.383551,63.000000 L856.616449,63.000000 Q860.616449,63.000000 863.444876,65.828427 L1188.171573,390.555124 Q1191.000000,393.383551 1191.000000,397.383551 L1191.000000,856.616449 Q1191.000000,860.616449 1188.171573,863.444876 L863.444876,1188.171573 Q860.616449,1191.000000 856.616449,1191.000000 L397.383551,1191.000000 Q393.383551,1191.000000 390.555124,1188.171573 L65.828427,863.444876 Q63.000000,860.616449 63.000000,856.616449 L63.000000,397.383551 Q63.000000,393.383551 65.828427,390.555124 L390.555124,65.828427 Z"/></clipPath></defs><g class="lg-grid" clip-path="url(#lg-face)"><path class="lg-gc" d="M113.0 -23.6 L88.0 19.7 L38.0 19.7 L13.0 -23.6 L38.0 -66.9 L88.0 -66.9 Z M113.0 63.0 L88.0 106.3 L38.0 106.3 L13.0 63.0 L38.0 19.7 L88.0 19.7 Z M113.0 149.6 L88.0 192.9 L38.0 192.9 L13.0 149.6 L38.0 106.3 L88.0 106.3 Z M113.0 236.2 L88.0 279.5 L38.0 279.5 L13.0 236.2 L38.0 192.9 L88.0 192.9 Z M113.0 322.8 L88.0 366.1 L38.0 366.1 L13.0 322.8 L38.0 279.5 L88.0 279.5 Z M113.0 409.4 L88.0 452.7 L38.0 452.7 L13.0 409.4 L38.0 366.1 L88.0 366.1 Z M113.0 496.0 L88.0 539.3 L38.0 539.3 L13.0 496.0 L38.0 452.7 L88.0 452.7 Z M113.0 582.6 L88.0 625.9 L38.0 625.9 L13.0 582.6 L38.0 539.3 L88.0 539.3 Z M113.0 669.2 L88.0 712.5 L38.0 712.5 L13.0 669.2 L38.0 625.9 L88.0 625.9 Z M113.0 755.8 L88.0 799.1 L38.0 799.1 L13.0 755.8 L38.0 712.5 L88.0 712.5 Z M113.0 842.4 L88.0 885.7 L38.0 885.7 L13.0 842.4 L38.0 799.1 L88.0 799.1 Z M113.0 929.0 L88.0 972.3 L38.0 972.3 L13.0 929.0 L38.0 885.7 L88.0 885.7 Z M113.0 1015.6 L88.0 1058.9 L38.0 1058.9 L13.0 1015.6 L38.0 972.3 L88.0 972.3 Z M113.0 1102.2 L88.0 1145.5 L38.0 1145.5 L13.0 1102.2 L38.0 1058.9 L88.0 1058.9 Z M113.0 1188.8 L88.0 1232.1 L38.0 1232.1 L13.0 1188.8 L38.0 1145.5 L88.0 1145.5 Z M113.0 1275.4 L88.0 1318.7 L38.0 1318.7 L13.0 1275.4 L38.0 1232.1 L88.0 1232.1 Z" style="animation-delay:1.180s"/><path class="lg-gc" d="M188.0 19.7 L163.0 63.0 L113.0 63.0 L88.0 19.7 L113.0 -23.6 L163.0 -23.6 Z M188.0 106.3 L163.0 149.6 L113.0 149.6 L88.0 106.3 L113.0 63.0 L163.0 63.0 Z M188.0 192.9 L163.0 236.2 L113.0 236.2 L88.0 192.9 L113.0 149.6 L163.0 149.6 Z M188.0 279.5 L163.0 322.8 L113.0 322.8 L88.0 279.5 L113.0 236.2 L163.0 236.2 Z M188.0 366.1 L163.0 409.4 L113.0 409.4 L88.0 366.1 L113.0 322.8 L163.0 322.8 Z M188.0 885.7 L163.0 929.0 L113.0 929.0 L88.0 885.7 L113.0 842.4 L163.0 842.4 Z M188.0 972.3 L163.0 1015.6 L113.0 1015.6 L88.0 972.3 L113.0 929.0 L163.0 929.0 Z M188.0 1058.9 L163.0 1102.2 L113.0 1102.2 L88.0 1058.9 L113.0 1015.6 L163.0 1015.6 Z M188.0 1145.5 L163.0 1188.8 L113.0 1188.8 L88.0 1145.5 L113.0 1102.2 L163.0 1102.2 Z M188.0 1232.1 L163.0 1275.4 L113.0 1275.4 L88.0 1232.1 L113.0 1188.8 L163.0 1188.8 Z" style="animation-delay:1.220s"/><path class="lg-gc" d="M263.0 -23.6 L238.0 19.7 L188.0 19.7 L163.0 -23.6 L188.0 -66.9 L238.0 -66.9 Z M263.0 63.0 L238.0 106.3 L188.0 106.3 L163.0 63.0 L188.0 19.7 L238.0 19.7 Z M263.0 149.6 L238.0 192.9 L188.0 192.9 L163.0 149.6 L188.0 106.3 L238.0 106.3 Z M263.0 236.2 L238.0 279.5 L188.0 279.5 L163.0 236.2 L188.0 192.9 L238.0 192.9 Z M263.0 322.8 L238.0 366.1 L188.0 366.1 L163.0 322.8 L188.0 279.5 L238.0 279.5 Z M263.0 409.4 L238.0 452.7 L188.0 452.7 L163.0 409.4 L188.0 366.1 L238.0 366.1 Z M263.0 842.4 L238.0 885.7 L188.0 885.7 L163.0 842.4 L188.0 799.1 L238.0 799.1 Z M263.0 929.0 L238.0 972.3 L188.0 972.3 L163.0 929.0 L188.0 885.7 L238.0 885.7 Z M263.0 1015.6 L238.0 1058.9 L188.0 1058.9 L163.0 1015.6 L188.0 972.3 L238.0 972.3 Z M263.0 1102.2 L238.0 1145.5 L188.0 1145.5 L163.0 1102.2 L188.0 1058.9 L238.0 1058.9 Z M263.0 1188.8 L238.0 1232.1 L188.0 1232.1 L163.0 1188.8 L188.0 1145.5 L238.0 1145.5 Z M263.0 1275.4 L238.0 1318.7 L188.0 1318.7 L163.0 1275.4 L188.0 1232.1 L238.0 1232.1 Z" style="animation-delay:1.260s"/><path class="lg-gc" d="M338.0 19.7 L313.0 63.0 L263.0 63.0 L238.0 19.7 L263.0 -23.6 L313.0 -23.6 Z M338.0 106.3 L313.0 149.6 L263.0 149.6 L238.0 106.3 L263.0 63.0 L313.0 63.0 Z M338.0 192.9 L313.0 236.2 L263.0 236.2 L238.0 192.9 L263.0 149.6 L313.0 149.6 Z M338.0 279.5 L313.0 322.8 L263.0 322.8 L238.0 279.5 L263.0 236.2 L313.0 236.2 Z M338.0 366.1 L313.0 409.4 L263.0 409.4 L238.0 366.1 L263.0 322.8 L313.0 322.8 Z M338.0 885.7 L313.0 929.0 L263.0 929.0 L238.0 885.7 L263.0 842.4 L313.0 842.4 Z M338.0 972.3 L313.0 1015.6 L263.0 1015.6 L238.0 972.3 L263.0 929.0 L313.0 929.0 Z M338.0 1058.9 L313.0 1102.2 L263.0 1102.2 L238.0 1058.9 L263.0 1015.6 L313.0 1015.6 Z M338.0 1145.5 L313.0 1188.8 L263.0 1188.8 L238.0 1145.5 L263.0 1102.2 L313.0 1102.2 Z M338.0 1232.1 L313.0 1275.4 L263.0 1275.4 L238.0 1232.1 L263.0 1188.8 L313.0 1188.8 Z" style="animation-delay:1.300s"/><path class="lg-gc" d="M413.0 -23.6 L388.0 19.7 L338.0 19.7 L313.0 -23.6 L338.0 -66.9 L388.0 -66.9 Z M413.0 63.0 L388.0 106.3 L338.0 106.3 L313.0 63.0 L338.0 19.7 L388.0 19.7 Z M413.0 149.6 L388.0 192.9 L338.0 192.9 L313.0 149.6 L338.0 106.3 L388.0 106.3 Z M413.0 236.2 L388.0 279.5 L338.0 279.5 L313.0 236.2 L338.0 192.9 L388.0 192.9 Z M413.0 322.8 L388.0 366.1 L338.0 366.1 L313.0 322.8 L338.0 279.5 L388.0 279.5 Z M413.0 409.4 L388.0 452.7 L338.0 452.7 L313.0 409.4 L338.0 366.1 L388.0 366.1 Z M413.0 842.4 L388.0 885.7 L338.0 885.7 L313.0 842.4 L338.0 799.1 L388.0 799.1 Z M413.0 929.0 L388.0 972.3 L338.0 972.3 L313.0 929.0 L338.0 885.7 L388.0 885.7 Z M413.0 1015.6 L388.0 1058.9 L338.0 1058.9 L313.0 1015.6 L338.0 972.3 L388.0 972.3 Z M413.0 1102.2 L388.0 1145.5 L338.0 1145.5 L313.0 1102.2 L338.0 1058.9 L388.0 1058.9 Z M413.0 1188.8 L388.0 1232.1 L338.0 1232.1 L313.0 1188.8 L338.0 1145.5 L388.0 1145.5 Z M413.0 1275.4 L388.0 1318.7 L338.0 1318.7 L313.0 1275.4 L338.0 1232.1 L388.0 1232.1 Z" style="animation-delay:1.340s"/><path class="lg-gc" d="M488.0 19.7 L463.0 63.0 L413.0 63.0 L388.0 19.7 L413.0 -23.6 L463.0 -23.6 Z M488.0 106.3 L463.0 149.6 L413.0 149.6 L388.0 106.3 L413.0 63.0 L463.0 63.0 Z M488.0 192.9 L463.0 236.2 L413.0 236.2 L388.0 192.9 L413.0 149.6 L463.0 149.6 Z M488.0 279.5 L463.0 322.8 L413.0 322.8 L388.0 279.5 L413.0 236.2 L463.0 236.2 Z M488.0 366.1 L463.0 409.4 L413.0 409.4 L388.0 366.1 L413.0 322.8 L463.0 322.8 Z M488.0 885.7 L463.0 929.0 L413.0 929.0 L388.0 885.7 L413.0 842.4 L463.0 842.4 Z M488.0 972.3 L463.0 1015.6 L413.0 1015.6 L388.0 972.3 L413.0 929.0 L463.0 929.0 Z M488.0 1058.9 L463.0 1102.2 L413.0 1102.2 L388.0 1058.9 L413.0 1015.6 L463.0 1015.6 Z M488.0 1145.5 L463.0 1188.8 L413.0 1188.8 L388.0 1145.5 L413.0 1102.2 L463.0 1102.2 Z M488.0 1232.1 L463.0 1275.4 L413.0 1275.4 L388.0 1232.1 L413.0 1188.8 L463.0 1188.8 Z" style="animation-delay:1.379s"/><path class="lg-gc" d="M563.0 -23.6 L538.0 19.7 L488.0 19.7 L463.0 -23.6 L488.0 -66.9 L538.0 -66.9 Z M563.0 63.0 L538.0 106.3 L488.0 106.3 L463.0 63.0 L488.0 19.7 L538.0 19.7 Z M563.0 149.6 L538.0 192.9 L488.0 192.9 L463.0 149.6 L488.0 106.3 L538.0 106.3 Z M563.0 236.2 L538.0 279.5 L488.0 279.5 L463.0 236.2 L488.0 192.9 L538.0 192.9 Z M563.0 322.8 L538.0 366.1 L488.0 366.1 L463.0 322.8 L488.0 279.5 L538.0 279.5 Z M563.0 409.4 L538.0 452.7 L488.0 452.7 L463.0 409.4 L488.0 366.1 L538.0 366.1 Z M563.0 842.4 L538.0 885.7 L488.0 885.7 L463.0 842.4 L488.0 799.1 L538.0 799.1 Z M563.0 929.0 L538.0 972.3 L488.0 972.3 L463.0 929.0 L488.0 885.7 L538.0 885.7 Z M563.0 1015.6 L538.0 1058.9 L488.0 1058.9 L463.0 1015.6 L488.0 972.3 L538.0 972.3 Z M563.0 1102.2 L538.0 1145.5 L488.0 1145.5 L463.0 1102.2 L488.0 1058.9 L538.0 1058.9 Z M563.0 1188.8 L538.0 1232.1 L488.0 1232.1 L463.0 1188.8 L488.0 1145.5 L538.0 1145.5 Z M563.0 1275.4 L538.0 1318.7 L488.0 1318.7 L463.0 1275.4 L488.0 1232.1 L538.0 1232.1 Z" style="animation-delay:1.419s"/><path class="lg-gc" d="M638.0 19.7 L613.0 63.0 L563.0 63.0 L538.0 19.7 L563.0 -23.6 L613.0 -23.6 Z M638.0 106.3 L613.0 149.6 L563.0 149.6 L538.0 106.3 L563.0 63.0 L613.0 63.0 Z M638.0 192.9 L613.0 236.2 L563.0 236.2 L538.0 192.9 L563.0 149.6 L613.0 149.6 Z M638.0 279.5 L613.0 322.8 L563.0 322.8 L538.0 279.5 L563.0 236.2 L613.0 236.2 Z M638.0 366.1 L613.0 409.4 L563.0 409.4 L538.0 366.1 L563.0 322.8 L613.0 322.8 Z M638.0 885.7 L613.0 929.0 L563.0 929.0 L538.0 885.7 L563.0 842.4 L613.0 842.4 Z M638.0 972.3 L613.0 1015.6 L563.0 1015.6 L538.0 972.3 L563.0 929.0 L613.0 929.0 Z M638.0 1058.9 L613.0 1102.2 L563.0 1102.2 L538.0 1058.9 L563.0 1015.6 L613.0 1015.6 Z M638.0 1145.5 L613.0 1188.8 L563.0 1188.8 L538.0 1145.5 L563.0 1102.2 L613.0 1102.2 Z M638.0 1232.1 L613.0 1275.4 L563.0 1275.4 L538.0 1232.1 L563.0 1188.8 L613.0 1188.8 Z" style="animation-delay:1.459s"/><path class="lg-gc" d="M713.0 -23.6 L688.0 19.7 L638.0 19.7 L613.0 -23.6 L638.0 -66.9 L688.0 -66.9 Z M713.0 63.0 L688.0 106.3 L638.0 106.3 L613.0 63.0 L638.0 19.7 L688.0 19.7 Z M713.0 149.6 L688.0 192.9 L638.0 192.9 L613.0 149.6 L638.0 106.3 L688.0 106.3 Z M713.0 236.2 L688.0 279.5 L638.0 279.5 L613.0 236.2 L638.0 192.9 L688.0 192.9 Z M713.0 322.8 L688.0 366.1 L638.0 366.1 L613.0 322.8 L638.0 279.5 L688.0 279.5 Z M713.0 409.4 L688.0 452.7 L638.0 452.7 L613.0 409.4 L638.0 366.1 L688.0 366.1 Z M713.0 842.4 L688.0 885.7 L638.0 885.7 L613.0 842.4 L638.0 799.1 L688.0 799.1 Z M713.0 929.0 L688.0 972.3 L638.0 972.3 L613.0 929.0 L638.0 885.7 L688.0 885.7 Z M713.0 1015.6 L688.0 1058.9 L638.0 1058.9 L613.0 1015.6 L638.0 972.3 L688.0 972.3 Z M713.0 1102.2 L688.0 1145.5 L638.0 1145.5 L613.0 1102.2 L638.0 1058.9 L688.0 1058.9 Z M713.0 1188.8 L688.0 1232.1 L638.0 1232.1 L613.0 1188.8 L638.0 1145.5 L688.0 1145.5 Z M713.0 1275.4 L688.0 1318.7 L638.0 1318.7 L613.0 1275.4 L638.0 1232.1 L688.0 1232.1 Z" style="animation-delay:1.499s"/><path class="lg-gc" d="M788.0 19.7 L763.0 63.0 L713.0 63.0 L688.0 19.7 L713.0 -23.6 L763.0 -23.6 Z M788.0 106.3 L763.0 149.6 L713.0 149.6 L688.0 106.3 L713.0 63.0 L763.0 63.0 Z M788.0 192.9 L763.0 236.2 L713.0 236.2 L688.0 192.9 L713.0 149.6 L763.0 149.6 Z M788.0 279.5 L763.0 322.8 L713.0 322.8 L688.0 279.5 L713.0 236.2 L763.0 236.2 Z M788.0 366.1 L763.0 409.4 L713.0 409.4 L688.0 366.1 L713.0 322.8 L763.0 322.8 Z M788.0 885.7 L763.0 929.0 L713.0 929.0 L688.0 885.7 L713.0 842.4 L763.0 842.4 Z M788.0 972.3 L763.0 1015.6 L713.0 1015.6 L688.0 972.3 L713.0 929.0 L763.0 929.0 Z M788.0 1058.9 L763.0 1102.2 L713.0 1102.2 L688.0 1058.9 L713.0 1015.6 L763.0 1015.6 Z M788.0 1145.5 L763.0 1188.8 L713.0 1188.8 L688.0 1145.5 L713.0 1102.2 L763.0 1102.2 Z M788.0 1232.1 L763.0 1275.4 L713.0 1275.4 L688.0 1232.1 L713.0 1188.8 L763.0 1188.8 Z" style="animation-delay:1.539s"/><path class="lg-gc" d="M863.0 -23.6 L838.0 19.7 L788.0 19.7 L763.0 -23.6 L788.0 -66.9 L838.0 -66.9 Z M863.0 63.0 L838.0 106.3 L788.0 106.3 L763.0 63.0 L788.0 19.7 L838.0 19.7 Z M863.0 149.6 L838.0 192.9 L788.0 192.9 L763.0 149.6 L788.0 106.3 L838.0 106.3 Z M863.0 236.2 L838.0 279.5 L788.0 279.5 L763.0 236.2 L788.0 192.9 L838.0 192.9 Z M863.0 322.8 L838.0 366.1 L788.0 366.1 L763.0 322.8 L788.0 279.5 L838.0 279.5 Z M863.0 409.4 L838.0 452.7 L788.0 452.7 L763.0 409.4 L788.0 366.1 L838.0 366.1 Z M863.0 842.4 L838.0 885.7 L788.0 885.7 L763.0 842.4 L788.0 799.1 L838.0 799.1 Z M863.0 929.0 L838.0 972.3 L788.0 972.3 L763.0 929.0 L788.0 885.7 L838.0 885.7 Z M863.0 1015.6 L838.0 1058.9 L788.0 1058.9 L763.0 1015.6 L788.0 972.3 L838.0 972.3 Z M863.0 1102.2 L838.0 1145.5 L788.0 1145.5 L763.0 1102.2 L788.0 1058.9 L838.0 1058.9 Z M863.0 1188.8 L838.0 1232.1 L788.0 1232.1 L763.0 1188.8 L788.0 1145.5 L838.0 1145.5 Z M863.0 1275.4 L838.0 1318.7 L788.0 1318.7 L763.0 1275.4 L788.0 1232.1 L838.0 1232.1 Z" style="animation-delay:1.579s"/><path class="lg-gc" d="M938.0 19.7 L913.0 63.0 L863.0 63.0 L838.0 19.7 L863.0 -23.6 L913.0 -23.6 Z M938.0 106.3 L913.0 149.6 L863.0 149.6 L838.0 106.3 L863.0 63.0 L913.0 63.0 Z M938.0 192.9 L913.0 236.2 L863.0 236.2 L838.0 192.9 L863.0 149.6 L913.0 149.6 Z M938.0 279.5 L913.0 322.8 L863.0 322.8 L838.0 279.5 L863.0 236.2 L913.0 236.2 Z M938.0 366.1 L913.0 409.4 L863.0 409.4 L838.0 366.1 L863.0 322.8 L913.0 322.8 Z M938.0 885.7 L913.0 929.0 L863.0 929.0 L838.0 885.7 L863.0 842.4 L913.0 842.4 Z M938.0 972.3 L913.0 1015.6 L863.0 1015.6 L838.0 972.3 L863.0 929.0 L913.0 929.0 Z M938.0 1058.9 L913.0 1102.2 L863.0 1102.2 L838.0 1058.9 L863.0 1015.6 L913.0 1015.6 Z M938.0 1145.5 L913.0 1188.8 L863.0 1188.8 L838.0 1145.5 L863.0 1102.2 L913.0 1102.2 Z M938.0 1232.1 L913.0 1275.4 L863.0 1275.4 L838.0 1232.1 L863.0 1188.8 L913.0 1188.8 Z" style="animation-delay:1.619s"/><path class="lg-gc" d="M1013.0 -23.6 L988.0 19.7 L938.0 19.7 L913.0 -23.6 L938.0 -66.9 L988.0 -66.9 Z M1013.0 63.0 L988.0 106.3 L938.0 106.3 L913.0 63.0 L938.0 19.7 L988.0 19.7 Z M1013.0 149.6 L988.0 192.9 L938.0 192.9 L913.0 149.6 L938.0 106.3 L988.0 106.3 Z M1013.0 236.2 L988.0 279.5 L938.0 279.5 L913.0 236.2 L938.0 192.9 L988.0 192.9 Z M1013.0 322.8 L988.0 366.1 L938.0 366.1 L913.0 322.8 L938.0 279.5 L988.0 279.5 Z M1013.0 409.4 L988.0 452.7 L938.0 452.7 L913.0 409.4 L938.0 366.1 L988.0 366.1 Z M1013.0 842.4 L988.0 885.7 L938.0 885.7 L913.0 842.4 L938.0 799.1 L988.0 799.1 Z M1013.0 929.0 L988.0 972.3 L938.0 972.3 L913.0 929.0 L938.0 885.7 L988.0 885.7 Z M1013.0 1015.6 L988.0 1058.9 L938.0 1058.9 L913.0 1015.6 L938.0 972.3 L988.0 972.3 Z M1013.0 1102.2 L988.0 1145.5 L938.0 1145.5 L913.0 1102.2 L938.0 1058.9 L988.0 1058.9 Z M1013.0 1188.8 L988.0 1232.1 L938.0 1232.1 L913.0 1188.8 L938.0 1145.5 L988.0 1145.5 Z M1013.0 1275.4 L988.0 1318.7 L938.0 1318.7 L913.0 1275.4 L938.0 1232.1 L988.0 1232.1 Z" style="animation-delay:1.659s"/><path class="lg-gc" d="M1088.0 19.7 L1063.0 63.0 L1013.0 63.0 L988.0 19.7 L1013.0 -23.6 L1063.0 -23.6 Z M1088.0 106.3 L1063.0 149.6 L1013.0 149.6 L988.0 106.3 L1013.0 63.0 L1063.0 63.0 Z M1088.0 192.9 L1063.0 236.2 L1013.0 236.2 L988.0 192.9 L1013.0 149.6 L1063.0 149.6 Z M1088.0 279.5 L1063.0 322.8 L1013.0 322.8 L988.0 279.5 L1013.0 236.2 L1063.0 236.2 Z M1088.0 366.1 L1063.0 409.4 L1013.0 409.4 L988.0 366.1 L1013.0 322.8 L1063.0 322.8 Z M1088.0 885.7 L1063.0 929.0 L1013.0 929.0 L988.0 885.7 L1013.0 842.4 L1063.0 842.4 Z M1088.0 972.3 L1063.0 1015.6 L1013.0 1015.6 L988.0 972.3 L1013.0 929.0 L1063.0 929.0 Z M1088.0 1058.9 L1063.0 1102.2 L1013.0 1102.2 L988.0 1058.9 L1013.0 1015.6 L1063.0 1015.6 Z M1088.0 1145.5 L1063.0 1188.8 L1013.0 1188.8 L988.0 1145.5 L1013.0 1102.2 L1063.0 1102.2 Z M1088.0 1232.1 L1063.0 1275.4 L1013.0 1275.4 L988.0 1232.1 L1013.0 1188.8 L1063.0 1188.8 Z" style="animation-delay:1.699s"/><path class="lg-gc" d="M1163.0 -23.6 L1138.0 19.7 L1088.0 19.7 L1063.0 -23.6 L1088.0 -66.9 L1138.0 -66.9 Z M1163.0 63.0 L1138.0 106.3 L1088.0 106.3 L1063.0 63.0 L1088.0 19.7 L1138.0 19.7 Z M1163.0 149.6 L1138.0 192.9 L1088.0 192.9 L1063.0 149.6 L1088.0 106.3 L1138.0 106.3 Z M1163.0 236.2 L1138.0 279.5 L1088.0 279.5 L1063.0 236.2 L1088.0 192.9 L1138.0 192.9 Z M1163.0 322.8 L1138.0 366.1 L1088.0 366.1 L1063.0 322.8 L1088.0 279.5 L1138.0 279.5 Z M1163.0 409.4 L1138.0 452.7 L1088.0 452.7 L1063.0 409.4 L1088.0 366.1 L1138.0 366.1 Z M1163.0 842.4 L1138.0 885.7 L1088.0 885.7 L1063.0 842.4 L1088.0 799.1 L1138.0 799.1 Z M1163.0 929.0 L1138.0 972.3 L1088.0 972.3 L1063.0 929.0 L1088.0 885.7 L1138.0 885.7 Z M1163.0 1015.6 L1138.0 1058.9 L1088.0 1058.9 L1063.0 1015.6 L1088.0 972.3 L1138.0 972.3 Z M1163.0 1102.2 L1138.0 1145.5 L1088.0 1145.5 L1063.0 1102.2 L1088.0 1058.9 L1138.0 1058.9 Z M1163.0 1188.8 L1138.0 1232.1 L1088.0 1232.1 L1063.0 1188.8 L1088.0 1145.5 L1138.0 1145.5 Z M1163.0 1275.4 L1138.0 1318.7 L1088.0 1318.7 L1063.0 1275.4 L1088.0 1232.1 L1138.0 1232.1 Z" style="animation-delay:1.739s"/><path class="lg-gc" d="M1238.0 19.7 L1213.0 63.0 L1163.0 63.0 L1138.0 19.7 L1163.0 -23.6 L1213.0 -23.6 Z M1238.0 106.3 L1213.0 149.6 L1163.0 149.6 L1138.0 106.3 L1163.0 63.0 L1213.0 63.0 Z M1238.0 192.9 L1213.0 236.2 L1163.0 236.2 L1138.0 192.9 L1163.0 149.6 L1213.0 149.6 Z M1238.0 279.5 L1213.0 322.8 L1163.0 322.8 L1138.0 279.5 L1163.0 236.2 L1213.0 236.2 Z M1238.0 366.1 L1213.0 409.4 L1163.0 409.4 L1138.0 366.1 L1163.0 322.8 L1213.0 322.8 Z M1238.0 452.7 L1213.0 496.0 L1163.0 496.0 L1138.0 452.7 L1163.0 409.4 L1213.0 409.4 Z M1238.0 539.3 L1213.0 582.6 L1163.0 582.6 L1138.0 539.3 L1163.0 496.0 L1213.0 496.0 Z M1238.0 625.9 L1213.0 669.2 L1163.0 669.2 L1138.0 625.9 L1163.0 582.6 L1213.0 582.6 Z M1238.0 712.5 L1213.0 755.8 L1163.0 755.8 L1138.0 712.5 L1163.0 669.2 L1213.0 669.2 Z M1238.0 799.1 L1213.0 842.4 L1163.0 842.4 L1138.0 799.1 L1163.0 755.8 L1213.0 755.8 Z M1238.0 885.7 L1213.0 929.0 L1163.0 929.0 L1138.0 885.7 L1163.0 842.4 L1213.0 842.4 Z M1238.0 972.3 L1213.0 1015.6 L1163.0 1015.6 L1138.0 972.3 L1163.0 929.0 L1213.0 929.0 Z M1238.0 1058.9 L1213.0 1102.2 L1163.0 1102.2 L1138.0 1058.9 L1163.0 1015.6 L1213.0 1015.6 Z M1238.0 1145.5 L1213.0 1188.8 L1163.0 1188.8 L1138.0 1145.5 L1163.0 1102.2 L1213.0 1102.2 Z M1238.0 1232.1 L1213.0 1275.4 L1163.0 1275.4 L1138.0 1232.1 L1163.0 1188.8 L1213.0 1188.8 Z" style="animation-delay:1.778s"/></g><g class="lg-rim" style="--len:3933.4"><g class="lg-r-halo"><path style="--dl:160" d="M627 31.5 H868 L1222.5 386 V868 L868 1222.5 H627 H386 L31.5 868 V386 L386 31.5 H627"/><path style="--dl:160" d="M627 31.5 H386 L31.5 386 V868 L386 1222.5 H627 H868 L1222.5 868 V386 L868 31.5 H627"/><path style="--dl:270" d="M627 31.5 H868 L1222.5 386 V868 L868 1222.5 H627 H386 L31.5 868 V386 L386 31.5 H627"/><path style="--dl:270" d="M627 31.5 H386 L31.5 386 V868 L386 1222.5 H627 H868 L1222.5 868 V386 L868 31.5 H627"/><path style="--dl:490" d="M627 31.5 H868 L1222.5 386 V868 L868 1222.5 H627 H386 L31.5 868 V386 L386 31.5 H627"/><path style="--dl:490" d="M627 31.5 H386 L31.5 386 V868 L386 1222.5 H627 H868 L1222.5 868 V386 L868 31.5 H627"/></g><g class="lg-r-trail"><path style="--dl:30" d="M627 31.5 H868 L1222.5 386 V868 L868 1222.5 H627 H386 L31.5 868 V386 L386 31.5 H627"/><path style="--dl:30" d="M627 31.5 H386 L31.5 386 V868 L386 1222.5 H627 H868 L1222.5 868 V386 L868 31.5 H627"/><path style="--dl:98" d="M627 31.5 H868 L1222.5 386 V868 L868 1222.5 H627 H386 L31.5 868 V386 L386 31.5 H627"/><path style="--dl:98" d="M627 31.5 H386 L31.5 386 V868 L386 1222.5 H627 H868 L1222.5 868 V386 L868 31.5 H627"/><path style="--dl:132" d="M627 31.5 H868 L1222.5 386 V868 L868 1222.5 H627 H386 L31.5 868 V386 L386 31.5 H627"/><path style="--dl:132" d="M627 31.5 H386 L31.5 386 V868 L386 1222.5 H627 H868 L1222.5 868 V386 L868 31.5 H627"/><path style="--dl:200" d="M627 31.5 H868 L1222.5 386 V868 L868 1222.5 H627 H386 L31.5 868 V386 L386 31.5 H627"/><path style="--dl:200" d="M627 31.5 H386 L31.5 386 V868 L386 1222.5 H627 H868 L1222.5 868 V386 L868 31.5 H627"/><path style="--dl:234" d="M627 31.5 H868 L1222.5 386 V868 L868 1222.5 H627 H386 L31.5 868 V386 L386 31.5 H627"/><path style="--dl:234" d="M627 31.5 H386 L31.5 386 V868 L386 1222.5 H627 H868 L1222.5 868 V386 L868 31.5 H627"/><path style="--dl:302" d="M627 31.5 H868 L1222.5 386 V868 L868 1222.5 H627 H386 L31.5 868 V386 L386 31.5 H627"/><path style="--dl:302" d="M627 31.5 H386 L31.5 386 V868 L386 1222.5 H627 H868 L1222.5 868 V386 L868 31.5 H627"/><path style="--dl:336" d="M627 31.5 H868 L1222.5 386 V868 L868 1222.5 H627 H386 L31.5 868 V386 L386 31.5 H627"/><path style="--dl:336" d="M627 31.5 H386 L31.5 386 V868 L386 1222.5 H627 H868 L1222.5 868 V386 L868 31.5 H627"/><path style="--dl:404" d="M627 31.5 H868 L1222.5 386 V868 L868 1222.5 H627 H386 L31.5 868 V386 L386 31.5 H627"/><path style="--dl:404" d="M627 31.5 H386 L31.5 386 V868 L386 1222.5 H627 H868 L1222.5 868 V386 L868 31.5 H627"/><path style="--dl:438" d="M627 31.5 H868 L1222.5 386 V868 L868 1222.5 H627 H386 L31.5 868 V386 L386 31.5 H627"/><path style="--dl:438" d="M627 31.5 H386 L31.5 386 V868 L386 1222.5 H627 H868 L1222.5 868 V386 L868 31.5 H627"/></g><g class="lg-r-head"><path style="--dl:26" d="M627 31.5 H868 L1222.5 386 V868 L868 1222.5 H627 H386 L31.5 868 V386 L386 31.5 H627"/><path style="--dl:26" d="M627 31.5 H386 L31.5 386 V868 L386 1222.5 H627 H868 L1222.5 868 V386 L868 31.5 H627"/></g><circle class="lg-r-meet" cx="627" cy="1222.5" r="22"/><circle class="lg-r-meet lg-r-top" cx="627" cy="31.5" r="22"/></g><g class="lg-t lg-far"><path d="M132 384 H230 L263 352 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M1122 384 H1014 L981 352 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M132 869 H230 L263 901 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M1122 869 H1014 L981 901 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M505 352 V309 L456 264 H365" style="--len:200.5;animation-duration:0.817s;animation-delay:1.016s"/><path d="M643 352 V259 L624 235 V175" style="--len:183.6;animation-duration:0.773s;animation-delay:1.295s"/><path d="M777 352 V310 L826 263 H886" style="--len:169.9;animation-duration:0.737s;animation-delay:0.942s"/><path d="M465 901 V936 L390 1008" style="--len:139.0;animation-duration:0.655s;animation-delay:0.910s"/><path d="M625 901 V1007 L643 1032 V1086" style="--len:190.8;animation-duration:0.792s;animation-delay:1.331s"/><path d="M783 901 V936 L852 1003" style="--len:131.2;animation-duration:0.635s;animation-delay:0.926s"/></g><g class="lg-t lg-near"><path d="M132 384 H230 L263 352 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M1122 384 H1014 L981 352 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M132 869 H230 L263 901 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M1122 869 H1014 L981 901 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M505 352 V309 L456 264 H365" style="--len:200.5;animation-duration:0.817s;animation-delay:1.016s"/><path d="M643 352 V259 L624 235 V175" style="--len:183.6;animation-duration:0.773s;animation-delay:1.295s"/><path d="M777 352 V310 L826 263 H886" style="--len:169.9;animation-duration:0.737s;animation-delay:0.942s"/><path d="M465 901 V936 L390 1008" style="--len:139.0;animation-duration:0.655s;animation-delay:0.910s"/><path d="M625 901 V1007 L643 1032 V1086" style="--len:190.8;animation-duration:0.792s;animation-delay:1.331s"/><path d="M783 901 V936 L852 1003" style="--len:131.2;animation-duration:0.635s;animation-delay:0.926s"/></g><g class="lg-t lg-core"><path d="M132 384 H230 L263 352 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M1122 384 H1014 L981 352 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M132 869 H230 L263 901 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M1122 869 H1014 L981 901 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M505 352 V309 L456 264 H365" style="--len:200.5;animation-duration:0.817s;animation-delay:1.016s"/><path d="M643 352 V259 L624 235 V175" style="--len:183.6;animation-duration:0.773s;animation-delay:1.295s"/><path d="M777 352 V310 L826 263 H886" style="--len:169.9;animation-duration:0.737s;animation-delay:0.942s"/><path d="M465 901 V936 L390 1008" style="--len:139.0;animation-duration:0.655s;animation-delay:0.910s"/><path d="M625 901 V1007 L643 1032 V1086" style="--len:190.8;animation-duration:0.792s;animation-delay:1.331s"/><path d="M783 901 V936 L852 1003" style="--len:131.2;animation-duration:0.635s;animation-delay:0.926s"/></g><g class="lg-t lg-hot"><path d="M132 384 H230 L263 352 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M1122 384 H1014 L981 352 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M132 869 H230 L263 901 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M1122 869 H1014 L981 901 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M505 352 V309 L456 264 H365" style="--len:200.5;animation-duration:0.817s;animation-delay:1.016s"/><path d="M643 352 V259 L624 235 V175" style="--len:183.6;animation-duration:0.773s;animation-delay:1.295s"/><path d="M777 352 V310 L826 263 H886" style="--len:169.9;animation-duration:0.737s;animation-delay:0.942s"/><path d="M465 901 V936 L390 1008" style="--len:139.0;animation-duration:0.655s;animation-delay:0.910s"/><path d="M625 901 V1007 L643 1032 V1086" style="--len:190.8;animation-duration:0.792s;animation-delay:1.331s"/><path d="M783 901 V936 L852 1003" style="--len:131.2;animation-duration:0.635s;animation-delay:0.926s"/></g><g class="lg-meet lg-far"><circle cx="627" cy="352" r="30"/><circle cx="627" cy="901" r="30"/></g><g class="lg-meet lg-core"><circle cx="627" cy="352" r="13"/><circle cx="627" cy="901" r="13"/></g><g class="lg-pads lg-far"><path d="M330.745166,232.000000 L357.254834,232.000000 L376.000000,250.745166 L376.000000,277.254834 L357.254834,296.000000 L330.745166,296.000000 L312.000000,277.254834 L312.000000,250.745166 Z" style="animation-delay:1.543s"/><path d="M610.745166,121.000000 L637.254834,121.000000 L656.000000,139.745166 L656.000000,166.254834 L637.254834,185.000000 L610.745166,185.000000 L592.000000,166.254834 L592.000000,139.745166 Z" style="animation-delay:1.778s"/><path d="M894.745166,231.000000 L921.254834,231.000000 L940.000000,249.745166 L940.000000,276.254834 L921.254834,295.000000 L894.745166,295.000000 L876.000000,276.254834 L876.000000,249.745166 Z" style="animation-delay:1.389s"/><path d="M364.745166,988.000000 L391.254834,988.000000 L410.000000,1006.745166 L410.000000,1033.254834 L391.254834,1052.000000 L364.745166,1052.000000 L346.000000,1033.254834 L346.000000,1006.745166 Z" style="animation-delay:1.276s"/><path d="M629.745166,1068.000000 L656.254834,1068.000000 L675.000000,1086.745166 L675.000000,1113.254834 L656.254834,1132.000000 L629.745166,1132.000000 L611.000000,1113.254834 L611.000000,1086.745166 Z" style="animation-delay:1.834s"/><path d="M851.745166,984.000000 L878.254834,984.000000 L897.000000,1002.745166 L897.000000,1029.254834 L878.254834,1048.000000 L851.745166,1048.000000 L833.000000,1029.254834 L833.000000,1002.745166 Z" style="animation-delay:1.271s"/></g><g class="lg-pads lg-near"><path d="M330.745166,232.000000 L357.254834,232.000000 L376.000000,250.745166 L376.000000,277.254834 L357.254834,296.000000 L330.745166,296.000000 L312.000000,277.254834 L312.000000,250.745166 Z" style="animation-delay:1.543s"/><path d="M610.745166,121.000000 L637.254834,121.000000 L656.000000,139.745166 L656.000000,166.254834 L637.254834,185.000000 L610.745166,185.000000 L592.000000,166.254834 L592.000000,139.745166 Z" style="animation-delay:1.778s"/><path d="M894.745166,231.000000 L921.254834,231.000000 L940.000000,249.745166 L940.000000,276.254834 L921.254834,295.000000 L894.745166,295.000000 L876.000000,276.254834 L876.000000,249.745166 Z" style="animation-delay:1.389s"/><path d="M364.745166,988.000000 L391.254834,988.000000 L410.000000,1006.745166 L410.000000,1033.254834 L391.254834,1052.000000 L364.745166,1052.000000 L346.000000,1033.254834 L346.000000,1006.745166 Z" style="animation-delay:1.276s"/><path d="M629.745166,1068.000000 L656.254834,1068.000000 L675.000000,1086.745166 L675.000000,1113.254834 L656.254834,1132.000000 L629.745166,1132.000000 L611.000000,1113.254834 L611.000000,1086.745166 Z" style="animation-delay:1.834s"/><path d="M851.745166,984.000000 L878.254834,984.000000 L897.000000,1002.745166 L897.000000,1029.254834 L878.254834,1048.000000 L851.745166,1048.000000 L833.000000,1029.254834 L833.000000,1002.745166 Z" style="animation-delay:1.271s"/></g><g class="lg-pads lg-core"><path d="M330.745166,232.000000 L357.254834,232.000000 L376.000000,250.745166 L376.000000,277.254834 L357.254834,296.000000 L330.745166,296.000000 L312.000000,277.254834 L312.000000,250.745166 Z" style="animation-delay:1.543s"/><path d="M610.745166,121.000000 L637.254834,121.000000 L656.000000,139.745166 L656.000000,166.254834 L637.254834,185.000000 L610.745166,185.000000 L592.000000,166.254834 L592.000000,139.745166 Z" style="animation-delay:1.778s"/><path d="M894.745166,231.000000 L921.254834,231.000000 L940.000000,249.745166 L940.000000,276.254834 L921.254834,295.000000 L894.745166,295.000000 L876.000000,276.254834 L876.000000,249.745166 Z" style="animation-delay:1.389s"/><path d="M364.745166,988.000000 L391.254834,988.000000 L410.000000,1006.745166 L410.000000,1033.254834 L391.254834,1052.000000 L364.745166,1052.000000 L346.000000,1033.254834 L346.000000,1006.745166 Z" style="animation-delay:1.276s"/><path d="M629.745166,1068.000000 L656.254834,1068.000000 L675.000000,1086.745166 L675.000000,1113.254834 L656.254834,1132.000000 L629.745166,1132.000000 L611.000000,1113.254834 L611.000000,1086.745166 Z" style="animation-delay:1.834s"/><path d="M851.745166,984.000000 L878.254834,984.000000 L897.000000,1002.745166 L897.000000,1029.254834 L878.254834,1048.000000 L851.745166,1048.000000 L833.000000,1029.254834 L833.000000,1002.745166 Z" style="animation-delay:1.271s"/></g><g class="lg-flow"><path class="lg-f-base" d="M150 400 L330 400 L350 380 L560 380 L580 400 L700 400 L720 420 L900 420 L920 400 L1104 400"/><g class="lg-f-trail" style="--len:987.1"><path style="--dl:24" d="M150 400 L330 400 L350 380 L560 380 L580 400 L700 400 L720 420 L900 420 L920 400 L1104 400"/><path style="--dl:50" d="M150 400 L330 400 L350 380 L560 380 L580 400 L700 400 L720 420 L900 420 L920 400 L1104 400"/><path style="--dl:76" d="M150 400 L330 400 L350 380 L560 380 L580 400 L700 400 L720 420 L900 420 L920 400 L1104 400"/><path style="--dl:102" d="M150 400 L330 400 L350 380 L560 380 L580 400 L700 400 L720 420 L900 420 L920 400 L1104 400"/><path style="--dl:128" d="M150 400 L330 400 L350 380 L560 380 L580 400 L700 400 L720 420 L900 420 L920 400 L1104 400"/><path style="--dl:154" d="M150 400 L330 400 L350 380 L560 380 L580 400 L700 400 L720 420 L900 420 L920 400 L1104 400"/><path style="--dl:180" d="M150 400 L330 400 L350 380 L560 380 L580 400 L700 400 L720 420 L900 420 L920 400 L1104 400"/><path style="--dl:206" d="M150 400 L330 400 L350 380 L560 380 L580 400 L700 400 L720 420 L900 420 L920 400 L1104 400"/><path style="--dl:232" d="M150 400 L330 400 L350 380 L560 380 L580 400 L700 400 L720 420 L900 420 L920 400 L1104 400"/><path style="--dl:258" d="M150 400 L330 400 L350 380 L560 380 L580 400 L700 400 L720 420 L900 420 L920 400 L1104 400"/><path class="lg-f-head" style="--dl:20" d="M150 400 L330 400 L350 380 L560 380 L580 400 L700 400 L720 420 L900 420 L920 400 L1104 400"/></g><circle class="lg-f-via" cx="350" cy="380" r="14" style="animation-delay:1.336s"/><circle class="lg-f-via" cx="580" cy="400" r="14" style="animation-delay:1.469s"/><circle class="lg-f-via" cx="720" cy="420" r="14" style="animation-delay:1.551s"/><circle class="lg-f-via" cx="920" cy="400" r="14" style="animation-delay:1.667s"/><path class="lg-f-base" d="M150 850 L300 850 L320 870 L520 870 L540 850 L760 850 L780 830 L930 830 L950 850 L1104 850"/><g class="lg-f-trail" style="--len:987.1"><path style="--dl:24" d="M150 850 L300 850 L320 870 L520 870 L540 850 L760 850 L780 830 L930 830 L950 850 L1104 850"/><path style="--dl:50" d="M150 850 L300 850 L320 870 L520 870 L540 850 L760 850 L780 830 L930 830 L950 850 L1104 850"/><path style="--dl:76" d="M150 850 L300 850 L320 870 L520 870 L540 850 L760 850 L780 830 L930 830 L950 850 L1104 850"/><path style="--dl:102" d="M150 850 L300 850 L320 870 L520 870 L540 850 L760 850 L780 830 L930 830 L950 850 L1104 850"/><path style="--dl:128" d="M150 850 L300 850 L320 870 L520 870 L540 850 L760 850 L780 830 L930 830 L950 850 L1104 850"/><path style="--dl:154" d="M150 850 L300 850 L320 870 L520 870 L540 850 L760 850 L780 830 L930 830 L950 850 L1104 850"/><path style="--dl:180" d="M150 850 L300 850 L320 870 L520 870 L540 850 L760 850 L780 830 L930 830 L950 850 L1104 850"/><path style="--dl:206" d="M150 850 L300 850 L320 870 L520 870 L540 850 L760 850 L780 830 L930 830 L950 850 L1104 850"/><path style="--dl:232" d="M150 850 L300 850 L320 870 L520 870 L540 850 L760 850 L780 830 L930 830 L950 850 L1104 850"/><path style="--dl:258" d="M150 850 L300 850 L320 870 L520 870 L540 850 L760 850 L780 830 L930 830 L950 850 L1104 850"/><path class="lg-f-head" style="--dl:20" d="M150 850 L300 850 L320 870 L520 870 L540 850 L760 850 L780 830 L930 830 L950 850 L1104 850"/></g><circle class="lg-f-via" cx="320" cy="870" r="14" style="animation-delay:1.319s"/><circle class="lg-f-via" cx="540" cy="850" r="14" style="animation-delay:1.447s"/><circle class="lg-f-via" cx="780" cy="830" r="14" style="animation-delay:1.585s"/><circle class="lg-f-via" cx="950" cy="850" r="14" style="animation-delay:1.684s"/></g><g class="lg-letters" transform="translate(627 624) scale(.96 1.035) translate(-627 -624)"><g class="lg-l lg-far"><path class="lg-i" d="M84 450 L161 450 L219 513 L274 513 L338 450 L413 450 L350 522 L317 522 L294 544 L294 718 L307 729 L344 729 L397 798 L326 798 L272 742 L219 742 L171 798 L98 798 L156 729 L195 729 L208 718 L208 545 L195 522 L147 522 Z M182 450 L318 450 L273 499 L227 499 Z M228 755 L274 755 L310 798 L191 798 Z" style="animation-delay:1.300s"/><path class="lg-k" d="M453 485 L488 450 L545 450 L545 587 L641 487 L700 548 L623 627 L754 798 L661 798 L563 670 L540 693 L540 771 L514 798 L453 798 Z M651 477 L676 450 L799 450 L711 537 Z" style="animation-delay:1.480s"/><path class="lg-e" d="M807 531 L886 450 L1167 450 L1104 521 L935 521 L807 650 Z M807 674 L903 574 L1159 574 L1090 655 L933 655 L881 718 L1170 718 L1104 798 L831 798 L807 776 Z" style="animation-delay:1.660s"/><path class="lg-i" d="M418.615224,772.000000 L429.384776,772.000000 L437.000000,779.615224 L437.000000,790.384776 L429.384776,798.000000 L418.615224,798.000000 L411.000000,790.384776 L411.000000,779.615224 Z" style="animation-delay:1.300s"/><path class="lg-k" d="M774.615224,772.000000 L785.384776,772.000000 L793.000000,779.615224 L793.000000,790.384776 L785.384776,798.000000 L774.615224,798.000000 L767.000000,790.384776 L767.000000,779.615224 Z" style="animation-delay:1.480s"/></g><g class="lg-l lg-core"><path class="lg-i" d="M84 450 L161 450 L219 513 L274 513 L338 450 L413 450 L350 522 L317 522 L294 544 L294 718 L307 729 L344 729 L397 798 L326 798 L272 742 L219 742 L171 798 L98 798 L156 729 L195 729 L208 718 L208 545 L195 522 L147 522 Z M182 450 L318 450 L273 499 L227 499 Z M228 755 L274 755 L310 798 L191 798 Z" style="animation-delay:1.300s"/><path class="lg-k" d="M453 485 L488 450 L545 450 L545 587 L641 487 L700 548 L623 627 L754 798 L661 798 L563 670 L540 693 L540 771 L514 798 L453 798 Z M651 477 L676 450 L799 450 L711 537 Z" style="animation-delay:1.480s"/><path class="lg-e" d="M807 531 L886 450 L1167 450 L1104 521 L935 521 L807 650 Z M807 674 L903 574 L1159 574 L1090 655 L933 655 L881 718 L1170 718 L1104 798 L831 798 L807 776 Z" style="animation-delay:1.660s"/><path class="lg-i" d="M418.615224,772.000000 L429.384776,772.000000 L437.000000,779.615224 L437.000000,790.384776 L429.384776,798.000000 L418.615224,798.000000 L411.000000,790.384776 L411.000000,779.615224 Z" style="animation-delay:1.300s"/><path class="lg-k" d="M774.615224,772.000000 L785.384776,772.000000 L793.000000,779.615224 L793.000000,790.384776 L785.384776,798.000000 L774.615224,798.000000 L767.000000,790.384776 L767.000000,779.615224 Z" style="animation-delay:1.480s"/></g></g></svg></div>
+<h1 data-el="name"><img class="wm-base" src="ike:wordmark" alt="Internet Kontrol Experience"><img class="wm-glow" src="ike:wordmark" alt="" aria-hidden="true"><img class="wm-k" src="ike:wordmark" alt="" aria-hidden="true"></h1>
+<div class="search" data-el="search"><form action="ike:search" method="get"><input name="q" autofocus autocomplete="off" placeholder="{{placeholder}}"></form>{{engines}}</div>
 {{tiles}}
-<div class="stats">{{stats}}</div>
+<div class="stats" data-el="stats">{{stats}}</div>
+{{layout}}
+<script>
+// 1.1.34: the page's own layout (newtab.layout) and "Edit page", made after KDE Plasma's own edit mode
+// (the owner: as when one edits KDE's desktop). Its words, the grid and the layout come in as JSON
+// data (layout-data); a change goes home with ike:layout and the session's key, as the page's links.
+(function () {
+  var D = {};
+  try { D = JSON.parse(document.getElementById("layout-data").textContent); } catch (e) { return; }
+  var C = D.grid[0], R = D.grid[1], SZ = D.sizes, BG = D.bg, W = D.words, KEY = D.k;
+  var L = D.layout, de = document.documentElement, body = document.body, E = null, KS = 1, KX = 0, KY = 0;
+  var IDS = D.elements.map(function (x) { return x[0]; });
+  function q(id) { return document.querySelector('[data-el="' + id + '"]'); }
+  function on(list, id) { return list.indexOf(id) >= 0; }
+  function send(what) { if (KEY) new Image().src = "ike:" + what + "&k=" + KEY; }
+  function save() { send("layout?set=" + encodeURIComponent(JSON.stringify(L))); }
+  // which side of the element sits on its point: left, middle or right (top, middle, bottom), as the part
+  // of the page the point is in, so another size of window keeps it where it was
+  function side(x, y) { return [x * 3 < C ? 0 : x * 3 > 2 * C ? 2 : 1, y * 3 < R ? 0 : y * 3 > 2 * R ? 2 : 1]; }
+  // where an element at the grid's point p sits: its box drawn, kept inside the page -> [x, y, w, h, side]
+  function spot(w, h, p, s) {
+    var a = side(p[0], p[1]), vw = innerWidth, vh = innerHeight, M = 8;
+    var x = p[0] / C * vw - a[0] * w / 2, y = p[1] / R * vh - a[1] * h / 2;
+    var ox = a[0] * w / 2 * (1 - s), oy = a[1] * h / 2 * (1 - s);
+    var vl = Math.max(M, Math.min(vw - w * s - M, x + ox)), vt = Math.max(M, Math.min(vh - h * s - M, y + oy));
+    return [vl - ox, vt - oy, w, h, a, vl, vt];
+  }
+  function put(id) {
+    var n = q(id);
+    if (!n) return;
+    var p = L.at[id], s = L.size[id] || 1;
+    n.classList.toggle("el-gone", on(L.hidden, id));
+    n.classList.toggle("plain", on(L.plain, id));
+    n.classList.toggle("el-sized", s !== 1);
+    n.style.setProperty("--s", s);
+    if (!p) {
+      n.classList.remove("el-free");
+      n.style.left = n.style.top = n.style.transformOrigin = "";
+      return;
+    }
+    n.classList.add("el-free");
+    var b = spot(n.offsetWidth, n.offsetHeight, p, s);
+    n.style.left = Math.round(b[0]) + "px";
+    n.style.top = Math.round(b[1]) + "px";
+    n.style.transformOrigin = b[4][0] * 50 + "% " + b[4][1] * 50 + "%";
+  }
+  function all() { IDS.forEach(put); }
+  all();
+  addEventListener("resize", function () { all(); if (E) fit(); });
+
+  // a right click on an element: its own menu, as a widget of KDE's (a site's tile, the search box and
+  // its engines keep the page's own menu); elsewhere the page's menu, with "Enter Edit Mode"
+  document.addEventListener("contextmenu", function (e) {
+    var n = e.target.closest ? e.target.closest("[data-el]") : null;
+    if (!E && (!n || e.target.closest(".tile a, input, textarea, .eng"))) return;
+    e.preventDefault();
+    if (n) menu(n.getAttribute("data-el"), e.clientX, e.clientY, e.clientY);
+  });
+  function menu(id, x, y, t) {
+    send("menu?w=" + id + "&x=" + Math.round(x) + "&y=" + Math.round(y) + "&t=" + Math.round(t) + (E ? "&m=1" : ""));
+  }
+
+  // --- "Edit page" ----------------------------------------------------------------------------------------
+  function mk(tag, cls, parent, html) {
+    var n = document.createElement(tag);
+    n.className = cls;
+    if (html) n.innerHTML = html;
+    parent.appendChild(n);
+    return n;
+  }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+  function icon(name, size) { return "ike:icon?n=" + name + "&s=" + (size || 22) + "&k=" + KEY; }
+  function btn(act, ic, text, cls) {
+    return '<button type="button" class="kd-btn ' + (cls || "") + '" data-act="' + act + '"><img alt="" src="' + icon(ic, 16) +
+      '">' + (text ? esc(text) : "") + "</button>";
+  }
+  window.ikeEdit = function (yes) { if (yes) enter(false); else leave(); };
+  // the page zoomed out to the room left (right of the side panel), under its toolbar (Plasma: editModeRect)
+  function fit() {
+    var left = E.side && E.side.isConnected ? E.side.offsetWidth : 0, TB = 40, GAP = 6, M = 34;
+    var vw = innerWidth, vh = innerHeight, aw = vw - left - 2 * M, ah = vh - 2 * M - TB - GAP;
+    KS = Math.min(aw / vw, ah / vh) * 0.97;
+    KX = left + (vw - left - vw * KS) / 2;
+    KY = (vh - vh * KS) / 2 + (TB + GAP) / 2;
+    de.style.setProperty("--ks", KS);
+    de.style.setProperty("--kx", KX + "px");
+    de.style.setProperty("--ky", KY + "px");
+    E.card.style.cssText = "left:" + KX + "px;top:" + (KY - TB - GAP) + "px;width:" + vw * KS + "px;height:" + (vh * KS + TB + GAP) + "px";
+  }
+  function page(x, y) { return [(x - KX) / KS, (y - KY) / KS]; }
+  function enter(quick) {
+    if (E || !KEY) return;
+    var hs = getComputedStyle(de), photo = hs.backgroundImage !== "none" ? hs.backgroundImage : getComputedStyle(body).backgroundImage;
+    E = {};
+    if (quick) de.classList.add("kd-quick");
+    E.blur = mk("div", "kd-blur", de);
+    if (photo !== "none") {
+      E.blur.style.backgroundImage = photo;
+      body.style.setProperty("background-image", photo, "important");
+      body.style.setProperty("background-size", "cover", "important");
+      body.style.setProperty("background-position", "center", "important");
+      body.style.setProperty("background-attachment", "scroll", "important");
+    }
+    E.dim = mk("div", "kd-dim", de);
+    E.card = mk("div", "kd-card", de);
+    mk("div", "kd-bar", E.card, btn("add", "group", W.add) + btn("grid", "grid", W.grid, "on") + btn("photo", "wall", W.photo) +
+      '<span class="kd-sp"></span>' + btn("reset", "undo", W.reset) + btn("exit", "ok", W.exit));
+    de.style.setProperty("--gc", C);
+    de.style.setProperty("--gr", R);
+    mk("div", "kd-grid", body);
+    E.place = mk("div", "kd-place", body);
+    E.handle = mk("div", "kd-handle", body,
+      '<button type="button" data-act="configure" title="' + esc(W.configure) + '"><img alt="" src="' + icon("configure") + '"></button>' +
+      '<button type="button" data-act="bg"><img alt="" src="' + icon("showbg") + '"></button>' +
+      '<button type="button" data-act="remove" title="' + esc(W.remove) + '"><img alt="" src="' + icon("remove") + '"></button>');
+    E.dots = ["nw", "ne", "sw", "se"].map(function (c) { var d = mk("div", "kd-rh " + c, body); d.dataset.c = c; return d; });
+    de.classList.add("editing", "kd-grid-on");
+    fit();
+    if (quick) setTimeout(function () { de.classList.remove("kd-quick"); }, 50);
+    document.addEventListener("pointerdown", down, true);
+    document.addEventListener("pointermove", move, true);
+    document.addEventListener("pointerup", up, true);
+    document.addEventListener("click", block, true);
+    document.addEventListener("keydown", key, true);
+    send("layout?e=1");
+  }
+  function leave() {
+    if (!E) return;
+    document.removeEventListener("pointerdown", down, true);
+    document.removeEventListener("pointermove", move, true);
+    document.removeEventListener("pointerup", up, true);
+    document.removeEventListener("click", block, true);
+    document.removeEventListener("keydown", key, true);
+    Array.prototype.forEach.call(document.querySelectorAll(".kd-blur,.kd-dim,.kd-card,.kd-grid,.kd-place,.kd-handle,.kd-rh,.kd-side,.kd-ghost"),
+      function (n) { n.remove(); });
+    Array.prototype.forEach.call(document.querySelectorAll(".kd-on"), function (n) { n.classList.remove("kd-on"); });
+    ["background-image", "background-size", "background-position", "background-attachment"].forEach(function (p) { body.style.removeProperty(p); });
+    de.classList.remove("editing", "kd-grid-on", "kd-quick");
+    E = null;
+    KS = 1; KX = KY = 0;
+    send("layout?e=0");                   // the new tab pages drawn again with this layout
+  }
+  function key(e) { if (e.key === "Escape") { e.preventDefault(); leave(); } }
+  function block(e) { if (e.target.closest("[data-el]")) { e.preventDefault(); e.stopPropagation(); } }
+  // the handle beside the element under the pointer (right of it, left where there is no room), the round
+  // handles at its corners (BasicResizeHandle)
+  function hover(n) {
+    if (E.cur && E.cur !== n) E.cur.classList.remove("kd-on");
+    E.cur = n;
+    if (!n) {
+      E.handle.classList.remove("on");
+      E.dots.forEach(function (d) { d.classList.remove("on"); });
+      return;
+    }
+    n.classList.add("kd-on");
+    var id = n.getAttribute("data-el"), r = n.getBoundingClientRect(), a = page(r.left, r.top), b = page(r.right, r.bottom);
+    var bg = on(BG, id) && body.classList.contains("glass"), plain = on(L.plain, id);
+    E.handle.querySelector('[data-act="bg"]').hidden = !bg;
+    E.handle.querySelector('[data-act="bg"]').title = plain ? W.showbg : W.hidebg;
+    E.handle.querySelector('[data-act="configure"]').hidden = on(["name", "search", "settings"], id);
+    E.handle.classList.add("on");
+    var hw = E.handle.offsetWidth, hh = E.handle.offsetHeight, x = b[0] + 18;
+    if (x + hw > innerWidth - 8) x = a[0] - 18 - hw;
+    E.handle.style.left = x + "px";
+    E.handle.style.top = Math.max(8, Math.min(innerHeight - hh - 8, (a[1] + b[1] - hh) / 2)) + "px";
+    var c = {nw: [a[0], a[1]], ne: [b[0], a[1]], sw: [a[0], b[1]], se: [b[0], b[1]]};
+    E.dots.forEach(function (d) { d.style.left = c[d.dataset.c][0] + "px"; d.style.top = c[d.dataset.c][1] + "px"; d.classList.add("on"); });
+  }
+  function grab(n) { return n.closest("[data-el]"); }
+  function down(e) {
+    if (e.button !== 0) return;
+    var t = e.target, act = t.closest("[data-act]"), dot = t.closest(".kd-rh"), it = t.closest(".kd-it");
+    if (t.closest(".kd-dim")) { e.preventDefault(); leave(); return; }
+    if (act) { e.preventDefault(); e.stopPropagation(); return action(act.getAttribute("data-act"), act); }
+    if (it) { e.preventDefault(); E.add = {id: it.dataset.id, x: e.clientX, y: e.clientY}; return; }
+    if (t.closest(".kd-side,.kd-card")) return;
+    var p = page(e.clientX, e.clientY);
+    if (dot && E.cur) {
+      e.preventDefault();
+      var r = E.cur.getBoundingClientRect(), m = page((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+      var id = E.cur.getAttribute("data-el");
+      E.size = {n: E.cur, id: id, m: m, d0: Math.max(8, Math.hypot(p[0] - m[0], p[1] - m[1])), s0: L.size[id] || 1};
+      return;
+    }
+    var n = grab(t);
+    if (!n) return;
+    e.preventDefault();
+    hover(n);
+    var r2 = n.getBoundingClientRect(), a = page(r2.left, r2.top), b = page(r2.right, r2.bottom);
+    E.drag = {n: n, id: n.getAttribute("data-el"), p: p, box: [a[0], a[1], b[0] - a[0], b[1] - a[1]], moved: false};
+  }
+  function move(e) {
+    if (!E) return;
+    var p = page(e.clientX, e.clientY);
+    if (E.drag) {
+      var g = E.drag, dx = p[0] - g.p[0], dy = p[1] - g.p[1];
+      if (!g.moved && Math.hypot(dx, dy) < 4) return;
+      if (!g.moved) { g.moved = true; g.n.classList.add("kd-drag"); hover(null); }
+      g.n.style.translate = dx + "px " + dy + "px";
+      g.to = target(g.n, g.id, g.box[0] + dx, g.box[1] + dy, g.box[2], g.box[3]);
+      E.place.style.cssText = "left:" + g.to.r[0] + "px;top:" + g.to.r[1] + "px;width:" + g.to.r[2] + "px;height:" + g.to.r[3] + "px";
+      E.place.classList.add("on");
+      return;
+    }
+    if (E.size) {
+      var z = E.size, s = Math.max(SZ[0], Math.min(SZ[1], z.s0 * Math.hypot(p[0] - z.m[0], p[1] - z.m[1]) / z.d0));
+      z.s = Math.round(s * 20) / 20;
+      z.n.classList.add("el-sized");
+      z.n.style.setProperty("--s", z.s);
+      if (!L.at[z.id]) z.n.style.transformOrigin = "50% 50%";
+      return;
+    }
+    if (E.add) {
+      if (!E.ghost && Math.hypot(e.clientX - E.add.x, e.clientY - E.add.y) > 6) {
+        E.ghost = mk("img", "kd-ghost", de);
+        E.ghost.src = E.add.id === "logo" ? "ike:logo" : icon(E.add.id, 64);
+      }
+      if (E.ghost) { E.ghost.style.left = e.clientX + "px"; E.ghost.style.top = e.clientY + "px"; }
+      return;
+    }
+    var t = e.target;
+    if (t.closest(".kd-handle,.kd-rh")) return;
+    hover(t.closest("[data-el]") && !t.closest(".kd-side,.kd-card") ? grab(t) : null);
+  }
+  // where a dragged element lands: its side (as the part of the page it is in) on the nearest point of the
+  // grid, kept inside the page (KDE's PlaceHolder shows it) -> {p: [x, y], r: its box}
+  function target(n, id, x, y, w, h) {
+    var vw = innerWidth, vh = innerHeight, a = side((x + w / 2) / vw * C, (y + h / 2) / vh * R);
+    var px = Math.round((x + a[0] * w / 2) / vw * C), py = Math.round((y + a[1] * h / 2) / vh * R);
+    px = Math.max(0, Math.min(C, px));
+    py = Math.max(0, Math.min(R, py));
+    var s = L.size[id] || 1, b = spot(w / s, h / s, [px, py], s);
+    return {p: [px, py], r: [b[5], b[6], b[2] * s, b[3] * s]};
+  }
+  function up(e) {
+    if (!E) return;
+    var p = page(e.clientX, e.clientY);
+    if (E.drag) {
+      var g = E.drag;
+      E.drag = null;
+      E.place.classList.remove("on");
+      g.n.classList.remove("kd-drag");
+      g.n.style.translate = "";
+      if (g.moved && g.to) {
+        L.at[g.id] = g.to.p;
+        put(g.id);
+        save();
+      }
+      hover(g.n);
+      return;
+    }
+    if (E.size) {
+      var z = E.size;
+      E.size = null;
+      if (z.s && z.s !== z.s0) {
+        if (z.s === 1) delete L.size[z.id]; else L.size[z.id] = z.s;
+        if (!L.at[z.id]) {               // resized where the page had it: it stays there, now on the grid
+          var r = z.n.getBoundingClientRect(), a = page(r.left, r.top), b = page(r.right, r.bottom);
+          L.at[z.id] = target(z.n, z.id, a[0], a[1], b[0] - a[0], b[1] - a[1]).p;
+        }
+        put(z.id);
+        save();
+      }
+      hover(z.n);
+      return;
+    }
+    if (E.add) {
+      var id = E.add.id, dropped = !!E.ghost, n = q(id);
+      if (E.ghost) { E.ghost.remove(); E.ghost = null; }
+      E.add = null;
+      var inside = p[0] >= 0 && p[1] >= 0 && p[0] <= innerWidth && p[1] <= innerHeight;
+      if (dropped && !inside) return;
+      if (!n) { menu(id, e.clientX, e.clientY, e.clientY); return; }     // switched off in its own menu
+      L.hidden = L.hidden.filter(function (x) { return x !== id; });
+      if (dropped) {
+        n.classList.remove("el-gone");
+        var s = L.size[id] || 1, w = n.offsetWidth * s, h = n.offsetHeight * s;
+        L.at[id] = target(n, id, p[0] - w / 2, p[1] - h / 2, w, h).p;
+      }
+      put(id);
+      save();
+      badges();
+    }
+  }
+  function action(act, b) {
+    var id = E.cur ? E.cur.getAttribute("data-el") : "";
+    if (act === "exit") return leave();
+    if (act === "grid") { de.classList.toggle("kd-grid-on"); b.classList.toggle("on"); return; }
+    if (act === "add") { b.classList.toggle("on"); return sidePanel(b.classList.contains("on")); }
+    if (act === "close") { E.card.querySelector('[data-act="add"]').classList.remove("on"); return sidePanel(false); }
+    if (act === "all") return;
+    if (act === "photo") { var r = b.getBoundingClientRect(); return menu("photo", r.left, r.bottom, r.top); }
+    if (act === "reset") {
+      L = {at: {}, hidden: [], size: {}, plain: []};
+      all();
+      save();
+      hover(null);
+      badges();
+      return;
+    }
+    if (!id) return;
+    if (act === "configure") { var r2 = b.getBoundingClientRect(); return menu(id, r2.right + 4, r2.top, r2.top); }
+    if (act === "bg") {
+      L.plain = on(L.plain, id) ? L.plain.filter(function (x) { return x !== id; }) : L.plain.concat([id]);
+      put(id);
+      save();
+      return hover(E.cur);
+    }
+    if (act === "remove") {
+      L.hidden = L.hidden.concat([id]);
+      put(id);
+      save();
+      hover(null);
+      badges();
+    }
+  }
+  // the side panel of the page's elements (Plasma's widgets): a search, every element with its icon, its
+  // name and a word on it, a green 1 on those on the page; one dragged onto the page goes there
+  function sidePanel(show) {
+    if (!show) { if (E.side) E.side.remove(); E.side = null; fit(); return; }
+    E.side = mk("div", "kd-side", de,
+      '<div class="kd-hd"><div class="kd-r1"><h2>' + esc(W.elements) + '</h2>' + btn("close", "close", "") + '</div>' +
+      '<div class="kd-r2"><input type="search" placeholder="' + esc(W.search) + '" style="background-image:url(' + icon("find", 16) + ')">' +
+      btn("all", "filter", W.all) + '</div></div><div class="kd-gr">' + D.elements.map(function (x) {
+        return '<div class="kd-it" data-id="' + x[0] + '"><img alt="" src="' + (x[0] === "logo" ? "ike:logo" : icon(x[0], 96)) + '"><b>' +
+          esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></div>';
+      }).join("") + "</div>");
+    E.side.querySelector("input").addEventListener("input", function () {
+      var v = this.value.trim().toLowerCase();
+      Array.prototype.forEach.call(E.side.querySelectorAll(".kd-it"), function (it) {
+        it.hidden = v && it.textContent.toLowerCase().indexOf(v) < 0;
+      });
+    });
+    badges();
+    fit();
+  }
+  function badges() {
+    if (!E || !E.side) return;
+    Array.prototype.forEach.call(E.side.querySelectorAll(".kd-it"), function (it) {
+      var n = q(it.dataset.id), shown = n && !on(L.hidden, it.dataset.id), old = it.querySelector(".kd-badge");
+      if (shown && !old) mk("span", "kd-badge", it, "1");
+      if (!shown && old) old.remove();
+    });
+  }
+  // shown again right after one of its menus changed something: "Edit page" goes on, as it was
+  if (D.edit) {
+    de.classList.add("kd-still");
+    enter(true);
+    setTimeout(function () { de.classList.remove("kd-still"); }, 300);
+  }
+})();
+</script>
 <script>
 (function () {
   var lang = "{{lang}}", clock = document.getElementById("clock"), date = document.getElementById("date");
@@ -405,29 +891,48 @@ function ikeIconLater(img) {
   // none while the tab is not shown, none without the interface's effects or with reduced motion
   var glow = document.querySelector(".logo-glow");
   if (glow && document.body.classList.contains("fx") && getComputedStyle(glow).display !== "none") {
-    var pulseAt = null, stepAt = null, REST = 2000;    // the owner: a light of about 3 s, then 2 s of rest
-    var stop = function () { clearTimeout(pulseAt); clearTimeout(stepAt); pulseAt = stepAt = null; glow.classList.remove("on"); };
+    var pulseAt = null, stepAt = null, REST = 2000, STEP = 60;    // the owner: a light of about 3 s, then 2 s of rest
+    // 1.1.34: calm after a while (light on the computer): three pulses at that rhythm, then one about every
+    // 12 s while the page stays in front; a page shown again starts over
+    var CALM_REST = 12000, pulses = 0, calm = document.body.getAttribute("data-calm") === "1";
+    // the name's light and its turning K, in the same pulse (1.1.34)
+    var nameParts = Array.prototype.slice.call(document.querySelectorAll("h1 img.wm-base, h1 img.wm-glow, h1 img.wm-k"));
+    var lit = function (on) { glow.classList.toggle("on", on); nameParts.forEach(function (n) { n.classList.toggle("on", on); }); };
+    var stop = function () { clearTimeout(pulseAt); clearTimeout(stepAt); pulseAt = stepAt = null; lit(false); };
     var pulse = function () {
       stop();
       if (document.hidden) return;
-      glow.classList.add("on");
-      var anims = glow.getAnimations({subtree: true}), end = 0, t0 = performance.now();
+      lit(true);
+      // lighter on the computer (1.1.34): each step moves only the lights running at that moment (a
+      // light not started yet, or over and set once to its end, is left alone: the logo has dozens),
+      // at about 17 steps a second (the eye sees the same even run)
+      var anims = glow.getAnimations({subtree: true}), end = 0, t0 = performance.now(), live = [];
+      nameParts.forEach(function (n) { if (getComputedStyle(n).display !== "none") anims = anims.concat(n.getAnimations()); });
       anims.forEach(function (x) {
         x.pause();
-        var tm = x.effect.getComputedTiming();
-        end = Math.max(end, tm.endTime);
+        var tm = x.effect.getComputedTiming(), from = tm.delay || 0, to = tm.endTime;
+        end = Math.max(end, to);
+        live.push([x, from, to, false]);
       });
       var step = function () {
         var t = performance.now() - t0;
-        anims.forEach(function (x) { x.currentTime = Math.min(t, end); });
-        if (t < end) stepAt = setTimeout(step, 42);
-        else { glow.classList.remove("on"); stepAt = null; pulseAt = setTimeout(pulse, REST); }
+        for (var i = 0; i < live.length; i++) {
+          var a = live[i];
+          if (a[3] || t < a[1] - STEP) continue;
+          a[0].currentTime = Math.min(t, a[2]);
+          if (t >= a[2]) a[3] = true;
+        }
+        if (t < end) stepAt = setTimeout(step, STEP);
+        else {
+          lit(false); stepAt = null; pulses++;
+          pulseAt = setTimeout(pulse, calm && pulses >= 3 ? CALM_REST : REST);
+        }
       };
       step();
     };
     document.addEventListener("visibilitychange", function () {
       stop();
-      if (!document.hidden) pulseAt = setTimeout(pulse, 700);
+      if (!document.hidden) { pulses = 0; pulseAt = setTimeout(pulse, 700); }      // shown again: from the start
     });
     if (!document.hidden) pulseAt = setTimeout(pulse, document.body.classList.contains("still") ? REST : 1100);
   }

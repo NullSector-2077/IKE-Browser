@@ -794,7 +794,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         A = self._action
         # ("Bookmark this page": fixed after the address bar since 1.1.25, above;
         # "Translate page" is in the address bar, 1.1.6)
-        self.act_tb_reader = A(T("Reader mode"), self.toggle_reader, None,
+        # the button opens its own menu: reader mode on or off, and its look (readermenu.py, the owner)
+        self.act_tb_reader = A(T("Reader mode"), self.show_reader_menu, None,
                                icon(("view-readermode", "document-preview", "view-reader-symbolic",
                                      "x-office-document-symbolic")),
                                T("Show only the text of the article"))
@@ -3853,7 +3854,12 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             self._sync_forward_icon()
         super().changeEvent(event)
 
-    def show_newtab_menu(self, which, x, y, top=None):
+    def show_reader_menu(self, *_):
+        """The Reader mode button's menu (readermenu.py)."""
+        from . import readermenu
+        return readermenu.show(self)
+
+    def show_newtab_menu(self, which, x, y, top=None, editing=False):
         """The menu of a new tab page's widget, under its gear, or above it where the
         screen has no room below (x, y: the gear's bottom left, top: its top, in the
         page's own pixels, its zoom applied here); only on the new tab page in front."""
@@ -3869,7 +3875,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                 old.deleteLater()
             except RuntimeError:
                 pass
-        m = newtabmenu.build(self, which)
+        m = newtabmenu.build(self, which, editing)
         if m is None:
             return
         self._newtab_menu = m

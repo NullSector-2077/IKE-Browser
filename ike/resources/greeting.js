@@ -272,7 +272,10 @@
     if (hol) { out.key = hol; out.changed = changed; return out; }          // a holiday the user asked for: all day
     if (D.tone === "greetings") { out.changed = changed; return out; }
     var cur = st.cur;
-    if (cur && cur.p === c.p && cur.d === ymd(now) && now.getTime() - cur.t < HOLD && cur.t <= now.getTime() &&
+    // how long a line stays (the greeting's menu, 1.1.34): D.hold minutes, 0 a new one at every new tab,
+    // a day or more the same line all day (whatever the time of day)
+    var hold = typeof D.hold === "number" && D.hold >= 0 ? D.hold * 60000 : HOLD;
+    if (cur && (cur.p === c.p || hold >= DAY) && cur.d === ymd(now) && now.getTime() - cur.t < hold && cur.t <= now.getTime() &&
         allKeys().indexOf(cur.k) >= 0) {
       out.key = cur.k; out.changed = changed; return out;                   // the same line for a while
     }

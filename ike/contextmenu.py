@@ -195,6 +195,14 @@ def build(view, req):
 
     # --- page ------------------------------------------------------------
     if not (has_link or sel or editable or mtype != MT.MediaTypeNone):
+        from .webview import is_newtab
+        if is_newtab(view.url()):
+            # 1.1.34: the new tab page's own entries, as KDE's desktop menu has "Enter Edit Mode"
+            from . import newtabmenu
+            add(T("Enter Edit Mode"), lambda: newtabmenu.enter_edit(win), ("document-edit", "edit-entry"))
+            add(T("Background photo"), lambda: _photo_menu(win), ("preferences-desktop-wallpaper", "image-x-generic"))
+            add(T("New tab page settings…"), lambda: win.open_settings("newtab"), "configure")
+            menu.addSeparator()
         h = view.history()
         add(T("Back"), engine(WA.Back), "go-previous", h.canGoBack())
         add(T("Forward"), engine(WA.Forward), "go-next", h.canGoForward())
@@ -235,6 +243,17 @@ def build(view, req):
     add(T("Inspect element"), lambda: win.open_devtools(view),
         ("tools-report-bug", "bug-symbolic", "utilities-terminal-symbolic"))
     return menu
+
+
+def _photo_menu(win):
+    """The Background photo's own menu (newtabmenu.py), where the pointer is."""
+    from PyQt6.QtGui import QCursor
+
+    from . import newtabmenu
+    m = newtabmenu.build(win, "photo", True)
+    if m is not None:
+        win._newtab_menu = m
+        m.popup(QCursor.pos())
 
 
 def _insert_password(view):
