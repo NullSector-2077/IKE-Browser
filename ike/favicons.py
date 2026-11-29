@@ -223,8 +223,11 @@ class Favicons(QObject, Deferred):
             return                                # no address from encrypted DNS
 
         def done():
-            ok = reply.error() == QNetworkReply.NetworkError.NoError
-            data = bytes(reply.readAll()) if ok else b""
+            try:
+                ok = reply.error() == QNetworkReply.NetworkError.NoError
+                data = bytes(reply.readAll()) if ok else b""
+            except RuntimeError:          # the answer was already gone (the browser closing): nothing to keep
+                return
             reply.deleteLater()
             pm = QPixmap()
             kind = icon_format(data)
@@ -271,8 +274,11 @@ class Favicons(QObject, Deferred):
                 return then(host, None, b"")
 
             def done():
-                status = reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute) or 0
-                where = reply.url()
+                try:
+                    status = reply.attribute(QNetworkRequest.Attribute.HttpStatusCodeAttribute) or 0
+                    where = reply.url()
+                except RuntimeError:      # the answer was already gone (the browser closing)
+                    return
                 if status in (301, 302, 303, 307, 308) and hops > 0:
                     to = where.resolved(QUrl(bytes(reply.rawHeader(b"Location")).decode("latin-1")))
                     reply.deleteLater()
