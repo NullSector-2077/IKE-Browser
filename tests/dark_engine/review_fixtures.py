@@ -59,8 +59,8 @@ def _save(frames, fmt, animated, **kw):
 
 
 def _noise(im, sigma, seed):
-    from PIL import Image
     import numpy as np
+    from PIL import Image
     a = np.asarray(im, dtype=np.float32)
     a = a + np.random.default_rng(seed).normal(0, sigma, a.shape)
     return Image.fromarray(np.clip(a, 0, 255).astype("uint8"))
@@ -103,8 +103,8 @@ def _product():
 
 def _pure(im):
     """the same photo with its white backdrop blown to pure white, as shops publish it"""
-    from PIL import Image
     import numpy as np
+    from PIL import Image
     a = np.asarray(im)
     return Image.fromarray(np.where(a.min(axis=2, keepdims=True) >= 245, 255, a).astype("uint8"))
 
