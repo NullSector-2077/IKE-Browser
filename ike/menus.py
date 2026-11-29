@@ -87,7 +87,7 @@ BURGER = (
          "act_reopen", "act_search_tabs", "act_split", "-",
          "act_close_tab", "act_close_window",
          ("inline", "m_containers"), ("inline", "m_workspaces"), ("inline", "m_profiles"))),
-    ("category", "page", _t("Web page"), ("internet-web-browser", "applications-internet", "text-html",
+    ("category", "page", _t("Web page"), ("globe", "internet-web-browser", "applications-internet", "text-html",
                                              "view-readermode"),
      _t("Find, zoom, read, translate, dark mode and the page's source"), (
          "act_find", "act_reader", "act_translate", "act_fullscreen",
@@ -98,13 +98,13 @@ BURGER = (
      _t("Undo, cut, copy and paste"), (
          "act_undo", "act_redo", "-",
          "act_cut", "act_copy", "act_paste", "act_select_all")),
-    ("category", "file", _t("File and downloads"), ("document-multiple", "folder-documents", "document-open"),
+    ("category", "file", _t("File and downloads"), ("document-open", "folder-documents", "document-open-folder"),
      _t("Open a file, save or print the page, screenshots and downloads"), (
          "act_open_file", "act_save_page", "act_pdf", "act_print",
          ("inline", "m_shot"), "-",
          "act_downloads")),
-    ("category", "media", _t("Audio and video"), ("applications-multimedia", "media-playback-start",
-                                              "audio-volume-high"),
+    ("category", "media", _t("Audio and video"), ("applications-multimedia", "audio-volume-high",
+                                              "media-playback-start"),
      _t("The sound of the tab and the video in a floating window"), (
          "act_mute", "act_float")),
     ("category", "library", _t("Bookmarks and history"), ("bookmarks", "user-bookmarks-symbolic", "view-history"),
@@ -116,11 +116,12 @@ BURGER = (
          "act_repair", "act_permissions", "act_update_lists", "-",
          "act_clear", "act_passwords", "act_fill_login", "-",
          "act_protection_settings")),
-    ("category", "look", _t("Browser appearance"), ("preferences-desktop-theme", "preferences-desktop"),
+    ("category", "look", _t("Browser appearance"), ("draw-brush", "preferences-desktop-theme", "preferences-desktop"),
      _t("Vertical tabs, the menu bar, the bookmarks bar and the toolbar"), (
          "act_vertical", "act_menubar", "act_bookbar", "act_titlebar", "-",
          "act_customise")),
-    ("category", "extensions", _t("I.K.E. extensions"), ("plugins", "preferences-plugin", "application-x-addon"),
+    ("category", "extensions", _t("I.K.E. extensions"), ("package", "plugins", "preferences-plugin",
+                                                     "application-x-addon"),
      _t("Features of I.K.E. you can switch on and off"), (
          ("extensions",), "-",
          "act_manage_ext", "act_store")),

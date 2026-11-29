@@ -26,13 +26,16 @@ def _kde_config(name):
     return out
 
 
+BREEZE_PEN = 1.01          # Breeze's PenWidth::Symbol (kdecoration/breeze.h)
+
+
 class CloseButtonStyle:
     """Draws a close button like the one on the windows of the Plasma theme.
 
-    Breeze (the default decoration): a disc in the text colour with the cross
-    cut out, red while the mouse is on it - or the bare cross if the user
-    turned the disc off in the Breeze settings. Aurorae themes: the theme's own
-    close button image.
+    Breeze (the default decoration): 1.1.34 (the owner), as Breeze's own source
+    draws it (colours()): a red disc plain to see at rest with the cross in the
+    title bar's colour, a lighter red under the mouse, a darker one pressed.
+    Aurorae themes: the theme's own close button image.
     """
 
     SIZE = 18
@@ -67,13 +70,48 @@ class CloseButtonStyle:
                         self.svg = renderer
                         return
 
-    def paint(self, painter, zone, palette, hovered, pressed, level=None):
-        """level: how far the hover has come in, 0-1, while it glides in or
-        out (effects.Glide); None = fully on or off, as hovered says."""
-        from PyQt6.QtCore import QRectF
-        from PyQt6.QtGui import QPalette, QPen
+    def lit_red(self):
+        """The close button under the mouse: Breeze's redColor.lighter()."""
+        return QColor(self.negative).lighter()
+
+    def pressed_red(self):
+        """The close button pressed: Breeze's redColor.darker()."""
+        return QColor(self.negative).darker()
+
+    def colours(self, palette, hovered, pressed, level=None, active=True):
+        """(disc, cross) as Breeze's window decoration paints its close button
+        (kdecoration/breezebutton.cpp, backgroundColor() and foregroundColor()):
+        with "outline close button" on, a red disc at rest (the inactive window's
+        text colour on an inactive window), its red.lighter() under the mouse,
+        red.darker() pressed, the cross always in the title bar's colour; with
+        it off, nothing at rest and the cross in the text's colour, the light red
+        disc coming in under the mouse. disc None = no disc."""
+        from PyQt6.QtGui import QPalette
 
         from .effects import blend
+        title = QColor(palette.color(QPalette.ColorRole.Window))
+        font = QColor(palette.color(QPalette.ColorRole.WindowText))
+        red = QColor(self.negative)
+        if level is None:
+            level = 1.0 if hovered else 0.0
+        level = max(0.0, min(1.0, level))
+        if pressed:
+            return red.darker(), title
+        if self.outline:
+            disc = blend(red, red.lighter(), level) if active else blend(font, red, level)
+            return disc, title
+        if level <= 0:
+            return None, font
+        disc = red.lighter() if active else QColor(red)
+        disc.setAlphaF(disc.alphaF() * level)
+        return disc, blend(font, title, level)
+
+    def paint(self, painter, zone, palette, hovered, pressed, level=None, active=True):
+        """level: how far the hover has come in, 0-1, while it glides in or
+        out (effects.Glide); None = fully on or off, as hovered says.
+        active: the window is the active one (Breeze greys an inactive one's)."""
+        from PyQt6.QtCore import QRectF
+        from PyQt6.QtGui import QPen
         s = float(self.SIZE)
         box = QRectF(zone.center().x() - s / 2 + 0.5, zone.center().y() - s / 2 + 0.5, s, s)
         painter.save()
@@ -85,38 +123,28 @@ class CloseButtonStyle:
                     self.svg.render(painter, element, box)
                     painter.restore()
                     return
-        fg = palette.color(QPalette.ColorRole.Text)
-        bg = palette.color(QPalette.ColorRole.Base)
-        if level is None or pressed:
-            level = 1.0 if (hovered or pressed) else 0.0
-        red = self.negative.lighter(125) if pressed else self.negative
-        if level <= 0.0:
-            disc, cross = (fg, bg) if self.outline else (None, fg)
-        elif level >= 1.0:
-            disc, cross = red, bg
-        elif self.outline:
-            disc, cross = blend(fg, red, level), bg
-        else:
-            disc = QColor(red)
-            disc.setAlphaF(level)
-            cross = blend(fg, bg, level)
+        # 1.1.34 (the owner): exactly KDE's own close button (Breeze's decoration):
+        # the disc fills the button's 18 units, the cross runs from 5 to 13 of
+        # them, with a 1.01 pen and round caps
+        disc, cross = self.colours(palette, hovered, pressed, level, active)
         if disc is not None:
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(disc)
             painter.drawEllipse(box)
-        pen = QPen(cross, 1.3)
-        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
-        painter.setPen(pen)
         u = s / 18.0
+        pen = QPen(cross, max(BREEZE_PEN, BREEZE_PEN * u))
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        pen.setJoinStyle(Qt.PenJoinStyle.MiterJoin)
+        painter.setPen(pen)
         x, y = box.left(), box.top()
-        painter.drawLine(QPointF(x + 5.5 * u, y + 5.5 * u), QPointF(x + 12.5 * u, y + 12.5 * u))
-        painter.drawLine(QPointF(x + 12.5 * u, y + 5.5 * u), QPointF(x + 5.5 * u, y + 12.5 * u))
+        painter.drawLine(QPointF(x + 5 * u, y + 5 * u), QPointF(x + 13 * u, y + 13 * u))
+        painter.drawLine(QPointF(x + 13 * u, y + 5 * u), QPointF(x + 5 * u, y + 13 * u))
         painter.restore()
 
 
 class WindowCloseButton(QToolButton):
     """The browser's own close button (window without the system title bar),
-    drawn like the close button of the vertical tabs: red circle on hover."""
+    drawn like the close button of the vertical tabs (Breeze's: red disc)."""
 
     def __init__(self, parent=None, size=None):
         super().__init__(parent)
@@ -145,11 +173,18 @@ class WindowCloseButton(QToolButton):
         self._glide.to(0)
         super().leaveEvent(event)
 
+    def changeEvent(self, event):
+        from PyQt6.QtCore import QEvent
+        if event.type() == QEvent.Type.ActivationChange:
+            self.update()                 # Breeze greys an inactive window's close button
+        super().changeEvent(event)
+
     def paintEvent(self, event):
         painter = QPainter(self)
         self.style_.paint(painter, self.rect(), self.palette(),
                           self._hovered and self.isEnabled(), self.isDown(),
-                          self._glide.value if self._glide.moving and self.isEnabled() else None)
+                          self._glide.value if self._glide.moving and self.isEnabled() else None,
+                          self.isActiveWindow())
         from . import polish
         if polish.keyboard_focus(self):          # reached with Tab: Breeze's ring (1.1.23)
             from PyQt6.QtCore import QRectF

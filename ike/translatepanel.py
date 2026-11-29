@@ -94,7 +94,7 @@ class ServiceCard(QFrame):
         self._toggled(False)
 
     def _toggled(self, on):
-        self.setStyleSheet("QFrame#ike_translate_card { border: 1px solid %s; border-radius: 7px; }"
+        self.setStyleSheet("QFrame#ike_translate_card { border: 1px solid %s; border-radius: 5px; }"
                            % ("palette(highlight)" if on else "palette(mid)"))
 
     def mousePressEvent(self, e):
@@ -152,10 +152,9 @@ class TranslatePanel(QWidget):
         f.setBold(True)
         self.go.setFont(f)
         self.go.setDefault(True)
-        self.go.setStyleSheet("QPushButton#ike_translate_go { background: palette(highlight);"
-                              " color: palette(highlighted-text); border: none; border-radius: 8px;"
-                              " padding: 6px 12px; }"
-                              "QPushButton#ike_translate_go:disabled { background: palette(mid); }")
+        # 1.1.34 (the owner: exactly KDE): no style sheet of its own - the desktop's
+        # style draws it, with Breeze its default button (blue-tinted ground,
+        # the blue edge under the mouse, the 5-px corners)
         lay.addWidget(self.go)
         self.original = link_button(self, _icon(("go-previous",)), T("Show the original page"))
         lay.addWidget(self.original, 0, Qt.AlignmentFlag.AlignLeft)

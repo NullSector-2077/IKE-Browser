@@ -199,7 +199,7 @@ def menu_style():
     sw, sh = uistyle.menu_switch_size(fm)
     inset = 1.5 if sh >= 14 else 0.0                    # as paint_switch: the track inside its box
     h = sh - 1 - 2 * inset
-    knob = max(2.0, h - (4 if h >= 12 else 2.5))
+    knob = max(2.0, h - (4 if h >= 12 else 3))
     radius = uistyle.switch_radius(h)
     key = (font.key(), QApplication.style().name() if QApplication.style() else "")
     row = _MENU_ROW.get(key)
@@ -260,31 +260,54 @@ def light_logo(png):
                 if col.alphaF() > 0.4:
                     n += 1
                     lum += col.lightnessF()
-        found = n > 0 and lum / n > 0.82
+        # a light drawing on nothing: light, and with nothing around it (at least a third of the
+        # icon empty). An icon on its own white square (a dark letter on white, the most common
+        # kind) is light too, but full: on a dark plate it showed black corners (the owner)
+        found = n > 0 and lum / n > 0.82 and n <= (img.width() * img.height()) * 2 / 3
     if len(_LIGHT) > 500:
         _LIGHT.clear()
     _LIGHT[key] = found
     return found
 
 
-def tiles_html(config, storage, icon_png=None):
-    """icon_png(host) -> the site icon's PNG or b"" (the plate behind it, light_logo)."""
+# a site with no icon of its own: its letter on a colour of its own (the same every time), Breeze's
+LETTER_COLOURS = ("#3daee9", "#1abc9c", "#9b59b6", "#e67e22", "#da4453", "#27ae60", "#f67400", "#16a085", "#2980b9")
+
+
+def letter_colour(host):
+    import zlib
+    return LETTER_COLOURS[zlib.crc32((host or "").encode("utf-8")) % len(LETTER_COLOURS)]
+
+
+def tiles_html(config, storage, icon_png=None, tile_icon=None):
+    """The site tiles (1.1.34, the owner's choice A on a preview: each site's own large icon filling a
+    square, as an app on a phone or in KDE's launcher). tile_icon(host) -> (png, kind) of the
+    tile's icon kept for the site (favicons.Favicons.tile) or None; it is put in the page itself, so the
+    tile is drawn whole at once and does not change while the page shows. A drawing on nothing sits on
+    the page's glass; no icon: the site's letter on its own colour. icon_png(host): the small icon the
+    tabs know, for a site whose tile icon is not there yet."""
+    import base64
     mode = config.data.get("newtab_tiles")
     if mode not in ("bookmarks", "visited"):
         return ""
-    out = ['<div class="tiles">']
+    out = ['<div class="tiles" data-el="tiles">']
     for url, title in tiles(config, storage):
         host = _host(url)
         letter = (_name(host)[:1] or "?").upper()
+        got = tile_icon(host) if tile_icon else None
+        small = b"" if got or not icon_png else icon_png(host)
+        if got or small:
+            png, kind = got if got else (small, 3)
+            face = '<span class="ico sq%s"><img src="data:image/png;base64,%s" alt=""></span>' % (
+                {1: "", 2: " tr dk", 3: " tr sm"}.get(kind, " tr"), base64.b64encode(png).decode("ascii"))
+        else:
+            face = '<span class="ico sq lt" style="--c:%s"><i>%s</i></span>' % (letter_colour(host), html.escape(letter))
         out.append(
-            '<div class="tile"><a href="%s" title="%s"><span class="ico%s"><i>%s</i>'
-            '<img src="ike:favicon?h=%s" alt="" onerror="this.remove()"></span>'
-            '<span class="name">%s</span></a>'
+            '<div class="tile"><a href="%s" title="%s">%s<span class="name">%s</span></a>'
             '<a class="hide" href="ike:tile?hide=%s" title="%s" aria-label="%s">×</a></div>' % (
-                html.escape(url, quote=True), html.escape(url, quote=True),
-                " light" if icon_png and light_logo(icon_png(host)) else "", html.escape(letter),
-                quote(host, safe=""), html.escape(title[:60]), quote(url, safe=""),
-                html.escape(T("Hide this tile"), quote=True), html.escape(T("Hide this tile"), quote=True)))
+                html.escape(url, quote=True), html.escape(url, quote=True), face, html.escape(title[:60]),
+                quote(url, safe=""), html.escape(T("Hide this tile"), quote=True),
+                html.escape(T("Hide this tile"), quote=True)))
     if mode == "bookmarks":
         out.append(
             # a real button opens the field (see the page's script): a hidden field cannot be
@@ -364,7 +387,7 @@ def _panel_settings():
 
 
 PANEL_SETTINGS = _panel_settings()
-PANELS = ("corner", "stats")
+PANELS = ("clock", "stats", "tiles")  # 1.1.34: the elements whose menus change these
 
 
 def set_from_panel(config, name, value):
@@ -385,80 +408,108 @@ def set_from_panel(config, name, value):
     return True
 
 
-def _set_link(name, value, which):
-    return "ike:ntset?s=%s&amp;v=%s&amp;p=%s" % (name, value, which)
+# --- the page's own layout (1.1.34) ------------------------------------------------
+# "Edit page", made after KDE Plasma's own edit mode (the owner: as when one edits KDE's desktop):
+# each element of the page can be moved on a grid of 24 x 12 (it is kept inside the page), resized,
+# shown without its own background or removed. An element moved sits with its left, middle or
+# right side (top, middle or bottom) on a point of the grid, as the part of the page it is in, so a
+# window of another size keeps it where it was; one never moved stays where the page always had it
+# (the column in the middle, the corners). Nothing set: the page exactly as before.
+ELEMENTS = ("greet", "logo", "name", "search", "tiles", "stats", "clock", "settings", "photo")
+GRID = (24, 12)
+SIZES = (0.6, 1.8)
+HAS_BACKGROUND = ("greet", "clock", "stats")
+LAYOUT_KEYS = {"at": "newtab_layout", "hidden": "newtab_hidden", "size": "newtab_size", "plain": "newtab_plain"}
 
 
-def _switch(config, name, label, which):
-    on = bool(config.data.get(name))
-    return ('<a class="np-row np-sw" role="switch" aria-checked="%s" data-s="%s" href="%s">'
-            '<span class="np-l">%s</span><span class="np-knob" aria-hidden="true"></span></a>' % (
-                "true" if on else "false", name, _set_link(name, "0" if on else "1", which), html.escape(label)))
+# what "Edit page" shows, in the user's language (shields._newtab_layout_data); KDE Plasma's own words
+EDIT_WORDS = {"enter": "Enter Edit Mode", "exit": "Exit Edit Mode", "add": "Add Elements…", "grid": "Grid",
+              "photo": "Background photo", "reset": "Reset to default layout", "configure": "Configure…",
+              "showbg": "Show Background", "hidebg": "Hide Background", "remove": "Remove", "elements": "Elements",
+              "search": "Search…", "all": "All Elements"}
+NAME_TEXT = "Internet Kontrol Experience"
+EDIT_ELEMENTS = (("greet", "Greeting", "A greeting and a message of the day"),
+                 ("logo", "Logo", "I.K.E.'s logo and its light"),
+                 ("name", "Name", NAME_TEXT),
+                 ("search", "Search bar", "Search or enter an address"),
+                 ("tiles", "Site tiles", "Your bookmarks or the sites you visit most"),
+                 ("stats", "Blocked counter", "Blocked ads and the protection level"),
+                 ("clock", "Clock and weather", "The time, the date and the weather"),
+                 ("photo", "Background photo", "The button of the background photo"),
+                 ("settings", "Settings", "The button of the settings"))
+# the desktop theme's icons "Edit page" asks for (ike:icon), each with the names to look for in turn
+EDIT_ICONS = {"group": ("view-group", "view-list-icons"), "grid": ("view-grid",),
+              "wall": ("preferences-desktop-wallpaper", "games-config-background", "image-x-generic"),
+              "undo": ("edit-undo",), "ok": ("dialog-ok", "dialog-ok-apply"), "configure": ("configure",),
+              "showbg": ("show-background", "games-config-background"), "remove": ("edit-delete-remove", "edit-delete"),
+              "close": ("window-close",), "filter": ("view-filter",), "find": ("edit-find", "system-search"),
+              "greet": ("preferences-desktop-notification-bell", "preferences-desktop-notification", "user-identity"),
+              "name": ("preferences-desktop-font", "preferences-desktop-font-installer", "font"),
+              "search": ("preferences-desktop-search", "system-search", "edit-find"),
+              "tiles": ("internet-web-browser", "applications-internet", "bookmarks"),
+              "stats": ("preferences-security", "security-high", "security-medium"),
+              "clock": ("preferences-system-time", "clock", "chronometer"),
+              "photo": ("preferences-desktop-wallpaper", "image-x-generic"),
+              "settings": ("preferences-system-windows-actions", "preferences-system", "configure")}
 
 
-def _segments(config, name, label, items, which):
-    """A row of small buttons, one of them pressed (as Plasma's own)."""
-    now = config.data.get(name)
-    buttons = "".join('<a class="np-seg" role="radio" aria-checked="%s" data-s="%s" href="%s">%s</a>' % (
-        "true" if key == now else "false", name, _set_link(name, key, which), html.escape(text))
-        for key, text in items)
-    return ('<div class="np-row np-choice"><span class="np-l">%s</span>'
-            '<span class="np-segs" role="radiogroup" aria-label="%s">%s</span></div>' % (
-                html.escape(label), html.escape(label, quote=True), buttons))
+def _isnum(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and v == v
 
 
-def _radios(config, name, label, items, which):
-    """A short list, one line each, the chosen one marked (for the longer choices)."""
-    now = config.data.get(name)
-    rows = "".join('<a class="np-radio" role="radio" aria-checked="%s" data-s="%s" href="%s">'
-                   '<span class="np-dot" aria-hidden="true"></span><span>%s</span></a>' % (
-                       "true" if key == now else "false", name, _set_link(name, key, which), html.escape(text))
-                   for key, text in items)
-    return ('<div class="np-group" role="radiogroup" aria-label="%s"><div class="np-sub">%s</div>%s</div>' % (
-        html.escape(label, quote=True), html.escape(label), rows))
+def layout_clean(data):
+    """{"at": {el: [x, y]}, "hidden": [el], "size": {el: f}, "plain": [el]} with only the page's own
+    elements and sane values (a point of the grid, a size within SIZES); anything else is dropped."""
+    data = data if isinstance(data, dict) else {}
+    at, size = {}, {}
+    raw = data.get("at")
+    for el, p in (raw.items() if isinstance(raw, dict) else ()):
+        if el in ELEMENTS and isinstance(p, (list, tuple)) and len(p) == 2 and all(_isnum(n) for n in p):
+            at[el] = [min(GRID[0], max(0, int(round(p[0])))), min(GRID[1], max(0, int(round(p[1]))))]
+    raw = data.get("size")
+    for el, f in (raw.items() if isinstance(raw, dict) else ()):
+        if el in ELEMENTS and _isnum(f):
+            f = round(min(SIZES[1], max(SIZES[0], float(f))), 2)
+            if f != 1:
+                size[el] = f
+
+    def names(v, only=ELEMENTS):
+        return [el for el in only if isinstance(v, list) and el in v]
+    return {"at": at, "hidden": names(data.get("hidden")), "size": size,
+            "plain": names(data.get("plain"), HAS_BACKGROUND)}
 
 
-def panel_html(config, which, gear):
-    """The gear and its panel: "corner" (clock and weather) or "stats" (counter and tiles)."""
-    rows = []
-    if which == "corner":
-        title = T("New tab page")
-        rows.append(_switch(config, "newtab_clock", T("Show the clock and the date"), which))
-        rows.append(_switch(config, "newtab_weather", T("Show the weather"), which))
-        if config.data.get("newtab_weather"):
-            city = config.data.get("weather_city") if isinstance(config.data.get("weather_city"), str) else ""
-            rows.append('<a class="np-row np-city" href="ike:open?what=newtab"><span class="np-l">%s</span>'
-                        '<span class="np-v">%s</span></a>' % (html.escape(T("City for the weather")),
-                                                              html.escape(city[:60] or "…")))
-            rows.append(_segments(config, "weather_unit", T("Temperature"),
-                                  (("celsius", "°C"), ("fahrenheit", "°F")), which))
-            rows.append(_segments(config, "weather_wind_unit", T("Wind"),
-                                  (("auto", T("Automatic")), ("kmh", "km/h"), ("mph", "mph"), ("ms", "m/s"), ("kn", "kn")), which))
-            rows.append(_segments(config, "weather_pressure_unit", T("Pressure"),
-                                  (("auto", T("Automatic")), ("hpa", "hPa"), ("mbar", "mbar"), ("inhg", "inHg"),
-                                   ("mmhg", "mmHg")), which))
-    else:
-        title = T("New tab page")
-        rows.append(_radios(config, "blocked_counter", T("Blocked counter"),
-                            (("month", T("This month (starts again on the first of each month)")),
-                             ("total", T("Since I.K.E. was installed"))), which))
-        rows.append(_radios(config, "newtab_tiles", T("Site tiles"),
-                            (("bookmarks", T("My bookmarks")), ("visited", T("The sites I visit most")),
-                             ("none", T("None"))), which))
-        hidden = config.data.get("newtab_tiles_hidden")
-        if isinstance(hidden, list) and hidden:
-            rows.append('<a class="np-row np-act" data-s="newtab_tiles_hidden" href="%s">%s</a>' % (
-                _set_link("newtab_tiles_hidden", "clear", which), html.escape(T("Show the hidden tiles again"))))
-        # 1.1.31: what was blocked, in detail (ike:kontrol)
-        rows.append('<a class="np-row np-kontrol" href="ike:kontrol"><span class="np-l">I.K.E. Kontrol</span>'
-                    '<span class="np-v"></span></a>')
-    label = html.escape(T("Customize…"), quote=True)
-    return ('<div class="np-wrap np-%s"><button type="button" class="np-gear" aria-haspopup="dialog" '
-            'aria-expanded="false" title="%s" aria-label="%s">%s</button>'
-            '<div class="np" role="dialog" aria-label="%s"><div class="np-head">%s</div>%s'
-            '<a class="np-foot" href="ike:open?what=newtab">%s</a></div></div>' % (
-                which, label, label, gear, html.escape(title, quote=True), html.escape(title), "".join(rows),
-                html.escape(T("Settings"))))
+def layout(config):
+    """The layout kept in the settings, cleaned (layout_clean)."""
+    return layout_clean({k: config.data.get(v) for k, v in LAYOUT_KEYS.items()})
+
+
+def set_layout(config, text):
+    """A layout sent by the page in "Edit page" (JSON text, at most 4 KB): cleaned and kept.
+    -> True when the settings changed."""
+    import json
+    if not isinstance(text, str) or len(text) > 4096:
+        return False
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return False
+    new = layout_clean(data)
+    changed = False
+    for k, key in LAYOUT_KEYS.items():
+        if config.data.get(key) != new[k]:
+            config.data[key] = new[k]
+            changed = True
+    return changed
+
+
+def hide_element(config, el):
+    """An element removed from its own menu ("Remove"). -> True when it was shown."""
+    now = layout(config)
+    if el not in ELEMENTS or el in now["hidden"]:
+        return False
+    config.data["newtab_hidden"] = [e for e in ELEMENTS if e in now["hidden"] or e == el]
+    return True
 
 
 # --- ike:kontrol (1.1.31) -------------------------------------------------------

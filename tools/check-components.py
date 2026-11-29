@@ -1584,7 +1584,18 @@ def manifest_checks(root, get=None, tags=None, work=None):
     one per entry built by a builder of MANIFEST_BUILDS (1.1.24: KDE's Breeze icons)."""
     mf = _manifest()
     kw = dict({"get": get} if get else {}, **({"tags": tags} if tags else {}))
-    out = [(e["name"], (lambda r, cid=cid: mf.check_entry(r, cid, **kw)), mf.apply_entry, (), cid)
+
+    def browser_fetches(result):
+        # 1.1.34: a list the browser fetches itself once a day (fetched_by_browser: Brave's debounce
+        # list, as Dark Reader's lists since 1.1.27): reported, never a candidate
+        if isinstance(result, dict) and result.get("update"):
+            note = result.get("note") or ""
+            result = dict(result, update=False,
+                          note=(note + " " if note else "") + "(the browser fetches it itself)")
+        return result
+    out = [(e["name"], (lambda r, cid=cid, fb=bool(e.get("fetched_by_browser")):
+                        browser_fetches(mf.check_entry(r, cid, **kw)) if fb else mf.check_entry(r, cid, **kw)),
+            mf.apply_entry, (), cid)
            for cid, e in sorted(mf.components(root).items()) if e.get("download")]
     for cid, e in sorted(mf.components(root).items()):
         if cid in MANIFEST_BUILDS and e.get("build"):
