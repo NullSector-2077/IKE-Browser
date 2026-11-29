@@ -105,8 +105,11 @@ def test_fallback_scripts_keep_regular_and_bold_only(tmp_path):
     assert "/usr/share/fonts/*/Noto*-Regular.*" in text and "/usr/share/fonts/*/Noto*</glob>" not in text
     names = {n.strip() for line in subprocess.run(["fc-list", ":", "family"], env=env, capture_output=True,
                                                   text=True).stdout.splitlines() for n in line.split(",")}
+    weights = ("Light", "Medium", "Thin", "Black", "ExtraLight", "SemiBold", "ExtraBold")
+    # a script's own family in another weight (the core families keep theirs: Noto Sans Light...)
     single = [n for n in names if n.startswith(("Noto Sans ", "Noto Serif ")) and "CJK" not in n
-              and n.split()[-1] in ("Light", "Medium", "Thin", "Black", "ExtraLight", "SemiBold", "ExtraBold")]
+              and n.split()[-1] in weights
+              and n.rsplit(" ", 1)[0] not in ("Noto Sans", "Noto Serif", "Noto Sans Mono")]
     assert not single, sorted(single)[:10]
     for cp in ("0915", "0e01", "1200", "1780", "0d9a", "1000", "0f40", "13a0", "4e2d", "0628"):
         if subprocess.run(["fc-list", ":charset=" + cp, "family"], env=base, capture_output=True, text=True).stdout.strip():
