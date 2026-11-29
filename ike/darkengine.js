@@ -1775,41 +1775,14 @@
   }
 
   // --- a page that is dark already is left alone --------------------------------
-  // The page says it shows a dark theme: its own attribute or class (data-theme,
-  // Bootstrap's data-bs-theme, GitHub's data-color-mode, the class "dark" of Tailwind
-  // and many others). What a page says is checked against its colours (darkPalette).
-  // A page that says nothing is made dark: the lists know the sites dark already, and
-  // the Dark Engine can be turned off for a site (the owner, 2026-11-29). Before, 25
-  // points of the window were looked at with the engine's sheet turned off: the page
-  // was matched and laid out twice more (23 ms on 1,300 elements, the review of 1.1.34).
-  var DARK_WORD = /(^|[\s_-])dark([\s_-]|$)/i;
-  function saysDark() {
-    var root = dRoot(), body = dBody(), theme = (root.getAttribute('data-theme') || '').toLowerCase();
-    if (theme === 'system') return matchMedia('(prefers-color-scheme: dark)').matches;
-    var cls = function (e) { return e && typeof e.className === 'string' ? e.className : ''; };
-    return DARK_WORD.test(theme) || DARK_WORD.test(root.getAttribute('data-bs-theme') || '') ||
-      DARK_WORD.test(root.getAttribute('data-color-mode') || '') || DARK_WORD.test(cls(root)) ||
-      DARK_WORD.test(cls(body)) || DARK_WORD.test((body && body.getAttribute('data-theme')) || '');
-  }
-  function darkPalette() {
-    if (!saysDark()) return false;
-    // Verify a declared palette against the author's canvas colors. Our
-    // temporary cover and default foreground would otherwise bias the result.
-    var sheet = baseSheet || (baseEl && baseEl.sheet);
-    if (sheet) sheet.disabled = true;
-    try {
-      var root = getComputedStyle(dRoot());
-      var body = dBody() ? getComputedStyle(dBody()) : root;
-      var background = parse(body.backgroundColor);
-      if (!background || background[3] < 0.95) background = parse(root.backgroundColor);
-      var foreground = parse(body.color);
-      if (!background || background[3] < 0.95 || !foreground) return false;
-      var luminance = lum(background);
-      return luminance < 0.18 && lum(foreground) > luminance && contrast(foreground, background, luminance) >= 4.5;
-    } finally {
-      if (sheet) sheet.disabled = false;
-    }
-  }
+  // Only by Dark Reader's lists (the sites dark already, the hints of a site's own
+  // dark theme), its lock and a page's colour scheme "dark": any other page is made
+  // dark, and a site dark by itself is shown in its colours by turning the Dark
+  // Engine off for it (the owner, 2026-11-29). Before, the engine guessed: a dark
+  // data-theme checked against the page's colours, 25 points of the window looked at
+  // with the engine's sheet turned off (the page matched and laid out twice more, 23 ms
+  // on 1,300 elements: the review of 1.1.34), and a site's own dark theme with white
+  // parts left in it (primfeed) was left as it was.
   function isDarkAlready() {
     // the page's own scheme is judged, not the dark one given to a page left as it is
     if (!schemeSheet) return judgeDarkAlready();
@@ -1823,7 +1796,7 @@
     var m = dq('meta[name="color-scheme"]');
     if (m && /^\s*(?:only\s+dark|dark(?:\s+only)?)\s*$/i.test(m.content)) return true;
     var hint = fix.hint;
-    if (!hint) return window === window.top && darkPalette();
+    if (!hint) return false;
     if (hint.noDarkTheme || (window !== window.top && !hint.iframe)) return false;
     if (hint.systemTheme && matchMedia('(prefers-color-scheme: dark)').matches) return true;
     if (!hint.target || !hint.match || !hint.match.length) return false;
@@ -2147,16 +2120,15 @@
   // DOMContentLoaded: seconds of white. As soon as its <body> exists and its style
   // sheets are there, the page is darkened at once, and what arrives after is
   // handled as it comes. Anything that says "dark already" (Dark Reader's lock, a
-  // dark colour scheme, a dark theme marker, a hint of the lists) leaves the
-  // judgement to DOMContentLoaded, as before.
+  // dark colour scheme, a hint of the lists) leaves the judgement to
+  // DOMContentLoaded, as before.
   var earlyWatch = null, earlyDone = false;
   function earlyLight() {
     if (dq('meta[name="darkreader-lock"]')) return false;
     var m = dq('meta[name="color-scheme"]');
     if (m && /dark/i.test(m.content || '')) return false;
     if (!LOOK.detect || siteFix.chosen) return true;
-    if (fix.hint && !fix.hint.noDarkTheme) return false;
-    return !saysDark();                     // what it says is judged at DOMContentLoaded
+    return !(fix.hint && !fix.hint.noDarkTheme);   // a hint of the lists is judged at DOMContentLoaded
   }
   function early() {
     if (off || ready.done || earlyDone || !dBody() || sheetsPending()) return;
