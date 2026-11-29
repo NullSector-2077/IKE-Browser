@@ -84,6 +84,20 @@
   of the button and the symbol's own drawing in the middle of the circle (an
   icon theme draws the minimize chevron low).
 
+### Privacy
+
+- **Brave's list of tracker stops kept up to date by I.K.E. itself** (the
+  owner's decision): the list that lets a link skip the tracker's stop on
+  the way to its page (1.1.30) is now fetched by the browser once a day,
+  as Dark Reader's lists, so a change of the list needs no new version.
+  Https only, from Brave's repository on GitHub only, no cookies, nothing
+  about the user; a download too large, not a list of rules, much shorter
+  than the copy I.K.E. came with or with more than a fifth of its rules
+  outside I.K.E.'s limits is refused and the last good copy stays; the
+  copy I.K.E. came with serves the first start and a computer offline. A
+  link no rule names is never touched, and a list that cannot be read
+  touches no link.
+
 ### Dark Engine
 
 - **A picture of a light screen is made dark with the page** (the owner: a

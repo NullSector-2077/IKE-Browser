@@ -66,7 +66,8 @@ DEFAULT_KINDS = ("integrated",)
 SHA = re.compile(r"^[0-9a-f]{64}$")
 VERSION = re.compile(r"^[0-9A-Za-z][0-9A-Za-z._+-]{0,60}$")
 MAX_BYTES = 32 * 1024 * 1024
-KEYS = {"name", "upstream", "files", "build", "download", "version", "licence", "kinds", "tests", "note"}
+KEYS = {"name", "upstream", "files", "build", "download", "version", "licence", "kinds", "tests", "note",
+        "fetched_by_browser"}
 
 
 class Unverified(Exception):
@@ -115,6 +116,10 @@ def entry_problems(cid, e):
     if not isinstance(e, dict):
         return out + ["%s: not an object" % cid]
     out += ["%s: unknown key %s" % (cid, k) for k in sorted(set(e) - KEYS)]
+    if "fetched_by_browser" in e and not isinstance(e["fetched_by_browser"], bool):
+        # 1.1.34: the browser fetches this list itself once a day (Brave's debounce list, as Dark
+        # Reader's lists since 1.1.27): the copy in the tree is its first-start fallback, no candidate
+        out.append("%s: fetched_by_browser is true or false" % cid)
     if not isinstance(e.get("name"), str) or not e["name"].strip():
         out.append("%s: no name" % cid)
     up = e.get("upstream")
