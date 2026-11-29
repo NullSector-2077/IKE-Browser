@@ -4,12 +4,15 @@
 
 ### Interface
 
-- **The logo's light is lighter on the computer** (the owner): it is drawn
-  only inside the logo's own box, and without its two widest, faintest
-  halos; the rest of the light is unchanged. Before, it could use up the
-  engine's shared memory: with Docker's 64 MB the new tab page stopped
-  answering (found by the NPL session with a bisect on Arch). The Arch CI
-  container now also gets a desktop's 2 GB of shared memory.
+- **The logo's light is lighter on the computer** (the owner): the light
+  that runs round the logo's outline now trails two strokes on each side, a
+  short brighter one and a longer fainter one, without the wide halo; before,
+  18 faint strokes and 6 wide halo strokes moved at once. The circuits, the
+  letters and the name's light are unchanged. The old outline light could
+  use up the engine's shared memory: with Docker's 64 MB the new tab page
+  stopped answering (found with a bisect on Arch: with the new outline the
+  page and the weather tests pass there). The Arch CI container now also
+  gets a desktop's 2 GB of shared memory.
 - **KDE's coloured icons in the menus, the settings and the panels** (the
   owner): where Breeze draws the same thing in colour (`icons.COLOURED`,
   each checked against breeze-icons: Settings, Extensions, Tools, Printing,
