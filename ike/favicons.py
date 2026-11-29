@@ -126,30 +126,18 @@ def _clear_light_ground(img):
     return cleared > w * h * 0.15
 
 
-def _one_colour(img):
-    """True when the drawn part has (nearly) no colour: black, greys."""
-    n = sat = 0
+def _light_enough(img):
+    """True when the drawn part is light enough to be read on the page's dark glass (its mean lightness,
+    as the eye sees it, half or more of white)."""
+    n = total = 0
     step = max(1, img.width() // 32)
     for y in range(0, img.height(), step):
         for x in range(0, img.width(), step):
             c = img.pixelColor(x, y)
             if c.alpha() > 128:
                 n += 1
-                sat += c.hsvSaturationF() if c.hsvSaturationF() >= 0 else 0
-    return n > 0 and sat / n < 0.15
-
-
-def _lighten(img):
-    """A one-colour dark drawing made light (its shape and its soft edges kept), as a site's own icon for a
-    dark theme."""
-    for y in range(img.height()):
-        for x in range(img.width()):
-            c = img.pixel(x, y)
-            a = (c >> 24) & 255
-            if a:
-                lum = (((c >> 16) & 255) * 2126 + ((c >> 8) & 255) * 7152 + (c & 255) * 722) // 10000
-                v = 255 - lum * 3 // 10
-                img.setPixel(x, y, (a << 24) | (v << 16) | (v << 8) | min(255, v + 4))
+                total += c.lightnessF()
+    return n > 0 and total / n >= 0.42
 
 
 class Favicons(QObject, Deferred):
@@ -336,12 +324,15 @@ class Favicons(QObject, Deferred):
         p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
         p.drawImage((side - img.width()) // 2, (side - img.height()) // 2, img)
         p.end()
-        # the owner: no white behind the icons. A drawing on a plain light ground (a flat white all round
-        # it, as many sites draw their home-screen icon) loses the ground and sits on the page's glass, as
-        # the site's own dark-theme icon would; a one-colour dark drawing turns light, as those icons do
-        cleared = hd and _clear_light_ground(out)
-        if _dark_drawing(out) and _one_colour(out):
-            _lighten(out)
+        # the owner: no white behind the icons, but every icon readable, recognisable and its own (never
+        # recoloured). A drawing on a plain light ground (a flat white all round it, as many sites draw
+        # their home-screen icon) loses the ground and sits on the page's glass only when the drawing stays
+        # clearly readable there (light enough, as Arch Linux's blue); a dark one keeps its own white square
+        cleared = False
+        if hd:
+            trial = out.copy()
+            if _clear_light_ground(trial) and _light_enough(trial):
+                out, cleared = trial, True
         # filled to its corners (an app's square icon) or a drawing on nothing (put on the page's glass)
         corners = [out.pixelColor(x, y).alpha() for x, y in ((3, 3), (side - 4, 3), (3, side - 4), (side - 4, side - 4))]
         opaque = (hd and not cleared and img.width() >= side - 2 and img.height() >= side - 2

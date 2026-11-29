@@ -53,11 +53,15 @@
   PNG and ICO only. An icon meant for a dark theme is never taken (the
   black parts came from those). The icon is put in the page itself, so
   the tile is drawn whole at once, with no letter first. Every icon is
-  shown whole, never cut or stretched, with the same small margin in a
-  squarer button with slightly rounded corners; a dark drawing on nothing
-  gets a light plate of its own (never dark on dark); a site with only a
+  shown whole and as the site made it, never cut, stretched or recoloured,
+  with the same small margin in a squarer button with slightly rounded
+  corners; a plain white ground around a drawing that stays readable on
+  the page's glass is left out (the drawing in its own colours on the
+  glass), a dark drawing keeps its own white square; a dark drawing on
+  nothing gets a light plate (never dark on dark); a site with only a
   small icon shows it at its own size, never blurred; a site with none,
-  its letter on a colour of its own, always the same.
+  its letter on a colour of its own, always the same. The labels under the
+  tiles and the buttons are squarer too, as KDE's.
 - **The logo on the new tab page comes alive a little more** (the owner's
   choice D, seen in a preview): in the same pulse as the circuit's light,
   which stays as it was, two lights in a lighter blue run along the logo's
@@ -74,7 +78,7 @@
   pulse a pale blue light runs along the whole of "Internet Kontrol
   Experience" from left to right, passing I, K and E as the logo's own
   letters light up, and the K turns round once as the light goes over it;
-  then all is as before. Off with the logo's light (its menu), with only
+  then all is as before, the page never moving. Off with the logo's light (its menu), with only
   the circuit, without the interface's effects or with reduced motion.
 - **The window buttons' circles centred**: the hover circle is in the middle
   of the button and the symbol's own drawing in the middle of the circle (an
