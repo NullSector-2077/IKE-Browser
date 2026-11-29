@@ -261,6 +261,15 @@ merges without it. AUTOMAT's branches (`automation/*`) and every other pull requ
 
 For a release: open its pull request as a draft, push the fixes, then mark it ready for the one whole round.
 
+## Even shards, with no file to keep by hand (2026-11-29)
+
+The shards are balanced by the seconds each test file took. Since 2026-11-29 the job "tests plan" brings
+`tools/test-timings.json` up to date with the durations of main's last run (the results the job "tests main
+results" already reads for "Nothing gets worse") and hands the result to every shard and to the gate (artifact
+`tests-timings`), so all of them use the same plan. Before, the file had been recorded once and named half the
+files, and one shard took 26 minutes while another took 12. The plan's log lists the 25 slowest files: those
+are the ones to shorten.
+
 ## One whole round per version (2026-11-29)
 
 The owner's order: no second whole round for the same code. When a pull request is merged with a merge commit

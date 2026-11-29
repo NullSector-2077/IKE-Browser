@@ -371,7 +371,15 @@ def test_tests_yml_gate_is_the_required_check_and_fails_on_anything_missing():
     for name in ("plan", "package", "shard", "installed", "checks", "base-tests"):
         head = jobs[name].split("steps:", 1)[0]
         assert head.count("\n    if:") == (1 if name in ("plan", "package", "base-tests") else 0), name
-        assert name not in ("plan", "package", "base-tests") or draft in head, name
+        # the plan also waits for main's results: the durations it balances the shards by (2026-11-29)
+        want = draft.replace("needs: adopt", "needs: [adopt, main-results]") if name == "plan" else draft
+        assert name not in ("plan", "package", "base-tests") or want in head, name
+    # every shard and the gate use the plan's durations (the same plan everywhere, else the gate fails)
+    for name in ("shard", "installed"):
+        assert "name: tests-timings" in jobs[name] and '--timings "$RUNNER_TEMP/timings/timings.json"' in jobs[name]
+    assert gate.count('--timings "$RUNNER_TEMP/parts/tests-timings/timings.json"') == 2
+    assert "name: main-test-results" in jobs["plan"] and "continue-on-error: true" in jobs["plan"]
+    assert "tools/shard-tests.py timings" in jobs["plan"] and "name: tests-timings" in jobs["plan"]
     assert "needs: tests" in jobs["hand-over"] and "needs: tests" in jobs["merge-ready"]
 
 
