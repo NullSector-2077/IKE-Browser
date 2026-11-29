@@ -80,11 +80,21 @@ return {themeRules: themeRules, store: store, url: location.href, title: documen
         body: getComputedStyle(document.body).backgroundColor, html: getComputedStyle(document.documentElement).backgroundColor};
 '''
 
+# what is drawn in the middle of the window, with its ancestors (to tell what stayed light)
+PROBE = r"""JSON.stringify((function(){var out=[],e=document.elementFromPoint(innerWidth/2,innerHeight/2);
+  for(var i=0;e&&i<6;i++,e=e.parentElement){var s=getComputedStyle(e),r=e.getBoundingClientRect();
+  out.push([e.localName+(e.id?'#'+e.id:'')+(typeof e.className==='string'&&e.className?'.'+e.className.trim().split(/\s+/).slice(0,2).join('.'):''),
+  Math.round(r.width)+'x'+Math.round(r.height),s.backgroundColor,s.backgroundImage.slice(0,90),(e.currentSrc||e.src||'').slice(0,90),
+  e.naturalWidth||'',s.filter]);}return out;})())"""
+
 STEPS = JS + r'''
 import os
 URLS = __URLS__
 OUTDIR = "__OUTDIR__"
 AUDIT = __AUDIT__
+PROBE = __PROBE__
+EXTRA = __EXTRA__
+WAIT = __WAIT__
 
 def steps(ike, qapp, out):
     if __DARKPREF__:                                   # a desktop in its dark theme
@@ -108,12 +118,22 @@ def steps(ike, qapp, out):
         yield from js(view, "localStorage.setItem(%s, %s); 1" % (json.dumps(key), json.dumps(value)))
     for n, url in enumerate(URLS):
         ok = yield from load(view, url)
-        yield 6000
+        yield WAIT
         rec = out[url] = {"ok": ok}
         v = yield from js(view, "JSON.stringify((function(){" + AUDIT + "})())")
         rec["audit"] = json.loads(v) if v else None
+        box = {}
+        view.page().runJavaScript("JSON.stringify(window.__ikeDEStats || null)", 1, lambda r: box.setdefault("r", r))
+        for _ in range(100):
+            if "r" in box:
+                break
+            yield 20
+        rec["stats"] = json.loads(box.get("r") or "null")
+        if EXTRA:                                      # a question of the study about this page
+            rec["extra"] = yield from js(view, "JSON.stringify((function(){" + EXTRA + "})())")
         for k in range(3):
             view.grab().toImage().save(os.path.join(OUTDIR, "p%d_%d.png" % (n, k)))
+            rec.setdefault("centre", []).append((yield from js(view, PROBE)))
             yield from js(view, "window.scrollBy(0, innerHeight * 0.9); 1")
             yield 1500
 '''
@@ -134,7 +154,9 @@ def test_live(run_ike, tmp_path, mode):
         flags.append("--blink-settings=preferredColorScheme=0")
     env["QTWEBENGINE_CHROMIUM_FLAGS"] = " ".join(flags)
     script = (STEPS.replace("__URLS__", json.dumps(URLS)).replace("__OUTDIR__", str(outdir))
-              .replace("__AUDIT__", json.dumps(AUDIT)).replace("__STORE__", json.dumps([x.split("|") for x in os.environ.get("REVIEW_LIVE_STORE", "").split() if x]))
+              .replace("__AUDIT__", json.dumps(AUDIT)).replace("__PROBE__", json.dumps(PROBE))
+              .replace("__WAIT__", str(int(os.environ.get("REVIEW_LIVE_WAIT", "6000"))))
+              .replace("__EXTRA__", json.dumps(os.environ.get("REVIEW_LIVE_JS", ""))).replace("__STORE__", json.dumps([x.split("|") for x in os.environ.get("REVIEW_LIVE_STORE", "").split() if x]))
               .replace("__BODYCLASS__", json.dumps(os.environ.get("REVIEW_LIVE_BODYCLASS", "")))
               .replace("__DARKPREF__", repr(bool(os.environ.get("REVIEW_LIVE_DARK")))))
     settings = {"dark_mode": "on" if mode == "on" else "off", "dark_engine": "ike"}

@@ -63,6 +63,33 @@
   time unchanged. A page asking a Light or Medium weight of such a script
   gets Regular or Bold (docs/review/npl-review.md).
 
+### Dark Engine
+
+- **The techniques of light pages, studied one by one** (the owner: the
+  Dark Engine must know how pages are built; `tests/dark_engine/techniques.py`,
+  108 small pages: 106 right, 1.1.34: 91). A product photo "cut out" with
+  `mix-blend-mode: multiply` no longer turns black; a logo made black with
+  `filter: brightness(0)` is made light; icons given by `content: url()`, by
+  a sprite file (`<use href="icons.svg#...">`) and SVGs with no colour at all
+  (black by default) are made light; text drawn by its shadow keeps a
+  readable colour; `scrollbar-color`, `border-image` and a box's
+  `background: currentColor` are made dark; colours animated by script (Web
+  Animations) are mapped; a chart on a white canvas is made dark as a
+  screenshot; large light backdrops are dimmed more (their text 3.8:1
+  before). Left as they are: a closed shadow root, a part a page inverts
+  itself.
+- **Icons found on real sites**: a size written as a formula (Wikipedia:
+  `calc(var(--font-size-medium, 1rem) + 4px)`) is understood, and an icon
+  whose colour another rule gives (Wikipedia's menu and search icons, 1.4:1
+  and 1.0:1) is drawn in the colour of the text around it.
+- **Colours written as "h, s%, l%"** (Vercel's Geist, used as
+  `hsla(var(--x), 1)`) are made dark as the "h s% l%" of shadcn/ui were:
+  vercel.com stayed white.
+- Measured on 20 public sites against 1.1.34: words and icons unreadable 12
+  → 5, light left on the screen 10.5 % → 6.1 %, sites with no fault 14 → 18.
+  Speedometer 3.1: 14.7 % slower than the page without dark mode (1.1.34:
+  10.8 %, Dark Reader about 28 %).
+
 ## 1.1.34
 
 ### Interface
