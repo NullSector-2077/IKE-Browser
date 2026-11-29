@@ -9,7 +9,6 @@ Dark Engine off nothing changes. Real engine, local pages.
 """
 
 import base64
-import json
 import re
 import threading
 from collections import Counter
