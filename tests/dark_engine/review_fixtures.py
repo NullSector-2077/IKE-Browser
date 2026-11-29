@@ -34,14 +34,15 @@ def _tile(colour, mark):
 
 
 def _backdrop(shift):
-    """a large light backdrop (a banner's picture): soft light shapes, a frame moved by shift"""
+    """a large light backdrop (a banner's picture: light, with shapes of some contrast, so not a
+    plain panel), a frame moved by shift"""
     from PIL import Image, ImageDraw, ImageFilter
-    im = Image.new("RGB", (480, 300), (236, 238, 242))
+    im = Image.new("RGB", (480, 300), (245, 246, 248))
     d = ImageDraw.Draw(im)
-    for i in range(6):
-        x = (40 + i * 80 + shift) % 520 - 20
-        d.ellipse([x, 60 + (i % 3) * 50, x + 90, 150 + (i % 3) * 50], fill=(214, 220, 230))
-    return im.filter(ImageFilter.GaussianBlur(3))
+    for i in range(7):
+        x = (30 + i * 70 + shift) % 520 - 20
+        d.ellipse([x, 40 + (i % 3) * 60, x + 60, 100 + (i % 3) * 60], fill=(150, 165, 185))
+    return im.filter(ImageFilter.GaussianBlur(2))
 
 
 def _frames():
@@ -310,8 +311,8 @@ html[data-theme=dark] .ico{background-color:#ddd}
 def pages(other):
     """path -> (extra headers, html); other: the address of the other site (frames)."""
     anim_css = ("body{background:#fff;color:#222;margin:8px;font:15px sans-serif}"
-                ".p{width:250px;height:64px;margin:3px;display:inline-block;color:#222;vertical-align:top}"
-                ".p[id^=big]{width:250px;height:110px;background-size:cover}" +
+                ".p{width:184px;height:56px;margin:3px;display:inline-block;color:#222;vertical-align:top}"
+                ".p[id^=big]{height:96px;background-size:cover}" +
                 "".join("#%s{background-image:url(%s)}" % (k, u) for k, u in ANIM))
     anim_body = "".join('<div class="p" id="%s">Caption %s</div>' % (k, k) for k, _ in ANIM)
     mini_css = ICON_CSS + ".p{width:250px;height:64px;color:#222;background-image:url(/anim.gif)}"
