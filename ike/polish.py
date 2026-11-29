@@ -2038,10 +2038,11 @@ class PrivateTint(QObject):
         return False
 
 
-PRIVATE_PINK = QColor("#ff4fa8")     # the private window's own button, on (1.1.34, the owner)
+PRIVATE_PINK = QColor("#ff4fa8")     # the private window's own button, on (1.1.34, the owner): its ground
+PRIVATE_PINK_ICON = QColor("#ffc4e2")    # its icon, lighter (the owner: it stands out from the ground)
 
 
-def pink_icon(icon, colour=PRIVATE_PINK):
+def pink_icon(icon, colour=PRIVATE_PINK_ICON):
     """The icon drawn in one colour (its shape kept, its own colours left out), at the usual sizes."""
     out = QIcon()
     for side in (16, 22, 24, 32, 48):
@@ -2062,7 +2063,7 @@ def pink_icon(icon, colour=PRIVATE_PINK):
 
 def private_button(button, action):
     """In a private window (1.1.34, the owner: in place of the "Private" badge), the button that
-    opens a private window is shown on: its icon in a bright pink, on a soft pink ground with a pink
+    opens a private window is shown on: its icon in a light pink, on a soft pink ground with a pink
     edge, as Breeze draws a button that is on."""
     if not action.property("ike_pink"):
         action.setIcon(pink_icon(action.icon()))

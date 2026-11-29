@@ -186,7 +186,7 @@ def steps(ike, qapp, out):
     out["badge"] = {"name": button is not None and button.objectName() == "privateWindowButton",
                     "border": "border: 1px solid" in sheet, "radius": "border-radius" in sheet,
                     "visible": button is not None and button.isVisible(),
-                    "pink_icon": bool(pinks) and all(c.name() == polish.PRIVATE_PINK.name() for c in pinks)}
+                    "pink_icon": bool(pinks) and all(c.name() == polish.PRIVATE_PINK_ICON.name() for c in pinks)}
     plain = win.nav.widgetForAction(win.act_tb_private)
     out["normal_badge"] = plain is None or plain.objectName() != "privateWindowButton"
     # the panels' menus and the suggestions: the one radius and a light shadow
