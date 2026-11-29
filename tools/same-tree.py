@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""The run that already tested exactly this code, or nothing (the owner's order of 2026-11-29: no
+second whole round on main for code that already passed it on its pull request).
+
+A push to main that is one merge commit on top of the main before it (first parent = the push's
+"before"), whose files are exactly those of the pull request's head (the same git tree: the pull
+request held main when it was tested, so GitHub's test merge and this merge are the same files),
+was already tested: the last finished run of the workflow on that head whose gate job passed is
+printed (its id), and the workflow on main takes its results instead of running everything again.
+
+Anything else prints nothing, and the workflow runs everything as before: a push of more than one
+merge, a merge whose files differ from the head's (main moved, or the pull request did not hold
+it), a head with no passed run, a gate that was skipped (a draft round only) or failed, any error
+of the API. Never an error itself: a doubt is a whole round, never a skipped one.
+
+Usage: same-tree.py --repo OWNER/NAME --sha SHA --before SHA --workflow tests.yml --gate tests
+"""
+import argparse
+import json
+import subprocess
+import sys
+
+
+def gh_api(path):
+    out = subprocess.run(["gh", "api", path], capture_output=True, text=True, timeout=60)
+    if out.returncode != 0:
+        raise RuntimeError(out.stderr.strip() or "gh api failed")
+    return json.loads(out.stdout or "null")
+
+
+def tested_run(repo, sha, before, workflow, gate, api=gh_api):
+    """The id of the run that tested these very files, or "" (see the module's text)."""
+    commit = api("repos/%s/commits/%s" % (repo, sha)) or {}
+    parents = [p.get("sha") for p in commit.get("parents") or []]
+    if len(parents) != 2 or not before or parents[0] != before:
+        return ""
+    tree = ((commit.get("commit") or {}).get("tree") or {}).get("sha")
+    head = api("repos/%s/commits/%s" % (repo, parents[1])) or {}
+    if not tree or ((head.get("commit") or {}).get("tree") or {}).get("sha") != tree:
+        return ""
+    runs = (api("repos/%s/actions/workflows/%s/runs?head_sha=%s&status=completed&per_page=20"
+                % (repo, workflow, parents[1])) or {}).get("workflow_runs") or []
+    for run in sorted(runs, key=lambda r: r.get("created_at") or "", reverse=True):
+        if run.get("head_sha") != parents[1] or run.get("conclusion") != "success":
+            continue
+        jobs = (api("repos/%s/actions/runs/%s/jobs?filter=latest&per_page=100" % (repo, run.get("id")))
+                or {}).get("jobs") or []
+        if any(j.get("name") == gate and j.get("conclusion") == "success" for j in jobs):
+            return str(run["id"])
+    return ""
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--repo", required=True)
+    ap.add_argument("--sha", required=True)
+    ap.add_argument("--before", default="")
+    ap.add_argument("--workflow", required=True)
+    ap.add_argument("--gate", required=True)
+    a = ap.parse_args(argv)
+    try:
+        run = tested_run(a.repo, a.sha, a.before, a.workflow, a.gate)
+    except Exception as e:                   # a doubt is a whole round
+        print("::notice::no earlier run taken (%s): everything runs" % str(e)[:200], file=sys.stderr)
+        run = ""
+    print(run)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
