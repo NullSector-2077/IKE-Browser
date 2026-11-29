@@ -1,0 +1,30 @@
+{
+ "A_create": {
+  "res": {
+   "id": "n7oyrh",
+   "n": 1,
+   "loc": "blob:http://127.0.0.1:8765/c24",
+   "prot": true
+  },
+  "url": "blob:http://127.0.0.1:8765/c2495d59-42f9-4292-8324-ec7305a065d2"
+ },
+ "B_join_other_tab": {
+  "res": {
+   "id": "n7oyrh",
+   "n": 2,
+   "loc": "blob:http://127.0.0.1:8765/c24",
+   "prot": true
+  },
+  "url": "blob:http://127.0.0.1:8765/c2495d59-42f9-4292-8324-ec7305a065d2"
+ },
+ "C_join_after_creator_tab_closed": {
+  "res": {
+   "id": "n7oyrh",
+   "n": 3,
+   "loc": "blob:http://127.0.0.1:8765/c24",
+   "prot": true
+  },
+  "url": "blob:http://127.0.0.1:8765/c2495d59-42f9-4292-8324-ec7305a065d2"
+ },
+ "engine_processes": 6
+}

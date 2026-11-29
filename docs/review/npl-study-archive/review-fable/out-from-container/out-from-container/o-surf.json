@@ -1,0 +1,51 @@
+{
+ "loads": [
+  [
+   "a",
+   {
+    "PressureObserver": "function",
+    "known": [
+     "cpu"
+    ],
+    "SharedWorker": "function",
+    "queryLocalFonts": "function",
+    "getScreenDetails": "function",
+    "keyboard": "object",
+    "getBattery": "function",
+    "measureMem": "undefined",
+    "speech": "object",
+    "mediaDevices": "object",
+    "gamepads": "function",
+    "hid": "object",
+    "usb": "undefined",
+    "serial": "object",
+    "bluetooth": "undefined",
+    "idle": "function",
+    "sensors": "function",
+    "wakeLock": "object",
+    "storageBuckets": "object",
+    "ink": "object",
+    "gpu": "object",
+    "ml": "undefined",
+    "deviceMemory": 8,
+    "pressure": "no record in 4 s",
+    "battery": [
+     true,
+     1,
+     0,
+     null
+    ],
+    "kbd": "48:qz",
+    "devices": ""
+   }
+  ]
+ ],
+ "has_resp_interceptor": false,
+ "js": [
+  [
+   "a",
+   1
+  ]
+ ],
+ "seen": []
+}

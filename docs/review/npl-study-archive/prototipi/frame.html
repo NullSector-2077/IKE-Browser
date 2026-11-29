@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><script src="collect.js"></script><canvas id="c" width="220" height="100"></canvas>
+<script>
+onmessage = async function () {
+  var r = await nplCollect("xframe"); r.c2d = nplCanvas2d(document.getElementById("c"));
+  parent.postMessage({npl: r}, "*");
+};
+</script>

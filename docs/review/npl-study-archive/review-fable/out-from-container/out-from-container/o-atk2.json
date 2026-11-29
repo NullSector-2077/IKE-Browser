@@ -1,0 +1,41 @@
+{
+ "loads": [
+  [
+   "a",
+   {
+    "viaHub": {
+     "id": "d6hs46",
+     "n": 1,
+     "loc": "blob:http://127.0.0.1:8791/31b",
+     "prot": true
+    },
+    "lockNamesSeenByWorker": [
+     "npl-test-7f3a|http://127.0.0.1:8791/hubw.js|hub"
+    ],
+    "secretRecovered": "npl-test-7f3a",
+    "poisonArmed": true
+   }
+  ],
+  [
+   "b",
+   {
+    "id": "5k5h8g",
+    "n": 1,
+    "loc": "http://127.0.0.1:8791/hubw.js?",
+    "prot": false
+   }
+  ]
+ ],
+ "has_resp_interceptor": false,
+ "js": [
+  [
+   "a",
+   1
+  ],
+  [
+   "b",
+   1
+  ]
+ ],
+ "seen": []
+}

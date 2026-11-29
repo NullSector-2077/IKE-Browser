@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><title>rev</title><script>
+window.__go = function (mode, url) {
+  window.__res = "";
+  if (mode === "create") {
+    var src = "self.__npl_prelude = true;\nimportScripts(" + JSON.stringify(new URL("hubw.js", location.href).href) + ");";
+    url = URL.createObjectURL(new Blob([src], {type: "text/javascript"}));
+  }
+  var w = new SharedWorker(url, "hub");
+  if (mode === "create") URL.revokeObjectURL(url);                 // revoked at once, before the engine fetched it
+  w.onerror = function () { window.__res = JSON.stringify({err: "error event", url: url}); };
+  w.port.onmessage = function (r) {
+    fetch(url).then(function (x) { return x.text(); }).then(function (t) { return "READABLE " + t.length; }, function (e) { return "not readable"; }).then(function (rd) {
+      window.__res = JSON.stringify({res: r.data, url: url, blobText: rd}); });
+  };
+  w.port.start(); w.port.postMessage(1); return 1;
+};
+</script>

@@ -1,0 +1,54 @@
+{
+ "loads": [
+  [
+   "a",
+   {
+    "r": {
+     "connect": "fetch blocked by the worker's own policy",
+     "prot": false,
+     "loc": "http://127.0"
+    },
+    "ms": 45
+   }
+  ],
+  [
+   "b",
+   {
+    "r": {
+     "id": "11orot",
+     "n": 1,
+     "loc": "http://127.0.0.1:8791/hubw.js",
+     "prot": false
+    },
+    "ms": 46
+   }
+  ],
+  [
+   "r",
+   {
+    "r": {
+     "loc": "http://127.0",
+     "importRel": "ok",
+     "fetchRel": "ok"
+    },
+    "ms": 56
+   }
+  ]
+ ],
+ "has_resp_interceptor": false,
+ "js": [
+  [
+   "a",
+   1
+  ],
+  [
+   "b",
+   1
+  ],
+  [
+   "r",
+   1
+  ]
+ ],
+ "seen": []
+}

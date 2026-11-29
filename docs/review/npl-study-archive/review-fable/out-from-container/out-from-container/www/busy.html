@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><title>busy</title><script>
+window.__go = function () {
+  window.__res = "";
+  var w = new SharedWorker("hubw.js", "hub"); window.__w = w;
+  w.port.onmessage = function (r) { window.__res = JSON.stringify(r.data); };
+  w.port.start(); w.port.postMessage(1); return 1;
+};
+// a page doing ordinary work on its main thread (layout, parsing, a long task)
+window.__busy = function (ms) { var mc = new MessageChannel(); mc.port1.onmessage = function () { var t = performance.now(); while (performance.now() - t < ms) {} }; mc.port2.postMessage(1); return 1; };
+window.__gox = function () { window.__res = ""; var w = new SharedWorker("xferw.js", "x"); window.__w = w; w.port.onmessage = function (r) { window.__res = JSON.stringify(r.data); }; w.port.start(); w.port.postMessage(1); return 1; };
+window.__xfer = function () {
+  window.__res = "";
+  var out = {};
+  try { var rs = new ReadableStream({start: function (c) { c.enqueue("x"); c.close(); }}); window.__w.port.postMessage({s: rs}, [rs]); out.posted = true; } catch (e) { out.err = String(e); }
+  window.__w.port.onmessage = function (r) { out.reply = r.data; window.__res = JSON.stringify(out); };
+  setTimeout(function () { if (!out.reply) { out.reply = "NO REPLY (message lost)"; window.__res = JSON.stringify(out); } }, 1500);
+  return 1;
+};
+window.__missing = function () {
+  window.__res = "";
+  var w = new SharedWorker("does-not-exist.js", "m"), got = "no error event in 2 s";
+  w.onerror = function () { got = "error event"; }; if (w.addEventListener) w.addEventListener("error", function () { got = "error event"; });
+  setTimeout(function () { window.__res = JSON.stringify(got); }, 2000); return 1;
+};
+</script>

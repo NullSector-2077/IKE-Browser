@@ -1,0 +1,49 @@
+{
+ "loads": [
+  [
+   "a",
+   {
+    "r": {
+     "connect": "fetch ALLOWED",
+     "prot": true,
+     "loc": "blob:http://"
+    },
+    "ms": 80
+   }
+  ],
+  [
+   "b",
+   {
+    "r": "NOTHING in 4 s: no worker, no error",
+    "ms": 4001
+   }
+  ],
+  [
+   "r",
+   {
+    "r": {
+     "loc": "blob:http://",
+     "importRel": "SyntaxError: Failed to execute 'importScripts' on 'WorkerGlobalScope': The URL 'hubw-lib.j",
+     "fetchRel": "TypeError: Failed to execute 'fetch' on 'WorkerGlobalScope': Failed to parse URL from echo"
+    },
+    "ms": 72
+   }
+  ]
+ ],
+ "has_resp_interceptor": false,
+ "js": [
+  [
+   "a",
+   1
+  ],
+  [
+   "b",
+   1
+  ],
+  [
+   "r",
+   1
+  ]
+ ],
+ "seen": []
+}

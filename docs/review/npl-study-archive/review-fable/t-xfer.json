@@ -1,0 +1,1 @@
+{"inject":"/work/review/hubproto.js","steps":[["open","a","http://127.0.0.1:8791/busy.html"],["js","a","__gox()"],["res","a",15],["js","a","__xfer()"],["res","a",15]]}

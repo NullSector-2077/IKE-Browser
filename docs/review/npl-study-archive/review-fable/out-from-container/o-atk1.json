@@ -1,0 +1,38 @@
+{
+ "loads": [
+  [
+   "a",
+   {
+    "facadeIsNative": false,
+    "viaHub": {
+     "id": "wnro03",
+     "n": 1,
+     "loc": "blob:http://127.0.0.1:8791/869",
+     "prot": true
+    },
+    "lockNamesSeenByPage": [
+     "npl-test-7f3a|http://127.0.0.1:8791/hubw.js|hub"
+    ],
+    "bcNamesSeenByPage": [
+     "npl-test-7f3a",
+     "npl-test-7f3a"
+    ],
+    "gotNativeCtor": true,
+    "viaGrabbedNative": {
+     "id": "atyzae",
+     "n": 1,
+     "loc": "http://127.0.0.1:8791/hubw.js",
+     "prot": false
+    }
+   }
+  ]
+ ],
+ "has_resp_interceptor": false,
+ "js": [
+  [
+   "a",
+   1
+  ]
+ ],
+ "seen": []
+}

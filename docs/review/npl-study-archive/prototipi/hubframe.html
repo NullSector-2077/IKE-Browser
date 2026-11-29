@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><script>
+// one document of the site; mode = create (make the blob) or join (use the given blob URL)
+onmessage = function (m) {
+  var d = m.data, url = d.url;
+  try {
+    if (d.mode === "create") {
+      var src = "self.__npl_prelude = true;\nimportScripts(" + JSON.stringify(new URL("hubw.js", location.href).href) + ");";
+      url = URL.createObjectURL(new Blob([src], {type: "text/javascript"}));
+    }
+    var w = new SharedWorker(url, "hub");
+    var t = setTimeout(function () { parent.postMessage({hub: {err: "timeout", url: url}}, "*"); }, 5000);
+    w.onerror = function (e) { clearTimeout(t); parent.postMessage({hub: {err: "error event", url: url}}, "*"); };
+    w.port.onmessage = function (r) { clearTimeout(t); parent.postMessage({hub: {res: r.data, url: url}}, "*"); };
+    w.port.start(); w.port.postMessage(1);
+  } catch (e) { parent.postMessage({hub: {err: String(e), url: url}}, "*"); }
+};
+</script>

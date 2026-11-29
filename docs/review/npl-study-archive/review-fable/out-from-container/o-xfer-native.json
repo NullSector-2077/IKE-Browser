@@ -1,0 +1,37 @@
+{
+ "loads": [
+  [
+   "a",
+   {
+    "id": "eegua9",
+    "n": 1,
+    "gotStream": false,
+    "prot": false
+   }
+  ],
+  [
+   "a",
+   {
+    "posted": true,
+    "reply": {
+     "id": "eegua9",
+     "n": 1,
+     "gotStream": true,
+     "prot": false
+    }
+   }
+  ]
+ ],
+ "has_resp_interceptor": false,
+ "js": [
+  [
+   "a",
+   1
+  ],
+  [
+   "a",
+   1
+  ]
+ ],
+ "seen": []
+}

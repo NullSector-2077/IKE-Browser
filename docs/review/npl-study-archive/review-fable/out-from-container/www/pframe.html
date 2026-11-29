@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><script>
+var tag = location.search.slice(1), heard = [];
+var bc = new BroadcastChannel("part"); bc.onmessage = function (m) { heard.push(m.data); };
+navigator.locks.request("part-" + tag, function () { return new Promise(function () {}); });
+var w = new SharedWorker("hubw.js", "p");
+w.port.onmessage = function (r) {
+  bc.postMessage("hello from frame under " + tag);
+  setTimeout(function () { navigator.locks.query().then(function (s) {
+    parent.postMessage({part: {worker: r.data, heard: heard, locks: s.held.map(function (l) { return l.name; })}}, "*"); }); }, 700);
+};
+w.port.start(); w.port.postMessage(1);
+</script>

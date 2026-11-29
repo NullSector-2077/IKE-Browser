@@ -1,0 +1,1916 @@
+{
+ "loads": [
+  {
+   "doc": {
+    "kind": "doc",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 4,
+    "dm": 8,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": null,
+    "tz": "UTC",
+    "locale": "en-US",
+    "tzo": 0,
+    "num": "1,234,567.891",
+    "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+    "oc2d": "689a1118/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Color Emoji",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Inter"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": 2147483648,
+    "heap": 4395630592,
+    "c2d": "689a1118/w196.8613",
+    "gl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "audio": "172.6309667728/a7a8464d",
+    "screen": "1440,900,1440,900,24,1,1280,1288",
+    "scr2": "0,8,806,0,0,1",
+    "mm": "0011"
+   },
+   "audioworklet": {
+    "kind": "audioworklet",
+    "hasNavigator": false,
+    "hc": null,
+    "ua": null,
+    "sampleRate": 44100,
+    "nGlobals": 94,
+    "tz": "UTC",
+    "out": "6544d42b"
+   },
+   "paintworklet": "registered",
+   "dwfile": {
+    "kind": "dw-file",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 4,
+    "dm": 8,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": null,
+    "tz": "UTC",
+    "locale": "en-US",
+    "tzo": 0,
+    "num": "1,234,567.891",
+    "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+    "oc2d": "689a1118/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Color Emoji",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Inter"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": 2147483648,
+    "heap": null,
+    "nested": {
+     "kind": "nested-file",
+     "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+     "platform": "Linux x86_64",
+     "hc": 4,
+     "dm": 8,
+     "langs": [
+      "en-US"
+     ],
+     "lang": "en-US",
+     "gpc": true,
+     "conn": null,
+     "tz": "UTC",
+     "locale": "en-US",
+     "tzo": 0,
+     "num": "1,234,567.891",
+     "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+     "uaPlatform": "Linux",
+     "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+     "oc2d": "689a1118/w196.8613",
+     "ocfonts": [
+      "DejaVu Sans",
+      "DejaVu Serif",
+      "DejaVu Sans Mono",
+      "Noto Color Emoji",
+      "Liberation Sans",
+      "Liberation Serif",
+      "Arial",
+      "Helvetica",
+      "Times New Roman",
+      "Courier New",
+      "Inter"
+     ],
+     "ocgl": {
+      "vendor": "WebKit",
+      "renderer": "WebKit WebGL",
+      "uvendor": "Google Inc. (Mesa)",
+      "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+      "maxTex": 16384,
+      "ext": 35,
+      "pix": "b5d58ddc"
+     },
+     "gpu": "no-adapter",
+     "localFonts": [
+      "DejaVu Sans",
+      "Liberation Sans"
+     ],
+     "quota": 2147483648,
+     "heap": null
+    }
+   },
+   "blob": {
+    "kind": "blob",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 4,
+    "dm": 8,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": null,
+    "tz": "UTC",
+    "locale": "en-US",
+    "tzo": 0,
+    "num": "1,234,567.891",
+    "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+    "oc2d": "689a1118/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Color Emoji",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Inter"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": 2147483648,
+    "heap": null
+   },
+   "data": {
+    "kind": "data",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 4,
+    "dm": 8,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": null,
+    "tz": "UTC",
+    "locale": "en-US",
+    "tzo": 0,
+    "num": "1,234,567.891",
+    "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+    "oc2d": "689a1118/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Color Emoji",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Inter"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": "ERR TypeError",
+    "heap": null
+   },
+   "module": {
+    "kind": "module-file",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 4,
+    "dm": 8,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": null,
+    "tz": "UTC",
+    "locale": "en-US",
+    "tzo": 0,
+    "num": "1,234,567.891",
+    "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+    "oc2d": "689a1118/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Color Emoji",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Inter"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": 2147483648,
+    "heap": null
+   },
+   "shared": {
+    "kind": "shared-file",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 4,
+    "dm": 8,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": null,
+    "tz": "UTC",
+    "locale": "en-US",
+    "tzo": 0,
+    "num": "1,234,567.891",
+    "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+    "oc2d": "689a1118/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Color Emoji",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Inter"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": 2147483648,
+    "heap": null
+   },
+   "service": {
+    "kind": "service-file",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 4,
+    "dm": 8,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": null,
+    "tz": "UTC",
+    "locale": "en-US",
+    "tzo": 0,
+    "num": "1,234,567.891",
+    "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+    "oc2d": "689a1118/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Color Emoji",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Inter"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": 2147483648,
+    "heap": null
+   },
+   "xframe": {
+    "kind": "xframe",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 4,
+    "dm": 8,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": null,
+    "tz": "UTC",
+    "locale": "en-US",
+    "tzo": 0,
+    "num": "1,234,567.891",
+    "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+    "oc2d": "689a1118/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Color Emoji",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Inter"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": 2147483648,
+    "heap": 4395630592,
+    "c2d": "689a1118/w196.8613"
+   }
+  },
+  {
+   "doc": {
+    "kind": "doc",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 4,
+    "dm": 8,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": null,
+    "tz": "UTC",
+    "locale": "en-US",
+    "tzo": 0,
+    "num": "1,234,567.891",
+    "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+    "oc2d": "689a1118/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Color Emoji",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Inter"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": 2147483648,
+    "heap": 4395630592,
+    "c2d": "689a1118/w196.8613",
+    "gl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "audio": "172.6309667728/a7a8464d",
+    "screen": "1440,900,1440,900,24,1,1280,1288",
+    "scr2": "0,8,806,0,0,1",
+    "mm": "0011"
+   },
+   "audioworklet": {
+    "kind": "audioworklet",
+    "hasNavigator": false,
+    "hc": null,
+    "ua": null,
+    "sampleRate": 44100,
+    "nGlobals": 94,
+    "tz": "UTC",
+    "out": "6544d42b"
+   },
+   "paintworklet": "registered",
+   "dwfile": {
+    "kind": "dw-file",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 4,
+    "dm": 8,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": null,
+    "tz": "UTC",
+    "locale": "en-US",
+    "tzo": 0,
+    "num": "1,234,567.891",
+    "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+    "oc2d": "689a1118/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Color Emoji",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Inter"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": 2147483648,
+    "heap": null,
+    "nested": {
+     "kind": "nested-file",
+     "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+     "platform": "Linux x86_64",
+     "hc": 4,
+     "dm": 8,
+     "langs": [
+      "en-US"
+     ],
+     "lang": "en-US",
+     "gpc": true,
+     "conn": null,
+     "tz": "UTC",
+     "locale": "en-US",
+     "tzo": 0,
+     "num": "1,234,567.891",
+     "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+     "uaPlatform": "Linux",
+     "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+     "oc2d": "689a1118/w196.8613",
+     "ocfonts": [
+      "DejaVu Sans",
+      "DejaVu Serif",
+      "DejaVu Sans Mono",
+      "Noto Color Emoji",
+      "Liberation Sans",
+      "Liberation Serif",
+      "Arial",
+      "Helvetica",
+      "Times New Roman",
+      "Courier New",
+      "Inter"
+     ],
+     "ocgl": {
+      "vendor": "WebKit",
+      "renderer": "WebKit WebGL",
+      "uvendor": "Google Inc. (Mesa)",
+      "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+      "maxTex": 16384,
+      "ext": 35,
+      "pix": "b5d58ddc"
+     },
+     "gpu": "no-adapter",
+     "localFonts": [
+      "DejaVu Sans",
+      "Liberation Sans"
+     ],
+     "quota": 2147483648,
+     "heap": null
+    }
+   },
+   "blob": {
+    "kind": "blob",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 4,
+    "dm": 8,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": null,
+    "tz": "UTC",
+    "locale": "en-US",
+    "tzo": 0,
+    "num": "1,234,567.891",
+    "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+    "oc2d": "689a1118/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Color Emoji",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Inter"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": 2147483648,
+    "heap": null
+   },
+   "data": {
+    "kind": "data",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 4,
+    "dm": 8,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": null,
+    "tz": "UTC",
+    "locale": "en-US",
+    "tzo": 0,
+    "num": "1,234,567.891",
+    "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+    "oc2d": "689a1118/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Color Emoji",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Inter"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": "ERR TypeError",
+    "heap": null
+   },
+   "module": {
+    "kind": "module-file",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 4,
+    "dm": 8,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": null,
+    "tz": "UTC",
+    "locale": "en-US",
+    "tzo": 0,
+    "num": "1,234,567.891",
+    "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+    "oc2d": "689a1118/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Color Emoji",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Inter"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": 2147483648,
+    "heap": null
+   },
+   "shared": {
+    "kind": "shared-file",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 4,
+    "dm": 8,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": null,
+    "tz": "UTC",
+    "locale": "en-US",
+    "tzo": 0,
+    "num": "1,234,567.891",
+    "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+    "oc2d": "689a1118/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Color Emoji",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Inter"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": 2147483648,
+    "heap": null
+   },
+   "service": {
+    "kind": "service-file",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 4,
+    "dm": 8,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": null,
+    "tz": "UTC",
+    "locale": "en-US",
+    "tzo": 0,
+    "num": "1,234,567.891",
+    "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+    "oc2d": "689a1118/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Color Emoji",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Inter"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": 2147483648,
+    "heap": null
+   },
+   "xframe": {
+    "kind": "xframe",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 4,
+    "dm": 8,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": null,
+    "tz": "UTC",
+    "locale": "en-US",
+    "tzo": 0,
+    "num": "1,234,567.891",
+    "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+    "oc2d": "689a1118/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Color Emoji",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Inter"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": 2147483648,
+    "heap": 4395630592,
+    "c2d": "689a1118/w196.8613"
+   }
+  },
+  {
+   "doc": {
+    "kind": "doc",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 4,
+    "dm": 16,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": null,
+    "tz": "UTC",
+    "locale": "en-US",
+    "tzo": 0,
+    "num": "1,234,567.891",
+    "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+    "oc2d": "3157beda/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Color Emoji",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Inter"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": 2147483648,
+    "heap": 4395630592,
+    "c2d": "3157beda/w196.8613",
+    "gl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "audio": "172.6584134922/62c2068f",
+    "screen": "1440,900,1440,900,24,1,1280,1282",
+    "scr2": "3,1,801,0,0,1",
+    "mm": "0011"
+   },
+   "audioworklet": {
+    "kind": "audioworklet",
+    "hasNavigator": false,
+    "hc": null,
+    "ua": null,
+    "sampleRate": 44100,
+    "nGlobals": 94,
+    "tz": "UTC",
+    "out": "99cee2d7"
+   },
+   "paintworklet": "registered",
+   "dwfile": {
+    "kind": "dw-file",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 4,
+    "dm": 16,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": null,
+    "tz": "UTC",
+    "locale": "en-US",
+    "tzo": 0,
+    "num": "1,234,567.891",
+    "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+    "oc2d": "3157beda/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Color Emoji",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Inter"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": 2147483648,
+    "heap": null,
+    "nested": {
+     "kind": "nested-file",
+     "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+     "platform": "Linux x86_64",
+     "hc": 4,
+     "dm": 16,
+     "langs": [
+      "en-US"
+     ],
+     "lang": "en-US",
+     "gpc": true,
+     "conn": null,
+     "tz": "UTC",
+     "locale": "en-US",
+     "tzo": 0,
+     "num": "1,234,567.891",
+     "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+     "uaPlatform": "Linux",
+     "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+     "oc2d": "3157beda/w196.8613",
+     "ocfonts": [
+      "DejaVu Sans",
+      "DejaVu Serif",
+      "DejaVu Sans Mono",
+      "Noto Color Emoji",
+      "Liberation Sans",
+      "Liberation Serif",
+      "Arial",
+      "Helvetica",
+      "Times New Roman",
+      "Courier New",
+      "Inter"
+     ],
+     "ocgl": {
+      "vendor": "WebKit",
+      "renderer": "WebKit WebGL",
+      "uvendor": "Google Inc. (Mesa)",
+      "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+      "maxTex": 16384,
+      "ext": 35,
+      "pix": "b5d58ddc"
+     },
+     "gpu": "no-adapter",
+     "localFonts": [
+      "DejaVu Sans",
+      "Liberation Sans"
+     ],
+     "quota": 2147483648,
+     "heap": null
+    }
+   },
+   "blob": {
+    "kind": "blob",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 4,
+    "dm": 16,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": null,
+    "tz": "UTC",
+    "locale": "en-US",
+    "tzo": 0,
+    "num": "1,234,567.891",
+    "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+    "oc2d": "3157beda/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Color Emoji",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Inter"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": 2147483648,
+    "heap": null
+   },
+   "data": {
+    "kind": "data",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 4,
+    "dm": 16,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": null,
+    "tz": "UTC",
+    "locale": "en-US",
+    "tzo": 0,
+    "num": "1,234,567.891",
+    "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+    "oc2d": "3157beda/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Color Emoji",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Inter"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": "ERR TypeError",
+    "heap": null
+   },
+   "module": {
+    "kind": "module-file",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 4,
+    "dm": 16,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": null,
+    "tz": "UTC",
+    "locale": "en-US",
+    "tzo": 0,
+    "num": "1,234,567.891",
+    "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+    "oc2d": "3157beda/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Color Emoji",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Inter"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": 2147483648,
+    "heap": null
+   },
+   "shared": {
+    "kind": "shared-file",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 4,
+    "dm": 16,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": null,
+    "tz": "UTC",
+    "locale": "en-US",
+    "tzo": 0,
+    "num": "1,234,567.891",
+    "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+    "oc2d": "3157beda/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Color Emoji",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Inter"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": 2147483648,
+    "heap": null
+   },
+   "service": {
+    "kind": "service-file",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 4,
+    "dm": 16,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": null,
+    "tz": "UTC",
+    "locale": "en-US",
+    "tzo": 0,
+    "num": "1,234,567.891",
+    "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+    "oc2d": "3157beda/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Color Emoji",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Inter"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": 2147483648,
+    "heap": null
+   },
+   "xframe": {
+    "kind": "xframe",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 4,
+    "dm": 16,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": null,
+    "tz": "UTC",
+    "locale": "en-US",
+    "tzo": 0,
+    "num": "1,234,567.891",
+    "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+    "oc2d": "3157beda/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Color Emoji",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Inter"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": 2147483648,
+    "heap": 4395630592,
+    "c2d": "3157beda/w196.8613"
+   }
+  },
+  {
+   "doc": {
+    "kind": "doc",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 4,
+    "dm": 16,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": null,
+    "tz": "UTC",
+    "locale": "en-US",
+    "tzo": 0,
+    "num": "1,234,567.891",
+    "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+    "oc2d": "3157beda/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Color Emoji",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Inter"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": 2147483648,
+    "heap": 4395630592,
+    "c2d": "3157beda/w196.8613",
+    "gl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "audio": "172.6584134922/62c2068f",
+    "screen": "1440,900,1440,900,24,1,1280,1282",
+    "scr2": "3,1,801,0,0,1",
+    "mm": "0011"
+   },
+   "audioworklet": {
+    "kind": "audioworklet",
+    "hasNavigator": false,
+    "hc": null,
+    "ua": null,
+    "sampleRate": 44100,
+    "nGlobals": 94,
+    "tz": "UTC",
+    "out": "99cee2d7"
+   },
+   "paintworklet": "registered",
+   "dwfile": {
+    "kind": "dw-file",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 4,
+    "dm": 16,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": null,
+    "tz": "UTC",
+    "locale": "en-US",
+    "tzo": 0,
+    "num": "1,234,567.891",
+    "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+    "oc2d": "3157beda/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Color Emoji",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Inter"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": 2147483648,
+    "heap": null,
+    "nested": {
+     "kind": "nested-file",
+     "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+     "platform": "Linux x86_64",
+     "hc": 4,
+     "dm": 16,
+     "langs": [
+      "en-US"
+     ],
+     "lang": "en-US",
+     "gpc": true,
+     "conn": null,
+     "tz": "UTC",
+     "locale": "en-US",
+     "tzo": 0,
+     "num": "1,234,567.891",
+     "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+     "uaPlatform": "Linux",
+     "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+     "oc2d": "3157beda/w196.8613",
+     "ocfonts": [
+      "DejaVu Sans",
+      "DejaVu Serif",
+      "DejaVu Sans Mono",
+      "Noto Color Emoji",
+      "Liberation Sans",
+      "Liberation Serif",
+      "Arial",
+      "Helvetica",
+      "Times New Roman",
+      "Courier New",
+      "Inter"
+     ],
+     "ocgl": {
+      "vendor": "WebKit",
+      "renderer": "WebKit WebGL",
+      "uvendor": "Google Inc. (Mesa)",
+      "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+      "maxTex": 16384,
+      "ext": 35,
+      "pix": "b5d58ddc"
+     },
+     "gpu": "no-adapter",
+     "localFonts": [
+      "DejaVu Sans",
+      "Liberation Sans"
+     ],
+     "quota": 2147483648,
+     "heap": null
+    }
+   },
+   "blob": {
+    "kind": "blob",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 4,
+    "dm": 16,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": null,
+    "tz": "UTC",
+    "locale": "en-US",
+    "tzo": 0,
+    "num": "1,234,567.891",
+    "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+    "oc2d": "3157beda/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Color Emoji",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Inter"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": 2147483648,
+    "heap": null
+   },
+   "data": {
+    "kind": "data",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 4,
+    "dm": 16,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": null,
+    "tz": "UTC",
+    "locale": "en-US",
+    "tzo": 0,
+    "num": "1,234,567.891",
+    "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+    "oc2d": "3157beda/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Color Emoji",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Inter"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": "ERR TypeError",
+    "heap": null
+   },
+   "module": {
+    "kind": "module-file",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 4,
+    "dm": 16,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": null,
+    "tz": "UTC",
+    "locale": "en-US",
+    "tzo": 0,
+    "num": "1,234,567.891",
+    "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+    "oc2d": "3157beda/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Color Emoji",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Inter"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": 2147483648,
+    "heap": null
+   },
+   "shared": {
+    "kind": "shared-file",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 4,
+    "dm": 16,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": null,
+    "tz": "UTC",
+    "locale": "en-US",
+    "tzo": 0,
+    "num": "1,234,567.891",
+    "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+    "oc2d": "3157beda/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Color Emoji",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Inter"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": 2147483648,
+    "heap": null
+   },
+   "service": {
+    "kind": "service-file",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 4,
+    "dm": 16,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": null,
+    "tz": "UTC",
+    "locale": "en-US",
+    "tzo": 0,
+    "num": "1,234,567.891",
+    "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+    "oc2d": "3157beda/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Color Emoji",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Inter"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": 2147483648,
+    "heap": null
+   },
+   "xframe": {
+    "kind": "xframe",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 4,
+    "dm": 16,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": null,
+    "tz": "UTC",
+    "locale": "en-US",
+    "tzo": 0,
+    "num": "1,234,567.891",
+    "brands": "Chromium/158;Not.A/Brand/24;Brave/158",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||158.0.0.0|Chromium/158.0.0.0;Not.A/Brand/24.0.0.0;Brave/158.0.0.0",
+    "oc2d": "3157beda/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Color Emoji",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Inter"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": 2147483648,
+    "heap": 4395630592,
+    "c2d": "3157beda/w196.8613"
+   }
+  }
+ ]
+}

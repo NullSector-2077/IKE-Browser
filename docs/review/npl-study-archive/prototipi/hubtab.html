@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><title>hubtab</title><script>
+window.__go = function (mode, url) {
+  window.__res = "";
+  if (mode === "create") {
+    var src = "self.__npl_prelude = true;\nimportScripts(" + JSON.stringify(new URL("hubw.js", location.href).href) + ");";
+    url = URL.createObjectURL(new Blob([src], {type: "text/javascript"}));
+  }
+  var w = new SharedWorker(url, "hub");
+  w.onerror = function () { window.__res = JSON.stringify({err: "error event", url: url}); };
+  w.port.onmessage = function (r) { window.__res = JSON.stringify({res: r.data, url: url}); };
+  w.port.start(); w.port.postMessage(1); return 1;
+};
+</script>

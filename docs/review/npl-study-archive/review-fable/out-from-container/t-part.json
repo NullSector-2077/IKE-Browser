@@ -1,0 +1,2 @@
+{"view":true,"steps":[["open","a","http://127.0.0.1:8791/ptop.html"],["open","b","http://localhost:8791/ptop.html"],
+ ["js","a","__go('siteA')"],["res","a",10],["js","b","__go('siteB')"],["res","b",10],["js","a","__go('siteA-again')"],["res","a",10]]}

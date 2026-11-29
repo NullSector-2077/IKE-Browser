@@ -1,0 +1,1 @@
+{"view":true,"log_types":true,"inject":"/work/review/hubproto.js","steps":[["open","g","http://127.0.0.1:8791/csp.html"],["js","g","__grab()"],["res","g",10]]}
