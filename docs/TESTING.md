@@ -261,6 +261,16 @@ merges without it. AUTOMAT's branches (`automation/*`) and every other pull requ
 
 For a release: open its pull request as a draft, push the fixes, then mark it ready for the one whole round.
 
+## A release round has every machine (2026-11-29)
+
+The owner's rule: AUTOMAT's work starts only when no new version is being tested. A release round is an open
+pull request to `main`, not a draft and not AUTOMAT's own, that carries another version than `main` and whose
+Tests are running. While one runs, every round of `tests.yml` and `arch.yml` on an AUTOMAT branch
+(`automation/*`) waits in its first job ("A release round first", `tools/release-round.py`, read from `main`),
+for at most 90 minutes, then goes on. AUTOMAT is delayed, never stopped. So `tests.yml` runs in 6 shards
+(`SHARDS`) for the sources and 6 for the installed package. Arch Linux stays at 4, and a release round uses
+about the 20 machines GitHub gives, with nothing queued.
+
 ## Arch Linux runs the suite once, as installed (2026-11-29)
 
 `arch.yml` ran the whole suite twice: on the sources and on the package pacman installed. Since 2026-11-29 it

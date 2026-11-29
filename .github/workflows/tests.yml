@@ -48,7 +48,8 @@ env:
   QTWEBENGINE_DISABLE_SANDBOX: "1"
   # how many parallel jobs run the suite, for the sources and for the installed
   # package each: the one number to change (the gate checks every one of them)
-  SHARDS: "4"
+  # (6 since 2026-11-29, the owner: a release round has every machine, AUTOMAT waits for it)
+  SHARDS: "6"
 
 jobs:
   # A push to main of code that already passed (tools/same-tree.py): the run that tested it, its results
@@ -113,18 +114,35 @@ jobs:
   # 2026-11-24): the last run of this workflow pushed to main on main's commit that ended in success
   # or failure (never a cancelled or skipped one, never another branch's or event's). The only job
   # with actions: read (a permission cannot be given to one step), and it runs none of this commit's
-  # code: no checkout, only gh. What it reads goes to the job "tests checks" as an artifact of this run.
+  # code: only gh, and on AUTOMAT's branches main's own tools/release-round.py (2026-11-29). What it reads goes to
+  # the job "tests checks" as an artifact of this run.
   main-results:
     name: tests main results
     # a draft of a Claude session's branch runs draft-tests.yml instead (the whole suite when it is ready)
     needs: adopt
     if: ${{ !cancelled() && needs.adopt.outputs.run == '' && !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 100
     permissions:
       contents: read
       actions: read
+      pull-requests: read
     steps:
+      # AUTOMAT steps aside while a release is tested (the owner's rule of 2026-11-29: a release round has
+      # every machine): on AUTOMAT's own branches this waits until no release round runs (tools/release-round.py,
+      # read from main: main's code, never this branch's), at most 90 minutes, then goes on
+      - if: startsWith(github.head_ref || github.ref_name, 'automation/')
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: main
+          path: main-code
+      - name: A release round first
+        if: startsWith(github.head_ref || github.ref_name, 'automation/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: python3 main-code/tools/release-round.py wait --repo "$REPO" --minutes 90
       - name: Main's test results
         env:
           GH_TOKEN: ${{ github.token }}
