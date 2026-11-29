@@ -10,7 +10,6 @@ reported as out["error"].
 import faulthandler
 import json
 import os
-import sys
 import traceback
 
 from PyQt6.QtCore import QTimer
@@ -24,6 +23,7 @@ _gen = None
 
 
 def _finish():
+    _note("the steps are over: results written, the windows closing")
     try:
         from ike.app import INTERNAL_ERRORS
         if INTERNAL_ERRORS:
@@ -35,6 +35,7 @@ def _finish():
     for w in list(ike.windows):            # noqa: F821  (given by the browser)
         w.close()
     QTimer.singleShot(200, qapp.quit)       # noqa: F821
+    _note("results written; quit asked")
 
 
 def _step():
@@ -64,25 +65,38 @@ def _start():
 QTimer.singleShot(int(os.environ.get("IKE_TEST_DELAY", "300")), _start)
 
 
-# A browser that does not finish in time (the test's timeout, IKE_TEST_TIMEOUT): before it is
-# stopped, where it is shows in its stderr - the test's step it waits in (when the event loop
-# still runs) and the stack of every thread (when it does not), so a hang on GitHub can be
-# found from the log alone
+# A browser that does not finish in time (the test's timeout, IKE_TEST_TIMEOUT): where it is goes to
+# a file beside the results (IKE_TEST_OUT + ".where"), every few seconds - the test's step it waits in
+# (while the event loop runs), and the stack of every thread (faulthandler, even when it does not);
+# conftest shows that file when the browser is stopped, so a hang on GitHub can be found from the log
+_trace = None
+_started = __import__("time").monotonic()
+
+
+def _note(text):
+    if _trace is not None:
+        _trace.write("[harness +%.0fs] %s\n" % (__import__("time").monotonic() - _started, text))
+        _trace.flush()
+
+
 def _where():
     frame = getattr(_gen, "gi_frame", None) if _gen is not None else None
-    sys.stderr.write("\n[harness] the test has not finished: ")
     if frame is not None:
-        sys.stderr.write("its steps wait at %s line %d\n" % (frame.f_code.co_filename, frame.f_lineno))
-        traceback.print_stack(frame, file=sys.stderr)
+        _note("the steps wait at line %d" % frame.f_lineno)
+        traceback.print_stack(frame, file=_trace)
     else:
-        sys.stderr.write("its steps have not started or have ended\n")
-    sys.stderr.flush()
+        _note("the steps have not started" if _gen is None else "the steps have ended")
 
 
 _limit = float(os.environ.get("IKE_TEST_TIMEOUT") or 0)
 if _limit > 20:
-    # well before the end: the browser itself starts some seconds after the test's clock (Arch's
-    # runners: 10 s and more), and the report must be read before the browser is stopped
-    QTimer.singleShot(int(_limit * 0.7 * 1000), _where)
-    faulthandler.dump_traceback_later(_limit * 0.8, exit=False, file=sys.stderr)
-
+    try:
+        _trace = open(_outfile + ".where", "w", encoding="utf-8")
+    except OSError:
+        _trace = None
+    if _trace is not None:
+        _note("loaded, %s s left at most" % _limit)
+        _tick = QTimer()
+        _tick.timeout.connect(_where)
+        _tick.start(int(max(5.0, _limit / 12) * 1000))
+        faulthandler.dump_traceback_later(max(10.0, _limit / 4), repeat=True, file=_trace)

@@ -151,8 +151,10 @@ def run_ike(tmp_path):
             err = late.stderr or ""
             if isinstance(err, bytes):
                 err = err.decode("utf-8", "replace")
-            raise AssertionError("the browser did not finish in %s s; the end of its stderr:\n%s"
-                                 % (timeout, err[-8000:])) from None
+            where = Path(str(out_file) + ".where")
+            seen = where.read_text("utf-8", "replace")[-12000:] if where.exists() else "(no report)"
+            raise AssertionError("the browser did not finish in %s s; the end of its stderr:\n%s\n"
+                                 "where it was (harness.py):\n%s" % (timeout, err[-4000:], seen)) from None
         if wait_results and not out_file.exists():
             import time
             end = time.time() + wait_results
