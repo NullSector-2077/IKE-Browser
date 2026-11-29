@@ -472,19 +472,78 @@
         var drawing = /^data:image\/svg|\.svg(?:[?#]|$)/i.test(url);
         var lightBackdrop = !small && clear < 50 && avg > 0.7 && !/\.(gif|apng)(?:[?#]|$)/i.test(url);
         if (!(darkIcon || lightPanel || lightBackdrop) || w > 2048 || h > 2048) { end(null); return; }
-        var cv = new OffscreenCanvas(w, h), c2 = cv.getContext('2d');
-        c2.filter = lightBackdrop && !lightPanel && !drawing ? 'brightness(40%)' : 'invert(100%) hue-rotate(180deg)';
-        c2.drawImage(img, 0, 0, w, h);
-        cv.convertToBlob().then(function (b) {
-          var r = new FileReader();
-          r.onload = function () { end(r.result); };
-          r.onerror = function () { end(null); };
-          r.readAsDataURL(b);
-        }, function () { end(null); });
+        var convert = function () {
+          try {
+            var cv = new OffscreenCanvas(w, h), c2 = cv.getContext('2d');
+            c2.filter = lightBackdrop && !lightPanel && !drawing ? 'brightness(40%)' : 'invert(100%) hue-rotate(180deg)';
+            c2.drawImage(img, 0, 0, w, h);
+            cv.convertToBlob().then(function (b) {
+              var r = new FileReader();
+              r.onload = function () { end(r.result); };
+              r.onerror = function () { end(null); };
+              r.readAsDataURL(b);
+            }, function () { end(null); });
+          } catch (e) { end(null); }
+        };
+        // a dark icon is still made light (a spinner stays visible, still); a light
+        // texture or backdrop that moves is kept moving, as the page has it
+        if (darkIcon || drawing) convert();
+        else moving(url).then(function (m) { if (m) { stats.moving++; end(null); } else convert(); });
       } catch (e) { end(null); }             // a picture of another site without permission
     };
     img.src = url;
     return p;
+  }
+  // --- an animated picture is never made a still one --------------------------------
+  // A GIF, an APNG, an animated WebP or AVIF made dark through the canvas became its
+  // first frame. Told by its first bytes (an address or a server's type does not say
+  // it: a .png can move, a .gif can be still), read again from the browser's cache
+  // (the picture was just loaded: no download where the server lets it be kept) and
+  // not decoded again. Only for a picture that would be changed.
+  function moving(url) {
+    if (/^(?:blob:|data:image\/(?:svg|jpe?g))|\.(?:svg|jpe?g)(?:[?#]|$)/i.test(url)) return Promise.resolve(false);
+    stats.sniffs++;
+    return fetch(url, { credentials: 'omit', cache: 'force-cache' }).then(function (r) {
+      var type = (r.headers.get('content-type') || '').toLowerCase();
+      if (!r.ok || /^(?:image\/(?:jpeg|svg)|text\/)/.test(type)) return false;
+      return r.arrayBuffer().then(function (b) { return animatedBytes(new Uint8Array(b)); });
+    }).catch(function () { return false; });
+  }
+  function animatedBytes(b) {
+    var n = b.length;
+    function str(i, l) { return i + l > n ? '' : String.fromCharCode.apply(null, b.subarray(i, i + l)); }
+    function u32(i) { return ((b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3]) >>> 0; }
+    if (str(0, 4) === 'GIF8') return gifFrames(b) > 1;
+    if (b[0] === 0x89 && str(1, 3) === 'PNG') {        // APNG: an animation chunk before the picture's data
+      for (var i = 8; i + 12 <= n; i += 12 + u32(i)) {
+        var t = str(i + 4, 4);
+        if (t === 'acTL') return u32(i + 8) > 1;
+        if (t === 'IDAT') return false;
+      }
+      return false;
+    }
+    if (str(0, 4) === 'RIFF' && str(8, 4) === 'WEBP') return str(12, 4) === 'VP8X' && !!(b[20] & 2);
+    if (str(4, 4) === 'ftyp') {                         // AVIF: an image sequence among its brands
+      for (var j = 8, e = Math.min(u32(0), n); j + 4 <= e; j += 4) if (str(j, 4) === 'avis') return true;
+    }
+    return false;
+  }
+  function gifFrames(b) {
+    var n = b.length, i = 13, frames = 0;
+    if (b[10] & 0x80) i += 3 << ((b[10] & 7) + 1);
+    function blocks() { while (i < n && b[i]) i += b[i] + 1; i++; }
+    while (i < n && frames < 2) {
+      if (b[i] === 0x2c) {
+        frames++;
+        var packed = b[i + 9];
+        i += 10;
+        if (packed & 0x80) i += 3 << ((packed & 7) + 1);
+        i++;
+        blocks();
+      } else if (b[i] === 0x21) { i += 2; blocks(); }
+      else break;
+    }
+    return frames;
   }
   var URL_RE = /url\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|([^"')\s]+))\s*\)/g;
   function mapImage(v, base, again, skipPicture, gradKind) {
@@ -846,7 +905,7 @@
   // while adopted, so their records must not keep replaced sheets alive.
   var recs = new Map(), adoptedRecords = new WeakMap(), generatedStyles = new WeakSet();
   var stats = { sheets: 0, fetched: 0, rules: 0, ms: 0, batches: 0, looks: 0, looksMs: 0, pictures: 0,
-    pictureCacheEntries: 0, pictureCacheChars: 0,
+    pictureCacheEntries: 0, pictureCacheChars: 0, sniffs: 0, moving: 0,
     shadowRoots: 0 };
   function own(el) { return generatedStyles.has(el); }
   // The first value of every property written into the page's own rules and
