@@ -286,10 +286,11 @@ def test_window_buttons_and_centred_address_bar(run_ike):
     assert all(h >= out["icon"] * 1.2 for h in out["buttons"])
 
 
-def test_fixed_toolbar_buttons_and_private_badge(run_ike):
+def test_fixed_toolbar_buttons_and_private_button(run_ike):
     """Back, Forward, Reload and Home at the start with their separator, the
     shield inside the address bar at its right end (moving the
-    other buttons is in test_toolbar.py); the badge of a private window."""
+    other buttons is in test_toolbar.py); a private window shows its private
+    button on, in pink, and no "Private" badge (1.1.34)."""
     out = run_ike("""
         def steps(ike, qapp, out):
             win = ike.windows[0]
@@ -302,9 +303,12 @@ def test_fixed_toolbar_buttons_and_private_badge(run_ike):
             private = ike.new_window(private=True)
             yield 400
             from PyQt6.QtWidgets import QLabel
-            badge = private.findChild(QLabel, "privateWindowBadge")
-            out["private_badge"] = bool(badge and "border-radius" in badge.styleSheet())
-            out["badge_visible"] = bool(badge and badge.isVisible())
+            out["no_badge"] = private.findChild(QLabel, "privateWindowBadge") is None
+            button = private.nav.widgetForAction(private.act_tb_private)
+            out["pink"] = bool(button and button.objectName() == "privateWindowButton"
+                               and "border-radius" in button.styleSheet() and button.isVisible())
+            normal = win.nav.widgetForAction(win.act_tb_private)
+            out["normal_plain"] = normal is None or normal.objectName() != "privateWindowButton"
     """)
     assert out["fixed_order"] == [0, 1, 2, 3, 4, 1] and out["home_separator"]
-    assert out["private_badge"] and out["badge_visible"]
+    assert out["no_badge"] and out["pink"] and out["normal_plain"], out

@@ -4,6 +4,16 @@
 
 ### Interface
 
+- **A private window says so with its own button** (the owner): the
+  "Private" badge of 1.1.33 is gone; in a private window the toolbar's
+  "New private window" button is shown on, its icon a bright pink on a soft
+  pink ground with a pink edge, the toolbar a little purple as before. The
+  button keeps it when the toolbar's buttons are moved.
+- **The shield's number rolls** (the owner: the digits come up from
+  below): when the count of blocked items changes, each digit that changes
+  slides up and out while the new one rises from below, as an odometer,
+  in about a third of a second; the digits that stay the same do not move.
+  With the effects turned off the number changes at once, as before.
 - **"Edit page" on the new tab page, made after KDE Plasma's own edit
   mode** (the owner: as when one edits KDE's desktop). A right click on an
   empty part of the page, "Enter Edit Mode": the page zooms out on a card

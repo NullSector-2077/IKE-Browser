@@ -177,13 +177,18 @@ def steps(ike, qapp, out):
     from ike import effects
     out["tint"] = [win.nav.tint() is None, private.nav.tint() is not None, bar(win), bar(private),
                    effects.blend(QColor(bar(win)), polish.PRIVATE_PURPLE, polish.PRIVATE_MIX).name()]
-    badge = private.findChild(QLabel, "privateWindowBadge")
-    sheet = badge.styleSheet()
-    out["badge"] = {"icon": not badge.icon.isNull(), "border": "border: 1px solid" in sheet,
-                    "radius": "border-radius" in sheet, "colours": badge.colours()[0].name() != badge.colours()[1].name(),
-                    "visible": badge.isVisible(), "text_fits": badge.sizeHint().width() >=
-                    badge.fontMetrics().horizontalAdvance(badge.text()) + 2 * badge.PAD_X + badge.ICON}
-    out["normal_badge"] = win.findChild(QLabel, "privateWindowBadge") is None
+    # 1.1.34 (the owner): no "Private" badge; the private window's own button is on, in pink
+    out["no_badge"] = private.findChild(QLabel, "privateWindowBadge") is None
+    button = private.nav.widgetForAction(private.act_tb_private)
+    sheet = button.styleSheet() if button is not None else ""
+    img = private.act_tb_private.icon().pixmap(24, 24).toImage()
+    pinks = [img.pixelColor(x, y) for x in range(24) for y in range(24) if img.pixelColor(x, y).alpha() == 255]
+    out["badge"] = {"name": button is not None and button.objectName() == "privateWindowButton",
+                    "border": "border: 1px solid" in sheet, "radius": "border-radius" in sheet,
+                    "visible": button is not None and button.isVisible(),
+                    "pink_icon": bool(pinks) and all(c.name() == polish.PRIVATE_PINK.name() for c in pinks)}
+    plain = win.nav.widgetForAction(win.act_tb_private)
+    out["normal_badge"] = plain is None or plain.objectName() != "privateWindowButton"
     # the panels' menus and the suggestions: the one radius and a light shadow
     menu = win.shield_menu
     out["native"] = polish.native_popups()
@@ -202,8 +207,9 @@ def steps(ike, qapp, out):
 
 
 def test_private_window_and_rounded_popups(run_ike):
-    """1.1.23: a private window's toolbar is a little purple and its badge has
-    the private icon and a border; ordinary windows are unchanged. The
+    """1.1.23: a private window's toolbar is a little purple; 1.1.34: its own
+    private button is on, a pink icon on a pink ground with a border, in place
+    of the "Private" badge; ordinary windows are unchanged. The
     shield's and the site's panels and the suggestions are rounded with the
     one radius and a light shadow (here Qt's Fusion, which has neither)."""
     out = run_ike(PRIVATE, timeout=120)
@@ -212,7 +218,7 @@ def test_private_window_and_rounded_popups(run_ike):
     assert normal_px != private_px, out
     near = [abs(int(private_px[i:i + 2], 16) - int(mixed[i:i + 2], 16)) <= 2 for i in (1, 3, 5)]
     assert all(near), out                                # the toolbar's own colour with 15 % purple
-    assert all(out["badge"].values()), out
+    assert out["no_badge"] and all(out["badge"].values()), out
     assert out["normal_badge"], out
     assert out["native"] is False and out["menu_style"] == "PopupPanelStyle", out
     assert out["menu_panel"] >= 6, out
