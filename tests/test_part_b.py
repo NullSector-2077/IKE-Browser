@@ -35,6 +35,21 @@ def test_bookmarks_overflow_button(run_ike):
             out["in_menu"] = len(bar._menu.actions())
             bar._menu.actions()[-1].trigger()
             out["opened"] = opened
+            # 1.1.35: a refresh with the same bookmarks keeps the bar as it is, other ones replace them;
+            # nothing piles up in the bar, and its "more" button stays in it (before, each refresh left
+            # the old bookmarks' actions in the bar and gave the button to no window and back)
+            before = len(bar.children())
+            first = bar._marks[0]
+            for _ in range(5):
+                bar.set_marks(marks, opened.append)
+            out["same"] = [len(bar.children()) - before, bar._marks[0] is first]
+            for _ in range(5):
+                bar.set_marks(marks[::-1], opened.append)
+                yield 50
+            out["other"] = [len(bar.children()) - before, bar._more.parent() is bar,
+                            bar._marks[0].data() == marks[-1][1]]
+            bar.set_marks(marks, opened.append)
+            yield 400
             shots = os.environ.get("IKE_TEST_SHOTS")
             if shots:
                 bar.grab().save(os.path.join(shots, "bookmarks-overflow.png"))
@@ -52,6 +67,8 @@ def test_bookmarks_overflow_button(run_ike):
     assert out["opened"] == ["https://example.org/39"]
     assert out["visible"]
     assert out["in_bar"] + out["in_menu"] == 40 and out["in_menu"] > 0
+    assert out["same"] == [0, True], out["same"]
+    assert out["other"] == [0, True, True], out["other"]
     assert out["wide_visible"] is False
 
 
