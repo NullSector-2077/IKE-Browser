@@ -431,13 +431,12 @@
     stats.pictures++;
     pendingPictures++;
     stats.pictureCacheEntries = pics.size;
-    var img = new Image();
-    img.crossOrigin = 'anonymous';          // no cross-origin credentials; non-CORS pictures stay as they are
     var end = function (data) {
       if (p.state !== 'wait') return;
       p.state = data ? 'dark' : 'keep';
       p.data = data;
       pendingPictures--;
+      if (!data) seenLater();
       if (data) pictureChars += data.length;
       stats.pictureCacheChars = pictureChars;
       var w = p.waiting;
@@ -445,13 +444,14 @@
       for (var i = 0; i < w.length; i++) w[i]();
       trimPicturesLater();
     };
-    img.onerror = function () { end(null); };
-    img.onload = function () {
+    // the picture, decoded (src: an ImageBitmap, or an <img>), is judged; bytes: its
+    // file when it was read (a Blob), so that a moving one is told without reading it again
+    var judge = function (src, w, h, bytes) {
+      var release = function () { if (src.close) src.close(); };
       try {
-        var w = img.naturalWidth || 64, h = img.naturalHeight || 64;
         if (!work) work = new OffscreenCanvas(32, 32).getContext('2d', { willReadFrequently: true });
         work.clearRect(0, 0, 32, 32);
-        work.drawImage(img, 0, 0, 32, 32);
+        work.drawImage(src, 0, 0, 32, 32);
         var d = work.getImageData(0, 0, 32, 32).data, clear = 0, n = 0, sum = 0, sq = 0, ink = 0, bright = 0;
         for (var i = 0; i < d.length; i += 4) {
           if (d[i + 3] < 30) { clear++; continue; }
@@ -460,7 +460,7 @@
           if (y > 0.7) bright++;
           else if (y < 0.3 && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) < 40) ink++;
         }
-        if (!n) { end(null); return; }
+        if (!n) { release(); end(null); return; }
         var avg = sum / n, sd = Math.sqrt(Math.max(0, sq / n - avg * avg)), small = w <= 256 && h <= 256;
         var darkIcon = clear > 256 && ((avg < 0.3 && sd < 0.15 && small) || // a flat dark drawing on transparency
           // the site's logo as a background: only by its file name ("logo" in it),
@@ -470,21 +470,110 @@
         // a large light backdrop (text is drawn on it): Dark Reader hides it, here
         // it is made dark and keeps its details: a drawing inverted, a photo dimmed
         var drawing = /^data:image\/svg|\.svg(?:[?#]|$)/i.test(url);
-        var lightBackdrop = !small && clear < 50 && avg > 0.7 && !/\.(gif|apng)(?:[?#]|$)/i.test(url);
-        if (!(darkIcon || lightPanel || lightBackdrop) || w > 2048 || h > 2048) { end(null); return; }
-        var cv = new OffscreenCanvas(w, h), c2 = cv.getContext('2d');
-        c2.filter = lightBackdrop && !lightPanel && !drawing ? 'brightness(40%)' : 'invert(100%) hue-rotate(180deg)';
-        c2.drawImage(img, 0, 0, w, h);
-        cv.convertToBlob().then(function (b) {
-          var r = new FileReader();
-          r.onload = function () { end(r.result); };
-          r.onerror = function () { end(null); };
-          r.readAsDataURL(b);
-        }, function () { end(null); });
-      } catch (e) { end(null); }             // a picture of another site without permission
+        var lightBackdrop = !small && clear < 50 && avg > 0.7;
+        if (!(darkIcon || lightPanel || lightBackdrop) || w > 2048 || h > 2048) { release(); end(null); return; }
+        var convert = function () {
+          try {
+            var cv = new OffscreenCanvas(w, h), c2 = cv.getContext('2d');
+            c2.filter = lightBackdrop && !lightPanel && !drawing ? 'brightness(40%)' : 'invert(100%) hue-rotate(180deg)';
+            c2.drawImage(src, 0, 0, w, h);
+            release();
+            cv.convertToBlob().then(function (blob) {
+              var r = new FileReader();
+              r.onload = function () { end(r.result); };
+              r.onerror = function () { end(null); };
+              r.readAsDataURL(blob);
+            }, function () { end(null); });
+          } catch (e) { release(); end(null); }
+        };
+        // a large light backdrop that moves is kept moving, as the page has it (its
+        // captions get the halo: seenNow). A small light texture or a dark icon is
+        // still made dark or light, its first frame (kept light, the words drawn on
+        // it read 1.2 to 3:1: the review of 1.1.34)
+        if (!lightBackdrop || lightPanel || darkIcon || drawing) convert();
+        else moving(url, bytes).then(function (m) {
+          if (m) { stats.moving++; release(); end(null); } else convert();
+        });
+      } catch (e) { release(); end(null); }   // a picture of another site without permission
     };
-    img.src = url;
+    var viaImage = function () {
+      var img = new Image();
+      img.crossOrigin = 'anonymous';        // no cross-origin credentials; non-CORS pictures stay as they are
+      img.onerror = function () { end(null); };
+      img.onload = function () { judge(img, img.naturalWidth || 64, img.naturalHeight || 64, null); };
+      img.src = url;
+    };
+    // Its bytes read from the browser's cache (the page has just loaded the picture),
+    // decoded away from the page's thread: an <img> of the engine's held up the page's
+    // load event and was decoded on the page's thread when it was first drawn (the
+    // review of 1.1.34: 21 backgrounds, 30 ms of the page's thread, a load event later
+    // than Dark Reader's). A drawing (SVG), or a page whose policy forbids the engine
+    // to read it: an <img>, as before.
+    if (typeof createImageBitmap !== 'function' || /^data:image\/svg|\.svg(?:[?#]|$)/i.test(url)) viaImage();
+    else {
+      fetch(url, { credentials: 'omit', cache: 'force-cache' }).then(function (r) {
+        if (!r.ok || (r.headers.get('content-type') || '').toLowerCase().indexOf('svg') >= 0) throw new Error('img');
+        return r.blob();
+      }).then(function (blob) {
+        return createImageBitmap(blob).then(function (bmp) { judge(bmp, bmp.width, bmp.height, blob); });
+      }).catch(function () { if (p.state === 'wait') viaImage(); });
+    }
     return p;
+  }
+  // --- a large animated backdrop is not made a still one -----------------------------
+  // A GIF, an APNG, an animated WebP or AVIF dimmed through the canvas became its
+  // first frame (GIF and APNG were left alone by their name, still ones too). Told by
+  // its first bytes (an address or a server's type does not say it: a .png can move,
+  // a .gif can be still), read again from the browser's cache (the picture was just
+  // loaded: no download where the server lets it be kept), not decoded again. A page
+  // whose policy forbids the engine to read it: by the name, as before.
+  function moving(url, bytes) {
+    if (/^(?:blob:|data:image\/(?:svg|jpe?g))|\.(?:svg|jpe?g)(?:[?#]|$)/i.test(url)) return Promise.resolve(false);
+    stats.sniffs++;
+    if (bytes) {
+      return bytes.arrayBuffer().then(function (b) { return animatedBytes(new Uint8Array(b)); }, function () { return false; });
+    }
+    return fetch(url, { credentials: 'omit', cache: 'force-cache' }).then(function (r) {
+      var type = (r.headers.get('content-type') || '').toLowerCase();
+      if (!r.ok || /^(?:image\/(?:jpeg|svg)|text\/)/.test(type)) return false;
+      return r.arrayBuffer().then(function (b) { return animatedBytes(new Uint8Array(b)); });
+    }).catch(function () { return /\.(?:gif|apng)(?:[?#]|$)/i.test(url); });
+  }
+  function animatedBytes(b) {
+    var n = b.length;
+    function str(i, l) { return i + l > n ? '' : String.fromCharCode.apply(null, b.subarray(i, i + l)); }
+    function u32(i) { return ((b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3]) >>> 0; }
+    if (str(0, 4) === 'GIF8') return gifFrames(b) > 1;
+    if (b[0] === 0x89 && str(1, 3) === 'PNG') {        // APNG: an animation chunk before the picture's data
+      for (var i = 8; i + 12 <= n; i += 12 + u32(i)) {
+        var t = str(i + 4, 4);
+        if (t === 'acTL') return u32(i + 8) > 1;
+        if (t === 'IDAT') return false;
+      }
+      return false;
+    }
+    if (str(0, 4) === 'RIFF' && str(8, 4) === 'WEBP') return str(12, 4) === 'VP8X' && !!(b[20] & 2);
+    if (str(4, 4) === 'ftyp') {                         // AVIF: an image sequence among its brands
+      for (var j = 8, e = Math.min(u32(0), n); j + 4 <= e; j += 4) if (str(j, 4) === 'avis') return true;
+    }
+    return false;
+  }
+  function gifFrames(b) {
+    var n = b.length, i = 13, frames = 0;
+    if (b[10] & 0x80) i += 3 << ((b[10] & 7) + 1);
+    function blocks() { while (i < n && b[i]) i += b[i] + 1; i++; }
+    while (i < n && frames < 2) {
+      if (b[i] === 0x2c) {
+        frames++;
+        var packed = b[i + 9];
+        i += 10;
+        if (packed & 0x80) i += 3 << ((packed & 7) + 1);
+        i++;
+        blocks();
+      } else if (b[i] === 0x21) { i += 2; blocks(); }
+      else break;
+    }
+    return frames;
   }
   var URL_RE = /url\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|([^"')\s]+))\s*\)/g;
   function mapImage(v, base, again, skipPicture, gradKind) {
@@ -533,21 +622,22 @@
   function layerList(v) {
     return v && v.indexOf('initial') >= 0 ? v.replace(/(^|,)(\s*)initial(?=\s*(,|$))/g, '$1$2none') : v;
   }
-  function background(st, value, mine, base, again, skipPicture) {
+  function background(st, value, mine, base, again, skipPicture, kind) {
     var ours = mine && mine['background-image'] === value;
+    kind = kind || (clipsText(st) ? 'fg' : 'bg');
     var source = ours ? imageSources.get(st) : value;
     if (source && source.indexOf('var(') >= 0 && source.indexOf('gradient(') >= 0) {
       // a gradient next to a variable (linear-gradient(#fff, #fff), var(--picture)):
       // its colours are mapped, the variable left to its own definition
       imageSources.delete(st);
-      var g = layerList(mapGradients(source, clipsText(st) ? 'fg' : 'bg'));
+      var g = layerList(mapGradients(source, kind));
       return g !== value ? g : null;
     }
     if (!source || source === 'none' || source.indexOf('var(') >= 0) {
       imageSources.delete(st);
       return null;
     }
-    var mapped = mapImage(source, base, again, skipPicture, clipsText(st) ? 'fg' : 'bg');
+    var mapped = mapImage(source, base, again, skipPicture, kind);
     // Retain the author value only while asynchronous layers can still change
     // our output. A new value written by the page takes precedence.
     if (mine && mapped.pending) imageSources.set(st, source);
@@ -564,6 +654,66 @@
     var c = parse(v);
     return !!c && toHsl(c[0], c[1], c[2])[2] >= 0.5;
   }
+  // --- icons drawn through a mask ---------------------------------------------------
+  // A small element whose picture is a mask (mask-image: url(icon.svg)) shows its
+  // background colour only through the icon's shape: that colour is the icon's, and
+  // is mapped as text is (a dark icon on a light button stayed dark on the button
+  // made dark: 1.02:1). Only what is plainly an icon: a mask of pictures (no
+  // gradient, no variable), a size of at most 64 px given in the same declaration,
+  // no text, no picture of its own; and the page's other rules for the same element
+  // (:hover, :focus-visible, :disabled, a toolbar's own colour), known by the last
+  // part of their selectors.
+  var iconKeys = new Set();
+  var STATE = /:(?:hover|focus-visible|focus-within|focus|active|disabled|enabled|checked|indeterminate|visited|any-link|link|target)(?![\w-])/g;
+  function keysOf(sel) {
+    return sel.split(',').map(function (one) {
+      var parts = one.replace(STATE, '').trim().split(/\s*[\s>+~]\s*/);
+      return parts[parts.length - 1];
+    });
+  }
+  function cssPx(v) {                      // null: not given; NaN: not a length we can judge
+    if (!v) return null;
+    var m = /^(\d*\.?\d+)(px|r?em)$/.exec(v.trim());
+    return m ? +m[1] * (m[2] === 'px' ? 1 : 16) : NaN;
+  }
+  function smallBox(st) {
+    var w = cssPx(st.getPropertyValue('width')), h = cssPx(st.getPropertyValue('height'));
+    if (w === null && h === null) return false;
+    return (w === null || w <= 64) && (h === null || h <= 64);
+  }
+  function masked(st) {
+    var m = st.getPropertyValue('mask-image');
+    if (m && m !== 'none') return m.indexOf('url(') >= 0 && !/gradient\(|var\(/.test(m);
+    return !!(st.getPropertyValue('mask-size') || st.getPropertyValue('mask-repeat'));
+  }
+  // what is set only for an element that holds words (an avatar's initials)
+  var TYPE = ['font-size', 'font-weight', 'font-family', 'line-height', 'text-align', 'text-transform', 'letter-spacing',
+    'justify-content'];
+  function words(c) { return !!c && c !== 'none' && c !== 'normal' && !/^(?:""|'')$/.test(c); }
+  function iconRule(st, selector) {
+    if (st.getPropertyValue('background-image').indexOf('url(') >= 0) return false;
+    var sel = (typeof selector === 'function' ? selector() : selector) || '';
+    if (masked(st)) {
+      if (!smallBox(st) || st.getPropertyValue('color') || words(st.getPropertyValue('content')) || TYPE.some(function (t) {
+        return st.getPropertyValue(t);
+      })) return false;
+      if (sel && iconKeys.size < 4000) keysOf(sel).forEach(function (k) { if (/[.#[]/.test(k)) iconKeys.add(k); });
+      return true;
+    }
+    if (!iconKeys.size || !sel) return false;
+    var keys = keysOf(sel);
+    for (var i = 0; i < keys.length; i++) if (!iconKeys.has(keys[i])) return false;
+    return true;
+  }
+  function iconElement(el, st) {
+    if (st.getPropertyValue('background-image').indexOf('url(') >= 0 || el.firstElementChild) return false;
+    var icon = false;
+    if (masked(st) && (st.getPropertyValue('width') || st.getPropertyValue('height'))) icon = smallBox(st);
+    else if (iconKeys.size) {
+      for (var i = 0; i < el.classList.length && !icon; i++) icon = iconKeys.has('.' + CSS.escape(el.classList[i]));
+    }
+    return icon && !(el.textContent || '').trim();
+  }
   var KIND = {}, KEYWORD = /^(transparent|inherit|currentcolor|initial|unset|none|revert)$/i;
   PROPS.forEach(function (p) { KIND[p[0]] = p[1]; });
   function imp(st, n) { return st.getPropertyPriority(n) ? ' !important' : ''; }
@@ -574,7 +724,8 @@
   // page's cascade order with them); mine: the values written into this
   // declaration before (never mapped twice)
   function items(st, base, again, keep, mine, selector) {
-    var out = [], shorts = false, v;
+    var out = [], shorts = false, v, icon;
+    function isIcon() { if (icon === undefined) icon = iconRule(st, selector); return icon; }
     function add(n, val) { out.push([n, val, st.getPropertyPriority(n)]); }
     function addText(t, priority) {
       if (!t) return;
@@ -599,6 +750,7 @@
         v = st.getPropertyValue(n);
         if (!v) { shorts = true; continue; }
         if (mine && mine[n] === v) continue;
+        if (n === 'background-color' && !KEYWORD.test(v) && isIcon()) k = 'fg';
         if (v.indexOf('var(') >= 0) {
           var uv = useVars(v, k);
           if (uv !== v || keep) add(n, uv);                 // nothing to write when nothing changes
@@ -613,7 +765,8 @@
         v = st.getPropertyValue(n);
         if (!v) { shorts = true; continue; }
         var nb = background(st, v, mine, base, again,
-          fix.ignoreImage.length ? skipRuleImage(typeof selector === 'function' ? selector() : selector) : false);
+          fix.ignoreImage.length ? skipRuleImage(typeof selector === 'function' ? selector() : selector) : false,
+          v.indexOf('gradient(') >= 0 && isIcon() ? 'fg' : null);
         if (nb) add(n, nb);
       } else if (n === 'box-shadow' || n === 'text-shadow') {
         v = st.getPropertyValue(n);
@@ -629,12 +782,13 @@
         var sn = SHORT[i][0];
         v = st.getPropertyValue(sn);
         if (v && v.indexOf('var(') >= 0 && (!mine || mine[sn] !== v)) {
-          var us = useVars(v, SHORT[i][1]);
+          var us = useVars(v, sn === 'background' && isIcon() ? 'fg' : SHORT[i][1]);
           if (us !== v || keep) add(sn, us);
         }
       }
     }
-    if (!mine || (mine.color === undefined && mine['background-color'] === undefined)) guard(st, out);
+    if (!icon && (!mine || (mine.color === undefined && mine['background-color'] === undefined))) guard(st, out);
+    out.icon = !!icon;
     return out;
   }
   function decl(st, base, again, selector) {
@@ -693,7 +847,28 @@
     for (var i = 0; i < l.length; i++) {
       try { mine[l[i][0]] = writeProp(r, st, l[i][0], l[i][1], l[i][2]); } catch (e) {}
     }
+    if (l.icon && mine['background-color'] !== undefined && iconChecks.length < 500 &&
+        (r.selectorText || ':').indexOf(':') < 0) iconChecks.push([r, mine, 0]);
     stats.rules++;
+  }
+  // a rule taken for an icon's whose element holds words after all (an avatar's
+  // initials drawn on a shape cut by a mask): its background is mapped as a
+  // background again. The page's first element of the rule is looked at a few
+  // times while the page arrives, never again after.
+  var iconChecks = [];
+  function checkIcons() {
+    var left = [];
+    for (var i = 0; i < iconChecks.length; i++) {
+      var c = iconChecks[i], el = null;
+      try { el = _qs.call(document, c[0].selectorText); } catch (e) {}
+      if (!el) { if (++c[2] < 4) left.push(c); continue; }
+      if (!el.firstElementChild && !(el.textContent || '').trim()) continue;
+      var st = c[0].style, rec = undoMap.get(st), p = rec && rec.props.get('background-color');
+      if (!p || st.getPropertyValue('background-color') !== p[2]) continue;
+      var m = p[0] && (p[0].indexOf('var(') >= 0 ? useVars(p[0], 'bg') : mapValue(p[0], 'bg'));
+      if (m) try { c[1]['background-color'] = writeProp(c[0], st, 'background-color', m, p[1]); } catch (e) {}
+    }
+    iconChecks = left;
   }
   // a registered custom property (@property) gives its initial value where
   // nothing sets it: a page's light default would stay light (a band of a
@@ -760,7 +935,7 @@
   // while adopted, so their records must not keep replaced sheets alive.
   var recs = new Map(), adoptedRecords = new WeakMap(), generatedStyles = new WeakSet();
   var stats = { sheets: 0, fetched: 0, rules: 0, ms: 0, batches: 0, looks: 0, looksMs: 0, pictures: 0,
-    pictureCacheEntries: 0, pictureCacheChars: 0,
+    pictureCacheEntries: 0, pictureCacheChars: 0, sniffs: 0, moving: 0, seen: 0, seenMs: 0,
     shadowRoots: 0 };
   function own(el) { return generatedStyles.has(el); }
   // The first value of every property written into the page's own rules and
@@ -808,6 +983,7 @@
       });
     });
     undoMap = new Map();
+    iconChecks = [];
     // what was done is forgotten: a later start maps everything again
     ruleWrote = new WeakMap(); applied = new WeakMap(); wrote = new WeakMap();
     presentationSheets = new WeakMap(); editRules = {};
@@ -834,10 +1010,22 @@
     if (haloTimer || off) return;
     haloTimer = setTimeout(function () { haloTimer = 0; if (ready.done) quiet(halos); }, 300);
   }
+  // the window's points are looked at once the page is still: 400 ms after the
+  // last scroll, press or picture (not while it scrolls: 25 hit tests each time)
+  var seenTimer = 0;
+  function seenLater() {
+    if (off) return;
+    clearTimeout(seenTimer);
+    seenTimer = setTimeout(function () {
+      seenTimer = 0;
+      if (ready.done) quiet(function () { var marks = []; seenNow(marks); halo(marks); });
+    }, 400);
+  }
+  function halo(marks) { for (var m = 0; m < marks.length; m++) marks[m].classList.add('ike-de-halo'); }
   // only the pictures near the window (the rest when the page is scrolled to
   // them), everything read first and the marks written once at the end, so
   // that the page is laid out once
-  function halos() {
+  function halos(all) {
     if (off || !ready.done) return;
     var imgs = dqa('img'), far = innerHeight, marks = [];
     for (var i = 0; i < imgs.length; i++) {
@@ -854,14 +1042,103 @@
         textsOver(box, img, r, marks);
       }
     }
-    for (var m = 0; m < marks.length; m++) marks[m].classList.add('ike-de-halo');
+    if (all === true) seenNow(marks);
+    halo(marks);
   }
-  addEventListener('scroll', halosLater, { passive: true, capture: true });
+  addEventListener('scroll', function () { halosLater(); seenLater(); }, { passive: true, capture: true });
+  // what the page shows when it is used (a panel opened by a click or a touch)
+  var tapped = null;
+  addEventListener('pointerdown', function (e) { tapped = e.target; seenLater(); }, { passive: true, capture: true });
+  // --- what the window shows, looked at in a few points ------------------------------
+  // The elements at 25 points of the window and their ancestors, when the page has
+  // settled, is scrolled or used (no scan of the whole page, no timer of its own): a
+  // photo kept as an element's background picture (its captions get the halo, as on
+  // an <img>), a shadow root attached since (on any element: no change of the
+  // document tells of it), a chart drawn dark on a transparent canvas. Each element
+  // is judged once.
+  var looked = new WeakSet(), canvasTries = new WeakMap(), chartProbe = null;
+  function seenNow(marks) {
+    var t0 = performance.now();
+    try { seenAt(marks); } finally { stats.seen++; stats.seenMs += performance.now() - t0; }
+  }
+  function seenAt(marks) {
+    var w = innerWidth, h = innerHeight, body = dBody(), root = dRoot(), at = new Set();
+    hosts.forEach(function (x) { if (!x.isConnected) hosts.delete(x); else if (x.shadowRoot) shadow(x); });
+    // what the reader last pressed on (a widget that drew itself in a shadow root since)
+    for (var t = tapped, up0 = 0; t && t.nodeType === 1 && up0 < 6; up0++, t = t.parentElement) {
+      if (t.shadowRoot && !roots.has(t.shadowRoot)) shadow(t);
+    }
+    tapped = null;
+    for (var iy = 0; iy < 5; iy++) {
+      for (var ix = 0; ix < 5; ix++) {
+        var el = _efp.call(document, (ix + 0.5) * w / 5, (iy + 0.5) * h / 5);
+        for (var up = 0; el && up < 6 && el !== body && el !== root && !at.has(el); up++, el = el.parentElement) {
+          at.add(el);
+          if (el.shadowRoot && !roots.has(el.shadowRoot)) shadow(el);
+          if (looked.has(el)) continue;
+          if (el.localName === 'canvas') { if (chart(el)) looked.add(el); continue; }
+          var bi = getComputedStyle(el).backgroundImage, state = bi.indexOf('url(') < 0 ? 'none' : keptPicture(bi);
+          if (state === 'wait') continue;
+          looked.add(el);
+          if (state !== 'keep') continue;
+          var r = el.getBoundingClientRect();
+          if (r.width >= 120 && r.height >= 40) textsOver(el, null, r, marks);
+        }
+      }
+    }
+  }
+  // 'keep': one of the value's pictures is shown as it is (a photo, a picture of
+  // another site, a moving one); 'wait': not judged yet
+  function keptPicture(bi) {
+    var state = 'other';
+    bi.replace(URL_RE, function (m, dq, sq, bare) {
+      var u = (dq !== undefined ? dq : sq !== undefined ? sq : bare).replace(/\\(.)/g, '$1'), p = pics.get(u);
+      if (kept.has(u) || (p && p.state === 'keep')) state = 'keep';
+      else if (p && p.state === 'wait' && state !== 'keep') state = 'wait';
+      return m;
+    });
+    return state;
+  }
+  // a chart drawn dark on a transparent canvas (its labels and axes in dark grey, on
+  // the page's white): made light as a dark logo is. The canvas's own pixels (not
+  // averaged: thin text and lines would fade into the transparency): mostly
+  // transparent, some dark grey ink, hardly anything light. True once judged; a
+  // canvas with nothing drawn yet is looked at again, three times at most (a 3D
+  // canvas can read empty)
+  function chart(cv) {
+    var r = cv.getBoundingClientRect(), tries = (canvasTries.get(cv) || 0) + 1;
+    if (r.width < 120 || r.height < 60 || tries > 3) return true;
+    canvasTries.set(cv, tries);
+    var d;
+    try {
+      if (!chartProbe) {
+        chartProbe = new OffscreenCanvas(64, 64).getContext('2d', { willReadFrequently: true });
+        chartProbe.imageSmoothingEnabled = false;
+      }
+      chartProbe.clearRect(0, 0, 64, 64);
+      chartProbe.drawImage(cv, 0, 0, 64, 64);
+      d = chartProbe.getImageData(0, 0, 64, 64).data;
+    } catch (e) {
+      chartProbe = null;                   // a canvas holding another site's picture cannot be read
+      return true;
+    }
+    var clear = 0, n = 0, ink = 0, bright = 0;
+    for (var i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 30) { clear++; continue; }
+      n++;
+      var y = (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
+      if (y > 0.7) bright++;
+      else if (y < 0.35 && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) < 40) ink++;
+    }
+    if (!n) return false;
+    if (clear >= 0.5 * 4096 && ink >= 0.03 * n && bright <= 0.1 * n) cv.classList.add('ike-de-lift');
+    return true;
+  }
   function textsOver(box, img, r, marks) {
     var els = box.querySelectorAll('*'), k = 0;
-    for (var j = 0; j < els.length && k < 60; j++) {
-      var e = els[j];
-      if (e === img || e.contains(img) || e.classList.contains('ike-de-halo')) continue;
+    for (var j = -1; j < els.length && k < 60; j++) {
+      var e = j < 0 ? box : els[j];
+      if (e === img || (img && e.contains(img)) || e.classList.contains('ike-de-halo')) continue;
       var words = false;
       for (var c = e.firstChild; c; c = c.nextSibling) if (c.nodeType === 3 && c.data.trim()) { words = true; break; }
       if (!words) continue;
@@ -1202,7 +1479,7 @@
     };
     if (attr && PRE.test(attr)) {
       var again = function () { if (calm(el)) { applied.delete(el); quiet(function () { inline(el); }); } };
-      var names = [], shorts = false;
+      var names = [], shorts = false, icon;
       for (var i = 0; i < st.length; i++) names.push(st[i]);
       for (var q = 0; q < names.length; q++) {
         var n = names[q], k = KIND[n], v = st.getPropertyValue(n);
@@ -1210,11 +1487,13 @@
         if (k) {
           if (!v) { shorts = true; continue; }
           if (keepLight(n, v, st)) continue;
+          if (n === 'background-color' && !KEYWORD.test(v) && (icon === undefined ? (icon = iconElement(el, st)) : icon)) k = 'fg';
           var m = v.indexOf('var(') >= 0 ? useVars(v, k) : mapValue(v, k);
           if (m && m !== v) set(n, m, st.getPropertyPriority(n));
         } else if (n === 'background-image') {
           if (!v) { shorts = true; continue; }
-          var nb = background(st, v, done, dBase(), again, skipElementImage(el));
+          var nb = background(st, v, done, dBase(), again, skipElementImage(el),
+            v.indexOf('gradient(') >= 0 && (icon === undefined ? (icon = iconElement(el, st)) : icon) ? 'fg' : null);
           if (nb) set(n, nb);
         } else if ((n === 'box-shadow' || n === 'text-shadow') && v && v !== 'none' && v.indexOf('var(') < 0) {
           set(n, mapColors(v, 'bg'));
@@ -1339,7 +1618,35 @@
       if (y > 0.86 && chroma < 24) light++;
       else { rest++; if (chroma < 40) grey++; }
     }
-    return n >= 0.9 * 2304 && lum / n > 0.8 && light >= 0.6 * n && (!rest || grey >= 0.55 * rest);
+    return n >= 0.9 * 2304 && lum / n > 0.8 && light >= 0.6 * n && (!rest || grey >= 0.55 * rest) && !grain(img);
+  }
+  // A light photo saved as PNG (a silver product on white, snow) passed for a screen
+  // and was shown as its negative. What is not light in a screen is drawn in a few
+  // colours (its text, lines and controls); in a photo nearly every point has its
+  // own (light, shade, the camera's grain). The picture's own pixels are looked at
+  // (not averaged as above): at least 40 points not light, and over 80 % of them of
+  // a colour of their own, and it is a photo.
+  function grain(img) {
+    var d;
+    try {
+      shotProbe.imageSmoothingEnabled = false;
+      shotProbe.clearRect(0, 0, 48, 48);
+      shotProbe.drawImage(img, 0, 0, 48, 48);
+      d = shotProbe.getImageData(0, 0, 48, 48).data;
+    } catch (e) {
+      return false;
+    } finally {
+      shotProbe.imageSmoothingEnabled = true;
+    }
+    var colours = new Set(), rest = 0;
+    for (var i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 200) continue;
+      var y = (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
+      if (y > 0.86 && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) < 24) continue;
+      rest++;
+      colours.add((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]);
+    }
+    return rest >= 40 && colours.size > 0.8 * rest;
   }
   function logoInk(ink, bright, n) { return ink >= 0.7 * n && bright <= 0.1 * n; }
   // the page says the picture is its logo: "logo" in its name or in its link's or
@@ -1468,102 +1775,14 @@
   }
 
   // --- a page that is dark already is left alone --------------------------------
-  function darkPalette() {
-    var theme = (dRoot().getAttribute('data-theme') || '').toLowerCase();
-    if (theme !== 'dark' && (theme !== 'system' || !matchMedia('(prefers-color-scheme: dark)').matches)) {
-      return false;
-    }
-    // Verify a declared palette against the author's canvas colors. Our
-    // temporary cover and default foreground would otherwise bias the result.
-    var sheet = baseSheet || (baseEl && baseEl.sheet);
-    if (sheet) sheet.disabled = true;
-    try {
-      var root = getComputedStyle(dRoot());
-      var body = dBody() ? getComputedStyle(dBody()) : root;
-      var background = parse(body.backgroundColor);
-      if (!background || background[3] < 0.95) background = parse(root.backgroundColor);
-      var foreground = parse(body.color);
-      if (!background || background[3] < 0.95 || !foreground) return false;
-      var luminance = lum(background);
-      return luminance < 0.18 && lum(foreground) > luminance && contrast(foreground, background, luminance) >= 4.5;
-    } finally {
-      if (sheet) sheet.disabled = false;
-    }
-  }
-  // A page built dark without saying so: its own colours are looked at where the
-  // reader sees them. 25 points of the window; at each, the background really
-  // drawn there (the element's and its ancestors' colours, translucent ones
-  // blended, down to the page's canvas). Dark when nearly every point is dark
-  // and the text there reads light. Pictures do not count (a dark photo on a
-  // light page is not a dark page). The engine's own cover is left out.
-  function canvasColor() {
-    var scheme = getComputedStyle(dRoot()).colorScheme || '';
-    return /^\s*dark\b|only dark/.test(scheme) ? [18, 18, 18, 1] : [255, 255, 255, 1];
-  }
-  function drawnBackground(el, canvas) {
-    var layers = [];
-    for (var x = el; x && x.nodeType === 1; x = x.parentElement) {
-      var c = parse(getComputedStyle(x).backgroundColor);
-      if (c && c[3] > 0) {
-        layers.push(c);
-        if (c[3] >= 0.95) break;
-      }
-    }
-    var out = layers.length && layers[layers.length - 1][3] >= 0.95 ? layers.pop() : canvas;
-    for (var i = layers.length - 1; i >= 0; i--) {
-      var l = layers[i];
-      out = [l[0] * l[3] + out[0] * (1 - l[3]), l[1] * l[3] + out[1] * (1 - l[3]), l[2] * l[3] + out[2] * (1 - l[3]), 1];
-    }
-    return out;
-  }
-  function looksDark() {
-    var t0 = performance.now();
-    try { return looksDarkNow(); } finally { stats.looks++; stats.looksMs += performance.now() - t0; }
-  }
-  function looksDarkNow() {
-    if (!dBody() || innerWidth < 8 || innerHeight < 8) return false;
-    var sheet = baseSheet || (baseEl && baseEl.sheet);
-    if (sheet) sheet.disabled = true;
-    try {
-      var canvas = canvasColor(), dark = 0, seen = 0, w = innerWidth, h = innerHeight;
-      // a frame shows its parent through a transparent canvas: only an opaque one counts
-      if (window !== window.top) {
-        var own = drawnBackground(dBody(), [0, 0, 0, 0]);
-        if (own[3] < 0.95) return false;
-      }
-      // three points first (the middle, the top, the left): two light ones and
-      // the page cannot be dark at 85 % of the points
-      var light = 0, quick = [[2, 2], [2, 0], [0, 2]];
-      for (var q = 0; q < quick.length; q++) {
-        var qe = _efp.call(document, (quick[q][0] + 0.5) * w / 5, (quick[q][1] + 0.5) * h / 5);
-        if (qe && lum(drawnBackground(qe, canvas)) >= 0.2 && ++light >= 2) return false;
-      }
-      for (var iy = 0; iy < 5; iy++) {
-        for (var ix = 0; ix < 5; ix++) {
-          var el = _efp.call(document, (ix + 0.5) * w / 5, (iy + 0.5) * h / 5);
-          if (!el || el.tagName === 'IMG' || el.tagName === 'VIDEO' || el.tagName === 'CANVAS') continue;
-          var bg = drawnBackground(el, canvas), lb = lum(bg);
-          seen++;
-          if (lb >= 0.2) continue;
-          var fg = parse(getComputedStyle(el).color);
-          if (fg && fg[3] > 0.3 && contrast(fg, bg, lb) < 3) continue;     // dark text on dark: not a theme
-          dark++;
-        }
-      }
-      if (seen < 8 || dark < 0.85 * seen) return false;
-      // a dark hero, splash or scrim filling the window over a light page is not a
-      // dark page: the page's own background must be dark too, or the page no
-      // taller than what is seen, all of it dark
-      var bodyBg = drawnBackground(dBody(), canvas);
-      if (lum(bodyBg) < 0.2) return true;
-      var root = dRoot();
-      return dark === seen && Math.max(root.scrollHeight, dBody().scrollHeight) <= h * 1.5;
-    } catch (e) {
-      return false;
-    } finally {
-      if (sheet) sheet.disabled = false;
-    }
-  }
+  // Only by Dark Reader's lists (the sites dark already, the hints of a site's own
+  // dark theme), its lock and a page's colour scheme "dark": any other page is made
+  // dark, and a site dark by itself is shown in its colours by turning the Dark
+  // Engine off for it (the owner, 2026-11-29). Before, the engine guessed: a dark
+  // data-theme checked against the page's colours, 25 points of the window looked at
+  // with the engine's sheet turned off (the page matched and laid out twice more, 23 ms
+  // on 1,300 elements: the review of 1.1.34), and a site's own dark theme with white
+  // parts left in it (primfeed) was left as it was.
   function isDarkAlready() {
     // the page's own scheme is judged, not the dark one given to a page left as it is
     if (!schemeSheet) return judgeDarkAlready();
@@ -1577,7 +1796,7 @@
     var m = dq('meta[name="color-scheme"]');
     if (m && /^\s*(?:only\s+dark|dark(?:\s+only)?)\s*$/i.test(m.content)) return true;
     var hint = fix.hint;
-    if (!hint) return (window === window.top && darkPalette()) || looksDark();
+    if (!hint) return false;
     if (hint.noDarkTheme || (window !== window.top && !hint.iframe)) return false;
     if (hint.systemTheme && matchMedia('(prefers-color-scheme: dark)').matches) return true;
     if (!hint.target || !hint.match || !hint.match.length) return false;
@@ -1844,14 +2063,13 @@
   }, true);
   // begun while the page arrived: shadow roots attached by its scripts meanwhile
   // (on any element: no change of the document tells of them) are found now
-  function lateRoots() {
-    quiet(function () {
-      var all = dqa('*');
-      for (var i = 0; i < all.length; i++) {
-        var sr = all[i].shadowRoot;
-        if (sr && !roots.has(sr)) { try { shadow(all[i]); } catch (e) {} }
-      }
-    });
+  function lateRoots() { quiet(scanRoots); }
+  function scanRoots() {
+    var all = dqa('*');
+    for (var i = 0; i < all.length; i++) {
+      var sr = all[i].shadowRoot;
+      if (sr && !roots.has(sr)) { try { shadow(all[i]); } catch (e) {} }
+    }
   }
   function ready() {
     if (ready.done && earlyDone && !lateRoots.done) { lateRoots.done = true; lateRoots(); }
@@ -1887,38 +2105,30 @@
       try { if (coverSheet && coverSheet.cssRules[0] === coverRule) coverSheet.deleteRule(0); } catch (e) {}
       coverSheet = coverRule = null;
     }
+    checkIcons();
     mo.takeRecords();
     stats.ms += performance.now() - t0;
     // CSS-in-JS and components that start late: looked at again a few times
-    [500, 1500, 4000].forEach(function (t) { setTimeout(function () { quiet(function () { hosts.forEach(function (h) { if (h.shadowRoot) shadow(h); }); grown(true); halos(); }); }, t); });
+    // (at 1.5 s once more every element: a page's script that attaches its shadow roots
+    // just after the page arrived; later ones are found where the window shows them)
+    [500, 1500, 4000, 10000].forEach(function (t) { setTimeout(function () { quiet(function () { hosts.forEach(function (h) { if (h.shadowRoot) shadow(h); }); if (t === 1500) scanRoots(); grown(true); checkIcons(); halos(true); }); }, t); });
     // pictures that arrive later (as the page is scrolled): their captions too
     _listen.call(document, 'load', function (e) { if (e.target && e.target.localName === 'img') halosLater(); }, true);
   }
   // --- an early start: the page is darkened while it arrives -----------------------
   // A page that comes slowly (a big shop) was drawn with its own light panels until
   // DOMContentLoaded: seconds of white. As soon as its <body> exists and its style
-  // sheets are there, a page that is plainly light is darkened at once, and what
-  // arrives after is handled as it comes. Anything that may say "dark already"
-  // (Dark Reader's lock, a dark colour scheme, a dark theme marker, a hint of the
-  // lists, a dark canvas or body) leaves the judgement to DOMContentLoaded, as before.
+  // sheets are there, the page is darkened at once, and what arrives after is
+  // handled as it comes. Anything that says "dark already" (Dark Reader's lock, a
+  // dark colour scheme, a hint of the lists) leaves the judgement to
+  // DOMContentLoaded, as before.
   var earlyWatch = null, earlyDone = false;
   function earlyLight() {
     if (dq('meta[name="darkreader-lock"]')) return false;
     var m = dq('meta[name="color-scheme"]');
     if (m && /dark/i.test(m.content || '')) return false;
     if (!LOOK.detect || siteFix.chosen) return true;
-    if (fix.hint && !fix.hint.noDarkTheme) return false;
-    var root = dRoot();
-    if (/dark/i.test((root.getAttribute('data-theme') || '') + ' ' + (root.className && root.className.baseVal === undefined ? root.className : ''))) return false;
-    var sheet = baseSheet || (baseEl && baseEl.sheet);
-    if (sheet) sheet.disabled = true;
-    try {
-      return lum(drawnBackground(dBody(), canvasColor())) >= 0.2;
-    } catch (e) {
-      return false;
-    } finally {
-      if (sheet) sheet.disabled = false;
-    }
+    return !(fix.hint && !fix.hint.noDarkTheme);   // a hint of the lists is judged at DOMContentLoaded
   }
   function early() {
     if (off || ready.done || earlyDone || !dBody() || sheetsPending()) return;

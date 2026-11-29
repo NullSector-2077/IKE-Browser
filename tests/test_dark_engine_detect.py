@@ -1,9 +1,13 @@
-"""The I.K.E. Dark Engine leaves alone a page that is dark already, also when the
-page does not say so (no color-scheme, no data-theme, not in Dark Reader's
-lists), and darkens a light page that only has dark parts. A page left alone
-still gets the dark scheme for what the engine draws there (its scrollbars and
-controls). Real engine, local pages."""
+"""Since the review of 1.1.34 (the owner, 2026-11-29) the I.K.E. Dark Engine
+leaves a page as it is only by Dark Reader's lists, its lock and a dark colour
+scheme (tested elsewhere): a dark page that is on no list, also one marking its
+own theme with the class "dark" (primfeed: white parts were left in it), is
+made dark as any page, and stays dark and readable. A light page
+that only has dark parts is darkened. A page left alone still gets the dark
+scheme for what the engine draws there (its scrollbars and controls). Real
+engine, local pages."""
 
+import re
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -16,6 +20,9 @@ DARK_CSS = ("body{background:#121212;color:#ddd;margin:0;min-height:100vh}main{p
             ".card{background:#1e1e1e;color:#eee;padding:12px;margin:8px 0}a{color:#8ab4f8}")
 PAGES = {
     # dark by its own style sheet, nothing declared
+    # dark by its own style sheet, its theme marked with the class "dark" (Tailwind, primfeed)
+    "/dark-class": ("<!doctype html><html class='dark'><title>dark</title><style>%s</style><main><div class='card'>"
+                    "Card</div>%s<a href='#'>link</a></main>" % (DARK_CSS, TEXT), "text/html"),
     "/dark-plain": ("<!doctype html><title>dark</title><style>%s</style><main><div class='card'>Card</div>%s"
                     "<a href='#'>link</a></main>" % (DARK_CSS, TEXT), "text/html"),
     # the same, its style sheet arriving late (the page is judged once it is there)
@@ -122,7 +129,7 @@ def steps(ike, qapp, out):
     yield from load(view, SITE + "/arriving")
     yield 1500
     out["arriving"] = json.loads((yield from js(view, "JSON.stringify(window.__early || null)")))
-    for name in ("dark-plain", "dark-late", "light-header", "dark-light-cards", "plain-light"):
+    for name in ("dark-class", "dark-plain", "dark-late", "light-header", "dark-light-cards", "plain-light"):
         yield from load(view, SITE + "/" + name)
         yield 2500
         out[name] = json.loads((yield from js(view, READ)))
@@ -133,16 +140,21 @@ def steps(ike, qapp, out):
 '''
 
 
-def test_a_page_dark_already_is_left_alone(run_ike, site):
+def lightness(css):
+    r, g, b = (int(x) for x in re.findall(r"\d+", css)[:3])
+    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
+
+
+def test_a_dark_page_on_no_list_is_made_dark_and_readable(run_ike, site):
     out = run_ike(STEPS.replace("__SITE__", site), settings={
         "dark_mode": "on", "dark_engine": "reader", "dark_engine_experiment": True}, timeout=150)
-    for name in ("dark-plain", "dark-late"):
+    # dark but on no list: made dark as any page, still dark and readable (the owner,
+    # 2026-11-29: the lists know the sites dark already, the Dark Engine can be turned off
+    # for a site; looking at the page cost two more passes over it)
+    for name in ("dark-class", "dark-plain", "dark-late"):
         p = out[name]
-        assert p["body"] == "rgb(18, 18, 18)" and p["text"] == "rgb(221, 221, 221)", (name, p)
-        assert p["mapped"] is False, (name, p)
-        # the engine's own scrollbars and controls dark there too (the owner: light scrollbars
-        # on dark sites that do not say color-scheme: dark)
-        assert p["scheme"] == "dark", (name, p)
+        assert p["mapped"] is True, (name, p)
+        assert lightness(p["body"]) < 0.1 and lightness(p["text"]) > 0.7, (name, p)
     for name in ("light-header", "dark-light-cards", "plain-light"):
         p = out[name]
         assert p["mapped"] is True, (name, p)

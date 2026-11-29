@@ -274,6 +274,43 @@
   coloured with the page's palette kept the palette's background mapping
   (dark text on the dark page). The first groups of each sheet are now
   watched as the sheet itself is.
+- **Icons drawn with a CSS mask are readable** (the review of 1.1.34): an
+  icon whose shape is a mask (`mask-image: url(icon.svg)`) is painted with its
+  background colour, which was made dark as a background: a dark icon stayed
+  dark on its button made dark (1.02:1). That colour is now made light as
+  text is, also for `::before`, inline styles, two masks, `:hover`,
+  `:focus-visible` and `:disabled` (11.3:1, 14:1, 7.9:1, 6.8:1). Only what is
+  plainly an icon (a mask of pictures, at most 64 px, no text); a large panel
+  cut by a mask stays dark, and an avatar's initials on a masked shape keep
+  their dark ground.
+- **Light photos saved as PNG are no longer shown as negatives**: a silver
+  product on white or a snowy landscape passed for a screenshot. A photo's
+  own pixels have nearly all a colour of their own, a screen's only a few;
+  screenshots, also resized ones, are still made dark.
+- **Captions over a background photo get the halo** that captions over an
+  `<img>` had (2.0:1 to 5.1:1), and **dark charts on a transparent canvas**
+  are made light (their labels 1.3:1 to 9.4:1). Both are looked at in 25
+  points of the window when the page is still, never by scanning the page.
+- **Shadow roots attached late** (on any element, by a page's script after
+  it arrived) are made dark: once more at 1.5 s, where the window shows them
+  and where the reader presses.
+- **A large animated background picture keeps moving** (WebP, AVIF, APNG,
+  GIF, told by their first bytes, not by their name); a still GIF backdrop
+  is now dimmed. A small light texture is still made dark (kept light and
+  moving, the words drawn on it were unreadable).
+- **Faster with background pictures**: the engine reads a picture from the
+  browser's cache and decodes it away from the page's thread; it no longer
+  holds up the page's load event (a page with 21 light backgrounds: +13 ms
+  instead of +53 ms, Dark Reader +48 ms).
+- **A page is left as it is only by Dark Reader's lists** (the owner's
+  decision): the 1,315 sites dark already and the hints of the lists, Dark
+  Reader's lock and a page's colour scheme `dark`. Any other page is made
+  dark, also a site's own dark theme with white parts left in it (primfeed);
+  a site dark by itself is shown in its own colours by turning the Dark
+  Engine off for it. Guessing (a dark `data-theme`, 25 points of the window
+  looked at) cost two more passes over the page (23 ms on 1,300 elements).
+  Speedometer 3.1: the Dark Engine 4 to 11 % slower than the page without
+  dark mode, Dark Reader 28 to 29 %.
 
 ## 1.1.33
 
