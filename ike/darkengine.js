@@ -1012,7 +1012,7 @@
   addEventListener('pointerdown', halosLater, { passive: true, capture: true });
   addEventListener('keydown', halosLater, { passive: true, capture: true });
   // --- what the window shows, looked at in a few points ------------------------------
-  // The elements at 16 points of the window and their ancestors, when the page has
+  // The elements at 25 points of the window and their ancestors, when the page has
   // settled, is scrolled or used (no scan of the whole page, no timer of its own): a
   // photo kept as an element's background picture (its captions get the halo, as on
   // an <img>), a shadow root attached since (on any element: no change of the
@@ -1022,9 +1022,9 @@
   function seenNow(marks) {
     var w = innerWidth, h = innerHeight, body = dBody(), root = dRoot(), at = new Set();
     hosts.forEach(function (x) { if (!x.isConnected) hosts.delete(x); else if (x.shadowRoot) shadow(x); });
-    for (var iy = 0; iy < 4; iy++) {
-      for (var ix = 0; ix < 4; ix++) {
-        var el = _efp.call(document, (ix + 0.5) * w / 4, (iy + 0.5) * h / 4);
+    for (var iy = 0; iy < 5; iy++) {
+      for (var ix = 0; ix < 5; ix++) {
+        var el = _efp.call(document, (ix + 0.5) * w / 5, (iy + 0.5) * h / 5);
         for (var up = 0; el && up < 6 && el !== body && el !== root && !at.has(el); up++, el = el.parentElement) {
           at.add(el);
           if (el.shadowRoot && !roots.has(el.shadowRoot)) shadow(el);
@@ -1086,6 +1086,22 @@
     if (!n) return false;
     if (clear >= 0.5 * 4096 && ink >= 0.03 * n && bright <= 0.1 * n) cv.classList.add('ike-de-lift');
     return true;
+  }
+  function textsOver(box, img, r, marks) {
+    var els = box.querySelectorAll('*'), k = 0;
+    for (var j = -1; j < els.length && k < 60; j++) {
+      var e = j < 0 ? box : els[j];
+      if (e === img || (img && e.contains(img)) || e.classList.contains('ike-de-halo')) continue;
+      var words = false;
+      for (var c = e.firstChild; c; c = c.nextSibling) if (c.nodeType === 3 && c.data.trim()) { words = true; break; }
+      if (!words) continue;
+      k++;
+      var tr = e.getBoundingClientRect();
+      var ox = Math.min(tr.right, r.right) - Math.max(tr.left, r.left), oy = Math.min(tr.bottom, r.bottom) - Math.max(tr.top, r.top);
+      if (!tr.width || ox <= 0 || oy <= 0 || ox * oy < 0.5 * tr.width * tr.height) continue;
+      var tc = parse(getComputedStyle(e).color);
+      if (tc && lum(tc) >= 0.3 && marks.indexOf(e) < 0) marks.push(e);
+    }
   }
   function makeStyle() {
     var style = _create.call(document, 'style');

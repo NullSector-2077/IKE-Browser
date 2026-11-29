@@ -163,7 +163,7 @@ READS = {
     "icons": ICON_READ,
     "anim": r'''var A = %s, out = {};
       A.forEach(function (a) { var e = document.getElementById(a[0]), s = getComputedStyle(e), b = e.getBoundingClientRect();
-        out[a[0]] = {img: s.backgroundImage.slice(0, 70), color: s.color, rect: [b.left, b.top, b.width, b.height]}; });
+        out[a[0]] = {img: s.backgroundImage.slice(0, 70), color: s.color, cls: e.className, shadow: s.textShadow.slice(0, 20), rect: [b.left, b.top, b.width, b.height]}; });
       return out;''' % json.dumps(fx.ANIM),
     "photos": r'''var out = {}; document.querySelectorAll('img').forEach(function (i) { var b = i.getBoundingClientRect();
       out[i.id] = {cls: i.className, filter: getComputedStyle(i).filter, rect: [b.left, b.top, b.width, b.height]}; });
