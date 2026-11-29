@@ -25,6 +25,18 @@ matched directories would keep fontconfig from even scanning them).
   ~/.local/share/fonts/NotoCorp/, ~/.fonts/LiberationCorp-Regular.ttf or a
   patched "DejaVuSansM Nerd Font" in the user's folder was found by pages
   (measured: a style sheet's local() loaded them at Kontrol).
+- 1.1.35 (the owner, after the measurements in docs/review/npl-review.md,
+  section 8): the families pages name in full (CORE_FILES: DejaVu,
+  Liberation, Cantarell, Source Han, WenQuanYi, Noto Sans/Serif/Sans Mono,
+  Noto Color Emoji and the CJK ones) keep every file; the other Noto families,
+  one or two per script, only their Regular and Bold files. Every script is
+  drawn as before and I.K.E.'s interface is unchanged (the 59 languages and
+  the scripts without one, measured), but their many weights (Light, Medium,
+  Thin, Condensed...) are no longer names a page can find: 321 names instead
+  of 584 on Arch with noto-fonts, so fingerprint.js makes 45 % fewer masks
+  in every document and frame (30 frames at Kontrol: -28 % time and CPU).
+  A page asking such a weight of a script's fallback font gets Regular or
+  Bold.
 - Tried and not adopted (docs/review/npl-review.md): giving the families
   outside the common ones one common name, which cut the masks of
   fingerprint.js from 588 to 96 per document and kept every script in pages,
@@ -62,6 +74,9 @@ ALLOWED = ("DejaVu", "Liberation", "Noto", "Cantarell", "SourceHan", "wqy-")
 EXTENSIONS = ("ttf", "otf", "ttc", "otc", "pfa", "pfb", "pcf", "pcf.gz", "pcf.Z", "bdf", "bdf.gz",
               "pfr", "t42", "dfont", "woff", "woff2", "snf", "TTF", "OTF", "TTC", "OTC", "PFA", "PFB",
               "Ttf", "Otf")
+# the start of the file names whose every file is kept (1.1.35)
+CORE_FILES = ("DejaVu", "Liberation", "Cantarell", "SourceHan", "wqy-", "NotoSans-", "NotoSerif-", "NotoSansMono-",
+              "NotoColorEmoji", "NotoSansCJK", "NotoSerifCJK", "NotoSansMonoCJK")
 ENV = "FONTCONFIG_FILE"
 FROM = "IKE_FONTCONFIG_FROM"      # the user's own FONTCONFIG_FILE ("" none) while I.K.E.'s is set
 
@@ -104,9 +119,11 @@ def config_text(include):
              "    <rejectfont>"]
     lines += ["      <glob>/*.%s</glob>" % e for e in EXTENSIONS]
     lines += ["    </rejectfont>", "    <acceptfont>"]
-    # only from the system's folders (1.1.34): "*" crosses "/" in fontconfig
-    lines += ["      <glob>%s/*/%s*</glob>" % (_xml(d), _xml(a)) for d in SYSTEM_FONTS for a in ALLOWED]
-    lines += ["      <glob>%s/%s*</glob>" % (_xml(d), _xml(a)) for d in SYSTEM_FONTS for a in ALLOWED]
+    # only from the system's folders (1.1.34): "*" crosses "/" in fontconfig. The families pages
+    # name in full (CORE_FILES); the other Noto families (one per script) only in Regular and Bold
+    lines += ["      <glob>%s/*/%s*</glob>" % (_xml(d), _xml(a)) for d in SYSTEM_FONTS for a in CORE_FILES]
+    lines += ["      <glob>%s/%s*</glob>" % (_xml(d), _xml(a)) for d in SYSTEM_FONTS for a in CORE_FILES]
+    lines += ["      <glob>%s/*/Noto*-%s.*</glob>" % (_xml(d), w) for d in SYSTEM_FONTS for w in ("Regular", "Bold")]
     lines += ["    </acceptfont>", "  </selectfont>", "</fontconfig>", ""]
     return "\n".join(lines)
 
