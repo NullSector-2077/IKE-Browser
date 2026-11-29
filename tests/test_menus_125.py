@@ -134,10 +134,11 @@ def steps(ike, qapp, out):
               "Reset to default layout", "Pixel", "Tab", "Unknown"):
         assert t in texts, t
     asked = [tuple(k) for k in out["asked"]]
-    # the names of the owner's choice first, the earlier ones after them
-    assert ("document-export", "application-pdf", "document-save") in asked
-    assert ("format-text-code", "text-html", "view-source") in asked
-    assert ("plugins", "preferences-plugin", "application-x-addon") in asked
+    # the names of the owner's choice first, the earlier ones after them (1.1.34, the owner: the same
+    # icon in every menu, the red PDF and the coloured globe; the extensions' blocks)
+    assert ("application-pdf", "document-export", "document-save") in asked
+    assert ("text-html", "format-text-code", "view-source") in asked
+    assert ("package", "plugins", "preferences-plugin", "application-x-addon") in asked
     # a device's icon by its kind (KDE Connect's), its own where the kind is not known
     assert ("smartphone", "phone") in asked and ("tablet", "phone") in asked
     assert ("kdeconnect", "smartphone", "phone") in asked

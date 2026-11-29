@@ -437,7 +437,11 @@ def clean_state(obj):
     return out
 
 
-def page_data(T, weather=None, hemisphere=0, version="", tone="friendly", chosen=(), state=None, key=""):
+EVERY = (0, 60, 120, 1440)       # how long a line stays, in minutes (the greeting's menu, 1.1.34)
+
+
+def page_data(T, weather=None, hemisphere=0, version="", tone="friendly", chosen=(), state=None, key="",
+              every=120):
     """The JSON the page reads: the words (translated), the weather, the state kept, the choices.
     It sits in a script block that is not run (type application/json): no "<", ">" or "&" can
     leave it."""
@@ -449,6 +453,7 @@ def page_data(T, weather=None, hemisphere=0, version="", tone="friendly", chosen
         words.update(HOLIDAY_WORDS)
     data = {"s": {k: T(v) for k, v in words.items()}, "w": weather or {}, "h": hemisphere, "v": version,
             "tone": tone if tone in TONES else "friendly", "hol": chosen,
-            "tab": holiday_tables(chosen), "st": clean_state(state), "k": key}
+            "tab": holiday_tables(chosen), "st": clean_state(state), "k": key,
+            "hold": every if every in EVERY else 120}
     text = json.dumps(data, ensure_ascii=True)
     return text.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")

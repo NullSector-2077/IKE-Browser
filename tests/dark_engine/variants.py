@@ -12,9 +12,8 @@ from pathlib import Path
 JS = Path(__file__).resolve().parents[2] / "ike" / "darkengine.js"
 KEEP = "return { state: 'keep', data: null, waiting: [] };"
 PIC = "  function picture(url, done) {\n"
-DRAW = "        work.drawImage(img, 0, 0, 32, 32);\n"
-BIG = "        c2.drawImage(img, 0, 0, w, h);\n"
-LOOK = "  function looksDarkNow() {\n"
+DRAW = "        work.drawImage(src, 0, 0, 32, 32);\n"
+BIG = "            c2.drawImage(src, 0, 0, w, h);\n"
 
 
 def make(src, pairs):
@@ -33,7 +32,7 @@ def main(out):
     done = "        console.log('[ike-de] drawn in ' + Math.round(performance.now() - tD) + ' ms');\n"
     files = {
         "nopic.js": [(PIC, PIC + "    " + KEEP + "\n")],
-        "nolook.js": [(LOOK, LOOK + "    return false;\n")],
+        "nolook.js": [],             # since the review of 1.1.34 the engine looks at what the page says only
         "log.js": [(PIC, PIC + "    console.log('[ike-de] asked ' + String(url).slice(0, 160));\n"
                          "    var lc = window.__ikeDELogCount || (window.__ikeDELogCount = {});\n"
                          "    lc[url] = (lc[url] || 0) + 1;\n"

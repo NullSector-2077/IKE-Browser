@@ -113,13 +113,14 @@ def mark(win, i):
                 n += 1
     return n
 
-def red(widget):
+def near(widget, colour):
+    """The widget's pixels of about the given colour."""
     img = widget.grab().toImage()
     n = 0
     for x in range(img.width()):
         for y in range(img.height()):
             c = QColor(img.pixel(x, y))
-            if c.red() > 150 and c.green() < 110 and c.blue() < 110:
+            if abs(c.red() - colour.red()) + abs(c.green() - colour.green()) + abs(c.blue() - colour.blue()) < 40:
                 n += 1
     return n
 
@@ -197,16 +198,21 @@ def steps(ike, qapp, out):
     # --- the window close button: the red glides in on hover
     from ike.closebutton import WindowCloseButton
     btn = win.findChild(WindowCloseButton)
-    out["rest_red"] = red(btn)
+    # Breeze's own colours (closebutton.CloseButtonStyle.colours): the red disc at rest, its
+    # lighter red under the mouse (on an inactive window, the text's colour and the red)
+    active = btn.isActiveWindow()
+    rest = btn.style_.colours(btn.palette(), False, False, 0.0, active)[0]
+    lit = btn.style_.colours(btn.palette(), True, False, 1.0, active)[0]
+    out["rest_red"] = [near(btn, rest), near(btn, lit)]
     centre = QPointF(btn.width() / 2, btn.height() / 2)
     QApplication.sendEvent(btn, QEnterEvent(centre, centre, QPointF(btn.mapToGlobal(centre.toPoint()))))
     yield 25
-    out["hover_mid"] = [red(btn), round(btn._glide.value, 2), btn._glide.moving]
+    out["hover_mid"] = [near(btn, lit), round(btn._glide.value, 2), btn._glide.moving]
     yield 400
-    out["hover_full"] = [red(btn), btn._glide.value, btn._glide.moving]
+    out["hover_full"] = [near(btn, lit), btn._glide.value, btn._glide.moving]
     QApplication.sendEvent(btn, QEvent(QEvent.Type.Leave))
     yield 400
-    out["hover_left"] = [red(btn), btn._glide.value, btn._glide.moving]
+    out["hover_left"] = [near(btn, lit), btn._glide.value, btn._glide.moving]
 
     # --- the loading line advances and ends
     line = win.loading_line
@@ -249,8 +255,9 @@ def test_effects_and_what_stays_the_same_without_them(run_ike, slow_site, mode):
     assert out["menu_start"][0] < 1.0 if effects else out["menu_start"][0] == 1.0
     assert out["menu_shown"] == [1.0, True]
     assert out["menu_interrupted"] == 1.0
-    # the close button: same resting and hovered looks; only the way between differs
-    assert out["rest_red"] < 5
+    # the close button (1.1.34, the owner: KDE's, red at rest): same resting and hovered looks, the
+    # brighter red only under the mouse; only the way between differs
+    assert out["rest_red"][0] > 20 and out["rest_red"][1] < 5, out["rest_red"]
     assert out["hover_full"][0] > 20 and out["hover_full"][1:] == [1.0, False]
     assert out["hover_left"][0] < 5 and out["hover_left"][1:] == [0.0, False]
     if effects:

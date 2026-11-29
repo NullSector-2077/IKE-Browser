@@ -18,6 +18,20 @@ every font file is rejected by its extension, the families above accepted
 by their file name (fontconfig's globs must start with "/", and a rule that
 matched directories would keep fontconfig from even scanning them).
 
+1.1.34 (I.K.E. Native Protection Layer review of 2026-11-29, owner's decision):
+- The families are accepted only from the system's font folders
+  (SYSTEM_FONTS). 1.1.33 accepted "/*/Noto*" and the like anywhere, and a
+  "*" of fontconfig also crosses "/": a private font of the user's in
+  ~/.local/share/fonts/NotoCorp/, ~/.fonts/LiberationCorp-Regular.ttf or a
+  patched "DejaVuSansM Nerd Font" in the user's folder was found by pages
+  (measured: a style sheet's local() loaded them at Kontrol).
+- Tried and not adopted (docs/review/npl-review.md): giving the families
+  outside the common ones one common name, which cut the masks of
+  fingerprint.js from 588 to 96 per document and kept every script in pages,
+  broke I.K.E.'s own interface, drawn by Qt in the same process: Qt chooses
+  its fallback fonts by family name, so Thai and Ethiopic showed empty boxes
+  in tabs and menus and Tamil, Hindi and Telugu came in a wider font.
+
 What it changes:
 - Read at start, like the engine's language at Maximum: a change of level
   applies after a restart.
@@ -30,6 +44,8 @@ What it changes:
   user's own configuration back (child_env), the desktop's own opener too
   (handoff.py); a file handed to the desktop portal is opened by the
   desktop, outside I.K.E.
+- A copy of Noto or DejaVu only in the user's own font folder (no system
+  package) is not used by the browser at these levels.
 """
 
 import os
@@ -83,12 +99,14 @@ def config_text(include):
              "     (ike/fontallow.py): the system's configuration, and only the most common",
              "     font families for the engine. Not read at the other levels. -->",
              "<fontconfig>",
-             '  <include ignore_missing="no">%s</include>' % _xml(include),
+             '  <include ignore_missing="no">%s</include>' % _xml(str(include)),
              "  <selectfont>",
              "    <rejectfont>"]
     lines += ["      <glob>/*.%s</glob>" % e for e in EXTENSIONS]
     lines += ["    </rejectfont>", "    <acceptfont>"]
-    lines += ["      <glob>/*/%s*</glob>" % _xml(a) for a in ALLOWED]
+    # only from the system's folders (1.1.34): "*" crosses "/" in fontconfig
+    lines += ["      <glob>%s/*/%s*</glob>" % (_xml(d), _xml(a)) for d in SYSTEM_FONTS for a in ALLOWED]
+    lines += ["      <glob>%s/%s*</glob>" % (_xml(d), _xml(a)) for d in SYSTEM_FONTS for a in ALLOWED]
     lines += ["    </acceptfont>", "  </selectfont>", "</fontconfig>", ""]
     return "\n".join(lines)
 
