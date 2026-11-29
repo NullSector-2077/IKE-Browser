@@ -12,7 +12,9 @@ It stops, changing nothing on GitHub, at the first thing that is not right:
    without local changes, brought up to date and equal to GitHub's `main`;
 2. the version in ike/__init__.py and the PKGBUILD agree, and that version is
    not published yet;
-3. the automatic tests ("tests") passed on exactly that commit on GitHub;
+3. the automatic tests ("tests"), the security tests ("sandbox") and Arch Linux passed on exactly
+   that commit on GitHub, the last finished run of each (tools/release-gate.py, the release
+   notice's rule too);
 4. the package is built (`makepkg -Csf`);
 5. the update files are signed by tools/make-release.py, which asks the
    passphrase of the private key (the key never leaves this computer); the
@@ -90,22 +92,22 @@ def release_notes(changelog_text, version):
     return m.group(1).strip() + "\n"
 
 
+def _gate():
+    """tools/release-gate.py: the one rule of "ready to sign", the release notice's too (2026-11-29)."""
+    spec = importlib.util.spec_from_file_location("release_gate", ROOT / "tools" / "release-gate.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 def check_runs_path(sha, name):
     """The API path of the checks of a commit that have this name (all of them, whatever else ran)."""
-    from urllib.parse import quote
-    return "repos/%s/commits/%s/check-runs?check_name=%s&filter=all&per_page=100" % (REPO, sha, quote(name))
+    return _gate().check_runs_path(REPO, sha, name)
 
 
 def tests_passed(check_runs, name=CHECK_NAME):
-    """'ok', 'running' or 'failed' for the check `name` of a commit."""
-    runs = [r for r in check_runs if r.get("name") == name]
-    if not runs:
-        return "missing"
-    if any(r.get("conclusion") == "success" for r in runs):
-        return "ok"
-    if any(r.get("status") != "completed" for r in runs):
-        return "running"
-    return "failed"
+    """'ok', 'running', 'failed' or 'missing' for the check `name` of a commit: its last finished run."""
+    return _gate().state(check_runs, name)
 
 
 def check_published(manifest_raw, signature, payload, version, pubkey, verify):
@@ -175,10 +177,13 @@ def publish(a):
     say("Versione %s, pacchetto %s, commit %s" % (version, pkgrel, sha[:10]))
 
     say("Controllo che i test di GitHub siano passati su questo commit")
-    # the tests, and the security tests with the sandbox on (review 2 of 1.1.19, H3); each asked by
-    # its name: a commit of main carries more than 100 checks (the automation's own runs), and the
-    # first page of all of them may not hold "tests" at all (1.1.23: "not started" although it passed)
-    for name, what in ((CHECK_NAME, "i test"), ("sandbox", "i test di sicurezza (sandbox)")):
+    # the tests, the security tests with the sandbox on (review 2 of 1.1.19, H3) and, since 2026-11-29,
+    # Arch Linux (tools/release-gate.py, the release notice's rule too); each asked by its name: a commit
+    # of main carries more than 100 checks, and the first page of all of them may not hold "tests" at all
+    # (1.1.23: "not started" although it passed); the last finished run of each counts
+    what_of = {CHECK_NAME: "i test", "sandbox": "i test di sicurezza (sandbox)", "Arch Linux": "i test su Arch Linux"}
+    for name in _gate().REQUIRED:
+        what = what_of.get(name, "il controllo \"%s\"" % name)
         checks = json.loads(run(["gh", "api", check_runs_path(sha, name)]))
         state = tests_passed(checks.get("check_runs", []), name)
         if state != "ok":
