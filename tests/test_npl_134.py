@@ -1,12 +1,11 @@
-"""1.1.34, the Native Privacy Layer review of 2026-11-29 (owner's decision:
+"""1.1.34, the I.K.E. Native Protection Layer review of 2026-11-29 (owner's decision:
 the font changes and the corrections found, in 1.1.34).
 
 - The font filter of Kontrol and Maximum (ike/fontallow.py) takes the
   allowed families from the system's font folders only: 1.1.33 accepted a
   user's private font whose path held "/Noto", "/DejaVu"... anywhere.
-- The accepted families outside the common ones keep drawing their
-  characters under one common name, so pages can find about 26 names
-  instead of about 250 (fewer masks in every document and frame).
+- (Tried and not adopted: one common name for the fallback families broke
+  the interface's own fonts; the test below keeps it from coming back.)
 - A kind of permission blocked for every site (Settings) is blocked for the
   sites allowed it before too.
 - At Kontrol and Maximum the device memory a site asks for in a client hint
@@ -55,81 +54,38 @@ def test_a_private_font_named_like_an_allowed_family_stays_hidden(run_ike, tmp_p
     assert found == {"balanced": True, "strict": False, "maximum": False}, (where, found)
 
 
-# characters of scripts the common families do not draw (Noto's own fonts do)
-SCRIPTS = {"Devanagari": "0915", "Bengali": "0995", "Tamil": "0ba4", "Thai": "0e01",
-           "Ethiopic": "1200", "Khmer": "1780", "Sinhala": "0d9a", "Han": "4e2d", "Hangul": "d55c",
-           "Arabic": "0628", "Emoji": "1f600"}
+QT_SCRIPTS = r'''
+def steps(ike, qapp, out):
+    from PyQt6.QtGui import QTextLayout
+    f = ike.windows[0].font()
+    samples = {"th": "\u0e20\u0e32\u0e29\u0e32\u0e44\u0e17\u0e22", "am": "\u1230\u120b\u121d",
+               "ta": "\u0ba4\u0bae\u0bbf\u0bb4\u0bcd", "hi": "\u0939\u093f\u0928\u094d\u0926\u0940"}
+    for k, t in samples.items():
+        lay = QTextLayout(t, f)
+        lay.beginLayout()
+        lay.createLine()
+        lay.endLayout()
+        runs = lay.glyphRuns()
+        out[k] = {"notdef": sum(1 for r in runs for g in r.glyphIndexes() if g == 0),
+                  "families": sorted({r.rawFont().familyName() for r in runs})}
+    yield 10
+'''
 
 
-def _fc(args, env):
-    return subprocess.run(["fc-list", *args], env=env, capture_output=True, text=True, timeout=120).stdout
-
-
-def test_the_fallback_families_draw_everything_under_one_name(tmp_path):
-    """fontconfig itself, with I.K.E.'s file: every script that has a font
-    without it still has one; the names a page can find are the common ones
-    and the one common name; that name has no full or PostScript name (a
-    style sheet's local() cannot find it); a private font in the user's
-    folder is not read."""
+def test_the_interface_draws_every_script_at_kontrol(run_ike):
+    """I.K.E.'s own interface (Qt, the same process and fontconfig file as the
+    engine) draws Thai, Ethiopic, Tamil and Hindi at Kontrol, each with a
+    font of its own name. The review tried one common name for the fallback
+    families (fewer font masks): Qt chooses fallback fonts by family name,
+    and Thai and Ethiopic became empty boxes in tabs and menus."""
     if not shutil.which("fc-list"):
         pytest.skip("fontconfig's tools are not installed")
-    from ike import fontallow
-    home = tmp_path / "home"
-    _private_font(home / ".local/share/fonts/NotoCorp/corp.ttf")
-    base = {k: v for k, v in os.environ.items() if not k.startswith(("FONTCONFIG", "XDG_"))}
-    base.update(HOME=str(home), XDG_DATA_HOME=str(home / ".local/share"), XDG_CACHE_HOME=str(home / ".cache"))
-    env = dict(base)
-    (tmp_path / "cfg").mkdir()
-    path = fontallow.apply("strict", tmp_path / "cfg", env, cache_dir=tmp_path / "fc-cache")
-    if path is None:
-        pytest.skip("none of the allowed families is installed")
-    assert (tmp_path / "cfg" / "fonts-system.conf").is_file()
-    assert "<cachedir>" not in (tmp_path / "cfg" / "fonts-system.conf").read_text()
-    files = _fc([":", "file"], env)
-    assert "NotoCorp" not in files and "/usr/share/fonts" in files, files[:2000]
-    first = {line.split(",")[0].strip() for line in _fc([":", "family"], env).splitlines() if line.strip()}
-    assert first <= set(fontallow.CORE) | {fontallow.FALLBACK}, sorted(first - set(fontallow.CORE))
-    for name, cp in SCRIPTS.items():
-        if _fc([":charset=" + cp, "family"], base).strip():
-            assert _fc([":charset=" + cp, "family"], env).strip(), name       # still drawn
-    if fontallow.FALLBACK in first:
-        names = _fc([fontallow.FALLBACK, "fullname", "postscriptname"], env)
-        assert not [line for line in names.splitlines() if line.strip(" :")], names[:500]
-    # the cache is I.K.E.'s own: read once, then used
-    assert any((tmp_path / "fc-cache").iterdir())
-
-
-def test_masks_follow_the_names_a_page_can_find(run_ike):
-    """At Kontrol the masks of fingerprint.js are made for the names the
-    engine can find: with the common name they are the common families, not
-    every "Noto Sans <script>" (measured on Arch with noto-fonts: 588 masks
-    before, 96 after); a Devanagari, Thai and Han letter are still drawn."""
-    out = run_ike(r'''
-def steps(ike, qapp, out):
-    from PyQt6.QtCore import QUrl
-    from ike import fontcheck
-    out["installed"] = fontcheck.installed()
-    v = ike.windows[0].current_view()
-    v.setHtml("<title>t</title><span id=p style='font-size:72px;position:absolute'></span>", QUrl("https://www.example.org/"))
-    yield 2000
-    v.page().runJavaScript("""(function () { var p = document.getElementById('p');
-      function w(t) { p.textContent = t; return p.offsetWidth + 'x' + p.offsetHeight; }
-      var tofu = w('\\u0378'); return JSON.stringify({dev: w('\\u0915') !== tofu, thai: w('\\u0e01') !== tofu,
-        han: w('\\u4e2d') !== tofu}); })()""", 0, lambda r: out.__setitem__("drawn", r))
-    while "drawn" not in out:
-        yield 50
-''', settings={"shield_level": "strict"}, timeout=120)
-    names = {f.lower() for f in out["installed"]}
-    # no family of a single script is findable by its own name any more
-    assert not names & {"noto sans devanagari", "noto sans thai", "noto sans ethiopic", "noto sans arabic",
-                        "noto serif tamil", "noto sans symbols", "dejavu math tex gyre"}, sorted(names)
-    # the common families and their own weights' names (CJK: Light, Bold...):
-    # 92 on Arch with noto-fonts and noto-fonts-cjk, 584 before 1.1.34
-    assert len(names) < 150, len(names)
-    drawn = json.loads(out["drawn"])
-    assert drawn["han"], drawn
-    if any(f.lower() == "fallback sans" for f in out["installed"]):      # noto-fonts installed
-        assert drawn["dev"] and drawn["thai"], drawn
+    have = subprocess.run(["fc-list", ":charset=0e01", "family"], capture_output=True, text=True).stdout
+    if "Noto" not in have:
+        pytest.skip("noto-fonts is not installed")
+    out = run_ike(QT_SCRIPTS, settings={"shield_level": "strict"}, timeout=90)
+    for k in ("th", "am", "ta", "hi"):
+        assert out[k]["notdef"] == 0 and all(out[k]["families"]), (k, out[k])
 
 
 PERM_PAGE = b"""<!doctype html><body><script>

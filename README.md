@@ -48,13 +48,13 @@ checked.
 
 Since 1.1.34 part of the protection happens inside the web engine itself,
 before any page script runs: the **I.K.E. Native Protection Layer (NPL)**.
-At Kontrol and Maximum the engine shows sites the same small set of font
-names, while every script (Thai, Hindi, Chinese...) is still drawn, and a
-font of the user's own stays private; I.K.E.'s own page scripts, the Engine
-Privacy Layer, keep doing what only they can do, such as the noise that
-differs for every site, and have less to do: far fewer font masks in every
-page and frame, less work and less memory on old computers. It is
-experimental and grows one measured step at a time
+At Kontrol and Maximum the engine itself keeps a font of the user's own
+private (only the common families, and only from the system's font
+folders), and tells sites the same memory as I.K.E.'s page scripts; those
+scripts, the Engine Privacy Layer, keep doing what only they can do, such as
+the noise that differs for every site. Each step is measured before it goes
+in, so that the engine takes over work only where it gives at least the
+same protection; it is experimental and grows one step at a time
 ([docs/review/npl-review.md](docs/review/npl-review.md)).
 
 ### Fingerprinting noise for each site

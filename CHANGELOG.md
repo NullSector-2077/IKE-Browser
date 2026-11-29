@@ -173,23 +173,14 @@
   the same for everyone belongs to the engine, the noise that differs per
   site stays with the EPL. Experimental; the review and every measurement
   are in docs/review/npl-review.md.
-- **Fonts at Kontrol and Maximum: lighter and tighter.** The families other
-  than the common ones (the many "Noto Sans <script>" of noto-fonts, a Nerd
-  Font installed as a package...) keep drawing their letters, Thai, Hindi,
-  Ethiopic and every other script as before, under one common name that
-  pages cannot use to tell them apart. A page can find about 26 names
-  instead of about 250, so the fingerprinting protection makes 96 masks in
-  every page and frame instead of 588: a page with 30 frames opens in 0.6 s
-  instead of 1.5 s and takes 765 MB instead of 1045 MB; on 15 real sites
-  about 9 MB less per site and 3.6 % less processor time. In the first
-  seconds after a start whose font check has not run yet, BrowserLeaks finds
-  65 fonts instead of 251. The first start at Kontrol or Maximum reads the
-  fonts once (about 0.3 s).
 - **Private fonts stay private** (found by the review): 1.1.33 let a page
   find a font of the user's own whose folder or file name began like an
   allowed family (`~/.local/share/fonts/NotoCorp/…`, a patched Nerd Font in
   the home folder): the allowed families now come only from the system's
-  font folders. Checked on CreepJS and BrowserLeaks.
+  font folders. Checked on CreepJS and BrowserLeaks. (A further step, one
+  common name for the fallback fonts, made pages much lighter at Kontrol
+  and Maximum but broke Thai, Ethiopic and Indian scripts in I.K.E.'s own
+  menus and tabs, so it stays out for now: docs/review/npl-review.md.)
 - **"Always block" blocks every site** (found by the review): a site that
   had been allowed notifications, the camera, the microphone or the location
   kept that permission after the kind was blocked for every site in
