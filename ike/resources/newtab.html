@@ -905,7 +905,13 @@ function ikeIconLater(img) {
     // the name's light and its turning K, in the same pulse (1.1.34)
     var nameParts = Array.prototype.slice.call(document.querySelectorAll("h1 img.wm-base, h1 img.wm-glow, h1 img.wm-k"));
     var lit = function (on) { glow.classList.toggle("on", on); nameParts.forEach(function (n) { n.classList.toggle("on", on); }); };
-    var stop = function () { clearTimeout(pulseAt); clearTimeout(stepAt); pulseAt = stepAt = null; lit(false); };
+    // each pulse's animations are cancelled when it ends (1.1.35): a CSS animation the page has paused stays
+    // on its element after the class that made it is gone, so without this each pulse left its finished
+    // copies behind, a new set came with the next one, and the rim's old fade-out (held at its end, after
+    // the new run) kept the second round's rim unseen; and the copies piled up, pulse after pulse
+    var live = [];
+    var drop = function () { live.forEach(function (a) { try { a[0].cancel(); } catch (e) { /* gone */ } }); live = []; };
+    var stop = function () { clearTimeout(pulseAt); clearTimeout(stepAt); pulseAt = stepAt = null; drop(); lit(false); };
     var pulse = function () {
       stop();
       if (document.hidden) return;
@@ -913,7 +919,7 @@ function ikeIconLater(img) {
       // lighter on the computer (1.1.34): each step moves only the lights running at that moment (a
       // light not started yet, or over and set once to its end, is left alone: the logo has dozens),
       // at about 17 steps a second (the eye sees the same even run)
-      var anims = glow.getAnimations({subtree: true}), end = 0, t0 = performance.now(), live = [];
+      var anims = glow.getAnimations({subtree: true}), end = 0, t0 = performance.now();
       nameParts.forEach(function (n) { if (getComputedStyle(n).display !== "none") anims = anims.concat(n.getAnimations()); });
       anims.forEach(function (x) {
         x.pause();
@@ -931,7 +937,7 @@ function ikeIconLater(img) {
         }
         if (t < end) stepAt = setTimeout(step, STEP);
         else {
-          lit(false); stepAt = null; pulses++;
+          drop(); lit(false); stepAt = null; pulses++;
           pulseAt = setTimeout(pulse, calm && pulses >= 3 ? CALM_REST : REST);
         }
       };

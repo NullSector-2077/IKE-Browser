@@ -505,17 +505,34 @@ class ShieldButton(QToolButton):
         from . import polish
         now = time.monotonic()
         self._trail_at = float(v)
-        if now - getattr(self, "_trail_painted", -1e9) >= polish.FRAME_MS:
+        # the last picture of a run is always drawn (1.1.35: one skipped there made the light seem to stop early)
+        if now - getattr(self, "_trail_painted", -1e9) >= polish.FRAME_MS or self._trail_at >= 1.0:
             self._trail_painted = now
             self.trail_frames = getattr(self, "trail_frames", 0) + 1
-            side = min(self.width(), self.height(), self.iconSize().height())
-            self.update(self._count_area(self.icon_rect().x(), side, self.isRightToLeft()))
+            self.update(self._trail_area())
 
     def _trail_done(self):
         self._trail_at = None
         self._trail_timer.start(self.TRAIL_REST)            # the rest, then the next run
+        self.update(self._trail_area())
+
+    def _trail_area(self):
+        """What a step of the light paints again: the number's part and the whole of both rails with the
+        light's soft edge (1.1.35, the owner: a dot of light stayed. The rails' octagon end and the light's
+        round edge reach past the number's part, towards the octagon: what was drawn there, when the
+        octagon's own animation painted it, was never painted over)."""
+        import math
+
+        from PyQt6.QtCore import QRect
         side = min(self.width(), self.height(), self.iconSize().height())
-        self.update(self._count_area(self.icon_rect().x(), side, self.isRightToLeft()))
+        area = self._count_area(self.icon_rect().x(), side, self.isRightToLeft())
+        lines, width = self.rails()
+        pad = width + 4                                  # the soft stroke (width + 2.2) and its smoothing
+        for pts in lines:
+            xs, ys = [q.x() for q in pts], [q.y() for q in pts]
+            area = area.united(QRect(math.floor(min(xs) - pad), math.floor(min(ys) - pad),
+                                     math.ceil(max(xs) - min(xs) + 2 * pad) + 1, math.ceil(max(ys) - min(ys) + 2 * pad) + 1))
+        return area
 
     def showEvent(self, event):
         super().showEvent(event)
@@ -532,17 +549,19 @@ class ShieldButton(QToolButton):
         from PyQt6.QtCore import QEasingCurve
         curve = QEasingCurve(QEasingCurve.Type.InOutSine)
         back = at >= 0.5                                       # the second half of the run: on its way back
-        go = curve.valueForProgress(at * 2 if not back else 2 - at * 2)
+        go = curve.valueForProgress(at * 2 if not back else 2 - at * 2)     # 0 at the octagon, 1 at the far end
         p.save()
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         from PyQt6.QtGui import QPainterPath
 
         def point(pts, d):
-            """The point d pixels along the rail from the octagon's end (its straight part, then its cut)."""
+            """The point d pixels along the rail from the octagon's end (its straight part, then its cut);
+            before the start or past the end, on the line of its first or last part (where the light's
+            soft tail is while it comes in or goes out: its fade keeps its length)."""
             for q0, q1 in zip(pts, pts[1:]):
                 seg = math.hypot(q1.x() - q0.x(), q1.y() - q0.y())
                 if d <= seg or q1 is pts[-1]:
-                    f = max(0.0, min(1.0, d / seg)) if seg else 0.0
+                    f = d / seg if seg else 0.0
                     return QPointF(q0.x() + (q1.x() - q0.x()) * f, q0.y() + (q1.y() - q0.y()) * f)
                 d -= seg
             return pts[-1]
@@ -552,8 +571,16 @@ class ShieldButton(QToolButton):
             # the whole rail, the 45-degree cut at its end included (the owner)
             lens = [math.hypot(q1.x() - q0.x(), q1.y() - q0.y()) for q0, q1 in zip(pts, pts[1:])]
             total = sum(lens)
-            head = total * go
-            tail = head - total * self.TRAIL_LENGTH * (1 if not back else -1)
+            # 1.1.35 (the owner: the light did not end the same way each time): it comes out of the octagon,
+            # runs off the far end whole, comes back in and goes into the octagon whole, so each way starts
+            # from nothing and ends in nothing (it stopped half seen at the octagon and went out at once)
+            length = total * self.TRAIL_LENGTH
+            if not back:
+                head = go * (total + length)
+                tail = head - length
+            else:
+                head = go * (total + length) - length
+                tail = head + length
             lo, hi = max(0.0, min(head, tail)), min(total, max(head, tail))
             if hi - lo < 0.5:
                 continue
@@ -564,7 +591,7 @@ class ShieldButton(QToolButton):
                 if lo < run < hi:
                     path.lineTo(q)
             path.lineTo(point(pts, hi))
-            t_pt, h_pt = point(pts, max(0.0, min(total, tail))), point(pts, max(0.0, min(total, head)))
+            t_pt, h_pt = point(pts, tail), point(pts, head)
             g = QLinearGradient(t_pt, h_pt)
             fade = QColor(colour)
             fade.setAlphaF(0.0)

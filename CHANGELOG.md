@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.1.35 (in progress)
+
+### Interface
+
+- **The logo's outline light runs the same every round** (the owner: it
+  worked once, then went wrong from the second round). The page pauses each
+  pulse's animations to move them on itself, and a paused CSS animation
+  stays on its element after the class that made it is gone: each pulse
+  left its finished copies behind, the old outline's fade-out (held at its
+  end) hid the next rounds' outline light until their very end, and the
+  copies piled up, pulse after pulse. Each pulse's animations are now
+  cancelled when it ends: every round identical, none left at rest (160 in
+  the logo during a pulse, 0 between two; before, 160 more each round).
+- **The light on the number's two lines next to the octagon ends the same
+  way each time and leaves no dot** (the owner). The lines' octagon end and
+  the light's soft edge reach past the part a step of the light painted
+  again: what the octagon's own animation painted there stayed on the
+  screen (measured: 4 to 39 pixels of light left after a run, now none in
+  12 runs). Each step now paints both lines whole; the light comes out of
+  the octagon, runs off the far end, comes back and goes into the octagon
+  whole (it stopped half seen at the octagon and went out at once), and the
+  last picture of a run is always drawn.
+
 ## 1.1.34
 
 ### Interface
