@@ -29,8 +29,11 @@ SCRIPT = """
         yield 100
         after = json.loads((CONFIG_DIR / "settings.json").read_text("utf-8"))
         out["same_keys"] = sorted(before) == sorted(after)
+        # what the pages and the browser write by themselves while the dialog is open, not the dialog:
+        # the session, and the new tab page's greeting state (1.1.34: sent by the page when it is ready,
+        # it landed between the two reads on a slow runner)
         out["changed"] = sorted(k for k in before if k in after and before[k] != after[k]
-                                and k not in ("session",))
+                                and k not in ("session", "greeting_state"))
         dlg.homepage.setText("https://example.org/")
         dlg.apply()
         yield 100
