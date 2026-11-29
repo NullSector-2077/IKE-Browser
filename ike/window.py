@@ -2747,6 +2747,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             tip = T("I.K.E. Shield: choose the protection level")
             self.shield_btn.setToolTip("%s — %s" % (tip, T(LEVEL_NAMES[level])))
         self._shield_shown = level
+        self.shield_btn.set_level(level)
         text = str(n) if n and level != "off" else ""
         if text != self.shield_btn.text():
             self.shield_btn.setText(text)

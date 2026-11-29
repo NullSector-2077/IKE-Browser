@@ -65,6 +65,7 @@ PARTS = {
     "find_pill": True,       # find bar: "3 of 12" in a pill, the field tinted when nothing is found
     "shield_count": False,   # a small "+N" rose from the shield when its number grew (off since 1.1.34, the owner)
     "shield_roll": True,     # 1.1.34: the shield's number turns as the wheel of a mechanical counter
+    "shield_trail": True,    # 1.1.34: a light runs along the number's rails, there and back every 2 s, in the level's colour
     "panel_icons": True,     # the site's icon beside its name in the shield and site panels
     "settings_fade": True,   # Settings: the pages change with a short fade
     # 1.1.9
