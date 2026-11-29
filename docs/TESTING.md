@@ -268,8 +268,9 @@ pull request to `main`, not a draft and not AUTOMAT's own, that carries another 
 Tests are running. While one runs, every round of `tests.yml` and `arch.yml` on an AUTOMAT branch
 (`automation/*`) waits in its first job ("A release round first", `tools/release-round.py`, read from `main`),
 for at most 90 minutes, then goes on. AUTOMAT is delayed, never stopped. So `tests.yml` runs in 6 shards
-(`SHARDS`) for the sources and 6 for the installed package. Arch Linux stays at 4, and a release round uses
-about the 20 machines GitHub gives, with nothing queued.
+(`SHARDS`) for the sources and 6 for the installed package. Arch Linux runs 5 parts plus the styles (since 1.1.35, balanced by
+the same durations: `arch.yml`'s plan reads main's last results with main's own `tools/shard-tests.py`), and a
+release round uses the 20 machines GitHub gives.
 
 ## Arch Linux runs the suite once, as installed (2026-11-29)
 
