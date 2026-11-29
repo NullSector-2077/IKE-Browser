@@ -48,6 +48,21 @@
   deleted. After 1500 refreshes the bar holds exactly what it shows, and a
   refresh of the windows takes about 2.5 ms instead of 15.
 
+### I.K.E. Native Protection Layer (experimental)
+
+- **Fewer font masks at Kontrol and Maximum** (the owner): the Noto families
+  of single scripts (Thai, Hindi, Ethiopic…) are read only in their Regular
+  and Bold files, while the families pages name in full (DejaVu, Liberation,
+  Noto Sans/Serif/Mono, the CJK and emoji fonts) keep every weight. Every
+  script is still drawn and I.K.E.'s own interface is unchanged in all 59
+  languages and the other scripts, but pages can find 321 font names
+  instead of 584, so the fingerprinting protection makes 45 % fewer masks in
+  every page and frame. Measured on Arch: a page with 30 frames loads 28 %
+  faster with 27 % less processor time and 64 MB less memory; on 15 real
+  sites about 1 % less processor time and 5 MB less memory a site, the load
+  time unchanged. A page asking a Light or Medium weight of such a script
+  gets Regular or Bold (docs/review/npl-review.md).
+
 ## 1.1.34
 
 ### Interface
