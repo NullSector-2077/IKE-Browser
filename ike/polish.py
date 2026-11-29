@@ -49,7 +49,7 @@ PARTS = {
     "preview_fade": True,    # the tab preview fades in and changes softly
     "download_pop": True,    # a finished download shows a tick with a small pop
     # 1.1.5
-    "shield_pulse": True,    # a ring opens once around the shield when it blocks something
+    "shield_pulse": False,   # a ring opened once around the shield when it blocked something (off since 1.1.34, the owner)
     "shield_interference": True,  # 1.1.32: two pulses run round the shield while a protection may break the site (interference.py)
     "shield_bars": True,     # the shield panel: what was blocked on the site, as bars by kind
     "download_rows": True,   # the downloads window: file icons and a progress bar in each row
@@ -63,7 +63,8 @@ PARTS = {
     # 1.1.7
     "toasts": True,          # short messages (zoom, notes) in a rounded pill over the page, not the status bar
     "find_pill": True,       # find bar: "3 of 12" in a pill, the field tinted when nothing is found
-    "shield_count": True,    # a small "+N" rises from the shield when its number grows
+    "shield_count": False,   # a small "+N" rose from the shield when its number grew (off since 1.1.34, the owner)
+    "shield_roll": True,     # 1.1.34: the shield's number turns as the wheel of a mechanical counter
     "panel_icons": True,     # the site's icon beside its name in the shield and site panels
     "settings_fade": True,   # Settings: the pages change with a short fade
     # 1.1.9
