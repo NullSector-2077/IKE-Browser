@@ -4,6 +4,13 @@
 
 ### Interface
 
+- **KDE's coloured icons in the menus, the settings and the panels** (the
+  owner): where Breeze draws the same thing in colour (`icons.COLOURED`,
+  each checked against breeze-icons: Settings, Extensions, Tools, Printing,
+  Profiles, Plasma integration, the globe, the weather, the store and
+  others), those places show it, as KDE's own settings and menus do; the
+  toolbar, the tabs and the address bar keep the one-colour icons, as KDE's
+  toolbars. Only with KDE's Breeze theme and no shipped set chosen.
 - **The window's buttons are KDE's own** (the owner: "check how KDE's are
   made"): drawn from Breeze's decoration source (`breezebutton.cpp`). The
   close button (the window's, the vertical tabs', a tab's under the mouse)
