@@ -127,7 +127,7 @@ input:focus{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(-
  -webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%);border-radius:10px}
 .glass .greet,.glass .corner{padding:8px 14px;margin:-8px -14px}
 .glass .stats{padding:8px 18px}
-.glass .nt-btn .name,.glass .tile .name{padding:1px 7px}
+.glass .nt-btn .name,.glass .tile .name{padding:1px 7px;border-radius:4px}  /* squarer, slightly rounded, as KDE's (1.1.34) */
 /* 1.1.24: the greeting, top left; it stops short of the Settings button (120px wide, 30px from the right) */
 .greet{position:fixed;top:26px;left:30px;max-width:max(96px,calc(100vw - 120px - 30px - 30px - 16px));
  text-align:start;overflow-wrap:anywhere}
@@ -297,7 +297,7 @@ body[data-logo="off"] :is(.logo-glow,.wm-glow){display:none!important}
    I, K and E light up; the name's own drawing lit (a copy of it, whitened and tinted, with a soft edge),
    shown only under a moving band (a gradient mask: nothing fetched); light on the computer: a small area,
    only during the pulse, stepped with the logo's lights */
-h1{position:relative}
+h1{position:relative;overflow:clip;contain:paint}   /* the K's turn stays inside the name's box: the page never moves */
 .wm-glow{display:none!important;position:absolute;left:16px;top:9px;width:calc(100% - 32px)!important;height:calc(100% - 18px)!important;
  pointer-events:none;opacity:0;filter:brightness(0) invert(1) sepia(1) hue-rotate(155deg) saturate(2.6) brightness(1.08)
  drop-shadow(0 0 4px rgba(63,210,255,1))}
