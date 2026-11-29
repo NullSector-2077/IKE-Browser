@@ -165,7 +165,7 @@ jobs:
           retention-days: 30
       - name: The package runs on an old processor
         id: old-cpu
-        # an emulated Intel Ivy Bridge (an i5-3570K: no AVX2, no AVX-512):
+        # an emulated Intel Ivy Bridge (no AVX2, no AVX-512):
         # the AdBlock engine matches and the launcher starts, no "illegal instruction"
         run: |
           sudo apt-get install -y -qq qemu-user > /dev/null

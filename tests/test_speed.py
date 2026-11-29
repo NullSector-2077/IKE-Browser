@@ -133,7 +133,7 @@ def test_youtube_telemetry_blocked_and_what_the_page_needs_kept(run_ike):
 
 def test_built_for_every_x86_64_processor():
     # the package and the engine of the self-update are built on the owner's
-    # computer: never for its own processor only (1.1.13: an i5-3570K)
+    # computer: never for its own processor only (1.1.13: an older processor)
     from pathlib import Path
     recipe = (Path(__file__).resolve().parent.parent / "PKGBUILD").read_text()
     build = recipe.split("build() {", 1)[1].split("\n}", 1)[0]

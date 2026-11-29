@@ -96,7 +96,7 @@ signs and publishes each release. See [docs/MAINTENANCE.md](docs/MAINTENANCE.md)
 
 ### Light enough for old computers, any graphics card
 
-I.K.E. is made to run on old PCs, such as a 2012 Ivy Bridge Core i5, and on
+I.K.E. is made to run on old PCs, about 10 to 15 years old, and on
 any graphics card, NVIDIA, AMD or Intel, old or new. The web engine chooses
 how to use the graphics card; I.K.E. forces no settings on it. Inactive tabs
 can be suspended, a battery saver pauses background tabs, and the Site

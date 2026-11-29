@@ -259,7 +259,7 @@ are agreed with the project owner; do not reopen them without asking.
 - One change at a time, each tried by the owner before release. Menus, settings
   and navigation are not reorganised, and YouTube ad blocking is not changed,
   without asking.
-- I.K.E. runs on old computers (e.g. an Ivy Bridge i5-3570K) and any graphics
+- I.K.E. runs on old computers (about 10-15 years old, processors without AVX2) and any graphics
   card; the web engine chooses the GPU path, no forced flags.
 - The update check runs once every 24 hours; every signed release reaches
   every user by itself (rule above).
