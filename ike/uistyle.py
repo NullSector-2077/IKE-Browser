@@ -138,8 +138,6 @@ def octagon_path(rect, cut, round_by):
 
 
 SWITCH_CUT = 0.34          # of the switch's height: the 45-degree cut of its corners
-KNOB_CUT = 0.24            # of the knob's side: longer straight sides than a regular octagon (0.293),
-                           # so a small knob reads as an octagon, not a circle
 SWITCH_ROUND = 0.035       # of the height: how much each corner is softened (just softened, not round)
 
 
@@ -186,9 +184,14 @@ def paint_switch(p, rect, on, palette, enabled=True, focus=False, rtl=False, sel
     k = QRectF(0, 0, side, side)
     # the knob in the middle of the track's height, as far from its end as from its top and bottom
     k.moveCenter(QPointF(r.right() - h / 2 if end else r.left() + h / 2, r.center().y()))
+    # the knob follows the track's own shape (the owner: the same room on every side, the slanted
+    # ones too): the track's end moved in by `room`, so each cut of the knob runs parallel to the
+    # track's at the same distance (an octagon's cut moved in by m loses m * (2 - sqrt 2))
+    room = (h - side) / 2
+    cut = max(side * 0.18, h * SWITCH_CUT - room * (2 - 2 ** 0.5))
     p.setPen(Qt.PenStyle.NoPen)
     p.setBrush(knob)
-    p.drawPath(octagon_path(k, side * KNOB_CUT, max(0.3, side * SWITCH_ROUND)))
+    p.drawPath(octagon_path(k, cut, max(0.3, soft - room * 0.3)))
     p.restore()
 
 
