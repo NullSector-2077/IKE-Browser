@@ -262,9 +262,10 @@ def try_verdict(failure, output, ids, code):
 
     "passed"   pytest ran them (exit status 0, "N passed", nothing failed): the fix is published;
     "failed"   exit status 1 and at least one of them still fails with the same error the failure
-               description has for it: the fix is not published, the same AI gets the output;
+               description has for it, or fails now in another way that is not the machine's own
+               (ENVIRONMENT, 2026-11-28): the fix is not published, the same AI gets the output;
     "not-run"  anything else: none to run, the environment could not be set up, they could not be
-               collected, or they fail in another way now. The fix is published and GitHub's whole
+               collected, or they fail only for the machine. The fix is published and GitHub's whole
                suite decides, as before this job existed."""
     ids = [i for i in ids if i]
     if not ids:
@@ -280,7 +281,19 @@ def try_verdict(failure, output, ids, code):
     for i in ids:
         if i in after and (not before.get(i) or not after[i] or after[i] == before[i]):
             return "failed"
+    # 2026-11-28 (the drill): a test of this group that now fails in another way is the fix's own failure too
+    # (Gemini's fix of a rename broke a test that stubs the old name): the same AI gets the output at once,
+    # instead of a whole round of the suite. Only what reads as the machine, not the code, is left to GitHub
+    for i in ids:
+        if i in after and after[i] and not ENVIRONMENT.search(after[i]):
+            return "failed"
     return "not-run"
+
+
+# what a failure of the test machine itself reads like (a library or display missing, a crash, a time limit):
+# never the fix's own failure
+ENVIRONMENT = re.compile(r"\.so\b|shared object|libegl|libgl\b|display|xcb|wayland|fatal python error|segmentation"
+                         r"|core dumped|timeout|timed out|no space left|connection refused|killed", re.I)
 
 
 def error_part(failure):
