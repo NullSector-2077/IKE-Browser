@@ -1,0 +1,59 @@
+{
+ "loads": [
+  [
+   "a",
+   {
+    "id": "5soqz3",
+    "n": 1,
+    "loc": "blob:http://127.0.0.1:8791/cf3",
+    "prot": true
+   }
+  ],
+  [
+   "b",
+   {
+    "id": "omlaci",
+    "n": 1,
+    "loc": "blob:http://127.0.0.1:8791/776",
+    "prot": true
+   }
+  ],
+  [
+   "c",
+   {
+    "id": "omlaci",
+    "n": 2,
+    "loc": "blob:http://127.0.0.1:8791/776",
+    "prot": true
+   }
+  ]
+ ],
+ "has_resp_interceptor": false,
+ "js": [
+  [
+   "a",
+   1
+  ],
+  [
+   "b",
+   "visible"
+  ],
+  [
+   "b",
+   1
+  ],
+  [
+   "b",
+   1
+  ],
+  [
+   "b",
+   152.8000000002794
+  ],
+  [
+   "c",
+   1
+  ]
+ ],
+ "seen": []
+}

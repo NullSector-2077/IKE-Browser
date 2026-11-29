@@ -1,0 +1,45 @@
+<!doctype html><meta charset="utf-8"><title>npl probe</title>
+<script src="collect.js"></script>
+<canvas id="c" width="220" height="100"></canvas><canvas id="g" width="64" height="64"></canvas>
+<div id="pw" style="width:20px;height:20px;background:paint(npl)"></div>
+<script>
+function nplT(p, ms) { return Promise.race([p, new Promise(function (ok) { setTimeout(function () { ok("timeout"); }, ms || 20000); })]); }
+function nplWorker(w, msg) { return nplT(new Promise(function (ok) { w.onmessage = function (m) { ok(m.data); };
+  w.onerror = function (e) { ok("ERR " + (e.message || "error")); }; w.postMessage(msg || 1); })); }
+async function nplAudio() {
+  try { var c = new OfflineAudioContext(1, 44100, 44100), o = c.createOscillator(); o.type = "triangle"; o.frequency.value = 10000;
+    var k = c.createDynamicsCompressor(); o.connect(k); k.connect(c.destination); o.start(0);
+    var b = await c.startRendering(), d = b.getChannelData(0), s = 0; for (var i = 4500; i < 5000; i++) s += Math.abs(d[i]);
+    return s.toFixed(10) + "/" + nplHash(new Uint8Array(d.buffer)); } catch (e) { return "ERR " + e.name; }
+}
+async function nplAudioWorklet() {
+  try { var c = new OfflineAudioContext(1, 4410, 44100); await c.audioWorklet.addModule("aw.js");
+    var n = new AudioWorkletNode(c, "npl-p"); var info = new Promise(function (ok) { n.port.onmessage = function (m) { ok(m.data); }; });
+    var o = c.createOscillator(); o.frequency.value = 1234; o.connect(n); n.connect(c.destination); o.start(0);
+    var b = await c.startRendering(); var r = await nplT(info, 5000); if (typeof r === "object") r.out = nplHash(new Uint8Array(b.getChannelData(0).buffer)); return r;
+  } catch (e) { return "ERR " + e.name + " " + e.message; }
+}
+window.__run = async function () {
+  var R = {}, src = await (await fetch("collect.js")).text();
+  R.doc = await nplCollect("doc"); R.doc.c2d = nplCanvas2d(document.getElementById("c")); R.doc.gl = nplWebGL(document.getElementById("g"));
+  R.doc.audio = await nplAudio(); R.doc.screen = [screen.width, screen.height, screen.availWidth, screen.availHeight, screen.colorDepth, devicePixelRatio, innerWidth, outerWidth].join(",");
+  R.doc.scr2 = [screenX, screenY, outerHeight, matchMedia("(device-width: 1920px)").matches ? 1 : 0, matchMedia("(device-width: 1280px)").matches ? 1 : 0, matchMedia("(max-device-width: 1300px)").matches ? 1 : 0].join(",");
+  R.doc.mm = ["(min-width: 1900px)", "(prefers-color-scheme: dark)", "(pointer: fine)", "(any-hover: hover)"].map(function (q) { return matchMedia(q).matches ? 1 : 0; }).join("");
+  R.audioworklet = await nplAudioWorklet();
+  try { await CSS.paintWorklet.addModule("pw.js"); R.paintworklet = "registered"; } catch (e) { R.paintworklet = "ERR " + e; }
+  R.dwfile = await nplWorker(new Worker("dw.js"), "nest");
+  try { R.blob = await nplWorker(new Worker(URL.createObjectURL(new Blob([src + "\nonmessage=async function(){postMessage(await nplCollect('blob'))}"], {type: "text/javascript"})))); } catch (e) { R.blob = "ERR " + e; }
+  try { R.data = await nplWorker(new Worker("data:text/javascript," + encodeURIComponent(src + "\nonmessage=async function(){postMessage(await nplCollect('data'))}"))); } catch (e) { R.data = "ERR " + e; }
+  try { R.module = await nplWorker(new Worker("mw.mjs", {type: "module"})); } catch (e) { R.module = "ERR " + e; }
+  try { var sw = new SharedWorker("shw.js"); R.shared = await nplT(new Promise(function (ok) { sw.port.onmessage = function (m) { ok(m.data); }; sw.onerror = function () { ok("ERR shared"); }; sw.port.start(); sw.port.postMessage(1); })); } catch (e) { R.shared = "ERR " + e; }
+  try { var reg = await nplT(navigator.serviceWorker.register("sv.js"), 10000); if (reg === "timeout") throw "register timeout";
+    var act = await nplT(navigator.serviceWorker.ready, 10000); if (act === "timeout") throw "ready timeout";
+    R.service = await nplT(new Promise(function (ok) { navigator.serviceWorker.onmessage = function (m) { ok(m.data); }; act.active.postMessage(1); }));
+  } catch (e) { R.service = "ERR " + e; }
+  try { var f = document.createElement("iframe"); f.src = location.href.replace("127.0.0.1", "localhost").replace("probe.html", "frame.html");
+    var fr = new Promise(function (ok) { addEventListener("message", function h(m) { if (m.data && m.data.npl) { removeEventListener("message", h); ok(m.data.npl); } }); });
+    f.onload = function () { f.contentWindow.postMessage(1, "*"); }; document.body.appendChild(f); R.xframe = await nplT(fr);
+  } catch (e) { R.xframe = "ERR " + e; }
+  return R;
+};
+</script>

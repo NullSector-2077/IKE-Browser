@@ -1,0 +1,46 @@
+{
+ "loads": [
+  [
+   "a",
+   {
+    "res": {
+     "id": "6u92n3",
+     "n": 1,
+     "loc": "blob:http://127.0.0.1:8791/c59",
+     "prot": true
+    },
+    "url": "blob:http://127.0.0.1:8791/c594eec6-037f-4969-bae0-dca5574e323b",
+    "blobText": "not readable"
+   }
+  ],
+  [
+   "b",
+   {
+    "res": {
+     "id": "6u92n3",
+     "n": 2,
+     "loc": "blob:http://127.0.0.1:8791/c59",
+     "prot": true
+    },
+    "url": "blob:http://127.0.0.1:8791/c594eec6-037f-4969-bae0-dca5574e323b",
+    "blobText": "not readable"
+   }
+  ]
+ ],
+ "has_resp_interceptor": false,
+ "js": [
+  [
+   "a",
+   1
+  ],
+  [
+   "a",
+   1
+  ],
+  [
+   "b",
+   1
+  ]
+ ],
+ "seen": []
+}

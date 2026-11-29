@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><title>ptop2</title><body><script>
+window.__res = ""; var frames_ = [];
+addEventListener("message", function (m) { if (m.data && m.data.part) window.__res = JSON.stringify(m.data.part); });
+window.__go = function (tag) { var f = document.createElement("iframe"); f.src = "http://127.0.0.1:8792/pframe2.html?" + tag; document.body.appendChild(f); frames_.push(f); return 1; };
+window.__report = function (i) { window.__res = ""; frames_[i].contentWindow.postMessage("report", "*"); return 1; };
+</script></body>

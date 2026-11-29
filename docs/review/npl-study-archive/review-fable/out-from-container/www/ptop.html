@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><title>ptop</title><body><script>
+window.__res = "";
+addEventListener("message", function (m) { if (m.data && m.data.part) window.__res = JSON.stringify(m.data.part); });
+window.__go = function (tag) { window.__res = ""; var f = document.createElement("iframe"); f.src = "http://127.0.0.1:8792/pframe.html?" + tag; document.body.appendChild(f); return 1; };
+</script></body>

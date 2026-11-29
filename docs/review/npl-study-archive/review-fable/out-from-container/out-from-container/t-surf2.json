@@ -1,0 +1,1 @@
+{"view": true, "steps": [["open", "a", "http://127.0.0.1:8791/surf.html"], ["js", "a", "window.__res='';window.__run().then(r=>{window.__res=JSON.stringify(r)},e=>{window.__res=JSON.stringify('ERR '+e)});1"], ["res", "a", 15]], "flags": "--ignore-gpu-blocklist --disable-blink-features=ComputePressure"}

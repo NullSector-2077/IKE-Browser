@@ -1,0 +1,137 @@
+{
+ "loads": [
+  [
+   "a",
+   {
+    "doc": {
+     "langs": [
+      "it-IT"
+     ],
+     "lang": "it-IT",
+     "intl": "it-IT"
+    },
+    "dw": {
+     "langs": [
+      "it-IT"
+     ],
+     "lang": "it-IT",
+     "intl": "it-IT",
+     "fetchAL": "it-IT,it;q=0.9"
+    },
+    "shared": {
+     "langs": [
+      "it-IT"
+     ],
+     "lang": "it-IT",
+     "intl": "it-IT",
+     "fetchAL": "it-IT,it;q=0.9"
+    },
+    "service": {
+     "langs": [
+      "it-IT"
+     ],
+     "lang": "it-IT",
+     "intl": "it-IT",
+     "fetchAL": "it-IT,it;q=0.9"
+    }
+   }
+  ]
+ ],
+ "has_resp_interceptor": false,
+ "js": [
+  [
+   "a",
+   1
+  ],
+  [
+   "a",
+   1
+  ],
+  [
+   "a",
+   "{\"al\":\"it-IT,it;q=0.9\"}"
+  ]
+ ],
+ "seen": [
+  [
+   "ResourceTypeMainFrame",
+   "http://127.0.0.1:8791/lang.html",
+   "GET"
+  ],
+  [
+   "ResourceTypeFavicon",
+   "http://127.0.0.1:8791/favicon.ico",
+   "GET"
+  ],
+  [
+   "ResourceTypeXhr",
+   "http://127.0.0.1:8791/echo?from=page-fetch",
+   "GET"
+  ],
+  [
+   "ResourceTypeXhr",
+   "http://127.0.0.1:8792/echo?from=page-cors-preflight",
+   "OPTIONS"
+  ],
+  [
+   "ResourceTypeXhr",
+   "http://127.0.0.1:8792/echo?from=page-cors-preflight",
+   "GET"
+  ],
+  [
+   "ResourceTypeWebSocket",
+   "ws://127.0.0.1:8791/ws?from=websocket",
+   "GET"
+  ],
+  [
+   "ResourceTypePing",
+   "http://127.0.0.1:8791/echo?from=beacon",
+   "POST"
+  ],
+  [
+   "ResourceTypeXhr",
+   "http://127.0.0.1:8791/echo?from=eventsource",
+   "GET"
+  ],
+  [
+   "ResourceTypePrefetch",
+   "http://127.0.0.1:8791/echo?from=prefetch",
+   "GET"
+  ],
+  [
+   "ResourceTypeWorker",
+   "http://127.0.0.1:8791/lw.js?k=dedicated",
+   "GET"
+  ],
+  [
+   "ResourceTypeXhr",
+   "http://127.0.0.1:8791/echo?from=dedicated-worker-fetch",
+   "GET"
+  ],
+  [
+   "ResourceTypeSharedWorker",
+   "http://127.0.0.1:8791/lw.js?k=shared",
+   "GET"
+  ],
+  [
+   "ResourceTypeXhr",
+   "http://127.0.0.1:8791/echo?from=shared-worker-fetch",
+   "GET"
+  ],
+  [
+   "ResourceTypeServiceWorker",
+   "http://127.0.0.1:8791/lsw.js",
+   "GET"
+  ],
+  [
+   "ResourceTypeXhr",
+   "http://127.0.0.1:8791/echo?from=service-worker-fetch",
+   "GET"
+  ],
+  [
+   "ResourceTypeXhr",
+   "http://127.0.0.1:8791/echo?from=via-sw-page-fetch",
+   "GET"
+  ]
+ ]
+}

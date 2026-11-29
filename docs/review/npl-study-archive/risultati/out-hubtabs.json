@@ -1,0 +1,30 @@
+{
+ "A_create": {
+  "res": {
+   "id": "gd0nsh",
+   "n": 1,
+   "loc": "blob:http://127.0.0.1:8765/b95",
+   "prot": true
+  },
+  "url": "blob:http://127.0.0.1:8765/b954e7b9-6c12-47f2-9bb3-370f9693733f"
+ },
+ "B_join_other_tab": {
+  "res": {
+   "id": "gd0nsh",
+   "n": 2,
+   "loc": "blob:http://127.0.0.1:8765/b95",
+   "prot": true
+  },
+  "url": "blob:http://127.0.0.1:8765/b954e7b9-6c12-47f2-9bb3-370f9693733f"
+ },
+ "C_join_after_creator_tab_closed": {
+  "res": {
+   "id": "gd0nsh",
+   "n": 3,
+   "loc": "blob:http://127.0.0.1:8765/b95",
+   "prot": true
+  },
+  "url": "blob:http://127.0.0.1:8765/b954e7b9-6c12-47f2-9bb3-370f9693733f"
+ },
+ "engine_processes": 6
+}

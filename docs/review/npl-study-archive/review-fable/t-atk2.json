@@ -1,0 +1,2 @@
+{"inject":"/work/review/hubproto.js","steps":[["open","a","http://127.0.0.1:8791/atk2.html"],["js","a","__go()"],["res","a",15],
+ ["open","b","http://127.0.0.1:8791/atk2.html"],["js","b","__victim()"],["res","b",15]]}

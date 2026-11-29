@@ -1,0 +1,51 @@
+{
+ "loads": [
+  {
+   "A": {
+    "res": {
+     "id": "6tfbw6",
+     "n": 1,
+     "loc": "blob:http://127.0.0.1:8765/5a8",
+     "prot": true
+    },
+    "url": "blob:http://127.0.0.1:8765/5a86e9a1-9e92-4c13-9cbc-340746e990f3"
+   },
+   "B_join": {
+    "res": {
+     "id": "6tfbw6",
+     "n": 2,
+     "loc": "blob:http://127.0.0.1:8765/5a8",
+     "prot": true
+    },
+    "url": "blob:http://127.0.0.1:8765/5a86e9a1-9e92-4c13-9cbc-340746e990f3"
+   },
+   "C_join_after_creator_gone": {
+    "res": {
+     "id": "6tfbw6",
+     "n": 3,
+     "loc": "blob:http://127.0.0.1:8765/5a8",
+     "prot": true
+    },
+    "url": "blob:http://127.0.0.1:8765/5a86e9a1-9e92-4c13-9cbc-340746e990f3"
+   },
+   "D_join_nobody_left": {
+    "err": "error event",
+    "url": "blob:http://127.0.0.1:8765/5a86e9a1-9e92-4c13-9cbc-340746e990f3"
+   },
+   "E_create_again": {
+    "res": {
+     "id": "h77c6t",
+     "n": 1,
+     "loc": "blob:http://127.0.0.1:8765/380",
+     "prot": true
+    },
+    "url": "blob:http://127.0.0.1:8765/38046f6a-5d2c-4127-ab5f-d04fd4136ca0"
+   }
+  }
+ ],
+ "sandbox": [
+  "--type=zygote NoNewPrivs:1 Seccomp:0 ns=pid:[4026532267]",
+  "--type=zygote NoNewPrivs:1 Seccomp:0 ns=pid:[4026532465]",
+  "--type=zygote NoNewPrivs:1 Seccomp:2 ns=pid:[4026532388]"
+ ]
+}

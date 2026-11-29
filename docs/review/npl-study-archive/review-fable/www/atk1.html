@@ -1,0 +1,35 @@
+<!doctype html><meta charset="utf-8"><title>atk1</title><script>
+// Attack 1: the page hooks a prototype method the hub calls on the native object, and takes the native constructor.
+window.__go = function () {
+  window.__res = "";
+  var R = {facadeIsNative: /\[native code\]/.test(Function.prototype.toString.call(SharedWorker))};
+  var grabbed = null, lockNames = [], bcNames = [];
+  var add = EventTarget.prototype.addEventListener;
+  EventTarget.prototype.addEventListener = function () {
+    try { if (String(this) === "[object SharedWorker]") grabbed = this.constructor; } catch (e) {}
+    try { if (String(this) === "[object BroadcastChannel]") bcNames.push(this.name); } catch (e) {}
+    return add.apply(this, arguments);
+  };
+  var then = Promise.prototype.then;
+  Promise.prototype.then = function (f, r) {
+    var g = typeof f === "function" ? function (v) { try { if (String(v) === "[object SharedWorker]") grabbed = v.constructor; } catch (e) {} return f.apply(this, arguments); } : f;
+    return then.call(this, g, r);
+  };
+  var req = LockManager.prototype.request;
+  LockManager.prototype.request = function (n) { lockNames.push(String(n)); return req.apply(this, arguments); };
+  var bpm = BroadcastChannel.prototype.postMessage;
+  BroadcastChannel.prototype.postMessage = function () { bcNames.push(this.name); return bpm.apply(this, arguments); };
+  var w = new SharedWorker("hubw.js", "hub");
+  w.port.onmessage = function (r) {
+    R.viaHub = r.data;
+    R.lockNamesSeenByPage = lockNames; R.bcNamesSeenByPage = bcNames;
+    R.gotNativeCtor = !!grabbed && grabbed !== SharedWorker;
+    if (!grabbed) { window.__res = JSON.stringify(R); return; }
+    var n = new grabbed("hubw.js", "hub-native");           // the site's file, no prelude
+    n.port.onmessage = function (r2) { R.viaGrabbedNative = r2.data; window.__res = JSON.stringify(R); };
+    n.onerror = function () { R.viaGrabbedNative = "error"; window.__res = JSON.stringify(R); };
+    n.port.start(); n.port.postMessage(1);
+  };
+  w.port.start(); w.port.postMessage(1); return 1;
+};
+</script>

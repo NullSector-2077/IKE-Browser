@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><script>
+var tag = location.search.slice(1), heard = [];
+var bc = new BroadcastChannel("part"); bc.onmessage = function (m) { heard.push(m.data); };
+bc.postMessage("hello from frame under " + tag);
+onmessage = function (m) { if (m.data === "report") parent.postMessage({part: {tag: tag, heard: heard}}, "*"); };
+</script>

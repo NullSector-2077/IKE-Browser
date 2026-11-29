@@ -1,0 +1,115 @@
+=== z0 --ignore-gpu-blocklist  {}
+load 0 doc: {"ua": "6.140.0 Chrome/140.0.0.0 Safari/537.36", "hc": 4, "dm": 8, "langs": "en", "loc": "en", "tz": "Europe/Rome", "he": "6.18.44|x86|64||140.0.7339.264", "brands": "Not=A?Brand/24;Chromium/140", "c2d": "8f872b57/w196.8613", "glr": "ANGLE (Mesa, llvmpipe (LLVM 23", "pix": "b5d58ddc", "ext": 35, "fonts": 17, "gpu": "no-adapter", "gpc": null, "conn": "4g,0,9.4", "audio": "172.6716509661/bf746242", "lf": "Roboto,Ubuntu,DejaVu Sans,Liberation Sans", "quota": 162331904409, "heap": 3760000000}
+   screen 1920,1080,1920,1080,24,1,1280,1280 mm 0011 scr2 0,0,800,1,0,0 c2d-el 8f872b57/w196.8613 gl-el b5d58ddc
+   audioworklet: {"kind": "audioworklet", "hasNavigator": false, "hc": null, "ua": null, "sampleRate": 44100, "nGlobals": 92, "tz": "Europe/Rome", "out": "9bee5638"}
+   nested: {"audio": null, "heap": null}
+   dwfile: {"heap": null}
+   blob: {"conn": "4g,0,9.8", "heap": null}
+   data: {"conn": "4g,0,9.8", "heap": null}
+   module: {"heap": null}
+   shared: {"heap": null}
+   service: {"heap": null}
+   xframe: {"conn": "4g,0,9.6"}
+load 1 doc: {"ua": "6.140.0 Chrome/140.0.0.0 Safari/537.36", "hc": 4, "dm": 8, "langs": "en", "loc": "en", "tz": "Europe/Rome", "he": "6.18.44|x86|64||140.0.7339.264", "brands": "Not=A?Brand/24;Chromium/140", "c2d": "8f872b57/w196.8613", "glr": "ANGLE (Mesa, llvmpipe (LLVM 23", "pix": "b5d58ddc", "ext": 35, "fonts": 17, "gpu": "no-adapter", "gpc": null, "conn": "4g,0,9.4", "audio": "172.6716509661/bf746242", "lf": "Roboto,Ubuntu,DejaVu Sans,Liberation Sans", "quota": 162331904409, "heap": 3760000000}
+   screen 1920,1080,1920,1080,24,1,1280,1280 mm 0011 scr2 0,0,800,1,0,0 c2d-el 8f872b57/w196.8613 gl-el b5d58ddc
+   audioworklet: {"kind": "audioworklet", "hasNavigator": false, "hc": null, "ua": null, "sampleRate": 44100, "nGlobals": 92, "tz": "Europe/Rome", "out": "9bee5638"}
+   nested: {"audio": null, "heap": null}
+   dwfile: {"heap": null}
+   blob: {"conn": "4g,0,9.8", "heap": null}
+   data: {"conn": "4g,0,9.8", "heap": null}
+   module: {"heap": null}
+   shared: {"heap": null}
+   service: {"heap": null}
+   xframe: {"conn": "4g,0,9.6"}
+=== z1 --ignore-gpu-blocklist --user-agent="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36" {}
+load 0 doc: {"ua": "6.140.0 Chrome/140.0.0.0 Safari/537.36", "hc": 4, "dm": 8, "langs": "en", "loc": "en", "tz": "Europe/Rome", "he": "|||||Not=A?Brand/24.0.0.0;Chro", "brands": "Not=A?Brand/24;Chromium/140", "c2d": "8f872b57/w196.8613", "glr": "ANGLE (Mesa, llvmpipe (LLVM 23", "pix": "b5d58ddc", "ext": 35, "fonts": 17, "gpu": "no-adapter", "gpc": null, "conn": "4g,0,10", "audio": "172.6716509661/bf746242", "lf": "Roboto,Ubuntu,DejaVu Sans,Liberation Sans", "quota": 162331904409, "heap": 3760000000}
+   screen 1920,1080,1920,1080,24,1,1280,1280 mm 0011 scr2 0,0,800,1,0,0 c2d-el 8f872b57/w196.8613 gl-el b5d58ddc
+   audioworklet: {"kind": "audioworklet", "hasNavigator": false, "hc": null, "ua": null, "sampleRate": 44100, "nGlobals": 92, "tz": "Europe/Rome", "out": "9bee5638"}
+   nested: {"audio": null, "heap": null}
+   dwfile: {"heap": null}
+   blob: {"conn": "4g,0,9.3", "heap": null}
+   data: {"conn": "4g,0,9.3", "heap": null}
+   module: {"heap": null}
+   shared: {"he": "|||||", "heap": null}
+   service: {"he": "|||||", "heap": null}
+   xframe: {"conn": "4g,0,9.1"}
+load 1 doc: {"ua": "6.140.0 Chrome/140.0.0.0 Safari/537.36", "hc": 4, "dm": 8, "langs": "en", "loc": "en", "tz": "Europe/Rome", "he": "|||||Not=A?Brand/24.0.0.0;Chro", "brands": "Not=A?Brand/24;Chromium/140", "c2d": "8f872b57/w196.8613", "glr": "ANGLE (Mesa, llvmpipe (LLVM 23", "pix": "b5d58ddc", "ext": 35, "fonts": 17, "gpu": "no-adapter", "gpc": null, "conn": "4g,0,10", "audio": "172.6716509661/bf746242", "lf": "Roboto,Ubuntu,DejaVu Sans,Liberation Sans", "quota": 162331904409, "heap": 3760000000}
+   screen 1920,1080,1920,1080,24,1,1280,1280 mm 0011 scr2 0,0,800,1,0,0 c2d-el 8f872b57/w196.8613 gl-el b5d58ddc
+   audioworklet: {"kind": "audioworklet", "hasNavigator": false, "hc": null, "ua": null, "sampleRate": 44100, "nGlobals": 92, "tz": "Europe/Rome", "out": "9bee5638"}
+   nested: {"audio": null, "heap": null}
+   dwfile: {"heap": null}
+   blob: {"conn": "4g,0,9.3", "heap": null}
+   data: {"conn": "4g,0,9.3", "heap": null}
+   module: {"heap": null}
+   shared: {"he": "|||||", "heap": null}
+   service: {"he": "|||||", "heap": null}
+   xframe: {"conn": "4g,0,9.1"}
+=== z2 --ignore-gpu-blocklist --disable-features=FontSrcLocalMatching {}
+load 0 doc: {"ua": "6.140.0 Chrome/140.0.0.0 Safari/537.36", "hc": 4, "dm": 8, "langs": "en", "loc": "en", "tz": "Europe/Rome", "he": "6.18.44|x86|64||140.0.7339.264", "brands": "Not=A?Brand/24;Chromium/140", "c2d": "8f872b57/w196.8613", "glr": "ANGLE (Mesa, llvmpipe (LLVM 23", "pix": "b5d58ddc", "ext": 35, "fonts": 17, "gpu": "no-adapter", "gpc": null, "conn": "4g,0,10", "audio": "172.6716509661/bf746242", "lf": "Roboto,Inter,Fira Sans,Ubuntu,Cantarell,DejaVu Sans,Liberation Sans,Noto Sans", "quota": 162331904409, "heap": 3760000000}
+   screen 1920,1080,1920,1080,24,1,1280,1280 mm 0011 scr2 0,0,800,1,0,0 c2d-el 8f872b57/w196.8613 gl-el b5d58ddc
+   audioworklet: {"kind": "audioworklet", "hasNavigator": false, "hc": null, "ua": null, "sampleRate": 44100, "nGlobals": 92, "tz": "Europe/Rome", "out": "9bee5638"}
+   nested: {"audio": null, "heap": null}
+   dwfile: {"heap": null}
+   blob: {"conn": "4g,0,9.2", "heap": null}
+   data: {"conn": "4g,0,9.2", "heap": null}
+   module: {"heap": null}
+   shared: {"heap": null}
+   service: {"heap": null}
+   xframe: {"conn": "4g,0,9"}
+load 1 doc: {"ua": "6.140.0 Chrome/140.0.0.0 Safari/537.36", "hc": 4, "dm": 8, "langs": "en", "loc": "en", "tz": "Europe/Rome", "he": "6.18.44|x86|64||140.0.7339.264", "brands": "Not=A?Brand/24;Chromium/140", "c2d": "8f872b57/w196.8613", "glr": "ANGLE (Mesa, llvmpipe (LLVM 23", "pix": "b5d58ddc", "ext": 35, "fonts": 17, "gpu": "no-adapter", "gpc": null, "conn": "4g,0,10", "audio": "172.6716509661/bf746242", "lf": "Roboto,Inter,Fira Sans,Ubuntu,Cantarell,DejaVu Sans,Liberation Sans,Noto Sans", "quota": 162331904409, "heap": 3760000000}
+   screen 1920,1080,1920,1080,24,1,1280,1280 mm 0011 scr2 0,0,800,1,0,0 c2d-el 8f872b57/w196.8613 gl-el b5d58ddc
+   audioworklet: {"kind": "audioworklet", "hasNavigator": false, "hc": null, "ua": null, "sampleRate": 44100, "nGlobals": 92, "tz": "Europe/Rome", "out": "9bee5638"}
+   nested: {"audio": null, "heap": null}
+   dwfile: {"heap": null}
+   blob: {"conn": "4g,0,9.2", "heap": null}
+   data: {"conn": "4g,0,9.2", "heap": null}
+   module: {"heap": null}
+   shared: {"heap": null}
+   service: {"heap": null}
+   xframe: {"conn": "4g,0,9"}
+=== z3 --ignore-gpu-blocklist --lang=en-US {'accept_lang': 'en-US', 'hdr_lang': 'en-US,en;q=0.9'}
+load 0 doc: {"ua": "6.140.0 Chrome/140.0.0.0 Safari/537.36", "hc": 4, "dm": 8, "langs": "en-US", "loc": "en-US", "tz": "Europe/Rome", "he": "6.18.44|x86|64||140.0.7339.264", "brands": "Not=A?Brand/24;Chromium/140", "c2d": "8f872b57/w196.8613", "glr": "ANGLE (Mesa, llvmpipe (LLVM 23", "pix": "b5d58ddc", "ext": 35, "fonts": 17, "gpu": "no-adapter", "gpc": null, "conn": "4g,0,9.6", "audio": "172.6716509661/bf746242", "lf": "Roboto,Ubuntu,DejaVu Sans,Liberation Sans", "quota": 162331904409, "heap": 3760000000}
+   screen 1920,1080,1920,1080,24,1,1280,1280 mm 0011 scr2 0,0,800,1,0,0 c2d-el 8f872b57/w196.8613 gl-el b5d58ddc
+   audioworklet: {"kind": "audioworklet", "hasNavigator": false, "hc": null, "ua": null, "sampleRate": 44100, "nGlobals": 92, "tz": "Europe/Rome", "out": "9bee5638"}
+   nested: {"audio": null, "heap": null}
+   dwfile: {"heap": null}
+   blob: {"conn": "4g,0,10", "heap": null}
+   data: {"conn": "4g,0,10", "heap": null}
+   module: {"heap": null}
+   shared: {"heap": null}
+   service: {"heap": null}
+   xframe: {"conn": "4g,0,9.8"}
+load 1 doc: {"ua": "6.140.0 Chrome/140.0.0.0 Safari/537.36", "hc": 4, "dm": 8, "langs": "en-US", "loc": "en-US", "tz": "Europe/Rome", "he": "6.18.44|x86|64||140.0.7339.264", "brands": "Not=A?Brand/24;Chromium/140", "c2d": "8f872b57/w196.8613", "glr": "ANGLE (Mesa, llvmpipe (LLVM 23", "pix": "b5d58ddc", "ext": 35, "fonts": 17, "gpu": "no-adapter", "gpc": null, "conn": "4g,0,9.6", "audio": "172.6716509661/bf746242", "lf": "Roboto,Ubuntu,DejaVu Sans,Liberation Sans", "quota": 162331904409, "heap": 3760000000}
+   screen 1920,1080,1920,1080,24,1,1280,1280 mm 0011 scr2 0,0,800,1,0,0 c2d-el 8f872b57/w196.8613 gl-el b5d58ddc
+   audioworklet: {"kind": "audioworklet", "hasNavigator": false, "hc": null, "ua": null, "sampleRate": 44100, "nGlobals": 92, "tz": "Europe/Rome", "out": "9bee5638"}
+   nested: {"audio": null, "heap": null}
+   dwfile: {"heap": null}
+   blob: {"conn": "4g,0,10", "heap": null}
+   data: {"conn": "4g,0,10", "heap": null}
+   module: {"heap": null}
+   shared: {"heap": null}
+   service: {"heap": null}
+   xframe: {"conn": "4g,0,9.8"}
+=== z4 --ignore-gpu-blocklist --lang=en-US --enable-blink-features=ReduceHardwareConcurrency,ReduceScreenSize --enable-features=StaticStorageQuota,ReduceUserAgentDataLinuxPlatformVersion {'accept_lang': 'en-US', 'hdr_lang': 'en-US,en;q=0.9', 'ua': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36', 'ch': {'setFullVersion': '140.0.0.0', 'setFullVersionList': {'Not=A?Brand': '24.0.0.0', 'Chromium': '140.0.0.0'}}}
+load 0 doc: {"ua": " Gecko) Chrome/140.0.0.0 Safari/537.36", "hc": 8, "dm": 8, "langs": "en-US", "loc": "en-US", "tz": "Europe/Rome", "he": "|x86|64||140.0.0.0|Chromium/14", "brands": "Chromium/140;Not=A?Brand/24", "c2d": "8f872b57/w196.8613", "glr": "ANGLE (Mesa, llvmpipe (LLVM 23", "pix": "b5d58ddc", "ext": 35, "fonts": 17, "gpu": "no-adapter", "gpc": null, "conn": "4g,0,9.3", "audio": "172.6716509661/bf746242", "lf": "Roboto,Ubuntu,DejaVu Sans,Liberation Sans", "quota": 10737418240, "heap": 3760000000}
+   screen 1280,800,1280,800,24,1,1280,1280 mm 0011 scr2 0,0,800,0,1,1 c2d-el 8f872b57/w196.8613 gl-el b5d58ddc
+   audioworklet: {"kind": "audioworklet", "hasNavigator": false, "hc": null, "ua": null, "sampleRate": 44100, "nGlobals": 92, "tz": "Europe/Rome", "out": "9bee5638"}
+   nested: {"audio": null, "heap": null}
+   dwfile: {"heap": null}
+   blob: {"conn": "4g,0,9.7", "heap": null}
+   data: {"conn": "4g,0,9.7", "heap": null}
+   module: {"heap": null}
+   shared: {"he": "|x86|64||140.0.7339.264|Not=A?", "brands": "Not=A?Brand/24;Chromium/140", "heap": null}
+   service: {"he": "|x86|64||140.0.7339.264|Not=A?", "brands": "Not=A?Brand/24;Chromium/140", "quota": 10737424939, "heap": null}
+   xframe: {"conn": "4g,0,9.5"}
+load 1 doc: {"ua": " Gecko) Chrome/140.0.0.0 Safari/537.36", "hc": 8, "dm": 8, "langs": "en-US", "loc": "en-US", "tz": "Europe/Rome", "he": "|x86|64||140.0.0.0|Chromium/14", "brands": "Chromium/140;Not=A?Brand/24", "c2d": "8f872b57/w196.8613", "glr": "ANGLE (Mesa, llvmpipe (LLVM 23", "pix": "b5d58ddc", "ext": 35, "fonts": 17, "gpu": "no-adapter", "gpc": null, "conn": "4g,0,9.3", "audio": "172.6716509661/bf746242", "lf": "Roboto,Ubuntu,DejaVu Sans,Liberation Sans", "quota": 10737424939, "heap": 3760000000}
+   screen 1280,800,1280,800,24,1,1280,1280 mm 0011 scr2 0,0,800,0,1,1 c2d-el 8f872b57/w196.8613 gl-el b5d58ddc
+   audioworklet: {"kind": "audioworklet", "hasNavigator": false, "hc": null, "ua": null, "sampleRate": 44100, "nGlobals": 92, "tz": "Europe/Rome", "out": "9bee5638"}
+   nested: {"audio": null, "heap": null}
+   dwfile: {"heap": null}
+   blob: {"conn": "4g,0,9.7", "heap": null}
+   data: {"conn": "4g,0,9.7", "heap": null}
+   module: {"heap": null}
+   shared: {"he": "|x86|64||140.0.7339.264|Not=A?", "brands": "Not=A?Brand/24;Chromium/140", "heap": null}
+   service: {"he": "|x86|64||140.0.7339.264|Not=A?", "brands": "Not=A?Brand/24;Chromium/140", "heap": null}
+   xframe: {"conn": "4g,0,9.5", "quota": 10737418240}

@@ -1,0 +1,32 @@
+{
+ "loads": [
+  [
+   "a",
+   {
+    "id": "gcr2wi",
+    "n": 1,
+    "gotStream": false,
+    "prot": true
+   }
+  ],
+  [
+   "a",
+   {
+    "posted": true,
+    "reply": "NO REPLY (message lost)"
+   }
+  ]
+ ],
+ "has_resp_interceptor": false,
+ "js": [
+  [
+   "a",
+   1
+  ],
+  [
+   "a",
+   1
+  ]
+ ],
+ "seen": []
+}

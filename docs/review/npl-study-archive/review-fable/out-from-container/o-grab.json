@@ -1,0 +1,42 @@
+{
+ "loads": [
+  [
+   "g",
+   {
+    "id": "fzvz9o",
+    "n": 1,
+    "loc": "blob:http://127.0.0.1:8791/909",
+    "prot": false
+   }
+  ]
+ ],
+ "has_resp_interceptor": false,
+ "js": [
+  [
+   "g",
+   1
+  ]
+ ],
+ "seen": [
+  [
+   "ResourceTypeMainFrame",
+   "http://127.0.0.1:8791/csp.html",
+   "GET"
+  ],
+  [
+   "ResourceTypeFavicon",
+   "http://127.0.0.1:8791/favicon.ico",
+   "GET"
+  ],
+  [
+   "ResourceTypeScript",
+   "http://127.0.0.1:8791/hubw.js",
+   "GET"
+  ],
+  [
+   "ResourceTypeScript",
+   "http://127.0.0.1:8791/hubw.js",
+   "GET"
+  ]
+ ]
+}

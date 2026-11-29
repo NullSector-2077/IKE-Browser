@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><title>surf</title><script>
+window.__run = async function () {
+  var R = {PressureObserver: typeof PressureObserver, known: (typeof PressureObserver === "function" && PressureObserver.knownSources) || null,
+           SharedWorker: typeof SharedWorker, queryLocalFonts: typeof queryLocalFonts, getScreenDetails: typeof getScreenDetails,
+           keyboard: typeof navigator.keyboard, getBattery: typeof navigator.getBattery, measureMem: typeof performance.measureUserAgentSpecificMemory,
+           speech: typeof speechSynthesis, mediaDevices: typeof navigator.mediaDevices, gamepads: typeof navigator.getGamepads, hid: typeof navigator.hid, usb: typeof navigator.usb, serial: typeof navigator.serial, bluetooth: typeof navigator.bluetooth,
+           idle: typeof IdleDetector, sensors: typeof Accelerometer, wakeLock: typeof navigator.wakeLock, storageBuckets: typeof navigator.storageBuckets, ink: typeof navigator.ink, gpu: typeof navigator.gpu, ml: typeof navigator.ml, deviceMemory: navigator.deviceMemory};
+  if (typeof PressureObserver === "function") {
+    R.pressure = await new Promise(function (ok) {
+      try { var o = new PressureObserver(function (recs) { ok({state: recs[0].state, source: recs[0].source}); });
+        o.observe("cpu", {sampleInterval: 200}).then(function () {}, function (e) { ok("observe rejected: " + e); }); } catch (e) { ok("threw " + e); }
+      setTimeout(function () { ok("no record in 4 s"); }, 4000); });
+  }
+  try { var b = await navigator.getBattery(); R.battery = [b.charging, b.level, b.chargingTime, b.dischargingTime]; } catch (e) { R.battery = String(e); }
+  try { var m = await navigator.keyboard.getLayoutMap(); R.kbd = m.size + ":" + m.get("KeyQ") + m.get("KeyZ"); } catch (e) { R.kbd = String(e).slice(0, 60); }
+  try { var d = await navigator.mediaDevices.enumerateDevices(); R.devices = d.map(function (x) { return x.kind; }).join(","); } catch (e) { R.devices = String(e).slice(0, 60); }
+  return R;
+};
+</script>

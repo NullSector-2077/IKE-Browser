@@ -1,0 +1,59 @@
+{
+ "loads": [
+  [
+   "a",
+   {
+    "id": "zv4s6j",
+    "n": 1,
+    "loc": "http://127.0.0.1:8791/hubw.js",
+    "prot": false
+   }
+  ],
+  [
+   "b",
+   {
+    "id": "zv4s6j",
+    "n": 2,
+    "loc": "http://127.0.0.1:8791/hubw.js",
+    "prot": false
+   }
+  ],
+  [
+   "c",
+   {
+    "id": "zv4s6j",
+    "n": 3,
+    "loc": "http://127.0.0.1:8791/hubw.js",
+    "prot": false
+   }
+  ]
+ ],
+ "has_resp_interceptor": false,
+ "js": [
+  [
+   "a",
+   1
+  ],
+  [
+   "b",
+   "visible"
+  ],
+  [
+   "b",
+   1
+  ],
+  [
+   "b",
+   1
+  ],
+  [
+   "b",
+   647.8999999999069
+  ],
+  [
+   "c",
+   1
+  ]
+ ],
+ "seen": []
+}

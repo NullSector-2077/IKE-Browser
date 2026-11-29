@@ -1,0 +1,3 @@
+{"flags":"--ignore-gpu-blocklist --lang=it-IT","env":{"LANG":"en_US.UTF-8","TZ":"Europe/Rome"},"accept_lang":"it-IT","hdr_lang":"it-IT,it;q=0.9","log_types":true,
+ "steps":[["open","a","http://127.0.0.1:8791/lang.html"],["js","a","window.__res='';window.__run().then(r=>{window.__res=JSON.stringify(r)},e=>{window.__res=JSON.stringify('ERR '+e)});1"],["res","a",30],
+          ["js","a","fetch('/echo?from=via-sw-page-fetch').then(r=>r.json()).then(j=>{window.__res2=JSON.stringify(j)});1"],["wait",1500],["js","a","window.__res2||''"]]}

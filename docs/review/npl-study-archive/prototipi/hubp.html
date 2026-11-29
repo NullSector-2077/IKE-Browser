@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><title>hubp</title><script>
+window.__go = function () {
+  window.__res = "";
+  var w = new SharedWorker("hubw.js", "hub");
+  w.port.onmessage = function (r) { window.__res = JSON.stringify(r.data); };
+  w.port.start(); w.port.postMessage(1); return 1;
+};
+</script>

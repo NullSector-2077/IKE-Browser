@@ -1,0 +1,66 @@
+{
+ "loads": [
+  [
+   "a",
+   {
+    "worker": {
+     "id": "xqwt2y",
+     "n": 1,
+     "loc": "http://127.0.0.1:8792/hubw.js",
+     "prot": false
+    },
+    "heard": [],
+    "locks": [
+     "part-siteA"
+    ]
+   }
+  ],
+  [
+   "b",
+   {
+    "worker": {
+     "id": "g186rr",
+     "n": 1,
+     "loc": "http://127.0.0.1:8792/hubw.js",
+     "prot": false
+    },
+    "heard": [],
+    "locks": [
+     "part-siteB"
+    ]
+   }
+  ],
+  [
+   "a",
+   {
+    "worker": {
+     "id": "xqwt2y",
+     "n": 2,
+     "loc": "http://127.0.0.1:8792/hubw.js",
+     "prot": false
+    },
+    "heard": [],
+    "locks": [
+     "part-siteA",
+     "part-siteA-again"
+    ]
+   }
+  ]
+ ],
+ "has_resp_interceptor": false,
+ "js": [
+  [
+   "a",
+   1
+  ],
+  [
+   "b",
+   1
+  ],
+  [
+   "a",
+   1
+  ]
+ ],
+ "seen": []
+}

@@ -1,0 +1,44 @@
+{
+ "loads": [
+  [
+   "a",
+   {
+    "tag": "siteA",
+    "heard": [
+     "hello from frame under siteA-second"
+    ]
+   }
+  ],
+  [
+   "b",
+   {
+    "tag": "siteB",
+    "heard": []
+   }
+  ]
+ ],
+ "has_resp_interceptor": false,
+ "js": [
+  [
+   "a",
+   1
+  ],
+  [
+   "b",
+   1
+  ],
+  [
+   "a",
+   1
+  ],
+  [
+   "a",
+   1
+  ],
+  [
+   "b",
+   1
+  ]
+ ],
+ "seen": []
+}

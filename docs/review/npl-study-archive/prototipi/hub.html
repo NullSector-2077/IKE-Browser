@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><title>hub</title><script>
+function frame() { return new Promise(function (ok) { var f = document.createElement("iframe"); f.src = "hubframe.html"; f.onload = function () { ok(f); }; document.body.appendChild(f); }); }
+function ask(f, msg) { return new Promise(function (ok) { addEventListener("message", function h(m) { if (m.data && m.data.hub) { removeEventListener("message", h); ok(m.data.hub); } }); f.contentWindow.postMessage(msg, "*"); }); }
+function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+window.__run = async function () {
+  var R = {};
+  var a = await frame(); R.A = await ask(a, {mode: "create"}); var url = R.A.url;
+  var b = await frame(); R.B_join = await ask(b, {mode: "join", url: url});
+  a.remove(); await wait(800);                       // the creator's document is gone: its blob URL is revoked
+  var c = await frame(); R.C_join_after_creator_gone = await ask(c, {mode: "join", url: url});
+  b.remove(); c.remove(); await wait(1500);          // nobody left: the instance should end
+  var d = await frame(); R.D_join_nobody_left = await ask(d, {mode: "join", url: url});
+  var e = await frame(); R.E_create_again = await ask(e, {mode: "create"});
+  return R;
+};
+</script><body></body>

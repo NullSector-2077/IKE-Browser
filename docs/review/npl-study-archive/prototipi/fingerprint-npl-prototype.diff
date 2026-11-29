@@ -1,0 +1,29 @@
+--- /usr/lib/ike-browser/ike/resources/fingerprint.js	2026-11-28 22:11:13.000000000 +0000
++++ /home/tester/ike-npl/ike/resources/fingerprint.js	2026-11-28 22:48:23.430747918 +0000
+@@ -969,7 +969,7 @@
+   // 1.1.30 (the owner): one of them per site at every level, Strict and
+   // Maximum too (they gave the higher one everywhere: Cover Your Tracks
+   // counts the cores as randomized when two sites see different ones)
+-  var cores = usual[seed % usual.length];
++  var cores = 8;  // NPL prototype: the engine itself reports 8 everywhere (ReduceHardwareConcurrency)
+   // ---- graphics card (1.1.18) --------------------------------------------------
+   // Balanced: each site gets one of a few models that are common on Linux,
+   // written exactly as Chrome reports them there (vendor, renderer, and what
+@@ -1932,7 +1932,7 @@
+       });
+     }
+     var N = self.WorkerNavigator && WorkerNavigator.prototype;
+-    getter(N, 'hardwareConcurrency', function () { return c.cores; });
++    getter(N, 'globalPrivacyControl', function () { return true; });  // NPL prototype: GPC in workers too
+     if (c.mem) getter(N, 'deviceMemory', function () { return c.mem; });
+     if (c.net && self.NetworkInformation) {
+       // the page's common network (1.1.25)
+@@ -3096,7 +3096,7 @@
+         } catch (e) { return real; }
+       });
+     }
+-    getter(NP, 'hardwareConcurrency', function () { return cores; });
++    // NPL prototype: no getter, the engine answers 8 natively
+     if (strict) getter(NP, 'deviceMemory', function () { return 8; });
+     if (w.NetworkInformation) {
+       // Balanced and above since 1.1.30 (Engine Privacy Layer study: Qt

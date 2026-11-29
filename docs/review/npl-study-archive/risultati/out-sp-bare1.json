@@ -1,0 +1,12 @@
+{
+ "loads": [
+  {
+   "score": "13.6"
+  }
+ ],
+ "sandbox": [
+  "--type=zygote NoNewPrivs:1 Seccomp:0 ns=pid:[4026532267]",
+  "--type=zygote NoNewPrivs:1 Seccomp:0 ns=pid:[4026532308]",
+  "--type=zygote NoNewPrivs:1 Seccomp:2 ns=pid:[4026532287]"
+ ]
+}

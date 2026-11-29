@@ -1,0 +1,798 @@
+{
+ "loads": [
+  {
+   "doc": {
+    "kind": "doc",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 8,
+    "dm": 8,
+    "langs": [
+     "en-US",
+     "en"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": "4g,50,10",
+    "tz": "Europe/Rome",
+    "locale": "en-US",
+    "tzo": -60,
+    "num": "1,234,567.891",
+    "brands": "Not=A?Brand/24;Chromium/140",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||140.0.0.0|Not=A?Brand/24.0.0.0;Chromium/140.0.0.0",
+    "oc2d": "f415fca5/w196.8616",
+    "ocfonts": [
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "maxTex": 16384,
+     "ext": 22,
+     "pix": "b0d5f3e3"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [],
+    "quota": 10737418240,
+    "heap": 4294705152,
+    "c2d": "f415fca5/w196.8616",
+    "gl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "maxTex": 16384,
+     "ext": 22,
+     "pix": "b0d5f3e3"
+    },
+    "audio": "172.6740627402/4b8ff01d",
+    "screen": "1920,1080,1920,1080,24,1,1280,1280",
+    "scr2": "0,0,770,1,0,0",
+    "mm": "0011"
+   },
+   "audioworklet": {
+    "kind": "audioworklet",
+    "hasNavigator": false,
+    "hc": null,
+    "ua": null,
+    "sampleRate": 44100,
+    "nGlobals": 92,
+    "tz": "Europe/Rome",
+    "out": "ebd43282"
+   },
+   "paintworklet": "registered",
+   "dwfile": {
+    "kind": "dw-file",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 8,
+    "dm": 8,
+    "langs": [
+     "en-US",
+     "en"
+    ],
+    "lang": "en-US",
+    "conn": "4g,50,10",
+    "tz": "Europe/Rome",
+    "locale": "en-US",
+    "tzo": -60,
+    "num": "1,234,567.891",
+    "brands": "Not=A?Brand/24;Chromium/140",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||140.0.0.0|Not=A?Brand/24.0.0.0;Chromium/140.0.0.0",
+    "oc2d": "f415fca5/w196.8616",
+    "ocfonts": [
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "maxTex": 16384,
+     "ext": 22,
+     "pix": "b0d5f3e3"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [],
+    "quota": 10737418240,
+    "heap": null,
+    "nested": {
+     "kind": "nested-file",
+     "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+     "platform": "Linux x86_64",
+     "hc": 8,
+     "dm": 8,
+     "langs": [
+      "en-US",
+      "en"
+     ],
+     "lang": "en-US",
+     "conn": "4g,50,10",
+     "tz": "Europe/Rome",
+     "locale": "en-US",
+     "tzo": -60,
+     "num": "1,234,567.891",
+     "brands": "Not=A?Brand/24;Chromium/140",
+     "uaPlatform": "Linux",
+     "he": "|x86|64||140.0.0.0|Not=A?Brand/24.0.0.0;Chromium/140.0.0.0",
+     "oc2d": "f415fca5/w196.8616",
+     "ocfonts": [
+      "Arial",
+      "Helvetica",
+      "Times New Roman",
+      "Courier New"
+     ],
+     "ocgl": {
+      "vendor": "WebKit",
+      "renderer": "WebKit WebGL",
+      "maxTex": 16384,
+      "ext": 22,
+      "pix": "b0d5f3e3"
+     },
+     "gpu": "no-adapter",
+     "localFonts": [],
+     "quota": 10737418240,
+     "heap": null
+    }
+   },
+   "blob": {
+    "kind": "blob",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 8,
+    "dm": 8,
+    "langs": [
+     "en-US",
+     "en"
+    ],
+    "lang": "en-US",
+    "conn": "4g,50,10",
+    "tz": "Europe/Rome",
+    "locale": "en-US",
+    "tzo": -60,
+    "num": "1,234,567.891",
+    "brands": "Not=A?Brand/24;Chromium/140",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||140.0.0.0|Not=A?Brand/24.0.0.0;Chromium/140.0.0.0",
+    "oc2d": "f415fca5/w196.8616",
+    "ocfonts": [
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "maxTex": 16384,
+     "ext": 22,
+     "pix": "b0d5f3e3"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [],
+    "quota": 10737418240,
+    "heap": null
+   },
+   "data": {
+    "kind": "data",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 8,
+    "dm": 8,
+    "langs": [
+     "en-US",
+     "en"
+    ],
+    "lang": "en-US",
+    "conn": "4g,50,10",
+    "tz": "Europe/Rome",
+    "locale": "en-US",
+    "tzo": -60,
+    "num": "1,234,567.891",
+    "brands": "Not=A?Brand/24;Chromium/140",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||140.0.0.0|Not=A?Brand/24.0.0.0;Chromium/140.0.0.0",
+    "oc2d": "afdae669/w196.8611",
+    "ocfonts": [
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "maxTex": 16384,
+     "ext": 22,
+     "pix": "65b1fef0"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [],
+    "quota": 10737418240,
+    "heap": null
+   },
+   "module": {
+    "kind": "module-file",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 8,
+    "dm": 8,
+    "langs": [
+     "en-US",
+     "en"
+    ],
+    "lang": "en-US",
+    "conn": "4g,50,10",
+    "tz": "Europe/Rome",
+    "locale": "en-US",
+    "tzo": -60,
+    "num": "1,234,567.891",
+    "brands": "Not=A?Brand/24;Chromium/140",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||140.0.0.0|Not=A?Brand/24.0.0.0;Chromium/140.0.0.0",
+    "oc2d": "4477c984/w196.8611",
+    "ocfonts": [
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "maxTex": 16384,
+     "ext": 22,
+     "pix": "ebfe120f"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [],
+    "quota": 10737418240,
+    "heap": null
+   },
+   "shared": {
+    "kind": "shared-file",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 8,
+    "dm": 8,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "conn": "4g,0,9.4",
+    "tz": "Europe/Rome",
+    "locale": "en-US",
+    "tzo": -60,
+    "num": "1,234,567.891",
+    "brands": "Not=A?Brand/24;Chromium/140",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||140.0.7339.264|Not=A?Brand/24.0.0.0;Chromium/140.0.7339.264",
+    "oc2d": "8f872b57/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Sans",
+     "Noto Serif",
+     "Noto Sans Mono",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Cantarell"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 23.1.5 256 bits), OpenGL 4.6)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": 10737418240,
+    "heap": null
+   },
+   "service": {
+    "kind": "service-file",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 8,
+    "dm": 8,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "conn": "4g,0,9.4",
+    "tz": "Europe/Rome",
+    "locale": "en-US",
+    "tzo": -60,
+    "num": "1,234,567.891",
+    "brands": "Not=A?Brand/24;Chromium/140",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||140.0.7339.264|Not=A?Brand/24.0.0.0;Chromium/140.0.7339.264",
+    "oc2d": "8f872b57/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Sans",
+     "Noto Serif",
+     "Noto Sans Mono",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Cantarell"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 23.1.5 256 bits), OpenGL 4.6)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": 10737424939,
+    "heap": null
+   },
+   "xframe": {
+    "kind": "xframe",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 8,
+    "dm": 8,
+    "langs": [
+     "en-US",
+     "en"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": "4g,50,10",
+    "tz": "Europe/Rome",
+    "locale": "en-US",
+    "tzo": -60,
+    "num": "1,234,567.891",
+    "brands": "Not=A?Brand/24;Chromium/140",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||140.0.0.0|Not=A?Brand/24.0.0.0;Chromium/140.0.0.0",
+    "oc2d": "f415fca5/w196.8616",
+    "ocfonts": [
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "maxTex": 16384,
+     "ext": 22,
+     "pix": "b0d5f3e3"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [],
+    "quota": 10737418240,
+    "heap": 4294705152,
+    "c2d": "f415fca5/w196.8616"
+   }
+  },
+  {
+   "doc": {
+    "kind": "doc",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 8,
+    "dm": 8,
+    "langs": [
+     "en-US",
+     "en"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": "4g,50,10",
+    "tz": "Europe/Rome",
+    "locale": "en-US",
+    "tzo": -60,
+    "num": "1,234,567.891",
+    "brands": "Not=A?Brand/24;Chromium/140",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||140.0.0.0|Not=A?Brand/24.0.0.0;Chromium/140.0.0.0",
+    "oc2d": "f415fca5/w196.8616",
+    "ocfonts": [
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "maxTex": 16384,
+     "ext": 22,
+     "pix": "b0d5f3e3"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [],
+    "quota": 10737424939,
+    "heap": 4294705152,
+    "c2d": "f415fca5/w196.8616",
+    "gl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "maxTex": 16384,
+     "ext": 22,
+     "pix": "b0d5f3e3"
+    },
+    "audio": "172.6740627402/4b8ff01d",
+    "screen": "1920,1080,1920,1080,24,1,1280,1280",
+    "scr2": "0,0,770,1,0,0",
+    "mm": "0011"
+   },
+   "audioworklet": {
+    "kind": "audioworklet",
+    "hasNavigator": false,
+    "hc": null,
+    "ua": null,
+    "sampleRate": 44100,
+    "nGlobals": 92,
+    "tz": "Europe/Rome",
+    "out": "ebd43282"
+   },
+   "paintworklet": "registered",
+   "dwfile": {
+    "kind": "dw-file",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 8,
+    "dm": 8,
+    "langs": [
+     "en-US",
+     "en"
+    ],
+    "lang": "en-US",
+    "conn": "4g,50,10",
+    "tz": "Europe/Rome",
+    "locale": "en-US",
+    "tzo": -60,
+    "num": "1,234,567.891",
+    "brands": "Not=A?Brand/24;Chromium/140",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||140.0.0.0|Not=A?Brand/24.0.0.0;Chromium/140.0.0.0",
+    "oc2d": "f415fca5/w196.8616",
+    "ocfonts": [
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "maxTex": 16384,
+     "ext": 22,
+     "pix": "b0d5f3e3"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [],
+    "quota": 10737424939,
+    "heap": null,
+    "nested": {
+     "kind": "nested-file",
+     "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+     "platform": "Linux x86_64",
+     "hc": 8,
+     "dm": 8,
+     "langs": [
+      "en-US",
+      "en"
+     ],
+     "lang": "en-US",
+     "conn": "4g,50,10",
+     "tz": "Europe/Rome",
+     "locale": "en-US",
+     "tzo": -60,
+     "num": "1,234,567.891",
+     "brands": "Not=A?Brand/24;Chromium/140",
+     "uaPlatform": "Linux",
+     "he": "|x86|64||140.0.0.0|Not=A?Brand/24.0.0.0;Chromium/140.0.0.0",
+     "oc2d": "f415fca5/w196.8616",
+     "ocfonts": [
+      "Arial",
+      "Helvetica",
+      "Times New Roman",
+      "Courier New"
+     ],
+     "ocgl": {
+      "vendor": "WebKit",
+      "renderer": "WebKit WebGL",
+      "maxTex": 16384,
+      "ext": 22,
+      "pix": "b0d5f3e3"
+     },
+     "gpu": "no-adapter",
+     "localFonts": [],
+     "quota": 10737424939,
+     "heap": null
+    }
+   },
+   "blob": {
+    "kind": "blob",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 8,
+    "dm": 8,
+    "langs": [
+     "en-US",
+     "en"
+    ],
+    "lang": "en-US",
+    "conn": "4g,50,10",
+    "tz": "Europe/Rome",
+    "locale": "en-US",
+    "tzo": -60,
+    "num": "1,234,567.891",
+    "brands": "Not=A?Brand/24;Chromium/140",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||140.0.0.0|Not=A?Brand/24.0.0.0;Chromium/140.0.0.0",
+    "oc2d": "f415fca5/w196.8616",
+    "ocfonts": [
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "maxTex": 16384,
+     "ext": 22,
+     "pix": "b0d5f3e3"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [],
+    "quota": 10737424939,
+    "heap": null
+   },
+   "data": {
+    "kind": "data",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 8,
+    "dm": 8,
+    "langs": [
+     "en-US",
+     "en"
+    ],
+    "lang": "en-US",
+    "conn": "4g,50,10",
+    "tz": "Europe/Rome",
+    "locale": "en-US",
+    "tzo": -60,
+    "num": "1,234,567.891",
+    "brands": "Not=A?Brand/24;Chromium/140",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||140.0.0.0|Not=A?Brand/24.0.0.0;Chromium/140.0.0.0",
+    "oc2d": "da6d44fc/w196.8607",
+    "ocfonts": [
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "maxTex": 16384,
+     "ext": 22,
+     "pix": "cdc22bca"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [],
+    "quota": 10737424939,
+    "heap": null
+   },
+   "module": {
+    "kind": "module-file",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 8,
+    "dm": 8,
+    "langs": [
+     "en-US",
+     "en"
+    ],
+    "lang": "en-US",
+    "conn": "4g,50,10",
+    "tz": "Europe/Rome",
+    "locale": "en-US",
+    "tzo": -60,
+    "num": "1,234,567.891",
+    "brands": "Not=A?Brand/24;Chromium/140",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||140.0.0.0|Not=A?Brand/24.0.0.0;Chromium/140.0.0.0",
+    "oc2d": "fdc72ec1/w196.8616",
+    "ocfonts": [
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "maxTex": 16384,
+     "ext": 22,
+     "pix": "575e90a1"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [],
+    "quota": 10737424939,
+    "heap": null
+   },
+   "shared": {
+    "kind": "shared-file",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 8,
+    "dm": 8,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "conn": "4g,0,9.4",
+    "tz": "Europe/Rome",
+    "locale": "en-US",
+    "tzo": -60,
+    "num": "1,234,567.891",
+    "brands": "Not=A?Brand/24;Chromium/140",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||140.0.7339.264|Not=A?Brand/24.0.0.0;Chromium/140.0.7339.264",
+    "oc2d": "8f872b57/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Sans",
+     "Noto Serif",
+     "Noto Sans Mono",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Cantarell"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 23.1.5 256 bits), OpenGL 4.6)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": 10737424939,
+    "heap": null
+   },
+   "service": {
+    "kind": "service-file",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 8,
+    "dm": 8,
+    "langs": [
+     "en-US"
+    ],
+    "lang": "en-US",
+    "conn": "4g,0,9.4",
+    "tz": "Europe/Rome",
+    "locale": "en-US",
+    "tzo": -60,
+    "num": "1,234,567.891",
+    "brands": "Not=A?Brand/24;Chromium/140",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||140.0.7339.264|Not=A?Brand/24.0.0.0;Chromium/140.0.7339.264",
+    "oc2d": "8f872b57/w196.8613",
+    "ocfonts": [
+     "DejaVu Sans",
+     "DejaVu Serif",
+     "DejaVu Sans Mono",
+     "Noto Sans",
+     "Noto Serif",
+     "Noto Sans Mono",
+     "Liberation Sans",
+     "Liberation Serif",
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New",
+     "Cantarell"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "uvendor": "Google Inc. (Mesa)",
+     "urenderer": "ANGLE (Mesa, llvmpipe (LLVM 23.1.5 256 bits), OpenGL 4.6)",
+     "maxTex": 16384,
+     "ext": 35,
+     "pix": "b5d58ddc"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [
+     "DejaVu Sans",
+     "Liberation Sans"
+    ],
+    "quota": 10737424939,
+    "heap": null
+   },
+   "xframe": {
+    "kind": "xframe",
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+    "platform": "Linux x86_64",
+    "hc": 8,
+    "dm": 8,
+    "langs": [
+     "en-US",
+     "en"
+    ],
+    "lang": "en-US",
+    "gpc": true,
+    "conn": "4g,50,10",
+    "tz": "Europe/Rome",
+    "locale": "en-US",
+    "tzo": -60,
+    "num": "1,234,567.891",
+    "brands": "Not=A?Brand/24;Chromium/140",
+    "uaPlatform": "Linux",
+    "he": "|x86|64||140.0.0.0|Not=A?Brand/24.0.0.0;Chromium/140.0.0.0",
+    "oc2d": "f415fca5/w196.8616",
+    "ocfonts": [
+     "Arial",
+     "Helvetica",
+     "Times New Roman",
+     "Courier New"
+    ],
+    "ocgl": {
+     "vendor": "WebKit",
+     "renderer": "WebKit WebGL",
+     "maxTex": 16384,
+     "ext": 22,
+     "pix": "b0d5f3e3"
+    },
+    "gpu": "no-adapter",
+    "localFonts": [],
+    "quota": 10737418240,
+    "heap": 4294705152,
+    "c2d": "f415fca5/w196.8616"
+   }
+  }
+ ],
+ "sandbox": [],
+ "_exit": 0
+}

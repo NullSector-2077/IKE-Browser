@@ -1,0 +1,24 @@
+<!doctype html><meta charset="utf-8"><title>lang</title><body><script>
+function wait(ms){return new Promise(function(ok){setTimeout(ok,ms)})}
+window.__run = async function () {
+  var R = {doc: {langs: navigator.languages, lang: navigator.language, intl: Intl.DateTimeFormat().resolvedOptions().locale}};
+  await fetch("/echo?from=page-fetch");
+  try { await fetch("http://127.0.0.1:8792/echo?from=page-cors-preflight", {headers: {"x-test": "1"}}); } catch (e) { R.corsErr = String(e); }
+  try { navigator.sendBeacon("/echo?from=beacon", "x"); } catch (e) {}
+  try { var ws = new WebSocket("ws://127.0.0.1:8791/ws?from=websocket"); ws.onerror = function(){}; } catch (e) {}
+  try { var es = new EventSource("/echo?from=eventsource"); es.onerror = function(){ es.close(); }; } catch (e) {}
+  var l = document.createElement("link"); l.rel = "prefetch"; l.href = "/echo?from=prefetch"; document.head.appendChild(l);
+  var a = document.createElement("a"); a.href = "#"; a.ping = "/echo?from=aping"; 
+  // dedicated worker
+  R.dw = await new Promise(function (ok) { var w = new Worker("lw.js?k=dedicated"); w.onmessage = function (m) { ok(m.data); }; setTimeout(function(){ok("timeout")}, 5000); });
+  R.shared = await new Promise(function (ok) { try { var w = new SharedWorker("lw.js?k=shared"); w.port.onmessage = function (m) { ok(m.data); }; w.port.start(); w.onerror=function(){ok("error")}; } catch (e) { ok(String(e)); } setTimeout(function(){ok("timeout")}, 5000); });
+  R.service = await new Promise(async function (ok) { try {
+      var reg = await navigator.serviceWorker.register("lsw.js"); await navigator.serviceWorker.ready;
+      var sw = reg.active || reg.installing || reg.waiting; var mc = new MessageChannel(); mc.port1.onmessage = function (m) { ok(m.data); };
+      sw.postMessage("go", [mc.port2]);
+    } catch (e) { ok(String(e)); } setTimeout(function(){ok("timeout")}, 6000); });
+  // a fetch from the page that the service worker handles (respondWith(fetch(e.request))) once it controls the page
+  await wait(300);
+  return R;
+};
+</script></body>
