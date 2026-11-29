@@ -17,7 +17,7 @@ def _api(prs, versions, runs):
             return {"content": base64.b64encode(('__version__ = "%s"\n' % v).encode()).decode()}
         if path.startswith("repos/o/r/pulls?"):
             return prs
-        if path.startswith("repos/o/r/actions/workflows/tests.yml/runs?head_sha="):
+        if path.startswith("repos/o/r/actions/runs?head_sha="):
             return {"workflow_runs": runs.get(path.split("head_sha=")[1].split("&")[0], [])}
         raise AssertionError(path)
     return api
@@ -27,7 +27,7 @@ def _pr(n, ref, sha, draft=False):
     return {"number": n, "draft": draft, "head": {"ref": ref, "sha": sha}}
 
 
-RUNNING = [{"status": "in_progress"}]
+RUNNING = [{"name": "Tests", "status": "in_progress"}]
 
 
 def test_a_release_whose_tests_run_is_a_release_round():
@@ -41,7 +41,7 @@ def test_not_a_release_round():
            _pr(2, "claude/draft", "h2", draft=True),       # a draft: its quick round only
            _pr(3, "automation/update/x", "h3"),            # AUTOMAT's own
            _pr(4, "claude/done", "h4")]                    # its round finished
-    runs = {"h1": RUNNING, "h2": RUNNING, "h3": RUNNING, "h4": [{"status": "completed"}]}
+    runs = {"h1": RUNNING, "h2": RUNNING, "h3": RUNNING, "h4": [{"name": "Tests", "status": "completed"}]}
     assert rr.release_rounds("o/r", _api(prs, versions, runs)) == []
 
 
@@ -50,8 +50,8 @@ def test_wait_waits_until_the_round_ends_and_never_stops_automat():
     base = _api([_pr(7, "claude/x", "h7")], {"main": "1.1.34", "h7": "1.1.35"}, {"h7": RUNNING})
 
     def api(path):
-        if "actions/workflows" in path and state["n"] >= 3:
-            return {"workflow_runs": [{"status": "completed"}]}
+        if "actions/runs" in path and state["n"] >= 3:
+            return {"workflow_runs": [{"name": "Tests", "status": "completed"}]}
         return base(path)
     slept = []
 
@@ -78,3 +78,13 @@ def test_the_workflows_wait_on_automats_branches_only_with_mains_own_tool():
         assert body.count("if: startsWith(github.head_ref || github.ref_name, 'automation/')") == 2, name
         assert "pull-requests: read" in body and "contents: write" not in body, name
         assert "timeout-minutes: 100" in body, name
+
+
+def test_arch_linux_ending_last_is_still_the_release_round():
+    """The audit of 2026-11-29 (C): Tests done, Arch Linux still running: AUTOMAT still waits; another
+    workflow running on the head (a cleanup, a guard) is no release round."""
+    versions = {"main": "1.1.35", "h7": "1.1.36"}
+    arch = {"h7": [{"name": "Tests", "status": "completed"}, {"name": "Arch Linux", "status": "in_progress"}]}
+    assert rr.release_rounds("o/r", _api([_pr(7, "claude/x", "h7")], versions, arch)) == [(7, "1.1.36")]
+    other = {"h7": [{"name": "Tests", "status": "completed"}, {"name": "ChatGPT fix guard", "status": "queued"}]}
+    assert rr.release_rounds("o/r", _api([_pr(7, "claude/x", "h7")], versions, other)) == []

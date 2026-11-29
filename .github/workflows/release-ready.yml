@@ -11,7 +11,8 @@ name: Release ready
 
 on:
   workflow_run:
-    workflows: ["Tests"]
+    # whichever of the checks it needs ends last (tools/release-gate.py: tests, sandbox, Arch Linux)
+    workflows: ["Tests", "Security", "Arch Linux"]
     types: [completed]
     branches: [main]
   schedule:
@@ -64,12 +65,12 @@ jobs:
             if [ -n "$open" ]; then gh issue close "$open" --comment "Pubblicata: v$version. Grazie!"; fi
             exit 0
           fi
-          # the tests and the tests with the sandbox on (review 2 of 1.1.19, H3)
-          for check in tests sandbox; do
-            ok=$(gh api "repos/$GH_REPO/commits/$head/check-runs?check_name=$check" \
-                 --jq '[.check_runs[] | select(.status == "completed")][0].conclusion // ""')
-            if [ "$ok" != "success" ]; then echo "\"$check\" has not passed on main's last commit: nothing to say"; exit 0; fi
-          done
+          # the tests, the tests with the sandbox on (review 2 of 1.1.19, H3) and, since 2026-11-29, Arch Linux:
+          # the one rule tools/publish.py signs by (tools/release-gate.py: the last finished run of each, on
+          # exactly this commit, none still running), so the notice never comes before the signature can
+          if ! why=$(python3 tools/release-gate.py --repo "$GH_REPO" --sha "$head"); then
+            echo "main's last commit is not ready to sign ($why): nothing to say"; exit 0
+          fi
           # closed by the owner for this version: not opened again every day (M6)
           closed=$(gh issue list --label release-ready --state closed --author app/github-actions --limit 50 \
                    --json body --jq "map(select(.body | contains(\"<!-- release-ready: $version -->\"))) | length")
