@@ -188,7 +188,7 @@ processor time at rest and while the toolbar is used, and the memory. Outside Ar
 | `test_workflow_token_expiry.py` | AUTOMAT block 2: the weekly check says when the owner's IKE_WORKFLOW_TOKEN is about to expire, or is refused. |
 | `test_gemini_api_first.py` | Gemini asked through its own API among AUTOMAT's reserves, under Antigravity's name and quota (the Antigravity CLI is started only with AUTOFIX_AGENT_CLI=on): one host, already allowed, room for whole large files |
 | `test_groq_output_limit.py` | A limit on an answer's tokens is not learned as a limit of the requests (Groq, the drill of 2026-11-28); what the headers say comes before a learned value |
-| `test_recipe_compatible_rename.py` | The renamed-symbol recipe keeps both Qt releases working: the old name is read when the object has it, the new one otherwise (the drill of 2026-11-28) |
+| `test_recipe_compatible_rename.py` | The renamed-symbol and upstream-renames recipes keep both Qt releases working: the old name is read when the object has it, the new one otherwise (the drill of 2026-11-28); every rename the upstream notes declare, the silent ones too, never in a protected module (2026-11-29) |
 | `test_reserve_excerpt_edits.py` | A file too large to be shown whole can be fixed from its excerpt at the failure; a file neither shown nor excerpted still cannot, and the text to replace must appear exactly once (the drill of 2026-11-28) |
 | `test_review_provider_words.py` | The AI reviewers report the provider's own words when Gemini refuses, never the key |
 | `test_rotation_by_memory.py` | With AUTOMAT's memory, only the providers that really failed an error move down the rotation; the attempt's number counts only when the memory cannot be read (the drill of 2026-11-28) |
