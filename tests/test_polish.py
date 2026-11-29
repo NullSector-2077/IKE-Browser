@@ -555,13 +555,21 @@ def steps(ike, qapp, out):
         "photo: !!document.querySelector('a.nt-photo[href^=\"ike:open?what=background&k=\"]'), "
         "corner: getComputedStyle(document.querySelector('.corner')).bottom, "
         "logo: !!document.querySelector('img.logo'), name: !!document.querySelector('h1 img')})")))
-    # a click on "Background photo": the Settings open at the new tab page's own page
+    # a click on "Background photo": its own menu (1.1.34: the photo, its placement, its veil)
     yield from js(view, "document.querySelector('a.nt-photo').click(); 1")
+    yield 1200
+    m = getattr(win, "_newtab_menu", None)
+    out["photo_menu"] = bool(m is not None and m.isVisible()) and m.objectName()
+    if m is not None:
+        m.close()
+    yield 200
+    # a click on "Settings": the Settings open (their first page)
+    yield from js(view, "document.querySelector('a.nt-settings').click(); 1")
     yield 1200
     dlg = ike._dialogs.get("settings")
     out["photo_opens"] = bool(dlg is not None and dlg.isVisible()) and dlg.PAGES[dlg.stack.currentIndex()]
     # another page of the Settings: the old one fades away
-    dlg.nav.setCurrentRow(0)
+    dlg.nav.setCurrentRow(1 if dlg.nav.currentRow() == 0 else 0)
     yield 20
     out["settings_fade"] = bool(dlg.stack.findChildren(QLabel, "ike_theme_fade"))
     dlg.close()
@@ -621,7 +629,8 @@ def test_touches_of_117(run_ike, pages):
     assert out["urlbar_width"] == 50                     # the old 60 becomes half of the window
     nt = out["newtab"]
     assert nt["settings"] and nt["photo"] and nt["logo"] and nt["name"] and nt["corner"] == "22px"
-    assert out["photo_opens"] == "newtab" and out["settings_fade"] is True
+    assert out["photo_menu"] == "ike_newtab_menu_photo", out.get("photo_menu")
+    assert out["photo_opens"] == "general" and out["settings_fade"] is True
     assert out["site_opens"] is False
     assert out["count"][0] and int(out["count"][0]) >= 1 and out["count"][1] >= 1
     assert out["plus_left"][0] < out["plus_left"][1] < out["plus_left"][2]
