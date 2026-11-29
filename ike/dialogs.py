@@ -2455,7 +2455,7 @@ class ThemeEditor(QDialog):
             fg = _on(c).name()
             b.setText(c.name())
             b.setStyleSheet("QPushButton { background:%s; color:%s; border:1px solid %s;"
-                            " border-radius:4px; padding:4px 10px; }" % (c.name(), fg, fg))
+                            " border-radius:5px; padding:4px 10px; }" % (c.name(), fg, fg))
 
     def _pick(self, key):
         from PyQt6.QtGui import QColor

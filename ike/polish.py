@@ -904,7 +904,8 @@ class TabLabelStyle(QProxyStyle):
         p.save()
         p.setOpacity(p.opacity() * level)
         closer(max(8, min(r.width(), r.height()) - 1)).paint(
-            p, r, o.palette, True, bool(o.state & QStyle.StateFlag.State_Sunken))
+            p, r, o.palette, True, bool(o.state & QStyle.StateFlag.State_Sunken),
+            active=widget.isActiveWindow())
         p.restore()
 
     def styleHint(self, hint, opt=None, widget=None, data=None):
@@ -1912,6 +1913,7 @@ def ghost_out(view, rect, config, ms=170, name="vtab_close"):
     return shot
 
 
+BREEZE_PRESSED = 0.3     # Breeze's highlightBackgroundAlpha (Metrics::Blend_Value): a flat button pressed
 HOVER_RADIUS = RADIUS    # 1.1.16: flat on top and bottom, soft corners (1.1.23: Breeze's radius, was 6)
 TOAST_RADIUS = 4.0       # 1.1.23: was 8; 1.1.30: slightly rounded, as the owner asked
 LINK_RADIUS = 3.0        # 1.1.30: the link's address, slightly rounded as Breeze's tooltips
@@ -2311,12 +2313,18 @@ class RoundHoverStyle(QProxyStyle):
             level = 1.4
         # the button's own rectangle (see TabLabelStyle.drawControl: nothing
         # of the given option is read at every paint)
-        r = QRectF(widget.rect()).adjusted(2.5, 2.5, -2.5, -2.5)
-        radius = min(HOVER_RADIUS, r.height() / 3)
+        # 1.1.34 (the owner: exactly KDE): Breeze's renderButtonFrame for a flat
+        # button - the button less the 1-px shadow's room and half the pen,
+        # Frame_FrameRadius less half the pen
+        r = QRectF(widget.rect()).adjusted(1.5, 1.5, -1.5, -1.5)
+        radius = min(HOVER_RADIUS - 0.5, r.height() / 3)
         if level > 0 and opt.state & QStyle.StateFlag.State_Enabled:
-            # 1.1.23: Breeze's hover, the Highlight mixed into the background
-            # with a 1-px outline (was up to 45 % with a fading outline)
-            fill, edge = hover_fill(widget.palette(), level)
+            # under the mouse only the Highlight's 1-px outline; pressed, the
+            # Highlight at 30 % inside it (Breeze's highlightBackgroundAlpha)
+            edge = QColor(widget.palette().color(QPalette.ColorRole.Highlight))
+            edge.setAlphaF(max(0.0, min(1.0, level)))
+            fill = QColor(widget.palette().color(QPalette.ColorRole.Highlight))
+            fill.setAlphaF(BREEZE_PRESSED if sunken else 0.0)
             p.save()
             p.setRenderHint(QPainter.RenderHint.Antialiasing)
             p.setPen(QPen(edge, 1.0))
