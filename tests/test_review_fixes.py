@@ -1787,7 +1787,9 @@ def test_font_allowlist_config_and_restart(tmp_path):
     assert env["FONTCONFIG_FILE"] == str(path)
     text = path.read_text()
     assert '<include ignore_missing="no">%s</include>' % user in text
-    assert "<glob>/*.ttf</glob>" in text and "<glob>/*/DejaVu*</glob>" in text
+    # 1.1.34: the families only from the system's font folders (ike/fontallow.py)
+    assert "<glob>/*.ttf</glob>" in text and "<glob>/usr/share/fonts/*/DejaVu*</glob>" in text
+    assert "<glob>/*/DejaVu*</glob>" not in text
     assert fontallow.child_env(env) == {"FONTCONFIG_FILE": str(user)}
     # the next start (inherits I.K.E.'s file) includes the user's, never its own
     again = dict(env)

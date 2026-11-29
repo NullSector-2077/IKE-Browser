@@ -55,6 +55,13 @@ def icon(name, fallback=None):
     return themed(name, fallback)
 
 
+def plain_icon(name, fallback=None):
+    """The one-colour icon (the bars at the top: the tabs, the address bar)."""
+    from .icons import plain, themed
+    with plain():
+        return themed(name, fallback)
+
+
 def _now():
     """The clock History's days are counted from (a test sets its own)."""
     return time.time()
@@ -120,7 +127,7 @@ class FindBar(QWidget):
         if polish.part("find_pill"):
             # the number of matches in a small pill, in the theme's colours
             self.info.setObjectName("ikeFindCount")
-            self.info.setStyleSheet("#ikeFindCount { padding: 1px 9px; border-radius: 9px;"
+            self.info.setStyleSheet("#ikeFindCount { padding: 1px 9px; border-radius: 3px;"
                                     " background: palette(midlight); color: palette(window-text); }")
             self.info.hide()
         self.case = Switch(T("Match case"), self)
@@ -659,6 +666,13 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         return a
 
     def _build_toolbar(self):
+        # 1.1.34 (the owner): the toolbar keeps KDE's one-colour icons, as KDE's own toolbars;
+        # the menus, the settings and the panels show Breeze's coloured ones (icons.COLOURED)
+        from .icons import plain
+        with plain():
+            self._build_toolbar_buttons()
+
+    def _build_toolbar_buttons(self):
         SP = QStyle.StandardPixmap
         tb = NavBar(T("Navigation"), self)
         tb.setObjectName("nav")
@@ -794,7 +808,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         A = self._action
         # ("Bookmark this page": fixed after the address bar since 1.1.25, above;
         # "Translate page" is in the address bar, 1.1.6)
-        self.act_tb_reader = A(T("Reader mode"), self.toggle_reader, None,
+        # the button opens its own menu: reader mode on or off, and its look (readermenu.py, the owner)
+        self.act_tb_reader = A(T("Reader mode"), self.show_reader_menu, None,
                                icon(("view-readermode", "document-preview", "view-reader-symbolic",
                                      "x-office-document-symbolic")),
                                T("Show only the text of the article"))
@@ -846,10 +861,10 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                   self.act_tb_send, self.act_tb_resources):
             tb.addAction(a)
         if self.private:
-            # 1.1.23: the private-browsing icon before the text, a border, and
-            # the toolbar a little purple (NavBar.tint)
-            self.private_badge = polish.PrivateBadge(T("Private"), self)
-            tb.addWidget(self.private_badge)
+            # 1.1.34 (the owner): no "Private" badge any more; the private window's own button says it,
+            # its icon a brighter pink on a soft pink ground, as a button that is on (polish.private_button),
+            # and the toolbar a little purple as before (NavBar.tint)
+            polish.private_button(tb.widgetForAction(self.act_tb_private), self.act_tb_private)
             tb.private = True
         self.menu_btn = QToolButton(self)
         self.menu_btn.setIcon(icon(("application-menu", "open-menu-symbolic"), SP.SP_TitleBarMenuButton))
@@ -903,8 +918,16 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             # 1.1.33 (the owner): the bookmarks bar and the tabs, horizontal or vertical,
             # in the navigation bar's purple
             self.bookbar.private = True
+            # 1.1.34 (the owner): every grey of the chrome in purple, each keeping its step from the
+            # others as in a normal window (the find bar and the notice bars too; the address field
+            # and the separator lines mix the same purple into their own colours)
             self._private_tint = polish.PrivateTint(self, (self.htab_row, self.tabbar, self.vtab_panel,
-                                                           self.vtabs.viewport()))
+                                                           self.vtabs.viewport(), self.findbar,
+                                                           self.repair_bar, self.lookalike_bar,
+                                                           self.secure_bar))
+            for part in (self.urlbar, self.chrome_edge, self.vtabs_edge):
+                part.private = True
+            self._private_fields()
         self._build_customise_bar()
 
     def _build_customise_bar(self):
@@ -974,7 +997,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                                  "Ctrl+Shift+N", ("view-private", "preferences-system-privacy-symbolic"),
                                  T("Browse without saving history, cookies or cache"))
         self.act_pdf = A(T("Save as PDF…"), self.save_pdf, None,
-                         ("document-export", "application-pdf", "document-save"),
+                         ("application-pdf", "document-export", "document-save"),
                          T("Export the page as a PDF document"))
         self.act_print = A(T("Print…"), self.print_page, "Ctrl+P", "document-print",
                            T("Print the current page"))
@@ -1047,12 +1070,13 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.act_bookbar = A(T("Bookmarks bar"), self._toggle_bookbar, "Ctrl+Shift+B",
                              ("bookmark-toolbar", "user-bookmarks-symbolic"),
                              T("Switch between: only on a new tab, always, hidden"))
-        self.m_dark = menu(T("Dark mode for pages"), "weather-clear-night",
+        self.m_dark = menu(T("Dark mode for pages"), ("contrast", "weather-clear-night"),
                            T("Dark mode: everywhere or only on this site"))
         self.act_dark_all = QAction(icon(("globe", "applications-internet", "web-browser")), T("On everywhere"),
                                     self, checkable=True)
         self.act_dark_all.triggered.connect(lambda on: self._set_dark("on" if on else "off"))
-        self.act_dark_site = QAction(icon(("internet-web-browser", "web-browser", "applications-internet", "globe")),
+        self.act_dark_site = QAction(icon(("view-web-browser-dom-tree", "internet-web-browser", "web-browser",
+                                           "applications-internet", "globe")),
                                      T("On for this site"), self, checkable=True)
         self.act_dark_site.triggered.connect(
             lambda on: self.app.set_site_dark(self.current_host(), on))
@@ -1064,7 +1088,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.act_fullscreen = A(T("Full screen"), self.toggle_fullscreen, "F11", "view-fullscreen",
                                 T("Show the page on the whole screen"))
         self.act_source = A(T("Page source"), self.view_source, "Ctrl+U",
-                            ("format-text-code", "text-html", "view-source"),
+                            ("text-html", "format-text-code", "view-source"),
                             T("Show the HTML source of the page"))
         self.act_devtools = A(T("Developer tools"), lambda: self.open_devtools(), ["F12", "Ctrl+Shift+I"],
                               ("tools-report-bug", "bug-symbolic", "utilities-terminal-symbolic"),
@@ -1123,7 +1147,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             a.triggered.connect(lambda on, i=e.id: ikeextensions.set_on(self.app, i, on))
             self.ext_actions[e.id] = a
         self.act_manage_ext = A(T("Manage extensions…"), lambda: self.open_settings("extensions"),
-                                "Ctrl+Shift+A", ("preferences-plugin", "application-x-addon"),
+                                "Ctrl+Shift+A", ("package", "plugins", "preferences-plugin", "application-x-addon"),
                                 T("Switch I.K.E.'s own extensions on and off and change their options"))
 
         # --- Tools
@@ -1136,7 +1160,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
 
         # --- Help
         self.act_shortcuts = A(T("Keyboard shortcuts"), self.show_shortcuts, "F1",
-                               "preferences-desktop-keyboard", T("List the keyboard shortcuts"))
+                               ("configure-shortcuts", "preferences-desktop-keyboard"),
+                               T("List the keyboard shortcuts"))
         self.act_about_qt = QAction(icon(("help-about", "dialog-information")), T("About Qt"), self)
         self.act_about_qt.triggered.connect(lambda: QMessageBox.aboutQt(self))
 
@@ -1571,7 +1596,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         # that call crashes Qt WebEngine. We keep our own copy instead.
         ic = view.last_icon
         if ic.isNull():
-            ic = self.app.icon if view.url().scheme() == "ike" else icon(
+            ic = self.app.icon if view.url().scheme() == "ike" else plain_icon(
                 ("globe", "web-browser-symbolic"), QStyle.StandardPixmap.SP_FileIcon)
         ic = view.tab_icon = tab_icon(ic, g["color"] if g else None, self.app.container_color(view.container))
         if getattr(view, "loading_marked", False):
@@ -2013,7 +2038,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
             label.setAlignment(Qt.AlignmentFlag.AlignCenter)
             label.setStyleSheet("#ikeExclusiveNotice { background: rgba(32, 33, 36, 235); color: white;"
-                                " border-radius: 10px; padding: 12px 20px; }")
+                                " border-radius: 5px; padding: 12px 20px; }")
             f = label.font()
             f.setPointSizeF(f.pointSizeF() * 1.15)
             label.setFont(f)
@@ -2302,7 +2327,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             self.urlbar.lock.setIcon(icon("security-low", SP.SP_MessageBoxWarning))
             self.urlbar.lock.setToolTip(T("Connection is not encrypted"))
         else:
-            self.urlbar.lock.setIcon(icon(("globe", "web-browser-symbolic"), SP.SP_FileIcon))
+            self.urlbar.lock.setIcon(plain_icon(("globe", "web-browser-symbolic"), SP.SP_FileIcon))
             self.urlbar.lock.setToolTip("")
         self.urlbar.set_not_secure(is_not_secure(url))
         from .extensions import store_id
@@ -2738,6 +2763,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             tip = T("I.K.E. Shield: choose the protection level")
             self.shield_btn.setToolTip("%s — %s" % (tip, T(LEVEL_NAMES[level])))
         self._shield_shown = level
+        self.shield_btn.set_level(level)
         text = str(n) if n and level != "off" else ""
         if text != self.shield_btn.text():
             self.shield_btn.setText(text)
@@ -2941,7 +2967,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         if ic.isNull():
             if fetch and not self.private:
                 fav.fetch(url)
-            return icon(("globe", "web-browser-symbolic"), QStyle.StandardPixmap.SP_FileIcon)
+            return plain_icon(("globe", "web-browser-symbolic"), QStyle.StandardPixmap.SP_FileIcon)
         return ic
 
     HISTORY_SHOWN = 15       # the pages listed under History
@@ -3851,7 +3877,51 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                 and hasattr(self, "bookbar")):
             self.sync_dark_icon()
             self._sync_forward_icon()
+            if self.private:
+                self._private_fields()
         super().changeEvent(event)
+
+    def _private_fields(self):
+        """A private window's text fields: the theme's own ground in purple (1.1.34)."""
+        if self.urlbar._pill is None:            # the rounded field paints its own (polish.paint_pill)
+            polish.private_field(self.urlbar)
+        polish.private_field(self.findbar.edit)
+
+    def show_reader_menu(self, *_):
+        """The Reader mode button's menu (readermenu.py)."""
+        from . import readermenu
+        return readermenu.show(self)
+
+    def show_newtab_menu(self, which, x, y, top=None, editing=False):
+        """The menu of a new tab page's widget, under its gear, or above it where the
+        screen has no room below (x, y: the gear's bottom left, top: its top, in the
+        page's own pixels, its zoom applied here); only on the new tab page in front."""
+        from . import newtabmenu
+        from .webview import is_newtab
+        view = self.current_view()
+        if view is None or not is_newtab(view.url()):
+            return
+        old = getattr(self, "_newtab_menu", None)
+        if old is not None:
+            try:
+                old.close()
+                old.deleteLater()
+            except RuntimeError:
+                pass
+        m = newtabmenu.build(self, which, editing)
+        if m is None:
+            return
+        self._newtab_menu = m
+        z = view.zoomFactor()
+        target = view.focusProxy() or view
+        below = target.mapToGlobal(QPoint(round(x * z), round(y * z) + 4))
+        screen = (target.screen() or QGuiApplication.primaryScreen()).availableGeometry()
+        h = m.sizeHint().height()
+        if below.y() + h > screen.bottom() and top is not None:
+            above = target.mapToGlobal(QPoint(round(x * z), round(top * z) - 4 - h))
+            if above.y() >= screen.top():
+                below = above
+        m.popup(below)
 
     def repair_site(self):
         """Start "Repair this site" on the current tab (see repair.py)."""

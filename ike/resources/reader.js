@@ -55,13 +55,21 @@
     'body main{font-size:var(--ike-size,19px);max-width:var(--ike-width,42em)}' +
     'html[data-font=sans] body{font-family:system-ui,"Noto Sans",sans-serif}' +
     '.ike-meta{font:13px/1.4 system-ui,"Noto Sans",sans-serif;opacity:.65;margin:-.4em 0 2em}' +
-    '.ike-tools{position:fixed;top:12px;right:14px;display:flex;gap:4px;padding:4px;border-radius:999px;' +
-    'background:color-mix(in srgb,currentColor 8%,transparent);font:13px system-ui,"Noto Sans",sans-serif;z-index:9}' +
-    '.ike-tools button{border:0;border-radius:999px;min-width:30px;height:28px;padding:0 8px;cursor:pointer;' +
-    'background:transparent;color:inherit;font:inherit}' +
-    '.ike-tools button:hover,.ike-tools button:focus-visible{background:color-mix(in srgb,currentColor 14%,transparent);outline:none}' +
-    '.ike-tools button[aria-pressed=true]{background:color-mix(in srgb,currentColor 22%,transparent)}' +
-    '.ike-tools .sw{width:14px;height:14px;border-radius:50%;display:inline-block;vertical-align:-2px;' +
+    // 1.1.34 (the owner): a KDE toolbar - a panel with a thin edge and corners just softened as KDE's
+    // (5 px, polish.RADIUS; the buttons 3 px as Breeze's), flat buttons that take KDE's blue under the
+    // mouse and when chosen, swatches with softened corners, thin lines between the groups
+    '.ike-tools{position:fixed;top:12px;right:14px;display:flex;align-items:center;gap:2px;padding:3px;' +
+    'border-radius:5px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);' +
+    'background:color-mix(in srgb,Canvas 90%,currentColor 10%);box-shadow:0 1px 3px rgba(0,0,0,.18);' +
+    'font:13px system-ui,"Noto Sans",sans-serif;z-index:9}' +
+    '.ike-tools button{border:1px solid transparent;border-radius:3px;min-width:30px;height:28px;padding:0 8px;' +
+    'cursor:pointer;background:transparent;color:inherit;font:inherit;display:inline-flex;align-items:center;' +
+    'justify-content:center}' +
+    '.ike-tools button:hover,.ike-tools button:focus-visible{background:rgba(61,174,233,.18);' +
+    'border-color:rgba(61,174,233,.75);outline:none}' +
+    '.ike-tools button[aria-pressed=true]{background:rgba(61,174,233,.30);border-color:#3daee9}' +
+    '.ike-tools .sep{width:1px;align-self:stretch;margin:3px 3px;background:color-mix(in srgb,currentColor 22%,transparent)}' +
+    '.ike-tools .sw{width:14px;height:14px;border-radius:2px;display:inline-block;' +
     'border:1px solid color-mix(in srgb,currentColor 40%,transparent)}' +
     '.ike-tools .col{height:10px;display:inline-block;vertical-align:-1px;border:solid currentColor;' +
     'border-width:0 2px;opacity:.8}' +
@@ -97,6 +105,16 @@
     main.style.setProperty('--ike-width', WIDTHS[width]);
     document.documentElement.setAttribute('data-font', font);
   }
+  // the reader button's menu (readermenu.py) changes the look of the page being read, in I.K.E.'s world
+  var refreshTools = null;
+  window.__ikeReaderSet = function (p) {
+    if (p.theme) theme = p.theme;
+    if (p.size) size = Math.max(14, Math.min(28, p.size | 0));
+    if (p.width) width = p.width;
+    if (p.font) font = p.font;
+    apply();
+    if (refreshTools) refreshTools();
+  };
   function save() {
     if (R.prefix) console.log(R.prefix + JSON.stringify({ theme: theme, size: size, width: width, font: font }));
   }
@@ -127,14 +145,22 @@
     function refresh() {
       buttons.forEach(function (b) { if (b._pressed) b.setAttribute('aria-pressed', String(b._pressed())); });
     }
+    refreshTools = refresh;
+    function sep() {
+      var line = document.createElement('span');
+      line.className = 'sep';
+      bar.appendChild(line);
+    }
     button('A\u2212', L.smaller, function () { size = Math.max(14, size - 1); });
     button('A+', L.larger, function () { size = Math.min(28, size + 1); });
+    sep();
     button(swatch('#fbfbf8'), L.light, function () { theme = theme === 'light' ? 'auto' : 'light'; },
            function () { return theme === 'light'; });
     button(swatch('#f4ecd8'), L.sepia, function () { theme = theme === 'sepia' ? 'auto' : 'sepia'; },
            function () { return theme === 'sepia'; });
     button(swatch('#1c1c1e'), L.dark, function () { theme = theme === 'dark' ? 'auto' : 'dark'; },
            function () { return theme === 'dark'; });
+    sep();
     // the width of the column: narrow, medium, wide (drawn as a column between two bars)
     [['narrow', 6], ['medium', 10], ['wide', 15]].forEach(function (w) {
       var c = document.createElement('span');
@@ -142,6 +168,7 @@
       c.style.width = w[1] + 'px';
       button(c, L[w[0]], function () { width = w[0]; }, function () { return width === w[0]; });
     });
+    sep();
     // serif or sans-serif type, each "Aa" drawn in its own kind
     [['serif', L.serif], ['sans', L.sans]].forEach(function (f) {
       var a = document.createElement('span');

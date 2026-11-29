@@ -92,6 +92,17 @@ PAGES = {
       var s3=document.createElement('style'); s3.textContent='.c{background:#000}'; document.head.appendChild(s3);
       setTimeout(function(){ s3.firstChild.data='.c{background:#ffffff}'; },500);
       </script>""",
+    # CSS-in-JS that makes its groups at the start (one empty @media{} per kind of rule) and
+    # inserts into those: the sheet's own length never changes (1.1.34: the text drawn with the
+    # page's palette stayed dark on the dark page, a band added later stayed white)
+    "groups": """<!doctype html><style id="sx">@media{:root{--c-n800:#262626;--c-n50:#fafafa;--c-text:var(--c-n800);
+      --c-bg:var(--c-n50)}}@media{}@media{}</style>
+      <p id="t">Some text of the page</p><div id="band" class="band" style="height:40px">moving pictures</div>
+      <script>
+      setTimeout(function(){ var g=document.getElementById('sx').sheet.cssRules;
+        g[1].insertRule('body{color:var(--c-text);background:var(--c-bg);margin:0}',g[1].cssRules.length);
+        g[2].insertRule('.band{background:#ffffff}',g[2].cssRules.length); },800);
+      </script>""",
     "frame": """<!doctype html><style>body{background:#fff;color:#222}</style><iframe id="fr" width="300" height="120"></iframe>
       <script>var d=document.getElementById('fr').contentDocument;
       d.body.innerHTML='<p id="x" style="background:#ffffff;color:#222222">Message in a frame</p>';</script>""",
@@ -159,6 +170,9 @@ READS = {
     "layers": "return {img:getComputedStyle(document.getElementById('ti')).backgroundImage}",
     "late": "function s(i){return getComputedStyle(document.getElementById(i)).backgroundColor;}"
             "return {a:s('a'),b:s('b'),c:s('c')}",
+    "groups": "return {text:getComputedStyle(document.getElementById('t')).color,"
+              "body:getComputedStyle(document.body).backgroundColor,"
+              "band:getComputedStyle(document.getElementById('band')).backgroundColor}",
     "frame": "var p=document.getElementById('fr').contentDocument.getElementById('x');"
              "return {bg:getComputedStyle(p).backgroundColor,color:getComputedStyle(p).color}",
 }
@@ -234,5 +248,7 @@ def test_hard_cases(run_ike, site):
     assert light(first) < 0.3, p
     p = out["late"]                                    # insertRule with no node changed, a style's text changed
     assert light(p["a"]) < 0.3 and light(p["b"]) < 0.3 and light(p["c"]) < 0.3, p
+    p = out["groups"]                                  # rules inserted into the page's own groups
+    assert light(p["text"]) > 0.6 and light(p["body"]) < 0.3 and light(p["band"]) < 0.3, p
     p = out["frame"]
     assert light(p["bg"]) < 0.3 and light(p["color"]) > 0.6, p

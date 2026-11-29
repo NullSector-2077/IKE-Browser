@@ -89,7 +89,7 @@ def test_repair_real_page(run_ike, server):
     assert out["before"] == "broken"
     assert out["button"]
     assert "ads" in out["candidates"] and len(out["candidates"]) >= 3
-    assert out["asked"][0] is True          # everything off: the page works
+    assert out["asked"][0] is True          # 1.1.34: the ad blocker alone off first: the page works
     assert out["state"] == "found"
     assert out["culprits"] == ["ads"]
     assert out["after"] == "works"
@@ -121,8 +121,16 @@ def steps(ike, qapp, out):
     r = win.repair_bar.repair
     out["candidates"] = list(r.candidates)
     n = 0
-    while r.state in ("ask", "level") and n < 20:
+    out["singles_on"] = []               # protections on during each one-by-one step (1.1.34)
+    out["widened"] = False
+    while r.state in ("ask", "level", "widen") and n < 30:
         yield 50
+        if r.state == "widen":           # none alone helped: the user agrees to go on
+            out["widened"] = True
+            r.widen(True)
+            continue
+        if r.phase == "single":
+            out["singles_on"].append(len(repair.active(cfg, "127.0.0.1")))
         if r.state == "level":
             works = %(level_works)r
         else:
@@ -156,6 +164,23 @@ def test_repair_finds_one(run_ike, server):
     assert out["state"] == "found" and out["culprits"] == ["fp"]
     assert out["saved_opts"] == {"fp": False, "repaired": ["fp"]}
     assert out["questions"] <= 1 + 2 * len(out["candidates"])
+    # 1.1.34 (the owner): one at a time, never every protection off at once
+    assert not out["widened"]
+    assert out["singles_on"] and set(out["singles_on"]) == {len(out["candidates"]) - 1}, out
+
+
+def test_repair_tries_the_likely_cause_first(run_ike, server):
+    """The ad blocker breaks most pages: found at the first question."""
+    out = _search(run_ike, server, ["ads"])
+    assert out["state"] == "found" and out["culprits"] == ["ads"] and out["questions"] == 1
+
+
+def test_repair_cancel_before_widening_restores(run_ike, server):
+    """No single protection helps and the user does not go on: everything as before."""
+    out = run_ike(SEARCH.replace("r.widen(True)", "r.widen(False)") % {
+        "url": server, "need": ["cookies", "params"], "fixable": True, "level_works": False, "cancel_at": 0},
+        settings={"shield_level": "balanced"})
+    assert out["widened"] and out["state"] == "cancelled" and out["same"], out
 
 
 def test_repair_finds_two(run_ike, server):

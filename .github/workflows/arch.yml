@@ -184,6 +184,11 @@ jobs:
     timeout-minutes: 60
     container:
       image: archlinux:latest
+      # 1.1.34: the shared memory of a desktop (Docker gives a container 64 MB of /dev/shm, a
+      # computer has half its memory there): Chromium hands the pages' pictures over through it,
+      # and with 64 MB the new tab page with a photo stopped answering (test_newtab_background,
+      # found by the NPL session on Arch: always with 64 MB, never with 2 GB)
+      options: --shm-size=2g
       # Chromium's sandbox needs user namespaces that a container on the
       # runner does not get; the package keeps the sandbox on (see About).
       env:
