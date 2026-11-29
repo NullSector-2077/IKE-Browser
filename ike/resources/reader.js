@@ -55,20 +55,21 @@
     'body main{font-size:var(--ike-size,19px);max-width:var(--ike-width,42em)}' +
     'html[data-font=sans] body{font-family:system-ui,"Noto Sans",sans-serif}' +
     '.ike-meta{font:13px/1.4 system-ui,"Noto Sans",sans-serif;opacity:.65;margin:-.4em 0 2em}' +
-    // 1.1.34 (the owner): a KDE toolbar - a straight panel with a thin edge, flat square buttons that
-    // take KDE's blue under the mouse and when chosen, square swatches, thin lines between the groups
+    // 1.1.34 (the owner): a KDE toolbar - a panel with a thin edge and corners just softened as KDE's
+    // (5 px, polish.RADIUS; the buttons 3 px as Breeze's), flat buttons that take KDE's blue under the
+    // mouse and when chosen, swatches with softened corners, thin lines between the groups
     '.ike-tools{position:fixed;top:12px;right:14px;display:flex;align-items:center;gap:2px;padding:3px;' +
-    'border-radius:0;border:1px solid color-mix(in srgb,currentColor 22%,transparent);' +
+    'border-radius:5px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);' +
     'background:color-mix(in srgb,Canvas 90%,currentColor 10%);box-shadow:0 1px 3px rgba(0,0,0,.18);' +
     'font:13px system-ui,"Noto Sans",sans-serif;z-index:9}' +
-    '.ike-tools button{border:1px solid transparent;border-radius:0;min-width:30px;height:28px;padding:0 8px;' +
+    '.ike-tools button{border:1px solid transparent;border-radius:3px;min-width:30px;height:28px;padding:0 8px;' +
     'cursor:pointer;background:transparent;color:inherit;font:inherit;display:inline-flex;align-items:center;' +
     'justify-content:center}' +
     '.ike-tools button:hover,.ike-tools button:focus-visible{background:rgba(61,174,233,.18);' +
     'border-color:rgba(61,174,233,.75);outline:none}' +
     '.ike-tools button[aria-pressed=true]{background:rgba(61,174,233,.30);border-color:#3daee9}' +
     '.ike-tools .sep{width:1px;align-self:stretch;margin:3px 3px;background:color-mix(in srgb,currentColor 22%,transparent)}' +
-    '.ike-tools .sw{width:14px;height:14px;border-radius:0;display:inline-block;' +
+    '.ike-tools .sw{width:14px;height:14px;border-radius:2px;display:inline-block;' +
     'border:1px solid color-mix(in srgb,currentColor 40%,transparent)}' +
     '.ike-tools .col{height:10px;display:inline-block;vertical-align:-1px;border:solid currentColor;' +
     'border-width:0 2px;opacity:.8}' +
