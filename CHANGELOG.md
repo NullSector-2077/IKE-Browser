@@ -31,9 +31,17 @@
   nothing is drawn again, and it
   stops while the number is not shown, the window is minimized, protection
   is off or the effects are turned off.
-- **The main menu's "File and downloads"** has the desktop's "Open" icon (the
-  owner: in Breeze its old icon, several documents, was the same picture as
-  "Edit"'s Copy).
+- **The main menu's icons in one style** (the owner: some were coloured
+  application pictures among the line icons): "File and downloads" has the
+  desktop's "Open" icon (in Breeze its old one, several documents, was the
+  same picture as "Edit"'s Copy); "Web page", "Audio and video", "Browser
+  appearance", "I.K.E. extensions", the site permissions, the passwords, the
+  site resources, the keyboard shortcuts, the dark mode for pages, the user
+  scripts, the cookie banners, the weather, the Plasma integration and the
+  Chrome Web Store ask the desktop for its plain line icons first (the old
+  names stay after them for the other desktops). Only the protection
+  levels' shields, the containers' colours, I.K.E.'s logo and the red of
+  closing and deleting keep their colours.
 - **Calmer shield** (the owner): the ring that opened around the octagon and
   the "+N" that rose from it when something was blocked are gone; the
   octagon's safety animations (Interference, the turn to another level, its

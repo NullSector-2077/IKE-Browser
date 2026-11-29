@@ -297,7 +297,7 @@ class WindowFeatures:
                           QStyle.StandardPixmap.SP_FileDialogListView))
         ws.aboutToShow.connect(lambda: self._fill_ws_menu(ws))
         self.act_passwords = A(T("Passwords…"), self.app.show_passwords, "Ctrl+Shift+K",
-                               ("dialog-password", "object-locked"),
+                               ("password-copy", "dialog-password", "object-locked"),
                                T("Saved logins, password generator, import and export"))
         self.act_fill_login = A(T("Fill login on this page"), self.fill_login, "Ctrl+Shift+L",
                                 ("password-show-on", "dialog-password-symbolic", "object-locked"),
@@ -316,16 +316,18 @@ class WindowFeatures:
                              ("system-suspend", "media-playback-pause-symbolic", "media-playback-pause"),
                              T("Free the memory used by background tabs"))
         self.act_resources = A(T("Site resources…"), self.app.show_resources, "Shift+Esc",
-                               "utilities-system-monitor",
+                               ("view-statistics", "utilities-system-monitor"),
                                T("Memory, CPU and network used by each site, with optional limits"))
         self.act_watches = A(T("Watched pages…"), self.app.show_watches, None,
                              ("view-visible", "view-reveal-symbolic", "document-open-recent-symbolic", "view-history"),
                              T("Pages and parts of pages you get notified about when they change"))
         self.act_permissions = A(T("Site permissions…"), self.app.show_permissions, None,
-                                 ("preferences-security", "object-locked", "security-high-symbolic"),
+                                 ("firewall-applet-shields_up-symbolic", "preferences-security", "object-locked",
+                                  "security-high-symbolic"),
                                  T("Camera, microphone, location, notifications and clipboard access per site"))
         self.act_store = A(T("Chrome Web Store"), self.open_web_store, None,
-                           ("plugins", "application-x-addon-symbolic", "application-x-addon", "preferences-plugin"),
+                           ("view-app-grid-symbolic", "plugins", "application-x-addon-symbolic", "application-x-addon",
+                            "preferences-plugin"),
                            T("Browse extensions; on an extension page use “Install in I.K.E.”"))
 
     def ext_on(self, ext_id):
