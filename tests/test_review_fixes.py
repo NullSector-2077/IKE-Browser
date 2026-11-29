@@ -1781,23 +1781,30 @@ def test_font_allowlist_config_and_restart(tmp_path):
     user = tmp_path / "user.conf"
     user.write_text("<fontconfig/>")
     env = {"FONTCONFIG_FILE": str(user)}
-    assert fontallow.apply("balanced", tmp_path, env, dirs=[str(tmp_path / "fonts")]) is None
+    assert fontallow.apply("balanced", tmp_path, env, dirs=[str(tmp_path / "fonts")], cache_dir=tmp_path / "fc") is None
     assert env == {"FONTCONFIG_FILE": str(user)}
-    path = fontallow.apply("strict", tmp_path, env, dirs=[str(tmp_path / "fonts")])
+    path = fontallow.apply("strict", tmp_path, env, dirs=[str(tmp_path / "fonts")], cache_dir=tmp_path / "fc")
     assert env["FONTCONFIG_FILE"] == str(path)
     text = path.read_text()
-    assert '<include ignore_missing="no">%s</include>' % user in text
-    assert "<glob>/*.ttf</glob>" in text and "<glob>/*/DejaVu*</glob>" in text
+    # 1.1.34: the system's configuration as a copy without its cache folders
+    # (fonts-system.conf, the common name needs a cache of its own), the
+    # families only from the system's font folders (ike/fontallow.py)
+    system = tmp_path / "fonts-system.conf"
+    assert '<include ignore_missing="no">%s</include>' % system in text
+    assert system.read_text() == "<fontconfig/>"
+    assert "<glob>/*.ttf</glob>" in text and "<glob>/usr/share/fonts/*/DejaVu*</glob>" in text
+    assert "<glob>/*/DejaVu*</glob>" not in text
     assert fontallow.child_env(env) == {"FONTCONFIG_FILE": str(user)}
     # the next start (inherits I.K.E.'s file) includes the user's, never its own
     again = dict(env)
-    fontallow.apply("maximum", tmp_path, again, dirs=[str(tmp_path / "fonts")])
-    assert '<include ignore_missing="no">%s</include>' % user in path.read_text()
-    fontallow.apply("balanced", tmp_path, again, dirs=[str(tmp_path / "fonts")])
+    user.write_text("<fontconfig><dir>/opt/fonts</dir></fontconfig>")
+    fontallow.apply("maximum", tmp_path, again, dirs=[str(tmp_path / "fonts")], cache_dir=tmp_path / "fc")
+    assert "/opt/fonts" in system.read_text()
+    fontallow.apply("balanced", tmp_path, again, dirs=[str(tmp_path / "fonts")], cache_dir=tmp_path / "fc")
     assert again == {"FONTCONFIG_FILE": str(user)}
     # no allowed family installed: the fonts stay as they are
     env = {}
-    assert fontallow.apply("strict", tmp_path, env, dirs=[str(tmp_path / "none")]) is None
+    assert fontallow.apply("strict", tmp_path, env, dirs=[str(tmp_path / "none")], cache_dir=tmp_path / "fc") is None
     assert env == {}
 
 

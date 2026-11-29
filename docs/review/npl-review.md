@@ -1,0 +1,206 @@
+# I.K.E. Native Protection Layer (NPL): independent review and first steps (2026-11-29, 1.1.34)
+
+The owner's brief: an independent review of three NPL proposals, deciding
+which are worth implementing, whether they can live with the Engine Privacy
+Layer (EPL, `ike/resources/fingerprint.js` and the request check in
+`ike/shields.py`) without doing the same work twice, and whether they make
+I.K.E. lighter. Then (the owner's decision of the same day): the font change
+and the corrections found go into 1.1.34, as the first, experimental steps of
+the **I.K.E. Native Protection Layer**: the engine itself does what it can do
+for everyone, the EPL keeps what only it can do.
+
+Follows [npl-study.md](npl-study.md) (2026-11-28, the feasibility study).
+
+Base: 1.1.33 at `49b5947`, built with `makepkg` and installed with pacman, on
+the official `qt6-webengine 6.140.0-2` (Chromium 140.0.7339.264),
+`qt6-base 6.12.1`, `python-pyqt6-webengine 6.140.1`, `fontconfig 2.18.4`; an
+Arch Linux container, 4 vCPU, 15 GB, no graphics card (llvmpipe), offscreen.
+**The engine's sandbox on in every measurement** (seccomp, NoNewPrivs, PID
+namespace; `tests/test_sandbox.py` passes) and Site Isolation on. Fonts:
+`ttf-dejavu`, `ttf-liberation`, `noto-fonts`, `noto-fonts-cjk`,
+`noto-fonts-emoji` (254 families), plus five private test fonts (renamed
+copies of DejaVu Sans) in the user's folders and in the system's.
+
+The proposal's own archive and its font prototype (a local branch of the
+owner's) were not available to the review: the three changes were rebuilt
+from their description and tried as variants of the installed 1.1.33, one
+change each. Measurements were repeated in alternated or shuffled order, a
+fresh profile at each start (6 rounds at Kontrol for the main variants, 5
+for the second set, 3 at Maximum); CPU and PSS are the sum over every I.K.E.
+process, read by a sampler outside the browser.
+
+## 1. Decisions
+
+| Proposal | Decision | Why |
+|---|---|---|
+| 1a fontconfig: the allowed families only from the system's font folders | **In 1.1.34** | Closes a leak of 1.1.33 (section 2.1); loses no script, site font, interface font or PDF font; cost within noise |
+| 1b fontconfig: a smaller catalogue by dropping families | Rejected | 9 scripts lose every font (Devanagari, Bengali, Tamil, Thai, Ethiopic, Khmer, Sinhala, Myanmar, Tibetan) |
+| 1c fontconfig: the other families kept for their characters under one common name | **In 1.1.34, experimental** | The largest gain found: 588 → 96 font masks per document and frame (section 2.4), every script still drawn |
+| 2 Client hints: Qt's switch off in the profile | Experimental, not in 1.1.34 | Works (section 3), small gain; the switch is per profile, so it would also reach sites at Off and the services I.K.E. leaves untouched: the owner's decision |
+| 3 Permissions kept for the session only (`StoreInMemory`) | Rejected; the defect it touched is fixed instead | No gain (one write of about 80 bytes per decision); asks again at every start; the old file stays on disk, hidden from "Clear data" (section 4) |
+
+Corrections found and made in 1.1.34: the font leak (1a); a kind of
+permission blocked for every site did not block the sites allowed it before
+(section 4.2); at Kontrol and Maximum the device memory a site asked for in
+a client hint was the computer's while JavaScript said 8 (section 3.3).
+
+## 2. Fonts
+
+### 2.1 The leak of 1.1.33
+
+`fontallow.py` accepted `<glob>/*/Noto*</glob>` and the like. fontconfig's
+`*` also crosses `/`, so any path holding `/Noto`, `/DejaVu`, `/Liberation`,
+`/Cantarell`, `/SourceHan` or `/wqy-` was accepted, the user's folders
+included.
+
+| Configuration | Families | Private fonts visible |
+|---|---|---|
+| no filter | 254 | all 5 |
+| 1.1.33 | 253 | 4 of 5: `~/.local/share/fonts/NotoCorp/…`, `~/.fonts/LiberationCorp-Regular.ttf`, a Nerd Font in the user's folder, a Nerd Font installed in the system |
+| 1a | 250 | the system's Nerd Font only |
+| 1a + 1c | 26 names (92 with the weights' own names) | none (the system's Nerd Font draws its characters under the common name) |
+
+In the engine, a style sheet's `local()` (out of the EPL's reach) loaded
+the private fonts at Kontrol in 1.1.33; with 1a it finds none of them.
+
+### 2.2 What is kept (the engine with the same configuration)
+
+Scripts without a font (15 tried): none with 1a and 1c, nine with 1b. A
+site's own font (`@font-face url()`, also under the name of a masked family)
+loads in every variant. The interface's family is unchanged. Qt's PDF
+module (print preview) renders identically (it does not use fontconfig);
+the engine's PDF viewer changes only the line set in the private font
+(Helvetica, Times and Courier identical). The font chosen per language
+(`lang=ar, hi, th, ja, zh-cn`) is the same file before and after.
+
+Remaining case: Noto or DejaVu copied only into the user's own folder,
+without the system package, are not used by the browser at Kontrol and
+Maximum any more.
+
+### 2.3 fontconfig's own cost
+
+`fc-match sans-serif`, 20 alternated runs each (median [IQR]): warm cache
+10.2 [9.9–12.5] ms without a filter, 10.8 [10.3–12.0] with 1.1.33's,
+11.3 [10.1–14.2] with 1a; cold cache about 258 ms for every variant (reading
+the font files dominates; the filter acts after). 1c needs its own cache
+(a rule that renames fonts acts only when fontconfig reads the files): about
+0.27 s once (first start at Kontrol or Maximum, and after the installed fonts
+change), about 1.5 MB in `~/.cache/ike-browser/fontconfig`, then about 10 ms.
+
+### 2.4 The masks: where the cost and the gain are
+
+`fontcheck.Checker` measures in a profile of the same process, so through
+the same filter; `findable()` is the names found plus every family of
+`QFontDatabase.families()`; fingerprint.js `maskFonts` makes one `FontFace`
+per name in every document and frame of a site at Kontrol or Maximum. The
+catalogue therefore sets the number of masks.
+
+Kontrol, a page with 30 frames (15 of the same site, 15 of another, so
+separate processes), 5 loads after a warm-up per start:
+
+| Variant | Masks | Page load ms, median [IQR] | CPU s per load | PSS after load, MB |
+|---|---|---|---|---|
+| 1.1.33 | 588 | 1514 [1455–1647] | 2.58 ± 0.67 | 1045 ± 14 |
+| 1a | 585 | 1521 [1459–1679] | 2.52 ± 0.69 | 1032 ± 21 |
+| 1a + 1c | 96 | **588 [556–616]** | **1.14 ± 0.12** | **765 ± 3** |
+| 1.1.33 with no mask at all (reference only) | 0 | 400 [388–424] | 1.30 ± 0.73 | 668 ± 2 |
+| Maximum: 1.1.33 / 1a + 1c | 588 / 96 | 1440 / 605 | 2.81 / 1.76 | 1049 / 766 |
+
+588 masks cost about 36 ms and 12 MB per document on this machine, 96 about
+6 ms and 3 MB. A variant with 1.1.33's fontconfig and 95 masks measured the
+same as 1c: the cost is the number of masks, not fontconfig. Masks made
+lazily (a `data:` source instead of bytes) do not help (44 against 50 ms for
+1279 names). Start time and idle memory are the same in every variant.
+
+**What the EPL keeps doing**: one mask per findable name (with 1c about 96,
+the common name included: `installed()` lists it), the measurement and
+`local()` handling in JavaScript, `fontcheck`, `KEPT`. Balanced and below
+are unchanged (no filter, no masks). The filter stays global and read at
+start.
+
+## 3. Client hints (experimental, not in 1.1.34)
+
+| Test (bare engine and I.K.E.) | Result |
+|---|---|
+| Qt's switch off before any page | navigations, subresources, another site's frame with `Permissions-Policy` delegation, `location.replace()`, a 302, `sendBeacon`, `fetch` keepalive: only `Sec-CH-UA`, `-Mobile`, `-Platform` (as Chrome before any negotiation) |
+| Critical-CH | with the hints on the navigation restarts (one request more); off, it does not |
+| Off while running, after a negotiation | the first navigation to the negotiated site still carries the 14 detailed hints; the next does not |
+| Restart | Qt does not keep the negotiation on disk |
+| `resetAll()` (called by `_identity` at every `apply_settings`) | does not turn the switch back on |
+| JavaScript `getHighEntropyValues` | unchanged (the EPL reduces it) |
+
+Bytes and CPU (Kontrol, a site asking 15 hints, 60 images): hint bytes per
+request 517 → 104, request headers 968 → 553; the request check's time on
+those requests 155 [139–181] → 92 [80–118] µs (fewer headers converted by
+`httpHeaders()`, no `setHttpHeader`); pages without hints unchanged; page
+times unchanged. The current reducer does not do the least work when the
+hints are absent: `_common_network`, `_reduce_full_version` and `_referer`
+each convert the whole header map; reading it once per request measured
+168 → 153 µs, within noise.
+
+What the EPL would keep with the switch: the reducer (sites at Kontrol or
+Maximum while the global level is lower), JavaScript's values. Open for the
+owner: the switch is per profile, so sites at Off or Compatibility and the
+untouched Google, PayPal and Stripe requests would lose the detailed hints
+too; the existing tests that expect the reduced hints would be rewritten.
+
+### 3.3 The device memory (corrected in 1.1.34)
+
+At Kontrol and Maximum fingerprint.js gives `deviceMemory` 8; the
+`Sec-CH-Device-Memory` a site asked for carried the engine's value, the
+computer's memory rounded (Chromium 140 caps it at 8): 4 on a 4 GB computer,
+so the page saw two values and the real one. The request check now writes 8
+there too, only where the engine already sends the hint. (This machine has
+15 GB, so the header already said 8 here: the difference itself comes from
+the code, not from a measurement on a smaller computer.)
+
+## 4. Permissions
+
+### 4.1 `StoreInMemory` (rejected)
+
+| | `StoreOnDisk` (1.1.33) | `StoreInMemory` |
+|---|---|---|
+| Decisions already on disk | used without asking | ignored: the site asks again |
+| The existing `permissions.json` | updated | neither read nor changed (same checksum); back to `StoreOnDisk`, the old decisions return |
+| "Clear data → permissions" | empties the file | lists nothing and leaves the old file on disk |
+| After a restart | the answers kept | everything forgotten; with quiet permissions a site's notifications are refused silently until the user clicks the sign |
+| Site data (local storage, cookies) | kept | kept |
+| Writes | one atomic write (temporary file + rename), about 80 bytes, per batch of decisions | none |
+| Pages (30 frames) | 1514 ms | 1480 ms (noise) |
+
+### 4.2 The defect it touched (corrected in 1.1.34)
+
+The engine answers a site from a decision it keeps, without asking I.K.E.:
+`WebPage._permission` never ran for it. A site allowed notifications kept
+them after Settings → "always block notifications", restarts included
+(measured in I.K.E.: still "granted", no question). Now (`webview.py`
+`enforce_blocks`) a kept "allowed" of a blocked kind goes back to "ask" once
+per profile and set of blocked kinds (new pages, Settings), and the next
+question is refused as for any other site. Local fonts allowed at Balanced
+were already refused at Kontrol by the EPL itself (measured).
+
+## 5. Non-regression (existing tests, sandbox on)
+
+`test_review_fixes`, `test_client_hints`, `test_fingerprint_125`,
+`test_google_firefox`, `test_page_traces`, `test_privacy_124`,
+`test_engine_privacy_129`, `test_sandbox`, `test_site_isolation`,
+`test_site_workers`, `test_fp_coverage` on each variant: 1.1.33 132 passed,
+7 failed because of the container (Google's sign-in pages, the release
+signing tool, `test_n12`); 1a and 1c: the same, plus the test that checked
+1.1.33's filter text (updated); the client-hints switch: plus 4 tests that
+expect the reduced hints to be sent; `StoreInMemory`: the same as 1.1.33.
+1.1.34's own tests: `tests/test_npl_134.py`.
+
+## 6. Still to check on a real Arch or CachyOS computer
+
+- The number of masks and the per-frame cost on an old computer without
+  AVX2 and with a real graphics card (`fonts-findable.json`); the gain grows
+  with the fonts installed (`noto-fonts-extra` adds many).
+- Hindi, Thai and Arabic pages as people read them (the same files draw
+  them; the review checked coverage and the font chosen, not the look).
+- A Nerd Font installed as a package: it draws under the common name (no
+  longer findable by its own name).
+- Noto or DejaVu only in the user's own folder (not used at Kontrol and
+  Maximum any more).
+- The device memory on a computer with less than 8 GB.
+- The first start at Kontrol after updating (one font read, about 0.3 s here).
