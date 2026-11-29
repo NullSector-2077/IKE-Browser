@@ -152,13 +152,9 @@ class TranslatePanel(QWidget):
         f.setBold(True)
         self.go.setFont(f)
         self.go.setDefault(True)
-        # 1.1.34 (the owner): KDE's style - Breeze's default button, the theme's blue edge on its own
-        # ground, its corners just softened
-        self.go.setStyleSheet("QPushButton#ike_translate_go { background: palette(button);"
-                              " color: palette(button-text); border: 1px solid palette(highlight);"
-                              " border-radius: 3px; padding: 6px 12px; }"
-                              "QPushButton#ike_translate_go:hover { background: palette(midlight); }"
-                              "QPushButton#ike_translate_go:disabled { border-color: palette(mid); }")
+        # 1.1.34 (the owner: exactly KDE): no style sheet of its own - the desktop's
+        # style draws it, with Breeze its default button (blue-tinted ground,
+        # the blue edge under the mouse, the 5-px corners)
         lay.addWidget(self.go)
         self.original = link_button(self, _icon(("go-previous",)), T("Show the original page"))
         lay.addWidget(self.original, 0, Qt.AlignmentFlag.AlignLeft)

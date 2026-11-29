@@ -55,6 +55,13 @@ def icon(name, fallback=None):
     return themed(name, fallback)
 
 
+def plain_icon(name, fallback=None):
+    """The one-colour icon (the bars at the top: the tabs, the address bar)."""
+    from .icons import plain, themed
+    with plain():
+        return themed(name, fallback)
+
+
 def _now():
     """The clock History's days are counted from (a test sets its own)."""
     return time.time()
@@ -659,6 +666,13 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         return a
 
     def _build_toolbar(self):
+        # 1.1.34 (the owner): the toolbar keeps KDE's one-colour icons, as KDE's own toolbars;
+        # the menus, the settings and the panels show Breeze's coloured ones (icons.COLOURED)
+        from .icons import plain
+        with plain():
+            self._build_toolbar_buttons()
+
+    def _build_toolbar_buttons(self):
         SP = QStyle.StandardPixmap
         tb = NavBar(T("Navigation"), self)
         tb.setObjectName("nav")
@@ -1582,7 +1596,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         # that call crashes Qt WebEngine. We keep our own copy instead.
         ic = view.last_icon
         if ic.isNull():
-            ic = self.app.icon if view.url().scheme() == "ike" else icon(
+            ic = self.app.icon if view.url().scheme() == "ike" else plain_icon(
                 ("globe", "web-browser-symbolic"), QStyle.StandardPixmap.SP_FileIcon)
         ic = view.tab_icon = tab_icon(ic, g["color"] if g else None, self.app.container_color(view.container))
         if getattr(view, "loading_marked", False):
@@ -2313,7 +2327,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             self.urlbar.lock.setIcon(icon("security-low", SP.SP_MessageBoxWarning))
             self.urlbar.lock.setToolTip(T("Connection is not encrypted"))
         else:
-            self.urlbar.lock.setIcon(icon(("globe", "web-browser-symbolic"), SP.SP_FileIcon))
+            self.urlbar.lock.setIcon(plain_icon(("globe", "web-browser-symbolic"), SP.SP_FileIcon))
             self.urlbar.lock.setToolTip("")
         self.urlbar.set_not_secure(is_not_secure(url))
         from .extensions import store_id
@@ -2953,7 +2967,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         if ic.isNull():
             if fetch and not self.private:
                 fav.fetch(url)
-            return icon(("globe", "web-browser-symbolic"), QStyle.StandardPixmap.SP_FileIcon)
+            return plain_icon(("globe", "web-browser-symbolic"), QStyle.StandardPixmap.SP_FileIcon)
         return ic
 
     HISTORY_SHOWN = 15       # the pages listed under History

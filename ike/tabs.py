@@ -718,7 +718,8 @@ class VTabDelegate(QStyledItemDelegate):
         pressed = self._pressed == (row, "close")
         if hovered or pressed or selected or option.state & QStyle.StateFlag.State_MouseOver:
             self.style_.paint(painter, self._zone(option.rect), option.palette, hovered, pressed,
-                              self._glide.value if hovered and self._glide.moving else None)
+                              self._glide.value if hovered and self._glide.moving else None,
+                              self.view.isActiveWindow())
         painter.restore()
 
     def _paint_icon_only(self, painter, opt, style, widget, audio, selected):

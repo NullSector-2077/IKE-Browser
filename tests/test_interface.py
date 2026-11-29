@@ -196,13 +196,20 @@ def test_window_close_button(run_ike):
         from PyQt6.QtTest import QTest
 
         def red_pixels(btn):
+            # [pixels of the resting disc's colour, of the one under the mouse]: Breeze's own
+            # (closebutton.CloseButtonStyle.colours), the red and its lighter red
             img = btn.grab().toImage()
-            n = 0
+            active = btn.isActiveWindow()
+            rest = btn.style_.colours(btn.palette(), False, False, 0.0, active)[0]
+            lit = btn.style_.colours(btn.palette(), True, False, 1.0, active)[0]
+            n = [0, 0]
             for x in range(img.width()):
                 for y in range(img.height()):
                     c = QColor(img.pixel(x, y))
-                    if c.red() > 150 and c.green() < 110 and c.blue() < 110:
-                        n += 1
+                    for i, want in enumerate((rest, lit)):
+                        if abs(c.red() - want.red()) + abs(c.green() - want.green()) \
+                                + abs(c.blue() - want.blue()) < 40:
+                            n[i] += 1
             return n
 
         def steps(ike, qapp, out):
@@ -229,8 +236,9 @@ def test_window_close_button(run_ike):
     assert out["frameless"] is True
     assert all(out["visible"])
     assert out["own_close"] == 1
-    assert out["rest_red"] < 5
-    assert out["hover_red"] > 20
+    # 1.1.34 (the owner): red and plain to see at rest, as KDE's; a brighter red under the mouse
+    assert out["rest_red"][0] > 20 and out["rest_red"][1] < 5, out["rest_red"]
+    assert out["hover_red"][1] > 20 and out["hover_red"][0] < 5, out["hover_red"]
     assert out["windows_after_click"] == 1 and out["closed_first"]
 
 

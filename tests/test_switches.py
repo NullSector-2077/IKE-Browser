@@ -465,14 +465,16 @@ def test_switches_are_squared_with_rounded_corners_and_a_little_smaller():
         c = img.pixelColor(x, y)
         return all(abs(a - b) <= tol for a, b in ((c.red(), colour.red()), (c.green(), colour.green()),
                                                   (c.blue(), colour.blue())))
-    # a pill (radius h / 2) leaves these corner pixels black; a squared switch fills
-    # them with its track (the knob covers the far end: on, its left; off, its right)
+    # 1.1.34 (the owner): an octagon - its track fills the straight end (the knob covers the
+    # other end: on, its left; off, its right) and leaves the very corners black, cut off
     img = drawn(False)
-    for x, y in ((W - 5, 4), (W - 5, H - 5)):
-        assert near(img, x, y, QColor("#bdc3c7")), (x, y, img.pixelColor(x, y).name())
+    assert near(img, W - 4, H // 2, QColor("#bdc3c7")), img.pixelColor(W - 4, H // 2).name()
+    for x, y in ((W - 3, 2), (W - 3, H - 3)):
+        assert near(img, x, y, QColor("#000000")), (x, y, img.pixelColor(x, y).name())
     img = drawn(True)
-    for x, y in ((4, 4), (4, H - 5)):
-        assert near(img, x, y, QColor("#3daee9")), (x, y, img.pixelColor(x, y).name())
+    assert near(img, 3, H // 2, QColor("#3daee9")), img.pixelColor(3, H // 2).name()
+    for x, y in ((2, 2), (2, H - 3)):
+        assert near(img, x, y, QColor("#000000")), (x, y, img.pixelColor(x, y).name())
     # 1.1.34 (the owner): the knob is an octagon, as I.K.E.'s shield: white across its middle and
     # along its sides, its corners cut, where the track shows
     side = (H - 4) - 4

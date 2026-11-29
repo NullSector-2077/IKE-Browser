@@ -288,6 +288,78 @@ def theme_svg(name, sizes=("22", "24", "symbolic", "32", "16")):
     return installed(theme) if theme and theme not in (chosen, "breeze", "breeze-dark") else ""
 
 
+# 1.1.34 (the owner): where KDE's Breeze has a drawing in colour that means the same thing as the
+# one-colour icon I.K.E. asks for, the menus, the settings and the panels show it, as KDE's own
+# settings and menus do; the toolbar keeps the one-colour ones (KDE's toolbars are, in Dolphin
+# too: plain()). Only with KDE's Breeze theme (another theme's drawings are not checked) and only
+# where no shipped set was chosen. name asked for: (Breeze's name, True where Breeze draws it in
+# colour only at its larger sizes, 32 px and up: drawn from those, made smaller)
+COLOURED = {
+    "configure": ("preferences-system", False),
+    "configure-shortcuts": ("preferences-desktop-keyboard-shortcut", False),
+    "dialog-scripts": ("application-x-javascript", False),
+    "dialog-messages": ("preferences-web-browser-cookies", False),
+    "firewall-applet-shields_up-symbolic": ("preferences-security", False),
+    "draw-brush": ("preferences-desktop-theme-global", False),
+    "package": ("preferences-plugin", False),
+    "translate": ("preferences-desktop-locale", False),
+    "viewimage": ("preferences-desktop-wallpaper", False),
+    "tools": ("applications-utilities", False),
+    "password-copy": ("preferences-desktop-user-password", False),
+    "user-identity": ("preferences-desktop-user", False),
+    "document-print": ("preferences-devices-printer", False),
+    "start-here-kde-plasma-symbolic": ("preferences-desktop-plasma", False),
+    "globe": ("globe", True),
+    "help-about": ("help-about", True),
+    "computer": ("computer", True),
+    "camera-photo": ("camera-photo", True),
+    "view-statistics": ("utilities-system-monitor", True),
+    "system-software-update": ("system-software-update", True),
+    "view-app-grid-symbolic": ("plasmadiscover", True),
+    "weather-few-clouds-symbolic": ("weather-few-clouds", True),
+}
+_plain = 0           # > 0: inside plain(), the toolbar's one-colour icons
+
+
+class plain:
+    """with icons.plain(): the icons asked for inside are the one-colour ones (the toolbar)."""
+
+    def __enter__(self):
+        global _plain
+        _plain += 1
+
+    def __exit__(self, *exc):
+        global _plain
+        _plain -= 1
+
+
+def _from_large(ic):
+    """The icon drawn from the theme's largest drawing of it (Breeze's coloured one), made
+    smaller for each size: Qt would otherwise take the one-colour small drawing."""
+    src = ic.pixmap(QSize(64, 64), 1.0)
+    if src.isNull():
+        return ic
+    out = QIcon()
+    for side in (16, 22, 24, 32, 44, 48, 64):
+        pm = src.scaled(side, side, Qt.AspectRatioMode.KeepAspectRatio,
+                        Qt.TransformationMode.SmoothTransformation)
+        pm.setDevicePixelRatio(1.0)
+        out.addPixmap(pm)
+    return out
+
+
+def _coloured(name):
+    """Breeze's coloured icon for name (COLOURED), or None."""
+    entry = COLOURED.get(name)
+    if entry is None or _plain or _set is not None or not QIcon.themeName().lower().startswith("breeze"):
+        return None
+    kde, large = entry
+    ic = _from_theme(kde)
+    if ic.isNull():
+        return None
+    return _from_large(ic) if large else ic
+
+
 _found = {}          # (names, standard, set, theme): (icon, where it came from) (1.1.23)
 
 
@@ -301,7 +373,7 @@ def themed(names, standard=None):
     if isinstance(names, str):
         names = (names,)
     names = tuple(names)
-    key = (names, standard, _set, QIcon.themeName(), QIcon.fallbackThemeName())
+    key = (names, standard, _set, QIcon.themeName(), QIcon.fallbackThemeName(), bool(_plain))
     got = _found.get(key)
     if got is not None:
         seen[names] = got[1]
@@ -323,6 +395,10 @@ def _themed(names, standard):
     for name in names:
         ic = _from_theme(name)
         if not ic.isNull():
+            coloured = _coloured(name)
+            if coloured is not None:
+                seen[names] = ("theme", COLOURED[name][0])
+                return coloured
             seen[names] = ("theme", name)
             return ic
     for last in (None, "lucide"):        # own glyphs, then the complete shipped set
