@@ -1487,7 +1487,35 @@
       if (y > 0.86 && chroma < 24) light++;
       else { rest++; if (chroma < 40) grey++; }
     }
-    return n >= 0.9 * 2304 && lum / n > 0.8 && light >= 0.6 * n && (!rest || grey >= 0.55 * rest);
+    return n >= 0.9 * 2304 && lum / n > 0.8 && light >= 0.6 * n && (!rest || grey >= 0.55 * rest) && !grain(img);
+  }
+  // A light photo saved as PNG (a silver product on white, snow) passed for a screen
+  // and was shown as its negative. What is not light in a screen is drawn in a few
+  // colours (its text, lines and controls); in a photo nearly every point has its
+  // own (light, shade, the camera's grain). The picture's own pixels are looked at
+  // (not averaged as above): at least 40 points not light, and over 80 % of them of
+  // a colour of their own, and it is a photo.
+  function grain(img) {
+    var d;
+    try {
+      shotProbe.imageSmoothingEnabled = false;
+      shotProbe.clearRect(0, 0, 48, 48);
+      shotProbe.drawImage(img, 0, 0, 48, 48);
+      d = shotProbe.getImageData(0, 0, 48, 48).data;
+    } catch (e) {
+      return false;
+    } finally {
+      shotProbe.imageSmoothingEnabled = true;
+    }
+    var colours = new Set(), rest = 0;
+    for (var i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 200) continue;
+      var y = (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
+      if (y > 0.86 && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) < 24) continue;
+      rest++;
+      colours.add((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]);
+    }
+    return rest >= 40 && colours.size > 0.8 * rest;
   }
   function logoInk(ink, bright, n) { return ink >= 0.7 * n && bright <= 0.1 * n; }
   // the page says the picture is its logo: "logo" in its name or in its link's or

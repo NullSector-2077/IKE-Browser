@@ -218,9 +218,10 @@ def steps(ike, qapp, out):
         rec["read"] = yield from read(page, code)
         rec["stats"] = yield from read(page, "__STATS__", 1)
         shot(view, name)
-        if name == "anim":                     # the same panels a moment later: do they move?
-            yield 600
-            shot(view, name + "_b")
+        if name == "anim":                     # the same panels a moment later: do they move? (frames of 400 ms)
+            for suffix in ("_b", "_c", "_d"):
+                yield 230
+                shot(view, name + suffix)
         if name == "icons":
             view.setFocus()
             target = view.focusProxy() or view
