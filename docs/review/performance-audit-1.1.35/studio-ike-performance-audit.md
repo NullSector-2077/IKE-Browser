@@ -16,11 +16,100 @@ with `pacman -U` in an up-to-date Arch Linux.
 
 ## 1. Sintesi generale (per il proprietario)
 
-⟨SUMMARY-IT⟩
+**La differenza con Falkon c'è ed è stata riprodotta**: con una pagina leggera
+I.K.E. usa circa 65 MB più di Falkon; dopo aver navigato su alcuni siti reali la
+differenza sale a **circa 200–250 MB**, come hai osservato.
+
+**Da dove viene**, in ordine di grandezza:
+
+1. **Memoria già liberata ma non restituita al sistema (≈ 85–100 MB in più di
+   Falkon dopo pochi siti).** I.K.E. usa per un attimo blocchi di memoria molto
+   grandi (le "fotografie" della pagina per le anteprime delle schede e la
+   dissolvenza, il caricamento del motore AdBlock). L'allocatore di Linux
+   (glibc), dopo averli visti, smette di restituire al sistema quella memoria.
+   **Una sola riga** all'avvio (`mallopt`) la riporta al livello di Falkon:
+   misurato −185 MB nel processo principale dopo 5 siti, senza cambiare nulla
+   di ciò che si vede.
+2. **Le protezioni in ogni pagina (≈ 8–10 MB per scheda).** Lo script
+   anti-fingerprinting gira in ogni pagina e in ogni riquadro (iframe). A
+   Kontrol e Maximum le "maschere" dei font costano molto di più sulle pagine
+   piene di riquadri (≈ 5,6 MB e ≈ 150 ms di processore per riquadro, solo
+   durante il caricamento). È il prezzo della protezione: si può solo studiare
+   come farla in modo più pigro, senza indebolirla.
+3. **Il motore AdBlock con le sue 12 liste (≈ 40–45 MB).** Circa 10 MB si
+   possono risparmiare tenendo l'indice degli scriptlet in forma compatta.
+4. **L'isolamento dei siti** (un processo per sito, una scelta di sicurezza che
+   Falkon non ha): da qualche MB a qualche decina, secondo la pagina.
+5. **Python e PyQt6 non sono la causa**: un browser minimale in PyQt6 con lo
+   stesso motore usa meno memoria di Falkon.
+
+**Problemi trovati e confermati**:
+
+- **Una perdita di memoria** nelle animazioni delle icone delle schede (con gli
+  effetti attivi): ogni scheda aperta lascia dietro di sé un'animazione e un
+  pezzetto della scheda chiusa (≈ 35–50 KB), per sempre. Correzione di 2 righe.
+- **Un profilo nascosto** del controllo dei font che resta aperto dopo il primo
+  avvio (≈ 18 MB). Correzione di 2 righe.
+- **La pagina Nuova scheda non è mai a riposo** mentre è visibile: la luce del
+  logo pulsa all'infinito, ≈ 17 volte al secondo durante ogni impulso (qui, senza
+  scheda video, ≈ 45 % di un processore e ≈ 490 risvegli al secondo; con il logo
+  fermo 0,1 %). Si ferma correttamente quando la scheda è nascosta o la finestra
+  è ridotta a icona. Proposta: farla riposare dopo i primi impulsi finché non si
+  usa la pagina — **è una tua decisione estetica**.
+- Piccoli lavori ripetuti: i filtri estetici calcolati due volte per ogni
+  pagina; i controlli del Dark Engine a 0,5 / 1,5 / 4 / 10 secondi che girano
+  anche quando la pagina non è cambiata.
+
+**Il resto è sano**: a riposo I.K.E. è più silenzioso di Falkon (0,4 risvegli al
+secondo contro 14), i menu e i pannelli si aprono senza blocchi, le pagine reali
+si caricano **più in fretta** che in Falkon (−22 %, perché si scarica meno), lo
+scorrimento è altrettanto fluido, la memoria cresce in modo lineare con le
+schede, nessun timer gira senza motivo.
+
+**Dark Engine**: costa circa il 10 % in Speedometer. **Il peggioramento dal
+10,8 % al 14,7 % della 1.1.35 non si riproduce**: fra 1.1.34 e 1.1.35 la
+differenza misurata in 6 giri alternati è −0,9 %, dentro il rumore (una singola
+prova varia del 5–10 %). Le novità della 1.1.35 costano circa il 6 % del tempo
+del motore scuro, invisibile nel punteggio.
+
+**Quanto si può recuperare** senza toccare protezioni, effetti o funzioni:
+**≈ 150–200 MB** dopo un po' di navigazione, quasi tutto con la riga
+dell'allocatore e le due correzioni. Quello che resta (≈ 60–100 MB, ≈ 8–10 MB
+per scheda) è il costo dell'isolamento dei siti, delle liste ricche e delle
+protezioni in ogni pagina.
+
+**Limiti**: l'ambiente di prova non ha una scheda video vera (il disegno è
+fatto dal processore), quindi i numeri sulla grafica sono confronti, non valori
+reali; vanno verificati sul tuo PC (sezione 29).
 
 ## 1b. Summary (English)
 
-⟨SUMMARY-EN⟩
+- The gap is real and reproduced: +65 MB over Falkon on one light page,
+  **≈ +200–250 MB after real browsing** (5 sites: I.K.E. ≈ 1,230 MB, Falkon
+  ≈ 950–1,235 depending on the hour, the bare engine ≈ 1,030; 57 sites: median
+  1,200 against 1,002 MB).
+- **Python/PyQt6 cost nothing measurable** (a minimal PyQt6 browser uses less
+  than Falkon).
+- The largest recoverable item is **glibc keeping freed memory** in the main
+  process (127–189 MB after five sites, Falkon 40–100): I.K.E.'s large
+  transient blocks (page read-backs for previews and the page fade, the engine's
+  deserialisation) raise glibc's dynamic `mmap` threshold. **One `mallopt` call
+  in `ike_boot.py`: −185 MB measured**; a periodic `malloc_trim`: −160 MB.
+- **Leaks**: L-1 `polish.fade_icon` keeps an animation, closures and the closed
+  tab's view per tab (effects on); L-3 the font check keeps its
+  off-the-record profile. Both 2-line fixes.
+- **The new tab page's logo light never rests** while shown (≈ 45 % of a core
+  on llvmpipe, 490 wake-ups/s; 0.1 % with it off); it stops correctly when
+  hidden.
+- **Per-page protections**: +8–10 MB per tab; Speedometer −5.6 % (Balanced vs
+  Off); at Kontrol/Maximum ≈ 5.6 MB and 150 ms per frame (font masks).
+- **Dark Engine**: −9.9 % in Speedometer; 1.1.35 vs 1.1.34 −0.9 % (not
+  significant; the 10.8 → 14.7 % step was not reproduced). The four scheduled
+  checks are ≈ 4 % of its time; the first pass and mutation handling > 90 %.
+- At rest I.K.E. is quieter than Falkon; menus never stall; pages load 22 %
+  faster than in Falkon; growth with tabs is linear.
+- **≈ 150–200 MB recoverable** without touching protections, effects or
+  features. Roadmap in 28.
 
 ---
 
@@ -1179,4 +1268,32 @@ GPU (the new tab page, scrolling, video).
 
 ## 30. Conclusions
 
-⟨CONCLUSIONS⟩
+1. I.K.E. 1.1.35 is, at rest and in use, a well-behaved browser: three timers
+   in the interface process at rest, background tabs and hidden pages
+   stopped, menus and panels without stalls, linear growth with tabs, faster
+   page loads than Falkon. The work of 1.1.17–1.1.35 on these points holds.
+2. **The 250–300 MB over Falkon are mostly not features but the allocator.**
+   Qt WebEngine uses glibc's `malloc`; I.K.E.'s large transient blocks make
+   glibc keep 100–190 MB of freed memory after some browsing. One `mallopt`
+   line before Qt starts brings the main process to Falkon's level (−185 MB
+   measured). This is the first thing to do.
+3. Two small leaks (L-1 tab icon fades, L-3 font check's profile) and two
+   small redundancies (C-1 cosmetic filters twice, C-2 Dark Engine checks on
+   unchanged pages) are confirmed, with simple fixes.
+4. The new tab page's endless logo light is the only feature that keeps the
+   computer busy while nobody uses it; letting it rest is the owner's choice.
+5. What remains is the price of I.K.E.'s protections and is paid where the
+   protection works: ≈ 8–10 MB per tab for the page scripts, ≈ 40 MB for
+   twelve filter lists, and at Kontrol/Maximum a heavy cost on pages made of
+   frames (the font masks). These can only be made cheaper by doing the same
+   protection lazily (R-EPL1, R-K1): studies, not quick wins.
+6. The Dark Engine costs ≈ 10 % in Speedometer; the 1.1.35 regression reported
+   in the release notes is within the noise of single runs and was not
+   reproduced in six paired rounds; its scheduled checks are a small share
+   that can still be trimmed (R-DE1).
+7. Everything about the GPU (the new tab page's frames, scrolling, video, the
+   photo's texture) must be measured once on real hardware before any decision
+   that depends on it.
+
+Nothing in I.K.E. was changed for this study. The proposals of section 25 are
+for the owner to decide; the scripts in `scripts/` reproduce every measurement.
