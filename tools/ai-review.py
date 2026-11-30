@@ -301,7 +301,8 @@ def ask_reviewer(provider, system, user, env, opener, reserve, spend=None):
 
                 def meter(status, headers, usage, body, seen=seen, size=size):
                     seen.append(status)
-                    spend.note(provider, size, "review", usage=usage, headers=headers, status=status, body=body)
+                    spend.note(provider, size, "review", usage=usage, headers=headers, status=status, body=body,
+                               model=model)
             try:
                 answer = ask(system, user, opener, meter) if meter else ask(system, user, opener)
             except reserve.Stop as s:

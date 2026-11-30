@@ -898,8 +898,8 @@ def fitted(spend, provider, system, user, tokens, compact):
         room = int((cap - answer) * per) - len(system)
     if room < MIN_USER:
         return None, tokens, ("even the smallest request (the rules, the failure and the files to change: %d tokens) "
-                              "is larger than its limit per minute (%d tokens): not asked" % (
-                                  size("x" * MIN_USER, min(answer, MIN_ANSWER)), limit))
+                              "is larger than its limit per minute (%d tokens%s): not asked" % (
+                                  size("x" * MIN_USER, min(answer, MIN_ANSWER)), limit, spend.limit_source(provider)))
     small = compact(room)
     if size(small, answer) > limit:
         return None, tokens, ("the request could not be made smaller than its limit per minute (%d tokens, %d a "
@@ -1055,7 +1055,7 @@ def one_model(url, key, model, base, tokens, deadline, opener, workdir, shown, a
         def meter(status, headers, usage, body, seen=seen):
             seen.update(done=True)
             if budget is not None:
-                budget.note(provider, size, "fix", usage=usage, headers=headers, status=status, body=body)
+                budget.note(provider, size, "fix", usage=usage, headers=headers, status=status, body=body, model=model)
         try:
             answer = ask(url, key, model, messages, opener=opener, max_tokens=tokens,
                          temperature=run.get("temperature", 0.1), meter=meter, reasoning=reasoning)
