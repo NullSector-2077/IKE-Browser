@@ -302,7 +302,36 @@ Without a graphics card the GPU could not be measured; what could be said:
 
 ## 10. The browser at rest
 
-⟨IDLE⟩
+**I.K.E. at rest is very quiet — except for its new tab page.**
+
+| Situation (nothing touched) | I.K.E. | Falkon | Minimal |
+|---|---|---|---|
+| One light page, 15 s window after 30 s | 0.0–0.1 % CPU, **0.4 wake-ups/s** | 0.2–0.3 %, 14 /s | 0.0 %, 0.3 /s |
+| Kontrol / Maximum / Dark Engine, same page | 0.1–0.2 %, 3.6–3.7 /s (V8's idle tasks) | | |
+| New tab page in front | **41–46 %, 480–490 /s** (17) | | |
+| New tab page, effects off or logo light off | 0.1–0.2 %, 1–3 /s | | |
+| New tab page in a background tab / window minimized | 0.03 % / 0.0 % | | |
+| 5 / 10 / 20 / 50 tabs of local pages (one with a canvas animation and a 10 Hz timer in each six) | 0.5 / 0.9 / 0.6 / 0.1 % — 3.7 / 7.7 / 12 / 2.3 /s | 0.5 / 0.5 / 1.5 / ⟨F50⟩ % — 18 / 24 / 29 /s | 0.0 / 0.1 / 0.2 / ⟨M50⟩ % |
+| A page with a running canvas animation in front | 246–249 % (the page's own work, G) | | |
+| The same page in a background tab | 0.7–0.8 %, 61–63 /s (Chromium's throttling of background timers, F/G) | | |
+| 15 minutes, two tabs (local page + Wikipedia) | ⟨LONG⟩ | | |
+
+- The interface process has **three live timers at rest** (18) and no polling:
+  the update check (1 h), the session save (1 min), the sleep check (1 min).
+- Animations that look still do not keep timers: the shield's interference
+  animation runs only while a state is shown and the button is visible
+  (`interference.py`), the octagon's confirmation once per load, the logo's
+  pulses only while the new tab page is visible; the loading mark only while a
+  tab loads (`loadingline.py`: shown only for loads over 0.15 s).
+- **Hidden really means stopped**: minimized windows and background tabs
+  report `visibilityState = "hidden"`, and the new tab page's pulse stops.
+- What the sites do in the background (timers of a background tab) is
+  throttled by the engine as in any Chromium browser; I.K.E. adds nothing to it
+  (the background tab with a 10 Hz timer: the same 0.7 % in I.K.E. as the
+  engine's 1 Hz alignment gives).
+- Durations: 15 s, 20 s, 38–40 s windows (above), 15 minutes (⟨LONG⟩). The
+  30-minute and longer sessions asked for were not run (4); the 15-minute run
+  shows whether anything grows or wakes up over time.
 
 ## 11. Protection levels
 
