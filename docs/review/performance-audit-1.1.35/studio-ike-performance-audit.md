@@ -108,7 +108,46 @@ not affected).
 
 ## 4. Limitations of the study
 
-⟨LIMITATIONS⟩
+- **No real graphics card** (2). CPU numbers of drawing (new tab page,
+  scrolling, animations, video) are inflated, GPU memory is ordinary memory
+  here, WebGL is blocklisted on llvmpipe (Three.js and the WebGL aquarium
+  loaded but drew nothing in 3D), WebGPU is not available. The results of
+  sections 9, 16 and 17 are relative ("with/without an effect"), not absolute.
+- **No Plasma shell**: KWin alone (Wayland, virtual output). The owner's
+  Plasma adds plasmashell, KRunner and the desktop's services; I.K.E.'s Plasma
+  integration (MPRIS, KRunner, downloads) talks to D-Bus here but no Plasma
+  service answers. The program cannot restore its own minimized window on
+  Wayland, so "minimized then restored" was measured as two separate states.
+- **A shared cloud machine**: 4 vCPU shared with other work; identical runs
+  differ by 5–10 % in CPU and Speedometer and by a few MB in memory.
+  Comparisons were made **within a batch** (interleaved runs); absolute values
+  moved by up to ≈ 100 MB between batches after the compositor was restarted
+  once (2 h limit of the session's background tasks), for every browser.
+- **Real sites change while they are measured** (ads, articles, A/B tests):
+  the same tour an hour later loaded different amounts (renderers 451–775 MB
+  for the same five sites). Real-site numbers are medians over many sites,
+  compared between runs close in time.
+- **Falkon's window**: Falkon opens at ≈ 1920×1080 in a new profile (the
+  others fill the 2560×1440 screen); the first batches ran so, the later ones
+  with a KWin rule maximizing it (13 MB surface like the others). The minimal
+  browser was always maximized and is the strict reference.
+- **Not done**: Brave (not in Arch's repositories, only in the AUR: not
+  installed; Chromium 158 stands for the Chromium family); video playback quality
+  and resolution changes, fullscreen video (no hardware video decoding and no
+  GPU: meaningless here); translation, reader mode, print preview and PDF;
+  containers and workspaces; KDE Connect; sessions longer than 15 minutes;
+  sites behind a login (X, Facebook, Instagram, Discord, WhatsApp and Telegram
+  showed only their public or login pages; nothing was bypassed); MotionMark,
+  JetStream and Basemark (MotionMark measures the GPU path that does not exist
+  here; JetStream measures the JavaScript engine, identical in every Qt
+  WebEngine browser and not touched by I.K.E. except through its page scripts,
+  which Speedometer already covers).
+- **perf** could not name functions inside Qt WebEngine (Arch's build is
+  stripped and debuginfod was not used): Chromium-side hot spots are
+  identified by experiment (with/without a feature), not by symbol.
+- The **instrumented** runs (tracemalloc, heaptrack, the Dark Engine's timers)
+  change what they measure; their numbers are used only to attribute
+  shares, never as costs.
 
 ## 5. Comparison with Falkon
 
@@ -239,7 +278,27 @@ the main process at most. Load times of the five pages did not change
 
 ## 9. GPU
 
-⟨GPU⟩
+Without a graphics card the GPU could not be measured; what could be said:
+
+- Qt WebEngine has no GPU process: its GPU thread (`Chrome_InProcGp`) runs in
+  the browser's main process, for I.K.E., Falkon and the minimal browser
+  alike. Here it used ≈ 125 MB of the main process (heaptrack: libgallium 91
+  MB, libLLVM 35 MB mapped) in every Qt WebEngine browser: on a real card this
+  is video memory and driver memory instead.
+- **The work I.K.E. gives the GPU** was measured by its CPU cost on llvmpipe,
+  which is proportional to what a GPU must draw: the new tab page's logo light
+  (17 frames a second while shown, 17); the read-backs of the page for the tab
+  previews and the page fade (C-5: on a GPU a read-back also stalls the
+  pipeline, 8 ms measured in 1.1.23); the glass panes' `backdrop-filter:
+  blur(12–14px)` over the fixed 4K photo of the new tab page (`newtab.html:42,
+  52, 127`) and the `filter: blur(40px)` layer of the edit mode
+  (`newtab.html:383`), redrawn when anything under them changes.
+- Everything else of the interface is drawn by Qt in software already (the
+  widgets, the shield, the counters) and costs nothing measurable at rest.
+- Not measurable here: video decoding (VA-API), WebGL, compositing cost on old
+  GPUs. The owner's real machine (any GPU, ≥ 10 years old) is the place to
+  measure the new tab page's frames per second and the GPU's load with
+  `nvtop`/`intel_gpu_top`/`radeontop` (29).
 
 ## 10. The browser at rest
 
@@ -479,7 +538,28 @@ unchanged).
 
 ## 18. Secondary features
 
-⟨SECONDARY⟩
+What runs in the interface process at rest, from the census of live
+`QTimer`s (light page, 25 s after the start; `raw/results/anat.json.hook.json`):
+**three**, every one justified — the hourly update and history check
+(`app.py:131`), the minute's save of the session (`app.py:137`) and the
+minute's check of tabs to put to sleep (`app.py:141`). Everything else is
+event-driven:
+
+| Feature | When it works | Cost found |
+|---|---|---|
+| Plasma integration (MPRIS, KRunner, downloads) | `plasma.py:162`: a 1 s poll **only while media plays** (`_poll.start()` at play, `stop()` at pause) | none at rest |
+| Password manager | its script (21 KB) in the main frame only, ApplicationWorld, at DocumentReady; it stops watching once a login is filled (1.1.13) | ≈ 1 isolated world per page |
+| Vault lock | a timer only while the vault is open (`vaultlock.py:70`) | none at rest |
+| Page watcher | a 60 s timer only when watches exist (`watcher.py:99,116`) | none without watches |
+| Incompatibility diagnosis (`incompat.py`) | single shots after evidence (`_schedule`), a capped number of probes per page (`MAX_PROBES`) | event-driven |
+| Tab sleep | the minute's check above; suspends after 60 min | positive: −50 MB per sleeping tab (1.1.23's measure) |
+| Favicons | `refresh_windows` 800 ms after a burst of icons (`app.py:93`); a refresh ≈ 2.5 ms since 1.1.35 | fine |
+| User scripts | their index written 1.5 s after a change (`userscripts.py:525`) | none at rest |
+| Weather, clock, greeting (new tab page) | once a minute while the page is shown | not measurable |
+| Updater | once a day | none |
+| Font check (`fontcheck.py`) | 15 s after a start without a cached answer (a first start, a font change) | ⟨FONTCHECK⟩ |
+| Media check (`mediacheck.py`) | once, its page and profile deleted afterwards (`_finish`) | none |
+| Site resources window (Shift+Esc) | a 5 s check only while open or while a limit is set | none by default |
 
 ## 19. Real sites
 
