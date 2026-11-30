@@ -95,7 +95,7 @@
 #
 # At most two automatic fixes a day for one failure on main, the automatic fix's branch, the daily
 # candidate and the security branches (FIX_ATTEMPTS_MAIN, tools/autofix-plan.py MAX_ATTEMPTS), again
-# the next day; FIX_ATTEMPTS (4) a day on the isolated candidates. Needs the
+# the next day; FIX_ATTEMPTS (32) a day on the isolated candidates. Needs the
 # repository secret GEMINI_API_KEY; the repository variable AUTOFIX_MODEL may
 # choose the model (empty: the CLI's default). See docs/MAINTENANCE.md.
 name: Automatic fix
