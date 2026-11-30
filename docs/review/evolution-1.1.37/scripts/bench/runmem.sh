@@ -12,8 +12,8 @@ for r in $ROUNDS; do for n in $NS; do for c in $CONFIGS; do
     ike136) args="ike --app /work/ike-old" ;;
     ike137) args="ike --app /work/ike" ;;
     ike137-max) args="ike --app /work/ike --settings {\"shield_level\":\"maximum\"}" ;;
-    chromium) export CHROME_OZONE=--ozone-platform=x11; args="chromium" ;;
-    firefox) args="firefox"; XENV=MOZ_ENABLE_WAYLAND=0 ;;
+    chromium|brave) export CHROME_OZONE=--ozone-platform=x11; args="$c" ;;
+    firefox|librewolf) args="$c"; XENV=MOZ_ENABLE_WAYLAND=0 ;;
     falkon) args="falkon" ;;
   esac
   python3 /opt/audit/bin/bench.py $args $OUT/${c}_n${n}_$r.json --settle ${SETTLE:-45} --samples 3 --env $XENV --urls $urls > $OUT/${c}_n${n}_$r.txt 2>&1

@@ -55,21 +55,44 @@ elif b == "falkon":
     cmd = ["falkon", "--no-remote"] + a.urls
 elif b == "minimal":
     cmd = ["python3", "/opt/audit/bin/minimal_browser.py"] + a.urls
-elif b == "chromium":
-    cmd = ["chromium", "--user-data-dir=" + home + "/chromium", "--no-first-run", "--no-default-browser-check",
-           os.environ.get("CHROME_OZONE", "--ozone-platform=wayland"), "--password-store=basic", "--start-maximized"] + ([os.environ["CHROME_RDP"]] if os.environ.get("CHROME_RDP") else []) + a.urls
-elif b == "firefox":
+elif b in ("chromium", "brave"):
+    cmd = [{"chromium": "chromium", "brave": "/opt/browsers/brave/opt/brave.com/brave/brave"}[b], "--user-data-dir=" + home + "/chromium", "--no-first-run", "--no-default-browser-check",
+           os.environ.get("CHROME_OZONE", "--ozone-platform=wayland"), "--password-store=basic", "--start-maximized"] + ([os.environ["CHROME_RDP"]] if os.environ.get("CHROME_RDP") else []) + (["--proxy-server=http://" + os.environ["BENCH_PROXY"]] if os.environ.get("BENCH_PROXY") else []) + a.urls
+elif b in ("firefox", "librewolf", "mullvad", "tor"):
     prof = home + "/ff"
     os.makedirs(prof)
-    open(prof + "/user.js", "w").write("\n".join('user_pref("%s", %s);' % kv for kv in [
+    prefs = [
         ("browser.shell.checkDefaultBrowser", "false"), ("datareporting.policy.dataSubmissionEnabled", "false"),
         ("toolkit.telemetry.reportingpolicy.firstRun", "false"), ("browser.aboutwelcome.enabled", "false"),
         ("browser.startup.homepage_override.mstone", '"ignore"'), ("trailhead.firstrun.didSeeAboutWelcome", "true"),
-        ("app.normandy.enabled", "false"), ("browser.newtabpage.enabled", "false")]) + "\n")
-    cmd = [os.environ.get("FIREFOX_BIN", "firefox"), "--profile", prof, "--no-remote"] + a.urls
+        ("app.normandy.enabled", "false"), ("browser.newtabpage.enabled", "false")]
+    if b in ("mullvad", "tor"):   # the local test pages are plain http: HTTPS-Only mode (their default) off here
+        prefs += [("dom.security.https_only_mode", "false"), ("dom.security.https_only_mode_pbm", "false"),
+                  ("browser.privatebrowsing.autostart", "false")]
+    if b == "tor":       # the browser without the Tor network (its cost is apart): no Tor, no proxy
+        prefs += [("extensions.torlauncher.start_tor", "false"), ("network.proxy.type", "0"),
+                  ("network.proxy.socks_remote_dns", "false"), ("torbrowser.settings.quickstart.enabled", "true"),
+                  ("extensions.torbutton.use_nontor_proxy", "true"), ("network.proxy.allow_hijacking_localhost", "false")]
+    if os.environ.get("BENCH_PROXY"):        # through the logging proxy (study of the requests)
+        h, _, pt = os.environ["BENCH_PROXY"].rpartition(":")
+        prefs += [("network.proxy.type", "1"), ("network.proxy.http", '"%s"' % h), ("network.proxy.http_port", pt),
+                  ("network.proxy.ssl", '"%s"' % h), ("network.proxy.ssl_port", pt),
+                  ("network.proxy.allow_hijacking_localhost", "false")]
+    open(prof + "/user.js", "w").write("\n".join('user_pref("%s", %s);' % kv for kv in prefs) + "\n")
+    for f in ("cert9.db", "key4.db"):          # the container proxy's CA (its TLS is re-terminated)
+        if os.path.exists("/home/tester/.pki/nssdb/" + f):
+            shutil.copy("/home/tester/.pki/nssdb/" + f, prof + "/" + f)
+    binary = {"firefox": os.environ.get("FIREFOX_BIN", "firefox"),
+              "librewolf": "/opt/browsers/librewolf/librewolf/librewolf",
+              "mullvad": "/opt/browsers/mullvad/mullvad-browser/Browser/mullvadbrowser",
+              "tor": "/opt/browsers/tor/tor-browser/Browser/firefox.real"}[b]
+    cmd = [binary, "--profile", prof, "--no-remote"] + a.urls
 else:
     raise SystemExit("unknown browser")
 
+if os.environ.get("BENCH_PROXY") and b in ("ike", "falkon", "minimal"):
+    env["QTWEBENGINE_CHROMIUM_FLAGS"] = (env.get("QTWEBENGINE_CHROMIUM_FLAGS", "") + " --proxy-server=http://" + os.environ["BENCH_PROXY"]).strip()
+    env["https_proxy"] = env["HTTPS_PROXY"] = "http://" + os.environ["BENCH_PROXY"]
 if os.environ.get("WRAP"):
     cmd = os.environ["WRAP"].split() + cmd
 log = open(a.out + ".log", "w")

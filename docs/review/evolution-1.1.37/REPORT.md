@@ -454,3 +454,196 @@ speed):
 - GPU and network services run inside the browser process [D].
 - The engine's form-interaction rule for discarding is not fed [M].
 - No per-site Local Network Access permission [D].
+
+## 10. Second round of the study (2026-11-30, evening)
+
+The owner (after the first round): finish the study and list the solutions;
+memory and CPU belong to the performance session (findings about them are
+sent there, `PROGRESS.md`); implementations come later, on the owner's word.
+So this round measures and proposes; it changes no code.
+
+### 10.1 I.K.E.'s own connections [M]
+
+A logging proxy (`scripts/net/logproxy.py`: host names only, never content)
+in front of I.K.E. with a new profile and default settings, 4 minutes (start,
+new tab page, the first checks, rest; `scripts/net/study_own_connections.py`):
+
+| Host | When | Documented in README's "External services" |
+|---|---|---|
+| versionhistory.googleapis.com | at start | yes |
+| easylist.to, ublockorigin.github.io, malware-filter.gitlab.io, easylist-downloads.adblockplus.org, secure.fanboy.co.nz | at start (lists) | yes ("filter list sites …") |
+| raw.githubusercontent.com | at start | **partly**: Dark Reader's lists are listed; **Brave's debounce list** (`ike/debounce.py`, fetched daily by the browser since 1.1.34) is not |
+| www.startpage.com | at start | yes (the search engines' icons) |
+
+Nothing else: no telemetry, no other Google host, nothing at rest. The one
+finding is a documentation gap (proposal P-7).
+
+### 10.2 Trackers that reach the network: I.K.E. against the other browsers [M]
+
+Twelve real news and shopping sites (Italian, British, US, German, French),
+opened as tabs, 75 s, two rounds, each browser with a fresh profile and its
+default settings, every connection logged by the same proxy
+(`scripts/net/runtrack.sh`). The hosts were sorted by two lists: Disconnect's
+(the base of Firefox's tracking protection, independent of I.K.E.) and
+EasyList + EasyPrivacy's domain rules (the lists I.K.E. and Brave use: biased
+in their favour, shown for completeness). Medians of the two rounds:
+
+| Browser | hosts contacted | trackers (Disconnect) | ads and trackers (EasyList + EasyPrivacy) |
+|---|---|---|---|
+| **I.K.E. Maximum** | 146 | **17** | 12 |
+| **I.K.E. Balanced** | 152 | **19** | 15 |
+| LibreWolf 161 (uBlock Origin built in) | 177 | 41 | 45 |
+| Brave 1.100 (Chromium 158), shields default | 204 | 60 | 59 |
+| Falkon 26.08 (its AdBlock, EasyList) | 208 | 62 | 61 |
+| Firefox 161, standard tracking protection | 281 | 107 | 107 |
+| Chromium 158 | 397 | 223 | 214 |
+
+I.K.E. lets the fewest trackers reach the network, a third of LibreWolf's and
+Brave's. Limits: a connection is counted, not what was sent on it (see
+10.3); nobody accepted or refused the cookie banners by hand; page breakage
+is not measured here (the web compatibility campaign of 2026-11-28 is the
+reference for that); Mullvad and Tor Browser are not in the table (their
+HTTPS-only mode and Tor's network need a set-up of their own).
+
+### 10.3 Preconnect hints open connections to blocked trackers [M, S] — Qt limit
+
+Several of the 17–19 trackers above are hosts I.K.E. blocks
+(`securepubads.g.doubleclick.net`, `www.googletagservices.com`,
+`connect.facebook.net`). A local page with only hints
+(`scripts/net/study_preconnect.py`) shows why: `<link rel=preconnect>` to
+doubleclick and google-analytics opened a connection to each, at Off,
+Balanced and Maximum alike. No request is made (no cookie, no address, no
+referrer), but the tracker's server sees the user's IP address, the host name
+and the time. Cause [S]: Blink sends the hint to the browser's
+`SimpleNetworkHintsHandlerImpl`, which Qt binds unconditionally
+(`content_browser_client_qt.cpp`), and it goes straight to
+`NetworkContext::PreconnectSockets`, never through the request interceptor;
+Qt 6.140 has no setting for it. Not solvable in I.K.E.'s code without
+removing hints before Blink reads them, which a page script cannot do in time
+(the parser acts on the element at once). To do: report it to Qt (a setting,
+or the interceptor asked for preconnects) — proposal P-8.
+
+### 10.4 HSTS as a cross-site identifier [M, S] — gap, native fix found
+
+`scripts/storage/hsts_server.py` + `study_hsts.py`: a tracker on `a.test`
+loads `https://bN.t.test/set` for each 1-bit of an identifier (the answer
+carries `Strict-Transport-Security`); on `b.test` it loads
+`http://bN.t.test/probe` for every bit, and a probe that arrives over https
+reads 1.
+
+| Engine | written | read on another site |
+|---|---|---|
+| I.K.E. (Qt WebEngine 6.140), Off, Balanced, Maximum | 10110010 | **10110010** (the whole identifier) |
+| I.K.E. with `HstsTopLevelNavigationsOnly` on, every level | 10110010 | 00000000 |
+| Chromium 158, Brave 1.100 (`scripts/storage/hsts_chrome.sh`) | 10110010 | 00000000 |
+
+Cause [S]: Chromium's `HstsTopLevelNavigationsOnly` (only a top-level
+navigation is upgraded by HSTS; `transport_security_state.cc`) is disabled by
+default in Qt's Chromium 140. What it costs: a plain-http sub-resource of a
+plain-http page is no longer upgraded by remembered HSTS (the page is
+insecure anyway; on https pages the engine upgrades mixed content itself).
+Proposal P-1: turn it on with the other privacy features, test it the same
+way, and check that top-level navigations are still upgraded.
+
+### 10.5 What Chromium launched between 140 and 158 that Qt's 140 has off [S]
+
+A comparison of the feature defaults in Qt's Chromium 140 and Chromium
+158.0.8127.88 (`net/base`, `services/network`, `content`, `blink`,
+`content_settings` feature files), filtered for security and privacy. Each is
+a candidate, to be measured like 10.4 before any change:
+
+| Feature | What it does | Note |
+|---|---|---|
+| `CapReferrerToOriginOnCrossOrigin` | caps every cross-origin referrer (header and `document.referrer`) to the origin, whatever the page's policy | measured, 10.7: I.K.E. trims only the header of sub-resources; a navigation and `document.referrer` gave the next site the full address — proposal P-2 |
+| `DataUrlWorkerOpaqueOrigin` | a `data:` worker gets an opaque origin (security) | interacts with fingerprint.js's worker prelude: needs the worker tests (P-3) |
+| `WebRtcPqcForDtls` | post-quantum key exchange for WebRTC's DTLS | security; compatibility to check with real calls (P-3) |
+| `DIPS` (bounce tracking mitigation) | Chromium's own | Qt turns it off on purpose (`!BUILDFLAG(IS_QTWEBENGINE)`); I.K.E.'s `bounce.py` does the job |
+| `SplitCacheByNetworkIsolationKey`, `PartitionConnectionsByNetworkIsolationKey` | partitioning | confirmed enabled for Chrome by field trial (Chromium's `fieldtrial_testing_config.json`); on in I.K.E. (PR #293, 1.1.30) |
+
+### 10.6 Speedometer 3.1 with Brave and LibreWolf [M]
+
+Same harness as 5.1, three rounds interleaved with I.K.E. (new, Balanced) as
+the reference:
+
+| Browser | per round | median |
+|---|---|---|
+| I.K.E. new, Balanced | 9.31 9.00 9.03 | 9.03 |
+| Brave 1.100 (Chromium 158) | 16.9 16.9 16.3 | 16.9 |
+| LibreWolf 161 | 10.8 (error) 9.91 | ≈ 10.4 (two valid runs; one run stopped with a test error) |
+
+Brave is faster than Arch's own Chromium 158 here (12.8, 5.1): its official
+build is optimised with profiles, Arch's package is not (not measured further).
+LibreWolf turns on Firefox's fingerprinting resistance, which coarsens the
+timers Speedometer measures with: its figure is less reliable than Firefox's.
+Mullvad Browser and Tor Browser were left out for the same reason (and their
+HTTPS-only mode refuses the local test pages; with it off Mullvad still did
+not open them here).
+
+### 10.7 The full address of a page given to the next site [M] — gap, native fix found
+
+`scripts/net/study_referrer.py`: a page of `a.test` at
+`/secret/page?token=42` with `<meta name=referrer content=unsafe-url>` loads a
+picture of `b.test`, then goes to `b.test`.
+
+| | picture's Referer | navigation's Referer | `document.referrer` on `b.test` |
+|---|---|---|---|
+| I.K.E. Balanced and Maximum, as now | `http://a.test/` (I.K.E. trims it) | **`http://a.test/secret/page?token=42`** | **`…/secret/page?token=42`** |
+| with `CapReferrerToOriginOnCrossOrigin` | `http://a.test/` | `http://a.test/` | `http://a.test/` |
+
+Pages that ask for `unsafe-url` (some analytics and affiliate set-ups) hand
+the next site the path and query of the page the user was on, tokens
+included, at every level; I.K.E.'s own trimming covers only sub-resources.
+The native feature closes it for the header and for `document.referrer`
+alike. Same-site navigations keep their full referrer (it is a
+cross-origin cap).
+
+### 10.8 Memory with Brave and LibreWolf [M]
+
+Same method as 5.2 (2 runs each; sent to the performance session):
+
+| Browser | 5 tabs (MB) | 20 tabs (MB) |
+|---|---|---|
+| I.K.E. new, Balanced (this batch) | 820 | 1,326 |
+| Brave 1.100 | 658 | 1,083 |
+| LibreWolf 161 | 712 | 927 |
+
+## 11. Proposals, for the owner's decision (none built in this round)
+
+In order of benefit for effort. "Native" means an engine switch of Qt's own
+Chromium, no page script; each would come with a test that fails without it,
+like PR #293's.
+
+| # | Proposal | Kind | Benefit | Risk / cost | Evidence |
+|---|---|---|---|---|---|
+| P-1 | `HstsTopLevelNavigationsOnly` on | native, 1 line | closes HSTS as a cross-site identifier (8 of 8 bits read today, 0 with it); top-level HSTS still upgrades | an http sub-resource of an http page is no longer upgraded by remembered HSTS | 10.4 |
+| P-2 | `CapReferrerToOriginOnCrossOrigin` on (from Balanced up, or every level) | native, 1 line | the next site no longer gets the page's path and query | a site that relies on the full cross-site referrer (rare; Firefox and Brave already cap) | 10.7 |
+| P-3 | `DataUrlWorkerOpaqueOrigin`, `WebRtcPqcForDtls` on (Chromium launched both by 158) | native | security hardening of `data:` workers; post-quantum WebRTC | the first interacts with the fingerprinting protection's workers: needs the worker tests; the second real calls | 10.5 |
+| P-4 | CHIPS (partitioned third-party cookies) allowed from Balanced up | I.K.E.'s cookie filter | embedded services that need a cookie work, no cross-site tracking (measured partitioned) | loosens a level's behaviour: the owner's decision | 4.1, 7 |
+| P-5 | Maximum's memory (font masks per document, ≈ 380 MB over Balanced with 20 tabs) | performance session | the largest memory gap | protection must stay identical | 5.2, sent |
+| P-6 | I.K.E.'s own downloads through Qt's network stack | code | same TLS fingerprint as the pages, Plasma's proxy | touches the update chain (tier B) | 4.4 |
+| P-7 | README's "External services": Brave's debounce list (raw.githubusercontent.com, daily since 1.1.34) | docs | the list of hosts complete | none | 10.1 |
+| P-8 | Report to Qt: preconnect hints bypass the request interceptor | upstream | a blocked tracker gets no connection either | none for I.K.E. | 10.3 |
+| P-9 | Measure on the owner's PC: GPU, video, scrolling, Certificate Transparency, ECH, WebRTC | measurement | what this container cannot show | — | 9 |
+
+## Sintesi del secondo giro (italiano)
+
+- **Connessioni di I.K.E.**: verificate una per una; nessuna telemetria. Manca
+  solo una riga nella documentazione (la lista "debounce" di Brave, scaricata
+  ogni giorno).
+- **Tracciatori sui siti reali** (12 siti, elenco indipendente): I.K.E. ne
+  lascia arrivare in rete 19 a Balanced e 17 a Maximum; LibreWolf 41, Brave
+  60, Firefox 107, Chromium 223. È il risultato migliore del confronto.
+- **Tre lacune nuove trovate e misurate, due con la cura nativa pronta**:
+  1. **HSTS come supercookie**: un tracciatore scrive un codice nella memoria
+     HTTPS e lo rilegge da un altro sito (8 bit su 8, anche a Maximum).
+     Chromium 158 e Brave no. Cura: un interruttore del motore (P-1).
+  2. **Indirizzo completo passato al sito successivo** quando la pagina lo
+     chiede, anche a Maximum. Cura: un interruttore del motore (P-2).
+  3. **Preconnect**: le pagine possono far aprire una connessione verso un
+     tracciatore bloccato (vede l'IP, non riceve dati). È un limite di Qt,
+     da segnalare a Qt (P-8).
+- **Velocità**: Brave 16,9 e LibreWolf ≈ 10,4 su Speedometer; I.K.E. 9,0.
+  **Memoria con 20 schede**: LibreWolf 0,93 GB, Brave 1,08, I.K.E. 1,33.
+  La memoria è della sessione prestazioni: le ho mandato i numeri.
+- **Proposte** (sezione 11): tutte da decidere con te; nessuna è stata
+  applicata in questo giro.
