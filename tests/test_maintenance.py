@@ -1414,3 +1414,25 @@ def test_a_run_that_never_ran_does_not_hide_the_real_one():
     running = dict(real, id=45035999999, status="in_progress", conclusion=None, created_at="2026-11-22T16:00:00Z")
     jobs[running["id"]] = []
     assert ledger_tool.run_info("o/r", "tests.yml", api([real, never, running]), sha=sha)["id"] == running["id"]
+
+
+def test_the_ledger_closes_what_is_gone_or_superseded():
+    """The audit of 2026-11-29 (I): the ledger as things really are. An open update of a component that left
+    I.K.E., and an older version of a component whose newer one is reported today, are finished with their
+    reason at once, not left open for STALE_DAYS; the rest is untouched."""
+    def rec(rid, installed, available):
+        return {"id": rid, "kind": "crate", "name": rid.split(":", 1)[1], "installed": installed,
+                "available": available, "result": "update available", "origin": ["ike-adblock/Cargo.lock"]}
+    day1 = {"components": [rec("crate:psl", "2.1.264", "2.1.265"), rec("crate:gone", "1.0.0", "1.1.0"),
+                           rec("crate:still", "3.0.0", "3.1.0")]}
+    ledger = ledger_tool.update(None, {"components": []}, now=DAY1)              # the first run knows nothing
+    ledger = ledger_tool.update(ledger, day1, now=DAY1 + dt.timedelta(hours=1))
+    e = ledger["entries"]
+    assert {k for k in e} >= {"crate:psl@2.1.265", "crate:gone@1.1.0", "crate:still@3.1.0"}
+    day2 = {"components": [rec("crate:psl", "2.1.264", "2.1.266"), rec("crate:still", "3.0.0", "3.1.0")]}
+    ledger = ledger_tool.update(ledger, day2, now=DAY2)
+    e = ledger["entries"]
+    assert e["crate:psl@2.1.265"]["state"] == "passed" and "superseded by 2.1.266" in e["crate:psl@2.1.265"]["reason"]
+    assert e["crate:psl@2.1.266"]["state"] in ledger_tool.OPEN_STATES
+    assert e["crate:gone@1.1.0"]["state"] == "passed" and "no longer part of I.K.E." in e["crate:gone@1.1.0"]["reason"]
+    assert e["crate:still@3.1.0"]["state"] in ledger_tool.OPEN_STATES                # reported today: kept open
