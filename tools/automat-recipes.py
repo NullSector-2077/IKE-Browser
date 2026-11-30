@@ -24,7 +24,8 @@ records that this recipe failed for this error, so it is not tried again for it)
    moved to a new name) is read, in the ordinary modules of I.K.E. only (never a protected one: there an
    AI adds the branch the static guard allows), where Python reads it as an attribute, ``a.x`` becoming
    ``(a.x if hasattr(a, "x") else a.y)``: the same code with today's release, the new name with the next.
-   Code that already reads both is left as it is.
+   Code that already reads both is left as it is. At most five files an attempt (the patch checker's limit),
+   the files the failure names first; the next attempt takes the rest.
 
 (Until 1.1.30 a fourth recipe re-anchored a builder's patch of Dark Reader's engine; the engine left
 I.K.E. and with it the only builder with such patches.)
@@ -195,14 +196,21 @@ def upstream_pairs(upstream):
     return sorted((old, sorted(news)[0]) for old, news in found.items() if len(news) == 1)
 
 
-def upstream_renamed(upstream, workdir, files):
+MAX_RECIPE_FILES = 5     # tools/check-autofix-patch.py MAX_FILES: one attempt changes at most this many files
+
+
+def upstream_renamed(upstream, workdir, files, limit=MAX_RECIPE_FILES):
     """(changed files, summary) after reading every declared rename from both releases in the given Python
-    files of I.K.E.; None when the upstream change declares none or no file uses one."""
+    files of I.K.E., at most ``limit`` files, in the order given (the files the failure names first: the next
+    attempt takes the rest, as what is done already is left as it is); None when the upstream change declares
+    none or no file uses one."""
     pairs = upstream_pairs(upstream)
     if not pairs:
         return None
     changed, lines, used = {}, 0, []
     for name in files:
+        if len(changed) >= limit:
+            break
         path = Path(workdir) / name
         if not name.endswith(".py") or not path.is_file() or path.is_symlink() or path.stat().st_size > MAX_FILE:
             continue
@@ -332,7 +340,9 @@ def main(argv=None):
             elif recipe == "upstream-renames" and not a.builder and not a.lists:
                 # every ordinary module of I.K.E. (a silent break names no file), never a protected one
                 guard = _tool("fix-guard")
+                named = list(dict.fromkeys(related + _tool("automat-route").code_files(error_part(failure))))
                 files = sorted(str(p.relative_to(workdir)) for p in (workdir / "ike").glob("*.py"))
+                files = sorted(files, key=lambda f: (f not in named, named.index(f) if f in named else 0, f))
                 files = [f for f in files if guard.tier(f) == "" and reserve.editable(f, a.allow_adblock)]
                 got = upstream_renamed(upstream, workdir, files)
                 summary = got[1] if got else None

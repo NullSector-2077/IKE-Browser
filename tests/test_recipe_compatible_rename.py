@@ -152,3 +152,23 @@ def test_the_drills_notes_reach_the_silent_breaks_never_a_protected_module(tmp_p
             for line in text.splitlines():
                 assert not (word.search(line) and "hasattr" not in line), (name, line)
     assert (tmp_path / "ike" / "webview.py").read_text() == (ROOT / "ike" / "webview.py").read_text()
+
+
+def test_at_most_five_files_an_attempt_the_named_ones_first(tmp_path):
+    """The drill of 2026-11-30: the recipe read eight files and the patch checker refused it (at most five an
+    attempt). It now takes five, the files the failure names first; the next attempt takes the rest."""
+    rec = load()
+    assert rec.MAX_RECIPE_FILES == 5
+    (tmp_path / "ike").mkdir()
+    names = ["ike/m%d.py" % i for i in range(8)]
+    for n in names:
+        (tmp_path / n).write_text("def f(m):\n    return m.serialise()\n")
+    up = {"changes": [{"renames": [["serialise", "serialize"]]}]}
+    order = ["ike/m7.py", "ike/m6.py"] + names[:6]
+    first, _ = rec.upstream_renamed(up, tmp_path, order)
+    assert len(first) == 5 and {"ike/m7.py", "ike/m6.py"} <= set(first)
+    second, _ = rec.upstream_renamed(up, tmp_path, order)
+    assert len(second) == 3 and not set(first) & set(second)
+    assert rec.upstream_renamed(up, tmp_path, order) is None
+    wf = (ROOT / ".github" / "workflows" / "autofix.yml").read_text()
+    assert "remembered-fix|upstream-renames|renamed-symbol|re-anchor)" in wf    # the workflow keeps its fix

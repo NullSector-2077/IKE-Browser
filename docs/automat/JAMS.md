@@ -272,6 +272,21 @@ next to the code it guards.
 - **Guard**: `tests/test_gemini_api_first.py`.
 - **Rule**: a provider that never produced an answer is first a question about whether it can run at all.
 
+### 21. The recipe that read the release notes changed too many files at once (2026-11-30)
+
+- **Sign**: the Qt drill's first attempt on 1.1.35: "upstream-renames: its result was refused (... too many files
+  changed by the AI: 8 (at most 5))"; the narrower `renamed-symbol` made the fix instead.
+- **Cause**: the new recipe read every declared rename in every ordinary module (eight of them use the renamed
+  names, `ike/battery.py` too, which no break of the drill lists), and an attempt may change at most five files
+  (`tools/check-autofix-patch.py`). The workflow did not know the recipe's name either.
+- **Done**: at most five files an attempt, the files the failure names first; the next attempt takes the rest
+  (what is done is left as it is). `autofix.yml` keeps an `upstream-renames` fix like the other recipes' fixes.
+- **Still to watch**: a pull request's AI and recipe commits together may change at most eight files
+  (`tools/fix-guard.py` MAX_FILES). A release that renames names used in nine modules would stop there; that limit
+  is a protection, and changing it is for a person to decide, not for AUTOMAT.
+- **Guard**: `tests/test_recipe_compatible_rename.py`.
+- **Rule**: a recipe obeys every limit an AI's fix obeys; when its work is bigger, it is split over attempts.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
