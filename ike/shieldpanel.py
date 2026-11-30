@@ -565,6 +565,10 @@ class ShieldButton(QToolButton):
     def showEvent(self, event):
         super().showEvent(event)
         self._trail_wake()
+        # 1.1.37 (the owner: less processor time): the button paints the address field's own background
+        # under itself, so a picture of its effects stops at the button: before, each one repainted the
+        # address field and the toolbar behind it too (the field is a flat colour there, its Base)
+        self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent, True)
 
     def _paint_trail(self, p):
         """The light on the rails: a short bright stretch in the level's colour, fading behind it."""
@@ -651,6 +655,8 @@ class ShieldButton(QToolButton):
         option.icon = QIcon()
         option.text = ""
         p = QPainter(self)
+        field = self.parentWidget() or self
+        p.fillRect(event.rect(), field.palette().brush(QPalette.ColorRole.Base))
         self.style().drawComplexControl(QStyle.ComplexControl.CC_ToolButton, option, p, self)
         side = min(self.width(), self.height(), self.iconSize().height())
         rtl = self.isRightToLeft()
