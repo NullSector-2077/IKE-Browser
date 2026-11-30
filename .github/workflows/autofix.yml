@@ -804,7 +804,7 @@ jobs:
             || echo "::warning::the recipes stopped: the AIs are asked as usual"
           recipe=$(python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d["recipe"] if d.get("result") == "ok" else "")' "$out/recipe.json" 2> /dev/null || true)
           case "$recipe" in
-            remembered-fix|renamed-symbol|re-anchor)
+            remembered-fix|upstream-renames|renamed-symbol|re-anchor)
               # kept as the fix of this attempt: the next steps check it once more; no AI is asked
               printf '{"result": "ok", "model": "%s", "message": "", "detail": "", "author": "Recipe / %s"}' \
                 "$recipe" "$recipe" > "$out/status.json"
