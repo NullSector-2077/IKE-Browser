@@ -2524,7 +2524,7 @@ never touched.
    the isolated candidates (`automation/update/<id>`, `automation/builder/<id>`,
    `automation/update/arch-testing-<date>`, and since 2026-11-22 the filter
    lists' `automation/update/lists-<date>`, in lists mode) a failure is fixed up to
-   `FIX_ATTEMPTS` times (`tools/ai-providers.py`, a person's file, today 4).
+   `FIX_ATTEMPTS` times (`tools/ai-providers.py`, a person's file, today 32: the owner, 2026-11-30).
    Each attempt is a new run of the automatic fix with a **fresh context**:
    the agent gets only the earlier fix, the new test logs and its summary, as
    data; the tests run again after each. Attempt *n* starts with the *n*-th
