@@ -118,11 +118,34 @@
   var tries = 0, done = false;
   var idle = window.requestIdleCallback ? function (f) { window.requestIdleCallback(f, { timeout: 1000 }); }
                                         : function (f) { setTimeout(f, 0); };
+  // The generic look reads every button's text: it is done again only when the page changed since the
+  // last one (a node added or removed, an attribute changed, a style sheet or picture loaded, a
+  // transition or animation ended, the window resized), and anyway every fourth try and at the last
+  // (a banner shown by what tells nothing). The look for the known platforms, one query, every time.
+  var changed = true, watch = null;
+  function touched() { changed = true; }
+  try {
+    watch = new MutationObserver(touched);
+    watch.observe(document, { childList: true, subtree: true, attributes: true });
+  } catch (e) { watch = null; }
+  ['load', 'transitionend', 'animationend'].forEach(function (t) { document.addEventListener(t, touched, true); });
+  window.addEventListener('resize', touched);
+  function stop() {
+    if (watch) { try { watch.disconnect(); } catch (e) {} watch = null; }
+    ['load', 'transitionend', 'animationend'].forEach(function (t) { document.removeEventListener(t, touched, true); });
+    window.removeEventListener('resize', touched);
+  }
+  function generic() {
+    if (!changed && tries % 4 !== 0 && tries < 24 && watch) return false;
+    changed = false;
+    return tryGeneric();
+  }
   function attempt() {
     if (done) return;
     tries++;
-    if (tryKnown() || tryGeneric()) { done = true; return; }
+    if (tryKnown() || generic()) { done = true; stop(); return; }
     if (tries < 24) setTimeout(function () { idle(attempt); }, tries < 8 ? 400 : 1000);
+    else stop();
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () { idle(attempt); });
