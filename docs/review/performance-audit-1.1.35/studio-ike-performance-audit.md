@@ -486,7 +486,7 @@ Without a graphics card the GPU could not be measured; what could be said:
 | 5 / 10 / 20 / 50 tabs of local pages (one with a canvas animation and a 10 Hz timer in each six) | 0.5 / 0.9 / 0.6 / 0.1 % — 3.7 / 7.7 / 12 / 2.3 /s | 0.5 / 0.5 / 1.5 / 0.2 % — 18 / 24 / 29 / 29 /s | 0.0 / 0.1 / 0.2 / 0.1 % — 1 / 2 / 4 / 5 /s |
 | A page with a running canvas animation in front | 246–249 % (the page's own work, G) | | |
 | The same page in a background tab | 0.7–0.8 %, 61–63 /s (Chromium's throttling of background timers, F/G) | | |
-| 15 minutes, two tabs (local page + Wikipedia) | ⟨LONG⟩ | | |
+| 15 minutes, two tabs (local page + Wikipedia), memory every 30 s | **0.01 %, 0.3 /s; 743–745 MB, flat** | 0.27 %, 14.3 /s; 692–702 MB | 0.00 %, 0.2 /s; 558 MB, flat |
 
 - The interface process has **three live timers at rest** (18) and no polling:
   the update check (1 h), the session save (1 min), the sleep check (1 min).
@@ -501,9 +501,9 @@ Without a graphics card the GPU could not be measured; what could be said:
   throttled by the engine as in any Chromium browser; I.K.E. adds nothing to it
   (the background tab with a 10 Hz timer: the same 0.7 % in I.K.E. as the
   engine's 1 Hz alignment gives).
-- Durations: 15 s, 20 s, 38–40 s windows (above), 15 minutes (⟨LONG⟩). The
-  30-minute and longer sessions asked for were not run (4); the 15-minute run
-  shows whether anything grows or wakes up over time.
+- Durations: 15 s, 20 s, 38–40 s windows (above) and 15 minutes: over 15
+  minutes nothing grew (±2 MB) and nothing woke up more often. The 30-minute
+  and longer sessions asked for were not run (4).
 
 ## 11. Protection levels
 
@@ -1058,7 +1058,10 @@ Interface responsiveness during these operations: (15).
 
 ### 21.4 Long session
 
-⟨LONG⟩
+15 minutes untouched with two tabs, memory every 30 s (`raw/results/final/long_*`):
+I.K.E. 743–745 MB (flat), Falkon 692–702 MB, minimal 558 MB (flat); CPU 0.01 %,
+0.27 %, 0.00 %. Nothing accumulates at rest; the growth found (L-1, L-2) comes
+with use, not with time.
 
 ## 22. Confirmed memory leaks
 
