@@ -23,6 +23,30 @@ picture or animation changed.
   fonts found by measuring text are the same in the page, its frames, empty
   frames (by canvas and by their own text, also after their font set was
   emptied) and every kind of worker.
+- **The protection against fingerprinting starts quicker in every page and
+  frame** (R-EPL1). Two things only a worker of the site needs (the number of
+  lines of the workers' prelude, counted character by character, and the
+  workers' settings written in ASCII) were worked out in every document and
+  frame; they are now worked out at the first worker, from the same strings
+  with the same functions taken at the script's start. The settings
+  themselves are still written before any page script. Measured at
+  Balanced, a page of 30 frames, 240 frames each: the script's work in a
+  frame 0.9 ms instead of 2.4, in the page 6.0 ms instead of 7.8; at Kontrol
+  its setup in a frame 1.1 ms instead of 2.6 (the masks of the fonts aside).
+- **The Settings open quicker from the second time** (R-UI1). They read every
+  language pack whole (59 files) to learn its name and scaled the new tab
+  photo down again at each opening; both are now kept while the file keeps
+  its size and time, and read again when it changed. Measured over 14
+  openings: the pages are built in 146 ms instead of 245 (Language 7 ms
+  instead of 86, New tab 26 instead of 72). The rest of an opening is the
+  drawing of its 1,000 controls: building the pages only when shown would
+  change how the Settings are made, for a small gain, and was left.
+- Studied and left as it is (R-PV1): a picture of the page costs 40 ms here
+  without a graphics card (about 8 ms with one), and a page loaded in the tab
+  in front takes two (the fade's, and the tab's preview 0.6 s after the
+  load). The preview is taken then so that changing tabs never waits for a
+  picture (1.1.23); every way found to take fewer moves a picture back into
+  the change of tab or risks the new page showing in the fade.
 
 ### Lighter: the performance audit of 1.1.35
 
