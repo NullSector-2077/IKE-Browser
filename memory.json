@@ -322,6 +322,25 @@
     "task": "python"
    }
   ],
+  "automation/update/drill-qt@286440e4e78d2295": [
+   {
+    "attempt": 10,
+    "date": "2026-11-30",
+    "detail": "",
+    "files": [
+     "ike/resources.py",
+     "ike/shieldpanel.py"
+    ],
+    "model": "upstream-renames",
+    "outcome": "published",
+    "patch": "diff --git a/ike/resources.py b/ike/resources.py\nindex 54113ec7..8144c12c 100644\n--- a/ike/resources.py\n+++ b/ike/resources.py\n@@ -202,7 +202,7 @@ class Monitor(QObject):\n         if getattr(view, \"sleeping\", False) or getattr(view, \"pending_url\", None):\n             return False\n         try:\n-            return not view.page().recentlyAudible()\n+            return not (view.page().recentlyAudible if hasattr(view.page(), \"recentlyAudible\") else view.page().isRecentlyAudible)()\n         except Exception:\n             return False\n \n@@ -236,7 +236,7 @@ class Monitor(QObject):\n         if view in win.views:\n             return bool(win._suspend(view))\n         try:\n-            view.page().setLifecycleState(QWebEnginePage.LifecycleState.Discarded)\n+            view.page().setLifecycleState((QWebEnginePage.LifecycleState.Discarded if hasattr(QWebEnginePage.LifecycleState, \"Discarded\") else QWebEnginePage.LifecycleState.Evicted))\n             view.sleeping = True\n             return True\n         except Exception:\ndiff --git a/ike/shieldpanel.py b/ike/shieldpanel.py\nindex 031beb8a..48ef272e 100644\n--- a/ike/shieldpanel.py\n+++ b/ike/shieldpanel.py\n@@ -1125,7 +1125,7 @@ class ShieldPanel(QWidget):\n         if reload:\n             v = self.win.current_view()\n             if v:   # skip the cache so already-loaded trackers are checked again\n-                v.page().triggerAction(QWebEnginePage.WebAction.ReloadAndBypassCache)\n+                v.page().triggerAction((QWebEnginePage.WebAction.ReloadAndBypassCache if hasattr(QWebEnginePage.WebAction, \"ReloadAndBypassCache\") else QWebEnginePage.WebAction.ReloadBypassingCache))\n \n     def _master_clicked(self, on):\n         cfg = self.win.app.config\n",
+    "ph": "e88a720bba01ed0c",
+    "provider": "Recipe",
+    "sig": "286440e4e78d2295",
+    "summary": "Le note del componente aggiornato dicono che sono cambiati dei nomi (ReloadAndBypassCache (ora ReloadBypassingCache), Discarded (ora Evicted), recentlyAudible (ora isRecentlyAudible)): un programma li ha letti dal codice di I.K.E. con il nome vecchio quando c'\u00e8, altrimenti con il",
+    "task": "multi-file"
+   }
+  ],
   "automation/update/drill-qt@39b90afd81ee0e05": [
    {
     "attempt": 2,
@@ -877,10 +896,10 @@
    "since": "2026-11-28"
   },
   "automation/update/drill-qt": {
-   "at": "2026-11-30T07:05:23Z",
+   "at": "2026-11-30T07:38:26Z",
    "date": "2026-11-30",
-   "n": 1,
-   "sig": "261acb5b17baef40",
+   "n": 0,
+   "sig": "286440e4e78d2295",
    "since": "2026-11-30"
   },
   "automation/update/lists-2026-11-22": {
