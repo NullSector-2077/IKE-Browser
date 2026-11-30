@@ -2381,12 +2381,27 @@
     RAPPLY(origToString, glIdentity, []) + ',' + RAPPLY(origToString, widthNoise, []) + ',' +
     RAPPLY(origToString, jitter, []) + ',';
   var JSON_STR = JSON.stringify;
-  var PRELUDE_LINES = 1;
-  (function () {
-    var all = WP_HEAD + WP_TAIL;
-    for (var i = 0; i < all.length; i++) if (all[i] === '\n') PRELUDE_LINES++;
-  })();
-  var WCFG = '';                  // after the font list, below
+  // The lines of the workers' prelude and the workers' configuration in ASCII are worked out at the
+  // first worker (1.1.36, performance audit R-EPL1): they served only a worker, and counting the
+  // prelude's lines character by character, then writing the configuration in ASCII, took 0.7 to
+  // 1.6 ms of every document and frame, about 40 % of this script's work in a frame at Balanced.
+  // Both come from this script's own strings, read with the functions taken at its start: the same
+  // values at any time. The configuration's JSON is still made here, before any page script.
+  var PRELUDE_LINES = 0;
+  function preludeLines() {
+    if (!PRELUDE_LINES) {
+      var all = WP_HEAD + WP_TAIL, n = 1;
+      for (var i = 0; i < all.length; i++) if (all[i] === '\n') n++;
+      PRELUDE_LINES = n;
+    }
+    return PRELUDE_LINES;
+  }
+  var WCFG_JSON = '', WCFG = '';  // after the font list, below
+  function workerConfig() {
+    // the line count added at the end of the object (the prelude reads it by its name)
+    if (!WCFG) WCFG = ascii(sslice(WCFG_JSON, 0, WCFG_JSON.length - 1) + ',"lines":' + preludeLines() + '}');
+    return WCFG;
+  }
   // The first module of a worker the site starts from a module file of its own
   // (Strict and above, 1.1.25): the protection's module, then the site's
   // module by import(), awaited (a static import is fetched as a worker's
@@ -2426,7 +2441,7 @@
     if (ownSeed) { RAPPLY(RND_GET, CRYPTO, [RND]); sd = RND[0] || 1; }
     var at = ascii(RAPPLY(JSON_STR, JSON, [address]));
     var p = (hello ? 'postMessage(' + RAPPLY(JSON_STR, JSON, [hello]) + ');' : '') +
-      WP_HEAD + WCFG + WP_TAIL + sd + ',' + at + (run ? ')(' + at + ');\n' : ');\n');
+      WP_HEAD + workerConfig() + WP_TAIL + sd + ',' + at + (run ? ')(' + at + ');\n' : ');\n');
     while (p.length % 3) p += ' ';               // so it can be joined to base64 data
     return p;
   }
@@ -2471,10 +2486,10 @@
   // the workers' configuration, made before any page script (its arrays
   // could otherwise be turned into something else by the page's toJSON);
   // at Strict and above it carries the masks for the workers' own fonts
-  WCFG = ascii(JSON_STR({ cores: cores, mem: strict ? 8 : 0, langs: workerLangs, strict: strict, maximum: maximum,
-    gpus: GPUS, pick: PICK, hidden: hiddenExt, lines: PRELUDE_LINES, glx: GLX, net: NET,
+  WCFG_JSON = JSON_STR({ cores: cores, mem: strict ? 8 : 0, langs: workerLangs, strict: strict, maximum: maximum,
+    gpus: GPUS, pick: PICK, hidden: hiddenExt, glx: GLX, net: NET,
     mtop: MODULE_TOP,
-    fonts: strict ? MASKED : null, blank: strict ? BLANK_FONT : null }));
+    fonts: strict ? MASKED : null, blank: strict ? BLANK_FONT : null });
   // A FontFace source written by the page at Strict and above: every local()
   // entry taken out, so no installed font can be asked for by name, however
   // it is spelt (fingerprinting audit H-D; verification V-7: tabs, CSS
@@ -2490,6 +2505,14 @@
   }
   var FILLS = hardMap();          // each masked font set -> how to put its masks back
   var maskedFaces = hardSet(), maskedDocs = hardSet(), maskedProtos = hardSet();
+  // The masks made for this script's own document, put as they are in the font
+  // set of every empty frame this script protects as well (1.1.37, performance
+  // audit R-K1). A face of another realm in a document's font set masks the
+  // same way (measured: the same widths, the same check() answers); the faces
+  // are hidden from every realm's iteration by maskedFaces as before. Building
+  // 321 faces again for each empty frame cost about 20 ms of the page's own
+  // thread per frame: 30 frames, 0.6 s.
+  var SHARED = null;
   function maskFonts(w) {
     var WPr = w.Promise;            // this realm's, for then()
     var doc = w.document;
@@ -2509,7 +2532,11 @@
           // a range no text can reach (a lone surrogate is drawn as U+FFFD):
           // with U+E000 the masks themselves told which fonts were installed
           // (fingerprinting audit, H-D)
-          var face = own[i] || (own[i] = new FF(MASKED[i], blank, { unicodeRange: 'U+D800' }));
+          // the blank font as an ArrayBuffer (1.1.37, R-K1): in a realm another instance
+          // protected, FF is that instance's checked constructor, which tries an ArrayBuffer
+          // first: a Uint8Array threw and was caught there, 321 times in every frame
+          var face = own[i] || (own[i] = (SHARED && SHARED[i]) ||
+            new FF(MASKED[i], blank.buffer, { unicodeRange: 'U+D800' }));
           maskedFaces.add(face);
           RAPPLY(FSP_add, set, [face]);
         } catch (e) {}
@@ -2525,6 +2552,7 @@
     if (maskedProtos.has(FSP)) {
       FILLS.set(set, fill);
       fill();
+      if (w === window && !SHARED) SHARED = own;
       return;
     }
     maskedProtos.add(FSP);
@@ -2597,6 +2625,7 @@
       } catch (e) {}
     }
     fill();
+    if (w === window && !SHARED) SHARED = own;
   }
 
   // the canvases of every realm known to hold only solid rectangles, or more
@@ -3964,7 +3993,7 @@
       });
       getter(w.ErrorEvent.prototype, 'lineno', function (orig) {
         var n = RAPPLY(orig, this, []), f = errName ? RAPPLY(errName, this, []) : '';
-        return typeof f === 'string' && PATCHED.get(f) !== undefined && n > PRELUDE_LINES ? n - PRELUDE_LINES : n;
+        return typeof f === 'string' && PATCHED.get(f) !== undefined && n > preludeLines() ? n - preludeLines() : n;
       });
     }
 

@@ -20,6 +20,7 @@
 """
 
 import json
+import os
 import subprocess
 import sys
 import threading
@@ -416,3 +417,61 @@ def test_fades_leave_no_animation_and_cosmetics_are_asked_once(run_ike, plain_si
         pytest.skip("the AdBlock engine is not built here: the cosmetic filters are not asked (docs/BUILDING.md)")
     assert [u for u in out["first"] if u.endswith("/a")] == [plain_site + "/a"], out
     assert [u for u in out["second"] if u.endswith("/b")] == [plain_site + "/b"], out
+
+
+# --- 1.1.36, the open points of the audit: the Settings (R-UI1) -----------------
+
+SETTINGS_CACHES = r"""
+import json, os, sys, tempfile, time
+sys.path.insert(0, %r)
+from pathlib import Path
+from PyQt6.QtGui import QColor, QGuiApplication, QImage
+app = QGuiApplication([])
+from ike import i18n, newtabbg
+work = Path(tempfile.mkdtemp())
+# the languages: the same list twice, a pack read once while it stays the same, again when it changed
+reads = []
+real = Path.read_text
+def counted(self, *a, **k):
+    reads.append(self.name)
+    return real(self, *a, **k)
+Path.read_text = counted
+i18n.pack_dir = lambda: work
+(work / "xx.json").write_text(json.dumps({"code": "xx", "name": "Ixx", "strings": {}}), "utf-8")
+first = i18n.installed_packs()
+n = len(reads)
+second = i18n.installed_packs()
+again = len(reads) - n
+time.sleep(0.01)
+(work / "xx.json").write_text(json.dumps({"code": "xx", "name": "Ixx renamed", "strings": {}}), "utf-8")
+third = dict(i18n.installed_packs())
+Path.read_text = real
+# the small picture: the same image while the file stays the same, a new one when it changed
+img = QImage(800, 450, QImage.Format.Format_RGB32); img.fill(QColor("#203040"))
+photo = work / "p.png"; img.save(str(photo))
+a, pa = newtabbg.load_small(photo, 192)
+b, pb = newtabbg.load_small(photo, 192)
+same = a is b or a.cacheKey() == b.cacheKey()
+img.fill(QColor("#a02020")); time.sleep(0.01); img.save(str(photo))
+c, pc = newtabbg.load_small(photo, 192)
+plain, _ = newtabbg.load_scaled(photo, 192)
+print(json.dumps({"same_list": first == second, "reads_again": again, "renamed": third.get("xx"),
+                  "n_shipped": len(first), "same_image": same, "size": [a.width(), a.height()],
+                  "changed": c.pixel(400 * 192 // 800, 50) == plain.pixel(400 * 192 // 800, 50) and c.cacheKey() != a.cacheKey(),
+                  "problems": [pa, pb, pc]}))
+"""
+
+
+def test_the_settings_read_a_language_or_the_photo_again_only_when_it_changed():
+    """1.1.36 (performance audit, R-UI1): the Settings read every language pack whole and scaled the
+    photo down again at each opening (about 0.1 s and 50 ms); now each is kept while its file stays the
+    same (its size and time), and read again when it changed. The answers are the same."""
+    res = subprocess.run([sys.executable, "-c", SETTINGS_CACHES % str(APP)], capture_output=True, text=True,
+                         timeout=120, env=dict(os.environ, QT_QPA_PLATFORM="offscreen"))
+    out = json.loads(res.stdout.strip().splitlines()[-1]) if res.stdout.strip() else res.stderr
+    assert isinstance(out, dict), out
+    assert out["same_list"] and out["n_shipped"] > 5, out
+    assert out["reads_again"] == 0, out                  # nothing read again while nothing changed
+    assert out["renamed"] == "Ixx renamed", out          # a pack that changed is read again
+    assert out["same_image"] and out["size"] == [192, 108] and out["changed"], out
+    assert out["problems"] == ["", "", ""], out

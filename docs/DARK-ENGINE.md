@@ -47,7 +47,7 @@ mode button.
   that cannot be told from what is behind it once drawn is given the colour of
   the text around it (`currentColor`), looked at on the page's few checks.
 - Colours held in variables as channels: `59 130 246`, `59, 130, 246`,
-  `0 0% 100%` (shadcn/ui) and `0, 0%, 100%` (Vercel's Geist).
+  `0 0% 100%` (shadcn/ui) and `0, 0%, 100%` (another design system).
 - What the window shows is looked at in 25 points when the page is still:
   captions over a background photo get a dark halo, a dark chart on a
   transparent canvas is made light, a shadow root attached late is made
@@ -120,7 +120,7 @@ icon standing out). With the Dark Engine of the review 105 are right (1.1.34:
   transparent canvas (the whole canvas is made light).
 - An icon drawn with a mask larger than 64 px keeps the background mapping;
   a `:hover` rule written before the icon's own rule is not recognised.
-- A video is never changed (GitHub's home page shows a light one).
+- A video is never changed (a light one stays light).
 - A small animated light texture is shown still (its first frame, made
   dark).
 - A shadow root attached after the first seconds, on an element that is not
@@ -153,8 +153,7 @@ profile for each start; Dark Reader from I.K.E. 1.1.28 (`drcompare.py`).
   same result. The 3 left differ on purpose: a system colour keyword
   resolved as the browser does, an SVG stroke from a variable that keeps its
   colour, a bright red background made darker for light text.
-- 22 page copies and big public sites (Wikipedia, MDN, Hacker News, Python
-  docs).
+- 22 page copies and big public sites.
 - A set of 26 ways a light site puts dark text on screen, used to find the
   logo cases above.
 
