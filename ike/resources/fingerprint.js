@@ -2490,6 +2490,14 @@
   }
   var FILLS = hardMap();          // each masked font set -> how to put its masks back
   var maskedFaces = hardSet(), maskedDocs = hardSet(), maskedProtos = hardSet();
+  // The masks made for this script's own document, put as they are in the font
+  // set of every empty frame this script protects as well (1.1.37, performance
+  // audit R-K1). A face of another realm in a document's font set masks the
+  // same way (measured: the same widths, the same check() answers); the faces
+  // are hidden from every realm's iteration by maskedFaces as before. Building
+  // 321 faces again for each empty frame cost about 20 ms of the page's own
+  // thread per frame: 30 frames, 0.6 s.
+  var SHARED = null;
   function maskFonts(w) {
     var WPr = w.Promise;            // this realm's, for then()
     var doc = w.document;
@@ -2509,7 +2517,11 @@
           // a range no text can reach (a lone surrogate is drawn as U+FFFD):
           // with U+E000 the masks themselves told which fonts were installed
           // (fingerprinting audit, H-D)
-          var face = own[i] || (own[i] = new FF(MASKED[i], blank, { unicodeRange: 'U+D800' }));
+          // the blank font as an ArrayBuffer (1.1.37, R-K1): in a realm another instance
+          // protected, FF is that instance's checked constructor, which tries an ArrayBuffer
+          // first: a Uint8Array threw and was caught there, 321 times in every frame
+          var face = own[i] || (own[i] = (SHARED && SHARED[i]) ||
+            new FF(MASKED[i], blank.buffer, { unicodeRange: 'U+D800' }));
           maskedFaces.add(face);
           RAPPLY(FSP_add, set, [face]);
         } catch (e) {}
@@ -2525,6 +2537,7 @@
     if (maskedProtos.has(FSP)) {
       FILLS.set(set, fill);
       fill();
+      if (w === window && !SHARED) SHARED = own;
       return;
     }
     maskedProtos.add(FSP);
@@ -2597,6 +2610,7 @@
       } catch (e) {}
     }
     fill();
+    if (w === window && !SHARED) SHARED = own;
   }
 
   // the canvases of every realm known to hold only solid rectangles, or more
