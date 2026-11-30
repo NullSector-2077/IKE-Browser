@@ -756,6 +756,22 @@
     "sig": "ba8e8b31e76b9695",
     "summary": "L'agente non ha scritto un riassunto. **Riserve: La riserva (Groq / openai/gpt-oss-120b) ha proposto due volte la stessa modifica: il tentativo si ferma qui e viene registrato, il prossimo parte da un altro assistente.**",
     "task": "python"
+   },
+   {
+    "attempt": 2,
+    "date": "2026-11-30",
+    "detail": "",
+    "files": [
+     "ike/battery.py"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "published",
+    "patch": "diff --git a/ike/battery.py b/ike/battery.py\nindex 17055f4c..71962a25 100644\n--- a/ike/battery.py\n+++ b/ike/battery.py\n@@ -135,7 +135,7 @@ class Battery(QObject):\n                     continue\n                 page = v.page()\n                 try:\n-                    if ((page.recentlyAudible if hasattr(page, \"recentlyAudible\") else page.isRecentlyAudible)()\n+                    if ((page.recentlyAudible if hasattr(page, \"recentlyAudible\") else page.isRecentlyAudible)\n                             or page.recommendedState() == QWebEnginePage.LifecycleState.Active):\n                         continue        # sound, a capture, its devices: left running\n                 except RuntimeError:\n",
+    "ph": "c8a6b8954dafa3ca",
+    "provider": "Groq",
+    "sig": "ba8e8b31e76b9695",
+    "summary": "I test falliti a causa del nuovo nome della propriet\u00e0 di QtWebEnginePage. Il codice controllava ancora la vecchia chiamata recentAudible() e chiamava isRecentlyAudible() come funzione. Ho aggiornato il controllo per usare la propriet\u00e0 isRecentlyAudible senza parentesi, cos\u00ec il te",
+    "task": "python"
    }
   ],
   "automation/update/drill-qt@d5f11ae23364cda0": [
@@ -1058,7 +1074,7 @@
    "since": "2026-11-28"
   },
   "automation/update/drill-qt": {
-   "at": "2026-11-30T21:09:39Z",
+   "at": "2026-11-30T21:11:43Z",
    "date": "2026-11-30",
    "n": 2,
    "sig": "ba8e8b31e76b9695",
