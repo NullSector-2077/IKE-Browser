@@ -571,20 +571,20 @@
     "Antigravity": {
      "by": {
       "automation/update/drill-qt": {
-       "requests": 8,
-       "tokens": 414765
+       "requests": 12,
+       "tokens": 533853
       }
      },
      "classes": {
       "4": {
-       "requests": 8,
-       "tokens": 414765
+       "requests": 12,
+       "tokens": 533853
       }
      },
      "observed": {},
-     "requests": 8,
+     "requests": 12,
      "spent": "",
-     "tokens": 414765
+     "tokens": 533853
     }
    },
    "runs": 0
@@ -594,7 +594,7 @@
    "answered_for": {
     "automation/update/drill-qt": 7
    },
-   "no_provider": 0,
+   "no_provider": 1,
    "providers": {
     "OpenRouter": {
      "account": "free",
@@ -612,7 +612,10 @@
      "tokens": 0
     }
    },
-   "runs": 7
+   "runs": 8,
+   "unasked": {
+    "automation/update/drill-qt": 1
+   }
   }
  },
  "schema": 1
