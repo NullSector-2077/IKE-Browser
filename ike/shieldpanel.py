@@ -437,14 +437,9 @@ class ShieldButton(QToolButton):
     def _roll_frame(self, v):
         import time
 
-        from . import polish
         now = time.monotonic()
         self._roll_at = float(v)
-        if now - getattr(self, "_roll_painted", -1e9) >= polish.FRAME_MS or self._roll_at >= 1.0:
-            self._roll_painted = now
-            self.roll_frames = getattr(self, "roll_frames", 0) + 1
-            side = min(self.width(), self.height(), self.iconSize().height())
-            self.update(self._count_area(self.icon_rect().x(), side, self.isRightToLeft()))
+        self._effects_frame(now, self._roll_at >= 1.0)
 
     def _roll_done(self):
         self._roll_from = None
@@ -503,20 +498,46 @@ class ShieldButton(QToolButton):
     def _trail_frame(self, v):
         import time
 
-        from . import interference
         now = time.monotonic()
         self._trail_at = float(v)
         # 1.1.37 (the owner: less processor time): while the pulses run round the octagon, their own pictures
         # (24 a second) paint the rails' light too, in the same repaint; before, the two clocks (24 and 30 a
         # second) made about 38 repaints of the address field a second. Alone, 24 pictures a second as well
-        anim = getattr(self, "interference", None)
-        if anim is not None and anim.drives_frames() and self._trail_at < 1.0:
-            return
         # the last picture of a run is always drawn (1.1.35: one skipped there made the light seem to stop early)
-        if now - getattr(self, "_trail_painted", -1e9) >= interference.FRAME_MS / 1000 or self._trail_at >= 1.0:
-            self._trail_painted = now
+        self._effects_frame(now, self._trail_at >= 1.0)
+
+    def _effects_area(self):
+        """What the number's moving effects need painted again now: the wheels' part while they turn, the
+        rails whole while their light runs; an empty QRect when nothing moves."""
+        from PyQt6.QtCore import QRect
+        area = QRect()
+        if getattr(self, "_roll_from", None):
+            side = min(self.width(), self.height(), self.iconSize().height())
+            area = area.united(self._count_area(self.icon_rect().x(), side, self.isRightToLeft()))
+        if getattr(self, "_trail_at", None) is not None:
+            area = area.united(self._trail_area())
+        return area
+
+    def _effects_frame(self, now, last=False):
+        """One clock for the number's effects (1.1.37, the owner: less processor time): the turning wheels
+        and the rails' light are painted together, 24 pictures a second, in one repaint; while the pulses
+        run round the octagon, their own pictures paint them (interference._update). Before, three clocks
+        (24, 30 and 30 a second) each asked for its own repaint of the address field. A last picture is
+        always drawn."""
+        from . import interference
+        anim = getattr(self, "interference", None)
+        if not last and anim is not None and anim.drives_frames():
+            return
+        if not last and now - getattr(self, "_fx_painted", -1e9) < interference.FRAME_MS / 1000:
+            return
+        self._fx_painted = now
+        if getattr(self, "_trail_at", None) is not None:
             self.trail_frames = getattr(self, "trail_frames", 0) + 1
-            self.update(self._trail_area())
+        if getattr(self, "_roll_from", None):
+            self.roll_frames = getattr(self, "roll_frames", 0) + 1
+        area = self._effects_area()
+        if not area.isEmpty():
+            self.update(area)
 
     def _trail_done(self):
         self._trail_at = None

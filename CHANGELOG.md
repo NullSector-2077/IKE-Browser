@@ -9,10 +9,13 @@
   trail running round the octagon and the light on the number's two lines
   are 30 % thicker, as long as before. While both run, the octagon's
   pictures (24 a second) now also paint the lines' light in the same
-  repaint: before, the two clocks (24 and 30 a second) made about 38
-  repaints of the address field a second. Measured with both on, at
-  double scale: 5.0-5.7 % of a processor before, 4.0-4.3 % now; the
-  lines' light alone runs at 24 pictures a second too.
+  repaint, and the number's turning wheels share one clock with the
+  lines' light (24 pictures a second, one repaint for both): before,
+  three clocks (24, 30 and 30 a second) each asked for its own repaint of
+  the address field. Measured at double scale with every effect on (the
+  octagon's pulses, the lines' light and the number changing 4 times a
+  second): 7.2-7.3 % of a processor before, 4.9-6.2 % now; the octagon's
+  pulses and the lines' light together 4.7-5.0 % before, 3.8-5.1 % now.
 
 ## 1.1.36
 
