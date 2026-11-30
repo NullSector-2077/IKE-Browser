@@ -95,6 +95,23 @@ the system allocator kept. No protection, feature or effect changed.
 - Rust crates of the AdBlock engine: 88 crates -> 88 crates (arrayvec 0.7.8 -> 0.7.9; psl 2.1.264 -> 2.1.268)
 - uBlock Origin scriptlets: 5934db2a04 (2026-11-21) -> f8827a4e1e (2026-11-28) (1 changed, 0 new, 0 removed)
 
+### Dark Engine
+
+- **Icons in two layers of an icon font keep their colours**: a shape (a
+  hexagon, a shield, a badge in its colour) drawn under a sign (a number, a
+  tick) by two characters of an icon font; both were made light as text is,
+  and the sign could no longer be told from its shape (a dark tick on a
+  yellow badge turned light on yellow). The two layers of one element are
+  now shown in their own colours, as a picture is.
+- **Lighter on pages left as they are** (the performance audit of 1.1.35):
+  the checks 0.5, 1.5 and 4 seconds after a page starts look at its icons and
+  at what the window shows only when the page changed since the last check;
+  the last check, at 10 seconds, always does, and the light looks for what no
+  change reports (rules added by script, shadow roots, animations) run every
+  time.
+- No site is named in the Dark Engine's notes, code and tests any more (the
+  owner's rule): the examples are described, not named.
+
 ## 1.1.35
 
 ### Interface
@@ -173,13 +190,13 @@ the system allocator kept. No protection, feature or effect changed.
   screenshot; large light backdrops are dimmed more (their text 3.8:1
   before). Left as they are: a closed shadow root, a part a page inverts
   itself.
-- **Icons found on real sites**: a size written as a formula (Wikipedia:
-  `calc(var(--font-size-medium, 1rem) + 4px)`) is understood, and an icon
-  whose colour another rule gives (Wikipedia's menu and search icons, 1.4:1
-  and 1.0:1) is drawn in the colour of the text around it.
-- **Colours written as "h, s%, l%"** (Vercel's Geist, used as
+- **Icons found on real sites**: a size written as a formula
+  (`calc(var(--font-size-medium, 1rem) + 4px)`) is understood, and an icon
+  whose colour another rule gives (an encyclopedia's menu and search icons,
+  1.4:1 and 1.0:1) is drawn in the colour of the text around it.
+- **Colours written as "h, s%, l%"** (a design system's, used as
   `hsla(var(--x), 1)`) are made dark as the "h s% l%" of shadcn/ui were:
-  vercel.com stayed white.
+  a hosting company's home page stayed white.
 - Measured on 20 public sites against 1.1.34: words and icons unreadable 12
   → 5, light left on the screen 10.5 % → 6.1 %, sites with no fault 14 → 18.
   Speedometer 3.1: 14.7 % slower than the page without dark mode (1.1.34:
@@ -490,7 +507,7 @@ the system allocator kept. No protection, feature or effect changed.
 - **A page is left as it is only by Dark Reader's lists** (the owner's
   decision): the 1,315 sites dark already and the hints of the lists, Dark
   Reader's lock and a page's colour scheme `dark`. Any other page is made
-  dark, also a site's own dark theme with white parts left in it (primfeed);
+  dark, also a site's own dark theme with white parts left in it;
   a site dark by itself is shown in its own colours by turning the Dark
   Engine off for it. Guessing (a dark `data-theme`, 25 points of the window
   looked at) cost two more passes over the page (23 ms on 1,300 elements).
