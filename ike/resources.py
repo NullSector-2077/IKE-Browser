@@ -202,7 +202,7 @@ class Monitor(QObject):
         if getattr(view, "sleeping", False) or getattr(view, "pending_url", None):
             return False
         try:
-            return not view.page().recentlyAudible()
+            return not (view.page().recentlyAudible if hasattr(view.page(), "recentlyAudible") else view.page().isRecentlyAudible)()
         except Exception:
             return False
 
@@ -236,7 +236,7 @@ class Monitor(QObject):
         if view in win.views:
             return bool(win._suspend(view))
         try:
-            view.page().setLifecycleState(QWebEnginePage.LifecycleState.Discarded)
+            view.page().setLifecycleState((QWebEnginePage.LifecycleState.Discarded if hasattr(QWebEnginePage.LifecycleState, "Discarded") else QWebEnginePage.LifecycleState.Evicted))
             view.sleeping = True
             return True
         except Exception:

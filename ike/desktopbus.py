@@ -74,7 +74,7 @@ class Bus(QObject):
             self.sock, self.parser = sock, Parser()
             hello = new_method_call(DBusAddress(DBUS[1], DBUS[0], DBUS[2]), "Hello")
             serial = next(self.serial)
-            sock.sendall(hello.serialise(serial=serial))
+            sock.sendall((hello.serialise if hasattr(hello, "serialise") else hello.serialize)(serial=serial))
             sock.settimeout(2.0)
             while True:
                 msg = self._read_one_blocking()
@@ -121,7 +121,7 @@ class Bus(QObject):
             return 0
         serial = next(self.serial)
         fds = array.array("i") if self.fds else None
-        data = msg.serialise(serial=serial, fds=fds)
+        data = (msg.serialise if hasattr(msg, "serialise") else msg.serialize)(serial=serial, fds=fds)
         try:
             self.sock.setblocking(True)
             if fds:
