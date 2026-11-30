@@ -3763,6 +3763,8 @@ def test_a_refused_builder_is_never_infrastructure_and_the_lists_check_is_a_pers
     assert p["action"] == "issue" and p["kind"] != "infra" and "filter lists" in p["reason"], p
     assert "a person looks" in p["reason"]
     p = plan_tool.decide(failed_run(name="Daily component check"), [_with_steps("lists", "Rust")], "")
+    assert (p["action"], p["kind"]) == ("rerun", "infra"), p          # GitHub's own step: once more (2026-11-30)
+    p = plan_tool.decide(failed_run(name="Daily component check", run_attempt=2), [_with_steps("lists", "Rust")], "")
     assert (p["action"], p["kind"]) == ("issue", "infra"), p
     # the check job itself is still fixed as before
     p = plan_tool.decide(failed_run(name="Daily component check"), [_with_steps("check", "Check components")], "")
@@ -3784,7 +3786,7 @@ MAINTENANCE_STEP = "Check and apply component updates (an unreachable source sto
      [_with_steps("prepare", "Prepare the IKE patch release candidate")], "skip", ""),
     # an unreachable source, or GitHub's own failure, is an issue wherever it happened
     ("Daily maintenance candidate", "trial/components-c", [_with_steps("prepare", MAINTENANCE_STEP)], "issue", "infra"),
-    ("Daily component check", "trial/components-d", [_with_steps("check", "Set up job")], "issue", "infra"),
+    ("Daily component check", "trial/components-d", [_with_steps("check", "Set up job")], "rerun", "infra"),
 ])
 def test_a_daily_workflow_failing_on_another_branch_is_never_fixed_on_main(name, branch, failed, action, kind):
     """The trials of 2026-11-22: the daily check and the daily maintenance run
