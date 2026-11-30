@@ -82,11 +82,11 @@ ICONS = """<!doctype html><style>
   .avatar{display:inline-block;width:40px;height:40px;background-color:#e0e0e0;mask:url(/shape.svg) center/100% 100%}
   .panel{width:600px;height:90px;background-color:#ececec;mask-image:url(/shape.svg);mask-size:100% 100%}
   .cur{display:inline-block;width:20px;height:20px;background-color:currentColor;mask:url(/icon.svg) center/contain}
-  /* Wikipedia: a size as a formula, the colour from a button's rule */
+  /* a size as a formula, the colour from a button's rule (an encyclopedia) */
   .wicon{display:inline-block;width:calc(var(--fs,1rem) + 4px);height:calc(var(--fs,1rem) + 4px);
     mask-image:url(/icon.svg);mask-size:contain;background-color:var(--base,#202122)}
   .btn .wcolour{background-color:#333}
-  /* Wikipedia's search field: the mask in one rule, the size in another */
+  /* a search field: the mask in one rule, the size in another */
   .smask{mask-image:url(/icon.svg);mask-size:contain}
   .ssize{display:inline-block;width:var(--fs,1rem);height:var(--fs,1rem);background-color:#444}
 </style>
@@ -157,7 +157,7 @@ SHADOW = """<!doctype html><style>body{background:#fff;color:#222;margin:8px}#la
   setTimeout(function () { fill(document.getElementById('late')); }, 5000);
   </script>"""
 
-# Vercel's Geist: colours as "h, s%, l%" used in hsla(var(--x), 1) (the page stayed white)
+# a design system's colours as "h, s%, l%" used in hsla(var(--x), 1) (the page stayed white)
 GEIST = """<!doctype html><style>:root{--bg-value:0, 0%, 100%;--fg-value:0, 0%, 9%}
   body{background:hsla(var(--bg-value), 1);color:hsla(var(--fg-value), 1)}</style><p id="t">Geist text</p>"""
 
