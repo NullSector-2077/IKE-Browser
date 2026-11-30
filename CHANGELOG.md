@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.1.37
+
+### Lighter: the open points of the performance audit of 1.1.35
+
+The four points the audit of 1.1.35 left open (R-K1, R-EPL1, R-PV1, R-UI1;
+docs/review/performance-audit-1.1.35/), each studied and measured before and
+after; only what measured a real gain was changed. No protection, feature,
+picture or animation changed.
+
+- **Kontrol and Maximum load pages with frames a third faster** (R-K1). To
+  hide the installed fonts, every document gets an empty mask for each font
+  the engine can find (321 here). An empty frame got its own 321 masks, built
+  again for nothing: the masks made for the page are now put in its empty
+  frames as they are (a mask of another document hides the font the same way:
+  the same widths, the same answers). In a frame's own document the blank font
+  is handed over as the engine's own kind of buffer: the checked constructor
+  of a protected frame had refused the first kind and caught the error, 321
+  times in every frame. Measured at Kontrol, a page of 30 frames, 3 rounds
+  each: the page loaded in 1.69 s instead of 2.50, the browser worked 28.5 s
+  instead of 37.8, and the pages' processes held 444 MB instead of 584. The
+  fonts found by measuring text are the same in the page, its frames, empty
+  frames (by canvas and by their own text, also after their font set was
+  emptied) and every kind of worker.
+
 ## 1.1.36
 
 ### Lighter: the performance audit of 1.1.35
