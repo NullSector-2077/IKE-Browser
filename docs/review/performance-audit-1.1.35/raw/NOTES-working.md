@@ -89,3 +89,9 @@ ui_effects off: main 716 / 756 (no better than default: the grabs of the effects
 Minimized: 0.0 % (visibilityState "hidden"), all configs. The window could not be restored by the program itself on Wayland
 (no xdg-shell request for it), so the phases after the minimize were all measured minimized: re-done in idle_tabs without minimizing.
 -> the photo costs ~118 MB (74 renderer + 44 main), the logo's endless pulse ~45 % of a core on llvmpipe while the page is shown.
+
+## Allocator, third batch: 3 interleaved rounds, 5-site tour (main PSS at the end; main-process CPU of the tour)
+default 726 / 710 / 713 (trim leftover 157 / 155 / 127), main CPU 71 / 85 / 90 s
+mallopt(M_MMAP_THRESHOLD=262144) in ike_boot.py only: 531 / 522 / 529 (leftover 1-4), main CPU 96 / 94 / 92 s
+malloc_trim(0) ~5 s after each page: 564 / 549 / 554 (leftover ~0), main CPU 89 / 92 / 90 s; each call 2-11 ms
+(renderer totals vary 451-775 MB with the sites' own content over time: not comparable across batches)

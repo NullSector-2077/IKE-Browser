@@ -1,0 +1,2 @@
+#!/bin/bash
+exec chroot /opt/arch/root.x86_64 /usr/bin/env -i HOME=/root TERM=xterm PATH=/usr/local/bin:/usr/bin LANG=C.UTF-8 https_proxy=$https_proxy HTTPS_PROXY=$HTTPS_PROXY no_proxy=$no_proxy NO_PROXY=$NO_PROXY "$@"

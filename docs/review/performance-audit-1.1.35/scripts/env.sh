@@ -1,0 +1,11 @@
+export XDG_RUNTIME_DIR=/run/user/1500
+export WAYLAND_DISPLAY=wayland-ike
+export DISPLAY=:0
+export DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1500/bus
+export QT_QPA_PLATFORM=wayland
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=KDE
+export KDE_FULL_SESSION=true
+export KDE_SESSION_VERSION=6
+export QT_QPA_PLATFORMTHEME=kde
+export QT_WAYLAND_DISABLED_INTERFACES=xdg_activation_v1
