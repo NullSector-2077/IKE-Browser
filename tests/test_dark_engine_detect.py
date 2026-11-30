@@ -1,7 +1,7 @@
 """Since the review of 1.1.34 (the owner, 2026-11-29) the I.K.E. Dark Engine
 leaves a page as it is only by Dark Reader's lists, its lock and a dark colour
 scheme (tested elsewhere): a dark page that is on no list, also one marking its
-own theme with the class "dark" (primfeed: white parts were left in it), is
+own theme with the class "dark" (a site whose own theme leaves white parts), is
 made dark as any page, and stays dark and readable. A light page
 that only has dark parts is darkened. A page left alone still gets the dark
 scheme for what the engine draws there (its scrollbars and controls). Real
@@ -20,7 +20,7 @@ DARK_CSS = ("body{background:#121212;color:#ddd;margin:0;min-height:100vh}main{p
             ".card{background:#1e1e1e;color:#eee;padding:12px;margin:8px 0}a{color:#8ab4f8}")
 PAGES = {
     # dark by its own style sheet, nothing declared
-    # dark by its own style sheet, its theme marked with the class "dark" (Tailwind, primfeed)
+    # dark by its own style sheet, its theme marked with the class "dark" (Tailwind and others)
     "/dark-class": ("<!doctype html><html class='dark'><title>dark</title><style>%s</style><main><div class='card'>"
                     "Card</div>%s<a href='#'>link</a></main>" % (DARK_CSS, TEXT), "text/html"),
     "/dark-plain": ("<!doctype html><title>dark</title><style>%s</style><main><div class='card'>Card</div>%s"

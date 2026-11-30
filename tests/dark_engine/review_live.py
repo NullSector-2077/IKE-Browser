@@ -1,4 +1,4 @@
-"""The Dark Engine review of 1.1.34 on a real site (the owner: primfeed, a light site whose parts
+"""The Dark Engine review of 1.1.34 on real sites (the owner: a light site whose parts
 stayed dark). Not part of the automatic tests: it needs the internet. For the copy of I.K.E. in
 IKE_TEST_APP, with the Dark Engine on (and off, as the reference), each address is opened in a new
 profile, photographed at three heights of the page, and its parts that read badly are listed: text
@@ -19,9 +19,7 @@ from test_security import JS
 
 OUT = Path(os.environ.get("REVIEW_OUT", "/tmp/ike-dark-review"))
 NAME = os.environ.get("REVIEW_NAME", "run")
-URLS = [u for u in os.environ.get("REVIEW_URLS", "").split() if u] or [
-    "https://www.primfeed.com/", "https://www.primfeed.com/fameshed", "https://www.primfeed.com/backbone",
-    "https://www.primfeed.com/login", "https://prmfd.co/p/Y7wK8QSAWtLQ", "https://docs.primfeed.com/"]
+URLS = [u for u in os.environ.get("REVIEW_URLS", "").split() if u]       # the addresses to open
 
 AUDIT = r'''
 function lin(v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }

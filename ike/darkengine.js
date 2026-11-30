@@ -218,7 +218,7 @@
       if (s > 0.12 && hsl[2] >= 0.5 && h > 90 && h < 150) h -= 15 * (1 - Math.abs(h - 120) / 30);
       if (s <= 0.12 || (h >= 200 && h <= 260 && hsl[2] >= 0.5 && s * (1 - hsl[2]) < 0.15)) { h = BG[0]; s = BG[1]; }
       // a bright colour (orange, green, cyan) stays too light at that lightness for
-      // the light text drawn on it (Hacker News' bar: 2.1:1 with Dark Reader):
+      // the light text drawn on it (a news site's bar: 2.1:1 with Dark Reader):
       // darker until light text reads on it
       l = Math.min(1, l * K_BG);
       if (a >= 0.5 && s > 0.3) while (l > 0.05 && hslLum(h, s, l) > 0.1) l -= 0.02;
@@ -271,8 +271,8 @@
   var COLTEST = new RegExp(COLRE.source, 'i');
   var PRE = /color|background|border|outline|shadow|fill|stroke|--|caret|filter|mix-blend|(?:^|[;\s])content\s*:/;
   var TRIPLE = /^\s*(\d{1,3})\s*[, ]\s*(\d{1,3})\s*[, ]\s*(\d{1,3})\s*$/;
-  // hue, saturation and lightness, by spaces (shadcn/ui: 0 0% 100%) or by commas (Vercel's
-  // Geist: 0, 0%, 100%, used as hsla(var(--x), 1): a page's background stayed white)
+  // hue, saturation and lightness, by spaces (shadcn/ui: 0 0% 100%) or by commas (a design
+  // system's: 0, 0%, 100%, used as hsla(var(--x), 1): a page's background stayed white)
   var HSL_TRIPLE = /^\s*(-?[\d.]+)(?:deg)?(\s*,\s*|\s+)([\d.]+)%\2([\d.]+)%\s*$/;
   var COLOR_NAME = /colou?r|bg|background|foreground|text|border|fill|stroke|rgb|accent|primary|secondary|surface|muted|ring|shadow|link/i;
   // the mappings of a value, kept by kind and text (pages repeat a few colours thousands of times)
@@ -677,7 +677,7 @@
     });
   }
   // null: not given; NaN: not a length we can judge. A size written as a formula of
-  // lengths (Wikipedia's icons: calc(var(--font-size-medium, 1rem) + 4px)) is judged by
+  // lengths (an encyclopedia's icons: calc(var(--font-size-medium, 1rem) + 4px)) is judged by
   // its variables' own fallbacks and the sum of its lengths, never less than it can be
   function cssPx(v) {
     if (!v) return null;
@@ -709,7 +709,7 @@
     if (st.getPropertyValue('background-image').indexOf('url(') >= 0) return false;
     var sel = (typeof selector === 'function' ? selector() : selector) || '';
     if (masked(st)) {
-      // a mask whose size another rule gives (Wikipedia's search field): its elements are
+      // a mask whose size another rule gives (a site's search field): its elements are
       // looked at as they are drawn (iconColours), never taken for an icon here
       if (sel && sel.indexOf(':') < 0 && iconSelectors.size < 100 && !st.getPropertyValue('width') &&
           !st.getPropertyValue('height')) iconSelectors.add(sel);
@@ -964,8 +964,8 @@
     iconChecks = left;
     iconColours(null);
   }
-  // An icon whose colour another rule gives (Wikipedia: .vector-icon is the icon,
-  // .cdx-button .cdx-button__icon its colour, a button's own) stayed dark on the
+  // An icon whose colour another rule gives (an encyclopedia: .vector-icon is the
+  // icon, .cdx-button .cdx-button__icon its colour, a button's own) stayed dark on the
   // dark button (1.4:1): the elements of the icons' rules are looked at, once each, and
   // one that cannot be told from what is behind it while the text around reads is
   // drawn in that text's colour (as most icon sets draw theirs: currentColor)
@@ -1976,8 +1976,8 @@
       ':where(html,body){color:' + FGHEX + ';border-color:' + hex(FG[0], FG[1], 0.41) + '}' +
       ':where(input,textarea,select,button){color:' + FGHEX + '}:where(a:any-link){color:' + LINK + '}' +
       '::selection{background-color:' + SELECTION + '!important;color:' + FGHEX + '!important}' +
-      // an SVG drawn with no colour at all is black (the browser's default: lit.dev's,
-      // W3Schools' icons, black on the dark page): the text's colour, below any the page gives
+      // an SVG drawn with no colour at all is black (the browser's default: sites'
+      // icons, black on the dark page): the text's colour, below any the page gives
       ':where(svg:not([fill])){fill:currentColor}' +
       (LOOK.pictures ? ':where(img,video):not(.ike-de-lift){filter:brightness(' + (100 - LOOK.pictures) + '%)}' : '');
     // one selector the engine cannot read would void the whole list: each is checked
@@ -2021,7 +2021,7 @@
   // data-theme checked against the page's colours, 25 points of the window looked at
   // with the engine's sheet turned off (the page matched and laid out twice more, 23 ms
   // on 1,300 elements: the review of 1.1.34), and a site's own dark theme with white
-  // parts left in it (primfeed) was left as it was.
+  // parts left in it was left as it was.
   function isDarkAlready() {
     // the page's own scheme is judged, not the dark one given to a page left as it is
     if (!schemeSheet) return judgeDarkAlready();
