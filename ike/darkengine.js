@@ -782,6 +782,23 @@
   //  text-shadow 0 0 0 with a transparent text colour: the shadow is the text's colour
   //  scrollbar-color, border-image-source, content: url(): colours and pictures as elsewhere
   var BLEND = /^\s*(?:multiply|darken|color-burn|plus-darker)\s*$/i, BLACKEN = /brightness\(\s*0*(?:\.0*)?%?\s*\)/i;
+  // a box's shadow that is a thin ring (0 0 0 1px: a button's or a card's edge drawn as a
+  // shadow, as design systems do) is a border, mapped as borders are; other shadows as
+  // backgrounds (the ring was dark on the dark page: the button lost its edge)
+  var ringsMapped = new Map();
+  function shadows(v) {
+    var r = ringsMapped.get(v);
+    if (r !== undefined) return r;
+    r = v.split(/,(?![^(]*\))/).map(function (layer) {
+      var rest = layer.replace(COLRE, ' ').replace(/\binset\b/, ' ').trim().split(/\s+/);
+      var px = rest.map(cssPx);
+      var ring = px.length === 4 && px[0] === 0 && px[1] === 0 && px[2] === 0 && px[3] > 0 && px[3] <= 4;
+      return mapColors(layer, ring ? 'border' : 'bg');
+    }).join(',');
+    if (ringsMapped.size > 2000) ringsMapped.clear();
+    ringsMapped.set(v, r);
+    return r;
+  }
   function zeroShadow(v) {
     var layers = v.split(/,(?![^(]*\))/);
     for (var i = 0; i < layers.length; i++) {
@@ -871,7 +888,7 @@
         v = st.getPropertyValue(n);
         if (mine && mine[n] === v) continue;
         if (v && v !== 'none') {
-          if (v.indexOf('var(') < 0) add(n, mapColors(v, n === 'text-shadow' && zeroShadow(v) ? 'fg' : 'bg'));
+          if (v.indexOf('var(') < 0) add(n, n === 'text-shadow' ? mapColors(v, zeroShadow(v) ? 'fg' : 'bg') : shadows(v));
           else if (keep) add(n, v);
         }
       } else if (TECHNIQUES[n]) {
@@ -1009,6 +1026,39 @@
     iconChecks = left;
     iconColours(null);
     plates(null);
+    edges(null);
+  }
+  // --- a dark button on the light page ------------------------------------------------------
+  // A button drawn dark on the light page (a black sign-in button, a design system's navy
+  // one, a dark link made a button) stood out by its fill; on the page made dark it was as
+  // dark as the page (1.1:1): only its words were left. Such a button is given a faint light
+  // edge (an outline inside it, never while it is focused: the page's own ring then), its
+  // colours left to the page (its hover and its pressed state stay the page's).
+  var BUTTONS = 'button,[role="button"],input[type="submit"],input[type="button"],input[type="reset"],' +
+    'a[class*="btn"],a[class*="button"],a[class*="Button"]';
+  var edgesDone = new WeakSet();
+  function edges(added) {
+    var list = [], n = 0;
+    var add = function (r) {
+      if (r.matches && r.matches(BUTTONS)) list.push(r);
+      if (r.querySelectorAll) list.push.apply(list, r.querySelectorAll(BUTTONS));
+    };
+    if (added) added.forEach(add); else add(document);
+    for (var i = 0; i < list.length && n < 300; i++) {
+      var el = list[i];
+      if (edgesDone.has(el) || !el.isConnected) continue;
+      edgesDone.add(el);
+      n++;
+      var c = parse(getComputedStyle(el).backgroundColor);
+      if (!c || c[3] < 0.9 || lum(c) > 0.08) continue;
+      var g = groundOf(el.parentElement), cw = before(c, 'bg'), gw = before(g, 'bg');
+      // (the engine's own page colour: a page with no background of its own, the browser's white)
+      if (gw === g && colourKey(g) === colourKey(parse(BGHEX))) gw = [255, 255, 255, 1];
+      if (contrast(c, g, lum(g)) >= 1.3 || gw === g || lum(gw) < 0.5) continue;  // the page was light
+      if (contrast(cw, gw, lum(gw)) < 2) continue;                              // and the button stood out
+      el.classList.add('ike-de-edge');
+      stats.edges = (stats.edges || 0) + 1;
+    }
   }
   // --- a mark drawn on a shape of the same drawing --------------------------------------
   // A badge drawn as one SVG (a level's number on a gold hexagon, a glyph on a disc, a tick
@@ -1365,6 +1415,7 @@
     dqa('.ike-de-lift').forEach(function (el) { el.classList.remove('ike-de-lift'); });
     dqa('.ike-de-shot').forEach(function (el) { el.classList.remove('ike-de-shot'); });
     dqa('.ike-de-halo').forEach(function (el) { el.classList.remove('ike-de-halo'); });
+    dqa('.ike-de-edge').forEach(function (el) { el.classList.remove('ike-de-edge'); });
     haloDone = new WeakSet();
   }
   // --- text laid over a photo --------------------------------------------------
@@ -1889,7 +1940,7 @@
             v.indexOf('gradient(') >= 0 && (icon === undefined ? (icon = iconElement(el, st)) : icon) ? 'fg' : null);
           if (nb) set(n, nb);
         } else if ((n === 'box-shadow' || n === 'text-shadow') && v && v !== 'none' && v.indexOf('var(') < 0) {
-          set(n, mapColors(v, n === 'text-shadow' && zeroShadow(v) ? 'fg' : 'bg'));
+          set(n, n === 'text-shadow' ? mapColors(v, zeroShadow(v) ? 'fg' : 'bg') : shadows(v));
         } else if (TECHNIQUES[n]) {
           var tv = technique(n, v, dBase(), again);
           if (tv) set(n, tv);
@@ -2185,6 +2236,7 @@
       // an SVG drawn with no colour at all is black (the browser's default: sites'
       // icons, black on the dark page): the text's colour, below any the page gives
       ':where(svg:not([fill])){fill:currentColor}' +
+      '.ike-de-edge:not(:focus-visible){outline:1px solid rgba(255,255,255,.28)!important;outline-offset:-1px!important}' +
       (LOOK.pictures ? ':where(img,video):not(.ike-de-lift){filter:brightness(' + (100 - LOOK.pictures) + '%)}' : '');
     // one selector the engine cannot read would void the whole list: each is checked
     var inv = (fix.invert || []).filter(function (sel) {
@@ -2460,7 +2512,7 @@
       platesTimer = 0;
       var list = plateRoots;
       plateRoots = [];
-      quiet(function () { plates(list); });
+      quiet(function () { plates(list); edges(list); });
     }, 500);
   }
   // the icons of elements a page adds later (a search field its script draws again):
