@@ -2,6 +2,52 @@
 
 ## 1.1.36
 
+### Lighter: the open points of the performance audit of 1.1.35
+
+The four points the audit of 1.1.35 left open (R-K1, R-EPL1, R-PV1, R-UI1;
+docs/review/performance-audit-1.1.35/), each studied and measured before and
+after; only what measured a real gain was changed. No protection, feature,
+picture or animation changed.
+
+- **Kontrol and Maximum load pages with frames a third faster** (R-K1). To
+  hide the installed fonts, every document gets an empty mask for each font
+  the engine can find (321 here). An empty frame got its own 321 masks, built
+  again for nothing: the masks made for the page are now put in its empty
+  frames as they are (a mask of another document hides the font the same way:
+  the same widths, the same answers). In a frame's own document the blank font
+  is handed over as the engine's own kind of buffer: the checked constructor
+  of a protected frame had refused the first kind and caught the error, 321
+  times in every frame. Measured at Kontrol, a page of 30 frames, 3 rounds
+  each: the page loaded in 1.69 s instead of 2.50, the browser worked 28.5 s
+  instead of 37.8, and the pages' processes held 444 MB instead of 584. The
+  fonts found by measuring text are the same in the page, its frames, empty
+  frames (by canvas and by their own text, also after their font set was
+  emptied) and every kind of worker.
+- **The protection against fingerprinting starts quicker in every page and
+  frame** (R-EPL1). Two things only a worker of the site needs (the number of
+  lines of the workers' prelude, counted character by character, and the
+  workers' settings written in ASCII) were worked out in every document and
+  frame; they are now worked out at the first worker, from the same strings
+  with the same functions taken at the script's start. The settings
+  themselves are still written before any page script. Measured at
+  Balanced, a page of 30 frames, 240 frames each: the script's work in a
+  frame 0.9 ms instead of 2.4, in the page 6.0 ms instead of 7.8; at Kontrol
+  its setup in a frame 1.1 ms instead of 2.6 (the masks of the fonts aside).
+- **The Settings open quicker from the second time** (R-UI1). They read every
+  language pack whole (59 files) to learn its name and scaled the new tab
+  photo down again at each opening; both are now kept while the file keeps
+  its size and time, and read again when it changed. Measured over 14
+  openings: the pages are built in 146 ms instead of 245 (Language 7 ms
+  instead of 86, New tab 26 instead of 72). The rest of an opening is the
+  drawing of its 1,000 controls: building the pages only when shown would
+  change how the Settings are made, for a small gain, and was left.
+- Studied and left as it is (R-PV1): a picture of the page costs 40 ms here
+  without a graphics card (about 8 ms with one), and a page loaded in the tab
+  in front takes two (the fade's, and the tab's preview 0.6 s after the
+  load). The preview is taken then so that changing tabs never waits for a
+  picture (1.1.23); every way found to take fewer moves a picture back into
+  the change of tab or risks the new page showing in the fade.
+
 ### Lighter: the performance audit of 1.1.35
 
 The owner's study of I.K.E.'s memory and processor against Falkon
@@ -48,6 +94,23 @@ the system allocator kept. No protection, feature or effect changed.
 
 - Rust crates of the AdBlock engine: 88 crates -> 88 crates (arrayvec 0.7.8 -> 0.7.9; psl 2.1.264 -> 2.1.268)
 - uBlock Origin scriptlets: 5934db2a04 (2026-11-21) -> f8827a4e1e (2026-11-28) (1 changed, 0 new, 0 removed)
+
+### Dark Engine
+
+- **Icons in two layers of an icon font keep their colours**: a shape (a
+  hexagon, a shield, a badge in its colour) drawn under a sign (a number, a
+  tick) by two characters of an icon font; both were made light as text is,
+  and the sign could no longer be told from its shape (a dark tick on a
+  yellow badge turned light on yellow). The two layers of one element are
+  now shown in their own colours, as a picture is.
+- **Lighter on pages left as they are** (the performance audit of 1.1.35):
+  the checks 0.5, 1.5 and 4 seconds after a page starts look at its icons and
+  at what the window shows only when the page changed since the last check;
+  the last check, at 10 seconds, always does, and the light looks for what no
+  change reports (rules added by script, shadow roots, animations) run every
+  time.
+- No site is named in the Dark Engine's notes, code and tests any more (the
+  owner's rule): the examples are described, not named.
 
 ## 1.1.35
 
@@ -127,13 +190,13 @@ the system allocator kept. No protection, feature or effect changed.
   screenshot; large light backdrops are dimmed more (their text 3.8:1
   before). Left as they are: a closed shadow root, a part a page inverts
   itself.
-- **Icons found on real sites**: a size written as a formula (Wikipedia:
-  `calc(var(--font-size-medium, 1rem) + 4px)`) is understood, and an icon
-  whose colour another rule gives (Wikipedia's menu and search icons, 1.4:1
-  and 1.0:1) is drawn in the colour of the text around it.
-- **Colours written as "h, s%, l%"** (Vercel's Geist, used as
+- **Icons found on real sites**: a size written as a formula
+  (`calc(var(--font-size-medium, 1rem) + 4px)`) is understood, and an icon
+  whose colour another rule gives (an encyclopedia's menu and search icons,
+  1.4:1 and 1.0:1) is drawn in the colour of the text around it.
+- **Colours written as "h, s%, l%"** (a design system's, used as
   `hsla(var(--x), 1)`) are made dark as the "h s% l%" of shadcn/ui were:
-  vercel.com stayed white.
+  a hosting company's home page stayed white.
 - Measured on 20 public sites against 1.1.34: words and icons unreadable 12
   → 5, light left on the screen 10.5 % → 6.1 %, sites with no fault 14 → 18.
   Speedometer 3.1: 14.7 % slower than the page without dark mode (1.1.34:
@@ -444,7 +507,7 @@ the system allocator kept. No protection, feature or effect changed.
 - **A page is left as it is only by Dark Reader's lists** (the owner's
   decision): the 1,315 sites dark already and the hints of the lists, Dark
   Reader's lock and a page's colour scheme `dark`. Any other page is made
-  dark, also a site's own dark theme with white parts left in it (primfeed);
+  dark, also a site's own dark theme with white parts left in it;
   a site dark by itself is shown in its own colours by turning the Dark
   Engine off for it. Guessing (a dark `data-theme`, 25 points of the window
   looked at) cost two more passes over the page (23 ms on 1,300 elements).

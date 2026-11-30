@@ -26,6 +26,10 @@ catch what no mutation tells — late shadow roots, `insertRule`, scripted
 animations — and skipping them risks dark pages left light, for ≤ 6 % of the
 engine's time), R-NT1 (no saving measured here), R-PV1 and R-UI1 (medium risk
 for small gains), R-EPL1 and R-K1 (studies), R-SP1 and R-J1 (not recommended).
+Then (the owner, the same day): R-K1, R-EPL1, R-PV1 and R-UI1 studied, tried
+and measured before and after, also in 1.1.36 — R-K1 (a page of 30 frames at
+Kontrol loads in 1.69 s instead of 2.50, 140 MB less), R-EPL1 and R-UI1
+changed, R-PV1 left as it is: `open-points-1.1.36.md`.
 
 ---
 

@@ -82,11 +82,11 @@ ICONS = """<!doctype html><style>
   .avatar{display:inline-block;width:40px;height:40px;background-color:#e0e0e0;mask:url(/shape.svg) center/100% 100%}
   .panel{width:600px;height:90px;background-color:#ececec;mask-image:url(/shape.svg);mask-size:100% 100%}
   .cur{display:inline-block;width:20px;height:20px;background-color:currentColor;mask:url(/icon.svg) center/contain}
-  /* Wikipedia: a size as a formula, the colour from a button's rule */
+  /* a size as a formula, the colour from a button's rule (an encyclopedia) */
   .wicon{display:inline-block;width:calc(var(--fs,1rem) + 4px);height:calc(var(--fs,1rem) + 4px);
     mask-image:url(/icon.svg);mask-size:contain;background-color:var(--base,#202122)}
   .btn .wcolour{background-color:#333}
-  /* Wikipedia's search field: the mask in one rule, the size in another */
+  /* a search field: the mask in one rule, the size in another */
   .smask{mask-image:url(/icon.svg);mask-size:contain}
   .ssize{display:inline-block;width:var(--fs,1rem);height:var(--fs,1rem);background-color:#444}
 </style>
@@ -157,7 +157,7 @@ SHADOW = """<!doctype html><style>body{background:#fff;color:#222;margin:8px}#la
   setTimeout(function () { fill(document.getElementById('late')); }, 5000);
   </script>"""
 
-# Vercel's Geist: colours as "h, s%, l%" used in hsla(var(--x), 1) (the page stayed white)
+# a design system's colours as "h, s%, l%" used in hsla(var(--x), 1) (the page stayed white)
 GEIST = """<!doctype html><style>:root{--bg-value:0, 0%, 100%;--fg-value:0, 0%, 9%}
   body{background:hsla(var(--bg-value), 1);color:hsla(var(--fg-value), 1)}</style><p id="t">Geist text</p>"""
 
@@ -166,7 +166,11 @@ TECHNIQUES = """<!doctype html><style>body{background:#fff;color:#222;margin:8px
   #multiply{mix-blend-mode:multiply} #black{filter:brightness(0)} #content::before{content:url(/icon.svg)}
   #shadow{color:transparent;text-shadow:0 0 0 #333} #scroll{scrollbar-color:#ccc #fff;height:40px;overflow:auto}
   #border{border:10px solid;border-image:linear-gradient(#fff,#eee) 1} #current{color:#f5f5f5;background:currentColor}
-  #current span{color:#222} #animated{color:#222;height:30px}</style>
+  #current span{color:#222} #animated{color:#222;height:30px}
+  #layers{position:relative;display:inline-block;width:20px;height:20px}
+  #layers::before{content:"\\f15c";color:#f4bb2e;position:absolute;z-index:1}
+  #layers::after{content:"\\f15d";color:#303030;position:absolute;z-index:2}</style>
+  <span id="layers"></span>
   <canvas id="chart" width="300" height="120"></canvas>
   <img id="multiply" src="/still.gif" width="60" height="24"><img id="black" src="/still.gif" width="60" height="24">
   <span id="content"></span><p id="shadow">Text drawn by its shadow</p><div id="scroll">a<br>b<br>c<br>d<br>e</div>
@@ -259,7 +263,8 @@ def steps(ike, qapp, out):
         shadow: s('shadow').textShadow, scroll: s('scroll').scrollbarColor, border: s('border').borderImageSource,
         current: [s('current').backgroundColor, s('current').color], sprite: document.getElementById('sprite').getAttribute('class'),
         animated: s('animated').backgroundColor, chart: document.getElementById('chart').className,
-        plain: getComputedStyle(document.querySelector('#plain path')).fill};""")
+        plain: getComputedStyle(document.querySelector('#plain path')).fill,
+        layers: [s('layers', '::before').color, s('layers', '::after').color]};""")
     yield from load(view, SITE + "/anim")
     yield 2500
     out["anim"] = yield from read(view, "var o = {}; ['tile','webp','apng','still','noext'].forEach(function (id) {"
@@ -327,6 +332,7 @@ def test_review_cases_with_the_dark_engine(run_ike, site):
     assert lum(t["animated"]) < 0.05, t                               # colours animated by script
     assert "ike-de-shot" in t["chart"], t                             # a chart on a white canvas
     assert lum(t["plain"]) > 0.3, t                                   # an SVG with no colour: no longer black
+    assert t["layers"] == ["rgb(244, 187, 46)", "rgb(48, 48, 48)"], t  # an icon in two layers: its own colours
     a = out["anim"]
     assert a["tile"].startswith('url("data:image/png'), a            # a small light texture: made dark, as before
     assert a["still"].startswith('url("data:image/png'), a           # a still GIF backdrop: made dark (was kept by its name)

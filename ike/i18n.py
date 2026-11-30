@@ -17,15 +17,32 @@ def shipped_dir():
     return RES_DIR / "lang"
 
 
+# a pack's name, by its file and the file's size and time (1.1.36, performance audit R-UI1): the
+# Settings read every pack whole at each opening only to learn its name, about 0.1 s for the 59
+# packs; a pack that changed (a new size or time) is read again
+_names = {}
+
+
+def _pack_name(f):
+    import json
+    st = f.stat()
+    key = (st.st_mtime_ns, st.st_size)
+    known = _names.get(f)
+    if known is not None and known[0] == key:
+        return known[1]
+    name = json.loads(f.read_text("utf-8")).get("name") or f.stem
+    _names[f] = (key, name)
+    return name
+
+
 def installed_packs():
     """[(code, name)] of the available languages: shipped with I.K.E. or added by the user."""
-    import json
     found = {}
     for d in (shipped_dir(), pack_dir()):
         if d.is_dir():
             for f in sorted(d.glob("*.json")):
                 try:
-                    found[f.stem] = json.loads(f.read_text("utf-8")).get("name") or f.stem
+                    found[f.stem] = _pack_name(f)
                 except (OSError, ValueError):
                     continue
     return sorted(found.items(), key=lambda kv: kv[1].lower())

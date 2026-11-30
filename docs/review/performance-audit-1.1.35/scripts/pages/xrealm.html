@@ -1,0 +1,22 @@
+<!doctype html><meta charset=utf-8><title>xr</title><body><iframe id=f1></iframe><iframe id=f2></iframe><iframe id=f3></iframe><script>
+var BLANK='AAEAAAAKAIAAAwAgT1MvMiTgM5AAAAEoAAAAYGNtYXAADOBTAAABkAAAADRnbHlmAAAAAAAAAcwAAAABaGVhZC1P1eAAAACsAAAANmhoZWEDIgEuAAAA5AAAACRobXR4AfQAAAAAAYgAAAAGbG9jYQAAAAAAAAHEAAAABm1heHAAAwACAAABCAAAACBuYW1lWZqb1QAAAdAAAABjcG9zdHZnA3AAAAI0AAAAKgABAAAAAQAAVumIp18PPPUAAwPoAAAAAOccyoAAAAAA5xzKgAAAAAAAAAAAAAAAAwACAAAAAAAAAAEAAAMg/zgAAAH0AAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAEAAAACAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwH0AZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAPz8/PwAA4ADgAAMg/zgAAAMgAMgAAAAAAAAAAAAAAAAAAAAgAAAB9AAAAAAAAAAAAAIAAAADAAAAFAADAAEAAAAUAAQAIAAAAAQABAABAADgAP//AADgAP//IAEAAQAAAAAAAAAAAAAAAAAAAAAAAAAEADYAAQAAAAAAAQAIAAAAAQAAAAAAAgAHAAgAAwABBAkAAQAQAA8AAwABBAkAAgAOAB9JY2VCbGFua1JlZ3VsYXIASQBjAGUAQgBsAGEAbgBrAFIAZQBnAHUAbABhAHIAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAQIDcHVhAAA=';
+function bytes(){var bin=atob(BLANK),b=new Uint8Array(bin.length);for(var k=0;k<bin.length;k++)b[k]=bin.charCodeAt(k);return b.buffer;}
+function width(doc, fam){var s=doc.createElement('span');s.style.cssText='font-size:72px;white-space:nowrap;font-family:'+fam;s.textContent='mmmmmmmmmmlli';doc.body.appendChild(s);var w=s.getBoundingClientRect().width;s.remove();return w;}
+var R={};
+var d1=f1.contentDocument,d2=f2.contentDocument,d3=f3.contentDocument;
+R.mono=width(d1,'monospace'); R.dejavu_plain=width(d1,"'DejaVu Sans', monospace");
+// own-realm mask in frame 2
+var ff2=new f2.contentWindow.FontFace('DejaVu Sans', bytes(), {unicodeRange:'U+D800'}); d2.fonts.add(ff2);
+R.dejavu_own=width(d2,"'DejaVu Sans', monospace");
+// main-realm mask added to frame 3's set
+var ffm=new FontFace('DejaVu Sans', bytes(), {unicodeRange:'U+D800'});
+var err=null; try{ d3.fonts.add(ffm); }catch(e){err=String(e);}
+R.err=err; R.dejavu_cross=width(d3,"'DejaVu Sans', monospace");
+R.cross_has=d3.fonts.has(ffm); R.size3=d3.fonts.size;
+// the same main-realm face also in the main document and frame 1
+document.fonts.add(ffm); d1.fonts.add(ffm);
+R.dejavu_cross_shared_f1=width(d1,"'DejaVu Sans', monospace"); R.dejavu_cross_still_f3=width(d3,"'DejaVu Sans', monospace");
+R.main_dejavu=width(document,"'DejaVu Sans', monospace"); R.main_mono=width(document,'monospace');
+R.check3=[d3.fonts.check("12px 'DejaVu Sans'"), d3.fonts.check("12px 'DejaVu Sans'", "\uD800"), d2.fonts.check("12px 'DejaVu Sans'", "\uD800")];
+window.__res=R;
+</script>

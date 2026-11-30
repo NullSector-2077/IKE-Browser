@@ -1394,7 +1394,7 @@ class SettingsDialog(QDialog):
             path = str(newtabbg.DEFAULT_FILE)
         image = None
         if path:
-            image, _problem = newtabbg.load_scaled(path, 192)
+            image, _problem = newtabbg.load_small(path, 192)
         if image is None:
             self.bg_preview.setPixmap(QPixmap())
             self.bg_preview.setText("—")
@@ -1428,7 +1428,7 @@ class SettingsDialog(QDialog):
         if path and path != newtabbg.DEFAULT:
             _size, problem = newtabbg.probe(path)
             if not problem:
-                _image, problem = newtabbg.load_scaled(path, 192)
+                _image, problem = newtabbg.load_small(path, 192)
             if problem:
                 self.bg_info.setText(T(problem))          # said in place; the choice made before stays
                 return False
