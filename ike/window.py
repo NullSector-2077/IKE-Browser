@@ -31,7 +31,7 @@ from PyQt6.QtWidgets import (
     QWidgetAction,
 )
 
-from . import APP_LONG_NAME, APP_NAME, __version__, effects, polish
+from . import APP_LONG_NAME, APP_NAME, __version__, effects, polish, tabmemory
 from .config import LEVEL_NAMES, LEVELS, rank
 from .features import WindowFeatures, tab_icon
 from .i18n import T
@@ -1510,6 +1510,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             return
         i = self.views.index(view)
         view.last_active = time.time()
+        tabmemory.shown(view)               # it may be typed in (ike/tabmemory.py)
         self.link_preview.hide()            # the link's address of the tab left
         self.app.resources.wake(view)       # a tab frozen for using too much CPU
         if view.pending_url and not self._restoring:
@@ -1528,6 +1529,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             # review: a tab looked at for half an hour was suspended at the next
             # check after the user left it)
             old.last_active = time.time()
+            tabmemory.note_left(old)        # what was typed there, asked once (1.1.37)
             # its picture for the preview card is taken when the mouse comes to
             # the tabs or once its page has loaded (1.1.23); here only when it
             # has none, or its page changed since
