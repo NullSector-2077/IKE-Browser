@@ -48,9 +48,13 @@
 name: Arch Linux
 
 on:
+  # every pull request that is ready (2026-11-30, the owner): until then only a change of the PKGBUILD or of this
+  # file ran Arch Linux before the merge, so a release's Arch round came only after it, on main (20 minutes more
+  # before the signature, and an Arch problem found once it was in). Now main takes the pull request's Arch round as
+  # it takes its tests (tools/same-tree.py); a draft runs none of it
   pull_request:
     branches: [main]
-    paths: [PKGBUILD, .github/workflows/arch.yml]
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
   schedule:
@@ -148,7 +152,7 @@ jobs:
   plan:
     name: Arch Linux plan
     needs: adopt
-    if: ${{ !cancelled() && needs.adopt.outputs.run == '' }}
+    if: ${{ !cancelled() && needs.adopt.outputs.run == '' && !(github.event_name == 'pull_request' && github.event.pull_request.draft) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     # actions: read for main's last test results (the durations); the code it runs is main's own copy
@@ -516,7 +520,7 @@ jobs:
   arch:
     name: Arch Linux
     needs: [adopt, plan, part]
-    if: always()
+    if: ${{ always() && !(github.event_name == 'pull_request' && github.event.pull_request.draft) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

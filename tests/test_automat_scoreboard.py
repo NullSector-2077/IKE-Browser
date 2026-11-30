@@ -53,6 +53,19 @@ def fake_api(path):
     if path == "repos/o/r/actions/runs/1/attempts/1/jobs?per_page=100":
         return {"jobs": [{"name": "tests shard 4/4", "conclusion": "failure"}, {"name": "tests plan",
                                                                                "conclusion": "success"}]}
+    if "/workflows/tests.yml/runs?status=success&per_page=30" in path:
+        return {"workflow_runs": [{"id": 31, "name": "Tests"}, {"id": 32, "name": "Tests"}, {"id": 33, "name": "Tests"}]}
+    if "/workflows/arch.yml/runs?status=success&per_page=30" in path:
+        return {"workflow_runs": [{"id": 41, "name": "Arch Linux"}]}
+    if path.startswith("repos/o/r/actions/runs/3") and "/jobs?filter=latest" in path:
+        longest = {"31": 14, "32": 19, "33": 15}[path.split("/")[5]]
+        return {"jobs": [{"name": "tests shard 1/6", "started_at": "2026-11-29T10:00:00Z",
+                          "completed_at": "2026-11-29T10:%02d:00Z" % longest},
+                         {"name": "tests plan", "started_at": "2026-11-29T09:00:00Z",
+                          "completed_at": "2026-11-29T10:59:00Z"}]}             # not a part: never counted
+    if path.startswith("repos/o/r/actions/runs/41/jobs"):
+        return {"jobs": [{"name": "Arch Linux styles", "started_at": "2026-11-29T10:00:00Z",
+                          "completed_at": "2026-11-29T10:25:00Z"}]}
     if "/workflows/tests.yml/runs?branch=main" in path:
         return {"workflow_runs": [{"name": "Tests", "conclusion": "cancelled"}, {"name": "Tests", "conclusion": "success"}]}
     if "/workflows/arch.yml/runs?branch=main" in path:
@@ -90,3 +103,19 @@ def test_the_weekly_check_runs_it_with_a_read_token():
     text = (ROOT / ".github" / "workflows" / "health.yml").read_text("utf-8")
     step = text.split("- name: AUTOMAT's weekly scoreboard", 1)[1].split("- name:", 1)[0]
     assert "tools/automat-scoreboard.py" in step and "secrets." not in step
+
+
+def test_the_tests_that_grew_are_said_and_a_claude_session_is_asked():
+    """The owner's alarm (2026-11-30): the work is split evenly by itself; when the whole grows (a round's longest part
+    over its limit, the median of the week), an issue names the owner with the words to paste into a Claude session (an
+    AI never changes a test). Under the limits, nothing is said and an open alarm closes."""
+    b = board()
+    info = b.gather(REPO, fake_api, NOW)
+    assert info["times"] == {"Tests": (15.0, "tests shard 1/6"), "Arch Linux": (25.0, "Arch Linux styles")}
+    over = b.slow(info["times"])
+    assert over == [("Arch Linux", 25.0, b.PART_LIMITS["Arch Linux"], "Arch Linux styles")]
+    assert "TROPPO LUNGA" in b.text(info) and "Tests 15.0 min" in b.text(info)
+    alarm = b.slow_text(over, "NullSector-2077")
+    assert alarm.startswith("@NullSector-2077:") and "Claude Code" in alarm and "tests plan" in alarm
+    assert "docs/TESTING.md" in alarm and "non toccano mai le prove" in alarm
+    assert b.slow({"Tests": (12.0, "x"), "Arch Linux": (20.0, "y")}) == []

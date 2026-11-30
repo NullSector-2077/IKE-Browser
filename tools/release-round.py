@@ -3,7 +3,8 @@
 only when no new version is being tested", so a release round has every machine and nothing queues).
 
 A release round is running when an open pull request to main that is not a draft and not AUTOMAT's own
-(its branch not automation/*) carries another version than main (ike/__init__.py) and a workflow of its round
+(its branch not automation/*) carries another version than main (ike/__init__.py), or one not published yet
+(main's own, when AUTOMAT raised it first), and a workflow of its round
 (Tests, Arch Linux, Security) is running or queued on its head. `wait` waits, a minute at a time, until no release round is running (at
 most --minutes), then returns 0 either way: AUTOMAT is delayed, never stopped. Any error of the API counts
 as no release round (AUTOMAT goes on as before).
@@ -36,16 +37,28 @@ def version_at(repo, ref, api=gh_api):
     return m.group(1) if m else ""
 
 
+def published(repo, api=gh_api):
+    """The version of the last release published on GitHub ("1.1.35" of the tag v1.1.35), or ""."""
+    try:
+        tag = str((api("repos/%s/releases/latest" % repo) or {}).get("tag_name") or "")
+    except Exception:
+        return ""
+    return tag[1:] if tag.startswith("v") else tag
+
+
 def release_rounds(repo, api=gh_api):
     """[(number, version)] of the release pull requests whose Tests are running now."""
     main = version_at(repo, "main", api)
+    # 2026-11-30: AUTOMAT itself raised main to 1.1.36 with three real updates, and the release's own pull request
+    # (#282) then carried main's version: a version not published yet counts too
+    last = published(repo, api)
     found = []
     for pr in api("repos/%s/pulls?state=open&base=main&per_page=100" % repo) or []:
         head = pr.get("head") or {}
         if pr.get("draft") or str(head.get("ref", "")).startswith(OWN) or not head.get("sha"):
             continue
         version = version_at(repo, head["sha"], api)
-        if not version or version == main:
+        if not version or (version == main and (not last or version == last)):
             continue
         # any workflow of its round, not only Tests: Arch Linux often ends last (the audit of 2026-11-29, C)
         runs = (api("repos/%s/actions/runs?head_sha=%s&per_page=50" % (repo, head["sha"]))
