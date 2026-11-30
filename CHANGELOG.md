@@ -47,6 +47,36 @@ users reported): 1.1.36 got 24 of them wrong, now 4 (docs/DARK-ENGINE.md,
   9.2%, the difference within the rounds' spread; Dark Reader: 26.2%). Pages
   load as fast as with 1.1.36 (Dark Reader: about twice the engine's time).
 
+### Interface
+
+- **The shield's two lights a little thicker, and lighter on the computer**
+  (the owner: thicker, not longer, so they stand out a little more). The
+  trail running round the octagon and the light on the number's two lines
+  are 30 % thicker, as long as before. While both run, the octagon's
+  pictures (24 a second) now also paint the lines' light in the same
+  repaint, and the number's turning wheels share one clock with the
+  lines' light (24 pictures a second, one repaint for both): before,
+  three clocks (24, 30 and 30 a second) each asked for its own repaint of
+  the address field. Measured at double scale with every effect on (the
+  octagon's pulses, the lines' light and the number changing 4 times a
+  second): 7.2-7.3 % of a processor before, 4.9-6.2 % now; the octagon's
+  pulses and the lines' light together 4.7-5.0 % before, 3.8-5.1 % now.
+  And the shield's button now paints the address field's own background
+  under itself, so a picture of its effects no longer repaints the
+  address field and the toolbar behind it (the same look, pixel for
+  pixel, light and dark): every effect on, 5.0-5.9 % before, 4.3-4.7 %
+  now; the number turning with the lines' light 3.5-3.6 % before,
+  2.6-2.9 % now. The number's wheels and the lines' light now move on one
+  clock at 15 pictures a second, as the octagon's pulses now (the owner's
+  choice of the preview: 24 before; their animations woke the program at
+  every frame of the screen, 60 a second); a repaint draws only the parts
+  it reaches; the number at rest is one picture made once; the points
+  along the octagon's rim and the lines' shape are worked out once, not at
+  every picture; and the octagon's trail is drawn in 12 pieces on every
+  screen (24 on a scaled one before), the same look. Measured at double
+  scale with every effect on: about 7 % of a processor in 1.1.36, about
+  3 % now; the number turning with the lines' light about 2 %.
+
 ## 1.1.36
 
 ### Lighter: the open points of the performance audit of 1.1.35
