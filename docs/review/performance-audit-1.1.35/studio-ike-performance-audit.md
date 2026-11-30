@@ -29,7 +29,9 @@ differenza sale a **circa 200–250 MB**, come hai osservato.
    (glibc), dopo averli visti, smette di restituire al sistema quella memoria.
    **Una sola riga** all'avvio (`mallopt`) la riporta al livello di Falkon:
    misurato −185 MB nel processo principale dopo 5 siti, senza cambiare nulla
-   di ciò che si vede.
+   di ciò che si vede. Nella prova finale, stessi 5 siti nella stessa ora,
+   I.K.E. con quella riga ha usato **meno memoria di Falkon** (1.346 MB contro
+   1.443; I.K.E. di oggi 1.525).
 2. **Le protezioni in ogni pagina (≈ 8–10 MB per scheda).** Lo script
    anti-fingerprinting gira in ogni pagina e in ogni riquadro (iframe). A
    Kontrol e Maximum le "maschere" dei font costano molto di più sulle pagine
@@ -73,10 +75,13 @@ prova varia del 5–10 %). Le novità della 1.1.35 costano circa il 6 % del temp
 del motore scuro, invisibile nel punteggio.
 
 **Quanto si può recuperare** senza toccare protezioni, effetti o funzioni:
-**≈ 150–200 MB** dopo un po' di navigazione, quasi tutto con la riga
-dell'allocatore e le due correzioni. Quello che resta (≈ 60–100 MB, ≈ 8–10 MB
-per scheda) è il costo dell'isolamento dei siti, delle liste ricche e delle
-protezioni in ogni pagina.
+I.K.E. diventa **≈ 150–200 MB più leggero** dopo un po' di navigazione, quasi
+tutto con la riga dell'allocatore e le due correzioni; la distanza da Falkon si
+riduce di ≈ 100–150 MB (anche Falkon trattiene un po' di memoria), e nella prova
+finale I.K.E. con quella riga era già sotto Falkon. Quello che resta in altri
+casi (≈ 8–10 MB per ogni scheda in più, molto di più sulle pagine piene di
+riquadri a Kontrol/Maximum) è il costo dell'isolamento dei siti, delle liste
+ricche e delle protezioni in ogni pagina.
 
 **Limiti**: l'ambiente di prova non ha una scheda video vera (il disegno è
 fatto dal processore), quindi i numeri sulla grafica sono confronti, non valori
@@ -94,7 +99,9 @@ reali; vanno verificati sul tuo PC (sezione 29).
   process (127–189 MB after five sites, Falkon 40–100): I.K.E.'s large
   transient blocks (page read-backs for previews and the page fade, the engine's
   deserialisation) raise glibc's dynamic `mmap` threshold. **One `mallopt` call
-  in `ike_boot.py`: −185 MB measured**; a periodic `malloc_trim`: −160 MB.
+  in `ike_boot.py`: −185 MB measured**; a periodic `malloc_trim`: −160 MB. In
+  the final same-hour run on five sites, I.K.E. with that line used less than
+  Falkon (1,346 against 1,443 MB; I.K.E. as shipped 1,525; Chromium 158 1,100).
 - **Leaks**: L-1 `polish.fade_icon` keeps an animation, closures and the closed
   tab's view per tab (effects on); L-3 the font check keeps its
   off-the-record profile. Both 2-line fixes.
@@ -109,7 +116,8 @@ reali; vanno verificati sul tuo PC (sezione 29).
 - At rest I.K.E. is quieter than Falkon; menus never stall; pages load 22 %
   faster than in Falkon; growth with tabs is linear.
 - **≈ 150–200 MB recoverable** without touching protections, effects or
-  features. Roadmap in 28.
+  features (the gap to Falkon closes by ≈ 100–150 MB; Falkon keeps some freed
+  memory too). Roadmap in 28.
 
 ---
 
@@ -144,7 +152,7 @@ in the main process of **every** browser alike.
 
 A bare KWin (no plasmashell) crashes when a client asks it for an activation
 token (`XdgActivationV1Integration::requestToken → EffectsHandler::startupAdded`,
-backtrace in `raw/`); I.K.E. asks one with `activateWindow()`. This is a KWin
+backtrace in `raw/kwin-backtrace.txt`); I.K.E. asks one with `activateWindow()`. This is a KWin
 bug of the stripped-down session, not of I.K.E. Every browser therefore ran
 with `QT_WAYLAND_DISABLED_INTERFACES=xdg_activation_v1` (Chromium native is
 not affected).
@@ -237,6 +245,13 @@ not affected).
 - The **instrumented** runs (tracemalloc, heaptrack, the Dark Engine's timers)
   change what they measure; their numbers are used only to attribute
   shares, never as costs.
+- **Errors of method found during the study and corrected** (the wrong runs are
+  kept in `raw/` and not used): the first tab-scaling runs of I.K.E. measured
+  "at rest" before the pages had loaded (rerun: `tabs3/`); the first
+  timelines lost the CPU of processes that ended (fixed in `bench.py`, the
+  tours rerun); the DevTools driver did not reconnect after a dropped
+  connection (fixed, the tours of Falkon and the minimal browser rerun);
+  Falkon's smaller window (above).
 
 ## 5. Comparison with Falkon
 
@@ -272,10 +287,13 @@ of I.K.E.'s kind.
 | Python, the interface | ≈ 20–30 | I.K.E.'s own code | marginal |
 | Leaks (L-1, L-3) | 0–50 depending on the session's length | bugs | **yes** (R-L1, R-L2) |
 
-So **≈ 100–150 MB of the 250 can be recovered without touching any
-protection, effect or feature** (R-M1, R-L1, R-L2, R-SC1); what remains
-(≈ 100–150 MB after some browsing, ≈ 8–10 MB per extra tab) is the price of
-Site Isolation, the richer filter lists and the per-page protections.
+So, without touching any protection, effect or feature (R-M1, R-L1, R-L2,
+R-SC1), **I.K.E. itself gets ≈ 150–200 MB lighter after some browsing**, and the
+gap to Falkon closes by ≈ 100–150 MB (Falkon keeps some freed memory too); in
+the final same-hour run on five sites, I.K.E. with R-M1 used less than Falkon
+(7.3b). What remains on other workloads (≈ 8–10 MB per extra tab, more on
+frame-heavy pages at Kontrol/Maximum) is the price of Site Isolation, the
+richer filter lists and the per-page protections.
 
 ## 6. Comparison with the other browsers
 
@@ -296,11 +314,13 @@ a browser of the same family costs:
 | Minimal PyQt6 + Qt WebEngine (Chromium 140) | 504–517 | 6 | 0 %, 0.3 |
 | Falkon | 557–580 | 6 | 0.3 %, 14 |
 | I.K.E. Balanced | 627–663 | 7 | 0 %, 0.4 |
-| Five real sites | ⟨CHROMIUM5⟩ | | |
-| Speedometer 3.1 | ⟨CHROMIUM-SPEEDO⟩ | | |
+| Five real sites, the same hour as the others (7.3b) | **1,100 MB** (browser 218, GPU 98, 13 renderers 704) | 22 | — |
+| Speedometer 3.1 | not obtained: the runner did not report within 25 min through DevTools (4) | | |
 
 Chromium's own allocator is the main reason it keeps less after browsing
-(⟨CHROMIUM5-SHORT⟩); Qt WebEngine cannot use it, which is why the allocator
+(its browser process: 218 MB after five sites, against 577–721 MB for the Qt
+WebEngine browsers, whose GPU thread and network service are inside); Qt
+WebEngine cannot use it, which is why the allocator
 setting of 7.3 matters for every Qt WebEngine browser and most for I.K.E.
 
 **Brave**: not measured (4).
@@ -377,9 +397,10 @@ renderers). The main process is the key:
   Falkon's level (7.3).
 - **≈ 40–45 MB of live data**: the AdBlock engine and the scriptlet index
   (in use: I.K.E. 344–348 MB, without AdBlock 317–323, Falkon 301–302).
-- **≈ 60 MB in the renderers**: the spare renderer (≈ 24 MB) and I.K.E.'s page
-  scripts in every document (fingerprint.js and the others, 12); Falkon and the
-  minimal browser keep one renderer for everything (no Site Isolation).
+- **≈ 60 MB in the renderers**: I.K.E.'s page scripts in every document
+  (fingerprint.js and the others, 12), the renderers Site Isolation adds for
+  the pages' cross-site frames, and the spare renderer (≈ 6–11 MB); Falkon and
+  the minimal browser keep one renderer for a tab and its frames.
 
 ### 7.3 The allocator: what one line can recover
 
@@ -396,6 +417,20 @@ by these options except where noted).
 | jemalloc (`LD_PRELOAD`, every process) | 522–542 | — | 65–68 s total |
 | mimalloc (`LD_PRELOAD`, every process) | 698–709 | — | worse |
 | `GLIBC_TUNABLES=…mmap_threshold=262144` (every process) | 527–528 | 2–3 | renderers +200 MB, tour CPU 110 s |
+
+**7.3b — every browser on the same five sites in the same hour** (11:51–11:59,
+one run each; `raw/results/final5/`):
+
+| | total PSS | main | renderers | glibc kept (trim gives back) |
+|---|---|---|---|---|
+| Chromium 158 | **1,100** | 218 (+ GPU process 98) | 704 (13) | — (PartitionAlloc) |
+| Minimal PyQt6 | 1,215 | 577 | 573 (2) | 118 |
+| Falkon | 1,443 | 633 | 745 (2) | 116 |
+| **I.K.E. 1.1.35** | **1,525** | 721 | 743 (4) | 150 |
+| **I.K.E. + `mallopt` (R-M1)** | **1,346** | **530** | 756 (4) | 3 |
+
+With the one-line allocator setting I.K.E. used **less memory than Falkon**
+on the same sites in the same hour.
 
 The two first options need no new dependency and give back **160–185 MB**
 after a few sites, more over a long session. The CPU difference is within
@@ -418,7 +453,7 @@ the main process at most. Load times of the five pages did not change
 | Anti-fingerprinting | renderer side: ≈ 14 MB per light page at Balanced, ≈ 19 at Kontrol/Maximum; the script source 335 KB per document (12) |
 | NPL / EPL | font masks at Kontrol: ≈ 7 MB per document (13) |
 | Dark Engine | ≈ 2–4 MB per light page (dark run 104.8 vs 102.6); 119 KB of source per document once installed |
-| Interface | ≈ 5–10 MB (Qt widgets, icons) plus the dialogs kept (15) |
+| Interface | ≈ 10–15 MB (Qt widgets, icons) plus the dialogs kept (15) |
 | Images and background | the new tab photo: ≈ 118 MB per open new tab page (17) |
 | Fonts | fontconfig 0.6 MB (heaptrack) |
 | Cache | 512 MB disk cache (on disk, not in memory) |
@@ -606,9 +641,11 @@ Measured (one tab, a page with 30 same-site frames, CPU per 5 s window;
 | Kontrol | **91 % + 35 %** (two 5 s windows) | 0 % | **826 MB** (+212 MB) |
 
 The masks are made in **every document and frame** (`fingerprint.js:2638`,
-`maskFonts`): ≈ 7 MB and ≈ 120 ms of CPU (every process, this machine) per
-frame at Kontrol with 321 names (3.7 s more than Balanced for 31 documents;
-npl-review measured 12 MB and 36 ms of the page's own time with 588 names). That is the price of the font
+`maskFonts`): ≈ 6–7 MB and ≈ 120–150 ms of CPU (every process, this
+machine) per frame at Kontrol with 321 names (one tab: +212 MB and 3.7 s more
+than Balanced for 31 documents; twenty tabs: 5.6 MB and ≈ 150 ms per document,
+21.2; npl-review measured 12 MB and 36 ms of the page's own time with 588
+names). That is the price of the font
 protection at Kontrol and Maximum, already known and accepted; it matters on
 pages with many frames (ads, embeds). It is not repeated work and stops when
 the page has loaded (0 % at rest after 25 s). Twenty such tabs at Kontrol: 4.1 GB of renderers against
@@ -1001,10 +1038,10 @@ browser maximized, the same settle time (40 + 2 s per tab), then 15 s at rest;
   per tab (renderers ≈ 36 MB each), Falkon +31, minimal +27.
 - **I.K.E.'s renderers cost ≈ 8–10 MB more per tab** than the same engine
   without anything (+30–35 %): its page scripts in every document (12),
-  frames included (the 30-frame page counts 31 documents). At 50 tabs that is
-  ≈ 450 MB of the 716 MB between I.K.E. and the minimal browser; the main
-  process accounts for the rest (+171 MB: the AdBlock data and the memory the
-  allocator keeps, 7).
+  frames included (the 30-frame page counts 31 documents). At 50 tabs the
+  renderers are 545 MB of the 716 MB between I.K.E. and the minimal browser
+  (one more renderer, the spare, included); the main process accounts for the
+  rest (+171 MB: the AdBlock data and the memory the allocator keeps, 7).
 - At rest every browser is near zero (I.K.E. 0.1–0.9 %, 2–12 wake-ups/s).
 - An earlier run of this test with an error of method (the measurement of
   I.K.E. started as soon as the last tab was opened, before the pages had

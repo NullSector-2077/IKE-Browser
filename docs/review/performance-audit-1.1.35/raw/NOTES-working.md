@@ -95,3 +95,13 @@ default 726 / 710 / 713 (trim leftover 157 / 155 / 127), main CPU 71 / 85 / 90 s
 mallopt(M_MMAP_THRESHOLD=262144) in ike_boot.py only: 531 / 522 / 529 (leftover 1-4), main CPU 96 / 94 / 92 s
 malloc_trim(0) ~5 s after each page: 564 / 549 / 554 (leftover ~0), main CPU 89 / 92 / 90 s; each call 2-11 ms
 (renderer totals vary 451-775 MB with the sites' own content over time: not comparable across batches)
+
+## Later batches (see the report for the tables)
+- tabs3 (same settle for every browser), iframes20, final light (maximized), Falkon retention maximized,
+  font check (2 profiles at a first start), synthetic pages per level, new tab photo at 2560x1440 (no net saving),
+  interface stress with a page in front, 57-site tours (I.K.E./Falkon/minimal same hour), Chromium light,
+  15-minute rest (flat), final 5-site same hour: Chromium 1100, minimal 1215, Falkon 1443, I.K.E. 1525, I.K.E.+mallopt 1346.
+- Chromium Speedometer via DevTools did not report (abandoned).
+- Method errors found and corrected during the study: (1) early stop of the I.K.E. tab-scaling runs (DONE_FILE seen by
+  the sampler) -> rerun as tabs3; (2) CPU of processes that ended was lost in the timelines -> fixed, tours rerun;
+  (3) the CDP driver did not reconnect -> fixed, tours rerun; (4) Falkon's window smaller -> KWin rule, reruns.

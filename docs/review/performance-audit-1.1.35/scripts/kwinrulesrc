@@ -1,0 +1,12 @@
+[1]
+Description=audit: falkon maximized like the other browsers
+maximizehoriz=true
+maximizehorizrule=3
+maximizevert=true
+maximizevertrule=3
+wmclass=falkon
+wmclasscomplete=false
+wmclassmatch=2
+
+[General]
+Order=1

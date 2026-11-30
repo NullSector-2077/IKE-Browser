@@ -3,7 +3,7 @@ from PyQt6.QtCore import QUrl
 def steps(ike, qapp, out):
     yield 10000
     w = ike.windows[0]
-    pages = ["light.html", "images.html", "heavy-dom.html", "dynamic.html", "iframes.html", "bigcss.html"]
+    pages = os.environ.get("PAGES", "light.html,images.html,heavy-dom.html,dynamic.html,iframes.html,bigcss.html").split(",")
     N = int(os.environ["NTABS"])
     first = w.current_view()
     for i in range(N):
