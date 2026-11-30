@@ -169,8 +169,23 @@ TECHNIQUES = """<!doctype html><style>body{background:#fff;color:#222;margin:8px
   #current span{color:#222} #animated{color:#222;height:30px}
   #layers{position:relative;display:inline-block;width:20px;height:20px}
   #layers::before{content:"\\f15c";color:#f4bb2e;position:absolute;z-index:1}
-  #layers::after{content:"\\f15d";color:#303030;position:absolute;z-index:2}</style>
+  #layers::after{content:"\\f15d";color:#303030;position:absolute;z-index:2}
+  .bars{width:24px;height:3px;background:#333;display:block}.dot{width:10px;height:10px;background:#ccc;display:inline-block}
+  .dot.on{background:#000}.count{width:20px;height:20px;background:#e41e3f;color:#fff;display:inline-block}
+  .black{background:#000;color:#fff;border:0;padding:8px 14px}.light{background:#eee;color:#111;border:0;padding:8px 14px}
+  .inset{background:#f6f8fa;color:#24292f;border:0;padding:8px 14px;box-shadow:inset 0 0 0 1px rgba(31,35,40,.15)}</style>
+  <button id="darkbtn" class="black">Sign in</button><button id="light" class="light">Light</button><button id="inset" class="inset">Inset</button>
   <span id="layers"></span>
+  <svg id="badge" width="34" height="38" viewBox="0 0 34 38"><defs><linearGradient id="gb" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffd76a"/><stop offset="1" stop-color="#e09a00"/></linearGradient></defs>
+    <path fill="url(#gb)" d="M17 0L34 9.5V28.5L17 38L0 28.5V9.5Z"/><text id="badgenum" x="17" y="24" text-anchor="middle"
+    font-size="15" fill="#fff">38</text></svg>
+  <svg width="24" height="24"><circle id="disc" cx="12" cy="12" r="12" fill="#eee"/><path id="discmark" d="M7 7h10v10H7z" fill="#333"/></svg>
+  <svg width="24" height="24"><filter id="fl"><feFlood id="flood" flood-color="#333"/><feComposite in2="SourceAlpha" operator="in"/></filter>
+    <path filter="url(#fl)" d="M4 4H20V20H4Z"/></svg>
+  <svg width="60" height="30"><pattern id="pt" width="6" height="6" patternUnits="userSpaceOnUse"><rect id="tile" width="6" height="6"
+    fill="#fff"/></pattern><rect width="60" height="30" fill="url(#pt)"/></svg>
+  <i id="bar" class="bars"></i><i id="dot1" class="dot on"></i><i id="dot2" class="dot"></i><span id="count" class="count">5</span>
   <canvas id="chart" width="300" height="120"></canvas>
   <img id="multiply" src="/still.gif" width="60" height="24"><img id="black" src="/still.gif" width="60" height="24">
   <span id="content"></span><p id="shadow">Text drawn by its shadow</p><div id="scroll">a<br>b<br>c<br>d<br>e</div>
@@ -264,7 +279,11 @@ def steps(ike, qapp, out):
         current: [s('current').backgroundColor, s('current').color], sprite: document.getElementById('sprite').getAttribute('class'),
         animated: s('animated').backgroundColor, chart: document.getElementById('chart').className,
         plain: getComputedStyle(document.querySelector('#plain path')).fill,
-        layers: [s('layers', '::before').color, s('layers', '::after').color]};""")
+        layers: [s('layers', '::before').color, s('layers', '::after').color],
+        badge: s('badgenum').fill, disc: [s('disc').fill, s('discmark').fill], flood: s('flood').floodColor,
+        tile: s('tile').fill, bar: s('bar').backgroundColor, dots: [s('dot1').backgroundColor, s('dot2').backgroundColor],
+        count: s('count').backgroundColor, darkbtn: document.getElementById('darkbtn').className,
+        light: document.getElementById('light').className, inset: [s('inset').boxShadow, s('inset').backgroundColor]};""")
     yield from load(view, SITE + "/anim")
     yield 2500
     out["anim"] = yield from read(view, "var o = {}; ['tile','webp','apng','still','noext'].forEach(function (id) {"
@@ -333,6 +352,15 @@ def test_review_cases_with_the_dark_engine(run_ike, site):
     assert "ike-de-shot" in t["chart"], t                             # a chart on a white canvas
     assert lum(t["plain"]) > 0.3, t                                   # an SVG with no colour: no longer black
     assert t["layers"] == ["rgb(244, 187, 46)", "rgb(48, 48, 48)"], t  # an icon in two layers: its own colours
+    assert t["badge"] == "rgb(255, 255, 255)", t                     # a number on a gold badge drawn as one SVG
+    assert t["disc"] == ["rgb(238, 238, 238)", "rgb(51, 51, 51)"], t  # a dark glyph on a light disc: as drawn
+    assert lum(t["flood"]) > 0.3 and lum(t["tile"]) < 0.05, t         # a filter's tint, a pattern's tile
+    assert lum(t["bar"]) > 0.15, t                                    # a menu's bar: a mark, not a background
+    assert lum(t["dots"][0]) > lum(t["dots"][1]) > 0.02, t            # the active dot stays the brighter one
+    assert lum(t["count"]) < 0.1, t                                   # a counter with its number: a background
+    assert "ike-de-edge" in t["darkbtn"] and "ike-de-edge" not in t["light"], t     # a dark button: its edge kept
+    ring = re.search(r"rgba?\([^)]*\)", t["inset"][0]).group(0)
+    assert contrast(ring, t["inset"][1]) > 1.5, t                     # a ring drawn by a shadow: a border
     a = out["anim"]
     assert a["tile"].startswith('url("data:image/png'), a            # a small light texture: made dark, as before
     assert a["still"].startswith('url("data:image/png'), a           # a still GIF backdrop: made dark (was kept by its name)
