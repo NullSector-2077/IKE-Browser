@@ -425,6 +425,14 @@ def gather(repo, api=gh_api, memory=None, quota=None, now=None, root=ROOT):
                 junits[commit_sha] = junit_of_run(repo, run["id"], api) if run else {}
             return junits[commit_sha]
         head = junit_at(sha) if sha else {}
+        d["read_at"] = sha if head else ""
+        if not head:
+            # the last commit's tests still run (a new attempt is always on its way, the audit of 2026-11-29, D): the
+            # breaks are read from the newest commit of the drill whose tests finished, and the report says which
+            for c in sorted(d["commits"], key=lambda c: (c.get("date") or "", c.get("attempt") or 0), reverse=True):
+                if c["sha"] != sha and junit_at(c["sha"]):
+                    head, d["read_at"] = junits[c["sha"]], c["sha"]
+                    break
         for b in sc.get("breaks") or ():
             row = {"id": b.get("id"), "what": b.get("what", ""), "files": b.get("files", []),
                    "difficulty": b.get("difficulty", ""), "state": break_state(b, head), "by": "", "attempt": None,
@@ -606,6 +614,9 @@ def markdown(info, final=False, why=""):
                 "(no-regression): %s." % ((d.get("head") or "?")[:10], d["checks"].get("tests.yml", "?"),
                                           d["checks"].get("security.yml", "?"), d["checks"].get("arch.yml", "?"),
                                           d["checks"].get("no-regression", "?")), ""]
+        if d.get("read_at") and d["read_at"] != d.get("head"):
+            out += ["Esiti delle rotture letti dal commit `%s`, l'ultimo con le prove finite (quelle dell'ultimo commit "
+                    "sono ancora in corso)." % d["read_at"][:10], ""]
         if d.get("verdict"):
             out += ["Il giudizio di AUTOMAT sul merge: %s." % _md(d["verdict"]), ""]
         if d["commits"]:
