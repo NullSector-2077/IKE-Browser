@@ -152,6 +152,12 @@ CASES = [
 ]
 
 
+# the second part: marks drawn on shapes of their own (icons, badges, counters)
+from techniques_layers import CASES as _LAYERS  # noqa: E402
+
+CASES = CASES + _LAYERS
+
+
 def page(case, other):
     cid, group, kind, css, html = case
     body = html if 'id="c"' in html or "id='c'" in html or "id=\\\"c\\\"" in html else '<div id="c">%s</div>' % html

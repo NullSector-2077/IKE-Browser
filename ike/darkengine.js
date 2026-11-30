@@ -204,6 +204,11 @@
   }
   // kind: 'bg' | 'fg' | 'border'
   function mapColor(c, kind) {
+    var out = mapColor0(c, kind);
+    if (kind !== 'border') remember(c, kind, out);
+    return out;
+  }
+  function mapColor0(c, kind) {
     var hsl = toHsl(c[0], c[1], c[2]), h = hsl[0], s = hsl[1], l = hsl[2], a = c[3];
     // Low-opacity light strokes and washes already act as highlights over
     // dark surfaces. Darkening the RGB channels would erase them.
@@ -466,7 +471,10 @@
           else if (y < 0.3 && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) < 40) ink++;
         }
         if (!n) { release(); end(null); return; }
-        var avg = sum / n, sd = Math.sqrt(Math.max(0, sq / n - avg * avg)), small = w <= 256 && h <= 256;
+        // a drawing (SVG) is small whatever it says: one with no size of its own reads 300 x 150
+        // (a select's dark arrow, a close button's cross stayed dark on the dark field)
+        var drawn = /^data:image\/svg|\.svg(?:[?#]|$)/i.test(url);
+        var avg = sum / n, sd = Math.sqrt(Math.max(0, sq / n - avg * avg)), small = drawn || (w <= 256 && h <= 256);
         var darkIcon = clear > 256 && ((avg < 0.3 && sd < 0.15 && small) || // a flat dark drawing on transparency
           // the site's logo as a background: only by its file name ("logo" in it),
           // as for a logo picture (lookAt), never another dark picture
@@ -475,7 +483,7 @@
         // a large light backdrop (text is drawn on it): Dark Reader hides it, here
         // it is made dark and keeps its details: a drawing inverted, a photo dimmed
         var drawing = /^data:image\/svg|\.svg(?:[?#]|$)/i.test(url);
-        var lightBackdrop = !small && clear < 50 && avg > 0.7;
+        var lightBackdrop = !(w <= 256 && h <= 256) && clear < 50 && avg > 0.7;
         if (!(darkIcon || lightPanel || lightBackdrop) || w > 2048 || h > 2048) { release(); end(null); return; }
         var convert = function () {
           try {
@@ -696,6 +704,39 @@
     if (w === null && h === null) return false;
     return (w === null || w <= 64) && (h === null || h <= 64);
   }
+  // A mark drawn as a small or thin box of colour with nothing in it (a menu's three bars, the
+  // two bars of a close cross, a slider's dots, a status dot, a stepper's line): its colour is
+  // the mark's, not a background's. Mapped as a background it was dark on the dark page
+  // (invisible): mapped as text is (a dark bar made light, a white knob kept light, a green
+  // status dot kept green; the active dot stays the brighter one).
+  // An element of such a rule that holds words after all (a counter) is looked at as the page
+  // arrives and its background mapped as a background again (checkIcons).
+  // (a rule of the same element's class that gives only another colour - the active dot,
+  // .dot.on - is the same mark's)
+  var markKeys = new Set();
+  function bare(st) {
+    return !(st.getPropertyValue('background-image').indexOf('url(') >= 0 || words(st.getPropertyValue('content')) ||
+      st.getPropertyValue('color') || st.getPropertyValue('padding') || st.getPropertyValue('padding-left') ||
+      TYPE.some(function (t) { return st.getPropertyValue(t); }));
+  }
+  function classes(k) { return k.match(/[.#][\w-]+/g) || []; }
+  function markRule(st, selector) {
+    var sel = (typeof selector === 'function' ? selector() : selector) || '';
+    if (markBox(st)) {
+      if (sel && !/::?(?:before|after)/i.test(sel) && markKeys.size < 2000) {
+        keysOf(sel).forEach(function (k) { classes(k).forEach(function (t) { markKeys.add(t); }); });
+      }
+      return true;
+    }
+    if (!markKeys.size || !sel || st.getPropertyValue('width') || st.getPropertyValue('height') || !bare(st)) return false;
+    return keysOf(sel).every(function (k) { return classes(k).some(function (t) { return markKeys.has(t); }); });
+  }
+  function markBox(st) {
+    if (!bare(st)) return false;
+    var w = cssPx(st.getPropertyValue('width')), h = cssPx(st.getPropertyValue('height'));
+    if (!(w > 0) || !(h > 0)) return false;
+    return (w <= 24 && h <= 24) || (Math.min(w, h) <= 4 && Math.max(w, h) <= 400);
+  }
   function masked(st) {
     var m = st.getPropertyValue('mask-image');
     if (m && m !== 'none') return m.indexOf('url(') >= 0 && !/gradient\(|var\(/.test(m);
@@ -711,8 +752,8 @@
     if (masked(st)) {
       // a mask whose size another rule gives (a site's search field): its elements are
       // looked at as they are drawn (iconColours), never taken for an icon here
-      if (sel && sel.indexOf(':') < 0 && iconSelectors.size < 100 && !st.getPropertyValue('width') &&
-          !st.getPropertyValue('height')) iconSelectors.add(sel);
+      // (with its size too: a utility class of another rule may give its colour, bg-dark)
+      if (sel && sel.indexOf(':') < 0 && iconSelectors.size < 100) iconSelectors.add(sel);
       if (!smallBox(st) || st.getPropertyValue('color') || words(st.getPropertyValue('content')) || TYPE.some(function (t) {
         return st.getPropertyValue(t);
       })) return false;
@@ -774,6 +815,8 @@
   function items(st, base, again, keep, mine, selector) {
     var out = [], shorts = false, v, icon;
     function isIcon() { if (icon === undefined) icon = iconRule(st, selector); return icon; }
+    var mark;
+    function isMark() { if (mark === undefined) mark = markRule(st, selector); return mark; }
     function add(n, val) { out.push([n, val, st.getPropertyPriority(n)]); }
     function addText(t, priority) {
       if (!t) return;
@@ -806,6 +849,7 @@
           if (cc) { add(n, mapColor(cc, 'bg')); continue; }
         }
         if (n === 'background-color' && !KEYWORD.test(v) && isIcon()) k = 'fg';
+        else if (n === 'background-color' && !KEYWORD.test(v) && isMark()) k = 'fg';
         if (v.indexOf('var(') >= 0) {
           var uv = useVars(v, k);
           if (uv !== v || keep) add(n, uv);                 // nothing to write when nothing changes
@@ -821,7 +865,7 @@
         if (!v) { shorts = true; continue; }
         var nb = background(st, v, mine, base, again,
           fix.ignoreImage.length ? skipRuleImage(typeof selector === 'function' ? selector() : selector) : false,
-          v.indexOf('gradient(') >= 0 && isIcon() ? 'fg' : null);
+          v.indexOf('gradient(') >= 0 && (isIcon() || isMark()) ? 'fg' : null);
         if (nb) add(n, nb);
       } else if (n === 'box-shadow' || n === 'text-shadow') {
         v = st.getPropertyValue(n);
@@ -850,6 +894,7 @@
     }
     if (!icon && (!mine || (mine.color === undefined && mine['background-color'] === undefined))) guard(st, out);
     out.icon = !!icon;
+    out.mark = !!mark;
     return out;
   }
   function decl(st, base, again, selector) {
@@ -908,7 +953,7 @@
     for (var i = 0; i < l.length; i++) {
       try { mine[l[i][0]] = writeProp(r, st, l[i][0], l[i][1], l[i][2]); } catch (e) {}
     }
-    if (l.icon && mine['background-color'] !== undefined && iconChecks.length < 500 &&
+    if ((l.icon || l.mark) && mine['background-color'] !== undefined && iconChecks.length < 500 &&
         (r.selectorText || ':').indexOf(':') < 0) iconChecks.push([r, mine, 0]);
     if (l.icon && iconSelectors.size < 100 && (r.selectorText || ':').indexOf(':') < 0) iconSelectors.add(r.selectorText);
     layered(r, mine);
@@ -963,6 +1008,147 @@
     }
     iconChecks = left;
     iconColours(null);
+    plates(null);
+  }
+  // --- a mark drawn on a shape of the same drawing --------------------------------------
+  // A badge drawn as one SVG (a level's number on a gold hexagon, a glyph on a disc, a tick
+  // on a circle): the shape and the mark are both mapped as foregrounds, the shape kept
+  // bright and the white number softened (unreadable), or a light disc kept light under a
+  // dark glyph made light. A mark that lies on an opaque shape drawn before it in the same
+  // small drawing and reads worse against it than the page drew it gets the page's own
+  // colours back, the shape too: the badge is shown as the page drew it, as a picture is.
+  // What a colour was before it was mapped is known from the mappings themselves.
+  var unmapped = { fg: new Map(), bg: new Map() };
+  function colourKey(c) {
+    return Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ',' + Math.round(c[3] * 100);
+  }
+  // (many greys are mapped to the same light grey: a colour two colours were mapped to tells
+  // nothing, and is not used)
+  function remember(c, kind, out) {
+    var m = unmapped[kind], p = m && parse(out);
+    if (!p) return;
+    if (m.size > 4000) m.clear();
+    var k = colourKey(p), had = m.get(k);
+    m.set(k, had && colourKey(had) !== colourKey(c) ? AMBIGUOUS : c);
+  }
+  var AMBIGUOUS = [];
+  function before(c, kind) {
+    var b = c && unmapped[kind].get(colourKey(c));
+    return b && b !== AMBIGUOUS ? b : c;
+  }
+  // the colour a part was drawn in before it was mapped: its own attribute or inline style
+  // when that is what it shows, else what the mappings tell
+  function wasOf(el, n, now) {
+    var u = undoMap.get(el.style), p = u && u.props.get(n), a = el.getAttribute(n);
+    if (p && p[0] && parse(p[0])) return parse(p[0]);
+    if (a && !el.style.getPropertyValue(n)) {
+      var c = parse(a), m = c && parse(mapValue(a, 'fg'));
+      if (c && m && colourKey(m) === colourKey(now)) return c;
+    }
+    return before(now, 'fg');
+  }
+  var PAINTED = 'path,circle,ellipse,rect,polygon,polyline,text,use';
+  var platesDone = new WeakMap();
+  function rgba(c) { return 'rgba(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ',' + c[3] + ')'; }
+  function paintOf(el, svg) {
+    var st = getComputedStyle(el), f = st.fill, op = parseFloat(st.fillOpacity) * parseFloat(st.opacity);
+    if (!f || f === 'none' || !(op >= 0.6)) return null;
+    var m = /^url\("?#([^")]+)"?\)/.exec(f);
+    if (!m) { var c = parse(f); return c && c[3] >= 0.6 ? { now: c, was: wasOf(el, 'fill', c), el: el, n: 'fill' } : null; }
+    var home = svg.getRootNode(), g = home.getElementById ? home.getElementById(m[1]) : null;
+    if (!g || !/gradient$/i.test(g.localName)) return null;
+    var now = [0, 0, 0, 1], was = [0, 0, 0, 1], n = 0;
+    g.querySelectorAll('stop').forEach(function (s) {
+      var c = parse(getComputedStyle(s).stopColor);
+      if (!c) return;
+      var w = before(c, 'bg');
+      for (var i = 0; i < 3; i++) { now[i] += c[i]; was[i] += w[i]; }
+      n++;
+    });
+    if (!n) return null;
+    for (var i = 0; i < 3; i++) { now[i] /= n; was[i] /= n; }
+    return { now: now, was: was, el: el, gradient: true };
+  }
+  var platesGiven = new WeakSet();
+  function giveBack(p) {
+    if (p.gradient || colourKey(p.now) === colourKey(p.was)) return;
+    platesGiven.add(p.el);
+    var dn = wrote.get(p.el) || {};
+    wrote.set(p.el, dn);
+    dn[p.n] = writeProp(p.el, p.el.style, p.n, rgba(p.was), 'important');
+  }
+  // a badge drawn once in a symbol and shown by <use href="#badge">: its parts are not
+  // drawn where they are written, so not measured; its first shape is taken for the shape
+  // the others are drawn on
+  var symbolsDone = new WeakSet();
+  function symbolPlate(use, svg) {
+    var href = use.getAttribute('href') || use.getAttribute('xlink:href') || '';
+    if (href[0] !== '#') return 1;
+    var home = svg.getRootNode(), sym = home.getElementById ? home.getElementById(href.slice(1)) : null;
+    if (!sym || symbolsDone.has(sym)) return 1;
+    symbolsDone.add(sym);
+    var parts = sym.querySelectorAll(PAINTED), on = null;
+    if (parts.length < 2 || parts.length > 12) return 1;
+    for (var j = 0; j < parts.length; j++) {
+      var p = paintOf(parts[j], svg);
+      if (!p) continue;
+      if (!on) { if (parts[j].localName !== 'text') on = p; continue; }
+      if (p.gradient) continue;
+      var cNow = contrast(p.now, on.now, lum(on.now)), cWas = contrast(p.was, on.was, lum(on.was));
+      if (cNow < 4.5 && cNow < cWas * 0.85) { giveBack(p); giveBack(on); stats.plates = (stats.plates || 0) + 1; }
+    }
+    return parts.length;
+  }
+  function plates(added) {
+    var svgs = [], budget = 800;
+    var add = function (r) {
+      if (r.localName === 'svg') svgs.push(r);
+      else if (r.querySelectorAll) svgs.push.apply(svgs, r.querySelectorAll('svg'));
+    };
+    if (added) added.forEach(add);
+    else { add(document); roots.forEach(function (r) { if (r.host && r.host.isConnected) add(r); }); }
+    for (var i = 0; i < svgs.length && budget > 0; i++) {
+      var svg = svgs[i];
+      if (!svg.isConnected || svg.ownerSVGElement) continue;
+      var parts = svg.querySelectorAll(PAINTED);
+      if (parts.length === 1 && parts[0].localName === 'use') { budget -= symbolPlate(parts[0], svg); continue; }
+      if (parts.length < 2 || parts.length > 40 || platesDone.get(svg) === parts.length) continue;
+      var box = svg.getBoundingClientRect();
+      if (!box.width || box.width > 320 || box.height > 320) continue;
+      budget -= parts.length;
+      // looked at again later while its colours are not mapped yet (the page arriving)
+      var shapes = [], early = false;
+      for (var j = 0; j < parts.length; j++) {
+        var el = parts[j], r = el.getBoundingClientRect();
+        if (!r.width || !r.height) continue;
+        var cx = r.left + r.width / 2, cy = r.top + r.height / 2, on = null;
+        for (var k = shapes.length - 1; k >= 0 && !on; k--) {
+          var sr = shapes[k].r;
+          if (cx > sr.left && cx < sr.right && cy > sr.top && cy < sr.bottom &&
+              r.width * r.height < sr.width * sr.height * 0.8) on = shapes[k].p;
+        }
+        var mine = paintOf(el, svg);
+        if (on) {
+          var mark = mine;
+          if (!mark && el.localName !== 'text') {        // a line drawn as a stroke (a tick)
+            var sc = parse(getComputedStyle(el).stroke);
+            if (sc && sc[3] >= 0.6) mark = { now: sc, was: wasOf(el, 'stroke', sc), el: el, n: 'stroke' };
+          }
+          if (mark && !mark.gradient && colourKey(mark.now) === colourKey(mark.was) &&
+              (on.gradient || colourKey(on.now) === colourKey(on.was))) early = true;
+          else if (mark && !mark.gradient) {
+            var cNow = contrast(mark.now, on.now, lum(on.now)), cWas = contrast(mark.was, on.was, lum(on.was));
+            if (cNow < 4.5 && cNow < cWas * 0.85) {
+              giveBack(mark);
+              giveBack(on);
+              stats.plates = (stats.plates || 0) + 1;
+            }
+          }
+        }
+        if (mine && el.localName !== 'text' && el.localName !== 'use') shapes.push({ r: r, p: mine });
+      }
+      if (!early) platesDone.set(svg, parts.length);
+    }
   }
   // An icon whose colour another rule gives (an encyclopedia: .vector-icon is the
   // icon, .cdx-button .cdx-button__icon its colour, a button's own) stayed dark on the
@@ -1578,20 +1764,37 @@
   var applied = new WeakMap(), wrote = new WeakMap();
   var presentationSheets = new WeakMap();
   function svgPresentation(el) {
-    if (!el.isConnected) return;
+    if (!el.isConnected || platesGiven.has(el)) return;
     var root = el.getRootNode();
+    // a filter's colour (feFlood: an icon tinted dark by its filter stayed dark): as text
+    var flood = el.getAttribute('flood-color');
+    if (flood) {
+      var fc = flood.indexOf('var(') >= 0 ? useVars(flood, 'fg') : mapValue(flood, 'fg');
+      if (fc) {
+        var df = wrote.get(el) || {};
+        wrote.set(el, df);
+        df['flood-color'] = writeProp(el, el.style, 'flood-color', fc, '');
+      }
+    }
     ['fill', 'stroke'].forEach(function (p) {
       var value = el.getAttribute(p);
       if (!value) return;
       // a large filled rectangle is the background of a chart or a drawing: mapped
-      // as a background (its labels as text), written on the element itself
-      if (p === 'fill' && largeShape(el)) {
-        var bg = value.indexOf('var(') >= 0 ? useVars(value, 'bg') : mapValue(value, 'bg');
-        var c0 = parse(getComputedStyle(el).fill), c1 = parse(value);
-        if (bg && c0 && c1 && c0[0] === c1[0] && c0[1] === c1[1] && c0[2] === c1[2]) {
+      // as a background (its labels as text), written on the element itself; so is
+      // the tile of a pattern (a chart's hatched area: a bright white field on the dark page),
+      // its lines as lines
+      var tile = el.closest && el.closest('pattern');
+      if ((p === 'fill' && largeShape(el)) || tile) {
+        var kind = p === 'fill' ? 'bg' : 'border';
+        var bg = value.indexOf('var(') >= 0 ? useVars(value, kind) : mapValue(value, kind);
+        // (what it shows is its attribute, or the attribute as mapped for the other parts that
+        // carry the same colour: no rule of the page's own paints it otherwise)
+        var c0 = parse(getComputedStyle(el)[p]), c1 = parse(value), c2 = parse(mapValue(value, 'fg') || '');
+        var same = function (x) { return x && c0[0] === x[0] && c0[1] === x[1] && c0[2] === x[2]; };
+        if (bg && c0 && c1 && (same(c1) || same(c2))) {
           var dn = wrote.get(el) || {};
           wrote.set(el, dn);
-          dn.fill = writeProp(el, el.style, 'fill', bg, '');
+          dn[p] = writeProp(el, el.style, p, bg, '');
         }
         return;
       }
@@ -1676,6 +1879,8 @@
           if (!v) { shorts = true; continue; }
           if (keepLight(n, v, st)) continue;
           if (n === 'background-color' && !KEYWORD.test(v) && (icon === undefined ? (icon = iconElement(el, st)) : icon)) k = 'fg';
+          else if (n === 'background-color' && !KEYWORD.test(v) && !el.firstElementChild && !(el.textContent || '').trim() &&
+                   markBox(st)) k = 'fg';
           var m = v.indexOf('var(') >= 0 ? useVars(v, k) : mapValue(v, k);
           if (m && m !== v) set(n, m, st.getPropertyPriority(n));
         } else if (n === 'background-image') {
@@ -1887,10 +2092,11 @@
     adopted(sr);
     tree(sr);
   }
-  var SEL = '[style],[bgcolor],font[color],svg[fill],svg[stroke],svg [fill],svg [stroke]';
+  var SEL = '[style],[bgcolor],font[color],svg[fill],svg[stroke],svg [fill],svg [stroke],svg [flood-color]';
   var SVGNS = 'http://www.w3.org/2000/svg';
   function needsInline(e) {
-    return e.hasAttribute('style') || (e.namespaceURI === SVGNS ? e.hasAttribute('fill') || e.hasAttribute('stroke')
+    return e.hasAttribute('style') || (e.namespaceURI === SVGNS ? e.hasAttribute('fill') || e.hasAttribute('stroke') ||
+      e.hasAttribute('flood-color')
       : e.hasAttribute('bgcolor') || (e.tagName === 'FONT' && e.hasAttribute('color')));
   }
   function visit(e) {
@@ -2058,7 +2264,7 @@
   // characterData: the text of a <style> changed in place (a framework that
   // rewrites its style element's text node): the sheet is a new one
   var OBS = { childList: true, subtree: true, attributes: true, characterData: true,
-    attributeFilter: ['style', 'bgcolor', 'fill', 'stroke', 'href', 'rel', 'media', 'disabled'] };
+    attributeFilter: ['style', 'bgcolor', 'fill', 'stroke', 'flood-color', 'href', 'rel', 'media', 'disabled'] };
   function stop() {
     off = true;
     queue = [];
@@ -2232,6 +2438,7 @@
           if (n.localName === 'meta' && n.getAttribute('name') === 'darkreader-lock') { stop(); return; }
           try { tree(n); } catch (e) {}
           if (iconSelectors.size) iconsLater(n);
+          if (n.localName === 'svg' || n.firstElementChild) platesLater(n);
         }
       }
       if (t && t.localName === 'style' && !own(t)) { try { sheetOf(t); } catch (e) {} }
@@ -2241,6 +2448,20 @@
       touched.clear();
     }
     schedule();
+  }
+  // the drawings of elements a page adds later (comments that arrive as the page is
+  // scrolled, with their badges): only those elements, together, half a second after
+  var platesTimer = 0, plateRoots = [];
+  function platesLater(n) {
+    if (off || !ready.done || plateRoots.length >= 300) return;
+    plateRoots.push(n);
+    if (platesTimer) return;
+    platesTimer = setTimeout(function () {
+      platesTimer = 0;
+      var list = plateRoots;
+      plateRoots = [];
+      quiet(function () { plates(list); });
+    }, 500);
   }
   // the icons of elements a page adds later (a search field its script draws again):
   // only those elements, together, half a second after

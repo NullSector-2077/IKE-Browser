@@ -107,6 +107,50 @@ icon standing out). With the Dark Engine of the review 105 are right (1.1.34:
 - Common parts: zebra tables, fieldsets, the "inset shadow" fill of fields,
   skeleton loaders, fade-out overlays, sticky headers, list markers.
 
+## Marks drawn on shapes of their own (the study of 1.1.37)
+
+The second part of the catalogue, `tests/dark_engine/techniques_layers.py`
+(80 pages): how pages draw icons, badges, counters, pills, levels, ticks,
+rings, stars and flags, from the icon libraries' documentation, from how
+other dark modes treat them and from the problems their users reported. Each
+badge is judged in its middle: its mark must stand out from its own shape at
+least as well as without dark mode, or 3:1. With the Dark Engine of 1.1.36, 24
+of the 80 were wrong; with these rules 4 are (the limits below). The whole
+catalogue (187 pages): 26 wrong with 1.1.36, 6 now. Speedometer 3.1, 8 rounds
+in rotated order: the engine costs 10.9% (1.1.36: 9.2%, Dark Reader: 26.2%);
+the difference from 1.1.36 is within the rounds' spread (median -1.4%, from
+-4.6% to +6.8%).
+
+- **A drawing that is one badge** (an SVG: a gold hexagon with a white
+  number, a disc with a glyph, a circle with a tick, a calendar's day, a bar
+  with its value): its shape and its mark were both mapped as foregrounds, the
+  shape kept bright and the number softened, or a light disc kept light under
+  a glyph made light. A mark lying on an opaque shape drawn before it, in the
+  same drawing of at most 320 px with at most 40 parts, that reads worse
+  against it than the page drew it gets the page's own colours back, the
+  shape too: the badge is shown as drawn, as a picture is. The colours it was
+  drawn in are read from its attributes and inline styles, else from the
+  engine's own mappings (a colour two colours were mapped to is not used). A
+  badge drawn once in a `<symbol>` and shown by `<use href="#...">` is
+  looked at in its symbol. Drawings a page adds later are looked at half a
+  second after, together.
+- **A mark drawn as a small or thin box of colour** with nothing in it (a
+  menu's three bars, a close cross's two bars, a slider's dots, a status dot,
+  a stepper's line, a switch's knob, a radio's dot drawn by a gradient): its
+  colour is mapped as text is, not as a background (dark on the dark page
+  before). A box of at most 24 x 24 px, or at most 4 px thick and 400 px long,
+  with no text, picture, padding or type of its own; the other rules of the
+  same class (the active dot) follow. An element of such a rule that holds a
+  number after all (a counter) keeps the background mapping.
+- **An SVG drawn as a background with no size of its own** (a select's arrow,
+  a close button's cross, as data URIs) reads 300 x 150: it is judged as the
+  small drawing it is, and a dark one is made light.
+- **A mask whose colour another rule gives** (`.icon` the mask, `.bg-dark`
+  the colour): its elements are looked at as drawn.
+- **SVG filters and patterns**: a filter's `flood-color` (an icon tinted by
+  its filter) is mapped as text; a pattern's tile (a chart's hatched area) as
+  a background, its lines as lines.
+
 ## Known limits
 
 - A closed shadow root (`attachShadow({mode: 'closed'})`) cannot be reached
@@ -121,6 +165,12 @@ icon standing out). With the Dark Engine of the review 105 are right (1.1.34:
 - An icon drawn with a mask larger than 64 px keeps the background mapping;
   a `:hover` rule written before the icon's own rule is not recognised.
 - A video is never changed (a light one stays light).
+- A badge of a `<symbol>` whose colours are variables set on each `<use>`
+  cannot be read (its parts are drawn in the browser's own copy): it keeps the
+  usual mapping.
+- Pixel art drawn with `box-shadow` and flags drawn as hard-stop gradients
+  are mapped as other shadows and gradients are; a radio's dot drawn by a
+  gradient on a blue disc is made light with its disc (2.5:1 between them).
 - A small animated light texture is shown still (its first frame, made
   dark).
 - A shadow root attached after the first seconds, on an element that is not
