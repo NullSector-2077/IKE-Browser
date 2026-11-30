@@ -1666,7 +1666,15 @@ PRIVACY_FEATURES = ("StaticStorageQuota", "ReduceUserAgentDataLinuxPlatformVersi
                     # 1.1.30: connections, HTTP/3 sessions and what the engine
                     # remembers of servers (Alt-Svc) kept apart for each site the
                     # user visits, so one site's traffic cannot mark another's
-                    "PartitionConnectionsByNetworkIsolationKey")
+                    "PartitionConnectionsByNetworkIsolationKey",
+                    # 1.1.37: the HTTP cache and the cache of compiled scripts
+                    # kept apart for each site the user visits, as in Chrome,
+                    # Firefox and Brave (measured: a third party's file cached
+                    # under one site was served from the cache under another,
+                    # at every level, so a tracker could keep an identifier
+                    # there; Qt WebEngine leaves both off, Chrome turns them on
+                    # from its servers' configuration, which Qt has not)
+                    "SplitCacheByNetworkIsolationKey", "SplitCodeCacheByNetworkIsolationKey")
 # advertising measurement off (1.1.30, Engine Privacy Layer study): Qt
 # WebEngine leaves Attribution Reporting working (an advertiser's response
 # was stored in the profile's Conversions database, where Chromium 140 stores
