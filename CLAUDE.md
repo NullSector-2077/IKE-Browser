@@ -13,6 +13,10 @@ decisions, status) and CHANGELOG.md.
 - Priorities: simplicity, speed, protection, privacy. I.K.E. must run on old
   PCs (about 10-15 years old, processors without AVX2) and on any graphics card (NVIDIA, AMD,
   Intel, old and new); the web engine chooses the GPU path, no forced flags.
+- The owner's two PCs, for measures and estimates (the owner, 2026-11-30):
+  the main one, an AMD Ryzen 7 9700X, 32 GB DDR5, NVIDIA RTX 5060 Ti 16 GB;
+  the old one, an Intel Core i5-3570K (no AVX2), 16 GB DDR3, NVIDIA GTX 1060
+  6 GB. A time or a processor share measured elsewhere is told against them.
 - Do not change YouTube ad blocking and do not reorganize menus or settings
   without asking.
 - GitHub: Claude does everything on GitHub by itself (branches, pull requests,
