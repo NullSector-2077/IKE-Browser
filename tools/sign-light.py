@@ -184,19 +184,19 @@ def report_findings(report):
                                 "(o il suo risultato non si legge): nessun programma ha misurato le protezioni.")]
     out = []
     for r in report.get("worse") or ():
-        out.append(finding(RED, "Una protezione è più debole che nell'ultima versione pubblicata: `%s` (%s)." % (
-            r.get("key"), str(r.get("detail") or "")[:160])))
+        out.append(finding(RED, "Una protezione è più debole che nell'ultima versione pubblicata: `%s` (dettaglio "
+                                "tecnico, in inglese: %s)." % (r.get("key"), str(r.get("detail") or "")[:160])))
     for r in report.get("evidence") or ():
         if r.get("passed_by") == "registry" or r.get("section") == "network":
-            out.append(finding(RED, "I.K.E. contatta da solo un indirizzo nuovo: `%s` (%s)." % (
-                r.get("key"), str(r.get("detail") or r.get("why") or "")[:160])))
+            out.append(finding(RED, "I.K.E. contatta da solo un indirizzo nuovo: `%s` (dettaglio tecnico, in "
+                                    "inglese: %s)." % (r.get("key"), str(r.get("detail") or r.get("why") or "")[:160])))
     for r in report.get("accepted") or ():
-        out.append(finding(YELLOW, "Una protezione cambiata, accettata da una persona: `%s` (%s)." % (
-            r.get("key"), str(r.get("why") or "")[:160])))
+        out.append(finding(YELLOW, "Una protezione cambiata, accettata da una persona: `%s` (il motivo scritto da "
+                                   "chi l'ha accettata: %s)." % (r.get("key"), str(r.get("why") or "")[:160])))
     errors = report.get("errors") or []
     if errors:
-        out.append(finding(YELLOW, "Il confronto con l'ultima versione pubblicata non è completo: %s." % (
-            "; ".join(str(e)[:120] for e in errors[:3]))))
+        out.append(finding(YELLOW, "Il confronto con l'ultima versione pubblicata non è completo (errori dei "
+                                   "programmi, in inglese: %s)." % "; ".join(str(e)[:120] for e in errors[:3])))
     return out
 
 
