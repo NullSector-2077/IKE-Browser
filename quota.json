@@ -585,7 +585,7 @@
       "requests": {
        "at": 1796005745,
        "limit": 80,
-       "mark": 29,
+       "mark": 32,
        "window": "day"
       }
      },
@@ -597,29 +597,57 @@
    "runs": 0
   },
   "2026-11-30": {
-   "answered": 11,
+   "answered": 12,
    "answered_for": {
-    "automation/update/drill-qt": 11
+    "automation/update/drill-qt": 12
    },
    "no_provider": 1,
    "providers": {
     "OpenRouter": {
      "account": "free",
-     "by": {},
-     "classes": {},
+     "by": {
+      "automation/update/drill-qt": {
+       "requests": 8,
+       "tokens": 248084
+      }
+     },
+     "classes": {
+      "4": {
+       "requests": 8,
+       "tokens": 248084
+      }
+     },
      "observed": {
       "requests": {
        "limit": 50,
-       "mark": 0,
+       "mark": 8,
        "window": "day"
       }
      },
-     "requests": 0,
+     "requests": 8,
      "spent": "",
-     "tokens": 0
+     "tokens": 248084
+    },
+    "Z.AI": {
+     "by": {
+      "automation/update/drill-qt": {
+       "requests": 7,
+       "tokens": 141459
+      }
+     },
+     "classes": {
+      "4": {
+       "requests": 7,
+       "tokens": 141459
+      }
+     },
+     "observed": {},
+     "requests": 7,
+     "spent": "",
+     "tokens": 141459
     }
    },
-   "runs": 12,
+   "runs": 13,
    "unasked": {
     "automation/update/drill-qt": 1
    }
