@@ -4,6 +4,10 @@
 
 ### Lighter
 
+- **I.K.E. starts about 0.3 s sooner** (the owner). The package now carries its
+  Python files compiled: the folder it is installed in is the system's, so the
+  browser could never keep them itself and compiled every module again at every
+  start (measured: 1.48 s to the start page without them, 1.14 s with them).
 - **The cookie-banner handler works less on every page** (performance audit,
   C-4). It looks for a banner up to 24 times in about 19 seconds; each time it
   searched the whole page for the known platforms' buttons and read the text
