@@ -7,7 +7,8 @@ url = "http://127.0.0.1:8000/speedometer/index.html?startAutomatically=true"
 env = ["QTWEBENGINE_REMOTE_DEBUGGING=127.0.0.1:9333"]
 args = ["python3", "/opt/audit/bin/bench.py", b, out + ".bench.json", "--urls", url, "--settle", "1500", "--env"] + env
 if b == "chromium":
-    args = ["python3", "/opt/audit/bin/bench.py", b, out + ".bench.json", "--urls", "--remote-debugging-port=9333", url, "--settle", "1500"]
+    os.environ["CHROME_RDP"] = "--remote-debugging-port=9333"
+    args = ["python3", "/opt/audit/bin/bench.py", b, out + ".bench.json", "--urls", url, "--settle", "1500"]
 p = subprocess.Popen(args)
 t0 = time.time()
 page = cdp.Page(9333, match="speedometer", timeout=90)

@@ -41,6 +41,8 @@ def steps(ike, qapp, out):
     lag = Lag()
     yield 15000
     w = ike.windows[0]
+    if os.environ.get("FRONT_LIGHT"):
+        w.add_tab(QUrl("http://127.0.0.1:8000/light.html")); yield 5000
     def mark(name):
         trim()
         R[name] = {"obj": snapshot_obj(ike), "mem": state(), "lag": lag.read()}

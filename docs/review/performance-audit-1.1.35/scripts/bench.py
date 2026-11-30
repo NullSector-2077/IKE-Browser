@@ -57,7 +57,7 @@ elif b == "minimal":
     cmd = ["python3", "/opt/audit/bin/minimal_browser.py"] + a.urls
 elif b == "chromium":
     cmd = ["chromium", "--user-data-dir=" + home + "/chromium", "--no-first-run", "--no-default-browser-check",
-           "--ozone-platform=wayland", "--password-store=basic", "--start-maximized"] + a.urls
+           "--ozone-platform=wayland", "--password-store=basic", "--start-maximized"] + ([os.environ["CHROME_RDP"]] if os.environ.get("CHROME_RDP") else []) + a.urls
 else:
     raise SystemExit("unknown browser")
 
@@ -71,6 +71,7 @@ res = {"browser": b, "urls": a.urls, "settings": json.loads(a.settings), "env": 
 peak = 0
 end = t0 + a.settle
 _stop = []
+_lastcpu = {}; _dead = {}; _deadctx = [0]
 signal.signal(signal.SIGTERM, lambda *x: _stop.append(1))
 signal.signal(signal.SIGUSR1, lambda *x: _stop.append(1))
 _donef = os.environ.get("DONE_FILE")
@@ -85,6 +86,15 @@ while time.time() < end and p.poll() is None and not _stop and not (_donef and o
     elif a.timeline:
         s = procmem.snapshot(p.pid)
         sm = procmem.summarize(s)
+        _alive = {r["pid"]: (r["kind"].split(":")[0], r["cpu_s"], r.get("ctx_vol", 0) + r.get("ctx_invol", 0)) for r in s["procs"]}
+        for _pid, _v in list(_lastcpu.items()):
+            if _pid not in _alive:
+                _dead[_v[0]] = _dead.get(_v[0], 0) + _v[1]; _deadctx[0] += _v[2]; del _lastcpu[_pid]
+        _lastcpu.update(_alive)
+        sm["total"]["cpu_s"] = sm["total"].get("cpu_s", 0) + sum(_dead.values())
+        sm["total"]["ctx_vol"] = sm["total"].get("ctx_vol", 0) + _deadctx[0]
+        for _k, _c in _dead.items():
+            sm["by_kind"].setdefault(_k, {})["cpu_s"] = sm["by_kind"].get(_k, {}).get("cpu_s", 0) + _c
         peak = max(peak, sm["total"].get("pss", 0))
         res["timeline"].append({"t": round(time.time() - t0, 2), "abs": time.time(), "pss": sm["total"].get("pss", 0), "cpu_s": sm["total"].get("cpu_s", 0),
                                 "ctx": sm["total"].get("ctx_vol", 0) + sm["total"].get("ctx_invol", 0), "nproc": sm["total"]["nproc"],
