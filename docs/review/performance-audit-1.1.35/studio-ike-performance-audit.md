@@ -151,7 +151,42 @@ not affected).
 
 ## 5. Comparison with Falkon
 
-⟨FALKON⟩
+Falkon 26.08.3 uses the same `qt6-webengine` 6.140.0 (Chromium 140) as I.K.E.,
+so the comparison is of everything around the engine. Its defaults were kept
+(its AdBlock on with EasyList, its speed dial not shown because a page was
+given on the command line). Differences that cannot be removed: Falkon has no
+Site Isolation switch (one renderer for a tab and its frames), its own AdBlock
+(EasyList only, C++), no anti-fingerprinting, no Dark Engine, no new tab page
+of I.K.E.'s kind.
+
+| Scenario | I.K.E. | Falkon | Difference |
+|---|---|---|---|
+| One light page (7.1) | 635 MB | 570 MB | **+65 MB** (+118 over the bare engine, Falkon +53) |
+| Five real sites (7.2) | 1,225–1,240 MB (main 713–724) | 947–1,235 MB (main 486–574) | **≈ +150 to +250 MB**, main ≈ +150 to +200 |
+| 57 real sites, median after each site (19) | 1,200 MB | 1,002 MB | **≈ +200 MB** |
+| 20 tabs of local pages (21.1) | 1,406 MB | 1,144 MB | +262 MB |
+| 50 tabs (21.1) | 2,560 MB | 2,097 MB | +463 MB |
+| At rest, light page | 0.0 %, 0.4 wake-ups/s | 0.3 %, 14 /s | I.K.E. quieter |
+| At rest, new tab / speed dial in front | 41–46 % | — (not measured: Falkon's start page was not shown) | |
+| Loads, 57 sites (median) | 2,037 ms | 2,604 ms | I.K.E. −22 % |
+| CPU per site, 57 sites (median) | 81 % | 74 % | +7 points (main process) |
+| Speedometer 3.1 (median of 6) | 8.48 | 9.37 | Falkon +7.6 % (noisy; I.K.E. Off: 9.00) |
+
+**Where the 250–300 MB the owner sees come from**, after real browsing:
+
+| Share | MB | Why | Can it be taken back? |
+|---|---|---|---|
+| Memory glibc keeps after it was freed (L-2) | ≈ 85–100 more than Falkon | I.K.E.'s large transient blocks raise glibc's `mmap` threshold | **yes, all of it** (R-M1 / R-M2, measured) |
+| Page scripts in every document | ≈ 8–10 per tab (more at Kontrol/Maximum on pages with frames) | fingerprint.js and the other scripts (12) | partly, with care (R-EPL1, R-K1: studies) |
+| AdBlock engine and scriptlet index | ≈ 40–45 | richer lists than Falkon's EasyList (12 lists, 392,000 lines) | ≈ 10 (R-SC1) |
+| Site Isolation's extra renderers (spare, cross-site frames) | ≈ 10–60 depending on the page | a security choice (Falkon has none) | no (protection) |
+| Python, the interface | ≈ 20–30 | I.K.E.'s own code | marginal |
+| Leaks (L-1, L-3) | 0–50 depending on the session's length | bugs | **yes** (R-L1, R-L2) |
+
+So **≈ 100–150 MB of the 250 can be recovered without touching any
+protection, effect or feature** (R-M1, R-L1, R-L2, R-SC1); what remains
+(≈ 100–150 MB after some browsing, ≈ 8–10 MB per extra tab) is the price of
+Site Isolation, the richer filter lists and the per-page protections.
 
 ## 6. Comparison with the other browsers
 
@@ -282,7 +317,23 @@ the main process at most. Load times of the five pages did not change
 
 ## 8. CPU
 
-⟨CPU⟩
+| Where | Measured | Comment |
+|---|---|---|
+| Start, light page | 1.9–2.1 s of CPU over 30 s (all processes; Falkon 1.4, minimal 1.2) | the engine deserialised (29.5 MB), the interface built, the first page |
+| Loading real pages, main process | **45 %** of a core per site against 35–37 % (19) | request check in the interface thread (11.5 µs each), cosmetic filters twice (C-1), shield, icon fades, read-back of the page for the tab preview (C-5) |
+| Loading real pages, renderers | 31 % against 27–30 % | page scripts (12) |
+| Pages with frames at Kontrol/Maximum | ≈ 150 ms per document | font masks (13) |
+| Speedometer (in-page JavaScript) | −5.6 % Balanced vs Off; −9.9 % Dark Engine | 12, 14 |
+| Dark Engine on a 20,000-rule style sheet | ≈ 2.4 s once | 20 |
+| At rest | ≈ 0 %, except the new tab page in front (≈ 45 % here) | 10, 17 |
+| Interface operations | menus and panels with effects off: no stall above 50 ms (max 7–32 ms); Settings 565–728 ms; a new private window 418–552 ms | 15 |
+
+Python is not a bottleneck anywhere measured: the request check costs 11.5 µs
+per request with the Rust engine's call included, the interface thread's
+work per site is ≈ 0.5–0.9 s over a 15 s visit, and no Python function showed
+up as a hot spot. The CPU that matters is the engine's (Chromium) and the
+pages' own; I.K.E.'s visible shares are the per-document scripts and the new
+tab page's animation.
 
 ## 9. GPU
 
