@@ -151,6 +151,27 @@ the difference from 1.1.36 is within the rounds' spread (median -1.4%, from
   its filter) is mapped as text; a pattern's tile (a chart's hatched area) as
   a background, its lines as lines.
 
+## Buttons (the study of 1.1.37)
+
+The third part of the catalogue, `tests/dark_engine/techniques_buttons.py`
+(56 pages): fills (solid, subtle, translucent, white on grey, gradients,
+gloss), outlines (brand, grey, light, `currentColor`, translucent, ghost,
+underlined tabs), shadows (rings, elevation, soft, inset, rings by
+variables), layers (Material's state layer, a fill in `::before`, glass over
+a photo, outlines over a photo), filters, `color-mix()`, a picture in the
+button, disabled, native buttons and inputs, Bootstrap's and shadcn/ui's
+tokens, links made buttons, chips, segmented controls, pagination, icon
+buttons, floating buttons, cookie and sign-in buttons, a search field's
+button, "load more", neumorphism, translucent labels, hover overlays. Each
+button is judged by its label on its own fill (4.5:1, or as without dark
+mode) and by its edge against the page (1.5:1, or 0.8 of it without dark
+mode). With 1.1.37's first Dark Engine 4 were wrong, now 1:
+
+- a dark button on the light page (black, navy) gets a faint light outline
+  inside it (`.ike-de-edge`, never while focused), its colours the page's;
+- a thin ring drawn as a box's shadow (`0 0 0 1px`, up to 4 px) is mapped as
+  a border.
+
 ## Known limits
 
 - A closed shadow root (`attachShadow({mode: 'closed'})`) cannot be reached
@@ -165,6 +186,8 @@ the difference from 1.1.36 is within the rounds' spread (median -1.4%, from
 - An icon drawn with a mask larger than 64 px keeps the background mapping;
   a `:hover` rule written before the icon's own rule is not recognised.
 - A video is never changed (a light one stays light).
+- A link made a dark button whose class does not say "btn" or "button"
+  (nor `role="button"`) keeps no edge of its own on the dark page.
 - A badge of a `<symbol>` whose colours are variables set on each `<use>`
   cannot be read (its parts are drawn in the browser's own copy): it keeps the
   usual mapping.
