@@ -73,8 +73,8 @@
   }
   var combinedOk = true;
   try { document.querySelector(KNOWN_ALL); } catch (e) { combinedOk = false; }
-  function tryKnown() {
-    var el = combinedOk ? firstVisible(document, KNOWN_ALL) : knownIn(document);
+  function tryKnown(full) {
+    var el = !full ? null : combinedOk ? firstVisible(document, KNOWN_ALL) : knownIn(document);
     if (!el) {
       var hosts = document.querySelectorAll(SHADOW_HOSTS);
       for (var i = 0; i < hosts.length && !el; i++) {
@@ -118,10 +118,12 @@
   var tries = 0, done = false;
   var idle = window.requestIdleCallback ? function (f) { window.requestIdleCallback(f, { timeout: 1000 }); }
                                         : function (f) { setTimeout(f, 0); };
-  // The generic look reads every button's text: it is done again only when the page changed since the
-  // last one (a node added or removed, an attribute changed, a style sheet or picture loaded, a
-  // transition or animation ended, the window resized), and anyway every fourth try and at the last
-  // (a banner shown by what tells nothing). The look for the known platforms, one query, every time.
+  // The looks through the whole page (the known platforms' buttons, one query with attribute
+  // selectors, and the generic look, which reads every button's text) are done again only when the page
+  // changed since the last one (a node added or removed, an attribute changed, a style sheet or picture
+  // loaded, a transition or animation ended, the window resized), and anyway every fourth try and at the
+  // last (a banner shown by what tells nothing). The known platforms' shadow roots, whose changes the
+  // page's observer does not see, are looked into at every try, as before.
   var changed = true, watch = null;
   function touched() { changed = true; }
   try {
@@ -135,15 +137,12 @@
     ['load', 'transitionend', 'animationend'].forEach(function (t) { document.removeEventListener(t, touched, true); });
     window.removeEventListener('resize', touched);
   }
-  function generic() {
-    if (!changed && tries % 4 !== 0 && tries < 24 && watch) return false;
-    changed = false;
-    return tryGeneric();
-  }
   function attempt() {
     if (done) return;
     tries++;
-    if (tryKnown() || generic()) { done = true; stop(); return; }
+    var full = changed || tries % 4 === 0 || tries >= 24 || !watch;
+    changed = false;
+    if (tryKnown(full) || (full && tryGeneric())) { done = true; stop(); return; }
     if (tries < 24) setTimeout(function () { idle(attempt); }, tries < 8 ? 400 : 1000);
     else stop();
   }
