@@ -43,3 +43,12 @@
 | ike noadblock 1/2 | 1159 / 1127 | 610 / 590 | 490 / 477 (4) | 123 / 94 | 456 / 441 | 317 / 323 | 487 / 496 | 67 / 68 |
 -> IKE - Falkon ~ +250 MB after browsing (owner's observation reproduced). Main +198 MB, renderers +59.
 -> glibc retention exists in Falkon too (40-100 MB): Qt WebEngine uses the system allocator (F). IKE retains ~2x.
+
+## Allocator options, same 5-site tour, 2 runs (main PSS / total PSS at the end, no final trim)
+| option | main | total | notes |
+| glibc as shipped | 713 / 724 | 1225 / 1240 | trim would give back 146-189 |
+| GLIBC_TUNABLES arena_max=2 | 634 / 683 | 1175 / 1193 | still 92-138 trimmable |
+| malloc_trim after each page (+5 s) | 575 / 548 | 1101 / 1062 | each call 2.0-10.8 ms on the UI thread |
+| jemalloc LD_PRELOAD | 522 / 542 | 1063 / 1090 | new dependency; renderers also use it |
+| mimalloc LD_PRELOAD | 709 / 698 | 1366 / 1344 | worse |
+Load times of the 5 pages: within noise across options.
