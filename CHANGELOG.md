@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.36
+
+- uBlock Origin scriptlets: 5934db2a04 (2026-11-21) -> f8827a4e1e (2026-11-28) (1 changed, 0 new, 0 removed)
+
 ## 1.1.35
 
 ### Interface
