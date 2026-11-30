@@ -287,6 +287,19 @@ next to the code it guards.
 - **Guard**: `tests/test_recipe_compatible_rename.py`.
 - **Rule**: a recipe obeys every limit an AI's fix obeys; when its work is bigger, it is split over attempts.
 
+### 22. A correct fix undone because a line "a person must read" was touched (2026-11-30)
+
+- **Sign**: the Qt drill on 1.1.35, attempts 2 to 5. Gemini read `recentlyAudible` and `Discarded` from both
+  releases in `ike/features.py` (a correct fix). The verified merge kept it for a person: "a line a person must
+  read (if audible or view.url().scheme() not in ("http", "https", ...". The next attempts undid the fix.
+- **Cause**: the changed line already held "https"; any added or changed line with such words is read by a
+  person (`tools/automerge.py` PERSON_LINES, a protection, left as it is). The AI took the refusal as "the change
+  was wrong".
+- **Done**: when the refusal is "a line a person must read", the next attempt is told to keep that line as it
+  was, to make the change in the lines before it, and to keep the fix (`tools/autofix-plan.py` refusal_notes).
+- **Guard**: `tests/test_full_auto.py::test_a_refused_fix_is_planned_again_with_the_reasons`.
+- **Rule**: a refusal says what to keep as much as what to change; otherwise an AI undoes good work.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
