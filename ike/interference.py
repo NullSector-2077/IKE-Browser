@@ -41,6 +41,7 @@ from PyQt6.QtGui import QColor, QPainter, QPainterPath, QPen, QRadialGradient
 
 FRAME_MS = 42                    # about 24 pictures a second
 SEGMENTS = 12                    # pieces of each trail
+TRAIL_WEIGHT = 1.0               # how thick the trail is, of its drawn width
 MEET_WIDTH = 0.07                # of a cycle, around each meeting
 BLEND_MS = 600                   # from one style to another
 FADE_MS = 400                    # the end
@@ -419,7 +420,7 @@ class Interference(QObject):
             pens = []
             for i in range(1, n + 1):
                 fade = 1.0 - i / (n + 1)
-                pens.append(QPen(self._alpha(s.colour, k * s.trail_alpha * fade * fade), stroke * (0.55 + 0.75 * fade),
+                pens.append(QPen(self._alpha(s.colour, k * s.trail_alpha * fade * fade), stroke * (0.55 + 0.75 * fade) * TRAIL_WEIGHT,
                                  _SOLID, _ROUND_CAP))
             self._pens = (key, pens)
         return self._pens[1]
