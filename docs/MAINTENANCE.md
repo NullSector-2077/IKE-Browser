@@ -402,7 +402,10 @@ review. Two free providers other than the one that wrote the fix (the
 `Author:` line the guard job writes into the `autofix:` commit), different
 from each other, first those that wrote nothing on the branch, get only the
 diff of the files the AI changed and the failure it answers, between marks
-made for that request and named as data. Each is asked how the change could
+made for that request and named as data (since 2026-11-30 the agent that
+writes a fix and its reserves get the failure, its logs and an earlier
+refusal the same way: `as_data`, a mark made from the text's own hash, so the
+text cannot close it). Each is asked how the change could
 weaken blocking, privacy, fingerprinting, the sandbox or the updates, and
 answers one JSON object, `{"verdict": "approve" | "reject", "reasons":
 [...]}`; anything else is no answer. Both approve: the commit gets the status
