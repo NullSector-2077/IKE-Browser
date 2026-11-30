@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.37
+## 1.1.36
 
 ### Lighter: the open points of the performance audit of 1.1.35
 
@@ -23,8 +23,6 @@ picture or animation changed.
   fonts found by measuring text are the same in the page, its frames, empty
   frames (by canvas and by their own text, also after their font set was
   emptied) and every kind of worker.
-
-## 1.1.36
 
 ### Lighter: the performance audit of 1.1.35
 
