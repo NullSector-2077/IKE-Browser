@@ -105,6 +105,29 @@ def load_scaled(path, longest):
     return image, ""
 
 
+# the small picture of the Settings, by its file, the file's size and time and the side asked for
+# (1.1.36, performance audit R-UI1): the photo was read and scaled down again at each opening of the
+# Settings, about 50 ms for I.K.E.'s own; one picture is kept (a few kB), made again when the file
+# changed. QImage is shared, not copied, and never changed by its users.
+_small = {}
+
+
+def load_small(path, longest):
+    """load_scaled() for the Settings' small picture, kept while the file stays the same."""
+    try:
+        st = Path(path).stat()
+        key = (str(path), st.st_mtime_ns, st.st_size, longest)
+    except OSError:
+        key = None
+    if key is not None and key in _small:
+        return _small[key], ""
+    image, problem = load_scaled(path, longest)
+    if key is not None and image is not None:
+        _small.clear()
+        _small[key] = image
+    return image, problem
+
+
 def set_photo(config, path, folder=None):
     """Copy the picture of path into the data folder as the new background.
     Returns "" or the reason it was not done (nothing is changed then)."""
