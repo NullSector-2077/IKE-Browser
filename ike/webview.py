@@ -165,6 +165,10 @@ class WebPage(QWebEnginePage):
         self._loaded_url = None                     # the address the last finished load showed
         self._backdrop = None                       # the colour shown before the page paints
         self._backdrop_after = None                 # the colour it takes once the page has painted
+        self._backdrop_asking = False
+        self._backdrop_new = False                  # the new page has taken the old one's place
+        self.loadProgress.connect(self._backdrop_probe)
+        self.urlChanged.connect(lambda *_: setattr(self, "_backdrop_new", True))
         if self.app.config["dark_mode"] == "on" and self.app.config.get("comp_dark", True):
             # dark from the first moment: a window a site opens shows an empty
             # page before its address loads (1.1.19: it was white)
@@ -384,6 +388,7 @@ class WebPage(QWebEnginePage):
         else:
             self.set_backdrop(QColor(Qt.GlobalColor.white))
         self._backdrop_after = after
+        self._backdrop_new = False
         self._dark_on = on
         self._dark_engine = "ike" if engine != "engine" else engine
         profile = self.profile()
@@ -404,17 +409,40 @@ class WebPage(QWebEnginePage):
             from PyQt6.QtGui import QColor
             self.set_backdrop(QColor.fromRgba(after))
 
+    # Has the page arrived (its body there) and has it a background of its own (its root or its
+    # body), or does it count on the browser's white? [its address, true / false], or null while
+    # it has no body yet. Asked in I.K.E.'s own world, which the page never sees.
+    BACKDROP_JS = ("(function(){var r=document.documentElement,b=document.body;"
+                   "if(!r||(!b&&document.readyState==='loading'))return null;"
+                   "function c(e){var v=e?getComputedStyle(e).backgroundColor:'';"
+                   "return !v||v==='transparent'||/^rgba\\(.*,\\s*0\\)$/.test(v);}"
+                   "return [location.href,c(r)&&c(b)];})()")
+
+    def _backdrop_probe(self, *_):
+        """While a page that is not made dark arrives (each step of its loading, from
+        Chromium's own progress): has it painted with a background of its own? Only once
+        its address has changed (before, the page being left would answer)."""
+        if self._backdrop_after is None or self._backdrop_asking or not self._backdrop_new:
+            return
+        self._backdrop_asking = True
+        from PyQt6.QtWebEngineCore import QWebEngineScript
+
+        def answer(r):
+            self._backdrop_asking = False
+            if isinstance(r, list) and len(r) == 2 and r[0] == self.url().toString():
+                self._backdrop_settle(bool(r[1]))
+        self.runJavaScript(self.BACKDROP_JS, QWebEngineScript.ScriptWorldId.ApplicationWorld, answer)
+
     def _backdrop_check(self):
-        """A page that said nothing (shown again from the back-forward cache, or with its
-        scripts off): looked at once it has loaded; with no answer, the browser's white."""
+        """Once the page has loaded and has said nothing (shown again from the back-forward
+        cache, or with its scripts off): asked once more; with no answer, the browser's white."""
         if self._backdrop_after is None:
             return
-        js = ("(function(){function c(e){var v=e?getComputedStyle(e).backgroundColor:'';"
-              "return !v||v==='transparent'||/^rgba\\(.*,\\s*0\\)$/.test(v);}"
-              "return c(document.documentElement)&&c(document.body);})()")
         from PyQt6.QtWebEngineCore import QWebEngineScript
-        self.runJavaScript(js, QWebEngineScript.ScriptWorldId.ApplicationWorld,
-                           lambda plain: self._backdrop_settle(plain is not False))
+
+        def answer(r):
+            self._backdrop_settle(not (isinstance(r, list) and len(r) == 2 and r[1] is False))
+        self.runJavaScript(self.BACKDROP_JS, QWebEngineScript.ScriptWorldId.ApplicationWorld, answer)
 
     def _backdrop_again(self, *_):
         if self._backdrop is not None:
@@ -607,9 +635,6 @@ class WebPage(QWebEnginePage):
         if key and message.startswith(key):
             kind = message[len(key):].strip()
             view = self.parent()                    # the WebView this page was made for
-            if kind in ("backdrop-none", "backdrop-own"):
-                self._backdrop_settle(kind == "backdrop-none")
-                return
             if kind in self.REPORTS and hasattr(view, "_ike_diag"):
                 d = self.app.diagnosis
                 url = self.url()
