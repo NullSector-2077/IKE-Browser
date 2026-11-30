@@ -94,7 +94,7 @@ def test_the_scenario_is_a_real_emergency_with_its_expected_solutions():
     for b in breaks:
         if b["kind"] == "rename":
             assert re.search(r"renamed %s to %s" % (b["old"], b["new"]), notes), b["id"]
-    assert 1 <= qt["attempts_per_day"] <= 12 and 12 <= qt["hours"] <= 96
+    assert 1 <= qt["attempts_per_day"] <= drill.MAX_DRILL_ATTEMPTS == 32 and 12 <= qt["hours"] <= 96
 
 
 def test_the_drill_is_a_candidate_of_the_full_chain_never_planned_daily():

@@ -83,9 +83,22 @@ are agreed with the project owner; do not reopen them without asking.
     the release notes declare in the ordinary modules from both releases (B1, B2, B5, B6 on the drill's
     own notes). The protected B4 and the semantic B3 stay with the AIs. Next: the drill again on 1.1.35,
     then its results read before any new change.
+    For it, the drill may make 32 automatic attempts a day instead of 8 (the owner, 2026-11-30: use all
+    the free quotas when no component update is around; the quotas are the limit): back to
+    8 (`tools/automat-drill.json`) once the drill is passed.
+    **Next drills, once the Qt drill is passed** (the owner, 2026-11-30: every kind of failure the future may
+    bring, one family at a time, then combined; each with release notes as a real release has, the expected
+    solutions only on main, and the same rule: AUTOMAT repairs, Claude never does it in its place):
+    1. the AdBlock engine (Rust): a new release of Brave's crate that changes how it is called;
+    2. Python on Arch: a removed standard-library function (a Python 3.15-like release);
+    3. Chromium: a switch I.K.E. sets that the engine silently ignores from one release on;
+    4. the filter lists and uBlock Origin's scriptlets: a rule syntax or a scriptlet name that changes;
+    5. the free AIs themselves: a model withdrawn or renamed, a provider gone for a day;
+    6. combined: two of these on the same day (Qt and the AdBlock engine, say).
   - **E, the free AIs: mostly there.** Quotas are counted per provider and per model, and learned from the
     providers' own answers (#262). Routing ranks providers by the fixes really merged (`automat-route`).
-    Still to do: the same per model, not only per provider.
+    The same per model, not only per provider, waits for enough samples (on 2026-11-30 almost every
+    attempt was one Gemini model: a ranking on two or three cases would be chance).
   - **F, recipes first: started** (#264). Next candidates only from real failures: signatures that lost an
     argument; Python's removed APIs; a remembered fix re-applied with its line numbers moved.
   - **G, simpler code: only with a measurable gain.** No refactoring for its own sake.

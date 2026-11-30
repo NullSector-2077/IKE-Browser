@@ -145,6 +145,13 @@ def scenario_of(ref_or_id, root=ROOT, data=None):
     return "", None
 
 
+# the most a drill may ask in a day: 32 since 2026-11-30 (the owner: "use all the AIs' quotas when no component update
+# is around", also to measure what each AI can do): with a whole round of tests between two attempts, about as many as
+# a day holds, so the free quotas are the real limit; real updates keep the first claim on the quota. Back to the
+# scenario's 8 when the Qt drill is passed (ROADMAP.md)
+MAX_DRILL_ATTEMPTS = 32
+
+
 def attempts_for(ref, default, root=ROOT):
     """The automatic fix's attempts per day on a drill's branch (its scenario's attempts_per_day), else the default."""
     _name, sc = scenario_of(ref, root) if is_drill_branch(ref) else ("", None)
@@ -152,7 +159,7 @@ def attempts_for(ref, default, root=ROOT):
         n = int((sc or {}).get("attempts_per_day") or 0)
     except (TypeError, ValueError):
         n = 0
-    return n if 1 <= n <= 12 else default
+    return n if 1 <= n <= MAX_DRILL_ATTEMPTS else default
 
 
 def notes_for(ref, root=ROOT, data=None):
