@@ -299,6 +299,15 @@ results" already reads for "Nothing gets worse") and hands the result to every s
 files, and one shard took 26 minutes while another took 12. The plan's log lists the 25 slowest files: those
 are the ones to shorten.
 
+The balance is automatic; the whole is watched (2026-11-30, the owner): every week AUTOMAT's scoreboard
+(`tools/automat-scoreboard.py`) reads the longest part of the week's whole rounds (the median) against a limit
+(Tests 18 minutes, Arch Linux 24). Over it, the issue "AUTOMAT: le prove si sono allungate" names the owner with
+the words to paste into a Claude session that makes the tests lighter (an AI of AUTOMAT never changes a test); it
+closes by itself when the times are back under the limits.
+
+Since 2026-11-30 Arch Linux runs on every pull request that is ready, not only on a change of the PKGBUILD, so
+main takes its results too and a release can be signed as soon as it is merged.
+
 ## One whole round per version (2026-11-29)
 
 The owner's order: no second whole round for the same code. When a pull request is merged with a merge commit
