@@ -427,23 +427,6 @@ def _reduce_full_version(info):
 # stack names them ("userscript:<name>"), and "ike-fp" named I.K.E.
 # (fingerprinting audit, M-5)
 FP_SCRIPT = "content"
-BACKDROP_SCRIPT = "ike-backdrop"
-# At the page's first frame (requestAnimationFrame runs just before it is drawn): has the page
-# a background of its own (its root or its body), or does it count on the browser's white?
-# Told to webview.py by the report key (a console message the page never sees).
-BACKDROP_JS = r"""(function () {
-  var key = __IKE_RK__, tries = 0;
-  function clear(e) {
-    var c = e ? getComputedStyle(e).backgroundColor : '';
-    return !c || c === 'transparent' || /^rgba\(.*,\s*0\)$/.test(c);
-  }
-  function look() {
-    var root = document.documentElement, body = document.body;
-    if ((!root || (!body && document.readyState === 'loading')) && ++tries < 600) { requestAnimationFrame(look); return; }
-    console.log(key + ' backdrop-' + (clear(root) && clear(body) ? 'none' : 'own'));
-  }
-  requestAnimationFrame(look);
-})();"""
 MEDIA_SCRIPT = "content-2"
 
 
@@ -1804,7 +1787,7 @@ class Shields(QObject):
             scripts = p.scripts()
             for old in (scripts.find(FP_SCRIPT) + scripts.find("ike-consent")
                         + scripts.find("ike-pw") + scripts.find(MEDIA_SCRIPT)
-                        + scripts.find("ike-autoscroll") + scripts.find(BACKDROP_SCRIPT)):
+                        + scripts.find("ike-autoscroll") + scripts.find("ike-backdrop")):
                 scripts.remove(old)
             from . import ikeextensions
             if (cfg.get("di_media", True) and ikeextensions.on(cfg, "plasma")
@@ -1837,16 +1820,6 @@ class Shields(QObject):
                 pw.setWorldId(QWebEngineScript.ScriptWorldId.ApplicationWorld)
                 pw.setRunsOnSubFrames(False)
                 scripts.insert(pw)
-            # the colour behind a page while it arrives is dark grey, never white (the
-            # owner, 2026-11-30); a page with no background of its own (the browser's
-            # white) says so at its first frame and gets its white back (webview.py)
-            b = QWebEngineScript()
-            b.setName(BACKDROP_SCRIPT)
-            b.setSourceCode(BACKDROP_JS.replace("__IKE_RK__", json.dumps(self.report_key)))
-            b.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
-            b.setWorldId(QWebEngineScript.ScriptWorldId.ApplicationWorld)
-            b.setRunsOnSubFrames(False)
-            scripts.insert(b)
             if self.user_scripts is not None:
                 self.user_scripts.apply(p)
             sites = dict(cfg["site_levels"])
