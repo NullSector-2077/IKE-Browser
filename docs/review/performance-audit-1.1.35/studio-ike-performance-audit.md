@@ -204,15 +204,16 @@ bbc.com/news, ansa.it, amazon.it, repubblica.it; each loaded, 6 s, scrolled).
 |---|---|---|---|---|---|
 | I.K.E. Balanced | 1225 / 1240 | **713 / 724** | 452 / 456 (3) | **189 / 146** | 553 / 344 MB |
 | I.K.E. without AdBlock | 1159 / 1127 | 610 / 590 | 490 / 477 (4) | 123 / 94 | 456 / 317 |
-| Falkon | 1015 / 947 | 554 / 486 | 395 (1) | 100 / 40 | 424 / 302 |
+| Falkon (window ≈ 1920×1080) | 1015 / 947 | 554 / 486 | 395 (1) | 100 / 40 | 424 / 302 |
+| Falkon maximized (2 h later: heavier pages that hour) | 1235 / 1203 | 550 / 574 | 620 / 565 (2) | 43 / 72 | 415 / 356, 441 / 345 |
 | Minimal browser | 1036 / 1021 | 540 / 538 | 429 / 417 (1) | 50 / 67 | 403 / 312 |
 
 This reproduces the owner's observation: **about 250 MB more than Falkon**
 after a few sites (≈ 200 MB of it in the main process, ≈ 60 MB in the
 renderers). The main process is the key:
 
-- **≈ 100 MB more memory that glibc keeps after it was freed** (I.K.E. 146–189
-  MB, Falkon 40–100, minimal 50–67). Qt WebEngine is built with the system
+- **≈ 85–100 MB more memory that glibc keeps after it was freed** (I.K.E.
+  127–189 MB in three batches, Falkon 40–100, minimal 50–67). Qt WebEngine is built with the system
   allocator (Chrome uses its own PartitionAlloc), so every Qt WebEngine browser
   keeps some; I.K.E. keeps about twice as much. Cause, measured: glibc raises
   its `mmap` threshold by itself each time a large block is freed (it starts at
