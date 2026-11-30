@@ -86,11 +86,12 @@ are agreed with the project owner; do not reopen them without asking.
     For it, the drill may make 32 automatic attempts a day instead of 8 (the owner, 2026-11-30: use all
     the free quotas when no component update is around; the quotas are the limit): back to
     8 (`tools/automat-drill.json`) once the drill is passed.
-    Real work keeps the first turn, but no longer holds the day (the owner, 2026-11-30): a real update
-    that already had its attempt today (tried at least 2 hours before, `TURN_TAKEN_HOURS` in
-    `tools/ai-quota.py`) leaves the rest of the day's quota to the drill; main's own failure and the
-    daily candidate stay first all day. A batched final round of all of a day's updates was evaluated
-    the same day and dropped: it would mean new code against simplicity.
+    Real updates first, all of the quotas (the owner, 2026-11-30): a real update may use 32 attempts a
+    day like the drill (`FIX_ATTEMPTS`, `tools/ai-providers.py`), and the drill waits until every real
+    update is done and green. A "leftovers" rule (the drill using the quota of a real update that had its
+    turn of the day) was merged the same evening and removed again on the owner's word: it served nothing.
+    A batched final round of all of a day's updates was evaluated the same day and dropped: it would mean
+    new code against simplicity.
     **Next drills, once the Qt drill is passed** (the owner, 2026-11-30: every kind of failure the future may
     bring, one family at a time, then combined; each with release notes as a real release has, the expected
     solutions only on main, and the same rule: AUTOMAT repairs, Claude never does it in its place):
