@@ -17,6 +17,27 @@ APP_LONG_NAME = "I.K.E. - Internet Kontrol Experience"
 APP_ID = "ike-browser"
 
 
+def tune_allocator():
+    """Keep glibc from holding on to memory the browser has freed (1.1.36,
+    performance audit, R-M1). glibc raises its mmap threshold by itself, up to
+    32 MB, after each large block is freed; I.K.E. frees large blocks often (a
+    read-back of the page for a tab preview or the page fade: 14 MB at
+    2560x1440, the AdBlock engine's cache when it is read), so later blocks of
+    that size came from the heap and the holes they left were never given back:
+    127-189 MB kept after five real sites. A fixed threshold makes every block
+    of 256 KiB or more its own mapping, returned to the system when freed:
+    measured 713 -> 529 MB for the main process after the same five sites, the
+    same pages and load times. Only this process (the engine's processes are
+    programs of their own). Elsewhere than glibc nothing happens."""
+    try:
+        import ctypes
+        libc = ctypes.CDLL("libc.so.6")
+        libc.mallopt.argtypes = [ctypes.c_int, ctypes.c_int]
+        libc.mallopt(-3, 256 * 1024)             # M_MMAP_THRESHOLD
+    except (OSError, AttributeError, ValueError):
+        pass
+
+
 def early_args(argv):
     """Read --profile before any module computes its data folders."""
     for i, a in enumerate(argv):

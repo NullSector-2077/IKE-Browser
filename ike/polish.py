@@ -272,6 +272,7 @@ def fade_icon(owner, key, old, new, config, apply, ms=ICON_MS, name="icon_fade",
     if anim is not None:
         anim.stop()
         fades.pop(key, None)
+        anim.deleteLater()               # 1.1.36: a replaced fade went on living under its owner
     if old is None or old.isNull() or not moving(config, name):
         apply(new)
         return None
@@ -295,6 +296,9 @@ def fade_icon(owner, key, old, new, config, apply, ms=ICON_MS, name="icon_fade",
         if fades.get(key) is anim:
             fades.pop(key, None)
             apply(anim.ike_to)
+        # 1.1.36 (performance audit, L-1): an ended fade was a child of the window for
+        # the window's whole life, holding its icons and, through apply, the closed tab
+        anim.deleteLater()
     anim.finished.connect(done)
     fades[key] = anim
     apply(blend(old, new, 0.0))
@@ -311,7 +315,11 @@ def fade_child(widget, config, ms=140):
         return None
     old = getattr(widget, "_ike_child_fade", None)
     if old is not None:
-        old.stop()
+        try:
+            old.stop()
+            old.deleteLater()           # 1.1.36: not left as a child of the bar
+        except RuntimeError:
+            pass
     effect = QGraphicsOpacityEffect(widget)
     effect.setOpacity(0.0)
     widget.setGraphicsEffect(effect)
@@ -331,6 +339,7 @@ def fade_child(widget, config, ms=140):
         widget._ike_child_fade = None
         if widget.graphicsEffect() is effect:
             widget.setGraphicsEffect(None)  # nothing left between the bar and the screen
+        anim.deleteLater()               # 1.1.36: one animation per fade was left behind
     anim.valueChanged.connect(step)
     anim.finished.connect(done)
     widget._ike_child_fade = anim
@@ -1185,6 +1194,8 @@ class BlockBars(QWidget):
         """The bars grow from zero to their length (when the shield panel opens)."""
         if self._grow is not None:
             self._grow.stop()
+            self._grow.deleteLater()     # 1.1.36: one animation per opening of the panel was kept
+            self._grow = None
         if not moving(config, "bars_grow") or self.isHidden() or not any(n for _l, n in self.rows):
             self.k = 1.0             # nothing to show (no blocks here): no animation either
             return
@@ -1194,8 +1205,14 @@ class BlockBars(QWidget):
         a.setEndValue(1.0)
         a.setEasingCurve(QEasingCurve.Type.OutCubic)
         a.valueChanged.connect(lambda v: (setattr(self, "k", float(v)), self.update()))
+        a.finished.connect(lambda a=a: self._grown(a))
         self.k = 0.0
         a.start()
+
+    def _grown(self, anim):
+        if self._grow is anim:
+            self._grow = None
+        anim.deleteLater()
 
     def hideEvent(self, event):
         # the panel closed: nothing goes on growing out of sight
@@ -1816,6 +1833,7 @@ def pop_in(owner, key, new, config, apply, ms=380):
     old = anims.pop(key, None)
     if old is not None:
         old.stop()
+        old.deleteLater()                # 1.1.36: as fade_icon (L-1)
     if not moving(config, "star_pop"):
         apply(new)
         return None
@@ -1830,6 +1848,7 @@ def pop_in(owner, key, new, config, apply, ms=380):
         if anims.get(key) is anim:
             anims.pop(key, None)
         apply(new)
+        anim.deleteLater()
     anim.finished.connect(done)
     anims[key] = anim
     anim.start()

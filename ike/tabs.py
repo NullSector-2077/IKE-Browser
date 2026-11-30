@@ -74,6 +74,7 @@ class TabBar(QTabBar):
         old = store.pop(index, None)
         if old is not None:
             old.stop()
+            old.deleteLater()            # 1.1.36: a replaced fade stayed under the tab bar
         if not polish.moving(self.config, name) or not self.isVisible():
             self._repaint_tab(index)
             return None
@@ -119,10 +120,12 @@ class TabBar(QTabBar):
         """Tabs added, removed or moved: no fade goes on with an old place."""
         for anim in self._levels.values():
             anim.stop()
+            anim.deleteLater()           # 1.1.36: stopped, it stayed under the tab bar for good
         self._levels.clear()
         self._hover = -1
         if self._enter is not None:
             self._enter[1].stop()
+            self._enter[1].deleteLater()
             self._enter = None
 
     def event(self, event):
@@ -609,6 +612,7 @@ class VTabDelegate(QStyledItemDelegate):
         old = store.pop(row, None)
         if old is not None:
             old.stop()
+            old.deleteLater()            # 1.1.36: one animation per hover was kept
         if not polish.moving(self.config, name) or not self.view.viewport().isVisible():
             self._repaint(row)
             return
@@ -623,6 +627,7 @@ class VTabDelegate(QStyledItemDelegate):
             if store.get(r) is a:
                 del store[r]
             self._repaint(r)
+            a.deleteLater()
         anim.finished.connect(done)
         store[row] = anim
         anim.start()
