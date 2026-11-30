@@ -164,7 +164,6 @@ class WebPage(QWebEnginePage):
         self.loadStarted.connect(lambda: setattr(self, "mouse_locked", False))
         self._loaded_url = None                     # the address the last finished load showed
         self._backdrop = None                       # the colour shown before the page paints
-        self._backdrop_after = None                 # the colour it takes once the page has painted
         if self.app.config["dark_mode"] == "on" and self.app.config.get("comp_dark", True):
             # dark from the first moment: a window a site opens shows an empty
             # page before its address loads (1.1.19: it was white)
@@ -367,23 +366,14 @@ class WebPage(QWebEnginePage):
         # white flash. The new tab page's own colour for the new tab page,
         # whatever the dark mode (1.1.23: white for about 0.1 s at every start
         # and every new tab, the owner's "white flash")
-        after = None
         if own_on or (blank and engine != "engine"):
             self.set_backdrop(QColor(darkengine.background(cfg["dark_engine_look"])))
         elif blank:
             self.set_backdrop(DARK_BLANK)
         elif is_newtab(url):
             self.set_backdrop(self.app.shields.newtab_background())
-        elif page_url:
-            # a page that is not made dark: dark grey while it arrives, never white (the
-            # owner, 2026-11-30: a dark site, or one set light, flashed white before it
-            # painted); the browser's white again once it has painted, if it has no
-            # background of its own (javaScriptConsoleMessage, _load_finished)
-            self.set_backdrop(DARK_BLANK)
-            after = QColor(Qt.GlobalColor.white).rgba()
         else:
             self.set_backdrop(QColor(Qt.GlobalColor.white))
-        self._backdrop_after = after
         self._dark_on = on
         self._dark_engine = "ike" if engine != "engine" else engine
         profile = self.profile()
@@ -395,26 +385,6 @@ class WebPage(QWebEnginePage):
         ace = bytes(QUrl.toAce(host)).decode("ascii", "replace") if host else ""
         darkengine.prepare(profile, url.toString(), ace or url.scheme() + ":", own_on,
                            self.app.shields.dark_chosen(host), cfg["dark_engine_look"])
-
-    def _backdrop_settle(self, plain):
-        """The page has painted: one with no background of its own (plain) shows the
-        browser's white behind it again; one with its own keeps the dark grey, never seen."""
-        after, self._backdrop_after = self._backdrop_after, None
-        if after is not None and plain:
-            from PyQt6.QtGui import QColor
-            self.set_backdrop(QColor.fromRgba(after))
-
-    def _backdrop_check(self):
-        """A page that said nothing (shown again from the back-forward cache, or with its
-        scripts off): looked at once it has loaded; with no answer, the browser's white."""
-        if self._backdrop_after is None:
-            return
-        js = ("(function(){function c(e){var v=e?getComputedStyle(e).backgroundColor:'';"
-              "return !v||v==='transparent'||/^rgba\\(.*,\\s*0\\)$/.test(v);}"
-              "return c(document.documentElement)&&c(document.body);})()")
-        from PyQt6.QtWebEngineCore import QWebEngineScript
-        self.runJavaScript(js, QWebEngineScript.ScriptWorldId.ApplicationWorld,
-                           lambda plain: self._backdrop_settle(plain is not False))
 
     def _backdrop_again(self, *_):
         if self._backdrop is not None:
@@ -607,9 +577,6 @@ class WebPage(QWebEnginePage):
         if key and message.startswith(key):
             kind = message[len(key):].strip()
             view = self.parent()                    # the WebView this page was made for
-            if kind in ("backdrop-none", "backdrop-own"):
-                self._backdrop_settle(kind == "backdrop-none")
-                return
             if kind in self.REPORTS and hasattr(view, "_ike_diag"):
                 d = self.app.diagnosis
                 url = self.url()
@@ -672,7 +639,6 @@ class WebPage(QWebEnginePage):
 
     def _load_finished(self, ok):
         self._sync_webrtc()
-        self._backdrop_check()
         url = self.url()
         sh = self.app.shields
         self._loaded_url = url.toString() if ok else None
