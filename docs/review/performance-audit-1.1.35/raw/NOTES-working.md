@@ -73,3 +73,19 @@ ike-consent 6.6 KB; video scripts 87+18+7+2 KB limited to video hosts.
 peak heap 362 MB: ?? (Chromium, no symbols) 130 MB, libgallium (llvmpipe, env artefact) 91 MB, QImageData::create 50.7 MB over 506 calls
 (13.6 MB single blocks from QWidget::grab -> QImage::mirrored_helper: full-window read-backs), adblock 30.4 MB, QtWebEngineCore 19 MB,
 QByteArray realloc 16.9 MB, Python 7.4 MB.
+
+## Allocator, second batch (5-site tour; real sites drift over time, compare within a batch)
+mmap_threshold=256 KB via GLIBC_TUNABLES (all processes): main 527 / 528, trim leftover 3.2 / 2.4 MB, but renderers 672/715 (n4) and tour CPU 110 s;
+ui_effects off: main 716 / 756 (no better than default: the grabs of the effects are not the cause).
+-> third batch (alloc3): default vs mallopt(M_MMAP_THRESHOLD=256 KB) in the main process only (ike_boot.py, experimental copy) vs trim per site, 3 interleaved rounds.
+
+## New tab page at rest (1 window 2560x1440, KWin virtual, llvmpipe), 38-40 s phases
+| config | visible CPU % (main / renderer) | wake/s | total PSS | newtab renderer | main |
+| default | 45.8 (38.4 / 7.5) | 492 | 852 | 222 | 587 |
+| no background photo | 41.6 (34.8 / 6.8) | 479 | 735 | 147 | 543 |
+| logo light off (newtab_logo_fx off) | 0.10 | 1.2 | 813 | 185 | 584 |
+| interface effects off | 0.21 | 3.1 | 755 | 183 | 528 |
+| dark mode on | 41.4 | 478 | 802 | 220 | 537 |
+Minimized: 0.0 % (visibilityState "hidden"), all configs. The window could not be restored by the program itself on Wayland
+(no xdg-shell request for it), so the phases after the minimize were all measured minimized: re-done in idle_tabs without minimizing.
+-> the photo costs ~118 MB (74 renderer + 44 main), the logo's endless pulse ~45 % of a core on llvmpipe while the page is shown.
