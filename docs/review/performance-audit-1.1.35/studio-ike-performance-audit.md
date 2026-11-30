@@ -600,7 +600,71 @@ event-driven:
 
 ## 19. Real sites
 
-⟨SITES⟩
+57 public sites in seven groups (documentation, search engines, news, shops,
+social and web apps, video, heavy pages: maps, WebGL demos, framework sites),
+`scripts/sites.txt`. One tab, the sites one after the other: load (up to 25 s),
+6 s, then 3 s of scrolling (15 slow steps, 15 fast ones) with every frame's
+time measured in the page. CPU per site = every process during the load and
+the 6 s. The full table (57 × 6 runs) is `raw/sites-table.md`.
+
+**I.K.E., Falkon and the minimal browser, measured within the same hour**
+(medians per site; `raw/results/sites/*_v2.json`):
+
+| | load (ms) | CPU % (main / renderers) | total PSS (MB) | scroll fps (p95 frame) | slow frames (> 34 ms), all sites | blocked (ads + scripts) |
+|---|---|---|---|---|---|---|
+| I.K.E. Balanced | **2,037** | 81 (45 / 31) | **1,200** | 59 (16.8 ms) | 304 | 287 |
+| Falkon | 2,604 | 74 (37 / 30) | 1,002 | 57 (16.8) | 396 | (its own list, not counted) |
+| Minimal | 2,369 | 66 (35 / 27) | 968 | 59 (16.8) | 333 | 0 |
+
+By group (median load ms / CPU % / PSS MB):
+
+| group | I.K.E. Balanced | Falkon | Minimal |
+|---|---|---|---|
+| documentation (10) | 1,537 / 17 / 884 | 1,681 / 18 / 733 | 1,556 / 23 / 702 |
+| search (5) | 1,295 / 61 / 985 | 591 / 80 / 813 | 2,204 / 52 / 800 |
+| news (12) | 2,830 / 181 / 1,187 | 3,058 / 129 / 1,015 | 3,354 / 148 / 1,014 |
+| shops (6) | 3,647 / 114 / 1,337 | 4,514 / 164 / 1,172 | 1,846 / 104 / 1,003 |
+| social and apps (9) | 1,999 / 94 / 1,287 | 1,827 / 72 / 1,109 | 1,774 / 82 / 1,067 |
+| video (6) | 3,058 / 106 / 1,568 | 3,872 / 97 / 1,305 | 3,697 / 112 / 1,371 |
+| heavy (9) | 2,033 / 67 / 1,215 | 1,816 / 38 / 994 | 1,785 / 45 / 934 |
+
+- **Pages load faster in I.K.E.** (−22 % against Falkon, −14 % against the
+  bare engine, median): less is downloaded and run. Scrolling is as smooth
+  (59 fps median, the same 95th percentile; fewer slow frames in total).
+- **Memory: ≈ 200 MB more than Falkon**, the same gap as in 7.2 and 21.1, and
+  growing along the tour as the allocator keeps memory (L-2): the tour is one
+  tab, so this is the main process plus one or two live renderers.
+- **The main process works more during loads** (45 % of a core against 35–37 %):
+  the request check (≈ 33 µs per request, in the interface thread), the
+  cosmetic filters (twice, C-1), the shield and its counter, the tab's icon
+  fades and the loading mark, the tab preview's read-back after each load.
+  Per site it is ≈ 0.5–0.9 s of CPU more over the ≈ 15 s of a site; the
+  renderers' share is equal (31 against 27–30 %).
+- News sites: I.K.E. 181 % against 129–148 %: the most blocked requests and
+  cosmetic rules (12 blocked on a median news site, 42 on corriere.it).
+
+**The levels and the Dark Engine on the same sites** (earlier the same
+morning: compare with care, the sites' own weight changed by ≈ 190 MB of
+median PSS between I.K.E.'s two Balanced tours at 08:00 and 10:20):
+
+| | load (ms) | CPU % | PSS (MB) | resources | blocked |
+|---|---|---|---|---|---|
+| Maximum (08:28) | 2,187 | 66.5 | 1,036 | 78.5 | 458 |
+| Off (08:41) | 2,165 | **106.2** | 1,135 | 86 | 0 |
+| Balanced + Dark Engine (08:54) | 2,536 | 86.7 | 1,125 | 78.5 | 278 |
+| Balanced (08:00, CPU not comparable: first tour) | 2,298 | — | 1,009 | 81 | — |
+
+Off uses **more** CPU and memory than Maximum on real sites: what is not
+blocked is downloaded and run. This is the "less consumption because more is
+blocked" effect the brief warned about: it is not efficiency of the engine,
+and the synthetic pages (20) measure the levels at equal work. The Dark Engine
+added ≈ 0.4 s to the median load (2,536 against 2,187–2,298 ms) and ≈ 20 % of
+CPU per site.
+
+Not measurable or limited: X, Facebook, Instagram, Discord, WhatsApp Web and
+Telegram Web show login pages to a visitor; Google Maps and the WebGL demos
+drew no 3D (WebGL blocklisted on llvmpipe); YouTube's video was loaded, not
+played at length; no CAPTCHA or wall was bypassed.
 
 ## 20. Synthetic benchmarks
 
