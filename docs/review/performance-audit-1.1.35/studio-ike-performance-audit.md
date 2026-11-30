@@ -274,7 +274,7 @@ the main process at most. Load times of the five pages did not change
 | Images and background | the new tab photo: ≈ 118 MB per open new tab page (17) |
 | Fonts | fontconfig 0.6 MB (heaptrack) |
 | Cache | 512 MB disk cache (on disk, not in memory) |
-| WebEngine profiles | one; the font check makes a second, off the record, at a first start (⟨FONTCHECK⟩) |
+| WebEngine profiles | one; the font check makes a second, off the record, at a first start and keeps it (L-3) |
 | Renderer processes | one per site (Site Isolation) + one spare (≈ 6–11 MB) |
 | GPU process | none in Qt WebEngine (a thread of the main process) |
 | Background services | Plasma integration (D-Bus), the update check: no measurable memory |
@@ -594,7 +594,7 @@ event-driven:
 | User scripts | their index written 1.5 s after a change (`userscripts.py:525`) | none at rest |
 | Weather, clock, greeting (new tab page) | once a minute while the page is shown | not measurable |
 | Updater | once a day | none |
-| Font check (`fontcheck.py`) | 15 s after a start without a cached answer (a first start, a font change) | ⟨FONTCHECK⟩ |
+| Font check (`fontcheck.py`) | 15 s after a start without a cached answer (a first start, a font change) | its off-the-record profile stays until exit (L-3) |
 | Media check (`mediacheck.py`) | once, its page and profile deleted afterwards (`_finish`) | none |
 | Site resources window (Shift+Esc) | a 5 s check only while open or while a limit is set | none by default |
 
@@ -724,6 +724,17 @@ main process grows with browsing and does not shrink (7.2, 7.3). After 5
 sites 146–189 MB, after the stress run of 21 more than 470 MB free inside the
 heap (`mallinfo`, before the probe's own trims). Cause and fix in 7.2–7.3.
 
+### L-3 (D, confirmed, small): the font check keeps its off-the-record profile
+
+`fontcheck.Checker._run` (`ike/fontcheck.py:133-141`) makes an off-the-record
+`QWebEngineProfile(self)` and a page; `_end` deletes the page but never the
+profile, and the `Checker` lives as long as the browser. Measured 50 s after a
+start without the cached answer (`raw/results/misc/fontcheck_*`): **2 profiles
+alive instead of 1**, the main process 521.8 MB against 503.7 MB with the
+answer cached (one run each; ±10 MB noise). Only on a first start or after the
+installed fonts changed. Fix: `deleteLater()` of the profile after the page
+(as `mediacheck.py` already does, the page first).
+
 ### Not leaks (checked)
 
 | Suspected | Result |
@@ -733,7 +744,7 @@ heap (`mallinfo`, before the probe's own trims). Cause and fix in 7.2–7.3.
 | Bookmarks bar (fixed in 1.1.35) | 300 refreshes of every window: its actions stay at 3 (the fix holds) |
 | Logo pulses (fixed in 1.1.35) | no animation left between two pulses (the page's own counter, `drop()`) |
 | `shields.stats`, `closed_tabs`, `upgraded`, `lan_blocked` | per-host counters popped at each navigation; closed tabs capped at 25 (`window.py:1708`) |
-| Font check's profile | ⟨FONTCHECK⟩ |
+| Font check's profile | **confirmed, small (L-3)**: see below |
 | Opening and closing a second window | main process +150 MB after it closed: allocator (L-2), not objects (Qt objects back to their count) |
 
 ## 23. Confirmed redundant work
