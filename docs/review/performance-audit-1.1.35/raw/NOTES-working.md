@@ -52,3 +52,24 @@
 | jemalloc LD_PRELOAD | 522 / 542 | 1063 / 1090 | new dependency; renderers also use it |
 | mimalloc LD_PRELOAD | 709 / 698 | 1366 / 1344 | worse |
 Load times of the 5 pages: within noise across options.
+
+## Speedometer 3.1 (local copy, release/3.1), 6 interleaved rounds, scores
+default 8.48 (8.05-8.96); off 9.00 (8.56-9.46, +5.6 % paired, all 5 rounds +3.8..+11.8); darkchr 8.86 (+2.7 %, noise);
+dark135 7.71 (-9.9 % paired); dark134 7.97 (-8.5 %); dark135 vs dark134 paired -0.9 % (per round +1.8 +3.1 -2.2 -7.0 -1.9 +0.1) -> not significant;
+falkon 9.37 (+7.6 %, noisy); minimal 8.64 (+3.5 %, noisy). Run took 55 s (no dark) vs 85-100 s (Dark Engine) wall time.
+Instrumented DE (per-function inclusive ms over 210 documents; wrappers inflate small hot functions):
+ 1.1.35: tree 309k calls 24.9 s, visit 4.53M 19.7 s, begin 210 15.2 s, sheetOf 325k 12.6 s, handle 1211 10.9 s, mo_callback 4.0 s,
+         lookAt 3.2 s, sched500 64 calls 1.05 s, halos 0.59, seenNow 0.58, animations 90 calls 0.48 s, grown 0.33, scanRoots 0.20,
+         checkIcons 274 calls 4 ms, iconColours 2 ms. Sum of stats.ms per document 27.9 s.
+ 1.1.34: same structure, 26.4 s; sched500 33 calls 0.26 s; animations/iconColours absent.
+
+## Micro measurements (in-process)
+cosmetic_css: 0.1-0.9 ms per call (first call 12.6 ms avg of 5: warm-up), ~31 KB CSS / 1072 selectors on news sites; called twice per navigation.
+generic_css 0.94 ms; request_action 11.5 us; scriptlets: 24013 domains, 37545 rules (14.4 MB of Python objects).
+Profile scripts: 'content' (fingerprint.js + cfg) 335 KB MainWorld DocumentCreation all frames; content-2 4.5 KB; ike-pw 21 KB;
+ike-consent 6.6 KB; video scripts 87+18+7+2 KB limited to video hosts.
+
+## heaptrack, start + light page, 34 s (main process)
+peak heap 362 MB: ?? (Chromium, no symbols) 130 MB, libgallium (llvmpipe, env artefact) 91 MB, QImageData::create 50.7 MB over 506 calls
+(13.6 MB single blocks from QWidget::grab -> QImage::mirrored_helper: full-window read-backs), adblock 30.4 MB, QtWebEngineCore 19 MB,
+QByteArray realloc 16.9 MB, Python 7.4 MB.
