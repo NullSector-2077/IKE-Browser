@@ -9,6 +9,14 @@
 - The limits of the resource monitor do not ask every tab for its downloads.
 - An unchanged settings file is not written again.
 - Looking for Widevine at start does not load the download modules.
+
+1.1.36, the performance audit of 1.1.35 (docs/review/performance-audit-1.1.35/):
+- Memory the browser frees goes back to the system (glibc's mmap threshold
+  fixed before Qt starts, R-M1).
+- The scriptlet index shares its rules and gives the very same scripts (R-SC1).
+- The small fades of the interface are deleted when they end (L-1), and the
+  cosmetic filters are worked out once per address (C-1): one browser run.
+- The font check lets its profile go (L-3): in the font test above.
 """
 
 import json
@@ -16,8 +24,11 @@ import subprocess
 import sys
 import threading
 import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import pytest
 from conftest import APP, needs_engine
+from test_security import JS
 
 
 def _vendor():
@@ -202,7 +213,8 @@ def test_fonts_stay_hidden_with_the_shorter_list(run_ike):
     """Strict masks only the font names the engine can find on this computer
     (fontcheck.py): a page finds none of the list, nor any other family
     installed here (fingerprinting audit, H-D), and fewer masks are made in
-    every frame than the 714 names."""
+    every frame than the 714 names. The check then lets its off-the-record
+    profile go (1.1.36, performance audit, L-3)."""
     out = run_ike(r'''
 def steps(ike, qapp, out):
     import json
@@ -211,11 +223,21 @@ def steps(ike, qapp, out):
     names = fontcheck.candidates()      # the list and every family installed here
     out["listed"] = len(names)
     ike.font_check._run()
+    made = ike.font_check._profile
     for _ in range(300):
         if fontcheck.findable() is not None:
             break
         yield 50
     found = fontcheck.findable()
+    # 1.1.36 (performance audit, L-3): the check lets its off-the-record profile go when it ends
+    from PyQt6 import sip
+    for _ in range(100):
+        if ike.font_check._page is None:
+            break
+        yield 50
+    yield 500
+    out["profile_let_go"] = [made is not None, ike.font_check._profile is None,
+                             made is not None and sip.isdeleted(made)]
     out["findable"] = None if found is None else len(found)
     out["found_names"] = [] if found is None else [n.lower() for n in found]
 
@@ -245,3 +267,152 @@ def steps(ike, qapp, out):
     assert out["findable"] is not None and out["findable"] < out["listed"], out
     assert set(out["off_names"]) <= set(out["found_names"]), out
     assert out["strict"] == [] and out["maximum"] == [], out
+    # the check's profile was made, then let go (it stayed for the whole session before 1.1.36)
+    assert out["profile_let_go"] == [True, True, True], out
+
+
+# --- 1.1.36, the performance audit of 1.1.35 -----------------------------------
+
+ALLOC = r"""
+import ctypes, sys
+sys.path.insert(0, %r)
+if sys.argv[1] == "tuned":
+    import ike
+    ike.tune_allocator()
+libc = ctypes.CDLL("libc.so.6")
+libc.malloc.restype = ctypes.c_void_p
+libc.malloc.argtypes = [ctypes.c_size_t]
+libc.free.argtypes = [ctypes.c_void_p]
+def rss():
+    return int(open("/proc/self/statm").read().split()[1]) * 4096 // 1024
+SIZE = 14 * 1024 * 1024                    # a read-back of a 2560x1440 page
+base = rss()
+for _ in range(4):
+    p = libc.malloc(SIZE)
+    ctypes.memset(p, 1, SIZE)
+    small = [libc.malloc(64) for _ in range(50)]     # the program goes on allocating meanwhile
+    libc.free(p)
+print(rss() - base)
+"""
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="glibc only")
+def test_large_blocks_freed_go_back_to_the_system():
+    code = ALLOC % str(APP)
+    run = lambda how: int(subprocess.run([sys.executable, "-c", code, how], capture_output=True,  # noqa: E731
+                                         text=True, timeout=60).stdout.strip())
+    tuned = run("tuned")
+    assert tuned < 4 * 1024, "%d kB kept after freeing four 14 MB blocks" % tuned
+    # the case it fixes: without it glibc keeps such a block once its threshold has grown
+    assert run("plain") > 10 * 1024
+
+
+def test_the_allocator_is_tuned_before_the_browser_starts():
+    src = (APP / "ike" / "app.py").read_text("utf-8")
+    main = src[src.index("def main(argv=None):"):]
+    assert main.index("tune_allocator()") < main.index("QApplication(")
+
+
+SCRIPTLET_LIST = """
+example.com,example.org##+js(set-constant, adsEnabled, false)
+example.net,shop.example.com##+js(set-constant, adsEnabled, false)
+example.com,example.net##+js(abort-on-property-read, ads)
+news.example.com,~example.com##+js(abort-on-property-read, ads)
+google.*##+js(set-constant, adsEnabled, false)
+example.org#@#+js(abort-on-property-read)
+"""
+
+
+def test_the_scriptlet_cache_gives_back_the_same_index_with_shared_rules():
+    sys.path.insert(0, str(APP))
+    try:
+        from ike.scriptlets import Scriptlets
+    finally:
+        sys.path.remove(str(APP))
+    built = Scriptlets()
+    built.add_list(SCRIPTLET_LIST, True)
+    assert built.by_domain, "the sample list gave no rule (scriptlet names changed?)"
+    again = Scriptlets()
+    again.load(built.dump())
+    assert again.by_domain == built.by_domain
+    assert again.negated == built.negated and again.exceptions == built.exceptions
+    for host in ("example.com", "www.example.com", "example.org", "example.net", "shop.example.com",
+                 "news.example.com", "www.google.co.uk", "unknown.test"):
+        assert again.scripts_for(host) == built.scripts_for(host), host
+    # one object per distinct rule, whatever the number of domains naming it
+    rules = [r for rs in again.by_domain.values() for r in rs]
+    assert len({id(r) for r in rules}) == len({repr(r) for r in rules})
+    # the form written before 1.1.36 is still read
+    old = Scriptlets()
+    old.load(json.dumps({"d": built.by_domain, "n": {k: sorted(v) for k, v in built.negated.items()},
+                         "e": {k: sorted(v) for k, v in built.exceptions.items()}}))
+    assert old.by_domain == built.by_domain
+
+
+@pytest.fixture
+def plain_site():
+    class H(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.end_headers()
+            self.wfile.write(b"<!doctype html><title>t</title><p class=ad-banner>text</p>")
+
+        def log_message(self, *a):
+            pass
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    yield "http://127.0.0.1:%d" % srv.server_address[1]
+    srv.shutdown()
+
+
+FADES_AND_COSMETICS = JS + r"""
+def steps(ike, qapp, out):
+    import os
+    from PyQt6.QtCore import QVariantAnimation
+    from ike import polish
+    win = ike.windows[0]
+    view = win.current_view()
+    count = lambda: len(win.findChildren(QVariantAnimation))
+    yield 1500
+    out["start"] = count()
+    for i in range(30):
+        v = win.add_tab("about:blank")
+        yield 150
+        win.close_tab(v)
+        yield 80
+    # the shield's own icon fade, replaced again and again (a level changed many times)
+    icon = win.shield_btn.icon()
+    for i in range(20):
+        polish.fade_icon(win, "shield", icon, icon, ike.config, win.shield_btn.setIcon)
+        yield 30
+    yield 2000
+    out["end"] = count()
+    # the cosmetic filters: the engine asked once per address, not at its change and again at the load
+    out["engine"] = getattr(ike.blocker, "_loaded", None) is not None
+    asked = []
+    real = ike.blocker.cosmetic_css
+    def counted(url):
+        asked.append(url)
+        return real(url)
+    ike.blocker.cosmetic_css = counted
+    base = os.environ["SITE"]
+    yield from load(view, base + "/a")
+    yield 500
+    out["first"] = list(asked)
+    yield from load(view, base + "/b")
+    yield 500
+    out["second"] = list(asked)
+"""
+
+
+def test_fades_leave_no_animation_and_cosmetics_are_asked_once(run_ike, plain_site):
+    out = run_ike(FADES_AND_COSMETICS, settings={"ui_effects": True, "welcome_done": True},
+                  env={"IKE_REDUCED_MOTION": "0", "IKE_TEST_WEATHER": "http://127.0.0.1:9", "SITE": plain_site},
+                  timeout=150)
+    # before 1.1.36: about two more per tab, and one per replaced fade (+80 here)
+    assert out["end"] - out["start"] <= 3, out
+    if not out["engine"]:
+        pytest.skip("the AdBlock engine is not built here: the cosmetic filters are not asked (docs/BUILDING.md)")
+    assert [u for u in out["first"] if u.endswith("/a")] == [plain_site + "/a"], out
+    assert [u for u in out["second"] if u.endswith("/b")] == [plain_site + "/b"], out

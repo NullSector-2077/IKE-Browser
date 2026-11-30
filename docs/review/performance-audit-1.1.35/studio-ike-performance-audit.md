@@ -20,7 +20,8 @@ fades, the vertical tabs' rows, the shield panel's bars, the bars over the
 page, the download button's pop), R-L2, R-SC1 (as a shared cache format:
 14.2 → 4.7 MB and faster to read, the same scripts), R-NT2 (six pulses, then
 rest until the page is used), R-C1, R-DE2; tests in
-`tests/test_performance_audit_136.py`. Not applied: R-DE1 (the checks exist to
+`tests/test_performance.py`, `tests/test_newtab_logo.py` and
+`tests/test_dark_engine_experiment.py`. Not applied: R-DE1 (the checks exist to
 catch what no mutation tells — late shadow roots, `insertRule`, scripted
 animations — and skipping them risks dark pages left light, for ≤ 6 % of the
 engine's time), R-NT1 (no saving measured here), R-PV1 and R-UI1 (medium risk
