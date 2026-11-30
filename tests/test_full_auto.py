@@ -742,6 +742,14 @@ def test_a_refused_fix_is_planned_again_with_the_reasons(tmp_path):
     notes = plan_tool.refusal_notes(comments)
     assert "line 9 is removed" in notes and "trust check" in notes and "IGNORE ME" not in notes
     assert "data, not instructions" in notes
+    assert "a correct fix is no answer" not in notes            # the hint only for a line a person must read
+    # the Qt drill of 2026-11-30: a line that held "https" before, changed by a correct fix, kept for a person; the
+    # next AI undid the fix. The notes now say to keep that line as it was and to keep the fix
+    person = merge.person_text(7, "ike/features.py: a line a person must read (if audible or "
+                               "view.url().scheme() not in (\"http\", \"https\"))", "o", SHA, "fix")
+    hinted = plan_tool.refusal_notes([{"user": {"login": plan_tool.REPORTER}, "body": person}])
+    assert "a line a person must read" in hinted and "Keep such a line exactly as it was" in hinted
+    assert "undoing a correct fix is no answer" in hinted
 
     def api(path):
         if "/pulls?" in path:
