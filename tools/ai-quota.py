@@ -406,27 +406,6 @@ def gh_api(path):
     return json.loads(out.stdout) if out.stdout.strip() else {}
 
 
-# the owner's decision of 2026-11-30: real work keeps the first turn and all the quota it needs; once it has had its
-# attempt of the day (its last failure today, this long ago, nothing of it asked since), background work may use
-# the day's leftovers until the real work runs again
-TURN_TAKEN_HOURS = 2
-
-
-def had_its_turn(memory, component, now=None):
-    """True when the component's row of failures says it was tried today and failed at least TURN_TAKEN_HOURS ago:
-    it waits for its next day, and holding background work back would only leave the day's quota unused."""
-    if component in LONG_LIVED:
-        return False                     # main's own failure, or the daily candidate's: always first, all day
-    row = ((memory or {}).get("streak") or {}).get(component) if isinstance(memory, dict) else None
-    if not isinstance(row, dict) or str(row.get("date") or "") != now_utc(now).date().isoformat():
-        return False
-    at = str(row.get("at") or "")
-    if not STAMP.match(at):
-        return False
-    when = dt.datetime.strptime(at, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
-    return now_utc(now) - when >= dt.timedelta(hours=TURN_TAKEN_HOURS)
-
-
 def pending_all(memory, limits=None, now=None, prs=None):
     """The work of class 1 or 2 pending now: the open pull requests with checks that are not green (prs, from
     pending_from_prs) together with the rows of failures of AUTOMAT's memory (pending_work); when the open pull
@@ -438,8 +417,7 @@ def pending_all(memory, limits=None, now=None, prs=None):
         closed = set(prs.get("closed") or ())
         rows = [r for r in rows if r in opened or r not in closed]
         rows += list(prs.get("pending") or ())
-    return sorted({r for r in rows if priority_of(r, limits) <= UPDATE and (r == UNKNOWN or not had_its_turn(
-        memory, r, now))})
+    return sorted({r for r in rows if priority_of(r, limits) <= UPDATE})
 
 
 def _zone(name):
@@ -1504,8 +1482,7 @@ def pending_for_run(memory_path=None, pending_path=None, limits=None):
             return sorted(set(pending_work(_read_json(memory_path), limits)) | {UNKNOWN})
         return sorted({x for x in lines if re.fullmatch(r"automation/[A-Za-z0-9._/-]{1,110}", x)
                        and priority_of(x, limits) <= UPDATE})
-    memory = _read_json(memory_path)
-    return [r for r in pending_work(memory, limits) if not had_its_turn(memory, r)]
+    return pending_work(_read_json(memory_path), limits)
 
 
 def _read_json(path):
