@@ -311,7 +311,7 @@ Without a graphics card the GPU could not be measured; what could be said:
 | New tab page in front | **41–46 %, 480–490 /s** (17) | | |
 | New tab page, effects off or logo light off | 0.1–0.2 %, 1–3 /s | | |
 | New tab page in a background tab / window minimized | 0.03 % / 0.0 % | | |
-| 5 / 10 / 20 / 50 tabs of local pages (one with a canvas animation and a 10 Hz timer in each six) | 0.5 / 0.9 / 0.6 / 0.1 % — 3.7 / 7.7 / 12 / 2.3 /s | 0.5 / 0.5 / 1.5 / ⟨F50⟩ % — 18 / 24 / 29 /s | 0.0 / 0.1 / 0.2 / ⟨M50⟩ % |
+| 5 / 10 / 20 / 50 tabs of local pages (one with a canvas animation and a 10 Hz timer in each six) | 0.5 / 0.9 / 0.6 / 0.1 % — 3.7 / 7.7 / 12 / 2.3 /s | 0.5 / 0.5 / 1.5 / 0.2 % — 18 / 24 / 29 / 29 /s | 0.0 / 0.1 / 0.2 / 0.1 % — 1 / 2 / 4 / 5 /s |
 | A page with a running canvas animation in front | 246–249 % (the page's own work, G) | | |
 | The same page in a background tab | 0.7–0.8 %, 61–63 /s (Chromium's throttling of background timers, F/G) | | |
 | 15 minutes, two tabs (local page + Wikipedia) | ⟨LONG⟩ | | |
@@ -600,7 +600,68 @@ event-driven:
 
 ## 21. Stress tests
 
-⟨STRESS⟩
+### 21.1 Scaling with tabs
+
+Local pages in rotation (light, 120 images, 12,500-element DOM, canvas
+animation + 10 Hz DOM timer, 30 frames, 20,000-rule style sheet); every
+browser maximized, the same settle time (40 + 2 s per tab), then 15 s at rest;
+`raw/results/tabs3/`.
+
+| Tabs | I.K.E. total / main / renderers (n) | Falkon total / main / renderers | Minimal total / main / renderers |
+|---|---|---|---|
+| 1 | 687 / 541 / 102 (2) | 579 / 456 / 76 | 504 / 384 / 73 |
+| 5 | 842 / 544 / 260 (6) | 713 / 458 / 216 | 664 / 421 / 204 |
+| 10 | 1054 / 579 / 438 (11) | 848 / 460 / 352 | 777 / 409 / 331 |
+| 20 | **1406** / 587 / 785 (21) | **1144** / 504 / 605 | **1050** / 460 / 555 |
+| 50 | **2560** / 704 / 1822 (51) | **2097** / 657 / 1406 | **1844** / 533 / 1277 |
+
+- Growth is **linear** for every browser, nothing runs away: I.K.E. +38 MB
+  per tab (renderers ≈ 36 MB each), Falkon +31, minimal +27.
+- **I.K.E.'s renderers cost ≈ 8–10 MB more per tab** than the same engine
+  without anything (+30–35 %): its page scripts in every document (12),
+  frames included (the 30-frame page counts 31 documents). At 50 tabs that is
+  ≈ 450 MB of the 716 MB between I.K.E. and the minimal browser; the main
+  process accounts for the rest (+171 MB: the AdBlock data and the memory the
+  allocator keeps, 7).
+- At rest every browser is near zero (I.K.E. 0.1–0.9 %, 2–12 wake-ups/s).
+- An earlier run of this test with an error of method (the measurement of
+  I.K.E. started as soon as the last tab was opened, before the pages had
+  loaded) showed I.K.E. at 13.5 % "at rest" with 50 tabs; repeated properly
+  it is 0.13 %. Kept in `raw/results/tabs/` and not used.
+
+### 21.2 Twenty tabs of 30-frame pages (620 documents)
+
+⟨IFRAMES20⟩
+
+### 21.3 Repeated operations
+
+One I.K.E., the internal hook (`scripts/hooks/ui_stress.py`, `leak.py`);
+Qt objects under the windows, Python objects, the main process after a trim:
+
+| Operation × count | Effects on | Effects off |
+|---|---|---|
+| Shield panel opened and closed × 100 | +14 Qt objects (made once) | +10 |
+| Dark mode panel × 100 | +96 (the panel, made at first use) | +92 |
+| ☰ menu × 100 | +4 | 0 |
+| Refresh of every window (bookmarks bar) × 300 | 0 | 0 |
+| New tab opened and closed × 100 / × 300 | **+201 / +600** | 0 |
+| Tab with a page opened, navigated, closed × 200 / × 300 | **+457 / +734** | 0 |
+| Window resized × 200 | 0 | 0 |
+| Protection level changed × 50 | +59 (the shield's icon fade: L-1's pattern, a replaced fade never deleted) | 0 |
+| Dark mode on/off × 25 | +26 (the dark button's icon fade, the same) | 0 |
+| Settings opened and closed × 20 / × 30 | +3,594 once (the last dialog kept), then 0 | the same |
+| Private window opened and closed × 20 / × 30 | +109 actions once, then 0 | the same |
+
+The only growth that does not stop is L-1 (22). Memory after a trim at the
+end of the whole sequence: 500 → 623 MB with effects on, 494 → 564 MB with
+effects off (the engine's caches and the pages' leftovers; the in-use part
+went 297 → 350 MB and 297 → 306 MB respectively).
+
+Interface responsiveness during these operations: (15).
+
+### 21.4 Long session
+
+⟨LONG⟩
 
 ## 22. Confirmed memory leaks
 
