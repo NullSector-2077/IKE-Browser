@@ -403,13 +403,12 @@
    {
     "attempt": 3,
     "date": "2026-11-30",
-    "detail": "",
+    "detail": "- Branch: automation/update/drill-qt - Commit: aa07fe5fd9ad86051aab95a12f6e430aed80abb5 - The verified merge did not take it: ike/battery.py: call getattr() (a person reads it)",
     "files": [
      "ike/battery.py"
     ],
     "model": "openai/gpt-oss-120b",
-    "outcome": "published",
-    "patch": "diff --git a/ike/battery.py b/ike/battery.py\nindex 71962a25..6fce7f4f 100644\n--- a/ike/battery.py\n+++ b/ike/battery.py\n@@ -135,8 +135,8 @@ class Battery(QObject):\n                     continue\n                 page = v.page()\n                 try:\n-                    if ((page.recentlyAudible if hasattr(page, \"recentlyAudible\") else page.isRecentlyAudible)\n-                            or page.recommendedState() == QWebEnginePage.LifecycleState.Active):\n+                    if (getattr(page, \"isRecentlyAudible\", False) or\n+                        page.recommendedState() == QWebEnginePage.LifecycleState.Active):\n                         continue        # sound, a capture, its devices: left running\n                 except RuntimeError:\n                     continue\n",
+    "outcome": "merge-refused",
     "ph": "b957c7dc15f1c6f5",
     "provider": "Groq",
     "sig": "41fa17198cdfec41",
@@ -791,6 +790,20 @@
     "task": "python"
    }
   ],
+  "automation/update/drill-qt@c0fd231d666069ff": [
+   {
+    "attempt": 4,
+    "date": "2026-11-30",
+    "detail": "",
+    "files": [],
+    "model": "",
+    "outcome": "no-fix",
+    "provider": "",
+    "sig": "c0fd231d666069ff",
+    "summary": "",
+    "task": "python"
+   }
+  ],
   "automation/update/drill-qt@d5f11ae23364cda0": [
    {
     "attempt": 6,
@@ -1091,10 +1104,10 @@
    "since": "2026-11-28"
   },
   "automation/update/drill-qt": {
-   "at": "2026-11-30T21:14:11Z",
+   "at": "2026-11-30T21:15:26Z",
    "date": "2026-11-30",
-   "n": 0,
-   "sig": "41fa17198cdfec41",
+   "n": 1,
+   "sig": "c0fd231d666069ff",
    "since": "2026-11-30"
   },
   "automation/update/lists-2026-11-22": {

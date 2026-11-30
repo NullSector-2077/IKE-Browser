@@ -605,9 +605,9 @@
    "runs": 0
   },
   "2026-11-30": {
-   "answered": 21,
+   "answered": 22,
    "answered_for": {
-    "automation/update/drill-qt": 20,
+    "automation/update/drill-qt": 21,
     "automation/update/lists-2026-11-30": 1
    },
    "no_provider": 11,
@@ -709,7 +709,7 @@
      "tokens": 368964
     }
    },
-   "runs": 32,
+   "runs": 33,
    "unasked": {
     "automation/update/drill-qt": 11
    }
