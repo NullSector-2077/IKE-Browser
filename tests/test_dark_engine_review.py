@@ -171,7 +171,10 @@ TECHNIQUES = """<!doctype html><style>body{background:#fff;color:#222;margin:8px
   #layers::before{content:"\\f15c";color:#f4bb2e;position:absolute;z-index:1}
   #layers::after{content:"\\f15d";color:#303030;position:absolute;z-index:2}
   .bars{width:24px;height:3px;background:#333;display:block}.dot{width:10px;height:10px;background:#ccc;display:inline-block}
-  .dot.on{background:#000}.count{width:20px;height:20px;background:#e41e3f;color:#fff;display:inline-block}</style>
+  .dot.on{background:#000}.count{width:20px;height:20px;background:#e41e3f;color:#fff;display:inline-block}
+  .black{background:#000;color:#fff;border:0;padding:8px 14px}.light{background:#eee;color:#111;border:0;padding:8px 14px}
+  .inset{background:#f6f8fa;color:#24292f;border:0;padding:8px 14px;box-shadow:inset 0 0 0 1px rgba(31,35,40,.15)}</style>
+  <button id="darkbtn" class="black">Sign in</button><button id="light" class="light">Light</button><button id="inset" class="inset">Inset</button>
   <span id="layers"></span>
   <svg id="badge" width="34" height="38" viewBox="0 0 34 38"><defs><linearGradient id="gb" x2="0" y2="1">
     <stop offset="0" stop-color="#ffd76a"/><stop offset="1" stop-color="#e09a00"/></linearGradient></defs>
@@ -279,7 +282,8 @@ def steps(ike, qapp, out):
         layers: [s('layers', '::before').color, s('layers', '::after').color],
         badge: s('badgenum').fill, disc: [s('disc').fill, s('discmark').fill], flood: s('flood').floodColor,
         tile: s('tile').fill, bar: s('bar').backgroundColor, dots: [s('dot1').backgroundColor, s('dot2').backgroundColor],
-        count: s('count').backgroundColor};""")
+        count: s('count').backgroundColor, darkbtn: document.getElementById('darkbtn').className,
+        light: document.getElementById('light').className, inset: [s('inset').boxShadow, s('inset').backgroundColor]};""")
     yield from load(view, SITE + "/anim")
     yield 2500
     out["anim"] = yield from read(view, "var o = {}; ['tile','webp','apng','still','noext'].forEach(function (id) {"
@@ -354,6 +358,9 @@ def test_review_cases_with_the_dark_engine(run_ike, site):
     assert lum(t["bar"]) > 0.15, t                                    # a menu's bar: a mark, not a background
     assert lum(t["dots"][0]) > lum(t["dots"][1]) > 0.02, t            # the active dot stays the brighter one
     assert lum(t["count"]) < 0.1, t                                   # a counter with its number: a background
+    assert "ike-de-edge" in t["darkbtn"] and "ike-de-edge" not in t["light"], t     # a dark button: its edge kept
+    ring = re.search(r"rgba?\([^)]*\)", t["inset"][0]).group(0)
+    assert contrast(ring, t["inset"][1]) > 1.5, t                     # a ring drawn by a shadow: a border
     a = out["anim"]
     assert a["tile"].startswith('url("data:image/png'), a            # a small light texture: made dark, as before
     assert a["still"].startswith('url("data:image/png'), a           # a still GIF backdrop: made dark (was kept by its name)
