@@ -39,7 +39,7 @@ import time
 from PyQt6.QtCore import QEvent, QObject, QPointF, QRectF, Qt, QTimer, QVariantAnimation, pyqtSignal
 from PyQt6.QtGui import QColor, QPainter, QPainterPath, QPen, QRadialGradient
 
-FRAME_MS = 42                    # about 24 pictures a second
+FRAME_MS = 66                    # about 15 pictures a second (1.1.37, the owner: 24 before; light on the computer)
 SEGMENTS = 12                    # pieces of each trail
 POINTS = 720                     # points along the rim, worked out once
 TRAIL_WEIGHT = 1.3               # how thick the trail is, of its drawn width

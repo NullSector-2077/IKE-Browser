@@ -498,7 +498,7 @@ class ShieldButton(QToolButton):
 
     def _fx_start(self):
         """One clock for the number's effects (1.1.37, the owner: at most 2 % of a processor with every
-        effect on): the turning wheels and the rails' light are moved on and painted together, FRAME_MS
+        effect on): the turning wheels and the rails' light are moved on and painted together, FRAME_MS (15 a second)
         apart, in one repaint; while the pulses run round the octagon, their own pictures paint them
         (interference._update). Before, each effect had an animation that woke the program at every frame
         of the screen (60 a second) and asked for its own repaint of the address field."""

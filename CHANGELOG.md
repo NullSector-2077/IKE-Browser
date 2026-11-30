@@ -22,12 +22,15 @@
   pixel, light and dark): every effect on, 5.0-5.9 % before, 4.3-4.7 %
   now; the number turning with the lines' light 3.5-3.6 % before,
   2.6-2.9 % now. The number's wheels and the lines' light now move on one
-  clock at 24 pictures a second (their animations woke the program at
+  clock at 15 pictures a second, as the octagon's pulses now (the owner's
+  choice of the preview: 24 before; their animations woke the program at
   every frame of the screen, 60 a second); a repaint draws only the parts
   it reaches; the number at rest is one picture made once; the points
   along the octagon's rim and the lines' shape are worked out once, not at
   every picture; and the octagon's trail is drawn in 12 pieces on every
-  screen (24 on a scaled one before), the same look.
+  screen (24 on a scaled one before), the same look. Measured at double
+  scale with every effect on: about 7 % of a processor in 1.1.36, about
+  3 % now; the number turning with the lines' light about 2 %.
 
 ## 1.1.36
 
