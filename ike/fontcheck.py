@@ -152,6 +152,11 @@ class Checker(QObject):
         page, self._page = self._page, None
         if page is not None:
             page.deleteLater()
+        # 1.1.36 (performance audit, L-3): the off-the-record profile went on living with
+        # the checker (the whole session); it goes after its page (Qt warns otherwise)
+        profile, self._profile = self._profile, None
+        if profile is not None:
+            QTimer.singleShot(0, profile.deleteLater)
         if not isinstance(found, list):
             return                              # the whole list stays in use
         # every family installed here is masked too, whatever the measure said:

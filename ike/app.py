@@ -532,6 +532,18 @@ class IkeApp(QObject):
         """Reload affected open pages after a dark renderer or site rule changes."""
         self.refresh_windows()
         engine = self.config["dark_engine"]
+        if self.config["dark_mode"] != "on" and not self.config["dark_sites"]:
+            # no page is dark any more: the Dark Engine leaves the profiles (1.1.36, performance
+            # audit, C-3); it stayed installed and was read in every document and frame. The
+            # next page made dark installs it again (darkengine.site)
+            from . import darkengine
+            seen = set()
+            for w in self.windows:
+                for v in w.views:
+                    p = v.page().profile()
+                    if id(p) not in seen:
+                        seen.add(id(p))
+                        darkengine.forget(p)
         for w in self.windows:
             for v in w.views:
                 if v.url().scheme() in ("http", "https", "file") and not getattr(v, "sleeping", False) \
@@ -2013,6 +2025,8 @@ def parse_args(argv):
 
 
 def main(argv=None):
+    from . import tune_allocator
+    tune_allocator()                     # before Qt and the engine allocate anything large (1.1.36)
     args, unknown = parse_args(list(argv if argv is not None else sys.argv[1:]))
     if unknown:
         # not passed on to Qt: another program hands over its "address" as

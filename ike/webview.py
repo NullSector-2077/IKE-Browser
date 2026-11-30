@@ -607,8 +607,19 @@ class WebPage(QWebEnginePage):
     def _inject_cosmetics(self, *_):
         if not self._protected():
             return
-        css, self._exceptions, self._generichide = \
-            self.app.blocker.cosmetic_css(self.url().toString())
+        # worked out once per address and engine (1.1.36, performance audit, C-1): this runs at
+        # the address's change and again when the page has loaded, and the second time the
+        # engine was asked the same question; the CSS is still sent both times, as before
+        url = self.url().toString()
+        blocker = self.app.blocker
+        built = getattr(blocker, "_loaded", None)
+        memo = getattr(self, "_cosmetic_memo", None)
+        if memo is not None and memo[0] == url and memo[1] == built and built is not None:
+            result = memo[2]
+        else:
+            result = blocker.cosmetic_css(url)
+            self._cosmetic_memo = (url, built, result)
+        css, self._exceptions, self._generichide = result
         if css:
             import json
             self.runJavaScript(_COSMETIC_JS % ("a", json.dumps(css)), 1)

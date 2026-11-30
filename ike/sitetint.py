@@ -125,6 +125,7 @@ class SiteTint(QObject):
         self.shown = target
         if self._anim is not None:
             self._anim.stop()
+            self._anim.deleteLater()     # 1.1.36: one animation per colour change was kept
             self._anim = None
         from . import effects
         if not effects.on(self.win.app.config) or (start is None and target is None):
@@ -144,7 +145,13 @@ class SiteTint(QObject):
         anim.setDuration(FADE_MS)
         anim.valueChanged.connect(self._paint)
         anim.finished.connect(lambda t=target: self._paint(t))
+        anim.finished.connect(lambda a=anim: self._ended(a))
         anim.start()
+
+    def _ended(self, anim):
+        if self._anim is anim:
+            self._anim = None
+        anim.deleteLater()
 
     def _paint(self, colour):
         bar = self.win.urlbar

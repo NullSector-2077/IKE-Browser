@@ -1,6 +1,7 @@
 """1.1.31 (the owner): the logo's circuit lights up while the new tab page is shown: a light of about
 3 s, then 2 s of rest, light on the computer: one pulse moved on by the page 24 times a second, nothing
-at all between two pulses, none in a tab that is not shown, none without the interface's effects."""
+at all between two pulses, none in a tab that is not shown, none without the interface's effects.
+1.1.36 (performance audit): calm, the light rests after six pulses until the page is used again."""
 
 from test_security import JS
 
@@ -40,12 +41,23 @@ def steps(ike, qapp, out):
     yield 9000
     after = yield from js(view, probe)
     out["hidden"] = [before, after["on"], after["hidden"]]
+    # 1.1.36 (performance audit, R-NT2): shown again, the light pulses from the start, rests after six
+    # pulses until the page is used, then lights up again
+    win.set_current(view)
+    yield 40000
+    a = (yield from js(view, probe))["on"]
+    yield 8000
+    b = (yield from js(view, probe))["on"]
+    yield from js(view, "window.dispatchEvent(new PointerEvent('pointermove')), 1")
+    yield 5000
+    c = (yield from js(view, probe))["on"]
+    out["rest"] = [after["on"], a, b, c]
 '''
 
 
 def test_the_logo_lights_up_only_while_shown(run_ike):
-    out = run_ike(STEPS, settings={"ui_effects": True, "welcome_done": True},
-                  env={"IKE_REDUCED_MOTION": "0", "IKE_TEST_WEATHER": "http://127.0.0.1:9"}, timeout=120)
+    out = run_ike(STEPS, settings={"ui_effects": True, "welcome_done": True, "newtab_logo_calm": True},
+                  env={"IKE_REDUCED_MOTION": "0", "IKE_TEST_WEATHER": "http://127.0.0.1:9"}, timeout=180)
     assert out["start"]["shown"] == "block", out["start"]
     assert out["shown"]["on"] >= 2, out["shown"]                    # a pulse, 2 s of rest, a pulse
     assert all(r[1] == 0 for r in out["idle"]), out["idle"]          # never left running by itself
@@ -53,6 +65,10 @@ def test_the_logo_lights_up_only_while_shown(run_ike):
     assert all(r[2] == 0 for r in out["idle"] if not r[0]), out["idle"]     # the rest holds none of the pulse
     b, a, hidden = out["hidden"]
     assert hidden is True and a - b <= 1, out["hidden"]
+    shown, rested, still, woken = out["rest"]
+    assert rested - shown >= 5, out["rest"]            # it pulsed again, as before
+    assert still == rested, out["rest"]                # then rested: no pulse in 8 s
+    assert woken - still >= 1, out["rest"]             # and lights up again when the page is used
 
 
 def test_no_light_without_the_effects(run_ike):

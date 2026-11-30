@@ -381,12 +381,31 @@ class Scriptlets:
 
     # --- cache -------------------------------------------------------
     def dump(self):
-        return json.dumps({"d": self.by_domain,
+        """1.1.36 (performance audit, R-SC1): each rule is written once ("r") and
+        the domains name their rules by position ("i"): 24,013 domains share 5,332
+        rules, and read back as one list each they held 14.2 MB of the interface
+        process; shared, 4.7 MB, and the file reads faster."""
+        rules, index, domains = [], {}, {}
+        for d, rs in self.by_domain.items():
+            ids = []
+            for r in rs:
+                key = json.dumps(r)
+                i = index.get(key)
+                if i is None:
+                    i = index[key] = len(rules)
+                    rules.append(r)
+                ids.append(i)
+            domains[d] = ids
+        return json.dumps({"r": rules, "i": domains,
                            "n": {k: sorted(v) for k, v in self.negated.items()},
                            "e": {k: sorted(v) for k, v in self.exceptions.items()}})
 
     def load(self, text):
         data = json.loads(text)
-        self.by_domain = data["d"]
+        if "r" in data:
+            rules = data["r"]
+            self.by_domain = {d: [rules[i] for i in ids] for d, ids in data["i"].items()}
+        else:                                       # the form written before 1.1.36
+            self.by_domain = data["d"]
         self.negated = {k: set(v) for k, v in data["n"].items()}
         self.exceptions = {k: set(v) for k, v in data["e"].items()}
