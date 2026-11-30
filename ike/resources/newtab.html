@@ -310,9 +310,6 @@ input:focus{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(-
 /* the logo's menu (1.1.34): only the circuit's light, or none at all (no animation is even made) */
 body[data-logo="circuits"] :is(.lg-rim,.lg-letters,.lg-flow,.lg-grid,.wm-glow){display:none}
 body[data-logo="off"] :is(.logo-glow,.wm-glow){display:none!important}
-/* 1.1.36: the light drawn by the owner, as animated pictures (WebP): the drawn light above gives way */
-body.anim :is(.logo-glow,.wm-glow,.wm-k){display:none!important}
-body.anim h1 img.wm-base{-webkit-mask:none!important;mask:none!important;animation:none!important;object-fit:contain}
 /* 1.1.34 (the owner: the name under the logo with the logo's own light, in step): in the same pulse a pale
    blue light runs along "Internet Kontrol Experience" from left to right, passing I, K and E as the logo's
    I, K and E light up; the name's own drawing lit (a copy of it, whitened and tinted, with a soft edge),
@@ -917,46 +914,6 @@ function ikeIconLater(img) {
       }
     });
   }
-  // 1.1.36 (the owner): the logo's light and the name's are the owner's own animated pictures (WebP), a
-  // light of about 3 s, then the drawing at rest, every 5.24 s. Each picture comes at the screen's own size
-  // (the -1x files, half as large, on a screen not scaled: a quarter of the memory for their pictures). The
-  // light rests as before: calm, after six rounds (about half a minute) until the page is used; and the
-  // page then shows the plain drawing (ike:logo, ike:wordmark), so the engine can let the pictures of the
-  // light go; the same in a tab not shown. None without the interface's effects or with reduced motion.
-  (function () {
-    var logo = document.querySelector("img.logo"), name = document.querySelector("h1 img.wm-base");
-    var mode = document.body.getAttribute("data-logo");
-    if (!logo || !document.body.classList.contains("fx") || mode === "off" ||
-        (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
-    document.body.classList.add("anim");
-    var LOOP = 5240, SLEEP_AFTER = 6, calm = document.body.getAttribute("data-calm") === "1";
-    var pictures = [[logo, mode === "circuits" ? "logo-circuits" : "logo-anim", "ike:logo"]];
-    if (name && mode !== "circuits") pictures.push([name, "wordmark-anim", "ike:wordmark"]);
-    var round = 0, sleepAt = null, asleep = false;
-    var rest = function () {
-      clearTimeout(sleepAt); sleepAt = null;
-      pictures.forEach(function (p) { p[0].removeAttribute("srcset"); p[0].src = p[2]; });
-    };
-    var light = function () {
-      clearTimeout(sleepAt); sleepAt = null;
-      asleep = false; round++;
-      // a new address each time: the logo and the name start from their first picture, together
-      var k = "?" + round;
-      pictures.forEach(function (p) {
-        p[0].srcset = "ike:" + p[1] + "-1x" + k + " 1x, ike:" + p[1] + k + " 2x";
-        p[0].src = "ike:" + p[1] + k;
-      });
-      if (calm) sleepAt = setTimeout(function () { asleep = true; rest(); }, SLEEP_AFTER * LOOP);
-    };
-    document.addEventListener("visibilitychange", function () {
-      if (document.hidden) { asleep = false; rest(); } else light();
-    });
-    var wake = function () { if (asleep && !document.hidden) light(); };
-    ["pointermove", "pointerdown", "keydown", "wheel", "touchstart", "focus"].forEach(function (t) {
-      window.addEventListener(t, wake, {passive: true, capture: true});
-    });
-    if (!document.hidden) light();
-  })();
   // 1.1.31: the logo's light (see the CSS). The pulse's own animations are held still and moved on
   // by the page 24 times a second (left to themselves they would draw the page 60 times a second:
   // half the work, the same light); one pulse of about 3 s, then nothing at all for 2 s;

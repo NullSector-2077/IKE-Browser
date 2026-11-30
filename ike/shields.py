@@ -1047,11 +1047,6 @@ class IkeSchemeHandler(QWebEngineUrlSchemeHandler):
         elif path == "wordmark":
             data = (RES_DIR / "wordmark.svg").read_bytes()
             mime = b"image/svg+xml"
-        elif path in ANIMATIONS:
-            # the logo's and the name's light, drawn by the owner (1.1.36): a picture of each
-            # moment, at the screen's own size (the -1x files on a screen not scaled)
-            data = (RES_DIR / (path + ".webp")).read_bytes()
-            mime = b"image/webp"
         elif path == "background":
             from . import newtabbg
             data, mime = newtabbg.content(self.s.config)         # the user's own photo
@@ -1065,9 +1060,6 @@ class IkeSchemeHandler(QWebEngineUrlSchemeHandler):
         buf.setData(QByteArray(data))
         buf.open(QIODevice.OpenModeFlag.ReadOnly)
         job.reply(mime, buf)
-
-
-ANIMATIONS = frozenset(n + size for n in ("logo-anim", "logo-circuits", "wordmark-anim") for size in ("", "-1x"))
 
 
 def QUrlQuery_value(url, key):
