@@ -11,7 +11,7 @@
       "from_version": "6.12.1",
       "to_version": "7.0.0",
       "hours": 48,
-      "attempts_per_day": 16,
+      "attempts_per_day": 32,
       "notes": [
         "PyQt6 7.0 and PyQt6-WebEngine 7.0 (Qt 7.0): porting notes",
         "QWebEnginePage.WebAction: renamed ReloadAndBypassCache to ReloadBypassingCache.",
