@@ -458,7 +458,7 @@ class ShieldButton(QToolButton):
     TRAIL_MS = 700           # each way
     TRAIL_REST = 2000        # after a run, before the next
     TRAIL_LENGTH = 0.45      # of the rail
-    TRAIL_WEIGHT = 1.0       # how thick the light is, of its drawn width
+    TRAIL_WEIGHT = 1.3       # how thick the light is, of its drawn width
     level = None             # the protection level shown (MainWindow.update_shield)
 
     def set_level(self, level):
@@ -503,11 +503,17 @@ class ShieldButton(QToolButton):
     def _trail_frame(self, v):
         import time
 
-        from . import polish
+        from . import interference
         now = time.monotonic()
         self._trail_at = float(v)
+        # 1.1.37 (the owner: less processor time): while the pulses run round the octagon, their own pictures
+        # (24 a second) paint the rails' light too, in the same repaint; before, the two clocks (24 and 30 a
+        # second) made about 38 repaints of the address field a second. Alone, 24 pictures a second as well
+        anim = getattr(self, "interference", None)
+        if anim is not None and anim.drives_frames() and self._trail_at < 1.0:
+            return
         # the last picture of a run is always drawn (1.1.35: one skipped there made the light seem to stop early)
-        if now - getattr(self, "_trail_painted", -1e9) >= polish.FRAME_MS or self._trail_at >= 1.0:
+        if now - getattr(self, "_trail_painted", -1e9) >= interference.FRAME_MS / 1000 or self._trail_at >= 1.0:
             self._trail_painted = now
             self.trail_frames = getattr(self, "trail_frames", 0) + 1
             self.update(self._trail_area())

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.37
+
+### Interface
+
+- **The shield's two lights a little thicker, and lighter on the computer**
+  (the owner: thicker, not longer, so they stand out a little more). The
+  trail running round the octagon and the light on the number's two lines
+  are 30 % thicker, as long as before. While both run, the octagon's
+  pictures (24 a second) now also paint the lines' light in the same
+  repaint: before, the two clocks (24 and 30 a second) made about 38
+  repaints of the address field a second. Measured with both on, at
+  double scale: 5.0-5.7 % of a processor before, 4.0-4.3 % now; the
+  lines' light alone runs at 24 pictures a second too.
+
 ## 1.1.36
 
 ### Lighter: the open points of the performance audit of 1.1.35
