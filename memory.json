@@ -724,6 +724,18 @@
     "sig": "961f88d8084e446f",
     "summary": "L'agente non ha scritto un riassunto. **Riserve: La quota gratuita di oggi non basta per scrivere una correzione e farla anche rivedere da altre AI, oppure \u00e8 lavoro di fondo che aspetta (prima gli aggiornamenti veri): la correzione aspetta, nessuna quota \u00e8 stata sprecata. Riprova",
     "task": "python"
+   },
+   {
+    "attempt": 5,
+    "date": "2026-11-30",
+    "detail": "rotated",
+    "files": [],
+    "model": "",
+    "outcome": "no-fix",
+    "provider": "",
+    "sig": "961f88d8084e446f",
+    "summary": "L'agente non ha scritto un riassunto. **Riserve: La quota gratuita di oggi non basta per scrivere una correzione e farla anche rivedere da altre AI, oppure \u00e8 lavoro di fondo che aspetta (prima gli aggiornamenti veri): la correzione aspetta, nessuna quota \u00e8 stata sprecata. Riprova",
+    "task": "python"
    }
   ],
   "automation/update/drill-qt@9bb974249c103954": [
@@ -1145,9 +1157,9 @@
    "since": "2026-11-28"
   },
   "automation/update/drill-qt": {
-   "at": "2026-11-30T21:26:31Z",
+   "at": "2026-11-30T21:33:24Z",
    "date": "2026-11-30",
-   "n": 1,
+   "n": 2,
    "sig": "961f88d8084e446f",
    "since": "2026-11-30"
   },
