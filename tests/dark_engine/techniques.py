@@ -153,9 +153,10 @@ CASES = [
 
 
 # the second part: marks drawn on shapes of their own (icons, badges, counters)
+from techniques_buttons import CASES as _BUTTONS  # noqa: E402
 from techniques_layers import CASES as _LAYERS  # noqa: E402
 
-CASES = CASES + _LAYERS
+CASES = CASES + _LAYERS + _BUTTONS
 
 
 def page(case, other):

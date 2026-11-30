@@ -47,6 +47,28 @@ users reported): 1.1.36 got 24 of them wrong, now 4 (docs/DARK-ENGINE.md,
   9.2%, the difference within the rounds' spread; Dark Reader: 26.2%). Pages
   load as fast as with 1.1.36 (Dark Reader: about twice the engine's time).
 
+### Dark Engine: buttons keep their edge
+
+The owner asked whether buttons could be hard to see once the page is made
+dark. A study of how sites and the common libraries draw buttons (fills,
+outlines, rings, shadows, gradients, glass, native buttons, design tokens,
+chips, tabs, pagination, sign-in and cookie buttons: 56 new pages in the
+technique catalogue, `tests/dark_engine/techniques_buttons.py`, each judged
+by its label on its fill and by its edge against the page): the Dark Engine
+got 4 wrong, now 1.
+
+- **A dark button on a light page keeps its edge**: a black sign-in button,
+  a design system's navy button, as dark as the page made dark (1.1:1), is
+  given a faint light outline inside it (not while it is focused, when the
+  page's own ring shows); its colours, its hover and its pressed state stay
+  the page's. Only buttons (`button`, `role="button"`, the submit inputs and
+  links whose class says button), each looked at once.
+- **A thin ring drawn as a shadow** (`box-shadow: 0 0 0 1px`, the edge of
+  buttons and cards in many design systems) is mapped as a border, light on
+  the dark page; it was mapped as a background, dark on dark.
+- Still: a link made a button whose class does not say so is not looked at
+  (every link of a page would be).
+
 ### Interface
 
 - **The shield's two lights a little thicker, and lighter on the computer**
