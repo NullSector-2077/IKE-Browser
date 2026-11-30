@@ -163,7 +163,7 @@ texts and notices are in `licenses/RUST-CRATES.txt`, installed as
 adblock v0.13.6 — MPL-2.0 — https://github.com/brave/adblock-rust
 addr v0.15.6 — MIT OR Apache-2.0 — https://github.com/addr-rs/addr
 aho-corasick v1.1.5 — Unlicense OR MIT — https://github.com/BurntSushi/aho-corasick
-arrayvec v0.7.8 — MIT OR Apache-2.0 — https://github.com/bluss/arrayvec
+arrayvec v0.7.9 — MIT OR Apache-2.0 — https://github.com/bluss/arrayvec
 base64 v0.23.1 — MIT OR Apache-2.0 — https://github.com/marshallpierce/rust-base64
 bitflags v2.13.2 — MIT OR Apache-2.0 — https://github.com/bitflags/bitflags
 cssparser v0.35.0 — MPL-2.0 — https://github.com/servo/rust-cssparser
@@ -195,7 +195,7 @@ phf v0.11.3 — MIT — https://github.com/rust-phf/rust-phf
 phf_shared v0.11.3 — MIT — https://github.com/rust-phf/rust-phf
 potential_utf v0.1.6 — Unicode-3.0 — https://github.com/unicode-org/icu4x
 precomputed-hash v0.1.1 — MIT — https://github.com/emilio/precomputed-hash
-psl v2.1.264 — MIT OR Apache-2.0 — https://github.com/addr-rs/psl
+psl v2.1.268 — MIT OR Apache-2.0 — https://github.com/addr-rs/psl
 psl-types v2.0.11 — MIT OR Apache-2.0 — https://github.com/addr-rs/psl-types
 pyo3 v0.30.1 — MIT OR Apache-2.0 — https://github.com/pyo3/pyo3
 pyo3-ffi v0.30.1 — MIT OR Apache-2.0 — https://github.com/pyo3/pyo3
