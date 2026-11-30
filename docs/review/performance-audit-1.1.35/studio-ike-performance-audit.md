@@ -773,11 +773,49 @@ What was looked for and **not** found:
 
 ## 24. Confirmed bottlenecks
 
-⟨BOTTLENECKS⟩
+| # | Bottleneck | Evidence | Class |
+|---|---|---|---|
+| E-1 | **The system allocator in the main process.** Qt WebEngine uses glibc's `malloc` (Chrome uses PartitionAlloc); with glibc's dynamic `mmap` threshold, I.K.E.'s large transient blocks (page read-backs, the engine's deserialisation, the scriptlet text) turn into heap holes that are never given back | 7.2–7.3: 127–189 MB kept after five sites, 0 with `mallopt` or a trim | E (with F) |
+| E-2 | **Per-document page scripts.** fingerprint.js (335 KB with its configuration) runs in every document and frame at every level; at Kontrol/Maximum its font masks are ≈ 5.6 MB and ≈ 150 ms per document | 12, 13, 21.2: +8–10 MB per tab, Speedometer −5.6 %, 620 frames: 4.1 GB at Kontrol | A/B (protection by design) |
+| E-3 | **The new tab page's logo light** runs a timer at ≈ 17 Hz and makes full frames while the page is shown | 17: 45 % of a core here, 490 wake-ups/s; 0.1 % without it | B |
+| E-4 | **The Dark Engine's first pass and mutation handling** on documents that change much (`tree`/`visit` over every added subtree) | 14.2: > 90 % of its time | B |
+| E-5 | **Opening heavy dialogs in the interface thread**: Settings ≈ 1,000 widgets built at each opening (one stall of 565–728 ms here), a new private window 418–552 ms | 21.3 lag probe | B |
+| F-1 | Qt WebEngine composites each frame of the page into Qt's scene graph in the main process; on llvmpipe this dominates every animation's cost | 17, 9 | F |
+| F-2 | No separate GPU process in Qt WebEngine: GPU and network share the main process with the interface | 9 | F |
 
 ## 25. Possible optimisations
 
-⟨OPTIMISATIONS⟩
+Ordered by benefit for effort. "Measured" = the saving was measured on a
+prototype of the change in this study (an experimental copy or an equivalent
+switch); "estimated" = derived from the measurements, not built.
+
+| # | Change | Saving | CPU | RAM | GPU | Smoothness | Complexity | Regression risk | Security risk | Compatibility risk | Maintenance | Priority |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **R-M1** | One `mallopt(M_MMAP_THRESHOLD, 256 KiB)` call in `ike_boot.py` before Qt starts (main process only) | **measured: −185 MB** main after 5 sites (713 → 529 MB), retention 127–157 → 1–4 MB | ≤ +3–6 % main (within noise) | ★★★ | — | = | 1 line | low (glibc only; no-op elsewhere) | none | none | none | **1** |
+| **R-M2** | `malloc_trim(0)` a few seconds after a page has loaded / a tab closed, at most every 30 s, in a worker thread or when idle | **measured: −160 MB** (713 → 554 MB); each call 2–11 ms | = | ★★★ | — | = (off the UI thread) | ≈ 15 lines | low | none | none | none | 1 (alternative or complement of R-M1) |
+| **R-L1** | `fade_icon`: `deleteLater()` the animation when it ends or is replaced (L-1); the same in `pop_in` | measured leak: 2.3 objects and ≈ 35–50 KB per tab ever opened, kept for the window's life | = | ★ (long sessions ★★) | — | = | 2–4 lines | very low | none | none | none | **1** |
+| **R-L2** | Font check: delete its off-the-record profile after the page (L-3) | ≈ 18 MB once (measured, ±10) | — | ★ | — | — | 2 lines | very low | none | none | none | 2 |
+| **R-NT1** | New tab photo decoded at the screen's size (scaled copy made once per screen size and kept on disk; the 4K original kept) | ⟨NTBG⟩ | − | ★★ per new tab page | ★★ | = | ≈ 40 lines (`newtabbg.py`) | low (visual: at the screen's size nothing is lost) | none | none | small | **2** |
+| **R-NT2** | Logo light: rest after the first pulses until the page is used (mouse, keys, focus), or a longer rest when calm; the pulse itself unchanged | estimated −45 % of a core here / ≈ 490 wake-ups/s → ≈ 0 when nobody looks | ★★★ (new tab at rest) | ★ (37 MB of layers while running) | ★★★ | = | ≈ 10 lines of `newtab.html` | low | none | none | none | 2 (**owner's design decision**) |
+| **R-SC1** | Scriptlet index: keep the cache's JSON text (or a compact `{domain: offset}` table) and parse one domain's rules when a page of it loads (an LRU of parsed hosts) | estimated −10 to −12 MB of the 14.4 | = (a few µs per new host) | ★★ | — | = | ≈ 60 lines (`scriptlets.py`) | medium (scriptlets are tier-A protection code: tests must cover it) | must stay identical | none | small | 3 |
+| **R-DE1** | Dark Engine: skip a scheduled check when nothing happened since the previous one; `animations()` only when the count of animations changed | estimated ≤ 4–6 % of the engine's time on dynamic pages; on static pages 4 forced style/layout passes per document | ★ | — | — | ★ | ≈ 20 lines | low–medium (pages that change without mutations: CSS-in-JS `insertRule`, shadow roots — the existing tests cover them) | none | to be checked with `tests/dark_engine/` | small | 3 |
+| **R-DE2** | Dark Engine: uninstall it from the profile when dark mode is off for every site | ≈ 0.1 ms per frame (estimated) | ★ | — | — | — | ≈ 10 lines (`darkengine.py`) | low | none | none | none | 4 |
+| **R-C1** | Cosmetic filters once per navigation (on `loadFinished`, or on `urlChanged` only when the host or path changed) | ≈ 1 ms and ≈ 31 KB of `runJavaScript` per navigation and per SPA address change (measured per call) | ★ | — | — | ★ (SPA) | ≈ 10 lines (`webview.py`) | medium (early hiding of ads before load must stay: keep the `urlChanged` call, drop the repeat) | ads shown a moment longer if done wrong | none | none | 3 |
+| **R-PV1** | Tab preview and page fade: grab only the visible part needed (or skip the fade's read-back when the new page is a different site already drawn) | estimated: two 13.6 MB transients and ≈ 8 ms per read-back; part of E-1 (R-M1 removes the memory effect) | ★ | ★ (with R-M1: —) | ★★ (read-backs stall the GPU) | ★ | medium (Qt 6.12 bug with partial grabs, `tabpreview.py:51`) | medium | none | none | small | 4 |
+| **R-EPL1** | fingerprint.js: install the heavy parts lazily (at the first use of the API they protect) where the protection stays identical | estimated: part of the +8–10 MB per tab and of the Speedometer −5.6 % | ★★ | ★★ | — | ★ | high | **high** (tier-A protection code; timing differences are themselves a fingerprint) | **must be reviewed** | medium | medium | 5 (study first) |
+| **R-K1** | Kontrol/Maximum font masks: fewer `FontFace` objects per frame (e.g. masks only in frames that run scripts, or a shared mask set per renderer if the engine allows) | estimated: up to 5.6 MB and 150 ms per document | ★★★ on frame-heavy pages | ★★★ | — | ★★ | high | high | **must keep the protection identical** | medium | medium | 5 (NPL study) |
+| **R-UI1** | Settings dialog: built in parts (pages on first view) or kept and reused instead of rebuilt; deleted on close | one 565–728 ms stall per opening here; ≈ 11 MB kept | ★ | ★ | — | ★★ | medium | low | none | none | small | 4 |
+| **R-SP1** | Spare renderer off (`SpareRendererForSitePerProcess`) | measured: −6 to −11 MB | — | ★ | — | ✗ slower first paint of a new site | 1 switch | low | none | none | none | **not recommended** |
+| **R-J1** | jemalloc in every process (`LD_PRELOAD` in the launcher) | measured: −190 MB main, −170 MB total | = | ★★★ | — | = | small, but a **new dependency** | medium (allocator change in Chromium processes) | to review | none | a package dependency | not recommended (R-M1 gives the same without it) |
+
+What was considered and **not** proposed:
+
+- Rewriting parts in Rust or C++: the hot spots found are an allocator
+  setting, a page script's design and a page's animation; none is Python's
+  speed (the request check costs 11.5 µs; Python's own memory ≈ 20 MB). No
+  gain shown for a rewrite.
+- Removing or weakening a protection, an effect or the photo.
+- A different engine build: I.K.E. uses Arch's `qt6-webengine` by decision.
 
 ## 26. Overall estimate of recoverable resources
 
@@ -785,15 +823,61 @@ What was looked for and **not** found:
 
 ## 27. Risks and trade-offs
 
-⟨RISKS⟩
+- **R-M1 / R-M2 (allocator)** change nothing the user sees and no protection.
+  R-M1 makes every block above 256 KiB a fresh `mmap`: in this study the main
+  process used 92–96 s of CPU for the tour against 71–90 s as shipped, within
+  the drift of real sites but possibly a few per cent; R-M2 has no cost of its
+  own but returns memory only when it runs (a peak can still be high between
+  two trims). Either works only with glibc (Arch, CachyOS: always).
+  `ike_boot.py` belongs to the start and update chain (tier B for the AIs): the
+  owner's change.
+- **R-L1, R-L2** are bug fixes without trade-off.
+- **R-NT1** must keep the photo sharp on every screen: the scaled copy must be
+  made for the largest screen and device pixel ratio the window is on
+  (HiDPI), and remade when that changes; the original stays the source.
+- **R-NT2** changes what the owner chose ("a pulse about every 3 s while the
+  page stays in front", 1.1.34): only the owner can decide it. It is the
+  largest saving at rest the study found.
+- **R-SC1, R-C1, R-DE1, R-EPL1, R-K1** touch protection code (tier A): each
+  must keep the protection identical, prove it with the existing tests
+  (adblock, fingerprinting, dark engine suites) and go through AUTOMAT's
+  review rules; R-EPL1 and R-K1 need a study of their own first.
+- What not to do: jemalloc as a dependency (R-M1 gives the same), turning off
+  the spare renderer (slower navigation for ≈ 10 MB), anything that reduces a
+  level's protection for speed.
 
 ## 28. Proposed optimisation roadmap
 
-⟨ROADMAP⟩
+**Step 1 — quick, no visible change (one release):** R-M1 (or R-M2), R-L1,
+R-L2. Expected: the main process −160 to −185 MB after some browsing, the
+I.K.E.–Falkon gap after browsing from ≈ 250 MB to ≈ 70–100 MB; no leak left in
+the tab icons.
+
+**Step 2 — the new tab page (one release, owner's choices):** R-NT1 (the photo
+at the screen's size), R-NT2 (the logo's light rests when nobody uses the
+page). Expected: ⟨NTBG-SHORT⟩ per new tab page; a new tab page at rest at
+≈ 0 % instead of ≈ 45 % of a core (llvmpipe) and ≈ 490 wake-ups/s.
+
+**Step 3 — smaller savings in protection code (with tests, through AUTOMAT's
+gates):** R-SC1 (−10 MB), R-C1, R-DE1, R-DE2, R-UI1.
+
+**Step 4 — studies, not changes:** R-EPL1 (lazy setup of fingerprint.js),
+R-K1 (font masks per frame), measured on the owner's real computer with a real
+GPU (the new tab page, scrolling, video).
 
 ## 29. Regression tests needed
 
-⟨TESTS⟩
+| For | Test |
+|---|---|
+| R-M1 / R-M2 | `tests/measure_perf.py` "4×80-page session memory" before/after (PSS of the main process must fall, CPU within noise); a start-up time check (`measure_startup.py`); the 5-site tour of this study (`scripts/alloc3.sh`) |
+| R-L1 | a hook test: open and close 100 tabs with effects on; `window.findChildren(QVariantAnimation)` must stay constant (this study's `hooks/leak.py`, series `newtab` and `preview`) |
+| R-L2 | start without `fonts-findable.json`; after the check, one `QWebEngineProfile` alive |
+| R-NT1 | a screenshot of the new tab page at 1920×1080, 2560×1440 and 3840×2160 (and at 2× scale) compared with the 4K original (no visible loss); renderer PSS of the new tab page |
+| R-NT2 | the page's own counter of animations (1.1.35's test) + CPU of a new tab page left alone for 60 s; the pulse unchanged when the page is used |
+| R-SC1 | `test_adblock.py` scriptlet cases for many hosts; the injected script byte-identical to today's for a sample of 1,000 hosts |
+| R-C1 | cosmetic hiding present before `loadFinished` on a page with ads (the existing adblock tests) and after SPA navigation (YouTube, Reddit page models) |
+| R-DE1 / R-DE2 | `tests/dark_engine/techniques.py` (108 pages), `review_fixtures`, CSS-in-JS and late shadow roots cases; Speedometer with the Dark Engine (≥ 6 interleaved rounds: a single run cannot tell 4 %) |
+| Every change | the existing `pytest` suite, the sandbox test, the fingerprinting audits; on the owner's PC: the new tab page and scrolling with the real GPU |
 
 ## 30. Conclusions
 
