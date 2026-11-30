@@ -576,6 +576,29 @@ def update(ledger, inv, status=None, report=None, cand_inv=None, now=None, notic
     if notices is not None:
         notices.extend(told)
 
+    # 6c. the ledger as things really are (the audit of 2026-11-29, I): an update of a component that is no longer
+    # part of I.K.E. (not in today's inventory, e.g. Dark Reader's engine since 1.1.30), and an older version of
+    # a component whose newer version is the one reported today, are finished, with the reason, not left open
+    # for STALE_DAYS (they leave after PRUNE_DAYS like any finished entry)
+    if records:
+        newest = {}
+        for key in seen:
+            e = entries.get(key)
+            if e:
+                newest.setdefault(e["component"], []).append(e)
+        for e in entries.values():
+            if e["state"] not in OPEN_STATES or e.get("security") or e.get("new_dependency") or \
+                    e.get("kind") in WORK_KINDS or e["key"] in seen:
+                continue
+            if e["component"] not in records:
+                set_state(e, "passed", "no longer part of I.K.E. (not in today's inventory): nothing to update", now)
+                continue
+            newer = [n for n in newest.get(e["component"], []) if n["to"] != e["to"] and
+                     (commit(n["to"]) or commit(e["to"]) or (vkey(n["to"]) and vkey(e["to"]) and
+                                                            vkey(n["to"]) > vkey(e["to"])))]
+            if newer:
+                set_state(e, "passed", "superseded by %s, the version reported today" % newer[0]["to"], now)
+
     # 7. what blocked is tied to main's commit of today; old entries leave
     for key in list(entries):
         e = entries[key]
