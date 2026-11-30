@@ -132,3 +132,23 @@ jobs:
           HAS_ZAI_KEY: ${{ secrets.ZAI_API_KEY != '' }}
           HAS_OPENROUTER_KEY: ${{ secrets.OPENROUTER_API_KEY != '' }}
         run: python3 -I tools/automation-health.py
+
+  # The audit of 2026-11-29 (L): AUTOMAT's protections weakened on purpose, one at a time, in a throw-away copy
+  # (tools/mutation-check.py): every weakened copy must make the tests that guard it fail. A weakening the
+  # tests let pass fails this job, and the issue "Automation health" of the next run says so. Reads only.
+  protections:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The test environment's own Python packages
+        run: |
+          pip install --quiet "$(grep -E '^pytest==' tools/test-requirements.txt || echo pytest)" \
+              "$(grep -E '^cryptography==' tools/test-requirements.txt || echo cryptography)"
+      - name: Every weakened protection is caught
+        run: python3 tools/mutation-check.py --report "$RUNNER_TEMP/mutations.json" | tee -a "$GITHUB_STEP_SUMMARY"
+

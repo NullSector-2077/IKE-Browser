@@ -247,6 +247,16 @@ How a test works: `tests/conftest.py` starts `ike_boot.py` with
 generator inside the browser (each `yield` waits that many milliseconds with
 the event loop running), saves what it recorded and closes the browser.
 
+## Proofs that the protections refuse (2026-11-30)
+
+`tools/mutation-check.py` weakens each of AUTOMAT's protections on purpose, one at a time, in a throw-away copy
+of the repository, and runs the tests that guard it: the verified merge (Arch Linux needed, no test file
+changed), the static guard (protected modules, a pull request's size), the patch checker (an attempt's size),
+the rule of the signature (Arch Linux, nothing still running), the single round (the same files, at most 48
+hours old) and the release priority (Arch Linux ending last). Every weakened copy must make its tests fail. It
+runs every Monday (`health.yml`, job `protections`); a weakening that passes, or a proof that did not run, fails
+the job. A protection without a test that holds it is found there, not when it is needed.
+
 ## The draft round (2026-11-29)
 
 A **draft** pull request of a Claude session's branch (`claude/*`) does not run the whole suite at every push:

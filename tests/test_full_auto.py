@@ -893,3 +893,22 @@ def test_the_signing_notice_says_what_the_signature_covers():
     rr = (WORKFLOWS / "release-ready.yml").read_text()
     assert 'tools/release-notice.py --repo "$GH_REPO" --version "$version" --owner "$OWNER"' in rr
     assert "contents: write" not in rr and "the short one is used" in rr
+
+
+def test_the_size_limits_are_the_owners_policy():
+    """The audit of 2026-11-29 (L, tools/mutation-check.py): the tests that use the guard's limits read them from
+    the guard itself, so a raised limit passed them. The limits are policy: at most 5 files and 150 changed lines
+    an attempt, 8 files and 400 lines for all the automatic commits of one pull request. Changing them is a
+    person's decision, made here too."""
+    assert (guard.MAX_FILES, guard.MAX_LINES) == (5, 150)
+    assert (fg.MAX_FILES, fg.MAX_LINES) == (8, 400)
+
+
+def test_every_weakening_of_the_mutation_check_still_finds_its_text():
+    """tools/mutation-check.py weakens each protection by an exact text: when the code moves, the table must
+    follow, or the weekly proof says "not measured" (and fails)."""
+    mc = load("mutation-check")
+    assert len(mc.MUTATIONS) >= 10 and len({m[0] for m in mc.MUTATIONS}) == len(mc.MUTATIONS)
+    for mid, rel, old, new, tests, _what in mc.MUTATIONS:
+        assert (ROOT / rel).read_text("utf-8").count(old) == 1, mid
+        assert old != new and tests and all((ROOT / t).is_file() for t in tests), mid
