@@ -458,6 +458,7 @@ class ShieldButton(QToolButton):
     TRAIL_MS = 700           # each way
     TRAIL_REST = 2000        # after a run, before the next
     TRAIL_LENGTH = 0.45      # of the rail
+    TRAIL_WEIGHT = 1.0       # how thick the light is, of its drawn width
     level = None             # the protection level shown (MainWindow.update_shield)
 
     def set_level(self, level):
@@ -527,7 +528,7 @@ class ShieldButton(QToolButton):
         side = min(self.width(), self.height(), self.iconSize().height())
         area = self._count_area(self.icon_rect().x(), side, self.isRightToLeft())
         lines, width = self.rails()
-        pad = width + 4                                  # the soft stroke (width + 2.2) and its smoothing
+        pad = (width + 2.2) * self.TRAIL_WEIGHT + 2                                  # the soft stroke (width + 2.2) and its smoothing
         for pts in lines:
             xs, ys = [q.x() for q in pts], [q.y() for q in pts]
             area = area.united(QRect(math.floor(min(xs) - pad), math.floor(min(ys) - pad),
@@ -603,9 +604,9 @@ class ShieldButton(QToolButton):
             soft.setColorAt(0.0, fade)
             soft.setColorAt(1.0, glow)
             p.setBrush(Qt.BrushStyle.NoBrush)
-            p.setPen(QPen(soft, width + 2.2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+            p.setPen(QPen(soft, (width + 2.2) * self.TRAIL_WEIGHT, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
             p.drawPath(path)
-            p.setPen(QPen(g, width + 0.4, Qt.PenStyle.SolidLine, Qt.PenCapStyle.FlatCap, Qt.PenJoinStyle.MiterJoin))
+            p.setPen(QPen(g, width * self.TRAIL_WEIGHT + 0.4, Qt.PenStyle.SolidLine, Qt.PenCapStyle.FlatCap, Qt.PenJoinStyle.MiterJoin))
             p.drawPath(path)
         p.restore()
 
