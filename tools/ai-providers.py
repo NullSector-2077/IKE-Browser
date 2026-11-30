@@ -97,7 +97,10 @@ RETRY_CAP = 5
 # kept, the maintenance ledger says needs-person and the owner is told once. On main, the
 # automatic fix's branch, the daily candidate and the security branches FIX_ATTEMPTS_MAIN
 # (tools/autofix-plan.py MAX_ATTEMPTS), Antigravity first each time.
-FIX_ATTEMPTS = 4
+# The owner, 2026-11-30: "le AI e tutte le loro quote devono andare sempre prima agli aggiornamenti veri
+# finché non li risolvono": a real update may use as many attempts a day as the drill (the quotas are the
+# limit), and the drill waits until every real update is done and green (tools/ai-quota.py pending_all).
+FIX_ATTEMPTS = 32
 FIX_ATTEMPTS_MAIN = 2
 
 

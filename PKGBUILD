@@ -3,7 +3,7 @@
 # Builds I.K.E. from this repository. Run `makepkg -si` from a clone; the
 # sources are taken from the clone itself (no download).
 pkgname=ike-browser
-pkgver=1.1.36
+pkgver=1.1.37
 pkgrel=1
 pkgdesc="I.K.E. - Internet Kontrol Experience: private, independent web browser"
 arch=('x86_64')
@@ -54,6 +54,10 @@ package() {
   install -Dm755 "$srcdir/target/release/libike_adblock.so" \
       "$lib/vendor/adblock/ike_adblock.abi3.so"
   install -Dm755 "$srcdir/ike-browser-launcher" "$pkgdir/usr/bin/ike-browser"
+  # the Python files compiled once here (1.1.37, the owner: a quicker start): the folder is the
+  # system's, so the browser could never keep them itself and compiled every module again at every
+  # start (about 0.3 s of each start); the paths inside them are the installed ones
+  python -m compileall -q -s "$pkgdir" -p / "$lib"
 
   # desktop integration
   install -Dm644 data/ike-browser.desktop "$pkgdir/usr/share/applications/ike-browser.desktop"
