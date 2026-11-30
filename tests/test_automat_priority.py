@@ -224,9 +224,11 @@ def test_a_quota_answer_to_background_work_never_spends_the_provider_for_real_wo
 # =====================================================================================================
 
 def memory_with(*rows):
-    # each row with the time of its last failure (tools/automat-memory.py writes it: "at"), early that day
+    # each row with the time of its last failure (tools/automat-memory.py writes it: "at"): half an hour before NOW,
+    # real work still being tried (since 2026-11-30 a row of today that failed two hours or more before had its turn
+    # and holds background work back no more, the owner's decision: test_background_uses_the_leftovers...)
     return {"schema": 1, "attempts": {}, "solved": {}, "streak": {c: {"sig": "s", "n": n, "since": d, "date": d,
-                                                                      "at": d + "T06:00:00Z"} for c, n, d in rows}}
+                                                                      "at": d + "T11:30:00Z"} for c, n, d in rows}}
 
 
 def test_the_pending_real_work_is_read_from_automats_memory():
@@ -252,7 +254,7 @@ def test_the_pending_real_work_is_read_from_automats_memory():
 class FakePRs:
     """Open pull requests, the runs of their last commit, and closed ones (GET only)."""
 
-    def __init__(self, open_prs, runs, closed=(), closed_at="2026-11-24T10:00:00Z"):
+    def __init__(self, open_prs, runs, closed=(), closed_at="2026-11-24T11:45:00Z"):
         self.open, self.runs, self.closed, self.calls = open_prs, runs, set(closed), []
         self.closed_at = closed_at
 
@@ -311,7 +313,11 @@ def test_the_run_reads_the_plans_list_of_pending_work(tmp_path):
     plan = tmp_path / "pending"
     plan.write_text("automation/update/darkreader\n%s\nautomation/update/ci-x\nnot a branch\n" % DRILL, "utf-8")
     mem = tmp_path / "memory.json"
-    mem.write_text(json.dumps(memory_with((REAL, 1, dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")))), "utf-8")
+    # (the row's failure ten minutes ago: still being tried, so still pending today)
+    _now = dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=10)
+    _mem = memory_with((REAL, 1, _now.strftime("%Y-%m-%d")))
+    _mem["streak"][REAL]["at"] = _now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    mem.write_text(json.dumps(_mem), "utf-8")
     assert quota.pending_for_run(str(mem), str(plan)) == ["automation/update/darkreader"]
     # a list that should be there and is not: unknown, the background pauses (review H3: fail closed)
     assert quota.pending_for_run(str(mem), str(tmp_path / "none")) == [REAL, quota.UNKNOWN]
@@ -433,8 +439,9 @@ def test_with_a_verified_reset_the_background_takes_the_leftovers_in_the_last_ho
     # NEVER while real work is pending: it pauses at once, also in the last hours
     ok, why = quota.Budget(limits, None, DRILL, now=late, pending=[REAL]).allows("Groq", 2000)
     assert ok is False and "paused for real updates first" in why
-    assert quota.background_status(limits, quota.empty_state(), memory_with((REAL, 1, TODAY)), late)["state"] == \
-        "paused"
+    late_row = memory_with((REAL, 1, TODAY))
+    late_row["streak"][REAL]["at"] = late.strftime("%Y-%m-%dT%H:%M:%SZ")        # failed just now: still being tried
+    assert quota.background_status(limits, quota.empty_state(), late_row, late)["state"] == "paused"
     released = quota.background_status(limits, quota.empty_state(), None, late)
     assert released["state"] == "released" and "Groq" in released["providers"]
     # Gemini's verified day ends at 08:00 UTC: its last hours are 05:00-08:00 UTC, whatever UTC's day says
@@ -463,7 +470,13 @@ def test_background_status_says_open_paused_released_or_no_room():
     paused = quota.background_status(limits, quota.empty_state(), mem, NOW)
     assert paused["state"] == "paused" and paused["pending"] == [REAL] and "real updates first" in paused["why"]
     late = quota.background_status(limits, quota.empty_state(), mem, dt.datetime(2026, 11, 24, 23, tzinfo=dt.timezone.utc))
-    assert late["state"] == "paused"                                     # never over pending real work
+    # 2026-11-30, the owner's decision: real work tried at 11:30 and waiting for its next day has had its turn at
+    # 23:00, and the day's leftovers go to the background; real work still being tried keeps it paused
+    assert late["state"] != "paused" and late["pending"] == []
+    trying = memory_with((REAL, 1, TODAY))
+    trying["streak"][REAL]["at"] = "2026-11-24T22:30:00Z"
+    assert quota.background_status(limits, quota.empty_state(), trying,
+                                   dt.datetime(2026, 11, 24, 23, tzinfo=dt.timezone.utc))["state"] == "paused"
     assert quota.background_status(limits, quota.empty_state(), None, MAINTENANCE)["state"] == "no-room"
     spent = quota.empty_state()
     for name in quota.NAMES:
@@ -753,7 +766,7 @@ def test_a_long_lived_branch_is_never_closed_and_a_closed_row_is_marked_never_de
     prs = quota.gather_prs("o/r", api, mem, None, NOW, runs=False)
     assert prs["closed"] == ["automation/update/adblock"]
     assert quota.pending_all(mem, None, NOW, prs) == sorted(long_lived)
-    assert quota.background_status(quota.load_limits(), quota.empty_state(), mem, LATE, prs=prs)["state"] == "paused"
+    assert quota.background_status(quota.load_limits(), quota.empty_state(), mem, NOW, prs=prs)["state"] == "paused"
     # a pull request closed BEFORE the row's last failure: the work goes on (a new candidate fails again)
     old = FakePRs([], {}, closed={"automation/update/adblock"}, closed_at="2026-11-23T10:00:00Z")
     assert quota.gather_prs("o/r", old, mem, None, NOW, runs=False)["closed"] == []
