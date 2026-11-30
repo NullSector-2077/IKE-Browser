@@ -99,8 +99,11 @@ are agreed with the project owner; do not reopen them without asking.
     Gaps are added when a real case shows one.
   - **K, recovery when I.K.E. does not start: a study only.** It touches the start and the update channel,
     so it waits for the owner's authorization.
-  - **L, proofs that the protections refuse: to extend.** The guard and automerge already have negative
-    tests. To add: a mutation round that weakens each rule on purpose and checks that a test catches it.
+  - **L, proofs that the protections refuse: done.** `tools/mutation-check.py`, every Monday in
+    `health.yml`: ten weakenings of the verified merge, the static guard, the patch checker, the signature's
+    rule, the single round and the release priority, each in a throw-away copy; all ten are caught (three
+    were not before: the size limits are now held by a test as the owner's policy). A weakening that passes,
+    or a proof that does not run, fails the job.
 
 - 2026-11-28, **no worker guard; Kontrol and Maximum told apart again**
   (the owner, after two feasibility studies, docs/review/worker-guard-study.md):
