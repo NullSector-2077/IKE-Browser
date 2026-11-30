@@ -782,6 +782,13 @@ def test_the_expected_skips_are_environmental_and_an_unexpected_one_still_blocks
     # unregistered, it held every update of 2026-11-24 back (#149, #150)
     assert tc.unexpected_skips([{"test": "t", "reason": "Breeze (the widget style) is not installed here"}]) == []
     assert tc.unexpected_skips([{"test": "t", "reason": "Breeze (the widget style) is not installed here, so"}])
+    # 2026-11-30: the spell check's dictionaries are Arch's hunspell packages; three real updates (#274-#276) were held
+    # back by its skip on Ubuntu's runners, while Arch ran it
+    reason = ("no en_US.bdic in /opt/hostedtoolcache/Python/3.14.10/x64/lib/python3.14/site-packages/PyQt6/Qt6/"
+              "qtwebengine_dictionaries (install hunspell-en_us, or set IKE_TEST_DICTIONARIES)")
+    assert tc.unexpected_skips([{"test": "t", "reason": reason}]) == []
+    assert tc.unexpected_skips([{"test": "t", "reason": "no dictionary here"}])
+    assert "hunspell-en_us hunspell-it" in (ROOT / ".github" / "workflows" / "arch.yml").read_text()
     # strict: what GitHub's runners do run (the IPv6 loopback is there) still blocks when skipped
     for reason in ("ffmpeg not installed", "flaky", "", "not verified", "no IPv6 loopback on this machine",
                    "the desktops are tested elsewhere", "optional dependency x is not installed here"):
