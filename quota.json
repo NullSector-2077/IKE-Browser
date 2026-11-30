@@ -610,7 +610,7 @@
     "automation/update/drill-qt": 14,
     "automation/update/lists-2026-11-30": 1
    },
-   "no_provider": 1,
+   "no_provider": 2,
    "providers": {
     "OpenRouter": {
      "account": "free",
@@ -672,9 +672,9 @@
      "tokens": 368964
     }
    },
-   "runs": 16,
+   "runs": 17,
    "unasked": {
-    "automation/update/drill-qt": 1
+    "automation/update/drill-qt": 2
    }
   }
  },

@@ -201,13 +201,12 @@
    {
     "attempt": 9,
     "date": "2026-11-30",
-    "detail": "",
+    "detail": "- Branch: automation/update/drill-qt - Commit: 69f1dcfacfd3530f8f72e7dc9ffe3ca44a332f71 - The verified merge did not take it: ike/features.py: a line a person must read (if (audible)() or view.url().scheme() not in (\"http\", \"https\", \"file\"):)",
     "files": [
      "ike/features.py"
     ],
     "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
-    "outcome": "published",
-    "patch": "diff --git a/ike/features.py b/ike/features.py\nindex b8eceef..8996c98 100644\n--- a/ike/features.py\n+++ b/ike/features.py\n@@ -1300,10 +1300,10 @@ class WindowFeatures:\n                 or view.pending_url or getattr(view, \"loading\", False)):\n             return False\n         page = view.page()\n-        audible = getattr(page, \"recentlyAudible\", None) or getattr(page, \"isRecentlyAudible\")\n+        audible = (page.recentlyAudible if hasattr(page, \"recentlyAudible\") else page.isRecentlyAudible)\n         if (audible)() or view.url().scheme() not in (\"http\", \"https\", \"file\"):\n             return False\n-        discarded = getattr(QWebEnginePage.LifecycleState, \"Discarded\", None) or getattr(QWebEnginePage.LifecycleState, \"Evicted\")\n+        discarded = (QWebEnginePage.LifecycleState.Discarded if hasattr(QWebEnginePage.LifecycleState, \"Discarded\") else QWebEnginePage.LifecycleState.Evicted)\n         try:\n             page.setLifecycleState(discarded)\n         except Exception:\n@@ -1332,10 +1332,10 @@ class WindowFeatures:\n             return False\n         try:\n             page = v.page()\n-            audible = getattr(page, \"recentlyAudible\", None) or getattr(page, \"isRecentlyAudible\")\n+            audible = (page.recentlyAudible if hasattr(page, \"recentlyAudible\") else page.isRecentlyAudible)\n             if (audible)() or v.url().scheme() not in (\"http\", \"https\", \"file\"):\n                 return False\n-            discarded = getattr(QWebEnginePage.LifecycleState, \"Discarded\", None) or getattr(QWebEnginePage.LifecycleState, \"Evicted\")\n+            discarded = (QWebEnginePage.LifecycleState.Discarded if hasattr(QWebEnginePage.LifecycleState, \"Discarded\") else QWebEnginePage.LifecycleState.Evicted)\n             page.setLifecycleState(discarded)\n             v.sleeping = True\n             return True\n",
+    "outcome": "merge-refused",
     "ph": "44b038d798c93ece",
     "provider": "OpenRouter",
     "sig": "053f2775c155fc08",
@@ -306,6 +305,20 @@
     "provider": "Recipe",
     "sig": "20ebaccd1dea71f7",
     "summary": "Il componente aggiornato ha cambiato nome a recentlyAudible (ora isRecentlyAudible): un programma ha sostituito il vecchio nome con il nuovo nei file di I.K.E. coinvolti, senza chiedere a nessuna AI. _(ricetta automatica \"renamed-symbol\", nessuna AI)_",
+    "task": "python"
+   }
+  ],
+  "automation/update/drill-qt@261acb5b17baef40": [
+   {
+    "attempt": 10,
+    "date": "2026-11-30",
+    "detail": "rotated",
+    "files": [],
+    "model": "",
+    "outcome": "no-fix",
+    "provider": "",
+    "sig": "261acb5b17baef40",
+    "summary": "L'agente non ha scritto un riassunto.",
     "task": "python"
    }
   ],
@@ -864,10 +877,10 @@
    "since": "2026-11-28"
   },
   "automation/update/drill-qt": {
-   "at": "2026-11-30T06:47:29Z",
+   "at": "2026-11-30T07:05:23Z",
    "date": "2026-11-30",
-   "n": 0,
-   "sig": "053f2775c155fc08",
+   "n": 1,
+   "sig": "261acb5b17baef40",
    "since": "2026-11-30"
   },
   "automation/update/lists-2026-11-22": {
