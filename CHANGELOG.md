@@ -103,23 +103,6 @@ got 4 wrong, now 1.
   scale with every effect on: about 7 % of a processor in 1.1.36, about
   3 % now; the number turning with the lines' light about 2 %.
 
-### No white flash while a page arrives
-
-- **Never white before a page paints, whatever the site and the mode** (the
-  owner: a dark site, and a dark site set light while dark mode is on,
-  flashed white before loading, sometimes others too; "at most a dark grey
-  flash"). A page that is not made dark showed the browser's white behind it
-  until it painted itself: a dark site whose style comes late was white for
-  20-30 ms in light mode. The colour behind such a page is now dark grey
-  while it arrives; a page with no background of its own (it counts on the
-  browser's white) gets its white back at its first frame, told by a small
-  script of I.K.E.'s own world that the page never sees (a page shown again
-  from the back-forward cache, or with its scripts off, once it has loaded).
-  Pages made dark and the new tab page keep their colours as before.
-  `tests/test_load_flash.py` photographs the window every few milliseconds
-  while a dark site arrives slowly (its style late, or its style sheet):
-  white frames with 1.1.36 in light mode, none now.
-
 ## 1.1.36
 
 ### Lighter: the open points of the performance audit of 1.1.35

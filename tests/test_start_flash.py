@@ -3,8 +3,7 @@ tab page paints, its view showed the engine's white for about 0.1 s, at every
 start and every new tab, on a dark interface too. The page's colour before it
 paints is now the new tab page's own (the interface's window colour, or the
 I.K.E. theme's behind I.K.E.'s own photo), whatever the dark mode; a site in
-light mode is dark grey while it arrives and gets the browser's white back once
-it has painted with no background of its own (test_load_flash.py).
+light mode keeps white between pages.
 
 The frames are taken from the first turn of the event loop after the window
 is shown (IKE_TEST_DELAY=0), every few milliseconds, until well after the
@@ -54,7 +53,7 @@ def steps(ike, qapp, out):
     out["new_backdrop"] = v2.page().backgroundColor().name()
     yield from watch(v2, 1.0)
     out["newtab_bg"] = ike.shields.newtab_background().name()
-    # a site from the new tab page with no background of its own: white once painted in light mode
+    # a site from the new tab page: white between pages in light mode, as before
     v2.load(QUrl("http://127.0.0.1:%d/"))
     yield 1500
     out["site_backdrop"] = v2.page().backgroundColor().name()
