@@ -49,8 +49,6 @@ the system allocator kept. No protection, feature or effect changed.
 - Rust crates of the AdBlock engine: 88 crates -> 88 crates (arrayvec 0.7.8 -> 0.7.9; psl 2.1.264 -> 2.1.268)
 - uBlock Origin scriptlets: 5934db2a04 (2026-11-21) -> f8827a4e1e (2026-11-28) (1 changed, 0 new, 0 removed)
 
-## 1.1.36
-
 ### Dark Engine
 
 - **Icons in two layers of an icon font keep their colours**: a shape (a
