@@ -1,0 +1,596 @@
+# I.K.E. 1.1.35 — performance, CPU, GPU and memory audit
+
+Study commissioned by the owner on 2026-11-30: where do the 250–300 MB that
+I.K.E. uses more than Falkon go, which part of that is necessary, which can be
+taken back, and which other bottlenecks, redundant work, leaks, stalls and
+inefficiencies exist, without weakening any protection or removing any feature
+or visual effect. **This is a study: nothing in I.K.E. was changed.** The
+measurements, scripts and raw results are in this folder
+(`scripts/`, `raw/`); every number below can be reproduced with them.
+
+Base: the official package `ike-browser-1.1.35-1-x86_64.pkg.tar.zst` of the
+GitHub release v1.1.35 (sha256 `bf8b2e6d…66`, commit `b3555d7`), installed
+with `pacman -U` in an up-to-date Arch Linux.
+
+---
+
+## 1. Sintesi generale (per il proprietario)
+
+⟨SUMMARY-IT⟩
+
+## 1b. Summary (English)
+
+⟨SUMMARY-EN⟩
+
+---
+
+## 2. Test environment
+
+| Item | Value |
+|---|---|
+| Machine | cloud container, 4 vCPU Intel Xeon @ 2.1 GHz (AVX2 and AVX-512 present), 16 GB RAM, **no graphics card** (no `/dev/dri`) |
+| Kernel | 6.18.44 (the host's) |
+| System | Arch Linux bootstrap (chroot), fully updated on 2026-11-30 |
+| Python / PyQt6 | 3.14.10 / python-pyqt6 6.12.1, python-pyqt6-webengine 6.140.1 |
+| Qt / Qt WebEngine | qt6-base 6.12.1, qt6-webengine 6.140.0-2 = **Chromium 140.0.7339.264** |
+| AdBlock engine | ike_adblock 1.0.0 = adblock-rust 0.13.6 (the package's `vendor/adblock/ike_adblock.abi3.so`) |
+| Desktop | **KDE Plasma's KWin 6.8.3, Wayland**, virtual output **2560×1440 @ 60 Hz**, XWayland on; plasma-integration 6.8.3 (`QT_QPA_PLATFORMTHEME=kde`), Breeze |
+| Graphics | Mesa 26.3.1 **llvmpipe** (software OpenGL 4.6, "Accelerated: no"); Chromium's WebGL is blocklisted on it ("WebGL1 blocklisted") |
+| Sandbox | on in every I.K.E. run: renderers with seccomp mode 2, NoNewPrivs, own PID and network namespaces (`/proc/PID/status`, `/proc/PID/ns`); Site Isolation on (I.K.E.'s `--site-per-process`) |
+| Fonts | ttf-dejavu, ttf-liberation, noto-fonts, noto-fonts-cjk, noto-fonts-emoji |
+| Reference browsers | Falkon 26.08.3 (same Qt WebEngine), Chromium 158.0.8127.88 (Arch, its own engine), a minimal PyQt6 browser (`scripts/minimal_browser.py`: one window, a QTabWidget of QWebEngineViews, a persistent profile, nothing else) |
+| Network | the container's HTTPS proxy (TLS re-terminated; its CA in NSS for every browser); the same for every browser |
+| Filter lists | downloaded by I.K.E. itself at 03:53 UTC: EasyList 202611300344 (80,108 lines), EasyPrivacy 202611300344 (57,691), EasyList Italy 202611300342 (4,261), uBlock filters (43,339; 29 Nov 23:25), Quick fixes (591), Privacy (3,672), Badware (7,074), Unbreak (6,096), Cookie notices (5,804), EasyList Cookie List (29,386), Online Malicious URL Blocklist (113,992), Phishing URL Blocklist (40,488); engine cache 29.5 MB, scriptlet cache 3.4 MB; Dark Reader lists 866 KB, Brave debounce list |
+
+**What the environment cannot represent.** There is no real GPU: Chromium's
+compositing, rasterisation and Qt's own scene graph run on the processor
+(llvmpipe). Every number about painting, animations, scrolling smoothness,
+WebGL and "GPU memory" is therefore **not representative of a real graphics
+card**: on real hardware the same work is mostly done by the GPU and costs the
+processor far less (the relative comparisons, "the same page with and without
+an effect", remain meaningful). Qt WebEngine has no separate GPU process: its
+GPU service runs as a thread of the browser process ("main" below), so here
+the software renderer's buffers (libLLVM, libgallium, Mesa's memfd) are counted
+in the main process of **every** browser alike.
+
+A bare KWin (no plasmashell) crashes when a client asks it for an activation
+token (`XdgActivationV1Integration::requestToken → EffectsHandler::startupAdded`,
+backtrace in `raw/`); I.K.E. asks one with `activateWindow()`. This is a KWin
+bug of the stripped-down session, not of I.K.E. Every browser therefore ran
+with `QT_WAYLAND_DISABLED_INTERFACES=xdg_activation_v1` (Chromium native is
+not affected).
+
+## 3. Methodology
+
+- **Isolation.** Arch chroot; a dedicated user; a fresh profile per run copied
+  from one template made by I.K.E. itself (lists, engine cache, Dark Reader and
+  debounce lists downloaded by I.K.E.; welcome done; self-update off so that no
+  update lands in the middle of a run). Falkon and the minimal browser start
+  from an empty profile; Falkon with its defaults (its own AdBlock on, EasyList).
+- **Memory**: `/proc/PID/smaps_rollup` of every process of the browser's tree,
+  read as root from outside the browser (the sandboxed renderers are not
+  readable otherwise): **PSS** (summed: correct for totals, shared pages
+  divided), USS (private), RSS (only for reference, never summed into
+  conclusions). Per kind of process: main (browser + network service + GPU
+  thread), renderers, zygotes.
+- **Allocator**: glibc's own statistics through `gdb -p PID -batch -ex 'call
+  malloc_stats()'`, then `call malloc_trim(0)` and PSS again: the difference is
+  memory that is free inside the process but not given back to the system.
+  Done at the end of a run (it changes the process).
+- **CPU and wake-ups**: `utime+stime` of every process and the voluntary +
+  involuntary context switches of every thread (a wake-up ≈ a context switch),
+  per window of time; processes that end during a window keep their last
+  value (fixed during the study: see 4).
+- **Inside I.K.E.**: the official test hook (`IKE_TEST_HOOK`, `tests/harness.py`,
+  shipped in 1.1.35) runs a script inside the browser: it drives the real
+  windows and tabs (`add_tab`, `close_tab`, `show_shield_menu`,
+  `set_dark_mode`…), counts Qt and Python objects, reads `mallinfo2()`, takes
+  `tracemalloc` snapshots (only in the runs marked instrumented). Nothing of
+  the installed browser is modified; experimental variants (an instrumented
+  Dark Engine, the Dark Engine of 1.1.34, one `mallopt` line) are **copies**
+  under `/opt/audit/apps/`, run with their own `ike_boot.py`.
+- **Other browsers** are driven with the DevTools protocol
+  (`QTWEBENGINE_REMOTE_DEBUGGING` for Falkon and the minimal browser,
+  `--remote-debugging-port` for Chromium); the page-side measurements
+  (navigation timing, resources, DOM size, scrolling frames) use the same
+  JavaScript for every browser (`scripts/pagejs.py`; in I.K.E. it runs in a
+  separate isolated world so that the fingerprinting protection's timer
+  coarsening does not alter it).
+- **Repeats**: memory variants 3 runs (medians, ranges), allocator 2–3
+  interleaved runs, Speedometer 6 interleaved rounds (paired per round),
+  stress runs once with internal counters every 100 cycles.
+- **Profilers used**: heaptrack 1.5 (main process, start + one page), Linux
+  perf 7.3 (renderer; Qt WebEngine is stripped, symbols are not resolved),
+  tracemalloc (25 frames), an instrumented copy of `darkengine.js`
+  (per-function inclusive times, aggregated over every document of a run),
+  an event-loop lag probe (a 5 ms timer in the interface thread; gaps above
+  50 and 100 ms are stalls).
+
+## 4. Limitations of the study
+
+⟨LIMITATIONS⟩
+
+## 5. Comparison with Falkon
+
+⟨FALKON⟩
+
+## 6. Comparison with the other browsers
+
+⟨OTHERS⟩
+
+## 7. The memory difference, item by item
+
+### 7.1 One light page (the clean case)
+
+One tab with a light local page, 30 s after the start, 3 runs each (medians;
+the ranges are within ±5 MB unless noted). `raw/results`: `var/light_*`.
+
+| | total PSS | main | main after `malloc_trim` | renderers (n) | glibc: in use / taken from the system |
+|---|---|---|---|---|---|
+| I.K.E. Balanced | **672.7** | 527.8 | 469.6 | 102.6 (2) | 316.4 / 379.6 MB |
+| I.K.E. without AdBlock (`comp_adblock`, `comp_consent` off) | 581.4 | 438.4 | 413.5 | 100.9 (2) | 280.0 / 305.6 |
+| I.K.E. Off | 657.5 | 526.6 | 461.1 | 88.8 (2) | 309.9 / 381.4 |
+| Minimal PyQt6 browser | **508.8** | 390.6 | 389.1 | 72.9 (1) | 276.0 / 278.7 |
+| Falkon (window ~1920×1080, see 5) | 515.7 | 394.9 | 390.0 | 75.5 (1) | 279.1 / 289.3 |
+
+The minimal PyQt6 browser costs what Falkon costs: **Python and PyQt6 are not
+where the difference is** (the C++ Falkon and the Python minimal browser are
+within 7 MB). The 164 MB between I.K.E. and the same engine with nothing
+around it break down as follows (main process unless stated):
+
+| Item | MB | How it was measured | Class |
+|---|---|---|---|
+| Memory freed but kept by glibc (not given back to the system) | **≈ 57** | `malloc_trim(0)` gives back 58 MB in I.K.E., 1–5 MB in Falkon / minimal | B (D-like: it grows with use, see 7.2) |
+| AdBlock engine (Rust, adblock-rust 0.13.6) | ≈ 26–30 | glibc in-use with and without AdBlock: 316 → 280 (36 MB with the scriptlet index); heaptrack: 30.4 MB peak inside `ike_adblock.abi3.so` | A/B |
+| Scriptlet index (Python dicts: 24,013 domains, 37,545 rules) | **14.4** | tracemalloc: `scriptlets.py:389` (`json.loads` of the 3.4 MB cache) | B |
+| Other Python of I.K.E. (271 modules, the interface's objects) | ≈ 20 | tracemalloc total 40.8 MB, of which 14.4 above and ≈ 5 of the test hook itself; the minimal browser's own Python ≈ 8 MB of PyQt6 | A/B |
+| Interface (Qt widgets, icons, styles, shield) | ≈ 5–10 | the rest of "main after trim" (469.6 − 413.5 − 389 + …) | A |
+| Chromium's spare renderer (Site Isolation keeps one warm) | ≈ 24 | a second renderer with no page in it (`--renderer-client-id=4`, 8 threads, 24.6 MB); ⟨NOSPARE⟩ | A/F |
+| I.K.E.'s page scripts in the page's renderer | ≈ 14 | Balanced 102.6 vs Off 88.8 (renderers); Kontrol/Maximum 108.0 | A/B (12) |
+
+### 7.2 After real browsing: the 250 MB
+
+Five real sites one after the other in one tab (en.wikipedia.org/wiki/Linux,
+bbc.com/news, ansa.it, amazon.it, repubblica.it; each loaded, 6 s, scrolled).
+2 runs each, `raw/results`: `ret/`, `alloc/`, `alloc3/`.
+
+| | total PSS | main | renderers (n) | `malloc_trim` gives back | glibc system / in use |
+|---|---|---|---|---|---|
+| I.K.E. Balanced | 1225 / 1240 | **713 / 724** | 452 / 456 (3) | **189 / 146** | 553 / 344 MB |
+| I.K.E. without AdBlock | 1159 / 1127 | 610 / 590 | 490 / 477 (4) | 123 / 94 | 456 / 317 |
+| Falkon | 1015 / 947 | 554 / 486 | 395 (1) | 100 / 40 | 424 / 302 |
+| Minimal browser | 1036 / 1021 | 540 / 538 | 429 / 417 (1) | 50 / 67 | 403 / 312 |
+
+This reproduces the owner's observation: **about 250 MB more than Falkon**
+after a few sites (≈ 200 MB of it in the main process, ≈ 60 MB in the
+renderers). The main process is the key:
+
+- **≈ 100 MB more memory that glibc keeps after it was freed** (I.K.E. 146–189
+  MB, Falkon 40–100, minimal 50–67). Qt WebEngine is built with the system
+  allocator (Chrome uses its own PartitionAlloc), so every Qt WebEngine browser
+  keeps some; I.K.E. keeps about twice as much. Cause, measured: glibc raises
+  its `mmap` threshold by itself each time a large block is freed (it starts at
+  128 KB and follows the largest block freed, up to 32 MB). I.K.E. frees large
+  blocks often: the engine's deserialisation at start, the 3.4 MB scriptlet
+  text, and the **read-backs of the whole page** (`QWidget::grab()` of a
+  2560×1440 view: 13.6 MB, plus the same again for the mirrored copy; heaptrack:
+  `QImageData::create` 50.7 MB at the peak, from `QWidget::grab →
+  QImage::mirrored_helper`) taken for the tab previews (`tabpreview.py:44`)
+  and the page fade (`pagefade.py:76`). After that, blocks of that size come
+  from the heap and its holes are never given back. Fixing the threshold in
+  the main process alone (one `mallopt` call) brings the main process down to
+  Falkon's level (7.3).
+- **≈ 40–45 MB of live data**: the AdBlock engine and the scriptlet index
+  (in use: I.K.E. 344–348 MB, without AdBlock 317–323, Falkon 301–302).
+- **≈ 60 MB in the renderers**: the spare renderer (≈ 24 MB) and I.K.E.'s page
+  scripts in every document (fingerprint.js and the others, 12); Falkon and the
+  minimal browser keep one renderer for everything (no Site Isolation).
+
+### 7.3 The allocator: what one line can recover
+
+Same 5-site tour; the main process at the end (no final trim), 2–3
+interleaved runs. Only the main process was changed (renderers are untouched
+by these options except where noted).
+
+| Option | main PSS | left for a trim | main-process CPU of the tour |
+|---|---|---|---|
+| glibc as shipped | 710–726 | 127–189 | 71–90 s |
+| `mallopt(M_MMAP_THRESHOLD, 256 KiB)` in `ike_boot.py` before Qt starts | **522–531** | 1–4 | 92–96 s |
+| `malloc_trim(0)` ≈ 5 s after each page | **548–575** | ≈ 0 | 88–92 s (each call 2–11 ms) |
+| `GLIBC_TUNABLES=glibc.malloc.arena_max=2` | 634–683 | 92–138 | — |
+| jemalloc (`LD_PRELOAD`, every process) | 522–542 | — | 65–68 s total |
+| mimalloc (`LD_PRELOAD`, every process) | 698–709 | — | worse |
+| `GLIBC_TUNABLES=…mmap_threshold=262144` (every process) | 527–528 | 2–3 | renderers +200 MB, tour CPU 110 s |
+
+The two first options need no new dependency and give back **160–185 MB**
+after a few sites, more over a long session. The CPU difference is within
+the noise of real sites (their own content changed between runs: renderer
+totals moved from 451 to 775 MB between batches); a `mallopt` threshold makes
+every large block a fresh `mmap` (zeroed pages), a cost of a few per cent of
+the main process at most. Load times of the five pages did not change
+(1.0–1.5 s, 2.0–2.4, 5.0–6.4, 0.4–0.8, 2.3–3.0 s with every option).
+
+### 7.4 The rest of the list asked for
+
+| Asked | Measured |
+|---|---|
+| Python | interpreter + modules ≈ 11 MB of code objects (tracemalloc `importlib` 11.9 MB, enum classes of PyQt6 5.4 MB, shared with any PyQt6 program) |
+| PyQt6 | = the minimal browser: no difference with Falkon's C++ |
+| Qt WebEngine | ≈ 275 MB in use in the main process of every Qt WebEngine browser here (most of it the software renderer and the compositor; not representative of a GPU) |
+| AdBlock engine | ≈ 26–30 MB (Rust) + its transient at start (part of the 57 MB kept) |
+| Filter lists | their text is not kept in memory: the engine is deserialised from its 29.5 MB cache; the text is read only for a rebuild |
+| Scriptlets | 14.4 MB of Python objects for 24,013 domains (most sites have none) |
+| Anti-fingerprinting | renderer side: ≈ 14 MB per light page at Balanced, ≈ 19 at Kontrol/Maximum; the script source 335 KB per document (12) |
+| NPL / EPL | font masks at Kontrol: ≈ 7 MB per document (13) |
+| Dark Engine | ≈ 2–4 MB per light page (dark run 104.8 vs 102.6); 119 KB of source per document once installed |
+| Interface | ≈ 5–10 MB (Qt widgets, icons) plus the dialogs kept (15) |
+| Images and background | the new tab photo: ≈ 118 MB per open new tab page (17) |
+| Fonts | fontconfig 0.6 MB (heaptrack) |
+| Cache | 512 MB disk cache (on disk, not in memory) |
+| WebEngine profiles | one; the font check makes a second, off the record, at a first start (⟨FONTCHECK⟩) |
+| Renderer processes | one per site (Site Isolation) + one spare |
+| GPU process | none in Qt WebEngine (a thread of the main process) |
+| Background services | Plasma integration (D-Bus), the update check: no measurable memory |
+| Started early | the AdBlock engine and the scriptlet index at start (needed before the first request); the scriptlet index could be loaded per site instead (25) |
+
+## 8. CPU
+
+⟨CPU⟩
+
+## 9. GPU
+
+⟨GPU⟩
+
+## 10. The browser at rest
+
+⟨IDLE⟩
+
+## 11. Protection levels
+
+⟨LEVELS⟩
+
+## 12. Anti-fingerprinting (Engine Privacy Layer)
+
+The EPL is mostly one profile script, `content` (`shields.py:1840-1873`):
+`fingerprint.js` (241 KB) with its configuration inlined (the Public Suffix
+List's codes, 35 KB; the findable fonts, 15 KB; levels, keys, sites): **335 KB
+of source in every document and every frame**, in the page's own world, at
+document creation, at every level including Off (where it returns early for
+the protections it does not apply). Its companion `content-2` (4.5 KB) and the
+header reducer in the request check complete it.
+
+| Measured | Result |
+|---|---|
+| Speedometer 3.1 (≈ 300 documents, mostly frames) | Off **+5.6 %** over Balanced, in each of 5 paired rounds (+3.8 to +11.8) |
+| Renderer memory, one light page | Off 88.8 MB, Compatibility 91.1, **Balanced 102.6**, Kontrol 108.0, Maximum 108.1 (2 renderers each, the spare included) |
+| Renderer memory per tab | ⟨TABS-RENDERER⟩ |
+| Request check (`request_action`) | 11.5 µs per request in the interface thread (the whole interceptor ≈ 33 µs: 1.1.18's own measure) |
+| At rest | no timer of its own (no `setInterval`, no `requestAnimationFrame` in fingerprint.js); light page at Kontrol: 3.6 wake-ups/s (V8's idle tasks of a larger heap), 0 % CPU |
+
+The 5.6 % of Speedometer is consistent with the cost the earlier studies
+measured per frame (≈ 2.5 ms, 1.6 of it the WebGL identity's setup) multiplied
+by Speedometer's many frames; earlier single runs (1.1.23, 1.1.33) found no
+difference because a single run's noise (5–10 %) hides it. **Where it costs**:
+the script runs in every frame even where nothing it protects is used. Its
+source is the same for every document of a session (the configuration changes
+only with the settings), so V8 already compiles it once per renderer: the cost
+is its execution, the wrapping of hundreds of functions per document.
+Possibility (25, R-EPL1): set up the parts that only matter when a page uses
+them (the WebGL identity, audio, canvas, fonts) at the first call of the API
+they protect, as the worker fonts already are (1.1.25). It changes protection
+code (tier A): only with the owner's agreement and the fingerprinting tests,
+and only where the protection stays identical (a lazy wrapper must still be in
+place before any page script can read the real value).
+
+## 13. Native Protection Layer
+
+The NPL (1.1.34–1.1.35) is the engine's own font filter at Kontrol and
+Maximum (`fontallow.py`: a fontconfig file that accepts only the common
+families from the system's folders; 1.1.35: only Regular and Bold of the
+single-script Noto families). It runs once, before Qt and the engine read
+fontconfig: **no cost at run time** of its own. What it changes is the work of
+the EPL: fingerprint.js masks only the names the engine can still find (321
+here instead of 584 before 1.1.35).
+
+Measured (one tab, a page with 30 same-site frames, CPU per 5 s window;
+`raw/results/tabs2/cot_*`):
+
+| | load: CPU in the first 10 s | at rest (after 25 s) | memory, one tab |
+|---|---|---|---|
+| Balanced | 26 % for 5 s | 0 % | 614 MB |
+| Kontrol | **91 % + 35 %** (two 5 s windows) | 0 % | **826 MB** (+212 MB) |
+
+The masks are made in **every document and frame** (`fingerprint.js:2638`,
+`maskFonts`): ≈ 7 MB and ≈ 120 ms of CPU (every process, this machine) per
+frame at Kontrol with 321 names (3.7 s more than Balanced for 31 documents;
+npl-review measured 12 MB and 36 ms of the page's own time with 588 names). That is the price of the font
+protection at Kontrol and Maximum, already known and accepted; it matters on
+pages with many frames (ads, embeds). It is not repeated work and stops when
+the page has loaded (0 % at rest after 25 s). Twenty such tabs at Kontrol:
+⟨IFRAMES20⟩.
+
+The other NPL candidates (one fallback name, ReduceHardwareConcurrency, the
+client hints switch) are owner decisions already documented in
+`npl-review.md`; this study measured nothing new about them.
+
+## 14. Dark Engine
+
+### 14.1 Speedometer 3.1: the cost and 1.1.34 against 1.1.35
+
+A local copy of Speedometer 3.1 (WebKit/Speedometer, branch `release/3.1`)
+served from 127.0.0.1, one I.K.E. per run, the window 2560×1440. Six
+**interleaved** rounds (each round runs every configuration once, so that the
+machine's drift hits all of them alike); scores and the ratio to Balanced in
+the same round. The Dark Engine of 1.1.34 is the file of the v1.1.34 release
+(`777f223`) put in a copy of the 1.1.35 installation (the rest unchanged:
+`darkengine.py` did not change between the two).
+
+| Configuration | median score (range) | vs Balanced, paired median (per round) |
+|---|---|---|
+| Balanced, dark mode off | 8.48 (8.05–8.96) | — |
+| Off | 9.00 (8.56–9.46) | **+5.6 %** (+5.6, +7.6, +4.4, +11.8, +3.8) |
+| Chromium's own dark mode | 8.86 (7.74–9.07) | +2.7 % (−5.6 … +7.1): no cost |
+| **Dark Engine 1.1.35** | 7.71 (7.07–8.43) | **−9.9 %** (−7.8, −0.5, −12.1, −14.0, −12.2, −5.8) |
+| Dark Engine 1.1.34 | 7.97 (7.21–8.18) | −8.5 % (−9.5, −3.4, −10.1, −7.5, −10.4, −5.9) |
+| 1.1.35 against 1.1.34, paired | | **−0.9 %** (+1.8, +3.1, −2.2, −7.0, −1.9, +0.1) |
+| Falkon | 9.37 (8.23–10.00) | +7.6 % (noisy: −2.9 … +18.1) |
+| Minimal browser | 8.64 (7.93–9.27) | +3.5 % (noisy) |
+
+**The step from 10.8 % to 14.7 % of the release notes was not reproduced
+here**: between the two Dark Engines the difference is −0.9 % with a spread of
+±5 % between rounds, that is within the noise. A single Speedometer run on a
+shared machine moves by 5–10 % (the scores of one configuration spread by
+0.9–1.9 points here), so two single runs can easily show 10.8 and 14.7 with
+the same code. The cost of the Dark Engine itself is real and stable: about
+10 % (5–14 % per round), against 28–32 % for Dark Reader in the earlier studies.
+
+### 14.2 Where the Dark Engine spends its time
+
+An instrumented copy of `darkengine.js` (`scripts/mkapp.py --prof`: each
+function wrapped with a timer, the four scheduled checks and the
+MutationObserver's callback timed, per document, summed into the top page when
+a document goes) on the same Speedometer run, 210 documents:
+
+| Function (inclusive) | 1.1.35 calls | 1.1.35 ms | 1.1.34 calls | 1.1.34 ms |
+|---|---|---|---|---|
+| `begin` (the first pass over a document) | 210 | 15,188 | 210 | 15,236 |
+| `tree` (a subtree: inline styles, then `visit` of every element) | 309,152 | 24,907 | 295,378 | 24,197 |
+| `visit` (per element) | 4,531,991 | 19,714 | 4,159,312 | 19,280 |
+| `sheetOf` (a style sheet) | 324,933 | 12,601 | 300,803 | 12,049 |
+| `handle` (a batch of the page's changes) | 1,211 | 10,946 | 1,183 | 10,155 |
+| MutationObserver callback | 1,475 | 3,970 | 1,463 | 3,477 |
+| `lookAt` / `look` (pictures) | 6,900 | 3,221 | 6,790 | 3,670 |
+| the check at 500 ms | 64 | 1,049 | 33 | 258 |
+| `halos` / `seenNow` | 131 / 90 | 589 / 584 | 100 / 51 | 337 / 290 |
+| `animations` (new in 1.1.35) | 90 | 481 | — | — |
+| `grown`, `scanRoots`, `shadow`, `adopted` | | 330, 204, 176, 127 | | 311, 219, 153, 101 |
+| `checkIcons` + `iconColours` (new in 1.1.35) | 274 | 6 | 243 | 2 |
+| sum of the engine's own time per document (`stats.ms`) | | **27,941** | | **26,362** |
+
+(The wrappers make the small, very frequent functions look heavier than they
+are: `visit` is called 4.5 million times. The relative weights hold.)
+
+- **More than half of the time is the first pass** over each new document
+  (`begin → tree → visit → sheetOf`), and nearly all the rest the page's
+  changes (`handle → tree`). Speedometer creates a document per test and
+  changes its DOM thousands of times: this is the case the engine is slowest
+  at, by construction. **The scheduled checks (500 ms, 1.5 s, 4 s, 10 s) are
+  ≈ 4 % of the engine's time here**; Speedometer's documents rarely live past
+  1.5 s.
+- **What 1.1.35 added costs ≈ 6 % more engine time** (27.9 s against 26.4 s):
+  `animations()` (`document.getAnimations()` on every check: it brings the
+  styles up to date, ≈ 5 ms a call here), the 500 ms check now running in
+  more documents, the halos and the 25-point look; the icon checks
+  (`iconsLater`, `iconColours`) cost nearly nothing (6 ms in total). 6 % of
+  the engine's time is ≈ 0.6 % of the benchmark: invisible in the scores.
+
+### 14.3 The scheduled checks (500 ms, 1.5 s, 4 s, 10 s)
+
+`darkengine.js:2334`: after `begin()` each document runs, at the four times,
+`hosts → shadow`, at 1.5 s `scanRoots()` (`querySelectorAll('*')` of the whole
+document), `grown(true)` (every known sheet and every shadow root's adopted
+sheets), `checkIcons()` → `iconColours(null)` (`querySelectorAll` of up to 100
+icon selectors, then `getBoundingClientRect` and `getComputedStyle` of every
+element not seen yet), `animations()` (`document.getAnimations()`) and
+`halos(true)` (every `<img>`'s `getBoundingClientRect`, then 25 hit tests:
+`elementFromPoint` and `getComputedStyle` up six ancestors). They run **whether
+or not the page changed** since the previous check, in every frame of every
+page (the engine runs in subframes). Each one forces a style recalculation
+and a layout if the page has pending changes; on a static page they cost one
+style/layout pass each (≈ 16 ms per document at 500 ms in Speedometer's
+documents, measured). Proposal (25, R-DE1): skip a check when nothing
+happened since the previous one (no mutation batch, no sheet growth, no
+scroll, no `load` of a picture: the engine already knows all of these), and
+`animations()` only when `document.getAnimations().length` changed — not
+measured as a change, estimated at most the 4 % + 1.7 % of the engine's time
+above.
+
+### 14.4 Other Dark Engine measurements
+
+| | result |
+|---|---|
+| Memory, light page | renderer 104.8 MB vs 102.6 without dark mode; main unchanged |
+| At rest | 3.7 wake-ups/s on a light page (0.4 without): V8's idle tasks after the checks; 0 % CPU |
+| New tab page with dark mode | the same 41 % (the logo's pulse, 17) |
+| Installed in the profile | at the first page made dark (`darkengine.prepare → site → install`); taken out only when Chromium's dark mode is chosen or the component is off (`darkengine.forget`): **after dark mode is turned off it stays installed**, its 119 KB parsed in every document and frame, returning at once (`reg[topHost]` empty). Not measurable in time here (< 0.1 ms per frame estimated); cleanliness more than speed |
+| Speedometer wall time | 85–100 s per run against 55 s without dark mode (the score counts only the measured parts; the engine also works between them) |
+
+⟨DARK-SITES⟩
+
+## 15. Interface
+
+⟨UI⟩
+
+## 16. Graphic effects
+
+⟨EFFECTS⟩
+
+## 17. New tab page
+
+One window 2560×1440, the new tab page shown, nothing touched; 38–40 s
+windows after 15 s of start; `raw/results/idle/nt_*`.
+
+| Configuration | CPU, % of one core (main / renderer) | wake-ups/s | total PSS | its renderer | main |
+|---|---|---|---|---|---|
+| Default (photo, logo light "full", effects on) | **45.8** (38.4 / 7.5) | **492** | 852 | 222 | 587 |
+| No background photo | 41.6 (34.8 / 6.8) | 479 | 735 | 147 | 543 |
+| Logo light off (`newtab_logo_fx: off`) | **0.10** | 1.2 | 813 | 185 | 584 |
+| Interface effects off | 0.21 | 3.1 | 755 | 183 | 528 |
+| Dark mode on | 41.4 | 478 | 802 | 220 | 537 |
+| Default, window minimized | 0.00 | 0.6 | 842 | 216 | 582 |
+| Default, page in a tab behind another | 0.03 | 1.8 | — | — | — |
+| A second window showing a new tab page | 50.3 (both windows) | 537 | +310 | +122 | +190 |
+
+- **The logo's light is the whole cost of a new tab page at rest.** With the
+  light off the page is at 0.1 % of a core; with it, ≈ 45 % here and ≈ 490
+  wake-ups per second, for as long as the page is in front
+  (`newtab.html:917-972`: a pulse of ≈ 3 s moved by a timer every 60 ms, then 2 s
+  of rest, 3 s after three pulses, forever). Most of the CPU is in the main
+  process: every step changes `stroke-dashoffset`, opacity and masks of dozens
+  of SVG strokes, which the engine cannot animate on the compositor alone, so
+  each step means style, paint and a new frame, and Qt WebEngine then
+  composites the whole 2560×1440 frame into Qt's scene graph. On llvmpipe that
+  frame is drawn by the processor: **the 45 % is not what a real GPU costs**.
+  On a real GPU the processor still prepares ≈ 17 frames a second and the
+  wake-ups stay; the GPU draws them. It is the one item of the study that keeps
+  the computer busy while nothing happens.
+- **It stops where it should**: a minimized window and a tab behind another
+  report `document.visibilityState = "hidden"` and the pulse stops
+  (`newtab.html:968`); 0.0 %. Effects off, reduced motion and the battery saver
+  stop it too.
+- **The background photo costs ≈ 118 MB per new tab page**: 74 MB in the
+  page's renderer (the 3840×2160 WebP decoded: 33 MB of pixels, plus the
+  scaled copy and the glass panes' backdrop) and 44 MB in the main process
+  (the compositor's surfaces). The file stays 4K on disk; the page draws it
+  `cover` at 2560×1440. A second new tab page in another window decodes it
+  again (+122 MB renderer); new tab pages in tabs of one window share nothing
+  either (one renderer each). `newtabbg._default_content()` keeps the 1.7 MB
+  file in the main process (`lru_cache`), served to each page.
+- **The logo's light also costs ≈ 37 MB** of the renderer (185 → 222 MB):
+  the layers of the animated strokes.
+- Clock and weather: at rest they wake once a minute (`newtab.html:869`,
+  1.1.23); not measurable. Edit mode, widgets, the 4K photo at other sizes:
+  ⟨NEWTAB-MORE⟩.
+
+Proposals (25): decode the photo at the size of the screen (R-NT1, the 4K file
+kept), and let the logo's light rest after the first pulses until the page is
+used again (R-NT2, a design decision for the owner; the look of a pulse
+unchanged).
+
+## 18. Secondary features
+
+⟨SECONDARY⟩
+
+## 19. Real sites
+
+⟨SITES⟩
+
+## 20. Synthetic benchmarks
+
+⟨SYNTH⟩
+
+## 21. Stress tests
+
+⟨STRESS⟩
+
+## 22. Confirmed memory leaks
+
+### L-1 (D, confirmed): the fade of a tab's icon keeps its animation, its closures and the closed tab
+
+`polish.fade_icon()` (`ike/polish.py:262-302`) makes a `QVariantAnimation(owner)`
+whose parent is the **window** (`window.py:1640`: `polish.fade_icon(self,
+id(view), old, ic, …, lambda icon, v=view: self._show_tab_icon(v, icon))`). At
+the end `done()` only takes it out of the dict `_ike_icon_fades`; the
+animation is never deleted, and it keeps its two closures (`step`, `done`),
+the two icons (`old`, `new`, often a `BlendIconEngine`) and, through `apply`,
+the Python object of the **tab's view** with everything in its `__dict__`
+(its preview picture, `last_icon`…). The key is `id(view)`, new for every
+tab, so nothing is ever reused. Measured with interface effects on
+(`raw/results/leak/`):
+
+| cycles | animations children of the window | Qt objects | Python objects | QPixmaps kept (MB) |
+|---|---|---|---|---|
+| start | 9 | 928 | 108,437 | 4 (0.2) |
+| 150 tabs opened, loaded 2.5 s, closed | **351** | 1,270 | +45 per tab (closures, functions, QIcon, dict) | **46 (5.0)** |
+| 300 new tabs opened and closed (another run) | 609 | 1,528 | +31.5 per tab | — |
+| then 300 pages opened and closed | +734 | 2,262 | +45 per tab | — |
+
+≈ 2.3 animations, ≈ 2.7 icons and ≈ 35–50 KB per tab ever opened, until
+the window is closed: small per tab, unbounded (1,000 tabs in a long session:
+≈ 2,300 dead animations under the window, every `findChildren` of the window
+slower, ≈ 40–50 MB). **With interface effects off there is none** (Qt objects
+1,011 → 1,011 after the same cycles). Fix (one line, no visible change):
+`anim.finished.connect(anim.deleteLater)` and `deleteLater()` where a running
+fade is replaced (`anim.stop()` in the same function); the same pattern
+should be checked in `pop_in` (`window.py:2980`).
+
+### L-2 (D-like, confirmed): memory glibc keeps after it was freed
+
+Not a leak of I.K.E.'s objects but the effect is the same for the user: the
+main process grows with browsing and does not shrink (7.2, 7.3). After 5
+sites 146–189 MB, after the stress run of 21 more than 470 MB free inside the
+heap (`mallinfo`, before the probe's own trims). Cause and fix in 7.2–7.3.
+
+### Not leaks (checked)
+
+| Suspected | Result |
+|---|---|
+| Settings dialog | the last one closed stays (≈ 1,000 widgets, ≈ 3,600 Qt objects, ≈ 11 MB) until the next opening deletes it (`app.py:1334 _show`); 30 openings: no growth after the first. By design; it could be deleted on close (B) |
+| Private windows | 30 opened and closed: Qt objects flat after the first (its menus, 109 actions, made once) |
+| Bookmarks bar (fixed in 1.1.35) | 300 refreshes of every window: its actions stay at 3 (the fix holds) |
+| Logo pulses (fixed in 1.1.35) | no animation left between two pulses (the page's own counter, `drop()`) |
+| `shields.stats`, `closed_tabs`, `upgraded`, `lan_blocked` | per-host counters popped at each navigation; closed tabs capped at 25 (`window.py:1708`) |
+| Font check's profile | ⟨FONTCHECK⟩ |
+| Opening and closing a second window | main process +150 MB after it closed: allocator (L-2), not objects (Qt objects back to their count) |
+
+## 23. Confirmed redundant work
+
+| # | Where | What | Measured | Class |
+|---|---|---|---|---|
+| C-1 | `webview.py:181` and `:673` | the page's cosmetic filters (`blocker.cosmetic_css`, then the CSS sent to the page) are worked out on **`urlChanged` and again on `loadFinished`**: twice per navigation, and once more at every address change of a single-page site (YouTube, Reddit, X change it at every click) | 0.1–0.9 ms per call (first call of a session 12.6 ms), ≈ 31 KB of CSS and 1,072 selectors on news sites, sent with `runJavaScript` each time | C (small) |
+| C-2 | `darkengine.js:2334` | the four scheduled checks run whether or not the page changed since the previous one; `animations()` asks the whole document's animations each time | ≈ 4 % + 1.7 % of the Dark Engine's time in Speedometer; one forced style/layout pass each | C |
+| C-3 | `darkengine.py` install / `prepare` | the Dark Engine's 119 KB stays in the profile after dark mode is turned off, parsed in every document and frame, and returns at once | not measurable here (< 0.1 ms per frame, estimated) | C (cleanliness) |
+| C-4 | `consent.js:118-131` (the cookie-banner handler) | up to 24 attempts per document **and frame** (`setRunsOnSubFrames(True)`), each a `querySelectorAll` of up to 600 buttons with `innerText` (a layout), over ≈ 19 s, even in frames that can hold no banner (an ad's frame, a video player) | ⟨CONSENT⟩ | B |
+| C-5 | `tabpreview.py:44`, `pagefade.py:76` | a full-size read-back of the page (13.6 MB at 2560×1440, then copied again by `QImage::mirrored`) to make a thumbnail, or to keep the picture of the page being left | 8 ms each (1.1.23's own measure) and the transient blocks behind L-2 | B |
+| C-6 | `webview.py:181` (`urlChanged → _inject_cosmetics`) and the per-page `runJavaScript(_COLLECT_JS)` | the generic hiding rules are asked once per load (classes and ids of up to 6,000 elements); fine — but they are not asked again for content added later, while the per-URL CSS of C-1 is sent twice | — | C |
+
+What was looked for and **not** found:
+
+- **NPL and EPL do not do the same work twice.** At Kontrol/Maximum the
+  engine (fontconfig, NPL) removes the families pages must not find, and
+  fingerprint.js (EPL) masks only the names the engine can still find
+  (`fontcheck.findable()`, 321 names on this system): two different jobs. The
+  only shared input is the list of findable fonts, computed once and cached.
+- The same document is not processed twice by I.K.E.'s scripts: each profile
+  script runs once per document (Qt's injection), the Dark Engine guards itself
+  (`window.__ikeDE`).
+- The engine is not rebuilt when the settings are applied with the same lists
+  (1.0.3) and is shared by every tab and profile (one per session).
+
+## 24. Confirmed bottlenecks
+
+⟨BOTTLENECKS⟩
+
+## 25. Possible optimisations
+
+⟨OPTIMISATIONS⟩
+
+## 26. Overall estimate of recoverable resources
+
+⟨ESTIMATE⟩
+
+## 27. Risks and trade-offs
+
+⟨RISKS⟩
+
+## 28. Proposed optimisation roadmap
+
+⟨ROADMAP⟩
+
+## 29. Regression tests needed
+
+⟨TESTS⟩
+
+## 30. Conclusions
+
+⟨CONCLUSIONS⟩
