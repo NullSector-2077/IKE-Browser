@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.1.37
+
+### Lighter
+
+- **The cookie-banner handler works less on every page** (performance audit,
+  C-4). It looks for a banner up to 24 times in about 19 seconds; each time it
+  searched the whole page for the known platforms' buttons and read the text
+  of up to 600 buttons, even when nothing had changed since the time before.
+  Both looks now wait for a change of the page (a node added or removed, an
+  attribute changed, a style sheet or picture loaded, a transition or
+  animation started or ended, the window resized), and anyway come every
+  fourth time and at the last; the known platforms' shadow roots are looked
+  into every time, as before. Measured on 56 real sites: 17.5 ms of work per
+  page instead of 41.0 (the most costly page 187 ms instead of 534), the same
+  banners refused at the same moment, late banners too
+  (docs/review/performance-audit-1.1.35/consent-c4.md).
+
 ## 1.1.36
 
 ### Lighter: the open points of the performance audit of 1.1.35
