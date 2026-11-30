@@ -17,6 +17,8 @@ def _api(prs, versions, runs):
             return {"content": base64.b64encode(('__version__ = "%s"\n' % v).encode()).decode()}
         if path.startswith("repos/o/r/pulls?"):
             return prs
+        if path == "repos/o/r/releases/latest":
+            return {"tag_name": "v%s" % versions.get("published", versions["main"])}
         if path.startswith("repos/o/r/actions/runs?head_sha="):
             return {"workflow_runs": runs.get(path.split("head_sha=")[1].split("&")[0], [])}
         raise AssertionError(path)
@@ -88,3 +90,14 @@ def test_arch_linux_ending_last_is_still_the_release_round():
     assert rr.release_rounds("o/r", _api([_pr(7, "claude/x", "h7")], versions, arch)) == [(7, "1.1.36")]
     other = {"h7": [{"name": "Tests", "status": "completed"}, {"name": "ChatGPT fix guard", "status": "queued"}]}
     assert rr.release_rounds("o/r", _api([_pr(7, "claude/x", "h7")], versions, other)) == []
+
+
+def test_a_release_with_mains_own_version_not_published_yet_is_a_release_round():
+    """2026-11-30: AUTOMAT raised main to 1.1.36 first; the release's pull request then carried main's version and
+    AUTOMAT did not step aside. A version not published yet counts; one already published does not."""
+    prs = [_pr(282, "claude/perf", "h2")]
+    runs = {"h2": RUNNING}
+    waiting = {"main": "1.1.36", "h2": "1.1.36", "published": "1.1.35"}
+    assert rr.release_rounds("o/r", _api(prs, waiting, runs)) == [(282, "1.1.36")]
+    done = {"main": "1.1.36", "h2": "1.1.36", "published": "1.1.36"}
+    assert rr.release_rounds("o/r", _api(prs, done, runs)) == []
