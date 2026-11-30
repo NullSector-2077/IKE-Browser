@@ -315,18 +315,22 @@ def test_a_sandboxed_frame_gets_no_worker_from_a_file(run_ike, site):
 @pytest.mark.parametrize("level", ["strict", "maximum"])
 def test_every_context_finds_the_same_fonts(run_ike, site, level):
     """The fonts a script finds by measuring text: the same in the page, a
-    frame and every kind of worker (file, module, nested, blob), also once
+    frame, empty frames (by canvas and by their text, also after their font set
+    was cleared: 1.1.37) and every kind of worker (file, module, nested, blob), also once
     the font check has run (review round 3: its list held the engine's own
     name for monospace, "Monospace", and a worker's monospace then fell back
     to another font, so a worker no longer found Times New Roman)."""
     raw = {}
     got = run(run_ike, site, [("f", "http://localhost:%d/fonts.html")], level, gl=False, check=True, raw=raw)["f"]
     assert raw["findable"], raw                       # the check ran: its list is in use
-    for k in ("frame", "file", "module", "nested", "blob"):
+    for k in ("frame", "blank", "blank2", "blankCleared", "file", "module", "nested", "blob"):
         assert got[k]["fonts"] == got["page"]["fonts"], (k, got[k], got["page"])
         for g, v in got["page"]["generic"].items():      # the generic families: the same fonts
             # (a module worker has a seed of its own: its noise, 3 in a million, differs)
             assert abs(got[k]["generic"][g] - v) <= v * 1e-5, (k, g, got[k], got["page"])
+    # the text of the page and of empty frames (their masks made once for the page, 1.1.37): the same
+    for k in ("blankText", "blankClearedText"):
+        assert got[k] == got["pageText"] == got["page"]["fonts"], (k, got[k], got["pageText"], got["page"])
     assert "monospace" not in [n.lower() for n in raw["findable"]], raw["findable"]
     # Times New Roman is found only where a font answers for it (Liberation
     # Serif, ttf-liberation); without one it measures as its fallback and is

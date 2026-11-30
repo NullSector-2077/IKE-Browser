@@ -12,6 +12,30 @@ window.__run = async function () {
     addEventListener('message', function (e) { if (e.data && e.data.fontsFrame) ok(e.data.fontsFrame); });
     var f = document.createElement('iframe'); f.src = '/fontsf.html'; document.body.appendChild(f);
   }));
+  // empty frames (1.1.37, performance audit R-K1: they get the masks made for the page's own
+  // document): the same fonts by canvas and by the frame's own text, in two frames, and after the
+  // frame's font set was cleared (its masks are put back)
+  function blank() { var f = document.createElement('iframe'); document.body.appendChild(f); return f; }
+  function inText(doc) {
+    var span = doc.createElement('span'), widths = {};
+    span.style.cssText = 'font-size:72px;white-space:nowrap;position:absolute';
+    span.textContent = 'mmmmmmmmmmlli';
+    (doc.body || doc.documentElement).appendChild(span);
+    function width(fam) { span.style.fontFamily = fam; return span.getBoundingClientRect().width; }
+    var bases = ['monospace', 'serif'], base = {};
+    bases.forEach(function (b) { base[b] = width(b); });
+    var out = FONTS.filter(function (f) { return bases.some(function (b) { return width("'" + f + "', " + b) !== base[b]; }); });
+    span.remove();
+    return out;
+  }
+  var b1 = blank(), b2 = blank();
+  R.blank = found(b1.contentDocument.createElement('canvas').getContext('2d'));
+  R.blank2 = found(b2.contentDocument.createElement('canvas').getContext('2d'));
+  R.blankText = inText(b1.contentDocument);
+  R.pageText = inText(document);
+  b2.contentDocument.fonts.clear();
+  R.blankCleared = found(b2.contentDocument.createElement('canvas').getContext('2d'));
+  R.blankClearedText = inText(b2.contentDocument);
   R.file = await ask(new Worker('/fontsw.js'), 'go');
   R.module = await ask(new Worker('/fontsw.js', { type: 'module' }), 'go');
   R.nested = await ask(new Worker('/fontsw.js'), 'nested');
