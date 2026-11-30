@@ -112,3 +112,17 @@ can resume exactly here. The technical report is `REPORT.md` (same folder).
 Section 9 of REPORT.md, in its order. Pull requests of this round:
 `claude/evo-http-cache`, `claude/evo-memory-engine`,
 `claude/evo-safer-downloads`, and the report itself `claude/evo-report`.
+
+### 2026-11-30, second round (study only, the owner's instruction)
+
+- Split agreed with the performance session: memory and CPU are theirs; this
+  study sends them its findings (sent: REPORT 5.2, 10.8).
+- Done: I.K.E.'s own connections (10.1), trackers against 7 browsers (10.2),
+  preconnect (10.3, Qt limit), HSTS identifier (10.4, native fix tested),
+  Chromium 140 → 158 feature lag (10.5), Brave and LibreWolf (10.6, 10.8),
+  referrer (10.7, native fix tested). Proposals P-1 to P-9 in REPORT 11.
+- Not done, and why: Mullvad and Tor Browser benchmarks (HTTPS-only mode and
+  fingerprinting resistance make the local benchmarks meaningless here);
+  privacy test sites (the container's proxy re-terminates TLS); real GPU.
+- Next: the owner's choice among P-1 to P-9; then each as its own PR with a
+  test that fails without it.
