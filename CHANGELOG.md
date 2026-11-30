@@ -17,6 +17,36 @@
   banners refused at the same moment, late banners too
   (docs/review/performance-audit-1.1.35/consent-c4.md).
 
+### Dark Engine: marks drawn on shapes of their own
+
+The owner's report of 1.1.36: the numbers of a site's level badges (white on
+gold hexagons) were no longer white with the Dark Engine. A study of every way
+pages draw icons, badges, counters, pills, ticks, rings, stars and flags (80
+new pages in the technique catalogue, `tests/dark_engine/techniques_layers.py`,
+from the icon libraries' documentation and the problems other dark modes'
+users reported): 1.1.36 got 24 of them wrong, now 4 (docs/DARK-ENGINE.md,
+"Known limits"). The whole catalogue of 187 pages: 26 wrong before, 6 now.
+
+- **A badge drawn as one SVG keeps its colours** (a number on a gold hexagon,
+  a glyph on a light disc, a tick on a green circle, a calendar's day, a bar
+  with its value, in a `<symbol>` too): a mark on a shape of the same drawing
+  that reads worse than the page drew it is shown with the page's own colours,
+  its shape too, as a picture is. Drawings a page adds later (comments with
+  their badges) are looked at half a second after.
+- **Menus' bars, close crosses, slider dots, status dots, stepper lines and
+  switch knobs drawn as small boxes of colour stay visible**: their colour is
+  a mark's, made light as text is, not dark as a background (they were
+  invisible on the dark page). A counter with its number keeps its dark box.
+- **Small SVG drawings used as backgrounds** (a select's arrow, a close
+  button's cross) are made light when dark: with no size of their own they
+  were taken for large pictures and left dark.
+- **An icon cut by a mask whose colour another rule gives**, **an SVG
+  filter's tint** and **an SVG pattern** (a chart's hatched area: a white
+  field before) are made dark and readable.
+- Speed: Speedometer 3.1 over 8 rounds, the Dark Engine costs 10.9% (1.1.36:
+  9.2%, the difference within the rounds' spread; Dark Reader: 26.2%). Pages
+  load as fast as with 1.1.36 (Dark Reader: about twice the engine's time).
+
 ## 1.1.36
 
 ### Lighter: the open points of the performance audit of 1.1.35
