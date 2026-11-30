@@ -161,31 +161,38 @@ not affected).
 
 ### 7.1 One light page (the clean case)
 
-One tab with a light local page, 30 s after the start, 3 runs each (medians;
-the ranges are within ±5 MB unless noted). `raw/results`: `var/light_*`.
+One tab with a light local page, 30 s after the start, then 15 s at rest;
+every browser maximized at 2560×1440; 3 runs each (medians, per-run totals in
+brackets); `raw/results/final/light_*`.
 
-| | total PSS | main | main after `malloc_trim` | renderers (n) | glibc: in use / taken from the system |
+| | total PSS | main | renderers (n) | glibc in use | idle CPU, wake-ups/s |
 |---|---|---|---|---|---|
-| I.K.E. Balanced | **672.7** | 527.8 | 469.6 | 102.6 (2) | 316.4 / 379.6 MB |
-| I.K.E. without AdBlock (`comp_adblock`, `comp_consent` off) | 581.4 | 438.4 | 413.5 | 100.9 (2) | 280.0 / 305.6 |
-| I.K.E. Off | 657.5 | 526.6 | 461.1 | 88.8 (2) | 309.9 / 381.4 |
-| Minimal PyQt6 browser | **508.8** | 390.6 | 389.1 | 72.9 (1) | 276.0 / 278.7 |
-| Falkon (window ~1920×1080, see 5) | 515.7 | 394.9 | 390.0 | 75.5 (1) | 279.1 / 289.3 |
+| I.K.E. 1.1.35 Balanced | **635** (663, 635, 627) | 488 | 102.8 (2) | 318 MB | 0.0 %, 0.4 |
+| I.K.E., spare renderer off (`--disable-features=SpareRendererForSitePerProcess`) | 629 (639, 626, 629) | 490 | 91.5 (1) | 318 | 0.0 %, 0.3 |
+| Falkon 26.08.3 (its AdBlock on) | **570** (580, 570, 557) | 447 | 76.4 (1) | 321 | 0.3 %, 14.3 |
+| Minimal PyQt6 browser | **517** (517, 517, 504) | 397 | 73.1 (1) | 276 | 0.0 %, 0.3 |
 
-The minimal PyQt6 browser costs what Falkon costs: **Python and PyQt6 are not
-where the difference is** (the C++ Falkon and the Python minimal browser are
-within 7 MB). The 164 MB between I.K.E. and the same engine with nothing
-around it break down as follows (main process unless stated):
+The minimal PyQt6 browser costs less than Falkon: **Python and PyQt6 are not
+where the difference is.** Falkon's own AdBlock (EasyList) and features cost it
+≈ 50 MB over the bare engine; I.K.E.'s cost it ≈ 118 MB. An earlier batch
+(`var/light_*`, the same pages, Falkon's window then smaller) gave I.K.E. 673,
+Falkon 516, minimal 509 MB: in that batch glibc also kept 44–66 MB of freed
+memory in I.K.E.'s main process right after the start (`malloc_trim` gave it
+back), in the final batch 0.3 MB — the start-up share of L-2 depends on the
+run; the share that comes with browsing (7.2) appeared in every batch.
+
+What the ≈ 118 MB over the bare engine are (main process unless stated;
+variant runs of `var/`, tracemalloc and heaptrack of `anat*`, `ht/`):
 
 | Item | MB | How it was measured | Class |
 |---|---|---|---|
-| Memory freed but kept by glibc (not given back to the system) | **≈ 57** | `malloc_trim(0)` gives back 58 MB in I.K.E., 1–5 MB in Falkon / minimal | B (D-like: it grows with use, see 7.2) |
-| AdBlock engine (Rust, adblock-rust 0.13.6) | ≈ 26–30 | glibc in-use with and without AdBlock: 316 → 280 (36 MB with the scriptlet index); heaptrack: 30.4 MB peak inside `ike_adblock.abi3.so` | A/B |
+| AdBlock engine (Rust, adblock-rust 0.13.6) | ≈ 26–30 | glibc in use with and without AdBlock: 316 → 280 (36 MB with the scriptlet index); heaptrack: 30.4 MB peak inside `ike_adblock.abi3.so` | A/B |
 | Scriptlet index (Python dicts: 24,013 domains, 37,545 rules) | **14.4** | tracemalloc: `scriptlets.py:389` (`json.loads` of the 3.4 MB cache) | B |
-| Other Python of I.K.E. (271 modules, the interface's objects) | ≈ 20 | tracemalloc total 40.8 MB, of which 14.4 above and ≈ 5 of the test hook itself; the minimal browser's own Python ≈ 8 MB of PyQt6 | A/B |
-| Interface (Qt widgets, icons, styles, shield) | ≈ 5–10 | the rest of "main after trim" (469.6 − 413.5 − 389 + …) | A |
-| Chromium's spare renderer (Site Isolation keeps one warm) | ≈ 24 | a second renderer with no page in it (`--renderer-client-id=4`, 8 threads, 24.6 MB); ⟨NOSPARE⟩ | A/F |
-| I.K.E.'s page scripts in the page's renderer | ≈ 14 | Balanced 102.6 vs Off 88.8 (renderers); Kontrol/Maximum 108.0 | A/B (12) |
+| Other Python of I.K.E. (271 modules, the interface's objects) | ≈ 20 | tracemalloc total 40.8 MB, minus the 14.4 above and ≈ 5 of the test hook itself; the minimal browser's own Python ≈ 8 MB (PyQt6) | A/B |
+| Interface (Qt widgets, icons, styles, shield) | ≈ 10–15 | the rest of the main process after a trim | A |
+| Memory freed but kept by glibc | 0–66 | `malloc_trim(0)` at the end of each run (above) | B (L-2) |
+| Chromium's spare renderer (Site Isolation keeps one warm) | ≈ 6–11 | the run with it off: one renderer less, the page's own a little larger | A/F |
+| I.K.E.'s page scripts in the page's renderer | ≈ 14–19 | Balanced 102.6 vs Off 88.8 renderers (`var/`); Kontrol/Maximum 108.0 | A/B (12) |
 
 ### 7.2 After real browsing: the 250 MB
 
@@ -256,7 +263,7 @@ the main process at most. Load times of the five pages did not change
 | Python | interpreter + modules ≈ 11 MB of code objects (tracemalloc `importlib` 11.9 MB, enum classes of PyQt6 5.4 MB, shared with any PyQt6 program) |
 | PyQt6 | = the minimal browser: no difference with Falkon's C++ |
 | Qt WebEngine | ≈ 275 MB in use in the main process of every Qt WebEngine browser here (most of it the software renderer and the compositor; not representative of a GPU) |
-| AdBlock engine | ≈ 26–30 MB (Rust) + its transient at start (part of the 57 MB kept) |
+| AdBlock engine | ≈ 26–30 MB (Rust) + its transient at start (part of what glibc keeps, L-2) |
 | Filter lists | their text is not kept in memory: the engine is deserialised from its 29.5 MB cache; the text is read only for a rebuild |
 | Scriptlets | 14.4 MB of Python objects for 24,013 domains (most sites have none) |
 | Anti-fingerprinting | renderer side: ≈ 14 MB per light page at Balanced, ≈ 19 at Kontrol/Maximum; the script source 335 KB per document (12) |
@@ -267,7 +274,7 @@ the main process at most. Load times of the five pages did not change
 | Fonts | fontconfig 0.6 MB (heaptrack) |
 | Cache | 512 MB disk cache (on disk, not in memory) |
 | WebEngine profiles | one; the font check makes a second, off the record, at a first start (⟨FONTCHECK⟩) |
-| Renderer processes | one per site (Site Isolation) + one spare |
+| Renderer processes | one per site (Site Isolation) + one spare (≈ 6–11 MB) |
 | GPU process | none in Qt WebEngine (a thread of the main process) |
 | Background services | Plasma integration (D-Bus), the update check: no measurable memory |
 | Started early | the AdBlock engine and the scriptlet index at start (needed before the first request); the scriptlet index could be loaded per site instead (25) |
