@@ -1,0 +1,36 @@
+# Working notes (raw findings as they come; the report is written from these)
+
+## Environment
+- Ubuntu 24.04 container (host kernel 6.18.44), 4 vCPU Xeon @2.1 GHz (AVX2/AVX-512), 16 GB, no GPU, no /dev/dri.
+- Arch Linux bootstrap chroot, updated 2026-11-30: Python 3.14.10, PyQt6 6.12.1, PyQt6-WebEngine 6.140.1,
+  qt6-webengine 6.140.0 (Chromium 140.0.7339.264), Qt 6.12.1, KWin 6.8.3 (Wayland, virtual backend 2560x1440@60),
+  Mesa 26.3.1 llvmpipe (software GL), Falkon 26.08.3, Chromium 158.0.8127.88.
+- I.K.E.: the official package ike-browser-1.1.35-1-x86_64.pkg.tar.zst from the GitHub release (sha256 bf8b2e6d...),
+  installed with pacman -U; adblock-rust 0.13.6 inside ike_adblock 1.0.0.
+- Lists (downloaded by I.K.E. itself on 2026-11-30 03:53 UTC): EasyList 202611300344 (80108 lines), EasyPrivacy
+  202611300344 (57691), uBlock filters (43339), Quick fixes (591), Privacy (3672), Badware (7074), Unbreak (6096),
+  Online Malicious URL Blocklist (113992), Phishing URL Blocklist (40488), EasyList Italy 202611300342 (4261),
+  EasyList Cookie List (29386), uBlock Cookie notices (5804). Engine cache 29.5 MB, scriptlets cache 3.4 MB.
+- Env artefact: bare KWin (no plasmashell) crashes in XdgActivationV1Integration::requestToken ->
+  EffectsHandler::startupAdded when a client asks an activation token (I.K.E.'s activateWindow). Workaround for
+  every browser: QT_WAYLAND_DISABLED_INTERFACES=xdg_activation_v1. Not an I.K.E. bug.
+- Qt WebEngine runs the GPU service in the browser process (no gpu-process): its memory (llvmpipe here) is in "main".
+
+## Light page, 1 tab, 3 runs each, medians (MB PSS)
+| variant | total | main | main after trim | renderers (n) | trim saves | malloc in use | malloc system | idle wake/s |
+| default | 672.7 | 527.8 | 469.6 | 102.6 (2) | 58.3 | 316.4 | 379.6 | 0.4 |
+| falkon | 515.7 | 394.9 | 390.0 | 75.5 (1) | 4.9 | 279.1 | 289.3 | 14.3 |
+| minimal | 508.8 | 390.6 | 389.1 | 72.9 (1) | 1.3 | 276.0 | 278.7 | 0.3 |
+| noadblock | 581.4 | 438.4 | 413.5 | 100.9 (2) | 24.9 | 280.0 | 305.6 | 0.4 |
+| off | 657.5 | 526.6 | 461.1 | 88.8 | 65.6 | | | 0.4 |
+| kontrol | 678.9 | 528.4 | 483.5 | 108.0 | 44.5 | 330.9 | | 3.6 |
+| dark (IKE DE) | 678.2 | 531.1 | 474.0 | 104.8 | | | | 3.7 |
+- second renderer: --renderer-client-id=4, ~24 MB, no QWebEnginePage owns it (census: 1 page) -> spare renderer?
+- tracemalloc: 40.8 MB Python total; scriptlets.py:389 json.loads 14.4 MB (by_domain dict of the 3.4 MB cache).
+- heap timeline: free heap 22 MB at +1.5 s -> 64 MB at +3.7 s (after first page) and stays; trim -> PSS -54.
+  After 5 real sites: free 112-158 MB; trim gives back 117 MB of main PSS.
+- cosmetic_css runs on urlChanged AND loadFinished (webview.py:181, 673): twice per navigation + on every SPA URL change.
+- fontcheck.py:139: off-the-record profile kept after the check (page deleted, profile not).
+- newtab.html:917-972: logo pulse forever while visible (3 s pulse at ~17 steps/s, 2-3 s rest).
+- darkengine: installed in the profile at first dark page, never removed (darkengine.py install/prepare).
+- fingerprint.js 241 KB + cfg (PSL 35 KB, fonts 15 KB) injected in every document and frame (MainWorld, DocumentCreation).
