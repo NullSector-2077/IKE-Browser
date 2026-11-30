@@ -394,8 +394,8 @@ frame at Kontrol with 321 names (3.7 s more than Balanced for 31 documents;
 npl-review measured 12 MB and 36 ms of the page's own time with 588 names). That is the price of the font
 protection at Kontrol and Maximum, already known and accepted; it matters on
 pages with many frames (ads, embeds). It is not repeated work and stops when
-the page has loaded (0 % at rest after 25 s). Twenty such tabs at Kontrol:
-⟨IFRAMES20⟩.
+the page has loaded (0 % at rest after 25 s). Twenty such tabs at Kontrol: 4.1 GB of renderers against
+0.9 GB at Balanced and 0.6 GB Off (21.2).
 
 The other NPL candidates (one fallback name, ReduceHardwareConcurrency, the
 client hints switch) are owner decisions already documented in
@@ -631,7 +631,22 @@ browser maximized, the same settle time (40 + 2 s per tab), then 15 s at rest;
 
 ### 21.2 Twenty tabs of 30-frame pages (620 documents)
 
-⟨IFRAMES20⟩
+Same-site frames (a small styled document each), 120 s after the tabs were
+opened, then 20 s at rest; `raw/results/tabs3/iframes20_*`.
+
+| | total PSS | renderers (21) | main | CPU to load (all processes) | at rest |
+|---|---|---|---|---|---|
+| I.K.E. Off | 1455 | 615 | 805 | 17 s | 0.15 % |
+| I.K.E. Balanced | 1770 | 927 (**+0.5 MB per document**) | 808 | 26 s | 0.0 % |
+| I.K.E. Kontrol | **4933** | **4086** (**+5.6 MB per document**) | 812 | **111 s** | 0.05 % |
+| Minimal browser | 1449 | 551 (20) | 863 | 14 s | 0.10 % |
+
+At Kontrol (and Maximum, the same masks) each document and frame gets the
+font masks of fingerprint.js (`maskFonts`, 321 `FontFace` objects): ≈ 5.6 MB
+and ≈ 150 ms of CPU per document on this machine. It ends when the page has
+loaded (nothing at rest), but on pages made of frames it is by far the
+largest single cost of a protection level. On real sites it is partly paid
+back by the frames Kontrol and Maximum block (19).
 
 ### 21.3 Repeated operations
 
@@ -720,7 +735,7 @@ heap (`mallinfo`, before the probe's own trims). Cause and fix in 7.2–7.3.
 | C-1 | `webview.py:181` and `:673` | the page's cosmetic filters (`blocker.cosmetic_css`, then the CSS sent to the page) are worked out on **`urlChanged` and again on `loadFinished`**: twice per navigation, and once more at every address change of a single-page site (YouTube, Reddit, X change it at every click) | 0.1–0.9 ms per call (first call of a session 12.6 ms), ≈ 31 KB of CSS and 1,072 selectors on news sites, sent with `runJavaScript` each time | C (small) |
 | C-2 | `darkengine.js:2334` | the four scheduled checks run whether or not the page changed since the previous one; `animations()` asks the whole document's animations each time | ≈ 4 % + 1.7 % of the Dark Engine's time in Speedometer; one forced style/layout pass each | C |
 | C-3 | `darkengine.py` install / `prepare` | the Dark Engine's 119 KB stays in the profile after dark mode is turned off, parsed in every document and frame, and returns at once | not measurable here (< 0.1 ms per frame, estimated) | C (cleanliness) |
-| C-4 | `consent.js:118-131` (the cookie-banner handler) | up to 24 attempts per document **and frame** (`setRunsOnSubFrames(True)`), each a `querySelectorAll` of up to 600 buttons with `innerText` (a layout), over ≈ 19 s, even in frames that can hold no banner (an ad's frame, a video player) | ⟨CONSENT⟩ | B |
+| C-4 | `consent.js:118-131` (the cookie-banner handler) | up to 24 attempts per document **and frame** (`setRunsOnSubFrames(True)`), each a `querySelectorAll` of up to 600 buttons with `innerText` (a layout), over ≈ 19 s, even in frames that can hold no banner (an ad's frame, a video player) | not isolated: Balanced costs ≈ 15 ms of CPU per document more than Off while 620 frames load (fingerprint.js and this handler together, 21.2); nothing at rest | B |
 | C-5 | `tabpreview.py:44`, `pagefade.py:76` | a full-size read-back of the page (13.6 MB at 2560×1440, then copied again by `QImage::mirrored`) to make a thumbnail, or to keep the picture of the page being left | 8 ms each (1.1.23's own measure) and the transient blocks behind L-2 | B |
 | C-6 | `webview.py:181` (`urlChanged → _inject_cosmetics`) and the per-page `runJavaScript(_COLLECT_JS)` | the generic hiding rules are asked once per load (classes and ids of up to 6,000 elements); fine — but they are not asked again for content added later, while the per-URL CSS of C-1 is sent twice | — | C |
 
