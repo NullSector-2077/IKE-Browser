@@ -65,6 +65,43 @@ are agreed with the project owner; do not reopen them without asking.
 
 ## Owner's decisions
 
+- 2026-11-29, **the independent audit of AUTOMAT** (by ChatGPT, given by the owner as input, not as an
+  order; the owner's earlier directives come first; the owner's manual signature stays as it is). Points
+  checked against the code, and the decision on each:
+  - **A, ready to sign: done** (#263). `tools/release-gate.py` is the one rule of the release notice and
+    of `tools/publish.py`: tests, sandbox and Arch Linux, the last finished run of each, on exactly that
+    commit, none still running.
+  - **B, one round per version: done** (#258, #259, #264). A merge of a tested head takes its run
+    (`tools/same-tree.py`): only a single merge, only the same git tree, only a passed gate (never a
+    draft round alone), only results from the last 48 hours; anything else runs everything.
+  - **C, release priority: done** (#258, #263). AUTOMAT's rounds wait while a release's round runs (Tests,
+    Arch Linux and Security), at most 90 minutes, never stopped. The wait holds one runner: a concurrency
+    group would hold none, but GitHub cancels an older pending run when a newer one queues. Measured: a
+    release round peaks at 19 runners of GitHub's 20.
+  - **D, the Qt drill: in progress.** The last drill ended 0 of 6: the AIs undid each other's renames, and
+    two breaks are silent (no error names them). The recipe `upstream-renames` (#264) reads every rename
+    the release notes declare in the ordinary modules from both releases (B1, B2, B5, B6 on the drill's
+    own notes). The protected B4 and the semantic B3 stay with the AIs. Next: the drill again on 1.1.35,
+    then its results read before any new change.
+  - **E, the free AIs: mostly there.** Quotas are counted per provider and per model, and learned from the
+    providers' own answers (#262). Routing ranks providers by the fixes really merged (`automat-route`).
+    Still to do: the same per model, not only per provider.
+  - **F, recipes first: started** (#264). Next candidates only from real failures: signatures that lost an
+    argument; Python's removed APIs; a remembered fix re-applied with its line numbers moved.
+  - **G, simpler code: only with a measurable gain.** No refactoring for its own sake.
+  - **H, AUTOMAT repairing itself: a light form only.** A known-good copy of the tools, read from main,
+    already decides each run, and AIs never change tier B. To study: a check that the tools of the
+    automation still pass their own tests before a round, and a "last good" tag to go back to.
+  - **I, memory and ledger: started.** The ledger closes, with the reason, an update of a component
+    that left I.K.E. and an older version superseded by today's (not left open for 14 days). Next: the
+    AI work entries of failures main no longer has.
+  - **J, foresight: already in the daily and weekly checks** (components, Arch [testing], advisories).
+    Gaps are added when a real case shows one.
+  - **K, recovery when I.K.E. does not start: a study only.** It touches the start and the update channel,
+    so it waits for the owner's authorization.
+  - **L, proofs that the protections refuse: to extend.** The guard and automerge already have negative
+    tests. To add: a mutation round that weakens each rule on purpose and checks that a test catches it.
+
 - 2026-11-28, **no worker guard; Kontrol and Maximum told apart again**
   (the owner, after two feasibility studies, docs/review/worker-guard-study.md):
   no privileged DevTools channel or equivalent component, official Qt
@@ -300,9 +337,9 @@ are agreed with the project owner; do not reopen them without asking.
   private profile, `owner-check.sh` (`docs/DARK-ENGINE.md`). The branches
   `feature/1.1.29-dark-engine` and `experiment/ike-dark-engine` are kept by
   the owner: never delete them.
-- **AUTOMAT** (the maintenance session). Open: #250 (Gemini's free quota
-  counted per model, learned from Google's answers). Next: one AI caller in
-  place of five (simplification D). Waiting for the owner: the weekly Claude
+- **AUTOMAT** (the maintenance session). The audit of 2026-11-29 is in the
+  decisions above, with what is done and what comes next. The Qt drill runs
+  again on 1.1.35 (#265). Waiting for the owner: the weekly Claude
   session for tier B; the start-up rescue path in ike_boot.py.
 - AUTOMAT block 1 (2026-11-24, branch `automation/block1-priority`, merged):
   real updates may use all of the free quota, background work (the drill,
