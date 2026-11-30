@@ -611,11 +611,61 @@ above.
 
 ## 15. Interface
 
-⟨UI⟩
+The interface was driven through I.K.E.'s own methods (the hook), a plain page
+in front (no new tab page animating behind), with an event-loop probe in the
+interface thread (a 5 ms timer: a gap above 50 ms is a stall the user can
+feel); `raw/results/stress/uifront_*`.
+
+| Operation (count) | worst gap, effects on / off | stalls > 50 ms | CPU of the main process |
+|---|---|---|---|
+| Shield panel opened and closed (100) | 46 / 30 ms | 0 / 0 | 10 % |
+| Dark mode panel (100) | 46 / 22 ms | 0 / 0 | 11 % |
+| ☰ menu (100) | 14 / 20 ms | 0 / 0 | 8.5 % |
+| Every window refreshed: bookmarks bar, icons (300) | 7 / 7 ms | 0 / 0 | 26 % for 2 s |
+| New tab opened and closed (100) | 255 / 250 ms | 305 / 306 (≈ 3 per new tab) | 107 % |
+| Window resized (200, 40 ms apart) | 261 / 281 ms | 208 / 209 | 72 % |
+| Protection level changed (50) | 167 / 155 ms | 177 / 156 | 88 % (the page reloads) |
+| Dark mode on/off (25) | 216 / 237 ms | 96 / 107 (the page reloads) | 87–94 % |
+| Settings opened and closed (20) | **556 / 586 ms** | 29 / 31 | 43 % |
+| Private window opened and closed (20) | **446 / 420 ms** | 76 / 81 | 51–81 % |
+
+- Menus and panels are instant (no stall at all); the 1.1.23 and 1.1.35 work
+  on the toolbar and the bookmarks bar holds.
+- **Settings** builds ≈ 1,000 widgets at every opening (`dialogs.py`,
+  `SettingsDialog`): one stall of ≈ 0.6 s here, every time (R-UI1). A **new
+  private window** ≈ 0.4–0.45 s (a window, its toolbar and an off-the-record
+  profile).
+- New tab, resize, level and dark mode: the stalls are the engine's new
+  frames composited in software in the interface thread (F-1): on llvmpipe each
+  2560×1440 frame costs 50–250 ms. Not representative of a GPU; the same in
+  every Qt WebEngine browser.
+- The first dark mode on a site loads Dark Reader's lists (≈ 14,000 Python
+  objects, once: lazy, correct).
+- Window minimize/maximize: hidden pages stop drawing (10); restoring could
+  not be driven by the program on Wayland (4).
+- Tab previews: taken on hover or 0.6 s after a load (1.1.23), one read-back
+  each (C-5). Vertical and horizontal tabs, the bookmarks bar, the address bar
+  and its suggestions were not stress-tested one by one: no timer of theirs is
+  alive at rest (18), and the 300 refreshes of every window cover the
+  bookmarks bar.
 
 ## 16. Graphic effects
 
-⟨EFFECTS⟩
+The interface effects (`ui_effects`, Settings → Interface effects) are cheap
+**except two things**:
+
+| Effect | Cost found | Class |
+|---|---|---|
+| The new tab page's logo light (with the name under the logo and its lights) | ≈ 45 % of a core here and ≈ 490 wake-ups/s while shown; ≈ 37 MB of layers; stops when hidden (17) | B (R-NT2) |
+| Fade of a tab's icon, of the shield's, reload's and dark button's icons (`polish.fade_icon`) | **leaks** its animation and closures (L-1): +2 objects per tab, +1 per level change or dark toggle | D (R-L1) |
+| Menus' and panels' fade (`effects.fade_in`: one `_Fader` per popup, reused) | none measurable: worst gap 46 ms with effects against 30 without, no stall | A |
+| Page fade (`pagefade.py`) | one read-back of the page per navigation (13.6 MB transient, part of L-2) | B (R-M1 removes the memory part) |
+| The shield's interference animation, the octagon's confirmation, the lines of the counter, the digits | only while a state is shown and the button is visible; none at rest; 0 stalls when the shield is used 100 times | A |
+| Glass panes, shadows, transparency of the new tab page | part of the new tab page's frames (`backdrop-filter` over the fixed photo); nothing at rest without the logo's light | A |
+| Loading mark of tabs | only for loads over 0.15 s (1.1.23) | A |
+
+**With effects off everything else stays the same**: the same memory (± noise),
+the same responsiveness, no object growth at all (21.3).
 
 ## 17. New tab page
 
