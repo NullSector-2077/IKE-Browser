@@ -568,7 +568,7 @@ header reducer in the request check complete it.
 |---|---|
 | Speedometer 3.1 (≈ 300 documents, mostly frames) | Off **+5.6 %** over Balanced, in each of 5 paired rounds (+3.8 to +11.8) |
 | Renderer memory, one light page | Off 88.8 MB, Compatibility 91.1, **Balanced 102.6**, Kontrol 108.0, Maximum 108.1 (2 renderers each, the spare included) |
-| Renderer memory per tab | ⟨TABS-RENDERER⟩ |
+| Renderer memory per tab | ≈ 36–38 MB per tab of local pages against 27–31 for the minimal browser and Falkon: **+8–10 MB per tab** (21.1) |
 | Request check (`request_action`) | 11.5 µs per request in the interface thread (the whole interceptor ≈ 33 µs: 1.1.18's own measure) |
 | At rest | no timer of its own (no `setInterval`, no `requestAnimationFrame` in fingerprint.js); light page at Kontrol: 3.6 wake-ups/s (V8's idle tasks of a larger heap), 0 % CPU |
 
@@ -720,7 +720,13 @@ above.
 | Installed in the profile | at the first page made dark (`darkengine.prepare → site → install`); taken out only when Chromium's dark mode is chosen or the component is off (`darkengine.forget`): **after dark mode is turned off it stays installed**, its 119 KB parsed in every document and frame, returning at once (`reg[topHost]` empty). Not measurable in time here (< 0.1 ms per frame estimated); cleanliness more than speed |
 | Speedometer wall time | 85–100 s per run against 55 s without dark mode (the score counts only the measured parts; the engine also works between them) |
 
-⟨DARK-SITES⟩
+### 14.5 On the 57 real sites
+
+Balanced with the Dark Engine against Maximum and Off of the same morning
+(19): median load 2,536 ms (2,165–2,298 without), CPU per site 86.7 % (66.5 at
+Maximum, 81.2 at Balanced two hours later), PSS 1,125 MB. The engine adds
+≈ 0.3–0.4 s to the median load and a few points of CPU per site; scrolling
+stayed at 59 fps median (slow frames 327 against 304–311).
 
 ## 15. Interface
 
@@ -824,8 +830,9 @@ windows after 15 s of start; `raw/results/idle/nt_*`.
 - **The logo's light also costs ≈ 37 MB** of the renderer (185 → 222 MB):
   the layers of the animated strokes.
 - Clock and weather: at rest they wake once a minute (`newtab.html:869`,
-  1.1.23); not measurable. Edit mode, widgets, the 4K photo at other sizes:
-  ⟨NEWTAB-MORE⟩.
+  1.1.23); not measurable. The edit mode (with its 40 px blur layer) and the
+  widgets one by one were not measured separately; the photo at another size
+  was (below).
 
 **The photo at the screen's size, tried** (an experimental copy whose file is
 the same photo scaled to 2560×1440; logo light off to keep the runs quiet; 2
