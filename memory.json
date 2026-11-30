@@ -559,13 +559,12 @@
    {
     "attempt": 6,
     "date": "2026-11-30",
-    "detail": "",
+    "detail": "- Branch: automation/update/drill-qt - Commit: c0c7cc153790549b41517f1a12c1ebacf654e339 - The verified merge did not take it: ike/features.py: assignment to page.recentlyAudible (a person reads it)",
     "files": [
      "ike/features.py"
     ],
     "model": "gemini-3.5-flash-lite",
-    "outcome": "published",
-    "patch": "diff --git a/ike/features.py b/ike/features.py\nindex 45cfcf2..f226ed5 100644\n--- a/ike/features.py\n+++ b/ike/features.py\n@@ -1300,10 +1300,10 @@ class WindowFeatures:\n                 or view.pending_url or getattr(view, \"loading\", False)):\n             return False\n         page = view.page()\n-        audible = getattr(page, \"recentlyAudible\", getattr(page, \"isRecentlyAudible\", None))\n-        if (audible() if callable(audible) else False) or view.url().scheme() not in (\"http\", \"https\", \"file\"):\n+        audible = (page.recentlyAudible if hasattr(page, \"recentlyAudible\") else page.isRecentlyAudible)()\n+        if audible or view.url().scheme() not in (\"http\", \"https\", \"file\"):\n             return False\n-        discarded = getattr(QWebEnginePage.LifecycleState, \"Discarded\", None) or getattr(QWebEnginePage.LifecycleState, \"Evicted\")\n+        discarded = (QWebEnginePage.LifecycleState.Discarded if hasattr(QWebEnginePage.LifecycleState, \"Discarded\") else QWebEnginePage.LifecycleState.Evicted)\n         try:\n             page.setLifecycleState(discarded)\n         except Exception:\n@@ -1332,10 +1332,10 @@ class WindowFeatures:\n             return False\n         try:\n             page = v.page()\n-            audible = getattr(page, \"recentlyAudible\", getattr(page, \"isRecentlyAudible\", None))\n-            if (audible() if callable(audible) else False) or v.url().scheme() not in (\"http\", \"https\", \"file\"):\n+            audible = (page.recentlyAudible if hasattr(page, \"recentlyAudible\") else page.isRecentlyAudible)()\n+            if audible or v.url().scheme() not in (\"http\", \"https\", \"file\"):\n                 return False\n-            discarded = getattr(QWebEnginePage.LifecycleState, \"Discarded\", None) or getattr(QWebEnginePage.LifecycleState, \"Evicted\")\n+            discarded = (QWebEnginePage.LifecycleState.Discarded if hasattr(QWebEnginePage.LifecycleState, \"Discarded\") else QWebEnginePage.LifecycleState.Evicted)\n             page.setLifecycleState(discarded)\n             v.sleeping = True\n             return True\n",
+    "outcome": "merge-refused",
     "ph": "375d2b0b383e15b4",
     "provider": "Antigravity",
     "sig": "d5f11ae23364cda0",
@@ -681,6 +680,22 @@
     "sig": "f1c3aa1666b0e050",
     "summary": "",
     "task": "python"
+   },
+   {
+    "attempt": 7,
+    "date": "2026-11-30",
+    "detail": "",
+    "files": [
+     "ike/features.py"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "published",
+    "patch": "diff --git a/ike/features.py b/ike/features.py\nindex e16c212..c5616b4 100644\n--- a/ike/features.py\n+++ b/ike/features.py\n@@ -1300,9 +1300,7 @@ class WindowFeatures:\n                 or view.pending_url or getattr(view, \"loading\", False)):\n             return False\n         page = view.page()\n-        if not hasattr(page, \"recentlyAudible\") and hasattr(page, \"isRecentlyAudible\"):\n-            page.recentlyAudible = page.isRecentlyAudible\n-        if page.recentlyAudible() or view.url().scheme() not in (\"http\", \"https\", \"file\"):\n+        if (getattr(page, \"recentlyAudible\", None) or getattr(page, \"isRecentlyAudible\"))() or view.url().scheme() not in (\"http\", \"https\", \"file\"):\n             return False\n         discarded = getattr(QWebEnginePage.LifecycleState, \"Discarded\", None) or getattr(QWebEnginePage.LifecycleState, \"Evicted\")\n         try:\n@@ -1333,9 +1331,7 @@ class WindowFeatures:\n             return False\n         try:\n             page = v.page()\n-            if not hasattr(page, \"recentlyAudible\") and hasattr(page, \"isRecentlyAudible\"):\n-                page.recentlyAudible = page.isRecentlyAudible\n-            if page.recentlyAudible() or v.url().scheme() not in (\"http\", \"https\", \"file\"):\n+            if (getattr(page, \"recentlyAudible\", None) or getattr(page, \"isRecentlyAudible\"))() or v.url().scheme() not in (\"http\", \"https\", \"file\"):\n                 return False\n             discarded = getattr(QWebEnginePage.LifecycleState, \"Discarded\", None) or getattr(QWebEnginePage.LifecycleState, \"Evicted\")\n             page.setLifecycleState(discarded)\n",
+    "ph": "400db0aba7e7f188",
+    "provider": "Antigravity",
+    "sig": "f1c3aa1666b0e050",
+    "summary": "Corretto l'uso di recentlyAudible in ike/features.py senza alterare le righe protette n\u00e9 assegnare attributi a page.recentlyAudible. _(Una riserva (Antigravity / gemini-3.8-flash) ha preparato una correzione.)_ **Riserve: Una riserva (Antigravity / gemini-3.8-flash) ha preparato ",
+    "task": "python"
    }
   ],
   "automation/update/drill-qt@f285ed380e897a13": [
@@ -786,10 +801,10 @@
    "since": "2026-11-28"
   },
   "automation/update/drill-qt": {
-   "at": "2026-11-30T02:54:50Z",
+   "at": "2026-11-30T02:59:21Z",
    "date": "2026-11-30",
    "n": 0,
-   "sig": "d5f11ae23364cda0",
+   "sig": "f1c3aa1666b0e050",
    "since": "2026-11-30"
   },
   "automation/update/lists-2026-11-22": {

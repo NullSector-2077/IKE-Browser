@@ -571,14 +571,14 @@
     "Antigravity": {
      "by": {
       "automation/update/drill-qt": {
-       "requests": 29,
-       "tokens": 1481848
+       "requests": 32,
+       "tokens": 1590627
       }
      },
      "classes": {
       "4": {
-       "requests": 29,
-       "tokens": 1481848
+       "requests": 32,
+       "tokens": 1590627
       }
      },
      "observed": {
@@ -589,17 +589,17 @@
        "window": "day"
       }
      },
-     "requests": 29,
+     "requests": 32,
      "spent": "",
-     "tokens": 1481848
+     "tokens": 1590627
     }
    },
    "runs": 0
   },
   "2026-11-30": {
-   "answered": 10,
+   "answered": 11,
    "answered_for": {
-    "automation/update/drill-qt": 10
+    "automation/update/drill-qt": 11
    },
    "no_provider": 1,
    "providers": {
@@ -619,7 +619,7 @@
      "tokens": 0
     }
    },
-   "runs": 11,
+   "runs": 12,
    "unasked": {
     "automation/update/drill-qt": 1
    }
