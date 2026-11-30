@@ -920,7 +920,7 @@ def decide(run, failed_jobs, open_fix_pr, open_issues=(), now=None):
                     allow_adblock="true" if (kind == "update" and run.get("_engine_update")) else "false")
         if kind == "builder":
             plan.update(mode="builder", builder=target[len(BUILDER_PREFIX):])
-        # an AUTOMAT drill may have its own number per day (its scenario's attempts_per_day, at most 12)
+        # an AUTOMAT drill may have its own number per day (its scenario's attempts_per_day, at most 32)
         cap = _tool("automat-drill").attempts_for(target, ISOLATED_ATTEMPTS)
         if not new_branch and today >= cap:
             plan.update(action="retry", reason="today's %d automatic fixes, each with a fresh context and "

@@ -171,6 +171,10 @@ EXPECTED_SKIPS = (
     # the print window's QtPdf (PKGBUILD depends, 1.1.33): Arch's python-pyqt6-pdf, not in the pip set
     (r"^python-pyqt6-pdf is not installed here \(an Arch package: arch\.yml installs it",
      "arch.yml installs the package's depends and runs it"),
+    # 2026-11-30, three real updates (#274, #275, #276) kept for a person: the engine's spell check needs Arch's
+    # hunspell dictionaries (tests/test_spelling.py); arch.yml installs hunspell-en_us and hunspell-it and runs it
+    (r"^no [a-z]{2}_[A-Z]{2}\.bdic in ",
+     "arch.yml installs hunspell-en_us and hunspell-it and runs it in its Tests of the installed package (Arch)"),
     (r"^optional dependency [a-z0-9+._-]+ is not installed here \(an AUR package: no check of GitHub installs it",
      "never: an AUR package no check can install; said as not verified (the owner's own system)"),
 )
