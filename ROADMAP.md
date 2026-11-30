@@ -83,6 +83,8 @@ are agreed with the project owner; do not reopen them without asking.
     the release notes declare in the ordinary modules from both releases (B1, B2, B5, B6 on the drill's
     own notes). The protected B4 and the semantic B3 stay with the AIs. Next: the drill again on 1.1.35,
     then its results read before any new change.
+    For it, the drill may make 16 automatic attempts a day instead of 8 (the owner, 2026-11-30): back to
+    8 (`tools/automat-drill.json`) once the drill is passed.
   - **E, the free AIs: mostly there.** Quotas are counted per provider and per model, and learned from the
     providers' own answers (#262). Routing ranks providers by the fixes really merged (`automat-route`).
     Still to do: the same per model, not only per provider.
