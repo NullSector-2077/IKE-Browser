@@ -16,6 +16,12 @@
   octagon's pulses, the lines' light and the number changing 4 times a
   second): 7.2-7.3 % of a processor before, 4.9-6.2 % now; the octagon's
   pulses and the lines' light together 4.7-5.0 % before, 3.8-5.1 % now.
+  And the shield's button now paints the address field's own background
+  under itself, so a picture of its effects no longer repaints the
+  address field and the toolbar behind it (the same look, pixel for
+  pixel, light and dark): every effect on, 5.0-5.9 % before, 4.3-4.7 %
+  now; the number turning with the lines' light 3.5-3.6 % before,
+  2.6-2.9 % now.
 
 ## 1.1.36
 
