@@ -1,6 +1,13 @@
 # Performance audit of I.K.E. 1.1.35 — files
 
 - `studio-ike-performance-audit.md` — the report.
+- `open-points-1.1.36.md` — the four points the report left open (R-K1,
+  R-EPL1, R-PV1, R-UI1), studied and measured before and after (1.1.36);
+  its scripts: `scripts/rk1.sh`, `epl.sh`, `ui1.sh`, `queue5.sh`, `trail.sh`,
+  `webp*.sh`, `webp_half.py`, `scripts/hooks/` (`fpprof`, `frames_load`,
+  `pagejs`, `settings_prof`, `settings_cprof`, `grab_prof`, `trail`,
+  `newtab_anim`) and `scripts/pages/` (`masktime.html`, `xrealm.html`,
+  `trackers.html`).
 - `raw/NOTES-working.md` — the notes taken while measuring, in order.
 - `raw/sites-table.md` — the 57 real sites, every browser and level.
 - `raw/environment.txt` — versions of the test system.
@@ -31,4 +38,5 @@
   requests, canvas + animations); Speedometer 3.1 is the `release/3.1` branch
   of WebKit/Speedometer served locally.
 
-Nothing here is part of the browser; nothing of I.K.E. was modified.
+Nothing here is part of the browser; the study itself modified nothing of I.K.E.
+(the changes it led to are in the CHANGELOG).
