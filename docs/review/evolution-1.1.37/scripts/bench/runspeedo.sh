@@ -15,8 +15,8 @@ for r in $ROUNDS; do
       ike137-kontrol) args="ike --app /work/ike --hook /opt/audit/hooks/speedo2.py --urls about:blank --settings {\"shield_level\":\"strict\"}" ;;
       ike137-max) args="ike --app /work/ike --hook /opt/audit/hooks/speedo2.py --urls about:blank --settings {\"shield_level\":\"maximum\"}" ;;
       ike137-maxdark) args="ike --app /work/ike --hook /opt/audit/hooks/speedo2.py --urls about:blank --settings {\"shield_level\":\"maximum\"}"; XENV=DARK=ike ;;
-      chromium) export CHROME_OZONE=--ozone-platform=x11; args="chromium --urls $url" ;;
-      firefox) args="firefox --urls $url"; XENV=MOZ_ENABLE_WAYLAND=0 ;;
+      chromium|brave) export CHROME_OZONE=--ozone-platform=x11; args="$c --urls $url" ;;
+      firefox|librewolf|mullvad|tor) args="$c --urls $url"; XENV=MOZ_ENABLE_WAYLAND=0 ;;
       falkon) args="falkon --urls $url" ;;
     esac
     SPEEDO_URL=$url DONE_FILE=$done_f python3 /opt/audit/bin/bench.py $args --settle 600 $OUT/$tag.json --env SPEEDO_URL=$url DONE_FILE=$done_f $XENV > $OUT/$tag.txt 2>&1 &
