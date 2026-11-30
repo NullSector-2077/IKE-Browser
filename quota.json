@@ -597,9 +597,9 @@
    "runs": 0
   },
   "2026-11-30": {
-   "answered": 13,
+   "answered": 14,
    "answered_for": {
-    "automation/update/drill-qt": 13
+    "automation/update/drill-qt": 14
    },
    "no_provider": 1,
    "providers": {
@@ -607,47 +607,47 @@
      "account": "free",
      "by": {
       "automation/update/drill-qt": {
-       "requests": 10,
-       "tokens": 306576
+       "requests": 14,
+       "tokens": 416054
       }
      },
      "classes": {
       "4": {
-       "requests": 10,
-       "tokens": 306576
+       "requests": 14,
+       "tokens": 416054
       }
      },
      "observed": {
       "requests": {
        "limit": 50,
-       "mark": 10,
+       "mark": 14,
        "window": "day"
       }
      },
-     "requests": 10,
+     "requests": 14,
      "spent": "",
-     "tokens": 306576
+     "tokens": 416054
     },
     "Z.AI": {
      "by": {
       "automation/update/drill-qt": {
-       "requests": 14,
-       "tokens": 282893
+       "requests": 22,
+       "tokens": 328731
       }
      },
      "classes": {
       "4": {
-       "requests": 14,
-       "tokens": 282893
+       "requests": 22,
+       "tokens": 328731
       }
      },
      "observed": {},
-     "requests": 14,
+     "requests": 22,
      "spent": "",
-     "tokens": 282893
+     "tokens": 328731
     }
    },
-   "runs": 14,
+   "runs": 15,
    "unasked": {
     "automation/update/drill-qt": 1
    }
