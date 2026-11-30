@@ -337,9 +337,15 @@ class Interference(QObject):
         glow = stroke * (max(st.glow for st in STYLES.values()) + 0.6)
         m = max(1.0, glow - (r.width() - side) / 2 - stroke / 2 + 1)
         b.update(r.adjusted(-m, -m, m, m).toAlignedRect())
-        if getattr(b, "_trail_at", None) is not None and hasattr(b, "_trail_area"):
-            b.trail_frames = getattr(b, "trail_frames", 0) + 1
-            b.update(b._trail_area())             # the rails' light, in the same repaint (1.1.37)
+        if hasattr(b, "_effects_area"):
+            # the number's turning wheels and the rails' light, in the same repaint (1.1.37)
+            if getattr(b, "_trail_at", None) is not None:
+                b.trail_frames = getattr(b, "trail_frames", 0) + 1
+            if getattr(b, "_roll_from", None):
+                b.roll_frames = getattr(b, "roll_frames", 0) + 1
+            area = b._effects_area()
+            if not area.isEmpty():
+                b.update(area)
 
     def drives_frames(self):
         """Are the pulses' pictures being made now (they then paint the rails' light too)?"""
