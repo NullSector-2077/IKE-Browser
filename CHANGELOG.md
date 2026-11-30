@@ -21,7 +21,13 @@
   address field and the toolbar behind it (the same look, pixel for
   pixel, light and dark): every effect on, 5.0-5.9 % before, 4.3-4.7 %
   now; the number turning with the lines' light 3.5-3.6 % before,
-  2.6-2.9 % now.
+  2.6-2.9 % now. The number's wheels and the lines' light now move on one
+  clock at 24 pictures a second (their animations woke the program at
+  every frame of the screen, 60 a second); a repaint draws only the parts
+  it reaches; the number at rest is one picture made once; the points
+  along the octagon's rim and the lines' shape are worked out once, not at
+  every picture; and the octagon's trail is drawn in 12 pieces on every
+  screen (24 on a scaled one before), the same look.
 
 ## 1.1.36
 

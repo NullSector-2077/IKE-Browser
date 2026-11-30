@@ -303,7 +303,18 @@ class ShieldButton(QToolButton):
     RAIL_CUT = 3                   # px of the rails' ends cut at 45 degrees
     RAIL_SPACE = 4                 # px between the octagon's rim and the rails (1.1.33; 1.1.34: two more, the owner)
 
+    def _geometry_key(self):
+        return (self.width(), self.height(), self.iconSize().height(), len(self.shown_text()) if self.text() else 0,
+                self.isRightToLeft(), self.devicePixelRatioF())
+
     def rails(self):
+        """The rails, worked out once for each size and number's width (1.1.37: at every picture before)."""
+        key = self._geometry_key()
+        if getattr(self, "_rails_cache", (None,))[0] != key:
+            self._rails_cache = (key, self._make_rails())
+        return self._rails_cache[1]
+
+    def _make_rails(self):
         """The two rails (1.1.33, the owner's choice "A" of the preview): the octagon's
         rim goes on, above and below the number, as far as its first figure, the
         ends cut at 45 degrees as the logo's letters. Each rail starts RAIL_SPACE pixels
@@ -387,21 +398,18 @@ class ShieldButton(QToolButton):
             self._trail_wake()
         if old == new or not new or not self._rolling_on():
             return
-        from PyQt6.QtCore import QVariantAnimation
-        anim = getattr(self, "_roll", None)
-        if anim is None:
-            anim = self._roll = QVariantAnimation(self)
-            anim.setStartValue(0.0)
-            anim.setEndValue(1.0)
-            anim.valueChanged.connect(self._roll_frame)
-            anim.finished.connect(self._roll_done)
-        anim.stop()
+        import time
         self._wheels = self._wheels_for(old, new)
         steps = max((len(w) - 1 for w in self._wheels.values()), default=1)
-        anim.setDuration(self.ROLL_MS + self.ROLL_STEP_MS * max(0, steps - 1))
+        self._roll_ms = self.ROLL_MS + self.ROLL_STEP_MS * max(0, steps - 1)
         self._roll_from = old or " "
         self._roll_at = 0.0
-        anim.start()
+        self._roll_t0 = time.monotonic()
+        self._fx_start()
+
+    def rolling(self):
+        """Is the number turning now?"""
+        return bool(getattr(self, "_roll_from", None))
 
     def _wheels_for(self, old, new):
         """For each place (counted from the right) whose figure changes: the figures its wheel shows,
@@ -433,18 +441,6 @@ class ShieldButton(QToolButton):
         app = getattr(self.window(), "app", None)
         config = getattr(app, "config", None)
         return config is not None and self.isVisible() and polish.moving(config, "shield_roll")
-
-    def _roll_frame(self, v):
-        import time
-
-        now = time.monotonic()
-        self._roll_at = float(v)
-        self._effects_frame(now, self._roll_at >= 1.0)
-
-    def _roll_done(self):
-        self._roll_from = None
-        side = min(self.width(), self.height(), self.iconSize().height())
-        self.update(self._count_area(self.icon_rect().x(), side, self.isRightToLeft()))
 
     # 1.1.34 (the owner): a light runs along the rails, as along the logo's circuits, there and straight
     # back in one run, then two seconds of rest, in the colour of the protection level. Only the run
@@ -481,30 +477,12 @@ class ShieldButton(QToolButton):
             self._trail_timer.start(400)
 
     def _trail_run(self):
-        from PyQt6.QtCore import QVariantAnimation
+        import time
         if not self._trail_on():
             return                        # asleep until the number, the level or the window wakes it
-        anim = getattr(self, "_trail", None)
-        if anim is None:
-            anim = self._trail = QVariantAnimation(self)
-            anim.setStartValue(0.0)
-            anim.setEndValue(1.0)
-            anim.setDuration(self.TRAIL_MS * 2)          # there, then straight back
-            anim.valueChanged.connect(self._trail_frame)
-            anim.finished.connect(self._trail_done)
         self._trail_at = 0.0
-        anim.start()
-
-    def _trail_frame(self, v):
-        import time
-
-        now = time.monotonic()
-        self._trail_at = float(v)
-        # 1.1.37 (the owner: less processor time): while the pulses run round the octagon, their own pictures
-        # (24 a second) paint the rails' light too, in the same repaint; before, the two clocks (24 and 30 a
-        # second) made about 38 repaints of the address field a second. Alone, 24 pictures a second as well
-        # the last picture of a run is always drawn (1.1.35: one skipped there made the light seem to stop early)
-        self._effects_frame(now, self._trail_at >= 1.0)
+        self._trail_t0 = time.monotonic()
+        self._fx_start()
 
     def _effects_area(self):
         """What the number's moving effects need painted again now: the wheels' part while they turn, the
@@ -518,33 +496,65 @@ class ShieldButton(QToolButton):
             area = area.united(self._trail_area())
         return area
 
-    def _effects_frame(self, now, last=False):
-        """One clock for the number's effects (1.1.37, the owner: less processor time): the turning wheels
-        and the rails' light are painted together, 24 pictures a second, in one repaint; while the pulses
-        run round the octagon, their own pictures paint them (interference._update). Before, three clocks
-        (24, 30 and 30 a second) each asked for its own repaint of the address field. A last picture is
-        always drawn."""
+    def _fx_start(self):
+        """One clock for the number's effects (1.1.37, the owner: at most 2 % of a processor with every
+        effect on): the turning wheels and the rails' light are moved on and painted together, FRAME_MS
+        apart, in one repaint; while the pulses run round the octagon, their own pictures paint them
+        (interference._update). Before, each effect had an animation that woke the program at every frame
+        of the screen (60 a second) and asked for its own repaint of the address field."""
+        from PyQt6.QtCore import QTimer
+
         from . import interference
-        anim = getattr(self, "interference", None)
-        if not last and anim is not None and anim.drives_frames():
-            return
-        if not last and now - getattr(self, "_fx_painted", -1e9) < interference.FRAME_MS / 1000:
-            return
-        self._fx_painted = now
+        if getattr(self, "_fx_timer", None) is None:
+            self._fx_timer = QTimer(self)
+            self._fx_timer.setInterval(interference.FRAME_MS)
+            self._fx_timer.timeout.connect(self._fx_tick)
+        if not self._fx_timer.isActive():
+            self._fx_timer.start()
+
+    def _fx_advance(self, now):
+        """Moves the effects on to now; ends those that are over. Returns the part to paint again."""
+        from PyQt6.QtCore import QRect
+        done = QRect()
+        if getattr(self, "_trail_at", None) is not None:
+            self._trail_at = min(1.0, (now - self._trail_t0) * 1000 / (self.TRAIL_MS * 2))
+            if self._trail_at >= 1.0:
+                done = done.united(self._trail_area())
+                self._trail_done()
+        if self.rolling():
+            self._roll_at = min(1.0, (now - self._roll_t0) * 1000 / self._roll_ms)
+            if self._roll_at >= 1.0:
+                side = min(self.width(), self.height(), self.iconSize().height())
+                done = done.united(self._count_area(self.icon_rect().x(), side, self.isRightToLeft()))
+                self._roll_from = None
         if getattr(self, "_trail_at", None) is not None:
             self.trail_frames = getattr(self, "trail_frames", 0) + 1
-        if getattr(self, "_roll_from", None):
+        if self.rolling():
             self.roll_frames = getattr(self, "roll_frames", 0) + 1
-        area = self._effects_area()
+        return done.united(self._effects_area())
+
+    def _fx_tick(self):
+        import time
+        anim = getattr(self, "interference", None)
+        if anim is not None and anim.drives_frames():
+            return                                    # the pulses' own pictures move and paint them
+        area = self._fx_advance(time.monotonic())
         if not area.isEmpty():
             self.update(area)
+        if getattr(self, "_trail_at", None) is None and not self.rolling():
+            self._fx_timer.stop()
 
     def _trail_done(self):
         self._trail_at = None
         self._trail_timer.start(self.TRAIL_REST)            # the rest, then the next run
-        self.update(self._trail_area())
 
     def _trail_area(self):
+        key = self._geometry_key()
+        if getattr(self, "_trail_area_cache", (None,))[0] != key:
+            self._trail_area_cache = (key, self._make_trail_area())
+        return self._trail_area_cache[1]
+
+    def _make_trail_area(self):
         """What a step of the light paints again: the number's part and the whole of both rails with the
         light's soft edge (1.1.35, the owner: a dot of light stayed. The rails' octagon end and the light's
         round edge reach past the number's part, towards the octagon: what was drawn there, when the
@@ -661,14 +671,20 @@ class ShieldButton(QToolButton):
         side = min(self.width(), self.height(), self.iconSize().height())
         rtl = self.isRightToLeft()
         x = self.icon_rect().x()
-        pm = self.icon().pixmap(QSize(side, side), self.devicePixelRatioF())
-        p.drawPixmap(QPointF(x, (self.height() - pm.deviceIndependentSize().height()) / 2), pm)
-        anim = getattr(self, "interference", None)
-        if anim is not None and anim.style is not None:
-            # I.K.E. Interference (1.1.32): over the octagon's own rim, never over its letter
-            polygon, _side, stroke = octagon(self.icon_rect(), TOOLBAR_SHIELD_GROW)
-            anim.paint(p, polygon, stroke)
-        if self.text():
+        # 1.1.37 (the owner: at most 2 % of a processor with every effect on): only the parts the repaint
+        # reaches are drawn (a step of the rails' light leaves the octagon alone, a step of the pulses
+        # the number), and the number at rest is one picture made once
+        dirty = event.rect()
+        icon_r = self.icon_rect().toAlignedRect().adjusted(-side // 2, -side // 2, side // 2, side // 2)
+        if dirty.intersects(icon_r):
+            pm = self.icon().pixmap(QSize(side, side), self.devicePixelRatioF())
+            p.drawPixmap(QPointF(x, (self.height() - pm.deviceIndependentSize().height()) / 2), pm)
+            anim = getattr(self, "interference", None)
+            if anim is not None and anim.style is not None:
+                # I.K.E. Interference (1.1.32): over the octagon's own rim, never over its letter
+                polygon, _side, stroke = octagon(self.icon_rect(), TOOLBAR_SHIELD_GROW)
+                anim.paint(p, polygon, stroke)
+        if self.text() and dirty.intersects(self._trail_area()):
             self._paint_rails(p)
             self._paint_trail(p)
 
@@ -681,13 +697,39 @@ class ShieldButton(QToolButton):
             left = self.count_start()
             colour = self.count_colour()
             cyber = cyberfont.usable(text, px)
+            if not cyber:
+                p.setPen(self.palette().color(QPalette.ColorRole.ButtonText))
+            old = getattr(self, "_roll_from", None) or ""
+            t = getattr(self, "_roll_at", 1.0) if old else 1.0
+            wheels = getattr(self, "_wheels", {}) if t < 1.0 else {}
+            if not wheels:
+                dpr = self.devicePixelRatioF()
+                key = (text, px, cell, colour.rgba(), dpr, self.width(), self.height(), rtl, cyber, p.font().key())
+                if getattr(self, "_still_key", None) != key:
+                    still = QPixmap(max(1, round(self.width() * dpr)), max(1, round(self.height() * dpr)))
+                    still.setDevicePixelRatio(dpr)
+                    still.fill(Qt.GlobalColor.transparent)
+                    q = QPainter(still)
+                    q.setRenderHints(p.renderHints())
+                    q.setFont(p.font())
+                    q.setPen(p.pen())
+                    self._draw_count(q, text, px, cell, left, colour, cyber, {}, 1.0)
+                    q.end()
+                    self._still_key, self._still = key, still
+                p.drawPixmap(0, 0, self._still)
+                p.end()
+                return
+            self._draw_count(p, text, px, cell, left, colour, cyber, wheels, t)
+        p.end()
+
+    def _draw_count(self, p, text, px, cell, left, colour, cyber, wheels, t):
+        """The number: its figures, the turning wheels' figures when they turn."""
+        if text:
+            from . import cyberfont
             fm = p.fontMetrics()
             if not cyber:
                 p.setPen(self.palette().color(QPalette.ColorRole.ButtonText))
                 baseline = self.height() / 2 - QFontMetricsF(p.font()).tightBoundingRect(text).center().y()
-            old = getattr(self, "_roll_from", None) or ""
-            t = getattr(self, "_roll_at", 1.0) if old else 1.0
-            wheels = getattr(self, "_wheels", {}) if t < 1.0 else {}
             if wheels:
                 p.save()                          # the wheels turn between the rails only
                 p.setClipRect(QRectF(0, self.height() / 2 - px * 0.8, self.width(), px * 1.6))
@@ -732,7 +774,6 @@ class ShieldButton(QToolButton):
             p.setOpacity(1.0)
             if wheels:
                 p.restore()
-        p.end()
 
 
 class ShieldPanel(QWidget):

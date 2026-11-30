@@ -41,6 +41,7 @@ from PyQt6.QtGui import QColor, QPainter, QPainterPath, QPen, QRadialGradient
 
 FRAME_MS = 42                    # about 24 pictures a second
 SEGMENTS = 12                    # pieces of each trail
+POINTS = 720                     # points along the rim, worked out once
 TRAIL_WEIGHT = 1.3               # how thick the trail is, of its drawn width
 MEET_WIDTH = 0.07                # of a cycle, around each meeting
 BLEND_MS = 600                   # from one style to another
@@ -337,13 +338,9 @@ class Interference(QObject):
         glow = stroke * (max(st.glow for st in STYLES.values()) + 0.6)
         m = max(1.0, glow - (r.width() - side) / 2 - stroke / 2 + 1)
         b.update(r.adjusted(-m, -m, m, m).toAlignedRect())
-        if hasattr(b, "_effects_area"):
-            # the number's turning wheels and the rails' light, in the same repaint (1.1.37)
-            if getattr(b, "_trail_at", None) is not None:
-                b.trail_frames = getattr(b, "trail_frames", 0) + 1
-            if getattr(b, "_roll_from", None):
-                b.roll_frames = getattr(b, "roll_frames", 0) + 1
-            area = b._effects_area()
+        if hasattr(b, "_fx_advance"):
+            # the number's turning wheels and the rails' light, moved on and in the same repaint (1.1.37)
+            area = b._fx_advance(time.monotonic())
             if not area.isEmpty():
                 b.update(area)
 
@@ -362,7 +359,14 @@ class Interference(QObject):
                 path.lineTo(polygon[i])
             path.closeSubpath()
             self._path_key, self._path = key, path
+            # the points along it, worked out once (1.1.37: pointAtPercent at every piece of every trail,
+            # every picture, was most of the pulses' cost)
+            self._points = [path.pointAtPercent(i / POINTS) for i in range(POINTS)]
         return self._path
+
+    def _at(self, frac):
+        """The point frac of the way round the rim (from _rim's table)."""
+        return self._points[int(round(frac * POINTS)) % POINTS]
 
     @staticmethod
     def _alpha(colour, a):
@@ -429,7 +433,7 @@ class Interference(QObject):
         per style, strength and size, not at every picture."""
         key = (s.colour.rgba(), round(s.trail_alpha, 3), round(k, 3), round(stroke, 3))
         if self._pens[0] != key:
-            n = SEGMENTS if stroke < 3 else SEGMENTS * 2       # a smooth trail on a big octagon too
+            n = SEGMENTS                                     # 1.1.37: 12 on a big octagon too (24 before)
             pens = []
             for i in range(1, n + 1):
                 fade = 1.0 - i / (n + 1)
@@ -440,15 +444,15 @@ class Interference(QObject):
 
     def _pulse(self, p, path, head, direction, stroke, k, bump, s):
         # the trail: short pieces behind the head, fainter and thinner
-        prev = path.pointAtPercent(head)
+        prev = self._at(head)
         pens = self._trail_pens(s, k, stroke)
         n = len(pens)
         for i in range(1, n + 1):
-            pt = path.pointAtPercent((head - direction * s.trail * i / n) % 1.0)
+            pt = self._at((head - direction * s.trail * i / n) % 1.0)
             p.setPen(pens[i - 1])
             p.drawLine(prev, pt)
             prev = pt
-        pos = path.pointAtPercent(head)
+        pos = self._at(head)
         # the glow, then the bright core; never cut flat by the button's edge
         # (the review): smaller where the rim runs close to it
         b = self.button
