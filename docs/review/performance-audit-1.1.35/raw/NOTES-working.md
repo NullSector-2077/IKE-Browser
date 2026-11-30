@@ -34,3 +34,12 @@
 - newtab.html:917-972: logo pulse forever while visible (3 s pulse at ~17 steps/s, 2-3 s rest).
 - darkengine: installed in the profile at first dark page, never removed (darkengine.py install/prepare).
 - fingerprint.js 241 KB + cfg (PSL 35 KB, fonts 15 KB) injected in every document and frame (MainWorld, DocumentCreation).
+
+## Retention after 5 real sites in one tab (wikipedia, bbc, ansa, amazon.it, repubblica), 2 runs each
+| run | total | main | renderers (n) | trim saves | malloc system | in use | main after trim | tour CPU s |
+| falkon 1/2 | 1015 / 947 | 554 / 486 | 395 (1) | 100 / 40 | 424 / 358 | 302 / 301 | 454 / 446 | 48 / 51 |
+| minimal 1/2 | 1036 / 1021 | 540 / 538 | 429 / 417 (1) | 50 / 67 | 403 | 312 | 490 / 470 | 61 / 67 |
+| ike default 1/2 | 1225 / 1240 | 713 / 724 | 452 / 456 (3) | 189 / 146 | 553 / 556 | 344 / 348 | 524 / 577 | 60 / 61 |
+| ike noadblock 1/2 | 1159 / 1127 | 610 / 590 | 490 / 477 (4) | 123 / 94 | 456 / 441 | 317 / 323 | 487 / 496 | 67 / 68 |
+-> IKE - Falkon ~ +250 MB after browsing (owner's observation reproduced). Main +198 MB, renderers +59.
+-> glibc retention exists in Falkon too (40-100 MB): Qt WebEngine uses the system allocator (F). IKE retains ~2x.
