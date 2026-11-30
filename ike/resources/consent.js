@@ -121,7 +121,7 @@
   // The looks through the whole page (the known platforms' buttons, one query with attribute
   // selectors, and the generic look, which reads every button's text) are done again only when the page
   // changed since the last one (a node added or removed, an attribute changed, a style sheet or picture
-  // loaded, a transition or animation ended, the window resized), and anyway every fourth try and at the
+  // loaded, a transition or animation started or ended, the window resized), and anyway every fourth try and at the
   // last (a banner shown by what tells nothing). The known platforms' shadow roots, whose changes the
   // page's observer does not see, are looked into at every try, as before.
   var changed = true, watch = null;
@@ -130,11 +130,11 @@
     watch = new MutationObserver(touched);
     watch.observe(document, { childList: true, subtree: true, attributes: true });
   } catch (e) { watch = null; }
-  ['load', 'transitionend', 'animationend'].forEach(function (t) { document.addEventListener(t, touched, true); });
+  ['load', 'transitionrun', 'transitionend', 'animationstart', 'animationend'].forEach(function (t) { document.addEventListener(t, touched, true); });
   window.addEventListener('resize', touched);
   function stop() {
     if (watch) { try { watch.disconnect(); } catch (e) {} watch = null; }
-    ['load', 'transitionend', 'animationend'].forEach(function (t) { document.removeEventListener(t, touched, true); });
+    ['load', 'transitionrun', 'transitionend', 'animationstart', 'animationend'].forEach(function (t) { document.removeEventListener(t, touched, true); });
     window.removeEventListener('resize', touched);
   }
   function attempt() {
