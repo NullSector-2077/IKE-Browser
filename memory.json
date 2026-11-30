@@ -744,6 +744,18 @@
     "sig": "ba8e8b31e76b9695",
     "summary": "L'agente non ha scritto un riassunto. **Riserve: La riserva (Groq / openai/gpt-oss-120b) ha proposto due volte la stessa modifica: il tentativo si ferma qui e viene registrato, il prossimo parte da un altro assistente.**",
     "task": "python"
+   },
+   {
+    "attempt": 2,
+    "date": "2026-11-30",
+    "detail": "loop: the same patch was produced twice, the attempt was stopped",
+    "files": [],
+    "model": "",
+    "outcome": "no-fix",
+    "provider": "",
+    "sig": "ba8e8b31e76b9695",
+    "summary": "L'agente non ha scritto un riassunto. **Riserve: La riserva (Groq / openai/gpt-oss-120b) ha proposto due volte la stessa modifica: il tentativo si ferma qui e viene registrato, il prossimo parte da un altro assistente.**",
+    "task": "python"
    }
   ],
   "automation/update/drill-qt@d5f11ae23364cda0": [
@@ -1046,9 +1058,9 @@
    "since": "2026-11-28"
   },
   "automation/update/drill-qt": {
-   "at": "2026-11-30T21:07:35Z",
+   "at": "2026-11-30T21:09:39Z",
    "date": "2026-11-30",
-   "n": 1,
+   "n": 2,
    "sig": "ba8e8b31e76b9695",
    "since": "2026-11-30"
   },

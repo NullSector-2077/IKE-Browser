@@ -605,9 +605,9 @@
    "runs": 0
   },
   "2026-11-30": {
-   "answered": 18,
+   "answered": 19,
    "answered_for": {
-    "automation/update/drill-qt": 17,
+    "automation/update/drill-qt": 18,
     "automation/update/lists-2026-11-30": 1
    },
    "no_provider": 11,
@@ -615,39 +615,39 @@
     "Groq": {
      "by": {
       "automation/update/drill-qt": {
-       "requests": 3,
-       "tokens": 14759
+       "requests": 6,
+       "tokens": 29730
       }
      },
      "classes": {
       "4": {
-       "requests": 3,
-       "tokens": 14759
+       "requests": 6,
+       "tokens": 29730
       }
      },
      "observed": {
       "requests": {
-       "at": 1796072726,
+       "at": 1796072962,
        "limit": 1000,
-       "mark": 3,
+       "mark": 6,
        "model": "openai/gpt-oss-120b",
-       "remaining": 997,
-       "reset": 260,
+       "remaining": 995,
+       "reset": 432,
        "window": "day"
       },
       "tokens": {
-       "at": 1796072726,
+       "at": 1796072962,
        "limit": 8000,
-       "mark": 14759,
+       "mark": 29730,
        "model": "openai/gpt-oss-120b",
-       "remaining": 3042,
-       "reset": 38,
+       "remaining": 2791,
+       "reset": 40,
        "window": "minute"
       }
      },
-     "requests": 3,
+     "requests": 6,
      "spent": "",
-     "tokens": 14759
+     "tokens": 29730
     },
     "OpenRouter": {
      "account": "free",
@@ -709,7 +709,7 @@
      "tokens": 368964
     }
    },
-   "runs": 29,
+   "runs": 30,
    "unasked": {
     "automation/update/drill-qt": 11
    }
