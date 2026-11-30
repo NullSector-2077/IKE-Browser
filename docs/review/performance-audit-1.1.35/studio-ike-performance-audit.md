@@ -613,9 +613,20 @@ windows after 15 s of start; `raw/results/idle/nt_*`.
   1.1.23); not measurable. Edit mode, widgets, the 4K photo at other sizes:
   ⟨NEWTAB-MORE⟩.
 
-Proposals (25): decode the photo at the size of the screen (R-NT1, the 4K file
-kept), and let the logo's light rest after the first pulses until the page is
-used again (R-NT2, a design decision for the owner; the look of a pulse
+**The photo at the screen's size, tried** (an experimental copy whose file is
+the same photo scaled to 2560×1440; logo light off to keep the runs quiet; 2
+runs each, `raw/results/misc/ntbg_*`): the page's renderer 184.4–184.7 MB with
+the 4K file, **148.5–149.3 MB** with the 2560×1440 file (−36 MB), but the main
+process 481–489 → **509–519 MB** (+28 MB): the total moved by −6 MB, within the
+noise. With the image at the size of the viewport the engine keeps its
+decoded copy in the GPU thread (the main process) instead of the renderer's
+tiles; without a graphics card both are ordinary memory. **Not shown to save
+memory here**; on a real GPU the decoded texture would be 14.7 MB instead of
+33 MB of video memory — to be measured on real hardware before deciding
+(R-NT1).
+
+Proposal (25): let the logo's light rest after the first pulses until the
+page is used again (R-NT2, a design decision for the owner; the look of a pulse
 unchanged).
 
 ## 18. Secondary features
@@ -937,7 +948,7 @@ switch); "estimated" = derived from the measurements, not built.
 | **R-M2** | `malloc_trim(0)` a few seconds after a page has loaded / a tab closed, at most every 30 s, in a worker thread or when idle | **measured: −160 MB** (713 → 554 MB); each call 2–11 ms | = | ★★★ | — | = (off the UI thread) | ≈ 15 lines | low | none | none | none | 1 (alternative or complement of R-M1) |
 | **R-L1** | `fade_icon`: `deleteLater()` the animation when it ends or is replaced (L-1); the same in `pop_in` | measured leak: 2.3 objects and ≈ 35–50 KB per tab ever opened, kept for the window's life | = | ★ (long sessions ★★) | — | = | 2–4 lines | very low | none | none | none | **1** |
 | **R-L2** | Font check: delete its off-the-record profile after the page (L-3) | ≈ 18 MB once (measured, ±10) | — | ★ | — | — | 2 lines | very low | none | none | none | 2 |
-| **R-NT1** | New tab photo decoded at the screen's size (scaled copy made once per screen size and kept on disk; the 4K original kept) | ⟨NTBG⟩ | − | ★★ per new tab page | ★★ | = | ≈ 40 lines (`newtabbg.py`) | low (visual: at the screen's size nothing is lost) | none | none | small | **2** |
+| **R-NT1** | New tab photo served at the screen's size (scaled copy made once per screen size and kept on disk; the 4K original kept) | **measured here: −36 MB renderer, +28 MB main, total −6 MB (noise)**; on a GPU: 14.7 instead of 33 MB of texture (estimated) | − | ? | ★★ (estimated) | = | ≈ 40 lines (`newtabbg.py`) | low (visual: at the screen's size nothing is lost) | none | none | small | 5 (measure on a real GPU first) |
 | **R-NT2** | Logo light: rest after the first pulses until the page is used (mouse, keys, focus), or a longer rest when calm; the pulse itself unchanged | estimated −45 % of a core here / ≈ 490 wake-ups/s → ≈ 0 when nobody looks | ★★★ (new tab at rest) | ★ (37 MB of layers while running) | ★★★ | = | ≈ 10 lines of `newtab.html` | low | none | none | none | 2 (**owner's design decision**) |
 | **R-SC1** | Scriptlet index: keep the cache's JSON text (or a compact `{domain: offset}` table) and parse one domain's rules when a page of it loads (an LRU of parsed hosts) | estimated −10 to −12 MB of the 14.4 | = (a few µs per new host) | ★★ | — | = | ≈ 60 lines (`scriptlets.py`) | medium (scriptlets are tier-A protection code: tests must cover it) | must stay identical | none | small | 3 |
 | **R-DE1** | Dark Engine: skip a scheduled check when nothing happened since the previous one; `animations()` only when the count of animations changed | estimated ≤ 4–6 % of the engine's time on dynamic pages; on static pages 4 forced style/layout passes per document | ★ | — | — | ★ | ≈ 20 lines | low–medium (pages that change without mutations: CSS-in-JS `insertRule`, shadow roots — the existing tests cover them) | none | to be checked with `tests/dark_engine/` | small | 3 |
@@ -974,9 +985,10 @@ What was considered and **not** proposed:
   `ike_boot.py` belongs to the start and update chain (tier B for the AIs): the
   owner's change.
 - **R-L1, R-L2** are bug fixes without trade-off.
-- **R-NT1** must keep the photo sharp on every screen: the scaled copy must be
-  made for the largest screen and device pixel ratio the window is on
-  (HiDPI), and remade when that changes; the original stays the source.
+- **R-NT1** showed no saving here (the decoded picture moves from the
+  renderer to the GPU thread); if a real GPU shows one, the scaled copy must
+  be made for the largest screen and device pixel ratio the window is on
+  (HiDPI) and remade when that changes; the original stays the source.
 - **R-NT2** changes what the owner chose ("a pulse about every 3 s while the
   page stays in front", 1.1.34): only the owner can decide it. It is the
   largest saving at rest the study found.
@@ -995,10 +1007,10 @@ R-L2. Expected: the main process −160 to −185 MB after some browsing, the
 I.K.E.–Falkon gap after browsing from ≈ 250 MB to ≈ 70–100 MB; no leak left in
 the tab icons.
 
-**Step 2 — the new tab page (one release, owner's choices):** R-NT1 (the photo
-at the screen's size), R-NT2 (the logo's light rests when nobody uses the
-page). Expected: ⟨NTBG-SHORT⟩ per new tab page; a new tab page at rest at
-≈ 0 % instead of ≈ 45 % of a core (llvmpipe) and ≈ 490 wake-ups/s.
+**Step 2 — the new tab page (owner's choice):** R-NT2 (the logo's light rests
+when nobody uses the page). Expected: a new tab page at rest at ≈ 0 % instead
+of ≈ 45 % of a core (llvmpipe) and ≈ 490 wake-ups/s, and ≈ 37 MB less while it
+rests. R-NT1 only after a measurement with a real GPU.
 
 **Step 3 — smaller savings in protection code (with tests, through AUTOMAT's
 gates):** R-SC1 (−10 MB), R-C1, R-DE1, R-DE2, R-UI1.
