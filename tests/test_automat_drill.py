@@ -646,6 +646,15 @@ def test_the_report_says_what_was_fixed_by_whom_and_the_end_mails_the_owner_once
     assert patches["repos/%s/issues/33" % REPO]["state"] == "closed"
     assert drill.FINAL_MARK % "qt-1" in json.dumps(posts)
     assert not any("/merge" in p for p, _m, _d in calls)
+    # the audit of 2026-11-29 (D): the last commit's tests still run (a new attempt is always on its way); the breaks
+    # are read from the newest commit whose tests finished, and the report says which, instead of "non letto"
+    del runs[head]
+    info = drill.gather(REPO, api, memory, quota, now="2026-11-23T18:00:00+00:00", root=ROOT)
+    d = info["drills"][0]
+    states = {b["id"]: b for b in d["breaks"]}
+    assert d["read_at"] == fix1 and states[first["id"]]["state"] == "fixed"
+    assert states[rest[0]["id"]]["state"] != "not read"
+    assert "l'ultimo con le prove finite" in drill.markdown(info) and fix1[:10] in drill.markdown(info)
 
 
 def test_the_drill_ends_after_its_hours_and_waits_before():
