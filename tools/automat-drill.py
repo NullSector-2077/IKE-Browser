@@ -145,9 +145,11 @@ def scenario_of(ref_or_id, root=ROOT, data=None):
     return "", None
 
 
-# the most a drill may ask in a day: 16 since 2026-11-30 (the owner: faster AUTOMAT development while the Qt drill is
-# not passed; back to the scenario's 8 when it is, ROADMAP.md); real updates keep the first claim on the quota
-MAX_DRILL_ATTEMPTS = 16
+# the most a drill may ask in a day: 32 since 2026-11-30 (the owner: "use all the AIs' quotas when no component update
+# is around", also to measure what each AI can do): with a whole round of tests between two attempts, about as many as
+# a day holds, so the free quotas are the real limit; real updates keep the first claim on the quota. Back to the
+# scenario's 8 when the Qt drill is passed (ROADMAP.md)
+MAX_DRILL_ATTEMPTS = 32
 
 
 def attempts_for(ref, default, root=ROOT):
