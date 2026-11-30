@@ -190,7 +190,31 @@ Site Isolation, the richer filter lists and the per-page protections.
 
 ## 6. Comparison with the other browsers
 
-⟨OTHERS⟩
+**The minimal PyQt6 browser** is the strict reference: the same engine, the
+same window, Python and PyQt6, and nothing else. It measures what I.K.E.'s
+choice of Python costs: **nothing measurable** (it uses less memory than
+Falkon's C++, 517 against 570 MB on a light page, and the same CPU). Every
+difference between it and I.K.E. is I.K.E.'s features.
+
+**Chromium 158** (Arch's, its own newer engine; a new profile, its default
+component extensions) is not an equal comparison — another Chromium version,
+its own allocator (PartitionAlloc), a separate GPU process — but it shows what
+a browser of the same family costs:
+
+| | total PSS | processes | at rest |
+|---|---|---|---|
+| Chromium 158, light page (3 runs) | **478–483 MB** (GPU process 99, browser 180–184, renderers 98–101 + 39 for its extensions, utilities 39) | 13 | 1.1–1.3 %, 117–122 wake-ups/s |
+| Minimal PyQt6 + Qt WebEngine (Chromium 140) | 504–517 | 6 | 0 %, 0.3 |
+| Falkon | 557–580 | 6 | 0.3 %, 14 |
+| I.K.E. Balanced | 627–663 | 7 | 0 %, 0.4 |
+| Five real sites | ⟨CHROMIUM5⟩ | | |
+| Speedometer 3.1 | ⟨CHROMIUM-SPEEDO⟩ | | |
+
+Chromium's own allocator is the main reason it keeps less after browsing
+(⟨CHROMIUM5-SHORT⟩); Qt WebEngine cannot use it, which is why the allocator
+setting of 7.3 matters for every Qt WebEngine browser and most for I.K.E.
+
+**Brave**: not measured (4).
 
 ## 7. The memory difference, item by item
 
@@ -1073,7 +1097,26 @@ What was considered and **not** proposed:
 
 ## 26. Overall estimate of recoverable resources
 
-⟨ESTIMATE⟩
+Without touching any protection, effect or feature (R-M1 or R-M2, R-L1, R-L2,
+R-SC1, R-C1, R-DE1, R-DE2):
+
+| Situation | I.K.E. today | after the changes (measured ▸ / estimated ▹) | Falkon |
+|---|---|---|---|
+| One light page | 635 MB (673 when the start leaves memory with glibc) | ▹ ≈ 625 (−10 R-SC1; −0 to −60 R-M1 depending on the start; −18 at a first start, L-3) | 570 |
+| Five real sites | ≈ 1,230 MB, main ≈ 715 | ▸ main ≈ 530 (R-M1) / ≈ 555 (R-M2): **≈ 1,045–1,070** | ≈ 950–1,235 |
+| A long session (hundreds of tabs opened and closed) | grows: L-1 (≈ 40–50 KB per tab) + L-2 | ▸ no growth from L-1; ▸ L-2 given back | — |
+| New tab page left in front | ≈ 45 % of a core here, 490 wake-ups/s | ▹ ≈ 0 % with R-NT2 (owner's decision) | — |
+| Speedometer with the Dark Engine | −9.9 % | ▹ −9 to −9.5 % (R-DE1: a few % of the engine's own time) | — |
+
+**The answer to the owner's question**: of the 250–300 MB more than Falkon
+seen after browsing, **≈ 150–200 MB can be recovered**, almost all of it by
+one allocator setting (R-M1) and the two leak fixes, with no visible change.
+What remains — ≈ 60–100 MB after a few sites, ≈ 8–10 MB per extra tab, and
+much more on frame-heavy pages at Kontrol/Maximum — is what Site Isolation,
+twelve filter lists and the per-page protections cost. Getting closer than
+that would mean doing less protection work per page, which the brief excludes;
+the studies R-EPL1 and R-K1 look for ways to do the same protection work
+lazily, without a promise of results.
 
 ## 27. Risks and trade-offs
 
