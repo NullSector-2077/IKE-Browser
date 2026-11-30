@@ -86,6 +86,15 @@ are agreed with the project owner; do not reopen them without asking.
     For it, the drill may make 32 automatic attempts a day instead of 8 (the owner, 2026-11-30: use all
     the free quotas when no component update is around; the quotas are the limit): back to
     8 (`tools/automat-drill.json`) once the drill is passed.
+    **Next drills, once the Qt drill is passed** (the owner, 2026-11-30: every kind of failure the future may
+    bring, one family at a time, then combined; each with release notes as a real release has, the expected
+    solutions only on main, and the same rule: AUTOMAT repairs, Claude never does it in its place):
+    1. the AdBlock engine (Rust): a new release of Brave's crate that changes how it is called;
+    2. Python on Arch: a removed standard-library function (a Python 3.15-like release);
+    3. Chromium: a switch I.K.E. sets that the engine silently ignores from one release on;
+    4. the filter lists and uBlock Origin's scriptlets: a rule syntax or a scriptlet name that changes;
+    5. the free AIs themselves: a model withdrawn or renamed, a provider gone for a day;
+    6. combined: two of these on the same day (Qt and the AdBlock engine, say).
   - **E, the free AIs: mostly there.** Quotas are counted per provider and per model, and learned from the
     providers' own answers (#262). Routing ranks providers by the fixes really merged (`automat-route`).
     Still to do: the same per model, not only per provider.
