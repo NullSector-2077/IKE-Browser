@@ -112,9 +112,11 @@ got 4 wrong, now 1.
   until it painted itself: a dark site whose style comes late was white for
   20-30 ms in light mode. The colour behind such a page is now dark grey
   while it arrives; a page with no background of its own (it counts on the
-  browser's white) gets its white back at its first frame, told by a small
-  script of I.K.E.'s own world that the page never sees (a page shown again
-  from the back-forward cache, or with its scripts off, once it has loaded).
+  browser's white) gets its white back as soon as it has arrived: the browser
+  asks it, in I.K.E.'s own world that the page never sees, at each step of
+  its loading once its address has changed (and once more when it has
+  loaded); nothing is added to the pages themselves, the new tab page
+  included.
   Pages made dark and the new tab page keep their colours as before.
   `tests/test_load_flash.py` photographs the window every few milliseconds
   while a dark site arrives slowly (its style late, or its style sheet):
