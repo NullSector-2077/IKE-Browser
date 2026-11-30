@@ -379,7 +379,7 @@ are agreed with the project owner; do not reopen them without asking.
   a programmer and cannot judge a diff, so the notice decides for them in plain Italian, from programs,
   never from an AI. The rule for signing: a red, or a yellow the owner does not remember asking for,
   means do not sign.
-  1. **A traffic light in the signing notice and its e-mail.** 🟢 ordinary changes, one line each. 🟡
+  1. **A traffic light in the signing notice and its e-mail: done** (`tools/sign-light.py`, `release-ready.yml` job `measure`; docs/MAINTENANCE.md, "The traffic light"). 🟢 ordinary changes, one line each. 🟡
      tier-B or reserved files, with who asked and when. 🔴 found by a program: a new host I.K.E. itself
      contacts, a new download from outside, a protection removed or weakened, key, password or signing
      code touched. The subject says it: a red is in capitals with a red dot first ("🔴 NON FIRMARE LA
