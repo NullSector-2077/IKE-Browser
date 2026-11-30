@@ -305,6 +305,24 @@
     "task": "multi-file"
    }
   ],
+  "automation/update/drill-qt@3de426f91792480f": [
+   {
+    "attempt": 2,
+    "date": "2026-11-30",
+    "detail": "",
+    "files": [
+     "ike/features.py"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "published",
+    "patch": "diff --git a/ike/features.py b/ike/features.py\nindex 658979a..71f98fd 100644\n--- a/ike/features.py\n+++ b/ike/features.py\n@@ -1300,13 +1300,15 @@ class WindowFeatures:\n                 or view.pending_url or getattr(view, \"loading\", False)):\n             return False\n         page = view.page()\n-        if page.recentlyAudible() or view.url().scheme() not in (\"http\", \"https\", \"file\"):\n+        audible = (page.recentlyAudible if hasattr(page, \"recentlyAudible\") else page.isRecentlyAudible)()\n+        if audible or view.url().scheme() not in (\"http\", \"https\", \"file\"):\n             return False\n+        discarded = getattr(QWebEnginePage.LifecycleState, \"Discarded\", None) or getattr(QWebEnginePage.LifecycleState, \"Evicted\")\n         try:\n-            page.setLifecycleState(QWebEnginePage.LifecycleState.Discarded)\n+            page.setLifecycleState(discarded)\n         except Exception:\n             return False\n-        if page.lifecycleState() != QWebEnginePage.LifecycleState.Discarded:\n+        if page.lifecycleState() != discarded:\n             return False\n         view.sleeping = True\n         self._tab_changed(view)\n@@ -1330,9 +1332,11 @@ class WindowFeatures:\n             return False\n         try:\n             page = v.page()\n-            if page.recentlyAudible() or v.url().scheme() not in (\"http\", \"https\", \"file\"):\n+            audible = (page.recentlyAudible if hasattr(page, \"recentlyAudible\") else page.isRecentlyAudible)()\n+            if audible or v.url().scheme() not in (\"http\", \"https\", \"file\"):\n                 return False\n-            page.setLifecycleState(QWebEnginePage.LifecycleState.Discarded)\n+            discarded = getattr(QWebEnginePage.LifecycleState, \"Discarded\", None) or getattr(QWebEnginePage.LifecycleState, \"Evicted\")\n+            page.setLifecycleState(discarded)\n             v.sleeping = True\n             return True\n         except Exception:\n",
+    "ph": "e33909cccbbca9b6",
+    "provider": "Antigravity",
+    "sig": "3de426f91792480f",
+    "summary": "Il test di sospensione schede sotto pressione di memoria falliva perch\u00e9 recentlyAudible \u00e8 stato rinominato in isRecentlyAudible in Qt/PyQt 7 e Discarded in Evicted . \u00c8 stato aggiornato ike/features.py per supportare entrambi i nomi in modo compatibile. _(Una riserva (Antigravity ",
+    "task": "multi-file"
+   }
+  ],
   "automation/update/drill-qt@5269ae9140634c90": [
    {
     "attempt": 1,
@@ -360,13 +378,12 @@
    {
     "attempt": 1,
     "date": "2026-11-30",
-    "detail": "",
+    "detail": "its tests failed after it (error 3de426f91792480f)",
     "files": [
      "ike/window.py"
     ],
     "model": "renamed-symbol",
-    "outcome": "published",
-    "patch": "diff --git a/ike/window.py b/ike/window.py\nindex 5bb5a83..0016350 100644\n--- a/ike/window.py\n+++ b/ike/window.py\n@@ -1600,7 +1600,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):\n             prefix = \"\ud83d\udca4 \"\n         elif view.page().isAudioMuted():\n             prefix = \"\ud83d\udd07 \"\n-        elif view.page().recentlyAudible():\n+        elif (view.page().recentlyAudible if hasattr(view.page(), \"recentlyAudible\") else view.page().isRecentlyAudible)():\n             prefix = \"\ud83d\udd0a \"\n         tip = title\n         g = self.groups.get(view.group) if view.group else None\n",
+    "outcome": "tests-failed",
     "ph": "9c7fad8c38d84544",
     "provider": "Recipe",
     "sig": "7c4824f7ab4449e9",
@@ -618,10 +635,10 @@
    "since": "2026-11-28"
   },
   "automation/update/drill-qt": {
-   "at": "2026-11-30T00:23:32Z",
+   "at": "2026-11-30T00:54:43Z",
    "date": "2026-11-30",
    "n": 0,
-   "sig": "7c4824f7ab4449e9",
+   "sig": "3de426f91792480f",
    "since": "2026-11-30"
   },
   "automation/update/lists-2026-11-22": {

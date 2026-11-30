@@ -564,14 +564,55 @@
    },
    "runs": 13
   },
+  "2026-11-29": {
+   "answered": 0,
+   "no_provider": 0,
+   "providers": {
+    "Antigravity": {
+     "by": {
+      "automation/update/drill-qt": {
+       "requests": 2,
+       "tokens": 157836
+      }
+     },
+     "classes": {
+      "4": {
+       "requests": 2,
+       "tokens": 157836
+      }
+     },
+     "observed": {},
+     "requests": 2,
+     "spent": "",
+     "tokens": 157836
+    }
+   },
+   "runs": 0
+  },
   "2026-11-30": {
-   "answered": 1,
+   "answered": 2,
    "answered_for": {
-    "automation/update/drill-qt": 1
+    "automation/update/drill-qt": 2
    },
    "no_provider": 0,
-   "providers": {},
-   "runs": 1
+   "providers": {
+    "OpenRouter": {
+     "account": "free",
+     "by": {},
+     "classes": {},
+     "observed": {
+      "requests": {
+       "limit": 50,
+       "mark": 0,
+       "window": "day"
+      }
+     },
+     "requests": 0,
+     "spent": "",
+     "tokens": 0
+    }
+   },
+   "runs": 2
   }
  },
  "schema": 1
