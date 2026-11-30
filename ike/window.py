@@ -3784,7 +3784,11 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             from PyQt6.QtCore import QEasingCurve, QVariantAnimation
             old = getattr(self, "_dl_pop", None)
             if old is not None:
-                old.stop()
+                try:
+                    old.stop()
+                    old.deleteLater()    # 1.1.36: one animation per finished download was kept
+                except RuntimeError:
+                    pass
             anim = self._dl_pop = QVariantAnimation(self)
             anim.setDuration(320)
             anim.setStartValue(0.0)
@@ -3792,6 +3796,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             anim.setEasingCurve(QEasingCurve.Type.OutBack)
             anim.valueChanged.connect(lambda t: self._dl_state == "done" and self.act_downloads.setIcon(
                 ring_icon(self._dl_icon, None, True, pop=float(t))))
+            anim.finished.connect(anim.deleteLater)
             anim.start()
             return
         self.act_downloads.setIcon(ring_icon(self._dl_icon, fraction, state == "done",

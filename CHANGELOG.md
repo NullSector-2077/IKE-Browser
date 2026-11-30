@@ -2,6 +2,50 @@
 
 ## 1.1.36
 
+### Lighter: the performance audit of 1.1.35
+
+The owner's study of I.K.E.'s memory and processor against Falkon
+(docs/review/performance-audit-1.1.35/): the 250-300 MB more than Falkon
+after some browsing were mostly memory the browser had already freed and
+the system allocator kept. No protection, feature or effect changed.
+
+- **Freed memory goes back to the system.** glibc raises its threshold for
+  large blocks by itself each time one is freed, and I.K.E. frees large blocks
+  often (a picture of the page for a tab preview or the page fade: 14 MB at
+  2560x1440; the AdBlock engine's cache as it is read): afterwards blocks of
+  that size came from the heap and the holes they left were never given back
+  (127-189 MB kept after five real sites). The threshold is now fixed at
+  256 KiB in I.K.E.'s own process before Qt starts. Measured on the same five
+  sites: the main process 713 -> 529 MB; in the same hour I.K.E. used 1,346 MB
+  in all, Falkon 1,443, I.K.E. 1.1.35 1,525. Page loads unchanged.
+- **The small fades of the interface no longer pile up.** The fade of a tab's
+  icon (and of the shield's, reload's, dark mode's), the star's pop, the
+  site's colour on the address bar, the tab bar's hover and new-tab fades, the
+  shield panel's growing bars, the fade of the bars over the page and the
+  download button's pop each left their animation behind when it ended or was
+  replaced; the tab's icon fade also kept the closed tab's view and its
+  preview picture. 150 tabs opened and closed: 342 animations and 5 MB of
+  pictures kept until the window closed, now none. Effects off had none.
+- **The font check lets its off-the-record profile go** after its one
+  measure (a first start, or new fonts): it stayed for the whole session.
+- **The scriptlet index takes 4.7 MB instead of 14.2** and reads faster
+  (22 ms instead of 29): its cache writes each of the 5,332 different rules
+  once for the 24,013 domains that name them. The same scripts for every site
+  (checked on 3,005 domains); the cache is made again once after the update.
+- **The new tab page's logo light rests when nobody looks at it** (with
+  "calm", the default): after six pulses, about half a minute, it waits until
+  the page is used again (the pointer moves on it, a key, the wheel, the window
+  or the tab comes back) and starts over. Left in front, the page made 17
+  pictures a second for ever (measured without a graphics card: 45 % of a
+  processor, 490 wake-ups a second; resting: 0.1 %). The pulse itself is the
+  same.
+- **The cosmetic filters are worked out once per page address**: they were
+  asked of the engine when the address changed and again when the page had
+  loaded; the CSS is still put in the page both times.
+- **The Dark Engine leaves the profile when no page is dark** (dark mode off
+  and no site of its own): it stayed installed and was read in every document
+  and frame. The next page made dark puts it back.
+
 - Rust crates of the AdBlock engine: 88 crates -> 88 crates (arrayvec 0.7.8 -> 0.7.9; psl 2.1.264 -> 2.1.268)
 - uBlock Origin scriptlets: 5934db2a04 (2026-11-21) -> f8827a4e1e (2026-11-28) (1 changed, 0 new, 0 removed)
 

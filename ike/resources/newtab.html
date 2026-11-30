@@ -924,6 +924,11 @@ function ikeIconLater(img) {
     // 1.1.34: calm after a while (light on the computer): three pulses at that rhythm, then one about every
     // 3 s (the owner) while the page stays in front; a page shown again starts over
     var CALM_REST = 3000, pulses = 0, calm = document.body.getAttribute("data-calm") === "1";
+    // 1.1.36 (performance audit): calm, the light also rests after six pulses (about half a minute)
+    // until the page is used again (the pointer moves on it, a key, the wheel, a touch, the window
+    // or the tab coming back): a new tab page left in front no longer makes 17 pictures a second
+    // for ever (measured: 45 % of a processor without a graphics card, 490 wake-ups a second)
+    var SLEEP_AFTER = 6, asleep = false;
     // the name's light and its turning K, in the same pulse (1.1.34)
     var nameParts = Array.prototype.slice.call(document.querySelectorAll("h1 img.wm-base, h1 img.wm-glow, h1 img.wm-k"));
     var lit = function (on) { glow.classList.toggle("on", on); nameParts.forEach(function (n) { n.classList.toggle("on", on); }); };
@@ -960,14 +965,23 @@ function ikeIconLater(img) {
         if (t < end) stepAt = setTimeout(step, STEP);
         else {
           drop(); lit(false); stepAt = null; pulses++;
-          pulseAt = setTimeout(pulse, calm && pulses >= 3 ? CALM_REST : REST);
+          if (calm && pulses >= SLEEP_AFTER) asleep = true;
+          else pulseAt = setTimeout(pulse, calm && pulses >= 3 ? CALM_REST : REST);
         }
       };
       step();
     };
     document.addEventListener("visibilitychange", function () {
       stop();
-      if (!document.hidden) { pulses = 0; pulseAt = setTimeout(pulse, 700); }      // shown again: from the start
+      if (!document.hidden) { pulses = 0; asleep = false; pulseAt = setTimeout(pulse, 700); }      // shown again: from the start
+    });
+    var wake = function () {
+      if (!asleep || document.hidden) return;
+      asleep = false; pulses = 0;
+      pulseAt = setTimeout(pulse, 700);
+    };
+    ["pointermove", "pointerdown", "keydown", "wheel", "touchstart", "focus"].forEach(function (t) {
+      window.addEventListener(t, wake, {passive: true, capture: true});
     });
     if (!document.hidden) pulseAt = setTimeout(pulse, document.body.classList.contains("still") ? REST : 1100);
   }

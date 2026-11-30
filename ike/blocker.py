@@ -426,7 +426,8 @@ class Blocker(QObject):
         out = Scriptlets()
         if not snap["comp_adblock"]:
             return out
-        cache = CACHE_DIR / ("scriptlets-v4-%s-%s.json" % (signature, LIBRARY.lib_version()))
+        # v5 (1.1.36): the rules written once, the domains naming them (scriptlets.dump)
+        cache = CACHE_DIR / ("scriptlets-v5-%s-%s.json" % (signature, LIBRARY.lib_version()))
         try:
             if cache.exists():
                 out.load(cache.read_text("utf-8"))

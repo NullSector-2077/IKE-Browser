@@ -12,6 +12,20 @@ Base: the official package `ike-browser-1.1.35-1-x86_64.pkg.tar.zst` of the
 GitHub release v1.1.35 (sha256 `bf8b2e6d…66`, commit `b3555d7`), installed
 with `pacman -U` in an up-to-date Arch Linux.
 
+**Status (2026-11-30, the owner's decision after reading the study: "all the
+changes suggested, without breaking any feature")** — applied in 1.1.36:
+R-M1 (the allocator), R-L1 (with six more fades of the same kind found while
+fixing it: the star's pop, the site's colour, the tab bar's hover and new-tab
+fades, the vertical tabs' rows, the shield panel's bars, the bars over the
+page, the download button's pop), R-L2, R-SC1 (as a shared cache format:
+14.2 → 4.7 MB and faster to read, the same scripts), R-NT2 (six pulses, then
+rest until the page is used), R-C1, R-DE2; tests in
+`tests/test_performance_audit_136.py`. Not applied: R-DE1 (the checks exist to
+catch what no mutation tells — late shadow roots, `insertRule`, scripted
+animations — and skipping them risks dark pages left light, for ≤ 6 % of the
+engine's time), R-NT1 (no saving measured here), R-PV1 and R-UI1 (medium risk
+for small gains), R-EPL1 and R-K1 (studies), R-SP1 and R-J1 (not recommended).
+
 ---
 
 ## 1. Sintesi generale (per il proprietario)
