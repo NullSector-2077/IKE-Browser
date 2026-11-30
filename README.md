@@ -12,7 +12,7 @@ The interface, the protections, the password manager and the updater are
 I.K.E.'s own code (Python and Qt). Pages are drawn by Qt WebEngine, the
 Chromium engine, which Arch Linux provides and keeps up to date.
 
-**Version 1.1.35** - see [CHANGELOG.md](CHANGELOG.md).
+**Version 1.1.36** - see [CHANGELOG.md](CHANGELOG.md).
 
 ## What makes I.K.E. special
 
@@ -129,7 +129,7 @@ Install a ready-made package from the
 [releases page](https://github.com/NullSector-2077/IKE-Browser/releases):
 
 ```bash
-sudo pacman -U ike-browser-1.1.35-1-x86_64.pkg.tar.zst
+sudo pacman -U ike-browser-1.1.36-1-x86_64.pkg.tar.zst
 ```
 
 or build it from a clone of this repository:

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.36
+
+- Rust crates of the AdBlock engine: 88 crates -> 88 crates (arrayvec 0.7.8 -> 0.7.9; psl 2.1.264 -> 2.1.268)
+
 ## 1.1.35
 
 ### Interface
