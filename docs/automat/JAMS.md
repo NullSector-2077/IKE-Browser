@@ -300,6 +300,20 @@ next to the code it guards.
 - **Guard**: `tests/test_full_auto.py::test_a_refused_fix_is_planned_again_with_the_reasons`.
 - **Rule**: a refusal says what to keep as much as what to change; otherwise an AI undoes good work.
 
+### 23. Groq unasked for two days: a learned limit came back as the provider's own (2026-11-28 to 2026-11-30)
+
+- **Sign**: every fix and review of 2026-11-29 and 2026-11-30: "Groq: even the smallest request (... 4325 tokens) is
+  larger than its limit per minute (1000 tokens): not asked".
+- **Cause**: JAMS 19 stopped learning Groq's *output* limit (1,000 a minute) as its whole limit, but a reading
+  learned on 2026-11-28 was already in AUTOMAT's memory, and `quota.merge` dropped its "learned" mark: the next
+  days read it as Groq's own header and put it before the data file's 8,000.
+- **Done**: the memory keeps "learned" and the model whose answer said a limit (`tools/ai-quota.py` merge, note);
+  a minute's reading with neither the mark nor a header's count is not used (`stale_reading`); the log says where a
+  limit comes from (`limit_source`).
+- **Guard**: `tests/test_groq_output_limit.py`.
+- **Rule**: what is stored must keep how it was known; a fix of the learning is not finished until the memory that
+  holds the old learning is read with it.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |

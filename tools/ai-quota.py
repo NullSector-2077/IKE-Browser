@@ -624,6 +624,13 @@ def observe(conf, headers):
     return out
 
 
+def stale_reading(obs):
+    """A reading of a minute's limit written before 2026-11-26 by the error's words, with no mark that it was learned
+    and no header's "remaining" (JAMS 19: Groq's 1,000 output tokens a minute taken for its whole limit). It kept Groq
+    unasked until 2026-11-30; such a reading is not a provider's own word and is not used."""
+    return obs.get("window") == "minute" and "remaining" not in obs and "reset" not in obs and not obs.get("learned")
+
+
 def retry_after(headers):
     return parse_duration(_header(headers, "retry-after"))
 
@@ -828,7 +835,8 @@ class Budget:
                 row = ((self.state["days"][day].get("providers") or {}).get(provider) or {})
                 obs = (row.get("observed") or {}).get(kind) or {}
                 if obs.get("window") == window and isinstance(obs.get("limit"), int) and not isinstance(
-                        obs.get("limit"), bool) and obs["limit"] > 0 and bool(obs.get("learned")) == learned:
+                        obs.get("limit"), bool) and obs["limit"] > 0 and bool(obs.get("learned")) == learned \
+                        and not stale_reading(obs):
                     return obs["limit"]
         return None
 
@@ -867,9 +875,29 @@ class Budget:
             return "the request is larger than its limit per minute (%d tokens, %d a minute)" % (tokens, per_minute)
         return ""
 
+    def limit_source(self, provider, kind="tokens"):
+        """Where the limit a minute comes from, for the log: ", said by <model>'s answer on <day>", ", the data file's",
+        or "" (2026-11-30: a low value read once kept Groq unasked for days, and no log said where it came from)."""
+        obs = (self._p(provider).get("observed") or {}).get(kind) or {}
+        if obs.get("window") == "minute" and isinstance(obs.get("limit"), int):
+            day = "today"
+        else:
+            obs, day = {}, ""
+            for d in sorted(self.state.get("days") or {}, reverse=True):
+                row = ((self.state["days"][d].get("providers") or {}).get(provider) or {})
+                o = (row.get("observed") or {}).get(kind) or {}
+                if o.get("window") == "minute" and isinstance(o.get("limit"), int):
+                    obs, day = o, d
+                    break
+        if not obs:
+            return ", the data file's"
+        how = "learned from an error" if obs.get("learned") else "its headers"
+        return ", %s %s%s" % (how, day, " (model %s)" % obs["model"] if obs.get("model") else " (model not recorded)")
+
     def minute_limit(self, provider, kind):
         obs = (self._p(provider).get("observed") or {}).get(kind) or {}
-        if obs.get("window") == "minute" and isinstance(obs.get("limit"), int) and obs["limit"] > 0:
+        if obs.get("window") == "minute" and isinstance(obs.get("limit"), int) and obs["limit"] > 0 \
+                and not stale_reading(obs):
             return obs["limit"]
         seen = self.last_seen(provider, kind, "minute")
         return seen if seen is not None else self.conf(provider).get("%s_per_minute" % kind)
@@ -1110,7 +1138,7 @@ class Budget:
         return out
 
     # --- what was asked, and what the provider said ---
-    def note(self, provider, tokens, purpose="fix", requests=1, usage=None, headers=None, status=200, body=""):
+    def note(self, provider, tokens, purpose="fix", requests=1, usage=None, headers=None, status=200, body="", model=""):
         """One call (or one session of the agent): counted, and the budget corrected by the answer: the
         real token count when the answer gives it, its rate-limit headers, a 429 and its retry-after."""
         if provider not in self.limits["providers"]:
@@ -1137,6 +1165,10 @@ class Budget:
         seen = observe(conf, headers)
         for kind, obs in seen.items():
             obs["mark"] = p[kind]
+            if model:
+                # which model's answer said it (2026-11-30: Groq's limit a minute read as 1,000 tokens on 2026-11-28 kept
+                # it unasked for days; a provider's headers are of the one model that answered)
+                obs["model"] = str(model)[:80]
             # when it was read, so that a reset of the day can be placed in time (next_reset)
             obs["at"] = int(self.now.timestamp() + max(0, self.clock() - self.started))
             p["observed"][kind] = obs
@@ -1281,6 +1313,12 @@ def merge(state, delta, now=None):
             for field, most in (("limit", 10 ** 10), ("remaining", 10 ** 10), ("reset", 10 ** 7), ("at", 10 ** 11)):
                 if isinstance(obs.get(field), int) and not isinstance(obs.get(field), bool):
                     row[field] = _count(obs.get(field), most)
+            # 2026-11-30: whether it was learned from an error's words, and which model's answer said it, are kept too
+            # (until then "learned" was dropped here, and a limit read from an error came back as the provider's own)
+            if obs.get("learned") is True:
+                row["learned"] = True
+            if isinstance(obs.get("model"), str) and re.fullmatch(r"[A-Za-z0-9._:/-]{1,80}", obs["model"]):
+                row["model"] = obs["model"]
             if "limit" in row or "remaining" in row:
                 p["observed"][kind] = row
     return bound(state, now)

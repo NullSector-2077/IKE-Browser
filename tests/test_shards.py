@@ -469,11 +469,12 @@ def _job(name, *steps):
 
 
 @pytest.mark.parametrize("workflow, jobs_, action, kind", [
-    # a shard's set-up failed (GitHub's or the runner's): the gate's "Tests" says it again, an issue as before
+    # a shard's set-up failed (GitHub's or the runner's): the gate's "Tests" says it again; since 2026-11-30 (#275,
+    # a runner shut down) the failed jobs run once more by themselves, an issue only when they fail again
     ("Tests", [_job("tests shard 2/4", "Test environment"), _job("tests", "Tests", "Every part of the tests passed")],
-     "issue", "infra"),
+     "rerun", "infra"),
     ("Tests", [_job("tests package", "Packaging tools"), _job("tests", "Tests of the installed package")],
-     "issue", "infra"),
+     "rerun", "infra"),
     # a test failed in a shard: run once more first, as the one job's "Tests" was
     ("Tests", [_job("tests shard 3/4", "Tests"), _job("tests", "Tests")], "rerun", ""),
     ("Tests", [_job("tests installed 1/4", "Tests of the installed package"), _job("tests", "Tests of the installed "
@@ -483,11 +484,11 @@ def _job(name, *steps):
      "fix", "main"),
     # the gate alone: a test that did not run, or ran twice, is the gate's own failure
     ("Tests", [_job("tests", "Tests")], "rerun", ""),
-    ("Tests", [_job("tests", "Run actions/download-artifact@9000")], "issue", "infra"),
+    ("Tests", [_job("tests", "Run actions/download-artifact@9000")], "rerun", "infra"),
     # Arch: a part's pacman, the gate after it
     ("Arch Linux", [_job("Arch Linux installed 2/4", "Arch's packages"), _job("Arch Linux", "Tests of the installed "
                                                                                          "package (Arch)")],
-     "issue", "infra"),
+     "rerun", "infra"),
     # (since 2026-11-29 the one suite on Arch: the installed package's)
     ("Arch Linux", [_job("Arch Linux installed 1/4", "Tests of the installed package (Arch)"),
                     _job("Arch Linux", "Tests of the installed package (Arch)")], "rerun", ""),
@@ -495,8 +496,12 @@ def _job(name, *steps):
 def test_the_plan_reads_the_failed_part_not_the_gate(workflow, jobs_, action, kind):
     p = plan_tool.decide(_run(workflow), jobs_, "")
     assert (p["action"], p["kind"]) == (action, kind), p
-    # the second time a test fails, the AI fixes it, reading the shard's own failure
-    if action == "rerun":
+    # the second time a test fails, the AI fixes it, reading the shard's own failure; GitHub's own step failing twice
+    # is an issue, never an AI's
+    if action == "rerun" and kind == "infra":
+        p = plan_tool.decide(_run(workflow, attempt=2), jobs_, "")
+        assert (p["action"], p["kind"]) == ("issue", "infra") and "failed again" in p["reason"], p
+    elif action == "rerun":
         p = plan_tool.decide(_run(workflow, attempt=2), jobs_, "")
         assert p["action"] == "fix", p
         if workflow == "Tests":

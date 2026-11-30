@@ -761,7 +761,16 @@ def decide(run, failed_jobs, open_fix_pr, open_issues=(), now=None):
             return plan
         infra = infra_failure(name, failed_jobs)
         if infra:
-            plan.update(action="issue", kind="infra", reason=infra)
+            # 2026-11-30 (#275: a runner got GitHub's shutdown signal while it checked out): nothing waits for a
+            # person when GitHub's own step failed: the failed jobs run once more by themselves, no AI; an issue
+            # only when they fail again
+            transient = infra.startswith(("a step of GitHub or the runner failed", "Arch Linux's packages could not"))
+            if transient and int(run.get("run_attempt") or 1) == 1:
+                plan.update(action="rerun", kind="infra", checkout="", push_branch="", attempt="0",
+                            reason=infra + "; the failed jobs run once more")
+            else:
+                plan.update(action="issue", kind="infra", reason=infra + ("; it failed again after running once more"
+                                                                          if transient else ""))
             return plan
         attempt = int(run.get("run_attempt") or 1)
         if tested and attempt > 1 and run.get("_event") == "workflow_run" and \
