@@ -440,6 +440,7 @@
       p.state = data ? 'dark' : 'keep';
       p.data = data;
       pendingPictures--;
+      changed = true;
       if (!data) seenLater();
       if (data) pictureChars += data.length;
       stats.pictureCacheChars = pictureChars;
@@ -910,7 +911,38 @@
     if (l.icon && mine['background-color'] !== undefined && iconChecks.length < 500 &&
         (r.selectorText || ':').indexOf(':') < 0) iconChecks.push([r, mine, 0]);
     if (l.icon && iconSelectors.size < 100 && (r.selectorText || ':').indexOf(':') < 0) iconSelectors.add(r.selectorText);
+    layered(r, mine);
     stats.rules++;
+  }
+  // --- an icon drawn in two layers of an icon font -----------------------------------
+  // a shape (::before: a hexagon, a shield, in its colour) under a sign (::after: a
+  // number, a tick, white or dark): both were made light as text is, and the sign could
+  // no longer be told from its shape (a dark tick on a yellow badge turned light on
+  // yellow). The two layers of one element keep their own colours, as a picture does.
+  var layers = new Map();
+  function glyph(st) {
+    var c = st.getPropertyValue('content'), m = /^["'](.)["']$/.exec(c || '');
+    if (!m) return false;
+    var k = m[1].charCodeAt(0);
+    return k >= 0xe000 && k <= 0xf8ff;                 // the private use area of icon fonts
+  }
+  function layered(r, mine) {
+    var sel = r.selectorText || '', m = /^(.*?)::?(before|after)$/.exec(sel);
+    if (!m || m[1].indexOf(',') >= 0 || !r.style.getPropertyValue('color') || !glyph(r.style)) return;
+    var rec = layers.get(m[1]);
+    if (!rec) {
+      if (layers.size >= 2000) return;
+      layers.set(m[1], rec = {});
+    }
+    rec[m[2]] = [r, mine];
+    if (!rec.before || !rec.after || rec.done) return;
+    rec.done = true;
+    [rec.before, rec.after].forEach(function (x) {
+      var st = x[0].style, u = undoMap.get(st), p = u && u.props.get('color');
+      if (!p || !p[0] || st.getPropertyValue('color') !== p[2]) return;
+      try { x[1].color = writeProp(x[0], st, 'color', p[0], p[1]); } catch (e) {}
+    });
+    stats.layered = (stats.layered || 0) + 1;
   }
   // a rule taken for an icon's whose element holds words after all (an avatar's
   // initials drawn on a shape cut by a mask): its background is mapped as a
@@ -1344,6 +1376,7 @@
   }
   function sheetOf(node) {
     if (own(node)) return;
+    changed = true;
     var sh = node.sheet, href = node.href || '', rec = recs.get(node);
     if (!node.isConnected || !sh ||
         (sh.href && fix.ignoreSheet.some(function (p) { return matchesPattern(sh.href, p, true); }))) {
@@ -1848,6 +1881,7 @@
     hosts.delete(el);
     if (roots.has(sr)) return;
     roots.add(sr);
+    changed = true;
     stats.shadowRoots = roots.size;
     mo.observe(sr, OBS);
     adopted(sr);
@@ -2169,8 +2203,11 @@
     stats.ms += performance.now() - t0;
   }
   var touched = new Set();
+  // something the page changed since the engine's last timed check (begin's timers)
+  var changed = true;
   function handle(list) {
     stats.batches++;
+    changed = true;
     for (var i = 0; i < list.length; i++) {
       var m = list[i], t = m.target;
       if (!t.isConnected) continue;
@@ -2331,7 +2368,20 @@
     // CSS-in-JS and components that start late: looked at again a few times
     // (at 1.5 s once more every element: a page's script that attaches its shadow roots
     // just after the page arrived; later ones are found where the window shows them)
-    [500, 1500, 4000, 10000].forEach(function (t) { setTimeout(function () { quiet(function () { hosts.forEach(function (h) { if (h.shadowRoot) shadow(h); }); if (t === 1500) scanRoots(); grown(true); checkIcons(); animations(); halos(true); }); }, t); });
+    // (the icons' and the window's looks only when something changed since the last check -
+    // a batch of the page's changes, a sheet, a picture, a shadow root - and always at the
+    // last one: the performance audit of 1.1.35 found them run on pages left as they were;
+    // the cheap looks for what no change reports - rules added by insertRule, shadow roots,
+    // scripted animations - every time)
+    [500, 1500, 4000, 10000].forEach(function (t) { setTimeout(function () { quiet(function () {
+      var full = changed || t === 10000;
+      changed = false;
+      hosts.forEach(function (h) { if (h.shadowRoot) shadow(h); });
+      if (t === 1500) scanRoots();
+      grown(true);
+      animations();
+      if (full) { checkIcons(); halos(true); } else stats.checksSkipped = (stats.checksSkipped || 0) + 1;
+    }); }, t); });
     // pictures that arrive later (as the page is scrolled): their captions too
     _listen.call(document, 'load', function (e) { if (e.target && e.target.localName === 'img') halosLater(); }, true);
   }
