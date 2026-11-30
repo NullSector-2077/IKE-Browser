@@ -431,9 +431,11 @@ def test_arch_yml_gate_is_arch_linux_and_fails_on_anything_missing():
     # the engine's cache: by the Cargo.lock, its sources and the compiler
     assert "key: arch-adblock-${{ steps.packages.outputs.rust }}-${{ hashFiles('ike-adblock/Cargo.lock'," in part
     gate = jobs["arch"]
-    # always(), but for a draft (2026-11-30: Arch Linux runs on every ready pull request, a draft none of it)
+    # always(), but for a session's draft (2026-11-30: Arch Linux runs on every ready pull request, a claude/* draft
+    # none of it; an AUTOMAT drill, a draft never merged, has its whole Arch round as a real update does)
     assert "    name: Arch Linux\n" in gate and "needs: [adopt, plan, part]" in gate and \
-        "\n    if: ${{ always() && !(github.event_name == 'pull_request' && github.event.pull_request.draft) }}\n" in gate
+        "\n    if: ${{ always() && !(github.event_name == 'pull_request' && github.event.pull_request.draft && " \
+        "startsWith(github.head_ref, 'claude/')) }}\n" in gate
     on = text.split("\njobs:\n", 1)[0]
     assert "paths:" not in on.split("pull_request:", 1)[1].split("push:", 1)[0]          # every pull request
     assert "types: [opened, synchronize, reopened, ready_for_review]" in on
@@ -441,7 +443,7 @@ def test_arch_yml_gate_is_arch_linux_and_fails_on_anything_missing():
     final = gate.split("- name: Every part of Arch Linux passed\n", 1)[1]
     assert final.lstrip().startswith("if: always()") and '("plan", "part")' in final
     assert "\n    needs: adopt\n    if: ${{ !cancelled() && needs.adopt.outputs.run == '' && !(github.event_name == " \
-        "'pull_request' && github.event.pull_request.draft) }}\n" in jobs["plan"].split("steps:", 1)[0] and "\n    if:" not in part.split("steps:", 1)[0]
+        "'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}\n" in jobs["plan"].split("steps:", 1)[0] and "\n    if:" not in part.split("steps:", 1)[0]
     assert "needs: arch" in jobs["hand-over"] and "needs: arch" in jobs["merge-ready"]
     # the parts' names: no " / " (a called workflow's check is "<caller> / <job>")
     plan = jobs["plan"]
