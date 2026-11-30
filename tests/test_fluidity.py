@@ -307,7 +307,7 @@ def steps(ike, qapp, out):
     btn.roll_frames = 0
     start = time.monotonic()
     btn.setText("5")
-    while btn._roll.state() == btn._roll.State.Running and time.monotonic() - start < 3:
+    while btn.rolling() and time.monotonic() - start < 3:
         yield 20
     out["count"] = [btn.roll_frames, round(time.monotonic() - start, 2)]
     # the light on the number's rails (1.1.34): one run there and back, at 30 pictures a second at most,
