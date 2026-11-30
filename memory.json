@@ -497,6 +497,18 @@
     "sig": "63f73ecafe57fefc",
     "summary": "L'agente non ha scritto un riassunto.",
     "task": "python"
+   },
+   {
+    "attempt": 11,
+    "date": "2026-11-30",
+    "detail": "rotated",
+    "files": [],
+    "model": "",
+    "outcome": "no-fix",
+    "provider": "",
+    "sig": "63f73ecafe57fefc",
+    "summary": "L'agente non ha scritto un riassunto.",
+    "task": "python"
    }
   ],
   "automation/update/drill-qt@648cbd4e5e05f352": [
@@ -909,9 +921,9 @@
    "since": "2026-11-28"
   },
   "automation/update/drill-qt": {
-   "at": "2026-11-30T07:40:17Z",
+   "at": "2026-11-30T07:44:16Z",
    "date": "2026-11-30",
-   "n": 1,
+   "n": 2,
    "sig": "63f73ecafe57fefc",
    "since": "2026-11-30"
   },
