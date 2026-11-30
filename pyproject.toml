@@ -7,7 +7,8 @@ addopts = "-q"
 [tool.ruff]
 line-length = 120
 target-version = "py39"
-extend-exclude = ["ike-adblock", "ike/resources"]
+# the measuring scripts of the performance audit run in its own test system (exec'd hooks)
+extend-exclude = ["ike-adblock", "ike/resources", "docs/review/performance-audit-1.1.35/scripts"]
 
 [tool.ruff.lint]
 # unused code and import order only; the style of the code is left as it is

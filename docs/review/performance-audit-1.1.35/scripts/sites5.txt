@@ -1,0 +1,5 @@
+x https://en.wikipedia.org/wiki/Linux
+x https://www.bbc.com/news
+x https://www.ansa.it/
+x https://www.amazon.it/
+x https://www.repubblica.it/

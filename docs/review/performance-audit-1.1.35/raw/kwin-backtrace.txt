@@ -1,0 +1,15 @@
+KWin 6.8.3, kwin_wayland --virtual --width 2560 --height 1440 --xwayland (no plasmashell), under gdb,
+when a Qt client calls QWindow::requestActivate() (xdg_activation_v1 token request):
+
+Thread 1 "kwin_wayland" received signal SIGSEGV, Segmentation fault.
+0x00007f822b3f50bf in ?? () from /usr/lib/libQt6Core.so.6
+#0  0x00007f822b3f50bf in ?? () from /usr/lib/libQt6Core.so.6
+#1  0x00007f822e079c21 in KWin::EffectsHandler::startupAdded(QString const&, QIcon const&) () from /usr/lib/libkwin.so.6
+#2  0x00007f822e2c022c in KWin::XdgActivationV1Integration::requestToken(bool, KWin::SurfaceInterface*, KWin::UInt32Serial, KWin::SeatInterface*, QString const&) () from /usr/lib/libkwin.so.6
+#3  0x00007f822e2c046a in ?? () from /usr/lib/libkwin.so.6
+#4  0x00007f822e488faa in ?? () from /usr/lib/libkwin.so.6
+#5..#9  libffi / libwayland-server dispatch
+#10 0x00007f822cdaf992 in wl_event_loop_dispatch () from /usr/lib/libwayland-server.so.0
+#11 0x00007f822e3dac19 in KWin::Display::dispatchEvents() () from /usr/lib/libkwin.so.6
+...
+Workaround used for every browser: QT_WAYLAND_DISABLED_INTERFACES=xdg_activation_v1.
