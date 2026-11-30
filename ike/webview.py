@@ -504,6 +504,15 @@ class WebPage(QWebEnginePage):
 
     def createWindow(self, wtype):
         page = self._create_window(wtype)
+        # which tab opened which (ike/tabmemory.py: a sign-in window and its
+        # opener are not suspended while they can still talk to each other)
+        try:
+            from PyQt6.QtWebEngineWidgets import QWebEngineView
+
+            from . import tabmemory
+            tabmemory.opened(QWebEngineView.forPage(page), self.window_ref.view_of(self))
+        except Exception:
+            pass
         # a user script opened in a new tab by the user's click can still be
         # offered there (the click happened on this page)
         page._ike_opener_input = getattr(self, "_ike_input", -99.0)
@@ -847,6 +856,7 @@ class WebPage(QWebEnginePage):
                 request.selectScreen(index)
             else:
                 request.selectWindow(index)
+            self._ike_screen_shared = True     # never suspended while hidden (ike/tabmemory.py)
         except Exception:
             request.cancel()
 
