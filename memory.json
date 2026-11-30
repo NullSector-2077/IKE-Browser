@@ -414,6 +414,18 @@
     "sig": "41fa17198cdfec41",
     "summary": "I test hanno fallito perch\u00e9 il codice controllava ancora l'attributo obsoleto recentlyAudible . Con PyQt6 7 l'attributo \u00e8 stato rinominato in isRecentlyAudible . Ho aggiornato il controllo in ike/battery.py usando getattr(page, \"isRecentlyAudible\", False) . Cos\u00ec il test passa sen",
     "task": "python"
+   },
+   {
+    "attempt": 3,
+    "date": "2026-11-30",
+    "detail": "loop: the same patch was produced twice, the attempt was stopped",
+    "files": [],
+    "model": "",
+    "outcome": "no-fix",
+    "provider": "",
+    "sig": "41fa17198cdfec41",
+    "summary": "L'agente non ha scritto un riassunto. **Riserve: La riserva (Groq / openai/gpt-oss-120b) ha proposto due volte la stessa modifica: il tentativo si ferma qui e viene registrato, il prossimo parte da un altro assistente.**",
+    "task": "python"
    }
   ],
   "automation/update/drill-qt@4636d8f93b3a4af9": [
@@ -1104,10 +1116,10 @@
    "since": "2026-11-28"
   },
   "automation/update/drill-qt": {
-   "at": "2026-11-30T21:15:26Z",
+   "at": "2026-11-30T21:16:18Z",
    "date": "2026-11-30",
    "n": 1,
-   "sig": "c0fd231d666069ff",
+   "sig": "41fa17198cdfec41",
    "since": "2026-11-30"
   },
   "automation/update/lists-2026-11-22": {
