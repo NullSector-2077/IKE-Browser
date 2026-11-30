@@ -343,7 +343,52 @@ Without a graphics card the GPU could not be measured; what could be said:
 
 ## 11. Protection levels
 
-⟨LEVELS⟩
+| | Off | Compatibility | Balanced | Kontrol | Maximum |
+|---|---|---|---|---|---|
+| Light page: total / renderers PSS (MB, 3 runs) | 657.5 / 88.8 | 661.5 / 91.1 | 672.7 / 102.6 | 678.9 / 108.0 | 679.2 / 108.1 |
+| Light page: start CPU (all processes, 30 s) | 1.9 s | 2.0 s | 1.9 s | 3.5 s | 3.4 s |
+| Light page at rest: wake-ups/s | 0.4 | 0.4 | 0.4 | 3.6 | 3.7 |
+| Speedometer 3.1 (vs Balanced) | +5.6 % | — | — | — | — |
+| 30-frame page: CPU over 10 s | 1 % | 1 % | 4 % | 45 % | 38 % |
+| 20 tabs × 30 frames: renderers | 615 MB | — | 927 MB | **4,086 MB** | (as Kontrol) |
+| 57 real sites: median CPU / PSS | 106 % / 1,135 MB | — | 81 % / 1,200 MB (2 h later) | — | 67 % / 1,036 MB |
+
+- **Off keeps the engine loaded** (the main process is the same at every
+  level: 526–529 MB): switching a level, or a site's level, never waits for a
+  rebuild. Its memory is the AdBlock part of 7.1.
+- **Compatibility and Balanced cost little per page** (+2 to +14 MB of
+  renderer for a light page, ≈ 15 ms of CPU per document while it loads),
+  **Kontrol and Maximum cost much more on pages with frames** (the font masks,
+  13). Between Kontrol and Maximum there is no measurable difference in cost.
+- On real sites a stricter level uses **less** CPU and memory than Off because
+  it blocks more (19); at equal work (local pages) the costs are those above.
+
+**Single protections.** The ones that can be switched off alone were measured
+alone; the others share code paths that cannot be separated without changing
+I.K.E., and were assessed by their code and micro-measurements:
+
+| Protection | Measured | Result |
+|---|---|---|
+| AdBlock (ads, trackers, malware and phishing lists, scriptlets: one engine) | yes (`comp_adblock`, `comp_consent` off) | main process −90 to −117 MB (7); request check 11.5 µs; cosmetic CSS ≈ 1 ms per call, twice per navigation (C-1) |
+| Tracker, malware, phishing blocking | part of the same engine and lists | the Online Malicious URL list is the largest list (12.5 MB of text, 113,992 lines); its share of the engine's memory was not separated (the engine is built from all lists at once) — H |
+| Cookie-banner handler (`consent.js`) | partly (synthetic page) | up to 24 attempts per document and frame over ≈ 19 s (C-4) |
+| Anti-fingerprinting (EPL) | by level | 12 |
+| Frame protection (frame guard) | by code | a MutationObserver only while the document is parsed (1.1.18); not separated |
+| Worker protection | by code | workers' own script fetched by the worker (1.1.25), +10 ms per worker from a file at Kontrol/Maximum (earlier studies); no worker-heavy page here |
+| NPL | yes | 13 |
+| Engine Privacy Layer's header reducer | by code | in the request check above (11.5 µs includes the engine; the header work is the rest of the ≈ 33 µs) |
+| Scriptlets | yes (memory) | 14.4 MB of index; per-host script build 0.07 ms |
+| Cookie management (third-party cookies blocked) | engine setting | no cost found |
+| Local network protection (LNA) | engine features | no cost found |
+| Request interception | yes | 11.5 µs per request in the interface thread; ≈ 9 % of a core more in the main process during real loads (19) |
+| Automatic HTTPS | engine + a set of upgraded hosts | no cost found |
+| Tracking redirects (debounce, bounce tracking) | by code | a dict of 590 rules; no cost found |
+| Incompatibility diagnosis | by code | event-driven, capped probes (18) |
+
+**Work done while a protection is off**: fingerprint.js runs in every document
+at Off too (and returns early for what it does not apply: its cost at Off is
+inside the Off figures above); the Dark Engine stays installed after dark mode
+is turned off (C-3); the AdBlock engine stays loaded at Off (by design, above).
 
 ## 12. Anti-fingerprinting (Engine Privacy Layer)
 
@@ -668,7 +713,40 @@ played at length; no CAPTCHA or wall was bypassed.
 
 ## 20. Synthetic benchmarks
 
-⟨SYNTH⟩
+**Speedometer 3.1**: 14.1 (levels and Dark Engine). MotionMark, JetStream and
+Basemark: not run (4). The repository's own `tests/measure_*.py` were not
+re-run as such: their methods (the test hook, `/proc` sampling) are the base
+of this study's scripts, which add the other browsers, PSS per process kind,
+wake-ups and the allocator.
+
+**Local pages** (`scripts/` makes them; served from 127.0.0.1): 30 frames;
+400 requests (small images); 12,500 DOM elements (2,500 table rows with a
+button each, 5,000 CSS classes); a 20,000-rule style sheet; 120 images; a
+canvas animation with CSS animations and a 10 Hz DOM timer. One I.K.E. per
+level, each page loaded after `about:blank`, CPU of every process over the
+10 s after the navigation, median of 2 rounds (`raw/results/synth/`):
+
+| page | Off | Compatibility | Balanced | Kontrol | Maximum | Balanced + Dark Engine |
+|---|---|---|---|---|---|---|
+| 30 frames | 1 % | 1 % | 4 % | **45 %** | **38 %** | 16 % |
+| 400 requests | 25 % | 13 % | 8 % | 16 % | 14 % | 13 % |
+| 12,500 elements | 2 % | 6 % | **14 %** | 8 % | 9 % | 13 % |
+| 20,000 CSS rules | 1 % | 2 % | 3 % | 2 % | 2 % | **24 %** |
+| 120 images | 2 % | 8 % | 4 % | 5 % | 8 % | 1 % |
+| canvas + animations | 251 % | 245 % | 254 % | 258 % | 253 % | 239 % |
+
+- **Frames at Kontrol/Maximum**: the font masks again (13, 21.2).
+- **A big style sheet with the Dark Engine**: 20,000 rules mapped into an
+  override sheet: ≈ 2.4 s of renderer CPU once, +240 MB of renderers in that
+  run (the override sheet and the colour caches).
+- **Many elements at Balanced** (14 % against 2 % Off): the cookie-banner
+  handler (`consent.js`: up to 600 of the page's 2,500 buttons read with
+  `innerText` at each of up to 24 attempts) and the generic hiding rules'
+  collection of 6,000 classes and ids; not separated (C-4).
+- The rest is within the noise of two rounds (the 400-request page shows the
+  noise: Off cannot cost more than Balanced there, both skip same-site
+  requests).
+- An animated page costs the same at every level: its own work (G).
 
 ## 21. Stress tests
 
