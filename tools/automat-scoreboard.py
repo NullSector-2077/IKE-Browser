@@ -106,6 +106,66 @@ def rerun_only(repo, api, since):
     return out
 
 
+# the longest part of a whole round, the owner's alarm (2026-11-30): over this, the rounds grew and someone must make
+# the tests lighter (an AI never changes a test: a Claude session does, from the issue below)
+PART_LIMITS = {"Tests": 18, "Arch Linux": 24}           # minutes: about 15% over the times of 2026-11-30
+PARTS = ("tests shard ", "tests installed ", "Arch Linux installed ", "Arch Linux styles")
+SLOW_TITLE = "AUTOMAT: le prove si sono allungate"
+SLOW_LABEL = "automat-tests-slow"
+
+
+def _minutes(job):
+    a, b = _when(job.get("started_at") or ""), _when(job.get("completed_at") or "")
+    return (b - a).total_seconds() / 60.0 if a and b and b > a else None
+
+
+def test_time(repo, api, since):
+    """{workflow name: (minutes, part)}: the median, over the last whole rounds of the week (any branch), of each
+    round's longest part. A round that took main's results (no parts) does not count."""
+    out = {}
+    for wf in CHECKED:
+        runs = api("repos/%s/actions/workflows/%s/runs?status=success&per_page=30&created=%%3E%%3D%s"
+                   % (repo, wf, since.date().isoformat())).get("workflow_runs", [])
+        longest = []
+        for run in runs[:8]:
+            try:
+                jobs = api("repos/%s/actions/runs/%s/jobs?filter=latest&per_page=100" % (repo, run["id"]))["jobs"]
+            except (RuntimeError, KeyError, TypeError):
+                continue
+            parts = [(_minutes(j), j.get("name", "")) for j in jobs if str(j.get("name", "")).startswith(PARTS)]
+            parts = [(m, n) for m, n in parts if m is not None]
+            if parts:
+                longest.append(max(parts))
+        if longest:
+            longest.sort()
+            m, name = longest[len(longest) // 2]
+            out[runs[0].get("name", wf)] = (round(m, 1), name)
+    return out
+
+
+def slow(times):
+    """[(workflow, minutes, limit, part)] over the owner's limits."""
+    return [(wf, m, PART_LIMITS[wf], part) for wf, (m, part) in sorted((times or {}).items())
+            if wf in PART_LIMITS and m > PART_LIMITS[wf]]
+
+
+def slow_text(over, owner):
+    """The alarm's issue: what grew, and the words to paste into a new Claude session (an AI never changes a test)."""
+    lines = ["@%s: **le prove di GitHub si sono allungate.** Il lavoro è già diviso in parti uguali da solo; qui è "
+             "cresciuto il lavoro totale, e alleggerire le prove spetta a una conversazione di Claude (le AI di AUTOMAT "
+             "non toccano mai le prove)." % owner, ""]
+    lines += ["- %s: la parte più lunga dura **%.1f minuti** (limite %d), per esempio `%s`." % (wf, m, lim, part)
+              for wf, m, lim, part in over]
+    lines += ["", "Cosa fare: apri una nuova conversazione di Claude Code su questo repository e incolla:", "", "```",
+              "Le prove di I.K.E. su GitHub si sono allungate (issue \"%s\"). Leggi il log del job \"tests plan\" "
+              "dell'ultimo giro completo: elenca i 25 file di prova più lenti. Riduci il tempo totale senza perdere "
+              "nessun controllo: unisci le prove che avviano il browser per una cosa sola, togli i doppioni, accorcia "
+              "le attese. Segui docs/TESTING.md e le regole di CLAUDE.md; un solo giro completo alla fine." % SLOW_TITLE,
+              "```", "", "Questa issue si aggiorna da sola ogni settimana e si chiude da sola quando i tempi tornano "
+              "sotto i limiti."]
+    return "\n".join(lines) + "\n"
+
+
 def main_state(repo, api):
     """{workflow name: conclusion} of the latest completed run of main (a run cancelled by a newer one skipped)."""
     out = {}
@@ -123,7 +183,7 @@ def gather(repo, api=gh_api, now=None):
     info, missing = {"when": now.strftime("%Y-%m-%d")}, []
     for key, read in (("merged", lambda: merged_prs(repo, api, since)), ("open", lambda: open_prs(repo, api, now)),
                       ("ai", lambda: ai_week(repo, api, now)), ("rerun", lambda: rerun_only(repo, api, since)),
-                      ("main", lambda: main_state(repo, api))):
+                      ("main", lambda: main_state(repo, api)), ("times", lambda: test_time(repo, api, since))):
         try:
             info[key] = read()
         except Exception as e:                  # one part not read never hides the others
@@ -170,6 +230,16 @@ def text(info):
     if state is not None:
         out += ["**`main` adesso:** " + (", ".join("%s %s" % (k, "verde" if v == "success" else "ROSSO (%s)" % v)
                                                   for k, v in sorted(state.items())) or "nessuna prova letta"), ""]
+    times = info.get("times")
+    if times is not None:
+        if times:
+            out += ["**Durata delle prove** (la parte più lunga di un giro completo, mediana della settimana): " +
+                    ", ".join("%s %.1f min (limite %d)%s" % (wf, m, PART_LIMITS.get(wf, 0),
+                                                              " **TROPPO LUNGA**" if (wf, m, PART_LIMITS.get(wf, 0), part)
+                                                              in slow(times) else "")
+                              for wf, (m, part) in sorted(times.items())), ""]
+        else:
+            out += ["**Durata delle prove:** nessun giro completo questa settimana.", ""]
     if info.get("missing"):
         out += ["Non letto questa volta: %s." % ", ".join(info["missing"]), ""]
     return "\n".join(out).rstrip() + "\n"
@@ -203,7 +273,35 @@ def main(argv=None):
             f.write("### %s\n\n%s" % (TITLE, body))
     if not a.dry_run:
         publish(a.repo, body)
+        info_times = None
+        try:
+            info_times = test_time(a.repo, gh_api, dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=DAYS))
+        except Exception:
+            pass
+        if info_times is not None:
+            alarm(a.repo, slow(info_times), os.environ.get("GITHUB_REPOSITORY_OWNER", ""))
     return 0
+
+
+def alarm(repo, over, owner):
+    """Opens (naming the owner: GitHub mails it), edits or closes the issue of the tests that grew."""
+    found = json.loads(subprocess.run(["gh", "issue", "list", "--repo", repo, "--label", SLOW_LABEL, "--state", "open",
+                                       "--json", "number"], capture_output=True, text=True,
+                                      check=False).stdout or "[]")
+    number = found[0]["number"] if found else None
+    if not over:
+        if number:
+            subprocess.run(["gh", "issue", "close", str(number), "--repo", repo, "--comment",
+                            "I tempi delle prove sono tornati sotto i limiti."], check=False)
+        return
+    body = slow_text(over, owner or "owner")
+    if number:
+        subprocess.run(["gh", "issue", "edit", str(number), "--repo", repo, "--body", body], check=False)
+        return
+    subprocess.run(["gh", "label", "create", SLOW_LABEL, "--repo", repo, "--color", "d93f0b", "--description",
+                    "the tests grew: a Claude session makes them lighter"], capture_output=True, check=False)
+    subprocess.run(["gh", "issue", "create", "--repo", repo, "--title", SLOW_TITLE, "--label", SLOW_LABEL,
+                    "--body", body], check=False)
 
 
 if __name__ == "__main__":
