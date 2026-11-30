@@ -97,7 +97,8 @@ are agreed with the project owner; do not reopen them without asking.
     6. combined: two of these on the same day (Qt and the AdBlock engine, say).
   - **E, the free AIs: mostly there.** Quotas are counted per provider and per model, and learned from the
     providers' own answers (#262). Routing ranks providers by the fixes really merged (`automat-route`).
-    Still to do: the same per model, not only per provider.
+    The same per model, not only per provider, waits for enough samples (on 2026-11-30 almost every
+    attempt was one Gemini model: a ranking on two or three cases would be chance).
   - **F, recipes first: started** (#264). Next candidates only from real failures: signatures that lost an
     argument; Python's removed APIs; a remembered fix re-applied with its line numbers moved.
   - **G, simpler code: only with a measurable gain.** No refactoring for its own sake.
