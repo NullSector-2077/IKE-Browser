@@ -610,7 +610,7 @@
     "automation/update/drill-qt": 23,
     "automation/update/lists-2026-11-30": 1
    },
-   "no_provider": 13,
+   "no_provider": 14,
    "providers": {
     "Groq": {
      "by": {
@@ -709,9 +709,9 @@
      "tokens": 368964
     }
    },
-   "runs": 37,
+   "runs": 38,
    "unasked": {
-    "automation/update/drill-qt": 13
+    "automation/update/drill-qt": 14
    }
   }
  },
