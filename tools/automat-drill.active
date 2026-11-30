@@ -1,0 +1,9 @@
+{
+  "scenario": "qt",
+  "candidate": "drill-qt",
+  "drill": "qt-202611302038",
+  "started": "2026-11-30T20:38:37+00:00",
+  "main": "5ffb8bc6034516e3b6f79b21caa42dcdf55c0735",
+  "hours": 48,
+  "what": "AUTOMAT drill: an exercise, never merged into main and never shipped (tools/automat-drill.py)"
+}
