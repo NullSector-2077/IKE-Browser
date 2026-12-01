@@ -377,7 +377,34 @@ def gather_prs(repo, api, memory=None, limits=None, now=None, runs=True):
     # drill paused as if a real update were pending)
     if FIX_OF_MAIN in rows and main_green_since(repo, api, ((memory or {}).get("streak") or {}).get(FIX_OF_MAIN)):
         prs["closed"] = sorted(set(prs["closed"]) | {FIX_OF_MAIN})
+    # 2026-12-01 (the replay bench): a filter lists' analysis of one day that ended with no change (an engine
+    # limit no adapter can lift, say) leaves no branch and no pull request; the ledger made it "needs a person"
+    # and never starts it again (tools/ai-work.py), so nothing of it is pending or retrying. Its row kept
+    # every background run paused for two days, and a new analysis each day kept them paused for good.
+    prs["closed"] = sorted(set(prs["closed"]) | set(finished_analyses(repo, api, rows)))
     return prs
+
+
+LISTS_ANALYSIS = re.compile(r"automation/update/lists-\d{4}-\d\d-\d\d")
+
+
+def finished_analyses(repo, api, refs):
+    """Of these branches (none has an open pull request), the filter lists' analyses of one day
+    (automation/update/lists-<date>) whose branch is not on GitHub: the analysis ended with nothing published
+    (a retry waiting for a free provider keeps its branch: tools/ai-work.py). GET calls only; a branch that
+    cannot be read counts as there (rather wait than drop real work)."""
+    out = []
+    for ref in refs:
+        if not LISTS_ANALYSIS.fullmatch(str(ref)):
+            continue
+        try:
+            got = api("repos/%s/git/matching-refs/heads/%s" % (repo, ref))
+        except Exception:                # anything unread: rather wait than drop real work
+            continue
+        if isinstance(got, list) and not any(isinstance(g, dict) and g.get("ref") == "refs/heads/" + ref
+                                             for g in got):
+            out.append(ref)
+    return sorted(out)
 
 
 FIX_OF_MAIN = "automation/autofix-main"

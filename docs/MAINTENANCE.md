@@ -896,7 +896,11 @@ attempt an hour, in minutes (`automat-bench.yml`, `tools/automat-bench.py`):
 Nobody asked (the free quotas: real updates first) records nothing. The bench is background work
 (`automation/bench/*`, class 4): it uses what real updates leave; while the owner's temporary rule
 `drill_any_hour_until` holds it may ask at any hour, like the drill. It never opens a pull request, merges
-or releases anything.
+or releases anything. What is pending is read from GitHub, as the automatic fix's plan reads it
+(`tools/ai-quota.py pending`, GET calls only): a failure of main ends when main's tests are green again, and
+a filter lists' analysis of one day that ended with nothing published (no branch left: the ledger made it
+"needs a person") is not pending work. Without that, the first run (2026-12-01) found every background run
+paused by two finished lists analyses, and a new one each day would have kept it so.
 
 ### The AUTOMAT drill (2026-11-23)
 
