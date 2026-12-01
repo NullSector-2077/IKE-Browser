@@ -165,3 +165,27 @@ def test_real_faults_are_cases_and_their_fix_is_never_told():
         text = bench.failure_text(c, "E   AssertionError: x", "", "")
         assert text.startswith("Tests failed on main") and c["break"] not in text
         assert not any(f in text for f in c["files"])
+
+
+def test_a_new_release_goes_first_and_the_bench_starts_again_once_it_is_published():
+    """The owner, 2026-12-01: the bench follows AUTOMAT's rules, a new release first; once signed it starts again."""
+    def api(latest="v1.1.37", files=(), fail=False):
+        def call(path):
+            if fail:
+                raise RuntimeError("gh api: 502")
+            if path.endswith("/releases/latest"):
+                return {"tag_name": latest}
+            if "/pulls?" in path:
+                return [{"number": 7}]
+            if path.endswith("/pulls/7/files?per_page=100"):
+                return [{"filename": f} for f in files]
+            raise AssertionError(path)
+        return call
+    assert quota.release_work("o/r", api(), "1.1.37") == ""                                   # nothing: it runs
+    assert "signature" in quota.release_work("o/r", api(), "1.1.38")                          # merged, not signed
+    assert quota.release_work("o/r", api("v1.1.38"), "1.1.38") == ""                          # signed: it runs again
+    assert "#7" in quota.release_work("o/r", api(files=("ike/__init__.py",)), "1.1.37")       # in preparation
+    assert quota.release_work("o/r", api(files=("ike/app.py",)), "1.1.37") == ""
+    assert quota.release_work("o/r", api(fail=True), "1.1.37")                                # unread: it waits
+    step = _steps(_jobs(WORKFLOW.read_text())["ask"])
+    assert "ai-quota.py release" in step["A release in progress"] and "release-why" in step["The case"]
