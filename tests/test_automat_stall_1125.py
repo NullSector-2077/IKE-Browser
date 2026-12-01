@@ -215,3 +215,33 @@ def test_a_failure_of_main_ends_when_mains_tests_are_green_again(quota):
     assert quota.pending_all(memory, now=now, prs=still) == ["automation/autofix-main"]
     before = quota.gather_prs("o/r", api(True, "2026-11-27T20:00:00Z"), memory, now=now)   # green before it failed
     assert quota.pending_all(memory, now=now, prs=before) == ["automation/autofix-main"]
+
+
+def test_a_finished_lists_analysis_is_not_pending_work(quota):
+    """2026-12-01 (the replay bench): the lists' analyses of 11-30 and 12-01 ended with no change (an engine
+    limit) and no branch; their rows kept every background run paused, and a new one each day for good. An
+    analysis whose branch is still there (a retry waiting for a provider) stays pending, as does one unread."""
+    memory = {"streak": {
+        "automation/update/lists-2026-11-30": {"date": "2026-11-30", "at": "2026-11-30T06:56:39Z", "n": 1},
+        "automation/update/lists-2026-12-01": {"date": "2026-12-01", "at": "2026-12-01T08:33:40Z", "n": 1},
+        "automation/update/crates": {"date": "2026-12-01", "at": "2026-12-01T08:00:00Z", "n": 1}}}
+    now = dt.datetime(2026, 12, 1, 13, 0, tzinfo=dt.timezone.utc)
+
+    def api(there, broken=()):
+        def call(path):
+            if path.startswith("repos/o/r/pulls"):
+                return []
+            if "/git/matching-refs/heads/" in path:
+                ref = path.split("/git/matching-refs/heads/", 1)[1]
+                if ref in broken:
+                    raise RuntimeError("gh api: 502")
+                return [{"ref": "refs/heads/" + ref}] if ref in there else []
+            return {"workflow_runs": []}
+        return call
+    prs = quota.gather_prs("o/r", api(()), memory, now=now)
+    assert quota.pending_all(memory, now=now, prs=prs) == ["automation/update/crates"]   # not a lists analysis
+    kept = quota.gather_prs("o/r", api(("automation/update/lists-2026-12-01",)), memory, now=now)
+    assert quota.pending_all(memory, now=now, prs=kept) == ["automation/update/crates",
+                                                            "automation/update/lists-2026-12-01"]
+    unread = quota.gather_prs("o/r", api((), broken=("automation/update/lists-2026-11-30",)), memory, now=now)
+    assert "automation/update/lists-2026-11-30" in quota.pending_all(memory, now=now, prs=unread)
