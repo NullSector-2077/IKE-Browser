@@ -204,6 +204,52 @@
     "summary": ""
    }
   ],
+  "automation/bench/python-p3@fa25f8b462acfbbc": [
+   {
+    "attempt": 0,
+    "date": "2026-12-01",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - the patch does not apply: error: patch failed: ike/passwords.py:86 error: ike/passwords.py: patch does not apply error: patch failed: tools/automat-drill.json:1 error: tools/automat",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "fa25f8b462acfbbc",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-01",
+    "detail": "no-patch: it wrote again a patch that had already failed",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "fa25f8b462acfbbc",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-01",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - the patch does not apply: error: patch failed: ike/passwords.py:85 error: ike/passwords.py: patch does not apply error: patch failed: tools/automat-drill.json:1 error: tools/automat",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "fa25f8b462acfbbc",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-01",
+    "detail": "no-patch: it wrote again a patch that had already failed",
+    "files": [],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "no-fix",
+    "provider": "OpenRouter",
+    "sig": "fa25f8b462acfbbc",
+    "summary": ""
+   }
+  ],
   "automation/update/crates@12c104ff9231a16b": [
    {
     "attempt": 1,
@@ -1323,6 +1369,13 @@
    "date": "2026-12-01",
    "n": 1,
    "sig": "1bbdf69daacf0b2f",
+   "since": "2026-12-01"
+  },
+  "automation/bench/python-p3": {
+   "at": "2026-12-01T23:35:29Z",
+   "date": "2026-12-01",
+   "n": 4,
+   "sig": "fa25f8b462acfbbc",
    "since": "2026-12-01"
   },
   "automation/update/drill-python": {
