@@ -19,3 +19,13 @@ version it was written and what supersedes parts of it.
 | [npl-study.md](npl-study.md) | Native Privacy Layer study (1.1.33): which fingerprinting values the engine itself can normalise in every context (cores: yes; per-site noise, canvas, WebGL, fonts: no), a shared-worker hub for Maximum (sharing proven, protection not yet), compared with Brave; pending owner decisions |
 | [npl-review.md](npl-review.md) | Native Protection Layer review (1.1.34): three proposals measured (fonts, client hints, session permissions); the font filter from the system's folders and the fallback families under one common name (588 → 96 masks per document), two corrections; client hints experimental |
 | [tests-and-performance.md](tests-and-performance.md) | Measurements from 1.0.1 to 1.1.25: start, tabs, page loads, memory, fingerprinting and frame guard costs, Speedometer |
+| [performance-audit-1.1.35/](performance-audit-1.1.35/README.md) | Performance audit of 1.1.35 against Falkon, Chromium and Firefox: memory, processor at rest, page loads, Speedometer, the allocator, animations, font masks; its open points studied for 1.1.36 |
+| [evolution-1.1.37/](evolution-1.1.37/REPORT.md) | Evolution programme after 1.1.36: I.K.E. against other browsers (privacy, security, memory with 5 and 20 tabs, Speedometer), the Memory Engine, cache partitioning, HSTS and referrer; progress log in PROGRESS.md |
+| [evolution-1.1.37/SPEED.md](evolution-1.1.37/SPEED.md) | Speed study (2026-12-01): start-up, page loads and Back against Falkon, Brave and Chromium, each gap traced to its cause (the page fade's picture, the fingerprinting script per document, the window built while the first page waits, the back/forward cache off); proposals V-1 to V-4, not applied (the owner: left as it is) |
+
+**Speed and memory: read these before measuring again**, in this order:
+tests-and-performance.md (1.0.1 to 1.1.25), performance-audit-1.1.35/ (the
+full audit and its open points), evolution-1.1.37/REPORT.md section 5 and
+section 10.8 (other browsers), evolution-1.1.37/SPEED.md (start-up, page
+loads, back/forward). Each one says what it measured, how, and what was
+rejected and why.
