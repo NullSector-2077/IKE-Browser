@@ -508,7 +508,8 @@ def _read_all(path):
 
 def _write_all(data, path):
     profiles = data.get("profiles") if isinstance(data.get("profiles"), dict) else {}
-    out = {"note": NOTE, "default": data.get("default", DEFAULT_SECONDS), "files": dict(sorted(data["files"].items()))}
+    files, default = _section(data)
+    out = {"note": NOTE, "default": default, "files": dict(sorted(files.items()))}
     if profiles:
         out["profiles"] = {p: profiles[p] for p in sorted(profiles)}
     Path(path).write_text(json.dumps(out, indent=1) + "\n", "utf-8")
@@ -535,11 +536,16 @@ def profile_durations(runs, glob):
         junits = sorted(Path(run).rglob(glob)) if Path(run).is_dir() else []
         if not junits:
             continue
-        try:
-            taken.append(durations(junits))
-        except (OSError, ET.ParseError) as e:
-            print("::notice::%s: unreadable test results (%s), not counted" % (_line(run), type(e).__name__))
+        found = {}
+        for junit in junits:
+            try:
+                found.update(durations([junit]))
+            except (OSError, ET.ParseError) as e:
+                # one shard's results unreadable: the other shards' files of this run still count
+                print("::notice::%s: unreadable test results (%s), not counted" % (_line(junit), type(e).__name__))
+        if not found:
             continue
+        taken.append(found)
         if len(taken) == HISTORY:
             break
     samples = collections.defaultdict(list)
@@ -554,7 +560,6 @@ def write_profile(profile, found, runs, path=TIMINGS):
     if profile not in PROFILES:
         raise Problem("unknown profile of durations %r" % profile)
     data = _read_all(path)
-    data.setdefault("files", _section(data)[0])
     profiles = data.get("profiles") if isinstance(data.get("profiles"), dict) else {}
     files = dict(_section(profiles.get(profile))[0])
     files.update({f: round(s, 1) for f, s in found.items()})
