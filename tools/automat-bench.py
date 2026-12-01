@@ -332,12 +332,13 @@ def youtube_error(workdir):
     return any(line.strip() in rules.YOUTUBE for line in text.splitlines()[:3])
 
 
-def record_round(memory_path, quota_path, case_id, answers, verdicts, names, root=ROOT):
+def record_round(memory_path, quota_path, case_id, answers, verdicts, names, root=ROOT, component_=""):
     """Every provider's attempt of this round into AUTOMAT's memory (tools/automat-memory.py note, as the record of
     one attempt always was) and its use into the quota (tools/ai-quota.py merge): {"lines", "next"}. next is
     "again" when nobody solved the case and somebody was asked (the next round starts at once), "" otherwise."""
     lines, asked, solved_now = [], False, False
-    component_ = component(case_id)
+    component_ = component_ or component(case_id)       # a real failure's branch (tools/automat-fix.py), or the case's
+    case_id = case_id or component_
     for name in names:
         a = Path(answers) / ("bench-" + name)
         try:
