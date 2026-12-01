@@ -62,6 +62,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 STATUS = "ai-review"
 NEEDED = 2
+# AUTOMAT's simple chain (the owner, 2026-12-01: "a review, but not too strict: if the tests pass it should work"):
+# its commits carry this line (written by automat-fix.yml, never by an AI) and need one review
+SIMPLE_CHAIN = "Chain: AUTOMAT's simple chain"
+LIGHT = 1
 BOT = "github-actions[bot]"
 MARK = "<!-- ai-review: %s %s -->"
 MARK_RE = re.compile(r"<!-- ai-review: ([0-9a-f]{40}) (approve|reject|no-answer) -->")
@@ -336,7 +340,7 @@ def review(diff, failure, author, all_authors=(), env=os.environ, opener=urllib.
     """The reviews of one change: {"verdict": approve | reject | no-answer, "author", "reviews", "why",
     "needed"}. needed: 2, or 3 for a change of a tier-B file (never fewer than NEEDED)."""
     reserve = reserve or _tool("autofix-reserve")
-    needed = max(NEEDED, min(MOST, int(needed or NEEDED)))
+    needed = max(LIGHT, min(MOST, int(needed or NEEDED)))
     out = {"verdict": "no-answer", "author": author, "reviews": [], "why": "", "needed": needed}
     if not diff.strip():
         return dict(out, why="the AI's change could not be read (no diff)")
@@ -364,11 +368,11 @@ def review(diff, failure, author, all_authors=(), env=os.environ, opener=urllib.
                          "asked again later" % (len(out["reviews"]), needed))
 
 
-def problem(result, sha, author, needed=NEEDED):
+def problem(result, sha, author, needed=NEEDED, floor=NEEDED):
     """Why a published review does not let this commit merge, or "" (tools/automerge.py): it must be
     of this commit, approve, with two reviews of two providers (three of three for a change of a
     tier-B file: needed), none the author's."""
-    need = max(NEEDED, int(needed or 0))          # never fewer than two
+    need = max(floor, int(needed or 0))           # never fewer than two (one in the simple chain: floor)
     if not isinstance(result, dict) or result.get("sha") != sha:
         return "no review of this commit"
     if result.get("verdict") != "approve":
@@ -424,7 +428,8 @@ def rejections(comments):
 def comment_text(result):
     """The pull request's comment, in plain Italian, with the mark and the data read back later."""
     sha, verdict = result["sha"], result["verdict"]
-    words = {"approve": "**approvata** da %s AI indipendenti" % ("tre" if result.get("needed") == MOST else "due"),
+    words = {"approve": "**approvata** da %s" % {MOST: "tre AI indipendenti", LIGHT: "un'AI indipendente"}.get(
+                 result.get("needed"), "due AI indipendenti"),
              "reject": "**respinta**",
              "no-answer": "**non ancora fatta** (verrà richiesta di nuovo, non serve fare niente)"}[verdict]
     lines = [MARK % (sha, verdict), "### Revisione delle AI indipendenti (commit %s)" % sha[:10], "",
@@ -548,8 +553,11 @@ def prepare(repo, sha, out, api=gh_api, diff=ai_diff):
     run = RUN.search(last)
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
+    simple = all(SIMPLE_CHAIN in ((c.get("commit") or {}).get("message") or "") for c in commits
+                 if AUTOFIX_COMMIT.match((c.get("commit") or {}).get("message") or ""))
     request = {"sha": sha, "pr": pr["number"], "ref": pr["head"]["ref"], "author": author, "authors": everyone,
-               "files": files, "needed": _tool("tier-b").needed_reviews(files)}
+               "files": files, "needed": LIGHT if simple else _tool("tier-b").needed_reviews(files),
+               "simple": simple}
     (out / "request.json").write_text(json.dumps(request) + "\n", "utf-8")
     (out / "diff.patch").write_text(diff(sha, files), "utf-8")
     failure = failure_of(repo, run.group(1), api) if run else ""
@@ -622,7 +630,9 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
                 spend.account("OpenRouter", quota.read_account(spend.conf("OpenRouter"), key, opener,
                                                                REGISTRY.OPENROUTER_KEY_INFO))
         # never fewer reviewers than the files ask for, whatever the request says
-        needed = max(int(request.get("needed") or NEEDED), _tool("tier-b").needed_reviews(request.get("files") or []))
+        needed = LIGHT if request.get("simple") is True else max(int(request.get("needed") or NEEDED),
+                                                                 _tool("tier-b").needed_reviews(request.get("files")
+                                                                                                or []))
         result = review((folder / "diff.patch").read_text("utf-8", "replace"),
                         (folder / "failure.md").read_text("utf-8", "replace"), request.get("author") or "",
                         request.get("authors") or (), env, opener, needed=needed, spend=spend)

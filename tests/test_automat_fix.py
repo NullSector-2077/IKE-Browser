@@ -1,0 +1,100 @@
+"""AUTOMAT's simple chain for a real failure (the owner, 2026-12-01): tools/automat-fix.py and automat-fix.yml.
+
+"AUTOMAT, during its tests, finds the error, isolates it with a part above and below and gives it to the AIs; the AIs
+fix it, that part is tested again, and when everything is green it goes to main. The tests are the judge; a light
+review." Every free AI at once; the first answer that passed is the fix; nobody solved it: the next round at once."""
+
+import importlib.util
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+WORKFLOW = ROOT / ".github" / "workflows" / "automat-fix.yml"
+
+
+def load(name):
+    spec = importlib.util.spec_from_file_location("fixtest_" + name.replace("-", "_"), ROOT / "tools" / (name + ".py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+fix = load("automat-fix")
+merge = load("automerge")
+review = load("ai-review")
+
+
+def test_the_failing_tests_come_from_the_failure():
+    text = "Tests failed\n\nFAILED tests/test_a.py::test_x - AssertionError\nFAILED tests/test_b.py::test_y[1]\n"
+    assert fix.failing(text) == ["tests/test_a.py::test_x", "tests/test_b.py::test_y[1]"]
+    assert fix.failing("the runner lost its network") == []
+
+
+def test_no_failing_test_or_a_test_that_passes_again_asks_no_ai(tmp_path):
+    (tmp_path / "f.md").write_text("no test named here")
+    out = fix.prepare(tmp_path, tmp_path / "f.md", "automation/update/x", {"attempts": {}, "solved": {}})
+    assert not out["ok"] and not out["flaky"] and "no failing test" in out["why"]
+
+
+def test_the_first_answer_that_passed_wins(tmp_path):
+    for name, verdict in (("Antigravity", "tests-new"), ("Groq", "solved"), ("Z.AI", "solved")):
+        (tmp_path / ("verdict-" + name)).mkdir()
+        (tmp_path / ("verdict-" + name) / "verdict.json").write_text(json.dumps({"verdict": verdict}))
+    assert fix.choose(tmp_path, ["Antigravity", "Groq", "Z.AI", "OpenRouter"]) == "Groq"
+    assert fix.choose(tmp_path, ["Antigravity"]) == ""
+
+
+def _commit(message, files):
+    return {"commit": {"message": message}, "files": files}
+
+
+SIMPLE = 'autofix: attempt 1 after a failure of "Tests"\n\nChain: AUTOMAT\'s simple chain (round 2)\nAuthor: Groq / m\n'
+
+
+def test_the_merge_judges_a_simple_chain_fix_by_the_simple_rules_and_one_review():
+    pr = {"head": {"ref": "automation/update/x", "sha": "a" * 40}}
+    files = [{"filename": "ike/app.py", "status": "modified", "changes": 12}]
+    commits = [_commit(SIMPLE, ["ike/app.py"])]
+    evidence = {"checks": {}}
+    got = merge.ai_requirements(pr, commits, files, evidence, None)
+    assert got[0] in ("wait", "person") and "simple rules" not in got[1]         # ike/app.py: allowed
+    bad = [{"filename": "tests/test_a.py", "status": "modified", "changes": 2}]
+    got = merge.ai_requirements(pr, [_commit(SIMPLE, ["tests/test_a.py"])], bad, evidence, None)
+    assert got[0] == "person" and "simple rules" in got[1]
+    assert merge.SIMPLE_CHAIN in SIMPLE and review.SIMPLE_CHAIN == merge.SIMPLE_CHAIN
+
+
+def test_one_approving_review_is_enough_for_the_simple_chain():
+    sha = "b" * 40
+    result = {"sha": sha, "verdict": "approve", "author": "Groq", "reviews": [{"provider": "Z.AI", "verdict": "approve"}]}
+    assert review.problem(result, sha, "Groq", 1, floor=1) == ""
+    assert review.problem(result, sha, "Groq") != ""                                 # the old chain: two
+    assert review.problem(dict(result, reviews=[{"provider": "Groq", "verdict": "approve"}]), sha, "Groq", 1,
+                          floor=1) != ""                                             # never the author
+
+
+def _jobs(text):
+    body = text.split("\njobs:\n", 1)[1]
+    parts = re.split(r"^  ([a-z][\w-]*):\n", body, flags=re.M)
+    return {parts[k]: parts[k + 1] for k in range(1, len(parts) - 1, 2)}
+
+
+def test_the_keys_never_meet_the_ais_code_and_main_is_never_pushed():
+    text = WORKFLOW.read_text()
+    jobs = _jobs(text)
+    assert set(jobs) == {"prep", "ask", "check", "decide"}
+    assert "matrix.provider" in jobs["ask"] and "matrix.provider" in jobs["check"]   # every AI at once
+    for name in ("check", "decide"):
+        assert not re.search(r"secrets\.(GEMINI|GROQ|ZAI|OPENROUTER)", jobs[name])
+    assert "automat-fix.py judge" in jobs["check"] and "contents: read" in jobs["check"]
+    assert "refs/heads/main" not in jobs["decide"].replace("github.ref == 'refs/heads/main'", "")
+    assert "Chain: AUTOMAT" in jobs["decide"] and "automerge.yml" in jobs["decide"]
+    assert "automation/*" in jobs["prep"]                                                # only the automation's
+
+
+def test_the_plan_hands_the_chosen_branches_to_the_simple_chain():
+    text = (ROOT / ".github" / "workflows" / "autofix.yml").read_text()
+    chain = json.loads((ROOT / "tools" / "automat-chain.json").read_text())
+    assert chain["simple"] and all(p.startswith("automation/") for p in chain["simple"])
+    assert "automat-fix.yml" in text and "needs.plan.outputs.chain != 'simple'" in text

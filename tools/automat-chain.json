@@ -1,0 +1,4 @@
+{
+  "about": "AUTOMAT's simple chain (the owner, 2026-12-01; tools/automat-fix.py, automat-fix.yml): the branches whose failures it takes instead of the old automatic fix (prefixes). It starts on the drill's branches (automation/update/drill-*: the whole chain on a simulated update, never main), and takes every branch once the drill shows it works.",
+  "simple": ["automation/update/drill-"]
+}

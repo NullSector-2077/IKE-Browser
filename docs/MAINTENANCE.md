@@ -872,6 +872,45 @@ checks run again. Every other file, an update with no AI, and a person's or
 Claude's pull request are judged exactly as before. The gate is permanent:
 it stays also after "Nothing gets worse" and the static guard are hardened.
 
+### AUTOMAT's simple chain (2026-12-01)
+
+The owner: "simpler, effective, fast. Updates arrive and one or two components break; AUTOMAT, during its tests,
+finds the error, isolates it with a part above and below and gives it to the AIs; the AIs fix it, that part is
+tested again, and when everything is green it goes to main. Multiple errors, multiple fixes. The tests are the
+judge; a review, not too strict."
+
+1. **Find and isolate.** A failure of the tests goes to the plan (`tools/autofix-plan.py`: which branch, the
+   failure). On a branch of the simple chain (`tools/automat-chain.json`) with failing tests named, the plan
+   hands it to `automat-fix.yml`. There the failing tests run again on the branch: when they pass now the
+   failure was not the code's (the failed run starts again, no AI); otherwise AUTOMAT's watch names where each
+   error happened, and `tools/autofix-context.py` gives the code there with the lines around it.
+2. **Every free AI at once.** One job per provider (`tools/autofix-reserve.py --simple`), each with the failure,
+   the code and AUTOMAT's memory of what was already tried and failed (never to be repeated).
+3. **The quick check.** Each answer on its own copy, with no key: AUTOMAT's simple rules
+   (`tools/automat-rules.py`), ruff, the failing tests, I.K.E.'s start (`tools/automat-fix.py judge`).
+4. **Decide.** Every answer goes to AUTOMAT's memory. The first answer that passed is committed
+   (`autofix: attempt ...`, with the line "Chain: AUTOMAT's simple chain") and pushed to the branch, whose whole
+   tests then run. Nobody solved it: the next round starts at once, and the AIs read what the others got wrong.
+   Nobody could be asked (the free quotas, real work first): the next plan goes on.
+5. **Merge.** The verified merge (`tools/automerge.py simple_requirements`) takes it when every check of the
+   commit passed (no test changed), "Nothing gets worse" passed, AUTOMAT's simple rules hold on the AI's files,
+   and one AI of another provider approved the commit (`tools/ai-review.py`, one reviewer). Then the owner's
+   signature, with every AI change listed.
+
+**AUTOMAT's simple rules** (`tools/automat-rules.py`): an AI may change I.K.E.'s own code (`ike/`, I.K.E.'s
+wrapper of the ad-blocking engine, `ike_boot.py`, `launcher/`), the sandbox included: the security tests judge
+it. Never the tests (the judge), the workflows and AUTOMAT's tools (the referee), the signing and update channel
+(`ike/updater.py`, `ike/__init__.py`, `ike/extensions.py`), or what comes from others or is generated (the lists,
+the bundled scriptlets and icons, the engine's Cargo files): those are updated whole and I.K.E.'s code adapts.
+YouTube's ad blocking only when AUTOMAT's watch found the error there, and a small change (30 lines). A plain
+patch: it applies, no file added, removed or renamed, nothing binary, no key, at most 8 files and 300 lines.
+
+It starts on the drill's branches (`automation/update/drill-*`: the whole chain on a simulated update, never
+`main`); every branch follows once the drill shows it works. Under the same rules ten real faults of November
+(fixes on `main` whose own tests fail before them) can be repaired; under the old ones one could. They are cases
+of the replay bench (`tools/automat-bench.json`), whose rounds are the same: every free AI at once, the next
+round at once when nobody solved it.
+
 ### AUTOMAT's watch: where the error happened (2026-12-01)
 
 The owner: "AUTOMAT must understand, during GitHub's tests, the part that causes the error, and hand it to the

@@ -3,6 +3,108 @@
   "_about": "Real faults of I.K.E.'s past for the replay bench (tools/automat-bench.py): a fix on main (its commit) whose own tests fail on the code before it and pass with it, checked once before the fault is listed. The fix is never shown to the AIs.",
   "real": [
     {
+      "id": "inline-workers",
+      "fix": "8cb0445337ce022a6c2414a87423ad4430f81513",
+      "difficulty": "hard",
+      "tests": [
+        "tests/test_worker_addresses.py::test_inline_workers_keep_the_protection_whatever_their_address"
+      ],
+      "files": [
+        "ike/resources/fingerprint.js"
+      ]
+    },
+    {
+      "id": "worker-addresses",
+      "fix": "192aae48108255b6fa999f60745fdbb3597c0bf4",
+      "difficulty": "hard",
+      "tests": [
+        "tests/test_worker_addresses.py::test_inline_workers_keep_the_protection_whatever_their_address"
+      ],
+      "files": [
+        "ike/resources/fingerprint.js"
+      ]
+    },
+    {
+      "id": "trusted-types-filter",
+      "fix": "ce26e85a529e449f5b07bede375c8fd590b8c52a",
+      "difficulty": "hard",
+      "tests": [
+        "tests/test_trusted_types_workers.py::test_workers_keep_the_protection_where_the_policy_is_allowed"
+      ],
+      "files": [
+        "ike/resources/fingerprint.js"
+      ]
+    },
+    {
+      "id": "trusted-types-workers",
+      "fix": "9cf1db3800d6460b882f09a55a380a2ab4e562a3",
+      "difficulty": "hard",
+      "tests": [
+        "tests/test_trusted_types_workers.py::test_workers_start_where_the_page_refuses_the_protections_policy"
+      ],
+      "files": [
+        "ike/resources/fingerprint.js"
+      ]
+    },
+    {
+      "id": "bookmarks-bar",
+      "fix": "d3e66fb5d6c0b9f1d83807a7b1320e314be32eca",
+      "difficulty": "medium",
+      "tests": [
+        "tests/test_part_b.py::test_bookmarks_overflow_button"
+      ],
+      "files": [
+        "ike/window.py"
+      ]
+    },
+    {
+      "id": "referrer-cap",
+      "fix": "c2787da056dbbe5a5a27e2dcfd9cf081b31ef522",
+      "difficulty": "medium",
+      "tests": [
+        "tests/test_referrer_cap.py::test_another_site_gets_only_the_origin",
+        "tests/test_referrer_cap.py::test_the_engine_is_asked_for_it"
+      ],
+      "files": [
+        "ike/app.py"
+      ]
+    },
+    {
+      "id": "hsts-tracking",
+      "fix": "1caec4f3741e27f22e0bb82edabe32c5062b9299",
+      "difficulty": "medium",
+      "tests": [
+        "tests/test_hsts_tracking.py::test_hsts_carries_no_identifier_between_sites",
+        "tests/test_hsts_tracking.py::test_the_engine_is_asked_for_it"
+      ],
+      "files": [
+        "ike/app.py"
+      ]
+    },
+    {
+      "id": "cache-partition",
+      "fix": "2383541e1bcb005b57d7dd6f1a3481dedaf529b3",
+      "difficulty": "medium",
+      "tests": [
+        "tests/test_engine_privacy_129.py::test_http3_and_partitioned_connections",
+        "tests/test_storage_partitioning.py::test_http_cache_is_kept_apart_for_each_site"
+      ],
+      "files": [
+        "ike/app.py"
+      ]
+    },
+    {
+      "id": "dark-gradient",
+      "fix": "a5fba8d87f2df011376f706b1ae9f864c6f3781d",
+      "difficulty": "medium",
+      "tests": [
+        "tests/test_dark_engine_hard.py::test_hard_cases"
+      ],
+      "files": [
+        "ike/darkengine.js"
+      ]
+    },
+    {
       "id": "downloads-programs",
       "fix": "bc2d585ccc660ce53438c5e3cbf595bb5ac54fd7",
       "difficulty": "medium",
