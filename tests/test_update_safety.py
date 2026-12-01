@@ -46,6 +46,16 @@ def test_what_stops_an_install():
     assert p(m(rollout={"start": NOW, "hours": 0}), NOW, place=99) is None
     assert p(m(rollout={"start": "x", "hours": 24}), NOW, place=99) is None
     assert p(m(halt=True), NOW, manual=True) == "halted"                  # a stop is a stop
+    # the owner first (the security plan of 2026-11-30): signed at NOW, the window opens a day later
+    first = m(issued=NOW, expires=NOW + 180 * 86400, rollout={"start": NOW + 86400, "hours": 24})
+    assert p(first, NOW, place=0) == "waiting"                            # nobody takes it by itself...
+    assert p(first, NOW - 60, place=0) == "waiting"                       # ...a clock a minute behind neither
+    assert p(first, NOW + 23 * 3600, place=0) == "waiting"
+    assert p(first, NOW, place=99, manual=True) is None                   # the owner's "Check for updates"
+    assert p(first, NOW + 86400 + 60, place=0) is None                    # the window opens
+    assert p(first, NOW + 86400 + 3600, place=50) == "waiting"
+    assert p(first, NOW + 2 * 86400 + 60, place=99) is None               # everyone two days after
+    assert p(first, NOW - 3 * 86400, place=99) is None                    # a clock days behind: never stuck
 
 
 def test_replayed_or_old_style_manifests_are_not_trusted():
@@ -64,13 +74,17 @@ def test_release_tool_writes_the_new_fields(keypair, tmp_path):  # noqa: F811
     upd = make_update_json(tmp_path, pub)
     _, man = tool.make(key_path, tmp_path / "r1", ["stable"], passphrase=PASS, update_file=upd, now=NOW)
     assert man["issued"] == NOW and man["expires"] == NOW + 180 * 86400
-    assert man["rollout"] == {"start": NOW, "hours": 24} and "halt" not in man
+    # the owner first (2026-11-30): the window opens a day after the signature
+    assert man["rollout"] == {"start": NOW + 86400, "hours": 24} and "halt" not in man
     _, man = tool.make(key_path, tmp_path / "r2", ["stable"], passphrase=PASS, update_file=upd, now=NOW,
                        rollout_hours=0, halt=True)
-    assert man["rollout"]["hours"] == 0 and man["halt"] is True
+    assert man["rollout"] == {"start": NOW, "hours": 0} and man["halt"] is True           # urgent: all at once
     raw = (tmp_path / "r2" / "stable.json").read_bytes()
     assert json.loads(raw) == man and updater.verify_signature(
         pub, raw, (tmp_path / "r2" / "stable.json.sig").read_text().strip())
+    _, man = tool.make(key_path, tmp_path / "r3", ["stable"], passphrase=PASS, update_file=upd, now=NOW,
+                       rollout_delay_hours=0)
+    assert man["rollout"] == {"start": NOW, "hours": 24}
 
 
 MANUAL = CHECK.replace("ike.updater.run(install=True)", "ike.updater.run(install=True, manual=True)")
