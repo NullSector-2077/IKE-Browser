@@ -302,8 +302,8 @@ executable, and the desktop opens it by its name; no measurable gain.
 |---|---|---|---|
 | Certificate revocation | not checked (no CRLSet in Qt) | Qt limit: no component updater; OCSP is off in Chromium on Linux by design. Possible only with an I.K.E.-side CRLSet fetch fed into the engine, which Qt has no API for. Left | [D] engine-privacy-study.md §10, [S] |
 | HSTS preload | not applied by Chromium 140's static list | I.K.E.'s automatic HTTPS covers top-level pages; sub-resources of plain-http pages are the gap | [D] |
-| Certificate Transparency | not measurable here (the test host's certificate expired; the container's proxy terminates TLS) | measure on the owner's PC | [D] |
-| ECH | Chromium 140 supports ECH with DNS HTTPS records [V]; not measurable here (TLS-terminating proxy) | measure on the owner's PC with and without DoH | — |
+| Certificate Transparency | not measurable here (the test host's certificate expired; the container's proxy terminates TLS) | measure on a real computer | [D] |
+| ECH | Chromium 140 supports ECH with DNS HTTPS records [V]; not measurable here (TLS-terminating proxy) | measure on a real computer, with and without DoH | — |
 | Mixed content | blocked by the engine; mixed downloads stopped by I.K.E. | — | [D] |
 | DNS rebinding, home network | the engine's Local Network Access + I.K.E.'s address check | WebSocket to a public name that points home only warned (Chromium 140); behind a proxy only I.K.E.'s check | [D] SECURITY.md |
 | WebRTC IP leaks | public interfaces only | — | [D] |
@@ -423,7 +423,7 @@ its heading.
 In priority order (security and privacy gain for the effort, then memory and
 speed):
 
-1. **Measure on the owner's PC** what this container cannot: Certificate
+1. **Measure on a real computer** what this container cannot: Certificate
    Transparency, ECH (with and without DoH), WebRTC host candidates, the GPU
    path, scrolling and video, and Speedometer with a real GPU.
 2. **I.K.E.'s own downloads through Qt's network stack** (open since the
@@ -443,7 +443,7 @@ speed):
    benchmarks (binary downloads; not installed in this round), and the
    privacy test sites (CreepJS, BrowserLeaks, Cover Your Tracks: through the
    container's TLS-terminating proxy their network part is not meaningful;
-   the owner's PC is the right place).
+   a real computer is the right place).
 7. **The engine's lag**: the 40–50 % Speedometer gap to Chromium 158 and
    Firefox 161 is Qt WebEngine's Chromium 140; it closes only with Arch's
    next `qt6-webengine` (AUTOMAT's Qt drill rehearses such an update).
@@ -623,7 +623,7 @@ like PR #293's.
 | P-6 | I.K.E.'s own downloads through Qt's network stack | code | same TLS fingerprint as the pages, Plasma's proxy | touches the update chain (tier B) | 4.4 |
 | P-7 | README's "External services": Brave's debounce list (raw.githubusercontent.com, daily since 1.1.34) | docs | the list of hosts complete | none | 10.1 |
 | P-8 | Report to Qt: preconnect hints bypass the request interceptor | upstream | a blocked tracker gets no connection either | none for I.K.E. | 10.3 |
-| P-9 | Measure on the owner's PC: GPU, video, scrolling, Certificate Transparency, ECH, WebRTC | measurement | what this container cannot show | — | 9 |
+| P-9 | Measure on a real computer: GPU, video, scrolling, Certificate Transparency, ECH, WebRTC | measurement | what this container cannot show | — | 9 |
 
 ## Sintesi del secondo giro (italiano)
 
