@@ -233,8 +233,36 @@ def _playbook_advice(failure):
         return "", []
 
 
+WATCH_TITLE = "AUTOMAT: where the error happened"
+
+
+def watched(failure, repo):
+    """[(file, line)] of AUTOMAT's watch in a failing test's report (tests/conftest.py, 2026-12-01): the exceptions
+    raised in I.K.E.'s own code during the test, caught or not, those not marked "normal" (they also come while
+    tests pass). They come first: an error a try/except hid, or one before a crash, is named there and nowhere else."""
+    out = []
+    for block in failure.split(WATCH_TITLE)[1:]:
+        started = False
+        for text in block.splitlines()[:60]:
+            line = text.strip()
+            if line.startswith("File "):
+                started = True
+                if not line.endswith("(normal)"):
+                    out += [p for p in places(line, repo) if p not in out]
+            elif started and line and not line.startswith("("):
+                break                    # the end of the list
+    return out
+
+
+_NORMAL_LINE = re.compile(r'^\s*File "[^"]*", line \d+, in .*\(normal\)\s*$', re.M)
+
+
 def build(repo, failure, recent=True):
-    found = places(failure, repo)
+    first = watched(failure, repo)
+    # the places AUTOMAT's watch marked normal (they also come while tests pass) are not the error's, nor are
+    # the names their errors say are missing
+    failure = _NORMAL_LINE.sub("", failure)
+    found = first + [p for p in places(failure, repo) if p not in first]
     related = []
     for path, _line in found:
         if path not in related:
