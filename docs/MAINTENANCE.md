@@ -896,6 +896,21 @@ attempt an hour, in minutes (`automat-bench.yml`, `tools/automat-bench.py`):
    the memory: its fix becomes a hint for the same error anywhere. The issue "AUTOMAT: banco di prova"
    (label `automat-bench`) shows the scoreboard.
 
+**Real faults** (the owner, 2026-12-01: "the bench is our benchmark of the free AIs; take the useful real
+faults too"). Besides the drills' breaks, `tools/automat-bench.json` lists faults of I.K.E.'s past: a fix on
+`main` (its commit) whose own tests fail on the code before it. Such a case is a copy at the code before the
+fix, with the fix's tests committed; the fix is never shown, and the failure reads as a failure of `main`.
+A fault is listed only after `automat-bench.py verify` (by hand, once): its tests fail before the fix, and
+the fix itself passes the whole check, I.K.E.'s rules included. A fault whose fix the house rules would
+refuse (on protected code, a statement changed rather than added) measures the rules, not the AIs, and is
+not listed. The first sweep (2026-12-01, fifteen fixes of November): ten reproduced, one passed the whole
+check (downloads: Arch packages, Flatpak, Snap and KDE add-ons asked like programs). Of the other nine,
+five were fixes of `ike/resources/fingerprint.js` that change existing lines (protected code: an AI may only
+add), three changed the engine's protections in `ike/app.py` (never an AI's), one was in
+`ike/darkengine.js` (tier B), and one AUTOMAT itself could not place: its context tool pointed at other
+files than the one the fix changed. That is also what the bench measures: what the house rules and
+AUTOMAT's own search leave the AIs able to repair.
+
 Nobody asked (the free quotas: real updates first) records nothing. The bench is background work
 (`automation/bench/*`, class 4): it uses what real updates leave; while the owner's temporary rule
 `drill_any_hour_until` holds it may ask at any hour, like the drill. It never opens a pull request, merges
@@ -904,6 +919,10 @@ or releases anything. What is pending is read from GitHub, as the automatic fix'
 a filter lists' analysis of one day that ended with nothing published (no branch left: the ledger made it
 "needs a person") is not pending work. Without that, the first run (2026-12-01) found every background run
 paused by two finished lists analyses, and a new one each day would have kept it so.
+A new release goes first too (the owner, 2026-12-01): while a pull request into `main` changes the version
+(`ike/__init__.py`), or `main`'s version is not the newest published release (it waits for its signature),
+the bench asks nobody (`tools/ai-quota.py release`, GET calls only; unread: it waits). Once the release is
+published it starts again by itself.
 Since the same day no AI analysis of the filter lists is started at all (the owner: I.K.E. downloads
 the lists by itself, the analysis is of no use; `MAX_LIST_WORK = 0` in `tools/ai-work.py`): their
 findings stay in the ledger as found, and nothing else happens.
