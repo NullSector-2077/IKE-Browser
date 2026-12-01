@@ -79,13 +79,15 @@ class Response(io.BytesIO):
         return False
 
 
-def opener(files, redirect=None, length=None):
+def opener(files, redirect=None, length=None, version="9.9.9"):
     seen = []
 
     def open_(req, timeout=None):
         url = req.full_url
         seen.append((url, dict(req.header_items())))
         name = url.rsplit("/", 1)[1]
+        if name == "package.json":                 # Dark Reader's last release (2026-12-01)
+            return Response(json.dumps({"name": "darkreader", "version": version}).encode(), redirect or url)
         part = {v: k for k, v in __import__("ike.darklists", fromlist=["FILES"]).FILES.items()}[name]
         return Response(files[part].encode("utf-8"), redirect or url, length)
     open_.seen = seen
@@ -118,8 +120,11 @@ def test_fetched_and_checked():
     assert lists["detector_hints"][0]["match"] == [".dark-theme"]
     assert len(lists["lists_date"]) == 10 and lists["fetched"] > 0
     urls = [u for u, _ in op.seen]
-    assert all(u.startswith("https://raw.githubusercontent.com/darkreader/darkreader/main/src/config/") for u in urls)
-    assert len(urls) == 3
+    # only a published release (the owner, 2026-12-01): its version from package.json, the lists at its tag
+    assert urls[0] == "https://raw.githubusercontent.com/darkreader/darkreader/main/package.json"
+    assert all(u.startswith("https://raw.githubusercontent.com/darkreader/darkreader/refs/tags/v9.9.9/src/config/")
+               for u in urls[1:])
+    assert len(urls) == 4 and lists["release"] == "9.9.9"
     for _, headers in op.seen:                     # the browser's own User-Agent, nothing else of the user's
         assert set(k.lower() for k in headers) == {"user-agent"}, headers
 
@@ -193,7 +198,7 @@ def steps(ike, qapp, out):
     lists = {"fixes": [{"url": ["*"], "css": ".common {}"}, {"url": ["fetched.test"], "css": ".fetched { color: red; }"}],
              "dark_sites": ["dark.fetched.test"], "detector_hints": []}
 
-    def fake(bundled=None, opener=None):
+    def fake(bundled=None, opener=None, have=None):
         calls.append(len(bundled["fixes"]))
         if MODE == "fail":
             raise ValueError("no network here")
@@ -262,3 +267,30 @@ def test_the_maintenance_makes_no_version_for_lists_only(tmp_path, monkeypatch):
     assert built(dict(cur))["update"] is False
     lists_only = built(dict(cur, dark_sites=cur["dark_sites"] + ["new.example"], lists_commit="f" * 40))
     assert lists_only["update"] is False and lists_only["note"] == "lists changed (the browser fetches them itself)"
+
+
+@pytest.mark.parametrize("version, why", [
+    ("main", "not a released version"),                 # a branch's name
+    ("4.9.136-rc.1", "not a released version"),
+    ("4.9.136/../../x", "not a released version"),
+    (None, "not a released version"),
+    ("4.9.1", "older than"),                             # older than the copy I.K.E. came with
+])
+def test_only_a_published_release_not_an_older_one(version, why):
+    """The owner's security plan, point 4, "anche per ike" (2026-12-01)."""
+    from ike import darklists
+    op = opener(texts(), version=version)
+    with pytest.raises(ValueError, match=why):
+        darklists.fetch({"version": "4.9.135"}, opener=op)
+    assert len(op.seen) == 1                             # no list downloaded
+
+
+def test_the_same_release_is_not_downloaded_again():
+    from ike import darklists
+    first = darklists.fetch({"version": "4.9.135"}, opener=opener(texts(), version="4.9.136"))
+    assert first["release"] == "4.9.136"
+    op = opener(texts(), version="4.9.136")
+    again = darklists.fetch({"version": "4.9.135"}, opener=op, have=first)
+    assert len(op.seen) == 1 and again["fixes"] == first["fixes"] and again["release"] == "4.9.136"
+    with pytest.raises(ValueError, match="older than"):     # never back to an older release than the one fetched
+        darklists.fetch({"version": "4.9.135"}, opener=opener(texts(), version="4.9.135"), have=first)
