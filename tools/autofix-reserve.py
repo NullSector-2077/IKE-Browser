@@ -129,8 +129,8 @@ LISTS_EDITABLE = ("ike/scriptlets.py", "ike/blocker.py", "ike-adblock/src/")
 # tools; the component manifest may get a missing entry (tools/fix-guard.py)
 AUTO = {"on": False}
 MANIFEST = "components.json"
-# the way through the static guard when a release renames a name protected code uses (the Qt drill, B4)
-PROTECTED_RENAME = ('When the new release renames or removes a name that an existing statement of such a module uses, leave that statement exactly as it is and ADD before it a branch under a new condition that is not a constant, which does the same with the new name and returns, for example: if not hasattr(request, "oldName"): then the same lines with request.newName(), then return; today\'s release still runs the old lines.')
+# the static guard's rule, said for a renamed name (a house rule the AIs cannot know: the guard is I.K.E.'s)
+PROTECTED_RENAME = ('In such a module an existing statement never changes, even when a new release renamed or removed a name it uses: the only change the program accepts there is new statements, under a new condition that is not a constant.')
 AUTO_RULES = (
     "\n\nThis fix may reach main by itself, so a program checks it (tools/fix-guard.py). Never change a test, "
     "a tool, a workflow, ike/app.py, ike_boot.py, ike/updater.py, ike/__init__.py or ike/extensions.py: fix "

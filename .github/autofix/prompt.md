@@ -31,11 +31,9 @@ steps, in this order:
    15 lines), for an owner who is not a programmer: what failed, why, what you
    changed, what you could not check.
 
-When a new release of a library changed a name or a call that I.K.E. uses, keep
-I.K.E. working with both releases: read the new name only when the old one is
-gone (`hasattr`), and when a method no longer takes a callback ("too many
-arguments"), take its result from the signal the class offers for it (its name
-usually ends in `Finished` or `Changed`), connected once, instead of dropping it.
+When a new release of a library changed something I.K.E. uses, the fix must keep
+I.K.E. working with both releases (Arch Linux runs today's until it moves) and
+keep every feature: a fix that drops what the old call gave is not a fix.
 
 Do not try to run commands or tests: you cannot, and GitHub runs all the tests
 and the lint on your fix (a second attempt follows if they fail).
