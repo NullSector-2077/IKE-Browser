@@ -35,7 +35,7 @@ MAX_FILES = 8
 MAX_LINES = 300
 YOUTUBE_LINES = 30
 SECRET = re.compile(r"AIza[0-9A-Za-z_\-]{30,}|\bgh[pousr]_[0-9A-Za-z]{20,}|github_pat_[0-9A-Za-z_]{20,}"
-                    r"|\bsk-[A-Za-z0-9_\-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----")
+                    r"|\bsk-[A-Za-z0-9_\-]{20,}|-----BEGIN [A-Z ]*PRIVATE[ ]KEY-----")
 SAFE_GIT = ["git", "-c", "safe.directory=*", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false"]
 
 
