@@ -801,8 +801,10 @@ def apply_edits(workdir, edits, shown, allow_adblock=False, security=False, list
         find, repl = _unnumbered(find), _unnumbered(repl)
         span = _locate(current, find)
         if span is None:
+            # what the model wrote is shown in the log (its first line, short): a mismatch is seen, not guessed
             raise ValueError("the text to replace appears %d times in %s (must be exactly once, "
-                             "copied without the line numbers)" % (current.count(find), path))
+                             "copied without the line numbers); it began with %r" % (
+                                 current.count(find), path, find.strip("\n").split("\n")[0][:120]))
         start, end = span
         if current[start:end] != find and find.endswith("\n") and not repl.endswith("\n"):
             repl += "\n"
