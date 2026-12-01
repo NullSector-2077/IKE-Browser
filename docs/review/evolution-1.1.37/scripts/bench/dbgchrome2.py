@@ -1,6 +1,11 @@
-import subprocess, time, os, sys
+import os
+import subprocess
+import sys
+import time
+
 sys.path.insert(0, "/opt/audit/bin")
 import cdp
+
 os.environ["CHROME_RDP"] = "--remote-debugging-port=9333"
 os.environ["CHROME_OZONE"] = "--ozone-platform=x11"
 p = subprocess.Popen(["python3", "/opt/audit/bin/bench.py", "chromium", "/tmp/c2.json", "--settle", "300", "--urls",

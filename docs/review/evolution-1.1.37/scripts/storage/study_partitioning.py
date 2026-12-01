@@ -8,7 +8,6 @@ Run inside the Arch chroot, from the repository:
   python -m pytest -q -s -p no:cacheprovider tests/_study_storage.py; rm tests/_study_storage.py
 Prints STORAGE <level> <json>."""
 import json
-import os
 import socket
 import subprocess
 import sys

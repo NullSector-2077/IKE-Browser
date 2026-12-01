@@ -1,7 +1,16 @@
 """Launch a browser with fresh profile + URLs, sample memory/CPU of its process tree.
 usage: bench.py BROWSER OUT.json [--urls ...] [--settle S] [--idle S] [--settings JSON] [--hook FILE] [--template DIR] [--env K=V ...]
 """
-import argparse, json, os, shutil, signal, subprocess, sys, tempfile, time
+import argparse
+import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
 sys.path.insert(0, "/opt/audit/bin")
 import procmem
 

@@ -5,7 +5,6 @@ log /tmp/preconnect.jsonl) sees every connection the engine opens.
   cp .../study_preconnect.py tests/_study_pre.py; python -m pytest -q -s -p no:cacheprovider tests/_study_pre.py"""
 import http.server
 import json
-import os
 import threading
 
 import pytest

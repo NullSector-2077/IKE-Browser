@@ -4,7 +4,6 @@ running as root on ports 80/443 with the certificates of mkcert.sh in
 /tmp/hsts-certs (its CA is put in the test profile), log /tmp/hsts.jsonl.
   cp .../study_hsts.py tests/_study_hsts.py; python -m pytest -q -s -p no:cacheprovider tests/_study_hsts.py"""
 import json
-import os
 import subprocess
 
 import pytest
