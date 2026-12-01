@@ -1692,7 +1692,14 @@ PRIVACY_FEATURES = ("StaticStorageQuota", "ReduceUserAgentDataLinuxPlatformVersi
                     # at every level, so a tracker could keep an identifier
                     # there; Qt WebEngine leaves both off, Chrome turns them on
                     # from its servers' configuration, which Qt has not)
-                    "SplitCacheByNetworkIsolationKey", "SplitCodeCacheByNetworkIsolationKey")
+                    "SplitCacheByNetworkIsolationKey", "SplitCodeCacheByNetworkIsolationKey",
+                    # 1.1.37: what the engine remembers of a site's HTTPS (HSTS)
+                    # applies only to the pages the user opens, as in Chrome and
+                    # Brave. Measured: a tracker set it for some of its names
+                    # under one site and read the pattern back under another, an
+                    # identifier at every level (tests/test_hsts_tracking.py);
+                    # a page the user opens is still sent to HTTPS by it
+                    "HstsTopLevelNavigationsOnly")
 # advertising measurement off (1.1.30, Engine Privacy Layer study): Qt
 # WebEngine leaves Attribution Reporting working (an advertiser's response
 # was stored in the profile's Conversions database, where Chromium 140 stores
