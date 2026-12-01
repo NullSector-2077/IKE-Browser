@@ -1,6 +1,11 @@
 # Python profile of the interface thread while pages load (speed study of 1.1.37)
-import cProfile, io, os, pstats, time
-from PyQt6.QtCore import QUrl, QElapsedTimer, QTimer
+import cProfile
+import io
+import os
+import pstats
+
+from PyQt6.QtCore import QElapsedTimer, QTimer, QUrl
+
 
 def steps(ike, qapp, out):
     yield 6000

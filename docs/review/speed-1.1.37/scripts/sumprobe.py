@@ -1,5 +1,10 @@
 """Summary of the backdrop experiment: per variant, median over rounds of each local page (finished, fcp)."""
-import glob, json, os, statistics, sys
+import glob
+import json
+import os
+import statistics
+import sys
+
 D = sys.argv[1]
 vals = {}
 for f in glob.glob(D + "/*.json.hook.json"):
