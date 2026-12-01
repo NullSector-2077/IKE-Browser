@@ -129,13 +129,16 @@ LISTS_EDITABLE = ("ike/scriptlets.py", "ike/blocker.py", "ike-adblock/src/")
 # tools; the component manifest may get a missing entry (tools/fix-guard.py)
 AUTO = {"on": False}
 MANIFEST = "components.json"
+# the way through the static guard when a release renames a name protected code uses (the Qt drill, B4)
+PROTECTED_RENAME = ('When the new release renames or removes a name that an existing statement of such a module uses, leave that statement exactly as it is and ADD before it a branch under a new condition that is not a constant, which does the same with the new name and returns, for example: if not hasattr(request, "oldName"): then the same lines with request.newName(), then return; today\'s release still runs the old lines.')
 AUTO_RULES = (
     "\n\nThis fix may reach main by itself, so a program checks it (tools/fix-guard.py). Never change a test, "
     "a tool, a workflow, ike/app.py, ike_boot.py, ike/updater.py, ike/__init__.py or ike/extensions.py: fix "
     "I.K.E.'s code instead, or answer \"fixable\": false. In the ad-blocking adapter, the modules that decide "
     "the user's safety and I.K.E.'s page scripts only ADD statements: every existing statement, condition, "
     "return and raise stays exactly as it is, no new return or raise before existing code unless under a new "
-    "condition, no new import, address, file write or process. If tests/test_inventory_guard.py fails, add "
+    "condition, no new import, address, file write or process. " + PROTECTED_RENAME + " If "
+    "tests/test_inventory_guard.py fails, add "
     "the missing entry to components.json exactly as its message says (a plain download, never a build).\n")
 
 

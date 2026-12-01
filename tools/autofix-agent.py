@@ -230,6 +230,11 @@ itself (the adblock-rust crate) could do it, change nothing and say so.
 """
 
 
+# the way through the static guard when a release renames a name protected code uses (the Qt drill, B4: every
+# attempt that edited the old line of webview.py was refused; the guard allows only added statements)
+PROTECTED_RENAME = ('When the new release renames or removes a name that an existing statement of such a module uses, leave that statement exactly as it is and ADD before it a branch under a new condition that is not a constant, which does the same with the new name and returns, for example: `if not hasattr(request, "oldName"):` then the same lines with `request.newName()`, then `return`; today\'s release still runs the old lines.')
+
+
 def auto_note(auto):
     """The static guard's rules (tools/fix-guard.py), for a fix that may reach main by itself."""
     if not auto:
@@ -239,9 +244,9 @@ def auto_note(auto):
             "fix I.K.E.'s code instead, or change nothing and say why. In the ad-blocking adapter, the modules "
             "that decide the user's safety and I.K.E.'s page scripts only ADD statements: every existing "
             "statement, condition, return and raise stays exactly as it is; no new return or raise before "
-            "existing code unless under a new condition; no new import, address, file write or process. If "
-            "`tests/test_inventory_guard.py` fails, add the missing entry to `components.json` exactly as its "
-            "message says (a plain download, never a build command).\n")
+            "existing code unless under a new condition; no new import, address, file write or process. "
+            "%s If `tests/test_inventory_guard.py` fails, add the missing entry to `components.json` exactly as its "
+            "message says (a plain download, never a build command).\n" % PROTECTED_RENAME)
 
 
 def tier_b_note(on):
