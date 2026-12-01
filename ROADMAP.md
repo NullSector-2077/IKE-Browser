@@ -402,6 +402,13 @@ are agreed with the project owner; do not reopen them without asking.
   6. **The built package's behaviour before signing.** The installed package run in a sandbox: its own
      hosts, the files it opens or writes, any access to keys or passwords, and the clock moved ahead,
      compared with the last published release; anything new is a red.
+- **The evolution programme after 1.1.36** (the owner's brief of 2026-11-30:
+  compare I.K.E. with the other browsers and close the real gaps):
+  docs/review/evolution-1.1.37/ (`REPORT.md` the record, `PROGRESS.md` where
+  the work stands). Proposed in its first round (PRs #293–#295): the HTTP cache kept apart for
+  each site, tab suspension that loses nothing (the Memory Engine), Arch
+  packages and other installers asked like programs. Its roadmap (section 9)
+  lists what is open; the cookie-banner handler (`consent.js`) is the owner's.
 - **Security** (docs/SECURITY.md): the engine's Local Network Access (it
   covers DNS rebinding) is on for every site, with no per-site exceptions:
   the engine has no per-site permission, and its only way to let a device
