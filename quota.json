@@ -712,6 +712,10 @@
        "requests": 6,
        "tokens": 30341
       },
+      "automation/bench/python-p1": {
+       "requests": 5,
+       "tokens": 26813
+      },
       "automation/update/lists-2026-12-01": {
        "requests": 1,
        "tokens": 4726
@@ -721,13 +725,17 @@
       "2": {
        "requests": 7,
        "tokens": 35067
+      },
+      "4": {
+       "requests": 5,
+       "tokens": 26813
       }
      },
      "observed": {
       "requests": {
        "at": 1796113349,
        "limit": 1000,
-       "mark": 7,
+       "mark": 12,
        "model": "openai/gpt-oss-120b",
        "remaining": 999,
        "reset": 87,
@@ -736,16 +744,16 @@
       "tokens": {
        "at": 1796113349,
        "limit": 8000,
-       "mark": 35067,
+       "mark": 61880,
        "model": "openai/gpt-oss-120b",
        "remaining": 3625,
        "reset": 33,
        "window": "minute"
       }
      },
-     "requests": 7,
+     "requests": 12,
      "spent": "",
-     "tokens": 35067
+     "tokens": 61880
     },
     "OpenRouter": {
      "account": "free",
@@ -753,6 +761,10 @@
       "automation/autofix-main": {
        "requests": 3,
        "tokens": 107254
+      },
+      "automation/bench/python-p1": {
+       "requests": 8,
+       "tokens": 140588
       },
       "automation/update/lists-2026-12-01": {
        "requests": 2,
@@ -763,24 +775,32 @@
       "2": {
        "requests": 5,
        "tokens": 161678
+      },
+      "4": {
+       "requests": 8,
+       "tokens": 140588
       }
      },
      "observed": {
       "requests": {
        "limit": 50,
-       "mark": 5,
+       "mark": 13,
        "window": "day"
       }
      },
-     "requests": 5,
+     "requests": 13,
      "spent": "",
-     "tokens": 161678
+     "tokens": 302266
     },
     "Z.AI": {
      "by": {
       "automation/autofix-main": {
        "requests": 7,
        "tokens": 138402
+      },
+      "automation/bench/python-p1": {
+       "requests": 6,
+       "tokens": 96558
       },
       "automation/update/lists-2026-12-01": {
        "requests": 1,
@@ -791,12 +811,16 @@
       "2": {
        "requests": 8,
        "tokens": 161972
+      },
+      "4": {
+       "requests": 6,
+       "tokens": 96558
       }
      },
      "observed": {},
-     "requests": 8,
+     "requests": 14,
      "spent": "",
-     "tokens": 161972
+     "tokens": 258530
     }
    },
    "runs": 3

@@ -156,6 +156,41 @@
     "task": "python"
    }
   ],
+  "automation/bench/python-p1@621589fc03b14d88": [
+   {
+    "attempt": 0,
+    "date": "2026-12-01",
+    "detail": "no-patch: no usable fix (error): Le riserve non sono riuscite a preparare una correzione applicabile.",
+    "files": [],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "621589fc03b14d88",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-01",
+    "detail": "no-patch: no usable fix (error): Le riserve non sono riuscite a preparare una correzione applicabile.",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "621589fc03b14d88",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-01",
+    "detail": "no-patch: no usable fix (error): Le riserve non sono riuscite a preparare una correzione applicabile.",
+    "files": [],
+    "model": "openrouter/free",
+    "outcome": "no-fix",
+    "provider": "OpenRouter",
+    "sig": "621589fc03b14d88",
+    "summary": ""
+   }
+  ],
   "automation/update/crates@12c104ff9231a16b": [
    {
     "attempt": 1,
@@ -1215,6 +1250,13 @@
    "date": "2026-12-01",
    "n": 1,
    "sig": "b8e8931fedb8c938",
+   "since": "2026-12-01"
+  },
+  "automation/bench/python-p1": {
+   "at": "2026-12-01T21:25:23Z",
+   "date": "2026-12-01",
+   "n": 3,
+   "sig": "621589fc03b14d88",
    "since": "2026-12-01"
   },
   "automation/update/drill-qt": {
