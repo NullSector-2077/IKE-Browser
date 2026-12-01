@@ -680,49 +680,72 @@
    }
   },
   "2026-12-01": {
-   "answered": 2,
+   "answered": 3,
    "answered_for": {
     "automation/autofix-main": 1,
-    "automation/update/drill-qt": 1
+    "automation/update/drill-qt": 1,
+    "automation/update/lists-2026-12-01": 1
    },
    "no_provider": 0,
    "providers": {
+    "Antigravity": {
+     "by": {
+      "automation/update/lists-2026-12-01": {
+       "requests": 10,
+       "tokens": 761840
+      }
+     },
+     "classes": {
+      "2": {
+       "requests": 10,
+       "tokens": 761840
+      }
+     },
+     "observed": {},
+     "requests": 10,
+     "spent": "",
+     "tokens": 761840
+    },
     "Groq": {
      "by": {
       "automation/autofix-main": {
        "requests": 6,
        "tokens": 30341
+      },
+      "automation/update/lists-2026-12-01": {
+       "requests": 1,
+       "tokens": 4726
       }
      },
      "classes": {
       "2": {
-       "requests": 6,
-       "tokens": 30341
+       "requests": 7,
+       "tokens": 35067
       }
      },
      "observed": {
       "requests": {
-       "at": 1796094156,
+       "at": 1796113349,
        "limit": 1000,
-       "mark": 6,
-       "model": "qwen/qwen3.8-27b",
-       "remaining": 998,
-       "reset": 173,
+       "mark": 7,
+       "model": "openai/gpt-oss-120b",
+       "remaining": 999,
+       "reset": 87,
        "window": "day"
       },
       "tokens": {
-       "at": 1796094156,
+       "at": 1796113349,
        "limit": 8000,
-       "mark": 30341,
-       "model": "qwen/qwen3.8-27b",
-       "remaining": 8000,
-       "reset": 1,
+       "mark": 35067,
+       "model": "openai/gpt-oss-120b",
+       "remaining": 3625,
+       "reset": 33,
        "window": "minute"
       }
      },
-     "requests": 6,
+     "requests": 7,
      "spent": "",
-     "tokens": 30341
+     "tokens": 35067
     },
     "OpenRouter": {
      "account": "free",
@@ -730,45 +753,53 @@
       "automation/autofix-main": {
        "requests": 3,
        "tokens": 107254
+      },
+      "automation/update/lists-2026-12-01": {
+       "requests": 2,
+       "tokens": 54424
       }
      },
      "classes": {
       "2": {
-       "requests": 3,
-       "tokens": 107254
+       "requests": 5,
+       "tokens": 161678
       }
      },
      "observed": {
       "requests": {
        "limit": 50,
-       "mark": 3,
+       "mark": 5,
        "window": "day"
       }
      },
-     "requests": 3,
+     "requests": 5,
      "spent": "",
-     "tokens": 107254
+     "tokens": 161678
     },
     "Z.AI": {
      "by": {
       "automation/autofix-main": {
        "requests": 7,
        "tokens": 138402
+      },
+      "automation/update/lists-2026-12-01": {
+       "requests": 1,
+       "tokens": 23570
       }
      },
      "classes": {
       "2": {
-       "requests": 7,
-       "tokens": 138402
+       "requests": 8,
+       "tokens": 161972
       }
      },
      "observed": {},
-     "requests": 7,
+     "requests": 8,
      "spent": "",
-     "tokens": 138402
+     "tokens": 161972
     }
    },
-   "runs": 2
+   "runs": 3
   }
  },
  "schema": 1
