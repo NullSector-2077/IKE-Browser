@@ -96,7 +96,10 @@ are agreed with the project owner; do not reopen them without asking.
     bring, one family at a time, then combined; each with release notes as a real release has, the expected
     solutions only on main, and the same rule: AUTOMAT repairs, Claude never does it in its place):
     1. the AdBlock engine (Rust): a new release of Brave's crate that changes how it is called;
-    2. Python on Arch: a removed standard-library function (a Python 3.15-like release);
+    2. Python on Arch: a removed standard-library function (a Python 3.15-like release): **ready**, the scenario
+       `python` (2026-12-01): `platform.python_version`, `colorsys.hls_to_rgb` and, in the protected password
+       manager, `secrets.choice` removed; each verified to break its test and its expected fix to pass. It found a
+       real gap first: the password generator had no test (now `tests/test_password_generator.py`);
     3. Chromium: a switch I.K.E. sets that the engine silently ignores from one release on;
     4. the filter lists and uBlock Origin's scriptlets: a rule syntax or a scriptlet name that changes;
     5. the free AIs themselves: a model withdrawn or renamed, a provider gone for a day;
