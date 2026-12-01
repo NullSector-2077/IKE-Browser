@@ -893,6 +893,15 @@ attempt an hour, in minutes (`automat-bench.yml`, `tools/automat-bench.py`):
    the memory: its fix becomes a hint for the same error anywhere. The issue "AUTOMAT: banco di prova"
    (label `automat-bench`) shows the scoreboard.
 
+**Real faults** (the owner, 2026-12-01: "the bench is our benchmark of the free AIs; take the useful real
+faults too"). Besides the drills' breaks, `tools/automat-bench.json` lists faults of I.K.E.'s past: a fix on
+`main` (its commit) whose own tests fail on the code before it. Such a case is a copy at the code before the
+fix, with the fix's tests committed; the fix is never shown, and the failure reads as a failure of `main`.
+A fault is listed only after `automat-bench.py verify` (by hand, once): its tests fail before the fix, and
+the fix itself passes the whole check, I.K.E.'s rules included. A fault whose fix the house rules would
+refuse (on protected code, a statement changed rather than added) measures the rules, not the AIs, and is
+not listed: the first one tried, the canvas exports' noise of 2026-11-28, was such a fault.
+
 Nobody asked (the free quotas: real updates first) records nothing. The bench is background work
 (`automation/bench/*`, class 4): it uses what real updates leave; while the owner's temporary rule
 `drill_any_hour_until` holds it may ask at any hour, like the drill. It never opens a pull request, merges

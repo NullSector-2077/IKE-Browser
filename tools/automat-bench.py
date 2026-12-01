@@ -9,7 +9,11 @@ branch is automation/bench/<case> (background work, tools/ai-quota.py), so it on
 updates leave.
 
 A case is one break of a drill's scenario (tools/automat-drill.json: the simulated release, its notes, the
-tests it breaks). One run of automat-bench.yml takes the next case not solved yet:
+tests it breaks), or a real fault of I.K.E.'s past (tools/automat-bench.json, the owner, 2026-12-01: "the
+useful real faults too"): a fix on main whose own tests fail on the code before it and pass with it (checked
+once by hand before a fault is listed). Such a case is that code, before the fix, with the fix's tests; the
+fix itself is never shown (the AI sees the code at the failure, as for any fault of main). One run of
+automat-bench.yml takes the next case not solved yet:
 
 1. prepare (main's code only, no AI, no key): a copy of main with the drill's marker for that case's
    scenario and only that break, the drill's shim installed (tools/automat-drill-shim.py); the break's tests
@@ -33,6 +37,7 @@ tests it breaks). One run of automat-bench.yml takes the next case not solved ye
     automat-bench.py provider --case ID --memory FILE --names A,B,C [--default A]
     automat-bench.py check --case ID --workdir DIR --patch FILE --out FILE [--repo DIR]
     automat-bench.py report --memory FILE --out FILE [--repo DIR]
+    automat-bench.py verify --case ID --workdir DIR [--repo DIR]     (a real fault, before it is listed)
 """
 
 import argparse
@@ -48,6 +53,9 @@ ROOT = Path(__file__).resolve().parent.parent
 PREFIX = "automation/bench/"
 STARTUP = "tests/test_startup.py::test_starts_with_new_tab"
 LAST = ("qt",)
+REAL = "real"
+BENCH_ID = {"GIT_AUTHOR_NAME": "bench", "GIT_AUTHOR_EMAIL": "bench@bench", "GIT_COMMITTER_NAME": "bench",
+            "GIT_COMMITTER_EMAIL": "bench@bench"}
 OUTPUT_TAIL = 6000
 TEST_TIMEOUT = 600
 VERDICTS = ("solved", "patch-refused", "guard-refused", "lint", "tests-new", "tests-today", "start", "no-patch",
@@ -74,9 +82,36 @@ def cases(root=ROOT):
             out.append({"id": "%s-%s" % (name, b["id"].lower()), "scenario": name, "break": b["id"],
                         "tests": list(b["tests"]), "files": list(b.get("files") or ()),
                         "difficulty": b.get("difficulty", "")})
+    bench = Path(root) / "tools" / "automat-bench.json"
+    for r in (json.loads(bench.read_text("utf-8")).get(REAL) or ()) if bench.is_file() else ():
+        if r.get("id") and r.get("fix") and r.get("tests"):
+            out.append({"id": "%s-%s" % (REAL, r["id"]), "scenario": REAL, "break": r["fix"],
+                        "tests": list(r["tests"]), "files": list(r.get("files") or ()),
+                        "difficulty": r.get("difficulty", "")})
     # the Qt drill last: on 2026-12-01 hints written for its breaks reached the AIs' rules before the owner
     # stopped it, so its cases measure less (the owner: "facciamo in ordine")
     return sorted(out, key=lambda c: c["scenario"] in LAST)
+
+
+def set_real(workdir, case):
+    """The copy at the code before the real fault's fix, with the fix's own tests (git: the fix's two commits
+    fetched from the public repository, the copy detached at the parent). Returns "" or why not."""
+    fix = case["break"]
+    if not re.fullmatch(r"[0-9a-f]{40}", fix):
+        return "not a commit: %s" % fix
+    code, out = _run(["git", "fetch", "-q", "--depth", "2", "origin", fix], workdir)
+    if code != 0:
+        return "the fix's commits could not be fetched: " + out[-200:]
+    code, out = _run(["git", "diff-tree", "--no-commit-id", "--name-only", "-r", fix], workdir)
+    tests = [f for f in out.split() if re.fullmatch(r"tests/[\w/.-]+\.py", f)] if code == 0 else []
+    env = dict(os.environ, **BENCH_ID)
+    # the fix's tests committed in the copy: the AI's patch and the static guard see only the AI's changes
+    for cmd in (["git", "checkout", "-q", "--detach", fix + "^"], ["git", "checkout", "-q", fix, "--", *tests],
+                ["git", "commit", "-q", "--allow-empty", "-m", "bench: the fix's tests"]):
+        code, out = _run(cmd, workdir, env)
+        if code != 0:
+            return "the copy could not be set: " + out[-200:]
+    return ""
 
 
 def component(case_id):
@@ -140,8 +175,10 @@ def set_release(workdir, case, root=ROOT, on=True):
 
 def failure_text(case, output, notes, memory_section):
     """.autofix/failure.md: the tests' failure as the logs show it, the release notes, and AUTOMAT's memory."""
-    head = ("Tests failed after an update of a component (%s): the failing tests and their output follow.\n\n"
-            "FAILED %s\n\n```text\n%s\n```\n" % (case["scenario"], "\nFAILED ".join(case["tests"]), output.strip()))
+    what = ("Tests failed on main" if case["scenario"] == REAL
+            else "Tests failed after an update of a component (%s)" % case["scenario"])
+    head = ("%s: the failing tests and their output follow.\n\n"
+            "FAILED %s\n\n```text\n%s\n```\n" % (what, "\nFAILED ".join(case["tests"]), output.strip()))
     if notes:
         head += "\n## What changed upstream (the component's release notes)\n\n```text\n%s\n```\n" % notes.strip()
     return head + (memory_section or "")
@@ -151,13 +188,19 @@ def prepare(case, workdir, memory, root=ROOT):
     """The broken copy and its .autofix/ (failure.md, context.md, related.txt, tried.txt). Returns
     {"ok", "why", ...}: not ok when the break's tests already pass (the case cannot be practised)."""
     workdir = Path(workdir)
-    set_release(workdir, case, root)
-    drill = _tool("automat-drill", root)
-    drill.install_shim(workdir)
+    if case["scenario"] == REAL:
+        why = set_real(workdir, case)
+        if why:
+            return {"ok": False, "why": why}
+        notes = ""
+    else:
+        set_release(workdir, case, root)
+        drill = _tool("automat-drill", root)
+        drill.install_shim(workdir)
+        notes = "\n".join(drill.load(root)["scenarios"][case["scenario"]].get("notes") or [])
     passed, output = run_tests(workdir, case["tests"])
     if passed:
-        return {"ok": False, "why": "the break's tests pass with the simulated release: nothing to repair"}
-    notes = "\n".join(drill.load(root)["scenarios"][case["scenario"]].get("notes") or [])
+        return {"ok": False, "why": "the case's tests pass before any repair: nothing to repair"}
     mem = _tool("automat-memory", root)
     probe = failure_text(case, output, notes, "")
     sig = mem.signature(probe)
@@ -223,8 +266,7 @@ def check(case, workdir, patch, root=ROOT, status=None):
                       str(workdir / ".autofix" / "related.txt")], workdir)
     if code != 0:
         return "patch-refused", _last(out), files
-    env = dict(os.environ, GIT_AUTHOR_NAME="bench", GIT_AUTHOR_EMAIL="bench@bench", GIT_COMMITTER_NAME="bench",
-               GIT_COMMITTER_EMAIL="bench@bench")
+    env = dict(os.environ, **BENCH_ID)
     for cmd in (["git", "add", "-A", "--", *files], ["git", "commit", "-q", "-m", "bench: the AI's patch"]):
         code, out = _run(cmd, workdir, env)
         if code != 0:
@@ -240,7 +282,10 @@ def check(case, workdir, patch, root=ROOT, status=None):
             return "lint", _last(out), files
     passed, out = run_tests(workdir, case["tests"])
     if not passed:
-        return "tests-new", "with the new release: " + _failed(out), files
+        return "tests-new", ("" if case["scenario"] == REAL else "with the new release: ") + _failed(out), files
+    if case["scenario"] == REAL:                     # a fault of main: no release to go back to
+        passed, out = run_tests(workdir, [STARTUP])
+        return ("solved", "", files) if passed else ("start", "I.K.E. does not start with it: " + _failed(out), files)
     set_release(workdir, case, root, on=False)
     passed, out = run_tests(workdir, case["tests"])
     if not passed:
@@ -249,6 +294,21 @@ def check(case, workdir, patch, root=ROOT, status=None):
     if not passed:
         return "start", "I.K.E. does not start with it: " + _failed(out), files
     return "solved", "", files
+
+
+def verify(case, workdir, root=ROOT):
+    """(ok, why) for a real fault before it is listed: its tests fail on the code before the fix, and the fix
+    itself (its changes outside tests/, never shown to an AI) passes the whole check, I.K.E.'s rules included:
+    a fault that only a change the house rules refuse can repair measures the rules, not the AIs."""
+    info = prepare(case, workdir, {"attempts": {}, "solved": {}}, root)
+    if not info["ok"]:
+        return False, info["why"]
+    code, out = _run(["git", "diff", case["break"] + "^", case["break"], "--", ".", ":(exclude)tests"], workdir)
+    gold = Path(workdir) / ".autofix" / "fix.patch"
+    gold.write_text(out if code == 0 else "", "utf-8")
+    verdict, detail, _ = check(case, workdir, gold, root)
+    gold.unlink(missing_ok=True)
+    return verdict == "solved", "%s%s" % (verdict, (": " + detail) if detail else "")
 
 
 def _last(out, limit=300):
@@ -310,7 +370,7 @@ def report(memory, all_cases):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("cmd", choices=("cases", "pick", "prepare", "provider", "check", "report"))
+    ap.add_argument("cmd", choices=("cases", "pick", "prepare", "provider", "check", "report", "verify"))
     ap.add_argument("--repo", default=str(ROOT))
     ap.add_argument("--memory")
     ap.add_argument("--case", default="")
@@ -342,6 +402,10 @@ def main(argv=None):
     if a.cmd == "provider":
         print(provider(memory, case, [n for n in a.names.split(",") if n], a.default))
         return 0
+    if a.cmd == "verify":
+        ok, why = verify(case, a.workdir, root)
+        print("%s: %s" % (case["id"], "can be listed" if ok else "not listed (%s)" % why))
+        return 0 if ok else 1
     if a.cmd == "prepare":
         info = prepare(case, a.workdir, memory, root)
         Path(a.out).write_text(json.dumps(info, indent=1) + "\n", "utf-8")
