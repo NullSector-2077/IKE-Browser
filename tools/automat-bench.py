@@ -1,0 +1,364 @@
+#!/usr/bin/env python3
+"""AUTOMAT's replay bench: the free AIs put to the test on known breaks, one attempt at a time (no AI here).
+
+The owner (2026-12-01): "we need to see whether they work, whether they solve problems". AUTOMAT itself
+isolates the problem and the AIs repair it; when one fails, its error is recorded and the next attempt
+is told, so that no AI repeats it, until the problem is really solved. The bench is that loop, short and
+fast: no whole round of the browser's tests, no pull request, nothing merged, nothing released. Its
+branch is automation/bench/<case> (background work, tools/ai-quota.py), so it only ever takes what real
+updates leave.
+
+A case is one break of a drill's scenario (tools/automat-drill.json: the simulated release, its notes, the
+tests it breaks). One run of automat-bench.yml takes the next case not solved yet:
+
+1. prepare (main's code only, no AI, no key): a copy of main with the drill's marker for that case's
+   scenario and only that break, the drill's shim installed (tools/automat-drill-shim.py); the break's tests
+   run and fail; their failure, the release notes and AUTOMAT's memory of this case (what was tried and
+   failed: never to be repeated) go to .autofix/failure.md, and tools/autofix-context.py itself finds the
+   code the failure points at (the bench never says where the fix goes: AUTOMAT finds it);
+2. ask (the keys, nothing of the AI's runs here): one free provider (the first that has not failed this case
+   yet, tools/automat-memory.py first_provider) answers through tools/autofix-reserve.py, under the house
+   rules of a fix that may reach main by itself; its patch is the step's only output;
+3. check (no key, a token that only reads): the patch applied to the same copy, then I.K.E.'s rules (the
+   patch checker, the static guard on protected code, ruff), the break's tests with the new release and
+   again with today's (the marker removed), and I.K.E.'s start (tests/test_startup.py);
+4. record (no AI): the attempt in AUTOMAT's memory (automat/memory) under automation/bench/<case>: who, which
+   files, how it ended, why, and the patch's fingerprint (the same patch twice stops the attempt); a solved
+   case gets its fix as a hint for the same error anywhere. The issue "AUTOMAT: banco di prova" shows the
+   scoreboard.
+
+    automat-bench.py cases [--repo DIR]
+    automat-bench.py pick --memory FILE [--case ID] [--repo DIR]          (prints the case's id, or nothing)
+    automat-bench.py prepare --case ID --workdir DIR --out FILE [--memory FILE] [--repo DIR]
+    automat-bench.py provider --case ID --memory FILE --names A,B,C [--default A]
+    automat-bench.py check --case ID --workdir DIR --patch FILE --out FILE [--repo DIR]
+    automat-bench.py report --memory FILE --out FILE [--repo DIR]
+"""
+
+import argparse
+import importlib.util
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PREFIX = "automation/bench/"
+STARTUP = "tests/test_startup.py::test_starts_with_new_tab"
+LAST = ("qt",)
+OUTPUT_TAIL = 6000
+TEST_TIMEOUT = 600
+VERDICTS = ("solved", "patch-refused", "guard-refused", "lint", "tests-new", "tests-today", "start", "no-patch",
+            "not-asked")
+
+
+def _tool(name, root=ROOT):
+    spec = importlib.util.spec_from_file_location("bench_" + name.replace("-", "_"), Path(root) / "tools" /
+                                                  (name + ".py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def cases(root=ROOT):
+    """[{"id", "scenario", "break", "tests", "files", "difficulty"}] every break of every drill scenario
+    main holds, the order of the scenarios and of their breaks (the drill's data, never its answers)."""
+    data = json.loads((Path(root) / "tools" / "automat-drill.json").read_text("utf-8"))
+    out = []
+    for name, sc in (data.get("scenarios") or {}).items():
+        for b in sc.get("breaks") or ():
+            if not b.get("tests") or not b.get("id"):
+                continue
+            out.append({"id": "%s-%s" % (name, b["id"].lower()), "scenario": name, "break": b["id"],
+                        "tests": list(b["tests"]), "files": list(b.get("files") or ()),
+                        "difficulty": b.get("difficulty", "")})
+    # the Qt drill last: on 2026-12-01 hints written for its breaks reached the AIs' rules before the owner
+    # stopped it, so its cases measure less (the owner: "facciamo in ordine")
+    return sorted(out, key=lambda c: c["scenario"] in LAST)
+
+
+def component(case_id):
+    return PREFIX + case_id
+
+
+def solved(memory, case_id):
+    """True when an attempt on this case solved it (the memory's "merged" record)."""
+    return any(r.get("outcome") == "merged" for key, records in (memory.get("attempts") or {}).items()
+               if key.split("@", 1)[0] == component(case_id) for r in records)
+
+
+def tried(memory, case_id):
+    return sum(len(records) for key, records in (memory.get("attempts") or {}).items()
+               if key.split("@", 1)[0] == component(case_id))
+
+
+def pick(memory, all_cases, wanted=""):
+    """The case to try now: the one asked for, else the first not solved with the fewest attempts (so a hard
+    case never starves the others), else None."""
+    if wanted:
+        return next((c for c in all_cases if c["id"] == wanted), None)
+    open_ = [c for c in all_cases if not solved(memory, c["id"])]
+    if not open_:
+        return None
+    return min(open_, key=lambda c: (tried(memory, c["id"]), all_cases.index(c)))
+
+
+def _run(cmd, cwd, env=None, timeout=TEST_TIMEOUT):
+    try:
+        done = subprocess.run(cmd, cwd=str(cwd), env=env, capture_output=True, text=True, timeout=timeout)
+        return done.returncode, (done.stdout or "") + (done.stderr or "")
+    except subprocess.TimeoutExpired as e:
+        return 124, "timed out after %d s\n%s" % (timeout, (e.stdout or "") if isinstance(e.stdout, str) else "")
+
+
+def run_tests(workdir, tests, env=None):
+    """(passed, output tail) of these tests in the copy, without a display."""
+    env = dict(env or os.environ, QT_QPA_PLATFORM="offscreen")
+    code, out = _run([sys.executable, "-m", "pytest", "-q", "-o", "addopts=", "-p", "no:cacheprovider", *tests],
+                     workdir, env)
+    return code == 0, out[-OUTPUT_TAIL:]
+
+
+def set_release(workdir, case, root=ROOT, on=True):
+    """The drill's simulated release in the copy, for this case's break only (on), or today's (off)."""
+    drill = _tool("automat-drill", root)
+    workdir = Path(workdir)
+    if not on:
+        (workdir / drill.MARKER).unlink(missing_ok=True)
+        return
+    data = drill.load(root)
+    sc = json.loads(json.dumps(data["scenarios"][case["scenario"]]))
+    sc["breaks"] = [b for b in sc["breaks"] if b.get("id") == case["break"]]
+    one = {"schema": data.get("schema", 1), "scenarios": {case["scenario"]: sc}}
+    (workdir / drill.MARKER).write_text(json.dumps(drill.marker(case["scenario"], sc, "bench-" + case["id"],
+                                                                "", ""), indent=2) + "\n", "utf-8")
+    (workdir / drill.DATA).write_text(json.dumps(drill.branch_data(one, case["scenario"]), indent=2) + "\n",
+                                      "utf-8")
+
+
+def failure_text(case, output, notes, memory_section):
+    """.autofix/failure.md: the tests' failure as the logs show it, the release notes, and AUTOMAT's memory."""
+    head = ("Tests failed after an update of a component (%s): the failing tests and their output follow.\n\n"
+            "FAILED %s\n\n```text\n%s\n```\n" % (case["scenario"], "\nFAILED ".join(case["tests"]), output.strip()))
+    if notes:
+        head += "\n## What changed upstream (the component's release notes)\n\n```text\n%s\n```\n" % notes.strip()
+    return head + (memory_section or "")
+
+
+def prepare(case, workdir, memory, root=ROOT):
+    """The broken copy and its .autofix/ (failure.md, context.md, related.txt, tried.txt). Returns
+    {"ok", "why", ...}: not ok when the break's tests already pass (the case cannot be practised)."""
+    workdir = Path(workdir)
+    set_release(workdir, case, root)
+    drill = _tool("automat-drill", root)
+    drill.install_shim(workdir)
+    passed, output = run_tests(workdir, case["tests"])
+    if passed:
+        return {"ok": False, "why": "the break's tests pass with the simulated release: nothing to repair"}
+    notes = "\n".join(drill.load(root)["scenarios"][case["scenario"]].get("notes") or [])
+    mem = _tool("automat-memory", root)
+    probe = failure_text(case, output, notes, "")
+    sig = mem.signature(probe)
+    auto = workdir / ".autofix"
+    auto.mkdir(exist_ok=True)
+    text = failure_text(case, output, notes, mem.prompt_section(memory, component(case["id"]), sig))
+    (auto / "failure.md").write_text(text, "utf-8")
+    (auto / "failure-core.md").write_text(probe, "utf-8")        # the record's signature: never the memory's lines
+    (auto / "tried.txt").write_text("\n".join(mem.tried_hashes(memory, component(case["id"]), sig)) + "\n", "utf-8")
+    code, out = _run([sys.executable, str(Path(root) / "tools" / "autofix-context.py"), "--repo", str(workdir),
+                      "--failure", str(auto / "failure.md"), "--out-dir", str(auto), "--no-recent"], workdir)
+    return {"ok": code == 0, "why": "" if code == 0 else "the context could not be made: " + out[-300:],
+            "case": case, "signature": sig, "component": component(case["id"])}
+
+
+def provider(memory, case, names, default=""):
+    """The free provider of this attempt: the rotation's (default, else the first name), unless it already
+    failed this case and another has not (tools/automat-memory.py first_provider), over every signature
+    the case had."""
+    mem = _tool("automat-memory")
+    default = default or (names[0] if names else "")
+    failed = set()
+    for key, records in (memory.get("attempts") or {}).items():
+        if key.split("@", 1)[0] == component(case["id"]):
+            failed |= {r.get("provider") for r in records if r.get("outcome") in mem.FAILED}
+    for n in ([default] if default in names else []) + [n for n in names if n != default]:
+        if n not in failed:
+            return n
+    # every provider failed it once: the one that failed it longest ago, in the rotation's order
+    return default
+
+
+# what the reserve's status says when it left no patch (tools/autofix-reserve.py "result")
+NOT_ASKED = ("quota", "budget", "nokey", "unavailable", "policy")
+
+
+def without_patch(status):
+    """(verdict, detail) when the AI left no patch, from the reserve's status: nobody could be asked (the free
+    quotas, no key: no attempt, nothing recorded), the checks refused every fix it wrote, or no fix at all."""
+    result = str((status or {}).get("result") or "")
+    said = " ".join(str((status or {}).get("message") or "").split())[:240]
+    if (status or {}).get("no_provider") or result in NOT_ASKED or not result:
+        return "not-asked", said or "no free provider could be asked now"
+    if result == "refused":
+        return "patch-refused", said or "the checks refused every fix it wrote"
+    if result == "loop":
+        return "no-patch", "it wrote again a patch that had already failed"
+    if result == "none":
+        return "no-patch", "it answered that it cannot be fixed in the code" + (": " + said if said else "")
+    return "no-patch", "no usable fix (%s)" % result + (": " + said if said else "")
+
+
+def check(case, workdir, patch, root=ROOT, status=None):
+    """(verdict, detail, files) of the AI's patch on the broken copy (no key here). The order is the merge's:
+    I.K.E.'s rules first, then the tests."""
+    workdir = Path(workdir)
+    if not patch or not Path(patch).is_file() or not Path(patch).read_text("utf-8", "replace").strip():
+        verdict, detail = without_patch(status)
+        return verdict, detail, []
+    files = sorted(set(re.findall(r"^diff --git a/(\S+) b/", Path(patch).read_text("utf-8", "replace"), re.M)))
+    code, out = _run([sys.executable, str(Path(root) / "tools" / "check-autofix-patch.py"), "--repo",
+                      str(workdir), "--patch", str(patch), "--auto", "--related",
+                      str(workdir / ".autofix" / "related.txt")], workdir)
+    if code != 0:
+        return "patch-refused", _last(out), files
+    env = dict(os.environ, GIT_AUTHOR_NAME="bench", GIT_AUTHOR_EMAIL="bench@bench", GIT_COMMITTER_NAME="bench",
+               GIT_COMMITTER_EMAIL="bench@bench")
+    for cmd in (["git", "add", "-A", "--", *files], ["git", "commit", "-q", "-m", "bench: the AI's patch"]):
+        code, out = _run(cmd, workdir, env)
+        if code != 0:
+            return "patch-refused", "the patch could not be committed: " + _last(out), files
+    code, out = _run([sys.executable, str(Path(root) / "tools" / "fix-guard.py"), "--repo", str(workdir), "--base",
+                      "HEAD~1", "--head", "HEAD", *files], workdir)
+    if code != 0:
+        return "guard-refused", _last(out), files
+    py = [f for f in files if f.endswith(".py")]
+    if py:
+        code, out = _run(["ruff", "check", *py], workdir)
+        if code != 0:
+            return "lint", _last(out), files
+    passed, out = run_tests(workdir, case["tests"])
+    if not passed:
+        return "tests-new", "with the new release: " + _failed(out), files
+    set_release(workdir, case, root, on=False)
+    passed, out = run_tests(workdir, case["tests"])
+    if not passed:
+        return "tests-today", "with today's release (Arch Linux runs it): " + _failed(out), files
+    passed, out = run_tests(workdir, [STARTUP])
+    if not passed:
+        return "start", "I.K.E. does not start with it: " + _failed(out), files
+    return "solved", "", files
+
+
+def _last(out, limit=300):
+    lines = [ln.strip() for ln in (out or "").splitlines() if ln.strip()]
+    return " | ".join(lines[-3:])[-limit:]
+
+
+ERROR_NAME = re.compile(r"\b\w*(?:Error|Exception)\b: ")
+
+
+def _failed(out, limit=300):
+    """What went wrong, for the memory the next AI reads: the error itself (its last "...Error: ..." line, as
+    raised inside the browser), and the test that failed; never the harness's own lines."""
+    lines = [ln.strip() for ln in (out or "").splitlines()]
+    errors = [re.sub(r"^E\s+", "", ln) for ln in lines if ERROR_NAME.search(ln)]
+    tests = [ln for ln in lines if ln.startswith(("FAILED ", "ERROR "))]
+    said = "; ".join(([errors[-1]] if errors else []) + tests[:1])
+    return (said or _last(out))[:limit]
+
+
+# the memory's outcome of each verdict (tools/automat-memory.py OUTCOMES)
+OUTCOME = {"solved": "published", "patch-refused": "guard-refused", "guard-refused": "guard-refused",
+           "lint": "tests-failed", "tests-new": "tests-failed", "tests-today": "tests-failed",
+           "start": "tests-failed", "no-patch": "no-fix", "not-asked": ""}
+SAY = {"solved": "**risolto**", "patch-refused": "patch rifiutata dalle regole", "guard-refused":
+       "codice protetto cambiato (rifiutato)", "lint": "errore di stile", "tests-new": "la prova fallisce ancora",
+       "tests-today": "rompe la versione di oggi", "start": "I.K.E. non parte", "no-patch": "nessuna risposta",
+       "no-fix": "nessuna correzione", "tests-failed": "prove fallite", "published": "risolto (da confermare)",
+       "merged": "**risolto**", "review-rejected": "rifiutato dai revisori", "merge-refused": "rifiutato al merge"}
+
+
+def report(memory, all_cases):
+    """The scoreboard, in Italian for the owner: each case, how many attempts, by whom, how they ended."""
+    lines = ["**AUTOMAT: banco di prova delle AI gratuite** (nessuna azione richiesta)", "",
+             "Ogni ora AUTOMAT prende un guasto finto, trova da solo il codice coinvolto e chiede a una AI gratuita "
+             "di ripararlo. Poi controlla la riparazione con le regole di I.K.E. e le prove. Se l'AI sbaglia, "
+             "l'errore resta nella memoria di AUTOMAT e il tentativo dopo lo vede, così non lo ripete. Niente di "
+             "questo entra in `main` o arriva agli utenti.", "",
+             "| Guasto | Difficoltà | Tentativi | Esito | Chi l'ha risolto |", "|---|---|---|---|---|"]
+    detail = []
+    for c in all_cases:
+        recs = sorted((r for key, rs in (memory.get("attempts") or {}).items()
+                       if key.split("@", 1)[0] == component(c["id"]) for r in rs),
+                      key=lambda r: (r.get("at") or r.get("date") or ""))
+        win = next((r for r in recs if r.get("outcome") == "merged"), None)
+        state = "**risolto**" if win else ("in corso" if recs else "non ancora provato")
+        who = "%s / %s (tentativo %d)" % (win.get("provider") or "?", win.get("model") or "?",
+                                          recs.index(win) + 1) if win else "-"
+        lines.append("| %s | %s | %d | %s | %s |" % (c["id"], c["difficulty"] or "-", len(recs), state, who))
+        for i, r in enumerate(recs, 1):
+            detail.append("- %s, tentativo %d, %s / %s: %s%s" % (
+                c["id"], i, r.get("provider") or "?", r.get("model") or "?",
+                SAY.get(r.get("outcome"), r.get("outcome")),
+                (" (%s)" % str(r.get("detail"))[:160].replace("|", "/"))
+                if r.get("detail") and r.get("outcome") != "merged" else ""))
+    lines += ["", "### Ogni tentativo", ""] + (detail or ["Ancora nessuno."])
+    return "\n".join(lines) + "\n\n<!-- automat-bench -->\n"
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("cmd", choices=("cases", "pick", "prepare", "provider", "check", "report"))
+    ap.add_argument("--repo", default=str(ROOT))
+    ap.add_argument("--memory")
+    ap.add_argument("--case", default="")
+    ap.add_argument("--workdir")
+    ap.add_argument("--out")
+    ap.add_argument("--patch")
+    ap.add_argument("--names", default="")
+    ap.add_argument("--default", default="")
+    ap.add_argument("--status", help="the reserve's status (tools/autofix-reserve.py --status)")
+    a = ap.parse_args(argv)
+    root = Path(a.repo)
+    all_cases = cases(root)
+    mem = _tool("automat-memory", root)
+    memory = mem.load(a.memory) if a.memory else mem.empty()
+    if a.cmd == "cases":
+        print(json.dumps(all_cases, indent=1))
+        return 0
+    if a.cmd == "pick":
+        c = pick(memory, all_cases, a.case)
+        print(c["id"] if c else "")
+        return 0
+    if a.cmd == "report":
+        Path(a.out).write_text(report(memory, all_cases), "utf-8")
+        return 0
+    case = next((c for c in all_cases if c["id"] == a.case), None)
+    if case is None:
+        print("no such case: %s" % a.case, file=sys.stderr)
+        return 2
+    if a.cmd == "provider":
+        print(provider(memory, case, [n for n in a.names.split(",") if n], a.default))
+        return 0
+    if a.cmd == "prepare":
+        info = prepare(case, a.workdir, memory, root)
+        Path(a.out).write_text(json.dumps(info, indent=1) + "\n", "utf-8")
+        print(info["why"] or "prepared: %s" % case["id"])
+        return 0 if info["ok"] else 1
+    status = None
+    if a.status:
+        try:
+            status = json.loads(Path(a.status).read_text("utf-8"))
+        except (OSError, ValueError):
+            status = None
+    verdict, detail, files = check(case, a.workdir, a.patch, root, status)
+    Path(a.out).write_text(json.dumps({"case": case["id"], "verdict": verdict, "outcome": OUTCOME[verdict],
+                                       "detail": detail, "files": files}, indent=1) + "\n", "utf-8")
+    print("%s: %s%s" % (case["id"], verdict, (" (%s)" % detail) if detail else ""))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

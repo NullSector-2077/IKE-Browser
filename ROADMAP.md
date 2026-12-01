@@ -108,6 +108,9 @@ are agreed with the project owner; do not reopen them without asking.
     4. the filter lists and uBlock Origin's scriptlets: a rule syntax or a scriptlet name that changes;
     5. the free AIs themselves: a model withdrawn or renamed, a provider gone for a day;
     6. combined: two of these on the same day (Qt and the AdBlock engine, say).
+  - **The replay bench (the owner, 2026-12-01): built.** The free AIs tested for real on the drills' breaks, one attempt an hour,
+    AUTOMAT isolating the code itself, every error recorded in its memory so that the next attempt does not repeat it,
+    until the break is solved (`tools/automat-bench.py`, `automat-bench.yml`, docs/MAINTENANCE.md "The replay bench").
   - **E, the free AIs: mostly there.** Quotas are counted per provider and per model, and learned from the
     providers' own answers (#262). Routing ranks providers by the fixes really merged (`automat-route`).
     The same per model, not only per provider, waits for enough samples (on 2026-11-30 almost every
@@ -377,8 +380,11 @@ are agreed with the project owner; do not reopen them without asking.
   branches deleted and a weekly branch sweep (two independent reviews'
   findings fixed); the providers' reset times are not verified.
 - **Kept for the owner's decision**: `experiment/file-workers` (workers
-  started from a file) and `feature/engine-identity-check` (a weekly check of
-  the engine's identity in the signing notice), never merged.
+  started from a file), never merged. `feature/engine-identity-check` (a
+  weekly check of the engine's identity in the signing notice, never merged)
+  and `feature/1.1.29-dark-engine` were removed on 2026-12-01 (the owner's
+  decision); their studies are in `docs/review/engine-probe-archive/` and in
+  `main`'s history.
 
 ## Open work
 
