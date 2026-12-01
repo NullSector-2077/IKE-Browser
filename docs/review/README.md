@@ -12,6 +12,7 @@ version it was written and what supersedes parts of it.
 | [architecture.md](architecture.md) | How 1.1.33 is built: processes, parts of the program, trust boundaries, notes for later work |
 | [security-audit.md](security-audit.md) | The security audit of 1.0.3 and the reviews of 1.1.17: method, findings with their fixes and tests, limits |
 | [engine-privacy-study.md](engine-privacy-study.md) | Engine Privacy Layer study (1.1.30): what engine switches can and cannot change in what sites see, and the engine's security measurements |
+| [engine-probe-archive/](engine-probe-archive/README.md) | The engine probe of 1.1.29 and the weekly engine identity check that was proposed and never merged (archive of the branch `feature/engine-identity-check`) |
 | [web-compat-2026-11.md](web-compat-2026-11.md) | Web compatibility campaign (1.1.30): 44 sites and the web technologies at every protection level, the worker problem at Kontrol and Maximum, its solutions |
 | [worker-guard-study.md](worker-guard-study.md) | Worker guard study (1.1.32): protecting the sites' own workers through a DevTools channel, and why it is not adopted |
 | [fp-audit-1.1.32.md](fp-audit-1.1.32.md) | Fingerprinting audit of 1.1.32: what a site can read in each place (page, frames, workers) at each level |
