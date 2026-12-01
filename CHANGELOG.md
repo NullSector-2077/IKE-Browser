@@ -37,6 +37,14 @@ seconds longer.
 
 ### Dark Engine: level badges
 
+- **A chart's tooltip drawn in SVG reads again** (a chart library's box that
+  follows the mouse: a path with its colour as an attribute, drawn just before
+  its text, in the chart's large SVG). The box was coloured as an icon's mark:
+  a dark tooltip turned light under its light text, a white one stayed white.
+  It is now coloured as a background, in charts only (an SVG larger than 320
+  px; badges in small SVGs keep their handling). Screenshots in
+  docs/review/speed-1.1.37/badges/, the test
+  `tests/test_dark_engine_chart_labels.py`.
 - **A level's badge whose box gives its colours** (a site's users' levels next
   to their nicknames: an SVG with no colour of its own, its box giving the white
   of the number and the level's colour) keeps its white number: the engine's
