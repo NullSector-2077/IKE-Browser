@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.38 (in preparation)
+## Next version (in preparation)
 
 ### Safer
 
