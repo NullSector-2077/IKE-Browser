@@ -6,6 +6,7 @@ keeps the keys in one step whose only output is the patch, checks the patch with
 attempt in AUTOMAT's memory under automation/bench/<case> (background work: real updates first)."""
 
 import importlib.util
+import json
 import re
 from pathlib import Path
 
@@ -149,3 +150,18 @@ def test_the_keys_are_in_one_step_whose_only_output_is_the_patch():
     assert "contents: write" in jobs["record"] and "issues: write" in jobs["record"]
     assert "refs/heads/automat/memory" in text and "HEAD:refs/heads/main" not in text
     assert "gh pr" not in text and "pulls" not in text                # never a pull request, never a merge
+
+
+def test_real_faults_are_cases_and_their_fix_is_never_told():
+    """The owner, 2026-12-01: the useful real faults too. A real fault is listed only after its tests failed
+    before its fix and the fix passed I.K.E.'s rules (automat-bench.py verify); the fix is a commit, never shown."""
+    data = json.loads((ROOT / "tools" / "automat-bench.json").read_text("utf-8"))
+    real = [c for c in bench.cases() if c["scenario"] == bench.REAL]
+    assert len(real) == len(data["real"]) >= 1
+    ids = [c["id"] for c in bench.cases()]
+    assert all(ids.index(c["id"]) < ids.index("qt-b1") for c in real)            # before the Qt drill
+    for c in real:
+        assert re.fullmatch(r"[0-9a-f]{40}", c["break"]) and c["files"]
+        text = bench.failure_text(c, "E   AssertionError: x", "", "")
+        assert text.startswith("Tests failed on main") and c["break"] not in text
+        assert not any(f in text for f in c["files"])
