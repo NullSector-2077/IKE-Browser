@@ -75,3 +75,17 @@ def test_the_ai_caller_follows_the_same_rules():
         assert reserve._checker_rule()("ike/updater.py", False, False)
     finally:
         reserve.SIMPLE.update(on=False, youtube=False)
+
+
+def test_in_the_simple_chain_the_others_still_review_and_one_review_is_kept_room_for():
+    """2026-12-01, the first round: each provider answers in its own job, the others left out of its fix only; the
+    budget took them for gone and kept no room for a review, so nobody was asked. One review is needed."""
+    spec2 = importlib.util.spec_from_file_location("quota_rules", ROOT / "tools" / "ai-quota.py")
+    quota = importlib.util.module_from_spec(spec2)
+    spec2.loader.exec_module(quota)
+    budget = quota.Budget(quota.load_limits(), None, "automation/bench/python-p1", available=["Groq", "Z.AI"])
+    assert budget.reviews_needed() == 2
+    budget.simple = True
+    assert budget.reviews_needed() == 1
+    text = (ROOT / "tools" / "autofix-reserve.py").read_text()
+    assert 'if SIMPLE["on"] or n not in gone' in text and "spend.simple = SIMPLE[\"on\"]" in text

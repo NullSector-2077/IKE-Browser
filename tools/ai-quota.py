@@ -1078,6 +1078,8 @@ class Budget:
         return [n for n in self.available if n != author and n in self.limits["providers"]]
 
     def reviews_needed(self):
+        if getattr(self, "simple", False):      # AUTOMAT's simple chain (2026-12-01): one light review
+            return 1
         r = self.limits["reserve"]
         return r["reviews_tier_b"] if self.tier_b else r["reviews"]
 
