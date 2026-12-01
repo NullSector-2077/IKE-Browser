@@ -1,7 +1,9 @@
 """Safer downloads (1.1.24): two questions before a file is saved.
 
 - A program or a script (by its name or its type: AppImage, .run, .sh, .exe,
-  .msi, .deb, .rpm, .jar, .py, .bat, .cmd, .ps1, .desktop) from a site on
+  .msi, .deb, .rpm, .jar, .py, .bat, .cmd, .ps1, .desktop; since 1.1.37 also
+  Arch packages, Flatpak and Snap, KWin scripts and Plasma widgets, other shell,
+  Perl and Ruby scripts and Windows programs Wine opens) from a site on
   I.K.E.'s protection lists (the filter lists, the malware list among them)
   or from a site the user never visited before: I.K.E. warns first.
 - A file asked for over plain http from a secure (https) page (a "mixed
@@ -16,7 +18,16 @@ ones already loaded, the visits are I.K.E.'s own history.
 from urllib.parse import urlsplit
 
 EXTENSIONS = (".appimage", ".run", ".sh", ".exe", ".msi", ".deb", ".rpm", ".jar", ".py", ".bat", ".cmd", ".ps1",
-              ".desktop")
+              ".desktop",
+              # 1.1.37: what Arch, Flatpak, Snap and KDE install, and other scripts
+              # and programs that run with a click or one command: an Arch package
+              # (`pacman -U` runs its install script as root), a Flatpak bundle or
+              # a reference that adds a remote, a Snap, KWin scripts and Plasma
+              # widgets, shell, Perl and Ruby scripts, Windows programs that Wine
+              # opens
+              ".pkg.tar.zst", ".pkg.tar.xz", ".pkg.tar.gz", ".pkg.tar", ".flatpak", ".flatpakref",
+              ".flatpakrepo", ".snap", ".kwinscript", ".plasmoid", ".bash", ".zsh", ".fish", ".ksh", ".csh",
+              ".pl", ".rb", ".com", ".scr", ".vbs", ".hta")
 TYPES = frozenset((
     "application/vnd.appimage", "application/x-iso9660-appimage", "application/x-appimage",
     "application/x-executable", "application/x-pie-executable", "application/x-elf",
@@ -29,6 +40,11 @@ TYPES = frozenset((
     "text/x-python", "text/x-python3", "application/x-python", "application/x-python-code",
     "application/x-bat", "application/bat", "text/x-msdos-batch", "application/x-msdos-batch",
     "application/x-powershell", "text/x-powershell", "application/x-desktop", "application/x-makeself",
+    # 1.1.37 (with the names above)
+    "application/vnd.flatpak", "application/vnd.flatpak.ref", "application/vnd.flatpak.repo",
+    "application/vnd.snap", "application/x-snap", "application/x-perl", "text/x-perl",
+    "application/x-ruby", "text/x-ruby", "application/x-csh", "application/x-zsh", "application/x-fish",
+    "application/x-kwinscript", "application/x-plasma",
 ))
 
 
