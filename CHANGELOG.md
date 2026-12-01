@@ -1,9 +1,120 @@
 # Changelog
 
-## Next version (in preparation)
+## 1.1.38
+
+### Faster with the Dark Engine
+
+A study of 1.1.37's speed (the owner: pages felt slow), every level from Off
+to Maximum with the Dark Engine off and on, 26 real sites and 7 local pages,
+Speedometer 3.1, JetStream 2.2, MotionMark 1.3 (docs/review/speed-1.1.37/).
+Without the Dark Engine 1.1.37 loads pages as fast as 1.1.36 (594 pairs of the
+same page: 0.998); the Dark Engine made pages 25-36 % longer to load and some
+seconds longer.
+
+- **A site's palette of colour variables no longer holds the page up**. Sites
+  that define their colours as CSS variables, the whole palette repeated in
+  dozens of their rules, had every variable written three times (background,
+  text, border) one by one: the engine looks a variable up through the whole
+  rule, which grew with each write, so the cost grew with the square (a large
+  news site: 114,644 writes, its first paint 4 s later). Such a rule is now made
+  again once, at its place, with the variables appended. Measured: that site's
+  engine work 3.7 -> 0.9 s and its first paint 4.0 -> 1.3 s, a code host's
+  4.1 -> 1.2 s; the colours of all 24,000 elements of five saved pages
+  identical. Speedometer 3.1 with the Dark Engine: 7.03 -> 7.42, a run 10 %
+  shorter.
+- **The engine's own downloads wait their turn**: the pictures it judges, other
+  sites' style sheets and icon files, at most 4 at a time and at a low
+  priority. On a site's first visit (an empty cache) it asked for every
+  picture its rules name at once, about 230 on Speedometer 3.1, competing with
+  the page's own requests.
+- **A logo the lists invert stays right when it is light already**. Dark
+  Reader's lists invert some sites' logos and icons, written for the site as it
+  was drawn then (a dark logo on a light bar); a site that draws the same logo
+  white on its own dark bar got it black on the dark page. An element an
+  invert rule reaches is now looked at once: a light drawing on transparency
+  keeps its colours, anything else is inverted as before. On 25 large sites
+  with invert rules: one element spared, the logo that was wrong.
+
+### Dark Engine: level badges and chart labels
+
+- **A chart's tooltip drawn in SVG reads again** (a chart library's box that
+  follows the mouse: a path with its colour as an attribute, drawn just before
+  its text, in the chart's large SVG). The box was coloured as an icon's mark:
+  a dark tooltip turned light under its light text, a white one stayed white.
+  It is now coloured as a background, in charts only (an SVG larger than 320
+  px; badges in small SVGs keep their handling). Screenshots in
+  docs/review/speed-1.1.37/badges/, the test
+  `tests/test_dark_engine_chart_labels.py`.
+- **A level's badge whose box gives its colours** (a site's users' levels next
+  to their nicknames: an SVG with no colour of its own, its box giving the white
+  of the number and the level's colour) keeps its white number: the engine's
+  colour for SVGs drawn with no colour (the text's) is now inherited from the
+  page's root, no longer given to every svg, which cut the white the svg takes
+  from its box (the number had the hexagon's colour: red on red, gold on gold).
+  Screenshots in docs/review/speed-1.1.37/badges/, the test
+  `tests/test_dark_engine_badges.py`.
+
+### Lighter
+
+- **No white flash, at no cost** (the owner's choice). 1.1.37 asked a page that
+  is not made dark for its background at each step of its loading, which made
+  the engine compute the page's style while it was still being built (about 4 %
+  of the load time of the study's pages); the small script that looks once, at
+  the page's first frame, is back (nothing measurable). No white flash either
+  way (`tests/test_load_flash.py`).
+- **The cookie-banner handler's watch costs nothing between its looks**: it
+  was told of every change of every page and frame for about 19 s; it now notes
+  the first change and stops listening until its next look. The same banners
+  refused at the same moments.
+
+### Installation
+
+- **pacman upgrades from any earlier version again**. Up to 1.1.36 the install
+  script compiled the Python files on the computer; 1.1.37 carried the same
+  compiled files inside the package, at the same paths, and pacman refused the
+  upgrade ("exists in filesystem", no packages upgraded: measured, 1.1.36 ->
+  1.1.37). The package holds no compiled file any more; the install script
+  compiles them right after installing, as before 1.1.37, so the start keeps
+  its speed. Measured with pacman: 1.1.36 -> 1.1.38 and 1.1.37 -> 1.1.38 go
+  through, the personal data untouched (`tests/test_package_upgrade.py`, which
+  fails on 1.1.37's package).
+
+### Interface
+
+- **An option's explanation opens in KDE's style** (the owner): the small window
+  an ⓘ opens has the window's colours, Breeze's thin line round it and
+  slightly rounded corners, as I.K.E.'s other small bubbles; it was Qt's own,
+  pale yellow with square corners on every desktop. It opens and closes as
+  before (a click, Space or Enter; Esc or a click closes it).
+- **Breeze's icons as KDE's own browser uses them** (the owner: "as Falkon"):
+  where Breeze has a one-colour drawing for a menu or toolbar entry, I.K.E.
+  now takes it instead of a colourful one (export as PDF, page source,
+  close tab, recently closed tabs, the screenshot camera, the night and
+  weather pictures, the extensions' list), and Quit is Breeze's
+  application-exit, as in Falkon. The Settings sidebar and the ⓘ next to an
+  option keep their colours. Other icon themes are unchanged.
+- **The K of the name under the logo turns clean**: the turning copy of the K
+  took a sliver of the "o" next to it, which turned with it as a thin light
+  line at its sides.
 
 ### Safer
 
+- **The HTTP cache and the compiled scripts' cache kept apart for each site**:
+  a tracker's file cached under one site was served under another, at every
+  level, so it could keep an identifier there (Chrome, Firefox and Brave keep
+  them apart; Qt's Chromium does not by itself).
+- **HSTS can no longer carry an identifier from one site to another**:
+  remembered HSTS applies only to the pages the user opens.
+- **Another site learns only the site a link came from**, never the page (a
+  page asking for its full address to be sent gave the next site its path and
+  query, tokens included).
+- **Downloads**: Arch packages, Flatpak bundles, Snaps, KWin scripts and Plasma
+  widgets, other shells' and Perl and Ruby scripts and Windows programs are
+  asked like programs when they come from a listed or never visited site.
+- **The owner first**: a release's staged rollout starts a day after its
+  signature; "Check for updates" takes it at once.
+- **Tab suspension loses nothing**: a tab holding text the user typed, or the
+  opener of a pop-up, is kept; memory pressure is read from the kernel too.
 - **Dark Reader's lists only from its published releases** (the owner's
   security plan, point 4). I.K.E. fetched them every day from the head of Dark
   Reader's repository, where changes not yet released land. It now reads the

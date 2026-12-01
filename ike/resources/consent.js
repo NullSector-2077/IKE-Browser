@@ -124,16 +124,28 @@
   // loaded, a transition or animation started or ended, the window resized), and anyway every fourth try and at the
   // last (a banner shown by what tells nothing). The known platforms' shadow roots, whose changes the
   // page's observer does not see, are looked into at every try, as before.
-  var changed = true, watch = null;
-  function touched() { changed = true; }
+  // The observer only has to tell that something changed since the last try: at the first change it
+  // lets go of the page, and the next try takes hold again (the speed study of 1.1.37: it was
+  // told of every change for about 19 seconds, in every page and frame; a page that changes a lot,
+  // Speedometer 3.1's, was about 9 % slower than with 1.1.36).
+  var changed = true, watch = null, watching = false;
+  var WATCH = { childList: true, subtree: true, attributes: true };
+  function touched() {
+    changed = true;
+    if (watching) { watching = false; try { watch.disconnect(); } catch (e) {} }
+  }
+  function listen() {
+    if (!watch || watching) return;
+    try { watch.observe(document, WATCH); watching = true; } catch (e) { watch = null; }
+  }
   try {
     watch = new MutationObserver(touched);
-    watch.observe(document, { childList: true, subtree: true, attributes: true });
   } catch (e) { watch = null; }
+  listen();
   ['load', 'transitionrun', 'transitionend', 'animationstart', 'animationend'].forEach(function (t) { document.addEventListener(t, touched, true); });
   window.addEventListener('resize', touched);
   function stop() {
-    if (watch) { try { watch.disconnect(); } catch (e) {} watch = null; }
+    if (watch) { try { watch.disconnect(); } catch (e) {} watch = null; watching = false; }
     ['load', 'transitionrun', 'transitionend', 'animationstart', 'animationend'].forEach(function (t) { document.removeEventListener(t, touched, true); });
     window.removeEventListener('resize', touched);
   }
@@ -142,6 +154,7 @@
     tries++;
     var full = changed || tries % 4 === 0 || tries >= 24 || !watch;
     changed = false;
+    listen();
     if (tryKnown(full) || (full && tryGeneric())) { done = true; stop(); return; }
     if (tries < 24) setTimeout(function () { idle(attempt); }, tries < 8 ? 400 : 1000);
     else stop();
