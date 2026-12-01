@@ -61,7 +61,8 @@ OUTCOME_DAYS = 3               # autofix runs looked at
 STUCK_HOURS = 30               # a started work that never reported back is started again (counts as a try)
 TESTING_DAYS = 7               # a published lists branch whose finding is still there after this: a person
 SEEN_DAYS = 14                 # a finding not reported for this long is forgotten (it may come back as new)
-MAX_LIST_WORK = 1              # lists analyses running at the same time
+MAX_LIST_WORK = 0              # lists analyses running at the same time: none (the owner, 2026-12-01: I.K.E.
+                               # downloads the lists by itself; an AI analysis of them is of no use)
 SEVERITY = {"security": 0, "breaking": 1}
 WORK_ID = re.compile(r"^(lists/\d{4}-\d\d-\d\d/lists/[a-z-]+/[a-z0-9.-]+@[a-z]+|run/\d{1,20})$")
 BOT = "github-actions[bot]"
@@ -305,7 +306,7 @@ def merge(ledger, work, now, set_state, cap=None):
                 dispatch.append(_dispatch(e, wid, wid.split("/", 1)[1], now, set_state,
                                           "started again: a free provider may answer now (try %d of %d)"
                                           % (w.get("retries", 0) + 1, cap)))
-            elif e["kind"] == "filter-list" and run_id and wid.startswith("lists/") and \
+            elif e["kind"] == "filter-list" and MAX_LIST_WORK and run_id and wid.startswith("lists/") and \
                     ledger.get("lists_started") != stamp(now)[:10]:
                 ledger["lists_started"] = stamp(now)[:10]
                 dispatch.append(_dispatch(e, wid, run_id, now, set_state,

@@ -377,10 +377,63 @@ def gather_prs(repo, api, memory=None, limits=None, now=None, runs=True):
     # drill paused as if a real update were pending)
     if FIX_OF_MAIN in rows and main_green_since(repo, api, ((memory or {}).get("streak") or {}).get(FIX_OF_MAIN)):
         prs["closed"] = sorted(set(prs["closed"]) | {FIX_OF_MAIN})
+    # 2026-12-01 (the replay bench): a filter lists' analysis of one day that ended with no change (an engine
+    # limit no adapter can lift, say) leaves no branch and no pull request; the ledger made it "needs a person"
+    # and never starts it again (tools/ai-work.py), so nothing of it is pending or retrying. Its row kept
+    # every background run paused for two days, and a new analysis each day kept them paused for good.
+    prs["closed"] = sorted(set(prs["closed"]) | set(finished_analyses(repo, api, rows)))
     return prs
 
 
+LISTS_ANALYSIS = re.compile(r"automation/update/lists-\d{4}-\d\d-\d\d")
+
+
+def finished_analyses(repo, api, refs):
+    """Of these branches (none has an open pull request), the filter lists' analyses of one day
+    (automation/update/lists-<date>) whose branch is not on GitHub: the analysis ended with nothing published
+    (a retry waiting for a free provider keeps its branch: tools/ai-work.py). GET calls only; a branch that
+    cannot be read counts as there (rather wait than drop real work)."""
+    out = []
+    for ref in refs:
+        if not LISTS_ANALYSIS.fullmatch(str(ref)):
+            continue
+        try:
+            got = api("repos/%s/git/matching-refs/heads/%s" % (repo, ref))
+        except Exception:                # anything unread: rather wait than drop real work
+            continue
+        if isinstance(got, list) and not any(isinstance(g, dict) and g.get("ref") == "refs/heads/" + ref
+                                             for g in got):
+            out.append(ref)
+    return sorted(out)
+
+
 FIX_OF_MAIN = "automation/autofix-main"
+
+
+VERSION_FILE = "ike/__init__.py"
+
+
+def release_work(repo, api, version):
+    """Why background work (the drill, the replay bench) waits for a release ("" when none): the owner,
+    2026-12-01: "the bench follows AUTOMAT's rules, real updates or work on a new release first; when the new
+    release is signed it starts again". A release is in preparation while an open pull request into main
+    changes the version (VERSION_FILE), and waits for its signature while main's version is not the newest
+    published release's. GET calls only; anything unread counts as a release in progress (fail closed)."""
+    try:
+        latest = str((api("repos/%s/releases/latest" % repo) or {}).get("tag_name") or "")
+        if version and latest.lstrip("v") != version:
+            return "release %s waits for its signature (the newest published is %s)" % (version, latest or "none")
+        for page in range(1, 6):
+            got = api("repos/%s/pulls?state=open&base=main&per_page=100&page=%d" % (repo, page)) or []
+            for pr in got:
+                files = api("repos/%s/pulls/%d/files?per_page=100" % (repo, int(pr.get("number") or 0))) or []
+                if any(isinstance(f, dict) and f.get("filename") == VERSION_FILE for f in files):
+                    return "a new release is in preparation (pull request #%s changes the version)" % pr.get("number")
+            if len(got) < 100:
+                break
+    except Exception as e:               # anything unread: rather wait than take a release's machines
+        return "the releases could not be read (%s): the background waits" % _text(e, 120)
+    return ""
 
 
 def main_green_since(repo, api, row):
@@ -965,9 +1018,10 @@ class Budget:
 
     def drill_any_hour(self):
         """True while the owner's temporary rule holds (priority "drill_any_hour_until", a date of today or later)
-        for this run, which is the drill's (automation/update/drill-*)."""
+        for this run, which is the drill's (automation/update/drill-*) or, since 2026-12-01, the replay bench's
+        (automation/bench/*, tools/automat-bench.py): the owner's "un test all'ora finché ci sono quote"."""
         until = self.limits["priority"].get("drill_any_hour_until") or ""
-        return bool(until) and self.candidate.startswith("automation/update/drill-") and \
+        return bool(until) and self.candidate.startswith(("automation/update/drill-", "automation/bench/")) and \
             self.now.date().isoformat() <= until
 
     def paused(self, provider=None):
@@ -1521,6 +1575,9 @@ def main(argv=None):
     q.add_argument("--state", default="")
     q.add_argument("--limits")
     q.add_argument("--memory")
+    r = sub.add_parser("release")
+    r.add_argument("--repo", required=True)
+    r.add_argument("--version", required=True, help="main's version (ike/__init__.py)")
     w = sub.add_parser("pending")
     w.add_argument("--repo", required=True)
     w.add_argument("--memory")
@@ -1528,6 +1585,9 @@ def main(argv=None):
     w.add_argument("--out", help="the JSON {pending, open, closed}; without it the pending branches, comma-separated")
     w.add_argument("--no-runs", action="store_true", help="only the open and closed pull requests (no runs read)")
     a = ap.parse_args(argv)
+    if a.cmd == "release":
+        print(release_work(a.repo, gh_api, a.version))
+        return 0
     if a.cmd == "pending":
         limits = load_limits(a.limits)
         try:

@@ -402,7 +402,10 @@ review. Two free providers other than the one that wrote the fix (the
 `Author:` line the guard job writes into the `autofix:` commit), different
 from each other, first those that wrote nothing on the branch, get only the
 diff of the files the AI changed and the failure it answers, between marks
-made for that request and named as data. Each is asked how the change could
+made for that request and named as data (since 2026-11-30 the agent that
+writes a fix and its reserves get the failure, its logs and an earlier
+refusal the same way: `as_data`, a mark made from the text's own hash, so the
+text cannot close it). Each is asked how the change could
 weaken blocking, privacy, fingerprinting, the sandbox or the updates, and
 answers one JSON object, `{"verdict": "approve" | "reject", "reasons":
 [...]}`; anything else is no answer. Both approve: the commit gets the status
@@ -868,6 +871,61 @@ providers rotated); a report that cannot be read is "not verified" and its
 checks run again. Every other file, an update with no AI, and a person's or
 Claude's pull request are judged exactly as before. The gate is permanent:
 it stays also after "Nothing gets worse" and the static guard are hardened.
+
+### The replay bench (2026-12-01)
+
+The owner: "we need to see whether the AIs work, whether they solve problems; when one repairs badly, record
+it so that the next attempt does not repeat it, until the problem is really solved". The drill tests the
+whole chain and each round takes hours of GitHub's machines; the bench tests the AIs themselves, one
+attempt an hour, in minutes (`automat-bench.yml`, `tools/automat-bench.py`):
+
+1. **ask** (main's code, no AI's): a case is one break of a drill's scenario; the next one not solved, the
+   fewest attempts first, the Qt drill last (hints reached it on 2026-12-01). The break is set up in a copy of
+   main (the drill's marker and shim, that break only), its tests run and fail, and AUTOMAT's own context tool
+   (`tools/autofix-context.py`) finds the code the failure points at: the bench never says where the fix goes.
+   The failure, the release notes and AUTOMAT's memory of this case go to the AI. One free provider is asked
+   (the first that has not failed this case yet), through `tools/autofix-reserve.py` with the house rules of
+   a fix that may reach `main` by itself; the keys are in that one step, and its only output is the patch.
+2. **check** (no key, a token that only reads): the patch on the same broken copy, then I.K.E.'s rules (the
+   patch checker, the static guard on protected code, ruff), the break's tests with the new release, again
+   with today's (Arch runs it), and I.K.E.'s start.
+3. **record** (no AI): the attempt in AUTOMAT's memory (`automat/memory`, never `main`) under
+   `automation/bench/<case>`: who, which files, how it ended and why (the error itself, not the harness's
+   lines), the AI's own summary and the patch's fingerprint (the same patch twice stops an attempt). The
+   next attempt reads it as data: what already failed is not to be repeated. A solved case is "merged" in
+   the memory: its fix becomes a hint for the same error anywhere. The issue "AUTOMAT: banco di prova"
+   (label `automat-bench`) shows the scoreboard.
+
+**Real faults** (the owner, 2026-12-01: "the bench is our benchmark of the free AIs; take the useful real
+faults too"). Besides the drills' breaks, `tools/automat-bench.json` lists faults of I.K.E.'s past: a fix on
+`main` (its commit) whose own tests fail on the code before it. Such a case is a copy at the code before the
+fix, with the fix's tests committed; the fix is never shown, and the failure reads as a failure of `main`.
+A fault is listed only after `automat-bench.py verify` (by hand, once): its tests fail before the fix, and
+the fix itself passes the whole check, I.K.E.'s rules included. A fault whose fix the house rules would
+refuse (on protected code, a statement changed rather than added) measures the rules, not the AIs, and is
+not listed. The first sweep (2026-12-01, fifteen fixes of November): ten reproduced, one passed the whole
+check (downloads: Arch packages, Flatpak, Snap and KDE add-ons asked like programs). Of the other nine,
+five were fixes of `ike/resources/fingerprint.js` that change existing lines (protected code: an AI may only
+add), three changed the engine's protections in `ike/app.py` (never an AI's), one was in
+`ike/darkengine.js` (tier B), and one AUTOMAT itself could not place: its context tool pointed at other
+files than the one the fix changed. That is also what the bench measures: what the house rules and
+AUTOMAT's own search leave the AIs able to repair.
+
+Nobody asked (the free quotas: real updates first) records nothing. The bench is background work
+(`automation/bench/*`, class 4): it uses what real updates leave; while the owner's temporary rule
+`drill_any_hour_until` holds it may ask at any hour, like the drill. It never opens a pull request, merges
+or releases anything. What is pending is read from GitHub, as the automatic fix's plan reads it
+(`tools/ai-quota.py pending`, GET calls only): a failure of main ends when main's tests are green again, and
+a filter lists' analysis of one day that ended with nothing published (no branch left: the ledger made it
+"needs a person") is not pending work. Without that, the first run (2026-12-01) found every background run
+paused by two finished lists analyses, and a new one each day would have kept it so.
+A new release goes first too (the owner, 2026-12-01): while a pull request into `main` changes the version
+(`ike/__init__.py`), or `main`'s version is not the newest published release (it waits for its signature),
+the bench asks nobody (`tools/ai-quota.py release`, GET calls only; unread: it waits). Once the release is
+published it starts again by itself.
+Since the same day no AI analysis of the filter lists is started at all (the owner: I.K.E. downloads
+the lists by itself, the analysis is of no use; `MAX_LIST_WORK = 0` in `tools/ai-work.py`): their
+findings stay in the ledger as found, and nothing else happens.
 
 ### The AUTOMAT drill (2026-11-23)
 
@@ -1344,7 +1402,12 @@ its `version` and `lists_date`). They are kept current two ways:
 
 - **by the browser itself, every day** (since 1.1.27, `ike/darklists.py`): it
   fetches the three files from Dark Reader's repository and uses them when
-  they pass its checks;
+  they pass its checks. Since 2026-12-01 only from a published release (the
+  owner's security plan, point 4): the version `package.json` names on Dark
+  Reader's `main` (raised when it releases), read at its tag
+  (`refs/tags/vX.Y.Z`, never a branch), never older than the copy I.K.E. came
+  with or than the release fetched before, and not downloaded again while it
+  is the same release;
 - **the copy I.K.E. comes with, never by the automation** (no candidate,
   daily or weekly; a person may rebuild it before signing):
   `tools/build-darkreader-lists.py`
@@ -1353,7 +1416,7 @@ its `version` and `lists_date`). They are kept current two ways:
   date), reading and checking the lists with the browser's own functions
   (`ike/darklists.py`: `parse`, `data_problems`, `check`; the builder has no
   reader of its own). The daily check (`tools/check-components.py --only
-  darkreader`) clones the repository and builds them; when they differ from
+  darkreader`) clones the repository at its newest release tag and builds them; when they differ from
   the copy in use it is only noted, never a candidate: the browser has them
   already (the owner's rule of 1.1.27, "no new version for simple lists").
   The builder still runs every day, so a list that does not parse or holds

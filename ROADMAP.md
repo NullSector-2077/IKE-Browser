@@ -108,6 +108,9 @@ are agreed with the project owner; do not reopen them without asking.
     4. the filter lists and uBlock Origin's scriptlets: a rule syntax or a scriptlet name that changes;
     5. the free AIs themselves: a model withdrawn or renamed, a provider gone for a day;
     6. combined: two of these on the same day (Qt and the AdBlock engine, say).
+  - **The replay bench (the owner, 2026-12-01): built.** The free AIs tested for real on the drills' breaks, one attempt an hour,
+    AUTOMAT isolating the code itself, every error recorded in its memory so that the next attempt does not repeat it,
+    until the break is solved (`tools/automat-bench.py`, `automat-bench.yml`, docs/MAINTENANCE.md "The replay bench").
   - **E, the free AIs: mostly there.** Quotas are counted per provider and per model, and learned from the
     providers' own answers (#262). Routing ranks providers by the fixes really merged (`automat-route`).
     The same per model, not only per provider, waits for enough samples (on 2026-11-30 almost every
@@ -377,8 +380,11 @@ are agreed with the project owner; do not reopen them without asking.
   branches deleted and a weekly branch sweep (two independent reviews'
   findings fixed); the providers' reset times are not verified.
 - **Kept for the owner's decision**: `experiment/file-workers` (workers
-  started from a file) and `feature/engine-identity-check` (a weekly check of
-  the engine's identity in the signing notice), never merged.
+  started from a file), never merged. `feature/engine-identity-check` (a
+  weekly check of the engine's identity in the signing notice, never merged)
+  and `feature/1.1.29-dark-engine` were removed on 2026-12-01 (the owner's
+  decision); their studies are in `docs/review/engine-probe-archive/` and in
+  `main`'s history.
 
 ## Open work
 
@@ -397,10 +403,10 @@ are agreed with the project owner; do not reopen them without asking.
   2. **The owner first.** The rollout of 24 hours (`make-release.py`, `ike/updater.py`) starts at once
      for its first share; it should start after a day, while the owner takes it at once with "Check for
      updates" (which already skips the wait).
-  3. **The AIs never obey outside text, everywhere.** Already so in `ai-review.py`, `upstream-diff.py`,
+  3. **The AIs never obey outside text, everywhere: done** (the failure, its logs and a refusal reach `autofix-agent.py` and `autofix-reserve.py` between marks made from the text's own hash, `tests/test_ai_outside_text.py`). Already so in `ai-review.py`, `upstream-diff.py`,
      the memory and the rules (`.github/autofix/prompt.md`); left: the failure and its logs in
      `autofix-agent.py` and `autofix-reserve.py`, between marks as in `ai-review.py`.
-  4. **uBlock Origin and Dark Reader from published releases only**, checked against their tags, not
+  4. **uBlock Origin and Dark Reader from published releases only: done in the daily check** (`tools/check-components.py` clones their highest tag like 1.2.3, `tests/test_components_from_tags.py`; and in the browser too, the owner's "anche per ike" of 2026-12-01: `ike/darklists.py` reads the lists of Dark Reader's last release at its tag, never an older one, `tests/test_darklists.py`), checked against their tags, not
      from the head of their branch (`tools/check-components.py`).
   5. **One-command rollback.** Today a halt (`make-release.py --halt`, uploaded by hand) stops a bad
      version, but those who confirmed it keep it (downgrades are refused): a new, higher version with the
