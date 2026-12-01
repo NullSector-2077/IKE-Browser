@@ -343,7 +343,7 @@ I.K.E. has no servers of its own and sends no telemetry. It contacts only:
 | Service | When | What is sent |
 |---|---|---|
 | Filter list sites (easylist.to, ublockorigin.github.io, malware-filter.gitlab.io, …) | once a day; urgent-fix lists every few hours | a plain download of the list |
-| Dark Reader's lists on GitHub (raw.githubusercontent.com/darkreader/darkreader) | once a day, if automatic updates are on | a plain download of its three list files (site fixes, sites dark already, dark theme hints), checked before use; nothing about you |
+| Dark Reader's lists on GitHub (raw.githubusercontent.com/darkreader/darkreader) | once a day, if automatic updates are on | a plain download of its version number (package.json), then, when Dark Reader published a new release, its three list files of that release (site fixes, sites dark already, dark theme hints), checked before use; nothing about you |
 | Google's Chrome version list (versionhistory.googleapis.com) | about once a day, also when I.K.E. updates are off | a plain request (User-Agent "I.K.E. version check"), no personal data; used only to show in Help → About how far behind the system's engine is and to warn when its security fixes are three Chrome versions behind; never for what sites are told |
 | The search engine you chose | when you search; suggestions while typing, if on | what you type in the address bar |
 | The sites of the installed search engines | once per engine, until its icon is known | a plain request for the site's icon (favicon.ico), nothing else |

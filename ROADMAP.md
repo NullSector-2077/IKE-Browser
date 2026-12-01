@@ -393,7 +393,7 @@ are agreed with the project owner; do not reopen them without asking.
   3. **The AIs never obey outside text, everywhere.** Already so in `ai-review.py`, `upstream-diff.py`,
      the memory and the rules (`.github/autofix/prompt.md`); left: the failure and its logs in
      `autofix-agent.py` and `autofix-reserve.py`, between marks as in `ai-review.py`.
-  4. **uBlock Origin and Dark Reader from published releases only: done in the daily check** (`tools/check-components.py` clones their highest tag like 1.2.3, `tests/test_components_from_tags.py`; left for the owner: the browser itself still reads Dark Reader's lists from the head of its `main` once a day, `ike/darklists.py`, the owner's decision of 1.1.27), checked against their tags, not
+  4. **uBlock Origin and Dark Reader from published releases only: done in the daily check** (`tools/check-components.py` clones their highest tag like 1.2.3, `tests/test_components_from_tags.py`; and in the browser too, the owner's "anche per ike" of 2026-12-01: `ike/darklists.py` reads the lists of Dark Reader's last release at its tag, never an older one, `tests/test_darklists.py`), checked against their tags, not
      from the head of their branch (`tools/check-components.py`).
   5. **One-command rollback.** Today a halt (`make-release.py --halt`, uploaded by hand) stops a bad
      version, but those who confirmed it keep it (downgrades are refused): a new, higher version with the

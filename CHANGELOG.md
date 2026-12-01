@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.38 (in preparation)
+
+### Safer
+
+- **Dark Reader's lists only from its published releases** (the owner's
+  security plan, point 4). I.K.E. fetched them every day from the head of Dark
+  Reader's repository, where changes not yet released land. It now reads the
+  version of Dark Reader's last release and takes the lists of that release
+  only, never an older one than it has; the same release is not downloaded
+  again. The daily maintenance builds the copy I.K.E. comes with, and uBlock
+  Origin's scriptlets, from their published releases too.
+
 ## 1.1.37
 
 ### Lighter
