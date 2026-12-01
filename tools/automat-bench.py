@@ -303,7 +303,8 @@ def verify(case, workdir, root=ROOT):
     info = prepare(case, workdir, {"attempts": {}, "solved": {}}, root)
     if not info["ok"]:
         return False, info["why"]
-    code, out = _run(["git", "diff", case["break"] + "^", case["break"], "--", ".", ":(exclude)tests"], workdir)
+    code, out = _run(["git", "diff", case["break"] + "^", case["break"], "--", ".", ":(exclude)tests",
+                      ":(exclude)docs", ":(exclude)*.md"], workdir)        # the code only, not its notes
     gold = Path(workdir) / ".autofix" / "fix.patch"
     gold.write_text(out if code == 0 else "", "utf-8")
     verdict, detail, _ = check(case, workdir, gold, root)

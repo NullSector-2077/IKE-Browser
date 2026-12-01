@@ -2,8 +2,16 @@
   "schema": 1,
   "_about": "Real faults of I.K.E.'s past for the replay bench (tools/automat-bench.py): a fix on main (its commit) whose own tests fail on the code before it and pass with it, checked once before the fault is listed. The fix is never shown to the AIs.",
   "real": [
-    {"id": "canvas-export", "fix": "4f26cd4c6db05160b22ab813052d562eaaa5c38b", "difficulty": "medium",
-     "tests": ["tests/test_canvas_exports.py::test_every_export_is_the_sites_own_picture"],
-     "files": ["ike/resources/fingerprint.js"]}
+    {
+      "id": "downloads-programs",
+      "fix": "bc2d585ccc660ce53438c5e3cbf595bb5ac54fd7",
+      "difficulty": "medium",
+      "tests": [
+        "tests/test_safe_downloads.py::test_programs_and_scripts_by_name_and_type"
+      ],
+      "files": [
+        "ike/safedownload.py"
+      ]
+    }
   ]
 }
