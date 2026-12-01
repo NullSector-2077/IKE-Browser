@@ -1,0 +1,32 @@
+# AUTOMAT's own changes (the owner, 2026-12-01): "a small change to AUTOMAT's memory or its handling of the AIs
+# starts every test of the browser on Ubuntu and Arch". On a pull request whose files are all AUTOMAT's own
+# (tools/test-select.py AUTOMAT_ONLY), scope is "automat": tests.yml runs only AUTOMAT's tests and those that name
+# what changed, and Arch Linux and the sandbox have nothing of the browser to test. Anything else, anything in
+# doubt (main's copy unread, an error), the automation's and ChatGPT's branches, and every push: "all".
+# The decision is main's own tools/test-select.py, never the pull request's (a change cannot choose its tests).
+# Needs a checkout of the commit with main's history (fetch-depth: 0).
+name: AUTOMAT's scope
+description: "automat when a pull request changes only AUTOMAT's own files, else all"
+outputs:
+  scope:
+    description: "automat or all"
+    value: ${{ steps.scope.outputs.scope }}
+runs:
+  using: composite
+  steps:
+    - name: What the change touches
+      id: scope
+      shell: bash
+      env:
+        EVENT: ${{ github.event_name }}
+        BRANCH: ${{ github.head_ref }}
+      run: |
+        scope=all
+        if [ "$EVENT" = "pull_request" ] && git show origin/main:tools/test-select.py > "$RUNNER_TEMP/main-select.py" 2> /dev/null \
+           && python3 -I "$RUNNER_TEMP/main-select.py" --scope --root "$GITHUB_WORKSPACE" --branch "$BRANCH" \
+                --base origin/main --head HEAD --out "$RUNNER_TEMP/automat-scope.txt" \
+           && [ "$(head -n 1 "$RUNNER_TEMP/automat-scope.txt")" = "AUTOMAT" ]; then
+          scope=automat
+        fi
+        echo "scope=$scope" >> "$GITHUB_OUTPUT"
+        echo "the change's scope: $scope" | tee -a "$GITHUB_STEP_SUMMARY"

@@ -43,8 +43,10 @@
 # A failure goes to the automatic fix (tools/autofix-plan.py, "Arch Linux"):
 # pacman, mirrors, keyring or downloads are GitHub's or Arch's matter (an
 # issue, no AI); a build or test failure is fixed only when "Tests" passed on
-# the same commit (an incompatibility with Arch alone). Not a required check
-# of the release.
+# the same commit (an incompatibility with Arch alone). Required on the exact
+# commit by the release (tools/release-gate.py) and by the verified merge.
+# A pull request that changes only AUTOMAT's own files has nothing of the
+# browser to test here (.github/actions/automat-scope); main always runs it.
 name: Arch Linux
 
 on:
@@ -149,11 +151,31 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+  # AUTOMAT's own changes (the owner, 2026-12-01; .github/actions/automat-scope): nothing of the browser to test on
+  # Arch Linux; every other change, anything in doubt and every push run every part as before
+  scope:
+    name: Arch Linux scope
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      scope: ${{ steps.scope.outputs.scope }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: What the change touches
+        id: scope
+        uses: ./.github/actions/automat-scope
+
   # The parts' matrix, from SHARDS (a matrix cannot read the workflow's env)
   plan:
     name: Arch Linux plan
-    needs: adopt
-    if: ${{ !cancelled() && needs.adopt.outputs.run == '' && !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
+    needs: [adopt, scope]
+    if: ${{ !cancelled() && needs.adopt.outputs.run == '' && needs.scope.outputs.scope != 'automat' && !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     # actions: read for main's last test results (the durations); the code it runs is main's own copy
@@ -520,7 +542,7 @@ jobs:
   # before it, so a cancelled or skipped part is never taken for a pass.
   arch:
     name: Arch Linux
-    needs: [adopt, plan, part]
+    needs: [adopt, scope, plan, part]
     if: ${{ always() && !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -587,6 +609,11 @@ jobs:
           if taken and (needs.get("adopt") or {}).get("result") == "success":
               print("these files passed every part of Arch Linux in run %s: taken, nothing run again" % taken)
               sys.exit(0)
+          # AUTOMAT's own change (job scope, main's own rule): nothing of the browser to test here
+          if (needs.get("scope") or {}).get("outputs", {}).get("scope") == "automat":
+              print("only AUTOMAT's own files changed: nothing of the browser to test on Arch Linux (every other "
+                    "change and main run every part)")
+              sys.exit(0 if (needs.get("scope") or {}).get("result") == "success" else 1)
           bad = []
           for job in ("plan", "part"):
               result = (needs.get(job) or {}).get("result") or "no result"
