@@ -377,8 +377,11 @@ are agreed with the project owner; do not reopen them without asking.
   branches deleted and a weekly branch sweep (two independent reviews'
   findings fixed); the providers' reset times are not verified.
 - **Kept for the owner's decision**: `experiment/file-workers` (workers
-  started from a file) and `feature/engine-identity-check` (a weekly check of
-  the engine's identity in the signing notice), never merged.
+  started from a file), never merged. `feature/engine-identity-check` (a
+  weekly check of the engine's identity in the signing notice, never merged)
+  and `feature/1.1.29-dark-engine` were removed on 2026-12-01 (the owner's
+  decision); their studies are in `docs/review/engine-probe-archive/` and in
+  `main`'s history.
 
 ## Open work
 
