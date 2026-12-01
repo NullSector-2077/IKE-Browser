@@ -725,6 +725,28 @@
     "task": "multi-file"
    }
   ],
+  "automation/update/drill-qt@84ee96c9c75b0407": [
+   {
+    "attempt": 1,
+    "date": "2026-12-01",
+    "detail": "",
+    "files": [
+     "ike/battery.py",
+     "ike/desktopbus.py",
+     "ike/features.py",
+     "ike/plasma.py",
+     "ike/window.py"
+    ],
+    "model": "upstream-renames",
+    "outcome": "published",
+    "patch": "diff --git a/ike/battery.py b/ike/battery.py\nindex 8350948f..17055f4c 100644\n--- a/ike/battery.py\n+++ b/ike/battery.py\n@@ -135,7 +135,7 @@ class Battery(QObject):\n                     continue\n                 page = v.page()\n                 try:\n-                    if (page.recentlyAudible()\n+                    if ((page.recentlyAudible if hasattr(page, \"recentlyAudible\") else page.isRecentlyAudible)()\n                             or page.recommendedState() == QWebEnginePage.LifecycleState.Active):\n                         continue        # sound, a capture, its devices: left running\n                 except RuntimeError:\ndiff --git a/ike/desktopbus.py b/ike/desktopbus.py\nindex 9e002afe..e65cf0b8 100644\n--- a/ike/desktopbus.py\n+++ b/ike/desktopbus.py\n@@ -74,7 +74,7 @@ class Bus(QObject):\n             self.sock, self.parser = sock, Parser()\n             hello = new_method_call(DBusAddress(DBUS[1], DBUS[0], DBUS[2]), \"Hello\")\n             serial = next(self.serial)\n-            sock.sendall(hello.serialise(serial=serial))\n+            sock.sendall((hello.serialise if hasattr(hello, \"serialise\") else hello.serialize)(serial=serial))\n             sock.settimeout(2.0)\n             while True:\n                 msg = self._read_one_blocking()\n@@ -121,7 +121,7 @@ class Bus(QObject):\n             return 0\n         serial = next(self.serial)\n         fds = array.array(\"i\") if self.fds else None\n-        data = msg.serialise(serial=serial, fds=fds)\n+        data = (msg.serialise if hasattr(msg, \"serialise\") else msg.serialize)(serial=serial, fds=fds)\n         try:\n             self.sock.setblocking(True)\n             if fds:\ndiff --git a/ike/features.py b/ike/features.py\nindex 658979a0..0e96b60f 100644\n--- a/ike/features.py\n+++ b/ike/features.py\n@@ -1300,13 +1300,13 @@ class WindowFeatures:\n                 or view.pending_url or getattr(view, \"loading\", False)):\n             return False\n         page = view.page()\n-        if page.recentlyAudible() or view.url().scheme() not in (\"http\", \"https\", \"file\"):\n+        if (page.recentlyAudible if hasattr(page, \"recentlyAudible\") else page.isRecentlyAudible)() or view.url().scheme() not in (\"http\", \"https\", \"file\"):\n             return False\n         try:\n-            page.setLifecycleState(QWebEnginePage.LifecycleState.Discarded)\n+            page.setLifecycleState((QWebEnginePage.LifecycleState.Discarded if hasattr(QWebEnginePage.LifecycleState, \"Discarded\") else QWebEnginePage.LifecycleState.Evicted))\n         except Exception:\n             return False\n-        if page.lifecycleState() != QWebEnginePage.LifecycleState.Discarded:\n+        if page.lifecycleState() != (QWebEnginePage.LifecycleState.Discarded if hasattr(QWebEnginePage.LifecycleState, \"Discarded\") else QWebEnginePage.LifecycleState.Evicted):\n             return False\n         view.sleeping = True\n         self._tab_changed(view)\n@@ -1330,9 +1330,9 @@ class WindowFeatures:\n             return False\n         try:\n             page = v.page()\n-            if page.recentlyAudible() or v.url().scheme() not in (\"http\", \"https\", \"file\"):\n+            if (page.recentlyAudible if hasattr(page, \"recentlyAudible\") else page.isRecentlyAudible)() or v.url().scheme() not in (\"http\", \"https\", \"file\"):\n                 return False\n-            page.setLifecycleState(QWebEnginePage.LifecycleState.Discarded)\n+            page.setLifecycleState((QWebEnginePage.LifecycleState.Discarded if hasattr(QWebEnginePage.LifecycleState, \"Discarded\") else QWebEnginePage.LifecycleState.Evicted))\n             v.sleeping = True\n             return True\n         except Exception:\ndiff --git a/ike/plasma.py b/ike/plasma.py\nindex cbdfa1b4..7edf1058 100644\n--- a/ike/plasma.py\n+++ b/ike/plasma.py\n@@ -512,7 +512,7 @@ class DesktopIntegration(QObject):\n                     acts = [\"close\"]\n                     if page.isAudioMuted():\n                         acts.insert(0, \"unmute\")\n-                    elif page.recentlyAudible():\n+                    elif (page.recentlyAudible if hasattr(page, \"recentlyAudible\") else page.isRecentlyAudible)():\n                         acts.insert(0, \"mute\")\n                     out.append((\"tab:%d:%d\" % (wi, id(v)), title, \"ike-browser\", 70, rel,\n                                 {\"subtext\": (\"s\", url), \"actions\": (\"as\", acts)}))\ndiff --git a/ike/window.py b/ike/window.py\nindex 0f24dec6..f7faefc2 100644\n--- a/ike/window.py\n+++ b/ike/window.py\n@@ -1217,7 +1217,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):\n         A(\"focus-url\", self._focus_url, [\"Ctrl+L\", \"Alt+D\", \"F6\"])\n         A(\"next-tab\", lambda: self._cycle(1), [\"Ctrl+Tab\", \"Ctrl+PgDown\"])\n         A(\"prev-tab\", lambda: self._cycle(-1), [\"Ctrl+Shift+Tab\", \"Ctrl+PgUp\"])\n-        A(\"hard-reload\", lambda: self._web(WA.ReloadAndBypassCache), [\"Ctrl+Shift+R\", \"Ctrl+F5\"])\n+        A(\"hard-reload\", lambda: self._web((WA.ReloadAndBypassCache if hasattr(WA, \"ReloadAndBypassCache\") else WA.ReloadBypassingCache)), [\"Ctrl+Shift+R\", \"Ctrl+F5\"])\n         # Escape is only claimed while a page is full screen, so sites keep it.\n         self.act_escape = A(\"exit-fullscreen\", self._escape, [\"Escape\"])\n         self.act_escape.setEnabled(False)\n@@ -1600,7 +1600,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):\n             prefix = \"\ud83d\udca4 \"\n         elif view.page().isAudioMuted():\n             prefix = \"\ud83d\udd07 \"\n-        elif view.page().recentlyAudible():\n+        elif (view.page().recentlyAudible if hasattr(view.page(), \"recentlyAudible\") else view.page().isRecentlyAudible)():\n             prefix = \"\ud83d\udd0a \"\n         tip = title\n         g = self.groups.get(view.group) if view.group else None\n",
+    "ph": "6f384d76f549b0b8",
+    "provider": "Recipe",
+    "sig": "84ee96c9c75b0407",
+    "summary": "Le note del componente aggiornato dicono che sono cambiati dei nomi (ReloadAndBypassCache (ora ReloadBypassingCache), recentlyAudible (ora isRecentlyAudible), serialise (ora serialize), Discarded (ora Evicted)): un programma li ha letti dal codice di I.K.E. con il nome vecchio qu",
+    "task": "multi-file"
+   }
+  ],
   "automation/update/drill-qt@961f88d8084e446f": [
    {
     "attempt": 5,
@@ -1182,11 +1204,11 @@
    "since": "2026-12-01"
   },
   "automation/update/drill-qt": {
-   "at": "2026-11-30T21:35:47Z",
-   "date": "2026-11-30",
-   "n": 3,
-   "sig": "961f88d8084e446f",
-   "since": "2026-11-30"
+   "at": "2026-12-01T08:04:30Z",
+   "date": "2026-12-01",
+   "n": 0,
+   "sig": "84ee96c9c75b0407",
+   "since": "2026-12-01"
   },
   "automation/update/lists-2026-11-22": {
    "at": "2026-11-27T10:44:28Z",
