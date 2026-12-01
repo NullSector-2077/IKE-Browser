@@ -275,7 +275,16 @@ def test_an_unknown_scriptlet_becomes_an_ai_plan_on_an_isolated_branch():
     assert 'cp "$RUNNER_TEMP/failure/recorded.txt" "$RECORDED"' in text
 
 
-def test_the_ledger_takes_each_finding_once_and_starts_one_analysis():
+
+def _lists_analysis_on(monkeypatch):
+    """The lists' AI analysis turned on again (off since 2026-12-01), for the tests of its machinery: in this
+    module's copy of tools/ai-work.py and in the one the ledger loads."""
+    monkeypatch.setattr(work_tool, "MAX_LIST_WORK", 1)
+    real = ledger_tool._tool
+    monkeypatch.setattr(ledger_tool, "_tool", lambda name: work_tool if name == "ai-work" else real(name))
+
+def test_the_ledger_takes_each_finding_once_and_starts_one_analysis(monkeypatch):
+    _lists_analysis_on(monkeypatch)
     info = _lists_info()
     work = {"run_id": "777", "run_url": "u", "lists": info, "outcomes": []}
     led = ledger_tool.update(None, {"components": [], "findings": []}, now=NOW, work=work)
@@ -644,7 +653,8 @@ def test_no_provider_waits_then_resumes_then_the_owner_is_told():
     assert one["entries"]["ai-work/4242@retry"]["state"] == "retrying" and one["notify"]
 
 
-def test_a_lists_analysis_without_provider_keeps_its_branch():
+def test_a_lists_analysis_without_provider_keeps_its_branch(monkeypatch):
+    _lists_analysis_on(monkeypatch)
     info = _lists_info()
     led = ledger_tool.update(None, _empty(), now=NOW, work={"run_id": "777", "lists": info, "outcomes": []})
     key, wid = led["dispatch"][0]["key"], led["dispatch"][0]["work"]
@@ -674,9 +684,10 @@ def test_a_lists_analysis_without_provider_keeps_its_branch():
     assert led["dispatch"] and led["dispatch"][0]["key"].endswith("no-such-scriptlet@breaking")
 
 
-def test_a_fix_after_the_lists_branch_failed_its_tests_keeps_the_entry_coherent():
+def test_a_fix_after_the_lists_branch_failed_its_tests_keeps_the_entry_coherent(monkeypatch):
     """PR #111 (2026-11-22): the analysis' change failed its tests; the automatic fix of that branch
     (work run/<id>, tools/autofix-plan.py) reports to the finding's own entry by its branch."""
+    _lists_analysis_on(monkeypatch)
     info = _lists_info()
     led = ledger_tool.update(None, _empty(), now=NOW, work={"run_id": "777", "lists": info, "outcomes": []})
     key, wid = led["dispatch"][0]["key"], led["dispatch"][0]["work"]
@@ -884,3 +895,10 @@ def test_five_thousand_findings_fit_in_the_ledger_issue():
     assert all(k in again["entries"] for k in opened)
     assert not any(k in again["entries"] for k in folded if k.startswith("lists/"))
     assert len(ledger_tool.render(again)) <= ledger_tool.MAX_BODY
+
+
+def test_no_ai_analysis_of_the_lists_is_started():
+    """The owner, 2026-12-01: I.K.E. downloads the filter lists by itself every day; an AI analysis of them is of
+    no use (it found nothing to change, and its rows kept AUTOMAT's other work paused). The findings stay in the
+    ledger, found; no AI is started for them."""
+    assert work_tool.MAX_LIST_WORK == 0
