@@ -375,6 +375,33 @@ are agreed with the project owner; do not reopen them without asking.
 
 ## Open work
 
+- **The signing's security plan** (the owner, 2026-11-30, after 1.1.37; in this order). The owner is not
+  a programmer and cannot judge a diff, so the notice decides for them in plain Italian, from programs,
+  never from an AI. The rule for signing: a red, or a yellow the owner does not remember asking for,
+  means do not sign.
+  1. **A traffic light in the signing notice and its e-mail.** 🟢 ordinary changes, one line each. 🟡
+     tier-B or reserved files, with who asked and when. 🔴 found by a program: a new host I.K.E. itself
+     contacts, a new download from outside, a protection removed or weakened, key, password or signing
+     code touched. The subject says it: a red is in capitals with a red dot first ("🔴 NON FIRMARE LA
+     1.1.38: ..."), a quiet one starts with a green dot; the issue holds GitHub's red Caution box.
+     Today `tools/fix-guard.py` and `tools/no-regression.py` find these only to block a merge, and
+     `tools/release-notice.py` does not carry them; the comparison must be with the last published
+     release. The same red style for the existing alarm "a security finding with no safe fix".
+  2. **The owner first.** The rollout of 24 hours (`make-release.py`, `ike/updater.py`) starts at once
+     for its first share; it should start after a day, while the owner takes it at once with "Check for
+     updates" (which already skips the wait).
+  3. **The AIs never obey outside text, everywhere.** Already so in `ai-review.py`, `upstream-diff.py`,
+     the memory and the rules (`.github/autofix/prompt.md`); left: the failure and its logs in
+     `autofix-agent.py` and `autofix-reserve.py`, between marks as in `ai-review.py`.
+  4. **uBlock Origin and Dark Reader from published releases only**, checked against their tags, not
+     from the head of their branch (`tools/check-components.py`).
+  5. **One-command rollback.** Today a halt (`make-release.py --halt`, uploaded by hand) stops a bad
+     version, but those who confirmed it keep it (downgrades are refused): a new, higher version with the
+     previous code, signed with one command of `tools/publish.py`, reaching everyone within the daily
+     check.
+  6. **The built package's behaviour before signing.** The installed package run in a sandbox: its own
+     hosts, the files it opens or writes, any access to keys or passwords, and the clock moved ahead,
+     compared with the last published release; anything new is a red.
 - **Security** (docs/SECURITY.md): the engine's Local Network Access (it
   covers DNS rebinding) is on for every site, with no per-site exceptions:
   the engine has no per-site permission, and its only way to let a device
