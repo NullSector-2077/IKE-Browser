@@ -10,7 +10,7 @@ import json
 import re
 from pathlib import Path
 
-import yaml
+import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW = ROOT / ".github" / "workflows" / "automat-bench.yml"
@@ -121,6 +121,7 @@ def test_the_bench_is_background_work_that_may_use_any_hour_while_the_owners_rul
 
 
 def test_the_keys_are_in_one_step_whose_only_output_is_the_patch():
+    yaml = pytest.importorskip("yaml")          # (the package's own tests on Arch have no PyYAML: tests.yml runs it)
     wf = yaml.safe_load(WORKFLOW.read_text())
     on = wf.get("on") or wf.get(True)
     assert re.fullmatch(r"\d+ \* \* \* \*", on["schedule"][0]["cron"])            # one attempt an hour
