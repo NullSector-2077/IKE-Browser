@@ -1,5 +1,8 @@
 """Per-page comparison: python3 cmpload.py DIR cfgA cfgB ... (finished_ms, mean of the two rounds; fcp)"""
-import json, sys, os
+import json
+import os
+import sys
+
 D = sys.argv[1]; cfgs = sys.argv[2:]
 data = {}
 for c in cfgs:

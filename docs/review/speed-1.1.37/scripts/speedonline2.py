@@ -1,11 +1,17 @@
 """Speedometer 3.1 from browserbench.org in a running I.K.E. (fresh profile: a cold cache): every request,
 the failed ones, the dialogs, the progress every 10 s and the score. usage: speedonline.py PORT"""
-import collections, json, sys, time
+import collections
+import json
+import sys
+import time
+
 sys.path.insert(0, "/opt/audit/bin")
 import cdp
+
 pg = cdp.Page(int(sys.argv[1]), timeout=90)
 pg.call("Page.enable"); pg.call("Network.enable")
 import os
+
 if os.environ.get("SLOW"):
     lat, kbps = os.environ["SLOW"].split(",")
     print("emulate", pg.call("Network.emulateNetworkConditions", offline=False, latency=float(lat), downloadThroughput=float(kbps) * 128, uploadThroughput=float(kbps) * 32), flush=True)

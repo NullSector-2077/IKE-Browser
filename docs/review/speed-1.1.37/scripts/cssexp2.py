@@ -1,8 +1,12 @@
 """Experiment 2: the cost of a real change (setProperty with a new value) on a page's rules, per sheet,
 alone and with a style read (getComputedStyle) after each write. usage: cssexp2.py PORT URL"""
-import json, sys, time
+import json
+import sys
+import time
+
 sys.path.insert(0, "/opt/audit/bin")
 import cdp
+
 pg = cdp.Page(int(sys.argv[1]), timeout=90)
 pg.call("Page.enable")
 pg.call("Page.navigate", url=sys.argv[2])
