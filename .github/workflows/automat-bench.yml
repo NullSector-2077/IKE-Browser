@@ -38,6 +38,8 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
+      actions: read          # the real work still pending (its runs), read only
+      pull-requests: read    # the automation's open pull requests, read only
     outputs:
       case: ${{ steps.pick.outputs.case }}
     steps:
@@ -54,6 +56,21 @@ jobs:
             git show "FETCH_HEAD:$f" > "$RUNNER_TEMP/$f" 2> /dev/null || rm -f "$RUNNER_TEMP/$f"
           done
           if [ ! -s "$RUNNER_TEMP/memory.json" ]; then echo '{"attempts": {}, "solved": {}}' > "$RUNNER_TEMP/memory.json"; fi
+      - name: The real work still pending
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # real updates first (2026-11-24): what is pending or retrying on GitHub (GET calls only), as the
+          # automatic fix's plan reads it; the memory's rows alone would keep work that ended (main green again,
+          # a lists analysis finished) pending for two days. Unread: unknown, and the bench waits.
+          if python3 tools/ai-quota.py pending --repo "$GITHUB_REPOSITORY" --memory "$RUNNER_TEMP/memory.json" \
+              --out "$RUNNER_TEMP/pending.json"; then
+            python3 -c 'import json,sys; print("\n".join(json.load(open(sys.argv[1]))["all"]))' \
+                "$RUNNER_TEMP/pending.json" > "$RUNNER_TEMP/pending"
+          else
+            echo unknown > "$RUNNER_TEMP/pending"
+          fi
+          echo "real work pending: $(paste -sd, "$RUNNER_TEMP/pending" | grep . || echo none)" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: The case
         id: pick
         env:
@@ -121,7 +138,8 @@ jobs:
               --status "$b/reserve.json" --auto --lint --checker tools/check-autofix-patch.py \
               --related "$copy/.autofix/related.txt" --tried "$copy/.autofix/tried.txt" \
               --quota-limits tools/ai-quota.json $state --quota-usage "$b/usage.json" \
-              --quota-memory "$RUNNER_TEMP/memory.json" --candidate "automation/bench/$CASE" || true
+              --quota-memory "$RUNNER_TEMP/memory.json" --quota-pending "$RUNNER_TEMP/pending" \
+              --candidate "automation/bench/$CASE" || true
           # the patch: the AI's changes only (the drill's marker and data, and .autofix/, are the bench's)
           git -C "$copy" diff -- . ':(exclude)tools/automat-drill.json' ':(exclude)tools/automat-drill.active' \
               > "$b/bench.patch" || true
