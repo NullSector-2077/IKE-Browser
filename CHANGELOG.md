@@ -35,7 +35,7 @@ seconds longer.
   keeps its colours, anything else is inverted as before. On 25 large sites
   with invert rules: one element spared, the logo that was wrong.
 
-### Dark Engine: level badges
+### Dark Engine: level badges and chart labels
 
 - **A chart's tooltip drawn in SVG reads again** (a chart library's box that
   follows the mouse: a path with its colour as an attribute, drawn just before
