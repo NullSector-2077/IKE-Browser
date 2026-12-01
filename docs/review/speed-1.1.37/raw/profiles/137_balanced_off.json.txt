@@ -1,0 +1,101 @@
+== http://127.0.0.1:8000/pages/bigcss.html {"fcp":336,"load":347}
+     8668.8 ms  (idle)  [(no url: I.K.E. script or native):0]
+      288.2 ms  (program)  [(no url: I.K.E. script or native):0]
+       34.9 ms  clear  [userscript:ike-backdrop:3]
+       26.5 ms  querySelectorAll  [(no url: I.K.E. script or native):0]
+        5.4 ms  querySelector  [(no url: I.K.E. script or native):0]
+        3.7 ms  put  [userscript:content:74]
+        1.7 ms  install  [userscript:content:2649]
+        1.2 ms  (anon)  [userscript:content:9]
+        0.6 ms  look  [userscript:ike-backdrop:7]
+        0.6 ms  (garbage collector)  [(no url: I.K.E. script or native):0]
+        0.4 ms  requestIdleCallback  [(no url: I.K.E. script or native):0]
+        0.4 ms  sha256  [userscript:content:397]
+        0.4 ms  (anon)  [userscript:content:4287]
+        0.3 ms  setTimeout  [(no url: I.K.E. script or native):0]
+        0.3 ms  connect  [userscript:ike-pw:253]
+        0.3 ms  tryKnown  [userscript:ike-consent:76]
+        0.3 ms  (anon)  [userscript:ike-pw:161]
+        0.3 ms  setter  [userscript:content:1381]
+   -- by script:
+     8990.3 ms  (no url)
+       35.4 ms  userscript:ike-backdrop
+        7.9 ms  userscript:content
+        0.6 ms  userscript:ike-pw
+        0.6 ms  userscript:ike-consent
+        0.3 ms  extensions::SafeBuiltins
+== http://127.0.0.1:8000/pages/heavy-dom.html {"fcp":248,"load":664}
+     8266.8 ms  (idle)  [(no url: I.K.E. script or native):0]
+      637.4 ms  (program)  [(no url: I.K.E. script or native):0]
+       65.2 ms  querySelectorAll  [(no url: I.K.E. script or native):0]
+       22.8 ms  clear  [userscript:ike-backdrop:3]
+       10.8 ms  (anon)  [userscript:content:9]
+        9.1 ms  querySelector  [(no url: I.K.E. script or native):0]
+        3.8 ms  (garbage collector)  [(no url: I.K.E. script or native):0]
+        1.5 ms  requestIdleCallback  [(no url: I.K.E. script or native):0]
+        1.3 ms  label  [userscript:ike-consent:97]
+        1.0 ms  tryGeneric  [userscript:ike-consent:108]
+        0.9 ms  (anon)  [userscript:content:4287]
+        0.6 ms  (anon)  [userscript:ike-consent:3]
+        0.3 ms  (anon)  [userscript:ike-pw:0]
+        0.3 ms  setTimeout  [(no url: I.K.E. script or native):0]
+        0.3 ms  send  [(no url: I.K.E. script or native):0]
+        0.3 ms  mayNode  [userscript:content:4150]
+   -- by script:
+     8984.4 ms  (no url)
+       22.8 ms  userscript:ike-backdrop
+       11.9 ms  userscript:content
+        3.0 ms  userscript:ike-consent
+        0.3 ms  userscript:ike-pw
+== https://www.theguardian.com/international {"fcp":976,"load":2732}
+     6937.9 ms  (idle)  [(no url: I.K.E. script or native):0]
+     1182.6 ms  (program)  [(no url: I.K.E. script or native):0]
+       77.3 ms  n  [uk/assets/index.client.web.93afd5394cb5b6d7d585.js:1]
+       74.8 ms  (garbage collector)  [(no url: I.K.E. script or native):0]
+       63.2 ms  clear  [userscript:ike-backdrop:3]
+       38.2 ms  querySelectorAll  [(no url: I.K.E. script or native):0]
+       27.1 ms  (anon)  [uk/assets/index.client.web.93afd5394cb5b6d7d585.js:1]
+       21.5 ms  appendChild  [(no url: I.K.E. script or native):0]
+       20.1 ms  (anon)  [ed/4.41.0/usnat-gpp.1af7b0a971740919848e.bundle.js:1]
+       20.0 ms  (anon)  [sets/frameworks.client.web.fe224feab2090081e577.js:2]
+       18.1 ms  (anon)  [tiveTime-island.client.web.8cb79f87c2304bfb53c0.js:1]
+       16.4 ms  n.l  [uk/assets/index.client.web.93afd5394cb5b6d7d585.js:1]
+       16.0 ms  (anon)  [.uk/assets/5842.client.web.53b53f1f6256e8dc3080.js:1]
+       15.8 ms  U  [sets/frameworks.client.web.fe224feab2090081e577.js:2]
+       14.3 ms  210  [ed/4.41.0/usnat-gpp.1af7b0a971740919848e.bundle.js:1]
+       13.8 ms  (anon)  [an.com/unified/wrapperMessagingWithoutDetection.js:1]
+       12.6 ms  (anon)  [(no url: I.K.E. script or native):1]
+       12.3 ms  install  [userscript:content:2649]
+   -- by script:
+     8311.6 ms  (no url)
+      158.6 ms  s.guim.co.uk/assets/index.client.web.93afd5394cb5b6d7d585.js
+      114.8 ms  m.co.uk/assets/frameworks.client.web.fe224feab2090081e577.js
+       65.9 ms  .com/unified/4.41.0/usnat-gpp.1af7b0a971740919848e.bundle.js
+       63.5 ms  userscript:ike-backdrop
+       61.4 ms  ttps://sourcepoint.theguardian.com/PrivacyManagerUS.9a6bf.js
+== https://edition.cnn.com/ {"fcp":916,"load":3907}
+     3409.1 ms  (idle)  [(no url: I.K.E. script or native):0]
+     2241.4 ms  (program)  [(no url: I.K.E. script or native):0]
+      220.9 ms  r  [s://registry.api.cnn.io/bundles/fave/latest-4.x/js:1]
+      162.7 ms  (garbage collector)  [(no url: I.K.E. script or native):0]
+      150.5 ms  set  [https://edition.cnn.com/:89]
+      117.2 ms  (anon)  [s://registry.api.cnn.io/bundles/fave/latest-4.x/js:1]
+      116.3 ms  querySelectorAll  [(no url: I.K.E. script or native):0]
+      104.5 ms  e  [https://edition.cnn.com/:424]
+       85.8 ms  (anon)  [io/bundles/fave/boltInstance-45d22e6a/boltInstance:1]
+       85.5 ms  e  [https://js.stripe.com/dahlia/stripe.js:1]
+       73.0 ms  t  [https://edition.cnn.com/:24238]
+       72.1 ms  appendChild  [(no url: I.K.E. script or native):0]
+       65.9 ms  q  [https://edition.cnn.com/:23928]
+       63.5 ms  clear  [userscript:ike-backdrop:3]
+       60.0 ms  (anon)  [cnn.io/bundles/fave/boltPlayer-6e360a3f/boltPlayer:1]
+       48.9 ms  jt.getCookie  [m/wbdotp/scripttemplates/202610.1.0/otBannerSdk.js:7]
+       41.3 ms  _getDisplayProperties  [cnn.io/bundles/fave/boltPlayer-6e360a3f/boltPlayer:1364]
+       39.7 ms  (anon)  [://registry.api.cnn.io/bundles/fave/ui-ebc27ab6/ui:2541]
+   -- by script:
+     6073.8 ms  (no url)
+      692.0 ms  https://edition.cnn.com/
+      631.6 ms  istry.api.cnn.io/bundles/fave/boltPlayer-6e360a3f/boltPlayer
+      377.2 ms  https://registry.api.cnn.io/bundles/fave/latest-4.x/js
+      266.1 ms  ps://registry.api.cnn.io/bundles/fave/vendor-ccb335e9/vendor
+      188.6 ms  https://js.stripe.com/dahlia/stripe.js

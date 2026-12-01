@@ -1,0 +1,5 @@
+guardian.html elements 5158/5158 differing 0 | 1.1.37: fcp 4000 engine 3660 ms | fix: fcp 1284 engine 888 ms bulk 23
+github.html elements 2174/2174 differing 0 | 1.1.37: fcp 704 engine 4098 ms | fix: fcp 708 engine 1236 ms bulk 11
+nytimes.html elements 6296/6296 differing 0 | 1.1.37: fcp 1396 engine 745 ms | fix: fcp 1932 engine 640 ms bulk None
+cnn.html elements 4370/4370 differing 0 | 1.1.37: fcp 1108 engine 2271 ms | fix: fcp 676 engine 2095 ms bulk 12
+bigcss.html elements 6007/6007 differing 0 | 1.1.37: fcp 2796 engine 2455 ms | fix: fcp 2824 engine 2356 ms bulk None

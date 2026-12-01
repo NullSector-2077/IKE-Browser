@@ -153,7 +153,7 @@ def build(view, req):
         reader = handoff.app_for("application/pdf")
         if reader is not None:
             add(T("Open with %s") % reader.name, lambda: app.hand_off(pdf, "pdf", page),
-                ("application-pdf", "x-office-document"))
+                ("document-export", "application-pdf", "x-office-document"))
             menu.addSeparator()
 
     # --- spelling ---------------------------------------------------------
@@ -213,7 +213,7 @@ def build(view, req):
         if not win.private:
             app.desktop.add_send_menu(menu, view.url().toString())
         add(T("Save page as…"), engine(WA.SavePage), "document-save")
-        add(T("Save as PDF…"), win.save_pdf, ("application-pdf", "document-save"))
+        add(T("Save as PDF…"), win.save_pdf, ("document-export", "document-save", "application-pdf"))
         add(T("Print…"), win.print_page, "document-print")
         menu.addSeparator()
         add(T("Reader mode"), win.toggle_reader,

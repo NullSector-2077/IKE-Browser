@@ -23,6 +23,7 @@
   "bookmarks-bookmarked": "actions/22/bookmarks-bookmarked.svg",
   "bookmarks-organize": "actions/22/bookmarks-organize.svg -> actions/22/bookmarks.svg",
   "camera-photo": "devices/22/camera-photo.svg",
+  "camera-photo-symbolic": "devices/22/camera-photo-symbolic.svg -> devices/22/camera-photo.svg",
   "channel-secure-symbolic": "status/16/channel-secure-symbolic.svg -> actions/16/document-encrypted.svg",
   "configure": "actions/22/configure.svg",
   "configure-toolbars": "actions/22/configure-toolbars.svg -> actions/22/configure.svg",

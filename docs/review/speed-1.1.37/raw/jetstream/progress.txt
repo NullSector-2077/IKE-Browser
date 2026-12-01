@@ -1,0 +1,16 @@
+12:36:32 start jetstream_137-off-off_1
+jetstream_137-off-off_1 144.340 136
+12:38:59 start jetstream_137-balanced-off_1
+jetstream_137-balanced-off_1 146.202 144
+12:41:35 start jetstream_137-maximum-off_1
+jetstream_137-maximum-off_1 140.883 147
+12:44:12 start jetstream_137-balanced-on_1
+jetstream_137-balanced-on_1 153.689 137
+12:46:39 start jetstream_137-maximum-on_1
+jetstream_137-maximum-on_1 143.961 147
+12:49:17 start jetstream_136-balanced-off_1
+jetstream_136-balanced-off_1 152.842 140
+12:51:48 start jetstream_136-maximum-on_1
+jetstream_136-maximum-on_1 138.363 148
+12:54:28 start jetstream_minimal-x-x_1
+jetstream_minimal-x-x_1 143.030 142

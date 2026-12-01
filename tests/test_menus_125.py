@@ -135,8 +135,10 @@ def steps(ike, qapp, out):
         assert t in texts, t
     asked = [tuple(k) for k in out["asked"]]
     # the names of the owner's choice first, the earlier ones after them (1.1.34, the owner: the same
-    # icon in every menu, the red PDF and the coloured globe; the extensions' blocks)
-    assert ("application-pdf", "document-export", "document-save") in asked
+    # icon in every menu; the extensions' blocks; 1.1.38, the owner: Breeze's one-colour icons in every
+    # menu, the coloured ones in the Settings' list of pages only: the PDF and the page source first
+    # by their one-colour name; the page source as Falkon draws it, KDE's text-html)
+    assert ("document-export", "document-save", "application-pdf") in asked
     assert ("text-html", "format-text-code", "view-source") in asked
     assert ("package", "plugins", "preferences-plugin", "application-x-addon") in asked
     # a device's icon by its kind (KDE Connect's), its own where the kind is not known

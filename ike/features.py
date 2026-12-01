@@ -1159,7 +1159,7 @@ class WindowFeatures:
                         else _theme("go-up", QStyle.StandardPixmap.SP_ArrowUp),
                         T("Expand group") if collapsed else T("Collapse group"),
                         lambda: self.group_toggle(view.group))
-            g.addAction(_theme(("tab-close", "window-close"), QStyle.StandardPixmap.SP_TitleBarCloseButton),
+            g.addAction(_theme(("window-close", "tab-close"), QStyle.StandardPixmap.SP_TitleBarCloseButton),
                         T("Close group"), lambda: self.group_close(view.group))
         if len(self.workspaces) > 1:
             w = m.addMenu(_workspace_icon(), T("Move to workspace"))
