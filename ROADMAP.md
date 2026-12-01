@@ -30,6 +30,11 @@ are agreed with the project owner; do not reopen them without asking.
   public: never commit personal data, keys or secrets.
 - The private signing key stays with the owner: never in the repository, in a
   package or on GitHub Actions.
+- **Merges in windows while a drill runs** (the owner, 2026-12-01): while an AUTOMAT drill is open, pull
+  requests are merged into `main` together, at most once every four hours (00, 04, 08, 12, 16, 20 UTC), every
+  green one in the same window. Each merge sends the drill and every open pull request back to a whole round
+  of tests (on 2026-12-01 four merges in one night made an attempt of one hour take three or four). A release
+  and a security fix are never held back.
 - Test on the real browser (headless PyQt6 + Qt WebEngine) with the existing
   automatic tests (`ruff check .`, `python3 -m pytest`), add tests for new
   parts, including tests that simulate attacks, and say clearly what could not
