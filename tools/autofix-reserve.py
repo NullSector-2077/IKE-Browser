@@ -129,13 +129,16 @@ LISTS_EDITABLE = ("ike/scriptlets.py", "ike/blocker.py", "ike-adblock/src/")
 # tools; the component manifest may get a missing entry (tools/fix-guard.py)
 AUTO = {"on": False}
 MANIFEST = "components.json"
+# the static guard's rule, said for a renamed name (a house rule the AIs cannot know: the guard is I.K.E.'s)
+PROTECTED_RENAME = ('In such a module an existing statement never changes, even when a new release renamed or removed a name it uses: the only change the program accepts there is new statements, under a new condition that is not a constant.')
 AUTO_RULES = (
     "\n\nThis fix may reach main by itself, so a program checks it (tools/fix-guard.py). Never change a test, "
     "a tool, a workflow, ike/app.py, ike_boot.py, ike/updater.py, ike/__init__.py or ike/extensions.py: fix "
     "I.K.E.'s code instead, or answer \"fixable\": false. In the ad-blocking adapter, the modules that decide "
     "the user's safety and I.K.E.'s page scripts only ADD statements: every existing statement, condition, "
     "return and raise stays exactly as it is, no new return or raise before existing code unless under a new "
-    "condition, no new import, address, file write or process. If tests/test_inventory_guard.py fails, add "
+    "condition, no new import, address, file write or process. " + PROTECTED_RENAME + " If "
+    "tests/test_inventory_guard.py fails, add "
     "the missing entry to components.json exactly as its message says (a plain download, never a build).\n")
 
 
