@@ -1,0 +1,153 @@
+#!/usr/bin/env python3
+"""AUTOMAT's simple rules for an AI's fix (the owner, 2026-12-01: "simpler, effective, fast; the tests are the judge").
+
+No AI here. A patch from an AI is accepted when it keeps to three rules, and the tests decide the rest:
+
+1. **Only I.K.E.'s own code** may change: ike/, I.K.E.'s wrapper of the ad-blocking engine (ike-adblock/src/,
+   vendor/adblock/__init__.py), ike_boot.py and launcher/, the sandbox included. Never the tests (the judge), the
+   workflows and AUTOMAT's own tools (the referee), the signing and update channel (ike/updater.py,
+   ike/__init__.py, ike/extensions.py), and never what comes from others or is generated (the lists, the bundled
+   scriptlets and icons, the engine's Cargo files): those are updated whole, and I.K.E.'s code adapts to them.
+2. **YouTube's ad blocking** (ike/resources/videoads.js, videorelay.js, mediahook.js) only when AUTOMAT found the
+   error there (--youtube: a place of its watch is in one of those files), and a small change (YOUTUBE_LINES).
+3. **A plain, small patch**: it applies; no file added, removed, renamed or made a link; nothing binary; no key or
+   token; at most MAX_FILES files and MAX_LINES changed lines.
+
+Then the failing tests, I.K.E.'s start and the whole suite judge it, one light review looks for a protection taken
+away or data sent out, and the owner's signature comes before any user gets it.
+
+    automat-rules.py --repo DIR --patch FILE [--check-only] [--youtube]
+        exit 0: accepted (applied unless --check-only); 1: refused, the reasons on stdout
+"""
+
+import argparse
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+EDITABLE = ("ike/", "ike-adblock/src/", "vendor/adblock/__init__.py", "ike_boot.py", "launcher/")
+NEVER = ("ike/__init__.py", "ike/updater.py", "ike/extensions.py")
+FROM_OTHERS = ("ike/resources/ubo-scriptlets.json", "ike/resources/darkreader", "ike/resources/icons/")
+YOUTUBE = ("ike/resources/videoads.js", "ike/resources/videorelay.js", "ike/resources/mediahook.js")
+BINARY = (".so", ".dll", ".exe", ".key", ".pem", ".zst", ".tar", ".gz", ".zip", ".png", ".jpg", ".ico", ".woff2")
+MAX_FILES = 8
+MAX_LINES = 300
+YOUTUBE_LINES = 30
+SECRET = re.compile(r"AIza[0-9A-Za-z_\-]{30,}|\bgh[pousr]_[0-9A-Za-z]{20,}|github_pat_[0-9A-Za-z_]{20,}"
+                    r"|\bsk-[A-Za-z0-9_\-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----")
+SAFE_GIT = ["git", "-c", "safe.directory=*", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false"]
+
+
+def allowed_path(path, allow_adblock=False, security=False, youtube=False):
+    """Why this file may not be changed by an AI ("" when it may). allow_adblock and security are accepted for the
+    callers of the old checker and change nothing: the tests judge."""
+    if path.startswith("/") or ".." in Path(path).parts or path.startswith(".git"):
+        return "outside the repository"
+    if path.startswith("tests/"):
+        return "a test (the tests are the judge: never changed by an AI)"
+    if path.startswith((".github/", "tools/")):
+        return "a workflow or one of AUTOMAT's tools (the referee: never changed by an AI)"
+    if path in NEVER:
+        return "the signing and update channel (never changed by an AI)"
+    if any(path == p or path.startswith(p) for p in FROM_OTHERS):
+        return "from others or generated (updated whole by its own tool; I.K.E.'s code adapts to it)"
+    if path in YOUTUBE and not youtube:
+        return "YouTube's ad blocking (only when AUTOMAT found the error there)"
+    if path.endswith(BINARY):
+        return "a binary, archive or key file"
+    if not any(path == p or path.startswith(p) for p in EDITABLE):
+        return "not I.K.E.'s own code"
+    return ""
+
+
+def git(repo, *args, stdin=None):
+    return subprocess.run([*SAFE_GIT, "-C", str(repo), *args], input=stdin, capture_output=True, text=True,
+                          check=False)
+
+
+def changed_lines(patch_text):
+    """{file: [(sign, text)]} of the patch's added and removed lines."""
+    out, current = {}, None
+    for line in patch_text.splitlines():
+        if line.startswith("+++ "):
+            name = line[4:].strip()
+            current = name[2:] if name.startswith("b/") else name
+            out.setdefault(current, [])
+        elif line.startswith("--- ") or line.startswith("diff --git"):
+            continue
+        elif current and line[:1] in "+-" and not line.startswith(("+++", "---")):
+            out[current].append((line[0], line[1:]))
+    return out
+
+
+def check(repo, patch_text, youtube=False):
+    """The reasons the patch is refused (empty: accepted)."""
+    reasons = []
+    if re.search(r"\r(?!\n)", patch_text):
+        reasons.append("a carriage return inside a line (it hides lines from the checks)")
+    stat = git(repo, "apply", "--check", "--numstat", "--summary", "-", stdin=patch_text)
+    if stat.returncode:
+        return reasons + ["the patch does not apply: " + stat.stderr.strip()[:300]]
+    files, lines = {}, 0
+    for row in stat.stdout.splitlines():
+        row = row.strip()
+        m = re.match(r"^(\d+|-)\t(\d+|-)\t(.+)$", row)
+        if m:
+            added, removed, path = m.groups()
+            if "=>" in path or path.startswith('"'):
+                reasons.append("a file renamed or named in an unusual way: %s" % path)
+                continue
+            if added == "-":
+                reasons.append("binary file: %s" % path)
+                continue
+            files[path] = int(added) + int(removed)
+            lines += files[path]
+        elif row.startswith(("create mode", "delete mode", "rename ", "copy ", "mode change")):
+            reasons.append("a file added, removed, renamed or changed in mode: %s" % row)
+    for path in sorted(files):
+        why = allowed_path(path, youtube=youtube)
+        if why:
+            reasons.append("%s: %s" % (path, why))
+        elif path in YOUTUBE and files[path] > YOUTUBE_LINES:
+            reasons.append("%s: %d changed lines in YouTube's ad blocking (at most %d)" % (path, files[path],
+                                                                                         YOUTUBE_LINES))
+    named = set(changed_lines(patch_text))
+    for path in sorted(named - set(files) - {"/dev/null"}):
+        reasons.append("%s: the patch names a file in a way git reads differently" % path)
+    for path, rows in changed_lines(patch_text).items():
+        if any(sign == "+" and SECRET.search(text) for sign, text in rows):
+            reasons.append("%s: a key or token in the added lines" % path)
+    if len(files) > MAX_FILES:
+        reasons.append("too many files: %d (at most %d)" % (len(files), MAX_FILES))
+    if lines > MAX_LINES:
+        reasons.append("too many changed lines: %d (at most %d)" % (lines, MAX_LINES))
+    return reasons
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--repo", required=True)
+    ap.add_argument("--patch", required=True)
+    ap.add_argument("--check-only", action="store_true")
+    ap.add_argument("--youtube", action="store_true", help="AUTOMAT found the error in YouTube's ad blocking")
+    a, _rest = ap.parse_known_args(argv)        # the old checker's options (--related, --auto...) change nothing
+    text = Path(a.patch).read_text("utf-8", errors="replace")
+    if not text.strip():
+        print("an empty patch: nothing to apply")
+        return 1
+    reasons = check(a.repo, text, a.youtube)
+    if reasons:
+        print("Patch refused by AUTOMAT's rules:\n" + "\n".join("- " + r for r in reasons))
+        return 1
+    if not a.check_only:
+        done = git(a.repo, "apply", "-", stdin=text)
+        if done.returncode:
+            print("the patch could not be applied: " + done.stderr.strip()[:300])
+            return 1
+    print("accepted")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
