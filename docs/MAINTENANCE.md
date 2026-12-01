@@ -872,6 +872,28 @@ checks run again. Every other file, an update with no AI, and a person's or
 Claude's pull request are judged exactly as before. The gate is permanent:
 it stays also after "Nothing gets worse" and the static guard are hardened.
 
+### AUTOMAT's watch: where the error happened (2026-12-01)
+
+The owner: "AUTOMAT must understand, during GitHub's tests, the part that causes the error, and hand it to the
+AIs; if it cannot isolate the moment of the error it is of no use". Until then AUTOMAT read only the failure's
+text: an error a `try/except` hid left only a wrong result, and one before a crash left only the crash's stacks,
+so the code shown to the AIs was the wrong one (the bench's dry run: python-p2, qt-b5, qt-b6).
+
+- `tests/automat_raised/sitecustomize.py`: while a test runs, every exception raised in I.K.E.'s own code
+  (`ike/`), caught or not, is written with its file, line, function and message, in the tests' process and
+  in every browser a test starts (`tests/conftest.py` puts the directory first on their `PYTHONPATH`).
+  `sys.monitoring`'s RAISE event only: nothing runs while no exception is raised; anything wrong in it only
+  turns it off.
+- `tests/conftest.py`: a failing test's report gets a section "AUTOMAT: where the error happened". The places
+  that also come while the run's tests pass are I.K.E.'s normal life (a file it expects to miss, an optional
+  module) and are marked "normal", last; the code's own errors come before those of its surroundings.
+- `tools/autofix-plan.py`: the automatic fix keeps those sections first in the log it reads, however long the
+  failure; `tools/autofix-context.py` shows their places first, and never the normal ones.
+- The bench runs a case's tests with today's release first, so the failing run knows what is normal for them.
+
+The dry run after it: the hidden error of qt-b5 (`ike/tabmemory.py`), the desktop bus of qt-b6
+(`ike/desktopbus.py`) and the crash of python-p2 (`ike/darkengine.py`) are each the first code shown.
+
 ### The replay bench (2026-12-01)
 
 The owner: "we need to see whether the AIs work, whether they solve problems; when one repairs badly, record

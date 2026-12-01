@@ -396,7 +396,39 @@ def clean_log(text):
             continue
         keep.append(ln)
     tail = "\n".join(keep[-LOG_LINES:])
-    return tail[-LOG_BYTES:]
+    # AUTOMAT's watch (tests/conftest.py, 2026-12-01): where each failing test's error happened, caught or not;
+    # kept first whatever the log's length, so a long failure never cuts it off
+    watched = watch_sections(keep)
+    if watched and watched not in tail:
+        tail = watched[:WATCH_BYTES] + "\n" + tail[-(LOG_BYTES - min(len(watched), WATCH_BYTES) - 1):]
+    return tail[-LOG_BYTES:] if not watched else tail
+
+
+WATCH_TITLE = "AUTOMAT: where the error happened"
+WATCH_BYTES = 6000
+
+
+def watch_sections(lines):
+    """The watch's sections of a log, each place once: the title, then its "File ..." lines (normal ones too: the
+    context tool leaves them out)."""
+    out, seen, inside = [], set(), False
+    for ln in lines:
+        if WATCH_TITLE in ln:
+            inside = True
+            if not out:
+                out.append("-" * 20 + " " + WATCH_TITLE + " " + "-" * 20)
+            continue
+        if inside:
+            body = ln.strip()
+            if body.startswith("File "):
+                if body not in seen:
+                    seen.add(body)
+                    out.append("  " + body)
+            elif body.startswith(("Exceptions raised", "(")):
+                continue
+            else:
+                inside = False
+    return "\n".join(out) if len(out) > 1 else ""
 
 
 def job_log(repo, job, tries=LOG_TRIES, pause=10, sleep=None):
