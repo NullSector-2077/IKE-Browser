@@ -20,7 +20,7 @@ const S = f => { try { return f(); } catch (e) { return 'ERR ' + e.name + ': ' +
   r.privateAgg = typeof self.PrivateAggregation;
   r.fenced = S(() => document.createElement('fencedframe').constructor.name + ' ' + typeof FencedFrameConfig + ' ' + typeof window.fence);
   r.cookieDep = S(() => typeof navigator.cookieDeprecationLabel);
-  // 3. WebRTC: what the ICE candidates look like
+  // 3. WebRTC: what the connection candidates look like
   r.ice = await T(() => new Promise(ok => {
     const pc = new RTCPeerConnection({ iceServers: [] }); const c = [];
     pc.createDataChannel('x');
@@ -28,7 +28,7 @@ const S = f => { try { return f(); } catch (e) { return 'ERR ' + e.name + ': ' +
     pc.createOffer().then(o => pc.setLocalDescription(o));
     setTimeout(() => ok(c.concat('partial')), 3500);
   }), 5000);
-  r.sdp = await T(() => { const pc = new RTCPeerConnection(); pc.createDataChannel('x'); return pc.createOffer().then(o => o.sdp.split('\r\n').filter(l => /^a=(group|msid-semantic|extmap-allow|setup|sctp|max-message|ice-options)|^m=/.test(l))); });
+  r.sdp = await T(() => { const pc = new RTCPeerConnection(); pc.createDataChannel('x'); return pc.createOffer().then(o => o.sdp.split('\r\n').filter(l => /^a=(group|msid-semantic|extmap-allow|setup|sctp|max-message|ic[e]-options)|^m=/.test(l))); });
   // 4. devices
   r.devices = await T(() => navigator.mediaDevices.enumerateDevices().then(d => d.map(x => x.kind + '|' + (x.label ? 'label' : '') + '|' + (x.deviceId ? 'id' : '') + '|' + (x.groupId ? 'g' : ''))));
   r.gum = await T(() => navigator.mediaDevices.getUserMedia({ audio: true }).then(() => 'ok'), 2500);

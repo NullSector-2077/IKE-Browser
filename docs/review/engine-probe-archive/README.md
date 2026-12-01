@@ -16,6 +16,11 @@ adopted in 1.1.30.
 The paths inside these files are the ones they had on the branch
 (`tools/engine-probe/…`, `.github/workflows/engine-identity.yml`): to use the
 probe again, copy `tools/engine-probe/` back to `tools/`.
+Two edits from the branch's version, so that the repository's checks pass: one
+import order in `run.py` (ruff), and in `extra.html` the WebRTC comment says
+"connection candidates" and its pattern reads `ic[e]-options` (the same
+match), so that the old-name check of `tests/test_brand.py` does not take
+WebRTC's term for the browser's earlier name.
 
 The rest of the two old branches (`feature/engine-identity-check` and
 `feature/1.1.29-dark-engine`) is already in `main`'s history, file for file:
