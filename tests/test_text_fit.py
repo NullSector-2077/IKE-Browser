@@ -370,7 +370,7 @@ def steps(ike, qapp, out):
         longest.show_text()
         yield 150
         tip = [w for w in QApplication.topLevelWidgets()
-               if w.metaObject().className() == "QWhatsThat" and w.isVisible()]
+               if w.objectName() == "ike_info_popup" and w.isVisible()]
         if tip:
             save(tip[0], code + "-explanation")
             tip[0].close()
@@ -420,9 +420,9 @@ def test_info_buttons_menus_and_windows_on_a_small_screen(run_ike, tmp_path):
             out["tips"] = all(b.toolTip().startswith(("<p>", "<table")) for b in infos)
             out["wrapped_tips"] = sum("<table" in b.toolTip() for b in infos)
 
-            def popup():          # Qt's own window of QWhatsThis, open
+            def popup():          # the explanation's window (dialogs.InfoPopup, 1.1.38), open
                 return [w for w in QApplication.topLevelWidgets()
-                        if w.metaObject().className() == "QWhatsThat" and w.isVisible()]
+                        if w.objectName() == "ike_info_popup" and w.isVisible()]
             b = [x for x in infos if x.isVisible()][0]
             out["text"] = b.accessibleName()
             b.setFocus()
@@ -444,6 +444,10 @@ def test_info_buttons_menus_and_windows_on_a_small_screen(run_ike, tmp_path):
             yield 200
             out["click"] = bool(popup())
             if popup():
+                pm = popup()[0].grab().toImage()
+                corner, middle = pm.pixelColor(0, 0), pm.pixelColor(pm.width() // 2, 2)
+                out["look"] = [corner.alpha(), middle.name(), popup()[0].palette().color(popup()[0].backgroundRole()).name(),
+                               popup()[0].accessibleName() == out["text"]]
                 popup()[0].hide()
             out["settings"] = [dlg.width(), dlg.height(), area.width(), area.height()]
             dlg.close()
@@ -469,6 +473,10 @@ def test_info_buttons_menus_and_windows_on_a_small_screen(run_ike, tmp_path):
     assert out["infos"] > 8 and out["hint_lines"] == 0, out
     assert out["focusable"] and out["named"] and out["tips"], out
     assert out["space"] and out["esc_closes"] and out["enter"] and out["click_closes"] and out["click"], out
+    # 1.1.38: in KDE's style, the window's own colours with rounded corners (Qt's window was
+    # pale yellow, square): the corner pixel transparent, the middle the window's colour
+    corner_alpha, middle, window, same_text = out["look"]
+    assert corner_alpha < 255 and middle == window and same_text, out
     w, h, sw, sh = out["settings"]
     assert w <= sw and h <= sh, out["settings"]
     height, screen_h, scrollable = out["menu"]

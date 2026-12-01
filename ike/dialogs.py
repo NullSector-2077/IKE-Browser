@@ -159,12 +159,8 @@ class InfoButton(QToolButton):
 
     def show_text(self):
         from PyQt6.QtCore import QPoint
-        from PyQt6.QtWidgets import QWhatsThis
         x = 0 if self.isRightToLeft() else self.width()
-        from html import escape
-        # as rich text: laid out as a paragraph, in the direction of its language
-        text = "<p>%s</p>" % escape(self.text_shown()).replace("\n", "<br>")
-        QWhatsThis.showText(self.mapToGlobal(QPoint(x, self.height())), text, self)
+        InfoPopup(self.text_shown(), self).open_at(self.mapToGlobal(QPoint(x, self.height())))
 
     def keyPressEvent(self, event):
         # Enter shows the explanation; it must not reach the dialog (its default button)
@@ -173,6 +169,71 @@ class InfoButton(QToolButton):
             self.show_text()
             return
         super().keyPressEvent(event)
+
+
+class InfoPopup(QWidget):
+    """The explanation an info button opens (1.1.38, the owner: in KDE's style). Before,
+    Qt's own "What's this" window: pale yellow, square corners and a dark frame on every
+    desktop. Now drawn as I.K.E.'s other small bubbles (the link's address, polish.LinkBubble):
+    the window's colours, slightly rounded corners (Breeze's tooltips) and Breeze's thin
+    separator line round it. It closes as before: a click anywhere (inside it too) or Esc.
+    Screen readers read the explanation (its accessible name and the label's text)."""
+
+    def __init__(self, text, anchor):
+        super().__init__(anchor, Qt.WindowType.Popup | Qt.WindowType.FramelessWindowHint
+                         | Qt.WindowType.NoDropShadowWindowHint)
+        from html import escape
+        self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.setObjectName("ike_info_popup")
+        self.setAccessibleName(text)
+        self.setLayoutDirection(anchor.layoutDirection())
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(10, 7, 10, 8)
+        label = QLabel(self)
+        # as rich text: laid out as a paragraph, in the direction of its language
+        label.setText("<p>%s</p>" % escape(text).replace("\n", "<br>"))
+        label.setTextFormat(Qt.TextFormat.RichText)
+        label.setWordWrap(True)
+        label.setForegroundRole(QPalette.ColorRole.WindowText)
+        fm = label.fontMetrics()
+        label.setMaximumWidth(max(260, min(460, fm.averageCharWidth() * 50)))
+        lay.addWidget(label)
+        self.label = label
+
+    def open_at(self, pos):
+        from PyQt6.QtCore import QPoint
+        self.adjustSize()
+        screen = QApplication.screenAt(pos) or (self.parentWidget().screen() if self.parentWidget() else None)
+        if screen is not None:              # whole on the screen, as Qt's window was
+            g = screen.availableGeometry()
+            x = min(max(pos.x(), g.left()), g.right() - self.width())
+            y = pos.y() if pos.y() + self.height() <= g.bottom() else pos.y() - self.height() - 24
+            pos = QPoint(x, max(g.top(), y))
+        self.move(pos)
+        self.show()
+
+    def mousePressEvent(self, event):
+        self.close()
+
+    def keyPressEvent(self, event):
+        if event.key() == Qt.Key.Key_Escape:
+            self.close()
+            return
+        super().keyPressEvent(event)
+
+    def paintEvent(self, _event):
+        from PyQt6.QtCore import QRectF
+        from PyQt6.QtGui import QPainter, QPen
+
+        from .polish import LINK_RADIUS, separator
+        pal = self.palette()
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setPen(QPen(separator(pal), 1.0))
+        p.setBrush(pal.color(QPalette.ColorRole.Window))
+        p.drawRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), LINK_RADIUS, LINK_RADIUS)
+        p.end()
 
 
 class Note(QLabel):
