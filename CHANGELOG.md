@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.38
+
+### Studied, unchanged
+
+- **The font masks' memory at Kontrol and Maximum** (the owner: with 20 tabs
+  they hold 200–440 MB more than Balanced). Measured where it sits: each mask
+  is one of the engine's font faces, about 6–7 KiB of the page's process
+  whatever the blank font holds (a smaller font saves nothing measurable; even
+  a face that loads nothing costs 6 KiB), one for each font name a page could
+  find, in every document and frame (here 587 names: 4.3 MB per page, 110 MB
+  for a page of 30 frames). Masks of pages that are gone are already released.
+  Every way to make fewer of them would change the protection, so nothing was
+  changed: the installed fonts stay hidden exactly as in 1.1.37
+  (docs/review/fontmask-1.1.38/NOTES.md).
+
 ## 1.1.37
 
 ### Lighter
