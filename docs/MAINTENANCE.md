@@ -869,6 +869,35 @@ checks run again. Every other file, an update with no AI, and a person's or
 Claude's pull request are judged exactly as before. The gate is permanent:
 it stays also after "Nothing gets worse" and the static guard are hardened.
 
+### The replay bench (2026-12-01)
+
+The owner: "we need to see whether the AIs work, whether they solve problems; when one repairs badly, record
+it so that the next attempt does not repeat it, until the problem is really solved". The drill tests the
+whole chain and each round takes hours of GitHub's machines; the bench tests the AIs themselves, one
+attempt an hour, in minutes (`automat-bench.yml`, `tools/automat-bench.py`):
+
+1. **ask** (main's code, no AI's): a case is one break of a drill's scenario; the next one not solved, the
+   fewest attempts first, the Qt drill last (hints reached it on 2026-12-01). The break is set up in a copy of
+   main (the drill's marker and shim, that break only), its tests run and fail, and AUTOMAT's own context tool
+   (`tools/autofix-context.py`) finds the code the failure points at: the bench never says where the fix goes.
+   The failure, the release notes and AUTOMAT's memory of this case go to the AI. One free provider is asked
+   (the first that has not failed this case yet), through `tools/autofix-reserve.py` with the house rules of
+   a fix that may reach `main` by itself; the keys are in that one step, and its only output is the patch.
+2. **check** (no key, a token that only reads): the patch on the same broken copy, then I.K.E.'s rules (the
+   patch checker, the static guard on protected code, ruff), the break's tests with the new release, again
+   with today's (Arch runs it), and I.K.E.'s start.
+3. **record** (no AI): the attempt in AUTOMAT's memory (`automat/memory`, never `main`) under
+   `automation/bench/<case>`: who, which files, how it ended and why (the error itself, not the harness's
+   lines), the AI's own summary and the patch's fingerprint (the same patch twice stops an attempt). The
+   next attempt reads it as data: what already failed is not to be repeated. A solved case is "merged" in
+   the memory: its fix becomes a hint for the same error anywhere. The issue "AUTOMAT: banco di prova"
+   (label `automat-bench`) shows the scoreboard.
+
+Nobody asked (the free quotas: real updates first) records nothing. The bench is background work
+(`automation/bench/*`, class 4): it uses what real updates leave; while the owner's temporary rule
+`drill_any_hour_until` holds it may ask at any hour, like the drill. It never opens a pull request, merges
+or releases anything.
+
 ### The AUTOMAT drill (2026-11-23)
 
 The owner asked for a live exercise of AUTOMAT on GitHub: "un test fake fatto bene, molto
