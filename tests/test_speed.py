@@ -3,7 +3,9 @@
 - The cookie-banner handler (consent.js) still refuses consent: through a
   known platform's button, through a generic button whose hidden text differs
   from what is shown, and through a banner that appears late; a "Rifiuta"
-  outside any banner is left alone. Its looks are now one query, without
+  outside any banner is left alone. Since 1.1.37 its looks through the whole
+  page wait for a change of the page (or every fourth try): a banner shown by
+  a class, or by a style sheet that comes late, is refused all the same. Its looks are now one query, without
   layout work, in the page's idle time.
 - I.K.E.'s own rules block the telemetry of YouTube and Google that the lists
   let through, and never what the page needs (history, video servers, and
@@ -36,6 +38,14 @@ setTimeout(function () {
   document.body.appendChild(d);
 }, 1500);
 </script></body>""",
+    # 1.1.37 (performance audit, C-4): the looks through the whole page are done again only when the page
+    # changed; a banner shown by a class (an attribute changed) and one shown by a style sheet that comes
+    # late (no node changes: the sheet's load counts as a change) are still refused
+    "/class": b"""<!doctype html><title>class</title><style>.cookie-banner{display:none}.cookie-banner.on{display:block}</style>
+<body><p>page</p><div class="cookie-banner" id="b"><button onclick="document.title='clicked:class'">Rifiuta tutto</button></div>
+<script>setTimeout(function () { document.getElementById('b').className = 'cookie-banner on'; }, 1500);</script></body>""",
+    "/sheet": b"""<!doctype html><title>sheet</title><style>#b{display:none}</style><link rel="stylesheet" href="/slow.css">
+<body><p>page</p><div class="cookie-banner" id="b"><button onclick="document.title='clicked:sheet'">Rifiuta tutto</button></div></body>""",
 }
 
 
@@ -43,9 +53,14 @@ setTimeout(function () {
 def site():
     class H(BaseHTTPRequestHandler):
         def do_GET(self):
-            body = PAGES.get(self.path, b"<!doctype html><title>none</title>")
+            if self.path == "/slow.css":                # a style sheet that comes 2 s late
+                import time
+                time.sleep(2)
+                body, kind = b"#b{display:block!important}", "text/css"
+            else:
+                body, kind = PAGES.get(self.path, b"<!doctype html><title>none</title>"), "text/html; charset=utf-8"
             self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Type", kind)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -65,12 +80,12 @@ def steps(ike, qapp, out):
     v = ike.windows[0].current_view()
     done = {}
     v.page().loadFinished.connect(lambda ok: done.setdefault("ok", ok))
-    for name in ("known", "generic", "late"):
+    for name in ("known", "generic", "late", "class", "sheet"):
         done.clear()
         v.load(QUrl("http://127.0.0.1:%d/" + name))
         while "ok" not in done:
             yield 20
-        for _ in range(60):                       # at most 6 s
+        for _ in range(100):                      # at most 10 s
             if v.title().startswith(("clicked:", "wrong")):
                 break
             yield 100
@@ -84,6 +99,8 @@ def test_cookie_banners_refused_and_a_big_disk_cache(run_ike, site):
     assert out["known"] == "clicked:known"
     assert out["generic"] == "clicked:generic"            # not the "Rifiuta" of the toolbar
     assert out["late"] == "clicked:late"
+    assert out["class"] == "clicked:class"                 # shown by a class: seen as a change
+    assert out["sheet"] == "clicked:sheet"                 # shown by a late style sheet: its load is a change
     assert out["cache"] == 512 * 1024 * 1024
 
 
