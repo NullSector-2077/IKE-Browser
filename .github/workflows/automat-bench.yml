@@ -1,0 +1,282 @@
+# AUTOMAT's replay bench (the owner, 2026-12-01): the free AIs put to the test on known breaks, one attempt an
+# hour, each error recorded so that no AI repeats it, until the break is really solved (tools/automat-bench.py,
+# docs/MAINTENANCE.md "The replay bench"). Nothing here opens a pull request, merges or releases anything.
+#
+# ask:    main's code, no AI's: the case's break set up in a copy (the drill's simulated release, that break
+#         only), its tests run and fail, AUTOMAT's own context tool finds the code; then one free provider
+#         answers through tools/autofix-reserve.py (the house rules of a fix that may reach main by itself).
+#         The keys are in that one step; its only output is the patch.
+# check:  no key, a token that only reads: the patch on the same broken copy, I.K.E.'s rules (patch checker,
+#         static guard, ruff), the break's tests with the new release and with today's, I.K.E.'s start.
+# record: no AI: the attempt in AUTOMAT's memory (automat/memory, never main) and the scoreboard issue.
+name: AUTOMAT bench
+
+on:
+  schedule:
+    - cron: "47 * * * *"       # one attempt an hour; the free quotas decide (background work, real updates first)
+  workflow_dispatch:
+    inputs:
+      case:
+        description: "a case of tools/automat-bench.py cases (empty: the next one not solved)"
+        required: false
+        default: ""
+      provider:
+        description: "the provider to ask (empty: the first that has not failed this case)"
+        required: false
+        default: ""
+
+permissions: {}
+
+concurrency:
+  group: automat-bench
+  cancel-in-progress: false
+
+jobs:
+  ask:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    outputs:
+      case: ${{ steps.pick.outputs.case }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Test environment
+        uses: ./.github/actions/ike-test-env
+      - name: AUTOMAT's memory
+        run: |
+          git fetch -q --depth 1 origin automat/memory 2> /dev/null || true
+          for f in memory.json quota.json; do
+            git show "FETCH_HEAD:$f" > "$RUNNER_TEMP/$f" 2> /dev/null || rm -f "$RUNNER_TEMP/$f"
+          done
+          if [ ! -s "$RUNNER_TEMP/memory.json" ]; then echo '{"attempts": {}, "solved": {}}' > "$RUNNER_TEMP/memory.json"; fi
+      - name: The case
+        id: pick
+        env:
+          CASE: ${{ github.event.inputs.case }}
+        run: |
+          case "$CASE" in *[!a-z0-9-]*) echo "::error::not a case: $CASE"; exit 1 ;; esac
+          c=$(python3 tools/automat-bench.py pick --memory "$RUNNER_TEMP/memory.json" --case "$CASE")
+          echo "case=$c" >> "$GITHUB_OUTPUT"
+          if [ -z "$c" ]; then echo "every case is solved: nothing to do" | tee -a "$GITHUB_STEP_SUMMARY"; fi
+      - name: The break, its failure and the code AUTOMAT finds
+        if: steps.pick.outputs.case != ''
+        env:
+          CASE: ${{ steps.pick.outputs.case }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/bench"
+          git worktree add -q --detach "$RUNNER_TEMP/copy" HEAD
+          python3 tools/automat-bench.py prepare --case "$CASE" --workdir "$RUNNER_TEMP/copy" \
+              --memory "$RUNNER_TEMP/memory.json" --out "$RUNNER_TEMP/bench/prepare.json"
+          cp "$RUNNER_TEMP/copy/.autofix/failure.md" "$RUNNER_TEMP/copy/.autofix/failure-core.md" "$RUNNER_TEMP/bench/"
+      - name: Who is asked
+        if: steps.pick.outputs.case != ''
+        env:
+          CASE: ${{ steps.pick.outputs.case }}
+          WANT: ${{ github.event.inputs.provider }}
+          HAS_GROQ: ${{ secrets.GROQ_API_KEY != '' }}
+          HAS_ZAI: ${{ secrets.ZAI_API_KEY != '' }}
+          HAS_OPENROUTER: ${{ secrets.OPENROUTER_API_KEY != '' }}
+          HAS_GEMINI: ${{ secrets.GEMINI_API_KEY != '' }}
+        run: |
+          names=""
+          if [ "$HAS_GEMINI" = "true" ]; then names="$names,Antigravity"; fi
+          if [ "$HAS_GROQ" = "true" ]; then names="$names,Groq"; fi
+          if [ "$HAS_ZAI" = "true" ]; then names="$names,Z.AI"; fi
+          if [ "$HAS_OPENROUTER" = "true" ]; then names="$names,OpenRouter"; fi
+          case "$WANT" in *[!A-Za-z.]*) WANT="" ;; esac
+          p=$(python3 tools/automat-bench.py provider --case "$CASE" --memory "$RUNNER_TEMP/memory.json" \
+              --names "${names#,}" --default "$WANT")
+          echo "$p" > "$RUNNER_TEMP/bench/provider.txt"
+          # every other provider is left out of this attempt: one AI at a time, so its result is its own
+          others=$(printf '%s' "${names#,}" | tr ',' '\n' | grep -vx "$p" | paste -sd, - || true)
+          echo "$others" > "$RUNNER_TEMP/unavailable"
+          echo "asked: ${p:-nobody}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: The AI's answer
+        if: steps.pick.outputs.case != ''
+        timeout-minutes: 15
+        env:
+          CASE: ${{ steps.pick.outputs.case }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          AUTOFIX_MODEL: ${{ vars.AUTOFIX_MODEL }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          AUTOFIX_GROQ_MODELS: ${{ vars.AUTOFIX_GROQ_MODELS }}
+          AUTOFIX_ZAI_MODELS: ${{ vars.AUTOFIX_ZAI_MODELS }}
+          AUTOFIX_OPENROUTER_MODELS: ${{ vars.AUTOFIX_OPENROUTER_MODELS }}
+        run: |
+          b="$RUNNER_TEMP/bench"
+          copy="$RUNNER_TEMP/copy"
+          AUTOFIX_UNAVAILABLE="$(cat "$RUNNER_TEMP/unavailable")"
+          export AUTOFIX_UNAVAILABLE
+          state=""
+          if [ -s "$RUNNER_TEMP/quota.json" ]; then state="--quota-state $RUNNER_TEMP/quota.json"; fi
+          # shellcheck disable=SC2086
+          python3 -I tools/autofix-reserve.py --workdir "$copy" --prompt .github/autofix/prompt.md \
+              --status "$b/reserve.json" --auto --lint --checker tools/check-autofix-patch.py \
+              --related "$copy/.autofix/related.txt" --tried "$copy/.autofix/tried.txt" \
+              --quota-limits tools/ai-quota.json $state --quota-usage "$b/usage.json" \
+              --quota-memory "$RUNNER_TEMP/memory.json" --candidate "automation/bench/$CASE" || true
+          # the patch: the AI's changes only (the drill's marker and data, and .autofix/, are the bench's)
+          git -C "$copy" diff -- . ':(exclude)tools/automat-drill.json' ':(exclude)tools/automat-drill.active' \
+              > "$b/bench.patch" || true
+          # the AI's own words on what it did (for the memory: "approach"), when it wrote them
+          if [ -f "$copy/.autofix/summary.md" ] && [ ! -L "$copy/.autofix/summary.md" ]; then
+            head -c 4000 "$copy/.autofix/summary.md" > "$b/summary.md"
+          fi
+          echo "patch: $(wc -l < "$b/bench.patch") lines" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.pick.outputs.case != ''
+        with:
+          name: bench
+          path: ${{ runner.temp }}/bench/
+          retention-days: 14
+
+  check:
+    needs: ask
+    if: needs.ask.outputs.case != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Test environment
+        uses: ./.github/actions/ike-test-env
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bench
+          path: ${{ runner.temp }}/bench
+      - name: The patch on the broken copy, under I.K.E.'s rules and tests
+        env:
+          CASE: ${{ needs.ask.outputs.case }}
+        run: |
+          git worktree add -q --detach "$RUNNER_TEMP/copy" HEAD
+          python3 tools/automat-bench.py prepare --case "$CASE" --workdir "$RUNNER_TEMP/copy" \
+              --out "$RUNNER_TEMP/bench/prepare-check.json" || true
+          python3 tools/automat-bench.py check --case "$CASE" --workdir "$RUNNER_TEMP/copy" \
+              --patch "$RUNNER_TEMP/bench/bench.patch" --status "$RUNNER_TEMP/bench/reserve.json" \
+              --out "$RUNNER_TEMP/bench/verdict.json" \
+              | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: bench-verdict
+          path: ${{ runner.temp }}/bench/verdict.json
+          retention-days: 14
+
+  record:
+    needs: [ask, check]
+    if: always() && needs.ask.outputs.case != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write          # the data branch automat/memory only (never main)
+      issues: write            # the scoreboard issue
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: bench
+          path: ${{ runner.temp }}/bench
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: bench-verdict
+          path: ${{ runner.temp }}/bench
+      - name: Record the attempt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CASE: ${{ needs.ask.outputs.case }}
+        run: |
+          b="$RUNNER_TEMP/bench"
+          data="$RUNNER_TEMP/memory-branch"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          remote="https://github.com/$GITHUB_REPOSITORY"
+          if [ ! -s "$b/verdict.json" ]; then
+            printf '{"verdict": "no-patch", "outcome": "no-fix", "detail": "the check did not finish", "files": []}' \
+                > "$b/verdict.json"
+          fi
+          verdict=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["verdict"])' "$b/verdict.json")
+          outcome=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["outcome"])' "$b/verdict.json")
+          if [ "$verdict" = "not-asked" ]; then
+            echo "$CASE: nobody could be asked now (the free quotas: real updates first): no attempt, nothing recorded" \
+                | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "skip" > "$b/skip"
+            exit 0
+          fi
+          detail=$(python3 -I -c 'import json,sys; print(str(json.load(open(sys.argv[1])).get("detail", ""))[:300])' "$b/verdict.json")
+          files=$(python3 -I -c 'import json,sys; print(",".join(json.load(open(sys.argv[1])).get("files", [])[:8]))' "$b/verdict.json")
+          used=$(python3 -I -c 'import json,sys
+          try:
+              print(json.load(open(sys.argv[1])).get("model", ""))
+          except Exception:
+              print("")' "$b/reserve.json")
+          provider="${used%% / *}"
+          model=""
+          case "$used" in *" / "*) model="${used#* / }" ;; esac
+          if [ -z "$provider" ]; then provider=$(cat "$b/provider.txt" 2> /dev/null || true); fi
+          component="automation/bench/$CASE"
+          said=""
+          if [ -s "$b/summary.md" ]; then said="--summary $b/summary.md"; fi
+          record() {
+          cd "$GITHUB_WORKSPACE"
+          rm -rf "$data"
+          git init -q "$data"
+          cd "$data"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch -q --depth 1 "$remote" refs/heads/automat/memory 2> /dev/null; then
+            git checkout -q -B data FETCH_HEAD
+          else
+            git checkout -q --orphan data
+          fi
+          tool="$GITHUB_WORKSPACE/tools/automat-memory.py"
+          python3 -I "$tool" note --memory memory.json --component "$component" --failure "$b/failure-core.md" \
+            --outcome "$outcome" --provider "$provider" --model "$model" --files "$files" \
+            --detail "$verdict${detail:+: $detail}" --patch "$b/bench.patch" $said || return 1
+          if [ "$verdict" = "solved" ]; then
+            python3 -I "$tool" merged --memory memory.json --component "$component" || return 1
+          fi
+          if [ -s "$b/usage.json" ]; then
+            python3 -I "$GITHUB_WORKSPACE/tools/ai-quota.py" merge --state quota.json --delta "$b/usage.json" || true
+          fi
+          git add memory.json quota.json 2> /dev/null || git add memory.json || return 1
+          git -c core.hooksPath=/dev/null commit -q -m "AUTOMAT's bench: $CASE, $provider ($verdict)" || return 0
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" push -q "$remote" HEAD:refs/heads/automat/memory
+          }
+          for attempt in 1 2 3 4 5 6; do
+            if record; then break; fi
+            echo "the data branch moved meanwhile (attempt $attempt): made again from its newest commit"
+            sleep $((attempt * 4 + RANDOM % 7))
+          done
+          cp "$data/memory.json" "$RUNNER_TEMP/memory.json" 2> /dev/null || true
+          echo "$CASE: $provider $model: $verdict ${detail}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: The scoreboard
+        if: hashFiles(format('{0}/bench/skip', runner.temp)) == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          python3 -I tools/automat-bench.py report --memory "$RUNNER_TEMP/memory.json" --out "$RUNNER_TEMP/board.md"
+          title="AUTOMAT: banco di prova"
+          n=$(gh issue list --label automat-bench --state open --json number --jq '.[0].number // empty')
+          if [ -z "$n" ]; then
+            gh label create automat-bench --color 5319e7 --description "AUTOMAT's replay bench (no action needed)" \
+              2> /dev/null || true
+            gh issue create --title "$title" --label automat-bench --body-file "$RUNNER_TEMP/board.md" > /dev/null
+          else
+            gh issue edit "$n" --body-file "$RUNNER_TEMP/board.md" > /dev/null
+          fi
