@@ -1,0 +1,26 @@
+12:35:33 start motionmark_137-off-off_1
+motionmark_137-off-off_1 121.80 @ 60fps 323
+12:41:06 start motionmark_137-off-on_1
+motionmark_137-off-on_1 90.95 @ 60fps 323
+12:46:40 start motionmark_137-compatibility-off_1
+motionmark_137-compatibility-off_1 134.32 @ 60fps 326
+12:52:16 start motionmark_137-compatibility-on_1
+motionmark_137-compatibility-on_1 38.70 @ 60fps 330
+12:57:55 start motionmark_137-balanced-off_1
+motionmark_137-balanced-off_1 135.01 @ 60fps 326
+13:03:30 start motionmark_137-balanced-on_1
+motionmark_137-balanced-on_1 137.76 @ 60fps 320
+13:09:02 start motionmark_137-strict-off_1
+motionmark_137-strict-off_1 161.20 @ 60fps 322
+13:14:35 start motionmark_137-strict-on_1
+motionmark_137-strict-on_1 130.99 @ 60fps 321
+13:20:07 start motionmark_137-maximum-off_1
+motionmark_137-maximum-off_1 158.92 @ 60fps 324
+13:25:42 start motionmark_137-maximum-on_1
+motionmark_137-maximum-on_1 95.55 @ 60fps 326
+13:31:20 start motionmark_136-balanced-off_1
+motionmark_136-balanced-off_1 118.15 @ 60fps 323
+13:36:53 start motionmark_136-maximum-on_1
+motionmark_136-maximum-on_1 111.85 @ 60fps 318
+13:42:22 start motionmark_minimal-x-x_1
+motionmark_minimal-x-x_1 155.13 @ 60fps 323

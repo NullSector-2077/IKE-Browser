@@ -33,11 +33,11 @@ def _t(text):
 # menu bar's Extensions menu, in ☰ → I.K.E. extensions and in Settings → I.K.E.
 # extensions alike. (key, name, icon names)
 CATEGORIES = (
-    ("privacy", _t("Privacy and security"), ("security-high", "preferences-security", "object-locked")),
-    ("browsing", _t("Browsing and appearance"), ("preferences-desktop-theme", "internet-web-browser", "globe")),
-    ("media", _t("Audio and video"), ("applications-multimedia", "media-playback-start", "audio-volume-high")),
+    ("privacy", _t("Privacy and security"), ("object-locked", "security-high", "preferences-security")),
+    ("browsing", _t("Browsing and appearance"), ("globe", "preferences-desktop-theme", "internet-web-browser")),
+    ("media", _t("Audio and video"), ("audio-volume-high", "media-playback-start", "applications-multimedia")),
     ("productivity", _t("Productivity"), ("view-task", "office-calendar", "accessories-text-editor", "edit-find")),
-    ("system", _t("System and resources"), ("computer", "utilities-system-monitor", "preferences-system")),
+    ("system", _t("System and resources"), ("computer", "preferences-system", "utilities-system-monitor")),
 )
 # which extension goes where; every extension has one (tests/test_menus_reorg.py)
 _CATEGORY_OF = {
@@ -59,7 +59,7 @@ EXTENSIONS = (
     _ext("userscripts", "User scripts", ("dialog-scripts", "text-x-script", "application-x-javascript"),
          "Runs the small scripts you install to change how some sites look or work.",
          "userscripts_enabled", options="dialog:show_userscripts", hook="userscripts"),
-    _ext("dark", "Dark mode for pages", ("contrast", "weather-clear-night"),
+    _ext("dark", "Dark mode for pages", ("contrast", "weather-clear-night-symbolic", "weather-clear-night"),
          "Makes bright pages dark with the I.K.E. Dark Engine, everywhere or only on the sites you choose.",
          "comp_dark", options="page:sites", actions=("m_dark",), toolbar=("dark",), hook="dark"),
     _ext("videoads", "Skip ads in videos", ("media-skip-forward", "media-playback-start"),

@@ -1,0 +1,4 @@
+minimal   pss=1632.3MB uss=1507.8MB rss=1856.7MB nproc=6 threads=64 cpu=214.9s 
+   main           n=1 pss= 743.7 uss= 692.0
+   renderer       n=1 pss= 837.3 uss= 801.5
+   zygote         n=4 pss=  51.3 uss=  14.3

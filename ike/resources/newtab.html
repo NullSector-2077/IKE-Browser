@@ -336,19 +336,22 @@ h1{position:relative;overflow:clip;contain:paint}   /* the K's turn stays inside
 .wm-glow.on{animation:ike-wm .87s 1.19s linear both}
 /* and the K turns round as the light passes over it (the owner): a copy of the name cut to its K turns once
    about its own middle, lit, while the K under it (in the name and in its light) is left out; then all is as
-   before. The K is 32.7% to 39.7% of the name's width, 10% to 77.5% of its height (wordmark.svg) */
-.wm-base{-webkit-mask:linear-gradient(90deg,#000 44.1%,transparent 44.1%,transparent 46.75%,#000 46.75%) 0 0 / 300% 100% no-repeat;
- mask:linear-gradient(90deg,#000 44.1%,transparent 44.1%,transparent 46.75%,#000 46.75%) 0 0 / 300% 100% no-repeat}
+   before. The K is 32.7% to 39.7% of the name's width, 10% to 77.5% of its height (wordmark.svg); the "t" before it ends at
+   30.65% and the "o" after it starts at 40.17%, so the cut copy (clip-path) and the hole in the name (a mask
+   on a 300%-wide gradient: x% there is (x+100)/3 here) both run from 32.4% to 40.0%, touching neither:
+   at 40.2% a sliver of the "o" was cut with the K, turned with it and showed as a thin lit line */
+.wm-base{-webkit-mask:linear-gradient(90deg,#000 44.13%,transparent 44.13%,transparent 46.67%,#000 46.67%) 0 0 / 300% 100% no-repeat;
+ mask:linear-gradient(90deg,#000 44.13%,transparent 44.13%,transparent 46.67%,#000 46.67%) 0 0 / 300% 100% no-repeat}
 .wm-glow{-webkit-mask:linear-gradient(90deg,transparent 0,#000 38%,#000 62%,transparent 100%) -52% 0 / 34% 100% no-repeat,
- linear-gradient(90deg,#000 44.1%,transparent 44.1%,transparent 46.75%,#000 46.75%) 0 0 / 300% 100% no-repeat;
+ linear-gradient(90deg,#000 44.13%,transparent 44.13%,transparent 46.67%,#000 46.67%) 0 0 / 300% 100% no-repeat;
  mask:linear-gradient(90deg,transparent 0,#000 38%,#000 62%,transparent 100%) -52% 0 / 34% 100% no-repeat,
- linear-gradient(90deg,#000 44.1%,transparent 44.1%,transparent 46.75%,#000 46.75%) 0 0 / 300% 100% no-repeat;
+ linear-gradient(90deg,#000 44.13%,transparent 44.13%,transparent 46.67%,#000 46.67%) 0 0 / 300% 100% no-repeat;
  -webkit-mask-composite:source-in;mask-composite:intersect}
 @keyframes ike-k-hole{0%{-webkit-mask-position:0 0;mask-position:0 0}.2%,99.8%{-webkit-mask-position:50% 0;mask-position:50% 0}
  100%{-webkit-mask-position:0 0;mask-position:0 0}}
 .wm-base.on{animation:ike-k-hole .62s 1.44s linear both}
 .wm-k{display:none!important;position:absolute;left:16px;top:9px;width:calc(100% - 32px)!important;height:calc(100% - 18px)!important;
- pointer-events:none;opacity:0;clip-path:inset(8% 59.8% 20.5% 32.4%);transform-origin:36.2% 43.8%;
+ pointer-events:none;opacity:0;clip-path:inset(8% 60% 20.5% 32.4%);transform-origin:36.2% 43.8%;
  filter:brightness(1.25) saturate(1.2)}
 .fx .wm-k{display:block!important}
 @keyframes ike-k-turn{0%{opacity:0;transform:perspective(260px) rotateY(0deg)}.2%{opacity:1}

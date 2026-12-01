@@ -1,0 +1,93 @@
+         1356758 function calls (1337419 primitive calls) in 3.722 seconds
+
+   Ordered by: internal time
+   List reduced from 1116 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       20    0.929    0.046    0.930    0.047 {built-in method grab}
+    34627    0.181    0.000    0.316    0.000 {built-in method type}
+     1035    0.146    0.000    0.146    0.000 {method 'check_network_request' of 'ike_adblock.Engine' objects}
+     1817    0.128    0.000    0.569    0.000 /work/ike/ike/shields.py:707(_intercept)
+    27318    0.108    0.000    0.409    0.000 /work/ike/ike/motion.py:48(eventFilter)
+    69545    0.099    0.000    0.197    0.000 /usr/lib/python3.14/enum.py:677(__call__)
+    69529    0.090    0.000    0.091    0.000 /usr/lib/python3.14/enum.py:1147(__new__)
+     9013    0.066    0.000    0.118    0.000 /work/ike/ike/uistyle.py:808(styleHint)
+      700    0.053    0.000    0.053    0.000 {built-in method runJavaScript}
+     2306    0.049    0.000    0.092    0.000 /work/ike/ike/shields.py:1654(_cookie_filter)
+       10    0.047    0.005    0.047    0.005 {function WebView.load at 0x7efe47155590}
+   215921    0.046    0.000    0.046    0.000 {method 'replace' of 'str' objects}
+     9958    0.042    0.000    0.060    0.000 {function IkeStyle.styleHint at 0x7efe57bb1430}
+    13084    0.041    0.000    0.068    0.000 /work/ike/ike/darklists.py:122(<genexpr>)
+    19007    0.039    0.000    0.039    0.000 {built-in method builtins.getattr}
+21196/11812    0.036    0.000    0.114    0.000 {function SlimBarStyle.pixelMetric at 0x7efe54ff4930}
+      383    0.035    0.000    0.036    0.000 {built-in method singleShot}
+    40854    0.034    0.000    0.034    0.000 {built-in method inherits}
+19618/10234    0.034    0.000    0.173    0.000 /work/ike/ike/uistyle.py:775(pixelMetric)
+    26221    0.032    0.000    0.034    0.000 {method 'get' of 'dict' objects}
+    15244    0.032    0.000    0.033    0.000 {method 'sub' of 're.Pattern' objects}
+      469    0.028    0.000    0.136    0.000 /work/ike/ike/window.py:2457(_spin_step)
+        1    0.025    0.025    0.148    0.148 /work/ike/ike/darklists.py:98(data_problems)
+     1726    0.025    0.000    0.025    0.000 {built-in method httpHeaders}
+     6112    0.025    0.000    0.036    0.000 /opt/audit/hooks/cprof_load.py:11(tick)
+    33838    0.025    0.000    0.033    0.000 /usr/lib/python3.14/enum.py:187(__get__)
+      240    0.024    0.000    0.024    0.000 {built-in method findChildren}
+     5064    0.024    0.000    0.039    0.000 /work/ike/ike/darkfixes.py:55(_pattern)
+    81847    0.024    0.000    0.024    0.000 {built-in method builtins.isinstance}
+     2437    0.023    0.000    0.023    0.000 {built-in method toString}
+
+
+         1356758 function calls (1337419 primitive calls) in 3.722 seconds
+
+   Ordered by: cumulative time
+   List reduced from 1116 to 45 due to restriction <45>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       20    0.929    0.046    0.930    0.047 {built-in method grab}
+     1817    0.008    0.000    0.576    0.000 /work/ike/ike/shields.py:685(interceptRequest)
+     1817    0.128    0.000    0.569    0.000 /work/ike/ike/shields.py:707(_intercept)
+       11    0.000    0.000    0.494    0.045 /work/ike/ike/window.py:1943(<lambda>)
+       11    0.008    0.001    0.494    0.045 /work/ike/ike/window.py:1947(_picture_now)
+       10    0.001    0.000    0.486    0.049 /work/ike/ike/tabpreview.py:30(capture)
+       11    0.001    0.000    0.459    0.042 /work/ike/ike/pagefade.py:71(_started)
+    27318    0.108    0.000    0.409    0.000 /work/ike/ike/motion.py:48(eventFilter)
+       22    0.002    0.000    0.380    0.017 /work/ike/ike/webview.py:207(acceptNavigationRequest)
+       13    0.002    0.000    0.362    0.028 /work/ike/ike/webview.py:348(_set_dark)
+       13    0.000    0.000    0.343    0.026 /work/ike/ike/darkengine.py:162(prepare)
+    34627    0.181    0.000    0.316    0.000 {built-in method type}
+       13    0.000    0.000    0.242    0.019 /work/ike/ike/darkfixes.py:204(in_dark_list)
+    69545    0.099    0.000    0.197    0.000 /usr/lib/python3.14/enum.py:677(__call__)
+19618/10234    0.034    0.000    0.173    0.000 /work/ike/ike/uistyle.py:775(pixelMetric)
+       41    0.001    0.000    0.169    0.004 /work/ike/ike/darkfixes.py:33(data)
+     1035    0.014    0.000    0.168    0.000 /work/ike/ike/blocker.py:643(request_action)
+        1    0.000    0.000    0.156    0.156 /work/ike/ike/darklists.py:154(load_fetched)
+        1    0.000    0.000    0.148    0.148 /work/ike/ike/darklists.py:131(check)
+        1    0.025    0.025    0.148    0.148 /work/ike/ike/darklists.py:98(data_problems)
+     1035    0.146    0.000    0.146    0.000 {method 'check_network_request' of 'ike_adblock.Engine' objects}
+      469    0.028    0.000    0.136    0.000 /work/ike/ike/window.py:2457(_spin_step)
+    13097    0.006    0.000    0.122    0.000 {built-in method builtins.next}
+     9013    0.066    0.000    0.118    0.000 /work/ike/ike/uistyle.py:808(styleHint)
+21196/11812    0.036    0.000    0.114    0.000 {function SlimBarStyle.pixelMetric at 0x7efe54ff4930}
+       13    0.002    0.000    0.100    0.008 /work/ike/ike/darkengine.py:138(site)
+     2306    0.049    0.000    0.092    0.000 /work/ike/ike/shields.py:1654(_cookie_filter)
+    69529    0.090    0.000    0.091    0.000 /usr/lib/python3.14/enum.py:1147(__new__)
+       68    0.005    0.000    0.079    0.001 /work/ike/ike/window.py:1590(_tab_changed)
+       39    0.001    0.000    0.074    0.002 /work/ike/ike/darkfixes.py:166(_candidates)
+      482    0.012    0.000    0.073    0.000 /work/ike/ike/shieldpanel.py:536(_fx_tick)
+       39    0.001    0.000    0.070    0.002 /work/ike/ike/darkfixes.py:157(_index_of)
+       21    0.000    0.000    0.069    0.003 /work/ike/ike/window.py:1456(<lambda>)
+        3    0.013    0.004    0.069    0.023 /work/ike/ike/darkfixes.py:145(_build)
+       21    0.001    0.000    0.069    0.003 /work/ike/ike/window.py:1485(_icon_changed)
+    13084    0.041    0.000    0.068    0.000 /work/ike/ike/darklists.py:122(<genexpr>)
+      645    0.018    0.000    0.066    0.000 /work/ike/ike/pagefade.py:100(_ask)
+1600/1512    0.003    0.000    0.064    0.000 {method 'join' of 'str' objects}
+      532    0.016    0.000    0.062    0.000 /work/ike/ike/shieldpanel.py:515(_fx_advance)
+      145    0.006    0.000    0.062    0.000 /work/ike/ike/interference.py:305(_tick)
+     5491    0.018    0.000    0.060    0.000 /work/ike/ike/config.py:128(google_site)
+     9958    0.042    0.000    0.060    0.000 {function IkeStyle.styleHint at 0x7efe57bb1430}
+       14    0.001    0.000    0.057    0.004 /work/ike/ike/darkengine.py:93(_fix)
+     10/8    0.000    0.000    0.056    0.007 /work/ike/ike/darkfixes.py:264(engine_css)
+       14    0.000    0.000    0.055    0.004 /work/ike/ike/window.py:1457(<lambda>)
+
+
+
+stalls [["https://edition.cnn.com/", 78], ["https://edition.cnn.com/", 56], ["https://edition.cnn.com/", 63], ["https://edition.cnn.com/", 61], ["https://www.bbc.com/news", 60], ["https://www.bbc.com/news", 58], ["https://www.bbc.com/news", 69], ["https://www.bbc.com/news", 121], ["https://www.bbc.com/news", 55], ["https://www.corriere.it/", 65], ["https://www.repubblica.it/", 79], ["https://www.amazon.it/", 73], ["https://www.youtube.com/", 59], ["https://www.youtube.com/", 52], ["https://stackoverflow.com/questions", 52], ["https://stackoverflow.com/questions", 51], ["https://github.com/NullSector-2077/IKE-Browser", 80], ["https://github.com/NullSector-2077/IKE-Browser", 54], ["https://www.ansa.it/", 60]]

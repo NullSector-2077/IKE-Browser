@@ -1,0 +1,104 @@
+== http://127.0.0.1:8000/pages/bigcss.html {"fcp":2436,"load":2461}
+     6705.4 ms  (idle)  [(no url: I.K.E. script or native):0]
+      494.0 ms  getPropertyValue  [(no url: I.K.E. script or native):0]
+      487.8 ms  parse  [userscript:ike-dark-engine-x:149]
+      309.5 ms  (program)  [(no url: I.K.E. script or native):0]
+      141.6 ms  setProperty  [(no url: I.K.E. script or native):0]
+      117.6 ms  (garbage collector)  [(no url: I.K.E. script or native):0]
+      110.7 ms  items  [userscript:ike-dark-engine-x:832]
+       82.6 ms  inPlace  [userscript:ike-dark-engine-x:1306]
+       76.7 ms  remember  [userscript:ike-dark-engine-x:1077]
+       55.6 ms  iconRule  [userscript:ike-dark-engine-x:749]
+       55.5 ms  css  [userscript:ike-dark-engine-x:202]
+       54.5 ms  writeProp  [userscript:ike-dark-engine-x:1362]
+       48.2 ms  guard  [userscript:ike-dark-engine-x:936]
+       30.9 ms  clear  [userscript:ike-backdrop:3]
+       30.1 ms  inRule  [userscript:ike-dark-engine-x:962]
+       28.0 ms  (anon)  [userscript:ike-dark-engine-x:792]
+       25.4 ms  querySelectorAll  [(no url: I.K.E. script or native):0]
+       22.1 ms  getPropertyPriority  [(no url: I.K.E. script or native):0]
+   -- by script:
+     7848.4 ms  (no url)
+     1223.8 ms  userscript:ike-dark-engine-x
+       31.4 ms  userscript:ike-backdrop
+        4.5 ms  userscript:content
+        1.0 ms  userscript:ike-consent
+        0.6 ms  extensions::SafeBuiltins
+== http://127.0.0.1:8000/pages/heavy-dom.html {"fcp":716,"load":1133}
+     7482.8 ms  (idle)  [(no url: I.K.E. script or native):0]
+      611.2 ms  (program)  [(no url: I.K.E. script or native):0]
+      199.2 ms  (garbage collector)  [(no url: I.K.E. script or native):0]
+      127.6 ms  getPropertyValue  [(no url: I.K.E. script or native):0]
+      118.5 ms  parse  [userscript:ike-dark-engine-x:149]
+       84.9 ms  querySelectorAll  [(no url: I.K.E. script or native):0]
+       40.8 ms  items  [userscript:ike-dark-engine-x:832]
+       25.4 ms  inPlace  [userscript:ike-dark-engine-x:1306]
+       25.3 ms  setProperty  [(no url: I.K.E. script or native):0]
+       19.0 ms  handle  [userscript:ike-dark-engine-x:2466]
+       18.8 ms  tree  [userscript:ike-dark-engine-x:2203]
+       18.1 ms  writeProp  [userscript:ike-dark-engine-x:1362]
+       16.9 ms  inRule  [userscript:ike-dark-engine-x:962]
+       16.9 ms  remember  [userscript:ike-dark-engine-x:1077]
+       15.7 ms  inline  [userscript:ike-dark-engine-x:1905]
+       14.3 ms  css  [userscript:ike-dark-engine-x:202]
+       13.1 ms  scanRoots  [userscript:ike-dark-engine-x:2597]
+       12.3 ms  getAttribute  [(no url: I.K.E. script or native):0]
+   -- by script:
+     8595.7 ms  (no url)
+      406.1 ms  userscript:ike-dark-engine-x
+        4.9 ms  userscript:content
+        4.0 ms  userscript:ike-consent
+        2.6 ms  userscript:ike-backdrop
+        0.3 ms  extensions::SafeBuiltins
+== https://www.theguardian.com/international {"fcp":4840,"load":0}
+    10055.2 ms  writeProp  [userscript:ike-dark-engine-x:1362]
+      791.9 ms  items  [userscript:ike-dark-engine-x:832]
+      544.4 ms  (program)  [(no url: I.K.E. script or native):0]
+      154.2 ms  inRule  [userscript:ike-dark-engine-x:962]
+       73.2 ms  (garbage collector)  [(no url: I.K.E. script or native):0]
+       47.9 ms  clear  [userscript:ike-backdrop:3]
+       44.7 ms  css  [userscript:ike-dark-engine-x:202]
+       43.8 ms  remember  [userscript:ike-dark-engine-x:1077]
+       39.7 ms  parse  [userscript:ike-dark-engine-x:149]
+       26.4 ms  appendChild  [(no url: I.K.E. script or native):0]
+       26.1 ms  defineVar  [userscript:ike-dark-engine-x:355]
+       25.9 ms  addText  [userscript:ike-dark-engine-x:838]
+       22.5 ms  tree  [userscript:ike-dark-engine-x:2203]
+       21.0 ms  mapColor0  [userscript:ike-dark-engine-x:211]
+       16.7 ms  inPlace  [userscript:ike-dark-engine-x:1306]
+       16.6 ms  insertBefore  [(no url: I.K.E. script or native):0]
+       11.3 ms  handle  [userscript:ike-dark-engine-x:2466]
+        8.8 ms  (anon)  [uk/assets/index.client.web.93afd5394cb5b6d7d585.js:1]
+   -- by script:
+    11332.3 ms  userscript:ike-dark-engine-x
+      672.4 ms  (no url)
+       48.9 ms  userscript:ike-backdrop
+       31.3 ms  s.guim.co.uk/assets/index.client.web.93afd5394cb5b6d7d585.js
+       26.2 ms  userscript:content
+        4.2 ms  mmercial/0225d746fccd579f12bd/graun.standalone.commercial.js
+== https://edition.cnn.com/ {"fcp":1424,"load":0}
+     3711.8 ms  (program)  [(no url: I.K.E. script or native):0]
+      493.9 ms  writeProp  [userscript:ike-dark-engine-x:1362]
+      339.3 ms  createImageBitmap  [(no url: I.K.E. script or native):0]
+      287.2 ms  inline  [userscript:ike-dark-engine-x:1905]
+      263.2 ms  r  [s://registry.api.cnn.io/bundles/fave/latest-4.x/js:1]
+      183.4 ms  convert  [userscript:ike-dark-engine-x:488]
+      179.8 ms  i  [https://edition.cnn.com/:23000]
+      177.0 ms  (garbage collector)  [(no url: I.K.E. script or native):0]
+      147.6 ms  plates  [userscript:ike-dark-engine-x:1152]
+      147.1 ms  getAnimations  [(no url: I.K.E. script or native):0]
+      130.4 ms  (anon)  [userscript:ike-dark-engine-x:494]
+      130.0 ms  judge  [userscript:ike-dark-engine-x:459]
+      124.6 ms  e  [https://edition.cnn.com/:424]
+      113.1 ms  querySelectorAll  [(no url: I.K.E. script or native):0]
+      109.4 ms  (anon)  [userscript:ike-dark-engine-x:527]
+      106.2 ms  (anon)  [s://registry.api.cnn.io/bundles/fave/latest-4.x/js:1]
+      101.4 ms  items  [userscript:ike-dark-engine-x:832]
+       86.2 ms  t  [https://edition.cnn.com/:24238]
+   -- by script:
+     4799.7 ms  (no url)
+     2320.5 ms  userscript:ike-dark-engine-x
+      824.6 ms  https://edition.cnn.com/
+      382.7 ms  https://registry.api.cnn.io/bundles/fave/latest-4.x/js
+      146.5 ms  ion.cnn.com/wbdotp/scripttemplates/202610.1.0/otBannerSdk.js
+      141.5 ms  istry.api.cnn.io/bundles/fave/boltPlayer-6e360a3f/boltPlayer

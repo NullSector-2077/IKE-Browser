@@ -1,0 +1,9 @@
+12:37:10 137:balanced:off
+12:41:24 137:maximum:off
+12:45:38 136:maximum:off
+12:49:54 main:maximum:off
+12:54:15 137:maximum:on
+12:59:21 136:maximum:on
+13:04:48 main:maximum:on
+13:07:18 main:maximum:on
+13:12:42 DONE

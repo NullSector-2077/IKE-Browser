@@ -421,6 +421,30 @@
     if (kept.size >= 20000) kept.clear();
     kept.add(url);
   }
+  // The engine's own downloads (the pictures it judges and their first bytes, other sites'
+  // style sheets, icon files): at most NET_MAX at a time, each at a low priority, the rest
+  // waiting their turn. The speed study of 1.1.37: on a site's first visit (an empty cache)
+  // the engine asked at once for every picture its rules name, about 230 on Speedometer 3.1,
+  // competing with the page's own requests (the run half as long again, and a page's own
+  // requests could fail). They come from the cache as before when the page has loaded them;
+  // a slot is given back after 10 s whatever the answer, so one that never answers stops nothing.
+  var NET_MAX = 4, netBusy = 0, netQueue = [];
+  function netFetch(url, opts, read) {
+    return new Promise(function (ok, no) {
+      netQueue.push(function () {
+        var o = { priority: 'low' }, freed = false;
+        for (var k in opts) o[k] = opts[k];
+        var free = function () { if (freed) return; freed = true; netBusy--; netNext(); };
+        netBusy++;
+        setTimeout(free, 10000);
+        fetch(url, o).then(read).then(function (v) { free(); ok(v); }, function (e) { free(); no(e); });
+      });
+      netNext();
+    });
+  }
+  function netNext() {
+    while (netBusy < NET_MAX && netQueue.length) netQueue.shift()();
+  }
   // "logo" as a word in a name (a file, an id, a class): lookAt, picture
   var LOGO_WORD = /(^|[^a-z])(logo|logotype|wordmark|brand)([^a-z]|$)/i;
   function picture(url, done) {
@@ -524,7 +548,7 @@
     // to read it: an <img>, as before.
     if (typeof createImageBitmap !== 'function' || /^data:image\/svg|\.svg(?:[?#]|$)/i.test(url)) viaImage();
     else {
-      fetch(url, { credentials: 'omit', cache: 'force-cache' }).then(function (r) {
+      netFetch(url, { credentials: 'omit', cache: 'force-cache' }, function (r) {
         if (!r.ok || (r.headers.get('content-type') || '').toLowerCase().indexOf('svg') >= 0) throw new Error('img');
         return r.blob();
       }).then(function (blob) {
@@ -546,7 +570,7 @@
     if (bytes) {
       return bytes.arrayBuffer().then(function (b) { return animatedBytes(new Uint8Array(b)); }, function () { return false; });
     }
-    return fetch(url, { credentials: 'omit', cache: 'force-cache' }).then(function (r) {
+    return netFetch(url, { credentials: 'omit', cache: 'force-cache' }, function (r) {
       var type = (r.headers.get('content-type') || '').toLowerCase();
       if (!r.ok || /^(?:image\/(?:jpeg|svg)|text\/)/.test(type)) return false;
       return r.arrayBuffer().then(function (b) { return animatedBytes(new Uint8Array(b)); });
@@ -831,6 +855,7 @@
   // declaration before (never mapped twice)
   function items(st, base, again, keep, mine, selector) {
     var out = [], shorts = false, v, icon;
+    out.was = {};
     function isIcon() { if (icon === undefined) icon = iconRule(st, selector); return icon; }
     var mark;
     function isMark() { if (mark === undefined) mark = markRule(st, selector); return mark; }
@@ -851,7 +876,10 @@
           if (v.indexOf('url(') >= 0) {
             var pic = mapImage(v.trim(), base, again);
             if (pic.value) out.push([n, pic.value, st.getPropertyPriority(n)]);
-          } else addText(defineVar(n, v), st.getPropertyPriority(n));
+          } else {
+            out.was[n] = v;                             // the page's own value (inRule's single write)
+            addText(defineVar(n, v), st.getPropertyPriority(n));
+          }
         }
         continue;
       }
@@ -966,8 +994,11 @@
     var again = function () { if (calm(r)) quiet(function () { inRule(r, base); }); };
     var l = items(r.style, base, again, false, mine, function () { return r.selectorText || ''; });
     if (!l.length) return;
+    var many = l.length >= BULK ? together(r, l, mine) : null;
+    if (many) r = many.rule;               // the page's rule, now with its colour variables
     var st = r.style;
     for (var i = 0; i < l.length; i++) {
+      if (many && many.done.has(i)) continue;
       try { mine[l[i][0]] = writeProp(r, st, l[i][0], l[i][1], l[i][2]); } catch (e) {}
     }
     if ((l.icon || l.mark) && mine['background-color'] !== undefined && iconChecks.length < 500 &&
@@ -1377,6 +1408,60 @@
     st.setProperty(n, v, prio || '');
     return (p[2] = st.getPropertyValue(n));
   }
+  // A rule that defines many colour variables (a site's whole palette, repeated in
+  // dozens of its components' rules: the speed study of 1.1.37, The Guardian, about 560
+  // colours in each of 60 rules) had each written with its own setProperty, three
+  // times over (background, text, border): the engine looks a custom property up
+  // through the whole declaration block, which grows with each write, so the cost grew
+  // with the square (114,644 writes, 10 s before the page could paint; adding them with
+  // one cssText is no better, the engine adds them one by one). Such a rule is now made
+  // again once, at its place in its sheet, from its own text with the variables
+  // appended (the last declaration of a name wins, as in the page's own text; the
+  // parser builds it in one pass: 1.3 ms instead of 40 for 1,700 declarations). Only
+  // large blocks (BULK_DECLS), only a plain rule with no rules nested in it; the
+  // undo records are the same as the single writes'.
+  var BULK = 8, BULK_DECLS = 300;
+  function together(r, l, mine) {
+    var st = r.style, parent = r.parentRule || r.parentStyleSheet;
+    if (!parent || !parent.insertRule || (r.cssRules && r.cssRules.length) || r.constructor.name !== 'CSSStyleRule' ||
+        undoMap.has(st)) return null;
+    var idx = [], add = '';
+    for (var i = 0; i < l.length; i++) {
+      var n = l[i][0];
+      if (n.charCodeAt(0) !== 45 || n.charCodeAt(1) !== 45) continue;
+      // the page's own variable (its value read just now) or one of ours, never there before
+      if (n.indexOf('--ike-') !== 0 && l.was[n] === undefined) continue;
+      if (/[;{}!]/.test(l[i][1])) continue;
+      idx.push(i);
+      add += n + ':' + l[i][1] + (l[i][2] ? ' !important' : '') + ';';
+    }
+    if (idx.length < BULK || st.length + idx.length < BULK_DECLS) return null;
+    var list = parent.cssRules, at = -1, fresh;
+    for (var k = 0; k < list.length; k++) if (list[k] === r) { at = k; break; }
+    if (at < 0) return null;
+    try {
+      var text = st.cssText;
+      parent.insertRule(r.selectorText + '{' + text + (text && !/;\s*$/.test(text) ? ';' : '') + add + '}', at);
+      fresh = list[at];
+      if (!fresh || fresh.selectorText !== r.selectorText) throw new Error('bulk');
+      parent.deleteRule(at + 1);
+    } catch (e) {
+      if (fresh && list[at] === fresh && list[at + 1] === r) try { parent.deleteRule(at); } catch (e2) {}
+      return null;
+    }
+    ruleWrote.set(fresh, mine);
+    var rec = { owner: fresh, props: new Map() }, done = new Set();
+    undoMap.set(fresh.style, rec);
+    if (undoMap.size > pruneAt) pruneUndo();
+    for (var j = 0; j < idx.length; j++) {
+      var w = l[idx[j]], name = w[0], was = l.was[name] || '', now = w[1].trim();
+      rec.props.set(name, [was, was ? w[2] || '' : '', now]);
+      mine[name] = now;
+      done.add(idx[j]);
+    }
+    stats.bulk = (stats.bulk || 0) + 1;
+    return { rule: fresh, done: done };
+  }
   function gone(owner) {
     if (owner.nodeType === 1) return !owner.isConnected;
     var sheet = owner.parentStyleSheet;
@@ -1416,6 +1501,8 @@
     dqa('.ike-de-shot').forEach(function (el) { el.classList.remove('ike-de-shot'); });
     dqa('.ike-de-halo').forEach(function (el) { el.classList.remove('ike-de-halo'); });
     dqa('.ike-de-edge').forEach(function (el) { el.classList.remove('ike-de-edge'); });
+    dqa('.ike-de-noinv').forEach(function (el) { el.classList.remove('ike-de-noinv'); });
+    invChecked = new WeakSet();
     haloDone = new WeakSet();
   }
   // --- text laid over a photo --------------------------------------------------
@@ -1753,7 +1840,7 @@
     if (rec.fetching || !node.href) return;
     rec.fetching = true;
     var url = node.href;
-    fetch(url, { credentials: 'omit' }).then(function (r) {
+    netFetch(url, { credentials: 'omit' }, function (r) {
       if (!r.ok) throw new Error('status');
       return r.text();
     }).catch(function () { return viaBrowser(url); }).then(function (text) {
@@ -1835,7 +1922,7 @@
       // the tile of a pattern (a chart's hatched area: a bright white field on the dark page),
       // its lines as lines
       var tile = el.closest && el.closest('pattern');
-      if ((p === 'fill' && largeShape(el)) || tile) {
+      if ((p === 'fill' && (largeShape(el) || labelBox(el, value))) || tile) {
         var kind = p === 'fill' ? 'bg' : 'border';
         var bg = value.indexOf('var(') >= 0 ? useVars(value, kind) : mapValue(value, kind);
         // (what it shows is its attribute, or the attribute as mapped for the other parts that
@@ -1890,6 +1977,33 @@
     var w = el.getAttribute('width') || '', h = el.getAttribute('height') || '';
     if (/%$/.test(w) || /%$/.test(h)) return true;
     return parseFloat(w) >= 120 && parseFloat(h) >= 40;
+  }
+  // the box of a chart's label (a tooltip shown as the mouse moves, a data label with a
+  // background: a path or a rect drawn just before its <text>, as chart libraries draw
+  // them): its fill is the label's background. Mapped as a mark's colour, a dark tooltip
+  // turned light under its text made light (unreadable), a white one stayed white.
+  // Only in a large drawing (a chart): a badge's shape in a small one is plates()'.
+  // (measured only for a box of colour followed by a text; a chart's size once)
+  var chartSize = new WeakMap();
+  function labelBox(el, value) {
+    if (!/^(?:path|rect|polygon)$/.test(el.localName) || /^\s*(?:none|transparent|url\()/i.test(value)) return false;
+    var t = el.nextElementSibling;
+    while (t && t.localName !== 'text') t = t.nextElementSibling;
+    if (!t) return false;
+    var svg = el.ownerSVGElement;
+    while (svg && svg.ownerSVGElement) svg = svg.ownerSVGElement;
+    if (!svg) return false;
+    var large = chartSize.get(svg);
+    if (large === undefined) {
+      var s = svg.getBoundingClientRect();
+      large = s.width > 320 || s.height > 320;
+      if (s.width || s.height) chartSize.set(svg, large);
+    }
+    if (!large) return false;
+    var b = el.getBoundingClientRect(), r = t.getBoundingClientRect();
+    if (!r.width || !r.height) return false;
+    var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    return cx > b.left && cx < b.right && cy > b.top && cy < b.bottom && b.width * b.height > r.width * r.height;
   }
   var editRules = {};
   function editRule(n) {
@@ -2189,7 +2303,7 @@
     if (sprites.size >= 50) return;
     rec = { doc: undefined, waiting: [judge] };
     sprites.set(file, rec);
-    fetch(file, { credentials: 'omit', cache: 'force-cache' }).then(function (r) {
+    netFetch(file, { credentials: 'omit', cache: 'force-cache' }, function (r) {
       if (!r.ok) throw new Error('sprite');
       return r.text();
     }).then(function (text) {
@@ -2220,6 +2334,67 @@
     lookAt(img);
   }
 
+  // --- what the lists invert, when it is a light mark already --------------------
+  // Dark Reader's lists invert some sites' logos and icons, written for the site as it
+  // was drawn then (a dark logo on a light bar). A site that draws the same element light
+  // on its own dark bar got it inverted to black on the dark page (a shop's logo cut from a
+  // sprite: white letters on a navy bar, black with the engine; the speed study of 1.1.37).
+  // An element an invert rule reaches is looked at once (a picture, or the part of a sprite
+  // its box shows): a light drawing on transparency keeps its own colours; anything else
+  // (a dark mark, a light photo or panel) is inverted as the list says. At most 40 a page.
+  var invPlain = '', invChecked = new WeakSet(), invProbe = null;
+  function invertedMarks() {
+    if (!invPlain || off) return;
+    var els;
+    try { els = dqa(invPlain); } catch (e) { return; }
+    for (var i = 0, n = 0; i < els.length && n < 40; i++) {
+      var el = els[i];
+      if (invChecked.has(el)) continue;
+      var r = el.getBoundingClientRect();
+      if (r.width < 4 || r.height < 4) continue;          // not shown yet: looked at again later
+      invChecked.add(el);
+      n++;
+      lightMark(el, r);
+    }
+  }
+  function lightMark(el, r) {
+    var src, sx = 0, sy = 0, w = 0, h = 0;
+    if (el.localName === 'img') src = el.currentSrc || el.src;
+    else {
+      var cs = getComputedStyle(el), m = /^url\("?([^")]+)"?\)$/.exec(cs.backgroundImage);
+      if (!m || !/^auto(?: auto)?$/.test(cs.backgroundSize)) return;
+      var pos = cs.backgroundPosition.split(' ');
+      if (!/^-?[\d.]+px$/.test(pos[0]) || !/^-?[\d.]+px$/.test(pos[1] || '0px')) return;
+      src = m[1];
+      sx = -parseFloat(pos[0]); sy = -parseFloat(pos[1] || '0');
+      w = el.clientWidth || r.width; h = el.clientHeight || r.height;
+    }
+    if (!src || /^data:image\/svg|\.svg(?:[?#]|$)/i.test(src)) return;
+    netFetch(src, { credentials: 'omit', cache: 'force-cache' }, function (resp) {
+      if (!resp.ok) throw new Error('img');
+      return resp.blob();
+    }).then(function (blob) { return createImageBitmap(blob); }).then(function (bmp) {
+      if (off || !el.isConnected) { bmp.close(); return; }
+      if (!w) { w = bmp.width; h = bmp.height; sx = sy = 0; }
+      var cw = Math.max(1, Math.min(64, Math.round(w))), ch = Math.max(1, Math.min(64, Math.round(h * cw / w)));
+      if (!invProbe) invProbe = new OffscreenCanvas(64, 64).getContext('2d', { willReadFrequently: true });
+      invProbe.clearRect(0, 0, 64, 64);
+      invProbe.drawImage(bmp, sx, sy, w, h, 0, 0, cw, ch);
+      bmp.close();
+      var d = invProbe.getImageData(0, 0, cw, ch).data, clear = 0, n = 0, sum = 0;
+      for (var i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 30) { clear++; continue; }
+        n++;
+        sum += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
+      }
+      // a light drawing (letters, a mark) on transparency: light enough on the dark page as it is
+      if (n >= 0.03 * cw * ch && clear >= 0.15 * cw * ch && sum / n >= 0.6) {
+        el.classList.add('ike-de-noinv');
+        stats.noinv = (stats.noinv || 0) + 1;
+      }
+    }).catch(function () {});
+  }
+
   // --- the base sheet and the site's fix (Dark Reader's list) -----------------
   var csp = false, baseSheet = null;
   function adopt(root, sheet) {
@@ -2234,15 +2409,23 @@
       ':where(input,textarea,select,button){color:' + FGHEX + '}:where(a:any-link){color:' + LINK + '}' +
       '::selection{background-color:' + SELECTION + '!important;color:' + FGHEX + '!important}' +
       // an SVG drawn with no colour at all is black (the browser's default: sites'
-      // icons, black on the dark page): the text's colour, below any the page gives
-      ':where(svg:not([fill])){fill:currentColor}' +
+      // icons, black on the dark page): the text's colour, below any the page gives.
+      // Given to the root and inherited (as the keyword: each part takes its own text's
+      // colour), never to the svg itself: a fill the page gives the svg's box (a level's
+      // badge: span{color:<the level's colour>;fill:#fff}, a white number on a hexagon of
+      // that colour) still reaches the drawing; on the svg the number took the
+      // hexagon's colour and could not be read
+      ':where(:root:not([fill])){fill:currentColor}' +
       '.ike-de-edge:not(:focus-visible){outline:1px solid rgba(255,255,255,.28)!important;outline-offset:-1px!important}' +
       (LOOK.pictures ? ':where(img,video):not(.ike-de-lift){filter:brightness(' + (100 - LOOK.pictures) + '%)}' : '');
     // one selector the engine cannot read would void the whole list: each is checked
-    var inv = (fix.invert || []).filter(function (sel) {
+    var invList = (fix.invert || []).filter(function (sel) {
       try { dq(sel); return true; } catch (e) { return false; }
-    }).join(',');
+    }), inv = invList.join(',');
     if (inv) t += inv + '{filter:invert(100%) hue-rotate(180deg)!important}';
+    // what an invert rule reaches that is a light mark already: kept as it is (invertedMarks)
+    invPlain = invList.filter(function (sel) { return sel.indexOf('::') < 0 && !/:(?:before|after)\b/.test(sel); }).join(',');
+    if (invPlain) t += ':is(' + invPlain + ').ike-de-noinv{filter:none!important}';
     if (fix.css) {
       t += fix.css.replace(/var\(--darkreader-neutral-background\)/g, BGHEX)
         .replace(/var\(--darkreader-neutral-text\)/g, FGHEX)
@@ -2636,6 +2819,7 @@
       coverSheet = coverRule = null;
     }
     checkIcons();
+    invertedMarks();
     mo.takeRecords();
     stats.ms += performance.now() - t0;
     // CSS-in-JS and components that start late: looked at again a few times
@@ -2653,7 +2837,7 @@
       if (t === 1500) scanRoots();
       grown(true);
       animations();
-      if (full) { checkIcons(); halos(true); } else stats.checksSkipped = (stats.checksSkipped || 0) + 1;
+      if (full) { checkIcons(); halos(true); invertedMarks(); } else stats.checksSkipped = (stats.checksSkipped || 0) + 1;
     }); }, t); });
     // pictures that arrive later (as the page is scrolled): their captions too
     _listen.call(document, 'load', function (e) { if (e.target && e.target.localName === 'img') halosLater(); }, true);
