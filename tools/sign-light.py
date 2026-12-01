@@ -9,18 +9,18 @@ Italian, from programs, never from an AI. It compares main with the last publish
   - a new download from outside (a new component in components.json or a new place one comes from, a
     new address in the package recipe, a new Rust library or one from a git repository);
   - key, password or signing code touched (SIGNING below);
-  - a protection weaker, or a new host contacted by itself, in "Nothing gets worse"
-    (tools/no-regression.py) run between the last published release and main (release-ready.yml,
-    job "measure"; its report.json is read here);
 - 🟡 yellow: reserved files (tier B of tools/fix-guard.py, and the package recipe or the minimum
-  system beyond the version number), each with its pull request, who asked and when; a protection
-  that changed with a person's acceptance (the allowlist); a comparison that could not be made;
+  system beyond the version number), each with its pull request, who asked and when; a comparison
+  that could not be made;
 - 🟢 green: nothing of the above.
 
 The rule for signing (ROADMAP.md, "The signing's security plan"): a red, or a yellow the owner does
-not remember asking for, means do not sign.
+not remember asking for, means do not sign. A weaker protection is not measured again here: every
+pull request already passed "Nothing gets worse" against main before it merged (the owner chose the
+light without a second, heavy measure, 2026-12-01), and what it accepted by evidence is listed in the
+notice (tools/release-notice.py).
 
-    sign-light.py --repo-dir DIR --base TAG [--head REV] [--report report.json] [--json OUT]
+    sign-light.py --repo-dir DIR --base TAG [--head REV] [--json OUT]
 """
 
 import argparse
@@ -176,30 +176,6 @@ def static_findings(repo, base, head="HEAD"):
     return out
 
 
-def report_findings(report):
-    """What "Nothing gets worse" between the last published release and main found (its report.json);
-    None means the comparison was not made."""
-    if report is None:
-        return [finding(YELLOW, "Il confronto \"niente peggiora\" con l'ultima versione pubblicata non è stato fatto "
-                                "(o il suo risultato non si legge): nessun programma ha misurato le protezioni.")]
-    out = []
-    for r in report.get("worse") or ():
-        out.append(finding(RED, "Una protezione è più debole che nell'ultima versione pubblicata: `%s` (dettaglio "
-                                "tecnico, in inglese: %s)." % (r.get("key"), str(r.get("detail") or "")[:160])))
-    for r in report.get("evidence") or ():
-        if r.get("passed_by") == "registry" or r.get("section") == "network":
-            out.append(finding(RED, "I.K.E. contatta da solo un indirizzo nuovo: `%s` (dettaglio tecnico, in "
-                                    "inglese: %s)." % (r.get("key"), str(r.get("detail") or r.get("why") or "")[:160])))
-    for r in report.get("accepted") or ():
-        out.append(finding(YELLOW, "Una protezione cambiata, accettata da una persona: `%s` (il motivo scritto da "
-                                   "chi l'ha accettata: %s)." % (r.get("key"), str(r.get("why") or "")[:160])))
-    errors = report.get("errors") or []
-    if errors:
-        out.append(finding(YELLOW, "Il confronto con l'ultima versione pubblicata non è completo (errori dei "
-                                   "programmi, in inglese: %s)." % "; ".join(str(e)[:120] for e in errors[:3])))
-    return out
-
-
 def change_findings(changes):
     """The reserved files of each merged pull request (tools/release-notice.py change_of), with who asked."""
     out = []
@@ -259,24 +235,14 @@ def banner(findings):
         out += ["> - %s" % f["text"] for f in yellows[:MAX_SHOWN]]
     else:
         out += ["> [!TIP]", "> **🟢 Firma tranquilla.** Nessun programma ha trovato file riservati, indirizzi o download "
-                "nuovi, codice di firma, chiavi o password toccati, o protezioni più deboli."]
+                "nuovi, o codice di firma, chiavi o password toccati."]
     if lit == RED and yellows:
         out += ["", "🟡 Anche da guardare:", ""] + ["- %s" % f["text"] for f in yellows[:MAX_SHOWN]]
     out += ["", RULE, ""]
     return out
 
 
-def read_report(path):
-    if not path:
-        return None
-    try:
-        data = json.loads(Path(path).read_text("utf-8"))
-    except (OSError, ValueError):
-        return None
-    return data if isinstance(data, dict) and "verdict" in data else None
-
-
-def decide(repo_dir, base, head="HEAD", report_path=None, changes=()):
+def decide(repo_dir, base, head="HEAD", changes=()):
     """Every finding; a part that cannot be read is a yellow, never a green."""
     found = []
     if not base:
@@ -287,7 +253,6 @@ def decide(repo_dir, base, head="HEAD", report_path=None, changes=()):
             found += static_findings(repo_dir, base, head)
         except RuntimeError as e:
             found.append(finding(YELLOW, "Il confronto del codice con %s non è stato fatto (%s)." % (base, str(e)[:120])))
-    found += report_findings(read_report(report_path))
     found += change_findings(changes)
     return found
 
@@ -297,11 +262,10 @@ def main(argv=None):
     ap.add_argument("--repo-dir", default=".")
     ap.add_argument("--base", required=True, help="the last published release's tag")
     ap.add_argument("--head", default="HEAD")
-    ap.add_argument("--report", help="report.json of tools/no-regression.py check, the release against main")
     ap.add_argument("--version", default="?")
     ap.add_argument("--json")
     a = ap.parse_args(argv)
-    found = decide(a.repo_dir, a.base, a.head, a.report)
+    found = decide(a.repo_dir, a.base, a.head)
     result = {"light": light(found), "title": title(a.version, found), "findings": found}
     if a.json:
         Path(a.json).write_text(json.dumps(result, indent=1, ensure_ascii=False) + "\n", "utf-8")

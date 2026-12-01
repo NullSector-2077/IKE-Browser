@@ -30,7 +30,7 @@ yet it lists every change merged since the last published version:
 Above all of it, since 2026-11-30 (the owner's security plan, point 1), the **traffic light** of
 tools/sign-light.py: 🔴 do not sign (in the title too, in capitals), 🟡 reserved files with who asked
 and when, 🟢 sign without worry; decided by programs against the last published release, never by an
-AI (--repo-dir, --report, --title-out).
+AI (--repo-dir, --title-out).
 
 GET calls only. What cannot be read is said as "non letto", never left out or guessed. An AUTOMAT drill
 (tools/automat-drill.py) is never listed: it never merges, and it is no update being retried.
@@ -381,7 +381,6 @@ def main(argv=None):
     ap.add_argument("--out", required=True)
     ap.add_argument("--repo-dir", help="main's checkout with its history and tags: the traffic light compares it "
                                        "with the last published release (tools/sign-light.py)")
-    ap.add_argument("--report", help="report.json of \"Nothing gets worse\", the last published release against main")
     ap.add_argument("--title-out", help="where the title goes (the mail's subject), with the traffic light's dot")
     a = ap.parse_args(argv)
     if not re.fullmatch(r"\d+\.\d+\.\d+", a.version):
@@ -391,7 +390,7 @@ def main(argv=None):
     light = None
     if a.repo_dir:
         sl = _tool("sign-light")
-        light = sl.decide(a.repo_dir, info.get("last") or "", "HEAD", a.report, info.get("changes"))
+        light = sl.decide(a.repo_dir, info.get("last") or "", "HEAD", info.get("changes"))
         if a.title_out:
             Path(a.title_out).write_text(sl.title(a.version, light, READY) + "\n", "utf-8")
         print("the traffic light: %s, %d findings" % (sl.light(light), len(light)))

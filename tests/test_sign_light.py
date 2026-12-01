@@ -1,7 +1,7 @@
 """The traffic light of the signing notice (the owner's security plan, point 1, 2026-11-30;
-tools/sign-light.py): red for a new host, a new download, key, password or signing code touched and a
-protection weaker; yellow for reserved files with who asked, and for what could not be measured;
-green otherwise. Programs decide, never an AI; the title (the mail's subject) says it."""
+tools/sign-light.py): red for a new host, a new download, key, password or signing code touched;
+yellow for reserved files with who asked, and for what could not be read; green otherwise. Programs
+decide, never an AI; the title (the mail's subject) says it. No second, heavy measure (2026-12-01)."""
 
 import importlib.util
 import json
@@ -23,7 +23,6 @@ def load(name):
 
 sl = load("sign-light")
 notice = load("release-notice")
-CLEAN = {"verdict": "pass", "errors": [], "worse": [], "evidence": [], "accepted": []}
 
 
 def _git(repo, *args):
@@ -82,7 +81,7 @@ def test_an_ordinary_release_is_green(tmp_path):
                      "ike/__init__.py": BASE["ike/__init__.py"].replace('"1.0.0"', '"1.0.1"'),
                      # a host the release already had, and a page that is not remote, are no news
                      "ike/newtab.py": 'A = "https://github.com/o/r"\nB = "http://localhost:8080/"\n'})
-    found = sl.static_findings(repo, "v1.0.0", "HEAD") + sl.report_findings(CLEAN)
+    found = sl.decide(repo, "v1.0.0", "HEAD")
     assert found == []
     assert sl.light(found) == "green"
     assert sl.title("1.0.1", found).startswith("🟢 LA RELEASE E' PRONTA DA FIRMARE: I.K.E. 1.0.1")
@@ -127,21 +126,6 @@ def test_the_recipe_beyond_its_version_is_yellow_with_its_pull_request(tmp_path)
     assert any("`ike/__init__.py`" in f["text"] and "#13" in f["text"] for f in found), found
 
 
-def test_what_nothing_gets_worse_found_against_the_release():
-    rows = dict(CLEAN, verdict="fail", worse=[{"key": "fingerprint/canvas", "detail": "the real value"}],
-                evidence=[{"key": "network/hosts", "section": "network", "passed_by": "registry",
-                           "detail": "new.example.org"}],
-                accepted=[{"key": "blocking/x", "why": "the owner's choice"}])
-    found = sl.report_findings(rows)
-    texts = " ".join(f["text"] for f in found)
-    assert "fingerprint/canvas" in texts and "contatta da solo" in texts and "accettata da una persona" in texts
-    assert [f["level"] for f in found] == ["red", "red", "yellow"]
-    # not measured, or not complete: never green
-    assert _levels(sl.report_findings(None)) == ["yellow"]
-    assert _levels(sl.report_findings(dict(CLEAN, errors=["main, network: timeout"]))) == ["yellow"]
-    assert sl.read_report("/nonexistent/report.json") is None
-
-
 def test_reserved_files_say_who_asked_and_when():
     change = {"n": 288, "title": "1.1.37", "tier_b": [".github/workflows/arch.yml"], "asked": "il proprietario",
               "opened_by": "someone", "merged_at": "2026-11-30T23:00:00Z"}
@@ -155,8 +139,8 @@ def test_reserved_files_say_who_asked_and_when():
 
 def test_a_part_that_cannot_be_read_is_yellow(tmp_path):
     repo = _repo(tmp_path, BASE)
-    assert _levels(sl.decide(repo, "", "HEAD", None)) == ["yellow"]                 # no published release
-    assert _levels(sl.decide(repo, "v9.9.9", "HEAD", None)) == ["yellow"]           # a tag git does not have
+    assert _levels(sl.decide(repo, "", "HEAD")) == ["yellow"]                       # no published release
+    assert _levels(sl.decide(repo, "v9.9.9", "HEAD")) == ["yellow"]                 # a tag git does not have
 
 
 def test_the_notice_starts_with_the_light(tmp_path):
@@ -172,10 +156,9 @@ def test_the_notice_starts_with_the_light(tmp_path):
 
 def test_the_workflows_carry_the_light():
     rr = (WORKFLOWS / "release-ready.yml").read_text()
-    # the measure: main's tool, the release as the base, main as the candidate, before the notice
-    assert "tools/no-regression.py check --base-repo \"$where\" --candidate-repo ." in rr
-    assert rr.index("\n  measure:\n") < rr.index("\n  tell:\n") and "needs: measure" in rr
-    assert '--repo-dir . --report "$RUNNER_TEMP/sign-light/report.json"' in rr and "--title-out" in rr
+    # no second, heavy measure (the owner, 2026-12-01): the history and the light, nothing more
+    assert "no-regression.py" not in rr and "ike-test-env" not in rr and "fetch-depth: 0" in rr
+    assert '--repo-dir . --title-out "$body.title"' in rr
     assert 'contains(\\"FIRMARE\\")' in rr                     # a notice whose title has a dot is still found
     af = (WORKFLOWS / "autofix.yml").read_text()
     assert 'title="🔴 SICUREZZA: UN PROBLEMA SENZA UNA CORREZIONE SICURA ($WORKFLOW)"' in af
