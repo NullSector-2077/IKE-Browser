@@ -901,6 +901,9 @@ or releases anything. What is pending is read from GitHub, as the automatic fix'
 a filter lists' analysis of one day that ended with nothing published (no branch left: the ledger made it
 "needs a person") is not pending work. Without that, the first run (2026-12-01) found every background run
 paused by two finished lists analyses, and a new one each day would have kept it so.
+Since the same day no AI analysis of the filter lists is started at all (the owner: I.K.E. downloads
+the lists by itself, the analysis is of no use; `MAX_LIST_WORK = 0` in `tools/ai-work.py`): their
+findings stay in the ledger as found, and nothing else happens.
 
 ### The AUTOMAT drill (2026-11-23)
 
