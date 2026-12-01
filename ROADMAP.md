@@ -403,7 +403,7 @@ are agreed with the project owner; do not reopen them without asking.
   2. **The owner first.** The rollout of 24 hours (`make-release.py`, `ike/updater.py`) starts at once
      for its first share; it should start after a day, while the owner takes it at once with "Check for
      updates" (which already skips the wait).
-  3. **The AIs never obey outside text, everywhere.** Already so in `ai-review.py`, `upstream-diff.py`,
+  3. **The AIs never obey outside text, everywhere: done** (the failure, its logs and a refusal reach `autofix-agent.py` and `autofix-reserve.py` between marks made from the text's own hash, `tests/test_ai_outside_text.py`). Already so in `ai-review.py`, `upstream-diff.py`,
      the memory and the rules (`.github/autofix/prompt.md`); left: the failure and its logs in
      `autofix-agent.py` and `autofix-reserve.py`, between marks as in `ai-review.py`.
   4. **uBlock Origin and Dark Reader from published releases only**, checked against their tags, not
