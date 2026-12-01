@@ -1,40 +1,5 @@
 {
  "days": {
-  "2026-11-23": {
-   "answered": 4,
-   "no_provider": 0,
-   "providers": {
-    "OpenRouter": {
-     "by": {
-      "automation/update/drill-qt": {
-       "requests": 6,
-       "tokens": 227703
-      }
-     },
-     "observed": {},
-     "requests": 6,
-     "spent": "",
-     "tokens": 227703
-    },
-    "Z.AI": {
-     "by": {
-      "automation/update/drill-qt": {
-       "requests": 5,
-       "tokens": 67882
-      },
-      "automation/update/lists-2026-11-22": {
-       "requests": 1,
-       "tokens": 22975
-      }
-     },
-     "observed": {},
-     "requests": 6,
-     "spent": "429: the quota of the day (it says so)",
-     "tokens": 90857
-    }
-   },
-   "runs": 4
-  },
   "2026-11-24": {
    "answered": 11,
    "no_provider": 1,
@@ -713,6 +678,96 @@
    "unasked": {
     "automation/update/drill-qt": 14
    }
+  },
+  "2026-12-01": {
+   "answered": 1,
+   "answered_for": {
+    "automation/autofix-main": 1
+   },
+   "no_provider": 0,
+   "providers": {
+    "Groq": {
+     "by": {
+      "automation/autofix-main": {
+       "requests": 6,
+       "tokens": 30341
+      }
+     },
+     "classes": {
+      "2": {
+       "requests": 6,
+       "tokens": 30341
+      }
+     },
+     "observed": {
+      "requests": {
+       "at": 1796094156,
+       "limit": 1000,
+       "mark": 6,
+       "model": "qwen/qwen3.8-27b",
+       "remaining": 998,
+       "reset": 173,
+       "window": "day"
+      },
+      "tokens": {
+       "at": 1796094156,
+       "limit": 8000,
+       "mark": 30341,
+       "model": "qwen/qwen3.8-27b",
+       "remaining": 8000,
+       "reset": 1,
+       "window": "minute"
+      }
+     },
+     "requests": 6,
+     "spent": "",
+     "tokens": 30341
+    },
+    "OpenRouter": {
+     "account": "free",
+     "by": {
+      "automation/autofix-main": {
+       "requests": 3,
+       "tokens": 107254
+      }
+     },
+     "classes": {
+      "2": {
+       "requests": 3,
+       "tokens": 107254
+      }
+     },
+     "observed": {
+      "requests": {
+       "limit": 50,
+       "mark": 3,
+       "window": "day"
+      }
+     },
+     "requests": 3,
+     "spent": "",
+     "tokens": 107254
+    },
+    "Z.AI": {
+     "by": {
+      "automation/autofix-main": {
+       "requests": 7,
+       "tokens": 138402
+      }
+     },
+     "classes": {
+      "2": {
+       "requests": 7,
+       "tokens": 138402
+      }
+     },
+     "observed": {},
+     "requests": 7,
+     "spent": "",
+     "tokens": 138402
+    }
+   },
+   "runs": 1
   }
  },
  "schema": 1
