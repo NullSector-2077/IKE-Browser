@@ -289,10 +289,12 @@ def theme_svg(name, sizes=("22", "24", "symbolic", "32", "16")):
 
 
 # 1.1.34 (the owner): where KDE's Breeze has a drawing in colour that means the same thing as the
-# one-colour icon I.K.E. asks for, the menus, the settings and the panels show it, as KDE's own
-# settings and menus do; the toolbar keeps the one-colour ones (KDE's toolbars are, in Dolphin
-# too: plain()). Only with KDE's Breeze theme (another theme's drawings are not checked) and only
-# where no shipped set was chosen. name asked for: (Breeze's name, True where Breeze draws it in
+# one-colour icon I.K.E. asks for, it was shown in the menus, the settings and the panels.
+# 1.1.38 (the owner): only the Settings' list of pages and the options' ⓘ keep them (with
+# icons.coloured(), as KDE's System Settings and Falkon's preferences); every other icon, menus,
+# panels and toolbar, is Breeze's one-colour drawing, with KDE's own names where Falkon uses them.
+# Only with KDE's Breeze theme (another theme's drawings are not checked) and only where no shipped
+# set was chosen. name asked for: (Breeze's name, True where Breeze draws it in
 # colour only at its larger sizes, 32 px and up: drawn from those, made smaller)
 COLOURED = {
     "configure": ("preferences-system", False),
@@ -319,6 +321,20 @@ COLOURED = {
     "weather-few-clouds-symbolic": ("weather-few-clouds", True),
 }
 _plain = 0           # > 0: inside plain(), the toolbar's one-colour icons
+_colour = 0          # > 0: inside coloured(), the Settings' list of pages (1.1.38)
+
+
+class coloured:
+    """with icons.coloured(): the icons asked for inside may be Breeze's coloured ones (COLOURED):
+    the Settings' list of pages only (1.1.38, the owner); everywhere else the one-colour ones."""
+
+    def __enter__(self):
+        global _colour
+        _colour += 1
+
+    def __exit__(self, *exc):
+        global _colour
+        _colour -= 1
 
 
 class plain:
@@ -351,7 +367,8 @@ def _from_large(ic):
 def _coloured(name):
     """Breeze's coloured icon for name (COLOURED), or None."""
     entry = COLOURED.get(name)
-    if entry is None or _plain or _set is not None or not QIcon.themeName().lower().startswith("breeze"):
+    if (entry is None or not _colour or _plain or _set is not None
+            or not QIcon.themeName().lower().startswith("breeze")):
         return None
     kde, large = entry
     ic = _from_theme(kde)
@@ -373,7 +390,7 @@ def themed(names, standard=None):
     if isinstance(names, str):
         names = (names,)
     names = tuple(names)
-    key = (names, standard, _set, QIcon.themeName(), QIcon.fallbackThemeName(), bool(_plain))
+    key = (names, standard, _set, QIcon.themeName(), QIcon.fallbackThemeName(), bool(_plain), bool(_colour))
     got = _found.get(key)
     if got is not None:
         seen[names] = got[1]
@@ -385,6 +402,26 @@ def themed(names, standard=None):
     return ic
 
 
+# the names Breeze draws in one colour at 16 and 22 px but in colour at 24, 32 px and up (measured on
+# breeze-icons 6.32): a scaled screen's menus and the toolbar asked for those sizes
+ONE_COLOUR = frozenset(("globe", "go-home", "camera-photo", "folder-locked", "window-duplicate"))
+
+
+def _one_colour(name):
+    """Breeze's "-symbolic" form of name (1.1.38, the owner: Breeze's one-colour icons everywhere but
+    the Settings' list of pages), for the names of ONE_COLOUR only: at 16 and 22 px it is the same
+    drawing (a link to it), at the larger sizes it stays one colour. Not for every name: some of
+    Breeze's "-symbolic" forms are other drawings (system-shutdown's is light grey). Only with
+    KDE's Breeze theme, outside coloured(), where no shipped set was chosen."""
+    if (name not in ONE_COLOUR or _colour or _set is not None
+            or not QIcon.themeName().lower().startswith("breeze")):
+        return None
+    ic = QIcon.fromTheme(name + "-symbolic")
+    if ic.isNull() or ic.name() != name + "-symbolic":
+        return None
+    return ic
+
+
 def _themed(names, standard):
     if _set is not None:
         for name in names:
@@ -393,6 +430,10 @@ def _themed(names, standard):
                 seen[names] = ("set", name)
                 return ic
     for name in names:
+        one = _one_colour(name)
+        if one is not None:
+            seen[names] = ("theme", name)
+            return one
         ic = _from_theme(name)
         if not ic.isNull():
             coloured = _coloured(name)

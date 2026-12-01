@@ -182,7 +182,7 @@ class EnginePanel(QWidget):
 
         # 1. the engine's name and its moon, dark mode for every site
         head, self.head_icon, self.title = title_row(
-            self, _icon(("weather-clear-night", "weather-clear-night-symbolic")), T("I.K.E. Dark Engine"))
+            self, _icon(("weather-clear-night-symbolic", "weather-clear-night")), T("I.K.E. Dark Engine"))
         self.master = Switch(self)
         self.master.setToolTip(T("On everywhere"))
         self.master.setAccessibleName(T("On everywhere"))

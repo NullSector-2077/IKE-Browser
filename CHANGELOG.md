@@ -86,6 +86,13 @@ seconds longer.
   slightly rounded corners, as I.K.E.'s other small bubbles; it was Qt's own,
   pale yellow with square corners on every desktop. It opens and closes as
   before (a click, Space or Enter; Esc or a click closes it).
+- **Breeze's icons as KDE's own browser uses them** (the owner: "as Falkon"):
+  where Breeze has a one-colour drawing for a menu or toolbar entry, I.K.E.
+  now takes it instead of a colourful one (export as PDF, page source,
+  close tab, recently closed tabs, the screenshot camera, the night and
+  weather pictures, the extensions' list), and Quit is Breeze's
+  application-exit, as in Falkon. The Settings sidebar and the ⓘ next to an
+  option keep their colours. Other icon themes are unchanged.
 - **The K of the name under the logo turns clean**: the turning copy of the K
   took a sliver of the "o" next to it, which turned with it as a thin light
   line at its sides.
