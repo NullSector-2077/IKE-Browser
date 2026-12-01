@@ -831,6 +831,7 @@
   // declaration before (never mapped twice)
   function items(st, base, again, keep, mine, selector) {
     var out = [], shorts = false, v, icon;
+    out.was = {};
     function isIcon() { if (icon === undefined) icon = iconRule(st, selector); return icon; }
     var mark;
     function isMark() { if (mark === undefined) mark = markRule(st, selector); return mark; }
@@ -851,7 +852,10 @@
           if (v.indexOf('url(') >= 0) {
             var pic = mapImage(v.trim(), base, again);
             if (pic.value) out.push([n, pic.value, st.getPropertyPriority(n)]);
-          } else addText(defineVar(n, v), st.getPropertyPriority(n));
+          } else {
+            out.was[n] = v;                             // the page's own value (inRule's single write)
+            addText(defineVar(n, v), st.getPropertyPriority(n));
+          }
         }
         continue;
       }
@@ -966,8 +970,11 @@
     var again = function () { if (calm(r)) quiet(function () { inRule(r, base); }); };
     var l = items(r.style, base, again, false, mine, function () { return r.selectorText || ''; });
     if (!l.length) return;
+    var many = l.length >= BULK ? together(r, l, mine) : null;
+    if (many) r = many.rule;               // the page's rule, now with its colour variables
     var st = r.style;
     for (var i = 0; i < l.length; i++) {
+      if (many && many.done.has(i)) continue;
       try { mine[l[i][0]] = writeProp(r, st, l[i][0], l[i][1], l[i][2]); } catch (e) {}
     }
     if ((l.icon || l.mark) && mine['background-color'] !== undefined && iconChecks.length < 500 &&
@@ -1376,6 +1383,60 @@
     }
     st.setProperty(n, v, prio || '');
     return (p[2] = st.getPropertyValue(n));
+  }
+  // A rule that defines many colour variables (a site's whole palette, repeated in
+  // dozens of its components' rules: the speed study of 1.1.37, The Guardian, about 560
+  // colours in each of 60 rules) had each written with its own setProperty, three
+  // times over (background, text, border): the engine looks a custom property up
+  // through the whole declaration block, which grows with each write, so the cost grew
+  // with the square (114,644 writes, 10 s before the page could paint; adding them with
+  // one cssText is no better, the engine adds them one by one). Such a rule is now made
+  // again once, at its place in its sheet, from its own text with the variables
+  // appended (the last declaration of a name wins, as in the page's own text; the
+  // parser builds it in one pass: 1.3 ms instead of 40 for 1,700 declarations). Only
+  // large blocks (BULK_DECLS), only a plain rule with no rules nested in it; the
+  // undo records are the same as the single writes'.
+  var BULK = 8, BULK_DECLS = 300;
+  function together(r, l, mine) {
+    var st = r.style, parent = r.parentRule || r.parentStyleSheet;
+    if (!parent || !parent.insertRule || (r.cssRules && r.cssRules.length) || r.constructor.name !== 'CSSStyleRule' ||
+        undoMap.has(st)) return null;
+    var idx = [], add = '';
+    for (var i = 0; i < l.length; i++) {
+      var n = l[i][0];
+      if (n.charCodeAt(0) !== 45 || n.charCodeAt(1) !== 45) continue;
+      // the page's own variable (its value read just now) or one of ours, never there before
+      if (n.indexOf('--ike-') !== 0 && l.was[n] === undefined) continue;
+      if (/[;{}!]/.test(l[i][1])) continue;
+      idx.push(i);
+      add += n + ':' + l[i][1] + (l[i][2] ? ' !important' : '') + ';';
+    }
+    if (idx.length < BULK || st.length + idx.length < BULK_DECLS) return null;
+    var list = parent.cssRules, at = -1, fresh;
+    for (var k = 0; k < list.length; k++) if (list[k] === r) { at = k; break; }
+    if (at < 0) return null;
+    try {
+      var text = st.cssText;
+      parent.insertRule(r.selectorText + '{' + text + (text && !/;\s*$/.test(text) ? ';' : '') + add + '}', at);
+      fresh = list[at];
+      if (!fresh || fresh.selectorText !== r.selectorText) throw new Error('bulk');
+      parent.deleteRule(at + 1);
+    } catch (e) {
+      if (fresh && list[at] === fresh && list[at + 1] === r) try { parent.deleteRule(at); } catch (e2) {}
+      return null;
+    }
+    ruleWrote.set(fresh, mine);
+    var rec = { owner: fresh, props: new Map() }, done = new Set();
+    undoMap.set(fresh.style, rec);
+    if (undoMap.size > pruneAt) pruneUndo();
+    for (var j = 0; j < idx.length; j++) {
+      var w = l[idx[j]], name = w[0], was = l.was[name] || '', now = w[1].trim();
+      rec.props.set(name, [was, was ? w[2] || '' : '', now]);
+      mine[name] = now;
+      done.add(idx[j]);
+    }
+    stats.bulk = (stats.bulk || 0) + 1;
+    return { rule: fresh, done: done };
   }
   function gone(owner) {
     if (owner.nodeType === 1) return !owner.isConnected;
