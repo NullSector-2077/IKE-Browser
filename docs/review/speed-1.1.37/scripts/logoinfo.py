@@ -1,7 +1,11 @@
 """The top-left logo of a page: its element, how it is drawn, its colours. usage: logoinfo.py PORT URL"""
-import json, sys, time
+import json
+import sys
+import time
+
 sys.path.insert(0, "/opt/audit/bin")
 import cdp
+
 pg = cdp.Page(int(sys.argv[1]), timeout=90)
 pg.call("Page.enable")
 pg.call("Page.navigate", url=sys.argv[2]); time.sleep(12)
@@ -16,4 +20,5 @@ for x in json.loads(pg.eval(JS)):
     print(x)
 shot = pg.call("Page.captureScreenshot", format="png", clip={"x": 0, "y": 0, "width": 420, "height": 120, "scale": 1})
 import base64
+
 open(sys.argv[3], "wb").write(base64.b64decode(shot["data"]))

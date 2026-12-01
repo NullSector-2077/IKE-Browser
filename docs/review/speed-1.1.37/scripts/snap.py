@@ -1,7 +1,11 @@
 """Save pages as rendered (outerHTML, scripts removed, a <base>): snap.py PORT OUTDIR name=url ..."""
-import json, re, sys, time
+import re
+import sys
+import time
+
 sys.path.insert(0, "/opt/audit/bin")
 import cdp
+
 pg = cdp.Page(int(sys.argv[1]), timeout=90)
 pg.call("Page.enable")
 for a in sys.argv[3:]:

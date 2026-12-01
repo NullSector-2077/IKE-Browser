@@ -1,8 +1,13 @@
 """Sites with invert rules in Dark Reader's lists: which elements the rule reaches, which the engine spares
 (a light mark already), and a picture of the page's top. usage: invsweep.py PORT OUTDIR URL..."""
-import base64, json, sys, time
+import base64
+import json
+import sys
+import time
+
 sys.path.insert(0, "/opt/audit/bin")
 import cdp
+
 pg = cdp.Page(int(sys.argv[1]), timeout=90)
 pg.call("Page.enable")
 out = sys.argv[2]
