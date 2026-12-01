@@ -1383,7 +1383,12 @@ its `version` and `lists_date`). They are kept current two ways:
 
 - **by the browser itself, every day** (since 1.1.27, `ike/darklists.py`): it
   fetches the three files from Dark Reader's repository and uses them when
-  they pass its checks;
+  they pass its checks. Since 2026-12-01 only from a published release (the
+  owner's security plan, point 4): the version `package.json` names on Dark
+  Reader's `main` (raised when it releases), read at its tag
+  (`refs/tags/vX.Y.Z`, never a branch), never older than the copy I.K.E. came
+  with or than the release fetched before, and not downloaded again while it
+  is the same release;
 - **the copy I.K.E. comes with, never by the automation** (no candidate,
   daily or weekly; a person may rebuild it before signing):
   `tools/build-darkreader-lists.py`
@@ -1392,7 +1397,7 @@ its `version` and `lists_date`). They are kept current two ways:
   date), reading and checking the lists with the browser's own functions
   (`ike/darklists.py`: `parse`, `data_problems`, `check`; the builder has no
   reader of its own). The daily check (`tools/check-components.py --only
-  darkreader`) clones the repository and builds them; when they differ from
+  darkreader`) clones the repository at its newest release tag and builds them; when they differ from
   the copy in use it is only noted, never a candidate: the browser has them
   already (the owner's rule of 1.1.27, "no new version for simple lists").
   The builder still runs every day, so a list that does not parse or holds

@@ -19,6 +19,14 @@ download is refused). Https only, from raw.githubusercontent.com only, no
 cookies, the browser's own User-Agent; nothing about the user is sent. A
 download that fails or is refused changes nothing: the lists in use stay.
 
+Only from a published release of Dark Reader (the owner's security plan,
+point 4, 2026-12-01: "anche per ike"): the version its main branch names in
+package.json is its last release; the lists are read at that release's tag
+(refs/tags/vX.Y.Z, a tag and never a branch of that name), never from the
+head of a branch, and never from a release older than the copy I.K.E. came
+with or than the one already fetched. A version that is not X.Y.Z, or a tag
+that is not there yet, changes nothing.
+
 No Qt here except the background thread (made when a download starts).
 """
 
@@ -27,7 +35,12 @@ import re
 import time
 from urllib.parse import urlsplit
 
-SOURCE = "https://raw.githubusercontent.com/darkreader/darkreader/main/src/config/"
+REPO = "https://raw.githubusercontent.com/darkreader/darkreader/"
+# the version of Dark Reader's last release (its main branch's package.json is raised when it releases)
+RELEASE_FILE = REPO + "main/package.json"
+# the lists at that release's tag
+SOURCE = REPO + "refs/tags/v%s/src/config/"
+RELEASE = re.compile(r"^\d{1,4}\.\d{1,4}\.\d{1,5}$")
 FILES = {"fixes": "dynamic-theme-fixes.config", "dark_sites": "dark-sites.config",
          "detector_hints": "detector-hints.config"}
 HOST = "raw.githubusercontent.com"
@@ -167,34 +180,62 @@ def newer_than(fetched, bundled):
     return bool(fetched) and fetched.get("lists_date", "") >= (bundled or {}).get("lists_date", "")
 
 
-def fetch(bundled=None, opener=None):
-    """Fetch, read and check the three lists (blocking; the background thread
-    runs it). Returns the lists to store, or raises ValueError with the reason."""
-    if opener is None:
-        from . import doh
-        opener = doh.urlopen
+def _vtuple(version):
+    return tuple(int(x) for x in version.split("."))
+
+
+def _get(opener, url, name):
+    """One download from raw.githubusercontent.com: https only, never redirected away, size bounded."""
     import urllib.request
 
     from . import osinfo
+    req = urllib.request.Request(url, headers={"User-Agent": osinfo.browser_user_agent()})
+    with opener(req, timeout=40) as r:
+        final = urlsplit(r.geturl())
+        if final.scheme != "https" or (final.hostname or "").lower() != HOST:
+            raise ValueError("%s: redirected away from %s" % (name, HOST))
+        length = r.headers.get("Content-Length")
+        if length and int(length) > MAX_BYTES:
+            raise ValueError("%s: too large" % name)
+        raw = r.read(MAX_BYTES + 1)
+    if len(raw) > MAX_BYTES or b"\x00" in raw:
+        raise ValueError("%s: too large or not text" % name)
+    return raw.decode("utf-8")
+
+
+def release(opener, oldest="0.0.0"):
+    """Dark Reader's last published release (X.Y.Z), not older than `oldest`; ValueError otherwise."""
+    try:
+        version = json.loads(_get(opener, RELEASE_FILE, "package.json")).get("version")
+    except (AttributeError, TypeError) as e:
+        raise ValueError("package.json: not Dark Reader's") from e
+    if not isinstance(version, str) or not RELEASE.match(version):
+        raise ValueError("package.json: %r is not a released version" % (str(version)[:40],))
+    if RELEASE.match(oldest or "") and _vtuple(version) < _vtuple(oldest):
+        raise ValueError("Dark Reader %s is older than %s: kept" % (version, oldest))
+    return version
+
+
+def fetch(bundled=None, opener=None, have=None):
+    """Fetch, read and check the three lists of Dark Reader's last release (blocking; the background
+    thread runs it). Returns the lists to store, or raises ValueError with the reason. have: the lists
+    fetched before (load_fetched()); the same release is not downloaded again."""
+    if opener is None:
+        from . import doh
+        opener = doh.urlopen
+    oldest = max(((bundled or {}).get("version") or "0.0.0", (have or {}).get("release") or "0.0.0"),
+                 key=lambda v: _vtuple(v) if RELEASE.match(v) else (0,))
+    version = release(opener, oldest)
+    if have and have.get("release") == version:
+        return dict(have, fetched=int(time.time()))
     texts = {}
     for part, name in FILES.items():
-        url = SOURCE + name
-        req = urllib.request.Request(url, headers={"User-Agent": osinfo.browser_user_agent()})
-        with opener(req, timeout=40) as r:
-            final = urlsplit(r.geturl())
-            if final.scheme != "https" or (final.hostname or "").lower() != HOST:
-                raise ValueError("%s: redirected away from %s" % (name, HOST))
-            length = r.headers.get("Content-Length")
-            if length and int(length) > MAX_BYTES:
-                raise ValueError("%s: too large" % name)
-            raw = r.read(MAX_BYTES + 1)
-        if len(raw) > MAX_BYTES or b"\x00" in raw:
-            raise ValueError("%s: too large or not text" % name)
-        texts[part] = raw.decode("utf-8")
+        texts[part] = _get(opener, SOURCE % version + name, name)
     lists = parse(texts)
     why = check(lists, bundled)
     if why:
         raise ValueError(why)
+    lists["release"] = version
     lists["lists_date"] = time.strftime("%Y-%m-%d", time.gmtime())
     lists["fetched"] = int(time.time())
     return lists
@@ -224,7 +265,7 @@ def make_thread(bundled, parent=None):
 
         def run(self):
             try:
-                save(fetch(bundled))
+                save(fetch(bundled, have=load_fetched()))
                 self.done.emit(True, "")
             except Exception as e:          # the lists in use stay as they are
                 self.done.emit(False, str(e)[:300])
