@@ -1,3 +1,4 @@
+# ruff: noqa  (a measuring script of the study, run by its own harness: names it uses come from there)
 exec(open("/opt/audit/hooks/common.py").read())
 from PyQt6.QtCore import QUrl
 def steps(ike, qapp, out):
