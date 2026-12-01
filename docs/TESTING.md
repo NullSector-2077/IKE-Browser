@@ -275,6 +275,19 @@ merges without it. AUTOMAT's branches (`automation/*`) and every other pull requ
 
 For a release: open its pull request as a draft, push the fixes, then mark it ready for the one whole round.
 
+## AUTOMAT's own changes run AUTOMAT's tests (2026-12-01)
+
+The owner: "a small change to AUTOMAT's memory or its handling of the AIs starts every test of the browser on Ubuntu
+and Arch". A pull request whose files are all AUTOMAT's own (`tools/test-select.py`, `AUTOMAT_ONLY`: its tools, its
+own tests, its workflows, `docs/MAINTENANCE.md`, `ROADMAP.md`) runs the job "tests automat": the lint, AUTOMAT's
+tests (the chain's safety: keys, permissions, rules, merge) and every test file that names what changed. Arch Linux
+and the sandbox have nothing of the browser to test then, and say so. The decision is main's own copy of
+`tools/test-select.py` (`.github/actions/automat-scope`), never the pull request's, so a change cannot choose its own
+tests. Everything runs, as before, for anything else: the browser, its package and dependencies, the tests'
+machinery (the harness, AUTOMAT's watch, the shards, the selection itself), the release and the signing, the
+automation's and ChatGPT's own branches (an AI's fix of I.K.E. always runs the whole suite), anything in doubt, and
+every push to `main`, whose full runs the release and the verified merge read on the exact commit.
+
 ## A release round has every machine (2026-11-29)
 
 The owner's rule: AUTOMAT's work starts only when no new version is being tested. A release round is an open

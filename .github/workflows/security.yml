@@ -60,14 +60,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
+      # AUTOMAT's own changes (the owner, 2026-12-01; .github/actions/automat-scope): the browser's sandbox is not
+      # touched, nothing to test here; every other change, anything in doubt and every push test it as before
+      - name: What the change touches
+        id: scope
+        uses: ./.github/actions/automat-scope
       - name: Test environment
+        if: steps.scope.outputs.scope != 'automat'
         uses: ./.github/actions/ike-test-env
       - name: Allow the sandbox's user namespaces (this runner only)
+        if: steps.scope.outputs.scope != 'automat'
         run: |
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
           sudo sysctl -w kernel.unprivileged_userns_clone=1 2>/dev/null || true
           test "$(id -u)" != 0
       - name: The sandbox is really on
+        if: steps.scope.outputs.scope != 'automat'
         env:
           IKE_TEST_SANDBOX: "1"
         run: |
@@ -76,6 +85,7 @@ jobs:
           python -m pytest -o addopts= -q -rs -p no:cacheprovider tests/test_sandbox.py 2>&1 | tee sandbox.log
           if grep -q "SKIPPED" sandbox.log; then echo "::error::the sandbox test did not run"; exit 1; fi
       - name: Security tests with the sandbox on
+        if: steps.scope.outputs.scope != 'automat'
         env:
           IKE_TEST_SANDBOX: "1"
         run: |

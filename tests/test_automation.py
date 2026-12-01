@@ -3674,7 +3674,7 @@ def test_arch_reaches_the_automatic_fix_and_comes_back_tested_there():
     # since 2026-11-24 the work runs in parallel parts (job "part": the shards and the styles) and
     # "Arch Linux" (job "arch") is their gate: every step the plan runs again is a step of the parts
     # and of the gate (which proves every collected test ran once); the gate installs nothing
-    assert set(jobs) == {"adopt", "plan", "part", "arch", "hand-over", "merge-ready"}
+    assert set(jobs) == {"adopt", "scope", "plan", "part", "arch", "hand-over", "merge-ready"}
     assert "    name: %s\n" % plan_tool.ARCH_JOB in jobs["arch"] and plan_tool.GATES["Arch Linux"] == plan_tool.ARCH_JOB
     names = re.findall(r"^      - name: (.+)$", jobs["part"], re.M)
     gate = re.findall(r"^      - name: (.+)$", jobs["arch"], re.M)
