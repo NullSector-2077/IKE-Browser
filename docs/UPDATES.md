@@ -73,8 +73,13 @@ updater (`ike/updater.py`, `manifest_problem`):
   again, so this never blocks updates for good;
 - gives each installation a fixed **place** from 0 to 99 (kept in
   `updates/state.json`): place N installs once N % of the rollout window has
-  passed, so a release is installed by everybody within about two days (the
-  24-hour window plus the daily check), a few first.
+  passed, so a release is installed by everybody within about three days (a
+  day of wait, the 24-hour window, the daily check), a few first. Since 1.1.38
+  the window opens 24 hours after the signature (`--rollout-delay-hours`; the
+  owner's security plan of 2026-11-30, point 2, "the owner first"): the owner
+  takes the release at once with "Check for updates" and runs it a day before
+  anybody else; a halt in that day reaches nobody else. `publish.py --urgente`
+  (`--rollout-hours 0`) still sends it to everyone at once.
   "Check for updates" asked by the user does not wait. A clock that is days
   behind does not wait either;
 - installs nothing from a manifest with **`"halt": true`**;

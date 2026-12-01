@@ -36,6 +36,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
+from . import tabmemory
 from .i18n import T
 from .shields import site_of
 from .uistyle import Switch
@@ -235,15 +236,14 @@ class Monitor(QObject):
     def suspend(self, win, view):
         if view in win.views:
             return bool(win._suspend(view))
-        try:
-            view.page().setLifecycleState(QWebEnginePage.LifecycleState.Discarded)
-            view.sleeping = True
-            return True
-        except Exception:
-            return False
+        return bool(win.sleep_view(view))      # 1.1.37: the same checks (ike/tabmemory.py)
 
     @staticmethod
     def freeze(view):
+        # a frozen page answers nothing: what the user typed is asked first
+        # (the question reaches the page before the freeze; ike/tabmemory.py)
+        if not tabmemory.fresh(view):
+            tabmemory.note_left(view)
         try:
             view.page().setLifecycleState(QWebEnginePage.LifecycleState.Frozen)
         except Exception:

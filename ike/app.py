@@ -451,7 +451,12 @@ class IkeApp(QObject):
             return
         n = sum(w.sleep_inactive(minutes, force) for w in self.windows)
         if force:
-            self._notify(self._t("%d tabs suspended.") % n)
+            # a tab not yet asked whether text was typed in it is asked now
+            # and suspended a moment later (ike/tabmemory.py, 1.1.37)
+            def again(n=n):
+                n += sum(w.sleep_inactive(minutes, force) for w in list(self.windows))
+                self._notify(self._t("%d tabs suspended.") % n)
+            QTimer.singleShot(1500, again)
         elif memory_low():
             self.relieve_memory()
 
@@ -463,11 +468,17 @@ class IkeApp(QObject):
     PRESSURE_IDLE_S = 5 * 60
     PRESSURE_TABS = 3
 
+    # 1.1.37 (Memory Engine, ike/tabmemory.py): a tab that frees its whole
+    # page process goes before one sharing it with other tabs, and each must
+    # be one the engine agrees to unload.
     def relieve_memory(self):
+        from .resources import pid_of
+        from .tabmemory import pressure_order
         now = time.time()
-        idle = sorted(((v.last_active, w, v) for w in self.windows for v in w.all_views()
-                       if not v.sleeping and now - v.last_active >= self.PRESSURE_IDLE_S),
-                      key=lambda t: t[0])
+        alive = [v for w in self.windows for v in w.all_views() if not v.sleeping]
+        idle = pressure_order([(v.last_active, w, v) for w in self.windows for v in w.all_views()
+                               if not v.sleeping and now - v.last_active >= self.PRESSURE_IDLE_S],
+                              alive, pid_of)
         n = 0
         for _t, w, v in idle:
             if n >= self.PRESSURE_TABS:
@@ -1666,7 +1677,15 @@ PRIVACY_FEATURES = ("StaticStorageQuota", "ReduceUserAgentDataLinuxPlatformVersi
                     # 1.1.30: connections, HTTP/3 sessions and what the engine
                     # remembers of servers (Alt-Svc) kept apart for each site the
                     # user visits, so one site's traffic cannot mark another's
-                    "PartitionConnectionsByNetworkIsolationKey")
+                    "PartitionConnectionsByNetworkIsolationKey",
+                    # 1.1.37: the HTTP cache and the cache of compiled scripts
+                    # kept apart for each site the user visits, as in Chrome,
+                    # Firefox and Brave (measured: a third party's file cached
+                    # under one site was served from the cache under another,
+                    # at every level, so a tracker could keep an identifier
+                    # there; Qt WebEngine leaves both off, Chrome turns them on
+                    # from its servers' configuration, which Qt has not)
+                    "SplitCacheByNetworkIsolationKey", "SplitCodeCacheByNetworkIsolationKey")
 # advertising measurement off (1.1.30, Engine Privacy Layer study): Qt
 # WebEngine leaves Attribution Reporting working (an advertiser's response
 # was stored in the profile's Conversions database, where Chromium 140 stores
@@ -1867,19 +1886,12 @@ def _blink_off(flags, names):
     return out
 
 
-def memory_low(path="/proc/meminfo"):
-    """True when less than a tenth of the computer's memory is still available
-    (the kernel's own estimate, MemAvailable)."""
-    try:
-        info = {}
-        with open(path, encoding="ascii") as f:
-            for line in f:
-                key, _, rest = line.partition(":")
-                if key in ("MemTotal", "MemAvailable"):
-                    info[key] = int(rest.split()[0])
-        return info["MemAvailable"] < info["MemTotal"] / 10
-    except (OSError, ValueError, KeyError, IndexError):
-        return False
+def memory_low(path="/proc/meminfo", pressure="/proc/pressure/memory"):
+    """True when the computer is short of memory: less than a tenth of it
+    still available (the kernel's own estimate, MemAvailable), or less than a
+    fifth while tasks really wait for memory (1.1.37, ike/tabmemory.py)."""
+    from .tabmemory import memory_short
+    return memory_short(path, pressure)
 
 
 def sandbox_off():

@@ -146,6 +146,10 @@ VALID_DAYS = 180
 # a new release reaches every installation over this many hours (each one has
 # its own fixed place, 0-99); "--rollout-hours 0" sends it to all at once
 ROLLOUT_HOURS = 24
+# the owner first (the security plan of 2026-11-30, point 2): the window opens this many hours after
+# the signature, so the owner, who takes the release at once with "Check for updates" (it never waits),
+# runs it a day before anybody else; "--rollout-hours 0" (an urgent release) sends it to all at once
+ROLLOUT_DELAY_HOURS = 24
 
 
 ADVISORY_FILE = ROOT / "data" / "engine-advisory.json"
@@ -171,7 +175,8 @@ def engine_advisory(path=None):
 
 
 def make(key_path, out_dir, channels, passphrase=None, update_file=None, engine=None,
-         rollout_hours=ROLLOUT_HOURS, halt=False, now=None, advisory_file=None):
+         rollout_hours=ROLLOUT_HOURS, halt=False, now=None, advisory_file=None,
+         rollout_delay_hours=ROLLOUT_DELAY_HOURS):
     key_path = Path(key_path).expanduser()
     if inside_repo(key_path):
         raise SystemExit("refusing to use a private key stored inside the repository: move it out")
@@ -189,7 +194,8 @@ def make(key_path, out_dir, channels, passphrase=None, update_file=None, engine=
                 "sha256": hashlib.sha256(payload).hexdigest(),
                 "min_system": read_var("__min_system__"),
                 "issued": issued, "expires": issued + VALID_DAYS * 86400,
-                "rollout": {"start": issued, "hours": max(0, int(rollout_hours))}}
+                "rollout": {"start": issued + (max(0, int(rollout_delay_hours)) * 3600 if int(rollout_hours) > 0
+                                               else 0), "hours": max(0, int(rollout_hours))}}
     adv = engine_advisory(advisory_file)
     if adv:
         manifest["engine_advisory"] = adv       # "Update the system" (ike/advisory.py)
@@ -225,12 +231,15 @@ def main(argv=None):
                     "(pkg/ike-browser/usr/lib/ike-browser/vendor/adblock after makepkg)")
     ap.add_argument("--rollout-hours", type=int, default=ROLLOUT_HOURS,
                     help="hours over which the release reaches every installation (0: all at once)")
+    ap.add_argument("--rollout-delay-hours", type=int, default=ROLLOUT_DELAY_HOURS,
+                    help="hours after the signature before the first installation takes it by itself "
+                         "(the owner takes it at once with \"Check for updates\")")
     ap.add_argument("--halt", action="store_true",
                     help="sign a manifest that stops this version from being installed")
     a = ap.parse_args(argv)
     channels = [c for c in a.channels.split(",") if c]
     out, manifest = make(a.key, a.out, channels, engine=a.engine, rollout_hours=a.rollout_hours,
-                         halt=a.halt)
+                         halt=a.halt, rollout_delay_hours=a.rollout_delay_hours)
     print("I.K.E. %s: signed update files in %s" % (manifest["version"], out))
     for p in sorted(out.iterdir()):
         print("  " + p.name)

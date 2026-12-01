@@ -7,7 +7,6 @@ import time
 
 from PyQt6.QtCore import QRect, QSize, Qt, QTimer, QUrl
 from PyQt6.QtGui import QColor, QIcon, QPainter, QPixmap
-from PyQt6.QtWebEngineCore import QWebEnginePage
 from PyQt6.QtWidgets import (
     QBoxLayout,
     QDialog,
@@ -23,7 +22,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from . import i18n
+from . import i18n, tabmemory
 from .config import RES_DIR, list_profiles
 from .i18n import T
 
@@ -1259,6 +1258,7 @@ class WindowFeatures:
         view.show()
         self.split_holder.show()
         self.split = view
+        tabmemory.shown(view)                # it may be typed in (ike/tabmemory.py)
         self._split_active = False
         w = max(200, self.content.width() // 2)
         self.content.setSizes([w, w])
@@ -1277,6 +1277,9 @@ class WindowFeatures:
         self.act_split.setChecked(False)
         if active and view in self.views:
             self.set_current(view)
+        elif view in self.views:
+            view.last_active = time.time()      # left: what was typed there, asked once (1.1.37)
+            tabmemory.note_left(view)
 
     def _focus_changed(self, _old, new):
         if new is None or self.split is None or self._restoring:
@@ -1299,14 +1302,11 @@ class WindowFeatures:
         if (view is self.stack.currentWidget() or view is self.split or view.sleeping
                 or view.pending_url or getattr(view, "loading", False)):
             return False
-        page = view.page()
-        if (page.recentlyAudible if hasattr(page, "recentlyAudible") else page.isRecentlyAudible)() or view.url().scheme() not in ("http", "https", "file"):
+        if view.url().scheme() not in ("http", "https", "file"):
             return False
-        try:
-            page.setLifecycleState((QWebEnginePage.LifecycleState.Discarded if hasattr(QWebEnginePage.LifecycleState, "Discarded") else QWebEnginePage.LifecycleState.Evicted))
-        except Exception:
-            return False
-        if page.lifecycleState() != (QWebEnginePage.LifecycleState.Discarded if hasattr(QWebEnginePage.LifecycleState, "Discarded") else QWebEnginePage.LifecycleState.Evicted):
+        # 1.1.37: only where the engine agrees (typed text, a sign-in pop-up's
+        # opener, a camera or a screen shared stay; ike/tabmemory.py)
+        if not tabmemory.discard(view):
             return False
         view.sleeping = True
         self._tab_changed(view)
@@ -1329,14 +1329,14 @@ class WindowFeatures:
         if v.sleeping or v.pending_url or getattr(v, "loading", False):
             return False
         try:
-            page = v.page()
-            if (page.recentlyAudible if hasattr(page, "recentlyAudible") else page.isRecentlyAudible)() or v.url().scheme() not in ("http", "https", "file"):
+            if v.url().scheme() not in ("http", "https", "file"):
                 return False
-            page.setLifecycleState((QWebEnginePage.LifecycleState.Discarded if hasattr(QWebEnginePage.LifecycleState, "Discarded") else QWebEnginePage.LifecycleState.Evicted))
-            v.sleeping = True
-            return True
-        except Exception:
+        except RuntimeError:
             return False
+        if not tabmemory.discard(v):
+            return False
+        v.sleeping = True
+        return True
 
     # ------------------------------------------------------------------
     # reader mode / translation / floating video
