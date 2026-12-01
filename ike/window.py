@@ -1217,7 +1217,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         A("focus-url", self._focus_url, ["Ctrl+L", "Alt+D", "F6"])
         A("next-tab", lambda: self._cycle(1), ["Ctrl+Tab", "Ctrl+PgDown"])
         A("prev-tab", lambda: self._cycle(-1), ["Ctrl+Shift+Tab", "Ctrl+PgUp"])
-        A("hard-reload", lambda: self._web(WA.ReloadAndBypassCache), ["Ctrl+Shift+R", "Ctrl+F5"])
+        A("hard-reload", lambda: self._web((WA.ReloadAndBypassCache if hasattr(WA, "ReloadAndBypassCache") else WA.ReloadBypassingCache)), ["Ctrl+Shift+R", "Ctrl+F5"])
         # Escape is only claimed while a page is full screen, so sites keep it.
         self.act_escape = A("exit-fullscreen", self._escape, ["Escape"])
         self.act_escape.setEnabled(False)
@@ -1600,7 +1600,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             prefix = "💤 "
         elif view.page().isAudioMuted():
             prefix = "🔇 "
-        elif view.page().recentlyAudible():
+        elif (view.page().recentlyAudible if hasattr(view.page(), "recentlyAudible") else view.page().isRecentlyAudible)():
             prefix = "🔊 "
         tip = title
         g = self.groups.get(view.group) if view.group else None

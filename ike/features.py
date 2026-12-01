@@ -1300,13 +1300,13 @@ class WindowFeatures:
                 or view.pending_url or getattr(view, "loading", False)):
             return False
         page = view.page()
-        if page.recentlyAudible() or view.url().scheme() not in ("http", "https", "file"):
+        if (page.recentlyAudible if hasattr(page, "recentlyAudible") else page.isRecentlyAudible)() or view.url().scheme() not in ("http", "https", "file"):
             return False
         try:
-            page.setLifecycleState(QWebEnginePage.LifecycleState.Discarded)
+            page.setLifecycleState((QWebEnginePage.LifecycleState.Discarded if hasattr(QWebEnginePage.LifecycleState, "Discarded") else QWebEnginePage.LifecycleState.Evicted))
         except Exception:
             return False
-        if page.lifecycleState() != QWebEnginePage.LifecycleState.Discarded:
+        if page.lifecycleState() != (QWebEnginePage.LifecycleState.Discarded if hasattr(QWebEnginePage.LifecycleState, "Discarded") else QWebEnginePage.LifecycleState.Evicted):
             return False
         view.sleeping = True
         self._tab_changed(view)
@@ -1330,9 +1330,9 @@ class WindowFeatures:
             return False
         try:
             page = v.page()
-            if page.recentlyAudible() or v.url().scheme() not in ("http", "https", "file"):
+            if (page.recentlyAudible if hasattr(page, "recentlyAudible") else page.isRecentlyAudible)() or v.url().scheme() not in ("http", "https", "file"):
                 return False
-            page.setLifecycleState(QWebEnginePage.LifecycleState.Discarded)
+            page.setLifecycleState((QWebEnginePage.LifecycleState.Discarded if hasattr(QWebEnginePage.LifecycleState, "Discarded") else QWebEnginePage.LifecycleState.Evicted))
             v.sleeping = True
             return True
         except Exception:

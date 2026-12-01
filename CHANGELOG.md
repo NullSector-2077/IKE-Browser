@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.38
+
+- Automatic fix after a failure of "Tests" on automation/update/drill-qt: Tests failed on automation/update/drill-qt (jobs: tests checks, tests installed 4/6, tests shard 3/6, tests shard 2/6, tests shard 6/6, tests shard 1/6, tests installed 5/6, tests shard 5/6, tests shard 4/6)
+
 ## 1.1.37
 
 ### Lighter
