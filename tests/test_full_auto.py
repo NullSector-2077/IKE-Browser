@@ -750,6 +750,8 @@ def test_a_refused_fix_is_planned_again_with_the_reasons(tmp_path):
     hinted = plan_tool.refusal_notes([{"user": {"login": plan_tool.REPORTER}, "body": person}])
     assert "a line a person must read" in hinted and "Keep such a line exactly as it was" in hinted
     assert "undoing a correct fix is no answer" in hinted
+    # ten such fixes in a row on the Qt drill: the way out is the old name given back in I.K.E.'s own subclass
+    assert "`WebPage(QWebEnginePage)` in `ike/webview.py`" in hinted and "do not touch it at all" in hinted
 
     def api(path):
         if "/pulls?" in path:
