@@ -373,7 +373,8 @@ jobs:
           a="$RUNNER_TEMP/answers/bench-$winner"
           used=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("model") or "")' "$a/reserve.json" 2> /dev/null || true)
           [ -n "$used" ] || used="$winner"
-          git fetch -q origin "$CHECKOUT" "refs/heads/$PUSH_BRANCH" 2> /dev/null || git fetch -q origin "$CHECKOUT"
+          git fetch -q origin "$CHECKOUT"
+          git fetch -q origin "+refs/heads/$PUSH_BRANCH:refs/remotes/origin/$PUSH_BRANCH" 2> /dev/null || true
           git checkout -q --detach "$CHECKOUT"
           # the same rules once more, on the very change that is committed (the check job already judged where
           # the error was for YouTube's ad blocking: here only the rest); no AI runs here
@@ -381,7 +382,7 @@ jobs:
             echo "::error::the chosen answer does not keep to AUTOMAT's rules: nothing is pushed"
             exit 1
           fi
-          git add -A -- ike ike-adblock/src vendor/adblock ike_boot.py launcher 2> /dev/null || true
+          git diff --name-only -z | xargs -0 -r git add --
           youtube=""
           if git diff --cached --name-only | grep -Eq '^ike/resources/(videoads|videorelay|mediahook)\.js$'; then
             youtube="YouTube: AUTOMAT found the error there"
