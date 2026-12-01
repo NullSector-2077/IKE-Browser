@@ -1,0 +1,2 @@
+librewolf pss= 908.6MB uss= 775.9MB rss=1716.5MB nproc=12 threads=254 cpu=18.4s 
+   main           n=12 pss= 908.6 uss= 775.9
