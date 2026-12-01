@@ -678,3 +678,29 @@ def test_the_drill_workflow_holds_no_key_and_runs_only_on_main():
     # the one command of the owner's drill
     assert "gh workflow run automat-drill.yml --ref main" in text
     assert "gh workflow run automat-drill.yml --ref main" in (ROOT / "docs/MAINTENANCE.md").read_text()
+
+
+def test_the_second_family_a_release_of_python():
+    """The next drills (ROADMAP, the owner's list of 2026-11-30), 2: a release of Python that removes functions of the
+    standard library I.K.E. uses (simulated), one family at a time; only pure-Python modules, which the shim's finder
+    sees (a module built into the interpreter is found before it)."""
+    data = main_scenarios()
+    if data is None:
+        return
+    py = data["scenarios"]["python"]
+    assert py["candidate"] == "drill-python" and drill.is_drill_branch("automation/update/" + py["candidate"])
+    assert {"easy", "medium", "hard"} <= {b["difficulty"] for b in py["breaks"]}
+    shim = load("automat-drill-shim")
+    fg = load("fix-guard")
+    for b in py["breaks"]:
+        assert b["kind"] in ("rename", "remove", "max_args") and b["module"].startswith(shim.MODULES), b["id"]
+        assert b["module"] not in sys.builtin_module_names, b["id"]
+        assert b["tests"] and all(t.startswith("tests/test_") and "::" in t for t in b["tests"]), b["id"]
+        assert all((ROOT / t.split("::")[0]).is_file() for t in b["tests"]), b["id"]
+        assert len(b["expected"]["summary"]) > 40, b["id"]
+        for f in b["files"]:
+            assert (ROOT / f).is_file() and fg.tier(f) in ("", "A"), f
+            assert re.search(r"\b%s\b" % re.escape(b["old"]), (ROOT / f).read_text("utf-8")) or ON_DRILL_BRANCH, \
+                (b["id"], f)
+        # every removal is in the release notes, so the recipes and the AIs can read it
+        assert any(b["old"] in n for n in py["notes"]), b["id"]
