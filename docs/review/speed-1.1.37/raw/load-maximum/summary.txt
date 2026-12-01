@@ -1,0 +1,15 @@
+config                     round    fin    fcp    lcp   load  sumfin  stall   >50   tmo fin/ref fcp/ref
+136_maximum_off             cold   1863    732   1004   1755   71016   67.3     5     0                
+136_maximum_off             warm   1342    546    612   1380   46864   93.8     4     0                
+136_maximum_on              cold   1980    980   1334   2045  108853  101.9    20     0                
+136_maximum_on              warm   1525    612    804   1490   79015  221.2     9     0                
+137_balanced_off            cold   1631    788    916   1624   67520   96.5     7     0                
+137_balanced_off            warm   1280    564    654   1226   48696   70.8     7     0                
+137_maximum_off             cold   1671    736    936   1700   69368   78.9     5     0   0.983    1.03
+137_maximum_off             warm    998    548    618   1022   45983   57.0     6     0   0.945   1.016
+137_maximum_on              cold   1894    788   1068   1882   92795   90.7    14     0   0.912   0.974
+137_maximum_on              warm   1330    640    800   1315   73806  138.9     6     0   0.904   1.054
+main_maximum_off            cold   1704    756    910   1632   81118   95.1     4     0    1.02   0.961
+main_maximum_off            warm   1007    540    636   1044   42013   66.1     7     0   0.909   0.984
+main_maximum_on             cold   2154    924   1160   2138  109350  236.0    13     0   1.044   1.022
+main_maximum_on             warm   1861    668    788   1789   75600   98.0    11     0   0.975   1.016
