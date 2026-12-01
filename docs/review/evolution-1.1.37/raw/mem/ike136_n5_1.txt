@@ -1,0 +1,4 @@
+ike       pss= 832.6MB uss= 675.1MB rss=1485.6MB nproc=11 threads=106 cpu=4.6s 
+   main           n=1 pss= 507.1 uss= 467.1
+   renderer       n=6 pss= 284.8 uss= 193.8
+   zygote         n=4 pss=  40.7 uss=  14.2
