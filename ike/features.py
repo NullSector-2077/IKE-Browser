@@ -800,6 +800,7 @@ class WindowFeatures:
         # a thin border we own, so the window can still be resized by its edges
         m = self.EDGE if (want and not self.isMaximized() and not self.isFullScreen()) else 0
         self.setContentsMargins(m, 0, m, m)
+        self._fit_urlbar()          # the window buttons came or went: what fits is measured again (1.1.37)
 
     def _drag_filter(self, obj, event):
         """Drag the window by empty toolbar / tab bar / menu bar space."""

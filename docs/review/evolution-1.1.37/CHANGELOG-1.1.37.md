@@ -42,3 +42,12 @@ feature removed; 1.1.36's optimisations are untouched.
   widgets), other shells', Perl and Ruby scripts, and the Windows programs
   Wine opens.
 
+- **The toolbar keeps its buttons when the window grows narrow at once.**
+  The room left of the address bar, made to centre it in a wide window,
+  stayed when the window became much narrower in one step (tiled to a
+  corner, un-maximized, moved to a smaller screen): the toolbar was then
+  wider than the window, and Qt hid the address bar, the last buttons and
+  the menu under its own arrow until the window grew again. The room now
+  gives way at once; a button appearing beside the address bar (Translate,
+  "Install in I.K.E.") or the window buttons coming back also measure the
+  toolbar again.

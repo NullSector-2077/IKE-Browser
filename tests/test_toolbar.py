@@ -553,6 +553,32 @@ def steps(ike, qapp, out):
     assert out["end"] == []
 
 
+@pytest.mark.parametrize("share", [30, 50])
+def test_toolbar_after_a_wide_window_grows_narrow(run_ike, share):
+    """From a wide window to a narrow one in one step (a window tiled to a corner,
+    un-maximized, moved to a smaller screen): the room left of the address bar,
+    made to centre it in the wide window, must not stay. Until 1.1.37 it did:
+    the toolbar was then wider than the window, Qt hid the address bar, the last
+    buttons and the menu under its own overflow arrow, and they stayed hidden
+    until the window grew again (the owner: buttons of the toolbar vanishing
+    now and then)."""
+    out = run_ike(HELPERS + "from PyQt6.QtCore import QRect\n" + SIZES + r'''
+def steps(ike, qapp, out):
+    win = ike.windows[0]
+    win.showNormal()
+    ike.config["urlbar_width"] = %d
+    ike.refresh_toolbars()
+    yield 300
+    out["checks"] = []
+    for width in (2160, 571, 2300, 600, 1920, 756, 2560, 480, 1400):
+        win.resize(width, 700)
+        yield 450
+        out["checks"].append([width, check(win, least=80), win._nav_spacers[0].width()])
+    ''' % share, settings={"system_titlebar": False, "start_maximized": False}, timeout=120)
+    for width, bad, pad in out["checks"]:
+        assert bad == [], (width, bad, pad)
+
+
 def test_toolbar_reads_old_and_damaged_settings(run_ike):
     """Settings from before a button existed, with unknown names, doubles or the
     wrong type never break the toolbar: every button is there once."""

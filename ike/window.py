@@ -2353,6 +2353,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             self.urlbar.lock.setToolTip("")
         self.urlbar.set_not_secure(is_not_secure(url))
         from .extensions import store_id
+        shown = (self.store_act.isVisible(), self.act_tb_translate.isVisible())
         self.store_act.setVisible(bool(store_id(url.toString()))
                                   and bool(self.app.config["experimental_extensions"]))
         self._zoom_sign()
@@ -2367,6 +2368,10 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.act_tb_bookmark.setToolTip(T("Remove bookmark") if marked else T("Bookmark this page"))
         self.act_tb_translate.setVisible(self.ext_on("translate"))
         self.act_tb_translate.setEnabled(scheme in ("http", "https"))
+        if (self.store_act.isVisible(), self.act_tb_translate.isVisible()) != shown:
+            # a button came or went beside the address bar: the bar and the buttons that
+            # fit are measured again (1.1.37), as on a resize
+            self._fit_urlbar()
         self.sync_engine()
         self.sync_dark_icon(url)
         self._sync_forward_icon()
@@ -3460,6 +3465,12 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             # bar was still wider (1.1.9: with the shield before the bar it stayed so): look again
             self.nav.layout().invalidate()
         self._urlbar_width, self._urlbar_room = width, room
+        # 1.1.37: the free room left of the bar, made for a wider window, given back at once where
+        # it no longer fits: kept, it pushed the toolbar past its width, and Qt hid the bar, the
+        # last buttons and the menu under its own overflow arrow until the window grew again
+        left = self._nav_spacers[0]
+        if left.width() > max(0, room - width) or left.maximumWidth() > max(0, room - width):
+            left.setFixedWidth(max(0, room - width))
         QTimer.singleShot(0, self._centre_urlbar)        # after the toolbar's layout
 
     BOOKMARK_GAP = 4            # px between the address bar's right edge and "Bookmark this page" (1.1.25)
@@ -3543,6 +3554,10 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                 between += w.sizeHint().width() + gap
         half = centre - start - between
         if room <= 0 or half <= 0:
+            # no room to centre the bar (1.1.37): no free room on its left either (as the
+            # formula below gives); keeping the old one left the toolbar too wide for good
+            if left.width() or left.maximumWidth():
+                left.setFixedWidth(0)
             return
         extra = self._bookmark_block()         # the bookmark button after the bar: one block with it
         wanted = getattr(self, "_urlbar_width", ub.width())
