@@ -724,6 +724,10 @@
        "requests": 5,
        "tokens": 26813
       },
+      "automation/bench/python-p2": {
+       "requests": 3,
+       "tokens": 14491
+      },
       "automation/update/drill-python": {
        "requests": 5,
        "tokens": 22742
@@ -739,33 +743,33 @@
        "tokens": 35067
       },
       "4": {
-       "requests": 10,
-       "tokens": 49555
+       "requests": 13,
+       "tokens": 64046
       }
      },
      "observed": {
       "requests": {
-       "at": 1796113349,
+       "at": 1796160585,
        "limit": 1000,
-       "mark": 17,
-       "model": "openai/gpt-oss-120b",
+       "mark": 20,
+       "model": "openai/gpt-oss-20b",
        "remaining": 999,
        "reset": 87,
        "window": "day"
       },
       "tokens": {
-       "at": 1796113349,
+       "at": 1796160585,
        "limit": 8000,
-       "mark": 84622,
-       "model": "openai/gpt-oss-120b",
-       "remaining": 3625,
+       "mark": 99113,
+       "model": "openai/gpt-oss-20b",
+       "remaining": 3600,
        "reset": 33,
        "window": "minute"
       }
      },
-     "requests": 17,
+     "requests": 20,
      "spent": "",
-     "tokens": 84622
+     "tokens": 99113
     },
     "OpenRouter": {
      "account": "free",
