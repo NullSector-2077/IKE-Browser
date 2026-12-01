@@ -44,6 +44,14 @@ users reported): 1.1.36 got 24 of them wrong, now 4 (docs/DARK-ENGINE.md,
 - **Small SVG drawings used as backgrounds** (a select's arrow, a close
   button's cross) are made light when dark: with no size of their own they
   were taken for large pictures and left dark.
+- **A level's badge whose box gives its colours** (a site's users' levels next
+  to their nicknames: an SVG with no colour of its own, its box giving the white
+  of the number and the level's colour) keeps its white number: the engine's
+  colour for SVGs drawn with no colour (the text's) is now inherited from the
+  page's root, no longer given to every svg, which cut the white the svg takes
+  from its box (the number had the hexagon's colour: red on red, gold on gold).
+  Screenshots in docs/review/speed-1.1.37/badges/, the test
+  `tests/test_dark_engine_badges.py`.
 - **An icon cut by a mask whose colour another rule gives**, **an SVG
   filter's tint** and **an SVG pattern** (a chart's hatched area: a white
   field before) are made dark and readable.
