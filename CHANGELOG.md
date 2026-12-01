@@ -81,6 +81,11 @@ seconds longer.
 
 ### Interface
 
+- **An option's explanation opens in KDE's style** (the owner): the small window
+  an ⓘ opens has the window's colours, Breeze's thin line round it and
+  slightly rounded corners, as I.K.E.'s other small bubbles; it was Qt's own,
+  pale yellow with square corners on every desktop. It opens and closes as
+  before (a click, Space or Enter; Esc or a click closes it).
 - **The K of the name under the logo turns clean**: the turning copy of the K
   took a sliver of the "o" next to it, which turned with it as a thin light
   line at its sides.
