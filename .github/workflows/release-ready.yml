@@ -28,107 +28,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # The traffic light's measure (the owner's security plan, point 1, 2026-11-30): "Nothing gets worse"
-  # (main's tools/no-regression.py with main's allowlist, endpoints and bindings) with the last published
-  # release as the base and main as the candidate, offline and without a display as in tests.yml. Only
-  # when main holds a version that is ready to sign (tools/release-gate.py) and not published, once for
-  # each pair of commits (cached when it measured everything). Its report goes to the job "tell"
-  # (tools/sign-light.py): a measure that fails or cannot run makes the light yellow there, never green.
-  measure:
+  tell:
     if: >-
       github.event_name != 'workflow_run' ||
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
-    runs-on: ubuntu-24.04
-    timeout-minutes: 75
-    permissions:
-      contents: read
-      checks: read             # tools/release-gate.py
-      actions: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: main
-          fetch-depth: 0
-          persist-credentials: false
-      - name: A version to sign
-        id: want
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          version=$(sed -n 's/^__version__ = "\([0-9.]*\)"$/\1/p' ike/__init__.py)
-          head=$(git rev-parse HEAD)
-          last=$(gh release view --json tagName --jq .tagName 2>/dev/null || true)
-          go=false
-          if [ -n "$last" ] && ! gh release view "v$version" > /dev/null 2>&1 \
-              && python3 tools/release-gate.py --repo "$GH_REPO" --sha "$head" > /dev/null \
-              && git rev-parse -q --verify "refs/tags/$last" > /dev/null; then
-            go=true
-          fi
-          echo "$version: measure=$go (last published: ${last:-?})"
-          { echo "go=$go"; echo "last=$last"; echo "head=$head"; } >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        id: cache
-        if: steps.want.outputs.go == 'true'
-        with:
-          path: ${{ runner.temp }}/sign-light-done
-          key: sign-light-${{ steps.want.outputs.last }}-${{ steps.want.outputs.head }}
-      - name: Test environment
-        if: steps.want.outputs.go == 'true' && steps.cache.outputs.cache-hit != 'true'
-        uses: ./.github/actions/ike-test-env
-      - name: Nothing gets worse, the last published release against main
-        if: steps.want.outputs.go == 'true' && steps.cache.outputs.cache-hit != 'true'
-        timeout-minutes: 50
-        env:
-          LAST: ${{ steps.want.outputs.last }}
-        run: |
-          where="$RUNNER_TEMP/sl-release"
-          out="$RUNNER_TEMP/sl-measure"
-          git worktree add -q --detach "$where" "refs/tags/$LAST"
-          # the release's AdBlock engine: main's when the engine did not change, else built from its sources
-          if git diff --quiet "$LAST" HEAD -- ike-adblock vendor/adblock; then
-            cp vendor/adblock/ike_adblock.abi3.so "$where/vendor/adblock/"
-          else
-            cargo build --release --locked --manifest-path "$where/ike-adblock/Cargo.toml" \
-                --target-dir "$GITHUB_WORKSPACE/ike-adblock/target"
-            install -m755 ike-adblock/target/release/libike_adblock.so "$where/vendor/adblock/ike_adblock.abi3.so"
-          fi
-          data=tests/data/no-regression
-          set +e
-          python3 tools/no-regression.py check --base-repo "$where" --candidate-repo . \
-              --allowlist "$data/allowlist.json" --endpoints "$data/endpoints.json" \
-              --necessity "$data/necessity.json" --out-dir "$out"
-          echo "Nothing gets worse ended with $? (a difference is for the traffic light to say, not a failure here)"
-          set -e
-          cat "$out/report.md" >> "$GITHUB_STEP_SUMMARY" 2> /dev/null || true
-          mkdir -p "$RUNNER_TEMP/sign-light"
-          if [ -s "$out/report.json" ]; then
-            cp "$out/report.json" "$RUNNER_TEMP/sign-light/report.json"
-            # kept for this pair of commits only when everything was measured (an error is measured again)
-            if python3 -c 'import json, sys; sys.exit(1 if json.load(open(sys.argv[1])).get("errors") else 0)' \
-                "$out/report.json"; then
-              mkdir -p "$RUNNER_TEMP/sign-light-done"
-              cp "$out/report.json" "$RUNNER_TEMP/sign-light-done/report.json"
-            fi
-          fi
-          git worktree remove --force "$where"
-      - name: The report from the cache
-        if: steps.cache.outputs.cache-hit == 'true'
-        run: mkdir -p "$RUNNER_TEMP/sign-light" && cp "$RUNNER_TEMP/sign-light-done/report.json" "$RUNNER_TEMP/sign-light/"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: steps.want.outputs.go == 'true'
-        with:
-          name: sign-light-report
-          path: ${{ runner.temp }}/sign-light/report.json
-          if-no-files-found: ignore
-          retention-days: 30
-
-  tell:
-    # after the measure, whatever its result (a measure that did not run is said as a yellow)
-    needs: measure
-    if: >-
-      !cancelled() && (github.event_name != 'workflow_run' ||
-      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -144,11 +47,6 @@ jobs:
           # the history and the tags: the traffic light compares main with the last published release
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        continue-on-error: true
-        with:
-          name: sign-light-report
-          path: ${{ runner.temp }}/sign-light
       - name: Tell the owner, or close the notice
         env:
           GH_TOKEN: ${{ github.token }}
@@ -222,8 +120,7 @@ jobs:
           # against the last published release, by programs: 🔴 do not sign (the title says it, in capitals),
           # 🟡 reserved files with who asked and when, 🟢 sign without worry. The title is the mail's subject.
           if python3 -I tools/release-notice.py --repo "$GH_REPO" --version "$version" --owner "$OWNER" \
-               --out "$body.full" --repo-dir . --report "$RUNNER_TEMP/sign-light/report.json" \
-               --title-out "$body.title" && grep -q "<!-- release-ready: $version -->" "$body.full"; then
+               --out "$body.full" --repo-dir . --title-out "$body.title" && grep -q "<!-- release-ready: $version -->" "$body.full"; then
             mv "$body.full" "$body"
             if [ -s "$body.title" ]; then title=$(head -n 1 "$body.title"); fi
           else

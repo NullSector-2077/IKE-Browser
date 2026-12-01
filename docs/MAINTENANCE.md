@@ -580,29 +580,25 @@ the last published release:
   password or signing code touched (`SIGNING` in the tool: the update channel
   and its key, the start's choice of the signed update, the extensions'
   signature, the password manager, `publish.py`, `make-release.py`,
-  `release-gate.py`, any key file); a protection weaker, or a new host
-  contacted by itself, in "Nothing gets worse" run with the release as the base
-  and `main` as the candidate (`release-ready.yml`, job `measure`, main's copy
-  of the tool and of its allowlist, endpoints and bindings; cached for each
-  pair of commits once it measured everything). The title, which is the mail's
+  `release-gate.py`, any key file). The title, which is the mail's
   subject, says it in capitals after a red dot ("🔴 NON FIRMARE LA 1.1.38:
   ..."), and the notice opens with GitHub's red Caution box. When a merge turns
   a notice red, a comment mails it.
 - 🟡 **look first**: reserved files (tier B) with each pull request, who asked
   (a line `Chiesto da: ...` of its description, else "non scritto") and when;
-  the `PKGBUILD` or `ike/__init__.py` changed beyond the version number; a
-  protection changed with a person's acceptance (the allowlist); anything that
-  could not be measured or read (a light is never green by default).
+  the `PKGBUILD` or `ike/__init__.py` changed beyond the version number;
+  anything that could not be read (a light is never green by default).
 - 🟢 **sign without worry**: none of the above.
 
 The rule for signing: a red, or a yellow the owner does not remember asking
 for, means do not sign. A security finding with no safe fix (the automatic
 fix's issue) has the same red: "🔴 SICUREZZA: ..." and the Caution box.
 Limits: the hosts are found as addresses written in the code (a host put
-together at run time is found only by the measure, which sees what I.K.E.
-contacts at start and on its probe page); a fingerprinting difference that a
-pull request proved needed by a person's bound test (evidence) is not proved
-again against the release, so it shows as weaker: a red that Claude explains.
+together at run time is found by "Nothing gets worse" on each pull request,
+which sees what I.K.E. contacts by itself). Protections are not measured again
+against the release (the owner's choice of 2026-12-01: no second, heavy
+measure): every pull request already passed "Nothing gets worse" against
+`main`, and what it accepted by evidence is listed in the notice.
 
 **Residual risks, said plainly.** The reviewers are free models reading
 text an AI wrote: a fix that addresses them is one more reason to reject, the
