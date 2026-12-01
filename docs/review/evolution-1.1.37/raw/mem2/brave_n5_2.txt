@@ -1,0 +1,6 @@
+brave     pss= 659.0MB uss= 429.3MB rss=1657.2MB nproc=14 threads=158 cpu=4.3s 
+   gpu            n=1 pss=  97.9 uss=  54.2
+   main           n=1 pss= 223.6 uss= 183.7
+   renderer       n=6 pss= 254.3 uss= 165.0
+   utility        n=2 pss=  47.9 uss=  25.1
+   zygote         n=4 pss=  35.3 uss=   1.2

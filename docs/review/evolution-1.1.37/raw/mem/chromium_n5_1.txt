@@ -1,0 +1,6 @@
+chromium  pss= 617.0MB uss= 407.3MB rss=1642.6MB nproc=15 threads=171 cpu=3.1s 
+   gpu            n=1 pss= 100.9 uss=  59.0
+   main           n=1 pss= 191.6 uss= 157.7
+   renderer       n=7 pss= 258.2 uss= 162.5
+   utility        n=2 pss=  43.7 uss=  26.8
+   zygote         n=4 pss=  22.6 uss=   1.3
