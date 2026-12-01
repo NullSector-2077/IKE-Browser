@@ -26,6 +26,14 @@ mem = load("automat-memory")
 quota = load("ai-quota")
 
 
+def _drills_here():
+    """True when this checkout holds the drills' own data (main). A drill's branch carries only its scenario's
+    breaks, with what the shim needs (tools/automat-drill.py branch_data): the bench's cases are main's, so the
+    tests that read them hold on main and say nothing on a drill's branch (2026-12-01: they failed there, and the
+    drill's failure sent an AI to the bench's tool)."""
+    return not (ROOT / "tools" / "automat-drill.active").is_file()
+
+
 def _record(memory, case_id, outcome, provider, failure="E   AttributeError: x\nFAILED tests/test_a.py::t\n"):
     sig = mem.signature(failure)
     mem.note(memory, bench.component(case_id), sig, outcome, provider=provider, model="m")
@@ -34,6 +42,8 @@ def _record(memory, case_id, outcome, provider, failure="E   AttributeError: x\n
 
 
 def test_the_cases_are_the_drills_breaks_never_their_answers():
+    if not _drills_here():
+        return
     cases = bench.cases()
     ids = [c["id"] for c in cases]
     assert "python-p1" in ids and "qt-b1" in ids
@@ -45,6 +55,8 @@ def test_the_cases_are_the_drills_breaks_never_their_answers():
 
 
 def test_the_next_case_is_the_first_unsolved_with_the_fewest_attempts():
+    if not _drills_here():
+        return
     cases = bench.cases()
     memory = mem.empty()
     assert bench.pick(memory, cases)["id"] == "python-p1"
@@ -59,6 +71,8 @@ def test_the_next_case_is_the_first_unsolved_with_the_fewest_attempts():
 
 
 def test_an_ai_that_failed_a_case_is_not_asked_it_again_while_another_has_not():
+    if not _drills_here():
+        return
     case = bench.cases()[0]
     memory = mem.empty()
     names = ["Antigravity", "Groq", "Z.AI", "OpenRouter"]
@@ -76,6 +90,10 @@ def test_no_patch_is_told_apart_from_nobody_asked():
     assert bench.without_patch({"result": "refused", "message": "the guard said no"}) == (
         "patch-refused", "the guard said no")
     assert bench.without_patch({"result": "none"})[0] == "no-patch"
+    # the memory keeps the real reason of the last answer not kept, not the reserve's general message (2026-12-01)
+    said = bench.without_patch({"result": "error", "message": "Le riserve non sono riuscite",
+                                "why": "the answer could not be applied: the text to replace appears 0 times"})[1]
+    assert "appears 0 times" in said and "riserve" not in said
     assert bench.without_patch({"result": "loop"})[0] == "no-patch"
     assert set(bench.OUTCOME) == set(bench.VERDICTS)
     assert all(o in mem.OUTCOMES for v, o in bench.OUTCOME.items() if v != "not-asked")
@@ -92,6 +110,8 @@ def test_the_memory_keeps_the_real_error_not_the_harness():
 
 
 def test_the_failure_is_what_the_logs_say_and_the_memory_is_data():
+    if not _drills_here():
+        return
     case = bench.cases()[0]
     text = bench.failure_text(case, "E   AttributeError: boom", "x: renamed a to b", "\n## AUTOMAT's memory\n")
     assert text.startswith("Tests failed after an update") and "FAILED " + case["tests"][0] in text
@@ -101,6 +121,8 @@ def test_the_failure_is_what_the_logs_say_and_the_memory_is_data():
 
 
 def test_the_scoreboard_says_who_solved_what():
+    if not _drills_here():
+        return
     memory = mem.empty()
     _record(memory, "python-p1", "tests-failed", "Groq")
     _record(memory, "python-p1", "published", "Z.AI")
@@ -157,6 +179,8 @@ def test_the_keys_are_in_one_step_whose_only_output_is_the_patch():
 def test_real_faults_are_cases_and_their_fix_is_never_told():
     """The owner, 2026-12-01: the useful real faults too. A real fault is listed only after its tests failed
     before its fix and the fix passed I.K.E.'s rules (automat-bench.py verify); the fix is a commit, never shown."""
+    if not _drills_here():
+        return
     data = json.loads((ROOT / "tools" / "automat-bench.json").read_text("utf-8"))
     real = [c for c in bench.cases() if c["scenario"] == bench.REAL]
     assert len(real) == len(data["real"]) >= 1

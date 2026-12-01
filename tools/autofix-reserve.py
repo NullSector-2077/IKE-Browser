@@ -241,6 +241,10 @@ def _git(workdir, *args, text=True):
                           check=False, env=mod.safe_git_env())
 MAX_FILES = 5
 TOTAL_TIMEOUT = REGISTRY.RESERVES_TIMEOUT
+# the last reason a model's answer was not kept (not usable, refused by the checks or the lint): written in the
+# status (why), so AUTOMAT's memory records the real error and the next attempt reads it (2026-12-01: the memory
+# held only "no usable fix", and the next AIs never learnt what the others got wrong)
+LAST = {"why": ""}
 REQUEST_TIMEOUT = 150
 GEMINI_TIMEOUT = 300           # seconds for one request to Gemini (whole large files)
 FILES_BUDGET = 400_000         # characters of whole files at most (each provider gets those that fit its own budget)
@@ -801,8 +805,10 @@ def apply_edits(workdir, edits, shown, allow_adblock=False, security=False, list
         find, repl = _unnumbered(find), _unnumbered(repl)
         span = _locate(current, find)
         if span is None:
+            # what the model wrote is shown in the log (its first line, short): a mismatch is seen, not guessed
             raise ValueError("the text to replace appears %d times in %s (must be exactly once, "
-                             "copied without the line numbers)" % (current.count(find), path))
+                             "copied without the line numbers); it began with %r" % (
+                                 current.count(find), path, find.strip("\n").split("\n")[0][:120]))
         start, end = span
         if current[start:end] != find and find.endswith("\n") and not repl.endswith("\n"):
             repl += "\n"
@@ -1213,6 +1219,7 @@ def one_model(url, key, model, base, tokens, deadline, opener, workdir, shown, a
                     undo(workdir, applied)
                     applied.clear()
                     print("  refused by the checks: the next model is told why", flush=True)
+                    LAST["why"] = "the checks refused it: %s" % for_log(str(reasons))
                     return "error", summary, reasons
             if a.lint:
                 clean, said = linted(workdir, applied)
@@ -1223,6 +1230,7 @@ def one_model(url, key, model, base, tokens, deadline, opener, workdir, shown, a
                     undo(workdir, applied)
                     applied.clear()
                     print("  refused by the lint: the next model is told why", flush=True)
+                    LAST["why"] = "the lint refused it: %s" % for_log(said)
                     return "error", summary, "The lint (ruff) refused the fix:\n\n" + said
             return "ok", summary, refused
         except Feedback as e:
@@ -1239,6 +1247,7 @@ def one_model(url, key, model, base, tokens, deadline, opener, workdir, shown, a
                 undo(workdir, applied)
                 applied.clear()
             print("  answer not usable: %s" % for_log(e), flush=True)
+            LAST["why"] = "the answer could not be applied: %s" % for_log(e)
             messages = base + [{"role": "assistant", "content": str(answer)[:20000]},
                                {"role": "user", "content": "That answer could not be applied: %s. "
                                 "Answer again with one JSON object as described." % e}]
@@ -1551,7 +1560,7 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
         if (auto / "summary.md").is_file():
             (auto / "summary.md").write_text((auto / "summary.md").read_text("utf-8") + "\n_(%s)_\n" % DEFERRED.strip(),
                                              "utf-8")
-    status = {"result": result, "model": used, "message": message,
+    status = {"result": result, "model": used, "message": message, "why": LAST["why"],
               "no_provider": no_provider and result not in ("ok", "refused", "none", "loop"),
               "not_free": sorted(set(not_free))}
     if deferred and result == "ok":
