@@ -63,13 +63,21 @@ def prepare(workdir, failure_path, component, memory, root=ROOT):
     if not tests:
         return {"ok": False, "flaky": False, "tests": [],
                 "why": "the failure names no failing test: not a fault of the code for the simple chain"}
-    passed, output = bench.run_tests(workdir, tests)
+    auto = workdir / ".autofix"
+    auto.mkdir(exist_ok=True)
+    # what is normal for these tests: the same tests on main's code first (root, where they pass), so AUTOMAT's
+    # watch marks the exceptions that come there too as normal and names the others first (tests/conftest.py)
+    normal = auto / "normal.txt"
+    if Path(root).resolve() != workdir.resolve():
+        bench.run_tests(root, tests, dict(os.environ, AUTOMAT_RAISED_NORMAL_OUT=str(normal)))
+    # an AUTOMAT drill's branch (its marker): the drill's simulated release in this Python, as the test
+    # environment installs it for the drill's own runs (.github/actions/ike-test-env); elsewhere nothing
+    _tool("automat-drill", root).install_shim(workdir)
+    passed, output = bench.run_tests(workdir, tests, dict(os.environ, AUTOMAT_RAISED_NORMAL=str(normal)))
     if passed:
         return {"ok": False, "flaky": True, "tests": tests,
                 "why": "the failing tests pass when run again: not a fault of the code (the run starts again)"}
     mem = _tool("automat-memory", root)
-    auto = workdir / ".autofix"
-    auto.mkdir(exist_ok=True)
     # the failure as it happened again here, with AUTOMAT's watch: what the AIs get, and the error's signature
     probe = ("Tests failed: the failing tests and their output follow (run again by AUTOMAT; its section "
              "\"AUTOMAT: where the error happened\" names where each error happened).\n\nFAILED %s\n\n```text\n%s\n"
