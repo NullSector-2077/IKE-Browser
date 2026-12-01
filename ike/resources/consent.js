@@ -73,8 +73,8 @@
   }
   var combinedOk = true;
   try { document.querySelector(KNOWN_ALL); } catch (e) { combinedOk = false; }
-  function tryKnown() {
-    var el = combinedOk ? firstVisible(document, KNOWN_ALL) : knownIn(document);
+  function tryKnown(full) {
+    var el = !full ? null : combinedOk ? firstVisible(document, KNOWN_ALL) : knownIn(document);
     if (!el) {
       var hosts = document.querySelectorAll(SHADOW_HOSTS);
       for (var i = 0; i < hosts.length && !el; i++) {
@@ -118,11 +118,33 @@
   var tries = 0, done = false;
   var idle = window.requestIdleCallback ? function (f) { window.requestIdleCallback(f, { timeout: 1000 }); }
                                         : function (f) { setTimeout(f, 0); };
+  // The looks through the whole page (the known platforms' buttons, one query with attribute
+  // selectors, and the generic look, which reads every button's text) are done again only when the page
+  // changed since the last one (a node added or removed, an attribute changed, a style sheet or picture
+  // loaded, a transition or animation started or ended, the window resized), and anyway every fourth try and at the
+  // last (a banner shown by what tells nothing). The known platforms' shadow roots, whose changes the
+  // page's observer does not see, are looked into at every try, as before.
+  var changed = true, watch = null;
+  function touched() { changed = true; }
+  try {
+    watch = new MutationObserver(touched);
+    watch.observe(document, { childList: true, subtree: true, attributes: true });
+  } catch (e) { watch = null; }
+  ['load', 'transitionrun', 'transitionend', 'animationstart', 'animationend'].forEach(function (t) { document.addEventListener(t, touched, true); });
+  window.addEventListener('resize', touched);
+  function stop() {
+    if (watch) { try { watch.disconnect(); } catch (e) {} watch = null; }
+    ['load', 'transitionrun', 'transitionend', 'animationstart', 'animationend'].forEach(function (t) { document.removeEventListener(t, touched, true); });
+    window.removeEventListener('resize', touched);
+  }
   function attempt() {
     if (done) return;
     tries++;
-    if (tryKnown() || tryGeneric()) { done = true; return; }
+    var full = changed || tries % 4 === 0 || tries >= 24 || !watch;
+    changed = false;
+    if (tryKnown(full) || (full && tryGeneric())) { done = true; stop(); return; }
     if (tries < 24) setTimeout(function () { idle(attempt); }, tries < 8 ? 400 : 1000);
+    else stop();
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () { idle(attempt); });
