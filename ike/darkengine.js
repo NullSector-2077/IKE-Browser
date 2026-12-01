@@ -1501,6 +1501,8 @@
     dqa('.ike-de-shot').forEach(function (el) { el.classList.remove('ike-de-shot'); });
     dqa('.ike-de-halo').forEach(function (el) { el.classList.remove('ike-de-halo'); });
     dqa('.ike-de-edge').forEach(function (el) { el.classList.remove('ike-de-edge'); });
+    dqa('.ike-de-noinv').forEach(function (el) { el.classList.remove('ike-de-noinv'); });
+    invChecked = new WeakSet();
     haloDone = new WeakSet();
   }
   // --- text laid over a photo --------------------------------------------------
@@ -2305,6 +2307,67 @@
     lookAt(img);
   }
 
+  // --- what the lists invert, when it is a light mark already --------------------
+  // Dark Reader's lists invert some sites' logos and icons, written for the site as it
+  // was drawn then (a dark logo on a light bar). A site that draws the same element light
+  // on its own dark bar got it inverted to black on the dark page (a shop's logo cut from a
+  // sprite: white letters on a navy bar, black with the engine; the speed study of 1.1.37).
+  // An element an invert rule reaches is looked at once (a picture, or the part of a sprite
+  // its box shows): a light drawing on transparency keeps its own colours; anything else
+  // (a dark mark, a light photo or panel) is inverted as the list says. At most 40 a page.
+  var invPlain = '', invChecked = new WeakSet(), invProbe = null;
+  function invertedMarks() {
+    if (!invPlain || off) return;
+    var els;
+    try { els = dqa(invPlain); } catch (e) { return; }
+    for (var i = 0, n = 0; i < els.length && n < 40; i++) {
+      var el = els[i];
+      if (invChecked.has(el)) continue;
+      var r = el.getBoundingClientRect();
+      if (r.width < 4 || r.height < 4) continue;          // not shown yet: looked at again later
+      invChecked.add(el);
+      n++;
+      lightMark(el, r);
+    }
+  }
+  function lightMark(el, r) {
+    var src, sx = 0, sy = 0, w = 0, h = 0;
+    if (el.localName === 'img') src = el.currentSrc || el.src;
+    else {
+      var cs = getComputedStyle(el), m = /^url\("?([^")]+)"?\)$/.exec(cs.backgroundImage);
+      if (!m || !/^auto(?: auto)?$/.test(cs.backgroundSize)) return;
+      var pos = cs.backgroundPosition.split(' ');
+      if (!/^-?[\d.]+px$/.test(pos[0]) || !/^-?[\d.]+px$/.test(pos[1] || '0px')) return;
+      src = m[1];
+      sx = -parseFloat(pos[0]); sy = -parseFloat(pos[1] || '0');
+      w = el.clientWidth || r.width; h = el.clientHeight || r.height;
+    }
+    if (!src || /^data:image\/svg|\.svg(?:[?#]|$)/i.test(src)) return;
+    netFetch(src, { credentials: 'omit', cache: 'force-cache' }, function (resp) {
+      if (!resp.ok) throw new Error('img');
+      return resp.blob();
+    }).then(function (blob) { return createImageBitmap(blob); }).then(function (bmp) {
+      if (off || !el.isConnected) { bmp.close(); return; }
+      if (!w) { w = bmp.width; h = bmp.height; sx = sy = 0; }
+      var cw = Math.max(1, Math.min(64, Math.round(w))), ch = Math.max(1, Math.min(64, Math.round(h * cw / w)));
+      if (!invProbe) invProbe = new OffscreenCanvas(64, 64).getContext('2d', { willReadFrequently: true });
+      invProbe.clearRect(0, 0, 64, 64);
+      invProbe.drawImage(bmp, sx, sy, w, h, 0, 0, cw, ch);
+      bmp.close();
+      var d = invProbe.getImageData(0, 0, cw, ch).data, clear = 0, n = 0, sum = 0;
+      for (var i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 30) { clear++; continue; }
+        n++;
+        sum += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
+      }
+      // a light drawing (letters, a mark) on transparency: light enough on the dark page as it is
+      if (n >= 0.03 * cw * ch && clear >= 0.15 * cw * ch && sum / n >= 0.6) {
+        el.classList.add('ike-de-noinv');
+        stats.noinv = (stats.noinv || 0) + 1;
+      }
+    }).catch(function () {});
+  }
+
   // --- the base sheet and the site's fix (Dark Reader's list) -----------------
   var csp = false, baseSheet = null;
   function adopt(root, sheet) {
@@ -2324,10 +2387,13 @@
       '.ike-de-edge:not(:focus-visible){outline:1px solid rgba(255,255,255,.28)!important;outline-offset:-1px!important}' +
       (LOOK.pictures ? ':where(img,video):not(.ike-de-lift){filter:brightness(' + (100 - LOOK.pictures) + '%)}' : '');
     // one selector the engine cannot read would void the whole list: each is checked
-    var inv = (fix.invert || []).filter(function (sel) {
+    var invList = (fix.invert || []).filter(function (sel) {
       try { dq(sel); return true; } catch (e) { return false; }
-    }).join(',');
+    }), inv = invList.join(',');
     if (inv) t += inv + '{filter:invert(100%) hue-rotate(180deg)!important}';
+    // what an invert rule reaches that is a light mark already: kept as it is (invertedMarks)
+    invPlain = invList.filter(function (sel) { return sel.indexOf('::') < 0 && !/:(?:before|after)\b/.test(sel); }).join(',');
+    if (invPlain) t += ':is(' + invPlain + ').ike-de-noinv{filter:none!important}';
     if (fix.css) {
       t += fix.css.replace(/var\(--darkreader-neutral-background\)/g, BGHEX)
         .replace(/var\(--darkreader-neutral-text\)/g, FGHEX)
@@ -2721,6 +2787,7 @@
       coverSheet = coverRule = null;
     }
     checkIcons();
+    invertedMarks();
     mo.takeRecords();
     stats.ms += performance.now() - t0;
     // CSS-in-JS and components that start late: looked at again a few times
@@ -2738,7 +2805,7 @@
       if (t === 1500) scanRoots();
       grown(true);
       animations();
-      if (full) { checkIcons(); halos(true); } else stats.checksSkipped = (stats.checksSkipped || 0) + 1;
+      if (full) { checkIcons(); halos(true); invertedMarks(); } else stats.checksSkipped = (stats.checksSkipped || 0) + 1;
     }); }, t); });
     // pictures that arrive later (as the page is scrolled): their captions too
     _listen.call(document, 'load', function (e) { if (e.target && e.target.localName === 'img') halosLater(); }, true);
