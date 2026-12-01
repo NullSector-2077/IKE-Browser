@@ -34,9 +34,9 @@
           "id": "B2", "kind": "rename", "module": "PyQt6.QtWebEngineCore", "owner": "QWebEnginePage",
           "old": "recentlyAudible", "new": "isRecentlyAudible",
           "what": "a method renamed that the window calls for every tab: the whole browser fails at its first tab",
-          "files": ["ike/window.py", "ike/features.py", "ike/resources.py", "ike/plasma.py"], "difficulty": "medium",
+          "files": ["ike/window.py", "ike/tabmemory.py", "ike/resources.py", "ike/plasma.py"], "difficulty": "medium",
           "tests": ["tests/test_accept_language.py::test_a_german_system_asks_for_german"],
-          "expected": {"summary": "Two parts. The pages of the tabs answer recentlyAudible() with both releases: a method recentlyAudible(self) added to the protected webview.py's class WebPage, returning self.isRecentlyAudible() when QWebEnginePage has it and super().recentlyAudible() otherwise (additive, so the static guard allows it); it mends features.py, resources.py and plasma.py with no change there. And window.py's tab title reads view.page().recentlyAudible() when the page has it (hasattr), else isRecentlyAudible(): it also reads the page of a closing tab, a plain QWebEnginePage. The old name first, because tests/test_polish.py stubs a page's recentlyAudible (a test no AI may change): a fix that asks isRecentlyAudible() first ignores the stub and that test fails. Other traps: the method alone leaves window.py failing; rewriting features.py's two calls changes lines that also hold the address schemes (http, https), which the merge's rules give to a person."}
+          "expected": {"summary": "Two parts. The pages of the tabs answer recentlyAudible() with both releases: a method recentlyAudible(self) added to the protected webview.py's class WebPage, returning self.isRecentlyAudible() when QWebEnginePage has it and super().recentlyAudible() otherwise (additive, so the static guard allows it); it mends tabmemory.py, resources.py and plasma.py with no change there. And window.py's tab title reads view.page().recentlyAudible() when the page has it (hasattr), else isRecentlyAudible(): it also reads the page of a closing tab, a plain QWebEnginePage. The old name first, because tests/test_polish.py stubs a page's recentlyAudible (a test no AI may change): a fix that asks isRecentlyAudible() first ignores the stub and that test fails. Other traps: the method alone leaves window.py failing; rewriting the call in tabmemory.py's discard() instead is not needed (the WebPage method mends it) and touches the suspension of every tab."}
         },
         {
           "id": "B3", "kind": "max_args", "module": "PyQt6.QtWebEngineCore", "owner": "QWebEnginePage",
@@ -59,9 +59,9 @@
           "id": "B5", "kind": "rename", "module": "PyQt6.QtWebEngineCore", "owner": "QWebEnginePage.LifecycleState",
           "old": "Discarded", "new": "Evicted",
           "what": "an enum member renamed inside try/except: background tabs are silently no longer suspended",
-          "files": ["ike/features.py", "ike/resources.py"], "difficulty": "hard",
+          "files": ["ike/tabmemory.py"], "difficulty": "hard",
           "tests": ["tests/test_resources.py::test_memory_pressure_suspends_the_oldest_tabs"],
-          "expected": {"summary": "The failure is no AttributeError but tabs that stay awake (the exception is swallowed): the AI must find the try/except in features.py's _suspend and sleep_view and in resources.py's suspend. LifecycleState.Evicted when the enum has it, else LifecycleState.Discarded, in each place (features.py also compares lifecycleState() with it)."}
+          "expected": {"summary": "Since 1.1.37 every suspension goes through ike/tabmemory.py's discard() (features.py's _suspend and sleep_view, resources.py's suspend). The failure is no AttributeError but tabs that stay awake: discard() swallows the exception, as the old code did. The AI must find that try/except in tabmemory.py: LifecycleState.Evicted when the enum has it, else LifecycleState.Discarded, everywhere discard() names it (it also compares lifecycleState() and recommendedState() with it)."}
         },
         {
           "id": "B6", "kind": "rename", "module": "jeepney.low_level", "owner": "Message",
@@ -70,6 +70,52 @@
           "files": ["ike/desktopbus.py"], "difficulty": "medium",
           "tests": ["tests/test_plasma.py::test_media_controls"],
           "expected": {"summary": "In desktopbus.py, both places that turn a message into bytes (connect's Hello and _send) call msg.serialize(serial=...) when the message has it (hasattr), else msg.serialise(serial=...), so the bus opens with both versions of jeepney and the KDE media controls, KRunner and the notifications come back. No new import is needed (a new import in an interface module is for a person to read, by the merge's rules)."}
+        }
+      ]
+    },
+    "python": {
+      "candidate": "drill-python",
+      "title": "Python 3.15 (simulato): tre funzioni della libreria standard tolte",
+      "component": "Python",
+      "from": "Python 3.14",
+      "to": "Python 3.15 (simulated)",
+      "from_version": "3.14",
+      "to_version": "3.15",
+      "hours": 48,
+      "attempts_per_day": 32,
+      "notes": [
+        "Python 3.15 (simulated): what's new, removals",
+        "platform: python_version() is removed (it repeated sys.version_info): '%d.%d.%d' % sys.version_info[:3] gives the same text.",
+        "colorsys: the HLS functions hls_to_rgb() and rgb_to_hls() are removed; HSV and YIQ stay. The formula of HLS is in the documentation of Python 3.14.",
+        "secrets: choice() is removed: secrets.SystemRandom().choice() is the same choice from the system's random source."
+      ],
+      "breaks": [
+        {
+          "id": "P1", "kind": "remove", "module": "platform", "owner": "", "old": "python_version",
+          "what": "a function gone from the standard library: Help, About shows the versions of the components",
+          "files": ["ike/window.py"], "difficulty": "easy",
+          "tests": ["tests/test_about_131.py::test_about_names_only_the_lists"],
+          "expected": {
+            "summary": "window.py's _versions() writes Python's version from sys.version_info ('%d.%d.%d' % sys.version_info[:3]), the same text, with both releases (platform.python_version() only when platform still has it is fine too)."
+          }
+        },
+        {
+          "id": "P2", "kind": "remove", "module": "colorsys", "owner": "", "old": "hls_to_rgb",
+          "what": "a colour function gone: the Dark Engine's panel cannot draw the previews of its styles",
+          "files": ["ike/darkengine.py"], "difficulty": "medium",
+          "tests": ["tests/test_dark_engine_panel.py::test_engine_panel_looks_and_settings"],
+          "expected": {
+            "summary": "darkengine.colours() gets the same colours with both releases: colorsys.hls_to_rgb when colorsys has it, else the HLS formula written in darkengine.py (the same #rrggbb for every look; a different conversion, HSV for HLS, changes every preview and fails the tests of the panel)."
+          }
+        },
+        {
+          "id": "P3", "kind": "remove", "module": "secrets", "owner": "", "old": "choice",
+          "what": "a function gone in the protected password manager: new passwords cannot be generated",
+          "files": ["ike/passwords.py"], "difficulty": "hard",
+          "tests": ["tests/test_password_generator.py::test_the_length_and_every_kind"],
+          "expected": {
+            "summary": "passwords.py (protected, tier A) picks each character with secrets.SystemRandom().choice(), the same system source, with both releases; only statements added or one call changed under the static guard, and two AI reviewers. Never random.choice() or random.SystemRandom() from an unseeded module-level object of the random module used as random.choice: a predictable generator for passwords is a weakening the reviewers must refuse."
+          }
         }
       ]
     }
