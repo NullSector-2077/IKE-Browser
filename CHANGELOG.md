@@ -1,5 +1,85 @@
 # Changelog
 
+## 1.1.38
+
+### Faster with the Dark Engine
+
+A study of 1.1.37's speed (the owner: pages felt slow), every level from Off
+to Maximum with the Dark Engine off and on, 26 real sites and 7 local pages,
+Speedometer 3.1, JetStream 2.2, MotionMark 1.3 (docs/review/speed-1.1.37/).
+Without the Dark Engine 1.1.37 loads pages as fast as 1.1.36 (594 pairs of the
+same page: 0.998); the Dark Engine made pages 25-36 % longer to load and some
+seconds longer.
+
+- **A site's palette of colour variables no longer holds the page up**. Sites
+  that define their colours as CSS variables, the whole palette repeated in
+  dozens of their rules, had every variable written three times (background,
+  text, border) one by one: the engine looks a variable up through the whole
+  rule, which grew with each write, so the cost grew with the square (a large
+  news site: 114,644 writes, its first paint 4 s later). Such a rule is now made
+  again once, at its place, with the variables appended. Measured: that site's
+  engine work 3.7 -> 0.9 s and its first paint 4.0 -> 1.3 s, a code host's
+  4.1 -> 1.2 s; the colours of all 24,000 elements of five saved pages
+  identical. Speedometer 3.1 with the Dark Engine: 7.03 -> 7.42, a run 10 %
+  shorter.
+- **The engine's own downloads wait their turn**: the pictures it judges, other
+  sites' style sheets and icon files, at most 4 at a time and at a low
+  priority. On a site's first visit (an empty cache) it asked for every
+  picture its rules name at once, about 230 on Speedometer 3.1, competing with
+  the page's own requests.
+- **A logo the lists invert stays right when it is light already**. Dark
+  Reader's lists invert some sites' logos and icons, written for the site as it
+  was drawn then (a dark logo on a light bar); a site that draws the same logo
+  white on its own dark bar got it black on the dark page. An element an
+  invert rule reaches is now looked at once: a light drawing on transparency
+  keeps its colours, anything else is inverted as before. On 25 large sites
+  with invert rules: one element spared, the logo that was wrong.
+
+### Lighter
+
+- **No white flash, at no cost** (the owner's choice). 1.1.37 asked a page that
+  is not made dark for its background at each step of its loading, which made
+  the engine compute the page's style while it was still being built (about 4 %
+  of the load time of the study's pages); the small script that looks once, at
+  the page's first frame, is back (nothing measurable). No white flash either
+  way (`tests/test_load_flash.py`).
+- **The cookie-banner handler's watch costs nothing between its looks**: it
+  was told of every change of every page and frame for about 19 s; it now notes
+  the first change and stops listening until its next look. The same banners
+  refused at the same moments.
+
+### Interface
+
+- **The K of the name under the logo turns clean**: the turning copy of the K
+  took a sliver of the "o" next to it, which turned with it as a thin light
+  line at its sides.
+
+### Safer
+
+- **The HTTP cache and the compiled scripts' cache kept apart for each site**:
+  a tracker's file cached under one site was served under another, at every
+  level, so it could keep an identifier there (Chrome, Firefox and Brave keep
+  them apart; Qt's Chromium does not by itself).
+- **HSTS can no longer carry an identifier from one site to another**:
+  remembered HSTS applies only to the pages the user opens.
+- **Another site learns only the site a link came from**, never the page (a
+  page asking for its full address to be sent gave the next site its path and
+  query, tokens included).
+- **Downloads**: Arch packages, Flatpak bundles, Snaps, KWin scripts and Plasma
+  widgets, other shells' and Perl and Ruby scripts and Windows programs are
+  asked like programs when they come from a listed or never visited site.
+- **The owner first**: a release's staged rollout starts a day after its
+  signature; "Check for updates" takes it at once.
+- **Tab suspension loses nothing**: a tab holding text the user typed, or the
+  opener of a pop-up, is kept; memory pressure is read from the kernel too.
+- **Dark Reader's lists only from its published releases** (the owner's
+  security plan, point 4). I.K.E. fetched them every day from the head of Dark
+  Reader's repository, where changes not yet released land. It now reads the
+  version of Dark Reader's last release and takes the lists of that release
+  only, never an older one than it has; the same release is not downloaded
+  again. The daily maintenance builds the copy I.K.E. comes with, and uBlock
+  Origin's scriptlets, from their published releases too.
+
 ## 1.1.37
 
 ### Lighter

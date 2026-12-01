@@ -66,6 +66,13 @@ def main_scenarios():
     return drill.load_text(out.stdout) if out.returncode == 0 and out.stdout.strip() else None
 
 
+def qt_scenarios():
+    """main's scenarios when they hold the Qt drill these tests are written around, else None: on the branch of
+    another drill (2026-12-01, the drill "python") without main's copy in the checkout, main runs them."""
+    data = main_scenarios() or MAIN_DATA
+    return data if "qt" in (data or {}).get("scenarios", {}) else None
+
+
 # --- the scenario ----------------------------------------------------------------------------------
 
 def test_the_scenario_is_a_real_emergency_with_its_expected_solutions():
@@ -123,7 +130,7 @@ def repo(tmp_path):
                 "tools/component-manifest.py", "components.json", "ike_boot.py"):
         (r / rel).parent.mkdir(parents=True, exist_ok=True)
         (r / rel).write_bytes((ROOT / rel).read_bytes())
-    data = main_scenarios() or MAIN_DATA
+    data = qt_scenarios() or main_scenarios() or MAIN_DATA
     (r / drill.DATA).write_text(json.dumps(data, indent=2), "utf-8")
     env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t",
                GIT_COMMITTER_EMAIL="t@t")
@@ -135,6 +142,8 @@ def repo(tmp_path):
 
 def test_the_drill_branch_is_built_correctly(repo, monkeypatch):
     data = drill.load(repo)
+    if "qt" not in data["scenarios"]:
+        return                                      # (another drill's branch without main's copy: main runs it)
     local, sha, files = drill.make_branch(repo, "qt", data, "qt-202611231400", "2026-11-23T14:00:00+00:00")
     assert files == sorted([drill.DATA, drill.MARKER])
     first = subprocess.run(["git", "-C", str(repo), "log", "-1", "--format=%s%n%an"], capture_output=True,
@@ -222,6 +231,8 @@ def test_the_simulated_release_breaks_only_ikes_code_in_a_drills_checkout(repo, 
     pytest.importorskip("PyQt6.QtWebEngineWidgets")
     pytest.importorskip("jeepney")
     data = drill.load(repo)
+    if "qt" not in data["scenarios"]:
+        return                                      # (another drill's branch without main's copy: main runs it)
     drill.make_branch(repo, "qt", data, "qt-1", "2026-11-23T14:00:00+00:00")
     breaks = json.loads((repo / drill.DATA).read_text())["scenarios"]["qt"]["breaks"]
     site = tmp_path / "site"
@@ -259,7 +270,9 @@ def test_the_simulated_release_breaks_only_ikes_code_in_a_drills_checkout(repo, 
 def test_the_simulated_release_is_installed_only_on_a_drills_checkout(tmp_path, repo):
     site = tmp_path / "site"
     assert drill.install_shim(repo, site) is False and not site.exists()        # main: nothing installed
-    drill.make_branch(repo, "qt", drill.load(repo), "qt-1", "2026-11-23T14:00:00+00:00")
+    data = drill.load(repo)
+    name = "qt" if "qt" in data["scenarios"] else sorted(data["scenarios"])[0]   # (another drill's branch)
+    drill.make_branch(repo, name, data, name + "-1", "2026-11-23T14:00:00+00:00")
     assert drill.install_shim(repo, site) is True and (site / (drill.SHIM_MODULE + ".py")).is_file()
     action = (ROOT / ".github/actions/ike-test-env/action.yml").read_text()
     step = action.split("The AUTOMAT drill's simulated release", 1)[1]
@@ -492,7 +505,7 @@ def test_devi_aiutarci_con_chatgpt_in_drill_mode_is_an_exercise(tmp_path):
 
 
 def test_what_changed_upstream_is_the_drills_release_notes_from_main():
-    data = main_scenarios()
+    data = qt_scenarios()
     if data is None:
         return
     text_main = json.dumps(data)
@@ -536,7 +549,9 @@ def junit(results):
 
 
 def test_the_report_says_what_was_fixed_by_whom_and_the_end_mails_the_owner_once():
-    data = main_scenarios() or MAIN_DATA
+    data = qt_scenarios()
+    if data is None:
+        return
     qt = data["scenarios"]["qt"]
     if "tests" not in qt["breaks"][0]:
         return

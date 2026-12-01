@@ -1,0 +1,15 @@
+<script>
+(function(){
+var SEQ=["start","light","images","requests","heavy-dom","bigcss","iframes","light","images","requests","heavy-dom","bigcss","iframes"];
+var q=new URLSearchParams(location.search), tag=q.get("tag")||"x", i=+(q.get("i")||0);
+addEventListener("load",function(){setTimeout(function(){
+ var n=performance.getEntriesByType("navigation")[0]||{}, fcp=0;
+ performance.getEntriesByType("paint").forEach(function(p){if(p.name=="first-contentful-paint")fcp=p.startTime});
+ var r={tag:tag,i:i,page:SEQ[i],origin:performance.timeOrigin,fetchStart:n.fetchStart,responseEnd:n.responseEnd,dcl:n.domContentLoadedEventEnd,load:n.loadEventEnd||performance.now(),fcp:fcp,res:performance.getEntriesByType("resource").length};
+ fetch("/result",{method:"POST",body:JSON.stringify(r)}).then(function(){
+   if(i+1<SEQ.length) setTimeout(function(){location.href="/p2/"+SEQ[i+1]+".html?tag="+tag+"&i="+(i+1)},1200);
+   else fetch("/result",{method:"POST",body:JSON.stringify({tag:tag,done:1})});
+ });
+},50)});
+})();
+</script>
