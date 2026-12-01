@@ -1360,15 +1360,19 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
         limits = quota.load_limits(a.quota_limits)
         # (the weekly check names Gemini, the provider behind Antigravity)
         gone = unavailable(env) | ({"Antigravity"} if "Gemini" in unavailable(env) else set())
-        has_key = [n for n in quota.NAMES if n not in gone and (
+        has_key = [n for n in quota.NAMES if (SIMPLE["on"] or n not in gone) and (
             env.get(REGISTRY.GEMINI_KEY, "").strip() if n == "Antigravity" else
             env.get(next(p[2] for p in PROVIDERS if p[0] == n), "").strip())]
         # the reviewers may also be providers whose key this step does not hold (Gemini): the workflow says
         # which ones have a key at all (AUTOFIX_REVIEWERS), else those this step can see
         named = [n.strip() for n in (env.get("AUTOFIX_REVIEWERS") or "").split(",") if n.strip() in quota.NAMES]
+        # in AUTOMAT's simple chain the other providers are left out only of this job's fix (each answers in its
+        # own job at the same time): they can still review it, and one review is needed
         spend = quota.Budget(limits, quota.load_state(a.quota_state) if a.quota_state else None, a.candidate,
-                              tier_b=TIER_B["on"], available=[n for n in (named or has_key) if n not in gone],
+                              tier_b=TIER_B["on"],
+                              available=[n for n in (named or has_key) if SIMPLE["on"] or n not in gone],
                               pending=quota.pending_for_run(a.quota_memory, a.quota_pending, limits))
+        spend.simple = SIMPLE["on"]
         # OpenRouter's free models share one cap of requests a day for the whole account: read it from the
         # account itself (GET /api/v1/key, no model asked), else the documented default stays
         key = env.get(next(p[2] for p in PROVIDERS if p[0] == "OpenRouter"), "").strip()
