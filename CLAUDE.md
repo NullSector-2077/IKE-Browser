@@ -3,8 +3,19 @@
 Read this first in every session, then README.md, ROADMAP.md (working rules,
 decisions, status) and CHANGELOG.md.
 
-- Talk to the owner in Italian: short, plain, no jargon. The owner is not a
-  programmer. Repository documentation stays in English.
+- Talk to the owner in Italian: short, plain, no jargon. Repository
+  documentation stays in English.
+- **No information about the owner in the repository, ever** (the owner's
+  order of 2026-12-01, strictly forbidden, for every session now open or
+  started later and for every agent): no name, e-mail address, account,
+  computer or component (processor, graphics card, memory, disk, screen),
+  operating system set-up, sites visited, habits, skills, place
+  or anything else that describes the owner as a person. This holds for
+  files, code comments, tests, commit messages, pull requests, issues and
+  measured results alike. A measure taken on the owner's PC is written
+  without the PC (for example "an old PC without AVX2"); old PCs are
+  described as about 10-15 years old, without AVX2. When unsure, leave it
+  out.
 - Arch Linux / CachyOS only. The multiplatform pull requests (#16, #14, #13,
   #11, #10) were closed on 2026-11-20 by the owner's decision; their branches
   (windows/port, windows/engine, linux/packages, linux/flatpak,
