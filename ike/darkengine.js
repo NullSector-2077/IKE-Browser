@@ -2382,8 +2382,13 @@
       ':where(input,textarea,select,button){color:' + FGHEX + '}:where(a:any-link){color:' + LINK + '}' +
       '::selection{background-color:' + SELECTION + '!important;color:' + FGHEX + '!important}' +
       // an SVG drawn with no colour at all is black (the browser's default: sites'
-      // icons, black on the dark page): the text's colour, below any the page gives
-      ':where(svg:not([fill])){fill:currentColor}' +
+      // icons, black on the dark page): the text's colour, below any the page gives.
+      // Given to the root and inherited (as the keyword: each part takes its own text's
+      // colour), never to the svg itself: a fill the page gives the svg's box (a level's
+      // badge: span{color:<the level's colour>;fill:#fff}, a white number on a hexagon of
+      // that colour) still reaches the drawing; on the svg the number took the
+      // hexagon's colour and could not be read
+      ':where(:root:not([fill])){fill:currentColor}' +
       '.ike-de-edge:not(:focus-visible){outline:1px solid rgba(255,255,255,.28)!important;outline-offset:-1px!important}' +
       (LOOK.pictures ? ':where(img,video):not(.ike-de-lift){filter:brightness(' + (100 - LOOK.pictures) + '%)}' : '');
     // one selector the engine cannot read would void the whole list: each is checked

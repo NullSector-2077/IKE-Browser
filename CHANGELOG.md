@@ -35,6 +35,17 @@ seconds longer.
   keeps its colours, anything else is inverted as before. On 25 large sites
   with invert rules: one element spared, the logo that was wrong.
 
+### Dark Engine: level badges
+
+- **A level's badge whose box gives its colours** (a site's users' levels next
+  to their nicknames: an SVG with no colour of its own, its box giving the white
+  of the number and the level's colour) keeps its white number: the engine's
+  colour for SVGs drawn with no colour (the text's) is now inherited from the
+  page's root, no longer given to every svg, which cut the white the svg takes
+  from its box (the number had the hexagon's colour: red on red, gold on gold).
+  Screenshots in docs/review/speed-1.1.37/badges/, the test
+  `tests/test_dark_engine_badges.py`.
+
 ### Lighter
 
 - **No white flash, at no cost** (the owner's choice). 1.1.37 asked a page that
