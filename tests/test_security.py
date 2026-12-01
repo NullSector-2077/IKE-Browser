@@ -1675,11 +1675,14 @@ def steps(ike, qapp, out):
     from ike import chromever
     notes = []
     ike._desktop_notify = lambda text, *a, **k: notes.append(text)
+    # the current stable Chrome as I.K.E. sees it today (2026-12-01: the calendar's estimate passed 157)
     ike.config["chrome_major"] = 157
+    top = chromever.latest(ike.config)
+    ike.config["chrome_major"] = top
     real = chromever.security_major
-    chromever.security_major = lambda: 157
+    chromever.security_major = lambda: top
     out["fresh"] = [ike._engine_security_notice(), list(notes)]
-    chromever.security_major = lambda: 148
+    chromever.security_major = lambda: top - 9
     out["old"] = [ike._engine_security_notice(), list(notes)]
     ike._engine_security_notice()
     out["once"] = len(notes)

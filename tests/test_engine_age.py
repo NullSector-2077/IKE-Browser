@@ -16,11 +16,16 @@ def steps(ike, qapp, out):
     notes = []
     ike._desktop_notify = lambda text, *a, **k: notes.append(text)
     real = chromever.security_major
+    # the current stable Chrome as I.K.E. sees it today (157 checked, or the calendar's estimate once it is
+    # ahead): the test is the same on any day (2026-12-01: the estimate passed 157 and the test failed)
     ike.config["chrome_major"] = 157
-    for fixes in (157, 156, 155, 154):
-        chromever.security_major = lambda f=fixes: f
+    top = chromever.latest(ike.config)
+    ike.config["chrome_major"] = top
+    out["top"] = top
+    for behind in (0, 1, 2, 3):
+        chromever.security_major = lambda f=top - behind: f
         ike._engine_warned = False
-        out[str(fixes)] = [ike._engine_security_notice(), len(notes)]
+        out[str(behind)] = [ike._engine_security_notice(), len(notes)]
     out["about_checked"] = ike.windows[0].about_text(media={})
     ike.config["chrome_major"] = 0                  # never checked: the estimate
     out["about_estimated"] = ike.windows[0].about_text(media={})
@@ -31,9 +36,10 @@ def steps(ike, qapp, out):
 
 def test_the_notice_comes_at_three_versions_behind(run_ike):
     out = run_ike(STEPS, settings={"language": "en"}, timeout=60)
-    assert out["157"] == [0, 0] and out["156"] == [1, 0], out      # up to date, one behind: no notice
-    assert out["155"] == [2, 0], out                              # two: between two Qt releases, no notice
-    assert out["154"] == [3, 1], out                              # three: a Qt update was missed
-    assert "Current stable Chrome: 157 (checked with Google's version list)" in out["about_checked"]
+    assert out["0"] == [0, 0] and out["1"] == [1, 0], out          # up to date, one behind: no notice
+    assert out["2"] == [2, 0], out                                # two: between two Qt releases, no notice
+    assert out["3"] == [3, 1], out                                # three: a Qt update was missed
+    assert out["top"] >= 157
+    assert "Current stable Chrome: %d (checked with Google's version list)" % out["top"] in out["about_checked"]
     assert "Security fixes: 3 Chrome versions behind" in out["about_checked"]
     assert "(estimated from the calendar" in out["about_estimated"], out["about_estimated"]
