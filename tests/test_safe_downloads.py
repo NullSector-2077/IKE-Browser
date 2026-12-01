@@ -24,14 +24,21 @@ from ike.storage import Storage  # noqa: E402
 def test_programs_and_scripts_by_name_and_type():
     for name in ("tool.AppImage", "setup.run", "install.sh", "setup.exe", "pack.msi", "app.deb", "app.rpm",
                  "app.jar", "script.py", "run.bat", "run.cmd", "do.ps1", "evil.desktop", "SETUP.EXE",
-                 "trick.sh.", "trick.exe  ", "two.tar.sh"):
+                 "trick.sh.", "trick.exe  ", "two.tar.sh",
+                 # 1.1.37: Arch packages, Flatpak, Snap, KDE add-ons, other scripts, Windows programs for Wine
+                 "tool-1.0-1-x86_64.pkg.tar.zst", "old-2-1-any.pkg.tar.xz", "app.flatpak", "repo.flatpakref",
+                 "remote.flatpakrepo", "app_1.0_amd64.snap", "tiler.kwinscript", "clock.plasmoid",
+                 "run.bash", "run.zsh", "run.fish", "x.pl", "x.rb", "screen.scr", "a.vbs", "a.hta", "PROG.COM"):
         assert safedownload.is_executable(name), name
     for mime in ("application/x-msdownload", "application/vnd.debian.binary-package", "application/x-rpm",
                  "application/java-archive", "text/x-python", "application/x-shellscript",
-                 "application/vnd.appimage", "application/x-desktop", "application/x-sh; charset=utf-8"):
-        assert safedownload.is_executable("file.bin", mime), mime
+                 "application/vnd.appimage", "application/x-desktop", "application/x-sh; charset=utf-8",
+                 "application/vnd.flatpak.ref", "application/vnd.snap", "text/x-perl", "application/x-ruby"):
+        assert safedownload.is_executable("file.dat", mime), mime
     for name, mime in (("photo.png", "image/png"), ("doc.pdf", "application/pdf"), ("a.zip", "application/zip"),
-                       ("notes.txt", "text/plain"), ("shell.sh.txt", "text/plain"), ("x.exe.pdf", "")):
+                       ("notes.txt", "text/plain"), ("shell.sh.txt", "text/plain"), ("x.exe.pdf", ""),
+                       ("archive.tar.zst", "application/zstd"), ("data.tar.xz", "application/x-xz"),
+                       ("pkg.tar.zst.sig", ""), ("perl.pdf", "application/pdf")):
         assert not safedownload.is_executable(name, mime), name
 
 
