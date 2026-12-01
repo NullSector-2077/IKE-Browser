@@ -845,6 +845,13 @@ installabili, per vedere se le IA riescono a risolvere il problema". The drill i
 runs AUTOMAT's real chain, end to end, on a realistic emergency, and it can never reach `main` or a
 user.
 
+The scenarios (`tools/automat-drill.json`): `qt`, a major release of Qt, PyQt and jeepney; `python`
+(2026-12-01, the second family of the owner's list), a release of Python that removes three functions
+of the standard library I.K.E. uses (`platform.python_version`, `colorsys.hls_to_rgb`, and
+`secrets.choice` in the protected password manager). The shim changes only pure-Python modules of the
+standard library (`MODULES`): a module built into the interpreter is found before its finder.
+`-f scenario=python` starts it.
+
 **The one command** (on the owner's computer, or by Claude):
 
 ```bash
