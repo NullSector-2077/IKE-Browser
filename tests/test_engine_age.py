@@ -13,6 +13,9 @@ it was checked or only estimated.
 STEPS = r'''
 def steps(ike, qapp, out):
     from ike import chromever
+    # the calendar's estimate of the current Chrome grows by itself (it reached 158
+    # on 2026-12-01 and broke this test): the test's own day, the anchor's
+    chromever._since_anchor = lambda today=None: 0
     notes = []
     ike._desktop_notify = lambda text, *a, **k: notes.append(text)
     real = chromever.security_major
