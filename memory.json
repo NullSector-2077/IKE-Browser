@@ -156,100 +156,6 @@
     "task": "python"
    }
   ],
-  "automation/bench/python-p1@621589fc03b14d88": [
-   {
-    "attempt": 0,
-    "date": "2026-12-01",
-    "detail": "no-patch: no usable fix (error): Le riserve non sono riuscite a preparare una correzione applicabile.",
-    "files": [],
-    "model": "openai/gpt-oss-20b",
-    "outcome": "no-fix",
-    "provider": "Groq",
-    "sig": "621589fc03b14d88",
-    "summary": ""
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-01",
-    "detail": "no-patch: no usable fix (error): Le riserve non sono riuscite a preparare una correzione applicabile.",
-    "files": [],
-    "model": "glm-4.5-flash",
-    "outcome": "no-fix",
-    "provider": "Z.AI",
-    "sig": "621589fc03b14d88",
-    "summary": ""
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-01",
-    "detail": "no-patch: no usable fix (error): Le riserve non sono riuscite a preparare una correzione applicabile.",
-    "files": [],
-    "model": "openrouter/free",
-    "outcome": "no-fix",
-    "provider": "OpenRouter",
-    "sig": "621589fc03b14d88",
-    "summary": ""
-   }
-  ],
-  "automation/bench/python-p2@1bbdf69daacf0b2f": [
-   {
-    "attempt": 0,
-    "date": "2026-12-01",
-    "detail": "no-patch: no usable fix (error): Le riserve non sono riuscite a preparare una correzione applicabile.",
-    "files": [],
-    "model": "openai/gpt-oss-20b",
-    "outcome": "no-fix",
-    "provider": "Groq",
-    "sig": "1bbdf69daacf0b2f",
-    "summary": ""
-   }
-  ],
-  "automation/bench/python-p3@fa25f8b462acfbbc": [
-   {
-    "attempt": 0,
-    "date": "2026-12-01",
-    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - the patch does not apply: error: patch failed: ike/passwords.py:86 error: ike/passwords.py: patch does not apply error: patch failed: tools/automat-drill.json:1 error: tools/automat",
-    "files": [],
-    "model": "gemini-3.5-flash-lite",
-    "outcome": "no-fix",
-    "provider": "Antigravity",
-    "sig": "fa25f8b462acfbbc",
-    "summary": ""
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-01",
-    "detail": "no-patch: it wrote again a patch that had already failed",
-    "files": [],
-    "model": "qwen/qwen3.8-27b",
-    "outcome": "no-fix",
-    "provider": "Groq",
-    "sig": "fa25f8b462acfbbc",
-    "summary": ""
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-01",
-    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - the patch does not apply: error: patch failed: ike/passwords.py:85 error: ike/passwords.py: patch does not apply error: patch failed: tools/automat-drill.json:1 error: tools/automat",
-    "files": [],
-    "model": "glm-4.5-flash",
-    "outcome": "no-fix",
-    "provider": "Z.AI",
-    "sig": "fa25f8b462acfbbc",
-    "summary": ""
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-01",
-    "detail": "no-patch: it wrote again a patch that had already failed",
-    "files": [],
-    "model": "baidu/ernie-5.5-flash-preview:free",
-    "outcome": "no-fix",
-    "provider": "OpenRouter",
-    "sig": "fa25f8b462acfbbc",
-    "summary": ""
-   }
-  ],
   "automation/update/crates@12c104ff9231a16b": [
    {
     "attempt": 1,
@@ -302,52 +208,6 @@
     "sig": "e2bc2dd6dd0c696d",
     "summary": "Il test di regressione del fingerprinting ha mostrato valori leggermente diversi (canvas, fonts_generic, frame) rispetto a main, indicando una variazione non deterministica nel calcolo del fingerprint. Non \u00e8 stato possibile individuare nel codice la fonte esatta di questa variazi",
     "task": "rust"
-   }
-  ],
-  "automation/update/drill-python@e5e44682d3246af8": [
-   {
-    "attempt": 0,
-    "date": "2026-12-01",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-3.6-flash) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
-    "files": [],
-    "model": "gemini-3.6-flash",
-    "outcome": "no-fix",
-    "provider": "Antigravity",
-    "sig": "e5e44682d3246af8",
-    "summary": "Il test test_the_cases_are_the_drills_breaks_never_their_answers \u00e8 fallito perch\u00e9 bench.cases() ha restituito solo casi reali (es. real-inline-workers ) anzich\u00e9 i casi di prova attesi ( python-p1 , qt-b1 ). Poich\u00e9 il file tools/automat-bench.py non \u00e8 tra quelli forniti nel contes"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-01",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Groq / qwen/qwen3.8-27b) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
-    "files": [],
-    "model": "qwen/qwen3.8-27b",
-    "outcome": "no-fix",
-    "provider": "Groq",
-    "sig": "e5e44682d3246af8",
-    "summary": "Il test del banco di prova AUTOMAT falliva perch\u00e9 cercava due casi di esempio (python-p1 e qt-b1) che non esistono pi\u00f9: il file tools/automat-bench.py ora contiene solo casi reali (real-...). Non posso correggere il codice: il file da modificare \u00e8 il test stesso (tests/test_autom"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-01",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Z.AI / glm-4.5-flash) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
-    "files": [],
-    "model": "glm-4.5-flash",
-    "outcome": "no-fix",
-    "provider": "Z.AI",
-    "sig": "e5e44682d3246af8",
-    "summary": "Il test fallisce perch\u00e9 i casi 'python-p1' e 'qt-b1' non sono presenti nell'elenco dei casi restituito da bench.cases(). Il modulo 'automat-bench' (tools/automat-bench.py) non \u00e8 fornito, quindi non \u00e8 possibile correggerlo. _(La riserva (Z.AI / glm-4.5-flash) dice che il problema "
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-01",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (OpenRouter / openrouter/free) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
-    "files": [],
-    "model": "openrouter/free",
-    "outcome": "no-fix",
-    "provider": "OpenRouter",
-    "sig": "e5e44682d3246af8",
-    "summary": "Il test AUTOMAT cerca i casi di prova (python-p1, qt-b1, ecc.) ma bench.cases() restituisce solo i casi reali (real-*). Questi casi sono definiti in tools/automat-bench.py e tools/automat-bench.json, che non posso modificare. Non \u00e8 un problema del codice di I.K.E. (ike/), quindi "
    }
   ],
   "automation/update/drill-qt@02d15dad7bb8a491": [
@@ -1355,34 +1215,6 @@
    "date": "2026-12-01",
    "n": 1,
    "sig": "b8e8931fedb8c938",
-   "since": "2026-12-01"
-  },
-  "automation/bench/python-p1": {
-   "at": "2026-12-01T21:25:23Z",
-   "date": "2026-12-01",
-   "n": 3,
-   "sig": "621589fc03b14d88",
-   "since": "2026-12-01"
-  },
-  "automation/bench/python-p2": {
-   "at": "2026-12-01T21:51:38Z",
-   "date": "2026-12-01",
-   "n": 1,
-   "sig": "1bbdf69daacf0b2f",
-   "since": "2026-12-01"
-  },
-  "automation/bench/python-p3": {
-   "at": "2026-12-01T23:35:29Z",
-   "date": "2026-12-01",
-   "n": 4,
-   "sig": "fa25f8b462acfbbc",
-   "since": "2026-12-01"
-  },
-  "automation/update/drill-python": {
-   "at": "2026-12-01T21:37:26Z",
-   "date": "2026-12-01",
-   "n": 4,
-   "sig": "e5e44682d3246af8",
    "since": "2026-12-01"
   },
   "automation/update/drill-qt": {
