@@ -1,0 +1,432 @@
+# AUTOMAT's simple chain for a real failure (the owner, 2026-12-01; tools/automat-fix.py): "AUTOMAT, during its
+# tests, finds the error, isolates it with a part above and below and gives it to the AIs; the AIs fix it, that
+# part is tested again, and when everything is green it goes to main. The tests are the judge; a light review."
+#
+# Started by the automatic fix's plan (autofix.yml, job simple) for a failure whose branch uses the simple chain
+# (tools/automat-chain.json), and by itself for the next round. A round:
+#
+# prep:    no AI: the plan's failure, AUTOMAT's memory, what real work is pending, who can be asked.
+# ask:     one job per free provider, at once: the branch's code, the failing tests run again (AUTOMAT's watch
+#          names where each error happened; tests that pass now were not the code's fault: no AI), the code at
+#          the error with the lines around it; that provider answers (tools/autofix-reserve.py --simple). The
+#          keys are in that one step; its only output is the patch.
+# check:   one job per provider, no key, a token that only reads: AUTOMAT's simple rules, ruff, the failing tests,
+#          I.K.E.'s start.
+# decide:  no AI, nothing an AI wrote runs here: every answer in AUTOMAT's memory; the first answer that passed is
+#          committed ("autofix: attempt ..." with the line of the simple chain) and pushed to the branch, whose
+#          whole tests then run, and the verified merge takes it when they are green and one other AI approved;
+#          nobody solved it: the next round at once; a failure that was not the code's: the run once more.
+name: AUTOMAT fix
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_run:
+        description: "the automatic fix's run whose plan wrote the failure (its artifact autofix-failure)"
+        required: true
+      failed_run:
+        description: "the failed run of the tests"
+        required: true
+      checkout:
+        description: "the commit the failure is on"
+        required: true
+      push_branch:
+        description: "the branch the fix goes to"
+        required: true
+      push_tip:
+        description: "where that branch was when the plan read it"
+        required: false
+        default: ""
+      workflow:
+        description: "the workflow that failed"
+        required: true
+      kind:
+        description: "the plan's kind of work"
+        required: false
+        default: ""
+      attempt:
+        description: "the plan's attempt"
+        required: false
+        default: "1"
+      round:
+        description: "this round (the next starts at once when nobody solved it)"
+        required: false
+        default: "1"
+
+permissions: {}
+
+concurrency:
+  group: automat-fix-${{ github.event.inputs.push_branch }}
+  cancel-in-progress: false
+
+jobs:
+  prep:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read          # the plan's failure (its artifact) and the pending work, read only
+      pull-requests: read
+    outputs:
+      providers: ${{ steps.who.outputs.providers }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: The inputs
+        env:
+          SOURCE: ${{ github.event.inputs.source_run }}
+          FAILED: ${{ github.event.inputs.failed_run }}
+          CHECKOUT: ${{ github.event.inputs.checkout }}
+          PUSH_BRANCH: ${{ github.event.inputs.push_branch }}
+          ROUND: ${{ github.event.inputs.round }}
+        run: |
+          printf '%s' "$SOURCE$FAILED$ROUND" | grep -Eq '^[0-9]+$' || { echo "::error::not a run or a round"; exit 1; }
+          printf '%s' "$CHECKOUT" | grep -Eq '^[0-9a-f]{40}$' || { echo "::error::not a commit"; exit 1; }
+          case "$PUSH_BRANCH" in automation/*) ;; *) echo "::error::not a branch of the automation"; exit 1 ;; esac
+          case "$PUSH_BRANCH" in *..*|*[!A-Za-z0-9._/-]*) echo "::error::not a branch name"; exit 1 ;; esac
+          if [ "$ROUND" -gt 60 ]; then echo "::error::60 rounds today: the next run of the plan goes on"; exit 1; fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: autofix-failure
+          path: ${{ runner.temp }}/context
+          run-id: ${{ github.event.inputs.source_run }}
+          github-token: ${{ github.token }}
+      - name: AUTOMAT's memory and the pending work
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          c="$RUNNER_TEMP/context"
+          git fetch -q --depth 1 origin automat/memory 2> /dev/null || true
+          for f in memory.json quota.json; do
+            git show "FETCH_HEAD:$f" > "$c/$f" 2> /dev/null || rm -f "$c/$f"
+          done
+          if [ ! -s "$c/memory.json" ]; then echo '{"attempts": {}, "solved": {}}' > "$c/memory.json"; fi
+          if python3 tools/ai-quota.py pending --repo "$GITHUB_REPOSITORY" --memory "$c/memory.json" \
+              --out "$RUNNER_TEMP/pending.json"; then
+            python3 -c 'import json,sys; print("\n".join(json.load(open(sys.argv[1]))["all"]))' \
+                "$RUNNER_TEMP/pending.json" > "$c/pending"
+          else
+            echo unknown > "$c/pending"
+          fi
+      - name: Who is asked
+        id: who
+        env:
+          HAS_GROQ: ${{ secrets.GROQ_API_KEY != '' }}
+          HAS_ZAI: ${{ secrets.ZAI_API_KEY != '' }}
+          HAS_OPENROUTER: ${{ secrets.OPENROUTER_API_KEY != '' }}
+          HAS_GEMINI: ${{ secrets.GEMINI_API_KEY != '' }}
+        run: |
+          names=""
+          if [ "$HAS_GEMINI" = "true" ]; then names="$names,Antigravity"; fi
+          if [ "$HAS_GROQ" = "true" ]; then names="$names,Groq"; fi
+          if [ "$HAS_ZAI" = "true" ]; then names="$names,Z.AI"; fi
+          if [ "$HAS_OPENROUTER" = "true" ]; then names="$names,OpenRouter"; fi
+          list=$(printf '%s' "${names#,}" | python3 -c 'import json,sys; print(json.dumps([n for n in sys.stdin.read().split(",") if n]))')
+          echo "providers=$list" >> "$GITHUB_OUTPUT"
+          echo "round ${{ github.event.inputs.round }}, asked at once: $list" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fix-context
+          path: ${{ runner.temp }}/context/
+          retention-days: 3
+
+  ask:
+    needs: prep
+    if: needs.prep.outputs.providers != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        provider: ${{ fromJSON(needs.prep.outputs.providers) }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Test environment
+        uses: ./.github/actions/ike-test-env
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fix-context
+          path: ${{ runner.temp }}/context
+      - name: The error, run again, and the code AUTOMAT finds
+        id: prep
+        env:
+          CHECKOUT: ${{ github.event.inputs.checkout }}
+          PUSH_BRANCH: ${{ github.event.inputs.push_branch }}
+          PROVIDER: ${{ matrix.provider }}
+          NAMES: ${{ needs.prep.outputs.providers }}
+        run: |
+          b="$RUNNER_TEMP/answer"
+          mkdir -p "$b"
+          git fetch -q --depth 1 origin "$CHECKOUT"
+          git worktree add -q --detach "$RUNNER_TEMP/copy" "$CHECKOUT"
+          if python3 tools/automat-fix.py prepare --workdir "$RUNNER_TEMP/copy" --failure "$RUNNER_TEMP/context/failure.md" \
+              --component "$PUSH_BRANCH" --memory "$RUNNER_TEMP/context/memory.json" --out "$b/prepare.json"; then
+            cp "$RUNNER_TEMP/copy/.autofix/failure-core.md" "$b/"
+            echo "ready=yes" >> "$GITHUB_OUTPUT"
+          fi
+          cat "$b/prepare.json" >> "$GITHUB_STEP_SUMMARY"
+          printf '%s' "$NAMES" | python3 -c 'import json,sys; print(",".join(n for n in json.load(sys.stdin) if n != sys.argv[1]))' \
+              "$PROVIDER" > "$RUNNER_TEMP/unavailable"
+          echo "$PROVIDER" > "$b/provider.txt"
+          if python3 tools/automat-bench.py youtube --workdir "$RUNNER_TEMP/copy"; then echo "--youtube" > "$RUNNER_TEMP/youtube"; fi
+      - name: The AI's answer
+        if: steps.prep.outputs.ready == 'yes'
+        timeout-minutes: 15
+        env:
+          PUSH_BRANCH: ${{ github.event.inputs.push_branch }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          AUTOFIX_MODEL: ${{ vars.AUTOFIX_MODEL }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          AUTOFIX_GROQ_MODELS: ${{ vars.AUTOFIX_GROQ_MODELS }}
+          AUTOFIX_ZAI_MODELS: ${{ vars.AUTOFIX_ZAI_MODELS }}
+          AUTOFIX_OPENROUTER_MODELS: ${{ vars.AUTOFIX_OPENROUTER_MODELS }}
+        run: |
+          b="$RUNNER_TEMP/answer"
+          c="$RUNNER_TEMP/context"
+          copy="$RUNNER_TEMP/copy"
+          AUTOFIX_UNAVAILABLE="$(cat "$RUNNER_TEMP/unavailable")"
+          export AUTOFIX_UNAVAILABLE
+          state=""
+          if [ -s "$c/quota.json" ]; then state="--quota-state $c/quota.json"; fi
+          youtube="$(cat "$RUNNER_TEMP/youtube" 2> /dev/null || true)"
+          # shellcheck disable=SC2086
+          python3 -I tools/autofix-reserve.py --workdir "$copy" --prompt .github/autofix/prompt.md \
+              --status "$b/reserve.json" --simple $youtube --lint --checker tools/automat-rules.py \
+              --related "$copy/.autofix/related.txt" --tried "$copy/.autofix/tried.txt" \
+              --quota-limits tools/ai-quota.json $state --quota-usage "$b/usage.json" \
+              --quota-memory "$c/memory.json" --quota-pending "$c/pending" \
+              --candidate "$PUSH_BRANCH" || true
+          git -C "$copy" diff -- . > "$b/fix.patch" || true
+          if [ -f "$copy/.autofix/summary.md" ] && [ ! -L "$copy/.autofix/summary.md" ]; then
+            head -c 4000 "$copy/.autofix/summary.md" > "$b/summary.md"
+          fi
+          echo "patch: $(wc -l < "$b/fix.patch") lines" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: bench-${{ matrix.provider }}
+          path: ${{ runner.temp }}/answer/
+          retention-days: 14
+
+  check:
+    needs: [prep, ask]
+    if: always() && needs.prep.outputs.providers != '[]' && needs.prep.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        provider: ${{ fromJSON(needs.prep.outputs.providers) }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Test environment
+        uses: ./.github/actions/ike-test-env
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fix-context
+          path: ${{ runner.temp }}/context
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: bench-${{ matrix.provider }}
+          path: ${{ runner.temp }}/answer
+      - name: The answer on the branch's code, under AUTOMAT's rules and the tests
+        env:
+          CHECKOUT: ${{ github.event.inputs.checkout }}
+          PUSH_BRANCH: ${{ github.event.inputs.push_branch }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/answer" "$RUNNER_TEMP/verdict"
+          git fetch -q --depth 1 origin "$CHECKOUT"
+          git worktree add -q --detach "$RUNNER_TEMP/copy" "$CHECKOUT"
+          python3 tools/automat-fix.py prepare --workdir "$RUNNER_TEMP/copy" --failure "$RUNNER_TEMP/context/failure.md" \
+              --component "$PUSH_BRANCH" --out "$RUNNER_TEMP/verdict/prepare.json" || true
+          python3 tools/automat-fix.py judge --workdir "$RUNNER_TEMP/copy" --patch "$RUNNER_TEMP/answer/fix.patch" \
+              --status "$RUNNER_TEMP/answer/reserve.json" --out "$RUNNER_TEMP/verdict/verdict.json" \
+              | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: verdict-${{ matrix.provider }}
+          path: ${{ runner.temp }}/verdict/
+          retention-days: 14
+
+  decide:
+    needs: [prep, check]
+    if: always() && needs.prep.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency:
+      group: autofix-publish-${{ github.event.inputs.push_branch }}
+      cancel-in-progress: false
+    permissions:
+      actions: write         # the tests on the fixed branch, the merge's look, the next round, the run once more
+      contents: write        # the branch of the automation and the data branch automat/memory, never main
+      pull-requests: write   # the branch's draft pull request
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          pattern: bench-*
+          path: ${{ runner.temp }}/answers
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          pattern: verdict-*
+          path: ${{ runner.temp }}/verdicts
+      - name: Every answer in AUTOMAT's memory
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUSH_BRANCH: ${{ github.event.inputs.push_branch }}
+          NAMES: ${{ needs.prep.outputs.providers }}
+        run: |
+          data="$RUNNER_TEMP/memory-branch"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          remote="https://github.com/$GITHUB_REPOSITORY"
+          echo '{"lines": [], "next": ""}' > "$RUNNER_TEMP/round.json"
+          record() {
+          cd "$GITHUB_WORKSPACE"
+          rm -rf "$data"
+          git init -q "$data"
+          cd "$data"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch -q --depth 1 "$remote" refs/heads/automat/memory 2> /dev/null; then
+            git checkout -q -B data FETCH_HEAD
+          else
+            git checkout -q --orphan data
+          fi
+          python3 -I "$GITHUB_WORKSPACE/tools/automat-fix.py" record --memory memory.json --quota quota.json \
+              --component "$PUSH_BRANCH" --answers "$RUNNER_TEMP/answers" --verdicts "$RUNNER_TEMP/verdicts" \
+              --names "$NAMES" --out "$RUNNER_TEMP/round.json" || return 1
+          git add memory.json quota.json 2> /dev/null || git add memory.json || return 1
+          git -c core.hooksPath=/dev/null commit -q -m "AUTOMAT's simple chain: $PUSH_BRANCH, a round" || return 0
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" push -q "$remote" HEAD:refs/heads/automat/memory
+          }
+          for attempt in 1 2 3 4 5 6; do
+            if record; then break; fi
+            sleep $((attempt * 4 + RANDOM % 7))
+          done
+          python3 -I -c 'import json,sys; print("\n".join(json.load(open(sys.argv[1]))["lines"]))' \
+              "$RUNNER_TEMP/round.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: The fix on the branch, or the next round
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IKE_WORKFLOW_TOKEN: ${{ secrets.IKE_WORKFLOW_TOKEN }}
+          NAMES: ${{ needs.prep.outputs.providers }}
+          SOURCE: ${{ github.event.inputs.source_run }}
+          FAILED: ${{ github.event.inputs.failed_run }}
+          CHECKOUT: ${{ github.event.inputs.checkout }}
+          PUSH_BRANCH: ${{ github.event.inputs.push_branch }}
+          PUSH_TIP: ${{ github.event.inputs.push_tip }}
+          WORKFLOW: ${{ github.event.inputs.workflow }}
+          KIND: ${{ github.event.inputs.kind }}
+          ATTEMPT: ${{ github.event.inputs.attempt }}
+          ROUND: ${{ github.event.inputs.round }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          retry() { n=1; until "$@"; do [ "$n" -ge 3 ] && return 1; sleep $((n * 15)); n=$((n + 1)); done; }
+          winner=$(python3 -I tools/automat-fix.py choose --verdicts "$RUNNER_TEMP/verdicts" --names "$NAMES")
+          flaky=$(cat "$RUNNER_TEMP"/answers/bench-*/prepare.json 2> /dev/null | python3 -I -c 'import json,sys
+          text = sys.stdin.read().replace("}\n{", "}\x00{")
+          rows = [json.loads(x) for x in text.split("\x00") if x.strip()]
+          print("yes" if rows and all(r.get("flaky") for r in rows) else "")')
+          if [ -z "$winner" ]; then
+            if [ "$flaky" = "yes" ]; then
+              # the failing tests pass when run again: not the code's fault, no AI; the failed run once more
+              if [ "$ROUND" = "1" ]; then
+                retry gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$FAILED/rerun-failed-jobs" > /dev/null || true
+              fi
+              echo "not a fault of the code: the failed run starts again" | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            next=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("next", ""))' "$RUNNER_TEMP/round.json")
+            if [ "$next" = "again" ]; then
+              retry gh workflow run automat-fix.yml --ref main -f source_run="$SOURCE" -f failed_run="$FAILED" \
+                  -f checkout="$CHECKOUT" -f push_branch="$PUSH_BRANCH" -f push_tip="$PUSH_TIP" -f workflow="$WORKFLOW" \
+                  -f kind="$KIND" -f attempt="$ATTEMPT" -f round="$((ROUND + 1))"
+              echo "nobody solved it: round $((ROUND + 1)) started at once" | tee -a "$GITHUB_STEP_SUMMARY"
+            else
+              echo "nobody could be asked now (quotas, real work first): the next plan goes on" | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
+            exit 0
+          fi
+          a="$RUNNER_TEMP/answers/bench-$winner"
+          used=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("model") or "")' "$a/reserve.json" 2> /dev/null || true)
+          [ -n "$used" ] || used="$winner"
+          git fetch -q origin "$CHECKOUT"
+          git fetch -q origin "+refs/heads/$PUSH_BRANCH:refs/remotes/origin/$PUSH_BRANCH" 2> /dev/null || true
+          git checkout -q --detach "$CHECKOUT"
+          # the same rules once more, on the very change that is committed (the check job already judged where
+          # the error was for YouTube's ad blocking: here only the rest); no AI runs here
+          if ! python3 -I tools/automat-rules.py --repo . --patch "$a/fix.patch" --youtube; then
+            echo "::error::the chosen answer does not keep to AUTOMAT's rules: nothing is pushed"
+            exit 1
+          fi
+          git diff --name-only -z | xargs -0 -r git add --
+          youtube=""
+          if git diff --cached --name-only | grep -Eq '^ike/resources/(videoads|videorelay|mediahook)\.js$'; then
+            youtube="YouTube: AUTOMAT found the error there"
+          fi
+          {
+            printf 'autofix: attempt %s after a failure of "%s"\n\n' "$ATTEMPT" "$WORKFLOW"
+            printf 'Chain: AUTOMAT'"'"'s simple chain (round %s; every free AI at once, the first answer that passed)\n' "$ROUND"
+            [ -n "$youtube" ] && printf '%s\n' "$youtube"
+            printf 'Run: %s\n' "$RUN_URL"
+            printf 'Author: %s\n' "$used"
+          } > "$RUNNER_TEMP/message"
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              -c core.hooksPath=/dev/null commit -q -F "$RUNNER_TEMP/message"
+          new=$(git rev-parse HEAD)
+          old=$(git rev-parse -q --verify "refs/remotes/origin/$PUSH_BRANCH" || true)
+          # a newer candidate or fix on the branch since this failure: this fix is not pushed (it has its own tests)
+          if [ -n "$old" ] && [ "$old" != "$CHECKOUT" ] && [ "$old" != "$PUSH_TIP" ]; then
+            echo "::notice::$PUSH_BRANCH moved since the failure: this fix is not pushed" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          push_token="${IKE_WORKFLOW_TOKEN:-$GH_TOKEN}"
+          auth=$(printf 'x-access-token:%s' "$push_token" | base64 -w0)
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" \
+              push --force-with-lease="refs/heads/$PUSH_BRANCH:$old" origin "HEAD:refs/heads/$PUSH_BRANCH"
+          body="$RUNNER_TEMP/body.md"
+          {
+            echo "**Automatic fix, attempt $ATTEMPT** after a failure of \"$WORKFLOW\" ([run]($RUN_URL)), AUTOMAT's simple chain, round $ROUND: every free AI at once, the first answer that passed the failing tests and I.K.E.'s start ($used)."
+            echo
+            echo "The whole tests run on this branch now; when they are green and one other AI approved this commit, the verified merge takes it."
+          } > "$body"
+          gh label create autofix --color d93f0b --description "Automatic fix prepared by the AI agent" 2>/dev/null || true
+          pr=$(retry gh pr list --head "$PUSH_BRANCH" --base main --state open --json number --jq '.[0].number // empty')
+          if [ -n "$pr" ]; then
+            retry gh pr comment "$pr" --body-file "$body"
+          else
+            retry env GH_TOKEN="$push_token" gh pr create --draft --base main --head "$PUSH_BRANCH" --label autofix \
+                --title "Automatic fix: \"$WORKFLOW\" failed" --body-file "$body" || true
+          fi
+          if [ -z "$IKE_WORKFLOW_TOKEN" ]; then
+            retry gh workflow run tests.yml --ref "$PUSH_BRANCH"
+            retry gh workflow run security.yml --ref "$PUSH_BRANCH"
+            if [ "$WORKFLOW" = "Arch Linux" ] || [ "$KIND" = "update" ] || [ "$KIND" = "builder" ]; then
+              retry gh workflow run arch.yml --ref "$PUSH_BRANCH"
+            fi
+          fi
+          retry gh workflow run automerge.yml --ref main -f sha="$new" || true
+          echo "fixed by $used in round $ROUND: pushed to $PUSH_BRANCH ($new)" | tee -a "$GITHUB_STEP_SUMMARY"

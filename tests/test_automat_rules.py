@@ -1,0 +1,77 @@
+"""AUTOMAT's simple rules (the owner, 2026-12-01: "simpler, effective, fast; the tests are the judge"):
+tools/automat-rules.py. An AI may change I.K.E.'s own code, the sandbox included; never the tests (the judge), the
+workflows and tools (the referee), the signing and update channel, or what comes from others; YouTube's ad blocking
+only when AUTOMAT found the error there; a plain, small patch."""
+
+import importlib.util
+import subprocess
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+spec = importlib.util.spec_from_file_location("rules_under_test", ROOT / "tools" / "automat-rules.py")
+rules = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(rules)
+
+
+def test_only_ikes_own_code_may_change():
+    for ok in ("ike/window.py", "ike/app.py", "ike/shields.py", "ike/resources/fingerprint.js", "ike_boot.py",
+               "ike-adblock/src/lib.rs", "vendor/adblock/__init__.py", "launcher/ike-browser"):
+        assert rules.allowed_path(ok) == "", ok                         # the sandbox's own file too (app.py)
+    for never in ("tests/test_x.py", "tests/conftest.py", ".github/workflows/tests.yml", "tools/automat-rules.py",
+                  "ike/updater.py", "ike/__init__.py", "ike/extensions.py", "ike/resources/ubo-scriptlets.json",
+                  "ike/resources/icons/a.svg", "ike-adblock/Cargo.toml", "PKGBUILD", "components.json",
+                  "../x.py", "/etc/passwd", "docs/MAINTENANCE.md"):
+        assert rules.allowed_path(never), never
+
+
+def test_youtube_only_where_automat_found_the_error():
+    assert rules.allowed_path("ike/resources/videoads.js")
+    assert rules.allowed_path("ike/resources/videoads.js", youtube=True) == ""
+
+
+def _repo(tmp_path):
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    (tmp_path / "ike").mkdir()
+    (tmp_path / "ike" / "a.py").write_text("x = 1\n")
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_a.py").write_text("def test_a():\n    assert True\n")
+    (tmp_path / "ike" / "resources").mkdir()
+    (tmp_path / "ike" / "resources" / "videoads.js").write_text("".join("var a%d = 1;\n" % i for i in range(40)))
+    env = ["-c", "user.name=t", "-c", "user.email=t@t"]
+    subprocess.run(["git", "-C", str(tmp_path), "add", "-A"], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), *env, "commit", "-q", "-m", "x"], check=True)
+    return tmp_path
+
+
+def _patch(repo, path, text):
+    (repo / path).write_text(text)
+    out = subprocess.run(["git", "-C", str(repo), "diff"], capture_output=True, text=True).stdout
+    subprocess.run(["git", "-C", str(repo), "checkout", "-q", "--", path], check=True)
+    return out
+
+
+def test_a_patch_is_judged_by_the_three_rules(tmp_path):
+    repo = _repo(tmp_path)
+    assert rules.check(repo, _patch(repo, "ike/a.py", "x = 2\n")) == []                          # a change: fine
+    assert rules.check(repo, _patch(repo, "tests/test_a.py", "def test_a():\n    pass\n"))       # the judge
+    big = _patch(repo, "ike/resources/videoads.js", "".join("var b%d = 2;\n" % i for i in range(40)))
+    assert rules.check(repo, big)                                                                # not YouTube
+    assert any("YouTube" in r for r in rules.check(repo, big, youtube=True))                    # nor that much
+    small = _patch(repo, "ike/resources/videoads.js",
+                   "var b0 = 2;\n" + "".join("var a%d = 1;\n" % i for i in range(1, 40)))
+    assert rules.check(repo, small, youtube=True) == []
+    assert any("key or token" in r for r in rules.check(repo, _patch(repo, "ike/a.py",
+                                                                      "k = 'ghp_" + "a" * 30 + "'\n")))
+
+
+def test_the_ai_caller_follows_the_same_rules():
+    spec2 = importlib.util.spec_from_file_location("reserve_rules", ROOT / "tools" / "autofix-reserve.py")
+    reserve = importlib.util.module_from_spec(spec2)
+    spec2.loader.exec_module(reserve)
+    reserve.SIMPLE.update(on=True, youtube=False)
+    try:
+        assert reserve.editable("ike/app.py", False) and reserve.editable("ike/blocker.py", False)
+        assert not reserve.editable("tests/test_x.py", False) and not reserve.editable("tools/x.py", False)
+        assert reserve._checker_rule()("ike/updater.py", False, False)
+    finally:
+        reserve.SIMPLE.update(on=False, youtube=False)

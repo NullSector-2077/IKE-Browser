@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""AUTOMAT's simple chain for a real failure (the owner, 2026-12-01). No AI here.
+
+"Updates arrive; one or two components break. AUTOMAT, during its tests, finds the error, isolates it with a part
+above and below and gives it to the AIs. The AIs fix it, that part is tested again, and when everything is green it
+goes to main. The tests are the judge; a light review; simple, effective, fast."
+
+A failed run of the tests on main or on an automation branch: the plan (tools/autofix-plan.py) says which branch and
+writes the failure (failure.md). Then automat-fix.yml, a round at a time, every free AI at once:
+
+    prepare  the failing tests run again on the branch (AUTOMAT's watch, tests/conftest.py, names where each error
+             happened, caught or not): when they pass the failure was not the code's (flaky: the run is started
+             again, no AI); otherwise .autofix/ gets the failure, AUTOMAT's memory of what was already tried (never
+             to be repeated) and the code at the error with the lines around it (tools/autofix-context.py)
+    ask      every provider at once, one job each (tools/autofix-reserve.py --simple)
+    judge    each answer on its own copy, no key: AUTOMAT's simple rules (tools/automat-rules.py), ruff, the
+             failing tests, I.K.E.'s start; the first one that passes is the fix
+    record   every answer in AUTOMAT's memory; the fix is pushed to the branch and its whole tests start; when
+             nobody solved it the next round starts at once
+
+    automat-fix.py prepare --workdir DIR --failure FILE --component BRANCH --memory FILE --out FILE
+    automat-fix.py judge --workdir DIR --patch FILE --out FILE [--status FILE]
+    automat-fix.py choose --verdicts DIR --names JSON          (prints the provider whose fix passed, or nothing)
+    automat-fix.py record --memory FILE --quota FILE --component BRANCH --answers DIR --verdicts DIR --names JSON
+                          --out FILE
+"""
+
+import argparse
+import importlib.util
+import json
+import os
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+STARTUP = "tests/test_startup.py::test_starts_with_new_tab"
+MAX_TESTS = 12               # failing tests run again (the first ones: one error is enough to find its place)
+
+
+def _tool(name, root=ROOT):
+    spec = importlib.util.spec_from_file_location("ike_fix_" + name.replace("-", "_"),
+                                                  Path(root) / "tools" / (name + ".py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _bench(root=ROOT):
+    return _tool("automat-bench", root)
+
+
+def failing(failure_text, root=ROOT):
+    """The failing tests the failure names (tools/autofix-inner.py failing_tests: ids of a safe shape)."""
+    return _tool("autofix-inner", root).failing_tests(failure_text)[:MAX_TESTS]
+
+
+def prepare(workdir, failure_path, component, memory, root=ROOT):
+    """{"ok", "flaky", "why", "tests"}: the failing tests run again on the branch, and .autofix/ for the AIs."""
+    workdir = Path(workdir)
+    bench = _bench(root)
+    original = Path(failure_path).read_text("utf-8", "replace")
+    tests = failing(original, root)
+    if not tests:
+        return {"ok": False, "flaky": False, "tests": [],
+                "why": "the failure names no failing test: not a fault of the code for the simple chain"}
+    auto = workdir / ".autofix"
+    auto.mkdir(exist_ok=True)
+    # what is normal for these tests: the same tests on main's code first (root, where they pass), so AUTOMAT's
+    # watch marks the exceptions that come there too as normal and names the others first (tests/conftest.py)
+    normal = auto / "normal.txt"
+    if Path(root).resolve() != workdir.resolve():
+        bench.run_tests(root, tests, dict(os.environ, AUTOMAT_RAISED_NORMAL_OUT=str(normal)))
+    # an AUTOMAT drill's branch (its marker): the drill's simulated release in this Python, as the test
+    # environment installs it for the drill's own runs (.github/actions/ike-test-env); elsewhere nothing
+    _tool("automat-drill", root).install_shim(workdir)
+    passed, output = bench.run_tests(workdir, tests, dict(os.environ, AUTOMAT_RAISED_NORMAL=str(normal)))
+    if passed:
+        return {"ok": False, "flaky": True, "tests": tests,
+                "why": "the failing tests pass when run again: not a fault of the code (the run starts again)"}
+    mem = _tool("automat-memory", root)
+    # the failure as it happened again here, with AUTOMAT's watch: what the AIs get, and the error's signature
+    probe = ("Tests failed: the failing tests and their output follow (run again by AUTOMAT; its section "
+             "\"AUTOMAT: where the error happened\" names where each error happened).\n\nFAILED %s\n\n```text\n%s\n"
+             "```\n" % ("\nFAILED ".join(tests), output.strip()))
+    sig = mem.signature(probe)
+    (auto / "failure-core.md").write_text(probe, "utf-8")
+    (auto / "failure.md").write_text(probe + mem.prompt_section(memory, component, sig), "utf-8")
+    (auto / "tried.txt").write_text("\n".join(mem.tried_hashes(memory, component, sig)) + "\n", "utf-8")
+    (auto / "tests.txt").write_text("\n".join(tests) + "\n", "utf-8")
+    code, out = bench._run([sys.executable, str(Path(root) / "tools" / "autofix-context.py"), "--repo",
+                            str(workdir), "--failure", str(auto / "failure.md"), "--out-dir", str(auto),
+                            "--no-recent"], workdir)
+    return {"ok": code == 0, "flaky": False, "tests": tests, "signature": sig,
+            "why": "" if code == 0 else "the context could not be made: " + out[-300:]}
+
+
+def judge(workdir, patch, root=ROOT, status=None):
+    """(verdict, detail, files) of one AI's answer on the branch's copy: AUTOMAT's simple rules, ruff, the failing
+    tests, I.K.E.'s start. No key here."""
+    import re
+    workdir = Path(workdir)
+    bench = _bench(root)
+    if not patch or not Path(patch).is_file() or not Path(patch).read_text("utf-8", "replace").strip():
+        verdict, detail = bench.without_patch(status)
+        return verdict, detail, []
+    text = Path(patch).read_text("utf-8", "replace")
+    files = sorted(set(re.findall(r"^diff --git a/(\S+) b/", text, re.M)))
+    rules = [sys.executable, str(Path(root) / "tools" / "automat-rules.py"), "--repo", str(workdir), "--patch",
+             str(patch)]
+    if bench.youtube_error(workdir):
+        rules.append("--youtube")
+    code, out = bench._run(rules, workdir)
+    if code != 0:
+        return "patch-refused", bench._last(out), files
+    py = [f for f in files if f.endswith(".py")]
+    if py:
+        code, out = bench._run(["ruff", "check", *py], workdir)
+        if code != 0:
+            return "lint", bench._last(out), files
+    try:
+        tests = [t for t in (workdir / ".autofix" / "tests.txt").read_text("utf-8").split() if t]
+    except OSError:
+        tests = []
+    if tests:
+        passed, out = bench.run_tests(workdir, tests)
+        if not passed:
+            return "tests-new", bench._failed(out), files
+    passed, out = bench.run_tests(workdir, [STARTUP])
+    if not passed:
+        return "start", "I.K.E. does not start with it: " + bench._failed(out), files
+    return "solved", "", files
+
+
+def choose(verdicts, names):
+    """The first provider (in the order asked) whose answer passed, or ""."""
+    for name in names:
+        try:
+            v = json.loads((Path(verdicts) / ("verdict-" + name) / "verdict.json").read_text("utf-8"))
+        except (OSError, ValueError):
+            continue
+        if v.get("verdict") == "solved":
+            return name
+    return ""
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("cmd", choices=("prepare", "judge", "choose", "record"))
+    ap.add_argument("--repo", default=str(ROOT))
+    ap.add_argument("--workdir")
+    ap.add_argument("--failure")
+    ap.add_argument("--component", default="")
+    ap.add_argument("--memory")
+    ap.add_argument("--quota")
+    ap.add_argument("--patch")
+    ap.add_argument("--status")
+    ap.add_argument("--answers")
+    ap.add_argument("--verdicts")
+    ap.add_argument("--names", default="[]")
+    ap.add_argument("--out")
+    a = ap.parse_args(argv)
+    root = Path(a.repo)
+    names = json.loads(a.names) if a.names.startswith("[") else [n for n in a.names.split(",") if n]
+    if a.cmd == "prepare":
+        mem = _tool("automat-memory", root)
+        memory = mem.load(a.memory) if a.memory else mem.empty()
+        info = prepare(a.workdir, a.failure, a.component, memory, root)
+        Path(a.out).write_text(json.dumps(info, indent=1) + "\n", "utf-8")
+        print(info["why"] or "prepared: %s" % ", ".join(info["tests"]))
+        return 0 if info["ok"] else 1
+    if a.cmd == "judge":
+        status = None
+        if a.status:
+            try:
+                status = json.loads(Path(a.status).read_text("utf-8"))
+            except (OSError, ValueError):
+                status = None
+        verdict, detail, files = judge(a.workdir, a.patch, root, status)
+        outcome = _bench(root).OUTCOME[verdict]
+        Path(a.out).write_text(json.dumps({"verdict": verdict, "outcome": outcome, "detail": detail,
+                                           "files": files}, indent=1) + "\n", "utf-8")
+        print("%s%s" % (verdict, (" (%s)" % detail) if detail else ""))
+        return 0
+    if a.cmd == "choose":
+        print(choose(a.verdicts, names))
+        return 0
+    out = _bench(root).record_round(a.memory, a.quota, "", a.answers, a.verdicts, names, root,
+                                    component_=a.component)
+    Path(a.out).write_text(json.dumps(out, indent=1) + "\n", "utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    os.environ.setdefault("PYTHONDONTWRITEBYTECODE", "1")
+    sys.exit(main())
