@@ -46,7 +46,7 @@ measured here.
   non il codice di I.K.E. Memoria con 20 schede: I.K.E. Balanced 1,33 GB,
   Falkon 1,17, Firefox 1,04, Chromium 0,99; **Maximum 1,71 GB**: è la lacuna
   di memoria più grande (le maschere dei font per ogni documento).
-- **Dove migliorare** (sezione 9): la memoria di Maximum; misure sul tuo PC
+- **Dove migliorare** (sezione 9): la memoria di Maximum; misure su un computer vero
   (GPU, ECH, Certificate Transparency); i download interni di I.K.E. tramite
   Qt; la tua decisione sui cookie partizionati (CHIPS); Brave, LibreWolf,
   Mullvad e Tor nei prossimi benchmark.
