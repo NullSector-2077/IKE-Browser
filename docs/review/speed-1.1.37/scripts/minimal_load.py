@@ -1,9 +1,14 @@
 """The baseline: bare PyQt6 + Qt WebEngine (no I.K.E.), driven by the same page-load hook."""
-import json, os, sys, types
-from PyQt6.QtCore import QUrl, QTimer
-from PyQt6.QtWidgets import QApplication, QMainWindow
-from PyQt6.QtWebEngineCore import QWebEngineProfile, QWebEnginePage
+import json
+import os
+import sys
+import types
+
+from PyQt6.QtCore import QTimer
+from PyQt6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile
 from PyQt6.QtWebEngineWidgets import QWebEngineView
+from PyQt6.QtWidgets import QApplication, QMainWindow
+
 app = QApplication(sys.argv[:1])
 app.setApplicationName("minimal-qtwe")
 profile = QWebEngineProfile("default", app)

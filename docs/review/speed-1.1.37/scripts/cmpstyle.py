@@ -1,8 +1,12 @@
 """Computed colours of every element of pages (main world) and the Dark Engine's counters, after load.
 usage: cmpstyle.py PORT OUT.json URL..."""
-import json, sys, time
+import json
+import sys
+import time
+
 sys.path.insert(0, "/opt/audit/bin")
 import cdp
+
 pg = cdp.Page(int(sys.argv[1]), timeout=90)
 pg.call("Page.enable")
 JS = r"""JSON.stringify((function(){var all=document.querySelectorAll('*'),out=[];

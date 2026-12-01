@@ -1,7 +1,11 @@
 """Experiment 3: ways to write N custom properties into a rule. usage: cssexp3.py PORT"""
-import json, sys, time
+import json
+import sys
+import time
+
 sys.path.insert(0, "/opt/audit/bin")
 import cdp
+
 pg = cdp.Page(int(sys.argv[1]), timeout=90)
 pg.call("Page.enable")
 pg.call("Page.navigate", url="http://127.0.0.1:8000/pages/light.html")

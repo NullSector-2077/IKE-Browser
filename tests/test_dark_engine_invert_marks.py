@@ -9,7 +9,6 @@ light picture that fills its box, are inverted as the list says. Real engine, lo
 pages, a rule of the lists given for the test's own address.
 """
 
-import json
 import struct
 import threading
 import zlib

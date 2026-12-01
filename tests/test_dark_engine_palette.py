@@ -14,7 +14,6 @@ cost grew with the square: 10 s before the page painted).
 Real engine, local pages.
 """
 
-import json
 import re
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
