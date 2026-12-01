@@ -194,11 +194,19 @@ def prepare(case, workdir, memory, root=ROOT):
             return {"ok": False, "why": why}
         notes = ""
     else:
-        set_release(workdir, case, root)
         drill = _tool("automat-drill", root)
-        drill.install_shim(workdir)
+        set_release(workdir, case, root)
+        drill.install_shim(workdir)                  # it needs the marker; then today's release for a moment:
+        # the same tests with today's release first: what AUTOMAT's watch sees while they pass is normal
+        # (tests/conftest.py), so the failing run's report names the places that are not
+        set_release(workdir, case, root, on=False)
+        normal = workdir / ".autofix" / "normal.txt"
+        normal.parent.mkdir(exist_ok=True)
+        run_tests(workdir, case["tests"], dict(os.environ, AUTOMAT_RAISED_NORMAL_OUT=str(normal)))
+        env = dict(os.environ, AUTOMAT_RAISED_NORMAL=str(normal))
+        set_release(workdir, case, root)
         notes = "\n".join(drill.load(root)["scenarios"][case["scenario"]].get("notes") or [])
-    passed, output = run_tests(workdir, case["tests"])
+    passed, output = run_tests(workdir, case["tests"], env if case["scenario"] != REAL else None)
     if passed:
         return {"ok": False, "why": "the case's tests pass before any repair: nothing to repair"}
     mem = _tool("automat-memory", root)

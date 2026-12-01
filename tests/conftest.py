@@ -30,6 +30,31 @@ ROOT = Path(__file__).resolve().parent.parent
 # (IKE_TEST_APP=/usr/lib/ike-browser python3 -m pytest)
 APP = Path(os.environ.get("IKE_TEST_APP") or ROOT)
 HARNESS = Path(__file__).resolve().parent / "harness.py"
+
+# AUTOMAT's watch on where an error happens (tests/automat_raised/sitecustomize.py, the owner, 2026-12-01): every
+# exception raised in I.K.E.'s own code during a test, caught or not, in this process and in the browsers it starts
+# (that directory first on their PYTHONPATH); a failing test's report names their places, for the automatic fix
+WATCH_DIR = Path(__file__).resolve().parent / "automat_raised"
+
+
+def _load_watch():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("ike_automat_watch", WATCH_DIR / "sitecustomize.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+try:
+    _WATCH = _load_watch()
+    _WATCH_ON = _WATCH.start(str(APP))
+except Exception:                     # the tests stand without it
+    _WATCH, _WATCH_ON = None, False
+if _WATCH_ON:
+    os.environ["AUTOMAT_RAISED_ROOT"] = str(APP)
+    os.environ["PYTHONPATH"] = os.pathsep.join(p for p in (str(WATCH_DIR), os.environ.get("PYTHONPATH")) if p)
+WATCH_TITLE = "AUTOMAT: where the error happened"
+WATCH_SHOWN = 15                      # places a report names at most
 # a tiny filter list stored in place of EasyList, so nothing is downloaded
 TEST_LIST_URL = "https://easylist.to/easylist/easylist.txt"
 TEST_LIST = "||ads.example.test^\n/banner-ad.$image\n##.ike-test-ad\n"
@@ -212,3 +237,120 @@ def desktop_bus(tmp_path):
 
 needs_engine = pytest.mark.skipif(not _engine_available(),
                                   reason="I.K.E. AdBlock engine not built (see docs/BUILDING.md)")
+
+
+# places that also come when tests pass are I.K.E.'s normal life (a missing file it expects, an optional module), not
+# the error: a failing test's report names the others first. They are learnt from this run's passing tests, and from
+# a file of an earlier run (AUTOMAT_RAISED_NORMAL: the same tests passing, tools/automat-bench.py), and written for a
+# later one (AUTOMAT_RAISED_NORMAL_OUT)
+_NORMAL = set()
+_FAILED = []
+# errors of the code itself before those of its surroundings (a file, a key, an optional module)
+_SURROUNDINGS = ("OSError", "FileNotFoundError", "PermissionError", "ConnectionError", "TimeoutError", "KeyError",
+                 "ModuleNotFoundError", "BlockingIOError", "BrokenPipeError", "ConnectionRefusedError",
+                 "FileExistsError", "IsADirectoryError", "NotADirectoryError", "InterruptedError")
+
+
+def _rows(path):
+    out = []
+    try:
+        lines = Path(path).read_text("utf-8", "replace").splitlines()
+    except OSError:
+        return out
+    for text in lines:
+        try:
+            row = json.loads(text)
+            out.append((str(row["file"]), int(row["line"]), str(row.get("function", "?"))[:60],
+                        str(row.get("error", ""))[:200]))
+        except (ValueError, KeyError, TypeError):
+            continue
+    return out
+
+
+def _read_normal():
+    try:
+        for text in Path(os.environ.get("AUTOMAT_RAISED_NORMAL") or "").read_text("utf-8").splitlines():
+            where, _, line = text.strip().rpartition(":")
+            if where and line.isdigit():
+                _NORMAL.add((where, int(line)))
+    except OSError:
+        pass
+
+
+_read_normal()
+
+
+def watch_report(rows, normal=(), limit=WATCH_SHOWN):
+    """The places of the exceptions raised in I.K.E.'s code during a failing test, as a traceback names them: those
+    that never came while tests passed first, the code's own errors before its surroundings', then in order."""
+    seen, picked = set(), []
+    for n, row in enumerate(rows):
+        key = row[:2]
+        if key in seen:
+            continue
+        seen.add(key)
+        kind = row[3].split(":", 1)[0]
+        picked.append((key in normal, kind in _SURROUNDINGS, n, row))
+    if not picked:
+        return ""
+    picked.sort(key=lambda x: x[:3])
+    text = ["Exceptions raised in I.K.E.'s own code during this test, caught or not (those that also come while "
+            "tests pass are marked \"normal\" and come last):"]
+    for usual, _env, _n, (file, line, function, error) in picked[:limit]:
+        text.append('  File "%s", line %d, in %s: %s%s' % (file, line, function, error, "  (normal)" if usual else ""))
+    if len(picked) > limit:
+        text.append("  (%d more)" % (len(picked) - limit))
+    return "\n".join(text) + "\n"
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_protocol(item, nextitem):
+    """Each test's own file of places (AUTOMAT's watch): the browsers it starts write there too."""
+    if not _WATCH_ON:
+        yield
+        return
+    import hashlib as _h
+    import tempfile
+    folder = Path(tempfile.gettempdir()) / ("ike-automat-watch-%d" % os.getpid())
+    folder.mkdir(exist_ok=True)
+    path = folder / (_h.sha256(item.nodeid.encode("utf-8")).hexdigest()[:16] + ".jsonl")
+    path.unlink(missing_ok=True)
+    item._automat_watch = path
+    os.environ["AUTOMAT_RAISED"] = str(path)
+    _WATCH.target(str(path))
+    try:
+        yield
+    finally:
+        os.environ.pop("AUTOMAT_RAISED", None)
+        _WATCH.target(None)
+        path.unlink(missing_ok=True)
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    outcome = yield
+    report = outcome.get_result()
+    path = getattr(item, "_automat_watch", None)
+    if path is None:
+        return
+    if report.failed:
+        rows = _rows(path)
+        if rows:
+            _FAILED.append((report, rows))
+    elif report.passed and report.when == "call":
+        _NORMAL.update(r[:2] for r in _rows(path))
+
+
+def pytest_sessionfinish(session, exitstatus):
+    """The failing tests' places, now that every passing test of the run has said what is normal (the reports are
+    printed after this)."""
+    for report, rows in _FAILED:
+        text = watch_report(rows, _NORMAL)
+        if text:
+            report.sections.append((WATCH_TITLE, text))
+    out = os.environ.get("AUTOMAT_RAISED_NORMAL_OUT")
+    if out and _WATCH_ON:
+        try:
+            Path(out).write_text("".join("%s:%d\n" % k for k in sorted(_NORMAL)), "utf-8")
+        except OSError:
+            pass
