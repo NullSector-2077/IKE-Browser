@@ -1678,6 +1678,13 @@ PRIVACY_FEATURES = ("StaticStorageQuota", "ReduceUserAgentDataLinuxPlatformVersi
                     # remembers of servers (Alt-Svc) kept apart for each site the
                     # user visits, so one site's traffic cannot mark another's
                     "PartitionConnectionsByNetworkIsolationKey",
+                    # 1.1.37: another site is told only the site a link or a
+                    # file came from, never the page, whatever the page's own
+                    # referrer policy, as Firefox and Brave do. Measured: with
+                    # "unsafe-url" the next site got the page's path and query
+                    # (tokens included) at every level; I.K.E.'s own trimming
+                    # covers only sub-resources (tests/test_referrer_cap.py)
+                    "CapReferrerToOriginOnCrossOrigin",
                     # 1.1.37: the HTTP cache and the cache of compiled scripts
                     # kept apart for each site the user visits, as in Chrome,
                     # Firefox and Brave (measured: a third party's file cached
