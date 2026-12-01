@@ -421,6 +421,30 @@
     if (kept.size >= 20000) kept.clear();
     kept.add(url);
   }
+  // The engine's own downloads (the pictures it judges and their first bytes, other sites'
+  // style sheets, icon files): at most NET_MAX at a time, each at a low priority, the rest
+  // waiting their turn. The speed study of 1.1.37: on a site's first visit (an empty cache)
+  // the engine asked at once for every picture its rules name, about 230 on Speedometer 3.1,
+  // competing with the page's own requests (the run half as long again, and a page's own
+  // requests could fail). They come from the cache as before when the page has loaded them;
+  // a slot is given back after 10 s whatever the answer, so one that never answers stops nothing.
+  var NET_MAX = 4, netBusy = 0, netQueue = [];
+  function netFetch(url, opts, read) {
+    return new Promise(function (ok, no) {
+      netQueue.push(function () {
+        var o = { priority: 'low' }, freed = false;
+        for (var k in opts) o[k] = opts[k];
+        var free = function () { if (freed) return; freed = true; netBusy--; netNext(); };
+        netBusy++;
+        setTimeout(free, 10000);
+        fetch(url, o).then(read).then(function (v) { free(); ok(v); }, function (e) { free(); no(e); });
+      });
+      netNext();
+    });
+  }
+  function netNext() {
+    while (netBusy < NET_MAX && netQueue.length) netQueue.shift()();
+  }
   // "logo" as a word in a name (a file, an id, a class): lookAt, picture
   var LOGO_WORD = /(^|[^a-z])(logo|logotype|wordmark|brand)([^a-z]|$)/i;
   function picture(url, done) {
@@ -524,7 +548,7 @@
     // to read it: an <img>, as before.
     if (typeof createImageBitmap !== 'function' || /^data:image\/svg|\.svg(?:[?#]|$)/i.test(url)) viaImage();
     else {
-      fetch(url, { credentials: 'omit', cache: 'force-cache' }).then(function (r) {
+      netFetch(url, { credentials: 'omit', cache: 'force-cache' }, function (r) {
         if (!r.ok || (r.headers.get('content-type') || '').toLowerCase().indexOf('svg') >= 0) throw new Error('img');
         return r.blob();
       }).then(function (blob) {
@@ -546,7 +570,7 @@
     if (bytes) {
       return bytes.arrayBuffer().then(function (b) { return animatedBytes(new Uint8Array(b)); }, function () { return false; });
     }
-    return fetch(url, { credentials: 'omit', cache: 'force-cache' }).then(function (r) {
+    return netFetch(url, { credentials: 'omit', cache: 'force-cache' }, function (r) {
       var type = (r.headers.get('content-type') || '').toLowerCase();
       if (!r.ok || /^(?:image\/(?:jpeg|svg)|text\/)/.test(type)) return false;
       return r.arrayBuffer().then(function (b) { return animatedBytes(new Uint8Array(b)); });
@@ -1814,7 +1838,7 @@
     if (rec.fetching || !node.href) return;
     rec.fetching = true;
     var url = node.href;
-    fetch(url, { credentials: 'omit' }).then(function (r) {
+    netFetch(url, { credentials: 'omit' }, function (r) {
       if (!r.ok) throw new Error('status');
       return r.text();
     }).catch(function () { return viaBrowser(url); }).then(function (text) {
@@ -2250,7 +2274,7 @@
     if (sprites.size >= 50) return;
     rec = { doc: undefined, waiting: [judge] };
     sprites.set(file, rec);
-    fetch(file, { credentials: 'omit', cache: 'force-cache' }).then(function (r) {
+    netFetch(file, { credentials: 'omit', cache: 'force-cache' }, function (r) {
       if (!r.ok) throw new Error('sprite');
       return r.text();
     }).then(function (text) {
