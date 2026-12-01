@@ -59,6 +59,18 @@ seconds longer.
   the first change and stops listening until its next look. The same banners
   refused at the same moments.
 
+### Installation
+
+- **pacman upgrades from any earlier version again**. Up to 1.1.36 the install
+  script compiled the Python files on the computer; 1.1.37 carried the same
+  compiled files inside the package, at the same paths, and pacman refused the
+  upgrade ("exists in filesystem", no packages upgraded: measured, 1.1.36 ->
+  1.1.37). The package holds no compiled file any more; the install script
+  compiles them right after installing, as before 1.1.37, so the start keeps
+  its speed. Measured with pacman: 1.1.36 -> 1.1.38 and 1.1.37 -> 1.1.38 go
+  through, the personal data untouched (`tests/test_package_upgrade.py`, which
+  fails on 1.1.37's package).
+
 ### Interface
 
 - **The K of the name under the logo turns clean**: the turning copy of the K
