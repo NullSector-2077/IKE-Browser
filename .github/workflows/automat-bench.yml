@@ -91,19 +91,28 @@ jobs:
             echo "case=" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          c=$(python3 tools/automat-bench.py pick --memory "$RUNNER_TEMP/memory.json" --case "$CASE")
-          echo "case=$c" >> "$GITHUB_OUTPUT"
-          if [ -z "$c" ]; then echo "every case is solved: nothing to do" | tee -a "$GITHUB_STEP_SUMMARY"; fi
-      - name: The break, its failure and the code AUTOMAT finds
-        if: steps.pick.outputs.case != ''
-        env:
-          CASE: ${{ steps.pick.outputs.case }}
-        run: |
           mkdir -p "$RUNNER_TEMP/bench"
-          git worktree add -q --detach "$RUNNER_TEMP/copy" HEAD
-          python3 tools/automat-bench.py prepare --case "$CASE" --workdir "$RUNNER_TEMP/copy" \
-              --memory "$RUNNER_TEMP/memory.json" --out "$RUNNER_TEMP/bench/prepare.json"
-          cp "$RUNNER_TEMP/copy/.autofix/failure.md" "$RUNNER_TEMP/copy/.autofix/failure-core.md" "$RUNNER_TEMP/bench/"
+          # the next case, its break set up in a copy of main, its failure and the code AUTOMAT finds; a case that
+          # cannot be prepared here (its tests pass before any repair) is left for this run and the next one taken
+          skip=""
+          c=""
+          for _ in 1 2 3 4 5; do
+            c=$(python3 tools/automat-bench.py pick --memory "$RUNNER_TEMP/memory.json" --case "$CASE" --skip "$skip")
+            [ -n "$c" ] || break
+            git worktree remove --force "$RUNNER_TEMP/copy" 2> /dev/null || true
+            git worktree add -q --detach "$RUNNER_TEMP/copy" HEAD
+            if python3 tools/automat-bench.py prepare --case "$c" --workdir "$RUNNER_TEMP/copy" \
+                --memory "$RUNNER_TEMP/memory.json" --out "$RUNNER_TEMP/bench/prepare.json"; then
+              cp "$RUNNER_TEMP/copy/.autofix/failure.md" "$RUNNER_TEMP/copy/.autofix/failure-core.md" "$RUNNER_TEMP/bench/"
+              break
+            fi
+            echo "not prepared: $c (left for this run)" | tee -a "$GITHUB_STEP_SUMMARY"
+            skip="$skip,$c"
+            c=""
+            if [ -n "$CASE" ]; then break; fi
+          done
+          echo "case=$c" >> "$GITHUB_OUTPUT"
+          if [ -z "$c" ]; then echo "no case to try now (every case is solved, or none could be prepared)" | tee -a "$GITHUB_STEP_SUMMARY"; fi
       - name: Who is asked
         if: steps.pick.outputs.case != ''
         env:

@@ -53,6 +53,10 @@ def test_the_next_case_is_the_first_unsolved_with_the_fewest_attempts():
     _record(memory, "python-p1", "published", "Z.AI")
     assert bench.solved(memory, "python-p1") and not bench.solved(memory, "python-p2")
     assert bench.pick(memory, cases, "qt-b4")["id"] == "qt-b4"      # one asked for by hand
+    # a case this run could not prepare (2026-12-01: qt-b6's tests passed before any repair on a machine without
+    # the desktop bus) never holds the bench on itself: the next one is taken
+    assert bench.pick(memory, cases, skip=["python-p2"])["id"] == "python-p3"
+    assert bench.pick(memory, cases, "qt-b4", skip=["qt-b4"]) is None
     for c in cases:
         _record(memory, c["id"], "published", "Groq")
     assert bench.pick(memory, cases) is None                         # every case solved: nothing to do
@@ -189,3 +193,4 @@ def test_a_new_release_goes_first_and_the_bench_starts_again_once_it_is_publishe
     assert quota.release_work("o/r", api(fail=True), "1.1.37")                                # unread: it waits
     step = _steps(_jobs(WORKFLOW.read_text())["ask"])
     assert "ai-quota.py release" in step["A release in progress"] and "release-why" in step["The case"]
+    assert "--skip" in step["The case"] and "automat-bench.py prepare" in step["The case"]

@@ -129,12 +129,13 @@ def tried(memory, case_id):
                if key.split("@", 1)[0] == component(case_id))
 
 
-def pick(memory, all_cases, wanted=""):
+def pick(memory, all_cases, wanted="", skip=()):
     """The case to try now: the one asked for, else the first not solved with the fewest attempts (so a hard
-    case never starves the others), else None."""
+    case never starves the others), else None. skip: the cases this run could not prepare (their tests pass
+    before any repair on this machine, say), so one such case never holds the bench on itself."""
     if wanted:
-        return next((c for c in all_cases if c["id"] == wanted), None)
-    open_ = [c for c in all_cases if not solved(memory, c["id"])]
+        return next((c for c in all_cases if c["id"] == wanted and c["id"] not in skip), None)
+    open_ = [c for c in all_cases if not solved(memory, c["id"]) and c["id"] not in skip]
     if not open_:
         return None
     return min(open_, key=lambda c: (tried(memory, c["id"]), all_cases.index(c)))
@@ -375,6 +376,7 @@ def main(argv=None):
     ap.add_argument("--repo", default=str(ROOT))
     ap.add_argument("--memory")
     ap.add_argument("--case", default="")
+    ap.add_argument("--skip", default="", help="pick: the cases this run could not prepare, comma-separated")
     ap.add_argument("--workdir")
     ap.add_argument("--out")
     ap.add_argument("--patch")
@@ -390,7 +392,7 @@ def main(argv=None):
         print(json.dumps(all_cases, indent=1))
         return 0
     if a.cmd == "pick":
-        c = pick(memory, all_cases, a.case)
+        c = pick(memory, all_cases, a.case, [x for x in a.skip.split(",") if x])
         print(c["id"] if c else "")
         return 0
     if a.cmd == "report":
