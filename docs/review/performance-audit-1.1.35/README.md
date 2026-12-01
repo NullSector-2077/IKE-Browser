@@ -1,6 +1,9 @@
 # Performance audit of I.K.E. 1.1.35 — files
 
 - `studio-ike-performance-audit.md` — the report.
+- `consent-c4.md` — C-4, the cookie-banner handler, studied and measured
+  (after 1.1.36), and 1.1.35 against 1.1.36 on the 57 sites at Maximum with
+  the Dark Engine.
 - `open-points-1.1.36.md` — the four points the report left open (R-K1,
   R-EPL1, R-PV1, R-UI1), studied and measured before and after (1.1.36);
   its scripts: `scripts/rk1.sh`, `epl.sh`, `ui1.sh`, `queue5.sh`, `trail.sh`,
