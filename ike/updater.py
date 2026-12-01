@@ -140,7 +140,10 @@ def manifest_problem(manifest, now=None, manual=False, place=None):
     has not come yet (a check asked for by the user does not wait). Manifests
     of earlier releases have none of these fields and are taken as before.
     A wrong clock never blocks for good: a turn that starts in the future by
-    more than a day counts as come."""
+    more than a day counts as come. Since 1.1.38 a release's window starts a
+    day after it is signed (the owner first, the security plan of
+    2026-11-30): the day is counted from "issued" when the manifest has it,
+    so a clock that is right waits for that day too."""
     now = time.time() if now is None else now
     if manifest.get("halt") is True:
         return "halted"
@@ -153,8 +156,13 @@ def manifest_problem(manifest, now=None, manual=False, place=None):
     r = manifest.get("rollout")
     if isinstance(r, dict):
         start, hours = r.get("start"), r.get("hours")
+        issued = manifest.get("issued")
+        anchor = start
+        if isinstance(issued, (int, float)) and not isinstance(issued, bool) and \
+                isinstance(start, (int, float)) and issued <= start:
+            anchor = issued
         if (isinstance(start, (int, float)) and isinstance(hours, (int, float)) and hours > 0
-                and not isinstance(start, bool) and start - 86400 <= now):
+                and not isinstance(start, bool) and anchor - 86400 <= now):
             share = (now - start) / (hours * 3600.0) * 100
             if (bucket() if place is None else place) >= share:
                 return "waiting"
