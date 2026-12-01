@@ -251,7 +251,8 @@ def without_patch(status):
     """(verdict, detail) when the AI left no patch, from the reserve's status: nobody could be asked (the free
     quotas, no key: no attempt, nothing recorded), the checks refused every fix it wrote, or no fix at all."""
     result = str((status or {}).get("result") or "")
-    said = " ".join(str((status or {}).get("message") or "").split())[:240]
+    # the real reason of the last answer not kept (tools/autofix-reserve.py LAST), else the reserve's message
+    said = " ".join(str((status or {}).get("why") or (status or {}).get("message") or "").split())[:240]
     if (status or {}).get("no_provider") or result in NOT_ASKED or not result:
         return "not-asked", said or "no free provider could be asked now"
     if result == "refused":
