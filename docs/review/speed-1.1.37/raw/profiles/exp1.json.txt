@@ -1,0 +1,26 @@
+== https://www.theguardian.com/international {"fcp":2520,"load":6914}
+     3167.3 ms  together  [userscript:ike-dark-engine-x:1393]
+     2835.3 ms  (idle)  [(no url: I.K.E. script or native):0]
+      984.3 ms  (program)  [(no url: I.K.E. script or native):0]
+      344.0 ms  getPropertyPriority  [(no url: I.K.E. script or native):0]
+      343.9 ms  getPropertyValue  [(no url: I.K.E. script or native):0]
+      122.9 ms  getBoundingClientRect  [(no url: I.K.E. script or native):0]
+       86.0 ms  items  [userscript:ike-dark-engine-x:832]
+       71.7 ms  (garbage collector)  [(no url: I.K.E. script or native):0]
+       63.1 ms  (anon)  [uk/assets/index.client.web.93afd5394cb5b6d7d585.js:1]
+       62.0 ms  querySelectorAll  [(no url: I.K.E. script or native):0]
+       61.6 ms  elementFromPoint  [(no url: I.K.E. script or native):0]
+       54.6 ms  css  [userscript:ike-dark-engine-x:202]
+       52.1 ms  defineVar  [userscript:ike-dark-engine-x:355]
+       50.3 ms  n  [uk/assets/index.client.web.93afd5394cb5b6d7d585.js:1]
+       49.4 ms  remember  [userscript:ike-dark-engine-x:1082]
+       48.0 ms  inRule  [userscript:ike-dark-engine-x:966]
+       36.6 ms  parse  [userscript:ike-dark-engine-x:149]
+       31.1 ms  appendChild  [(no url: I.K.E. script or native):0]
+   -- by script:
+     4995.6 ms  (no url)
+     3721.0 ms  userscript:ike-dark-engine-x
+      149.8 ms  s.guim.co.uk/assets/index.client.web.93afd5394cb5b6d7d585.js
+      101.4 ms  m.co.uk/assets/frameworks.client.web.fe224feab2090081e577.js
+       54.0 ms  ttps://sourcepoint.theguardian.com/PrivacyManagerUS.9a6bf.js
+       50.7 ms  .theguardian.com/unified/wrapperMessagingWithoutDetection.js

@@ -1,0 +1,27 @@
+config                     round    fin    fcp    lcp   load  sumfin  stall   >50   tmo fin/ref fcp/ref
+136_balanced_off            cold   1689    756   1052   1682   70608  106.6     5     0                
+136_balanced_off            warm   1359    568    696   1271   50450  124.4    15     0                
+136_balanced_on             cold   1837    824   1218   1915   95669   66.2     9     0                
+136_balanced_on             warm   1352    596    608   1339   73675  125.9     8     0                
+136_compatibility_off       cold   1582    732   1072   1732   73914   69.0     6     0                
+136_compatibility_off       warm   1374    528    700   1052   46888   97.9     5     0                
+136_compatibility_on        cold   2164    884   1302   2263  114641   77.6    14     0                
+136_compatibility_on        warm   1635    644    798   1467   76597  128.0     8     0                
+136_off_off                 cold   1824    772   1152   1940   74254  167.0     6     0                
+136_off_off                 warm   1456    552    706   1492   60323   74.3    10     0                
+136_off_on                  cold   2043    800   1296   2096  115496   86.2    28     0                
+136_off_on                  warm   1853    666    892   1816   93256   90.6    18     0                
+137_balanced_off            cold   1630    816   1088   1699   77793   72.2     9     0   1.029   1.163
+137_balanced_off            warm   1369    548    710   1350   52770   64.4     7     0   1.025   1.089
+137_balanced_on             cold   1915    876   1152   1992  103031   85.9    14     0   1.107   1.095
+137_balanced_on             warm   1843    604    756   1818   74995   68.3     7     0   1.027   0.986
+137_compatibility_off       cold   1868    890   1168   1884   86767   80.4     8     0   1.181    1.08
+137_compatibility_off       warm   1255    578    704   1130   47008   67.2     8     0   1.057   1.128
+137_compatibility_on        cold   2025    884   1252   2018   98015   91.3    14     0   0.833   0.913
+137_compatibility_on        warm   1563    664    716   1265   67549  130.0    10     0   0.951   1.056
+137_off_on                  cold   2179    812   1528   2177  128189  104.6    19     0     1.1   1.074
+137_off_on                  warm   2246    756    972   2228   98769  151.9    19     0   1.094   1.067
+main_balanced_off           cold   1776    860   1166   1938   81918   65.8     8     0   1.078   1.061
+main_balanced_off           warm   1524    632    788   1500   55676   61.5    12     0   1.209   1.178
+main_balanced_on            cold   1829    748   1130   1935   99641  237.4    13     0   1.058   1.053
+main_balanced_on            warm   1778    662    734   1600   81849   89.7     8     0   1.137   1.026
