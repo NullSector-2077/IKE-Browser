@@ -44,6 +44,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
+          # the history and the tags: the traffic light compares main with the last published release
+          fetch-depth: 0
           persist-credentials: false
       - name: Tell the owner, or close the notice
         env:
@@ -58,8 +60,9 @@ jobs:
           before="C'E' UNA NUOVA RELEASE IN MAIN PRONTA DA PUBBLICARE!!!"
           title="$ready: I.K.E. $version"
           head=$(git rev-parse HEAD)
+          # since 2026-11-30 the title starts with the traffic light's dot, and a red one says NON FIRMARE
           open=$(gh issue list --label release-ready --state open --json number,title \
-                 --jq "map(select((.title | startswith(\"$ready\")) or .title == \"$before\")) | sort_by(.number) | .[0].number // empty")
+                 --jq "map(select((.title | contains(\"FIRMARE\")) or .title == \"$before\")) | sort_by(.number) | .[0].number // empty")
           if gh release view "v$version" >/dev/null 2>&1; then
             echo "v$version is published"
             if [ -n "$open" ]; then gh issue close "$open" --comment "Pubblicata: v$version. Grazie!"; fi
@@ -113,9 +116,13 @@ jobs:
           # merged since the last published version, reserved files first, each AI change of protected code
           # with its files, its two reviewers' verdicts and "Nothing gets worse", and what is still being
           # retried (tools/release-notice.py, GET calls only). The short text above stays when it cannot be made.
+          # The traffic light first (the owner's security plan, point 1, 2026-11-30; tools/sign-light.py): main
+          # against the last published release, by programs: 🔴 do not sign (the title says it, in capitals),
+          # 🟡 reserved files with who asked and when, 🟢 sign without worry. The title is the mail's subject.
           if python3 -I tools/release-notice.py --repo "$GH_REPO" --version "$version" --owner "$OWNER" \
-               --out "$body.full" && grep -q "<!-- release-ready: $version -->" "$body.full"; then
+               --out "$body.full" --repo-dir . --title-out "$body.title" && grep -q "<!-- release-ready: $version -->" "$body.full"; then
             mv "$body.full" "$body"
+            if [ -s "$body.title" ]; then title=$(head -n 1 "$body.title"); fi
           else
             echo "::warning::the detailed notice could not be written: the short one is used"
           fi
@@ -139,6 +146,17 @@ jobs:
           # mails nobody, so the owner still gets one notice per version
           now=$(gh issue view "$open" --json body --jq .body)
           if [ "$now" != "$(cat "$body")" ]; then gh issue edit "$open" --body-file "$body" > /dev/null; fi
+          # the traffic light may change with a merge: the title (the mail's subject) follows it, and a turn to
+          # red is mailed (a comment), since an edit mails nobody
+          if [ -s "$body.title" ]; then
+            was=$(gh issue view "$open" --json title --jq .title || true)
+            if [ -n "$was" ] && [ "$was" != "$title" ]; then
+              gh issue edit "$open" --title "$title" > /dev/null || true
+              case "$title" in
+                "🔴"*) case "$was" in "🔴"*) ;; *) gh issue comment "$open" --body-file "$body" ;; esac ;;
+              esac
+            fi
+          fi
           when=$(gh issue view "$open" --json createdAt,comments \
                  --jq '[.createdAt] + [.comments[] | select(.author.login == "github-actions") | .createdAt] | max')
           if [ $(( $(date -u +%s) - $(date -u -d "$when" +%s) )) -gt $(( 7 * 86400 )) ]; then

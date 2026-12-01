@@ -96,7 +96,10 @@ are agreed with the project owner; do not reopen them without asking.
     bring, one family at a time, then combined; each with release notes as a real release has, the expected
     solutions only on main, and the same rule: AUTOMAT repairs, Claude never does it in its place):
     1. the AdBlock engine (Rust): a new release of Brave's crate that changes how it is called;
-    2. Python on Arch: a removed standard-library function (a Python 3.15-like release);
+    2. Python on Arch: a removed standard-library function (a Python 3.15-like release): **ready**, the scenario
+       `python` (2026-12-01): `platform.python_version`, `colorsys.hls_to_rgb` and, in the protected password
+       manager, `secrets.choice` removed; each verified to break its test and its expected fix to pass. It found a
+       real gap first: the password generator had no test (now `tests/test_password_generator.py`);
     3. Chromium: a switch I.K.E. sets that the engine silently ignores from one release on;
     4. the filter lists and uBlock Origin's scriptlets: a rule syntax or a scriptlet name that changes;
     5. the free AIs themselves: a model withdrawn or renamed, a provider gone for a day;
@@ -379,7 +382,7 @@ are agreed with the project owner; do not reopen them without asking.
   a programmer and cannot judge a diff, so the notice decides for them in plain Italian, from programs,
   never from an AI. The rule for signing: a red, or a yellow the owner does not remember asking for,
   means do not sign.
-  1. **A traffic light in the signing notice and its e-mail.** 🟢 ordinary changes, one line each. 🟡
+  1. **A traffic light in the signing notice and its e-mail: done** (`tools/sign-light.py`, from the code's changes only, no second heavy measure: the owner, 2026-12-01; docs/MAINTENANCE.md, "The traffic light"). 🟢 ordinary changes, one line each. 🟡
      tier-B or reserved files, with who asked and when. 🔴 found by a program: a new host I.K.E. itself
      contacts, a new download from outside, a protection removed or weakened, key, password or signing
      code touched. The subject says it: a red is in capitals with a red dot first ("🔴 NON FIRMARE LA

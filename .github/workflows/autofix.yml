@@ -2137,6 +2137,19 @@ jobs:
           # comment (the owner is assigned and named too), its title as subject
           title="ATTENZIONE E' RICHIESTO IL TUO INTERVENTO PER FARE INTERVENIRE CHAT GPT NELL' AUTOFIX!!! ($WORKFLOW)"
           if [ "$KIND" = "infra" ]; then title="GitHub or the runner failed: $WORKFLOW"; fi
+          # a security finding with no safe fix (the owner's security plan, point 1, 2026-11-30): the red of the
+          # signing notice's traffic light, a red dot and capitals in the subject, GitHub's red Caution box first
+          if [ "$KIND" = "security" ] && [ "$ACTION" = "issue" ]; then
+            title="🔴 SICUREZZA: UN PROBLEMA SENZA UNA CORREZIONE SICURA ($WORKFLOW)"
+            {
+              echo "> [!CAUTION]"
+              echo "> **🔴 Sicurezza: un problema senza una correzione sicura.** AUTOMAT ha fermato quello che lo"
+              echo "> contiene e non lo fa entrare in \`main\`. Chiedi a Claude di guardarlo; finché è aperto, una"
+              echo "> versione con questo problema non va firmata."
+              echo
+              cat "$body"
+            } > "$body.red" && mv "$body.red" "$body"
+          fi
           gh label create autofix --color d93f0b --description "Automatic fix prepared by the AI agent" 2>/dev/null || true
           retry() { n=1; until "$@"; do [ "$n" -ge 3 ] && return 1; sleep $((n * 15)); n=$((n + 1)); done; }
           oldest() {

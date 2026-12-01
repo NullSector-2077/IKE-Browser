@@ -568,6 +568,38 @@ verdicts and the result of "Nothing gets worse"; the other changes; and what
 is still being retried or blocked; and the use and the remaining budget of
 each provider's free quota. What could not be read is said as not read.
 
+**The traffic light** (`tools/sign-light.py`; the owner's security plan,
+point 1, 2026-11-30). The owner cannot judge a diff, so the notice starts by
+deciding for them, from programs and never from an AI, comparing `main` with
+the last published release:
+
+- 🔴 **do not sign**: a new host in what I.K.E. ships (its code, page
+  scripts, start, launcher, package); a new download from outside (a new
+  component or a new place one comes from in `components.json`, an address in
+  the `PKGBUILD`, a new Rust library or one from a git repository); key,
+  password or signing code touched (`SIGNING` in the tool: the update channel
+  and its key, the start's choice of the signed update, the extensions'
+  signature, the password manager, `publish.py`, `make-release.py`,
+  `release-gate.py`, any key file). The title, which is the mail's
+  subject, says it in capitals after a red dot ("🔴 NON FIRMARE LA 1.1.38:
+  ..."), and the notice opens with GitHub's red Caution box. When a merge turns
+  a notice red, a comment mails it.
+- 🟡 **look first**: reserved files (tier B) with each pull request, who asked
+  (a line `Chiesto da: ...` of its description, else "non scritto") and when;
+  the `PKGBUILD` or `ike/__init__.py` changed beyond the version number;
+  anything that could not be read (a light is never green by default).
+- 🟢 **sign without worry**: none of the above.
+
+The rule for signing: a red, or a yellow the owner does not remember asking
+for, means do not sign. A security finding with no safe fix (the automatic
+fix's issue) has the same red: "🔴 SICUREZZA: ..." and the Caution box.
+Limits: the hosts are found as addresses written in the code (a host put
+together at run time is found by "Nothing gets worse" on each pull request,
+which sees what I.K.E. contacts by itself). Protections are not measured again
+against the release (the owner's choice of 2026-12-01: no second, heavy
+measure): every pull request already passed "Nothing gets worse" against
+`main`, and what it accepted by evidence is listed in the notice.
+
 **Residual risks, said plainly.** The reviewers are free models reading
 text an AI wrote: a fix that addresses them is one more reason to reject, the
 answer must be strict JSON, and they are never the last check, but they can
@@ -844,6 +876,13 @@ complicato, uno scenario reale di un aggiornamento massivo di Qt e di tutte le a
 installabili, per vedere se le IA riescono a risolvere il problema". The drill is that exercise. It
 runs AUTOMAT's real chain, end to end, on a realistic emergency, and it can never reach `main` or a
 user.
+
+The scenarios (`tools/automat-drill.json`): `qt`, a major release of Qt, PyQt and jeepney; `python`
+(2026-12-01, the second family of the owner's list), a release of Python that removes three functions
+of the standard library I.K.E. uses (`platform.python_version`, `colorsys.hls_to_rgb`, and
+`secrets.choice` in the protected password manager). The shim changes only pure-Python modules of the
+standard library (`MODULES`): a module built into the interpreter is found before its finder.
+`-f scenario=python` starts it.
 
 **The one command** (on the owner's computer, or by Claude):
 

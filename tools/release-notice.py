@@ -27,6 +27,11 @@ yet it lists every change merged since the last published version:
    and in the last days, the limit, what is left, and whether the limit was verified or is a careful
    guess.
 
+Above all of it, since 2026-11-30 (the owner's security plan, point 1), the **traffic light** of
+tools/sign-light.py: 🔴 do not sign (in the title too, in capitals), 🟡 reserved files with who asked
+and when, 🟢 sign without worry; decided by programs against the last published release, never by an
+AI (--repo-dir, --title-out).
+
 GET calls only. What cannot be read is said as "non letto", never left out or guessed. An AUTOMAT drill
 (tools/automat-drill.py) is never listed: it never merges, and it is no update being retried.
 
@@ -51,6 +56,8 @@ COMMAND = "bash -c '%s'" % STEPS
 READY = "LA RELEASE E' PRONTA DA FIRMARE"          # the owner's words: the notice's title and first line
 VERSION_FILES = ("ike/__init__.py", "PKGBUILD", "README.md", "CHANGELOG.md")
 MAX_LISTED = 40
+ASKED = re.compile(r"^\s*(?:\*\*)?(?:Chiesto da|Chiesta da|Requested by|Asked by)(?:\*\*)?\s*:\s*(?:\*\*)?\s*(.+)$",
+                   re.I | re.M)
 
 
 def _tool(name):
@@ -79,7 +86,8 @@ def change_of(repo, number, api, tools):
     "reviews", "no_regression", "summary"}; unread parts are None."""
     fg, rv, am = tools
     out = {"n": number, "title": "", "ai": False, "tier_a": [], "tier_b": [], "files": None, "reviews": None,
-           "no_regression": None, "summary": "", "author": "", "tier_b_ai": [], "evidence": []}
+           "no_regression": None, "summary": "", "author": "", "tier_b_ai": [], "evidence": [], "opened_by": "",
+           "merged_at": "", "asked": ""}
     try:
         pr = api("repos/%s/pulls/%d" % (repo, number))
         commits = api("repos/%s/pulls/%d/commits?per_page=100" % (repo, number))
@@ -88,6 +96,12 @@ def change_of(repo, number, api, tools):
         return out
     sha = (pr.get("head") or {}).get("sha", "")
     out["title"] = plain(pr.get("title"))
+    # who asked and when (the traffic light's yellow, tools/sign-light.py): a line "Chiesto da: ..." of the
+    # pull request's description, the one who opened it, the day it was merged
+    out["opened_by"] = plain((pr.get("user") or {}).get("login"), 40)
+    out["merged_at"] = plain(pr.get("merged_at"), 25)
+    asked = ASKED.search(pr.get("body") or "")
+    out["asked"] = plain(asked.group(1), 160) if asked else ""
     out["drill"] = _tool("automat-drill").is_drill_pr(pr, files)
     names = [f.get("filename", "") for f in files if f.get("filename") not in VERSION_FILES]
     out["files"] = names
@@ -247,10 +261,14 @@ def _regression(change):
         change.get("no_regression"), "**non letto**")
 
 
-def body(version, repo, owner, info):
-    """The notice's text."""
+def body(version, repo, owner, info, light=None):
+    """The notice's text; light: the findings of tools/sign-light.py (its traffic light first)."""
     link = "https://github.com/%s/pull/%%d/files" % repo
-    out = ["**%s: I.K.E. %s**" % (READY, version), "",
+    head = ["**%s: I.K.E. %s**" % (READY, version), ""]
+    if light is not None:
+        sl = _tool("sign-light")
+        head = ["**%s**" % sl.title(version, light, READY), ""] + sl.banner(light)
+    out = head + [
            "```bash", COMMAND, "```", "",
            "@%s: **I.K.E. %s** è in `main`, con tutti i test verdi, e non è ancora pubblicata. Per firmarla e "
            "pubblicarla, apri un terminale sul tuo PC e incolla il comando qui sopra (una riga sola; va bene anche in "
@@ -361,11 +379,22 @@ def main(argv=None):
     ap.add_argument("--version", required=True)
     ap.add_argument("--owner", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--repo-dir", help="main's checkout with its history and tags: the traffic light compares it "
+                                       "with the last published release (tools/sign-light.py)")
+    ap.add_argument("--title-out", help="where the title goes (the mail's subject), with the traffic light's dot")
     a = ap.parse_args(argv)
     if not re.fullmatch(r"\d+\.\d+\.\d+", a.version):
         print("::error::not a version")
         return 1
-    text = body(a.version, a.repo, a.owner, gather(a.repo))
+    info = gather(a.repo)
+    light = None
+    if a.repo_dir:
+        sl = _tool("sign-light")
+        light = sl.decide(a.repo_dir, info.get("last") or "", "HEAD", info.get("changes"))
+        if a.title_out:
+            Path(a.title_out).write_text(sl.title(a.version, light, READY) + "\n", "utf-8")
+        print("the traffic light: %s, %d findings" % (sl.light(light), len(light)))
+    text = body(a.version, a.repo, a.owner, info, light)
     if len(text) > 60000:                      # GitHub's limit is 65536
         text = text[:58000] + "\n\n(... il resto è nel registro della manutenzione)\n\n<!-- release-ready: %s -->\n" \
             % a.version
