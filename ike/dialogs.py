@@ -133,10 +133,11 @@ class InfoButton(QToolButton):
 
     def __init__(self, text, parent=None):
         super().__init__(parent)
-        from .icons import themed
+        from .icons import coloured, themed
         self.setObjectName("ike_info")
-        self.setIcon(themed(("help-about", "dialog-information"),
-                            QStyle.StandardPixmap.SP_MessageBoxInformation))
+        with coloured():          # Breeze's blue ⓘ, as before (1.1.38, the owner)
+            self.setIcon(themed(("help-about", "dialog-information"),
+                                QStyle.StandardPixmap.SP_MessageBoxInformation))
         # as tall as a line of text, so that it sits on the line of the option it explains
         side = max(16, self.fontMetrics().height())
         self.setIconSize(QSize(side - 2, side - 2))
@@ -665,7 +666,7 @@ class SettingsDialog(QDialog):
         fit_window(self, 1100, 720)  # room for a scroll bar beside the widest page; never past the screen
         from PyQt6.QtWidgets import QScrollArea, QStackedWidget
 
-        from .icons import themed
+        from .icons import coloured, themed
         lay = QVBoxLayout(self)
         body = QHBoxLayout()
         lay.addLayout(body, 1)
@@ -740,7 +741,8 @@ class SettingsDialog(QDialog):
         for key in self.PAGES:
             build, icons, about = sections[key]
             label = names[key]
-            item = QListWidgetItem(themed(icons), label)
+            with coloured():              # the one list that keeps Breeze's coloured icons (1.1.38)
+                item = QListWidgetItem(themed(icons), label)
             item.setToolTip(about)
             item.setData(Qt.ItemDataRole.AccessibleDescriptionRole, areas[self.area_of(key)] + ": " + about)
             self.nav.addItem(item)

@@ -835,7 +835,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                                T("Show only the text of the article"))
         # 1.1.27 (the owner): a click opens its menu, the three ways to take the picture
         self.act_tb_shot = A(T("Screenshot"), lambda: None, None,
-                             icon(("camera-photo", "spectacle")))
+                             icon(("camera-photo-symbolic", "camera-photo", "spectacle")))
         self.act_tb_pip = A(T("Video in floating window"), self.float_video, None,
                             icon(("picture-in-picture", "window-duplicate", "focus-windows-symbolic",
                                   "media-playback-start")),
@@ -845,7 +845,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                               T("Show two tabs side by side"))
         # 1.1.25: its click opens the dark mode panel under it (darkenginepanel.py), made at the first click
         self.dark_menu = None
-        self.act_dark = A(T("Dark mode for pages"), self.show_dark_panel, None, icon("weather-clear-night"),
+        self.act_dark = A(T("Dark mode for pages"), self.show_dark_panel, None, icon(("weather-clear-night-symbolic", "weather-clear-night")),
                           T("Dark mode: everywhere or only on this site"))
         self.act_tb_private = A(T("New private window"),
                                 lambda: self.app.new_window(private=True), None,
@@ -1017,15 +1017,15 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                                  "Ctrl+Shift+N", ("view-private", "preferences-system-privacy-symbolic"),
                                  T("Browse without saving history, cookies or cache"))
         self.act_pdf = A(T("Save as PDF…"), self.save_pdf, None,
-                         ("application-pdf", "document-export", "document-save"),
+                         ("document-export", "document-save", "application-pdf"),
                          T("Export the page as a PDF document"))
         self.act_print = A(T("Print…"), self.print_page, "Ctrl+P", "document-print",
                            T("Print the current page"))
-        self.act_shot = A(T("Screenshot…"), lambda: self.screenshot(), None, "camera-photo",
+        self.act_shot = A(T("Screenshot…"), lambda: self.screenshot(), None, ("camera-photo-symbolic", "camera-photo"),
                           T("Save an image of the visible page"))
         # 1.1.24: its submenu, what to take; Ctrl+Shift+S is the visible part's,
         # as before (on the submenu's entry: next to an arrow it had no room)
-        self.m_shot = menu(T("Screenshot…"), "camera-photo", None)
+        self.m_shot = menu(T("Screenshot…"), ("camera-photo-symbolic", "camera-photo"), None)
         self.shot_actions = []
         for text, mode, ico, keys in (
                 (T("Visible part"), "visible", ("window", "document-preview", "camera-photo"), "Ctrl+Shift+S"),
@@ -1060,7 +1060,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.act_save_page = A(T("Save page as…"), lambda: self._web(WA.SavePage), "Ctrl+S",
                                "document-save", T("Save the page to disk"))
         self.act_close_tab = A(T("Close tab"), lambda: self.close_tab(self.current_view()),
-                               "Ctrl+W", ("tab-close", "window-close-symbolic"), T("Close the current tab"))
+                               "Ctrl+W", ("window-close-symbolic", "tab-close"), T("Close the current tab"))
         self.act_close_window = A(T("Close window"), self.close, "Ctrl+Shift+W", "window-close",
                                   T("Close this window"))
         for name, text, wa, ico in (("act_undo", T("Undo"), WA.Undo, "edit-undo"),
@@ -1117,7 +1117,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         # --- History
         self.act_reopen = A(T("Reopen closed tab"), lambda: self.reopen_tab(), "Ctrl+Shift+T", "edit-undo",
                             T("Restore the tab closed most recently"))
-        self.m_closed = menu(T("Recently closed tabs"), ("tab-close", "edit-undo", "window-close-symbolic"),
+        self.m_closed = menu(T("Recently closed tabs"), ("edit-undo", "window-close-symbolic", "tab-close"),
                              T("The last tabs you closed: choose one to open it again"))
         self.m_closed.aboutToShow.connect(self._fill_closed)
         self.act_history = A(T("Show all history"), self.app.show_history, "Ctrl+H",
@@ -1356,8 +1356,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             url = view.url() if view else QUrl()
         host = url.host().lower() if url.scheme() in ("http", "https") else ""
         dark = self.app.shields.dark_for(host)
-        glyph = (icon(("weather-clear-night", "weather-clear-night-symbolic")) if dark
-                 else icon(("weather-clear", "weather-clear-symbolic")))
+        glyph = (icon(("weather-clear-night-symbolic", "weather-clear-night")) if dark
+                 else icon(("weather-clear-symbolic", "weather-clear")))
         if glyph.cacheKey() != self.act_dark.icon().cacheKey():
             # 1.1.31 (the owner): when the mode changes, the sun turns into the moon and back
             # (polish "dark_morph", with the interface's effects); a new icon theme: at once
@@ -3199,7 +3199,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             self, T("Save screenshot"), str(self.app.download_dir() / "screenshot.png"),
             "PNG (*.png)")
         if path and pm.save(path if path.lower().endswith(".png") else path + ".png", "PNG"):
-            self.osd(T("Screenshot saved"), ("camera-photo", "spectacle"))
+            self.osd(T("Screenshot saved"), ("camera-photo-symbolic", "camera-photo", "spectacle"))
 
     def open_settings(self, page=None):
         return self.app.show_settings(self, page)
