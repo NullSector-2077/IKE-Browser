@@ -138,12 +138,14 @@ def test_the_keys_are_in_one_step_whose_only_output_is_the_patch():
     text = WORKFLOW.read_text()
     assert re.search(r'cron: "\d+ \* \* \* \*"', text)                              # one attempt an hour
     jobs = _jobs(text)
-    assert set(jobs) == {"ask", "check", "record"}
+    assert set(jobs) == {"pick", "ask", "check", "record"}
     keyed = {n: st for n, st in _steps(jobs["ask"]).items() if re.search(r"secrets\.\w+ *}}", st)}
     assert list(keyed) == ["The AI's answer"]
     step = keyed["The AI's answer"]
     assert "pytest" not in step and "automat-bench.py check" not in step
-    assert "--auto" in step and "AUTOFIX_UNAVAILABLE" in step                               # house rules, one AI
+    assert "--simple" in step and "automat-rules.py" in step and "AUTOFIX_UNAVAILABLE" in step   # one AI a job
+    assert "matrix.provider" in jobs["ask"] and "matrix.provider" in jobs["check"]   # every AI at once
+    assert not re.search(r"secrets\.\w+ *}}", jobs["pick"])                          # it only sees which exist
     for name in ("check", "record"):                    # no key where the AI's code runs, or where it is recorded
         assert "secrets." not in jobs[name]
     assert "permissions:\n      contents: read\n" in jobs["ask"] and "permissions:\n      contents: read\n" in jobs["check"]
@@ -187,5 +189,28 @@ def test_a_new_release_goes_first_and_the_bench_starts_again_once_it_is_publishe
     assert "#7" in quota.release_work("o/r", api(files=("ike/__init__.py",)), "1.1.37")       # in preparation
     assert quota.release_work("o/r", api(files=("ike/app.py",)), "1.1.37") == ""
     assert quota.release_work("o/r", api(fail=True), "1.1.37")                                # unread: it waits
-    step = _steps(_jobs(WORKFLOW.read_text())["ask"])
+    step = _steps(_jobs(WORKFLOW.read_text())["pick"])
     assert "ai-quota.py release" in step["A release in progress"] and "release-why" in step["The case"]
+
+
+def test_a_round_records_every_ai_and_starts_the_next_at_once(tmp_path):
+    """The simple chain (the owner, 2026-12-01): every free AI on the error at once; each answer is recorded with
+    its error, and when nobody solved it the next round starts at once, reading what they all got wrong."""
+    memory = tmp_path / "memory.json"
+    memory.write_text(json.dumps(mem.empty()))
+    answers, verdicts = tmp_path / "answers", tmp_path / "verdicts"
+    for name, verdict, outcome in (("Groq", "tests-new", "tests-failed"), ("Z.AI", "not-asked", "")):
+        (answers / ("bench-" + name)).mkdir(parents=True)
+        (answers / ("bench-" + name) / "failure-core.md").write_text("E   AttributeError: x\nFAILED tests/test_a.py::t\n")
+        (answers / ("bench-" + name) / "reserve.json").write_text(json.dumps({"model": name + " / m"}))
+        (verdicts / ("verdict-" + name)).mkdir(parents=True)
+        (verdicts / ("verdict-" + name) / "verdict.json").write_text(json.dumps(
+            {"verdict": verdict, "outcome": outcome, "detail": "AttributeError: still", "files": ["ike/a.py"]}))
+    out = bench.record_round(memory, None, "python-p1", answers, verdicts, ["Groq", "Z.AI"])
+    assert out["next"] == "again" and len(out["lines"]) == 2
+    rows = [r for k, v in json.loads(memory.read_text())["attempts"].items() for r in v]
+    assert [(r["provider"], r["outcome"]) for r in rows] == [("Groq", "tests-failed")]        # Z.AI was not asked
+    (verdicts / "verdict-Groq" / "verdict.json").write_text(json.dumps(
+        {"verdict": "solved", "outcome": "published", "detail": "", "files": ["ike/a.py"]}))
+    assert bench.record_round(memory, None, "python-p1", answers, verdicts, ["Groq"])["next"] == ""
+    assert bench.solved(json.loads(memory.read_text()), "python-p1")

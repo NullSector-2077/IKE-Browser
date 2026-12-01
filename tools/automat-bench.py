@@ -38,6 +38,8 @@ automat-bench.yml takes the next case not solved yet:
     automat-bench.py check --case ID --workdir DIR --patch FILE --out FILE [--repo DIR]
     automat-bench.py report --memory FILE --out FILE [--repo DIR]
     automat-bench.py verify --case ID --workdir DIR [--repo DIR]     (a real fault, before it is listed)
+    automat-bench.py youtube --workdir DIR                           (exit 0: the error is in YouTube's blocking)
+    automat-bench.py record --memory FILE --quota FILE --case ID --answers DIR --verdicts DIR --names JSON --out FILE
 """
 
 import argparse
@@ -269,9 +271,13 @@ def check(case, workdir, patch, root=ROOT, status=None):
         verdict, detail = without_patch(status)
         return verdict, detail, []
     files = sorted(set(re.findall(r"^diff --git a/(\S+) b/", Path(patch).read_text("utf-8", "replace"), re.M)))
-    code, out = _run([sys.executable, str(Path(root) / "tools" / "check-autofix-patch.py"), "--repo",
-                      str(workdir), "--patch", str(patch), "--auto", "--related",
-                      str(workdir / ".autofix" / "related.txt")], workdir)
+    # AUTOMAT's simple rules (tools/automat-rules.py, the owner, 2026-12-01): only I.K.E.'s own code, YouTube's ad
+    # blocking only when the watch found the error there; then the tests judge
+    rules = [sys.executable, str(Path(root) / "tools" / "automat-rules.py"), "--repo", str(workdir), "--patch",
+             str(patch)]
+    if youtube_error(workdir):
+        rules.append("--youtube")
+    code, out = _run(rules, workdir)
     if code != 0:
         return "patch-refused", _last(out), files
     env = dict(os.environ, **BENCH_ID)
@@ -279,10 +285,6 @@ def check(case, workdir, patch, root=ROOT, status=None):
         code, out = _run(cmd, workdir, env)
         if code != 0:
             return "patch-refused", "the patch could not be committed: " + _last(out), files
-    code, out = _run([sys.executable, str(Path(root) / "tools" / "fix-guard.py"), "--repo", str(workdir), "--base",
-                      "HEAD~1", "--head", "HEAD", *files], workdir)
-    if code != 0:
-        return "guard-refused", _last(out), files
     py = [f for f in files if f.endswith(".py")]
     if py:
         code, out = _run(["ruff", "check", *py], workdir)
@@ -318,6 +320,61 @@ def verify(case, workdir, root=ROOT):
     verdict, detail, _ = check(case, workdir, gold, root)
     gold.unlink(missing_ok=True)
     return verdict == "solved", "%s%s" % (verdict, (": " + detail) if detail else "")
+
+
+def youtube_error(workdir):
+    """True when AUTOMAT's watch found the error in YouTube's ad blocking (its places in .autofix/context.md)."""
+    try:
+        text = (Path(workdir) / ".autofix" / "related.txt").read_text("utf-8")
+    except OSError:
+        return False
+    rules = _tool("automat-rules")
+    return any(line.strip() in rules.YOUTUBE for line in text.splitlines()[:3])
+
+
+def record_round(memory_path, quota_path, case_id, answers, verdicts, names, root=ROOT):
+    """Every provider's attempt of this round into AUTOMAT's memory (tools/automat-memory.py note, as the record of
+    one attempt always was) and its use into the quota (tools/ai-quota.py merge): {"lines", "next"}. next is
+    "again" when nobody solved the case and somebody was asked (the next round starts at once), "" otherwise."""
+    lines, asked, solved_now = [], False, False
+    component_ = component(case_id)
+    for name in names:
+        a = Path(answers) / ("bench-" + name)
+        try:
+            verdict = json.loads((Path(verdicts) / ("verdict-" + name) / "verdict.json").read_text("utf-8"))
+        except (OSError, ValueError):
+            verdict = {"verdict": "no-patch", "outcome": "no-fix", "detail": "the check did not finish", "files": []}
+        if (a / "usage.json").is_file() and quota_path:
+            _run([sys.executable, "-I", str(Path(root) / "tools" / "ai-quota.py"), "merge", "--state",
+                  str(quota_path), "--delta", str(a / "usage.json")], Path(memory_path).parent)
+        if verdict.get("verdict") == "not-asked" or not (a / "failure-core.md").is_file():
+            lines.append("%s: %s not asked now (%s)" % (case_id, name, str(verdict.get("detail", ""))[:120]))
+            continue
+        asked = True
+        try:
+            used = str(json.loads((a / "reserve.json").read_text("utf-8")).get("model") or "")
+        except (OSError, ValueError):
+            used = ""
+        provider_, _, model = used.partition(" / ")
+        cmd = [sys.executable, "-I", str(Path(root) / "tools" / "automat-memory.py"), "note", "--memory",
+               str(memory_path), "--component", component_, "--failure", str(a / "failure-core.md"),
+               "--outcome", verdict.get("outcome") or "no-fix", "--provider", provider_ or name, "--model", model,
+               "--files", ",".join(verdict.get("files") or [])[:400],
+               "--detail", ("%s: %s" % (verdict.get("verdict"), verdict.get("detail") or "")).strip(": ")[:300]]
+        if (a / "bench.patch").is_file():
+            cmd += ["--patch", str(a / "bench.patch")]
+        if (a / "summary.md").is_file():
+            cmd += ["--summary", str(a / "summary.md")]
+        code, out = _run(cmd, Path(memory_path).parent)
+        if code != 0:
+            raise RuntimeError("the memory could not be written: " + out[-300:])
+        if verdict.get("verdict") == "solved" and not solved_now:
+            solved_now = True
+            _run([sys.executable, "-I", str(Path(root) / "tools" / "automat-memory.py"), "merged", "--memory",
+                  str(memory_path), "--component", component_], Path(memory_path).parent)
+        lines.append("%s: %s %s: %s %s" % (case_id, provider_ or name, model, verdict.get("verdict"),
+                                           str(verdict.get("detail") or "")[:200]))
+    return {"lines": lines, "next": "again" if asked and not solved_now else ""}
 
 
 def _last(out, limit=300):
@@ -379,7 +436,8 @@ def report(memory, all_cases):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("cmd", choices=("cases", "pick", "prepare", "provider", "check", "report", "verify"))
+    ap.add_argument("cmd", choices=("cases", "pick", "prepare", "provider", "check", "report", "verify", "youtube",
+                                     "record"))
     ap.add_argument("--repo", default=str(ROOT))
     ap.add_argument("--memory")
     ap.add_argument("--case", default="")
@@ -389,9 +447,19 @@ def main(argv=None):
     ap.add_argument("--names", default="")
     ap.add_argument("--default", default="")
     ap.add_argument("--status", help="the reserve's status (tools/autofix-reserve.py --status)")
+    ap.add_argument("--quota", help="record: the quota's state (tools/ai-quota.py) the round's use goes to")
+    ap.add_argument("--answers", help="record: the providers' answers, one folder bench-<provider> each")
+    ap.add_argument("--verdicts", help="record: the checks' verdicts, one folder verdict-<provider> each")
     a = ap.parse_args(argv)
     root = Path(a.repo)
+    if a.cmd == "youtube":                      # exit 0: AUTOMAT found the error in YouTube's ad blocking
+        return 0 if youtube_error(a.workdir) else 1
     all_cases = cases(root)
+    if a.cmd == "record":
+        names = json.loads(a.names) if a.names.startswith("[") else [n for n in a.names.split(",") if n]
+        out = record_round(a.memory, a.quota, a.case, a.answers, a.verdicts, names, root)
+        Path(a.out).write_text(json.dumps(out, indent=1) + "\n", "utf-8")
+        return 0
     mem = _tool("automat-memory", root)
     memory = mem.load(a.memory) if a.memory else mem.empty()
     if a.cmd == "cases":
