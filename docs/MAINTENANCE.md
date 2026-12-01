@@ -900,7 +900,13 @@ fix, with the fix's tests committed; the fix is never shown, and the failure rea
 A fault is listed only after `automat-bench.py verify` (by hand, once): its tests fail before the fix, and
 the fix itself passes the whole check, I.K.E.'s rules included. A fault whose fix the house rules would
 refuse (on protected code, a statement changed rather than added) measures the rules, not the AIs, and is
-not listed: the first one tried, the canvas exports' noise of 2026-11-28, was such a fault.
+not listed. The first sweep (2026-12-01, fifteen fixes of November): ten reproduced, one passed the whole
+check (downloads: Arch packages, Flatpak, Snap and KDE add-ons asked like programs). Of the other nine,
+five were fixes of `ike/resources/fingerprint.js` that change existing lines (protected code: an AI may only
+add), three changed the engine's protections in `ike/app.py` (never an AI's), one was in
+`ike/darkengine.js` (tier B), and one AUTOMAT itself could not place: its context tool pointed at other
+files than the one the fix changed. That is also what the bench measures: what the house rules and
+AUTOMAT's own search leave the AIs able to repair.
 
 Nobody asked (the free quotas: real updates first) records nothing. The bench is background work
 (`automation/bench/*`, class 4): it uses what real updates leave; while the owner's temporary rule
