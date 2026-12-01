@@ -8,12 +8,12 @@ Components and where the version in use is written:
 - adblock-rust, the AdBlock engine library: ``ike-adblock/Cargo.toml``
   (newest on crates.io);
 - uBlock Origin scriptlets: ``ike/resources/ubo-scriptlets.json`` (rebuilt from
-  uBlock Origin's newest sources with tools/build-ubo-scriptlets.mjs; only a
+  uBlock Origin's newest published release, its highest tag, with tools/build-ubo-scriptlets.mjs; only a
   change in the scriptlets themselves counts, not a new commit);
 - Dark Reader's lists (fixes for single sites, sites that are dark already,
   hints of a site's own dark theme): ``ike/resources/darkreader-data.json``
-  (rebuilt with tools/build-darkreader-lists.py from the newest commit of Dark
-  Reader's repository). Its engine left I.K.E. in 1.1.30. The browser fetches
+  (rebuilt with tools/build-darkreader-lists.py from Dark Reader's newest
+  published release, its highest tag; since 2026-11-30 never the head of its branch). Its engine left I.K.E. in 1.1.30. The browser fetches
   the lists itself once a day (ike/darklists.py), so a change of them makes
   no candidate ("update": False, check_darkreader);
 - KDE's Breeze icons, the shipped icon set "breeze" (1.1.24):
@@ -170,10 +170,37 @@ def fetch_source(url, timeout=60):
         raise SourceUnreachable("%s: %s" % (url, e)) from e
 
 
-def clone(url, dest):
-    """git clone --depth 1, with a failure as SourceUnreachable."""
+# uBlock Origin and Dark Reader only from a published release (the owner's security plan, point 4,
+# 2026-11-30): the newest tag of the form 1.2.3 or v1.2.3, never the head of a branch (a beta, a release
+# candidate or an npm_ tag is not one); with no such tag nothing is taken
+RELEASES_ONLY = (UBO_GIT, DARKREADER_GIT)
+STABLE_TAG = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$")
+
+
+def newest_tag(url):
+    """The newest published release of a repository: its highest tag of the form 1.2.3 or v1.2.3."""
     try:
-        run(["git", "clone", "--quiet", "--depth", "1", url, str(dest)])
+        out = run(["git", "ls-remote", "--tags", "--refs", url])
+    except (subprocess.CalledProcessError, OSError) as e:
+        raise SourceUnreachable("git ls-remote %s: %s" % (url, (getattr(e, "stderr", "") or str(e)).strip()[:300])) \
+            from e
+    tags = []
+    for line in out.splitlines():
+        name = line.split("refs/tags/", 1)[-1].strip() if "refs/tags/" in line else ""
+        m = STABLE_TAG.match(name)
+        if m:
+            tags.append((tuple(int(x) for x in m.groups()), name))
+    if not tags:
+        raise SourceUnreachable("%s: no published release (a tag like 1.2.3): nothing is taken from a branch" % url)
+    return max(tags)[1]
+
+
+def clone(url, dest):
+    """git clone --depth 1, with a failure as SourceUnreachable; uBlock Origin and Dark Reader at their
+    newest published release (RELEASES_ONLY)."""
+    tag = newest_tag(url) if url in RELEASES_ONLY else None
+    try:
+        run(["git", "clone", "--quiet", "--depth", "1", *(["--branch", tag] if tag else []), url, str(dest)])
     except (subprocess.CalledProcessError, OSError) as e:
         raise SourceUnreachable("git clone %s: %s" % (url, (getattr(e, "stderr", "") or str(e)).strip()[:300])) from e
 
