@@ -1,6 +1,9 @@
 # Speedometer 3.1 inside I.K.E.: the page reports its score itself (ike-reporter.js)
 import os
+
 from PyQt6.QtCore import QUrl
+
+
 def steps(ike, qapp, out):
     yield 3000
     if os.environ.get("DARK"):
