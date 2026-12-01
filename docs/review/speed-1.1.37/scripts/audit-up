@@ -1,0 +1,4 @@
+#!/bin/bash
+# start (detached) the headless Plasma session and the local web server inside the Arch chroot
+setsid -f chroot /opt/arch/root.x86_64 /usr/bin/env -i HOME=/home/tester PATH=/usr/bin LANG=C.UTF-8 su tester -c 'rm -f /run/user/1500/wayland-ike*; exec /opt/audit/session.sh' >/dev/null 2>&1 < /dev/null
+setsid -f chroot /opt/arch/root.x86_64 /usr/bin/env -i HOME=/home/tester PATH=/usr/bin LANG=C.UTF-8 su tester -c 'cd /opt/www && exec python3 -m http.server 8000 --bind 127.0.0.1' >/dev/null 2>&1 < /dev/null
