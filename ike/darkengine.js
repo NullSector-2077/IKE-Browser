@@ -1922,7 +1922,7 @@
       // the tile of a pattern (a chart's hatched area: a bright white field on the dark page),
       // its lines as lines
       var tile = el.closest && el.closest('pattern');
-      if ((p === 'fill' && largeShape(el)) || tile) {
+      if ((p === 'fill' && (largeShape(el) || labelBox(el, value))) || tile) {
         var kind = p === 'fill' ? 'bg' : 'border';
         var bg = value.indexOf('var(') >= 0 ? useVars(value, kind) : mapValue(value, kind);
         // (what it shows is its attribute, or the attribute as mapped for the other parts that
@@ -1977,6 +1977,33 @@
     var w = el.getAttribute('width') || '', h = el.getAttribute('height') || '';
     if (/%$/.test(w) || /%$/.test(h)) return true;
     return parseFloat(w) >= 120 && parseFloat(h) >= 40;
+  }
+  // the box of a chart's label (a tooltip shown as the mouse moves, a data label with a
+  // background: a path or a rect drawn just before its <text>, as chart libraries draw
+  // them): its fill is the label's background. Mapped as a mark's colour, a dark tooltip
+  // turned light under its text made light (unreadable), a white one stayed white.
+  // Only in a large drawing (a chart): a badge's shape in a small one is plates()'.
+  // (measured only for a box of colour followed by a text; a chart's size once)
+  var chartSize = new WeakMap();
+  function labelBox(el, value) {
+    if (!/^(?:path|rect|polygon)$/.test(el.localName) || /^\s*(?:none|transparent|url\()/i.test(value)) return false;
+    var t = el.nextElementSibling;
+    while (t && t.localName !== 'text') t = t.nextElementSibling;
+    if (!t) return false;
+    var svg = el.ownerSVGElement;
+    while (svg && svg.ownerSVGElement) svg = svg.ownerSVGElement;
+    if (!svg) return false;
+    var large = chartSize.get(svg);
+    if (large === undefined) {
+      var s = svg.getBoundingClientRect();
+      large = s.width > 320 || s.height > 320;
+      if (s.width || s.height) chartSize.set(svg, large);
+    }
+    if (!large) return false;
+    var b = el.getBoundingClientRect(), r = t.getBoundingClientRect();
+    if (!r.width || !r.height) return false;
+    var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    return cx > b.left && cx < b.right && cy > b.top && cy < b.bottom && b.width * b.height > r.width * r.height;
   }
   var editRules = {};
   function editRule(n) {
