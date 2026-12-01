@@ -6,11 +6,8 @@ keeps the keys in one step whose only output is the patch, checks the patch with
 attempt in AUTOMAT's memory under automation/bench/<case> (background work: real updates first)."""
 
 import importlib.util
-import json
 import re
 from pathlib import Path
-
-import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW = ROOT / ".github" / "workflows" / "automat-bench.yml"
@@ -120,22 +117,35 @@ def test_the_bench_is_background_work_that_may_use_any_hour_while_the_owners_rul
     assert budget.drill_any_hour() == (bool(until) and budget.now.date().isoformat() <= until)
 
 
+def _jobs(text):
+    """The workflow's jobs as text, by name (no YAML library: the test environment has none)."""
+    body = text.split("\njobs:\n", 1)[1]
+    parts = re.split(r"^  ([a-z][\w-]*):\n", body, flags=re.M)
+    return {parts[k]: parts[k + 1] for k in range(1, len(parts) - 1, 2)}
+
+
+def _steps(job):
+    """The job's steps as text, each with its name."""
+    out = {}
+    for chunk in re.split(r"^      - ", job, flags=re.M)[1:]:
+        m = re.search(r"name: (.+)", chunk)
+        out[m.group(1).strip() if m else chunk.split("\n", 1)[0]] = chunk
+    return out
+
+
 def test_the_keys_are_in_one_step_whose_only_output_is_the_patch():
-    yaml = pytest.importorskip("yaml")          # (the package's own tests on Arch have no PyYAML: tests.yml runs it)
-    wf = yaml.safe_load(WORKFLOW.read_text())
-    on = wf.get("on") or wf.get(True)
-    assert re.fullmatch(r"\d+ \* \* \* \*", on["schedule"][0]["cron"])            # one attempt an hour
-    jobs = wf["jobs"]
-    assert set(jobs) == {"ask", "check", "record"}
     text = WORKFLOW.read_text()
-    keyed = [s for s in jobs["ask"]["steps"] if any("secrets." in str(v) and "!= ''" not in str(v)
-                                                    for v in (s.get("env") or {}).values())]
-    assert [s["name"] for s in keyed] == ["The AI's answer"]
-    assert "pytest" not in keyed[0]["run"] and "automat-bench.py check" not in keyed[0]["run"]
-    for name in ("check", "record"):                                 # no key where the AI's code runs or is recorded
-        assert "secrets." not in json.dumps(jobs[name])
-    assert jobs["ask"]["permissions"] == {"contents": "read"} and jobs["check"]["permissions"] == {"contents": "read"}
-    assert jobs["record"]["permissions"] == {"contents": "write", "issues": "write"}
+    assert re.search(r'cron: "\d+ \* \* \* \*"', text)                              # one attempt an hour
+    jobs = _jobs(text)
+    assert set(jobs) == {"ask", "check", "record"}
+    keyed = {n: st for n, st in _steps(jobs["ask"]).items() if re.search(r"secrets\.\w+ *}}", st)}
+    assert list(keyed) == ["The AI's answer"]
+    step = keyed["The AI's answer"]
+    assert "pytest" not in step and "automat-bench.py check" not in step
+    assert "--auto" in step and "AUTOFIX_UNAVAILABLE" in step                               # house rules, one AI
+    for name in ("check", "record"):                    # no key where the AI's code runs, or where it is recorded
+        assert "secrets." not in jobs[name]
+    assert "permissions:\n      contents: read\n" in jobs["ask"] and "permissions:\n      contents: read\n" in jobs["check"]
+    assert "contents: write" in jobs["record"] and "issues: write" in jobs["record"]
     assert "refs/heads/automat/memory" in text and "HEAD:refs/heads/main" not in text
-    assert "--auto" in keyed[0]["run"] and "AUTOFIX_UNAVAILABLE" in keyed[0]["run"]     # house rules, one AI
     assert "gh pr" not in text and "pulls" not in text                # never a pull request, never a merge
