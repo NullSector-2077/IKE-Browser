@@ -1,5 +1,127 @@
 # Changelog
 
+## 1.1.37
+
+### Lighter
+
+- **I.K.E. starts about 0.3 s sooner** (the owner). The package now carries its
+  Python files compiled: the folder it is installed in is the system's, so the
+  browser could never keep them itself and compiled every module again at every
+  start (measured: 1.48 s to the start page without them, 1.14 s with them).
+- **The cookie-banner handler works less on every page** (performance audit,
+  C-4). It looks for a banner up to 24 times in about 19 seconds; each time it
+  searched the whole page for the known platforms' buttons and read the text
+  of up to 600 buttons, even when nothing had changed since the time before.
+  Both looks now wait for a change of the page (a node added or removed, an
+  attribute changed, a style sheet or picture loaded, a transition or
+  animation started or ended, the window resized), and anyway come every
+  fourth time and at the last; the known platforms' shadow roots are looked
+  into every time, as before. Measured on 56 real sites: 17.5 ms of work per
+  page instead of 41.0 (the most costly page 187 ms instead of 534), the same
+  banners refused at the same moment, late banners too
+  (docs/review/performance-audit-1.1.35/consent-c4.md).
+
+### Dark Engine: marks drawn on shapes of their own
+
+The owner's report of 1.1.36: the numbers of a site's level badges (white on
+gold hexagons) were no longer white with the Dark Engine. A study of every way
+pages draw icons, badges, counters, pills, ticks, rings, stars and flags (80
+new pages in the technique catalogue, `tests/dark_engine/techniques_layers.py`,
+from the icon libraries' documentation and the problems other dark modes'
+users reported): 1.1.36 got 24 of them wrong, now 4 (docs/DARK-ENGINE.md,
+"Known limits"). The whole catalogue of 187 pages: 26 wrong before, 6 now.
+
+- **A badge drawn as one SVG keeps its colours** (a number on a gold hexagon,
+  a glyph on a light disc, a tick on a green circle, a calendar's day, a bar
+  with its value, in a `<symbol>` too): a mark on a shape of the same drawing
+  that reads worse than the page drew it is shown with the page's own colours,
+  its shape too, as a picture is. Drawings a page adds later (comments with
+  their badges) are looked at half a second after.
+- **Menus' bars, close crosses, slider dots, status dots, stepper lines and
+  switch knobs drawn as small boxes of colour stay visible**: their colour is
+  a mark's, made light as text is, not dark as a background (they were
+  invisible on the dark page). A counter with its number keeps its dark box.
+- **Small SVG drawings used as backgrounds** (a select's arrow, a close
+  button's cross) are made light when dark: with no size of their own they
+  were taken for large pictures and left dark.
+- **An icon cut by a mask whose colour another rule gives**, **an SVG
+  filter's tint** and **an SVG pattern** (a chart's hatched area: a white
+  field before) are made dark and readable.
+- Speed: Speedometer 3.1 over 8 rounds, the Dark Engine costs 10.9% (1.1.36:
+  9.2%, the difference within the rounds' spread; Dark Reader: 26.2%). Pages
+  load as fast as with 1.1.36 (Dark Reader: about twice the engine's time).
+
+### Dark Engine: buttons keep their edge
+
+The owner asked whether buttons could be hard to see once the page is made
+dark. A study of how sites and the common libraries draw buttons (fills,
+outlines, rings, shadows, gradients, glass, native buttons, design tokens,
+chips, tabs, pagination, sign-in and cookie buttons: 56 new pages in the
+technique catalogue, `tests/dark_engine/techniques_buttons.py`, each judged
+by its label on its fill and by its edge against the page): the Dark Engine
+got 4 wrong, now 1.
+
+- **A dark button on a light page keeps its edge**: a black sign-in button,
+  a design system's navy button, as dark as the page made dark (1.1:1), is
+  given a faint light outline inside it (not while it is focused, when the
+  page's own ring shows); its colours, its hover and its pressed state stay
+  the page's. Only buttons (`button`, `role="button"`, the submit inputs and
+  links whose class says button), each looked at once.
+- **A thin ring drawn as a shadow** (`box-shadow: 0 0 0 1px`, the edge of
+  buttons and cards in many design systems) is mapped as a border, light on
+  the dark page; it was mapped as a background, dark on dark.
+- Still: a link made a button whose class does not say so is not looked at
+  (every link of a page would be).
+
+### Interface
+
+- **The shield's two lights a little thicker, and lighter on the computer**
+  (the owner: thicker, not longer, so they stand out a little more). The
+  trail running round the octagon and the light on the number's two lines
+  are 30 % thicker, as long as before. While both run, the octagon's
+  pictures (24 a second) now also paint the lines' light in the same
+  repaint, and the number's turning wheels share one clock with the
+  lines' light (24 pictures a second, one repaint for both): before,
+  three clocks (24, 30 and 30 a second) each asked for its own repaint of
+  the address field. Measured at double scale with every effect on (the
+  octagon's pulses, the lines' light and the number changing 4 times a
+  second): 7.2-7.3 % of a processor before, 4.9-6.2 % now; the octagon's
+  pulses and the lines' light together 4.7-5.0 % before, 3.8-5.1 % now.
+  And the shield's button now paints the address field's own background
+  under itself, so a picture of its effects no longer repaints the
+  address field and the toolbar behind it (the same look, pixel for
+  pixel, light and dark): every effect on, 5.0-5.9 % before, 4.3-4.7 %
+  now; the number turning with the lines' light 3.5-3.6 % before,
+  2.6-2.9 % now. The number's wheels and the lines' light now move on one
+  clock at 15 pictures a second, as the octagon's pulses now (the owner's
+  choice of the preview: 24 before; their animations woke the program at
+  every frame of the screen, 60 a second); a repaint draws only the parts
+  it reaches; the number at rest is one picture made once; the points
+  along the octagon's rim and the lines' shape are worked out once, not at
+  every picture; and the octagon's trail is drawn in 12 pieces on every
+  screen (24 on a scaled one before), the same look. Measured at double
+  scale with every effect on: about 7 % of a processor in 1.1.36, about
+  3 % now; the number turning with the lines' light about 2 %.
+
+### No white flash while a page arrives
+
+- **Never white before a page paints, whatever the site and the mode** (the
+  owner: a dark site, and a dark site set light while dark mode is on,
+  flashed white before loading, sometimes others too; "at most a dark grey
+  flash"). A page that is not made dark showed the browser's white behind it
+  until it painted itself: a dark site whose style comes late was white for
+  20-30 ms in light mode. The colour behind such a page is now dark grey
+  while it arrives; a page with no background of its own (it counts on the
+  browser's white) gets its white back as soon as it has arrived: the browser
+  asks it, in I.K.E.'s own world that the page never sees, at each step of
+  its loading once its address has changed (and once more when it has
+  loaded); nothing is added to the pages themselves, the new tab page
+  included.
+  Pages made dark and the new tab page keep their colours as before.
+  `tests/test_load_flash.py` photographs the window every few milliseconds
+  while a dark site arrives slowly (its style late, or its style sheet):
+  white frames with 1.1.36 in light mode, none now.
+
 ## 1.1.36
 
 ### Lighter: the open points of the performance audit of 1.1.35

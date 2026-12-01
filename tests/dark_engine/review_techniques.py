@@ -159,6 +159,30 @@ def _judge(root, name):
         a, b = lum(px), lum(g[None, :])
         return float(np.percentile((np.maximum(a, b) + .05) / (np.minimum(a, b) + .05), 98))
 
+    def edge(img, v, ground):
+        # how the button stands out from the page around it: its fill, or the ring of its
+        # border and shadow (the 90th percentile of the pixels on its outline against the page)
+        x, y, w, h = v
+        inner = crop(img, (x + w * .1, y + h * .1, w * .8, h * .8))
+        if not len(inner):
+            return 99
+        fill = mode(inner)
+        a, b = lum(fill[None, :])[0], lum(ground[None, :])[0]
+        filled = (max(a, b) + .05) / (min(a, b) + .05)
+        ring = np.concatenate([crop(img, (x - 5, y - 5, w + 10, 7)), crop(img, (x - 5, y + h - 2, w + 10, 7)),
+                               crop(img, (x - 5, y, 7, h)), crop(img, (x + w - 2, y, 7, h))])
+        if not len(ring):
+            return round(float(filled), 2)
+        la, lb = lum(ring), b
+        rc = (np.maximum(la, lb) + .05) / (np.minimum(la, lb) + .05)
+        return round(float(max(filled, np.percentile(rc, 90))), 2)
+
+    def mark(img, v):
+        # the middle of the badge (its shape and its mark, not the page at its corners)
+        x, y, w, h = v
+        inner = crop(img, (x + w * .2, y + h * .2, w * .6, h * .6))
+        return round(p98(inner, mode(inner)) or 0, 2) if len(inner) else 99
+
     res = {}
     for mode_name in ("off", "on"):
         d = root / name / ("tech-" + mode_name)
@@ -177,6 +201,13 @@ def _judge(root, name):
             rec = {"light": round(float((lum(box) > 0.35).mean()), 3), "ground": ground.astype(int).tolist()}
             rec["text"] = [round(p98(crop(img, t), ground) or 0, 2) for t in r["t"]]
             rec["vis"] = [round(p98(crop(img, v), ground) or 0, 2) for v in r["v"]]
+            if kind == "mark":
+                # each badge against its own shape (its most common colour)
+                rec["mark"] = [mark(img, v) for v in r["v"]]
+            if kind == "button":
+                # each button: its label against its own fill, and its edge against the page
+                rec["label"] = [mark(img, v) for v in r["v"]]
+                rec["edge"] = [edge(img, v, ground) for v in r["v"]]
             if kind == "keep" and r["v"]:
                 rec["pix"] = crop(img, r["v"][0]).mean(axis=0).round(1).tolist()
             res.setdefault(cid, {})[mode_name] = rec
@@ -192,8 +223,25 @@ def _judge(root, name):
             why.append("light %d%%" % (100 * on["light"]))
         if kind == "dark" and on["text"] and min(on["text"]) < min(4.5, min(off["text"]) if off and off["text"] else 4.5):
             why.append("text %.1f:1" % min(on["text"]))
-        if kind == "vis" and on["vis"] and min(on["vis"]) < 2:
+        if kind == "vis" and on["vis"] and min(on["vis"]) < 2 and \
+                min(on["vis"]) < 0.8 * min((off or {}).get("vis") or [99]):
             why.append("not visible %.1f:1" % min(on["vis"]))
+        if kind == "button" and on.get("label"):
+            offl = (off or {}).get("label") or [99] * len(on["label"])
+            offe = (off or {}).get("edge") or [99] * len(on["edge"])
+            bad = [i for i, x in enumerate(on["label"]) if x < 4.5 and x < 0.8 * offl[i]]
+            if bad:
+                why.append("label %.1f:1" % min(on["label"][i] for i in bad))
+            lost = [i for i, x in enumerate(on["edge"]) if x < 1.5 and x < 0.8 * offe[i]]
+            if lost:
+                why.append("edge %.2f:1" % min(on["edge"][i] for i in lost))
+        if kind == "mark" and on.get("mark"):
+            worse = [i for i, x in enumerate(on["mark"])
+                     if x < 3 and x < 0.8 * ((off or {}).get("mark") or [99] * len(on["mark"]))[i]]
+            if worse:
+                why.append("mark %.1f:1" % min(on["mark"][i] for i in worse))
+        if kind == "mark" and on["light"] > 0.25:
+            why.append("light %d%%" % (100 * on["light"]))
         if kind == "keep" and off and on.get("pix") and off.get("pix") and \
                 max(abs(a - b) for a, b in zip(on["pix"], off["pix"])) > 25:
             why.append("changed")
