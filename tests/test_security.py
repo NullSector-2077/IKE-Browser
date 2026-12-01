@@ -1673,6 +1673,7 @@ def test_an_engine_without_recent_security_fixes_is_reported(run_ike):
     out = run_ike(r'''
 def steps(ike, qapp, out):
     from ike import chromever
+    chromever._since_anchor = lambda today=None: 0   # the calendar's estimate fixed at the anchor's day
     notes = []
     ike._desktop_notify = lambda text, *a, **k: notes.append(text)
     ike.config["chrome_major"] = 157
