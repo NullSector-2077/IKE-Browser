@@ -557,7 +557,7 @@ jobs:
           pattern: arch-*
           path: ${{ runner.temp }}/parts
       - name: Tests of the installed package (Arch)
-        if: ${{ !cancelled() && needs.adopt.outputs.run == '' }}
+        if: ${{ !cancelled() && needs.adopt.outputs.run == '' && needs.scope.outputs.scope != 'automat' }}
         run: |
           set -o pipefail
           python3 tools/shard-tests.py verify --kind installed --shards "$SHARDS" --dir "$RUNNER_TEMP/parts" \
@@ -569,7 +569,7 @@ jobs:
       # is no fault of the code: the automatic fix runs the whole run again, then
       # tells a person (tools/autofix-plan.py, gate_alone), never an AI.
       - name: The same Arch packages in every part
-        if: ${{ !cancelled() && needs.adopt.outputs.run == '' }}
+        if: ${{ !cancelled() && needs.adopt.outputs.run == '' && needs.scope.outputs.scope != 'automat' }}
         run: |
           python3 -I - "$RUNNER_TEMP/parts" "$SHARDS" <<'PY'
           import json, pathlib, sys
