@@ -605,8 +605,8 @@ def test_autofix_workflow_permissions():
     # (part 2 of AUTOMAT, 2026-11-23: adopt, try, again, help and adopt-refused; their rights and what they
     # may hold are proved in tests/test_automat_part2.py)
     assert set(jobs) == {"plan", "rerun", "fix", "guard", "publish", "report", "self-test", "security-update",
-                         "remember", "adopt", "try", "again", "help", "adopt-refused"}
-    for name in ("adopt", "try", "again", "help", "adopt-refused"):
+                         "remember", "adopt", "try", "again", "help", "adopt-refused", "simple"}
+    for name in ("adopt", "try", "again", "help", "adopt-refused", "simple"):
         assert "secrets." not in jobs[name], name
     # AUTOMAT's memory: no AI, no secret; it writes the data branch automat/memory only, never main
     assert "secrets." not in jobs["remember"] and "HEAD:refs/heads/automat/memory" in jobs["remember"]
@@ -700,7 +700,7 @@ def test_no_workflow_publishes_merges_or_runs_forks():
         assert "gh pr merge" not in text and "gh release create" not in text, path.name
         # automat-bench.yml (2026-12-01): the replay bench asks the free AIs, its keys in one step (test_automat_bench)
         assert "GEMINI_API_KEY" not in text or path.name in ("autofix.yml", "health.yml", "ai-review.yml",
-                                                             "automat-bench.yml"), path.name
+                                                             "automat-bench.yml", "automat-fix.yml"), path.name
     maintenance = (WORKFLOWS / "daily-maintenance.yml").read_text()
     assert "git add -u" in maintenance                      # Dark Reader files too
     assert "git checkout -B automation/daily-maintenance origin/main" in maintenance
@@ -2072,8 +2072,9 @@ def test_no_dead_parts_in_the_workflows():
     users = [p.name for p in WORKFLOWS.glob("*.yml") if "uses: ./.github/actions/ike-test-env" in p.read_text()]
     # 1.1.18: the sandbox job uses it too; part 2 of AUTOMAT: the automatic fix's job try runs the tests
     # that failed on a fix before the whole suite (a job with no key and a token that only reads)
-    # draft: 2026-11-29; the replay bench (2026-12-01) runs the break's tests in it, with no key
-    assert sorted(users) == ["autofix.yml", "automat-bench.yml", "draft-tests.yml", "security.yml", "tests.yml"]
+    # draft: 2026-11-29; the replay bench and AUTOMAT's simple chain (2026-12-01) run the failing tests in it
+    assert sorted(users) == ["autofix.yml", "automat-bench.yml", "automat-fix.yml", "draft-tests.yml", "security.yml",
+                             "tests.yml"]
     assert jobs_of((WORKFLOWS / "autofix.yml").read_text())["try"].count("uses: ./.github/actions/ike-test-env") == 1
     assert "autofix.yml:" not in env and "shared by tests.yml and autofix.yml" not in env
     assert "guard-refused.md" not in (WORKFLOWS / "autofix.yml").read_text()

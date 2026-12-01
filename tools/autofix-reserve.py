@@ -139,6 +139,30 @@ AUTO_RULES = (
     "the missing entry to components.json exactly as its message says (a plain download, never a build).\n")
 
 
+# --simple (the owner, 2026-12-01: "simpler, effective, fast; the tests are the judge"): AUTOMAT's simple rules
+# (tools/automat-rules.py) instead of the old checker's lists and the static guard: only I.K.E.'s own code, never
+# the tests, the workflows and tools, the signing and update channel or what comes from others; YouTube's ad
+# blocking only when AUTOMAT found the error there (--youtube)
+SIMPLE = {"on": False, "youtube": False}
+SIMPLE_ROOTS = ("ike/", "ike-adblock/src/", "vendor/adblock/__init__.py", "ike_boot.py", "launcher/")
+SIMPLE_RULES = (
+    "\n\nThe tests are the judge of this fix, so never change a test, a workflow or a tool under tools/, nor "
+    "ike/updater.py, ike/__init__.py or ike/extensions.py; what comes from others (the lists, the bundled "
+    "scriptlets and icons) is never edited: adapt I.K.E.'s own code to it. Any other file of I.K.E.'s code may "
+    "change. Keep the change small and to the point of the error.\n")
+
+
+@functools.lru_cache(maxsize=1)
+def _simple():
+    """tools/automat-rules.py next to this script (both from main in the workflow)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("ike_automat_rules", Path(__file__).resolve().parent /
+                                                  "automat-rules.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 # --tier-b (the owner's switch AUTOMAT_TIER_B): the few tier-B files of tools/tier-b.py
 TIER_B = {"on": False}
 TIER_B_FILES = ("ike/app.py", "ike/updater.py", "ike_boot.py")
@@ -158,6 +182,8 @@ def tier_b_path(path):
 
 
 def editable(path, allow_adblock, lists=False):
+    if SIMPLE["on"] and not lists:
+        return not _simple().allowed_path(path, youtube=SIMPLE["youtube"])
     if lists:
         return path.startswith(LISTS_EDITABLE)
     if tier_b_path(path):
@@ -187,6 +213,9 @@ def _checker():
 def _checker_rule():
     """allowed_path() of the checker: the reserves never edit what the checker
     would refuse, so the two lists of forbidden files cannot drift apart."""
+    if SIMPLE["on"]:
+        return lambda path, allow_adblock=False, security=False: _simple().allowed_path(path,
+                                                                                       youtube=SIMPLE["youtube"])
     mod = _checker()
     return mod.allowed_path if mod else None
 
@@ -757,7 +786,7 @@ def apply_edits(workdir, edits, shown, allow_adblock=False, security=False, list
             raise ValueError("%s may not be changed in the filter lists' analysis: only I.K.E.'s adapter "
                              "(ike/scriptlets.py, ike/blocker.py, ike-adblock/src/)" % path)
         if not builder and not tier_b_path(path) and (not editable(path, allow_adblock) or (
-                not allow_adblock and path in ("ike/blocker.py", "ike/scriptlets.py"))):
+                not allow_adblock and not SIMPLE["on"] and path in ("ike/blocker.py", "ike/scriptlets.py"))):
             raise ValueError("%s may not be changed in this run (the ad blocker only with an "
                              "update of its engine)" % path)
         rule = None if builder or (AUTO["on"] and path == MANIFEST) or tier_b_path(path) else _checker_rule()
@@ -790,7 +819,8 @@ def files_shown(workdir, related):
     out, used = {}, 0
     for path in related:
         p = workdir / path
-        if not (path.startswith(SHOWN_ROOTS) or (AUTO["on"] and path == MANIFEST) or tier_b_path(path)) \
+        if not (path.startswith(SHOWN_ROOTS) or (AUTO["on"] and path == MANIFEST) or tier_b_path(path)
+                or (SIMPLE["on"] and path.startswith(SIMPLE_ROOTS))) \
                 or not p.is_file() \
                 or p.is_symlink():                                                    # a link: never followed
             continue
@@ -975,6 +1005,12 @@ def checked(workdir, checker, related, allow_adblock, security=False, lists=Fals
         f.write(diff_of(workdir))
         patch = f.name
     cmd = [sys.executable, "-I", checker, "--repo", str(workdir), "--patch", patch, "--check-only"]
+    if SIMPLE["on"]:                        # AUTOMAT's simple rules (tools/automat-rules.py): nothing else
+        if SIMPLE["youtube"]:
+            cmd.append("--youtube")
+        run = subprocess.run(cmd, capture_output=True, text=True, check=False)
+        os.unlink(patch)
+        return run.returncode, run.stdout.strip()[-2000:]
     if related:
         cmd += ["--related", related]
     if allow_adblock:
@@ -1281,9 +1317,14 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
     ap.add_argument("--task", default="", help="the kind of task (tools/automat-route.py)")
     ap.add_argument("--tried", help="the fingerprints of the patches that already failed for this error")
     ap.add_argument("--tier-b", action="store_true", help="the owner turned AUTOMAT_TIER_B on (tools/tier-b.py)")
+    ap.add_argument("--simple", action="store_true", help="AUTOMAT's simple rules (tools/automat-rules.py)")
+    ap.add_argument("--youtube", action="store_true", help="with --simple: AUTOMAT found the error in YouTube's "
+                                                           "ad blocking")
     a = ap.parse_args(argv)
-    AUTO["on"] = bool(a.auto)
-    TIER_B["on"] = bool(a.tier_b and a.auto)
+    SIMPLE["on"] = bool(a.simple)
+    SIMPLE["youtube"] = bool(a.simple and a.youtube)
+    AUTO["on"] = bool(a.auto) and not SIMPLE["on"]
+    TIER_B["on"] = bool(a.tier_b and AUTO["on"])
     workdir = Path(a.workdir)
     auto = workdir / ".autofix"
 
@@ -1297,7 +1338,7 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
     shown = files_shown(workdir, related)
     editable = editable_files(shown, context, related)
     rules = Path(a.prompt).read_text("utf-8") + (SECURITY_RULES if a.security else "") + builder_rules(a.builder) \
-        + (AUTO_RULES if a.auto and not a.builder else "") + (TIER_B_RULES if TIER_B["on"] and not a.builder else "")
+        + (SIMPLE_RULES if SIMPLE["on"] else AUTO_RULES if a.auto and not a.builder else "") + (TIER_B_RULES if TIER_B["on"] and not a.builder else "")
     keys = [env.get(p[2], "") for p in PROVIDERS]
     refused = ""
     if a.refused:

@@ -1272,6 +1272,8 @@ def ai_requirements(pr, commits, files, evidence, review, sha_of=None, tier_b=Fa
     commits = [c for c in commits if not is_refresh(_first(c))]
     if not ai_commits(commits):
         return "merge", ""
+    if all(SIMPLE_CHAIN in ((c.get("commit") or {}).get("message") or "") for c in ai_commits(commits)):
+        return simple_requirements(ref, sha, commits, files, evidence, review)
     fg = _fix_guard()
     mine = [f for f in ai_files(ref, commits, files)
             if f.get("filename") not in VERSION_FILES and not recorded_evidence(f)]
@@ -1324,6 +1326,60 @@ def ai_requirements(pr, commits, files, evidence, review, sha_of=None, tier_b=Fa
     # three reviewers for a change of a tier-B file (counted here from the files, not from the comment)
     needed = _tool("tier-b").needed_reviews([f.get("filename", "") for f in mine])
     why = rv.problem(result, sha, rv.authors(commits)[0], needed)
+    if why:
+        return "person", "the AI review of this commit does not count: %s" % why
+    if not review.get("status"):
+        return "wait", "the status ai-review of the workflow is not on this commit yet"
+    return "merge", ""
+
+
+# AUTOMAT's simple chain (the owner, 2026-12-01: "the tests are the judge; a light review, not too strict"): an AI
+# commit written by automat-fix.yml carries this line (the workflow writes the message, never the AI)
+SIMPLE_CHAIN = "Chain: AUTOMAT's simple chain"
+SIMPLE_YOUTUBE = "YouTube: AUTOMAT found the error there"
+SIMPLE_REVIEWS = 1
+
+
+def simple_requirements(ref, sha, commits, files, evidence, review):
+    """The simple chain's gate: AUTOMAT's simple rules on the AI's files (tools/automat-rules.py), "Nothing gets
+    worse" passed (a test like the others), one approving review of this commit by another provider than the
+    author's. The rest was judged by the tests themselves (decide: every check of the commit, no test changed)."""
+    rules = _tool("automat-rules")
+    youtube = all(SIMPLE_YOUTUBE in ((c.get("commit") or {}).get("message") or "") for c in ai_commits(commits)
+                  if {f for f in c.get("files") or ()} & set(rules.YOUTUBE))
+    mine = [f for f in ai_files(ref, commits, files) if f.get("filename") not in VERSION_FILES
+            and not recorded_evidence(f)]
+    bad = []
+    for f in mine:
+        name = f.get("filename", "")
+        why = rules.allowed_path(name, youtube=youtube)
+        if why:
+            bad.append("%s: %s" % (name, why))
+        elif f.get("status") not in (None, "", "modified"):
+            bad.append("%s: a file %s (only changes of existing files)" % (name, f.get("status")))
+        elif name in rules.YOUTUBE and int(f.get("changes") or 0) > rules.YOUTUBE_LINES:
+            bad.append("%s: too large a change of YouTube's ad blocking" % name)
+    lines = sum(int(f.get("changes") or 0) for f in mine)
+    if len(mine) > rules.MAX_FILES or lines > rules.MAX_LINES:
+        bad.append("the AI's change is too large: %d files, %d lines" % (len(mine), lines))
+    if bad:
+        return "person", "AUTOMAT's simple rules refuse the AI's change: %s" % bad[0]
+    state, detail = no_regression(evidence)
+    if state != "passed":
+        return ("person" if state == "failed" else "wait"), (
+            "%s %s (%s): an AI's change needs the differential check \"Nothing gets worse\"" % (
+                NO_REGRESSION, state, detail))
+    if review is None or not isinstance(review.get("result"), dict) or review["result"].get("sha") != sha:
+        return "wait", NO_REVIEW
+    result = review["result"]
+    if result.get("verdict") == "reject":
+        said = "; ".join("%s: %s" % (r.get("provider"), "; ".join(r.get("reasons") or [])[:300])
+                         for r in result.get("reviews") or [] if r.get("verdict") == "reject")
+        return "person", "%s: %s" % (REJECTED, said[:600] or "no reason given")
+    if result.get("verdict") != "approve":
+        return "wait", "%s (%s): asked again later" % (NO_ANSWER, str(result.get("why"))[:200])
+    rv = _tool("ai-review")
+    why = rv.problem(result, sha, rv.authors(commits)[0], SIMPLE_REVIEWS, floor=SIMPLE_REVIEWS)
     if why:
         return "person", "the AI review of this commit does not count: %s" % why
     if not review.get("status"):
