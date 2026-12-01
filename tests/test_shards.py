@@ -357,6 +357,21 @@ def test_the_shards_and_the_gate_plan_by_the_same_kind_of_durations(tmp_path):
     files = ["tests/test_a.py::t", "tests/test_b.py::t", "tests/test_c.py::t"]
     assert shards.plan(files, 2, *shards.load_timings(timings, "arch"))[0] == ["tests/test_a.py"]
     assert shards.plan(files, 2, *shards.load_timings(timings, "installed"))[0] == ["tests/test_b.py"]
+    # a shard and the gate really plan by the profile they are given
+    root = tmp_path / "suite"
+    (root / "tests").mkdir(parents=True)
+    for name in ("a", "b", "c"):
+        (root / "tests" / ("test_%s.py" % name)).write_text("def test_t():\n    pass\n")
+    for k in (1, 2):
+        assert shards.run_shard("installed", k, 2, tmp_path / "parts" / str(k), timings_path=timings, cwd=root,
+                                profile="arch") == 0
+    record = json.loads((tmp_path / "parts" / "1" / "shard.json").read_text())
+    assert record["files"] == ["tests/test_a.py"] and record["profile"] == "arch"
+    common = dict(sha="", run_id="", timings_path=timings)
+    arch = shards.verify("installed", 2, tmp_path / "parts", profile="arch", **common)[0]
+    shared = shards.verify("installed", 2, tmp_path / "parts", **common)[0]
+    assert not any("other files" in p for p in arch)
+    assert any("ran other files than its part of the plan" in p for p in shared)
     for call in (lambda: shards.run_shard("installed", 1, 2, tmp_path / "out", timings_path=timings, profile="x"),
                  lambda: shards.verify("installed", 2, tmp_path, sha="s", run_id="r", timings_path=timings,
                                        profile="x")):
