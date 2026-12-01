@@ -1,0 +1,10 @@
+page                             136                 137             noprobe                 fix          fixnoprobe
+bigcss.html                321 / 300           321 / 312           307 / 332           339 / 324           306 / 316
+heavy-ads.html              392 / 92           366 / 100           341 / 104           386 / 100            376 / 96
+heavy-dom.html             342 / 180           380 / 192           405 / 176           440 / 188           472 / 184
+iframes.html               381 / 112           438 / 108           414 / 108           461 / 108           422 / 108
+images.html                233 / 124           236 / 152           232 / 148           249 / 156           249 / 160
+light.html                   29 / 64             33 / 80             36 / 76             36 / 84             34 / 72
+requests.html               566 / 84            450 / 84            487 / 84            520 / 92            477 / 88
+TOTAL fin/fcp             2264 / 956         2224 / 1028         2222 / 1028         2431 / 1052         2336 / 1024
+(median of {'136': 9, '137': 9, 'noprobe': 9, 'fix': 9, 'fixnoprobe': 9} loads per page and variant; ms: loadFinished / first contentful paint)

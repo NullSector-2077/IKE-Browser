@@ -1,0 +1,16 @@
+11:38:53 minimal - off /opt/audit/urls-main.txt /opt/audit/results/load/minimal_a.json 2
+11:43:28 /work/ike-137 off off /opt/audit/urls-main.txt /opt/audit/results/load/137_off_off.json 2
+11:50:42 /work/ike-136 off off /opt/audit/urls-main.txt /opt/audit/results/load/136_off_off.json 2
+11:55:15 /work/ike-137 off on /opt/audit/urls-main.txt /opt/audit/results/load/137_off_on.json 2
+12:01:22 /work/ike-136 off on /opt/audit/urls-main.txt /opt/audit/results/load/136_off_on.json 2
+12:07:11 /work/ike-137 compatibility off /opt/audit/urls-main.txt /opt/audit/results/load/137_compatibility_off.json 2
+12:11:44 /work/ike-136 compatibility off /opt/audit/urls-main.txt /opt/audit/results/load/136_compatibility_off.json 2
+12:16:03 /work/ike-137 compatibility on /opt/audit/urls-main.txt /opt/audit/results/load/137_compatibility_on.json 2
+12:21:08 /work/ike-136 compatibility on /opt/audit/urls-main.txt /opt/audit/results/load/136_compatibility_on.json 2
+12:26:39 /work/ike-137 balanced off /opt/audit/urls-main.txt /opt/audit/results/load/137_balanced_off.json 2
+12:31:08 /work/ike-136 balanced off /opt/audit/urls-main.txt /opt/audit/results/load/136_balanced_off.json 2
+12:35:27 /work/ike balanced off /opt/audit/urls-main.txt /opt/audit/results/load/main_balanced_off.json 2
+12:40:02 /work/ike-137 balanced on /opt/audit/urls-main.txt /opt/audit/results/load/137_balanced_on.json 2
+12:45:20 /work/ike-136 balanced on /opt/audit/urls-main.txt /opt/audit/results/load/136_balanced_on.json 2
+12:50:30 /work/ike balanced on /opt/audit/urls-main.txt /opt/audit/results/load/main_balanced_on.json 2
+12:55:52 /work/ike-137 strict off /opt/audit/urls-main.txt /opt/audit/results/load/137_strict_off.json 2

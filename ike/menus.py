@@ -103,7 +103,7 @@ BURGER = (
          "act_open_file", "act_save_page", "act_pdf", "act_print",
          ("inline", "m_shot"), "-",
          "act_downloads")),
-    ("category", "media", _t("Audio and video"), ("applications-multimedia", "audio-volume-high",
+    ("category", "media", _t("Audio and video"), ("audio-volume-high", "applications-multimedia",
                                               "media-playback-start"),
      _t("The sound of the tab and the video in a floating window"), (
          "act_mute", "act_float")),
