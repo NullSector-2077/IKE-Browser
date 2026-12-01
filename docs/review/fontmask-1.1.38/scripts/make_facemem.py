@@ -1,3 +1,4 @@
+# ruff: noqa  (a measuring script of the study, run by its own harness: names it uses come from there)
 """Writes the pages of the font-mask memory study into the current folder (served with
 python3 -m http.server 8000 next to the audit's pages): facemem.html, facemem_frame.html and
 three variants of the blank font (fontTools needed for those).
