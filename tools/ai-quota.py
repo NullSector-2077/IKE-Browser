@@ -410,6 +410,32 @@ def finished_analyses(repo, api, refs):
 FIX_OF_MAIN = "automation/autofix-main"
 
 
+VERSION_FILE = "ike/__init__.py"
+
+
+def release_work(repo, api, version):
+    """Why background work (the drill, the replay bench) waits for a release ("" when none): the owner,
+    2026-12-01: "the bench follows AUTOMAT's rules, real updates or work on a new release first; when the new
+    release is signed it starts again". A release is in preparation while an open pull request into main
+    changes the version (VERSION_FILE), and waits for its signature while main's version is not the newest
+    published release's. GET calls only; anything unread counts as a release in progress (fail closed)."""
+    try:
+        latest = str((api("repos/%s/releases/latest" % repo) or {}).get("tag_name") or "")
+        if version and latest.lstrip("v") != version:
+            return "release %s waits for its signature (the newest published is %s)" % (version, latest or "none")
+        for page in range(1, 6):
+            got = api("repos/%s/pulls?state=open&base=main&per_page=100&page=%d" % (repo, page)) or []
+            for pr in got:
+                files = api("repos/%s/pulls/%d/files?per_page=100" % (repo, int(pr.get("number") or 0))) or []
+                if any(isinstance(f, dict) and f.get("filename") == VERSION_FILE for f in files):
+                    return "a new release is in preparation (pull request #%s changes the version)" % pr.get("number")
+            if len(got) < 100:
+                break
+    except Exception as e:               # anything unread: rather wait than take a release's machines
+        return "the releases could not be read (%s): the background waits" % _text(e, 120)
+    return ""
+
+
 def main_green_since(repo, api, row):
     """True when main's newest finished Tests run (a cancelled one skipped) passed and started after the row's last
     failure (after_last_failure). GET calls only; False when it cannot be read (rather wait than drop real work)."""
@@ -1549,6 +1575,9 @@ def main(argv=None):
     q.add_argument("--state", default="")
     q.add_argument("--limits")
     q.add_argument("--memory")
+    r = sub.add_parser("release")
+    r.add_argument("--repo", required=True)
+    r.add_argument("--version", required=True, help="main's version (ike/__init__.py)")
     w = sub.add_parser("pending")
     w.add_argument("--repo", required=True)
     w.add_argument("--memory")
@@ -1556,6 +1585,9 @@ def main(argv=None):
     w.add_argument("--out", help="the JSON {pending, open, closed}; without it the pending branches, comma-separated")
     w.add_argument("--no-runs", action="store_true", help="only the open and closed pull requests (no runs read)")
     a = ap.parse_args(argv)
+    if a.cmd == "release":
+        print(release_work(a.repo, gh_api, a.version))
+        return 0
     if a.cmd == "pending":
         limits = load_limits(a.limits)
         try:

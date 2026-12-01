@@ -71,12 +71,26 @@ jobs:
             echo unknown > "$RUNNER_TEMP/pending"
           fi
           echo "real work pending: $(paste -sd, "$RUNNER_TEMP/pending" | grep . || echo none)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: A release in progress
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # a new release first (the owner, 2026-12-01): while one is in preparation or waits for its signature
+          # the bench waits, and starts again by itself once it is published (GET calls only; unread: it waits)
+          v=$(sed -n 's/^__version__ = "\([0-9A-Za-z.+-]*\)"$/\1/p' ike/__init__.py)
+          python3 tools/ai-quota.py release --repo "$GITHUB_REPOSITORY" --version "$v" > "$RUNNER_TEMP/release-why" \
+              || echo "the releases could not be read: the bench waits" > "$RUNNER_TEMP/release-why"
       - name: The case
         id: pick
         env:
           CASE: ${{ github.event.inputs.case }}
         run: |
           case "$CASE" in *[!a-z0-9-]*) echo "::error::not a case: $CASE"; exit 1 ;; esac
+          if [ -s "$RUNNER_TEMP/release-why" ] && grep -q . "$RUNNER_TEMP/release-why"; then
+            echo "paused: $(head -c 300 "$RUNNER_TEMP/release-why")" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "case=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           c=$(python3 tools/automat-bench.py pick --memory "$RUNNER_TEMP/memory.json" --case "$CASE")
           echo "case=$c" >> "$GITHUB_OUTPUT"
           if [ -z "$c" ]; then echo "every case is solved: nothing to do" | tee -a "$GITHUB_STEP_SUMMARY"; fi
