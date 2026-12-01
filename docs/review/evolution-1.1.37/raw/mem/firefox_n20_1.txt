@@ -1,0 +1,2 @@
+firefox   pss=1004.3MB uss= 893.1MB rss=1757.0MB nproc=12 threads=260 cpu=21.5s 
+   main           n=12 pss=1004.3 uss= 893.1
