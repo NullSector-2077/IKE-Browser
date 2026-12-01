@@ -1,0 +1,10 @@
+12:35:57 137:balanced:off
+12:40:24 137:strict:off
+12:44:46 136:strict:off
+12:49:23 137:strict:on
+12:54:47 136:strict:on
+13:00:13 DONE
+13:00:17 137:off:off
+13:05:01 136:off:off
+13:09:41 minimal:-:off
+13:13:53 DONE
