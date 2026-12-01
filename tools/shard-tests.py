@@ -38,8 +38,20 @@ dependency.
         tools/test-categories.py, as before. With --merged-junit it writes
         every shard's results as one junit file (the one tools/test-categories.py
         and the maintenance ledger read), and only when every shard's is there;
+    shard-tests.py timings --profile PROFILE --run DIR [--run DIR ...] --glob NAME [--timings FILE]
+        records each test file's duration for one kind of machine (PROFILE: source and installed on
+        Ubuntu, arch on Arch Linux): the median of the newest five runs (each DIR one run, newest first,
+        its junit files those named NAME under it), so one slow or quick run does not move the plan;
     shard-tests.py timings --junit FILE [--junit FILE ...] [--timings FILE]
-        records each test file's duration from junit files of real runs.
+        records each test file's duration from junit files of real runs (the durations every kind
+        of machine shares, the fallback of a profile with none).
+
+The durations (2026-12-01, the owner: even shards on every machine): the plan, the shards and the gate
+read the durations of their own kind of machine ("profiles" in tools/test-timings.json; Ubuntu's sources,
+Ubuntu's installed package and Arch Linux's installed package take different times for the same file),
+and only the tests' own time as junit records it: the machine's preparation (checkout, test environment,
+the engine's build, the package's install) is not in it, it is the same work on every shard. The plan is
+longest-processing-time first on those medians: deterministic, no AI.
 
 How a junit test case is matched to a collected id: pytest writes it as
 (classname, name) by its own rule (`mangle_test_address` in _pytest/junitxml.py,
@@ -66,6 +78,10 @@ TIMINGS = ROOT / "tools" / "test-timings.json"
 # a test file with no recorded duration (a new one) counts as this many seconds
 DEFAULT_SECONDS = 20.0
 KINDS = ("source", "installed")
+# the kinds of machine with durations of their own: Ubuntu's sources and installed package, Arch's installed
+PROFILES = ("source", "installed", "arch")
+# how many of the newest runs the median of a file's duration is taken over
+HISTORY = 5
 SHARD_FILE = "shard.json"
 JUNIT_FILE = "junit.xml"
 COLLECTED_FILE = "collected.txt"
@@ -136,15 +152,31 @@ def read_ids(path):
 
 # --- the plan ------------------------------------------------------------------------------------
 
-def load_timings(path=TIMINGS):
+def _section(data):
+    """({file: seconds}, default seconds) of a part of the durations' file."""
+    if not isinstance(data, dict):
+        return {}, DEFAULT_SECONDS
+    files = data.get("files")
+    files = {str(k): float(v) for k, v in (files if isinstance(files, dict) else {}).items()
+             if isinstance(v, (int, float)) and v >= 0}
+    default = data.get("default")
+    return files, float(default) if isinstance(default, (int, float)) and default > 0 else DEFAULT_SECONDS
+
+
+def load_timings(path=TIMINGS, profile=None):
+    """({file: seconds}, default): the profile's own durations when the file has them, else the shared ones."""
     try:
         data = json.loads(Path(path).read_text("utf-8"))
     except (OSError, ValueError):
         return {}, DEFAULT_SECONDS
-    files = {str(k): float(v) for k, v in (data.get("files") or {}).items()
-             if isinstance(v, (int, float)) and v >= 0}
-    default = data.get("default")
-    return files, float(default) if isinstance(default, (int, float)) and default > 0 else DEFAULT_SECONDS
+    if not isinstance(data, dict):
+        return {}, DEFAULT_SECONDS
+    if profile:
+        profiles = data.get("profiles")
+        own = _section(profiles.get(profile) if isinstance(profiles, dict) else None)
+        if own[0]:
+            return own
+    return _section(data)
 
 
 def plan(ids, shards, timings=None, default=DEFAULT_SECONDS):
@@ -199,20 +231,30 @@ def collect_all(out, cwd=None, python=sys.executable, env=None):
     return ids, skipped
 
 
-def run_shard(kind, shard, shards, out, pytest_args=(), timings_path=TIMINGS, cwd=None, python=sys.executable):
+def _profile(kind, profile):
+    profile = profile or kind
+    if profile not in PROFILES:
+        raise Problem("unknown profile of durations %r" % profile)
+    return profile
+
+
+def run_shard(kind, shard, shards, out, pytest_args=(), timings_path=TIMINGS, cwd=None, python=sys.executable,
+              profile=None):
     """Collect, plan and run one shard's files; returns pytest's exit code (0 when it has no file)."""
     if kind not in KINDS:
         raise Problem("unknown kind %r" % kind)
+    profile = _profile(kind, profile)
     if not 1 <= shard <= shards:
         raise Problem("shard %d of %d does not exist" % (shard, shards))
     out = Path(out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     ids, skipped = collect_all(out / COLLECTED_FILE, cwd=cwd, python=python)
-    timings, default = load_timings(timings_path)
+    timings, default = load_timings(timings_path, profile)
     files = plan(ids, shards, timings, default)[shard - 1]
     junit = out / JUNIT_FILE
-    print("Shard %d of %d (%s): %d of %d test files, %d tests collected in all"
-          % (shard, shards, kind, len(files), len({file_of(i) for i in ids}), len(ids)), flush=True)
+    print("Shard %d of %d (%s, durations of %s): %d of %d test files, about %d s, %d tests collected in all"
+          % (shard, shards, kind, profile, len(files), len({file_of(i) for i in ids}),
+             sum(timings.get(f, default) for f in files), len(ids)), flush=True)
     for f in files:
         print("  " + f, flush=True)
     if files:
@@ -231,7 +273,7 @@ def run_shard(kind, shard, shards, out, pytest_args=(), timings_path=TIMINGS, cw
     record = {"kind": kind, "shard": shard, "shards": shards, "sha": os.environ.get("GITHUB_SHA", ""),
               "run": os.environ.get("GITHUB_RUN_ID", ""), "attempt": os.environ.get("GITHUB_RUN_ATTEMPT", ""),
               "app": os.environ.get("IKE_TEST_APP", ""), "package_sha256": os.environ.get("IKE_PACKAGE_SHA256", ""),
-              "files": files, "exit": code}
+              "profile": profile, "files": files, "exit": code}
     (out / SHARD_FILE).write_text(json.dumps(record, indent=1) + "\n", "utf-8")
     return code
 
@@ -267,11 +309,12 @@ def _cases(junit):
 
 
 def verify(kind, shards, root, collected=(), sha="", jobs_result="success", timings_path=TIMINGS,
-           merged_junit=None, run_id="", package_sha256=""):
+           merged_junit=None, run_id="", package_sha256="", profile=None):
     """(problems, lines of the report). No problem: every shard there and green, of this commit and
     this run, every collected test run exactly once, nothing run that was not collected."""
     problems, report = [], []
-    timings, default = load_timings(timings_path)
+    profile = _profile(kind, profile)
+    timings, default = load_timings(timings_path, profile)
     if not sha:
         problems.append("no commit to check the shards against (--sha)")
     if not run_id:
@@ -385,8 +428,8 @@ def verify(kind, shards, root, collected=(), sha="", jobs_result="success", timi
                   % (kind, len(ids), shards, states["passed"], states["failed"], states["skipped"]))
     for k in range(1, shards + 1):
         part = parts[k - 1]
-        report.append("  shard %d: %d files, about %d s by the recorded durations"
-                      % (k, len(part), sum(timings.get(f, default) for f in part)))
+        report.append("  shard %d: %d files, about %d s by the recorded durations (%s)"
+                      % (k, len(part), sum(timings.get(f, default) for f in part), profile))
     if failed:
         report.append("failed: " + ", ".join(failed[:20]) + (" and %d more" % (len(failed) - 20)
                                                              if len(failed) > 20 else ""))
@@ -442,18 +485,83 @@ def durations(paths):
     return best
 
 
+NOTE = ("seconds per test file, from junit files of real runs (tools/shard-tests.py timings): the tests' own "
+        "time, not the machine's preparation; the shards are balanced by them, a file not listed counts as "
+        "\"default\". \"profiles\": each kind of machine's own (Ubuntu's sources, Ubuntu's installed package, "
+        "Arch Linux's installed package), the median of its newest runs; the shared \"files\" where a profile "
+        "has none")
+
+
+def _median(values):
+    values = sorted(values)
+    n = len(values)
+    return values[n // 2] if n % 2 else (values[n // 2 - 1] + values[n // 2]) / 2
+
+
+def _read_all(path):
+    try:
+        data = json.loads(Path(path).read_text("utf-8"))
+    except (OSError, ValueError):
+        data = {}
+    return data if isinstance(data, dict) else {}
+
+
+def _write_all(data, path):
+    profiles = data.get("profiles") if isinstance(data.get("profiles"), dict) else {}
+    out = {"note": NOTE, "default": data.get("default", DEFAULT_SECONDS), "files": dict(sorted(data["files"].items()))}
+    if profiles:
+        out["profiles"] = {p: profiles[p] for p in sorted(profiles)}
+    Path(path).write_text(json.dumps(out, indent=1) + "\n", "utf-8")
+    return out
+
+
 def write_timings(found, path=TIMINGS):
-    old, default = load_timings(path)
+    data = _read_all(path)
+    old, default = _section(data)
     files = dict(old)
     files.update({f: round(s, 1) for f, s in found.items()})
     values = sorted(files.values())
     if values:
         default = round(values[len(values) // 2], 1) or DEFAULT_SECONDS
-    data = {"note": "seconds per test file, from junit files of real runs (tools/shard-tests.py timings); "
-                    "the shards are balanced by them, a file not listed counts as \"default\"",
-            "default": default, "files": dict(sorted(files.items()))}
-    Path(path).write_text(json.dumps(data, indent=1) + "\n", "utf-8")
-    return data
+    data.update({"default": default, "files": files})
+    return _write_all(data, path)
+
+
+def profile_durations(runs, glob):
+    """({file: median seconds}, the runs it was taken over): each run a directory (newest first), its junit
+    files those named glob under it; the newest HISTORY runs that hold any."""
+    taken = []
+    for run in runs:
+        junits = sorted(Path(run).rglob(glob)) if Path(run).is_dir() else []
+        if not junits:
+            continue
+        try:
+            taken.append(durations(junits))
+        except (OSError, ET.ParseError) as e:
+            print("::notice::%s: unreadable test results (%s), not counted" % (_line(run), type(e).__name__))
+            continue
+        if len(taken) == HISTORY:
+            break
+    samples = collections.defaultdict(list)
+    for found in taken:
+        for f, s in found.items():
+            samples[f].append(s)
+    return {f: _median(v) for f, v in samples.items()}, len(taken)
+
+
+def write_profile(profile, found, runs, path=TIMINGS):
+    """The profile's durations brought up to date with found (a file not in them keeps its recorded one)."""
+    if profile not in PROFILES:
+        raise Problem("unknown profile of durations %r" % profile)
+    data = _read_all(path)
+    data.setdefault("files", _section(data)[0])
+    profiles = data.get("profiles") if isinstance(data.get("profiles"), dict) else {}
+    files = dict(_section(profiles.get(profile))[0])
+    files.update({f: round(s, 1) for f, s in found.items()})
+    default = round(_median(files.values()), 1) if files else DEFAULT_SECONDS
+    profiles[profile] = {"runs": runs, "default": default or DEFAULT_SECONDS, "files": dict(sorted(files.items()))}
+    data["profiles"] = profiles
+    return _write_all(data, path)
 
 
 # --- the command line ----------------------------------------------------------------------------
@@ -473,12 +581,14 @@ def main(argv=None):
     p.add_argument("--shards", type=int, required=True)
     p.add_argument("--shard", type=int)
     p.add_argument("--timings", default=str(TIMINGS))
+    p.add_argument("--profile", choices=PROFILES)
     r = sub.add_parser("run")
     r.add_argument("--kind", choices=KINDS, required=True)
     r.add_argument("--shard", type=int, required=True)
     r.add_argument("--shards", type=int, required=True)
     r.add_argument("--out", required=True)
     r.add_argument("--timings", default=str(TIMINGS))
+    r.add_argument("--profile", choices=PROFILES, help="whose durations plan the shards (default: the kind)")
     v = sub.add_parser("verify")
     v.add_argument("--kind", choices=KINDS, required=True)
     v.add_argument("--shards", type=int, required=True)
@@ -490,15 +600,19 @@ def main(argv=None):
     v.add_argument("--jobs-result", default="success", help="the shard jobs' result as GitHub gives it")
     v.add_argument("--timings", default=str(TIMINGS))
     v.add_argument("--merged-junit")
+    v.add_argument("--profile", choices=PROFILES, help="whose durations plan the shards (default: the kind)")
     t = sub.add_parser("timings")
-    t.add_argument("--junit", action="append", required=True)
+    t.add_argument("--junit", action="append", default=[], help="junit files of real runs (the shared durations)")
+    t.add_argument("--profile", choices=PROFILES, help="the kind of machine of --run")
+    t.add_argument("--run", action="append", default=[], help="one run's results, a directory (newest first)")
+    t.add_argument("--glob", default="junit*.xml", help="the junit files of a run, by name")
     t.add_argument("--timings", default=str(TIMINGS))
     a = ap.parse_args(argv)
     try:
         if a.cmd == "collect":
             print("%d tests collected" % len(collect(a.out)))
         elif a.cmd == "plan":
-            timings, default = load_timings(a.timings)
+            timings, default = load_timings(a.timings, a.profile)
             parts = plan(read_ids(a.collected), a.shards, timings, default)
             if a.shard:
                 if not 1 <= a.shard <= a.shards:
@@ -507,10 +621,10 @@ def main(argv=None):
             else:
                 print(json.dumps(parts, indent=1))
         elif a.cmd == "run":
-            return run_shard(a.kind, a.shard, a.shards, a.out, extra, a.timings)
+            return run_shard(a.kind, a.shard, a.shards, a.out, extra, a.timings, profile=a.profile)
         elif a.cmd == "verify":
             problems, report = verify(a.kind, a.shards, a.dir, a.collected, a.sha, a.jobs_result, a.timings,
-                                      a.merged_junit, a.run_id, a.package_sha256)
+                                      a.merged_junit, a.run_id, a.package_sha256, a.profile)
             print("\n".join(_line(r) for r in report))
             for why in problems:
                 print("::error::%s" % _line(why))
@@ -519,8 +633,20 @@ def main(argv=None):
                 return 1
             print("Complete: every collected test ran exactly once, in its own shard.")
         elif a.cmd == "timings":
-            data = write_timings(durations(a.junit), a.timings)
-            print("%d test files recorded, default %s s" % (len(data["files"]), data["default"]))
+            if bool(a.profile) != bool(a.run) or bool(a.junit) == bool(a.run):
+                raise Problem("timings: either --junit FILE..., or --profile with --run DIR...")
+            if a.junit:
+                data = write_timings(durations(a.junit), a.timings)
+                print("%d test files recorded, default %s s" % (len(data["files"]), data["default"]))
+            else:
+                found, runs = profile_durations(a.run, a.glob)
+                if not runs:
+                    print("::notice::no results of %s's runs: its recorded durations as they are" % a.profile)
+                    return 0
+                data = write_profile(a.profile, found, runs, a.timings)
+                prof = data["profiles"][a.profile]
+                print("%s: %d test files, the median of %d run(s), %d s in all; default %s s"
+                      % (a.profile, len(found), runs, sum(prof["files"].values()), prof["default"]))
     except Problem as e:
         print("::error::%s" % _line(e))
         return 2

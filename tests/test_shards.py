@@ -307,6 +307,62 @@ def test_the_durations_come_from_junit(tmp_path):
     assert all(f.startswith("tests/test_") and f.endswith(".py") for f in recorded)
 
 
+
+def _junit(path, seconds):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("<testsuites><testsuite>%s</testsuite></testsuites>" % "".join(
+        '<testcase classname="tests.%s" name="test_x" time="%s"/>' % (m, t) for m, t in seconds.items()))
+
+
+def test_each_kind_of_machine_has_its_own_durations_the_median_of_five_runs(tmp_path):
+    # 2026-12-01 (the owner): Arch, Ubuntu's sources and Ubuntu's installed package apart; the median of the newest
+    # five runs (one slow run moves nothing); the tests' own time from junit (no machine's preparation in it)
+    runs = []
+    for n, (a, b) in enumerate([(10, 1), (11, 1), (500, 1), (12, 1), (9, 1), (900, 900)], 1):
+        _junit(tmp_path / "runs" / str(n) / "shard-1" / "junit.xml", {"test_a": a})
+        _junit(tmp_path / "runs" / str(n) / "shard-2" / "junit.xml", {"test_b": b})
+        (tmp_path / "runs" / str(n) / "other.xml").write_text("not junit")
+        runs.append(tmp_path / "runs" / str(n))
+    runs.insert(0, tmp_path / "runs" / "empty")                       # a run that kept no results: not counted
+    found, taken = shards.profile_durations(runs, "junit.xml")
+    assert taken == 5 and found == {"tests/test_a.py": 11, "tests/test_b.py": 1}   # the sixth, oldest, is not read
+    timings = tmp_path / "t.json"
+    timings.write_text(json.dumps({"default": 5, "files": {"tests/test_a.py": 1, "tests/test_b.py": 100}}))
+    shards.write_profile("arch", found, taken, timings)
+    assert shards.load_timings(timings, "arch") == ({"tests/test_a.py": 11.0, "tests/test_b.py": 1.0}, 6.0)
+    # another kind with none of its own: the shared durations, as before
+    assert shards.load_timings(timings, "source") == ({"tests/test_a.py": 1.0, "tests/test_b.py": 100.0}, 5.0)
+    assert shards.load_timings(timings) == shards.load_timings(timings, "installed")
+    # the shared durations, brought up to date, keep every profile
+    shards.write_timings({"tests/test_c.py": 3}, timings)
+    assert shards.load_timings(timings, "arch")[0] == {"tests/test_a.py": 11.0, "tests/test_b.py": 1.0}
+    with pytest.raises(shards.Problem):
+        shards.write_profile("windows", found, taken, timings)
+    # the command line: no runs with results, the file as it was
+    before = timings.read_text()
+    assert shards.main(["timings", "--profile", "source", "--run", str(tmp_path / "none"), "--timings",
+                        str(timings)]) == 0 and timings.read_text() == before
+    assert shards.main(["timings", "--run", str(runs[1]), "--timings", str(timings)]) == 2     # whose runs?
+    # the recorded durations hold each kind's own, for every test file
+    for profile in shards.PROFILES:
+        recorded, default = shards.load_timings(profile=profile)
+        assert default > 0 and len(recorded) > 50, profile
+        assert recorded != shards.load_timings()[0], profile
+
+
+def test_the_shards_and_the_gate_plan_by_the_same_kind_of_durations(tmp_path):
+    timings = tmp_path / "t.json"
+    timings.write_text(json.dumps({"default": 1, "files": {"tests/test_b.py": 1000}, "profiles": {"arch": {
+        "default": 1, "files": {"tests/test_a.py": 1000}}}}))
+    files = ["tests/test_a.py::t", "tests/test_b.py::t", "tests/test_c.py::t"]
+    assert shards.plan(files, 2, *shards.load_timings(timings, "arch"))[0] == ["tests/test_a.py"]
+    assert shards.plan(files, 2, *shards.load_timings(timings, "installed"))[0] == ["tests/test_b.py"]
+    for call in (lambda: shards.run_shard("installed", 1, 2, tmp_path / "out", timings_path=timings, profile="x"),
+                 lambda: shards.verify("installed", 2, tmp_path, sha="s", run_id="r", timings_path=timings,
+                                       profile="x")):
+        with pytest.raises(shards.Problem):
+            call()
+
 # --- the workflows hold to it -----------------------------------------------------------------------
 
 def _jobs(text):
@@ -386,6 +442,11 @@ def test_tests_yml_gate_is_the_required_check_and_fails_on_anything_missing():
     assert gate.count('--timings "$RUNNER_TEMP/parts/tests-timings/timings.json"') == 2
     assert "name: main-test-results" in jobs["plan"] and "continue-on-error: true" in jobs["plan"]
     assert "tools/shard-tests.py timings" in jobs["plan"] and "name: tests-timings" in jobs["plan"]
+    # (2026-12-01) the sources' and the installed package's own durations, the median of main's five newest runs
+    assert "timings --profile source" in jobs["plan"] and "timings --profile installed" in jobs["plan"]
+    assert "--glob junit-installed.xml" in jobs["plan"] and "name: main-test-durations" in jobs["plan"]
+    assert "name: main-test-durations" in jobs["main-results"] and "[ \"$n\" -lt 5 ] || break" in jobs["main-results"]
+    assert "--profile" not in jobs["shard"] + jobs["installed"] + gate        # each kind's own: the default
     assert "needs: tests" in jobs["hand-over"] and "needs: tests" in jobs["merge-ready"]
 
 
@@ -467,6 +528,10 @@ def test_arch_yml_gate_is_arch_linux_and_fails_on_anything_missing():
     assert "ref: main\n          path: main-code" in jobs["plan"] and "python3 main-code/tools/shard-tests.py timings" in \
         jobs["plan"] and "name: arch-timings" in jobs["plan"]
     assert "name: arch-timings" in part and "--timings timings/timings.json" in part
+    # (2026-12-01) Arch's own durations, the median of its five newest runs with parts, for the parts and the gate
+    assert "timings --profile arch" in jobs["plan"] and "[ \"$n\" -lt 5 ] || break" in jobs["plan"]
+    assert "--kind installed --profile arch" in part and "verify --kind installed --profile arch" in gate
+    assert "tests.yml" not in jobs["plan"].split("- name: The durations", 1)[1]
     assert '--timings "$RUNNER_TEMP/parts/arch-timings/timings.json"' in gate
     assert re.findall(r'^  SHARDS: "(\d+)"$', text, re.M) == ["5"]
 
