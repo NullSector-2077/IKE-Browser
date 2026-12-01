@@ -137,7 +137,7 @@ verified to work in this engine).
   its own. I.K.E.'s check is about 33 µs per request (1.1.18) and it already
   beats Falkon on pages with many requests: not the gap today.
 
-## 3. Proposals (the owner's choice; none applied)
+## 3. Proposals (none applied: the owner, 2026-12-01, left speed as it is)
 
 | # | What | Gain measured here | Cost / risk |
 |---|---|---|---|
