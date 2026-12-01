@@ -965,9 +965,10 @@ class Budget:
 
     def drill_any_hour(self):
         """True while the owner's temporary rule holds (priority "drill_any_hour_until", a date of today or later)
-        for this run, which is the drill's (automation/update/drill-*)."""
+        for this run, which is the drill's (automation/update/drill-*) or, since 2026-12-01, the replay bench's
+        (automation/bench/*, tools/automat-bench.py): the owner's "un test all'ora finché ci sono quote"."""
         until = self.limits["priority"].get("drill_any_hour_until") or ""
-        return bool(until) and self.candidate.startswith("automation/update/drill-") and \
+        return bool(until) and self.candidate.startswith(("automation/update/drill-", "automation/bench/")) and \
             self.now.date().isoformat() <= until
 
     def paused(self, provider=None):

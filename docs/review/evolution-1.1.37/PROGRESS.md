@@ -126,3 +126,13 @@ Section 9 of REPORT.md, in its order. Pull requests of this round:
   privacy test sites (the container's proxy re-terminates TLS); real GPU.
 - Next: the owner's choice among P-1 to P-9; then each as its own PR with a
   test that fails without it.
+
+### 2026-12-01, speed study (the owner's question: start-up, page loads, responsiveness)
+
+- `SPEED.md`: I.K.E. against Falkon (same engine), Brave and Chromium, then
+  each gap traced to its cause with one change at a time in memory (no code
+  changed). Found: the page fade's picture holds every navigation by about 40
+  ms without a graphics card; `fingerprint.js` runs 6 ms per document at
+  Balanced, 37 to 41 at Kontrol and Maximum; at start-up the window is built
+  while the first page waits; the back/forward cache is off. Proposals V-1 to
+  V-4 for the owner.
