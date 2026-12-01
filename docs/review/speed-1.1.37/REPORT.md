@@ -22,11 +22,15 @@ DevTools protocol, Python's cProfile inside the browser).
   number of variables in a rule (section 4.1). **Fixed**: the engine's work
   on The Guardian 3.7 -> 0.9 s, on GitHub 4.1 -> 1.2 s, The Guardian's first
   paint 4.0 -> 1.3 s, the colours of every element identical.
-- **Pages that change a lot ran about 9 % slower than with 1.1.36** [M]
-  (Speedometer 3.1 at Balanced: 7.7 against 8.5); the cookie-banner handler's
-  new observer (1.1.37, C-4) was told of every change of every page and frame
-  for about 19 s. **Fixed**: it lets go at the first change and takes hold
-  again at its next look, the same behaviour (section 4.2).
+- **Speedometer 3.1 without the Dark Engine: 1.1.36, 1.1.37 and the fix alike**
+  [M] (3 interleaved rounds on one machine at Balanced: 7.84, 7.79, 7.92). A
+  first batch on another machine had 1.1.37 about 9 % behind 1.1.36; not
+  found again on the same machine, it was the spread between machines. The
+  cookie-banner handler's watch (1.1.37, C-4) is made lighter all the same
+  (section 4.2). **With the Dark Engine**: 7.03 (1.1.37) -> 7.42 (the fix), a
+  run 10 % shorter.
+- **A logo the lists invert** came out black where a site draws it white on
+  its own dark bar (a shop's logo): fixed in general, for any site (section 4.5).
 - **JavaScript itself is not slower** at any level [M] (JetStream 2.2: every
   configuration within 138-154, the run-to-run spread).
 - **The interface does not freeze** [M][P]: over 10 heavy sites loaded one
@@ -142,7 +146,10 @@ Dark Engine, nor the version changes the speed of JavaScript itself.
 
 ### 3.5 MotionMark 1.3
 
-__MOTIONMARK__
+One run per configuration (raw/motionmark/): 39 to 161 points, configurations
+alike giving results far apart (Compatibility + DE 38.7, Balanced + DE 137.8).
+Without a graphics card the pages are drawn by the processor and MotionMark's
+complexity search does not settle: these numbers say nothing either way.
 
 ## 4. Findings and fixes
 
@@ -199,9 +206,22 @@ connects again at its next try: one record per try instead of every change,
 the same looks at the same moments (`tests/test_speed.py`: the known platform's
 banner, the generic one, the late one, all refused as before).
 
-__SPEEDO_FIX__
+Speedometer 3.1, 3 interleaved rounds on one machine, Balanced
+(raw/speedo-fix/): without the Dark Engine 1.1.36 7.81 / 7.85 / 7.85, 1.1.37
+7.77 / 8.08 / 7.53, the fix 7.78 / 8.65 / 7.32 (alike); with the Dark Engine
+1.1.37 7.09 / 7.31 / 6.70 (96-102 s a run), the fix 7.63 / 7.67 / 6.97 (86-94 s).
 
-### 4.3 The white-flash guard (no change) [M]
+### 4.2b The engine's own downloads (fixed) [M]
+
+Speedometer 3.1 from browserbench.org with an empty cache, Maximum: the Dark
+Engine made 228 requests of its own (the pictures its rules name, judged at
+once) and the run took 121 s against 81 s without it. Its downloads now go
+4 at a time at a low priority (`netFetch`); measured here the run is as long
+(111 against 112 s: the engine's work at each page's start is what remains,
+about 150 ms a page on this machine), but a slow connection no longer sees
+hundreds of them compete with the page's own at once.
+
+### 4.3 The white-flash guard (the script is back) [M]
 
 1.1.37 as released adds a script to every main frame (`ike-backdrop`) that
 looks at the page's first frame; main replaced it (`b4ed4f5`) with a question
@@ -210,9 +230,11 @@ asked at each step of Chromium's loading progress. Measured on the local pages,
 paint), the same without the script 2,222 / 1,028; main with this study's fixes
 2,431 / 1,052, the same without the progress question 2,336 / 1,024. The
 released script costs nothing measurable; main's question about 4 % of the
-load time of these pages, at the edge of the spread. Left as it is (the
-owner's white flash); if wanted, the question can be asked at most every
-100 ms.
+load time of these pages, at the edge of the spread. The released 1.1.37 has
+main's question (`b4ed4f5` was in its last merge). The owner's choice: no
+slowdown, the script is back (`tests/test_load_flash.py`, `test_dark_blank.py`
+pass; `test_effects.py`, which had failed once with the script before 1.1.37,
+passed 5 runs out of 5).
 
 ### 4.4 Measured, nothing to fix
 
@@ -230,6 +252,23 @@ owner's white flash); if wanted, the question can be asked at most every
   repeat their colours.
 - **CNN**: what remains is the engine's look at its 425 background pictures
   (decoded to judge their lightness), by design.
+
+### 4.5 Invert rules of the lists and a light logo (fixed) [M]
+
+Dark Reader's fix for a large shop inverts its logo (`span.nav-logo-base`),
+written for a dark logo on a light bar; the shop now draws it white on a navy
+bar (a sprite: 76 % light pixels, 64 % transparent), so the inversion made it
+black. An element an invert rule reaches is looked at once (`invertedMarks`:
+a picture, or the part of a sprite its box shows): a light drawing on
+transparency keeps its colours. 25 large sites with invert rules (11 to 169
+selectors): one element spared, that logo; every other inversion unchanged
+(`tests/test_dark_engine_invert_marks.py`).
+
+### 4.6 The K's turn on the new tab page (fixed) [M]
+
+The turning copy of the K was cut from 32.4 % to 40.2 % of the name; the "o"
+starts at 40.17 %: a sliver of it turned with the K as a thin light line. The
+cut and the hole now end at 40.0 % (`k-turn/`, frames before and after).
 
 ## 5. Reproduce
 

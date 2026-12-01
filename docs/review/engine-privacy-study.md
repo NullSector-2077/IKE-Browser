@@ -3,7 +3,8 @@
 > Written for 1.1.30, where its conclusions were adopted (CHANGELOG.md, 1.1.30;
 > `tests/test_engine_privacy_129.py`). Still the reference for what engine
 > switches can and cannot change. The probe tools it names
-> (`tools/engine-probe/`) were study material and are not in the repository.
+> (`tools/engine-probe/`) are study material, archived in
+> [engine-probe-archive/](engine-probe-archive/README.md).
 
 Question (the owner): can I.K.E. present one consistent identity to websites
 natively, with engine switches rather than injected JavaScript, without

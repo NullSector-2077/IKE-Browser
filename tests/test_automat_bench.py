@@ -1,0 +1,191 @@
+"""AUTOMAT's replay bench (the owner, 2026-12-01: test the free AIs for real, record their errors so that
+they never repeat them, until the problem is solved): tools/automat-bench.py and automat-bench.yml.
+
+The bench never says where the fix goes (AUTOMAT's own context tool finds it), never gives a drill's answer,
+keeps the keys in one step whose only output is the patch, checks the patch with no key, and records every
+attempt in AUTOMAT's memory under automation/bench/<case> (background work: real updates first)."""
+
+import importlib.util
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+WORKFLOW = ROOT / ".github" / "workflows" / "automat-bench.yml"
+
+
+def load(name):
+    spec = importlib.util.spec_from_file_location(name.replace("-", "_"), ROOT / "tools" / (name + ".py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+bench = load("automat-bench")
+mem = load("automat-memory")
+quota = load("ai-quota")
+
+
+def _record(memory, case_id, outcome, provider, failure="E   AttributeError: x\nFAILED tests/test_a.py::t\n"):
+    sig = mem.signature(failure)
+    mem.note(memory, bench.component(case_id), sig, outcome, provider=provider, model="m")
+    if outcome == "published":
+        mem.merged(memory, bench.component(case_id))
+
+
+def test_the_cases_are_the_drills_breaks_never_their_answers():
+    cases = bench.cases()
+    ids = [c["id"] for c in cases]
+    assert "python-p1" in ids and "qt-b1" in ids
+    assert ids.index("python-p3") < ids.index("qt-b1")         # the Qt drill last (hints reached it, 2026-12-01)
+    for c in cases:
+        assert c["tests"] and all(t.startswith("tests/test_") for t in c["tests"])
+        assert set(c) == {"id", "scenario", "break", "tests", "files", "difficulty"}     # no "expected", no notes
+    assert all(bench.component(c["id"]).startswith("automation/bench/") for c in cases)
+
+
+def test_the_next_case_is_the_first_unsolved_with_the_fewest_attempts():
+    cases = bench.cases()
+    memory = mem.empty()
+    assert bench.pick(memory, cases)["id"] == "python-p1"
+    _record(memory, "python-p1", "tests-failed", "Groq")
+    assert bench.pick(memory, cases)["id"] == "python-p2"          # a hard case never starves the others
+    _record(memory, "python-p1", "published", "Z.AI")
+    assert bench.solved(memory, "python-p1") and not bench.solved(memory, "python-p2")
+    assert bench.pick(memory, cases, "qt-b4")["id"] == "qt-b4"      # one asked for by hand
+    for c in cases:
+        _record(memory, c["id"], "published", "Groq")
+    assert bench.pick(memory, cases) is None                         # every case solved: nothing to do
+
+
+def test_an_ai_that_failed_a_case_is_not_asked_it_again_while_another_has_not():
+    case = bench.cases()[0]
+    memory = mem.empty()
+    names = ["Antigravity", "Groq", "Z.AI", "OpenRouter"]
+    assert bench.provider(memory, case, names) == "Antigravity"
+    _record(memory, case["id"], "guard-refused", "Antigravity")
+    assert bench.provider(memory, case, names) == "Groq"
+    _record(memory, case["id"], "tests-failed", "Groq")
+    assert bench.provider(memory, case, names, default="Groq") == "Z.AI"
+    assert bench.provider(memory, case, names, default="OpenRouter") == "OpenRouter"
+
+
+def test_no_patch_is_told_apart_from_nobody_asked():
+    assert bench.without_patch({"result": "quota", "no_provider": True})[0] == "not-asked"
+    assert bench.without_patch(None)[0] == "not-asked"
+    assert bench.without_patch({"result": "refused", "message": "the guard said no"}) == (
+        "patch-refused", "the guard said no")
+    assert bench.without_patch({"result": "none"})[0] == "no-patch"
+    assert bench.without_patch({"result": "loop"})[0] == "no-patch"
+    assert set(bench.OUTCOME) == set(bench.VERDICTS)
+    assert all(o in mem.OUTCOMES for v, o in bench.OUTCOME.items() if v != "not-asked")
+    assert bench.OUTCOME["solved"] == "published"                    # then "merged": the hint for the same error
+
+
+def test_the_memory_keeps_the_real_error_not_the_harness():
+    out = ("E           File \"tests/harness.py\", line 43, in _step\nE             wait = next(_gen)\n"
+           "E         AttributeError: module 'platform' has no attribute 'python_version'\n"
+           "FAILED tests/test_about_131.py::test_about_names_only_the_lists - AssertionError\n")
+    said = bench._failed(out)
+    assert said.startswith("AttributeError: module 'platform'") and "harness" not in said
+    assert "tests/test_about_131.py" in said
+
+
+def test_the_failure_is_what_the_logs_say_and_the_memory_is_data():
+    case = bench.cases()[0]
+    text = bench.failure_text(case, "E   AttributeError: boom", "x: renamed a to b", "\n## AUTOMAT's memory\n")
+    assert text.startswith("Tests failed after an update") and "FAILED " + case["tests"][0] in text
+    assert "renamed a to b" in text and text.endswith("## AUTOMAT's memory\n")
+    for c in bench.cases():                                          # nothing of where the fix goes
+        assert not any(f in text for f in c["files"])
+
+
+def test_the_scoreboard_says_who_solved_what():
+    memory = mem.empty()
+    _record(memory, "python-p1", "tests-failed", "Groq")
+    _record(memory, "python-p1", "published", "Z.AI")
+    board = bench.report(memory, bench.cases())
+    assert "| python-p1 | easy | 2 | **risolto** | Z.AI / m (tentativo 2) |" in board
+    assert "| python-p2 | medium | 0 | non ancora provato | - |" in board
+    assert "Groq / m: prove fallite" in board and board.rstrip().endswith("<!-- automat-bench -->")
+
+
+def test_the_bench_is_background_work_that_may_use_any_hour_while_the_owners_rule_holds():
+    limits = quota.load_limits()
+    assert quota.priority_of("automation/bench/python-p1", limits) == quota.BACKGROUND
+    budget = quota.Budget(limits, None, "automation/bench/python-p1")
+    until = limits["priority"].get("drill_any_hour_until") or ""
+    assert budget.drill_any_hour() == (bool(until) and budget.now.date().isoformat() <= until)
+
+
+def _jobs(text):
+    """The workflow's jobs as text, by name (no YAML library: the test environment has none)."""
+    body = text.split("\njobs:\n", 1)[1]
+    parts = re.split(r"^  ([a-z][\w-]*):\n", body, flags=re.M)
+    return {parts[k]: parts[k + 1] for k in range(1, len(parts) - 1, 2)}
+
+
+def _steps(job):
+    """The job's steps as text, each with its name."""
+    out = {}
+    for chunk in re.split(r"^      - ", job, flags=re.M)[1:]:
+        m = re.search(r"name: (.+)", chunk)
+        out[m.group(1).strip() if m else chunk.split("\n", 1)[0]] = chunk
+    return out
+
+
+def test_the_keys_are_in_one_step_whose_only_output_is_the_patch():
+    text = WORKFLOW.read_text()
+    assert re.search(r'cron: "\d+ \* \* \* \*"', text)                              # one attempt an hour
+    jobs = _jobs(text)
+    assert set(jobs) == {"ask", "check", "record"}
+    keyed = {n: st for n, st in _steps(jobs["ask"]).items() if re.search(r"secrets\.\w+ *}}", st)}
+    assert list(keyed) == ["The AI's answer"]
+    step = keyed["The AI's answer"]
+    assert "pytest" not in step and "automat-bench.py check" not in step
+    assert "--auto" in step and "AUTOFIX_UNAVAILABLE" in step                               # house rules, one AI
+    for name in ("check", "record"):                    # no key where the AI's code runs, or where it is recorded
+        assert "secrets." not in jobs[name]
+    assert "permissions:\n      contents: read\n" in jobs["ask"] and "permissions:\n      contents: read\n" in jobs["check"]
+    assert "contents: write" in jobs["record"] and "issues: write" in jobs["record"]
+    assert "refs/heads/automat/memory" in text and "HEAD:refs/heads/main" not in text
+    assert "gh pr" not in text and "pulls" not in text                # never a pull request, never a merge
+
+
+def test_real_faults_are_cases_and_their_fix_is_never_told():
+    """The owner, 2026-12-01: the useful real faults too. A real fault is listed only after its tests failed
+    before its fix and the fix passed I.K.E.'s rules (automat-bench.py verify); the fix is a commit, never shown."""
+    data = json.loads((ROOT / "tools" / "automat-bench.json").read_text("utf-8"))
+    real = [c for c in bench.cases() if c["scenario"] == bench.REAL]
+    assert len(real) == len(data["real"]) >= 1
+    ids = [c["id"] for c in bench.cases()]
+    assert all(ids.index(c["id"]) < ids.index("qt-b1") for c in real)            # before the Qt drill
+    for c in real:
+        assert re.fullmatch(r"[0-9a-f]{40}", c["break"]) and c["files"]
+        text = bench.failure_text(c, "E   AssertionError: x", "", "")
+        assert text.startswith("Tests failed on main") and c["break"] not in text
+        assert not any(f in text for f in c["files"])
+
+
+def test_a_new_release_goes_first_and_the_bench_starts_again_once_it_is_published():
+    """The owner, 2026-12-01: the bench follows AUTOMAT's rules, a new release first; once signed it starts again."""
+    def api(latest="v1.1.37", files=(), fail=False):
+        def call(path):
+            if fail:
+                raise RuntimeError("gh api: 502")
+            if path.endswith("/releases/latest"):
+                return {"tag_name": latest}
+            if "/pulls?" in path:
+                return [{"number": 7}]
+            if path.endswith("/pulls/7/files?per_page=100"):
+                return [{"filename": f} for f in files]
+            raise AssertionError(path)
+        return call
+    assert quota.release_work("o/r", api(), "1.1.37") == ""                                   # nothing: it runs
+    assert "signature" in quota.release_work("o/r", api(), "1.1.38")                          # merged, not signed
+    assert quota.release_work("o/r", api("v1.1.38"), "1.1.38") == ""                          # signed: it runs again
+    assert "#7" in quota.release_work("o/r", api(files=("ike/__init__.py",)), "1.1.37")       # in preparation
+    assert quota.release_work("o/r", api(files=("ike/app.py",)), "1.1.37") == ""
+    assert quota.release_work("o/r", api(fail=True), "1.1.37")                                # unread: it waits
+    step = _steps(_jobs(WORKFLOW.read_text())["ask"])
+    assert "ai-quota.py release" in step["A release in progress"] and "release-why" in step["The case"]
