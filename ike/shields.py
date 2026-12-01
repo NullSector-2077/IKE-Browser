@@ -1803,6 +1803,9 @@ class Shields(QObject):
                 m.setWorldId(QWebEngineScript.ScriptWorldId.MainWorld)
                 m.setRunsOnSubFrames(True)
                 scripts.insert(m)
+            # the fields and editors typed in, for the suspension of tabs (1.1.37, ike/tabmemory.py)
+            from . import tabmemory
+            tabmemory.install(p)
             if ikeextensions.on(cfg, "autoscroll"):
                 # automatic scrolling (1.1.20): I.K.E.'s own world, unseen by the page
                 a = QWebEngineScript()
