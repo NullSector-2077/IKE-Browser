@@ -108,6 +108,9 @@ are agreed with the project owner; do not reopen them without asking.
     4. the filter lists and uBlock Origin's scriptlets: a rule syntax or a scriptlet name that changes;
     5. the free AIs themselves: a model withdrawn or renamed, a provider gone for a day;
     6. combined: two of these on the same day (Qt and the AdBlock engine, say).
+  - **The replay bench (the owner, 2026-12-01): built.** The free AIs tested for real on the drills' breaks, one attempt an hour,
+    AUTOMAT isolating the code itself, every error recorded in its memory so that the next attempt does not repeat it,
+    until the break is solved (`tools/automat-bench.py`, `automat-bench.yml`, docs/MAINTENANCE.md "The replay bench").
   - **E, the free AIs: mostly there.** Quotas are counted per provider and per model, and learned from the
     providers' own answers (#262). Routing ranks providers by the fixes really merged (`automat-route`).
     The same per model, not only per provider, waits for enough samples (on 2026-11-30 almost every

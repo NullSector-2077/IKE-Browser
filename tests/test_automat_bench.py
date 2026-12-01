@@ -1,0 +1,140 @@
+"""AUTOMAT's replay bench (the owner, 2026-12-01: test the free AIs for real, record their errors so that
+they never repeat them, until the problem is solved): tools/automat-bench.py and automat-bench.yml.
+
+The bench never says where the fix goes (AUTOMAT's own context tool finds it), never gives a drill's answer,
+keeps the keys in one step whose only output is the patch, checks the patch with no key, and records every
+attempt in AUTOMAT's memory under automation/bench/<case> (background work: real updates first)."""
+
+import importlib.util
+import json
+import re
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parent.parent
+WORKFLOW = ROOT / ".github" / "workflows" / "automat-bench.yml"
+
+
+def load(name):
+    spec = importlib.util.spec_from_file_location(name.replace("-", "_"), ROOT / "tools" / (name + ".py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+bench = load("automat-bench")
+mem = load("automat-memory")
+quota = load("ai-quota")
+
+
+def _record(memory, case_id, outcome, provider, failure="E   AttributeError: x\nFAILED tests/test_a.py::t\n"):
+    sig = mem.signature(failure)
+    mem.note(memory, bench.component(case_id), sig, outcome, provider=provider, model="m")
+    if outcome == "published":
+        mem.merged(memory, bench.component(case_id))
+
+
+def test_the_cases_are_the_drills_breaks_never_their_answers():
+    cases = bench.cases()
+    ids = [c["id"] for c in cases]
+    assert "python-p1" in ids and "qt-b1" in ids
+    assert ids.index("python-p3") < ids.index("qt-b1")         # the Qt drill last (hints reached it, 2026-12-01)
+    for c in cases:
+        assert c["tests"] and all(t.startswith("tests/test_") for t in c["tests"])
+        assert set(c) == {"id", "scenario", "break", "tests", "files", "difficulty"}     # no "expected", no notes
+    assert all(bench.component(c["id"]).startswith("automation/bench/") for c in cases)
+
+
+def test_the_next_case_is_the_first_unsolved_with_the_fewest_attempts():
+    cases = bench.cases()
+    memory = mem.empty()
+    assert bench.pick(memory, cases)["id"] == "python-p1"
+    _record(memory, "python-p1", "tests-failed", "Groq")
+    assert bench.pick(memory, cases)["id"] == "python-p2"          # a hard case never starves the others
+    _record(memory, "python-p1", "published", "Z.AI")
+    assert bench.solved(memory, "python-p1") and not bench.solved(memory, "python-p2")
+    assert bench.pick(memory, cases, "qt-b4")["id"] == "qt-b4"      # one asked for by hand
+    for c in cases:
+        _record(memory, c["id"], "published", "Groq")
+    assert bench.pick(memory, cases) is None                         # every case solved: nothing to do
+
+
+def test_an_ai_that_failed_a_case_is_not_asked_it_again_while_another_has_not():
+    case = bench.cases()[0]
+    memory = mem.empty()
+    names = ["Antigravity", "Groq", "Z.AI", "OpenRouter"]
+    assert bench.provider(memory, case, names) == "Antigravity"
+    _record(memory, case["id"], "guard-refused", "Antigravity")
+    assert bench.provider(memory, case, names) == "Groq"
+    _record(memory, case["id"], "tests-failed", "Groq")
+    assert bench.provider(memory, case, names, default="Groq") == "Z.AI"
+    assert bench.provider(memory, case, names, default="OpenRouter") == "OpenRouter"
+
+
+def test_no_patch_is_told_apart_from_nobody_asked():
+    assert bench.without_patch({"result": "quota", "no_provider": True})[0] == "not-asked"
+    assert bench.without_patch(None)[0] == "not-asked"
+    assert bench.without_patch({"result": "refused", "message": "the guard said no"}) == (
+        "patch-refused", "the guard said no")
+    assert bench.without_patch({"result": "none"})[0] == "no-patch"
+    assert bench.without_patch({"result": "loop"})[0] == "no-patch"
+    assert set(bench.OUTCOME) == set(bench.VERDICTS)
+    assert all(o in mem.OUTCOMES for v, o in bench.OUTCOME.items() if v != "not-asked")
+    assert bench.OUTCOME["solved"] == "published"                    # then "merged": the hint for the same error
+
+
+def test_the_memory_keeps_the_real_error_not_the_harness():
+    out = ("E           File \"tests/harness.py\", line 43, in _step\nE             wait = next(_gen)\n"
+           "E         AttributeError: module 'platform' has no attribute 'python_version'\n"
+           "FAILED tests/test_about_131.py::test_about_names_only_the_lists - AssertionError\n")
+    said = bench._failed(out)
+    assert said.startswith("AttributeError: module 'platform'") and "harness" not in said
+    assert "tests/test_about_131.py" in said
+
+
+def test_the_failure_is_what_the_logs_say_and_the_memory_is_data():
+    case = bench.cases()[0]
+    text = bench.failure_text(case, "E   AttributeError: boom", "x: renamed a to b", "\n## AUTOMAT's memory\n")
+    assert text.startswith("Tests failed after an update") and "FAILED " + case["tests"][0] in text
+    assert "renamed a to b" in text and text.endswith("## AUTOMAT's memory\n")
+    for c in bench.cases():                                          # nothing of where the fix goes
+        assert not any(f in text for f in c["files"])
+
+
+def test_the_scoreboard_says_who_solved_what():
+    memory = mem.empty()
+    _record(memory, "python-p1", "tests-failed", "Groq")
+    _record(memory, "python-p1", "published", "Z.AI")
+    board = bench.report(memory, bench.cases())
+    assert "| python-p1 | easy | 2 | **risolto** | Z.AI / m (tentativo 2) |" in board
+    assert "| python-p2 | medium | 0 | non ancora provato | - |" in board
+    assert "Groq / m: prove fallite" in board and board.rstrip().endswith("<!-- automat-bench -->")
+
+
+def test_the_bench_is_background_work_that_may_use_any_hour_while_the_owners_rule_holds():
+    limits = quota.load_limits()
+    assert quota.priority_of("automation/bench/python-p1", limits) == quota.BACKGROUND
+    budget = quota.Budget(limits, None, "automation/bench/python-p1")
+    until = limits["priority"].get("drill_any_hour_until") or ""
+    assert budget.drill_any_hour() == (bool(until) and budget.now.date().isoformat() <= until)
+
+
+def test_the_keys_are_in_one_step_whose_only_output_is_the_patch():
+    wf = yaml.safe_load(WORKFLOW.read_text())
+    on = wf.get("on") or wf.get(True)
+    assert re.fullmatch(r"\d+ \* \* \* \*", on["schedule"][0]["cron"])            # one attempt an hour
+    jobs = wf["jobs"]
+    assert set(jobs) == {"ask", "check", "record"}
+    text = WORKFLOW.read_text()
+    keyed = [s for s in jobs["ask"]["steps"] if any("secrets." in str(v) and "!= ''" not in str(v)
+                                                    for v in (s.get("env") or {}).values())]
+    assert [s["name"] for s in keyed] == ["The AI's answer"]
+    assert "pytest" not in keyed[0]["run"] and "automat-bench.py check" not in keyed[0]["run"]
+    for name in ("check", "record"):                                 # no key where the AI's code runs or is recorded
+        assert "secrets." not in json.dumps(jobs[name])
+    assert jobs["ask"]["permissions"] == {"contents": "read"} and jobs["check"]["permissions"] == {"contents": "read"}
+    assert jobs["record"]["permissions"] == {"contents": "write", "issues": "write"}
+    assert "refs/heads/automat/memory" in text and "HEAD:refs/heads/main" not in text
+    assert "--auto" in keyed[0]["run"] and "AUTOFIX_UNAVAILABLE" in keyed[0]["run"]     # house rules, one AI
+    assert "gh pr" not in text and "pulls" not in text                # never a pull request, never a merge
