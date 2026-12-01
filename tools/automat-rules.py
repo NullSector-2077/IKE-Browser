@@ -86,9 +86,15 @@ def check(repo, patch_text, youtube=False):
     reasons = []
     if re.search(r"\r(?!\n)", patch_text):
         reasons.append("a carriage return inside a line (it hides lines from the checks)")
-    stat = git(repo, "apply", "--check", "--numstat", "--summary", "-", stdin=patch_text)
+    stat = git(repo, "apply", "--numstat", "--summary", "-", stdin=patch_text)
     if stat.returncode:
-        return reasons + ["the patch does not apply: " + stat.stderr.strip()[:300]]
+        return reasons + ["the patch cannot be read: " + stat.stderr.strip()[:300]]
+    # it applies to the tree, or it is already in it (the AI's own work tree, where its edits are made first:
+    # 2026-12-01, every fix was refused as "does not apply" until this was read as the old checker read it)
+    if git(repo, "apply", "--check", "-", stdin=patch_text).returncode and \
+            git(repo, "apply", "--check", "--reverse", "-", stdin=patch_text).returncode:
+        fail = git(repo, "apply", "--check", "-", stdin=patch_text)
+        return reasons + ["the patch does not apply: " + fail.stderr.strip()[:300]]
     files, lines = {}, 0
     for row in stat.stdout.splitlines():
         row = row.strip()
@@ -140,7 +146,7 @@ def main(argv=None):
     if reasons:
         print("Patch refused by AUTOMAT's rules:\n" + "\n".join("- " + r for r in reasons))
         return 1
-    if not a.check_only:
+    if not a.check_only and git(a.repo, "apply", "--check", "-", stdin=text).returncode == 0:
         done = git(a.repo, "apply", "-", stdin=text)
         if done.returncode:
             print("the patch could not be applied: " + done.stderr.strip()[:300])
