@@ -126,6 +126,55 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
+  # AUTOMAT's own changes (the owner, 2026-12-01; .github/actions/automat-scope): a pull request that changes only
+  # AUTOMAT's own files runs the job "tests automat" (AUTOMAT's tests and those that name what changed) instead of
+  # the browser's whole suite; anything else, anything in doubt and every push run everything as before
+  scope:
+    name: tests scope
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      scope: ${{ steps.scope.outputs.scope }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: What the change touches
+        id: scope
+        uses: ./.github/actions/automat-scope
+
+  automat:
+    name: tests automat
+    needs: scope
+    if: ${{ needs.scope.outputs.scope == 'automat' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Test environment
+        uses: ./.github/actions/ike-test-env
+      - name: Lint
+        run: ruff check .
+      - name: AUTOMAT's tests and those that name what changed
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          set -o pipefail
+          git show origin/main:tools/test-select.py > "$RUNNER_TEMP/main-select.py"
+          python3 -I "$RUNNER_TEMP/main-select.py" --scope --root "$GITHUB_WORKSPACE" --branch "$BRANCH" \
+              --base origin/main --head HEAD --out "$RUNNER_TEMP/automat-tests.txt"
+          test "$(head -n 1 "$RUNNER_TEMP/automat-tests.txt")" = AUTOMAT
+          tail -n +2 "$RUNNER_TEMP/automat-tests.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+          mkdir -p "$RUNNER_TEMP/test-results"
+          tail -n +2 "$RUNNER_TEMP/automat-tests.txt" | xargs python -m pytest -q -o addopts= -p no:cacheprovider \
+              --junitxml="$RUNNER_TEMP/test-results/junit-automat.xml"
+
   # main's own test results, for "Nothing gets worse" (the evidence that a change is needed,
   # 2026-11-24): the last run of this workflow pushed to main on main's commit that ended in success
   # or failure (never a cancelled or skipped one, never another branch's or event's). The only job
@@ -134,8 +183,8 @@ jobs:
   main-results:
     name: tests main results
     # a draft of a Claude session's branch runs draft-tests.yml instead (the whole suite when it is ready)
-    needs: adopt
-    if: ${{ !cancelled() && needs.adopt.outputs.run == '' && !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
+    needs: [adopt, scope]
+    if: ${{ !cancelled() && needs.adopt.outputs.run == '' && needs.scope.outputs.scope != 'automat' && !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -186,8 +235,8 @@ jobs:
   plan:
     name: tests plan
     # a draft of a Claude session's branch runs draft-tests.yml instead (the whole suite when it is ready)
-    needs: [adopt, main-results]
-    if: ${{ !cancelled() && needs.adopt.outputs.run == '' && !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
+    needs: [adopt, main-results, scope]
+    if: ${{ !cancelled() && needs.adopt.outputs.run == '' && needs.scope.outputs.scope != 'automat' && !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -240,8 +289,8 @@ jobs:
   package:
     name: tests package
     # a draft of a Claude session's branch runs draft-tests.yml instead (the whole suite when it is ready)
-    needs: adopt
-    if: ${{ !cancelled() && needs.adopt.outputs.run == '' && !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
+    needs: [adopt, scope]
+    if: ${{ !cancelled() && needs.adopt.outputs.run == '' && needs.scope.outputs.scope != 'automat' && !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
@@ -747,8 +796,8 @@ jobs:
   base-tests:
     name: tests of the starting commit
     # a draft of a Claude session's branch runs draft-tests.yml instead (the whole suite when it is ready)
-    needs: adopt
-    if: ${{ !cancelled() && needs.adopt.outputs.run == '' && !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
+    needs: [adopt, scope]
+    if: ${{ !cancelled() && needs.adopt.outputs.run == '' && needs.scope.outputs.scope != 'automat' && !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
     runs-on: ubuntu-24.04
     # the whole suite of the starting commit, in one job
     timeout-minutes: 100
@@ -840,7 +889,7 @@ jobs:
   # names, from the outcome of the step itself in its job: skipped there,
   # skipped here (not verified); failed there, failed here.
   tests:
-    needs: [adopt, plan, package, shard, installed, checks, base-tests]
+    needs: [adopt, scope, automat, plan, package, shard, installed, checks, base-tests]
     if: ${{ always() && !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -891,7 +940,7 @@ jobs:
           echo "The same files passed the whole suite in run $RUN (the pull request's head):" \
               "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$RUN" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Tests
-        if: ${{ !cancelled() && needs.adopt.outputs.run == '' }}
+        if: ${{ !cancelled() && needs.adopt.outputs.run == '' && needs.scope.outputs.scope != 'automat' }}
         env:
           RESULT: ${{ needs.shard.result }}
         run: |
@@ -924,7 +973,7 @@ jobs:
           echo "\"The package runs on an old processor\", in the job \"tests package\": $OUTCOME"
           test "$OUTCOME" = success
       - name: Tests of the installed package
-        if: ${{ !cancelled() && needs.adopt.outputs.run == '' }}
+        if: ${{ !cancelled() && needs.adopt.outputs.run == '' && needs.scope.outputs.scope != 'automat' }}
         env:
           RESULT: ${{ needs.installed.result }}
           PACKAGE: ${{ needs.package.outputs.sha256 }}
@@ -997,6 +1046,12 @@ jobs:
                   and os.path.isfile(os.path.join(os.environ["RUNNER_TEMP"], "test-results", "junit.xml")):
               print("these files passed every part in run %s: taken, nothing run again" % taken)
               sys.exit(0)
+          # AUTOMAT's own change (job scope, main's own rule): AUTOMAT's tests and those that name what changed
+          if (needs.get("scope") or {}).get("outputs", {}).get("scope") == "automat":
+              result = (needs.get("automat") or {}).get("result") or "no result"
+              print("only AUTOMAT's own files changed: tests automat %s (the browser's suite runs on every other "
+                    "change and on main)" % result)
+              sys.exit(0 if result == "success" and (needs.get("scope") or {}).get("result") == "success" else 1)
           bad = []
           for job in ("plan", "package", "shard", "installed", "checks", "base-tests"):
               result = (needs.get(job) or {}).get("result") or "no result"

@@ -14,6 +14,15 @@ test environment...) selects every test, and so does a selection of more than ha
 
     test-select.py --base REF --head REF --out FILE
         (one test file per line; or the line ALL, then the smoke tests the draft round runs instead)
+    test-select.py --scope --base REF --head REF --out FILE
+        (AUTOMAT's own changes: the line AUTOMAT, then the tests to run; anything else: the line ALL)
+
+AUTOMAT's own changes (the owner, 2026-12-01: "a small change to AUTOMAT's memory or its handling of the AIs starts
+every test of the browser on Ubuntu and Arch"): a pull request that changes only AUTOMAT's files (AUTOMAT_ONLY: its
+tools, its own tests, its workflows, its documents) runs only AUTOMAT's tests and the tests that name what it
+changes (the chain's safety among them), on the pull request only. Anything else, anything in doubt, the
+automation's and ChatGPT's own branches, and every push to main run everything. The workflows read this file from
+main, never from the pull request, so a change cannot choose its own tests.
 """
 
 import argparse
@@ -27,6 +36,20 @@ EVERYTHING = ("tests/conftest.py", "tests/harness.py", "tests/desktops.py", "tes
               "ike/__init__.py", "ike_boot.py", "PKGBUILD", "pyproject.toml", "tools/test-requirements.txt",
               "tools/shard-tests.py", ".github/actions/", "ike/config.py", "ike/i18n.py")
 SHARE = 0.4                     # of the suite's recorded time (one machine instead of eight)
+# AUTOMAT's own files: nothing of the browser, its package, its tests' machinery or its release. Not the test
+# selection itself, the shards, the test categories, the gate's reuse, the release and the signing (they decide
+# what the tests prove: everything runs), and not tests/automat_raised/ (it runs inside every browser a test starts)
+AUTOMAT_ONLY = ("tools/automat-*", "tools/autofix-*", "tools/ai-*", "tools/automerge.py", "tools/fix-guard.py",
+                "tools/check-autofix-patch.py", "tools/tier-b.py", "tools/provider-check.py", "tools/branch-sweep.py",
+                "tests/test_automat_*.py", "tests/test_autofix*.py", "tests/test_ai_*.py", "tests/test_full_auto.py",
+                "tests/test_full_chain.py", "tests/test_automation.py", "tests/test_reserve_*.py",
+                "tests/test_branch_sweep.py",
+                ".github/workflows/automat-*.yml", ".github/workflows/autofix.yml", ".github/workflows/automerge.yml",
+                ".github/workflows/ai-review.yml", ".github/autofix/*", "docs/MAINTENANCE.md", "ROADMAP.md")
+# AUTOMAT's tests: always run for such a change (the chain's safety: keys, permissions, rules, merge)
+AUTOMAT_TESTS = ("tests/test_automat_*.py", "tests/test_automation.py")
+# the branches whose changes are the automation's or ChatGPT's own: everything runs, whatever they change
+FULL_BRANCHES = ("automation/", "chatgpt/")
 DEFAULT_SECONDS = 10
 # when every test would be needed, the draft round runs these (does I.K.E. start, its first pages), and says that
 # the whole suite runs when the pull request is ready
@@ -83,13 +106,51 @@ def select(paths, tests, timings=None):
     return chosen
 
 
+def automat_scope(paths, tests, branch=""):
+    """The test files to run when every changed path is AUTOMAT's own (AUTOMAT_ONLY), else None (everything): AUTOMAT's
+    tests, the changed test files, and the test files that name a changed file (select's words, with no share cap)."""
+    import fnmatch
+    if not paths or branch.startswith(FULL_BRANCHES):
+        return None
+    if not all(any(fnmatch.fnmatchcase(path, g) for g in AUTOMAT_ONLY) for path in paths):
+        return None
+    if any(path == e or (e.endswith("/") and path.startswith(e)) for path in paths for e in EVERYTHING):
+        return None
+    chosen = {name for name in tests if any(fnmatch.fnmatchcase(name, g) for g in AUTOMAT_TESTS)}
+    for path in paths:
+        if path in tests:
+            chosen.add(path)
+            continue
+        words = words_for(path)
+        for name, text in tests.items():
+            if any(w in text for w in words):
+                chosen.add(name)
+    return chosen
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--base", required=True)
     ap.add_argument("--head", default="HEAD")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--scope", action="store_true", help="AUTOMAT's own changes: AUTOMAT, then the tests; else ALL")
+    ap.add_argument("--branch", default="", help="--scope: the pull request's branch")
+    ap.add_argument("--root", default=str(ROOT), help="the checkout whose tests are chosen (main's copy of this "
+                                                      "file runs from elsewhere)")
     a = ap.parse_args(argv)
-    tests = {"tests/" + p.name: p.read_text("utf-8", "replace") for p in sorted((ROOT / "tests").glob("test_*.py"))}
+    root = Path(a.root)
+    tests = {"tests/" + p.name: p.read_text("utf-8", "replace") for p in sorted((root / "tests").glob("test_*.py"))}
+    if a.scope:
+        try:
+            chosen = automat_scope(changed(a.base, a.head, root), tests, a.branch)
+        except RuntimeError as e:
+            print("the changed files could not be read (%s): everything runs" % e)
+            chosen = None
+        lines = ["ALL"] if not chosen else ["AUTOMAT"] + sorted(chosen)
+        Path(a.out).write_text("".join(x + "\n" for x in lines), "utf-8")
+        print("the change: %s" % ("only AUTOMAT's own files: %d test file(s)" % len(chosen) if chosen
+                                  else "not only AUTOMAT's own files (or in doubt): every test"))
+        return 0
     timings = {}
     try:
         import json
