@@ -1787,7 +1787,7 @@ class Shields(QObject):
             scripts = p.scripts()
             for old in (scripts.find(FP_SCRIPT) + scripts.find("ike-consent")
                         + scripts.find("ike-pw") + scripts.find(MEDIA_SCRIPT)
-                        + scripts.find("ike-autoscroll")):
+                        + scripts.find("ike-autoscroll") + scripts.find("ike-backdrop")):
                 scripts.remove(old)
             from . import ikeextensions
             if (cfg.get("di_media", True) and ikeextensions.on(cfg, "plasma")
