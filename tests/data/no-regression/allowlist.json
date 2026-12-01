@@ -786,6 +786,20 @@
    "candidate": [],
    "why": "1.1.32 (shields.workers_out): where the site's own background workers stay out (pages of I.K.E.'s safety warnings, sites where the user blocked them, the home network's allowed sites); in the measured fresh profile every list is empty. A list that can only add protection; new in 1.1.32, absent on main.",
    "accepted": "the owner accepted these rows of PR #241 (1.1.32) on 2026-11-28 (\"ok\", after reading what they are); entry written by Claude"
+  },
+  {
+   "key": "headers/off/third-party/referer",
+   "base": "https://site-a.test/fp?lv=off",
+   "candidate": "https://site-a.test/",
+   "why": "P-2 (docs/review/evolution-1.1.37, 10.7; tests/test_referrer_cap.py): the engine's CapReferrerToOriginOnCrossOrigin sends another site only the origin of the page, never its path and query, at every level. At Off I.K.E. did not trim the third-party Referer itself, so it now carries less: the origin instead of the full address. Stricter, not weaker.",
+   "accepted": "the owner asked for P-2 on 2026-12-01; entry written by Claude"
+  },
+  {
+   "key": "headers/compatibility/third-party/referer",
+   "base": "https://site-a.test/fp?lv=compatibility",
+   "candidate": "https://site-a.test/",
+   "why": "P-2 (docs/review/evolution-1.1.37, 10.7; tests/test_referrer_cap.py): the engine's CapReferrerToOriginOnCrossOrigin sends another site only the origin of the page, never its path and query, at every level. At Compatibility I.K.E. did not trim the third-party Referer itself, so it now carries less: the origin instead of the full address. Stricter, not weaker.",
+   "accepted": "the owner asked for P-2 on 2026-12-01; entry written by Claude"
   }
  ]
 }

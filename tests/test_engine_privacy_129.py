@@ -92,6 +92,9 @@ def test_http3_and_partitioned_connections(monkeypatch, tmp_path):
     assert "--enable-quic" in flags, flags
     on = [f for f in flags if f.startswith("--enable-features=")]
     assert len(on) == 1 and "PartitionConnectionsByNetworkIsolationKey" in on[0].split("=", 1)[1].split(","), flags
+    # 1.1.37: the HTTP cache and the compiled scripts' cache kept apart for each site too
+    assert {"SplitCacheByNetworkIsolationKey", "SplitCodeCacheByNetworkIsolationKey"} <= \
+        set(on[0].split("=", 1)[1].split(",")), flags
     # the user's own --disable-quic is kept, and nothing turns it back on
     flags = _flags(monkeypatch, tmp_path, inherited="--disable-quic", shield_level="balanced")
     assert "--disable-quic" in flags and "--enable-quic" not in flags, flags

@@ -96,7 +96,10 @@ are agreed with the project owner; do not reopen them without asking.
     bring, one family at a time, then combined; each with release notes as a real release has, the expected
     solutions only on main, and the same rule: AUTOMAT repairs, Claude never does it in its place):
     1. the AdBlock engine (Rust): a new release of Brave's crate that changes how it is called;
-    2. Python on Arch: a removed standard-library function (a Python 3.15-like release);
+    2. Python on Arch: a removed standard-library function (a Python 3.15-like release): **ready**, the scenario
+       `python` (2026-12-01): `platform.python_version`, `colorsys.hls_to_rgb` and, in the protected password
+       manager, `secrets.choice` removed; each verified to break its test and its expected fix to pass. It found a
+       real gap first: the password generator had no test (now `tests/test_password_generator.py`);
     3. Chromium: a switch I.K.E. sets that the engine silently ignores from one release on;
     4. the filter lists and uBlock Origin's scriptlets: a rule syntax or a scriptlet name that changes;
     5. the free AIs themselves: a model withdrawn or renamed, a provider gone for a day;
@@ -379,7 +382,7 @@ are agreed with the project owner; do not reopen them without asking.
   a programmer and cannot judge a diff, so the notice decides for them in plain Italian, from programs,
   never from an AI. The rule for signing: a red, or a yellow the owner does not remember asking for,
   means do not sign.
-  1. **A traffic light in the signing notice and its e-mail.** 🟢 ordinary changes, one line each. 🟡
+  1. **A traffic light in the signing notice and its e-mail: done** (`tools/sign-light.py`, from the code's changes only, no second heavy measure: the owner, 2026-12-01; docs/MAINTENANCE.md, "The traffic light"). 🟢 ordinary changes, one line each. 🟡
      tier-B or reserved files, with who asked and when. 🔴 found by a program: a new host I.K.E. itself
      contacts, a new download from outside, a protection removed or weakened, key, password or signing
      code touched. The subject says it: a red is in capitals with a red dot first ("🔴 NON FIRMARE LA
@@ -402,6 +405,13 @@ are agreed with the project owner; do not reopen them without asking.
   6. **The built package's behaviour before signing.** The installed package run in a sandbox: its own
      hosts, the files it opens or writes, any access to keys or passwords, and the clock moved ahead,
      compared with the last published release; anything new is a red.
+- **The evolution programme after 1.1.36** (the owner's brief of 2026-11-30:
+  compare I.K.E. with the other browsers and close the real gaps):
+  docs/review/evolution-1.1.37/ (`REPORT.md` the record, `PROGRESS.md` where
+  the work stands). Proposed in its first round (PRs #293–#295): the HTTP cache kept apart for
+  each site, tab suspension that loses nothing (the Memory Engine), Arch
+  packages and other installers asked like programs. Its roadmap (section 9)
+  lists what is open; the cookie-banner handler (`consent.js`) is the owner's.
 - **Security** (docs/SECURITY.md): the engine's Local Network Access (it
   covers DNS rebinding) is on for every site, with no per-site exceptions:
   the engine has no per-site permission, and its only way to let a device
