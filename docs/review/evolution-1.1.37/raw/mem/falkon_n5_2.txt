@@ -1,0 +1,4 @@
+falkon    pss= 760.2MB uss= 611.5MB rss=1328.6MB nproc=10 threads=96 cpu=3.3s 
+   main           n=1 pss= 475.8 uss= 438.2
+   renderer       n=5 pss= 242.9 uss= 159.1
+   zygote         n=4 pss=  41.5 uss=  14.3
