@@ -336,11 +336,11 @@ def measurement_marks(diff):
 
 
 def review(diff, failure, author, all_authors=(), env=os.environ, opener=urllib.request.urlopen, reserve=None,
-           nonce=None, needed=NEEDED, spend=None):
+           nonce=None, needed=NEEDED, spend=None, floor=NEEDED):
     """The reviews of one change: {"verdict": approve | reject | no-answer, "author", "reviews", "why",
     "needed"}. needed: 2, or 3 for a change of a tier-B file (never fewer than NEEDED)."""
     reserve = reserve or _tool("autofix-reserve")
-    needed = max(LIGHT, min(MOST, int(needed or NEEDED)))
+    needed = max(floor, min(MOST, int(needed or NEEDED)))     # one only in the simple chain (floor=LIGHT)
     out = {"verdict": "no-answer", "author": author, "reviews": [], "why": "", "needed": needed}
     if not diff.strip():
         return dict(out, why="the AI's change could not be read (no diff)")
@@ -556,8 +556,9 @@ def prepare(repo, sha, out, api=gh_api, diff=ai_diff):
     simple = all(SIMPLE_CHAIN in ((c.get("commit") or {}).get("message") or "") for c in commits
                  if AUTOFIX_COMMIT.match((c.get("commit") or {}).get("message") or ""))
     request = {"sha": sha, "pr": pr["number"], "ref": pr["head"]["ref"], "author": author, "authors": everyone,
-               "files": files, "needed": LIGHT if simple else _tool("tier-b").needed_reviews(files),
-               "simple": simple}
+               "files": files, "needed": _tool("tier-b").needed_reviews(files)}
+    if simple:                          # AUTOMAT's simple chain: one review, not too strict (the owner, 2026-12-01)
+        request.update(needed=LIGHT, simple=True)
     (out / "request.json").write_text(json.dumps(request) + "\n", "utf-8")
     (out / "diff.patch").write_text(diff(sha, files), "utf-8")
     failure = failure_of(repo, run.group(1), api) if run else ""
@@ -630,12 +631,13 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
                 spend.account("OpenRouter", quota.read_account(spend.conf("OpenRouter"), key, opener,
                                                                REGISTRY.OPENROUTER_KEY_INFO))
         # never fewer reviewers than the files ask for, whatever the request says
-        needed = LIGHT if request.get("simple") is True else max(int(request.get("needed") or NEEDED),
-                                                                 _tool("tier-b").needed_reviews(request.get("files")
-                                                                                                or []))
+        needed = max(int(request.get("needed") or NEEDED), _tool("tier-b").needed_reviews(request.get("files") or []))
+        floor = NEEDED
+        if request.get("simple") is True:   # written by the prepare step from the commits' own lines, never an AI
+            needed = floor = LIGHT
         result = review((folder / "diff.patch").read_text("utf-8", "replace"),
                         (folder / "failure.md").read_text("utf-8", "replace"), request.get("author") or "",
-                        request.get("authors") or (), env, opener, needed=needed, spend=spend)
+                        request.get("authors") or (), env, opener, needed=needed, spend=spend, floor=floor)
         result.update(sha=request["sha"], pr=request["pr"], ref=request["ref"], files=request.get("files") or [])
         (folder / "result.json").write_text(json.dumps(result, ensure_ascii=True) + "\n", "utf-8")
         if spend is not None:
