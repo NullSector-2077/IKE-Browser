@@ -210,6 +210,49 @@
     "task": "rust"
    }
   ],
+  "automation/update/drill-python@984af0e809b2c7c2": [
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "tests-new: AttributeError: module 'secrets' has no attribute 'choice'; FAILED tests/test_review_fixes.py: :test_l9_a_generated_password_stays_out_of_clipboard_history - AssertionError: Traceback (most recent call last)",
+    "files": [
+     "ike/darkengine.py",
+     "ike/window.py"
+    ],
+    "model": "gemini-4-hydrogen",
+    "outcome": "tests-failed",
+    "provider": "Antigravity",
+    "sig": "984af0e809b2c7c2",
+    "summary": "I test sono falliti perch\u00e9 nell'ambiente di test mancavano colorsys.hls_to_rgb (usato dal motore scuro per calcolare i colori) e platform.python_version (usato nella finestra Informazioni su I.K.E.). Ho aggiunto un fallback in ike/darkengine.py per calcolare la conversione HLS-RG"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "tests-new: assert 'error' not in {'error': 'Traceback (most recent call last):\\n File \"/home/runner/work/_temp/copy/tests/harness.py\", line 43, in _st...ame__\"), name))\\nAttributeError: module \\'colorsys\\' has no attribute \\'hls_to_rgb\\'. Did you mean: \\'hsv_to_rgb\\'?\\n'}; FAILED tests/test_start_f",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "tests-failed",
+    "provider": "Groq",
+    "sig": "984af0e809b2c7c2",
+    "summary": "I test hanno fallito perch\u00e9 il modulo platform non espone python_version, causando AttributeError nella creazione della finestra About. Ho modificato _versions in ike/window.py per usare sys.version quando python_version non \u00e8 disponibile, aggiungendo un fallback sicuro. Ora le i"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "tests-new: AttributeError: module 'secrets' has no attribute 'choice'; FAILED tests/test_review_fixes.py: :test_l9_a_generated_password_stays_out_of_clipboard_history - AssertionError: Traceback (most recent call last)",
+    "files": [
+     "ike/darkengine.py",
+     "ike/window.py"
+    ],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "tests-failed",
+    "provider": "OpenRouter",
+    "sig": "984af0e809b2c7c2",
+    "summary": "Due errori nei test: 1) colorsys.hls_to_rgb non trovato nell'ambiente di test (Python 3.14 + shim), 2) platform.python_version non trovato per lo stesso motivo. Ho sostituito colorsys.hls_to_rgb con un'implementazione locale della conversione HLS\u2192RGB in darkengine.py e platform.p"
+   }
+  ],
   "automation/update/drill-qt@02d15dad7bb8a491": [
    {
     "attempt": 11,
@@ -1236,6 +1279,13 @@
    "date": "2026-12-02",
    "n": 1,
    "sig": "621589fc03b14d88",
+   "since": "2026-12-02"
+  },
+  "automation/update/drill-python": {
+   "at": "2026-12-02T02:33:39Z",
+   "date": "2026-12-02",
+   "n": 3,
+   "sig": "984af0e809b2c7c2",
    "since": "2026-12-02"
   },
   "automation/update/drill-qt": {

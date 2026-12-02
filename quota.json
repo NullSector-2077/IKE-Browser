@@ -599,8 +599,8 @@
        "tokens": 145286
       },
       "automation/update/drill-python": {
-       "requests": 9,
-       "tokens": 425541
+       "requests": 12,
+       "tokens": 646307
       },
       "automation/update/lists-2026-12-01": {
        "requests": 10,
@@ -613,8 +613,8 @@
        "tokens": 761840
       },
       "4": {
-       "requests": 21,
-       "tokens": 1025471
+       "requests": 24,
+       "tokens": 1246237
       }
      },
      "observed": {
@@ -622,13 +622,13 @@
        "at": 1796167008,
        "learned": true,
        "limit": 80,
-       "mark": 31,
+       "mark": 34,
        "window": "day"
       }
      },
-     "requests": 31,
+     "requests": 34,
      "spent": "",
-     "tokens": 1787311
+     "tokens": 2008077
     },
     "Groq": {
      "by": {
@@ -786,19 +786,23 @@
       "automation/bench/python-p1": {
        "requests": 5,
        "tokens": 23795
+      },
+      "automation/update/drill-python": {
+       "requests": 1,
+       "tokens": 4626
       }
      },
      "classes": {
       "4": {
-       "requests": 5,
-       "tokens": 23795
+       "requests": 6,
+       "tokens": 28421
       }
      },
      "observed": {
       "requests": {
        "at": 1796174176,
        "limit": 1000,
-       "mark": 5,
+       "mark": 6,
        "model": "openai/gpt-oss-20b",
        "remaining": 999,
        "reset": 87,
@@ -807,16 +811,16 @@
       "tokens": {
        "at": 1796174176,
        "limit": 8000,
-       "mark": 23795,
+       "mark": 28421,
        "model": "openai/gpt-oss-20b",
        "remaining": 3216,
        "reset": 36,
        "window": "minute"
       }
      },
-     "requests": 5,
+     "requests": 6,
      "spent": "",
-     "tokens": 23795
+     "tokens": 28421
     },
     "OpenRouter": {
      "account": "free",
@@ -824,24 +828,28 @@
       "automation/bench/python-p1": {
        "requests": 12,
        "tokens": 220205
+      },
+      "automation/update/drill-python": {
+       "requests": 1,
+       "tokens": 35923
       }
      },
      "classes": {
       "4": {
-       "requests": 12,
-       "tokens": 220205
+       "requests": 13,
+       "tokens": 256128
       }
      },
      "observed": {
       "requests": {
        "limit": 50,
-       "mark": 12,
+       "mark": 13,
        "window": "day"
       }
      },
-     "requests": 12,
+     "requests": 13,
      "spent": "",
-     "tokens": 220205
+     "tokens": 256128
     },
     "Z.AI": {
      "by": {
