@@ -10,10 +10,11 @@ item. The model suggestions on each step are only hints for whoever starts the s
 ## Where the last session stopped
 
 - Date: 2026-12-02
-- Agent: Codex
-- Last items finished: Steps G and F1, including the updated tests.
-- Half-done work: None.
-- Next action: Step F2, reserved for Claude.
+- Agent: Claude
+- Last items finished: review of Steps G and F1; F2 items 1-2 and 4 (runtime, models, catalog,
+  AUTOMAT and credits); `main` (1.1.40) merged into the branch.
+- Half-done work: the release `translate-engine-1` is not published yet (it waits for the owner's OK).
+- Next action: Step F2, reserved for Claude: publish the release, then the version and the pull request.
 
 ## Step A — hardware check and catalog (suggested: small "mini" model, low reasoning)
 
@@ -255,6 +256,19 @@ The runtime built without MKL (§6.1) and its workflow, the converted models pub
 hashes in the catalog, `components.json` and AUTOMAT, `tools/fix-guard.py`, `docs/THIRD-PARTY.md`,
 the version number, removal of `AGENTS.md` and of the study from the branch, the pull request to
 `main`. Agents other than Claude do not start this step.
+
+- [x] Runtime without MKL: `tools/build-translate-runtime.sh` (CTranslate2 4.9.1, oneDNN 3.1.1
+      static, CPU dispatch from SSE4.1, official SentencePiece 0.2.3 wheels), cp314 and cp315, about
+      11 MB each; tested with the real worker in its sandbox (`test_published_runtime_without_mkl`).
+- [x] Models: `tools/translate-models.py`, 20 tiny models (ar, ca, de, el, es, fr, it, nl, ru, tr,
+      zh to English; English to ca, de, el, es, fr, it, nl, ru, tr) and 2 base models (de-it, es-it);
+      the Korean tiny model is left out (no licence on its model card).
+- [x] Catalog filled for the release `translate-engine-1` (a pre-release, never "latest": the
+      update channel reads `releases/latest`).
+- [ ] Publish the release `translate-engine-1` (the owner's OK first).
+- [x] AUTOMAT: tiers in `tools/fix-guard.py` and `tools/automerge.py`, the inventory
+      (`tools/inventory.py`), `docs/THIRD-PARTY.md`, `docs/MAINTENANCE.md`, `docs/TESTING.md`.
+- [ ] Version number, removal of `AGENTS.md`, of the study and of this plan, pull request to `main`.
 
 ## Decisions taken during the work
 
