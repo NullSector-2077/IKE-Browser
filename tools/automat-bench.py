@@ -342,7 +342,8 @@ def youtube_error(workdir):
 def record_round(memory_path, quota_path, case_id, answers, verdicts, names, root=ROOT, component_=""):
     """Every provider's attempt of this round into AUTOMAT's memory (tools/automat-memory.py note, as the record of
     one attempt always was) and its use into the quota (tools/ai-quota.py merge): {"lines", "next"}. next is
-    "again" when nobody solved the case and somebody was asked (the next round starts at once), "" otherwise."""
+    "again" when somebody was asked (the next round starts at once: this case again, or the next one when it is
+    solved), "" when nobody could be asked."""
     lines, asked, solved_now = [], False, False
     component_ = component_ or component(case_id)       # a real failure's branch (tools/automat-fix.py), or the case's
     case_id = case_id or component_
@@ -382,7 +383,9 @@ def record_round(memory_path, quota_path, case_id, answers, verdicts, names, roo
                   str(memory_path), "--component", component_], Path(memory_path).parent)
         lines.append("%s: %s %s: %s %s" % (case_id, provider_ or name, model, verdict.get("verdict"),
                                            str(verdict.get("detail") or "")[:200]))
-    return {"lines": lines, "next": "again" if asked and not solved_now else ""}
+    # somebody answered: the next round at once, on this case again or, solved, on the next one (pick); nobody could
+    # be asked (the quotas, real work, a release): the hourly run tries again
+    return {"lines": lines, "next": "again" if asked else ""}
 
 
 def _last(out, limit=300):

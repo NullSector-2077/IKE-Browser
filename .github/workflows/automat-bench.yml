@@ -332,7 +332,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # not solved and somebody answered: the next round now (it reads what this one got wrong); nobody
+          # somebody answered: the next round now, on this case (it reads what this one got wrong) or, solved, on the
+          # next case; every case solved: pick finds none and nothing runs; nobody
           # could be asked (quotas, real work, a release): the hourly run tries again
           next=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("next", ""))' "$RUNNER_TEMP/round.json" 2> /dev/null || true)
           if [ "$next" = "again" ]; then
