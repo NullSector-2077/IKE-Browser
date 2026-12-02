@@ -101,7 +101,8 @@ def prepare(workdir, failure_path, component, memory, root=ROOT):
     # an AUTOMAT drill's branch (its marker): the drill's simulated release in this Python, as the test
     # environment installs it for the drill's own runs (.github/actions/ike-test-env); elsewhere nothing
     _tool("automat-drill", root).install_shim(workdir)
-    passed, output = bench.run_tests(workdir, tests, dict(os.environ, AUTOMAT_RAISED_NORMAL=str(normal)))
+    passed, whole = bench.run_tests(workdir, tests, dict(os.environ, AUTOMAT_RAISED_NORMAL=str(normal)), full=True)
+    output = whole[-bench.OUTPUT_TAIL:]          # what the AIs read; the errors are counted on the whole
     if passed:
         return {"ok": False, "flaky": True, "tests": tests,
                 "why": "the failing tests pass when run again: not a fault of the code (the run starts again)"}
@@ -116,7 +117,7 @@ def prepare(workdir, failure_path, component, memory, root=ROOT):
     (auto / "tests.txt").write_text("\n".join(tests) + "\n", "utf-8")
     # the errors these tests show now: an answer that removes one of them and adds none is progress (several errors
     # at once: one a round, each judged by what it takes away)
-    (auto / "errors.txt").write_text("".join(e + "\n" for e in sorted(errors_in(output))), "utf-8")
+    (auto / "errors.txt").write_text("".join(e + "\n" for e in sorted(errors_in(whole))), "utf-8")
     return _context(workdir, auto, root, {"ok": True, "flaky": False, "tests": tests, "signature": sig, "why": ""})
 
 
@@ -172,13 +173,14 @@ def judge(workdir, patch, root=ROOT, status=None):
         if code != 0:
             return "build", bench._last(out), files
     if tests:
-        passed, out = bench.run_tests(workdir, tests)
+        passed, whole = bench.run_tests(workdir, tests, full=True)
+        out = whole[-bench.OUTPUT_TAIL:]
         if not passed:
             try:
                 before = {e for e in (workdir / ".autofix" / "errors.txt").read_text("utf-8").splitlines() if e}
             except OSError:
                 before = set()
-            after = errors_in(out)
+            after = errors_in(whole)
             if after and after < before:                   # one error gone, nothing new: progress, if I.K.E. starts
                 ok, start = bench.run_tests(workdir, [STARTUP])
                 if ok:
