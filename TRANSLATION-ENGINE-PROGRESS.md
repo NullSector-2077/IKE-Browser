@@ -11,9 +11,9 @@ item. The model suggestions on each step are only hints for whoever starts the s
 
 - Date: 2026-12-02
 - Agent: Codex
-- Last item finished: Step A, including catalog validation and hardware tests.
+- Last item finished: Step B, including verified installs, safe wheel extraction and tests.
 - Half-done work: None committed.
-- Next action: Step B, verified downloads and installation.
+- Next action: Step C, worker protocol, inference and isolation.
 
 ## Step A — hardware check and catalog (suggested: small "mini" model, low reasoning)
 
@@ -42,17 +42,17 @@ New files: `ike/translatehw.py`, `ike/resources/translate-catalog.json`,
 
 New files: `ike/translatemodels.py`, `tests/test_local_translate_models.py`.
 
-- [ ] Data layout: `$XDG_DATA_HOME/ike-browser/translate/{runtime,models}/<id>/`; nothing written in a
+- [x] Data layout: `$XDG_DATA_HOME/ike-browser/translate/{runtime,models}/<id>/`; nothing written in a
       private window (the caller decides; the module never writes outside this folder).
-- [ ] Download of one catalog file with `urllib` (respecting the system proxy), streaming SHA-256 and size
+- [x] Download of one catalog file with `urllib` (respecting the system proxy), streaming SHA-256 and size
       check, size cap, timeout, into a temporary folder on the same filesystem; `fsync`; atomic
       `os.replace` of the whole folder; the old version kept until the new one is complete [§10].
-- [ ] Safe extraction of a runtime wheel (zip): only whitelisted members (`ctranslate2/*.py`,
+- [x] Safe extraction of a runtime wheel (zip): only whitelisted members (`ctranslate2/*.py`,
       `ctranslate2/_ext*.so`, `ctranslate2.libs/*`, `sentencepiece/*`, `sentencepiece.libs/*`), no absolute
       paths, no `..`, no symlinks, size caps [§5, §10].
-- [ ] List installed models and runtime, disk usage, remove a model (only inside the folder).
-- [ ] Progress and cancellation callbacks (the UI will use them later; no Qt in this module).
-- [ ] Tests with a local `http.server`: right hash, wrong hash, wrong size, interrupted download, zip with
+- [x] List installed models and runtime, disk usage, remove a model (only inside the folder).
+- [x] Progress and cancellation callbacks (the UI will use them later; no Qt in this module).
+- [x] Tests with a local `http.server`: right hash, wrong hash, wrong size, interrupted download, zip with
       `../`, symlink, extra files, cancellation; nothing left behind after a failure.
 
 ## Step C — the inference worker (suggested: main Codex model, high reasoning)
@@ -118,9 +118,12 @@ Agents other than Claude do not start this step.
 
 - 2026-12-02: Keep the bundled catalog empty until verified release assets are available. Choose the requested tier and newest revision within a direct route before considering an English pivot.
 
+- 2026-12-02: Catalog model IDs identify immutable revisions. Runtime directories are keyed by the verified wheel digest and Python tag. Incomplete installations can be replaced only after the new files are verified.
+
 ## Session log
 
 | Date | Agent | Items done | Checks run (and not run) |
 |---|---|---|---|
 | 2026-12-02 | Claude | Branch, AGENTS.md, this plan | — |
 | 2026-12-02 | Codex (session model, lightweight reasoning) | A: CPU support, catalog, routing and tests | Ruff passed. Translation tests: 18 passed. No earlier translation tests existed. |
+| 2026-12-02 | Codex (session model, delegated implementation) | B: download, verification, installation and storage | Ruff passed. Translation tests: 37 passed. External translation bar: 6 passed offscreen. Synthetic assets used. |
