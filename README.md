@@ -12,7 +12,7 @@ The interface, the protections, the password manager and the updater are
 I.K.E.'s own code (Python and Qt). Pages are drawn by Qt WebEngine, the
 Chromium engine, which Arch Linux provides and keeps up to date.
 
-**Version 1.1.40** - see [CHANGELOG.md](CHANGELOG.md).
+**Version 1.1.41** - see [CHANGELOG.md](CHANGELOG.md).
 
 ## What makes I.K.E. special
 
@@ -102,8 +102,9 @@ page text and selected text stay on your computer.
 The Translate panel lets you always translate a language or site, or stop
 being offered translations for a site. Automatic translation is off in
 private windows, where translation choices are kept for the window only.
-The engine and model downloads are pending publication for the experimental
-branch.
+The engine (11 MB, built without Intel MKL) and each language model (21 MB,
+79 MB for German and Spanish to Italian) come from I.K.E.'s own release and
+are checked against the hashes the signed update carries.
 
 ### Updates that arrive by themselves, maintained by AUTOMAT
 
@@ -144,7 +145,7 @@ Install a ready-made package from the
 [releases page](https://github.com/NullSector-2077/IKE-Browser/releases):
 
 ```bash
-sudo pacman -U ike-browser-1.1.40-1-x86_64.pkg.tar.zst
+sudo pacman -U ike-browser-1.1.41-1-x86_64.pkg.tar.zst
 ```
 
 or build it from a clone of this repository:

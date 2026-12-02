@@ -72,8 +72,8 @@ at the user's request.
 ## The I.K.E. Translation Engine (category 2, published by I.K.E.)
 
 Not in the package: the browser downloads them only when the user asks for a
-translation that needs them, from I.K.E.'s own GitHub release
-`translate-engine-1`, and checks each file against the sha256 that
+translation that needs them, from the GitHub release of the I.K.E. version
+that first named them (1.1.41: `v1.1.41`), and checks each file against the sha256 that
 `ike/resources/translate-catalog.json` carries in the signed update. As I.K.E.
 publishes these files itself, it passes on their licences: the texts are in
 `licenses/` (installed with the package) and on the release, and every model

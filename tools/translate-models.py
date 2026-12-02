@@ -6,10 +6,12 @@ pinned revision (the commit below, never "main"), converted to CTranslate2 with 
 published on I.K.E.'s own GitHub release. The browser then downloads it only when the user asks,
 checked against the sha256 that ike/resources/translate-catalog.json carries in the signed update.
 
-    tools/translate-models.py OUT_DIR --release TAG [--only ID ...]
+    tools/translate-models.py OUT_DIR --release TAG [--runtime DIR] [--only ID ...]
 
-writes OUT_DIR/<asset> for every file of every model, and OUT_DIR/catalog-models.json: the
-"models" list of the catalog, with the release's download addresses, sizes and hashes.
+writes OUT_DIR/<asset> for every file of every model, and OUT_DIR/translate-catalog.json: the
+catalog, with the release's download addresses, sizes and hashes of the models and, with --runtime,
+of the runtime archives tools/build-translate-runtime.sh wrote in DIR (copied to OUT_DIR too).
+That file goes to ike/resources/translate-catalog.json once the release is published.
 
 Needs (only here, never in the browser): ctranslate2==4.9.1, sentencepiece, numpy, PyYAML; the
 two "base" models also need torch and transformers (ct2-transformers-converter). Run it by hand:
@@ -63,6 +65,8 @@ BASE = {
     "es-it": ("opus-mt-es-it", "fceafc8047ea894bc73639e43638677ce8084ee4"),
 }
 VERSION = 1
+RUNTIME_LICENCE = ("CTranslate2 4.9.1 (MIT), oneDNN 3.1.1 (Apache-2.0), SentencePiece 0.2.3 (Apache-2.0), "
+                   "GCC's libgomp (GPL-3.0 with the GCC Runtime Library Exception)")
 
 
 def fetch(repo, revision, name, target, attempts=4):
@@ -130,6 +134,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("out", type=Path)
     parser.add_argument("--release", required=True, help="the GitHub release tag the files are published on")
+    parser.add_argument("--runtime", type=Path, help="the folder of tools/build-translate-runtime.sh's archives")
     parser.add_argument("--only", nargs="*", default=None, help="model ids such as en-it/tiny@1")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
@@ -158,7 +163,16 @@ def main():
                            "licence": LICENCE, "attribution": ATTRIBUTION % repo,
                            "source_revision": "huggingface.co/Helsinki-NLP/%s@%s" % (repo, revision)})
             print(model_id, sum(f["size"] for f in files) // (1 << 20), "MB")
-    (args.out / "catalog-models.json").write_text(json.dumps(models, indent=1) + "\n", "utf-8")
+    runtime = {}
+    for archive in sorted(args.runtime.glob("ike-translate-runtime-*-cp*.zip")) if args.runtime else ():
+        tag = archive.stem.rsplit("-", 1)[1]
+        if archive.parent.resolve() != args.out.resolve():
+            shutil.copy(archive, args.out / archive.name)
+        runtime[tag] = {"url": "https://github.com/%s/releases/download/%s/%s" % (REPOSITORY, args.release, archive.name),
+                        "sha256": digest(archive), "size": archive.stat().st_size, "licence": RUNTIME_LICENCE}
+    catalog = {"version": 1, "runtime": runtime, "models": models}
+    (args.out / "translate-catalog.json").write_text(json.dumps(catalog, indent=1, ensure_ascii=False) + "\n",
+                                                     "utf-8")
 
 
 if __name__ == "__main__":
