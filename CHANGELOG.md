@@ -2,6 +2,23 @@
 
 ## 1.1.40
 
+- **Cover Your Tracks says "randomized fingerprint" again at Kontrol and
+  Maximum**. It wants four values of five (audio, canvas, WebGL, plugins,
+  cores) that differ between two sites. Audio, canvas and WebGL always did;
+  the plugins never did: Cover Your Tracks sorts the plugins' texts before it
+  compares them (`identify_plugins`: `plist.sort()`), so 1.1.30's order of the
+  site's own gave the same value on every site, and I.K.E.'s own test, which
+  did not sort, did not see it. The cores differ only where the computer has
+  8 or more (4 or 8 per site), so on a computer of 4 cores it said "unique".
+  Now each of Chrome's five PDF viewers lists its two types (application/pdf,
+  text/pdf) in an order of the site's own too: the same entries and types,
+  a sorted text that differs between two sites 31 times in 32. A page sees
+  them as the engine's own (the same plugin at every read, `item()`,
+  `namedItem()`, a type's `enabledPlugin`), checked against the shield off.
+  Balanced keeps its two invented entries (`ike/resources/fingerprint.js`
+  `swappedPlugin`; tests/test_cover_your_tracks.py, which now compares the
+  plugins sorted as Cover Your Tracks does, on six sites).
+
 ### Lighter at Kontrol and Maximum: fewer font masks
 
 At Kontrol and Maximum fingerprint.js puts a blank "mask" in every document

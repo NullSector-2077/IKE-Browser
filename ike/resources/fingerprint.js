@@ -1187,6 +1187,9 @@
   // on them and on the list (fingerprinting audit, M-6). No method of the
   // page's is used to make them (audit, H-A).
   var PLUGIN_VIEWS = hardMap(), PLUGIN_FAKES = hardMap(), NONE = {};
+  // 1.1.40: one engine plugin seen with its two types in the other order
+  // (view -> its real plugin; real plugin -> its view)
+  var PLUGIN_SWAPS = hardMap(), PLUGIN_SWAPPED = hardMap();
   var R_GET = Reflect.get, R_HAS = Reflect.has, O_CREATE = Object.create, R_OWNKEYS = Reflect.ownKeys;
   var R_GOPD = Reflect.getOwnPropertyDescriptor, R_CONSTRUCT = Reflect.construct;
   var CAPS = { b: 'B', c: 'C', d: 'D', f: 'F', g: 'G', h: 'H', j: 'J', k: 'K', l: 'L', m: 'M', n: 'N', p: 'P',
@@ -1209,16 +1212,50 @@
   // site's own (another on every site and in every session), so the list still
   // differs between two sites, as Cover Your Tracks checks ("randomized"),
   // and holds nothing Chrome does not have.
+  //
+  // 1.1.40 (the owner's choice): the order alone never counted. Cover Your
+  // Tracks sorts the plugins' texts before it compares two sites
+  // (identify_plugins: plist.sort()), so Kontrol and Maximum gave the same
+  // value on both sites. Each of the engine's plugins now lists its two types
+  // (application/pdf, text/pdf) in an order of the site's own too: the same
+  // five entries and types, a sorted text that differs between two sites 31
+  // times in 32. One per realm and plugin, so plugins[0] === plugins[0] and
+  // a type's enabledPlugin is the plugin the page sees.
+  function swappedPlugin(w, p, swap) {
+    if (!swap || p === null || typeof p !== 'object') return p;
+    var v = PLUGIN_SWAPPED.get(p);
+    if (v) return v;
+    if (R_GET(p, 'length', p) !== 2) return p;          // Chrome's have two types each
+    var at = function (k) { return R_GET(p, k < 2 ? '' + (1 - k) : '' + k, p); };
+    v = new w.Proxy(p, {
+      get: function (t, prop) {
+        if (typeof prop === 'string' && isIndex(prop)) return at(+prop);
+        return R_GET(t, prop, t);
+      },
+      getOwnPropertyDescriptor: function (t, prop) {
+        var d = R_GOPD(t, prop);
+        if (d && typeof prop === 'string' && isIndex(prop) && 'value' in d) d.value = at(+prop);
+        return d;
+      }
+    });
+    PLUGIN_SWAPS.set(v, p);
+    PLUGIN_SWAPPED.set(p, v);
+    return v;
+  }
   function pluginList(w, real, PA, invent) {
     var next = rng(seed ^ 0x51ed27), fakes = { __proto__: null, length: invent ? 2 : 0 }, n = RAPPLY(PA.len, real, []);
     var proto = w.Plugin ? w.Plugin.prototype : w.Object.prototype;
-    var order = [], j, t;
+    var order = [], swaps = [], j, t;
     for (j = 0; j < n; j++) put(order, j, j);
     if (!invent) {
       for (j = n - 1; j > 0; j--) {          // a shuffle of the site's own
         var r = next() % (j + 1);
         t = order[j]; order[j] = order[r]; order[r] = t;
       }
+      // the two types' order, one bit per engine plugin (its place in the
+      // engine's own list), from a number of its own
+      var bits = rng(seed ^ 0x3a9c4d)();
+      for (j = 0; j < n; j++) put(swaps, j, ((bits >>> (j % 32)) & 1) === 1);
     }
     for (var i = 0; i < fakes.length; i++) {
       var f = O_CREATE(proto);
@@ -1228,10 +1265,13 @@
     }
     var info = {
       real: real, n: n + fakes.length,
-      at: function (k) { return k < n ? real[order[k]] : fakes[k - n]; },
+      at: function (k) { return k < n ? swappedPlugin(w, real[order[k]], swaps[order[k]]) : fakes[k - n]; },
       named: function (name) {
         var r = RAPPLY(PA.named, real, [name]);
-        if (r) return r;
+        if (r) {
+          for (var q = 0; q < n; q++) if (real[q] === r) return swappedPlugin(w, r, swaps[q]);
+          return r;
+        }
         for (var k = 0; k < fakes.length; k++) if (PLUGIN_FAKES.get(fakes[k]).name === name) return fakes[k];
         return null;
       }
@@ -1281,7 +1321,12 @@
       var d = proto && GOPD(proto, name);
       if (!d || !d.get) return;
       var orig = d.get;
-      d.get = accessor(name, function () { var r = pick(this); return r !== NONE ? r : RAPPLY(orig, this, []); }, orig);
+      d.get = accessor(name, function () {
+        var r = pick(this, orig);
+        if (r !== NONE) return r;
+        var sw = PLUGIN_SWAPS.get(this);      // a plugin seen with its types swapped
+        return RAPPLY(orig, sw || this, []);
+      }, orig);
       try { Object.defineProperty(proto, name, d); } catch (e) {}
     }
     answer(PAP, 'length', function (me) { var i = PLUGIN_VIEWS.get(me); return i ? i.n : NONE; });
@@ -1307,8 +1352,21 @@
     });
     ['item', 'namedItem'].forEach(function (k) {
       wrap(PP, k, function (orig) {
-        return function () { return PLUGIN_FAKES.get(this) && arguments.length ? null : RAPPLY(orig, this, arguments); };
+        return function () {
+          if (PLUGIN_FAKES.get(this) && arguments.length) return null;
+          var sw = PLUGIN_SWAPS.get(this);
+          if (!sw) return RAPPLY(orig, this, arguments);
+          if (k === 'namedItem' || !arguments.length) return RAPPLY(orig, sw, arguments);
+          var i = arguments[0] >>> 0;
+          return RAPPLY(orig, sw, [i < 2 ? 1 - i : i]);
+        };
       });
+    });
+    // a type's plugin is the one the page sees (1.1.40)
+    var MTP = w.MimeType && w.MimeType.prototype;
+    answer(MTP, 'enabledPlugin', function (me, orig) {
+      var r = RAPPLY(orig, me, []), v = r && PLUGIN_SWAPPED.get(r);
+      return v || r;
     });
   }
 
