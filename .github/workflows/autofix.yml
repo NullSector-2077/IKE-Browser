@@ -372,26 +372,21 @@ jobs:
           path: ${{ runner.temp }}/failure/
           if-no-files-found: error
           retention-days: 7
-      # AUTOMAT's simple chain (the owner, 2026-12-01; tools/automat-chain.json): a failure of the tests on a branch
-      # it takes, with failing tests named, goes to automat-fix.yml (every free AI at once, a quick check, the
-      # next round at once) instead of the jobs fix, guard, try and publish below
+      # AUTOMAT's simple chain (the owner, 2026-12-01; tools/automat-chain.json): a failure on a branch it takes
+      # (since 2026-12-02 every branch of the automation, a builder's too, failing tests named or not) goes to
+      # automat-fix.yml (every free AI at once, a quick check, the next round at once) instead of the jobs fix,
+      # guard, try and publish below
       - name: The chain
         id: chain
-        if: steps.plan.outputs.action == 'fix' && steps.plan.outputs.adopt == '' && steps.plan.outputs.mode == ''
+        if: steps.plan.outputs.action == 'fix' && steps.plan.outputs.adopt == '' && steps.plan.outputs.mode != 'lists'
         env:
           PUSH_BRANCH: ${{ steps.plan.outputs.push_branch }}
-          KIND: ${{ steps.plan.outputs.kind }}
         run: |
-          chain=$(python3 -I - "$PUSH_BRANCH" "$KIND" "$RUNNER_TEMP/failure/failure.md" <<'PY'
-          import importlib.util, json, sys
-          branch, kind, failure = sys.argv[1], sys.argv[2], sys.argv[3]
+          # every failure of the automation's branches, a failing test named or not (a build, a builder)
+          chain=$(python3 -I - "$PUSH_BRANCH" <<'PY'
+          import json, sys
           prefixes = json.load(open("tools/automat-chain.json")).get("simple") or []
-          spec = importlib.util.spec_from_file_location("fix", "tools/automat-fix.py")
-          fix = importlib.util.module_from_spec(spec)
-          spec.loader.exec_module(fix)
-          tests = fix.failing(open(failure, encoding="utf-8", errors="replace").read())
-          ok = kind != "builder" and any(branch.startswith(p) for p in prefixes) and tests
-          print("simple" if ok else "")
+          print("simple" if any(sys.argv[1].startswith(p) for p in prefixes) else "")
           PY
           )
           echo "chain=$chain" >> "$GITHUB_OUTPUT"
@@ -1863,7 +1858,8 @@ jobs:
           KIND: ${{ needs.plan.outputs.kind }}
           ATTEMPT: ${{ needs.plan.outputs.attempt }}
         run: |
-          failed="${WORK#run/}"
+          # the failed run (a builder's work names none: this run, whose artifact holds the failure)
+          case "$WORK" in run/*) failed="${WORK#run/}" ;; *) failed="$GITHUB_RUN_ID" ;; esac
           gh workflow run automat-fix.yml --ref main -f source_run="$GITHUB_RUN_ID" -f failed_run="$failed" \
               -f checkout="$CHECKOUT" -f push_branch="$PUSH_BRANCH" -f push_tip="$PUSH_TIP" -f workflow="$WORKFLOW" \
               -f kind="$KIND" -f attempt="$ATTEMPT" -f round=1

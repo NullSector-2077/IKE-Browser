@@ -880,14 +880,19 @@ tested again, and when everything is green it goes to main. Multiple errors, mul
 judge; a review, not too strict."
 
 1. **Find and isolate.** A failure of the tests goes to the plan (`tools/autofix-plan.py`: which branch, the
-   failure). On a branch of the simple chain (`tools/automat-chain.json`) with failing tests named, the plan
-   hands it to `automat-fix.yml`. There the failing tests run again on the branch: when they pass now the
-   failure was not the code's (the failed run starts again, no AI); otherwise AUTOMAT's watch names where each
-   error happened, and `tools/autofix-context.py` gives the code there with the lines around it.
+   failure). On a branch of the simple chain (`tools/automat-chain.json`) the plan hands it to
+   `automat-fix.yml`. There the failing tests run again on the branch: when they pass now the failure was not
+   the code's (the failed run starts again, no AI); otherwise AUTOMAT's watch names where each error happened,
+   and `tools/autofix-context.py` gives the code there with the lines around it. A failure that names no test (a
+   build, a compiler, a builder that refused a new upstream version) is given as its log says it, with the code
+   the log points at.
 2. **Every free AI at once.** One job per provider (`tools/autofix-reserve.py --simple`), each with the failure,
    the code and AUTOMAT's memory of what was already tried and failed (never to be repeated).
 3. **The quick check.** Each answer on its own copy, with no key: AUTOMAT's simple rules
-   (`tools/automat-rules.py`), ruff, the failing tests, I.K.E.'s start (`tools/automat-fix.py judge`).
+   (`tools/automat-rules.py`), ruff, the failing tests, I.K.E.'s start (`tools/automat-fix.py judge`). With no
+   test named: the rules, ruff, the engine's wrapper compiled (`cargo check`) when it changed, I.K.E.'s start;
+   such an answer ("untested") is taken only when no answer solved or took an error away, and the whole run on
+   the branch judges it.
 4. **Decide.** Every answer goes to AUTOMAT's memory. The first answer that passed is committed
    (`autofix: attempt ...`, with the line "Chain: AUTOMAT's simple chain") and pushed to the branch, whose whole
    tests then run. Nobody solved it: the next round starts at once, and the AIs read what the others got wrong.
@@ -902,14 +907,15 @@ wrapper of the ad-blocking engine, `ike_boot.py`, `launcher/`), the sandbox incl
 it. Never the tests (the judge), the workflows and AUTOMAT's tools (the referee), the signing and update channel
 (`ike/updater.py`, `ike/__init__.py`, `ike/extensions.py`), or what comes from others or is generated (the lists,
 the bundled scriptlets and icons, the engine's Cargo files): those are updated whole and I.K.E.'s code adapts.
-YouTube's ad blocking only when AUTOMAT's watch found the error there, and a small change (30 lines). A plain
+One tool is I.K.E.'s own code adapting to others' code, the builder of uBlock Origin's scriptlets
+(`tools/build-ubo-scriptlets.mjs`): only the path of the library it imports may change
+(`tools/builder-anchor.py`), never another line. YouTube's ad blocking only when AUTOMAT's watch found the error there, and a small change (30 lines). A plain
 patch: it applies, no file added, removed or renamed, nothing binary, no key, at most 8 files and 300 lines.
 
 It started on the drill's branches (`automation/update/drill-*`) and, since 2026-12-02 (the owner's decision: the
 old automatic fix never repaired anything by itself, the simple chain did on its first night), takes every branch
-of the automation, `main`'s fix and the security fixes included (`tools/automat-chain.json`). Only the builders'
-re-anchoring stays out: it changes a tool, which AUTOMAT's rules never let an AI change. The old fix's jobs are
-removed step by step. Under the same rules ten real faults of November
+of the automation, `main`'s fix, the security fixes and the builders' re-anchoring included, failing tests named
+or not (`tools/automat-chain.json`). The old fix's jobs are removed step by step. Under the same rules ten real faults of November
 (fixes on `main` whose own tests fail before them) can be repaired; under the old ones one could. They are cases
 of the replay bench (`tools/automat-bench.json`), whose rounds are the same: every free AI at once, the next
 round at once when nobody solved it.

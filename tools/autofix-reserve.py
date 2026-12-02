@@ -146,7 +146,8 @@ AUTO_RULES = (
 SIMPLE = {"on": False, "youtube": False}
 SIMPLE_ROOTS = ("ike/", "ike-adblock/src/", "vendor/adblock/__init__.py", "ike_boot.py", "launcher/")
 SIMPLE_RULES = (
-    "\n\nThe tests are the judge of this fix, so never change a test, a workflow or a tool under tools/, nor "
+    "\n\nThe tests are the judge of this fix, so never change a test, a workflow or a tool under tools/ (of "
+    "tools/build-ubo-scriptlets.mjs only the path of the library it imports), nor "
     "ike/updater.py, ike/__init__.py or ike/extensions.py; what comes from others (the lists, the bundled "
     "scriptlets and icons) is never edited: adapt I.K.E.'s own code to it. Any other file of I.K.E.'s code may "
     "change. Keep the change small and to the point of the error.\n")
