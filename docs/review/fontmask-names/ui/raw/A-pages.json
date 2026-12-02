@@ -1,0 +1,352 @@
+{
+ "arabic": {
+  "canvasWidth": 87.45,
+  "chars": 7,
+  "missing": 0,
+  "tofuWidth": 963.27,
+  "width": 87.45
+ },
+ "armenian": {
+  "canvasWidth": 143.89,
+  "chars": 7,
+  "missing": 0,
+  "tofuWidth": 963.27,
+  "width": 143.89
+ },
+ "balinese": {
+  "canvasWidth": 76.9,
+  "chars": 3,
+  "missing": 0,
+  "tofuWidth": 412.83,
+  "width": 76.91
+ },
+ "bengali": {
+  "canvasWidth": 73.5,
+  "chars": 5,
+  "missing": 0,
+  "tofuWidth": 688.05,
+  "width": 73.52
+ },
+ "brahmi": {
+  "canvasWidth": 56.77,
+  "chars": 3,
+  "missing": 0,
+  "tofuWidth": 412.83,
+  "width": 56.78
+ },
+ "cherokee": {
+  "canvasWidth": 82.11,
+  "chars": 3,
+  "missing": 0,
+  "tofuWidth": 412.83,
+  "width": 82.13
+ },
+ "chinese": {
+  "canvasWidth": 128,
+  "chars": 4,
+  "missing": 0,
+  "tofuWidth": 550.44,
+  "width": 128.02
+ },
+ "coptic": {
+  "canvasWidth": 57.82,
+  "chars": 3,
+  "missing": 0,
+  "tofuWidth": 412.83,
+  "width": 57.83
+ },
+ "cuneiform": {
+  "canvasWidth": 93.41,
+  "chars": 3,
+  "missing": 0,
+  "tofuWidth": 412.83,
+  "width": 93.42
+ },
+ "cyrillic": {
+  "canvasWidth": 118.73,
+  "chars": 7,
+  "missing": 0,
+  "tofuWidth": 963.27,
+  "width": 118.73
+ },
+ "devanagari": {
+  "canvasWidth": 60.45,
+  "chars": 6,
+  "missing": 0,
+  "tofuWidth": 825.66,
+  "width": 60.45
+ },
+ "emoji": {
+  "canvasWidth": 119.77,
+  "chars": 3,
+  "missing": 0,
+  "tofuWidth": 412.83,
+  "width": 119.77
+ },
+ "ethiopic": {
+  "canvasWidth": 64.29,
+  "chars": 3,
+  "missing": 0,
+  "tofuWidth": 412.83,
+  "width": 64.3
+ },
+ "georgian": {
+  "canvasWidth": 151.09,
+  "chars": 7,
+  "missing": 0,
+  "tofuWidth": 963.27,
+  "width": 151.09
+ },
+ "glagolitic": {
+  "canvasWidth": 87.26,
+  "chars": 3,
+  "missing": 0,
+  "tofuWidth": 412.83,
+  "width": 87.27
+ },
+ "gothic": {
+  "canvasWidth": 56.45,
+  "chars": 3,
+  "missing": 0,
+  "tofuWidth": 412.83,
+  "width": 56.45
+ },
+ "greek": {
+  "canvasWidth": 128.36,
+  "chars": 8,
+  "missing": 0,
+  "tofuWidth": 1100.88,
+  "width": 128.36
+ },
+ "gujarati": {
+  "canvasWidth": 96.74,
+  "chars": 7,
+  "missing": 0,
+  "tofuWidth": 963.27,
+  "width": 96.75
+ },
+ "gurmukhi": {
+  "canvasWidth": 73.82,
+  "chars": 6,
+  "missing": 0,
+  "tofuWidth": 825.66,
+  "width": 73.83
+ },
+ "hebrew": {
+  "canvasWidth": 84.64,
+  "chars": 5,
+  "missing": 0,
+  "tofuWidth": 688.05,
+  "width": 84.64
+ },
+ "hieroglyphs": {
+  "canvasWidth": 90.34,
+  "chars": 3,
+  "missing": 0,
+  "tofuWidth": 412.83,
+  "width": 90.34
+ },
+ "japanese": {
+  "canvasWidth": 224,
+  "chars": 7,
+  "missing": 0,
+  "tofuWidth": 963.27,
+  "width": 224.02
+ },
+ "javanese": {
+  "canvasWidth": 62.66,
+  "chars": 2,
+  "missing": 0,
+  "tofuWidth": 275.22,
+  "width": 62.66
+ },
+ "kannada": {
+  "canvasWidth": 69.06,
+  "chars": 5,
+  "missing": 0,
+  "tofuWidth": 688.05,
+  "width": 69.06
+ },
+ "khmer": {
+  "canvasWidth": 107.2,
+  "chars": 9,
+  "missing": 0,
+  "tofuWidth": 1238.48,
+  "width": 107.2
+ },
+ "korean": {
+  "canvasWidth": 88.32,
+  "chars": 3,
+  "missing": 0,
+  "tofuWidth": 412.83,
+  "width": 88.33
+ },
+ "lao": {
+  "canvasWidth": 137.23,
+  "chars": 7,
+  "missing": 0,
+  "tofuWidth": 963.27,
+  "width": 137.23
+ },
+ "latin": {
+  "canvasWidth": 164.8,
+  "chars": 11,
+  "missing": 0,
+  "tofuWidth": 1513.7,
+  "width": 164.8
+ },
+ "linearb": {
+  "canvasWidth": 65.06,
+  "chars": 3,
+  "missing": 0,
+  "tofuWidth": 412.83,
+  "width": 65.06
+ },
+ "malayalam": {
+  "canvasWidth": 137.54,
+  "chars": 6,
+  "missing": 0,
+  "tofuWidth": 825.66,
+  "width": 137.55
+ },
+ "math": {
+  "canvasWidth": 101.02,
+  "chars": 5,
+  "missing": 0,
+  "tofuWidth": 688.05,
+  "width": 101.02
+ },
+ "mongolian": {
+  "canvasWidth": 101.22,
+  "chars": 6,
+  "missing": 0,
+  "tofuWidth": 825.66,
+  "width": 101.22
+ },
+ "myanmar": {
+  "canvasWidth": 184.54,
+  "chars": 10,
+  "missing": 0,
+  "tofuWidth": 1376.09,
+  "width": 184.55
+ },
+ "nko": {
+  "canvasWidth": 64.39,
+  "chars": 3,
+  "missing": 0,
+  "tofuWidth": 412.83,
+  "width": 64.39
+ },
+ "ogham": {
+  "canvasWidth": 68.34,
+  "chars": 3,
+  "missing": 0,
+  "tofuWidth": 412.83,
+  "width": 68.34
+ },
+ "olchiki": {
+  "canvasWidth": 39.46,
+  "chars": 2,
+  "missing": 0,
+  "tofuWidth": 275.22,
+  "width": 39.47
+ },
+ "oriya": {
+  "canvasWidth": 74.5,
+  "chars": 5,
+  "missing": 0,
+  "tofuWidth": 688.05,
+  "width": 74.5
+ },
+ "phoenician": {
+  "canvasWidth": 64.7,
+  "chars": 3,
+  "missing": 0,
+  "tofuWidth": 412.83,
+  "width": 64.72
+ },
+ "runic": {
+  "canvasWidth": 99.87,
+  "chars": 6,
+  "missing": 0,
+  "tofuWidth": 825.66,
+  "width": 99.88
+ },
+ "sinhala": {
+  "canvasWidth": 102.08,
+  "chars": 5,
+  "missing": 0,
+  "tofuWidth": 688.05,
+  "width": 102.09
+ },
+ "symbols": {
+  "canvasWidth": 84.19,
+  "chars": 3,
+  "missing": 0,
+  "tofuWidth": 412.83,
+  "width": 84.19
+ },
+ "syriac": {
+  "canvasWidth": 90.75,
+  "chars": 6,
+  "missing": 0,
+  "tofuWidth": 825.66,
+  "width": 90.77
+ },
+ "tamil": {
+  "canvasWidth": 89.7,
+  "chars": 5,
+  "missing": 0,
+  "tofuWidth": 688.05,
+  "width": 89.7
+ },
+ "telugu": {
+  "canvasWidth": 88.38,
+  "chars": 6,
+  "missing": 0,
+  "tofuWidth": 825.66,
+  "width": 88.39
+ },
+ "thaana": {
+  "canvasWidth": 40.1,
+  "chars": 6,
+  "missing": 0,
+  "tofuWidth": 825.66,
+  "width": 40.11
+ },
+ "thai": {
+  "canvasWidth": 113.98,
+  "chars": 7,
+  "missing": 0,
+  "tofuWidth": 963.27,
+  "width": 113.98
+ },
+ "tibetan": {
+  "canvasWidth": 85.89,
+  "chars": 7,
+  "missing": 0,
+  "tofuWidth": 963.27,
+  "width": 85.89
+ },
+ "tifinagh": {
+  "canvasWidth": 179.86,
+  "chars": 8,
+  "missing": 0,
+  "tofuWidth": 1100.88,
+  "width": 179.86
+ },
+ "ucas": {
+  "canvasWidth": 122.83,
+  "chars": 6,
+  "missing": 0,
+  "tofuWidth": 825.66,
+  "width": 122.83
+ },
+ "vai": {
+  "canvasWidth": 50.72,
+  "chars": 2,
+  "missing": 0,
+  "tofuWidth": 275.22,
+  "width": 50.73
+ }
+}
