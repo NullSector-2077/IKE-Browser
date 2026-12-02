@@ -92,18 +92,20 @@ absolute numbers are only for comparing the rows):
 
 | Mode | Load of the engine's page | Load of another site's page | Processor per load | Memory (PSS, all processes) |
 |---|---|---|---|---|
-| light, theme off | 94.1 ms | 90.4 ms | 260 ms | 362.6 MB |
-| light, theme on | 102.6 ms | 87.0 ms | 270 ms | 364.1 MB |
-| dark (Dark Engine), theme off | 118.0 ms | 115.0 ms | 290 ms | 372.2 MB |
-| dark (Dark Engine), theme on | 123.8 ms | 111.3 ms | 300 ms | 373.6 MB |
+| light, theme off | 90.9 ms | 88.0 ms | 260 ms | 365.5 MB |
+| light, theme on | 105.4 ms | 89.4 ms | 280 ms | 369.1 MB |
+| dark (Dark Engine), theme off | 115.0 ms | 114.3 ms | 300 ms | 373.5 MB |
+| dark (Dark Engine), theme on | 125.8 ms | 111.9 ms | 310 ms | 374.6 MB |
 
-On the engine's page: about 6-9 ms more per load (the sheet given to a page of
-1,400 elements and its styles worked out once more), processor time within one
-step of the system's clock (10 ms), 1.5 MB more memory. On another site: no
-cost (its differences are noise in both directions: nothing runs there). At
-rest: the same in every mode (no timer or observer; the machine's own rest
-level, about 12 % of one core in this offscreen container, does not change).
-A dark page costs more with or without the theme: that is the Dark Engine.
+With Breeze's shapes (the second measure; the first, colours only: +6 to +9 ms,
++10 ms of processor, +1.5 MB). On the engine's page: about 8-15 ms more per
+load (the runs of one mode differ by up to 7 ms: the sheet given to a page of
+1,400 elements, its styles worked out once more, the frames drawn), 10-20 ms of
+processor (one or two steps of the system's clock), 1-4 MB more memory. On
+another site: no cost (its differences are noise in both directions: nothing
+runs there). At rest: the same in every mode (no timer or observer; the
+machine's own rest level, about 12 % of one core in this offscreen container,
+does not change). A dark page costs more with or without the theme: that is the Dark Engine.
 
 ## Tests
 

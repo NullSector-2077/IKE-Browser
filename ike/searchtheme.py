@@ -36,18 +36,21 @@ PALETTES = {
     False: {
         "bg": "#eff0f1", "surface": "#fcfcfc", "raised": "#ffffff", "text": "#232629",
         "muted": "#5c6670", "border": "#c5cbd0", "accent": "#1d6fa5", "hover": "#dbeaf5",
-        "visited": "#7a4ea8", "scheme": "light",
+        "visited": "#7a4ea8", "scheme": "light", "focus": "#1d6fa5",
     },
     True: {
         "bg": "#1b1e20", "surface": "#232629", "raised": "#2a2e32", "text": "#eff0f1",
         "muted": "#a3adb5", "border": "#3e464c", "accent": "#3daee9", "hover": "#2c3e4c",
-        "visited": "#c4a7e7", "scheme": "dark",
+        "visited": "#c4a7e7", "scheme": "dark", "focus": "#7f8c95",
     },
 }
 
 # What every page of an engine gets (not YouTube's, scoped to its results): the
 # page, its text, the selection and the keyboard's focus ring.
-COMMON = """
+# Light: the page, its text, the selection and the focus ring in Breeze's colours.
+# Dark (the owner, after the previews): the colours stay those of I.K.E.'s dark
+# mode (the Dark Engine or the engine's own); the theme gives the shapes only.
+COMMON_COLOURS = """
 html:root { color-scheme: $scheme; }
 html:root, html:root > body { background-color: $bg !important; color: $text !important; }
 html:root ::selection { background-color: $accent; color: $bg; }
@@ -55,62 +58,82 @@ html:root :is(a, button, select, [role='button'], [role='tab']):focus-visible {
   outline: 2px solid $accent !important; outline-offset: 1px; }
 html:root :is(input, textarea)::placeholder { color: $muted !important; }
 """
-FOCUSED = "box-shadow: inset 0 0 0 1px $accent !important; border-color: $accent !important;"
+# KDE's shapes for what every engine has (both palettes): buttons, chips, tabs and
+# options 5 px, fields 6 px, menus and dialogs 5 px; switches, radio buttons and
+# pictures (avatars) keep their round shape, as in KDE.
+NOT_ROUND = (":not([role='switch'], [role='radio'], [role='checkbox'], [aria-checked], input[type='radio'],"
+             " input[type='checkbox'], [class*='switch' i], [class*='toggle' i], [class*='avatar' i],"
+             " [class*='radio' i], img, svg, video)")
+COMMON_SHAPES = (
+    # :where: below every engine's own rules, which come after
+    "%(s)s :where(:is(button, [role='button'], [role='tab'], [role='option'], [role='menuitem'],"
+    " a[class*='button' i], a[class*='btn' i], [class*='chip' i], [class*='pill' i])" + NOT_ROUND + ")"
+    " { border-radius: 5px !important; }\n"
+    "%(s)s :where(input[type='search'], input[type='text'], input:not([type]), textarea, select, [role='search'],"
+    " [role='searchbox'], [role='combobox']) { border-radius: 6px !important; }\n"
+    "%(s)s :where([role='dialog'], [role='menu'], [role='listbox']) { border-radius: 5px !important; }")
+FOCUSED = "box-shadow: inset 0 0 0 1px $focus !important; border-color: $focus !important;"
 
-# What a role looks like; an engine lists its own selectors for each role.
-# Colours and borders only: no size, space, position, display or order.
+# What a role looks like, in colours (light only) and in shape (both); an engine
+# lists its own selectors for each role. No size, space, position, display or order.
 FRAME = "box-shadow: inset 0 0 0 1px $border !important;"     # Breeze's 1 px frame, drawn inside: no size change
 ROLES = {
-    "page": "background-color: $bg !important; color: $text !important;",
-    "clear": "background-color: transparent !important;",
-    "bar": "background-color: $surface !important; color: $text !important; border-color: $border !important;"
-           " border-radius: 0 !important; box-shadow: none !important;",
-    "field": "background-color: $raised !important; color: $text !important; border-color: $border !important;"
-             " border-radius: 6px !important; " + FRAME,
-    "card": "background-color: $surface !important; color: $text !important; border-color: $border !important;"
-            " border-radius: 8px !important; " + FRAME,
-    "menu": "background-color: $raised !important; color: $text !important; border-color: $border !important;"
-            " border-radius: 5px !important; " + FRAME,
-    "button": "background-color: $surface !important; color: $text !important; border-color: $border !important;"
-              " border-radius: 5px !important; " + FRAME,
-    "hover": "background-color: $hover !important;",
-    "text": "color: $text !important;",
-    "muted": "color: $muted !important;",
-    "line": "border-color: $border !important;",
-    "tab": "color: $muted !important; border-radius: 5px !important;",
-    "tab_on": "color: $accent !important; border-color: $accent !important;",
-    "url": "color: $muted !important;",
-    "link": "color: $accent !important;",
-    "icon": "fill: $muted !important; color: $muted !important;",
+    "page": ("background-color: $bg !important; color: $text !important;", ""),
+    "clear": ("background-color: transparent !important;", ""),
+    "bar": ("background-color: $surface !important; color: $text !important; border-color: $border !important;",
+            "border-radius: 0 !important; box-shadow: none !important;"),
+    "field": ("background-color: $raised !important; color: $text !important; border-color: $border !important;",
+              "border-radius: 6px !important; " + FRAME),
+    "card": ("background-color: $surface !important; color: $text !important; border-color: $border !important;",
+             "border-radius: 8px !important; " + FRAME),
+    "menu": ("background-color: $raised !important; color: $text !important; border-color: $border !important;",
+             "border-radius: 5px !important; " + FRAME),
+    "button": ("background-color: $surface !important; color: $text !important; border-color: $border !important;",
+               "border-radius: 5px !important; " + FRAME),
+    "hover": ("background-color: $hover !important;", ""),
+    "text": ("color: $text !important;", ""),
+    "muted": ("color: $muted !important;", ""),
+    "line": ("border-color: $border !important;", ""),
+    "tab": ("color: $muted !important;", "border-radius: 5px !important;"),
+    "tab_on": ("color: $accent !important; border-color: $accent !important;", ""),
+    "url": ("color: $muted !important;", ""),
+    "link": ("color: $accent !important;", ""),
+    "icon": ("fill: $muted !important; color: $muted !important;", ""),
 }
 ORDER = ("page", "clear", "bar", "field", "card", "menu", "button", "hover", "line", "text",
          "muted", "url", "icon", "tab", "tab_on", "link")
 
 
-def _rules(roles, scope, variables=None):
-    out = []
-    if variables:
+def _rules(roles, scope, variables=None, colours=True):
+    out = [COMMON_SHAPES % {"s": scope}]
+    if variables and colours:
         out.append("html:root { %s }" % " ".join("%s: $%s !important;" % kv for kv in variables.items()))
-    if roles.get("self"):
+    if roles.get("self") and colours:
         out.append("%s { %s }" % (scope, roles["self"]))
     for role in ORDER:
         sel = roles.get(role)
         if not sel:
             continue
         sel = " ".join(sel.split())
+        colour, shape = ROLES[role]
+        decl = " ".join(d for d in ((colour if colours else ""), shape) if d)
         if role == "link":
+            if not colours:
+                continue
             # a link and what its title is written in (not the text under a title in the same link);
             # a visited one in its own colour
-            for state, decl in (("", ROLES["link"]), (":visited", "color: $visited !important;")):
+            for state, d in (("", colour), (":visited", "color: $visited !important;")):
                 a = "%s :where(%s)%s" % (scope, sel, state)
-                out.append("%s, %s :where(h2, h3, h2 span, h3 span), %s > span { %s }" % (a, a, a, decl))
-        elif role == "field":
-            out.append("%s :where(%s) { %s }" % (scope, sel, ROLES[role]))
+                out.append("%s, %s :where(h2, h3, h2 span, h3 span), %s > span { %s }" % (a, a, a, d))
+            continue
+        if not decl:
+            continue
+        if role == "hover":
+            out.append("%s :where(%s):hover { %s }" % (scope, sel, decl))
+            continue
+        out.append("%s :where(%s) { %s }" % (scope, sel, decl))
+        if role == "field":
             out.append("%s :where(%s):focus-within { %s }" % (scope, sel, FOCUSED))
-        elif role == "hover":
-            out.append("%s :where(%s):hover { %s }" % (scope, sel, ROLES[role]))
-        else:
-            out.append("%s :where(%s) { %s }" % (scope, sel, ROLES[role]))
     return "\n".join(out)
 
 
@@ -422,7 +445,11 @@ def css_for(name, dark=False, overrides=None):
     eng = ENGINES[name]
     c = _palette(dark, overrides)
     scope = eng.get("scope") or "html:root"
-    text = ("" if eng.get("scope") else COMMON) + _rules(eng["roles"], scope, eng.get("vars"))
+    colours = not dark
+    text = ("" if eng.get("scope") or not colours else COMMON_COLOURS) + _rules(eng["roles"], scope, eng.get("vars"),
+                                                                           colours)
+    if dark:
+        text = "html:root { color-scheme: dark; }\n" + text if not eng.get("scope") else text
     return re.sub(r"\$([a-z]+)", lambda m: c[m.group(1)], text).strip()
 
 

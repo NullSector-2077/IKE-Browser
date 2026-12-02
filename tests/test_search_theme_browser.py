@@ -28,7 +28,8 @@ RESULTS = """<!doctype html><html><head><title>%s</title>
 <style>body { background: #ffffff; color: #112233; margin: 0; font: 14px sans-serif }
 header { background: #ffffff; border-bottom: 1px solid #dddddd; height: 40px }
 .result-title { color: #0000ee } .description { color: #333333 }</style></head>
-<body><header id="h">Startpage</header>
+<body><header id="h">Startpage<div class="search-form-container" id="field" style="border-radius: 20px">q</div>
+<button id="pill" style="border-radius: 20px">More</button><button id="sw" role="switch" style="border-radius: 20px">on</button></header>
 <div class="w-gl"><div class="result"><a class="result-title" href="/a"><h2>One</h2></a>
 <p class="description">first result</p></div>
 <div class="result"><a class="result-title" href="/b"><h2>Two</h2></a>
@@ -111,7 +112,9 @@ PAGE = """JSON.stringify({
     var r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].join(','); }).join(';'),
   frame: (function () { try { var d = document.getElementById('f').contentDocument;
     return getComputedStyle(d.body).backgroundColor; } catch (e) { return 'none'; } })(),
-  scheme: getComputedStyle(document.documentElement).colorScheme
+  scheme: getComputedStyle(document.documentElement).colorScheme,
+  shapes: ['field', 'pill', 'sw'].map(function (i) { var e = document.getElementById(i);
+    return e ? getComputedStyle(e).borderTopLeftRadius : ''; })
 })"""
 
 def app_js(view, code):
@@ -185,7 +188,7 @@ def run(run_ike, site, settings, steps=STEPS):
     return out
 
 
-LIGHT_BG, DARK_BG = "rgb(239, 240, 241)", "rgb(27, 30, 32)"
+LIGHT_BG = "rgb(239, 240, 241)"
 WHITE = "rgb(255, 255, 255)"
 
 
@@ -208,6 +211,7 @@ def test_off_by_default_then_light(run_ike, site):
         assert got["link"] == "rgb(29, 111, 165)", got
         assert got["text"] == "rgb(35, 38, 41)", got
         assert got["scheme"] == "light", got
+        assert got["shapes"] == ["6px", "5px", "20px"], got          # KDE's corners; a switch stays round
         same_page(off, got)
     assert on["frame"] == WHITE, on                       # a frame keeps its own colours
     assert out["ran"] == 1, out                             # the profile's script ran once, in this page
@@ -224,25 +228,26 @@ def test_off_by_default_then_light(run_ike, site):
     assert out["yt_watch"] == [WHITE, WHITE, WHITE], out["yt_watch"]
     assert out["yt_back"] == [LIGHT_BG, WHITE, WHITE], out["yt_back"]
     # off again: at once, and the profile's scripts gone
+    assert off["shapes"] == ["20px", "20px", "20px"], off
     assert out["off_now"]["body"] == WHITE and out["off_now"]["html"] == off["html"], out["off_now"]
+    assert out["off_now"]["shapes"] == ["20px", "20px", "20px"], out["off_now"]
     same_page(off, out["off_now"])
     assert out["off_scripts_again"] == []
 
 
 @pytest.mark.parametrize("engine", ["ike", "engine"])
 def test_dark(run_ike, site, engine):
-    """Pages dark (the Dark Engine or the engine's own dark mode): Breeze Dark, the
-    theme's colours kept as they are, the rest of the page darkened as before."""
+    """Pages dark (the Dark Engine or the engine's own dark mode): the dark mode's own colours, the
+    theme gives KDE's shapes only (the owner, 2026-12-02)."""
     out = run(run_ike, site, {"dark_mode": "on", "dark_engine": engine})
-    on = out["on"]
-    assert on["html"] == DARK_BG and on["body"] == DARK_BG, on
-    assert on["header"] == "rgb(35, 38, 41)", on
-    assert on["link"] == "rgb(61, 174, 233)", on
-    assert on["scheme"] == "dark", on
-    same_page(out["off"], on)
+    off, on = out["off"], out["on"]
+    for key in ("html", "body", "text", "header", "link"):
+        assert on[key] == off[key], (key, off[key], on[key])
+    assert on["shapes"] == ["6px", "5px", "20px"], on
+    same_page(off, on)
     assert len(out["on_scripts"]) == 10, out["on_scripts"]
     assert all(n.endswith(":dark") for n in out["on_scripts"]), out["on_scripts"]
-    assert out["yt"][0] == DARK_BG, out["yt"]
+    assert out["yt"] == out["yt_watch"], out
 
 
 def test_maximum_and_a_site_set_light(run_ike, site):
@@ -251,6 +256,6 @@ def test_maximum_and_a_site_set_light(run_ike, site):
     out = run(run_ike, site, {"shield_level": "maximum", "dark_mode": "on",
                               "dark_exclude": ["www.startpage.com"]})
     assert out["others_on"] is True
-    assert out["on"]["body"] == LIGHT_BG, out["on"]
+    assert out["on"]["body"] == LIGHT_BG, out["on"]                # light: Breeze's colours
     assert "ike-search-theme:Startpage:light" in out["on_scripts"], out["on_scripts"]
     assert "ike-search-theme:DuckDuckGo:dark" in out["on_scripts"], out["on_scripts"]

@@ -518,8 +518,8 @@ def steps(ike, qapp, out):
 def test_the_choices_in_settings(run_ike):
     out = run_ike(STEPS_TONE)
     assert out["start"][:3] == [True, "friendly", []]                          # on, friendly, no holiday
-    assert out["start"][3] == ["buddhist", "christian", "civil", "hindu", "islamic", "jewish", "lunar", "nowruz",
-                               "orthodox"]
+    assert out["start"][3] == ["buddhist", "christian", "civil", "hindu", "islamic", "jewish", "lunar", "national",
+                               "nowruz", "orthodox"]
     assert out["saved"][0] == "greetings" and sorted(out["saved"][1]) == ["christian", "islamic"]
 
 
@@ -665,7 +665,7 @@ def test_the_quotes_are_short_and_in_every_language():
         for text in greeting.QUOTES + ["Today in {country}: {holiday}", "Holidays of my country"]:
             got = strings.get(text, "")
             assert got.strip(), (f.stem, text)
-            if "Berliner" not in text:
-                assert got != text or f.stem in ("en",), (f.stem, text)
+            if "Berliner" not in text and "Eureka" not in text:        # the same words in many languages
+                assert got != text, (f.stem, text)
         got = strings["Today in {country}: {holiday}"]
         assert "{country}" in got and "{holiday}" in got, f.stem
