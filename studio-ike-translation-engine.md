@@ -346,8 +346,9 @@ accettabile (servirebbero comandi a mano). Quindi:
 **Raccomandazione: "pacchetto motore" scaricato su richiesta**, separato dal payload
 dell'aggiornamento (che contiene tutta la cartella `ike/` a ogni versione: aggiungere 26 MB
 a ogni aggiornamento sarebbe uno spreco).
-- Il catalogo firmato fissa, per ogni tag Python, URL e SHA-256 del wheel ufficiale
-  su `files.pythonhosted.org`. Al primo uso I.K.E. scarica il wheel giusto, verifica,
+- Il catalogo firmato fissa, per ogni tag Python, URL e SHA-256 del pacchetto motore
+  **compilato dal progetto senza MKL** (§6.1) su una release GitHub (il wheel ufficiale di
+  `files.pythonhosted.org` solo per i prototipi). Al primo uso I.K.E. scarica quello giusto, verifica,
   estrae **solo** i file attesi in `~/.local/share/ike-browser/translate/runtime/<ver>-<cp>/`
   con rinomina atomica.
 - Se Arch passa a Python 3.15, alla prossima attivazione I.K.E. nota il cambio e scarica il
@@ -394,8 +395,50 @@ proprietario** (non è un parere legale):
    in più, e meno velocità sugli Intel;
 3. tenere il motore come programma separato "aggregato" (argomento più debole con Python).
 
-Raccomandazione: **1** per la prima versione; **2** solo se il proprietario vuole una catena
-interamente libera.
+Raccomandazione (aggiornata il 2026-12-02 dopo la misura del §6.1): **2**, cioè CT2 compilato dal
+progetto **senza MKL**. L'opzione 1 resta valida solo per i prototipi della Fase 0–1.
+
+### 6.1 Senza MKL: come funziona e quanto costa
+
+CTranslate2 ha più "motori di calcolo" (backend). Per l'int8 su x86 ne bastano due: **MKL**
+(Intel, proprietario) oppure **oneDNN** (Apache-2.0) [UPSTREAM, `docs/quantization.md`].
+OpenBLAS calcola solo in float32 (più lento); Ruy è pensato per ARM. Il wheel ufficiale contiene
+già entrambi e **sui processori AMD usa già oneDNN** [UPSTREAM, `hardware_support.md`]: il percorso
+senza MKL è quello che gli utenti AMD usano oggi.
+
+Misura sullo stesso wheel, forzando un backend alla volta (`CT2_USE_MKL=0/1`), tiny en→it,
+intra 2, beam 1, mediana di 3 [MISURA-C]:
+
+| Istruzioni | MKL | oneDNN |
+|---|---|---|
+| tutte (AVX-512) | 97 ms | 145 ms |
+| solo AVX (come un PC di 10–15 anni fa senza AVX2) | **321 ms** | **242 ms** |
+| solo SSE4.x | 239 ms | 271 ms |
+
+Scoperta importante: con le sole AVX la libreria Intel stampa *"Support of Intel AVX enabled only
+processors has been deprecated … will use SSE4.2 instead"*. **MKL non sfrutta più i processori con
+AVX ma senza AVX2**, cioè proprio i PC vecchi per cui è fatto I.K.E. Lì oneDNN è più veloce. MKL
+conviene solo sui processori Intel recenti, che sono già veloci comunque.
+
+Come si costruisce il runtime senza MKL:
+- build di CTranslate2 da sorgente fissata (tag + hash), opzioni
+  `-DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP -DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF
+  -DBUILD_CLI=OFF -DCMAKE_CXX_FLAGS=-msse4.1`, con oneDNN compilato **statico** dentro la libreria;
+- modulo Python di CT2 (pybind11) compilato per cp314 e cp315;
+- SentencePiece resta il wheel ufficiale di PyPI (Apache-2.0, nessun problema);
+- **non** usare il pacchetto `onednn` di Arch come dipendenza: servirebbe un nuovo `depends`
+  installato con pacman, contro la regola "ogni versione arriva a tutti da sola", e il motore
+  si romperebbe a ogni cambio di versione di oneDNN su Arch.
+
+Dove: un job di GitHub Actions eseguito **solo** quando cambia la versione di CT2 o di oneDNN
+(non a ogni PR), con risultato in cache; il pacchetto (libreria + modulo + licenze MIT/Apache)
+va su una release GitHub del progetto con SHA-256 nel catalogo firmato. Tutto è libero: nessun
+problema di redistribuzione e nessun permesso speciale nella licenza di I.K.E.
+
+Costi [STIMA]: build di oneDNN + CT2 ≈ 20–40 minuti su un runner, solo agli aggiornamenti;
+dimensione molto minore degli 83 MB del wheel (niente MKL, niente kernel CUDA), indicativamente
+15–30 MB [DA VERIFICARE]; ≈ 100–150 righe di script di build (tier B). Rischio: un cambio delle
+opzioni di build upstream; mitigazione: lo stesso confronto A/B del §12 a ogni aggiornamento.
 
 Aggiornamenti richiesti: `licenses/` (MIT CT2, Apache sentencepiece/oneDNN, licenza Intel se
 si ri-ospita, attribuzioni OPUS-MT), `docs/THIRD-PARTY.md` (generato da `tools/third-party.py`),
@@ -750,7 +793,7 @@ predefinito disegnato dallo stile del desktop come dalla 1.1.34).
 | PC senza SSE4.1 esclusi | Certa (per quei PC) | Basso-medio | Messaggio chiaro; servizi esterni restano. |
 | PC vecchi: schermata > 1 s | Media | Medio | Prima scrittura dei primi 8 segmenti; intra 1–2; misura in Fase 0. |
 | Cambio di Python su Arch | Certa (prima o poi) | Basso | Wheel per tag Python, scaricato al bisogno. |
-| Licenza MKL/GPL | — | Medio | Decisione del proprietario (§6). |
+| Licenza MKL/GPL | — | Medio | Runtime compilato dal progetto senza MKL (§6.1). |
 | Shadow root chiuse, iframe esterni | Certa | Basso | Documentato come limite. |
 | Interazione col Dark Engine (`characterData`, `alt`) | Media | Basso | Lotti, niente `alt` all'inizio, test. |
 | Fingerprinting della traduzione | Certa (se si traduce) | Basso | Niente automatico di default, documentato. |
@@ -906,7 +949,7 @@ verifica su pagine reali.
 10. Percentuale di pagine con shadow root chiuse nel corpus.
 11. Rilevamento lingua a trigrammi: precisione su testi brevi (< 200 caratteri).
 12. Back-forward cache di Qt WebEngine: stato della traduzione nelle pagine ripristinate.
-13. Dimensione di una build CT2 solo CPU senza MKL (se il proprietario sceglie l'opzione 2 del §6).
+13. Dimensione e tempo di build di CT2 solo CPU senza MKL (§6.1), e velocità di oneDNN su un vero PC con AVX senza AVX2.
 
 ---
 
@@ -924,8 +967,10 @@ Decisioni già prese:
   su richiesta, spento dopo 30 s senza richieste (15 s col risparmio batteria),
   condiviso fra le schede, priorità alla scheda attiva; nessun modello in RAM durante
   la navigazione normale; il processo si chiude per liberare la RAM.
-- Runtime: wheel ufficiale di PyPI per il tag Python del sistema, SHA-256 fissato nel
-  catalogo firmato, scaricato al primo uso; nessun nuovo depends nel PKGBUILD.
+- Runtime: CTranslate2 compilato dal progetto SENZA MKL (oneDNN statico, §6.1), per i
+  tag Python cp314/cp315, pubblicato su una release GitHub con SHA-256 nel catalogo
+  firmato, scaricato al primo uso; nessun nuovo depends nel PKGBUILD. (Il wheel PyPI
+  ufficiale solo per i prototipi.)
 - Modelli: OPUS-MT tiny int8 (en→it 20 MB) come predefinito; base per de/es→it;
   pivot sull'inglese come ripiego; convertiti dal progetto e pubblicati su una release
   GitHub con licenza e attribuzione; mai download senza un'azione dell'utente.
@@ -973,9 +1018,9 @@ Regole:
 con gli allineamenti è il punto con più incertezza e va validata su pagine reali presto (Fase 2).
 
 **Sostenibilità: buona**, a tre condizioni:
-1. il runtime resta il wheel ufficiale (nessuna build nativa da mantenere);
+1. il runtime senza MKL si compila solo quando cambia CT2 (job selettivo, §6.1), non a ogni PR;
 2. i test di tutti i giorni usano un worker finto, il motore vero solo in un job selettivo A/B;
-3. il proprietario decide le tre questioni aperte: licenza MKL/GPL (§6), indicatore nella barra
+3. il proprietario decide le questioni aperte: indicatore nella barra
    degli indirizzi e posto dei servizi online nel pannello (§11), `lang` della pagina tradotta (§10).
 
 **Limite onesto**: i processori senza SSE4.1 non potranno usare il motore; per loro restano i
