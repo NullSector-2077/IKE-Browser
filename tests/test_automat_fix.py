@@ -225,3 +225,18 @@ def test_the_merge_takes_an_ais_new_test_only_from_the_simple_chain():
     assert not merge.ai_added_test(f, [_commit("autofix: attempt 1\n\nAuthor: Groq\n", ["tests/test_ai_x.py"])])
     assert not merge.ai_added_test(dict(f, status="modified"), [_commit(SIMPLE, ["tests/test_ai_x.py"])])
     assert not merge.ai_added_test(dict(f, filename="tests/test_x.py"), [_commit(SIMPLE, ["tests/test_x.py"])])
+
+
+def test_a_failure_that_names_only_its_test_brings_the_code_its_words_point_at(tmp_path):
+    """2026-12-02, the bench: a page script's error named no line of I.K.E.'s code, only the test; the AIs got the
+    test alone and answered that the code was not there. The test's own distinctive words lead to the code
+    (tools/autofix-context.py words_places): the file that holds most of them, at its lines that hold most."""
+    ctx = load("autofix-context")
+    (tmp_path / "ike" / "resources").mkdir(parents=True)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "ike" / "resources" / "guard.js").write_text(
+        "var a = 1;\n" * 80 + "addEventListener('securitypolicyviolation', onViolation);\n" + "var b = 2;\n" * 80)
+    (tmp_path / "ike" / "other.py").write_text("x = 'nothing of the test here'\n")
+    (tmp_path / "tests" / "test_guard.py").write_text(
+        "def test_it():\n    assert 'securitypolicyviolation' in seen and onViolation\n")
+    assert ctx.words_places(tmp_path, ["tests/test_guard.py"]) == [("ike/resources/guard.js", 81)]
