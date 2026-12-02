@@ -236,7 +236,7 @@ def test_a_round_records_every_ai_and_starts_the_next_at_once(tmp_path):
     assert [(r["provider"], r["outcome"]) for r in rows] == [("Groq", "tests-failed")]        # Z.AI was not asked
     (verdicts / "verdict-Groq" / "verdict.json").write_text(json.dumps(
         {"verdict": "solved", "outcome": "published", "detail": "", "files": ["ike/a.py"]}))
-    assert bench.record_round(memory, None, "python-p1", answers, verdicts, ["Groq"])["next"] == ""
+    assert bench.record_round(memory, None, "python-p1", answers, verdicts, ["Groq"])["next"] == "again"  # next case
     assert bench.solved(json.loads(memory.read_text()), "python-p1")
 
 
