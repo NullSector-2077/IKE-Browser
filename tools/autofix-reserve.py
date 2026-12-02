@@ -51,10 +51,12 @@ Part 2 of AUTOMAT (each only with its option; without them nothing above changes
                    model, at most INNER_TRIES answers per model; a refusal for safety still
                    stops everything.
 --quota-limits, --quota-state, --quota-usage, --candidate
-                   the budget of the free quotas (tools/ai-quota.py): a provider spent today
-                   is never asked, the reviewers' reserve and the candidate's share are kept,
-                   a limit per minute is waited out; every call's headers and 429s correct
-                   the budget; the run's use is written as numbers to --quota-usage.
+                   the free quotas (tools/ai-quota.py; since 2026-12-02: ask, and believe
+                   the provider's answer): a provider that answered its quota is over is not
+                   asked again until its reset, nothing else is predicted; the CI's and
+                   background work wait while real work or a release waits; a limit per
+                   minute is waited out; every call's headers and 429s are recorded; the
+                   run's use is written as numbers to --quota-usage.
                    No deadlock (2026-11-25, PR #111: three days and nobody asked):
                    - a request larger than a provider's limit of tokens per minute is fitted
                      to it (fitted: the rules, the failure with the refusal reasons, the files
@@ -63,10 +65,6 @@ Part 2 of AUTOMAT (each only with its option; without them nothing above changes
                    - a 429 of a minute or of concurrency (tools/ai-quota.py rate_limit_scope)
                      is waited out and asked again (at most MINUTE_RETRIES times), never taken
                      for the day's quota; a 503 is asked again after BACKOFF;
-                   - when the reviewers' reserve alone left every provider unasked, a second
-                     pass asks the one whose fix leaves the most reviewers (Budget.way_forward):
-                     the fix is written now and its two reviews come on a later day; it never
-                     reaches main without them (status "reviews_deferred");
                    - the watchdog: a branch that asked nobody for UNASKED_DAYS days in a row is
                      said in the message (tools/ai-quota.py stuck_text).
 --order A,B,C, --task KIND
@@ -288,15 +286,12 @@ MESSAGES = {
     "unavailable": "Nessuna riserva gratuita disponibile (a pagamento, senza credito o segnata non "
                    "disponibile dal controllo settimanale): il lavoro riprova più tardi.",
     # part 2 of AUTOMAT
-    "budget": "La quota gratuita di oggi non basta per scrivere una correzione e farla anche rivedere da "
-              "altre AI, oppure è lavoro di fondo che aspetta (prima gli aggiornamenti veri): la correzione "
-              "aspetta, nessuna quota è stata sprecata. Riprova da sola.",
+    "budget": "Le AI gratuite hanno risposto che la loro quota di oggi è finita (si riprova dopo il loro "
+              "azzeramento), oppure è lavoro di fondo che aspetta (prima gli aggiornamenti veri e le nuove "
+              "versioni): la correzione aspetta, nessuna quota è stata sprecata. Riprova da sola.",
     "loop": "La riserva (%s) ha proposto due volte la stessa modifica: il tentativo si ferma qui e viene "
             "registrato, il prossimo parte da un altro assistente.",
 }
-# the way forward of the reviewers' reserve (2026-11-25): the fix is written now, its reviews come later
-DEFERRED = (" Oggi nessun'altra AI aveva quota per rivederla: la correzione è stata scritta lo stesso e aspetta le "
-            "revisioni indipendenti nei prossimi giorni; non entra in main senza di esse.")
 
 INSTRUCTIONS = """
 # How to answer (reserve assistant)
@@ -1393,21 +1388,17 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
         # the reviewers may also be providers whose key this step does not hold (Gemini): the workflow says
         # which ones have a key at all (AUTOFIX_REVIEWERS), else those this step can see
         named = [n.strip() for n in (env.get("AUTOFIX_REVIEWERS") or "").split(",") if n.strip() in quota.NAMES]
-        # in AUTOMAT's simple chain the other providers are left out only of this job's fix (each answers in its
-        # own job at the same time): they can still review it, and one review is needed
         spend = quota.Budget(limits, quota.load_state(a.quota_state) if a.quota_state else None, a.candidate,
                               tier_b=TIER_B["on"],
                               available=[n for n in (named or has_key) if SIMPLE["on"] or n not in gone],
                               pending=quota.pending_for_run(a.quota_memory, a.quota_pending, limits))
-        spend.simple = SIMPLE["on"]
-        # OpenRouter's free models share one cap of requests a day for the whole account: read it from the
-        # account itself (GET /api/v1/key, no model asked), else the documented default stays
+        # OpenRouter's account: whether it is on the free tier (GET /api/v1/key, no model asked), for the signing
+        # notice; its daily cap is never predicted (its own 429 says when it is over)
         key = env.get(next(p[2] for p in PROVIDERS if p[0] == "OpenRouter"), "").strip()
         if key and "OpenRouter" not in gone and spend.account(
                 "OpenRouter", quota.read_account(limits["providers"]["OpenRouter"], key, opener,
                                                  REGISTRY.OPENROUTER_KEY_INFO)):
-            print("OpenRouter: %s free requests a day for all its free models together (read from the account)"
-                  % spend.day_limit("OpenRouter", "requests"), flush=True)
+            print("OpenRouter: the account is on the free tier (read from the account)", flush=True)
     # OpenRouter's free models of this moment, from its own list (refreshed), when it may be asked at all today
     listed = {}
     if spend is None or not (spend.spent("OpenRouter") or spend.priority_why("OpenRouter")):
@@ -1428,130 +1419,105 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
     # out of quota or not free ends "no provider available" (the work waits:
     # tools/ai-work.py), not a question for the owner
     outcomes, not_free = [], []
-    deferred, second, policy_blocked = "", False, []
+    policy_blocked = []
     system = rules + "\n" + instructions(a.allow_adblock, a.lists, a.builder)
-    while True:
-        for provider, url, key, model, budget, tokens in plan:      # the list may grow (free_models)
-            if provider in skip:
-                continue
-            if time.monotonic() > deadline:
-                result = result if result != "nokey" else "quota"
-                break
-            used = "%s / %s" % (provider, model)
-            print("Reserve: %s" % for_log(used), flush=True)
-            applied = []
-            if route is not None:
-                tokens = route.answer_tokens(a.task, tokens, limits)
-            extra = {"provider": provider, "budget": spend, "loop": loop,
-                     "temperature": route.temperature(limits) if route is not None else 0.1}
-            outcome = "refit"
-            while outcome == "refit":
-                user = message_for(failure, context, shown, budget, refused)
-                if spend is not None:
-                    # 2026-11-25: a request larger than the provider's limit per minute is fitted to it, never skipped
-                    # for its size (fitted)
-                    user, tokens, note = fitted(spend, provider, system, user, tokens, functools.partial(
-                        compact_message, failure, context, shown, refused=refused, to_change=related))
-                    if user is None:
-                        print("  not asked: %s" % for_log(note), flush=True)
-                        spend.skipped[provider] = note
-                        outcome = "budget"
-                        break
-                    if note:
-                        print("  %s" % for_log(note), flush=True)
-                base = [{"role": "system", "content": system}, {"role": "user", "content": user}]
-                try:
-                    outcome, said, refused = one_model(url, key, model, base, tokens, deadline, opener,
-                                                       workdir, editable, a, refused, applied, extra)
-                except Exception as e:                    # 1.1.18: a malformed answer never ends the chain
-                    if applied:
-                        undo(workdir, applied)
-                    print("  answer not usable (%s): the next model goes on" % type(e).__name__, flush=True)
-                    outcome, said = "error", ""
-                if outcome == "refit":
-                    if extra.get("refitted"):
-                        outcome = "toolarge"
-                    else:
-                        extra["refitted"] = True
-                        print("  too large for the limit per minute it just told: fitted and asked again", flush=True)
-            outcomes.append(outcome)
-            if outcome in ("ok", "refused"):
-                result, summary = outcome, said
-                break
-            if outcome == "unavailable":
-                # a billing error, a paid tier or a cost in the answer: this provider is
-                # not free here; none of its models is asked again in this run
-                not_free.append(provider)
-                skip.add(provider)
-                if spend is not None:
-                    spend.mark_spent(provider, "not free (billing, or a cost in the answer)")
-            if outcome == "policy":
-                # an owner's setting of the account, said plainly; the other providers go on
-                policy_blocked.append(provider)
-                skip.add(provider)
-                outcome = "unavailable"
-            if outcome == "budget":
-                # the budget of the free quotas says no (spent today, the reviewers' reserve, this candidate's
-                # share): none of this provider's models is asked in this run
-                skip.add(provider)
-            if outcome == "loop":
-                # the same patch twice: the attempt stops and is recorded (tools/automat-route.py)
-                looped = used
-                result = "loop"
-                break
-            if outcome == "none":
-                # 1.1.18: one model's word is not enough (a weak free model gives up on
-                # a plain fix); the chain stops when two different models agree
-                said_none.append(used)
-                none_summary = said
-                # 1.1.19 (autofix trial 4): two models of one provider (Z.AI's two
-                # Flash models) stopped the chain before OpenRouter was asked
-                if len({u.split(" / ")[0] for u in said_none}) >= 2:
-                    print("  two providers say it cannot be fixed in the code: no other model is asked", flush=True)
-                    result = "none"
+    for provider, url, key, model, budget, tokens in plan:      # the list may grow (free_models)
+        if provider in skip:
+            continue
+        if time.monotonic() > deadline:
+            result = result if result != "nokey" else "quota"
+            break
+        used = "%s / %s" % (provider, model)
+        print("Reserve: %s" % for_log(used), flush=True)
+        applied = []
+        if route is not None:
+            tokens = route.answer_tokens(a.task, tokens, limits)
+        extra = {"provider": provider, "budget": spend, "loop": loop,
+                 "temperature": route.temperature(limits) if route is not None else 0.1}
+        outcome = "refit"
+        while outcome == "refit":
+            user = message_for(failure, context, shown, budget, refused)
+            if spend is not None:
+                # 2026-11-25: a request larger than the provider's limit per minute is fitted to it, never skipped
+                # for its size (fitted)
+                user, tokens, note = fitted(spend, provider, system, user, tokens, functools.partial(
+                    compact_message, failure, context, shown, refused=refused, to_change=related))
+                if user is None:
+                    print("  not asked: %s" % for_log(note), flush=True)
+                    spend.skipped[provider] = note
+                    outcome = "budget"
                     break
-                print("  says it cannot be fixed in the code: the next model is asked too", flush=True)
-            if outcome == "auth":
-                # final review of 1.1.18: a refused key read as "no fix found"; the
-                # message now says which key to check
-                refused_keys.append("%s (%s)" % (provider, next(p[2] for p in PROVIDERS if p[0] == provider)))
-            if outcome in ("auth", "toolarge"):
-                skip.add(provider)
-                outcome = "error"
-            if outcome == "config" and provider == "OpenRouter" and not discovered:
-                # a listed free model is gone: try the free ones OpenRouter has now
-                discovered = True
-                tried = {m for _p, _u, _k, m, _b, _t in plan}
-                for m in free_models(key, opener, exclude=tried):
-                    print("  OpenRouter now offers %s: it is asked too" % for_log(m), flush=True)
-                    plan.append((provider, url, key, m, budget, tokens))
-            if outcome == "config":
-                outcome = "error"
-            result = outcome or "error"
-        # the way forward (2026-11-25, PR #111): when no fix was kept and the reviewers' reserve alone kept
-        # providers from being asked, the one whose fix leaves the most reviewers with room today is asked now
-        # (tools/ai-quota.py way_forward); its two independent reviews come on a later day, and the fix never
-        # reaches main without them. Only once, only for security fixes and real updates, only with time left.
-        if spend is None or second or result in ("ok", "refused", "loop") or (result == "none" and len(
-                {u.split(" / ")[0] for u in said_none}) >= 2) or time.monotonic() > deadline:
+                if note:
+                    print("  %s" % for_log(note), flush=True)
+            base = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+            try:
+                outcome, said, refused = one_model(url, key, model, base, tokens, deadline, opener,
+                                                   workdir, editable, a, refused, applied, extra)
+            except Exception as e:                    # 1.1.18: a malformed answer never ends the chain
+                if applied:
+                    undo(workdir, applied)
+                print("  answer not usable (%s): the next model goes on" % type(e).__name__, flush=True)
+                outcome, said = "error", ""
+            if outcome == "refit":
+                if extra.get("refitted"):
+                    outcome = "toolarge"
+                else:
+                    extra["refitted"] = True
+                    print("  too large for the limit per minute it just told: fitted and asked again", flush=True)
+        outcomes.append(outcome)
+        if outcome in ("ok", "refused"):
+            result, summary = outcome, said
             break
-        held = [n for n, why in spend.skipped.items() if str(why).startswith(_tool("ai-quota").RESERVE_WHY)]
-        names = [n for n in dict.fromkeys(p[0] for p in plan) if n in held]
-        choice, mode = spend.way_forward(names) if names else (None, "")
-        if choice is None:
+        if outcome == "unavailable":
+            # a billing error, a paid tier or a cost in the answer: this provider is
+            # not free here; none of its models is asked again in this run
+            not_free.append(provider)
+            skip.add(provider)
+            if spend is not None:
+                spend.mark_spent(provider, "not free (billing, or a cost in the answer)")
+        if outcome == "policy":
+            # an owner's setting of the account, said plainly; the other providers go on
+            policy_blocked.append(provider)
+            skip.add(provider)
+            outcome = "unavailable"
+        if outcome == "budget":
+            # the provider said its quota is over (spent until its reset), real work comes first, or even the
+            # smallest request is larger than its limit per minute: none of its models is asked in this run
+            skip.add(provider)
+        if outcome == "loop":
+            # the same patch twice: the attempt stops and is recorded (tools/automat-route.py)
+            looped = used
+            result = "loop"
             break
-        second = True
-        # ("now" only when the day changed meanwhile: then the reserve holds as usual)
-        spend.defer_reviews = mode == "reviews-later"
-        deferred = choice if spend.defer_reviews else ""
-        ranked = sorted(names, key=lambda n: (n != choice, -len(spend.reviewers_left(n)), names.index(n)))
-        print("Nobody could be asked with the reviewers' reserve: %s writes the fix now, its reviews come on a "
-              "later day (it never reaches main without them)" % choice, flush=True)
-        for n in names:
-            skip.discard(n)
-            spend.skipped.pop(n, None)
-        skip.update(n for n in dict.fromkeys(p[0] for p in plan) if n not in names)
-        plan = sorted((p for p in plan if p[0] in names), key=lambda p: ranked.index(p[0]))
+        if outcome == "none":
+            # 1.1.18: one model's word is not enough (a weak free model gives up on
+            # a plain fix); the chain stops when two different models agree
+            said_none.append(used)
+            none_summary = said
+            # 1.1.19 (autofix trial 4): two models of one provider (Z.AI's two
+            # Flash models) stopped the chain before OpenRouter was asked
+            if len({u.split(" / ")[0] for u in said_none}) >= 2:
+                print("  two providers say it cannot be fixed in the code: no other model is asked", flush=True)
+                result = "none"
+                break
+            print("  says it cannot be fixed in the code: the next model is asked too", flush=True)
+        if outcome == "auth":
+            # final review of 1.1.18: a refused key read as "no fix found"; the
+            # message now says which key to check
+            refused_keys.append("%s (%s)" % (provider, next(p[2] for p in PROVIDERS if p[0] == provider)))
+        if outcome in ("auth", "toolarge"):
+            skip.add(provider)
+            outcome = "error"
+        if outcome == "config" and provider == "OpenRouter" and not discovered:
+            # a listed free model is gone: try the free ones OpenRouter has now
+            discovered = True
+            tried = {m for _p, _u, _k, m, _b, _t in plan}
+            for m in free_models(key, opener, exclude=tried):
+                print("  OpenRouter now offers %s: it is asked too" % for_log(m), flush=True)
+                plan.append((provider, url, key, m, budget, tokens))
+        if outcome == "config":
+            outcome = "error"
+        result = outcome or "error"
     no_provider = bool(outcomes) and all(o in ("quota", "unavailable", "budget", "policy") for o in outcomes)
     if no_provider and not_free and result != "quota":
         result = "unavailable"
@@ -1573,18 +1539,9 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
     if not_free:
         message += " Non gratuite in questo run (fatturazione o costo nella risposta): %s." % ", ".join(
             sorted(set(not_free)))
-    if not deferred and spend is not None and result == "ok" and used.split(" / ")[0] in spend.reviews_later:
-        deferred = used.split(" / ")[0]          # the last one with room wrote it: its review comes later
-    if deferred and result == "ok":
-        message += DEFERRED
-        if (auto / "summary.md").is_file():
-            (auto / "summary.md").write_text((auto / "summary.md").read_text("utf-8") + "\n_(%s)_\n" % DEFERRED.strip(),
-                                             "utf-8")
     status = {"result": result, "model": used, "message": message, "why": LAST["why"],
               "no_provider": no_provider and result not in ("ok", "refused", "none", "loop"),
               "not_free": sorted(set(not_free))}
-    if deferred and result == "ok":
-        status["reviews_deferred"] = True
     if spend is not None:
         # the run's use of the free quotas, as numbers, for the job that writes the data branch
         spend.result = "no-provider" if status["no_provider"] else ("answered" if outcomes else "")

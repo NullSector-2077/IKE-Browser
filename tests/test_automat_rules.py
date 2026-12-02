@@ -77,18 +77,19 @@ def test_the_ai_caller_follows_the_same_rules():
         reserve.SIMPLE.update(on=False, youtube=False)
 
 
-def test_in_the_simple_chain_the_others_still_review_and_one_review_is_kept_room_for():
+def test_in_the_simple_chain_each_provider_is_asked_and_nothing_is_kept_for_a_review():
     """2026-12-01, the first round: each provider answers in its own job, the others left out of its fix only; the
-    budget took them for gone and kept no room for a review, so nobody was asked. One review is needed."""
+    budget took them for gone and kept no room for a review, so nobody was asked. Since 2026-12-02 (the owner's
+    decision: ask, and believe the provider's answer) no room is kept for a review at all; the review is still
+    needed before any merge (tools/automerge.py)."""
     spec2 = importlib.util.spec_from_file_location("quota_rules", ROOT / "tools" / "ai-quota.py")
     quota = importlib.util.module_from_spec(spec2)
     spec2.loader.exec_module(quota)
     budget = quota.Budget(quota.load_limits(), None, "automation/bench/python-p1", available=["Groq", "Z.AI"])
-    assert budget.reviews_needed() == 2
-    budget.simple = True
-    assert budget.reviews_needed() == 1
+    assert budget.allows("Groq", 4000) == (True, "") and budget.allows("Z.AI", 4000) == (True, "")
+    assert not hasattr(budget, "reviews_needed")
     text = (ROOT / "tools" / "autofix-reserve.py").read_text()
-    assert 'if SIMPLE["on"] or n not in gone' in text and "spend.simple = SIMPLE[\"on\"]" in text
+    assert 'if SIMPLE["on"] or n not in gone' in text and "spend.simple" not in text
 
 
 def test_a_fix_already_in_the_work_tree_is_judged_not_refused(tmp_path):
@@ -251,19 +252,48 @@ def test_the_ai_caller_creates_only_that_one_new_test(tmp_path):
 
 def test_the_last_provider_with_room_writes_instead_of_waiting_as_a_reviewer():
     """2026-12-02: Groq, Z.AI and OpenRouter had spent their day; Gemini still had its quota and was kept as the
-    reviewer of a fix nobody else could write, until its own day ended unused. The owner: use everything we have.
-    When nobody else can write a fix today the reserve does not hold; the fix waits for its review instead (never
-    merged without it). While another provider can still write, the reserve holds as before."""
+    reviewer of a fix nobody else could write, until its own day ended unused. The owner: use everything we have,
+    and then (the same day) no reserve at all: a provider that did not say its quota is over is asked, whoever else
+    could still write or review."""
     spec2 = importlib.util.spec_from_file_location("quota_last", ROOT / "tools" / "ai-quota.py")
     quota = importlib.util.module_from_spec(spec2)
     spec2.loader.exec_module(quota)
     budget = quota.Budget(quota.load_limits(), None, "automation/bench/python-p1",
                           available=["Antigravity", "Groq", "Z.AI", "OpenRouter"])
-    budget.simple = True
-    budget.priority_why = lambda *a, **k: ""
-    budget.spent = lambda n: "" if n == "Antigravity" else "used up"
-    assert budget.allows("Antigravity", 5000)[0]
-    budget.spent = lambda n: "" if n in ("Antigravity", "Groq") else "used up"
-    budget.reviewers_left = lambda author: []                       # Groq could write, not review: the reserve holds
-    ok, why = budget.allows("Antigravity", 5000)
-    assert not ok and quota.RESERVE_WHY in why
+    for name in ("Groq", "Z.AI", "OpenRouter"):
+        budget.mark_spent(name, "its own headers say nothing is left today")
+    assert budget.allows("Antigravity", 5000) == (True, "")
+    assert budget.pick(["Groq", "Z.AI", "OpenRouter", "Antigravity"], 5000) == ["Antigravity"]
+    other = quota.Budget(quota.load_limits(), None, "automation/bench/python-p1")
+    for name in ("Z.AI", "OpenRouter"):
+        other.mark_spent(name, "its own headers say nothing is left today")
+    assert other.allows("Antigravity", 5000) == (True, "") and other.allows("Groq", 5000) == (True, "")
+
+
+def test_a_plain_getattr_is_no_danger_a_computed_one_is():
+    """2026-12-02, the bench: a fix of the bookmarks bar was refused for "getattr(...)" taken for a reach-out. A
+    written attribute name is a plain attribute (x.name); a computed name, one that reaches out or a hidden one is
+    still refused."""
+    fg = _fg()
+    assert fg.danger_problems("ike/window.py", "x = 1\n", "x = getattr(w, 'tabbar', None)\n") == []
+    assert fg.danger_problems("ike/window.py", "x = 1\n", "x = hasattr(w, 'tabbar')\n") == []
+    for bad in ("x = getattr(w, name)\n", "x = getattr(w, 'system')\n", "setattr(w, '__class__', 1)\n",
+                "x = getattr(m, 'environ')\n"):
+        assert fg.danger_problems("ike/window.py", "x = 1\n", bad), bad
+
+
+def test_a_common_method_is_a_danger_only_on_what_reaches_out():
+    """A Qt signal's connect, a list's remove, a dialog's open are the program's own objects; the same names on what
+    comes from a module that reaches out (a socket, a network manager, os, subprocess) stay refused."""
+    fg = _fg()
+    window = (ROOT / "ike" / "window.py").read_text()
+    own = window + "\n\ndef _more(self):\n    self.b.clicked.connect(self.go)\n    self.items.remove(1)\n"
+    assert fg.danger_problems("ike/window.py", window, own) == []
+    for old, new in (("import socket\nsock = socket.socket()\n", "import socket\nsock = socket.socket()\n"
+                      "sock.connect(a)\n"),
+                     ("from PyQt6.QtNetwork import QNetworkAccessManager\nclass A:\n    def f(self):\n"
+                      "        self.net = QNetworkAccessManager()\n",
+                      "from PyQt6.QtNetwork import QNetworkAccessManager\nclass A:\n    def f(self):\n"
+                      "        self.net = QNetworkAccessManager()\n        self.net.connect(1)\n"),
+                     ("import os\n", "import os\nos.remove(p)\n")):
+        assert fg.danger_problems("ike/z.py", old, new), new
