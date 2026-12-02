@@ -269,7 +269,7 @@ MORE_CHEERS_129 = [
     'Let go of one small worry today',
     'You have done enough for now',
 ]
-# 1.1.40 (the owner): famous sentences of philosophy and of history, with who said them
+# 1.1.41 (the owner): famous sentences of philosophy and of history, with who said them
 QUOTES = [
     'Know yourself (inscription at Delphi)',
     'The unexamined life is not worth living (Socrates)',
@@ -375,7 +375,7 @@ TRADITIONS = (
     ("lunar", "Lunar New Year", None),
     ("nowruz", "Nowruz", None),
     ("civil", "New Year (1 January)", None),
-    # 1.1.40 (the owner): the public holidays, civil and religious, of the user's country
+    # 1.1.41 (the owner): the public holidays, civil and religious, of the user's country
     ("national", "Holidays of my country", "The country's public holidays, civil and religious, from the system's "
                  "language and region, where I.K.E. knows them."),
 )

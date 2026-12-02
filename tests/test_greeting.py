@@ -600,7 +600,7 @@ def test_the_greeting_stays_clear_of_settings_in_every_language(run_ike):
     assert re.fullmatch(r"\d+", str(len(packs)))
 
 
-# --- 1.1.40 (the owner): the holidays of the user's country, famous sentences ----------------------------
+# --- 1.1.41 (the owner): the holidays of the user's country, famous sentences ----------------------------
 def test_the_national_holidays_table():
     from ike import greeting
 
