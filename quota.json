@@ -796,6 +796,24 @@
    },
    "no_provider": 1,
    "providers": {
+    "Antigravity": {
+     "by": {
+      "automation/bench/real-worker-addresses": {
+       "requests": 11,
+       "tokens": 134836
+      }
+     },
+     "classes": {
+      "4": {
+       "requests": 11,
+       "tokens": 134836
+      }
+     },
+     "observed": {},
+     "requests": 11,
+     "spent": "",
+     "tokens": 134836
+    },
     "Groq": {
      "by": {
       "automation/bench/python-p1": {
@@ -857,8 +875,8 @@
        "tokens": 226471
       },
       "automation/bench/real-worker-addresses": {
-       "requests": 5,
-       "tokens": 63073
+       "requests": 11,
+       "tokens": 123737
       },
       "automation/update/drill-python": {
        "requests": 8,
@@ -867,20 +885,20 @@
      },
      "classes": {
       "4": {
-       "requests": 44,
-       "tokens": 1009232
+       "requests": 50,
+       "tokens": 1069896
       }
      },
      "observed": {
       "requests": {
        "limit": 50,
-       "mark": 44,
+       "mark": 50,
        "window": "day"
       }
      },
-     "requests": 44,
+     "requests": 50,
      "spent": "",
-     "tokens": 1009232
+     "tokens": 1069896
     },
     "Z.AI": {
      "by": {

@@ -287,6 +287,30 @@
     "summary": "Il test fallisce perch\u00e9 i worker con spazi o prefissi particolari non ereditano correttamente la protezione della pagina, ma non avendo accesso ai file sorgente di I.K.E. (fuori da tests/) non \u00e8 possibile applicare una correzione al codice. _(La riserva (Antigravity / gemini-3.5-"
    }
   ],
+  "automation/bench/real-worker-addresses@22f67dd611e2c3ff": [
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: tests/test_worker_addresses.py may not be changed: a test (the tests are the judge: never changed by an AI); fix I.K.E.'s own code instead",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il motore Qt WebEngine corrente genera un ErrorEvent con messaggio di errore per i worker blob non validi, mentre il test si aspetta il vecchio formato Event:-. Poich\u00e9 i test non possono essere modificati e il comportamento dipende dal motore sottostante, la correzione non \u00e8 appl"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the answer has no edits: give the exact edits of the fix, or \"fixable\": false if it cannot be fixed in the code",
+    "files": [],
+    "model": "openrouter/free",
+    "outcome": "no-fix",
+    "provider": "OpenRouter",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test sui worker inline fallisce perch\u00e9 per un indirizzo blob morto si aspetta un evento di errore semplice (Event:-), mentre il motore ne restituisce uno con messaggio (ErrorEvent:...). \u00c8 un comportamento del motore, non del codice di I.K.E.; non ho modificato nulla. _(La rise"
+   }
+  ],
   "automation/update/crates@12c104ff9231a16b": [
    {
     "attempt": 1,
@@ -1598,6 +1622,13 @@
    "date": "2026-12-02",
    "n": 1,
    "sig": "41f6ffda219da021",
+   "since": "2026-12-02"
+  },
+  "automation/bench/real-worker-addresses": {
+   "at": "2026-12-02T08:35:00Z",
+   "date": "2026-12-02",
+   "n": 2,
+   "sig": "22f67dd611e2c3ff",
    "since": "2026-12-02"
   },
   "automation/update/drill-python": {
