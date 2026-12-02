@@ -172,6 +172,9 @@ jobs:
           test "$(head -n 1 "$RUNNER_TEMP/automat-tests.txt")" = AUTOMAT
           tail -n +2 "$RUNNER_TEMP/automat-tests.txt" | tee -a "$GITHUB_STEP_SUMMARY"
           mkdir -p "$RUNNER_TEMP/test-results"
+          # the tests get the environment the whole suite gets: no variable of this step (2026-12-02: BRANCH reached a
+          # test of the automatic fix's notice and changed what it wrote)
+          unset BRANCH
           tail -n +2 "$RUNNER_TEMP/automat-tests.txt" | xargs python -m pytest -q -o addopts= -p no:cacheprovider \
               --junitxml="$RUNNER_TEMP/test-results/junit-automat.xml"
 
