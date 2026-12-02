@@ -982,7 +982,7 @@
 "Holidays of my country": "วันหยุดของประเทศฉัน",
 "The country's public holidays, civil and religious, from the system's language and region, where I.K.E. knows them.": "วันหยุดราชการของประเทศ ทั้งทางแพ่งและทางศาสนา ตามภาษาและภูมิภาคของระบบ สำหรับประเทศที่ I.K.E. รู้จัก",
 "Search engines in KDE Breeze colours": "เครื่องมือค้นหาในสีของ KDE Breeze",
-"Pages, results, images, videos, news and settings of the ten default search engines, light or dark like the page. Only the colours change.": "หน้า ผลลัพธ์ รูปภาพ วิดีโอ ข่าว และการตั้งค่าของเครื่องมือค้นหาเริ่มต้นสิบตัว สว่างหรือมืดตามหน้าเว็บ เปลี่ยนแค่สีเท่านั้น",
+"The ten default search engines as clean KDE pages, light or dark like the page: KDE's shapes, results in cards, the engine's name instead of its logo, no pop-ups or self-promotion. The results stay as they are.": "เครื่องมือค้นหาเริ่มต้นทั้งสิบเป็นหน้า KDE ที่สะอาด สว่างหรือมืดตามหน้า: รูปทรงแบบ KDE ผลลัพธ์ในการ์ด ชื่อเครื่องมือแทนโลโก้ ไม่มีป๊อปอัปหรือการโปรโมตตัวเอง ผลลัพธ์ยังคงเหมือนเดิม",
 "Where downloaded files are saved.": "ที่เก็บไฟล์ที่ดาวน์โหลด",
 "Where files are saved. Empty: your Downloads folder.": "ที่เก็บไฟล์ เว้นว่างไว้: โฟลเดอร์ดาวน์โหลดของคุณ",
 "Whether they run at all: the “User scripts” switch in Settings → I.K.E. extensions.": "ว่าจะทำงานหรือไม่: สวิตช์ “สคริปต์ผู้ใช้” ใน การตั้งค่า → ส่วนขยายของ I.K.E.",

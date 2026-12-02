@@ -1169,6 +1169,9 @@ class SettingsDialog(QDialog):
         self.effects.setChecked(bool(self.cfg["ui_effects"]))
         self.site_tint = Switch(T("Colour the edge of the address bar with the colour of the site"))
         self.site_tint.setChecked(bool(self.cfg["site_tint"]))
+        # 1.1.40: the default search engines in KDE's style (searchtheme.py); in Appearance (the owner)
+        self.search_theme = Switch(T("Search engines in KDE Breeze colours"))
+        self.search_theme.setChecked(bool(self.cfg["search_theme"]))
         self.maximized.setChecked(bool(self.cfg["start_maximized"]))
         self.vauto = Switch(T("Hide vertical tabs; show them when the mouse touches the left edge"))
         self.vauto.setChecked(bool(self.cfg["vtabs_autohide"]))
@@ -1212,6 +1215,10 @@ class SettingsDialog(QDialog):
         _row(f, T("Icons"), self.icon_theme, T("The icons of the toolbar and of the menus."))
         _row(f, "", _wrapping(self.effects), T("They are also off when the desktop is set to show no animations"))
         _row(f, "", _wrapping(self.site_tint), T("A light tint of the site's own colour around the address bar."))
+        _row(f, "", _wrapping(self.search_theme), T(
+            "The ten default search engines as clean KDE pages, light or dark like the page: KDE's shapes, "
+            "results in cards, the engine's name instead of its logo, no pop-ups or self-promotion. "
+            "The results stay as they are."))
         box, g = self._group(T("Window"))
         _row(g, T("Tabs"), self.tabs_pos, T("Tabs in a bar at the top, or in a list at the side."))
         _row(g, "", _wrapping(self.vauto), T("Only with vertical tabs: more room for pages."))
@@ -1614,11 +1621,6 @@ class SettingsDialog(QDialog):
         self.suggest.setChecked(self.cfg["search_suggestions"])
         lay.addWidget(_with_hint(self.suggest,
                                  T("What you type is sent to the search engine, to get its suggestions.")))
-        self.search_theme = Switch(T("Search engines in KDE Breeze colours"))
-        self.search_theme.setChecked(bool(self.cfg["search_theme"]))
-        lay.addWidget(_with_hint(self.search_theme, T(
-            "Pages, results, images, videos, news and settings of the ten default search engines, "
-            "light or dark like the page. Only the colours change.")))
         self.engines = QTableWidget(0, 4)
         self.engines.setHorizontalHeaderLabels(
             [T("Name"), T("Keyword"), T("Search URL ({q} = query)"), T("Suggestions URL")])

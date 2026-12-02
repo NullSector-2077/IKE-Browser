@@ -1009,7 +1009,7 @@
 "Holidays of my country": "我所在国家的节假日",
 "The country's public holidays, civil and religious, from the system's language and region, where I.K.E. knows them.": "根据系统语言和地区显示该国的法定节假日,包括世俗节日和宗教节日(限I.K.E.支持的国家)。",
 "Search engines in KDE Breeze colours": "以 KDE Breeze 配色显示搜索引擎",
-"Pages, results, images, videos, news and settings of the ten default search engines, light or dark like the page. Only the colours change.": "十个默认搜索引擎的页面、结果、图片、视频、新闻和设置，与页面一样为浅色或深色。只改变颜色。",
+"The ten default search engines as clean KDE pages, light or dark like the page: KDE's shapes, results in cards, the engine's name instead of its logo, no pop-ups or self-promotion. The results stay as they are.": "将十个默认搜索引擎显示为简洁的 KDE 风格页面，随网页浅色或深色：KDE 的形状、卡片式结果、用引擎名称代替徽标，无弹窗和自我推广。搜索结果本身保持不变。",
 "Pages open with a secure connection whenever the site offers one.": "只要网站提供安全连接，页面就用安全连接打开。",
 "Other sites inside a page cannot follow you from site to site with cookies.": "页面内的其他网站无法通过 Cookie 在不同网站之间跟踪你。",
 "Links lose the parts that only serve to follow you.": "链接会去掉那些只用于跟踪你的部分。",

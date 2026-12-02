@@ -34,9 +34,9 @@ SETTING = "search_theme"
 # Breeze Dark, the links darkened in light for contrast on white: 7.2:1).
 PALETTES = {
     False: {
-        "bg": "#eff0f1", "surface": "#fcfcfc", "raised": "#ffffff", "text": "#232629",
-        "muted": "#5c6670", "border": "#c5cbd0", "accent": "#1d6fa5", "hover": "#dbeaf5",
-        "visited": "#7a4ea8", "scheme": "light", "focus": "#1d6fa5",
+        "bg": "#eff0f1", "surface": "#fcfcfc", "raised": "#ffffff", "text": "#1b1e20",
+        "muted": "#454e57", "border": "#bfc5cb", "accent": "#17608f", "hover": "#dbeaf5",
+        "visited": "#6b3f9c", "scheme": "light", "focus": "#17608f",
     },
     True: {
         "bg": "#1b1e20", "surface": "#232629", "raised": "#2a2e32", "text": "#eff0f1",
@@ -61,28 +61,19 @@ html:root :is(input, textarea)::placeholder { color: $muted !important; }
 # KDE's shapes for what every engine has (both palettes): buttons, chips, tabs and
 # options 5 px, fields 6 px, menus and dialogs 5 px; switches, radio buttons and
 # pictures (avatars) keep their round shape, as in KDE.
-NOT_ROUND = (":not([role='switch'], input[type='radio'], input[type='checkbox'], [class*='switch' i],"
-             " [class*='avatar' i], [class*='spinner' i], [class*='loader' i], [role='progressbar'], progress, img,"
-             " svg, video, picture, canvas, iframe)")
+NOT_ROUND = (":not([role='switch'], [class*='switch' i], [class*='avatar' i], [class*='spinner' i],"
+             " [class*='loader' i], [role='progressbar'], img, svg, video, picture, canvas, iframe,"
+             # the browser's own controls: given a corner they would lose their own look (a black frame)
+             " input, select, textarea, option, progress, meter)")
 COMMON_SHAPES = (
-    # one shape for everything that is still round (KDE has no pills): first, below every other rule
+    # one shape for everything that is still round (KDE has no pills), and what a button is drawn
+    # with (a ripple, an outline drawn by ::before or ::after); :where: below every engine's own rules.
+    # Subject-only selectors: nothing that makes the engine restyle a whole page when a class changes
+    # (the cost measured in 1.1.40: up to 70 ms a change on DuckDuckGo's images, the jerks in dark mode).
     "%(s)s :where(*" + NOT_ROUND + ") { border-radius: 5px !important; }\n"
     "%(s)s :where(*" + NOT_ROUND + ")::before, %(s)s :where(*" + NOT_ROUND + ")::after { border-radius: inherit; }\n"
-    # :where: below every engine's own rules, which come after
-    "%(s)s :where(:is(button, [role='button'], [role='tab'], [role='option'], [role='menuitem'],"
-    " a[class*='button' i], a[class*='btn' i], [class*='chip' i], [class*='pill' i], [class*='-button' i],"
-    " [class*='ripple' i])" + NOT_ROUND + ")"
-    " { border-radius: 5px !important; }\n"
-    "%(s)s :where(input[type='search'], input[type='text'], input:not([type]), textarea, select, [role='search'],"
-    " [role='searchbox'], [role='combobox']) { border-radius: 6px !important; }\n"
-    "%(s)s :where([role='dialog'], [role='menu'], [role='listbox']) { border-radius: 5px !important; }\n"
-    # no cut corners: what a button is drawn with (a round wrapper around it, a ripple, an
-    # outline drawn by ::before or ::after) takes the button's corners
-    "%(s)s :where(:has(> :is(button, [role='button'], a[class*='button' i]))" + NOT_ROUND + ")"
-    " { border-radius: 5px !important; }\n"
-    "%(s)s :where(button, [role='button'], a[class*='button' i], [class*='ripple' i])::before,"
-    " %(s)s :where(button, [role='button'], a[class*='button' i], [class*='ripple' i])::after"
-    " { border-radius: inherit !important; }")
+    "%(s)s :where([role='search'], [role='searchbox'], [role='combobox']):not(input, select, textarea)"
+    " { border-radius: 6px !important; }")
 FOCUSED = "box-shadow: inset 0 0 0 1px $focus !important; border-color: $focus !important;"
 
 # What a role looks like, in colours (light only) and in shape (both); an engine
@@ -108,7 +99,7 @@ ROLES = {
                " margin: 0 0 12px 0 !important;"),
     "hover": ("background-color: $hover !important;", ""),
     # a page's big photo or pattern behind the search (Bing's, Brave's): the plain page instead
-    "nobg": ("", "background-image: none !important;"),
+    "nobg": ("", "background-image: none !important; background-size: 0 0 !important;"),
     "text": ("color: $text !important;", ""),
     "muted": ("color: $muted !important;", ""),
     "line": ("border-color: $border !important;", ""),
@@ -135,13 +126,13 @@ def _rules(roles, scope, variables=None, colours=True, name=""):
         out.append("%s { %s }" % (scope, roles["self"]))
     if roles.get("logo_hide"):
         # no room for the name: the logo goes, nothing in its place
-        out.append("%s :where(%s) > * { display: none !important; }" % (scope, " ".join(roles["logo_hide"].split())))
+        out.append("%s :where(%s) > :is(svg, img, picture, span, div, i, h1) { display: none !important; }" % (scope, " ".join(roles["logo_hide"].split())))
     if name and (roles.get("logo") or roles.get("logo_home") or roles.get("logo_small")):
         # the engine's logo gives way to its name, in KDE's way (the owner's mock-up of 2026-12-02)
         for key, size in (("logo_small", 13), ("logo", 22), ("logo_home", 30)):
             if roles.get(key):
                 sel = " ".join(roles[key].split())
-                out.append("%s :where(%s) > * { display: none !important; }" % (scope, sel))
+                out.append("%s :where(%s) > :is(svg, img, picture, span, div, i, h1) { display: none !important; }" % (scope, sel))
                 out.append("%s :where(%s) { width: max-content !important; max-width: none !important;"
                            " overflow: visible !important; }" % (scope, sel))
                 out.append("%s :where(%s)::after { content: %s; font: 700 %dpx/1.25 'Noto Sans', sans-serif;"
@@ -191,14 +182,15 @@ ENGINES = {
             "logo": ".home-btn-logo button[role='link'], .page-header-logo button[role='link']",
             "logo_home": ".home-redesign-logo button[role='link']",
             "promo": ".go-ad-free-button-wrapper, .ad-free-promo-card, .home-redesign-install-promo, .holiday-deal-card,"
+                     " [class*='pa-amp'],"
                      " .feedback-widget",
             "result": ".w-gl > .result, .w-gl > div > .result, .vo-bg .result, article.news-article",
             "page": "main#home, header#home-redesign-header, #root",
             "bar": "header, .page-header, .settings-nav, nav.mobile-nav",
-            "field": ".search-form-container, select.form-select, button.dropdown-select, .dropdown-select",
+            "field": ".search-form-container, select.form-select",
             "menu": "[data-testid='hamburger-menu-drawer'], .dropdown-menu, [role='listbox'], [role='menu']",
             "card": "#sidebar .result, .ad-free-promo-card, .holiday-deal-card, .home-redesign-install-promo,"
-                    " .section-options, .image-result, .favicon-container, .wiki-qi-container",
+                    " .section-options, .image-result, .wiki-qi-container",
             "button": ".see-more-btn, .login-button-wrapper button, .feedback-button, button.expander,"
                       " .private-search-dropdown button, .dropdown-button",
             "line": ".search-section, .products-section, .resources-section, label.field-label",
@@ -241,13 +233,13 @@ ENGINES = {
         },
         "roles": {
             "logo_small": "a#header-logo-wrapper, a.header__logo-wrap",
-            "promo": "ul[class*='cta-cards'], [class*='ctaSection'] > h1, [data-testid='social-proof'],"
+            "promo": "ul[class*='cta-cards'], h1[class*='desktop-headline'], [data-testid='social-proof'],"
                      " [data-testid^='home-desktop-custom'], section[data-testid='below-the-fold'],"
                      " [data-testid^='floating-feedback'], .set-browser-promo,"
-                     " [data-testid='duckai-drawer-promotion'] > [class*='__drawer']",
+                     " [data-testid='duckai-drawer-promotion'] > [class*='__drawer'], li[data-layout='ad']",
             # the results' bar has room for the duck only: it stays
-            "logo_home": "a[class*='desktop-logo']",
-            "result": "li[data-layout='organic'] > article, [data-testid='result'], ol > li > article:has(> a h2)",
+            "logo_home": "a[href='/about']:has(> span > svg[aria-label='DuckDuckGo'])",
+            "result": "li[data-layout='organic'] > article, [data-testid='result'], ol > li > article",
             "page": "#__next > main, main[data-testid='home-desktop'], #home-below-the-fold,"
                     " body#pg-settings, .site-wrapper, #react-layout, #web_content_wrapper",
             "bar": "#header_wrapper, [data-testid='header'], .header-wrap",
@@ -302,9 +294,9 @@ ENGINES = {
         "hosts": ("qwant.com", "www.qwant.com"),
         "paths": ("/", "/search", "/images", "/videos", "/news", "/settings"),
         "roles": {
-            "promo": "[data-testid='heroTiles'], ._1zwSB, .iKLGI",
+            "promo": "[data-testid='heroTiles'], ._1zwSB, .iKLGI, [data-testid='adResult']",
             "logo": "a[href='/']:has(> svg[aria-label='Qwant'])",
-            "logo_home": "main div:has(> svg[aria-label='Qwant']):not(footer div)",
+            "logo_home": "div:has(> svg[aria-label='Qwant'])",
             "result": "[data-testid='webResult'], [data-testid='newsResult']",
             # its page wrappers have only build names (December 2026); a name gone does nothing
             "page": "main#main-content, main#main-content > section, main, .uc0Fb, ._12tmI, .FKS1j",
@@ -327,6 +319,7 @@ ENGINES = {
         "hosts": ("ecosia.org", "www.ecosia.org"),
         "paths": ("/", "/search", "/images", "/videos", "/news", "/settings"),
         "roles": {
+            "promo": "[data-test-id='ad-result'], .ad-result",
             "logo": "a.logo, a[data-test-id='logo']",
             "result": "[data-test-id='mainline-result-web'], .mainline__result-wrapper",
             "page": "#__nuxt, #__layout, main, .layout, .layout__content",
@@ -371,9 +364,10 @@ ENGINES = {
                   "google.co.uk", "www.google.co.uk", "google.es", "www.google.es"),
         "paths": ("/", "/search", "/webhp", "/preferences", "/imghp"),
         "roles": {
+            "promo": "#tads, #bottomads, #tvcap",
             "logo": "a#logo, a:has(> svg[aria-label='Google'])",
             "logo_home": "div:has(> svg[aria-label='Google'][role='img'])",
-            "result": "#rso > .MjjYud > div > .g, #rso .MjjYud:has(> div > .g), #rso > .g",
+            "result": "#rso > .MjjYud > div > .g, #rso > .g",
             "page": "#main, #rcnt, #cnt, .L3eUgb, #center_col, #search, #botstuff, #appbar, #fbar, .sfbg,"
                     " #searchform .sfbg, c-wiz",
             "bar": "#searchform, .minidiv .sfbg, #top_nav, #hdtb, .Ehjrsb, #sfooter, #fbar",
@@ -396,7 +390,9 @@ ENGINES = {
         "paths": ("/", "/search", "/images/search", "/videos/search", "/news/search",
                   "/account/general"),
         "roles": {
-            "promo": "#id_rh_w, #sb_feedback_floating, .msnpeek, #img_cont",
+            "promo": "#id_rh_w, #sb_feedback_floating, #fbpgbt, .msnpeek, #img_cont, li.b_ad, .b_ad,"
+                     " .hp_top_cover_dim, .hp_media_container_gradient, #hp_container .topLeft,"
+                     " #hp_container .topRight, #hp_container .bottom",
             "nobg": "#hp_top_cover, #img_cont",
             "logo": "a.b_logoArea",
             "result": "#b_results > li.b_algo, #b_results > li.b_ans:not(.b_top)",

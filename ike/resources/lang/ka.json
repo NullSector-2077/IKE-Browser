@@ -982,7 +982,7 @@
 "Holidays of my country": "ჩემი ქვეყნის დღესასწაულები",
 "The country's public holidays, civil and religious, from the system's language and region, where I.K.E. knows them.": "ქვეყნის ოფიციალური დღესასწაულები, სამოქალაქო და რელიგიური, სისტემის ენისა და რეგიონის მიხედვით, იმ ქვეყნებისთვის, რომლებიც I.K.E.-ს ეცნობა.",
 "Search engines in KDE Breeze colours": "საძიებო სისტემები KDE Breeze-ის ფერებში",
-"Pages, results, images, videos, news and settings of the ten default search engines, light or dark like the page. Only the colours change.": "ათი ნაგულისხმევი საძიებო სისტემის გვერდები, შედეგები, სურათები, ვიდეოები, სიახლეები და პარამეტრები, ღია ან მუქი, როგორც გვერდი. იცვლება მხოლოდ ფერები.",
+"The ten default search engines as clean KDE pages, light or dark like the page: KDE's shapes, results in cards, the engine's name instead of its logo, no pop-ups or self-promotion. The results stay as they are.": "ათი ნაგულისხმევი საძიებო სისტემა სუფთა KDE გვერდებად, ღია ან მუქი გვერდის მსგავსად: KDE-ს ფორმები, შედეგები ბარათებში, სისტემის სახელი ლოგოს ნაცვლად, ამომხტარი ფანჯრებისა და თვითრეკლამის გარეშე. შედეგები უცვლელი რჩება.",
 "Where downloaded files are saved.": "სად ინახება ჩამოტვირთული ფაილები.",
 "Where files are saved. Empty: your Downloads folder.": "სად ინახება ფაილები. ცარიელი: თქვენი ჩამოტვირთვების საქაღალდე.",
 "Whether they run at all: the “User scripts” switch in Settings → I.K.E. extensions.": "საერთოდ მუშაობენ თუ არა: “მომხმარებლის სკრიპტები” გადამრთველი პარამეტრებში → I.K.E.-ის გაფართოებები.",
