@@ -1040,6 +1040,18 @@ def decide(repo, pr, commits, files, checks, guard_allowed, published=False, unr
     def opened(f, n):
         return tier_b and not chatgpt and fg.tier_b_open(n) and f.get("status") == "modified" \
             and not f.get("previous_filename") and (ref == FIX_MAIN or whose.get(n) == {"autofix"})
+    # AUTOMAT's simple chain (2026-12-02): its AI's files are judged by the same rules as its quick check
+    # (simple_requirements: tools/automat-rules.py and fix-guard's danger_problems), never by the rules of the
+    # old fix, which refused at the merge what the quick check had accepted after the whole tests had run
+    simple = not chatgpt and bool(ai_commits(commits)) and all(
+        SIMPLE_CHAIN in ((c.get("commit") or {}).get("message") or "") for c in ai_commits(commits))
+
+    def simple_file(n):
+        if not simple or (ref != FIX_MAIN and whose.get(n) != {"autofix"}):
+            return False
+        touching = [c for c in commits if n in (c.get("files") or ())]
+        return not (n in _tool("automat-rules").YOUTUBE and not all(
+            SIMPLE_YOUTUBE in ((c.get("commit") or {}).get("message") or "") for c in touching))
     for f in files:
         for n in (f.get("filename", ""), f.get("previous_filename") or ""):
             if n and TEST_FILE.search(n) and not recorded_evidence(f):
@@ -1047,12 +1059,16 @@ def decide(repo, pr, commits, files, checks, guard_allowed, published=False, unr
             if n.startswith(".github/") and not ci_branch and not opened(f, n):
                 return "person", "%s: a workflow" % n
             if n in protected and n not in VERSION_FILES and not (ref == CANDIDATE and n.startswith(UPDATE_FILES)) \
-                    and not (own and n.startswith(own)) and not opened(f, n):
+                    and not (own and n.startswith(own)) and not opened(f, n) \
+                    and not (simple_file(n) and n in _tool("automat-rules").YOUTUBE):
                 return "person", "%s: a protected file" % n
     if chatgpt or ref == FIX_MAIN:
         for f in files:
             if not chatgpt and recorded_evidence(f):
                 continue                         # the workflow's own recorded rules (a lists fix of main's branch)
+            name = f.get("filename", "")
+            if simple and name not in VERSION_LINES and name != "CHANGELOG.md":
+                continue                         # the simple chain's own rules (simple_requirements)
             why = file_problem(f, guard_allowed, repo, auto=not chatgpt, ref=ref, sha_of=sha_of,
                                tier_b=tier_b and not chatgpt, tags=tags)
             if why:
@@ -1068,6 +1084,8 @@ def decide(repo, pr, commits, files, checks, guard_allowed, published=False, unr
         for f in files:
             if recorded_evidence(f) and by.get(f.get("filename", "")) == {"autofix"}:
                 continue                         # the recorded rules the workflow wrote with the AI's commit
+            if simple_file(f.get("filename", "")):
+                continue                         # the simple chain's own rules (simple_requirements)
             why = verified_file_problem(f, by.get(f.get("filename", "")), guard_allowed, repo, ref, tags, sha_of,
                                         tier_b)
             if why:
@@ -1359,6 +1377,12 @@ def simple_requirements(ref, sha, commits, files, evidence, review):
             bad.append("%s: a file %s (only changes of existing files)" % (name, f.get("status")))
         elif name in rules.YOUTUBE and int(f.get("changes") or 0) > rules.YOUTUBE_LINES:
             bad.append("%s: too large a change of YouTube's ad blocking" % name)
+        elif not name.startswith("tests/") and name not in rules.BUILDERS:
+            # nothing dangerous in the AI's whole change (fix-guard danger_problems, as the quick check judged it)
+            if "new_source" not in f or ("old_source" not in f and f.get("status") != "added"):
+                bad.append("%s: the whole file could not be read" % name)
+            else:
+                bad += _fix_guard().danger_problems(name, f.get("old_source", ""), f["new_source"])
     lines = sum(int(f.get("changes") or 0) for f in mine)
     if len(mine) > rules.MAX_FILES or lines > rules.MAX_LINES:
         bad.append("the AI's change is too large: %d files, %d lines" % (len(mine), lines))
@@ -2097,10 +2121,12 @@ def main(argv=None):
     for f in files:                       # the whole files, before and after (N1)
         name = f.get("filename", "")
         whole = name.endswith((".py", ".rs")) or name == "PKGBUILD" or name.startswith((".github/", "tools/build-")) \
-            or (verified and fg.tier(name) == "A")
-        if whole and f.get("status") == "modified":
+            or (verified and fg.tier(name) == "A") \
+            or (verified and name.startswith(("ike/", "launcher/", "ike_boot.py", "vendor/")))  # the danger checks
+        if whole and f.get("status") in ("modified", "added"):
             try:
-                f["old_source"] = file_at(a.repo, name, base)
+                if f.get("status") == "modified":
+                    f["old_source"] = file_at(a.repo, name, base)
                 f["new_source"] = file_at(a.repo, name, a.sha)
             except (RuntimeError, ValueError, KeyError):
                 pass

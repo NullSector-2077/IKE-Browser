@@ -904,6 +904,24 @@ One tool is I.K.E.'s own code adapting to others' code, the builder of uBlock Or
 (`tools/builder-anchor.py`), never another line. YouTube's ad blocking only when AUTOMAT's watch found the error there, and a small change (30 lines). A plain
 patch: it applies, no file added, removed or renamed, nothing binary, no key, at most 8 files and 300 lines.
 
+**Nothing dangerous, and the same rules at the quick check and at the merge** (the owner, 2026-12-02). In the
+Python drill a working fix of the password generator passed the quick check, the whole tests and the review,
+and was refused at the very end by the old fix's static guard: "import random" was taken for a reach-out, and
+protected code could only get new lines. Now an AI may change lines of protected code too, and what is
+dangerous is refused in every file of I.K.E. (`tools/fix-guard.py danger_problems`): nothing new that reaches
+the network, the system, files or other code; no new address or host; no weak randomness (only
+`random.SystemRandom` or `secrets`); a protection table only grows. Modules that only compute (random,
+colorsys, statistics...) are no longer taken for a reach-out. The quick check judges the AI's whole change on
+the branch (from the commit before its first fix there) and the verified merge judges the same change by the
+same rules (`tools/automerge.py`: the simple chain's AI files skip the old fix's rules), so a refusal comes
+before the whole tests and the review, never after them.
+
+**A fix refused by a rule keeps its progress.** Its record in AUTOMAT's memory ends with the precise reason
+(`merge-refused` with the merge's or the reviewer's words; `guard-refused` at the quick check) and keeps its
+patch; the next attempt is told that such an answer "may be right in substance: keep what it got right and
+change only what the rule names", with that patch, instead of "find another way". A merge refusal's round
+starts from the refused commit, whose code holds the fix.
+
 It started on the drill's branches (`automation/update/drill-*`) and, since 2026-12-02 (the owner's decision: the
 old automatic fix never repaired anything by itself, the simple chain did on its first night), takes every branch
 of the automation, `main`'s fix, the security fixes and the builders' re-anchoring included, failing tests named

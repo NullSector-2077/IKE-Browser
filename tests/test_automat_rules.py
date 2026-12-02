@@ -146,3 +146,65 @@ def test_the_builder_of_ubos_scriptlets_may_be_re_anchored_and_nothing_more(tmp_
     other = _patch(tmp_path, path, src.replace("const mod", "let mod", 1))
     assert any("only the path" in r for r in rules.check(tmp_path, other))
     assert rules.allowed_path("tools/builder-anchor.py") and rules.allowed_path("tools/build-darkreader-lists.py")
+
+
+def _fg():
+    spec2 = importlib.util.spec_from_file_location("guard_danger", ROOT / "tools" / "fix-guard.py")
+    fg = importlib.util.module_from_spec(spec2)
+    spec2.loader.exec_module(fg)
+    return fg
+
+
+def test_a_change_is_refused_for_what_is_dangerous_not_for_changing_a_line():
+    """2026-12-02, the Python drill: a working fix of the password generator was refused at the merge for "import
+    random" (taken for a reach-out) and for changing one line of protected code. The owner: lines of protected code
+    may change, "with the checks of danger". The danger stays refused, whatever the file."""
+    fg = _fg()
+    old = "import secrets\n\ndef pick(s):\n    return secrets.choice(s)\n"
+    strong = "import random\nimport secrets\n\ndef pick(s):\n    return random.SystemRandom().choice(s)\n"
+    assert fg.danger_problems("ike/passwords.py", old, strong) == []                  # a line changed: fine
+    weak = "import random\n\ndef pick(s):\n    return random.choice(s)\n"
+    assert any("weak randomness" in r for r in fg.danger_problems("ike/passwords.py", old, weak))
+    assert any("weak randomness" in r for r in fg.danger_problems(
+        "ike/passwords.py", old, "from random import choice\n\ndef pick(s):\n    return choice(s)\n"))
+    for reach in ("import socket\n", "import subprocess\nsubprocess.run(['x'])\n", "open('/etc/x')\n",
+                  "URL = 'https://tracker.example.com/x'\n"):
+        assert fg.danger_problems("ike/window.py", old, old + reach), reach
+    assert fg.danger_problems("ike/resources/fingerprint.js", "var a = 1;\n", "var a = 2;\n") == []
+    assert fg.danger_problems("ike/resources/fingerprint.js", "var a = 1;\n", "var a = 1;\nfetch('/x');\n")
+    table = "ike/resources/lookalike.json"
+    assert fg.danger_problems(table, '{"a": ["x"]}', '{"a": ["x", "y"]}') == []        # it only grows
+    assert fg.danger_problems(table, '{"a": ["x"]}', '{"a": []}')
+
+
+def test_the_rules_judge_the_ais_whole_change_on_the_branch(tmp_path):
+    """The quick check judges what the merge will judge: the AI's whole change since the commit before its first
+    fix on the branch, so a danger left by an earlier round is still seen."""
+    repo = _repo(tmp_path)
+    env = ["-c", "user.name=t", "-c", "user.email=t@t"]
+    (repo / "ike" / "a.py").write_text("import socket\nx = 1\n")
+    subprocess.run(["git", "-C", str(repo), *env, "commit", "-qam",
+                    "autofix: attempt 1\n\nChain: AUTOMAT's simple chain (round 1)\n"], check=True)
+    assert rules.ai_base(repo) != "HEAD"
+    patch = _patch(repo, "ike/a.py", "import socket\nx = 2\n")
+    (repo / "ike" / "a.py").write_text("import socket\nx = 2\n")               # in the work tree: judged whole
+    assert any("import socket" in r for r in rules.check(repo, patch))
+    assert rules.check(repo, patch, base="HEAD") == []                          # this round's own part alone
+
+
+def test_a_fix_refused_by_a_rule_is_kept_for_the_next_attempt():
+    """The owner, 2026-12-02: a fix that worked but was refused keeps its progress; the next attempt is told the
+    precise reason and starts from it, never from zero."""
+    spec2 = importlib.util.spec_from_file_location("memory_refused", ROOT / "tools" / "automat-memory.py")
+    mem = importlib.util.module_from_spec(spec2)
+    spec2.loader.exec_module(mem)
+    memory = mem.empty()
+    patch = "diff --git a/ike/p.py b/ike/p.py\n--- a/ike/p.py\n+++ b/ike/p.py\n@@ -1 +1 @@\n-a\n+b\n"
+    mem.note(memory, "automation/update/x", "s1", "published", "Groq", "m", ["ike/p.py"], "fixed", patch=patch)
+    mem.note(memory, "automation/update/x", "", "merge-refused", detail="the change adds import socket")
+    row = memory["attempts"]["automation/update/x@s1"][0]
+    assert row["outcome"] == "merge-refused" and row["patch"] == patch and "socket" in row["detail"]
+    text = mem.prompt_section(memory, "automation/update/x", "s1")
+    assert "REFUSED BY A RULE" in text and "```diff" in text and "+b" in text and "change only what" in text
+    mem.note(memory, "automation/update/x", "s1", "tests-failed", "Z.AI", "m", ["ike/p.py"], "x", patch=patch)
+    assert "FAILED (" in mem.prompt_section(memory, "automation/update/x", "s1")

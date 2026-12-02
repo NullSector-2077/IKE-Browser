@@ -349,6 +349,7 @@ def record_round(memory_path, quota_path, case_id, answers, verdicts, names, roo
     "again" when somebody was asked (the next round starts at once: this case again, or the next one when it is
     solved), "" when nobody could be asked."""
     lines, asked, solved_now = [], False, False
+    real = bool(component_)                             # a real failure's branch: "solved" is published, not merged
     component_ = component_ or component(case_id)       # a real failure's branch (tools/automat-fix.py), or the case's
     case_id = case_id or component_
     for name in names:
@@ -374,14 +375,18 @@ def record_round(memory_path, quota_path, case_id, answers, verdicts, names, roo
                "--outcome", verdict.get("outcome") or "no-fix", "--provider", provider_ or name, "--model", model,
                "--files", ",".join(verdict.get("files") or [])[:400],
                "--detail", ("%s: %s" % (verdict.get("verdict"), verdict.get("detail") or "")).strip(": ")[:300]]
-        if (a / "bench.patch").is_file():
-            cmd += ["--patch", str(a / "bench.patch")]
+        for patch in (a / "bench.patch", a / "fix.patch"):      # the bench's answer, the simple chain's
+            if patch.is_file():
+                cmd += ["--patch", str(patch)]
+                break
         if (a / "summary.md").is_file():
             cmd += ["--summary", str(a / "summary.md")]
         code, out = _run(cmd, Path(memory_path).parent)
         if code != 0:
             raise RuntimeError("the memory could not be written: " + out[-300:])
-        if verdict.get("verdict") == "solved" and not solved_now:
+        if verdict.get("verdict") == "solved" and not solved_now and not real:
+            # a case of the bench is solved here; a real branch's fix is only published (its whole tests, the
+            # review and the merge decide; 2026-12-02: the drill's fix was recorded as merged and was refused)
             solved_now = True
             _run([sys.executable, "-I", str(Path(root) / "tools" / "automat-memory.py"), "merged", "--memory",
                   str(memory_path), "--component", component_], Path(memory_path).parent)
