@@ -315,14 +315,9 @@ def test_the_drill_of_the_deadlock_of_2026_11_25_asks_someone(tmp_path, capsys):
     assert lines[:2] == ["Reserve: Z.AI / glm-4.7-flash",
                          "  not asked: spent today (429: the quota of the day (it says so))"]
     assert "Reserve: OpenRouter / cohere/north-mini-code:free" in lines
-    assert any(ln.startswith("  not asked: the reviewers' reserve: after a fix by OpenRouter") for ln in lines)
-    # Groq's request is no longer "larger than its limit per minute": it is fitted, and only the reserve holds it
-    assert "larger than its limit per minute" not in printed and "fitted to its limit per minute" in printed
-    assert any(ln.startswith("  not asked: the reviewers' reserve: after a fix by Groq") for ln in lines)
-    # ... and then someone is asked: the fix is written now, its two reviews come on a later day
-    before = int(printed.split("tokens instead of ")[1].split()[0])
-    assert before > 6000                                                   # the size it was skipped for, every day
-    assert "writes the fix now" in printed
+    # ... and someone is asked at once (2026-12-02, the owner: "use everything we have"): nobody else could write
+    # the fix today, so the reviewers' reserve does not hold it back; its reviews come on a later day
+    assert "larger than its limit per minute" not in printed
     assert [h for h, _b in seen] == ["openrouter.ai"] and out["result"] == "ok"
     assert out["model"] == "OpenRouter / cohere/north-mini-code:free" and out["reviews_deferred"] is True
     assert out["no_provider"] is False and "non entra in main senza di esse" in out["message"]

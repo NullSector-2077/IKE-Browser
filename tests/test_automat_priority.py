@@ -341,9 +341,11 @@ def test_a_background_fix_waits_when_its_reviewers_have_nothing_left_for_it():
     for name in ("Z.AI", "OpenRouter", "Antigravity"):
         limits["providers"][name]["reset"] = {"time": "12:00", "zone": "UTC", "verified": True}
     # in the last hours of Groq's day the others' day has fourteen hours left: their leftovers are not the
-    # background's yet, so nobody could review
-    ok, why = quota.Budget(limits, None, DRILL, now=LATE).allows("Groq", 2000)
-    assert ok is False and "the reviewers' reserve" in why
+    # background's yet, so nobody could review it today, and nobody else could write it either: since 2026-12-02
+    # (the owner: "use everything we have") Groq writes it now and its review comes later (never merged without)
+    budget = quota.Budget(limits, None, DRILL, now=LATE)
+    ok, why = budget.allows("Groq", 2000)
+    assert ok is True and budget.reviews_later == {"Groq"}
     assert quota.Budget(limits, None, REAL, now=LATE).allows("Groq", 2000) == (True, "")   # real work: all of it
 
 

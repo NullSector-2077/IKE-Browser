@@ -1573,6 +1573,8 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
     if not_free:
         message += " Non gratuite in questo run (fatturazione o costo nella risposta): %s." % ", ".join(
             sorted(set(not_free)))
+    if not deferred and spend is not None and result == "ok" and used.split(" / ")[0] in spend.reviews_later:
+        deferred = used.split(" / ")[0]          # the last one with room wrote it: its review comes later
     if deferred and result == "ok":
         message += DEFERRED
         if (auto / "summary.md").is_file():

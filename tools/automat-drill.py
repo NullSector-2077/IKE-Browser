@@ -5,8 +5,8 @@ The owner asked for it (2026-11-23): "un test fake fatto bene, molto complicato,
 di un aggiornamento massivo di Qt e di tutte le altre componenti installabili, per vedere se le IA
 riescono a risolvere il problema". No AI runs here: this tool only prepares the drill, watches it
 and reports. Everything in between is AUTOMAT's own chain, unchanged: the tests fail, the plan, the
-recipes, the free AIs with the inner loop, the static guard, the job ``try``, the reviewers, the
-retries and the memory.
+simple chain (every free AI at once, the quick check, the next round at once: automat-fix.yml), the
+verified merge with its reviewer, the retries and the memory.
 
 **The scenario** (data: ``tools/automat-drill.json``). Each scenario is one isolated candidate of the
 full chain, ``automation/update/drill-<name>`` (tools/update-candidates.py knows the ids ``drill-*``),
@@ -14,7 +14,7 @@ made from main by one commit of this tool, ``update: drill-<name> <from> -> <to>
 adds the drill's marker ``tools/automat-drill.active`` and writes the scenario's list of breaks into
 ``tools/automat-drill.json`` without the expected solutions and the release notes (so the AIs'
 checkout does not hold the answers; main's copy keeps them, for the judge). In every test run of
-that branch (Tests, the Security tests, the automatic fix's job ``try``: the composite action
+that branch (Tests, the Security tests, the simple chain's quick check: the composite action
 ``ike-test-env`` sees the marker) the test environment gets ``tools/automat-drill-shim.py``: a
 simulated major release of Qt and PyQt in which some APIs I.K.E. really uses are renamed, removed or
 narrowed. Only a process started from the drill's checkout sees it; main's checkout in the same job,
