@@ -837,6 +837,7 @@ class Budget:
         self.last_429 = {}              # provider -> (scope, wait, why) of its last 429 in this run
         # a fix may be written now and reviewed on a later day (way_forward: the deadlock of 2026-11-25)
         self.defer_reviews = False
+        self.reviews_later = set()           # asked although nobody else could review today
 
     # --- what is left ---
     def conf(self, provider):
@@ -1072,6 +1073,11 @@ class Budget:
         size = self.limits["reserve"]["review_tokens"]
         return min(size, self.minute_limit(provider, "tokens") or size)
 
+    def writers_left(self, author, tokens, requests=1):
+        """The providers other than the author that could still write a fix of this size today."""
+        return [n for n in self.available if n != author and n in self.limits["providers"] and not self.spent(n)
+                and not self._room(n, requests, tokens) and not self.priority_why(n, requests, tokens, "fix")]
+
     def reviewers_ever(self, author):
         """The providers other than the author that could review a fix on some day (a key, not marked unavailable),
         whatever is left of today."""
@@ -1122,6 +1128,13 @@ class Budget:
                                                                      ", ".join(ever) or "none", self.reviews_needed()))
                 return True, ""
             left = self.reviewers_left(provider)
+            if len(left) < self.reviews_needed() and not self.writers_left(provider, tokens, requests) \
+                    and len(self.reviewers_ever(provider)) >= self.reviews_needed():
+                # nobody else can write a fix today: keeping this provider for a review nobody would need only
+                # wastes its quota (the owner, 2026-12-02: "use everything we have"); the fix is written now and
+                # waits for its review on the day another provider has room (never merged without it)
+                self.reviews_later.add(provider)
+                return True, ""
             if len(left) < self.reviews_needed():
                 return False, ("%s: after a fix by %s only %d other provider(s) would have room "
                                "for a review today (%s), and %d are needed: the fix waits" % (
