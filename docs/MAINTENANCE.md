@@ -922,6 +922,11 @@ the branch (from the commit before its first fix there) and the verified merge j
 same rules (`tools/automerge.py`: the simple chain's AI files skip the old fix's rules), so a refusal comes
 before the whole tests and the review, never after them.
 
+**The last provider with room writes** (the owner, 2026-12-02: "use everything we have"). A provider is kept back
+as a reviewer (the reviewers' reserve) only while another provider can still write a fix today. When nobody
+else can, it writes the fix now instead of letting its quota end unused, and the review comes on the day another
+provider has room (`tools/ai-quota.py` allows, `reviews_later`; the fix never reaches `main` without it).
+
 **A fix refused by a rule keeps its progress.** Its record in AUTOMAT's memory ends with the precise reason
 (`merge-refused` with the merge's or the reviewer's words; `guard-refused` at the quick check) and keeps its
 patch; the next attempt is told that such an answer "may be right in substance: keep what it got right and
