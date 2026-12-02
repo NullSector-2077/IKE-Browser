@@ -753,7 +753,8 @@ def test_the_installed_suite_is_held_to_the_sources_collection():
 def _same_packages_script():
     gate = _jobs((WORKFLOWS / "arch.yml").read_text())["arch"]
     body = gate.split("- name: The same Arch packages in every part\n", 1)[1].split("\n      - ", 1)[0]
-    assert "if: ${{ !cancelled() && needs.adopt.outputs.run == '' }}" in body
+    # (2026-12-01: and not for a pull request of AUTOMAT's own files, whose parts rightly do not run: test_ci_scope)
+    assert "if: ${{ !cancelled() && needs.adopt.outputs.run == '' && needs.scope.outputs.scope != 'automat' }}" in body
     import textwrap
     script = body.split("<<'PY'\n", 1)[1].split("\n          PY", 1)[0]
     return textwrap.dedent(script)
