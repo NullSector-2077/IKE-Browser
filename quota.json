@@ -790,12 +790,12 @@
    "runs": 3
   },
   "2026-12-02": {
-   "answered": 9,
+   "answered": 10,
    "answered_for": {
     "automation/bench/real-bookmarks-bar": 1,
     "automation/bench/real-trusted-types-filter": 1,
     "automation/bench/real-trusted-types-workers": 1,
-    "automation/update/drill-python": 6
+    "automation/update/drill-python": 7
    },
    "no_provider": 9,
    "providers": {
@@ -818,14 +818,14 @@
        "tokens": 134836
       },
       "automation/update/drill-python": {
-       "requests": 40,
-       "tokens": 3079151
+       "requests": 42,
+       "tokens": 3219000
       }
      },
      "classes": {
       "4": {
-       "requests": 83,
-       "tokens": 3913650
+       "requests": 85,
+       "tokens": 4053499
       }
      },
      "observed": {
@@ -833,13 +833,13 @@
        "at": 1796232744,
        "learned": true,
        "limit": 80,
-       "mark": 83,
+       "mark": 85,
        "window": "day"
       }
      },
-     "requests": 83,
+     "requests": 85,
      "spent": "",
-     "tokens": 3913650
+     "tokens": 4053499
     },
     "Groq": {
      "by": {
@@ -950,7 +950,7 @@
      "tokens": 399047
     }
    },
-   "runs": 18,
+   "runs": 19,
    "unasked": {
     "automation/bench/real-trusted-types-filter": 1,
     "automation/update/drill-python": 8
