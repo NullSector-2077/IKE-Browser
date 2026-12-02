@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased — I.K.E. Translation Engine (experimental branch)
+
+- **Translate on your computer.** CTranslate2 translates pages in place and
+  opens selected text in a popup. The page address and text stay on your
+  computer, and you can restore the original page.
+- The fixed Translate button pulses three times when a page in another
+  language can be translated, then stays tinted. The panel shows the
+  detected language, translation progress and any model needed. You can
+  always translate a language or a site, or exclude a site. Private windows
+  keep their own choices. Translation settings show installed models, the
+  space they use, exclusions and credits.
+- Removed Google Translate, Yandex Translate and custom addresses for page
+  translation, and DeepL, Google Translate and Lingva for selected text.
+- Publication of the downloadable engine and models is pending Step F2.
+  This branch includes the code, tests and licences.
+
 ## 1.1.39
 
 - uBlock Origin scriptlets: f8827a4e1e (2026-11-28) -> 107ff911f2 (2026-11-27) (1 changed, 0 new, 0 removed)
