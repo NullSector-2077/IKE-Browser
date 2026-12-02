@@ -333,7 +333,8 @@ class TranslatePanel(QWidget):
         from PyQt6.QtGui import QIcon
         from PyQt6.QtWidgets import QStyle
 
-        check = _icon(("emblem-default", "dialog-ok-apply"), QStyle.StandardPixmap.SP_DialogApplyButton)
+        # dialog-ok-apply first: Papirus-Dark has it, not emblem-default (found only in the fallback set)
+        check = _icon(("dialog-ok-apply", "emblem-default"), QStyle.StandardPixmap.SP_DialogApplyButton)
 
         for index in range(1, self.source.count()):
             code = translate.language_code(self.source.itemData(index))
