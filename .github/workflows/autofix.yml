@@ -390,7 +390,7 @@ jobs:
           fix = importlib.util.module_from_spec(spec)
           spec.loader.exec_module(fix)
           tests = fix.failing(open(failure, encoding="utf-8", errors="replace").read())
-          ok = kind not in ("security", "lists", "builder") and any(branch.startswith(p) for p in prefixes) and tests
+          ok = kind != "builder" and any(branch.startswith(p) for p in prefixes) and tests
           print("simple" if ok else "")
           PY
           )
