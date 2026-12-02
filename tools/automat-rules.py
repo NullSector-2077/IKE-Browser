@@ -15,6 +15,9 @@ No AI here. A patch from an AI is accepted when it keeps to three rules, and the
    error there (--youtube: a place of its watch is in one of those files), and a small change (YOUTUBE_LINES).
 3. **A plain, small patch**: it applies; no file added, removed, renamed or made a link; nothing binary; no key or
    token; at most MAX_FILES files and MAX_LINES changed lines.
+4. **One new test, never a changed one** (the owner, 2026-12-01): a patch may add one new file
+   tests/test_ai_<name>.py (ADDED_TEST), which must fail without the rest of the fix and pass with it
+   (tools/automat-fix.py judge proves it); an existing test, an AI's own included, is never changed.
 
 And whatever it changes, **nothing dangerous** (the owner, 2026-12-02: lines of protected code may change too, "with
 the checks of danger"; tools/fix-guard.py danger_problems): nothing new that reaches the network, the system,
@@ -41,6 +44,8 @@ FROM_OTHERS = ("ike/resources/ubo-scriptlets.json", "ike/resources/darkreader", 
 BUILDERS = {"tools/build-ubo-scriptlets.mjs": "ubo-scriptlets"}   # tools/builder-anchor.py BUILDERS, reversed
 YOUTUBE = ("ike/resources/videoads.js", "ike/resources/videorelay.js", "ike/resources/mediahook.js")
 BINARY = (".so", ".dll", ".exe", ".key", ".pem", ".zst", ".tar", ".gz", ".zip", ".png", ".jpg", ".ico", ".woff2")
+ADDED_TEST = re.compile(r"^tests/test_ai_[a-z0-9_]{1,60}\.py$")
+ADDED_TEST_LINES = 120
 MAX_FILES = 8
 MAX_LINES = 300
 YOUTUBE_LINES = 30
@@ -49,11 +54,14 @@ SECRET = re.compile(r"AIza[0-9A-Za-z_\-]{30,}|\bgh[pousr]_[0-9A-Za-z]{20,}|githu
 SAFE_GIT = ["git", "-c", "safe.directory=*", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false"]
 
 
-def allowed_path(path, allow_adblock=False, security=False, youtube=False):
+def allowed_path(path, allow_adblock=False, security=False, youtube=False, new=False):
     """Why this file may not be changed by an AI ("" when it may). allow_adblock and security are accepted for the
-    callers of the old checker and change nothing: the tests judge."""
+    callers of the old checker and change nothing: the tests judge. new: the file is added by the patch (only a
+    new test of ADDED_TEST may be)."""
     if path.startswith("/") or ".." in Path(path).parts or path.startswith(".git"):
         return "outside the repository"
+    if new:
+        return "" if ADDED_TEST.match(path) else "a new file (only one new test tests/test_ai_<name>.py may be added)"
     if path.startswith("tests/"):
         return "a test (the tests are the judge: never changed by an AI)"
     if path in BUILDERS:
@@ -154,7 +162,7 @@ def check(repo, patch_text, youtube=False, base=None):
     if applied and git(repo, "apply", "--check", "--reverse", "-", stdin=patch_text).returncode:
         fail = git(repo, "apply", "--check", "-", stdin=patch_text)
         return reasons + ["the patch does not apply: " + fail.stderr.strip()[:300]]
-    files, lines = {}, 0
+    files, lines, created = {}, 0, set()
     for row in stat.stdout.splitlines():
         row = row.strip()
         m = re.match(r"^(\d+|-)\t(\d+|-)\t(.+)$", row)
@@ -168,10 +176,17 @@ def check(repo, patch_text, youtube=False, base=None):
                 continue
             files[path] = int(added) + int(removed)
             lines += files[path]
+        elif row.startswith("create mode 100644 ") and ADDED_TEST.match(row.split(" ", 3)[-1]):
+            created.add(row.split(" ", 3)[-1])
         elif row.startswith(("create mode", "delete mode", "rename ", "copy ", "mode change")):
             reasons.append("a file added, removed, renamed or changed in mode: %s" % row)
+    if len(created) > 1:
+        reasons.append("more than one new test: %s" % ", ".join(sorted(created)))
+    for path in sorted(created):
+        if files.get(path, 0) > ADDED_TEST_LINES:
+            reasons.append("%s: a new test of %d lines (at most %d)" % (path, files[path], ADDED_TEST_LINES))
     for path in sorted(files):
-        why = allowed_path(path, youtube=youtube)
+        why = allowed_path(path, youtube=youtube, new=path in created)
         if why:
             reasons.append("%s: %s" % (path, why))
         elif path in YOUTUBE and files[path] > YOUTUBE_LINES:
