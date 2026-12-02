@@ -259,6 +259,10 @@ def without_patch(status):
     result = str((status or {}).get("result") or "")
     # the real reason of the last answer not kept (tools/autofix-reserve.py LAST), else the reserve's message
     said = " ".join(str((status or {}).get("why") or (status or {}).get("message") or "").split())[:240]
+    # an answer was given and not kept (its reason, why), even if the quota ran out after it: an attempt, whose
+    # error the memory keeps (2026-12-02: two AIs refused, then out of quota, were recorded as never asked)
+    if (status or {}).get("why") and (result in NOT_ASKED or (status or {}).get("no_provider")):
+        return "no-patch", "no usable fix: " + said
     if (status or {}).get("no_provider") or result in NOT_ASKED or not result:
         return "not-asked", said or "no free provider could be asked now"
     if result == "refused":
