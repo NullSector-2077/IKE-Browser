@@ -591,8 +591,8 @@
     "Antigravity": {
      "by": {
       "automation/bench/python-p1": {
-       "requests": 5,
-       "tokens": 385570
+       "requests": 6,
+       "tokens": 454644
       },
       "automation/bench/python-p3": {
        "requests": 6,
@@ -613,8 +613,8 @@
        "tokens": 761840
       },
       "4": {
-       "requests": 20,
-       "tokens": 956397
+       "requests": 21,
+       "tokens": 1025471
       }
      },
      "observed": {
@@ -622,13 +622,13 @@
        "at": 1796167008,
        "learned": true,
        "limit": 80,
-       "mark": 30,
+       "mark": 31,
        "window": "day"
       }
      },
-     "requests": 30,
+     "requests": 31,
      "spent": "",
-     "tokens": 1718237
+     "tokens": 1787311
     },
     "Groq": {
      "by": {
@@ -784,21 +784,21 @@
     "Groq": {
      "by": {
       "automation/bench/python-p1": {
-       "requests": 3,
-       "tokens": 14273
+       "requests": 5,
+       "tokens": 23795
       }
      },
      "classes": {
       "4": {
-       "requests": 3,
-       "tokens": 14273
+       "requests": 5,
+       "tokens": 23795
       }
      },
      "observed": {
       "requests": {
        "at": 1796174176,
        "limit": 1000,
-       "mark": 3,
+       "mark": 5,
        "model": "openai/gpt-oss-20b",
        "remaining": 999,
        "reset": 87,
@@ -807,59 +807,59 @@
       "tokens": {
        "at": 1796174176,
        "limit": 8000,
-       "mark": 14273,
+       "mark": 23795,
        "model": "openai/gpt-oss-20b",
        "remaining": 3216,
        "reset": 36,
        "window": "minute"
       }
      },
-     "requests": 3,
+     "requests": 5,
      "spent": "",
-     "tokens": 14273
+     "tokens": 23795
     },
     "OpenRouter": {
      "account": "free",
      "by": {
       "automation/bench/python-p1": {
-       "requests": 11,
-       "tokens": 206899
+       "requests": 12,
+       "tokens": 220205
       }
      },
      "classes": {
       "4": {
-       "requests": 11,
-       "tokens": 206899
+       "requests": 12,
+       "tokens": 220205
       }
      },
      "observed": {
       "requests": {
        "limit": 50,
-       "mark": 11,
+       "mark": 12,
        "window": "day"
       }
      },
-     "requests": 11,
+     "requests": 12,
      "spent": "",
-     "tokens": 206899
+     "tokens": 220205
     },
     "Z.AI": {
      "by": {
       "automation/bench/python-p1": {
-       "requests": 7,
-       "tokens": 96217
+       "requests": 14,
+       "tokens": 181349
       }
      },
      "classes": {
       "4": {
-       "requests": 7,
-       "tokens": 96217
+       "requests": 14,
+       "tokens": 181349
       }
      },
      "observed": {},
-     "requests": 7,
+     "requests": 14,
      "spent": "",
-     "tokens": 96217
+     "tokens": 181349
     }
    },
    "runs": 0

@@ -156,6 +156,51 @@
     "task": "python"
    }
   ],
+  "automation/bench/python-p1@621589fc03b14d88": [
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "merged into main",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "merged",
+    "ph": "309584df05f3e3d7",
+    "provider": "Antigravity",
+    "sig": "621589fc03b14d88",
+    "summary": "In Python 3.15 platform.python_version() \u00e8 stato rimosso. Abbiamo sostituito la chiamata nella finestra About con '%d.%d.%d' % sys.version_info[:3] , importando sys . _(Una riserva (Antigravity / gemini-3.8-flash) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "its tests failed after it (error 621589fc03b14d88)",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "tests-failed",
+    "ph": "309584df05f3e3d7",
+    "provider": "Groq",
+    "sig": "621589fc03b14d88",
+    "summary": "Il test della pagina \"Informazioni\" falliva perch\u00e9 il codice usava platform.python_version(), una funzione rimossa nelle versioni recenti di Python. Ho sostituito la chiamata con l'equivalente '%d.%d.%d' % sys.version_info[:3], che restituisce lo stesso testo (es. 3.14.10) senza "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "solved",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "published",
+    "patch": "diff --git a/ike/window.py b/ike/window.py\nindex ee1d002..fad8259 100644\n--- a/ike/window.py\n+++ b/ike/window.py\n@@ -3319,12 +3319,12 @@ class BrowserWindow(WindowFeatures, QMainWindow):\n \n     def _versions(self):\n         \"\"\"Help \u2192 About (1.1.20): each component with the version in use.\"\"\"\n-        import platform\n+        import sys\n         from html import escape\n \n         from PyQt6.QtCore import PYQT_VERSION_STR, qVersion\n         from PyQt6.QtWebEngineCore import qWebEngineChromiumVersion\n-        rows = [(\"I.K.E.\", __version__), (\"Python\", platform.python_version()),\n+        rows = [(\"I.K.E.\", __version__), (\"Python\", \"%d.%d.%d\" % sys.version_info[:3]),\n                 (\"PyQt6\", PYQT_VERSION_STR), (\"Qt\", qVersion()),\n                 (\"Qt WebEngine\", \"%s (Chromium %s)\" % (qVersion(), qWebEngineChromiumVersion()))]\n         try:\n",
+    "ph": "309584df05f3e3d7",
+    "provider": "OpenRouter",
+    "sig": "621589fc03b14d88",
+    "summary": "Il test fallisce perch\u00e9 Python 3.15 ha rimosso platform.python_version() . Il codice in ike/window.py alla linea 3327 usa questa funzione per mostrare la versione di Python nella finestra 'Informazioni su I.K.E.'. La soluzione \u00e8 sostituirla con '%d.%d.%d' % sys.version_info[:3] c"
+   }
+  ],
   "automation/update/crates@12c104ff9231a16b": [
    {
     "attempt": 1,
@@ -1208,7 +1253,21 @@
   ]
  },
  "schema": 1,
- "solved": {},
+ "solved": {
+  "621589fc03b14d88": [
+   {
+    "component": "automation/bench/python-p1",
+    "date": "2026-12-02",
+    "files": [
+     "ike/window.py"
+    ],
+    "patch": "diff --git a/ike/window.py b/ike/window.py\nindex ee1d002..fad8259 100644\n--- a/ike/window.py\n+++ b/ike/window.py\n@@ -3319,12 +3319,12 @@ class BrowserWindow(WindowFeatures, QMainWindow):\n \n     def _versions(self):\n         \"\"\"Help \u2192 About (1.1.20): each component with the version in use.\"\"\"\n-        import platform\n+        import sys\n         from html import escape\n \n         from PyQt6.QtCore import PYQT_VERSION_STR, qVersion\n         from PyQt6.QtWebEngineCore import qWebEngineChromiumVersion\n-        rows = [(\"I.K.E.\", __version__), (\"Python\", platform.python_version()),\n+        rows = [(\"I.K.E.\", __version__), (\"Python\", \"%d.%d.%d\" % sys.version_info[:3]),\n                 (\"PyQt6\", PYQT_VERSION_STR), (\"Qt\", qVersion()),\n                 (\"Qt WebEngine\", \"%s (Chromium %s)\" % (qVersion(), qWebEngineChromiumVersion()))]\n         try:\n",
+    "ph": "309584df05f3e3d7",
+    "provider": "Antigravity",
+    "summary": "In Python 3.15 platform.python_version() \u00e8 stato rimosso. Abbiamo sostituito la chiamata nella finestra About con '%d.%d.%d' % sys.version_info[:3] , importando sys . _(Una riserva (Antigravity / gemini-3.8-flash) ha preparato una correzione.)_"
+   }
+  ]
+ },
  "streak": {
   "automation/autofix-main": {
    "at": "2026-12-01T03:04:05Z",
@@ -1218,9 +1277,9 @@
    "since": "2026-12-01"
   },
   "automation/bench/python-p1": {
-   "at": "2026-12-02T01:36:16Z",
+   "at": "2026-12-02T02:24:13Z",
    "date": "2026-12-02",
-   "n": 3,
+   "n": 1,
    "sig": "621589fc03b14d88",
    "since": "2026-12-02"
   },
