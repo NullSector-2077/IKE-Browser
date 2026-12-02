@@ -1,8 +1,6 @@
 # Changelog
 
-## 1.1.39
-
-- uBlock Origin scriptlets: f8827a4e1e (2026-11-28) -> 107ff911f2 (2026-11-27) (1 changed, 0 new, 0 removed)
+## 1.1.40
 
 ### Lighter at Kontrol and Maximum: fewer font masks
 
@@ -21,7 +19,7 @@ by its own font.
 - **A small leak closed**: four scripts of noto-fonts carry a second name
   (Noto Sans EgyptHiero, ImpAramaic, InsPahlavi, PsaPahlavi) that Qt does not
   list, so they had no mask and a page could find them. They are gone now,
-  and tests/test_font_names_139.py checks that every name the engine can find
+  and tests/test_font_names_140.py checks that every name the engine can find
   has a mask.
 - I.K.E.'s interface draws every script as before (50 scripts measured: the
   same font and width); pages too; the protection's 132 tests pass.
@@ -32,6 +30,10 @@ by its own font.
 - Tried and not adopted: one name per script (214 masks, -14 % time and
   memory) changes how ten scripts look in the interface and turns a script's
   serif style into its sans in pages.
+
+## 1.1.39
+
+- uBlock Origin scriptlets: f8827a4e1e (2026-11-28) -> 107ff911f2 (2026-11-27) (1 changed, 0 new, 0 removed)
 
 ## 1.1.38
 
