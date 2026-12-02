@@ -1,4 +1,4 @@
-"""The search theme's rules, without a browser (1.1.41, searchtheme.py): which
+"""The search theme's rules, without a browser (1.1.40, searchtheme.py): which
 pages it is for, and that it is colours only, local and light."""
 import re
 

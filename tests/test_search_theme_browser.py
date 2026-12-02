@@ -1,4 +1,4 @@
-"""The search theme in the real browser (1.1.41, searchtheme.py): the default
+"""The search theme in the real browser (1.1.40, searchtheme.py): the default
 engines' pages in KDE Breeze's colours, one switch in Settings > Search.
 
 SIMULATION: the engines' host names are mapped to a local server

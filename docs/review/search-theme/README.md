@@ -1,4 +1,4 @@
-# I.K.E. Search Theme (1.1.41)
+# I.K.E. Search Theme (1.1.40)
 
 The ten default search engines in KDE Breeze's colours, light or dark like the
 page. ChatGPT's prototype (branch `experimental/search-theme-engine`: the
