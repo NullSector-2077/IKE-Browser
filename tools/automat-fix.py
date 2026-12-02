@@ -157,6 +157,14 @@ def judge(workdir, patch, root=ROOT, status=None):
         tests = [t for t in (workdir / ".autofix" / "tests.txt").read_text("utf-8").split() if t]
     except OSError:
         tests = []
+    added = [f for f in files if _rules(root).ADDED_TEST.match(f)]
+    if added:
+        # a new test of the AI's (rule 4): it must fail without the rest of the fix and pass with it; it then
+        # joins the failing tests that judge the fix
+        why = _added_test_proves(workdir, patch, added[0], bench)
+        if why:
+            return "test-useless", why, files
+        tests = tests + [added[0]]
     if not tests and any(f.startswith("ike-adblock/") for f in files):
         # no test named the error: the engine's wrapper is compiled here (the whole run on the branch then judges)
         code, out = bench._run(["cargo", "check", "--locked", "--quiet", "--manifest-path",
@@ -183,6 +191,25 @@ def judge(workdir, patch, root=ROOT, status=None):
     if not tests:
         return "untested", "no test named the error: the whole run on the branch judges it", files
     return "solved", "", files
+
+
+def _rules(root=ROOT):
+    return _tool("automat-rules", root)
+
+
+def _added_test_proves(workdir, patch, test, bench):
+    """"" when the AI's new test fails on the code without its fix and passes with it, else why not."""
+    git = ["git", "-C", str(workdir), "-c", "core.hooksPath=/dev/null", "apply"]
+    code, out = bench._run(git + ["-R", "--exclude=" + test, str(patch)], workdir)
+    if code:
+        return "the fix could not be taken away to try the new test: " + bench._last(out)
+    try:
+        before, _ = bench.run_tests(workdir, [test])
+    finally:
+        bench._run(git + ["--exclude=" + test, str(patch)], workdir)
+    if before:
+        return "the new test %s passes without the fix too: it proves nothing" % test
+    return ""
 
 
 def choose(verdicts, names):
