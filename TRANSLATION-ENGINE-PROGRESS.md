@@ -11,9 +11,9 @@ item. The model suggestions on each step are only hints for whoever starts the s
 
 - Date: 2026-12-02
 - Agent: Codex
-- Last item finished: Step E2, including the isolated WebChannel bridge. The page script (E1) is ready.
-- Half-done work: No partial changes in this commit.
-- Next action: Step E3, connect page translation to the browser.
+- Last item finished: Step E6. Steps E1–E6 are complete.
+- Half-done work: None.
+- Next action: Step F, reserved for Claude.
 
 ## Step A — hardware check and catalog (suggested: small "mini" model, low reasoning)
 
@@ -130,7 +130,7 @@ or weakened, every existing test kept): `ike/config.py` (new keys only), `ike/pa
       `ike/passwords.py::attach()` (one web channel per page); `ike/resources/passwords.js` exposes it
       through the frozen `window.__ikeBridge` like the other shared calls. Requests from tabs not in
       translation mode are dropped; sizes limited [§9.3, §10].
-- [ ] E3 Browser integration: a new page service `"local"` ("I.K.E. Translation Engine · on this
+- [x] E3 Browser integration: a new page service `"local"` ("I.K.E. Translation Engine · on this
       computer, nothing leaves it"), **the default** for the page service; Google, Yandex and the custom
       address stay selectable exactly as now (no feature removed). `translate_page()` with `"local"`
       injects the page script into the current tab (and into the tab's own `page.scripts()` while the tab
@@ -139,18 +139,18 @@ or weakened, every existing test kept): `ike/config.py` (new keys only), `ike/pa
       window; local translation itself is allowed there, memory only); tab switch → priority; tab close
       → cancel. The `TranslationManager` of Step D is created lazily, once per application [§1.3, §1.5,
       §8, §10].
-- [ ] E4 Models in the UI: in the existing panel, when the pair has no installed model, "Download
+- [x] E4 Models in the UI: in the existing panel, when the pair has no installed model, "Download
       <language> → <language> (<size>)" with progress and cancel (never a download without that click);
       when the catalog has no model for the pair, a plain note and the online services still available.
       Settings → translation section: installed models, sizes, remove, credits "powered by CTranslate2"
       and the models' licences. A processor without SSE4.1: a clear note, the online services stay
       [§4.4, §5, §11].
-- [ ] E5 Language detection `ike/langdetect.py` (`<html lang>` + a small trigram profile of the
+- [x] E5 Language detection `ike/langdetect.py` (`<html lang>` + a small trigram profile of the
       languages with a model, pure Python, no new dependency), read once at `loadFinished` only while
       the feature is on; states shown **only on the existing fixed Translate button** (available /
       translated / working, no continuous animation); "Translate the selection" in the context menu
       as a small popup that does not change the page [§9.2, §11].
-- [ ] E6 New texts in all 59 language packs (`tools/check-lang.py` must pass); tests: headless
+- [x] E6 New texts in all 59 language packs (`tools/check-lang.py` must pass); tests: headless
       Qt WebEngine tests with the fake worker (`run_ike` fixture of `tests/conftest.py`): translation in
       the tab, links and listeners intact, restore identical, no loop on a page that rewrites its DOM,
       flood limits, injection strings shown as text, private window, Maximum protection level, the six
@@ -179,6 +179,10 @@ Agents other than Claude do not start this step.
 
 - 2026-12-02: Keep all coordinator caches in memory, isolated by profile and cleared when a profile closes. Report an error if a pivot intermediate exceeds the worker's input limit.
 
+- 2026-12-02: Keep explicit online service choices and existing custom addresses on upgrade. Use local translation for the unconfigured browser, with an empty release catalog until Step F.
+- 2026-12-02: Keep the existing panel layout. Installation starts on an explicit download click and translation starts on a subsequent Translate click. Private profiles use installed models and memory-only translation state.
+- 2026-12-02: Same-origin reloads are re-enabled after language detection. An open shadow root added to an already scanned host is discovered on a subsequent scan of that host.
+
 ## Session log
 
 The session model was GPT-6. Delegated steps inherited the session model and configured reasoning level.
@@ -192,3 +196,4 @@ The session model was GPT-6. Delegated steps inherited the session model and con
 | 2026-12-02 | Codex (session model, delegated implementation) | D: Qt coordinator, scheduling, profile caches, pivot routes and recovery | Ruff passed. Translation suite: 65 passed, 2 skipped (Landlock and native runtime unavailable). No model or wheel downloaded by tests. |
 | 2026-12-02 | Claude (review) | Review of Steps A–D: scope respected (only new files and this plan), no owner data. Fix: byte pieces such as `<0x3C>` turned back into characters in the worker's output, with a test. | Ruff passed. Translation tests: 68 passed, 0 skipped, including Landlock and the real engine (CTranslate2 4.9.1, OPUS-MT tiny en→it int8 via `IKE_TEST_CT2_MODEL`). `tests/test_translate_bar.py` not run here (no libEGL in this environment). |
 | 2026-12-02 | Codex (GPT-6 session model, delegated implementation and detailed review) | E1–E2: isolated page script and bounded translation bridge | Ruff and JavaScript syntax passed. Translation suite and legacy panel: 80 passed, 2 skipped. Qt WebEngine bridge and browser tests used a fake backend. |
+| 2026-12-02 | Codex (GPT-6 session model, standard review for E3–E5; GPT-6.2 Sol with low reasoning for localization coordination) | E3–E6: browser integration, model controls, language detection, fixed button and selection, 59 packs and WebEngine tests | Ruff and JavaScript syntax passed. Translation suite and legacy panel: 80 passed, 2 skipped (Landlock and native runtime unavailable). Language checker: all 59 packs complete. No model or wheel downloaded by tests. |

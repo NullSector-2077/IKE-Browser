@@ -1756,6 +1756,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.app.shields.autoclean_closed(view.page().profile(), site)
 
     def _destroy_view(self, view):
+        self._stop_local_translation(view, restore=False)
         self.stack.removeWidget(view)
         page = view.page()
         view.setPage(None)
@@ -2289,6 +2290,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
     # ------------------------------------------------------------------
     def _current_changed(self):
         v = self.current_view()
+        self._focus_translation_tab()
         if v is not None and getattr(v, "unseen", False):
             v.unseen = False
             self._tab_changed(v)
@@ -2367,6 +2369,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.act_tb_bookmark.setToolTip(T("Remove bookmark") if marked else T("Bookmark this page"))
         self.act_tb_translate.setVisible(self.ext_on("translate"))
         self.act_tb_translate.setEnabled(scheme in ("http", "https"))
+        self._update_translation_button()
         self.sync_engine()
         self.sync_dark_icon(url)
         self._sync_forward_icon()
@@ -2495,6 +2498,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
 
     def _load_finished(self, view, ok):
         self._load_state(view, False)
+        self._detect_translation_language(view, ok)
         if ok and view is self.current_view():
             # the green confirmation: a moment later, once the checks of this
             # page have spoken (a worker refused just after the load...)
@@ -3885,6 +3889,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         return result
 
     def changeEvent(self, event):
+        if event.type() == QEvent.Type.ActivationChange and self.isActiveWindow():
+            self._focus_translation_tab()
         if event.type() == QEvent.Type.WindowStateChange:
             self._update_max_button()           # the diamond while maximized, the arrow otherwise
         # Follow a change of the desktop theme / colour scheme at once.
@@ -3970,6 +3976,17 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         if save is not None and save.isActive():     # the tab panel's new width (1.1.24)
             save.stop()
             self.app.config.save()
+        manager = getattr(self.app, "_ike_translation_manager", None)
+        if manager is not None:
+            for view in self.all_views():
+                self._stop_local_translation(view, restore=False)
+                key = getattr(view, "_ike_translation_key", None)
+                if key is not None:
+                    manager.close_tab(key)
+            if self.private and not any(w is not self and w.private for w in self.app.windows):
+                key = getattr(self.profile, "_ike_translation_key", None)
+                if key is not None:
+                    manager.close_profile(key)
         self.app.window_closing(self)
         for d in list(self._devtools):
             d.close()

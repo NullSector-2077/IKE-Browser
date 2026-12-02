@@ -375,6 +375,7 @@ DEFAULTS = {
     # ("google", "yandex", "custom": translate_url; "" = from translate_url, as before),
     # the language pages are translated into ("" = I.K.E.'s), the sites always translated
     "translate_service": "",
+    "translate_local_default": True,
     "translate_target": "",
     "translate_sites": [],
     # program updates

@@ -169,6 +169,9 @@ def build(view, req):
         add(T("Redo"), engine(WA.Redo), "edit-redo", bool(eflags & EF.CanRedo))
         menu.addSeparator()
         add(T("Cut"), copy_text(sel, WA.Cut), "edit-cut", bool(sel))
+    if sel and not editable and win.ext_on("translate") and view.url().scheme() in ("http", "https"):
+        position = req.position()
+        add(T("Translate the selection"), lambda: win.translate_local_selection(view, sel, position), "translate")
     if sel or editable:
         add(T("Copy"), copy_text(sel, WA.Copy), "edit-copy", bool(sel))
     if editable:

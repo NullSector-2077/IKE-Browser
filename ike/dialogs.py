@@ -992,8 +992,86 @@ class SettingsDialog(QDialog):
              T("{url} is the page address, {lang} the interface language") + "\n\n"
              + T("Used only when you choose “Translate page”: the address of the page is sent "
                  "to this service."))
+        self._translation_models(g)
         f.addRow(box)
         return w
+
+    def _translation_models(self, form):
+        from .translatemodels import ModelStore
+
+        self._translation_model_store = ModelStore()
+        self.translation_models = QTreeWidget()
+        self.translation_models.setObjectName("ike_translation_models")
+        self.translation_models.setAccessibleName(T("Installed translation models"))
+        self.translation_models.setHeaderLabels([T("Model"), T("Size"), T("Licence")])
+        self.translation_models.setRootIsDecorated(False)
+        self.translation_models.setUniformRowHeights(True)
+        self.translation_models.setMinimumHeight(100)
+        header = self.translation_models.header()
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
+        self.translation_models_status = Note("")
+        self.remove_translation_model = QPushButton(T("Remove selected"))
+        self.translation_models.itemSelectionChanged.connect(self._translation_model_selected)
+        self.remove_translation_model.clicked.connect(self._remove_translation_model)
+        _row(form, T("Installed translation models"), self.translation_models)
+        _row(form, "", self.translation_models_status)
+        _row(form, "", self.remove_translation_model)
+        _row(form, "", Note(T("I.K.E. Translation Engine · powered by CTranslate2")))
+        self._refresh_translation_models()
+
+    def _refresh_translation_models(self):
+        from .translatehw import MODEL_FILES, load_catalog
+        from .translatepanel import language_name
+
+        self.translation_models.clear()
+        try:
+            models = self._translation_model_store.installed_models()
+        except (OSError, ValueError):
+            self.translation_models_status.setText(T("Could not read the local translation models."))
+            self.translation_models_status.show()
+            return
+        try:
+            catalog = {model["id"]: model for model in load_catalog()["models"]}
+        except (OSError, ValueError):
+            catalog = {}
+        self.translation_models_status.setText(T("No translation models installed."))
+        self.translation_models_status.setVisible(not models)
+        for model_id, path in models.items():
+            model = catalog.get(model_id)
+            if model is not None:
+                src, dst = (language_name(model[key]) or model[key] for key in ("source", "target"))
+                name = "%s → %s (%s)" % (src, dst, model_id.split("/", 1)[1])
+                licence = model["licence"]
+            else:
+                name, licence = model_id, T("Licence not listed in this catalog")
+            try:
+                size = sum(file.stat().st_size for file in path.iterdir() if file.name in MODEL_FILES)
+            except OSError:
+                continue                     # another window removed the model
+            item = QTreeWidgetItem([name, _fmt_size(size), licence])
+            item.setData(0, Qt.ItemDataRole.UserRole, model_id)
+            if model is not None:
+                item.setToolTip(2, _tip(model["attribution"], self.translation_models))
+            self.translation_models.addTopLevelItem(item)
+        self._translation_model_selected()
+
+    def _translation_model_selected(self):
+        self.remove_translation_model.setEnabled(bool(self.translation_models.selectedItems())
+                                                 and not getattr(self.parent(), "private", False))
+
+    def _remove_translation_model(self):
+        chosen = self.translation_models.selectedItems()
+        if not chosen or getattr(self.parent(), "private", False):
+            return
+        try:
+            self._translation_model_store.remove_model(chosen[0].data(0, Qt.ItemDataRole.UserRole))
+        except (OSError, ValueError):
+            self.translation_models_status.setText(T("Could not remove the translation model."))
+            self.translation_models_status.show()
+            return
+        self._refresh_translation_models()
 
     def _system(self):
         w = QWidget()
