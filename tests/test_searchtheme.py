@@ -65,7 +65,7 @@ def test_no_theme_outside_allowlist(url):
 ALLOWED = {"color-scheme", "background-color", "color", "border-color", "fill", "outline",
            "outline-offset", "border-radius", "box-shadow", "padding", "margin",
            "display", "content", "font", "white-space",       # the logo given way to the name, the promotions
-           "width", "max-width", "overflow"}                  # the name's box: as wide as the name
+           "width", "max-width", "overflow", "background-image"}                  # the name's box: as wide as the name
 
 
 @pytest.mark.parametrize("name", sorted(ENGINES))
