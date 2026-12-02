@@ -180,6 +180,8 @@ class WebPage(QWebEnginePage):
         enforce_blocks(profile, self.app.config)     # once per profile and set of blocked kinds
         self.fullScreenRequested.connect(self._fullscreen)
         self.urlChanged.connect(self._inject_cosmetics)
+        # the search theme (searchtheme.py) follows an address changed in place (YouTube)
+        self.urlChanged.connect(self.search_theme_now)
         self.loadFinished.connect(self._load_finished)
         self.loadingChanged.connect(self._loading_changed)
         try:
@@ -251,6 +253,7 @@ class WebPage(QWebEnginePage):
             st.setAttribute(_A.PlaybackRequiresUserGesture, sh.autoplay_blocked(host))
             self._reset_scripts()
             self._set_dark(url, host)
+            self.app.search_theme_sync(self.profile())
             self._set_scriptlets(url, host)
         return True
 
@@ -428,6 +431,25 @@ class WebPage(QWebEnginePage):
         if colour.rgba() != self._backdrop:
             self._backdrop = colour.rgba()
             self.setBackgroundColor(colour)
+
+    def search_theme_now(self, *_):
+        """The search theme in the document shown now, as the switch says: given to a search
+        page of a default engine, taken from any other page of the engine's site. Other
+        sites: nothing at all."""
+        from . import searchtheme
+        url = self.url()
+        host = url.host().lower()
+        on = self.app.config["search_theme"]
+        if (url.scheme() != "https" or not (on or searchtheme.used)
+                or searchtheme.engine_of_host(host) is None):
+            return
+        text = url.toString()
+        if on and searchtheme.engine_for(text):
+            js = searchtheme.script_for(text, self.app.shields.dark_for(host))
+        else:
+            js = searchtheme.removal_script()
+        from PyQt6.QtWebEngineCore import QWebEngineScript
+        self.runJavaScript(js, QWebEngineScript.ScriptWorldId.ApplicationWorld)
 
     def _set_scriptlets(self, url, host):
         """Install the list-provided scriptlets for the page about to load.

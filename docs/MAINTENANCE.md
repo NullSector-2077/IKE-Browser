@@ -873,7 +873,11 @@ judge; a review, not too strict."
    failure). On a branch of the simple chain (`tools/automat-chain.json`) the plan hands it to
    `automat-fix.yml`. There the failing tests run again on the branch: when they pass now the failure was not
    the code's (the failed run starts again, no AI); otherwise AUTOMAT's watch names where each error happened,
-   and `tools/autofix-context.py` gives the code there with the lines around it. A failure that names no test (a
+   and `tools/autofix-context.py` gives the code there with the lines around it. When the failure names no line
+   outside the tests (a page script's error: 2026-12-02, the AIs got the test alone and answered that the code
+   was not there), the test's own distinctive words (names, strings, events found in few of I.K.E.'s files)
+   point at the code: the file holding most of them, at up to three places apart (`words_places`; on the
+   bench's ten real faults it found the file of the fault each time). A failure that names no test (a
    build, a compiler, a builder that refused a new upstream version) is given as its log says it, with the code
    the log points at.
 2. **Every free AI at once.** One job per provider (`tools/autofix-reserve.py --simple`), each with the failure,
@@ -917,7 +921,10 @@ protected code could only get new lines. Now an AI may change lines of protected
 dangerous is refused in every file of I.K.E. (`tools/fix-guard.py danger_problems`): nothing new that reaches
 the network, the system, files or other code; no new address or host; no weak randomness (only
 `random.SystemRandom` or `secrets`); a protection table only grows. Modules that only compute (random,
-colorsys, statistics...) are no longer taken for a reach-out. The quick check judges the AI's whole change on
+colorsys, statistics...) are no longer taken for a reach-out, nor are a written attribute (`getattr(w, "name")`,
+as `w.name`) and the common method names on the program's own objects (a Qt signal's `connect`, a list's
+`remove`, a dialog's `open`): those count only on what comes from a module that reaches out (`sock.connect`
+after `sock = socket.socket()`, `os.remove`). The quick check judges the AI's whole change on
 the branch (from the commit before its first fix there) and the verified merge judges the same change by the
 same rules (`tools/automerge.py`: the simple chain's AI files skip the old fix's rules), so a refusal comes
 before the whole tests and the review, never after them.

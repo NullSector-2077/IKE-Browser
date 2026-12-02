@@ -1762,6 +1762,11 @@ class SettingsDialog(QDialog):
         self.suggest.setChecked(self.cfg["search_suggestions"])
         lay.addWidget(_with_hint(self.suggest,
                                  T("What you type is sent to the search engine, to get its suggestions.")))
+        self.search_theme = Switch(T("Search engines in KDE Breeze colours"))
+        self.search_theme.setChecked(bool(self.cfg["search_theme"]))
+        lay.addWidget(_with_hint(self.search_theme, T(
+            "Pages, results, images, videos, news and settings of the ten default search engines, "
+            "light or dark like the page. Only the colours change.")))
         self.engines = QTableWidget(0, 4)
         self.engines.setHorizontalHeaderLabels(
             [T("Name"), T("Keyword"), T("Search URL ({q} = query)"), T("Suggestions URL")])
@@ -2391,6 +2396,8 @@ class SettingsDialog(QDialog):
             cfg["search_engines"] = engines
             cfg["default_engine"] = self.default_engine.currentText() or engines[0]["name"]
         cfg["search_suggestions"] = self.suggest.isChecked()
+        theme_was = cfg["search_theme"]
+        cfg["search_theme"] = self.search_theme.isChecked()
         cfg["shield_level"] = self.level.currentData()
         for key, c in self.checks.items():
             cfg[key] = c.isChecked()
@@ -2468,6 +2475,8 @@ class SettingsDialog(QDialog):
         cfg["newtab_bg_veil"] = self.bg_veil.value()
         cfg.save()
         self.app.settings_changed()
+        if theme_was != cfg["search_theme"]:
+            self.app.search_theme_changed()
         if switched:
             ikeextensions.changed(self.app, switched, settings_applied=True)
         if look != newtabbg.style(cfg) or page_look != newtab_look():

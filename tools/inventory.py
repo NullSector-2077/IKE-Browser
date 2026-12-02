@@ -176,7 +176,7 @@ OWN_RESOURCES = (
     "ike/resources/wordmark.svg", "ike/resources/newtab-background.webp", "ike/resources/newtab-preview.png",
     # 1.1.24: the new tab page's greeting, and its table of holiday dates (checked by hand on
     # 2026-11-23; its yearly refresh by AUTOMAT is planned with the other ageing data)
-    "ike/resources/greeting.js", "ike/resources/holidays.json",
+    "ike/resources/greeting.js", "ike/resources/holidays.json", "ike/resources/holidays-national.json",
     # 1.1.31: ike:kontrol, what I.K.E. blocked (shields.kontrol_html)
     "ike/resources/kontrol.html",
     # the I.K.E. Translation Engine: the page script, and the catalog of the runtime and models that

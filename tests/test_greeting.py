@@ -84,7 +84,7 @@ def test_holidays_are_off_by_default_and_the_tables_are_sane():
             datetime.date.fromisoformat(d)
     assert greeting.holiday_tables(["hindu"]).keys() == {"diwali", "holi"}
     assert {t[0] for t in greeting.TRADITIONS} == {"christian", "orthodox", "islamic", "jewish", "hindu", "buddhist",
-                                                   "lunar", "nowruz", "civil"}
+                                                   "lunar", "nowruz", "civil", "national"}
 
 
 def test_the_pool_is_small_enough_to_fit_and_nothing_leaves_the_computer():
@@ -518,8 +518,8 @@ def steps(ike, qapp, out):
 def test_the_choices_in_settings(run_ike):
     out = run_ike(STEPS_TONE)
     assert out["start"][:3] == [True, "friendly", []]                          # on, friendly, no holiday
-    assert out["start"][3] == ["buddhist", "christian", "civil", "hindu", "islamic", "jewish", "lunar", "nowruz",
-                               "orthodox"]
+    assert out["start"][3] == ["buddhist", "christian", "civil", "hindu", "islamic", "jewish", "lunar", "national",
+                               "nowruz", "orthodox"]
     assert out["saved"][0] == "greetings" and sorted(out["saved"][1]) == ["christian", "islamic"]
 
 
@@ -598,3 +598,74 @@ def test_the_greeting_stays_clear_of_settings_in_every_language(run_ike):
         inner, bad, n = got
         assert inner <= int(width) and not bad and n > 59 * 60, (width, bad[:5], n)
     assert re.fullmatch(r"\d+", str(len(packs)))
+
+
+# --- 1.1.40 (the owner): the holidays of the user's country, famous sentences ----------------------------
+def test_the_national_holidays_table():
+    from ike import greeting
+
+    data = json.loads((ROOT / "ike" / "resources" / "holidays-national.json").read_text("utf-8"))
+    countries = [c for c in data if c != "about"]
+    assert len(countries) >= 30
+    for c in countries:
+        days = greeting.national_days(c, "en")
+        assert len(days) == len(data[c]) and days, c                  # every rule readable, every name there
+        assert len({d[0] for d in days}) == len(days), c               # one holiday a day
+        for rule, _name in days:
+            if re.fullmatch(r"\d\d-\d\d", rule):
+                datetime.date.fromisoformat("2024-" + rule)            # a real date (2024: 29 February too)
+    assert greeting.national_days("CH", "fr")[4] == ["08-01", "Fête nationale"]
+    assert greeting.national_days("CH", "ja")[4] == ["08-01", "Bundesfeiertag"]
+    assert greeting.national_days("ZZ", "en") == [] and greeting.national_days("it", "en") == []
+    assert greeting.national_days("../x", "en") == []
+    # chosen: in the page's data; not chosen: nothing of it
+    page = json.loads(greeting.page_data(lambda t: t, chosen=["national"], country="IT", lang="it"))
+    assert page["nat"]["cc"] == "IT" and ["06-02", "Festa della Repubblica"] in page["nat"]["days"]
+    assert page["s"]["national"] == "Today in {country}: {holiday}"
+    assert json.loads(greeting.page_data(lambda t: t, chosen=["civil"], country="IT"))["nat"] == {}
+
+
+def test_the_national_holidays_in_the_page(run_ike):
+    from ike import greeting
+
+    nat = {c: {"cc": c, "days": greeting.national_days(c, "en")} for c in ("IT", "US", "GR", "GB", "DE", "JP")}
+    res = run_logic(run_ike, "var nat = %s;" % json.dumps(nat) + r"""
+      function on(c, y, m, d) { return G.nationalOn(new Date(y, m - 1, d, 12), nat[c].days); }
+      var D2 = D({hol: ["national"], nat: nat.IT, lang: "it"});
+      var r = G.decide(D2, at(2027, 6, 2, 10), rngFrom(1));
+      return {
+        it: [on("IT", 2027, 6, 2), on("IT", 2027, 3, 29), on("IT", 2027, 6, 3)],
+        us: [on("US", 2026, 11, 26), on("US", 2027, 11, 25), on("US", 2026, 5, 25), on("US", 2026, 5, 18)],
+        gr: [on("GR", 2027, 3, 15), on("GR", 2027, 5, 3), on("GR", 2027, 3, 29)],
+        gb: [on("GB", 2027, 5, 3), on("GB", 2027, 5, 31), on("GB", 2027, 8, 30)],
+        de: [on("DE", 2026, 5, 14), on("DE", 2026, 10, 3)],
+        jp: [on("JP", 2027, 1, 11)],
+        decided: [r.key, r.holiday, r.country],
+        none: G.holidayOn(at(2027, 6, 2, 10), ["civil"], {}, nat.IT),
+        quote: G.groups().filter(function (g) { return g[0] === "quote"; })[0][1].length
+      };""")
+    assert res["it"] == ["Festa della Repubblica", "Lunedì dell'Angelo", ""]          # Easter 2027: 28 March
+    assert res["us"] == ["Thanksgiving", "Thanksgiving", "Memorial Day", ""]            # the 4th Thursday, the last Monday
+    assert res["gr"] == ["Καθαρά Δευτέρα", "Δευτέρα του Πάσχα", ""]                     # Orthodox Easter 2027: 2 May
+    assert res["gb"] == ["Early May bank holiday", "Spring bank holiday", "Summer bank holiday"]
+    assert res["de"] == ["Christi Himmelfahrt", "Tag der Deutschen Einheit"]
+    assert res["jp"] == ["成人の日"]
+    assert res["decided"][0] == "national" and res["decided"][1] == "Festa della Repubblica"
+    assert res["decided"][2] in ("Italia", "IT")
+    assert res["none"] == ""                                                            # not chosen: nothing
+    assert res["quote"] == len(greeting.QUOTES)
+
+
+def test_the_quotes_are_short_and_in_every_language():
+    from ike import greeting
+
+    assert len(greeting.QUOTES) == 30 and dict(greeting.POOL)["quote"][0] == ("quote1", greeting.QUOTES[0])
+    for f in sorted((ROOT / "ike" / "resources" / "lang").glob("*.json")):
+        strings = json.loads(f.read_text("utf-8"))["strings"]
+        for text in greeting.QUOTES + ["Today in {country}: {holiday}", "Holidays of my country"]:
+            got = strings.get(text, "")
+            assert got.strip(), (f.stem, text)
+            if "Berliner" not in text and "Eureka" not in text:        # the same words in many languages
+                assert got != text, (f.stem, text)
+        got = strings["Today in {country}: {holiday}"]
+        assert "{country}" in got and "{holiday}" in got, f.stem
