@@ -767,6 +767,44 @@
     "task": "rust"
    }
   ],
+  "automation/update/drill-python@202d450b7b15f665": [
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "tests-new: FAILED tests/test_text_fit.py: :test_every_text_fits_in_every_language[3] - AssertionError: the browser ended without results (exit -11); FAILED tests/test_text_fit.py: :test_every_text_fits_in_every_language[3] - AssertionError: the browser ended without results (exit -11)",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "gemini-4-hydrogen",
+    "outcome": "tests-failed",
+    "ph": "1ad8f667836efcb2",
+    "provider": "Antigravity",
+    "sig": "202d450b7b15f665",
+    "summary": "I test fallivano con AttributeError nella finestra Informazioni su I.K.E. perch\u00e9 nell'ambiente di test il modulo platform non esponeva python_version. Ho aggiunto un controllo try/except AttributeError in ike/window.py per usare '?' come valore di ripiego quando python_version no"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - ike/window.py: the change adds the name sys (nothing new may reach the network, the system, files or other code)",
+    "files": [],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "202d450b7b15f665",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 0 times in ike/window.py (must be exactly once, copied without the line numbers); it began with 'import platform'",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "202d450b7b15f665",
+    "summary": ""
+   }
+  ],
   "automation/update/drill-python@4395652b8e9f266a": [
    {
     "attempt": 0,
@@ -2177,10 +2215,10 @@
    "since": "2026-12-02"
   },
   "automation/update/drill-python": {
-   "at": "2026-12-02T19:46:03Z",
+   "at": "2026-12-02T23:35:10Z",
    "date": "2026-12-02",
    "n": 3,
-   "sig": "4395652b8e9f266a",
+   "sig": "202d450b7b15f665",
    "since": "2026-12-02"
   },
   "automation/update/drill-qt": {
