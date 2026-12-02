@@ -3,9 +3,9 @@
 Specification: `studio-ike-translation-engine.md` (sections in brackets below).
 Rules for agents: `AGENTS.md`. Branch: `experimental/translation-engine`.
 
-The owner chooses the model and the reasoning level when starting a session: the
-suggestion is written on each step. An agent never asks the owner anything: it continues
-from the first unchecked item.
+The owner does nothing but start a session with the same message: the agent prepares
+everything by itself, never asks the owner anything and continues from the first unchecked
+item. The model suggestions on each step are only hints for whoever starts the session.
 
 ## Where the last session stopped
 
