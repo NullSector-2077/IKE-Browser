@@ -891,7 +891,9 @@ judge; a review, not too strict."
 4. **Decide.** Every answer goes to AUTOMAT's memory. The first answer that passed is committed
    (`autofix: attempt ...`, with the line "Chain: AUTOMAT's simple chain") and pushed to the branch, whose whole
    tests then run. Nobody solved it: the next round starts at once, and the AIs read what the others got wrong.
-   Nobody could be asked (the free quotas, real work first): the next plan goes on.
+   Nobody could be asked (the free quotas, real work first): the next round waits (`automat-waiting`), and every
+   hour the job `resume` starts it again when nothing newer happened on its branch (2026-12-02: at the quotas'
+   reset nobody had started the drill's rounds again).
 5. **Merge.** The verified merge (`tools/automerge.py simple_requirements`) takes it when every check of the
    commit passed (no test changed), "Nothing gets worse" passed, AUTOMAT's simple rules hold on the AI's files,
    and one AI of another provider approved the commit (`tools/ai-review.py`, one reviewer). Then the owner's

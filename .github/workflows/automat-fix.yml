@@ -15,10 +15,16 @@
 # decide:  no AI, nothing an AI wrote runs here: every answer in AUTOMAT's memory; the first answer that passed is
 #          committed ("autofix: attempt ..." with the line of the simple chain) and pushed to the branch, whose
 #          whole tests then run, and the verified merge takes it when they are green and one other AI approved;
-#          nobody solved it: the next round at once; a failure that was not the code's: the run once more.
+#          nobody solved it: the next round at once; a failure that was not the code's: the run once more;
+#          nobody could be asked (the free quotas, real work first): the next round waits (automat-waiting).
+# resume:  every hour, no AI: a waiting round starts again when nothing newer happened on its branch (2026-12-02:
+#          the quotas came back at their reset and nobody started the drill's rounds again until a new failure).
 name: AUTOMAT fix
+run-name: ${{ github.event_name == 'schedule' && 'AUTOMAT resume' || format('AUTOMAT fix {0} round {1}', inputs.push_branch, inputs.round) }}
 
 on:
+  schedule:
+    - cron: "29 * * * *"       # the rounds that waited for the free quotas, started again
   workflow_dispatch:
     inputs:
       source_run:
@@ -60,8 +66,66 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  resume:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: write         # read the rounds and their waiting inputs, start a round again; nothing else
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: The rounds that waited, started again
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          w="$RUNNER_TEMP/waiting"
+          mkdir -p "$w"
+          since=$(date -u -d '-2 days' +%Y-%m-%dT%H:%M:%SZ)
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/automat-fix.yml/runs?per_page=100&created=>=$since" \
+              --jq '[.workflow_runs[] | {id, display_title, status, created_at}]' > "$RUNNER_TEMP/runs.json"
+          # the newest run of each branch: its waiting round, and where the branch is now
+          python3 -I - "$RUNNER_TEMP/runs.json" > "$RUNNER_TEMP/newest.txt" <<'PY'
+          import json, re, sys
+          seen = set()
+          for run in sorted(json.load(open(sys.argv[1])), key=lambda r: r["created_at"], reverse=True):
+              m = re.match(r"^AUTOMAT fix (automation/[A-Za-z0-9._/-]+) round \d+$", run["display_title"] or "")
+              if m and m.group(1) not in seen:
+                  seen.add(m.group(1))
+                  print(run["id"], m.group(1))
+          PY
+          echo '{}' > "$RUNNER_TEMP/tips.json"
+          while read -r id branch; do
+            aid=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts?name=automat-waiting" \
+                    --jq '.artifacts[0].id // empty' || true)
+            if [ -n "$aid" ]; then
+              mkdir -p "$w/$id"
+              gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$aid/zip" > "$w/$id.zip" && unzip -qo "$w/$id.zip" -d "$w/$id" || true
+            fi
+            tip=$(gh api "repos/$GITHUB_REPOSITORY/branches/$branch" --jq '.commit.sha' 2> /dev/null || true)
+            python3 -I -c 'import json,sys; t=json.load(open(sys.argv[1])); t[sys.argv[2]]=sys.argv[3]; json.dump(t, open(sys.argv[1], "w"))' \
+                "$RUNNER_TEMP/tips.json" "$branch" "$tip"
+          done < "$RUNNER_TEMP/newest.txt"
+          python3 -I tools/automat-fix.py resume --runs "$RUNNER_TEMP/runs.json" --waiting "$w" \
+              --tips "$RUNNER_TEMP/tips.json" > "$RUNNER_TEMP/again.json"
+          python3 -I -c 'import json,sys
+          for i in json.load(open(sys.argv[1])):
+              print("\t".join(str(i.get(k) or "") for k in ("source_run", "failed_run", "checkout", "push_branch",
+                  "push_tip", "workflow", "kind", "attempt", "round")))' "$RUNNER_TEMP/again.json" > "$RUNNER_TEMP/again.tsv"
+          started=0
+          while IFS="$(printf '\t')" read -r source failed checkout branch tip workflow kind attempt round; do
+            gh workflow run automat-fix.yml --ref main -f source_run="$source" -f failed_run="$failed" \
+                -f checkout="$checkout" -f push_branch="$branch" -f push_tip="$tip" -f workflow="$workflow" \
+                -f kind="$kind" -f attempt="$attempt" -f round="$round" && started=$((started + 1))
+            echo "started again: $branch, round $round" | tee -a "$GITHUB_STEP_SUMMARY"
+          done < "$RUNNER_TEMP/again.tsv"
+          echo "$started waiting round(s) started again" | tee -a "$GITHUB_STEP_SUMMARY"
+
   prep:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -234,8 +298,6 @@ jobs:
         with:
           ref: main
           persist-credentials: false
-      - name: Test environment
-        uses: ./.github/actions/ike-test-env
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: fix-context
@@ -245,12 +307,27 @@ jobs:
         with:
           name: bench-${{ matrix.provider }}
           path: ${{ runner.temp }}/answer
+      # no answer (the quota spent, nothing written): judged without the tests' environment, in seconds
+      - name: Is there an answer
+        id: answer
+        run: |
+          mkdir -p "$RUNNER_TEMP/answer" "$RUNNER_TEMP/verdict"
+          if [ -s "$RUNNER_TEMP/answer/fix.patch" ]; then echo "patch=yes" >> "$GITHUB_OUTPUT"; fi
+      - name: Test environment
+        if: steps.answer.outputs.patch == 'yes'
+        uses: ./.github/actions/ike-test-env
+      - name: No answer to judge
+        if: steps.answer.outputs.patch != 'yes'
+        run: |
+          python3 tools/automat-fix.py judge --workdir "$RUNNER_TEMP" --patch "$RUNNER_TEMP/answer/fix.patch" \
+              --status "$RUNNER_TEMP/answer/reserve.json" --out "$RUNNER_TEMP/verdict/verdict.json" \
+              | tee -a "$GITHUB_STEP_SUMMARY"
       - name: The answer on the branch's code, under AUTOMAT's rules and the tests
+        if: steps.answer.outputs.patch == 'yes'
         env:
           CHECKOUT: ${{ github.event.inputs.checkout }}
           PUSH_BRANCH: ${{ github.event.inputs.push_branch }}
         run: |
-          mkdir -p "$RUNNER_TEMP/answer" "$RUNNER_TEMP/verdict"
           git fetch -q --depth 1 origin "$CHECKOUT"
           git worktree add -q --detach "$RUNNER_TEMP/copy" "$CHECKOUT"
           python3 tools/automat-fix.py prepare --workdir "$RUNNER_TEMP/copy" --failure "$RUNNER_TEMP/context/failure.md" \
@@ -366,7 +443,15 @@ jobs:
                   -f kind="$KIND" -f attempt="$ATTEMPT" -f round="$((ROUND + 1))"
               echo "nobody solved it: round $((ROUND + 1)) started at once" | tee -a "$GITHUB_STEP_SUMMARY"
             else
-              echo "nobody could be asked now (quotas, real work first): the next plan goes on" | tee -a "$GITHUB_STEP_SUMMARY"
+              # the next round waits for the free quotas: the job resume starts it again within the hour
+              mkdir -p "$RUNNER_TEMP/waiting"
+              python3 -I -c 'import json,os,sys
+          keys = ("SOURCE", "FAILED", "CHECKOUT", "PUSH_BRANCH", "PUSH_TIP", "WORKFLOW", "KIND", "ATTEMPT")
+          names = ("source_run", "failed_run", "checkout", "push_branch", "push_tip", "workflow", "kind", "attempt")
+          row = {n: os.environ.get(k, "") for k, n in zip(keys, names)}
+          row["round"] = str(int(os.environ["ROUND"]) + 1)
+          json.dump(row, open(sys.argv[1], "w"))' "$RUNNER_TEMP/waiting/automat-waiting.json"
+              echo "nobody could be asked now (quotas, real work first): the next round waits and starts again within the hour" | tee -a "$GITHUB_STEP_SUMMARY"
             fi
             exit 0
           fi
@@ -430,3 +515,10 @@ jobs:
           fi
           retry gh workflow run automerge.yml --ref main -f sha="$new" || true
           echo "fixed by $used in round $ROUND: pushed to $PUSH_BRANCH ($new)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: automat-waiting
+          path: ${{ runner.temp }}/waiting/automat-waiting.json
+          if-no-files-found: ignore
+          retention-days: 3

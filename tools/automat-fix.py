@@ -23,6 +23,10 @@ writes the failure (failure.md). Then automat-fix.yml, a round at a time, every 
     automat-fix.py choose --verdicts DIR --names JSON          (prints the provider whose fix passed, or nothing)
     automat-fix.py record --memory FILE --quota FILE --component BRANCH --answers DIR --verdicts DIR --names JSON
                           --out FILE
+    automat-fix.py resume --runs FILE --waiting DIR --tips FILE [--now ISO]   (the rounds to start again, JSON)
+
+A round where nobody could be asked (the free quotas spent, real work first) leaves its next round waiting
+(automat-waiting.json); every hour resume starts it again when nothing newer happened on its branch.
 """
 
 import argparse
@@ -170,9 +174,53 @@ def choose(verdicts, names):
     return found.get("solved") or found.get("progress") or ""
 
 
+WAIT_HOURS = 48             # a waiting round older than this is left to the daily check (tools/ai-work.py)
+MAX_ROUND = 60
+
+
+def _when(text):
+    from datetime import datetime
+    return datetime.strptime(str(text)[:19], "%Y-%m-%dT%H:%M:%S")
+
+
+def resume(runs, waiting, tips, now):
+    """The inputs of the rounds to start again: per branch its newest waiting round, when no run of that branch
+    came after it or is still running, the branch is where the round left it and it is not too old. A round of
+    another day starts again at round 1 (the cap of MAX_ROUND rounds is a day's)."""
+    title = re.compile(r"^AUTOMAT fix (automation/[A-Za-z0-9._/-]+)(?: round \d+)?$")
+    newest, busy = {}, set()
+    for run in sorted(runs, key=lambda r: str(r.get("created_at") or ""), reverse=True):
+        m = title.match(str(run.get("display_title") or ""))
+        if not m:
+            continue
+        branch = m.group(1)
+        if run.get("status") != "completed":
+            busy.add(branch)
+        if branch not in newest:
+            newest[branch] = run
+    out = []
+    for branch, run in sorted(newest.items()):
+        inputs = waiting.get(str(run.get("id")))
+        if branch in busy or not isinstance(inputs, dict) or inputs.get("push_branch") != branch:
+            continue
+        age = (_when(now) - _when(run.get("created_at"))).total_seconds() / 3600
+        if age > WAIT_HOURS or tips.get(branch, "") not in (inputs.get("checkout"), inputs.get("push_tip")) \
+                or not tips.get(branch):
+            continue
+        again = dict(inputs)
+        if str(run.get("created_at"))[:10] != str(now)[:10] or int(again.get("round") or 1) > MAX_ROUND:
+            again["round"] = "1"
+        out.append(again)
+    return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("cmd", choices=("prepare", "judge", "choose", "record"))
+    ap.add_argument("cmd", choices=("prepare", "judge", "choose", "record", "resume"))
+    ap.add_argument("--runs")
+    ap.add_argument("--waiting")
+    ap.add_argument("--tips")
+    ap.add_argument("--now", default="")
     ap.add_argument("--repo", default=str(ROOT))
     ap.add_argument("--workdir")
     ap.add_argument("--failure")
@@ -210,6 +258,19 @@ def main(argv=None):
         return 0
     if a.cmd == "choose":
         print(choose(a.verdicts, names))
+        return 0
+    if a.cmd == "resume":
+        from datetime import datetime, timezone
+        runs = json.loads(Path(a.runs).read_text("utf-8"))
+        waiting = {}
+        for f in Path(a.waiting).glob("*/automat-waiting.json"):
+            try:
+                waiting[f.parent.name] = json.loads(f.read_text("utf-8"))
+            except (OSError, ValueError):
+                continue
+        tips = json.loads(Path(a.tips).read_text("utf-8"))
+        now = a.now or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+        print(json.dumps(resume(runs, waiting, tips, now)))
         return 0
     out = _bench(root).record_round(a.memory, a.quota, "", a.answers, a.verdicts, names, root,
                                     component_=a.component)
