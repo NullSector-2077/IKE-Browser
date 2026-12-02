@@ -106,6 +106,27 @@ Downgrades were already refused (only a newer version than the running or
 staged one is installed), and every payload is checked against the signed
 SHA-256 before it is unpacked.
 
+**Going back with one command** (the security plan's point 5; the owner,
+2026-12-02: `main` stays as it is). A halt stops a bad release for those who
+have not taken it; those who have keep it. To bring everybody back to the
+good code:
+
+```
+python3 tools/publish.py --torna-indietro
+```
+
+The newest published version is taken as the bad one, the one before it as
+the good one (`--torna-indietro 1.1.37` names another). The good release's
+code goes out again as the bad one plus ".1" (1.1.39 → 1.1.39.1), which every
+installation takes as newer, to everybody at once. It is built on its own
+branch `release/rollback-<version>` from the good release's tag (only the
+version, the PKGBUILD and a CHANGELOG line change). GitHub's tests, security
+tests and Arch Linux run there and must pass, as for any release; the command
+waits for them (run it again if it stops: it resumes). Then the package is
+built, the update signed with the good release's own tools, the release
+published and read back. `main` is not touched: the real fix comes with the
+next release from `main`, whose higher number (1.1.40) follows.
+
 ## The web engine's advisory: "Update the system"
 
 The web engine is the system's `qt6-webengine`; I.K.E. cannot update it. When

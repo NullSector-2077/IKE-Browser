@@ -408,10 +408,9 @@ are agreed with the project owner; do not reopen them without asking.
      `autofix-agent.py` and `autofix-reserve.py`, between marks as in `ai-review.py`.
   4. **uBlock Origin and Dark Reader from published releases only: done in the daily check** (`tools/check-components.py` clones their highest tag like 1.2.3, `tests/test_components_from_tags.py`; and in the browser too, the owner's "anche per ike" of 2026-12-01: `ike/darklists.py` reads the lists of Dark Reader's last release at its tag, never an older one, `tests/test_darklists.py`), checked against their tags, not
      from the head of their branch (`tools/check-components.py`).
-  5. **One-command rollback.** Today a halt (`make-release.py --halt`, uploaded by hand) stops a bad
-     version, but those who confirmed it keep it (downgrades are refused): a new, higher version with the
-     previous code, signed with one command of `tools/publish.py`, reaching everyone within the daily
-     check.
+  5. **One-command rollback: done** (`python3 tools/publish.py --torna-indietro`, docs/UPDATES.md; the owner,
+     2026-12-02: `main` stays as it is). The good release's code goes out again as the bad one plus ".1", built
+     and tested on its own branch `release/rollback-<version>`, to everyone at once.
   6. **The built package's behaviour before signing.** The installed package run in a sandbox: its own
      hosts, the files it opens or writes, any access to keys or passwords, and the clock moved ahead,
      compared with the last published release; anything new is a red.

@@ -91,7 +91,10 @@ def test_published_files_are_read_back(tmp_path):
 
 def test_nothing_secret_and_no_force():
     text = (ROOT / "tools" / "publish.py").read_text("utf-8")
-    assert "--force" not in text and "push" not in text       # it never writes to the repository
+    # it never writes to main: its one push is the rollback's own branch (the owner, 2026-12-02: main stays)
+    assert "--force" not in text and text.count('"push"') == 1
+    assert 'run(["git", "-C", str(tree), "push", "-q", "origin", "HEAD:refs/heads/" + branch])' in text
+    assert 'branch = "release/rollback-" + new' in text
     assert "--target" in text and "--dry-run" in text
     # the private key is only handed to make-release.py, never read here
     assert "load_key" not in text and "read_bytes" not in text
@@ -106,3 +109,27 @@ def test_each_check_is_asked_by_its_name():
     assert "check_name=sandbox" in publish.check_runs_path("a" * 40, "sandbox")
     src = (publish.ROOT / "tools" / "publish.py").read_text("utf-8")
     assert "check-runs?per_page=100\" % (REPO, sha)" not in src
+
+
+def test_going_back_republishes_the_good_code_under_a_higher_number(tmp_path):
+    """The security plan's point 5 (the owner, 2026-12-02: main stays as it is): the newest published version is
+    the bad one; the one before it (or the one named) is the good one; its code goes out as the bad one plus ".1",
+    which every installation takes as newer (ike/updater.py compares four numbers)."""
+    assert publish.rollback_versions(["v1.1.37", "v1.1.39", "v1.1.38"]) == ("1.1.39", "1.1.38", "1.1.39.1")
+    assert publish.rollback_versions(["v1.1.37", "v1.1.38", "v1.1.39"], "v1.1.37")[1] == "1.1.37"
+    assert publish.rollback_versions(["v1.1.39", "v1.1.39.1"]) == ("1.1.39.1", "1.1.39", "1.1.39.2")
+    for bad in ((["v1.1.39"], ""), (["v1.1.38", "v1.1.39"], "1.1.40"), (["v1.1.38", "v1.1.39"], "1.1.36")):
+        with pytest.raises(publish.Stop):
+            publish.rollback_versions(*bad)
+    upd = (ROOT / "ike" / "updater.py").read_text("utf-8")      # the browser's own comparison: four numbers
+    assert 'return tuple(int(x) for x in re.findall(r"\\d+", v or "0")[:4])' in upd
+    key = publish.version_key
+    assert key("1.1.39.1") > key("1.1.39") and key("1.1.40") > key("1.1.39.1")
+    (tmp_path / "ike").mkdir()
+    (tmp_path / "ike" / "__init__.py").write_text('"""I.K.E."""\n__version__ = "1.1.38"\n')
+    (tmp_path / "PKGBUILD").write_text("pkgname=ike-browser\npkgver=1.1.38\npkgrel=2\n")
+    (tmp_path / "CHANGELOG.md").write_text("# Changelog\n\n## 1.1.38\n\nGood.\n")
+    publish.rollback_files(tmp_path, "1.1.39.1", "1.1.38", "1.1.39")
+    assert publish.versions(tmp_path) == ("1.1.39.1", "1.1.39.1", "1")
+    notes = publish.release_notes((tmp_path / "CHANGELOG.md").read_text(), "1.1.39.1")
+    assert "1.1.38" in notes and "1.1.39" in notes and "## 1.1.38" in (tmp_path / "CHANGELOG.md").read_text()
