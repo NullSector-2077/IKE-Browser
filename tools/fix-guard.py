@@ -585,7 +585,13 @@ def additive_problems(name, old, new):
 
 SAFE_IMPORTS = {"re", "json", "typing", "functools", "itertools", "collections", "dataclasses", "enum", "math",
                 "string", "fnmatch", "unicodedata", "ipaddress", "datetime", "hashlib", "urllib.parse", "html",
-                "textwrap", "operator", "abc", "contextlib", "bisect", "heapq", "codecs"}
+                "textwrap", "operator", "abc", "contextlib", "bisect", "heapq", "codecs",
+                # computation only, nothing reached (2026-12-02: "import random" was taken for a reach-out and a
+                # working fix was refused; weak randomness is a rule of its own below)
+                "random", "secrets", "colorsys", "statistics", "decimal", "fractions", "copy", "difflib", "numbers",
+                "time", "calendar", "array", "struct"}
+# random's own generator is predictable: only random.SystemRandom (the system's, as secrets) may be added
+STRONG_RANDOM = {"SystemRandom"}
 RISKY_NAMES = {"eval", "exec", "compile", "__import__", "open", "getattr", "setattr", "delattr", "globals",
                "locals", "vars", "input", "breakpoint", "memoryview"}
 RISKY_METHODS = {"system", "popen", "spawn", "Popen", "run", "call", "check_output", "check_call", "startDetached",
@@ -638,12 +644,17 @@ def capabilities(source):
             for a in node.names:
                 if mod not in SAFE_IMPORTS:
                     out["from %s import %s" % (mod, a.name)] += 1
+                elif mod == "random" and a.name not in STRONG_RANDOM:
+                    out["weak randomness (from random import %s; only random.SystemRandom or secrets)" % a.name] += 1
         elif isinstance(node, ast.Call):
             f = node.func
             if isinstance(f, ast.Name) and f.id in RISKY_NAMES:
                 out["a call of %s()" % f.id] += 1
             elif isinstance(f, ast.Attribute) and f.attr in RISKY_METHODS:
                 out["a call of .%s()" % f.attr] += 1
+        elif isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "random" \
+                and node.attr not in STRONG_RANDOM:
+            out["weak randomness (random.%s; only random.SystemRandom or secrets)" % node.attr] += 1
         elif isinstance(node, ast.Attribute) and node.attr in ("environ", "__dict__", "__globals__", "__builtins__",
                                                                "__class__", "__subclasses__", "modules", "argv"):
             out["the attribute .%s" % node.attr] += 1
@@ -2924,6 +2935,31 @@ def json_superset(old, new):
 
 
 # --- one file, one pull request ----------------------------------------------------------------
+
+def danger_problems(name, old, new):
+    """What makes a change of I.K.E.'s own code dangerous whatever else it does, for AUTOMAT's simple chain (the
+    owner, 2026-12-02: an AI may change lines of protected code too, "but with the checks of danger"): nothing new
+    that reaches the network, the system, files or other code (Python: capabilities; page scripts and Rust: a new
+    line of RISKY), no new address or host, no weak randomness, and a protection table only grows. old is "" for a
+    file that is new. A list; empty: nothing dangerous."""
+    old, new = old or "", new or ""
+    if name in PROTECTED_JSON:
+        try:
+            ok = json_superset(json.loads(old or "{}"), json.loads(new))
+        except ValueError:
+            return ["%s: the file does not parse" % name]
+        return [] if ok else ["%s: an entry of the protection table is removed or changed (it may only grow)" % name]
+    if name.endswith(".py"):
+        return capability_problems(name, old, new)
+    if name.endswith((".js", ".mjs", ".rs")):
+        risky = RUST_RISKY if name.endswith(".rs") else JS_RISKY
+        before = set(_code_lines(old))
+        added = [ln for ln in _code_lines(new) if ln not in before]
+        out = ["%s: a new line reaches out or loads code (%s)" % (name, ln[:70]) for ln in added if risky.search(ln)]
+        return out + ["%s: the change adds %s" % (name, w)
+                      for w in sorted(hosts_in("\n".join(added)) - hosts_in(old))]
+    return []
+
 
 def file_problems(name, old, new, status="modified", engine_candidate=False, sha_of=None, tier_b=False,
                   tags=None):
