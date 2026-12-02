@@ -13,7 +13,7 @@ item. The model suggestions on each step are only hints for whoever starts the s
 - Agent: Codex
 - Last item finished: Step E6. Steps E1–E6 are complete.
 - Half-done work: None.
-- Next action: Step F, reserved for Claude.
+- Next action: Step G, item G1 (the owner's decisions of 2026-12-02), then Step F1. Step F2 is reserved for Claude.
 
 ## Step A — hardware check and catalog (suggested: small "mini" model, low reasoning)
 
@@ -156,12 +156,102 @@ or weakened, every existing test kept): `ike/config.py` (new keys only), `ike/pa
       flood limits, injection strings shown as text, private window, Maximum protection level, the six
       existing tests of `tests/test_translate_bar.py` still green.
 
-## Step F — release work (reserved for Claude)
+## Step G — the new Translate panel, without online services (owner's decisions of 2026-12-02; Codex)
+
+Main model, medium reasoning; high for G2 and for any test you do not understand.
+
+The owner removes **every online translation service**: Google Translate, Yandex Translate, the
+custom address, and the selected-text services DeepL, Google and Lingva. I.K.E. translates only
+with its own engine. (This is the owner's decision: here a feature is removed on purpose.)
+
+Files Step G may change: `ike/translatepanel.py` (rewritten), `ike/translate.py`, `ike/features.py`,
+`ike/window.py` (the fixed button only), `ike/dialogs.py` (translation section), `ike/contextmenu.py`,
+`ike/polish.py` (only a new class for the button's pulse, nothing else changed),
+`tests/test_translate_bar.py` (the tests of the removed services become tests of the new panel; the
+tests of what stays — fixed position beside the star, private window, sites always translated — keep
+their checks), the language packs. `ike/config.py`: **no change** (the old keys `translate_url`,
+`translate_service`, `translate_confirmed` stay in the defaults and are simply no longer used; an old
+value never sends anything anywhere). Never `ike/urlbar.py`.
+
+- [ ] G1 Remove the online services: in `ike/translate.py` the page and text addresses (`PAGE`, `TEXT`,
+      `DEFAULT_URL`, `page_url`, `text_url`, `service`, `code_for`, `original`) go; the "sites always
+      translated" helpers stay. In `ike/features.py` the consent dialog of the external service and every
+      `load()` of a translation address go; `translate_page()`, `show_original()`, `translate_always()`
+      and the selection popup use only the local engine. `ike/dialogs.py`: the field "Translation
+      service" (an address) goes. No code path may still build a URL of a translation service (a test
+      checks that no `translate.google`, `yandex`, `deepl`, `lingva`, `translate.goog`, `turbopages`
+      string is left in `ike/`).
+- [ ] G2 The fixed Translate button (`act_tb_translate`, same place, same size): when the language detected
+      on the page in front differs from the language the user translates into (and is not excluded), the
+      icon **pulses from its own colour to the colour of the logo's K and back, three times (about 2 s in
+      all), then stays tinted in the K colour** while that page is in front. The K colour comes from
+      `cyberfont.k_colour(background, foreground)` on the toolbar's colours (light theme and dark theme
+      both readable). Translated page: the icon steady in the K colour and the button checked. No other
+      state animates; nothing runs on pages in the user's language; the pulse follows I.K.E.'s existing
+      effects/animation setting like `polish.ShieldPulse` (animations off → only the steady tint). The
+      pulse is a `QVariantAnimation` that stops by itself (no timer left running). Tests: tint after
+      detection, back to normal on a page in the user's language, no running animation afterwards.
+- [ ] G3 The new panel (`ike/translatepanel.py`, same opening as today under the fixed button, the
+      `panelkit` margins and width, KDE/Breeze through the desktop style — no hard-coded colours except the
+      K colour from `cyberfont.k_colour`), from top to bottom:
+      1. title row: the translate icon in the K colour, "Translate", and on the right a small dim status
+         chip of the engine: "Engine off · starts when needed" / "Engine on · 90 MB" / "Translating…";
+      2. the language card (a rounded card like today's service cards, `palette(mid)` border, 5 px
+         corners): "This page is in English" (detected, or "Language not recognised"), and a row
+         source combo → target combo (sources with an installed model marked by a small check);
+      3. the main button, Breeze's default button, full width: "Translate into Italiano"; on a translated
+         page it becomes "Show the original"; while translating, a thin progress line under it
+         ("12 of 48 blocks"), reusing I.K.E.'s existing loading line style if one fits;
+      4. the model card, only when needed: "This translation needs the English → Italiano model · 20 MB"
+         with "Download" (progress and Cancel); or "This language is not available yet"; or, without
+         SSE4.1, "This processor cannot run the translation engine";
+      5. switches (the existing `Switch`): "Always translate English", "Always translate this site"
+         (as today, never saved in a private window), "Never offer this site";
+      6. footer: a link button "Languages and models…" (Settings → translation section) and a dim line
+         with a small lock glyph: "I.K.E. Translation Engine · powered by CTranslate2 · everything stays on
+         this computer". In a private window one more dim line: "Private window: nothing is saved".
+      No section for selected text (the context menu popup does it), no service cards, no online service.
+- [ ] G4 Settings → translation section: installed models with size, tier (Fast / Quality) and Remove;
+      disk used; the excluded sites and languages with Remove; credits and licences of CTranslate2 and of
+      each model; nothing about online services.
+- [ ] G5 Texts: new strings in all 59 language packs, strings no longer used removed from the packs
+      (`tools/check-lang.py` must pass with 0 missing and 0 unknown); tests for all of the above, the
+      whole translation suite and `tests/test_translate_bar.py` green.
+
+## Step F1 — documentation and licences (Codex, after Step G)
+
+Small model, low reasoning; medium for `docs/SECURITY.md`.
+
+Files Step F1 may change: `README.md`, `CHANGELOG.md`, `docs/TESTING.md`, `docs/SECURITY.md`,
+`licenses/` (new files only). Not `docs/THIRD-PARTY.md` (generated by a tool: Step F2), not `tools/`,
+`.github/`, `components.json`, `PKGBUILD`.
+
+- [ ] README: a section "I.K.E. Translation Engine" in the style of the other feature sections (local,
+      powered by CTranslate2, models downloaded only when the user asks, nothing leaves the computer,
+      processors with SSE4.1); "External services": remove the rows of Google/Yandex/custom address and
+      of DeepL/Google/Lingva; add one row: the project's GitHub releases (github.com and its download
+      servers), only when the user downloads a translation model or the engine, a plain download checked
+      against the hash in the signed update. Remove any other mention of the online translation services.
+- [ ] `licenses/`: `LICENSE.ctranslate2` (MIT, upstream text), `NOTICE.sentencepiece` (Apache-2.0),
+      `NOTICE.onednn` (Apache-2.0), `NOTICE.opus-mt` (Helsinki-NLP OPUS-MT models: credit, Apache-2.0 / CC-BY
+      4.0 as the study §6 says). Use the upstream texts; if you cannot download them, write the file with the
+      licence name, the copyright line and the upstream address, and note it in the session log.
+- [ ] CHANGELOG: an entry at the top, heading "Unreleased — I.K.E. Translation Engine (experimental
+      branch)", in the style of the other entries: what was added, what was removed (the online services),
+      what is not ready yet (models and engine to be published, Step F2).
+- [ ] `docs/TESTING.md`: the new tests, how to run the real-engine test (`IKE_TEST_CT2_MODEL`), what is
+      skipped without the engine or Landlock.
+- [ ] `docs/SECURITY.md`: a section for the translation engine in the style of the file: the worker's
+      isolation (what each step proves and its test), the page script (text only, never HTML), limits
+      (closed shadow roots, cross-origin iframes, a page can notice it was translated), what is not
+      promised (no seccomp).
+
+## Step F2 — release work (reserved for Claude)
 
 The runtime built without MKL (§6.1) and its workflow, the converted models published with their
-hashes in the catalog, `components.json` and AUTOMAT, `tools/fix-guard.py`, README "External
-services", CHANGELOG, docs, licences, removal of `AGENTS.md`, the pull request to `main`.
-Agents other than Claude do not start this step.
+hashes in the catalog, `components.json` and AUTOMAT, `tools/fix-guard.py`, `docs/THIRD-PARTY.md`,
+the version number, removal of `AGENTS.md` and of the study from the branch, the pull request to
+`main`. Agents other than Claude do not start this step.
 
 ## Decisions taken during the work
 
@@ -169,6 +259,8 @@ Agents other than Claude do not start this step.
 - 2026-12-02 (owner): Codex works only on this branch, never asks, resumes alone after usage limits.
 - 2026-12-02 (owner): Step E is done by Codex too; Step F stays reserved for Claude.
 - 2026-12-02 (owner): the Translate panel will be redesigned later around the local engine (today it is built around Google, Yandex and Lingva). That redesign is decided with the owner afterwards and is **not** part of Step E: in Step E only add what E3/E4 describe, do not restructure the panel.
+- 2026-12-02 (owner): **every online translation service is removed** (Google, Yandex, custom address, DeepL, Lingva); the new panel is Step G; the fixed button pulses three times from its colour to the colour of the logo's K when the page is in another language, then stays tinted. Codex does Step G and Step F1; Step F2 is Claude's.
+- 2026-12-02 (Claude's review of Step E): scope respected; 82 of 82 tests passed here, including the Qt WebEngine browser tests, the real engine and Landlock.
 - 2026-12-02 (Claude's review): byte pieces such as `<0x3C>` are turned back into characters by `_byte_pieces()` at the end of `CT2Backend.translate()` (only for translated runs, never for runs kept as the original); test `test_byte_pieces_become_characters`. Keep it.
 
 - 2026-12-02: Keep the bundled catalog empty until verified release assets are available. Choose the requested tier and newest revision within a direct route before considering an English pivot.
