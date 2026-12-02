@@ -24,6 +24,15 @@ _SAMPLES = {
           "Você pode ler a reportagem completa e compartilhar com seus amigos.",
     "ru": "Это краткое описание статьи. Узнайте больше о последних новостях на нашем сайте. "
           "Вы можете прочитать весь текст и поделиться им со своими друзьями.",
+    "ca": "Aquesta és una breu descripció de l'article. Trobareu més informació sobre les últimes notícies "
+          "al nostre lloc web. Podeu llegir tot el text i compartir-lo amb els vostres amics.",
+    "el": "Αυτή είναι μια σύντομη περιγραφή του άρθρου. Μάθετε περισσότερα για τις τελευταίες ειδήσεις "
+          "στον ιστότοπό μας. Μπορείτε να διαβάσετε όλο το κείμενο και να το μοιραστείτε με τους φίλους σας.",
+    "tr": "Bu, makalenin kısa bir açıklamasıdır. Son haberler hakkında daha fazla bilgiyi sitemizde "
+          "bulabilirsiniz. Haberin tamamını okuyabilir ve arkadaşlarınızla paylaşabilirsiniz.",
+    "ar": "هذا وصف قصير للمقال. تعرف على المزيد حول آخر الأخبار والمعلومات على موقعنا. "
+          "يمكنك قراءة القصة كاملة ومشاركتها مع أصدقائك.",
+    "zh": "这是文章的简短描述。在我们的网站上了解最新新闻和更多信息。您可以阅读全文并与您的朋友分享。",
     "uk": "Це короткий опис статті. Дізнайтеся більше про останні новини на нашому сайті. "
           "Ви можете прочитати весь текст і поділитися ним зі своїми друзями.",
 }
@@ -43,6 +52,23 @@ def _trigrams(text):
 
 
 _PROFILES = {lang: set(_trigrams(sample)) for lang, sample in _SAMPLES.items()}
+# A script that only one language of the catalog is written in decides by itself: trigrams of
+# Greek, Arabic or Chinese text tell little more than their letters (kana: Japanese, not Chinese).
+_SCRIPTS = (("el", re.compile(r"[\u0370-\u03ff\u1f00-\u1fff]")), ("ar", re.compile(r"[\u0600-\u06ff]")),
+            ("zh", re.compile(r"[\u4e00-\u9fff]")))
+_KANA = re.compile(r"[\u3040-\u30ff]")
+
+
+def _by_script(text, options):
+    letters = re.findall(r"[^\W\d_]", text)
+    if not letters:
+        return ""
+    sample = "".join(letters)
+    for lang, script in _SCRIPTS:
+        if lang in options and len(script.findall(sample)) > len(letters) / 2 \
+                and len(_KANA.findall(sample)) < len(letters) / 20:
+            return lang
+    return ""
 
 
 def detect_language(declared, text, supported=()):
@@ -50,12 +76,17 @@ def detect_language(declared, text, supported=()):
     declared = language_code(declared)
     if declared and declared.lower() not in ("und", "zxx"):
         return declared
-    if not isinstance(text, str) or len(text.strip()) < 36:
+    if not isinstance(text, str) or len(text.strip()) < 12:
+        return ""
+    options = {lang.lower().split("-")[0] for lang in supported}
+    by_script = _by_script(text[:2048], options)
+    if by_script:
+        return by_script
+    if len(text.strip()) < 36:
         return ""
     sample = _trigrams(text[:2048])
     if not sample:
         return ""
-    options = {lang.lower().split("-")[0] for lang in supported}
     scores = sorted(
         ((sum(sample[gram] for gram in profile) / sum(sample.values()), lang)
          for lang, profile in _PROFILES.items() if lang in options),
