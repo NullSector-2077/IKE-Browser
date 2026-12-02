@@ -237,6 +237,38 @@ def test_worker_with_installed_native_runtime_and_model():
     assert done["op"] == "done" and len(done["out"][0]["runs"]) == 3 and done["out"][0]["runs"][1]
 
 
+def test_published_runtime_without_mkl(tmp_path):
+    """The runtime archive I.K.E. publishes (tools/build-translate-runtime.sh), unpacked as the
+    browser unpacks it, runs the real worker in its sandbox with nothing else installed."""
+    from ike.translatemodels import _extract_wheel
+
+    archive, model = os.environ.get("IKE_TEST_CT2_RUNTIME"), os.environ.get("IKE_TEST_CT2_MODEL")
+    if not archive or not model:
+        pytest.skip("IKE_TEST_CT2_RUNTIME (a runtime archive) and IKE_TEST_CT2_MODEL are not set")
+    python = os.environ.get("IKE_TEST_CT2_PYTHON", sys.executable)
+    tag = subprocess.run([python, "-I", "-c", "import sys; print('cp%d%d' % sys.version_info[:2])"],
+                         capture_output=True, text=True, check=True).stdout.strip()
+    if not Path(archive).name.endswith("-%s.zip" % tag):
+        pytest.skip("the runtime archive is not for %s (set IKE_TEST_CT2_PYTHON)" % tag)
+    runtime = tmp_path / "runtime"
+    runtime.mkdir()
+    files = _extract_wheel(Path(archive), runtime, None)
+    assert not any("mkl" in name.lower() for name in files)
+    path = Path(model).resolve(strict=True)
+    reply = subprocess.run(
+        [python, "-I", str(ROOT / "ike" / "translateworker.py"), "--runtime", str(runtime),
+         "--models-root", str(path.parent)],
+        input=lines(HELLO, {**LOAD, "path": str(path)}, request(1, ["Click ", "here", " to continue."], links=[1]),
+                    {"op": "bye"}),
+        capture_output=True, check=True, timeout=60,
+    )
+    assert reply.stderr == b""
+    ready, loaded, done = [json.loads(line) for line in reply.stdout.splitlines()]
+    assert ready["op"] == "ready" and ready["ct2"] == "4.9.1" and "int8" in ready["types"]
+    assert loaded["op"] == "loaded"
+    assert done["op"] == "done" and len(done["out"][0]["runs"]) == 3 and done["out"][0]["runs"][1]
+
+
 def test_byte_pieces_become_characters():
     assert _byte_pieces("<0x3C>script> e 3 <0x3C> 4") == "<script> e 3 < 4"
     assert _byte_pieces("caff<0xC3><0xA8>") == "caffè"

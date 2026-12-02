@@ -67,6 +67,10 @@ def steps(ike, qapp, out):
     from PyQt6.QtCore import QPoint, Qt
     from PyQt6.QtTest import QTest
     from PyQt6.QtWidgets import QToolButton
+
+    from ike import translatehw
+    # a catalog without German: the panel's note for a language with no model, whatever the shipped one holds
+    translatehw.load_catalog = lambda: {"version": 1, "runtime": {}, "models": []}
     win = ike.windows[0]
     view = win.current_view()
     yield from load(view, "__SITE__/article")
