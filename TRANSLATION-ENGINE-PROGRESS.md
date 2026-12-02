@@ -11,9 +11,9 @@ item. The model suggestions on each step are only hints for whoever starts the s
 
 - Date: 2026-12-02
 - Agent: Codex
-- Last item finished: Step B, including verified installs, safe wheel extraction and tests.
+- Last item finished: Step C, including the worker, markup projection, and isolation tests.
 - Half-done work: None committed.
-- Next action: Step C, worker protocol, inference and isolation.
+- Next action: Step D, coordinator and end-to-end fake-worker tests.
 
 ## Step A — hardware check and catalog (suggested: small "mini" model, low reasoning)
 
@@ -60,25 +60,25 @@ New files: `ike/translatemodels.py`, `tests/test_local_translate_models.py`.
 New files: `ike/translateworker.py`, `tests/fake_translate_worker.py`,
 `tests/test_local_translate_worker.py`.
 
-- [ ] Protocol of §3.4: newline-delimited JSON on stdin/stdout (`hello`, `load`, `tr`, `cancel`, `bye`),
+- [x] Protocol of §3.4: newline-delimited JSON on stdin/stdout (`hello`, `load`, `tr`, `cancel`, `bye`),
       hard limits (line ≤ 256 KB, ≤ 64 segments per request, ≤ 1500 characters per segment,
       `max_input_length` 256), errors as messages, never a traceback to stdout.
-- [ ] Backend interface with two implementations: `CT2Backend` (lazy `import ctranslate2, sentencepiece`;
+- [x] Backend interface with two implementations: `CT2Backend` (lazy `import ctranslate2, sentencepiece`;
       `Translator(path, device="cpu", compute_type="int8", intra_threads=…, inter_threads=1)`, greedy by
       default, `max_decoding_length` ≈ 1.5 × source tokens + 10, capped at 256) and `FakeBackend`
       (deterministic, for tests) [§3.2, §7.2].
-- [ ] Projection of the runs (inline markup) with the attention alignments (`return_attention=True`):
+- [x] Projection of the runs (inline markup) with the attention alignments (`return_attention=True`):
       pure function, contiguous span per run, a link run never empty, fallback to translating each run
       alone when the alignment is uncertain [§9.6]. Thorough unit tests of the pure function.
-- [ ] Cancellation: reader thread for stdin; queued requests dropped by id; a running batch finishes
+- [x] Cancellation: reader thread for stdin; queued requests dropped by id; a running batch finishes
       (batches are small) [§3.4, §9.5].
-- [ ] Process setup, best effort, each step reported in the `ready` message: `OMP_WAIT_POLICY=PASSIVE`,
+- [x] Process setup, best effort, each step reported in the `ready` message: `OMP_WAIT_POLICY=PASSIVE`,
       `os.nice(10)`, `SCHED_BATCH` where available, `RLIMIT_CORE=0`, `RLIMIT_NOFILE` low,
       `PR_SET_NO_NEW_PRIVS`, `os.unshare(CLONE_NEWUSER | CLONE_NEWNET)` when allowed [§7.2, §10].
-- [ ] Landlock (read-only on runtime, models and system folders; network rules with ABI ≥ 4) through
+- [x] Landlock (read-only on runtime, models and system folders; network rules with ABI ≥ 4) through
       `ctypes`, best effort, reported, never faked [§10].
-- [ ] `tests/fake_translate_worker.py`: the worker run with `FakeBackend` (used by Step D's tests).
-- [ ] Tests: protocol, limits, malformed input, cancellation, injection strings returned as plain text,
+- [x] `tests/fake_translate_worker.py`: the worker run with `FakeBackend` (used by Step D's tests).
+- [x] Tests: protocol, limits, malformed input, cancellation, injection strings returned as plain text,
       sandbox steps (network refused inside the worker when the namespace step succeeded; skipped with a
       reason otherwise). A real-engine test only when `ctranslate2` and a model path in
       `IKE_TEST_CT2_MODEL` are available, else skipped.
@@ -120,6 +120,8 @@ Agents other than Claude do not start this step.
 
 - 2026-12-02: Catalog model IDs identify immutable revisions. Runtime directories are keyed by the verified wheel digest and Python tag. Incomplete installations can be replaced only after the new files are verified.
 
+- 2026-12-02: Keep two recently loaded models for pivot routes. Support both SentencePiece offset APIs and preserve the original run if its standalone translation is empty.
+
 ## Session log
 
 | Date | Agent | Items done | Checks run (and not run) |
@@ -127,3 +129,4 @@ Agents other than Claude do not start this step.
 | 2026-12-02 | Claude | Branch, AGENTS.md, this plan | — |
 | 2026-12-02 | Codex (session model, lightweight reasoning) | A: CPU support, catalog, routing and tests | Ruff passed. Translation tests: 18 passed. No earlier translation tests existed. |
 | 2026-12-02 | Codex (session model, delegated implementation) | B: download, verification, installation and storage | Ruff passed. Translation tests: 37 passed. External translation bar: 6 passed offscreen. Synthetic assets used. |
+| 2026-12-02 | Codex (session model, delegated implementation) | C: worker protocol, inference, markup projection, cancellation and isolation | Ruff passed. Worker tests: 15 passed, 2 skipped (Landlock and native runtime unavailable). The network namespace probe passed. |
