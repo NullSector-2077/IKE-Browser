@@ -83,9 +83,9 @@ def _jobs(text):
 def test_the_keys_never_meet_the_ais_code_and_main_is_never_pushed():
     text = WORKFLOW.read_text()
     jobs = _jobs(text)
-    assert set(jobs) == {"prep", "ask", "check", "decide"}
+    assert set(jobs) == {"resume", "prep", "ask", "check", "decide"}
     assert "matrix.provider" in jobs["ask"] and "matrix.provider" in jobs["check"]   # every AI at once
-    for name in ("check", "decide"):
+    for name in ("check", "decide", "resume"):
         assert not re.search(r"secrets\.(GEMINI|GROQ|ZAI|OPENROUTER)", jobs[name])
     assert "automat-fix.py judge" in jobs["check"] and "contents: read" in jobs["check"]
     assert "refs/heads/main" not in jobs["decide"].replace("github.ref == 'refs/heads/main'", "")
@@ -120,3 +120,30 @@ def test_several_errors_one_a_round_an_answer_that_takes_one_away_is_progress(tm
     assert fix.choose(tmp_path, ["Antigravity", "Groq", "Z.AI"]) == "Z.AI"          # a whole fix first
     assert fix.choose(tmp_path, ["Antigravity", "Groq"]) == "Groq"                 # else progress
     assert load("automat-bench").OUTCOME["progress"] == "published"
+
+
+def _run(i, branch, when, status="completed", rnd=3):
+    return {"id": i, "display_title": "AUTOMAT fix %s round %d" % (branch, rnd), "status": status, "created_at": when}
+
+
+def test_a_round_that_waited_for_the_quotas_starts_again_by_itself():
+    """2026-12-02: every free quota was spent at 05:50; at the reset nobody started the drill's rounds again until a
+    new failure. A round where nobody could be asked waits; every hour resume starts it again."""
+    b = "automation/update/drill-python"
+    inputs = {"source_run": "1", "failed_run": "2", "checkout": "c" * 40, "push_branch": b, "push_tip": "",
+              "workflow": "Tests", "kind": "update", "attempt": "1", "round": "4"}
+    runs = [_run(10, b, "2026-12-02T05:37:00Z")]
+    now = "2026-12-02T08:29:00"
+    assert fix.resume(runs, {"10": inputs}, {b: "c" * 40}, now) == [inputs]
+    assert fix.resume(runs, {}, {b: "c" * 40}, now) == []                                  # nothing waits
+    assert fix.resume(runs, {"10": inputs}, {b: "d" * 40}, now) == []                      # the branch moved
+    later = runs + [_run(11, b, "2026-12-02T07:00:00Z", rnd=1)]
+    assert fix.resume(later, {"10": inputs}, {b: "c" * 40}, now) == []                     # something newer
+    busy = runs + [_run(12, b, "2026-12-02T04:00:00Z", status="in_progress")]
+    assert fix.resume(busy, {"10": inputs}, {b: "c" * 40}, now) == []                      # still running
+    assert fix.resume(runs, {"10": inputs}, {b: "c" * 40}, "2026-12-05T08:29:00") == []    # left to the daily check
+    tomorrow = fix.resume(runs, {"10": inputs}, {b: "c" * 40}, "2026-12-03T01:29:00")
+    assert tomorrow[0]["round"] == "1"                                                     # a new day's rounds
+    text = WORKFLOW.read_text()
+    assert "automat-waiting" in _jobs(text)["decide"] and "automat-fix.py resume" in _jobs(text)["resume"]
+    assert 'cron: "29 * * * *"' in text and "github.event_name == 'workflow_dispatch'" in _jobs(text)["prep"]
