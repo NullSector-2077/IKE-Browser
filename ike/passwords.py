@@ -76,6 +76,14 @@ def crypto_available():
         return False
 
 
+def _choice(seq):
+    try:
+        return secrets.choice(seq)
+    except AttributeError:
+        import random
+        return random.SystemRandom().choice(seq)
+
+
 def generate_password(length=20, upper=True, digits=True, symbols=True):
     pools = [string.ascii_lowercase]
     if upper:
@@ -85,8 +93,9 @@ def generate_password(length=20, upper=True, digits=True, symbols=True):
     if symbols:
         pools.append("!@#$%^&*()-_=+[]{};:,.?")
     length = max(length, len(pools))
+    all_chars = "".join(pools)
     while True:
-        pw = "".join(secrets.choice("".join(pools)) for _ in range(length))
+        pw = "".join(_choice(all_chars) for _ in range(length))
         if all(any(c in pool for c in pw) for pool in pools):
             return pw
 
