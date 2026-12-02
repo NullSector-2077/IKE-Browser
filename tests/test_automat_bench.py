@@ -238,3 +238,22 @@ def test_a_round_records_every_ai_and_starts_the_next_at_once(tmp_path):
         {"verdict": "solved", "outcome": "published", "detail": "", "files": ["ike/a.py"]}))
     assert bench.record_round(memory, None, "python-p1", answers, verdicts, ["Groq"])["next"] == ""
     assert bench.solved(json.loads(memory.read_text()), "python-p1")
+
+
+def test_an_exercises_solution_is_never_a_hint():
+    """2026-12-02: a bench round's fix came back to the AIs as "SOLVED BEFORE", and the bench and the drills share
+    their breaks: an exercise's answer would be the next one's. Its solution is recorded as solved, never as a hint;
+    a real fix's solution still is."""
+    memory = mem.empty()
+    failure = "E   AttributeError: x\nFAILED tests/test_a.py::t\n"
+    sig = mem.signature(failure)
+    for component in ("automation/bench/python-p1", "automation/update/drill-python"):
+        mem.note(memory, component, sig, "published", provider="Groq", model="m", summary="the answer")
+        mem.merged(memory, component)
+    assert not memory["solved"].get(sig) and "SOLVED BEFORE" not in mem.prompt_section(memory, "automation/x", sig)
+    assert bench.solved(memory, "python-p1")                                  # the scoreboard still knows it
+    memory["solved"][sig] = [{"component": "automation/bench/old", "summary": "an old answer", "files": []}]
+    assert "an old answer" not in mem.prompt_section(memory, "automation/update/drill-python", sig)
+    mem.note(memory, "automation/update/crates", sig, "published", provider="Groq", model="m", summary="real")
+    mem.merged(memory, "automation/update/crates")
+    assert "SOLVED BEFORE" in mem.prompt_section(memory, "automation/update/drill-python", sig)   # a real one: a hint
