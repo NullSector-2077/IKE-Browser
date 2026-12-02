@@ -60,9 +60,10 @@ def test_no_theme_outside_allowlist(url):
     assert script_for(url) == searchtheme.removal_script()
 
 
-# colours and the focus ring only: nothing that moves, hides, sizes or orders
+# colours, Breeze's corners and 1 px frames (drawn inside) and the focus ring:
+# nothing that moves, hides, sizes or orders
 ALLOWED = {"color-scheme", "background-color", "color", "border-color", "fill", "outline",
-           "outline-offset"}
+           "outline-offset", "border-radius", "box-shadow"}
 
 
 @pytest.mark.parametrize("name", sorted(ENGINES))
@@ -77,7 +78,8 @@ def test_local_css(name, dark):
     for var in (p for p in props if p.startswith("--")):
         assert var in ENGINES[name].get("vars", {}), var       # only the site's own colour variables
     for value in (v for b in blocks for v in re.findall(r":\s*([^;]+?)\s*(?:!important)?\s*;", b)):
-        assert re.fullmatch(r"#[0-9a-f]{6}|light|dark|transparent|1px|2px solid #[0-9a-f]{6}", value), value
+        assert re.fullmatch(r"#[0-9a-f]{6}|light|dark|transparent|none|0|[1-8]px|2px solid #[0-9a-f]{6}"
+                            r"|inset 0 0 0 1px #[0-9a-f]{6}", value), value
     assert len(css.encode("utf-8")) < 8192
     if name != "YouTube":
         assert "color-scheme: " + ("dark" if dark else "light") in css
