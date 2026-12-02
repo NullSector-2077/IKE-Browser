@@ -480,6 +480,8 @@ jobs:
             exit 1
           fi
           git diff --name-only -z | xargs -0 -r git add --
+          # an AI's one new test (AUTOMAT's rule 4, tools/automat-rules.py ADDED_TEST): a file the patch created
+          git ls-files -o --exclude-standard -z -- 'tests/test_ai_*.py' | xargs -0 -r git add --
           youtube=""
           if git diff --cached --name-only | grep -Eq '^ike/resources/(videoads|videorelay|mediahook)\.js$'; then
             youtube="YouTube: AUTOMAT found the error there"

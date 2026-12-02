@@ -902,7 +902,13 @@ the bundled scriptlets and icons, the engine's Cargo files): those are updated w
 One tool is I.K.E.'s own code adapting to others' code, the builder of uBlock Origin's scriptlets
 (`tools/build-ubo-scriptlets.mjs`): only the path of the library it imports may change
 (`tools/builder-anchor.py`), never another line. YouTube's ad blocking only when AUTOMAT's watch found the error there, and a small change (30 lines). A plain
-patch: it applies, no file added, removed or renamed, nothing binary, no key, at most 8 files and 300 lines.
+patch: it applies, no file added, removed or renamed, nothing binary, no key, at most 8 files and 300 lines. One
+new test, never a changed one (the owner, 2026-12-01): an answer may add one new file `tests/test_ai_<name>.py` (at
+most 120 lines); the quick check takes the rest of the fix away and the new test must fail, then puts it back and
+the new test must pass, with the failing tests (`tools/automat-fix.py judge`, the verdict "test-useless" otherwise).
+The verified merge accepts that one added file only when the simple chain's commits alone added it
+(`tools/automerge.py ai_added_test`); every other test file is still a person's, an AI's own test included once
+it is in.
 
 It started on the drill's branches (`automation/update/drill-*`) and, since 2026-12-02 (the owner's decision: the
 old automatic fix never repaired anything by itself, the simple chain did on its first night), takes every branch
