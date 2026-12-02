@@ -300,6 +300,54 @@
     "summary": "Il test fallisce perch\u00e9 i worker con spazi o prefissi particolari non ereditano correttamente la protezione della pagina, ma non avendo accesso ai file sorgente di I.K.E. (fuori da tests/) non \u00e8 possibile applicare una correzione al codice. _(La riserva (Antigravity / gemini-3.5-"
    }
   ],
+  "automation/bench/real-referrer-cap@5552fb1c7a610a2b": [
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 0 times in ike/app.py (must be exactly once, copied without the line numbers); it began with ' if mode == \"off\":'",
+    "files": [],
+    "model": "openrouter/free",
+    "outcome": "no-fix",
+    "provider": "OpenRouter",
+    "sig": "5552fb1c7a610a2b",
+    "summary": ""
+   }
+  ],
+  "automation/bench/real-referrer-cap@a41d478e3d6cd6cb": [
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 0 times in ike/app.py (must be exactly once, copied without the line numbers); it began with 'PRIVACY_FEATURES = (\"StaticStorageQuota\", \"ReduceUserAgentDataLinuxPlatformVersion\",'",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "a41d478e3d6cd6cb",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 0 times in ike/app.py (must be exactly once, copied without the line numbers); it began with 'PRIVACY_FEATURES = (\"StaticStorageQuota\", \"ReduceUserAgentDataLinuxPlatformVersion\",",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "a41d478e3d6cd6cb",
+    "summary": "I cannot see the full text of ike/app.py (it was not sent), and the fix requires knowing exactly how PRIVACY_FEATURES is built and how the shield level maps to privacy features. The test expects 'CapReferrerToOriginOnCrossOrigin' to be in app.PRIVACY_FEATURES, but it is not prese"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "no-patch: no usable fix: the answer could not be applied: no JSON object in the answer",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "a41d478e3d6cd6cb",
+    "summary": ""
+   }
+  ],
   "automation/bench/real-trusted-types-filter@8108270a2667a329": [
    {
     "attempt": 0,
@@ -1734,6 +1782,13 @@
    "date": "2026-12-02",
    "n": 1,
    "sig": "41f6ffda219da021",
+   "since": "2026-12-02"
+  },
+  "automation/bench/real-referrer-cap": {
+   "at": "2026-12-02T21:57:58Z",
+   "date": "2026-12-02",
+   "n": 1,
+   "sig": "5552fb1c7a610a2b",
    "since": "2026-12-02"
   },
   "automation/bench/real-trusted-types-filter": {
