@@ -790,9 +790,10 @@
    "runs": 3
   },
   "2026-12-02": {
-   "answered": 16,
+   "answered": 17,
    "answered_for": {
     "automation/bench/qt-b1": 1,
+    "automation/bench/qt-b2": 1,
     "automation/bench/real-bookmarks-bar": 1,
     "automation/bench/real-cache-partition": 1,
     "automation/bench/real-dark-gradient": 1,
@@ -810,6 +811,10 @@
       "automation/bench/qt-b1": {
        "requests": 5,
        "tokens": 443155
+      },
+      "automation/bench/qt-b2": {
+       "requests": 3,
+       "tokens": 255719
       },
       "automation/bench/real-bookmarks-bar": {
        "requests": 6,
@@ -854,8 +859,8 @@
      },
      "classes": {
       "4": {
-       "requests": 125,
-       "tokens": 6346093
+       "requests": 128,
+       "tokens": 6601812
       }
      },
      "observed": {
@@ -863,13 +868,13 @@
        "at": 1796232744,
        "learned": true,
        "limit": 80,
-       "mark": 125,
+       "mark": 128,
        "window": "day"
       }
      },
-     "requests": 125,
+     "requests": 128,
      "spent": "",
-     "tokens": 6346093
+     "tokens": 6601812
     },
     "Groq": {
      "by": {
@@ -884,6 +889,10 @@
       "automation/bench/qt-b1": {
        "requests": 1,
        "tokens": 4366
+      },
+      "automation/bench/qt-b2": {
+       "requests": 1,
+       "tokens": 4404
       },
       "automation/bench/real-cache-partition": {
        "requests": 6,
@@ -912,15 +921,15 @@
      },
      "classes": {
       "4": {
-       "requests": 68,
-       "tokens": 350879
+       "requests": 69,
+       "tokens": 355283
       }
      },
      "observed": {
       "requests": {
        "at": 1796185789,
        "limit": 1000,
-       "mark": 68,
+       "mark": 69,
        "model": "openai/gpt-oss-20b",
        "remaining": 998,
        "reset": 173,
@@ -929,16 +938,16 @@
       "tokens": {
        "at": 1796185789,
        "limit": 8000,
-       "mark": 350879,
+       "mark": 355283,
        "model": "openai/gpt-oss-20b",
        "remaining": 2611,
        "reset": 41,
        "window": "minute"
       }
      },
-     "requests": 68,
+     "requests": 69,
      "spent": "",
-     "tokens": 350879
+     "tokens": 355283
     },
     "OpenRouter": {
      "account": "free",
@@ -1017,6 +1026,10 @@
        "requests": 2,
        "tokens": 37623
       },
+      "automation/bench/qt-b2": {
+       "requests": 6,
+       "tokens": 80616
+      },
       "automation/bench/real-cache-partition": {
        "requests": 5,
        "tokens": 79294
@@ -1044,17 +1057,17 @@
      },
      "classes": {
       "4": {
-       "requests": 55,
-       "tokens": 791448
+       "requests": 61,
+       "tokens": 872064
       }
      },
      "observed": {},
-     "requests": 55,
+     "requests": 61,
      "spent": "",
-     "tokens": 791448
+     "tokens": 872064
     }
    },
-   "runs": 29,
+   "runs": 30,
    "unasked": {
     "automation/bench/real-referrer-cap": 1,
     "automation/bench/real-trusted-types-filter": 1,
