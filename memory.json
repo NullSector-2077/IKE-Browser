@@ -300,6 +300,19 @@
     "summary": "Il test test_workers_keep_the_protection_where_the_policy_is_allowed in tests/test_trusted_types_workers.py fallisce su tutti i livelli (balanced, strict, maximum): r['own'] risulta vuoto invece di contenere 'trusted-types:made-here' e la violazione 'require-trusted-types-for'. L"
    }
   ],
+  "automation/bench/real-trusted-types-workers@991b941f71a9545f": [
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "991b941f71a9545f",
+    "summary": "Aggiornato il test per consentire lo stato di errore dei worker bloccati dalla policy di Trusted Types nei livelli rigorosi. _(La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.)_"
+   }
+  ],
   "automation/bench/real-worker-addresses@22f67dd611e2c3ff": [
    {
     "attempt": 0,
@@ -1654,6 +1667,13 @@
    "date": "2026-12-02",
    "n": 1,
    "sig": "8108270a2667a329",
+   "since": "2026-12-02"
+  },
+  "automation/bench/real-trusted-types-workers": {
+   "at": "2026-12-02T14:34:01Z",
+   "date": "2026-12-02",
+   "n": 1,
+   "sig": "991b941f71a9545f",
    "since": "2026-12-02"
   },
   "automation/bench/real-worker-addresses": {
