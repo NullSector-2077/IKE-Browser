@@ -387,6 +387,18 @@
     "sig": "d525212c4ed01477",
     "summary": "L'agente non ha scritto un riassunto. **Riserve: La riserva (Groq / qwen/qwen3.8-27b) ha proposto due volte la stessa modifica: il tentativo si ferma qui e viene registrato, il prossimo parte da un altro assistente. Non interpellati per la quota gratuita: Z.AI (its tokens of toda",
     "task": "python"
+   },
+   {
+    "attempt": 2,
+    "date": "2026-12-02",
+    "detail": "loop: the same patch was produced twice, the attempt was stopped",
+    "files": [],
+    "model": "",
+    "outcome": "no-fix",
+    "provider": "",
+    "sig": "d525212c4ed01477",
+    "summary": "L'agente non ha scritto un riassunto. **Riserve: La riserva (Groq / openai/gpt-oss-20b) ha proposto due volte la stessa modifica: il tentativo si ferma qui e viene registrato, il prossimo parte da un altro assistente. Non interpellati per la quota gratuita: Z.AI (its tokens of to",
+    "task": "python"
    }
   ],
   "automation/update/drill-qt@02d15dad7bb8a491": [
@@ -1404,9 +1416,9 @@
    "since": "2026-12-02"
   },
   "automation/update/drill-python": {
-   "at": "2026-12-02T04:20:23Z",
+   "at": "2026-12-02T04:30:03Z",
    "date": "2026-12-02",
-   "n": 1,
+   "n": 2,
    "sig": "d525212c4ed01477",
    "since": "2026-12-02"
   },
