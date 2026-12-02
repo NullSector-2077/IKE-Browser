@@ -124,7 +124,21 @@ def config_text(include):
     lines += ["      <glob>%s/*/%s*</glob>" % (_xml(d), _xml(a)) for d in SYSTEM_FONTS for a in CORE_FILES]
     lines += ["      <glob>%s/%s*</glob>" % (_xml(d), _xml(a)) for d in SYSTEM_FONTS for a in CORE_FILES]
     lines += ["      <glob>%s/*/Noto*-%s.*</glob>" % (_xml(d), w) for d in SYSTEM_FONTS for w in ("Regular", "Bold")]
-    lines += ["    </acceptfont>", "  </selectfont>", "</fontconfig>", ""]
+    lines += ["    </acceptfont>", "  </selectfont>"]
+    variant = os.environ.get("FONTX_VARIANT", "")
+    if variant:                                     # EXPERIMENT (font masks study), not a release
+        import json
+        from .config import CACHE_DIR
+        cache = CACHE_DIR / "fontconfig"
+        lines.insert(lines.index("<fontconfig>") + 1, "  <cachedir>%s</cachedir>" % _xml(str(cache)))
+        lines += ['  <dir salt="ike-names-%s">%s</dir>' % (variant, _xml(d)) for d in SYSTEM_FONTS]
+        lines += ['  <match target="scan"><edit name="family" mode="assign_replace"><name>family</name></edit></match>']
+        if variant in ("B", "C"):
+            mp = json.load(open(Path(__file__).resolve().parent.parent / "docs" / "review" / "fontmask-names" / ("map%s.json" % variant)))
+            for a, b in sorted(mp.items()):
+                lines += ['  <match target="scan"><test name="family"><string>%s</string></test>'
+                          '<edit name="family" mode="assign_replace"><string>%s</string></edit></match>' % (_xml(a), _xml(b))]
+    lines += ["</fontconfig>", ""]
     return "\n".join(lines)
 
 
