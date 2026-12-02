@@ -1,19 +1,10 @@
 {
  "schema": 1,
- "about": "The free quota of each AI provider of AUTOMAT, as data (docs/MAINTENANCE.md, \"The budget of the free quotas\"). tools/ai-quota.py reads it; change a number here, never in code. Every number has its source. \"verified\": false means the number could not be checked against the provider's documentation on the day it was written: it is a conservative value (lower than what the provider is believed to allow), and the live rate-limit headers and 429 answers of each call correct the budget at run time. A person who checks a number against the provider's page sets it, with the date, and \"verified\": true. \"source_verified_on\" (2026-11-25) is the day a value was read on the provider's own page named in \"source_urls\": it is not a person's check, so \"verified\" stays false until a person sets it.",
+ "about": "The free AI providers of AUTOMAT, as data (docs/MAINTENANCE.md, \"The free quotas\"). tools/ai-quota.py reads it; change a value here, never in code. Since 2026-12-02 (the owner's decision: ask, and believe the provider's answer) no daily limit is predicted: a provider is asked until it answers that its quota is over (the words below, its headers, a 402), and is then left alone until its own reset (\"reset\"). What stays here: the limits per minute (a request is fitted to them, and waited out), the words and headers that say what a 429 means, the reset of each provider's day, the classes of the work (\"priority\") and the starting order of the providers (\"routing\", tools/automat-route.py). \"verified\": false means a value could not be checked against the provider's documentation on the day it was written; the live rate-limit headers and 429 answers correct the limits per minute at run time. \"source_verified_on\" (2026-11-25) is the day a value was read on the provider's own page named in \"source_urls\": it is not a person's check.",
  "checked": "2026-11-25",
  "chars_per_token": 3,
- "reserve": {
-  "reviews": 2,
-  "reviews_tier_b": 3,
-  "review_requests": 1,
-  "review_tokens": 9000,
-  "source": "tools/ai-review.py asks two independent providers (three for a tier-B change) once each; one review is the diff, the failure and the checklist (MAX_DIFF, FAILURE_SHOWN, ANSWER_TOKENS), estimated here at 9,000 tokens"
- },
- "share_per_candidate": 0.5,
- "share_source": "the owner's request of 2026-11-22 (one candidate cannot drain a provider), narrowed by the owner's decision of 2026-11-24 (no fixed share for real updates: they get all of the quota): the half holds only while ANOTHER security fix or real update is pending at the same time, so two real updates share a provider fairly; a lone one may use all of it",
  "priority": {
-  "about": "The owner's decisions of 2026-11-24: \"use the free AIs every day, always when needed, above all for real updates; what is left goes to self-evolution, drills etc.\", and: real updates may always use ALL of every provider's free quota, at any time; background work uses only what real work leaves, and all of it. tools/ai-quota.py priority_of() puts every piece of AI work in one of four classes by its branch: 1 security fixes, 2 updates of what ships to users (everything not named below: the engine and ad-blocking crates, Brave's debounce list, uBlock Origin's scriptlets, the filter lists, Python and Qt, the Breeze icons, the daily candidate, a fix of main), 3 updates of the CI and the tools, 4 background work (the AUTOMAT drill, the replay bench, self-evolution). Classes 1 and 2 are limited by nothing but the providers' own quotas (security first in the order of the work; share_per_candidate only while two of them are pending at once). Classes 3 and 4 run only while no work of class 1 or 2 is pending or retrying (an open pull request whose latest checks are not green, or a row of failures in AUTOMAT's memory of the last pending_days days whose newest pull request was not closed after it; never a long-lived branch such as automation/autofix-main), never while that list could not be read (fail closed), and only in a provider's leftover window: the last release_hours hours before its own reset (the time below, verified or not); for a reset not verified also never during the real day's maintenance_window (UTC); then they may use everything left. Each provider's use is counted on its own day (the time and zone of its reset).",
+  "about": "The owner's decision of 2026-11-24 (real work first), simplified on 2026-12-02 (ask, and believe the provider's answer). tools/ai-quota.py priority_of() puts every piece of AI work in one of four classes by its branch: 1 security fixes, 2 updates of what ships to users (everything not named below: the engine and ad-blocking crates, Brave's debounce list, uBlock Origin's scriptlets, the filter lists, Python and Qt, the Breeze icons, the daily candidate, a fix of main), 3 updates of the CI and the tools, 4 background work (the AUTOMAT drill, the replay bench, self-evolution). Classes 1 and 2 may always ask a provider, limited only by the provider's own answers. Classes 3 and 4 wait while work of class 1 or 2 is pending or retrying (an open pull request whose latest checks are not green, or a row of failures in AUTOMAT's memory of the last pending_days days whose newest pull request was not closed after it; never a long-lived branch such as automation/autofix-main), while that list could not be read (fail closed), and while a release is in preparation or waits for its signature. Each provider's use is counted on its own day (the time and zone of its reset).",
   "security": [
    "automation/update/security-"
   ],
@@ -25,17 +16,8 @@
    "automation/bench/",
    "automation/evolve/"
   ],
-  "drill_any_hour_until": "2026-12-06",
-  "drill_any_hour_about": "TEMPORARY, the owner's decision of 2026-11-27: until this date the AUTOMAT drill may use the free quotas at any hour (not only in the leftover window), still never while a real update is pending; removed once the drill succeeds with the free AIs, and back to the rule of 2026-11-24 by itself after the date",
-  "release_hours": 3,
   "pending_days": 2,
-  "maintenance_window": {
-   "start": "04:00",
-   "end": "12:00",
-   "zone": "UTC",
-   "source": "the real day's runs: security.yml 04:23, daily-check.yml 05:17, daily-maintenance.yml 06:17 UTC, then their tests and automatic fixes (several hours); until it is over the day's real needs are not known"
-  },
-  "source": "the owner's words of 2026-11-24; 3 hours, 2 days and the window are this repository's starting values, not the providers'"
+  "source": "the owner's words of 2026-11-24 and 2026-12-02; 2 days is this repository's starting value"
  },
  "routing": {
   "strong": [
@@ -61,13 +43,10 @@
  "providers": {
   "Antigravity": {
    "what": "Gemini's free tier, used by the Antigravity agent (one session reads and edits files in several requests) and by the reviewers through the Gemini API",
-   "requests_per_day": 80,
    "requests_per_minute": 5,
-   "tokens_per_day": null,
    "tokens_per_minute": 100000,
-   "session_requests": 10,
    "verified": false,
-   "source": "ai.google.dev/gemini-api/docs/rate-limits (read on 2026-11-25): limits are per project, not per API key; no free-tier numbers are published for the text models any more (\"can be viewed in Google AI Studio\"). requests_per_day: 80 since 2026-11-29, the day of the four models asked (Gemini 4 Hydrogen, 3.8 Flash, 3.6 Flash, 3.5 Flash Lite: tools/ai-providers.py GEMINI_MODELS): Google's quota is per model (its 429's quotaId GenerateRequestsPerDayPerProjectPerModel-FreeTier) and the free Flash models are reported at 20 requests a day each (discuss.ai.google.dev, users' reports; Google publishes no number, re-checked on 2026-11-28); the note of 2026-11-19 counted 20 for all of Gemini together, and the drill used it up with Google's busy answers while Gemini fixed its first break. One model's day used up (model_words) moves to the next model; it neither spends Gemini nor teaches its total; session_requests stays the note of 2026-11-19; the others are careful guesses",
+   "source": "ai.google.dev/gemini-api/docs/rate-limits (read on 2026-11-25): limits are per project, not per API key; no free-tier numbers are published for the text models any more (\"can be viewed in Google AI Studio\"). Google's quota is per model (its 429's quotaId GenerateRequestsPerDayPerProjectPerModel-FreeTier): one model's day used up (model_words) moves to the next model and does not spend Gemini. The limits per minute are conservative guesses",
    "headers": {},
    "day_words": [
     "PerDay",
@@ -83,7 +62,6 @@
     "rate_limit_exceeded",
     "too_many_requests"
    ],
-   "models_counted": 4,
    "model_words": [
     "PerModel"
    ],
@@ -108,12 +86,10 @@
   },
   "Groq": {
    "what": "Groq's free plan (OpenAI-compatible)",
-   "requests_per_day": 1000,
    "requests_per_minute": 30,
-   "tokens_per_day": 200000,
    "tokens_per_minute": 8000,
    "verified": false,
-   "source": "console.groq.com/docs/rate-limits, read on 2026-11-25: the table gives openai/gpt-oss-120b, openai/gpt-oss-20b and qwen/qwen3.8-27b 30 requests and 8K tokens a minute, 1K requests and 200K tokens a day (the free plan's level: the models page gives the Developer plan 1K RPM and 250K TPM). Limits are per organisation; cached tokens do not count; some organisations also have input and output caps a minute. The organisation's own values: console.groq.com/settings/limits; read on the provider's page, not a person's check: conservative where the page gives no number",
+   "source": "console.groq.com/docs/rate-limits, read on 2026-11-25: the table gives openai/gpt-oss-120b, openai/gpt-oss-20b and qwen/qwen3.8-27b 30 requests and 8K tokens a minute on the free plan (the models page gives the Developer plan 1K RPM and 250K TPM). Limits are per organisation; cached tokens do not count; some organisations also have input and output caps a minute. The organisation's own values: console.groq.com/settings/limits; read on the provider's page, not a person's check: conservative where the page gives no number",
    "headers": {
     "requests": {
      "limit": "x-ratelimit-limit-requests",
@@ -155,12 +131,10 @@
   },
   "Z.AI": {
    "what": "Z.AI's free GLM Flash models (OpenAI-compatible)",
-   "requests_per_day": 100,
    "requests_per_minute": 2,
-   "tokens_per_day": 400000,
    "tokens_per_minute": 60000,
    "verified": false,
-   "source": "docs.z.ai/guides/overview/pricing, read on 2026-11-25: GLM-4.7-Flash and GLM-4.5-Flash are free (input, output, cached), GLM-4.7-Flash with 200K of context and 128K of output; no number of their limits is published (docs.z.ai/guides/overview/concept-param: the concurrency 'varies by user or plan'; the console's page needs a login): careful values; read on the provider's page, not a person's check: conservative where the page gives no number",
+   "source": "docs.z.ai/guides/overview/pricing, read on 2026-11-25: GLM-4.7-Flash and GLM-4.5-Flash are free (input, output, cached), GLM-4.7-Flash with 200K of context and 128K of output; no number of their limits is published (docs.z.ai/guides/overview/concept-param: the concurrency 'varies by user or plan'; the console's page needs a login): conservative values per minute",
    "headers": {
     "requests": {
      "limit": "x-ratelimit-limit-requests",
@@ -232,12 +206,10 @@
   },
   "OpenRouter": {
    "what": "OpenRouter's \":free\" models only (tools/ai-providers.py FREE_SUFFIX)",
-   "requests_per_day": 50,
    "requests_per_minute": 20,
-   "tokens_per_day": null,
    "tokens_per_minute": null,
    "verified": false,
-   "source": "openrouter.ai/docs/api-reference/limits, read on 2026-11-25: free models, credits bought ever 'Less than 10': 20 requests a minute and 50 a day ('At least 10': 1,000 a day), one limit for the account whatever the keys; failed requests count; a negative balance blocks free models too; read on the provider's page, not a person's check: conservative where the page gives no number",
+   "source": "openrouter.ai/docs/api-reference/limits, read on 2026-11-25: free models, 20 requests a minute; one limit for the account whatever the keys (its daily cap of free requests is said by its own 429s, never predicted); failed requests count; a negative balance blocks free models too. tools/ai-quota.py reads only is_free_tier of GET /api/v1/key (tools/ai-providers.py OPENROUTER_KEY_INFO), following no redirect, and the signing notice says when the account is not on the free tier; money (limit, usage) is never read as requests; read on the provider's page, not a person's check: conservative where the page gives no number",
    "headers": {
     "requests": {
      "limit": "x-ratelimit-limit",
@@ -272,11 +244,6 @@
     "source_verified_on": "2026-11-25"
    },
    "shared_free_models": true,
-   "account": {
-    "free_tier_requests_per_day": 50,
-    "verified": false,
-    "source": "openrouter.ai/docs/api-reference/limits, read on 2026-11-25: 50 free requests a day for an account that bought less than 10 credits ever (1,000 from 10). tools/ai-quota.py reads only is_free_tier (whether credits were ever bought) of GET /api/v1/key (tools/ai-providers.py OPENROUTER_KEY_INFO), with the key, at the start of each run that holds it, following no redirect: true confirms this value; anything else keeps it too, and the signing notice says the account is not on the free tier. The same answer has free_model_daily_requests {used, limit, remaining} for the current UTC day (documented, not read yet); rate_limit is deprecated, and money (limit, usage) is never read as requests. The count of the day comes from OpenRouter's 429s and their words"
-   },
    "headers_source": "openrouter.ai/docs/api-reference/limits, read on 2026-11-25: 'Successful inference responses do not include X-RateLimit-* headers'; a 429 of OpenRouter's own free-model limit carries X-RateLimit-Limit, -Remaining and -Reset (Unix milliseconds), also inside error.metadata.headers. OpenRouter's blog (2026-11-11) shows them for the limiter of a minute (Limit 20), so they are read as a minute's; the day is read from the 429's words",
    "source_verified_on": "2026-11-25",
    "source_urls": [
