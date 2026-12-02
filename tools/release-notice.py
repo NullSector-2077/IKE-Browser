@@ -24,8 +24,7 @@ yet it lists every change merged since the last published version:
    version does not contain yet; first, in bold, the work that asked no AI at all for two days or more
    in a row (the watchdog, tools/ai-quota.py stuck_text: "niente deve rimanere indietro");
 5. the **free quota of each AI provider** (part 2 of AUTOMAT, tools/ai-quota.py): what was used today
-   and in the last days, the limit, what is left, and whether the limit was verified or is a careful
-   guess.
+   and in the last days, and which providers said their quota is over (until their reset).
 
 Above all of it, since 2026-11-30 (the owner's security plan, point 1), the **traffic light** of
 tools/sign-light.py: 🔴 do not sign (in the title too, in capitals), 🟡 reserved files with who asked
@@ -228,31 +227,23 @@ def _verdicts(change):
 
 
 def quota_lines(rows):
-    """The free quota of each provider, one line each."""
-    def of(used, limit):
-        return "%s su %s" % (used, limit) if limit is not None else "%s (nessun limite al giorno noto)" % used
+    """The free quota of each provider, one line each: what was used, and whether it said its quota is over
+    (tools/ai-quota.py: nothing is predicted, the provider's own answer counts)."""
     out = []
     for r in rows or []:
-        left = []
-        if r.get("requests_left") is not None:
-            left.append("%d richieste" % r["requests_left"])
-        if r.get("tokens_left") is not None:
-            left.append("%d token" % r["tokens_left"])
-        note = "" if r.get("verified") else (" Limite **non verificato** (stima prudente%s)." % (
-            ", corretta oggi dalle risposte del fornitore" if r.get("live") else ""))
-        spent = " **Finita per oggi** (%s)." % plain(r.get("spent"), 80) if r.get("spent") else ""
-        # real updates first (2026-11-24): real updates may use all of it; what they leave goes to the background
-        keep = (" Oggi a sicurezza e aggiornamenti veri %d richieste, al lavoro di fondo (quello che avanzava) %d." % (
+        spent = (" **Finita per oggi** (lo ha detto il fornitore: %s); di nuovo disponibile dopo il suo azzeramento "
+                 "(%s)." % (plain(r.get("spent"), 80), plain(r.get("reset"), 30))) if r.get("spent") else ""
+        # real updates first (2026-11-24): the background waits while real work is pending
+        keep = (" Oggi a sicurezza e aggiornamenti veri %d richieste, al lavoro di fondo %d." % (
             r.get("real_requests") or 0, r.get("background_requests") or 0)) \
             if isinstance(r.get("real_requests"), int) else ""
         if r.get("account") == "not-free":
             # what GET /api/v1/key said of OpenRouter's account (tools/ai-quota.py account_tier)
             keep += (" **OpenRouter account is not free tier**: l'account non risulta nel livello gratuito; AUTOMAT "
-                     "resta al limite documentato delle richieste gratuite e il controllo settimanale lo segnala.")
-        out.append("- **%s**: oggi %s richieste, %s token; restano %s. Ultimi giorni: %d richieste, %d token.%s%s%s" % (
-            plain(r.get("provider"), 20), of(r.get("requests", 0), r.get("requests_limit")),
-            of(r.get("tokens", 0), r.get("tokens_limit")), " e ".join(left) or "non noto",
-            r.get("week_requests", 0), r.get("week_tokens", 0), keep, spent, note))
+                     "usa solo i modelli gratuiti e il controllo settimanale lo segnala.")
+        out.append("- **%s**: oggi %s richieste, %s token. Ultimi giorni: %d richieste, %d token.%s%s" % (
+            plain(r.get("provider"), 20), r.get("requests", 0), r.get("tokens", 0),
+            r.get("week_requests", 0), r.get("week_tokens", 0), keep, spent))
     return out
 
 
@@ -358,8 +349,8 @@ def body(version, repo, owner, info, light=None):
     out.append("")
     if info.get("quota"):
         out += ["### Quota gratuita degli assistenti AI", "",
-                "Solo fornitori gratuiti. Quanto è stato usato e quanto resta oggi (AUTOMAT tiene sempre da parte la "
-                "quota per far rivedere ogni correzione da altre AI):", ""]
+                "Solo fornitori gratuiti. Quanto è stato usato oggi. AUTOMAT chiede a un fornitore finché questo non "
+                "risponde che la sua quota è finita; allora passa al successivo, fino al suo azzeramento:", ""]
         out += quota_lines(info["quota"])
         out.append("")
     if info.get("unread"):
