@@ -201,6 +201,48 @@
     "summary": "Il test About falliva perch\u00e9 Python 3.15 ha rimosso platform.python_version(), chiamata per mostrare la versione di Python. Ho sostituito quella chiamata con sys.version, che fornisce la stessa informazione senza dipendere dalla funzione rimossa. Ho corretto solo ike/window.py. N"
    }
   ],
+  "automation/bench/python-p2@ea31393b9daade62": [
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "merged into main",
+    "files": [
+     "ike/darkengine.py"
+    ],
+    "model": "gemini-4-hydrogen",
+    "outcome": "merged",
+    "ph": "47750a9ca01e20d4",
+    "provider": "Antigravity",
+    "sig": "ea31393b9daade62",
+    "summary": "Il test test_engine_panel_looks_and_settings falliva perch\u00e9 in Python 3.15 la funzione colorsys.hls_to_rgb \u00e8 stata rimossa, causando un AttributeError durante la generazione dei colori del pannello Dark Engine. Ho sostituito la chiamata a colorsys.hls_to_rgb in ike/darkengine.py "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "no-patch: no usable fix (error): the lint refused it: invalid-syntax: Expected an indented block after function definition -- ike/darkengine.py:65:5 | 63 | def hexa(h, s, li): 64 | # colorsys.hls_to_rgb \u00e8 stato rimosso in Python 3.15; implementazione di fallback 65 | def",
+    "files": [],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "ea31393b9daade62",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "solved",
+    "files": [
+     "ike/darkengine.py"
+    ],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "published",
+    "patch": "diff --git a/ike/darkengine.py b/ike/darkengine.py\nindex 3b92ae0..8bf7abc 100644\n--- a/ike/darkengine.py\n+++ b/ike/darkengine.py\n@@ -53,15 +53,36 @@ STYLE_COLOURS = {   # (background hue, saturation, depth factor), (text hue, sat\n \n def colours(look):\n     \"\"\"(background, text, link) of a look as #rrggbb: the panel's previews.\"\"\"\n-    import colorsys\n     look = clean_look(look)\n     (bh, bs, dark), (th, ts), link = STYLE_COLOURS[look[\"style\"]]\n     d, t = look[\"depth\"], look[\"text\"]\n     lb = (0.17 - d / 50 * 0.07 if d <= 50 else 0.1 - (d - 50) / 50 * 0.06) * dark\n     lf = 0.78 + t / 50 * 0.12 if t <= 50 else 0.9 + (t - 50) / 50 * 0.08\n \n+    def hls_to_rgb(h, l, s):\n+        \"\"\"Convert HLS (hue, lightness, saturation) to RGB, all in 0..1.\"\"\"\n+        if s == 0.0:\n+            return l, l, l\n+        if l <= 0.5:\n+            m2 = l * (1.0 + s)\n+        else:\n+            m2 = l + s - (l * s)\n+        m1 = 2.0 * l - m2\n+        def _v(m1, m2, hue):\n+            hue = hue % 1.0\n+            if hue < 1.0 / 6.0:\n+                return m1 + (m2 - m1) * hue * 6.0\n+            if hue < 0.5:\n+                return m2\n+            if hue < 2.0 / 3.0:\n+                return m1 + (m2 - m1) * (2.0 / 3.0 - hue) * 6.0\n+            return m1\n+        return (_v(m1, m2, h + 1.0 / 3.0),\n+                _v(m1, m2, h),\n+                _v(m1, m2, h - 1.0 / 3.0))\n+\n     def hexa(h, s, li):\n-        r, g, b = colorsys.hls_to_rgb(h / 360, li, s)\n+        r, g, b = hls_to_rgb(h / 360, li, s)\n         return \"#%02x%02x%02x\" % (round(r * 255), round(g * 255), round(b * 255))\n     return hexa(bh, bs, lb), hexa(th, ts, lf), link\n \n",
+    "ph": "7ed5fe3cb46e64b8",
+    "provider": "OpenRouter",
+    "sig": "ea31393b9daade62",
+    "summary": "Il test fallisce perch\u00e9 Python 3.15 ha rimosso colorsys.hls_to_rgb . Il codice in ike/darkengine.py usa questa funzione per convertire i colori HLS in RGB per l'anteprima degli stili del Dark Engine. Ho sostituito la chiamata con un'implementazione locale della conversione HLS\u2192RG"
+   }
+  ],
   "automation/update/crates@12c104ff9231a16b": [
    {
     "attempt": 1,
@@ -1413,6 +1455,13 @@
    "date": "2026-12-02",
    "n": 1,
    "sig": "621589fc03b14d88",
+   "since": "2026-12-02"
+  },
+  "automation/bench/python-p2": {
+   "at": "2026-12-02T04:48:58Z",
+   "date": "2026-12-02",
+   "n": 1,
+   "sig": "ea31393b9daade62",
    "since": "2026-12-02"
   },
   "automation/update/drill-python": {
