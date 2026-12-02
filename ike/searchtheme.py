@@ -131,9 +131,12 @@ def _rules(roles, scope, variables=None, colours=True, name=""):
         out.append("html:root { %s }" % " ".join("%s: $%s !important;" % kv for kv in variables.items()))
     if roles.get("self") and colours:
         out.append("%s { %s }" % (scope, roles["self"]))
-    if name and (roles.get("logo") or roles.get("logo_home")):
+    if roles.get("logo_hide"):
+        # no room for the name: the logo goes, nothing in its place
+        out.append("%s :where(%s) > * { display: none !important; }" % (scope, " ".join(roles["logo_hide"].split())))
+    if name and (roles.get("logo") or roles.get("logo_home") or roles.get("logo_small")):
         # the engine's logo gives way to its name, in KDE's way (the owner's mock-up of 2026-12-02)
-        for key, size in (("logo", 22), ("logo_home", 30)):
+        for key, size in (("logo_small", 13), ("logo", 22), ("logo_home", 30)):
             if roles.get(key):
                 sel = " ".join(roles[key].split())
                 out.append("%s :where(%s) > * { display: none !important; }" % (scope, sel))
@@ -235,9 +238,13 @@ ENGINES = {
             "--theme-col-bg-pill": "surface", "--col-new-blue-dark": "accent",
         },
         "roles": {
+            "logo_small": "a#header-logo-wrapper, a.header__logo-wrap",
+            "promo": "ul[class*='cta-cards'], [class*='ctaSection'] > h1, [data-testid='social-proof'],"
+                     " [data-testid='home-desktop-customize'], section[data-testid='below-the-fold'],"
+                     " [data-testid^='floating-feedback'], .set-browser-promo,"
+                     " [data-testid='duckai-drawer-promotion'] > [class*='__drawer']",
             # the results' bar has room for the duck only: it stays
             "logo_home": "a[class*='desktop-logo']",
-            "promo": "ul[class*='cta-cards']",
             "result": "li[data-layout='organic'] > article, [data-testid='result'], ol > li > article:has(> a h2)",
             "page": "#__next > main, main[data-testid='home-desktop'], #home-below-the-fold,"
                     " body#pg-settings, .site-wrapper, #react-layout, #web_content_wrapper",
@@ -264,10 +271,11 @@ ENGINES = {
         "hosts": ("search.brave.com",),
         "paths": ("/", "/search", "/images", "/videos", "/news", "/settings"),
         "roles": {
+            "logo_hide": "a.nav-logo",
+            "promo": ".download-cta, #usage-metrics-notice",
             # the results' bar has room for the lion only: it stays; the settings' bar has room for the name
             "logo": "a#nav-logo",
             "logo_home": "a.ntp-logo",
-            "promo": ".download-cta",
             "result": "#mixed-main > .snippet[data-type='web'], #mixed-main > .snippet[data-type='news']",
             "page": "#main, main, .layout-main, body > div",
             "bar": "header#site-header, header, div#nav-tabs, footer",
@@ -292,6 +300,7 @@ ENGINES = {
         "hosts": ("qwant.com", "www.qwant.com"),
         "paths": ("/", "/search", "/images", "/videos", "/news", "/settings"),
         "roles": {
+            "promo": "[data-testid='heroTiles'], ._1zwSB",
             "logo": "a[href='/']:has(> svg[aria-label='Qwant'])",
             "logo_home": "main div:has(> svg[aria-label='Qwant']):not(footer div)",
             "result": "[data-testid='webResult'], [data-testid='newsResult']",
@@ -337,6 +346,7 @@ ENGINES = {
         "hosts": ("mojeek.com", "www.mojeek.com"),
         "paths": ("/", "/search", "/images", "/news", "/preferences"),
         "roles": {
+            "promo": ".pop-in, .hmpg-ad",
             "logo": "a:has(> img[alt='Mojeek'])",
             "result": "ul.results-standard > li",
             "page": ".container, main, #page, .wrapper",
@@ -384,6 +394,7 @@ ENGINES = {
         "paths": ("/", "/search", "/images/search", "/videos/search", "/news/search",
                   "/account/general"),
         "roles": {
+            "promo": "#id_rh_w, #sb_feedback_floating, .msnpeek",
             "logo": "a.b_logoArea",
             "result": "#b_results > li.b_algo, #b_results > li.b_ans:not(.b_top)",
             "page": "#b_content, #b_results, .b_respl, #vm_c, #mmComponent_images_1, .dg_b, .me_content,"
@@ -410,6 +421,7 @@ ENGINES = {
         "paths": ("/", "/w/index.php", "/wiki/Special:Search", "/wiki/Speciale:Ricerca",
                   "/wiki/Spezial:Suche", "/wiki/Sp%C3%A9cial:Recherche", "/wiki/Especial:Buscar"),
         "roles": {
+            "promo": "[id^='portalBanner'], .banner-overlay, .app-badges",
             "logo": "a.mw-logo",
             "logo_home": ".central-textlogo",
             "result": ".mw-search-result",
