@@ -40,40 +40,39 @@
   Galileo, Newton, Armstrong, Martin Luther King Jr., Marie Curie...), with who
   said them, in all 59 languages.
 
-### The search engines in KDE Breeze's colours
+### The search engines in KDE's style, clean pages
 
 A switch in Settings > Search, "Search engines in KDE Breeze colours", off
 until it is turned on (ChatGPT's prototype in `experimental/search-theme-engine`,
-integrated): the ten default engines (Startpage, DuckDuckGo, Brave Search,
-Qwant, Ecosia, Mojeek, Google, Bing, Wikipedia, YouTube) in Breeze Light or
-Breeze Dark, as the page is in I.K.E. (the dark mode for pages and its choice
-for one site): the page, its bar and search field, tabs, filters, menus,
-results, images, videos, news and settings, where the engine has them.
+integrated and redone on the owner's mock-up): the ten default engines
+(Startpage, DuckDuckGo, Brave Search, Qwant, Ecosia, Mojeek, Google, Bing,
+Wikipedia, YouTube's results) as sober KDE pages.
 
-- Breeze's shapes too, as in I.K.E.'s own interface: search fields with 6 px
-  corners and a 1 px frame (the accent's when focused), buttons and menus 5 px,
-  cards 8 px, bars square and flat; the frames are drawn inside (an inset
-  shadow), so nothing changes size.
-- Colours, shapes and the focus ring only: nothing is hidden, moved, resized
-  or put in another order (a test checks that every element, text, style sheet
-  and box is the same with the theme on); YouTube only on its results, never a
-  video's page; never in a frame, on another site or on an engine's other pages
-  (sign-in, maps, Startpage's anonymous view, a "not a robot" page).
-- Light: a local style sheet of 2-5 KB per engine, given as a constructed
-  sheet from I.K.E.'s own isolated world at the document's creation (no flash,
-  no element added to the page, nothing the page's scripts can reach). Qt
-  WebEngine runs it only on the engines' exact hosts (`@match`): on every other
-  site nothing at all is read or run. No timer, observer, process, dependency
-  or request. A strict Content-Security-Policy does not stop it.
-- Nothing else changes: the Dark Engine and the engine's own dark mode darken
-  the rest of a dark page as before and leave the theme's sheet as it is
-  (`darkengine.js`, one line: I.K.E.'s own sheets are skipped); the protection,
-  Maximum's included, has the same scripts with the theme on.
-- Measured (`tests/measure_search_theme.py`, local pages, docs/review/search-theme/README.md):
-  a results page of 100 results loads in about 8-15 ms more with the theme
-  (light 91 -> 105 ms, dark 115 -> 126 ms), 1-4 MB more memory, nothing at
-  rest; another site's page: no cost at all.
-
+- KDE's shapes everywhere: square, flat bars; fields with 6 px corners and a
+  1 px frame (KDE's blue when focused); buttons, tabs, chips and menus 5 px;
+  nothing left round but real switches and radio buttons.
+- Each result in a KDE card (8 px, a thin frame, a little space around it),
+  the results' titles and the chosen tab in KDE's blue, the rest neutral.
+- The engine's logo gives way to its name, in KDE's blue (DuckDuckGo's and
+  Brave's results bars: a small name, or nothing where there is no room).
+- Clean pages: the engines' pop-ups, promotions of their apps, extensions,
+  browsers and subscriptions, their feeds and feedback buttons are hidden;
+  the results, their pictures and videos, the search field and every
+  setting stay as they are, in the same order.
+- Light: Breeze's colours. Dark: the dark mode's own colours (the Dark Engine
+  or the engine's own), with KDE's cards, titles and shapes; the Dark Engine
+  leaves the theme's sheet as it is (`darkengine.js`, one line).
+- Local and light: one constructed style sheet per engine (a few KB) from
+  I.K.E.'s isolated world, run by Qt WebEngine only on the engines' exact hosts;
+  no timer, observer, process, request or element added; nothing at all on
+  other sites. The protection, Maximum's included, is the same with it on.
+- Checked by a measuring script on every page that could be reached (no round
+  corner, no name over the search field, the search field there), by
+  tests/test_searchtheme.py and tests/test_search_theme_browser.py; measured
+  with `tests/measure_search_theme.py` (docs/review/search-theme/README.md).
+  The results of Google, Ecosia, Mojeek and Wikipedia could not be seen from
+  the cloud machine (their "not a robot" pages): their rules are from the
+  engines' known structure.
 
 ### Lighter at Kontrol and Maximum: fewer font masks
 
