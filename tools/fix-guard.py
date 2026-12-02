@@ -627,13 +627,70 @@ def hosts_in(text):
     return out
 
 
+# getattr, setattr, hasattr and delattr with a written name are a plain attribute (x.name), which the other rules
+# read as such; only a computed name, a name that reaches out (RISKY_METHODS) or a hidden one is a risk
+ATTRIBUTE_CALLS = {"getattr", "setattr", "delattr", "hasattr"}
+# names every program uses for its own objects too (a Qt signal's connect, a list's remove, a dialog's open...):
+# a risk only on a module that reaches out (os.remove, socket.connect, subprocess.run)
+COMMON_METHODS = {"connect", "remove", "run", "call", "open", "kill", "rename", "touch", "spawn"}
+
+
+def _reaching(tree):
+    """The names and attributes a source binds to what reaches out: imported from a risky module (import socket,
+    from subprocess import run), or assigned a value made from one (sock = socket.socket(), self.net =
+    QNetworkAccessManager()). Twice over, for one made from another."""
+    names, attrs = set(RISKY_MODULES), set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names.update((a.asname or a.name).split(".")[0] for a in node.names
+                         if a.name.split(".")[0] in RISKY_MODULES)
+        elif isinstance(node, ast.ImportFrom) and (node.module or "").split(".")[0] in RISKY_MODULES:
+            names.update(a.asname or a.name for a in node.names)
+    for _ in range(2):
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.Assign, ast.AnnAssign)) and node.value is not None \
+                    and _from_reaching(node.value, names, attrs):
+                for t in (node.targets if isinstance(node, ast.Assign) else [node.target]):
+                    if isinstance(t, ast.Name):
+                        names.add(t.id)
+                    elif isinstance(t, ast.Attribute):
+                        attrs.add(t.attr)
+    return names, attrs
+
+
+def _from_reaching(node, names, attrs):
+    """True when an expression's chain starts from, or passes through, what reaches out."""
+    while isinstance(node, (ast.Attribute, ast.Call, ast.Subscript)):
+        if isinstance(node, ast.Attribute) and node.attr in attrs:
+            return True
+        node = node.func if isinstance(node, ast.Call) else node.value
+    return isinstance(node, ast.Name) and node.id in names
+
+
+def _py_root(node):
+    """The name an attribute chain starts from (os in os.path.remove), or ""."""
+    while isinstance(node, (ast.Attribute, ast.Call, ast.Subscript)):
+        node = node.func if isinstance(node, ast.Call) else node.value
+    return node.id if isinstance(node, ast.Name) else ""
+
+
+def _plain_attribute(call):
+    if len(call.args) < 2 or not isinstance(call.args[1], ast.Constant) or not isinstance(call.args[1].value, str):
+        return False
+    name = call.args[1].value
+    return name.isidentifier() and not name.startswith("__") and name not in RISKY_METHODS \
+        and name not in ("environ", "modules", "argv")
+
+
 def capabilities(source):
-    """A Counter of what a Python source can reach, or None when it does not parse (rule 4)."""
+    """A Counter of what a Python source can reach, or None when it does not parse (rule 4). A common method name
+    (COMMON_METHODS) counts only on what comes from a module that reaches out (_reaching)."""
     try:
         tree = ast.parse(source)
     except (SyntaxError, ValueError):
         return None
     out = collections.Counter()
+    names, attrs = _reaching(tree)
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for a in node.names:
@@ -648,9 +705,12 @@ def capabilities(source):
                     out["weak randomness (from random import %s; only random.SystemRandom or secrets)" % a.name] += 1
         elif isinstance(node, ast.Call):
             f = node.func
+            if isinstance(f, ast.Name) and f.id in ATTRIBUTE_CALLS and _plain_attribute(node):
+                continue                  # getattr(x, "name"): a plain attribute, as x.name (2026-12-02)
             if isinstance(f, ast.Name) and f.id in RISKY_NAMES:
                 out["a call of %s()" % f.id] += 1
-            elif isinstance(f, ast.Attribute) and f.attr in RISKY_METHODS:
+            elif isinstance(f, ast.Attribute) and f.attr in RISKY_METHODS and not (
+                    f.attr in COMMON_METHODS and not _from_reaching(f.value, names, attrs)):
                 out["a call of .%s()" % f.attr] += 1
         elif isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "random" \
                 and node.attr not in STRONG_RANDOM:
