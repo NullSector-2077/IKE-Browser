@@ -274,6 +274,10 @@ Extra profiles, each with its own data: `ike-browser --profile NAME`.
   interface themes (I.K.E., Night, Paper, Forest, High contrast) and your
   own colours and font; icon sets (I.K.E., Lucide, Phosphor, Phosphor Bold,
   Breeze) or the icon theme of your system.
+- The ten default search engines in KDE Breeze's colours, light or dark like
+  the page (Settings > Search, off until you turn it on): pages, results,
+  images, videos, news and settings, colours only, from a small local style
+  sheet; nothing else of the page changes.
 - A new tab page with a clock, the weather for a city you choose, tiles of
   your bookmarks or most visited sites, the trackers and ads blocked this
   month, short friendly messages worked out in the page itself, and I.K.E.'s

@@ -948,6 +948,8 @@
 "What happens when you click an email address on a page.": "რა ხდება, როცა გვერდზე ელფოსტის მისამართზე დააწკაპუნებთ.",
 "What the page of a new tab shows: tiles, clock, weather and a photo.": "რას აჩვენებს ახალი ჩანართის გვერდი: ფილები, საათი, ამინდი და ფოტო.",
 "What you type is sent to the search engine, to get its suggestions.": "რასაც აკრეფთ, ეგზავნება საძიებო სისტემას მისი შემოთავაზებების მისაღებად.",
+"Search engines in KDE Breeze colours": "საძიებო სისტემები KDE Breeze-ის ფერებში",
+"Pages, results, images, videos, news and settings of the ten default search engines, light or dark like the page. Only the colours change.": "ათი ნაგულისხმევი საძიებო სისტემის გვერდები, შედეგები, სურათები, ვიდეოები, სიახლეები და პარამეტრები, ღია ან მუქი, როგორც გვერდი. იცვლება მხოლოდ ფერები.",
 "Where downloaded files are saved.": "სად ინახება ჩამოტვირთული ფაილები.",
 "Where files are saved. Empty: your Downloads folder.": "სად ინახება ფაილები. ცარიელი: თქვენი ჩამოტვირთვების საქაღალდე.",
 "Whether they run at all: the “User scripts” switch in Settings → I.K.E. extensions.": "საერთოდ მუშაობენ თუ არა: “მომხმარებლის სკრიპტები” გადამრთველი პარამეტრებში → I.K.E.-ის გაფართოებები.",

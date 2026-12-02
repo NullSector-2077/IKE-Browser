@@ -1,21 +1,28 @@
-"""Pure tests for the experimental local search theme."""
+"""The search theme's rules, without a browser (1.1.40, searchtheme.py): which
+pages it is for, and that it is colours only, local and light."""
+import re
+
 import pytest
 
+from ike import searchtheme
 from ike.searchtheme import ENGINES, css_for, engine_for, script_for
 
 
 @pytest.mark.parametrize(("url", "engine"), [
     ("https://www.startpage.com/do/search?q=kde", "Startpage"),
-    ("https://www.startpage.com/sp/settings", "Startpage"),
+    ("https://www.startpage.com/sp/search?query=kde&cat=images", "Startpage"),
+    ("https://www.startpage.com/do/settings", "Startpage"),
     ("https://duckduckgo.com/?q=kde&ia=images", "DuckDuckGo"),
+    ("https://duckduckgo.com/settings", "DuckDuckGo"),
     ("https://search.brave.com/videos?q=kde", "Brave Search"),
     ("https://www.qwant.com/?q=kde&t=web", "Qwant"),
     ("https://www.ecosia.org/search?q=kde", "Ecosia"),
     ("https://www.mojeek.com/search?q=kde", "Mojeek"),
     ("https://www.google.com/search?q=kde", "Google"),
-    ("https://www.google.it/search?q=kde&tbm=isch", "Google"),
+    ("https://www.google.it/search?q=kde&udm=2", "Google"),
     ("https://www.bing.com/images/search?q=kde", "Bing"),
     ("https://it.wikipedia.org/w/index.php?search=kde", "Wikipedia"),
+    ("https://www.wikipedia.org/", "Wikipedia"),
     ("https://www.youtube.com/results?search_query=kde", "YouTube"),
 ])
 def test_supported_searches(url, engine):
@@ -29,38 +36,58 @@ def test_supported_searches(url, engine):
     "https://someone@www.startpage.com/",
     "https://www.startpage.com:444/",
     "https://www.startpage.com:bad/",
+    "https://www.startpage.com/av/proxy?ep=x",           # the anonymous view: the visited site's page
     "https://accounts.google.com/",
     "https://www.google.com/maps",
     "https://www.google.com/recaptcha",
+    "https://www.google.com/sorry/index",
+    "https://consent.google.com/ml",
+    "https://login.live.com/",
     "https://it.wikipedia.org/wiki/KDE",
     "https://it.wikipedia.org/w/index.php?title=KDE&action=edit&search=KDE",
+    "https://it.wikipedia.org/w/index.php?title=KDE",
     "https://www.youtube.com/watch?v=123",
     "https://www.youtube.com/results",
+    "https://www.youtube.com/",
     "https://example.org/search?q=kde",
     "file:///tmp/search.html",
     "ike://newtab",
+    "",
+    None,
 ])
 def test_no_theme_outside_allowlist(url):
     assert engine_for(url) is None
-    assert "appendChild" not in script_for(url)
+    assert script_for(url) == searchtheme.removal_script()
+
+
+# colours and the focus ring only: nothing that moves, hides, sizes or orders
+ALLOWED = {"color-scheme", "background-color", "color", "border-color", "fill", "outline",
+           "outline-offset"}
 
 
 @pytest.mark.parametrize("name", sorted(ENGINES))
 @pytest.mark.parametrize("dark", [False, True])
 def test_local_css(name, dark):
     css = css_for(name, dark)
-    assert "color-scheme: " + ("dark" if dark else "light") in css
-    assert "url(" not in css and "@import" not in css
-    for forbidden in ("backdrop-filter", "box-shadow", "animation:", "transition:",
-                      "display: none", "visibility: hidden", "position: fixed"):
-        assert forbidden not in css
+    assert "url(" not in css and "@import" not in css and "@font-face" not in css
+    blocks = re.findall(r"\{([^{}]*)\}", css)
+    props = {p for b in blocks for p in re.findall(r"(?:^|;)\s*([-a-z]+)\s*:", b)}
+    extra = {p for p in props if not p.startswith("--")} - ALLOWED
+    assert not extra, extra
+    for var in (p for p in props if p.startswith("--")):
+        assert var in ENGINES[name].get("vars", {}), var       # only the site's own colour variables
+    for value in (v for b in blocks for v in re.findall(r":\s*([^;]+?)\s*(?:!important)?\s*;", b)):
+        assert re.fullmatch(r"#[0-9a-f]{6}|light|dark|transparent|1px|2px solid #[0-9a-f]{6}", value), value
     assert len(css.encode("utf-8")) < 8192
+    if name != "YouTube":
+        assert "color-scheme: " + ("dark" if dark else "light") in css
+        assert searchtheme.PALETTES[dark]["bg"] in css
 
 
 def test_youtube_styles_are_search_scoped():
     css = css_for("YouTube", True)
-    assert "html, body" not in css
-    assert "ytd-search" in css
+    assert "html" not in css and "body" not in css
+    assert all(line.startswith("ytd-search") for line in css.splitlines() if line.strip())
 
 
 def test_palette_validation():
@@ -69,14 +96,39 @@ def test_palette_validation():
         css_for("Startpage", overrides={"accent": "red; background:url(https://example.org)"})
     with pytest.raises(ValueError):
         css_for("Startpage", overrides={"unknown": "#123456"})
+    with pytest.raises(ValueError):
+        css_for("Startpage", overrides={"scheme": "#123456"})
+    with pytest.raises(KeyError):
+        css_for("Example")
 
 
-def test_one_shot_script():
+def test_one_script_no_reach():
     js = script_for("https://www.startpage.com/do/search?q=secret", True)
     assert "secret" not in js
     assert "window.top !== window" in js
-    assert "cfg.hosts.includes(loc.hostname)" in js
-    assert "cfg.paths.includes(loc.pathname)" in js
-    for forbidden in ("MutationObserver", "setInterval", "setTimeout", "fetch(", "XMLHttpRequest",
-                      "localStorage", "document.cookie", "innerHTML"):
-        assert forbidden not in js
+    assert "cfg.hosts.indexOf(loc.hostname)" in js and "cfg.paths.indexOf(loc.pathname)" in js
+    for forbidden in ("MutationObserver", "setInterval", "setTimeout", "requestAnimationFrame",
+                      "fetch(", "XMLHttpRequest", "sendBeacon", "WebSocket", "localStorage",
+                      "sessionStorage", "indexedDB", "document.cookie", "innerHTML",
+                      "createElement", "appendChild", "postMessage", "addEventListener"):
+        assert forbidden not in js, forbidden
+
+
+def test_profile_scripts_run_on_the_engines_hosts_only():
+    want = searchtheme.wanted_scripts(lambda host: host == "www.google.it")
+    assert set(want) == {"ike-search-theme:%s:light" % n for n in ENGINES} | {"ike-search-theme:Google:dark"}
+    for key, source in want.items():
+        name = key.split(":")[1]
+        head = source.split("// ==/UserScript==")[0]
+        matches = re.findall(r"^// @match https://([^/]+)/\*$", head, re.M)
+        assert matches and set(matches) <= set(ENGINES[name]["hosts"]), (key, matches)
+        assert "@include" not in head and "@run-at" not in head and "*." not in head
+    assert re.findall(r"@match https://([^/]+)/", want["ike-search-theme:Google:dark"]) == ["www.google.it"]
+    assert searchtheme.wanted_scripts(lambda host: host == "www.google.it") is want     # kept, not built again
+
+
+def test_sync_does_nothing_while_off():
+    class Profile:
+        def scripts(self):
+            raise AssertionError("touched while off")
+    assert searchtheme.sync(Profile(), lambda host: False, False) is False

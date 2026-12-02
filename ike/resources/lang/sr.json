@@ -975,6 +975,8 @@
 "Last check: %s": "Последња провера: %s",
 "Used for searches from the address bar and from the new tab page.": "Користи се за претраге из траке за адресу и са странице нове картице.",
 "What you type is sent to the search engine, to get its suggestions.": "Оно што куцате шаље се претраживачу да би добио његове предлоге.",
+"Search engines in KDE Breeze colours": "Претраживачи у бојама KDE Breeze",
+"Pages, results, images, videos, news and settings of the ten default search engines, light or dark like the page. Only the colours change.": "Странице, резултати, слике, видео снимци, вести и подешавања десет подразумеваних претраживача, светли или тамни као страница. Мењају се само боје.",
 "Pages open with a secure connection whenever the site offers one.": "Странице се отварају безбедном везом кад год је сајт нуди.",
 "Other sites inside a page cannot follow you from site to site with cookies.": "Други сајтови унутар странице не могу да вас прате од сајта до сајта помоћу колачића.",
 "Links lose the parts that only serve to follow you.": "Везе губе делове који служе само за праћење.",

@@ -948,6 +948,8 @@
 "What happens when you click an email address on a page.": "Mis juhtub, kui klõpsad lehel e-posti aadressil.",
 "What the page of a new tab shows: tiles, clock, weather and a photo.": "Mida uue kaardi leht näitab: paane, kella, ilma ja fotot.",
 "What you type is sent to the search engine, to get its suggestions.": "See, mida kirjutad, saadetakse otsingumootorile, et saada selle soovitusi.",
+"Search engines in KDE Breeze colours": "Otsingumootorid KDE Breeze'i värvides",
+"Pages, results, images, videos, news and settings of the ten default search engines, light or dark like the page. Only the colours change.": "Kümne vaikimisi otsingumootori lehed, tulemused, pildid, videod, uudised ja seaded, heledad või tumedad nagu leht. Muutuvad ainult värvid.",
 "Where downloaded files are saved.": "Kuhu allalaaditud failid salvestatakse.",
 "Where files are saved. Empty: your Downloads folder.": "Kuhu failid salvestatakse. Tühi: sinu kaust Allalaadimised.",
 "Whether they run at all: the “User scripts” switch in Settings → I.K.E. extensions.": "Kas need üldse töötavad: lüliti „Kasutajaskriptid” menüüs Seaded → I.K.E. laiendused.",

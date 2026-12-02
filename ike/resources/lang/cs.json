@@ -975,6 +975,8 @@
 "Last check: %s": "Poslední kontrola: %s",
 "Used for searches from the address bar and from the new tab page.": "Používá se pro hledání z adresního řádku a ze stránky nového panelu.",
 "What you type is sent to the search engine, to get its suggestions.": "To, co napíšete, se odešle vyhledávači, aby vrátil své návrhy.",
+"Search engines in KDE Breeze colours": "Vyhledávače v barvách KDE Breeze",
+"Pages, results, images, videos, news and settings of the ten default search engines, light or dark like the page. Only the colours change.": "Stránky, výsledky, obrázky, videa, zprávy a nastavení deseti výchozích vyhledávačů, světlé nebo tmavé jako stránka. Mění se jen barvy.",
 "Pages open with a secure connection whenever the site offers one.": "Stránky se otevřou zabezpečeným připojením, kdykoli ho web nabízí.",
 "Other sites inside a page cannot follow you from site to site with cookies.": "Jiné weby uvnitř stránky vás pomocí cookies nemohou sledovat z webu na web.",
 "Links lose the parts that only serve to follow you.": "Odkazy ztratí části, které slouží jen ke sledování.",

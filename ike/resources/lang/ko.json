@@ -948,6 +948,8 @@
 "What happens when you click an email address on a page.": "페이지의 이메일 주소를 클릭했을 때 할 동작입니다.",
 "What the page of a new tab shows: tiles, clock, weather and a photo.": "새 탭 페이지에 표시할 것: 타일, 시계, 날씨, 사진.",
 "What you type is sent to the search engine, to get its suggestions.": "입력한 내용이 검색엔진에 전송되어 추천 검색어를 받아 옵니다.",
+"Search engines in KDE Breeze colours": "KDE Breeze 색상의 검색 엔진",
+"Pages, results, images, videos, news and settings of the ten default search engines, light or dark like the page. Only the colours change.": "기본 검색 엔진 10개의 페이지, 결과, 이미지, 동영상, 뉴스, 설정을 페이지처럼 밝거나 어둡게 표시합니다. 색상만 바뀝니다.",
 "Where downloaded files are saved.": "다운로드한 파일이 저장되는 위치입니다.",
 "Where files are saved. Empty: your Downloads folder.": "파일이 저장되는 위치입니다. 비워 두면 다운로드 폴더를 사용합니다.",
 "Whether they run at all: the “User scripts” switch in Settings → I.K.E. extensions.": "실행 여부: 설정 → I.K.E. 확장 프로그램의 “사용자 스크립트” 스위치.",

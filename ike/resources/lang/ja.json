@@ -975,6 +975,8 @@
 "Last check: %s": "前回の確認: %s",
 "Used for searches from the address bar and from the new tab page.": "アドレスバーと新しいタブのページからの検索に使います。",
 "What you type is sent to the search engine, to get its suggestions.": "入力した文字は、候補を受け取るために検索エンジンに送られます。",
+"Search engines in KDE Breeze colours": "検索エンジンを KDE Breeze の色で表示",
+"Pages, results, images, videos, news and settings of the ten default search engines, light or dark like the page. Only the colours change.": "既定の 10 個の検索エンジンのページ、結果、画像、動画、ニュース、設定を、ページと同じ明るさまたは暗さで表示します。変わるのは色だけです。",
 "Pages open with a secure connection whenever the site offers one.": "サイトが対応していれば、常に安全な接続でページを開きます。",
 "Other sites inside a page cannot follow you from site to site with cookies.": "ページ内の他のサイトは、Cookie を使ってサイトをまたいであなたを追跡できません。",
 "Links lose the parts that only serve to follow you.": "リンクから、追跡のためだけの部分を取り除きます。",

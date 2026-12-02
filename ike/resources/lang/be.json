@@ -975,6 +975,8 @@
 "Last check: %s": "Апошняя праверка: %s",
 "Used for searches from the address bar and from the new tab page.": "Выкарыстоўваецца для пошуку з адраснага радка і са старонкі новай укладкі.",
 "What you type is sent to the search engine, to get its suggestions.": "Тое, што вы ўводзіце, адпраўляецца пашукавіку, каб атрымаць падказкі.",
+"Search engines in KDE Breeze colours": "Пошукавікі ў колерах KDE Breeze",
+"Pages, results, images, videos, news and settings of the ten default search engines, light or dark like the page. Only the colours change.": "Старонкі, вынікі, выявы, відэа, навіны і налады дзесяці стандартных пошукавікаў, светлыя ці цёмныя, як старонка. Мяняюцца толькі колеры.",
 "Pages open with a secure connection whenever the site offers one.": "Старонкі адкрываюцца з бяспечным злучэннем, калі сайт яго прапануе.",
 "Other sites inside a page cannot follow you from site to site with cookies.": "Староннія сайты ўнутры старонкі не могуць сачыць за вамі ад сайта да сайта з дапамогай кукі.",
 "Links lose the parts that only serve to follow you.": "Са спасылак прыбіраюцца часткі, патрэбныя толькі для сачэння.",

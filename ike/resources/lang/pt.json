@@ -975,6 +975,8 @@
 "Last check: %s": "Última verificação: %s",
 "Used for searches from the address bar and from the new tab page.": "Usado nas pesquisas feitas pela barra de endereços e pela página de nova aba.",
 "What you type is sent to the search engine, to get its suggestions.": "O que você digita é enviado ao mecanismo de pesquisa, para obter as sugestões dele.",
+"Search engines in KDE Breeze colours": "Motores de pesquisa nas cores do KDE Breeze",
+"Pages, results, images, videos, news and settings of the ten default search engines, light or dark like the page. Only the colours change.": "Páginas, resultados, imagens, vídeos, notícias e definições dos dez motores de pesquisa predefinidos, claros ou escuros como a página. Só mudam as cores.",
 "Pages open with a secure connection whenever the site offers one.": "As páginas abrem com uma conexão segura sempre que o site oferece uma.",
 "Other sites inside a page cannot follow you from site to site with cookies.": "Outros sites dentro de uma página não conseguem seguir você de site em site com cookies.",
 "Links lose the parts that only serve to follow you.": "Os links perdem as partes que servem apenas para rastrear você.",
