@@ -207,6 +207,12 @@ def prepare(case, workdir, memory, root=ROOT):
         run_tests(workdir, case["tests"], dict(os.environ, AUTOMAT_RAISED_NORMAL_OUT=str(normal)))
         env = dict(os.environ, AUTOMAT_RAISED_NORMAL=str(normal))
         set_release(workdir, case, root)
+        # the case's setup committed in the copy, as a drill's branch carries it: the AI's diff, read by the rules
+        # in its work tree, is then the AI's own (2026-12-02: the setup's files were read as the AI's change of a
+        # tool, and every answer was refused)
+        _run(["git", "add", "--", drill.MARKER, drill.DATA], workdir)
+        _run(["git", "commit", "-q", "--allow-empty", "-m", "bench: the case's simulated release"], workdir,
+             dict(os.environ, **BENCH_ID))
         notes = "\n".join(drill.load(root)["scenarios"][case["scenario"]].get("notes") or [])
     passed, output = run_tests(workdir, case["tests"], env if case["scenario"] != REAL else None)
     if passed:
