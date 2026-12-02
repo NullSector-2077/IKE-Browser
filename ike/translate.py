@@ -59,10 +59,20 @@ def service(cfg):
     return "google" if url == DEFAULT_URL else "custom"
 
 
+
+def page_service(cfg):
+    """Choose the browser service while retaining the legacy online URL API."""
+    if cfg.get("translate_service") == "local":
+        return "local"
+    if (cfg.get("translate_local_default") and not cfg.get("translate_service")
+            and service(cfg) != "custom"):
+        return "local"
+    return service(cfg)
+
 def page_url(cfg, page, lang, src="auto"):
     """The address that shows page (a string) translated into lang, or None when
     the page is not a web page."""
-    if urlsplit(page).scheme not in ("http", "https"):
+    if cfg.get("translate_service") == "local" or urlsplit(page).scheme not in ("http", "https"):
         return None
     which = service(cfg)
     enc = quote(page, safe="")
