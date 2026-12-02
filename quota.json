@@ -797,7 +797,7 @@
     "automation/bench/real-trusted-types-workers": 1,
     "automation/update/drill-python": 7
    },
-   "no_provider": 11,
+   "no_provider": 12,
    "providers": {
     "Antigravity": {
      "by": {
@@ -950,11 +950,11 @@
      "tokens": 399047
     }
    },
-   "runs": 21,
+   "runs": 22,
    "unasked": {
     "automation/bench/real-referrer-cap": 1,
     "automation/bench/real-trusted-types-filter": 1,
-    "automation/update/drill-python": 9
+    "automation/update/drill-python": 10
    }
   }
  },
