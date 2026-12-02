@@ -11,9 +11,9 @@ item. The model suggestions on each step are only hints for whoever starts the s
 
 - Date: 2026-12-02
 - Agent: Codex
-- Last item finished: Step C, including the worker, markup projection, and isolation tests.
-- Half-done work: None committed.
-- Next action: Step D, coordinator and end-to-end fake-worker tests.
+- Last item finished: Step D, including the Qt coordinator and fake-worker integration tests. Steps A–D are complete.
+- Half-done work: None.
+- Next action: Step E is reserved for Claude. The catalog can be populated when verified model and runtime release assets are available.
 
 ## Step A — hardware check and catalog (suggested: small "mini" model, low reasoning)
 
@@ -87,19 +87,19 @@ New files: `ike/translateworker.py`, `tests/fake_translate_worker.py`,
 
 New files: `ike/localtranslate.py`, `tests/test_local_translate_manager.py`.
 
-- [ ] `TranslationManager` (one per application, lazily created): `QProcess` started only on the first
+- [x] `TranslationManager` (one per application, lazily created): `QProcess` started only on the first
       request, Qt signals only (no polling, no threads of its own) [§3.3, §8.1].
-- [ ] Priority queue: active tab > in viewport > near in scroll direction > near on the other side;
+- [x] Priority queue: active tab > in viewport > near in scroll direction > near on the other side;
       paused tabs; generation ids per document; cancellation of stale requests [§9.5, §9.8].
-- [ ] Deduplication and a small LRU cache per profile (memory only for private profiles, dropped when
+- [x] Deduplication and a small LRU cache per profile (memory only for private profiles, dropped when
       they close) [§7.2, §10].
-- [ ] Idle shutdown: 30 s, 15 s with the battery saver (a flag passed in); `bye`, then `terminate()`
+- [x] Idle shutdown: 30 s, 15 s with the battery saver (a flag passed in); `bye`, then `terminate()`
       after 1 s and `kill()` after 3 s; the idle timer stopped while the process is off [§8.1, §8.2].
-- [ ] Crash policy: in-flight requests re-queued once; 3 crashes in 5 minutes → engine suspended for the
+- [x] Crash policy: in-flight requests re-queued once; 3 crashes in 5 minutes → engine suspended for the
       session; `SIGILL` → "processor not supported"; RSS read from `/proc/<pid>/statm` after each batch,
       over 600 MB → restart [§8.4].
-- [ ] Engine refused without SSE4.1 (`translatehw.engine_supported()`) [§5].
-- [ ] Tests with the fake worker under `QCoreApplication` (skipped with a reason when PyQt6 is missing):
+- [x] Engine refused without SSE4.1 (`translatehw.engine_supported()`) [§5].
+- [x] Tests with the fake worker under `QCoreApplication` (skipped with a reason when PyQt6 is missing):
       start on demand, nothing running at rest, idle shutdown, restart on a new request, crash and
       re-queue, priorities, cancellation, private profile cache.
 
@@ -122,7 +122,11 @@ Agents other than Claude do not start this step.
 
 - 2026-12-02: Keep two recently loaded models for pivot routes. Support both SentencePiece offset APIs and preserve the original run if its standalone translation is empty.
 
+- 2026-12-02: Keep all coordinator caches in memory, isolated by profile and cleared when a profile closes. Report an error if a pivot intermediate exceeds the worker's input limit.
+
 ## Session log
+
+The session model was GPT-6. Delegated steps inherited the session model and configured reasoning level.
 
 | Date | Agent | Items done | Checks run (and not run) |
 |---|---|---|---|
@@ -130,3 +134,4 @@ Agents other than Claude do not start this step.
 | 2026-12-02 | Codex (session model, lightweight reasoning) | A: CPU support, catalog, routing and tests | Ruff passed. Translation tests: 18 passed. No earlier translation tests existed. |
 | 2026-12-02 | Codex (session model, delegated implementation) | B: download, verification, installation and storage | Ruff passed. Translation tests: 37 passed. External translation bar: 6 passed offscreen. Synthetic assets used. |
 | 2026-12-02 | Codex (session model, delegated implementation) | C: worker protocol, inference, markup projection, cancellation and isolation | Ruff passed. Worker tests: 15 passed, 2 skipped (Landlock and native runtime unavailable). The network namespace probe passed. |
+| 2026-12-02 | Codex (session model, delegated implementation) | D: Qt coordinator, scheduling, profile caches, pivot routes and recovery | Ruff passed. Translation suite: 65 passed, 2 skipped (Landlock and native runtime unavailable). No model or wheel downloaded by tests. |
