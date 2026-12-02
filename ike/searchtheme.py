@@ -67,11 +67,19 @@ NOT_ROUND = (":not([role='switch'], [role='radio'], [role='checkbox'], [aria-che
 COMMON_SHAPES = (
     # :where: below every engine's own rules, which come after
     "%(s)s :where(:is(button, [role='button'], [role='tab'], [role='option'], [role='menuitem'],"
-    " a[class*='button' i], a[class*='btn' i], [class*='chip' i], [class*='pill' i])" + NOT_ROUND + ")"
+    " a[class*='button' i], a[class*='btn' i], [class*='chip' i], [class*='pill' i], [class*='-button' i],"
+    " [class*='ripple' i])" + NOT_ROUND + ")"
     " { border-radius: 5px !important; }\n"
     "%(s)s :where(input[type='search'], input[type='text'], input:not([type]), textarea, select, [role='search'],"
     " [role='searchbox'], [role='combobox']) { border-radius: 6px !important; }\n"
-    "%(s)s :where([role='dialog'], [role='menu'], [role='listbox']) { border-radius: 5px !important; }")
+    "%(s)s :where([role='dialog'], [role='menu'], [role='listbox']) { border-radius: 5px !important; }\n"
+    # no cut corners: what a button is drawn with (a round wrapper around it, a ripple, an
+    # outline drawn by ::before or ::after) takes the button's corners
+    "%(s)s :where(:has(> :is(button, [role='button'], a[class*='button' i]))" + NOT_ROUND + ")"
+    " { border-radius: 5px !important; }\n"
+    "%(s)s :where(button, [role='button'], a[class*='button' i], [class*='ripple' i])::before,"
+    " %(s)s :where(button, [role='button'], a[class*='button' i], [class*='ripple' i])::after"
+    " { border-radius: inherit !important; }")
 FOCUSED = "box-shadow: inset 0 0 0 1px $focus !important; border-color: $focus !important;"
 
 # What a role looks like, in colours (light only) and in shape (both); an engine
@@ -114,12 +122,23 @@ ORDER = ("page", "clear", "bar", "field", "card", "result", "menu", "button", "h
 DARK_TINTED = ("result", "link", "tab_on")
 
 
-def _rules(roles, scope, variables=None, colours=True):
+def _rules(roles, scope, variables=None, colours=True, name=""):
     out = [COMMON_SHAPES % {"s": scope}]
     if variables and colours:
         out.append("html:root { %s }" % " ".join("%s: $%s !important;" % kv for kv in variables.items()))
     if roles.get("self") and colours:
         out.append("%s { %s }" % (scope, roles["self"]))
+    if name and (roles.get("logo") or roles.get("logo_home")):
+        # the engine's logo gives way to its name, in KDE's way (the owner's mock-up of 2026-12-02)
+        for key, size in (("logo", 22), ("logo_home", 36)):
+            if roles.get(key):
+                sel = " ".join(roles[key].split())
+                out.append("%s :where(%s) > * { display: none !important; }" % (scope, sel))
+                out.append("%s :where(%s)::after { content: %s; font: 700 %dpx/1.25 'Noto Sans', sans-serif;"
+                           " color: $accent !important; white-space: nowrap; }" % (scope, sel, json.dumps(name), size))
+    if roles.get("promo"):
+        # the engine's advertising of its own products (the owner: clean pages)
+        out.append("%s :where(%s) { display: none !important; }" % (scope, " ".join(roles["promo"].split())))
     for role in ORDER:
         sel = roles.get(role)
         if not sel:
@@ -158,6 +177,10 @@ ENGINES = {
         "paths": ("/", "/do/search", "/sp/search", "/do/dsearch", "/sp/dsearch",
                   "/do/settings", "/sp/settings", "/settings"),
         "roles": {
+            "logo": ".home-btn-logo button, .page-header-logo a",
+            "logo_home": ".home-redesign-logo button",
+            "promo": ".go-ad-free-button-wrapper, .ad-free-promo-card, .home-redesign-install-promo, .holiday-deal-card,"
+                     " .feedback-widget",
             "result": ".w-gl > .result, .w-gl > div > .result, .vo-bg .result, article.news-article",
             "page": "main#home, header#home-redesign-header, #root",
             "bar": "header, .page-header, .settings-nav, nav.mobile-nav",
@@ -206,7 +229,10 @@ ENGINES = {
             "--theme-col-bg-pill": "surface", "--col-new-blue-dark": "accent",
         },
         "roles": {
-            "result": "li[data-layout='organic'] > article, [data-testid='result'], li[data-layout='news'] article",
+            # the results' bar has room for the duck only: it stays
+            "logo_home": "a[class*='desktop-logo']",
+            "promo": "ul[class*='cta-cards']",
+            "result": "li[data-layout='organic'] > article, [data-testid='result'], ol > li > article:has(> a h2)",
             "page": "#__next > main, main[data-testid='home-desktop'], #home-below-the-fold,"
                     " body#pg-settings, .site-wrapper, #react-layout, #web_content_wrapper",
             "bar": "#header_wrapper, [data-testid='header'], .header-wrap",
@@ -232,7 +258,10 @@ ENGINES = {
         "hosts": ("search.brave.com",),
         "paths": ("/", "/search", "/images", "/videos", "/news", "/settings"),
         "roles": {
-            "result": "#results > .snippet[data-type='web'], #results .snippet.standalone, #results > .snippet",
+            # the results' bar has room for the lion only: it stays
+            "logo_home": "a.ntp-logo",
+            "promo": ".download-cta",
+            "result": "#mixed-main > .snippet[data-type='web'], #mixed-main > .snippet[data-type='news']",
             "page": "#main, main, .layout-main, body > div",
             "bar": "header#site-header, header, div#nav-tabs, footer",
             "field": "form#searchform, select",
@@ -256,6 +285,8 @@ ENGINES = {
         "hosts": ("qwant.com", "www.qwant.com"),
         "paths": ("/", "/search", "/images", "/videos", "/news", "/settings"),
         "roles": {
+            "logo": "a[href='/']:has(> svg[aria-label='Qwant'])",
+            "logo_home": "div:has(> svg[aria-label='Qwant'])",
             "result": "[data-testid='webResult'], [data-testid='newsResult']",
             # its page wrappers have only build names (December 2026); a name gone does nothing
             "page": "main#main-content, main#main-content > section, main, .uc0Fb, ._12tmI, .FKS1j",
@@ -278,6 +309,7 @@ ENGINES = {
         "hosts": ("ecosia.org", "www.ecosia.org"),
         "paths": ("/", "/search", "/images", "/videos", "/news", "/settings"),
         "roles": {
+            "logo": "a.logo, a[data-test-id='logo']",
             "result": "[data-test-id='mainline-result-web'], .mainline__result-wrapper",
             "page": "#__nuxt, #__layout, main, .layout, .layout__content",
             "bar": "header, .main-header, .search-navigation, .navigation",
@@ -298,6 +330,7 @@ ENGINES = {
         "hosts": ("mojeek.com", "www.mojeek.com"),
         "paths": ("/", "/search", "/images", "/news", "/preferences"),
         "roles": {
+            "logo": "a.logo, .header a[href='/']:has(img, svg)",
             "result": "ul.results-standard > li",
             "page": ".container, main, #page, .wrapper",
             "bar": ".header, header, .search-header, footer, .footer",
@@ -319,6 +352,8 @@ ENGINES = {
                   "google.co.uk", "www.google.co.uk", "google.es", "www.google.es"),
         "paths": ("/", "/search", "/webhp", "/preferences", "/imghp"),
         "roles": {
+            "logo": "a#logo, a:has(> svg[aria-label='Google'])",
+            "logo_home": "div:has(> svg[aria-label='Google'][role='img'])",
             "result": "#rso > .MjjYud > div > .g, #rso .MjjYud:has(> div > .g), #rso > .g",
             "page": "#main, #rcnt, #cnt, .L3eUgb, #center_col, #search, #botstuff, #appbar, #fbar, .sfbg,"
                     " #searchform .sfbg, c-wiz",
@@ -342,6 +377,7 @@ ENGINES = {
         "paths": ("/", "/search", "/images/search", "/videos/search", "/news/search",
                   "/account/general"),
         "roles": {
+            "logo": "a.b_logoArea",
             "result": "#b_results > li.b_algo, #b_results > li.b_ans:not(.b_top)",
             "page": "#b_content, #b_results, .b_respl, #vm_c, #mmComponent_images_1, .dg_b, .me_content,"
                     " #algocore, .news-main, #main",
@@ -367,6 +403,8 @@ ENGINES = {
         "paths": ("/", "/w/index.php", "/wiki/Special:Search", "/wiki/Speciale:Ricerca",
                   "/wiki/Spezial:Suche", "/wiki/Sp%C3%A9cial:Recherche", "/wiki/Especial:Buscar"),
         "roles": {
+            "logo": "a.mw-logo",
+            "logo_home": ".central-textlogo",
             "result": ".mw-search-result",
             "page": ".mw-page-container, .mw-body, .vector-body, body#www-wikipedia-org, .central-featured,"
                     " .mw-page-container-inner, #content",
@@ -468,7 +506,7 @@ def css_for(name, dark=False, overrides=None):
     scope = eng.get("scope") or "html:root"
     colours = not dark
     text = ("" if eng.get("scope") or not colours else COMMON_COLOURS) + _rules(eng["roles"], scope, eng.get("vars"),
-                                                                           colours)
+                                                                           colours, name)
     if dark:
         text = "html:root { color-scheme: dark; }\n" + text if not eng.get("scope") else text
     return re.sub(r"\$([a-z]+)", lambda m: c[m.group(1)], text).strip()

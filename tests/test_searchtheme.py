@@ -63,7 +63,8 @@ def test_no_theme_outside_allowlist(url):
 # colours, Breeze's corners and 1 px frames (drawn inside) and the focus ring:
 # nothing that moves, hides, sizes or orders
 ALLOWED = {"color-scheme", "background-color", "color", "border-color", "fill", "outline",
-           "outline-offset", "border-radius", "box-shadow"}
+           "outline-offset", "border-radius", "box-shadow", "padding", "margin",
+           "display", "content", "font", "white-space"}      # the logo given way to the name, the promotions
 
 
 @pytest.mark.parametrize("name", sorted(ENGINES))
@@ -79,15 +80,28 @@ def test_local_css(name, dark):
         assert var in ENGINES[name].get("vars", {}), var       # only the site's own colour variables
     for value in (v for b in blocks for v in re.findall(r":\s*([^;]+?)\s*(?:!important)?\s*;", b)):
         assert re.fullmatch(r"#[0-9a-f]{6}|light|dark|transparent|none|0|[1-8]px|2px solid #[0-9a-f]{6}"
-                            r"|inset 0 0 0 1px #[0-9a-f]{6}", value), value
-    assert len(css.encode("utf-8")) < 8192
+                            r"|inset 0 0 0 1px #[0-9a-f]{6}|14px 18px|0 0 12px 0|inherit|nowrap"
+                            r"|\"[A-Za-z ]+\"|700 (22|36)px/1.25 'Noto Sans', sans-serif", value), value
+    # hidden: only the engine's logo (its name is written in its place) and its own promotions
+    roles = ENGINES[name]["roles"]
+    for rule in re.findall(r"[^{}]*\{[^{}]*\}", css):
+        if re.search(r"[{;]\s*display\s*:", rule):
+            assert "display: none" in rule and (" > * {" in rule or roles.get("promo", "@").split(",")[0] in rule), rule
+        if re.search(r"[{;]\s*content\s*:", rule):
+            assert "::after" in rule and '"%s"' % name in rule, rule
+    # space only inside and between the results' cards (the owner's mock-up of 2026-12-02)
+    for rule in re.findall(r"[^{}]*\{[^{}]*\}", css):
+        if "padding" in rule or "margin" in rule:
+            assert ENGINES[name]["roles"]["result"].split(",")[0].strip() in rule, rule
+    assert len(css.encode("utf-8")) < 10240                     # a few KB, parsed once per page
     if name != "YouTube":
         assert "color-scheme: " + ("dark" if dark else "light") in css
     if dark:
-        # dark: the colours are the dark mode's (the Dark Engine's or the engine's own), the theme gives
-        # the shapes only (the owner, 2026-12-02): no background, text, fill or variable
-        assert not props & {"background-color", "color", "fill"} and not any(p.startswith("--") for p in props), props
-        assert props <= {"color-scheme", "border-radius", "box-shadow", "border-color"}, props
+        # dark: the page and its text in the dark mode's colours (the Dark Engine's or the engine's own);
+        # the theme gives KDE's shapes, the results' cards, their titles and the chosen tab (the owner,
+        # 2026-12-02): no page background, no fill, no site variable
+        assert searchtheme.PALETTES[True]["bg"] not in css and "fill" not in props
+        assert not any(p.startswith("--") for p in props), props
     else:
         assert searchtheme.PALETTES[dark]["bg"] in css
 
