@@ -230,9 +230,12 @@ def test_every_place_gives_the_same_identity(run_ike, site, level):
             assert places[name]["net"] == ["4g", 50, 10, False], (name, places[name])
         assert set(nets) == {("50", "10", "4g")}, nets
         # Chrome's own five PDF viewers with their two types, nothing invented (1.1.30:
-        # in an order of the site's own, for Cover Your Tracks, tests/test_cover_your_tracks.py)
+        # in an order of the site's own, for Cover Your Tracks, tests/test_cover_your_tracks.py;
+        # 1.1.40: each one's two types in an order of the site's own too, so its first
+        # type is either of the two)
         assert sorted(p[0] for p in page["plugins"]) == sorted(PDF_PLUGINS), page["plugins"]
-        assert all(p[1:] == ["internal-pdf-viewer", "Portable Document Format", 2, "application/pdf"]
+        assert all(p[1:4] == ["internal-pdf-viewer", "Portable Document Format", 2]
+                   and p[4] in ("application/pdf", "text/pdf")
                    for p in page["plugins"]), page["plugins"]
         assert page["mimes"] == ["application/pdf", "text/pdf"], page
     else:
