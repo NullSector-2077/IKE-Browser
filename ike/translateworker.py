@@ -10,6 +10,7 @@ import json
 import math
 import os
 import platform
+import re
 import resource
 import sys
 import threading
@@ -170,7 +171,23 @@ class CT2Backend:
                     text = _keep_whitespace(run, target.decode(result.hypotheses[0]))
                     for segment, index in fallback[run]:
                         output[segment]["runs"][index] = text
+        for seg, item in zip(segments, output):
+            item["runs"] = [run if run == old else _byte_pieces(run) for old, run in zip(seg["runs"], item["runs"])]
         return output
+
+
+_BYTE_PIECES = re.compile(r"(?:<0x[0-9A-Fa-f]{2}>)+")
+
+
+def _byte_pieces(text):
+    """Byte pieces some vocabularies cannot turn back into text ("<0x3C>" for "<"), as their
+    characters; a sequence that is not valid UTF-8 stays as it is."""
+    def chars(match):
+        try:
+            return bytes(int(h, 16) for h in re.findall(r"<0x([0-9A-Fa-f]{2})>", match.group(0))).decode("utf-8")
+        except UnicodeDecodeError:
+            return match.group(0)
+    return _BYTE_PIECES.sub(chars, text)
 
 
 def _piece_offsets(processor, value, decode=False):

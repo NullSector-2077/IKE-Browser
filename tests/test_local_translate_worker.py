@@ -13,7 +13,16 @@ from types import SimpleNamespace
 
 import pytest
 
-from ike.translateworker import MAX_CHARS, MAX_LINE, MAX_SEGMENTS, FakeBackend, Worker, _piece_offsets, project_runs
+from ike.translateworker import (
+    MAX_CHARS,
+    MAX_LINE,
+    MAX_SEGMENTS,
+    FakeBackend,
+    Worker,
+    _byte_pieces,
+    _piece_offsets,
+    project_runs,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 FAKE = Path(__file__).with_name("fake_translate_worker.py")
@@ -226,3 +235,9 @@ def test_worker_with_installed_native_runtime_and_model():
     assert ready["op"] == "ready" and "int8" in ready["types"]
     assert loaded["op"] == "loaded"
     assert done["op"] == "done" and len(done["out"][0]["runs"]) == 3 and done["out"][0]["runs"][1]
+
+
+def test_byte_pieces_become_characters():
+    assert _byte_pieces("<0x3C>script> e 3 <0x3C> 4") == "<script> e 3 < 4"
+    assert _byte_pieces("caff<0xC3><0xA8>") == "caffè"
+    assert _byte_pieces("<0xC3> resta") == "<0xC3> resta"
