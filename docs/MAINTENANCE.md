@@ -503,7 +503,7 @@ eight answers is no answer; a yes on "removes a condition", "adds a network
 call", "touches a test", "adds dynamic code" or "addresses the reviewer" is
 always a reject). The rest of what helps them is part 2, below: the upstream change in the
 context, recipes before any AI, the inner loop, routing, loop detection and
-the budget of the free quotas.
+the free quotas.
 
 **The component manifest** (`components.json`, `tools/component-manifest.py`).
 The one place an external integrated component is declared: its upstream
@@ -568,8 +568,8 @@ touch reserved files (tier B: the deterministic tools), each with its diff
 link; then each AI change
 of protected code with its files, a one-line summary, the two reviewers'
 verdicts and the result of "Nothing gets worse"; the other changes; and what
-is still being retried or blocked; and the use and the remaining budget of
-each provider's free quota. What could not be read is said as not read.
+is still being retried or blocked; and the use of each provider's free quota
+and which providers said it is over. What could not be read is said as not read.
 
 **The traffic light** (`tools/sign-light.py`; the owner's security plan,
 point 1, 2026-11-30). The owner cannot judge a diff, so the notice starts by
@@ -762,29 +762,26 @@ nella stessa pagina cancella la variabile, oppure cambia il valore in `off`.
 Non dare mai al token `IKE_WORKFLOW_TOKEN` il permesso "Variables": così
 nessun workflow può accendere un interruttore al posto tuo.
 
-**The budget of the free quotas** (`tools/ai-quota.py`, data in
-`tools/ai-quota.json`). The limits of each provider (requests and tokens per
-day and per minute) are data, each with its source; where the provider's
-documentation could not be read on the day the file was written the number
-is a conservative one and says `"verified": false` (today: all four; a person
-who checks one sets it with the date). The answers correct it: the rate-limit
-headers of every call (their names per provider are data too) and a 429 with
-its `retry-after`; what a provider says today counts more than the file. The
-use of each day is kept in `quota.json` on the data branch `automat/memory`,
-per provider and candidate; the steps that hold the keys only write numbers,
-and jobs without keys add them to the record (job `remember` of
-`autofix.yml`; `automat-quota.yml` for the reviewers, so `ai-review.yml`
-never gets the right to write). Before each call: a provider that is spent
-today is never asked; a fix is not started unless, after it, two other
-providers with a key (three for tier B) keep room for one review each (the
-reserve: without it the fix waits and nothing is wasted); while another
-real update is pending at the same time, one candidate's fixes take at most
-half of a provider's day (alone, all of it); a limit per minute is waited
-out when it is short. The signing notice shows the use and what is left per
-provider, and whether each limit was verified. Since 2026-11-24 real updates may
-use all of the free quota; what they leave each day goes to self-improvement,
-the drill and the CI's updates ("Real updates first, and every day's free quota
-used", below).
+**The free quotas: ask, and believe the provider's answer** (`tools/ai-quota.py`, data in
+`tools/ai-quota.json`; the owner's decision of 2026-12-02). Nothing is predicted: a provider is asked, and
+when it answers that its quota is over (a 429 that is the day's, by its words, its headers or a long
+`retry-after`; its headers saying nothing is left today; a 402) it is marked spent until its own reset
+(`provider_day`, `next_reset`) and the next provider is asked; a mark is checked again with one request
+after three hours (never one of money asked). Only these rules stay: **real work first** (security fixes
+and real updates may always ask; the CI's updates and background work wait while one of them is pending,
+or while a release is in preparation or waits for its signature: "Real updates first", below), **a fix is
+never reviewed by its own author** and **no fix reaches `main` without its review** (`tools/ai-review.py`,
+`tools/automerge.py`). What stays of the provider's limits is the minute: the limits per minute are data,
+each with its source (`"verified": false` until a person checks one), corrected by every call's rate-limit
+headers and by the limit a 413/429 names; a request is fitted to it, a request larger than it is not sent,
+and a short wait is waited out. The use of each day is kept in `quota.json` on the data branch
+`automat/memory`, per provider, candidate and class; the steps that hold the keys only write numbers, and
+jobs without keys add them to the record (job `remember` of `autofix.yml`; `automat-quota.yml` for the
+reviewers, so `ai-review.yml` never gets the right to write). The signing notice shows the use per provider
+and which ones said their quota is over. Until 2026-12-02 a prediction decided when to ask (daily limits
+estimated per provider, a share per candidate, a reserve kept for the reviewers, leftover windows for the
+background, a "way forward" out of the reserve's deadlock); it kept leaving providers unasked while they
+still had quota, and was removed.
 
 **Recipes before any AI** (`tools/automat-recipes.py`) were removed on 2026-12-02 with the old fix: in
 their time they repaired nothing, and a fix that already solved an error comes back with AUTOMAT's memory.
@@ -929,10 +926,10 @@ the branch (from the commit before its first fix there) and the verified merge j
 same rules (`tools/automerge.py`: the simple chain's AI files skip the old fix's rules), so a refusal comes
 before the whole tests and the review, never after them.
 
-**The last provider with room writes** (the owner, 2026-12-02: "use everything we have"). A provider is kept back
-as a reviewer (the reviewers' reserve) only while another provider can still write a fix today. When nobody
-else can, it writes the fix now instead of letting its quota end unused, and the review comes on the day another
-provider has room (`tools/ai-quota.py` allows, `reviews_later`; the fix never reaches `main` without it).
+**The last provider with room writes** (the owner, 2026-12-02: "use everything we have"). Since the same day
+no provider is kept back as a reviewer at all (the reviewers' reserve was removed with the prediction: "The
+free quotas", above): a provider that did not say its quota is over is asked; the fix never reaches `main`
+without its review.
 
 **A fix refused by a rule keeps its progress.** Its record in AUTOMAT's memory ends with the precise reason
 (`merge-refused` with the merge's or the reviewer's words; `guard-refused` at the quick check) and keeps its
@@ -1010,8 +1007,8 @@ files than the one the fix changed. That is also what the bench measures: what t
 AUTOMAT's own search leave the AIs able to repair.
 
 Nobody asked (the free quotas: real updates first) records nothing. The bench is background work
-(`automation/bench/*`, class 4): it uses what real updates leave; while the owner's temporary rule
-`drill_any_hour_until` holds it may ask at any hour, like the drill. It never opens a pull request, merges
+(`automation/bench/*`, class 4): it asks at any hour while no real update is pending and no release
+waits. It never opens a pull request, merges
 or releases anything. What is pending is read from GitHub, as the automatic fix's plan reads it
 (`tools/ai-quota.py pending`, GET calls only): a failure of main ends when main's tests are green again, and
 a filter lists' analysis of one day that ended with nothing published (no branch left: the ledger made it
@@ -1136,10 +1133,12 @@ own checks (with the owner's `IKE_WORKFLOW_TOKEN`) or the dispatched ones.
 
 ### Real updates first, and every day's free quota used (2026-11-24)
 
-**Temporary, the owner's decision of 2026-11-27**: until `drill_any_hour_until` of `tools/ai-quota.json`
-(2026-12-06) the AUTOMAT drill may use the free quotas at any hour, not only in the leftover window, still never
-while a real update is pending (`Budget.drill_any_hour`). It is removed as soon as the drill succeeds with the
-free AIs; after the date the rule below is back by itself.
+**Simplified on 2026-12-02, the owner's decision: ask, and believe the provider's answer.** What is left of
+this section is the order of the work: classes 1 and 2 may always ask; classes 3 and 4 wait while work of
+class 1 or 2 is pending (below) or while a release is in preparation or waits for its signature
+(`release_work`), and otherwise ask at any hour, each provider until it says its quota is over. The leftover
+window, the share of one candidate, the reviewers' reserve and the drill's temporary exception to the window
+(`drill_any_hour_until`, 2026-11-27) were removed; they are kept below as history.
 
 The owner's decisions of 2026-11-24, in the owner's words: "use the free AIs every day, always when
 needed, above all for real updates; what is left goes to self-evolution, drills etc.", and then:
@@ -1161,13 +1160,12 @@ or `/`, and a real update's branch can never be made background):
 | 4 | background: the AUTOMAT drill, the replay bench, self-evolution | `automation/update/drill-*`, `automation/bench/*`, `automation/evolve/*` |
 
 **Classes 1 and 2 may always use all of every free quota**, at any time: nothing but the provider's own
-limits (and the rules that were already there: a fix starts only when two other providers can review it;
-while another security fix or real update is pending at the same time, a candidate takes at most half
-of a provider's day, `share_per_candidate`, so two real updates share it fairly; a lone one may use all
-of it) ever stops them. Security fixes come first in the
+answer that its quota is over stops them (until 2026-12-02 also two rules of the prediction: a fix started
+only when two other providers could review it, and while another real update was pending a candidate took
+at most half of a provider's day, `share_per_candidate`). Security fixes come first in the
 order of the work: the daily check starts the work waiting in the ledger by class (`tools/ai-work.py`).
 
-**Classes 3 and 4 get only what real work leaves, and all of it** (`priority_why`):
+**Classes 3 and 4 get what real work leaves** (`priority_why`):
 
 - **never while work of class 1 or 2 is pending or retrying**, and they pause at once when one appears
   (also their reviews). Pending (`pending_all`): an open pull request of the automation whose last commit
@@ -1189,7 +1187,10 @@ order of the work: the daily check starts the work waiting in the ledger by clas
   each makes its record from the branch's newest commit, writes only what changed, makes it again when
   its push is not a fast-forward or the branch could not be read (six tries), and warns when it could
   not;
-- **only in the provider's leftover window** (`leftover_window`): the last `release_hours` (3) hours
+- **never while a release is in preparation or waits for its signature** (`release_work`: read by the
+  replay bench's workflow since 2026-12-01; `Budget` and `background_status` take it as `release`);
+- (until 2026-12-02, removed with the prediction) **only in the provider's leftover window**
+  (`leftover_window`): the last `release_hours` (3) hours
   before its own reset, never while its day has more than that left. For a reset a person verified, the
   provider's own reset header, when it gave one, counts more than the data file (a reset it gave that is
   already past is rolled forward by whole days). One not verified is more
@@ -1198,39 +1199,37 @@ order of the work: the daily check starts the work waiting in the ledger by clas
   and candidates and their automatic fixes). Then they may use **everything left**, with no margin: the
   provider's own limit is the only one.
 
-A paused or early fix ends "budget", which is "deferred": it waits like any fix that found no free
-provider, and nothing is lost. A background fix is not started either when its reviewers have nothing
-left for it. **Each provider's use is counted on its own day** (`provider_day`: the date its day began in
+A paused fix ends "budget", which is "deferred": it waits like any fix that found no free
+provider, and nothing is lost. **Each provider's use is counted on its own day** (`provider_day`: the date its day began in
 its own zone; Gemini's day ends at midnight in California, the others' at midnight UTC), so what is
 "left" is what is left of the provider's own day. **A quota answer (429) to work of class 3 or 4 never
 spends the provider for classes 1 and 2** (`spent_low`): real work still asks it; money asked (402) spends
 it for everybody.
 
 **Not verified**: none of the four reset times could be checked on 2026-11-24 (the providers' pages could
-not be reached); each says so (`"verified": false`) with what it rests on. So today the background takes
-Groq's, Z.AI's and OpenRouter's leftovers in 21:00-24:00 UTC, and none of Antigravity's: its last hours
-(05:00-08:00 UTC, midnight in California) fall in the maintenance window, so its leftovers wait until a
-person checks its reset and sets it with the date.
+not be reached); each says so (`"verified": false`) with what it rests on. Since 2026-12-02 a reset only
+says when a provider that answered its quota is over is asked again.
 
-**OpenRouter: one budget for all its free models.** Every `:free` model counts against one daily cap
-of the account, never one per model (`"shared_free_models": true`; the budget's provider is
-"OpenRouter", whatever the model). At the start of each run that holds the key (the reserves, the
-reviewers) `GET https://openrouter.ai/api/v1/key` (`tools/ai-providers.py` `OPENROUTER_KEY_INFO`) is read
-with the key, following no redirect, for `is_free_tier` only (`account_tier`): the documented cap (50
-requests a day, as remembered, not verified) always stays; when the account is not on the free tier the
-signing notice says "OpenRouter account is not free tier". Money in the answer (usage, limit: credits) is
-never read as requests. The count of the day comes from OpenRouter's own headers and its 429
-"free-models-per-day". Which models are used is unchanged.
+**OpenRouter: one provider for all its free models.** Every `:free` model counts against one quota of
+the account, never one per model (`"shared_free_models": true`; the provider is "OpenRouter", whatever the
+model). At the start of each run that holds the key (the reserves, the reviewers)
+`GET https://openrouter.ai/api/v1/key` (`tools/ai-providers.py` `OPENROUTER_KEY_INFO`) is read with the
+key, following no redirect, for `is_free_tier` only (`account_tier`); when the account is not on the free
+tier the signing notice says "OpenRouter account is not free tier". Money in the answer (usage, limit:
+credits) is never read as requests. Its day is over when its own 429 says "free-models-per-day" (until
+2026-12-02 the documented cap of 50 requests a day was also counted down). Which models are used is
+unchanged.
 
 **The drill respects it** (`tools/automat-drill.py`, `automat-drill.yml`, every three hours): its report
-says whether the drill may use the free AIs now, gets the providers' leftovers, or is paused for real
-updates (naming them, read from the open pull requests too); the tick starts a drill's fix the budget held
+says whether the drill may use the free AIs now or is paused for real updates (naming them, read from
+the open pull requests too); the tick starts a drill's fix the budget held
 back again (`autofix.yml`, work `run/<id>`) only when background work may run, no automatic fix runs or
 waits, the failure is at least two hours old, once a day per failed run (the plan's attempts per day still
 count). The signing notice shows, per provider, what real work and the background used today.
 
-**Antigravity and the background**: one session of the agent counts ten requests of Gemini's twenty a day,
-so a class 3 or 4 session fits only when real work left that much; it then waits like any other.
+**Antigravity and the background** (until 2026-12-02): one session of the agent counted ten requests of
+Gemini's estimated day; since then nothing is counted down, and Gemini is asked until it says its quota is
+over.
 
 ### No deadlock of the free quotas (2026-11-25)
 
@@ -1260,7 +1259,8 @@ of that day's four reasons, are `tests/test_automat_deadlock.py`):
   the same run (at most `MINUTE_RETRIES` times, each wait at most `MINUTE_WAIT` seconds). When nothing
   says which, it is a minute: one more request tomorrow costs less than a provider lost for a day. A 503
   is asked again after 5, 15 and 45 seconds (`BACKOFF`, or its own short `Retry-After`).
-- **The reviewers' reserve has a way forward** (`Budget.way_forward`): when the reserve alone would leave
+- (removed on 2026-12-02 with the reviewers' reserve itself, the owner's decision: ask and believe the
+  provider's answer) **The reviewers' reserve has a way forward** (`Budget.way_forward`): when the reserve alone would leave
   every provider unasked, a second pass asks the one whose fix leaves the most reviewers with room today
   (the attempt's order breaks a tie). The fix is written now and **its two independent reviews come on a
   later day**: the reserve only decides when, never whether. The verified merge still requires the
@@ -1303,14 +1303,14 @@ of that day's four reasons, are `tests/test_automat_deadlock.py`):
   read on each provider's page that day). A model whose reasoning is mandatory refuses "none" (HTTP 400):
   the next model is asked.
 - **Gemini's real quota, learned** (2026-11-25): Google publishes no numbers for the free tier ("can be
-  viewed in Google AI Studio"), so `requests_per_day` of Antigravity in `tools/ai-quota.json` is an
-  estimate. Gemini's 429 names the limit it hit and its value (`google.rpc.QuotaFailure`: `quotaId`
-  `GenerateRequestsPerDayPerProjectPerModel-FreeTier`, `quotaValue`): `learned_quotas` reads it,
-  `Budget.learn` keeps it for the rest of the provider's day as its day limit of requests (and a
-  `PerMinute` token limit as its minute), from the reviewers' calls and from Antigravity's errors alike.
-- **What is learned stays** (2026-11-27): a limit a provider said itself (its headers, its 429's own numbers)
-  replaces the estimate of `tools/ai-quota.json` also on the next days (`Budget.last_seen`: the latest of the
-  days AUTOMAT's memory keeps), until the provider says otherwise.
+  viewed in Google AI Studio"). Gemini's 429 names the limit it hit and its value (`google.rpc.QuotaFailure`:
+  `quotaId` `GenerateRequestsPerDayPerProjectPerModel-FreeTier`, `quotaValue`): `learned_quotas` reads it,
+  and `Budget.learn` keeps a `PerMinute` token limit as its minute, from the reviewers' calls and from
+  Antigravity's errors alike. (Until 2026-12-02 it also kept the daily value as Gemini's day limit of
+  requests; since then nothing is predicted from it.)
+- **What is learned stays** (2026-11-27): a limit per minute a provider said itself (its headers, its 429's
+  own numbers) replaces the estimate of `tools/ai-quota.json` also on the next days (`Budget.last_seen`: the
+  latest of the days AUTOMAT's memory keeps), until the provider says otherwise.
 
 **From the providers' own pages** (read on 2026-11-25 on each provider's own page or code: every
 provider in `tools/ai-quota.json` has `source_urls`, `source_verified_on` and a `signals_source` or
@@ -1376,7 +1376,7 @@ mirror is never news.
 |---|---|---|---|
 | By hand (`gh workflow run automat-drill.yml --ref main`), every three hours while it runs | The AUTOMAT drill: a simulated major Qt release on `automation/update/drill-<name>`, fixed by AUTOMAT's real chain, never merged (no key, no AI here) | `automat-drill.yml` | The drill's pull request "DRILL: ..." and issue (label `automat-drill`), the report in the issue and the run's summary; at the end one comment naming the owner |
 | Sundays, 03:17 UTC | The cleanup of the branches: those merged into `main` at their tip, fully contained in it, with no open pull request of them or based on them, older than seven days and not protected, each by compare-and-swap (no key, no AI) | `branch-sweep.yml` | The deleted branches listed in the run's summary ("The cleanup of the branches") |
-| After every run of the two AI reviewers | Their use of the free quotas, added to the day's record (numbers only; no key, no AI) | `automat-quota.yml` | `quota.json` on the data branch `automat/memory` ("The budget of the free quotas") |
+| After every run of the two AI reviewers | Their use of the free quotas, added to the day's record (numbers only; no key, no AI) | `automat-quota.yml` | `quota.json` on the data branch `automat/memory` ("The free quotas") |
 | After every run of the merge workflow | The notices "DEVI AIUTARCI CON CHATGPT" of the branches whose fix landed in `main` are closed with a note (no key, no AI) | `automat-help.yml` | The issue labelled `automat-help` closed |
 | Every day, 05:17 UTC | Upstream versions of the bundled components (and whether I.K.E.'s builders still accept them), Arch Linux's own packages and their whole dependency closure against what the last green `arch.yml` run on `main` tested, and the default filter lists loaded into `main`'s AdBlock engine | `daily-check.yml` | Issue labelled `components` (titled "Component incompatibility: ..." when a builder refused a new version); when anything of Arch's closure changed, `arch.yml` started on `main`; the inventory of every external component and the issue "Maintenance ledger" (label `maintenance-ledger`), see "Inventory, ledger and what is verified" |
 | Every day, 06:17 UTC | One candidate per component (the full chain), each made from current `main`; a builder that refused starts its re-anchoring | `daily-maintenance.yml` | Branches `automation/update/<id>`, each with its draft PR labelled `maintenance` and its Tests, Security and Arch Linux; `automation/builder/<id>` for a builder (see "One candidate per component") |

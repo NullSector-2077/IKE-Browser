@@ -647,11 +647,11 @@ def test_the_signing_notice_lists_an_ais_tier_b_change_first_and_the_quota():
         assert word in block, word
     assert "#124" not in text[text.index("Modifiche a file riservati (workflow"):]        # once, in its own place
     q = text[text.index("### Quota gratuita degli assistenti AI"):]
-    groq = quota.load_limits()["providers"]["Groq"]          # the numbers of the data file (Groq's page)
-    for word in ("**Groq**: oggi 7 su %d richieste, 21000 su %d token" % (groq["requests_per_day"], groq["tokens_per_day"]),
-                 "restano %d richieste e %d token" % (groq["requests_per_day"] - 7, groq["tokens_per_day"] - 21000),
-                 "**Finita per oggi**", "Limite **non verificato**", "**Antigravity**", "**Z.AI**", "**OpenRouter**"):
+    # since 2026-12-02 nothing is predicted: the use, and which provider said its quota is over until its reset
+    for word in ("**Groq**: oggi 7 richieste, 21000 token", "**Finita per oggi** (lo ha detto il fornitore",
+                 "dopo il suo azzeramento", "**Antigravity**", "**Z.AI**", "**OpenRouter**"):
         assert word in q, word
+    assert "restano" not in q and "non verificato" not in q
     assert "Quota gratuita" not in notice.body("1.1.23", "o/r", "owner", dict(info, quota=None))
     # read from the data branch with GET calls only; what cannot be read is said
     source = (ROOT / "tools/release-notice.py").read_text("utf-8")
@@ -678,16 +678,18 @@ def test_the_limits_are_data_with_a_source_and_unverified_ones_say_so():
         assert isinstance(conf["verified"], bool) and len(conf["source"]) > 40, name
         for key in quota.LIMIT_KEYS:
             assert conf[key] is None or (isinstance(conf[key], int) and conf[key] > 0), (name, key)
-        assert conf["requests_per_day"], name                            # every provider has a daily cap of requests
+        assert conf["requests_per_minute"], name                         # every provider has a limit per minute
         if not conf["verified"]:
             assert "conservative" in conf["source"] or "note" in conf["source"], name
-    assert data["reserve"]["reviews"] == rv.NEEDED and data["reserve"]["reviews_tier_b"] == tb.REVIEWS
-    assert 0 < data["share_per_candidate"] <= 0.5 and "source" in data["reserve"]
+    # since 2026-12-02 nothing is predicted: no daily limit, no reserve for the reviewers, no share of a candidate
+    for gone in ("reserve", "share_per_candidate", "share_source"):
+        assert gone not in data, gone
     limits = quota.load_limits()
-    assert limits["providers"]["Groq"]["requests_per_day"] == data["providers"]["Groq"]["requests_per_day"]
-    # a file that cannot be read gives the small fallback, and a file never lowers the reviewers below 2 and 3
+    assert limits["providers"]["Groq"]["tokens_per_minute"] == data["providers"]["Groq"]["tokens_per_minute"]
+    assert "reserve" not in limits and "share_per_candidate" not in limits
+    # a file that cannot be read gives the small fallback
     bad = quota.load_limits(ROOT / "nowhere.json")
-    assert bad["providers"]["Groq"] == quota.FALLBACK and bad["reserve"]["reviews"] == 2
+    assert bad["providers"]["Groq"] == quota.FALLBACK
     assert not any(c["verified"] for c in bad["providers"].values())
     # no model, no key and no price in the data: only limits
     text = (ROOT / "tools/ai-quota.json").read_text("utf-8")
@@ -706,51 +708,34 @@ def budget(state=None, candidate="automation/update/crates", **kw):
     return quota.Budget(quota.load_limits(), state, candidate, now=NOW, **kw)
 
 
-def test_a_provider_spent_today_is_never_asked_and_the_reserve_for_the_reviewers_is_kept():
+def test_a_provider_spent_today_is_never_asked_and_nothing_is_kept_back_for_the_reviewers():
     b = budget()
     assert b.allows("Groq", 4000) == (True, "") and b.pick(["Groq", "Z.AI", "Nope"], 4000) == ["Groq", "Z.AI"]
     # spent today: never asked, for a fix or a review
     b.mark_spent("Groq", "429: the quota of the day")
     assert b.allows("Groq", 10)[0] is False and "spent today" in b.allows("Groq", 10, "review")[1]
     assert b.pick(["Groq", "Z.AI"], 4000) == ["Z.AI"] and "spent today" in b.skipped["Groq"]
-    # the reserve: a fix by Z.AI needs two other providers with room for a review
+    # nothing is kept back for the reviewers (the reserve was removed on 2026-12-02, the owner's decision: ask,
+    # and believe the provider's answer): a fix by Z.AI is asked although only Antigravity could review it today
     b.mark_spent("OpenRouter", "429")
-    ok, why = b.allows("Z.AI", 4000)
-    assert ok is False and "the reviewers' reserve" in why and "the fix waits" in why        # only Antigravity is left
-    assert b.allows("Z.AI", 4000, "review") == (True, "")                # a review needs no reserve after it
-    # tier B needs three reviewers: with four providers, every other one must have room
+    assert b.allows("Z.AI", 4000) == (True, "") and b.allows("Z.AI", 4000, "review") == (True, "")
     b3 = budget(tier_b=True)
-    assert b3.allows("Groq", 4000) == (True, "")
     b3.mark_spent("Z.AI", "429")
-    assert b3.allows("Groq", 4000)[0] is False and budget().allows("Groq", 4000)[0] is True
-    # a provider without a key is no reviewer
-    assert budget(available=["Groq", "Z.AI"]).allows("Groq", 4000)[0] is False
-    assert budget(available=["Groq", "Z.AI", "OpenRouter"]).allows("Groq", 4000)[0] is True
+    assert b3.allows("Groq", 4000) == (True, "")
+    assert budget(available=["Groq", "Z.AI"]).allows("Groq", 4000) == (True, "")
 
 
-def test_one_candidate_cannot_drain_a_provider_and_the_day_has_an_end():
-    # the share holds while another real update is pending at the same time (the owner's decision of
-    # 2026-11-24: a lone real update may use all of it; tests/test_automat_priority.py)
-    b = budget(pending=["automation/update/darkreader"])
-    limit = b.limits["providers"]["OpenRouter"]["requests_per_day"]
-    share = int(limit * b.limits["share_per_candidate"])
-    for _ in range(share):
-        assert b.allows("OpenRouter", 1000)[0]
-        b.note("OpenRouter", 1000, "fix")
-    ok, why = b.allows("OpenRouter", 1000)
-    assert ok is False and "already used its share" in why
-    other = quota.Budget(b.limits, b.state, "automation/update/darkreader", now=NOW)
-    assert other.allows("OpenRouter", 1000)[0] is True                   # another candidate still has its own
-    for _ in range(limit - share):
-        other.note("OpenRouter", 1000, "review")
-    assert other.remaining("OpenRouter")["requests"] == 0
-    assert "used up" in other.allows("OpenRouter", 1000, "review")[1]
-    # tokens too, and a request larger than a minute's limit never fits
+def test_a_request_larger_than_a_minutes_limit_is_never_sent_and_the_use_predicts_nothing():
+    # a request larger than the provider's limit per minute would be refused at once: it is not sent
     groq = quota.load_limits()["providers"]["Groq"]
     assert "larger than its limit per minute" in budget().allows("Groq", groq["tokens_per_minute"] + 1000, "review")[1]
-    full = budget({"schema": 1, "days": {TODAY: {"providers": {"Groq": {"requests": 1,
-                                                                        "tokens": groq["tokens_per_day"] - 1000}}}}})
-    assert "tokens of today are used up" in full.allows("Groq", 4000, "review")[1]
+    # whatever a candidate or a provider already used today, it is asked until it says its quota is over
+    b = budget(pending=["automation/update/darkreader"])
+    for _ in range(200):
+        b.note("OpenRouter", 1000, "fix")
+    assert b.allows("OpenRouter", 1000) == (True, "") and b.allows("OpenRouter", 1000, "review") == (True, "")
+    full = budget({"schema": 1, "days": {TODAY: {"providers": {"Groq": {"requests": 10 ** 6, "tokens": 10 ** 9}}}}})
+    assert full.allows("Groq", 4000, "review") == (True, "")
 
 
 def test_the_live_headers_and_a_429_correct_the_budget():
@@ -762,14 +747,13 @@ def test_the_live_headers_and_a_429_correct_the_budget():
     assert seen["tokens"]["window"] == "minute" and seen["tokens"]["limit"] == 12000
     assert quota.observe(quota.load_limits()["providers"]["Antigravity"], groq) == {}
     assert quota.observe({"headers": {"requests": {"limit": "X-Limit"}}}, {"x-limit": "not a number"}) == {}
-    # what the provider says counts more than the file: a higher limit gives more room, its own count is used
+    # what the provider says counts more than the file: a higher limit per minute gives more room
     b = budget()
-    assert b.remaining("Groq")["requests"] == quota.load_limits()["providers"]["Groq"]["requests_per_day"]
     b.note("Groq", 3000, "fix", headers=groq, usage={"total_tokens": 2511})
     assert b.used("Groq") == (1, 2511)                                   # the real token count, not the estimate
-    assert b.day_limit("Groq", "requests") == 1000 and b.remaining("Groq")["requests"] == 990
+    assert b._p("Groq")["observed"]["requests"]["remaining"] == 990
     b.note("Groq", 3000, "fix")
-    assert b.remaining("Groq")["requests"] == 989 and b.minute_limit("Groq", "tokens") == 12000
+    assert b.minute_limit("Groq", "tokens") == 12000
     assert b.allows("Groq", 7000, "review")[0] is True                   # fits the minute limit the provider gave
     # nothing left, says the provider: spent today
     b.note("Groq", 10, "fix", headers=dict(groq, **{"x-ratelimit-remaining-requests": "0"}))
@@ -921,7 +905,7 @@ def test_the_reserves_ask_only_whom_the_budget_allows_and_leave_their_use(tmp_pa
     assert (repo / "ike/window.py").read_text() == "def width():\n    return 11\n"
 
 
-def test_without_the_reviewers_reserve_the_fix_waits_and_nobody_is_called(tmp_path):
+def test_nothing_is_kept_back_for_the_reviewers_and_a_429_of_the_day_spends_the_provider(tmp_path):
     state = tmp_path / "quota.json"
     used = quota.empty_state()
     limits = quota.load_limits()["providers"]
@@ -930,20 +914,19 @@ def test_without_the_reviewers_reserve_the_fix_waits_and_nobody_is_called(tmp_pa
     state.write_text(json.dumps(used))
     usage = tmp_path / "usage.json"
     out, seen, repo = reserves(tmp_path, [GOOD], ["--quota-state", str(state), "--quota-usage", str(usage)])
-    # Groq and Z.AI could write a fix, but only one other provider could review it today. Until 2026-11-25 nothing
-    # was asked, every day (the deadlock of PR #111); now the way forward (tools/ai-quota.py way_forward): the one
-    # whose fix leaves the most reviewers writes it, and its reviews come on a later day (never merged without
-    # them: tests/test_automat_deadlock.py)
+    # Groq and Z.AI could write a fix, and only one other provider could review it today. Until 2026-11-25 nothing
+    # was asked, every day (the deadlock of PR #111); since 2026-12-02 nothing is kept back for the reviewers at
+    # all (the owner's decision: ask, and believe the provider's answer): the first one is asked at once, and the
+    # fix still reaches main only with its independent reviews (tools/automerge.py)
     assert [host for host, _body in seen] == ["api.groq.com"] and out["result"] == "ok"
-    assert out["reviews_deferred"] is True and out["no_provider"] is False and "revisioni indipendenti" in out["message"]
+    assert "reviews_deferred" not in out and out["no_provider"] is False
     assert [c["provider"] for c in json.loads(usage.read_text())["calls"]] == ["Groq"]
     assert (repo / "ike/window.py").read_text().endswith("return 11\n")
-    # a provider the weekly check marked unavailable is no reviewer (it names Gemini, behind Antigravity): with
-    # only two providers no fix could ever get two independent reviews, so the fix waits and nobody is called
+    # with providers the weekly check marked unavailable, the others are still asked
     state.write_text(json.dumps(quota.empty_state()))
     marked = dict(ENV, AUTOFIX_UNAVAILABLE="Gemini,OpenRouter")
     out, seen, _repo = reserves(tmp_path / "u", [GOOD], ["--quota-state", str(state)], env=marked)
-    assert seen == [] and out["result"] == "budget" and "the reviewers' reserve" in out["budget"]["Groq"]
+    assert [host for host, _body in seen] == ["api.groq.com"] and out["result"] == "ok"
     # a 429 that says "per day" spends the provider for the next run too (through the delta)
     out, seen, _repo = reserves(tmp_path / "b", [(429, {"Retry-After": "86400"}, "requests per day (RPD)"), GOOD],
                                 ["--quota-usage", str(usage)])
@@ -969,7 +952,7 @@ def test_the_reviewers_respect_the_budget_too():
     assert "spent today" in spend.skipped["Z.AI"]
     assert [(c["provider"], c["purpose"], c["tokens"]) for c in spend.calls] == [("Groq", "review", 900),
                                                                               ("OpenRouter", "review", 900)]
-    assert spend.remaining("Groq")["requests"] == 77
+    assert spend._p("Groq")["observed"]["requests"]["remaining"] == 77
 
 
 # =====================================================================================================
