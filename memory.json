@@ -214,20 +214,6 @@
    {
     "attempt": 0,
     "date": "2026-12-02",
-    "detail": "tests-new: AttributeError: module 'secrets' has no attribute 'choice'; FAILED tests/test_review_fixes.py: :test_l9_a_generated_password_stays_out_of_clipboard_history - AssertionError: Traceback (most recent call last)",
-    "files": [
-     "ike/darkengine.py",
-     "ike/window.py"
-    ],
-    "model": "gemini-4-hydrogen",
-    "outcome": "tests-failed",
-    "provider": "Antigravity",
-    "sig": "984af0e809b2c7c2",
-    "summary": "I test sono falliti perch\u00e9 nell'ambiente di test mancavano colorsys.hls_to_rgb (usato dal motore scuro per calcolare i colori) e platform.python_version (usato nella finestra Informazioni su I.K.E.). Ho aggiunto un fallback in ike/darkengine.py per calcolare la conversione HLS-RG"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-02",
     "detail": "tests-new: assert 'error' not in {'error': 'Traceback (most recent call last):\\n File \"/home/runner/work/_temp/copy/tests/harness.py\", line 43, in _st...ame__\"), name))\\nAttributeError: module \\'colorsys\\' has no attribute \\'hls_to_rgb\\'. Did you mean: \\'hsv_to_rgb\\'?\\n'}; FAILED tests/test_start_f",
     "files": [
      "ike/window.py"
@@ -251,6 +237,56 @@
     "provider": "OpenRouter",
     "sig": "984af0e809b2c7c2",
     "summary": "Due errori nei test: 1) colorsys.hls_to_rgb non trovato nell'ambiente di test (Python 3.14 + shim), 2) platform.python_version non trovato per lo stesso motivo. Ho sostituito colorsys.hls_to_rgb con un'implementazione locale della conversione HLS\u2192RGB in darkengine.py e platform.p"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "tests-new: AttributeError: module 'secrets' has no attribute 'choice'; FAILED tests/test_review_fixes.py: :test_l9_a_generated_password_stays_out_of_clipboard_history - AssertionError: Traceback (most recent call last)",
+    "files": [
+     "ike/darkengine.py",
+     "ike/window.py"
+    ],
+    "model": "gemini-4-hydrogen",
+    "outcome": "tests-failed",
+    "provider": "Antigravity",
+    "sig": "984af0e809b2c7c2",
+    "summary": "Alcuni test sono falliti perch\u00e9 nell'ambiente di test mancavano colorsys.hls_to_rgb (usato dal motore scuro in ike/darkengine.py) e platform.python_version (usato nella finestra Informazioni in ike/window.py). Ho aggiunto un fallback locale per la conversione HLS-RGB in ike/darke"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "no-patch: no usable fix (error): the lint refused it: | F821 Undefined name clean_look -- ike/darkengine.py:82:12 | 80 | return r, g, b 81 | colorsys.hls_to_rgb = _hls_to_rgb 82 | look = clean_look(look) | ^^^^^^^^^^ 83 | (bh, bs, dark), (th, ts), link = STYLE_COLOURS[l",
+    "files": [],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "984af0e809b2c7c2",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 0 times in ike/window.py (must be exactly once, copied without the line numbers); it began with ' rows = [(\"I.K.E.\", __version__), (\"Python\", platform.python_version()),'",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "984af0e809b2c7c2",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "tests-new: AttributeError: module 'secrets' has no attribute 'choice'; FAILED tests/test_review_fixes.py: :test_l9_a_generated_password_stays_out_of_clipboard_history - AssertionError: Traceback (most recent call last)",
+    "files": [
+     "ike/darkengine.py",
+     "ike/window.py"
+    ],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "tests-failed",
+    "provider": "OpenRouter",
+    "sig": "984af0e809b2c7c2",
+    "summary": "_(Una riserva (OpenRouter / nvidia/nemotron-3-ultra-550b-a55b:free) ha preparato una correzione.)_"
    }
   ],
   "automation/update/drill-qt@02d15dad7bb8a491": [
@@ -1268,9 +1304,9 @@
    "since": "2026-12-02"
   },
   "automation/update/drill-python": {
-   "at": "2026-12-02T02:33:39Z",
+   "at": "2026-12-02T03:04:46Z",
    "date": "2026-12-02",
-   "n": 3,
+   "n": 7,
    "sig": "984af0e809b2c7c2",
    "since": "2026-12-02"
   },
