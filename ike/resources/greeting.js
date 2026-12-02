@@ -328,7 +328,8 @@
   // image request to I.K.E.'s own address (answered by I.K.E., refused to any web page)
   function create(D, els, save, rng) {
     var shown = null;
-    function words(key, n, r) {
+    var r = null;                       // the line decided last (a holiday of the country carries its names)
+    function words(key, n) {
       return (D.s[key] || "").replace("%d", n).replace("{version}", D.v || "")
         .replace("{country}", (r && r.country) || "").replace("{holiday}", (r && r.holiday) || "");
     }
@@ -337,9 +338,9 @@
         var p = periodOf(now.getHours());
         if (shown === p) return;
         shown = p;
-        var r = decide(D, now, rng);
+        r = decide(D, now, rng);
         els.title(D.s[r.p] || "");
-        els.line(r.key ? words(r.key, r.n, r) : "", r.key || "");
+        els.line(r.key ? words(r.key, r.n) : "", r.key || "");
         if (r.changed && save) save(D.st);
       },
       setWeather: function (w) { D.w = w || {}; }
