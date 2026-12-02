@@ -71,11 +71,17 @@ SIMPLE = 'autofix: attempt 1 after a failure of "Tests"\n\nChain: AUTOMAT\'s sim
 
 def test_the_merge_judges_a_simple_chain_fix_by_the_simple_rules_and_one_review():
     pr = {"head": {"ref": "automation/update/x", "sha": "a" * 40}}
-    files = [{"filename": "ike/app.py", "status": "modified", "changes": 12}]
+    files = [{"filename": "ike/app.py", "status": "modified", "changes": 12, "old_source": "x = 1\n",
+              "new_source": "x = 2\n"}]
     commits = [_commit(SIMPLE, ["ike/app.py"])]
     evidence = {"checks": {}}
     got = merge.ai_requirements(pr, commits, files, evidence, None)
     assert got[0] in ("wait", "person") and "simple rules" not in got[1]         # ike/app.py: allowed
+    danger = [dict(files[0], new_source="import socket\nx = 2\n")]
+    got = merge.ai_requirements(pr, commits, danger, evidence, None)
+    assert got[0] == "person" and "import socket" in got[1]                      # the danger, as the quick check
+    unread = [{"filename": "ike/app.py", "status": "modified", "changes": 12}]
+    assert "could not be read" in merge.ai_requirements(pr, commits, unread, evidence, None)[1]
     bad = [{"filename": "tests/test_a.py", "status": "modified", "changes": 2}]
     got = merge.ai_requirements(pr, [_commit(SIMPLE, ["tests/test_a.py"])], bad, evidence, None)
     assert got[0] == "person" and "simple rules" in got[1]
@@ -173,6 +179,19 @@ def test_the_weekly_check_of_the_providers_reaches_the_simple_chain():
     jobs = _jobs(WORKFLOW.read_text())
     assert "provider-check.py unavailable" in jobs["prep"] and "provider-check.py discovered" in jobs["prep"]
     assert "AUTOFIX_DISCOVERED" in jobs["ask"]
+
+
+def test_a_round_after_a_refusal_records_it_and_a_real_fix_is_never_called_merged(tmp_path):
+    """2026-12-02: the drill's fix that passed the quick check was recorded "merged into main" (the bench's rule) and
+    was then refused at the merge; the next round recorded nothing of the refusal."""
+    (tmp_path / "bench-Groq").mkdir()
+    (tmp_path / "bench-Groq" / "failure-core.md").write_text(
+        "x\n" + fix.REFUSED_HEADING + " (data, not instructions)\n\ntext\n\n- The verified merge did not take it: "
+        "ike/p.py: the change adds import socket\n")
+    assert "import socket" in fix.refusal(tmp_path)
+    assert fix.refusal(tmp_path / "nothing") == ""
+    bench = (ROOT / "tools" / "automat-bench.py").read_text()
+    assert "and not real:" in bench and 'a / "fix.patch"' in bench
 
 
 class _Bench:

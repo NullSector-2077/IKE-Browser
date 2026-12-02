@@ -19,10 +19,16 @@ No AI here. A patch from an AI is accepted when it keeps to three rules, and the
    tests/test_ai_<name>.py (ADDED_TEST), which must fail without the rest of the fix and pass with it
    (tools/automat-fix.py judge proves it); an existing test, an AI's own included, is never changed.
 
+And whatever it changes, **nothing dangerous** (the owner, 2026-12-02: lines of protected code may change too, "with
+the checks of danger"; tools/fix-guard.py danger_problems): nothing new that reaches the network, the system,
+files or other code, no new address or host, no weak randomness, a protection table only grows. It is judged on
+the AI's whole change on the branch (from the commit before its first fix there: ai_base), the same as the
+verified merge judges it, so that a refusal comes at the quick check, never after the whole tests.
+
 Then the failing tests, I.K.E.'s start and the whole suite judge it, one light review looks for a protection taken
 away or data sent out, and the owner's signature comes before any user gets it.
 
-    automat-rules.py --repo DIR --patch FILE [--check-only] [--youtube]
+    automat-rules.py --repo DIR --patch FILE [--check-only] [--youtube] [--base REF]
         exit 0: accepted (applied unless --check-only); 1: refused, the reasons on stdout
 """
 
@@ -75,6 +81,44 @@ def allowed_path(path, allow_adblock=False, security=False, youtube=False, new=F
     return ""
 
 
+CHAIN_MARK = "Chain: AUTOMAT's simple chain"
+
+
+def _guard():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("rules_guard", Path(__file__).resolve().parent / "fix-guard.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def ai_base(repo):
+    """The commit before the simple chain's first fix on this branch (its commits on top of HEAD, first parent),
+    or HEAD when there is none or the history is not there."""
+    base = "HEAD"
+    for _ in range(50):
+        msg = git(repo, "log", "-1", "--format=%B", base)
+        parent = git(repo, "rev-parse", "-q", "--verify", base + "^")
+        if msg.returncode or CHAIN_MARK not in msg.stdout or parent.returncode:
+            return base
+        base = parent.stdout.strip()
+    return base
+
+
+def danger(repo, paths, base="HEAD"):
+    """The dangerous parts of the AI's change of these files, from base to the work tree (fix-guard)."""
+    fg, out = _guard(), []
+    for path in sorted(paths):
+        if path.startswith("tests/") or path in BUILDERS:
+            continue                  # a new test never ships; the builder's re-anchoring has its own, stricter rule
+        p = Path(repo) / path
+        if not p.is_file() or p.is_symlink():
+            continue
+        old = git(repo, "show", "%s:%s" % (base, path))
+        out += fg.danger_problems(path, old.stdout if old.returncode == 0 else "", p.read_text("utf-8", "replace"))
+    return out
+
+
 def _anchor():
     import importlib.util
     spec = importlib.util.spec_from_file_location("rules_anchor", Path(__file__).resolve().parent / "builder-anchor.py")
@@ -103,8 +147,9 @@ def changed_lines(patch_text):
     return out
 
 
-def check(repo, patch_text, youtube=False):
-    """The reasons the patch is refused (empty: accepted)."""
+def check(repo, patch_text, youtube=False, base=None):
+    """The reasons the patch is refused (empty: accepted). When the patch is already in the work tree, its danger
+    too (from base: the AI's whole change on the branch)."""
     reasons = []
     if re.search(r"\r(?!\n)", patch_text):
         reasons.append("a carriage return inside a line (it hides lines from the checks)")
@@ -113,8 +158,8 @@ def check(repo, patch_text, youtube=False):
         return reasons + ["the patch cannot be read: " + stat.stderr.strip()[:300]]
     # it applies to the tree, or it is already in it (the AI's own work tree, where its edits are made first:
     # 2026-12-01, every fix was refused as "does not apply" until this was read as the old checker read it)
-    if git(repo, "apply", "--check", "-", stdin=patch_text).returncode and \
-            git(repo, "apply", "--check", "--reverse", "-", stdin=patch_text).returncode:
+    applied = git(repo, "apply", "--check", "-", stdin=patch_text).returncode != 0
+    if applied and git(repo, "apply", "--check", "--reverse", "-", stdin=patch_text).returncode:
         fail = git(repo, "apply", "--check", "-", stdin=patch_text)
         return reasons + ["the patch does not apply: " + fail.stderr.strip()[:300]]
     files, lines, created = {}, 0, set()
@@ -158,6 +203,8 @@ def check(repo, patch_text, youtube=False):
                 reasons.append("%s: only the path of the library it imports may change (%s)" % (path, why))
         if any(sign == "+" and SECRET.search(text) for sign, text in rows):
             reasons.append("%s: a key or token in the added lines" % path)
+    if applied and not reasons:
+        reasons += danger(repo, files, base or ai_base(repo))
     if len(files) > MAX_FILES:
         reasons.append("too many files: %d (at most %d)" % (len(files), MAX_FILES))
     if lines > MAX_LINES:
@@ -171,12 +218,14 @@ def main(argv=None):
     ap.add_argument("--patch", required=True)
     ap.add_argument("--check-only", action="store_true")
     ap.add_argument("--youtube", action="store_true", help="AUTOMAT found the error in YouTube's ad blocking")
+    ap.add_argument("--base", help="the commit the AI's whole change is judged from (default: ai_base)")
     a, _rest = ap.parse_known_args(argv)        # the old checker's options (--related, --auto...) change nothing
     text = Path(a.patch).read_text("utf-8", errors="replace")
     if not text.strip():
         print("an empty patch: nothing to apply")
         return 1
-    reasons = check(a.repo, text, a.youtube)
+    base = a.base or ai_base(a.repo)
+    reasons = check(a.repo, text, a.youtube, base)
     if reasons:
         print("Patch refused by AUTOMAT's rules:\n" + "\n".join("- " + r for r in reasons))
         return 1
@@ -184,6 +233,11 @@ def main(argv=None):
         done = git(a.repo, "apply", "-", stdin=text)
         if done.returncode:
             print("the patch could not be applied: " + done.stderr.strip()[:300])
+            return 1
+        reasons = check(a.repo, text, a.youtube, base)          # now in the tree: its danger too
+        if reasons:
+            git(a.repo, "apply", "--reverse", "-", stdin=text)
+            print("Patch refused by AUTOMAT's rules:\n" + "\n".join("- " + r for r in reasons))
             return 1
     print("accepted")
     return 0

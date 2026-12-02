@@ -240,7 +240,7 @@ jobs:
         run: |
           b="$RUNNER_TEMP/answer"
           mkdir -p "$b"
-          git fetch -q --depth 1 origin "$CHECKOUT"
+          git fetch -q --depth 30 origin "$CHECKOUT"   # the AI's earlier fixes on the branch: its whole change is judged
           git worktree add -q --detach "$RUNNER_TEMP/copy" "$CHECKOUT"
           if python3 tools/automat-fix.py prepare --workdir "$RUNNER_TEMP/copy" --failure "$RUNNER_TEMP/context/failure.md" \
               --component "$PUSH_BRANCH" --memory "$RUNNER_TEMP/context/memory.json" --out "$b/prepare.json"; then
@@ -340,7 +340,7 @@ jobs:
           CHECKOUT: ${{ github.event.inputs.checkout }}
           PUSH_BRANCH: ${{ github.event.inputs.push_branch }}
         run: |
-          git fetch -q --depth 1 origin "$CHECKOUT"
+          git fetch -q --depth 30 origin "$CHECKOUT"   # the AI's earlier fixes on the branch: its whole change is judged
           git worktree add -q --detach "$RUNNER_TEMP/copy" "$CHECKOUT"
           python3 tools/automat-fix.py prepare --workdir "$RUNNER_TEMP/copy" --failure "$RUNNER_TEMP/context/failure.md" \
               --component "$PUSH_BRANCH" --out "$RUNNER_TEMP/verdict/prepare.json" || true

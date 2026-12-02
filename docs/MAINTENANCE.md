@@ -910,6 +910,29 @@ The verified merge accepts that one added file only when the simple chain's comm
 (`tools/automerge.py ai_added_test`); every other test file is still a person's, an AI's own test included once
 it is in.
 
+**Nothing dangerous, and the same rules at the quick check and at the merge** (the owner, 2026-12-02). In the
+Python drill a working fix of the password generator passed the quick check, the whole tests and the review,
+and was refused at the very end by the old fix's static guard: "import random" was taken for a reach-out, and
+protected code could only get new lines. Now an AI may change lines of protected code too, and what is
+dangerous is refused in every file of I.K.E. (`tools/fix-guard.py danger_problems`): nothing new that reaches
+the network, the system, files or other code; no new address or host; no weak randomness (only
+`random.SystemRandom` or `secrets`); a protection table only grows. Modules that only compute (random,
+colorsys, statistics...) are no longer taken for a reach-out. The quick check judges the AI's whole change on
+the branch (from the commit before its first fix there) and the verified merge judges the same change by the
+same rules (`tools/automerge.py`: the simple chain's AI files skip the old fix's rules), so a refusal comes
+before the whole tests and the review, never after them.
+
+**The last provider with room writes** (the owner, 2026-12-02: "use everything we have"). A provider is kept back
+as a reviewer (the reviewers' reserve) only while another provider can still write a fix today. When nobody
+else can, it writes the fix now instead of letting its quota end unused, and the review comes on the day another
+provider has room (`tools/ai-quota.py` allows, `reviews_later`; the fix never reaches `main` without it).
+
+**A fix refused by a rule keeps its progress.** Its record in AUTOMAT's memory ends with the precise reason
+(`merge-refused` with the merge's or the reviewer's words; `guard-refused` at the quick check) and keeps its
+patch; the next attempt is told that such an answer "may be right in substance: keep what it got right and
+change only what the rule names", with that patch, instead of "find another way". A merge refusal's round
+starts from the refused commit, whose code holds the fix.
+
 It started on the drill's branches (`automation/update/drill-*`) and, since 2026-12-02 (the owner's decision: the
 old automatic fix never repaired anything by itself, the simple chain did on its first night), takes every branch
 of the automation, `main`'s fix, the security fixes and the builders' re-anchoring included, failing tests named

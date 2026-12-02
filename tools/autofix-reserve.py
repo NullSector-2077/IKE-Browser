@@ -150,7 +150,9 @@ SIMPLE_RULES = (
     "tools/build-ubo-scriptlets.mjs only the path of the library it imports), nor "
     "ike/updater.py, ike/__init__.py or ike/extensions.py; what comes from others (the lists, the bundled "
     "scriptlets and icons) is never edited: adapt I.K.E.'s own code to it. Any other file of I.K.E.'s code may "
-    "change. Keep the change small and to the point of the error. You may also add ONE new test, never change "
+    "change. Keep the change small and to the point of the error. Whatever you change, add nothing dangerous: "
+    "nothing new that reaches the network, the system, files or other code, no new address or host, no weak "
+    "randomness, no entry taken out of a protection table (checked). You may also add ONE new test, never change "
     "an existing one: an edit {\"file\": \"tests/test_ai_<name>.py\", \"create\": \"the whole new file\"}, "
     "a pytest test that fails without your fix and passes with it (checked; at most 120 lines).\n")
 
