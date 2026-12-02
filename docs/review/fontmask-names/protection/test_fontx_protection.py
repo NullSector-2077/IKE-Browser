@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[4]
+ROOT = next(p for p in Path(__file__).resolve().parents if (p / "ike").is_dir())
 OUT = Path(os.environ.get("FONTX_OUT", "/tmp/fontx-out"))
 
 WORKER = r"""
@@ -96,7 +96,7 @@ def steps(ike, qapp, out):
     # style sheet @font-face src: local(): can any name load a font? (width differs from the fallback)
     names = LOCALS
     code = """(async function (names) {
-      var s = 'mmmmmmmmmmlli1WQ@#%&ABCxyz', out = [], loaded = [], box = document.createElement('div'); document.body.appendChild(box);
+      var s = 'mmmmmmmmmmlli1WQ@#%%&ABCxyz', out = [], loaded = [], box = document.createElement('div'); document.body.appendChild(box);
       var st = document.createElement('style'); st.textContent = names.map(function (n, i) {
         return '@font-face{font-family:"LF' + i + '";src:local("' + n + '")}'; }).join(''); document.head.appendChild(st);
       function w(f) { var e = document.createElement('span'); e.style.cssText = 'font-size:72px;position:absolute;white-space:nowrap;font-family:' + f;
