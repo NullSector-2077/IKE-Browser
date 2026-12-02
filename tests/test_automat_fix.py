@@ -240,3 +240,19 @@ def test_a_failure_that_names_only_its_test_brings_the_code_its_words_point_at(t
     (tmp_path / "tests" / "test_guard.py").write_text(
         "def test_it():\n    assert 'securitypolicyviolation' in seen and onViolation\n")
     assert ctx.words_places(tmp_path, ["tests/test_guard.py"]) == [("ike/resources/guard.js", 81)]
+
+
+def test_the_errors_are_counted_on_the_whole_output_not_its_tail(tmp_path):
+    """2026-12-02, the Python drill: with many failing tests one error was out of the output's tail, and a fix that
+    took it away was judged as having changed nothing ("tests-new" instead of "progress")."""
+    bench = load("automat-bench")
+    (tmp_path / "test_two.py").write_text(
+        "def test_a():\n    raise AssertionError('Traceback (most recent call last):\\n  in the browser\\n"
+        "AttributeError: module colorsys has no attribute hls_to_rgb')\n\n"
+        "def test_b():\n    print('x' * 9000)\n    raise AttributeError(\"module 'platform' has no attribute 'v'\")\n")
+    passed, tail = bench.run_tests(tmp_path, ["test_two.py"])
+    passed, whole = bench.run_tests(tmp_path, ["test_two.py"], full=True)
+    assert not passed and len(tail) <= bench.OUTPUT_TAIL < len(whole)
+    assert any("colorsys" in e for e in fix.errors_in(whole)) and not any("colorsys" in e for e in fix.errors_in(tail))
+    text = (ROOT / "tools" / "automat-fix.py").read_text()
+    assert text.count("full=True") == 2 and "errors_in(whole)" in text
