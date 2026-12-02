@@ -380,6 +380,19 @@
     "provider": "OpenRouter",
     "sig": "471e0bf82c6100d2",
     "summary": "Il modulo colorsys nell'ambiente di test (Python 3.14 con shim) non espone hls_to_rgb , causando AttributeError in darkengine.py quando si calcolano i colori del tema scuro. Ho sostituito la chiamata a colorsys.hls_to_rgb con un'implementazione locale della conversione HLS\u2192RGB, i"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "tests-new: AttributeError: module 'platform' has no attribute 'python_version'. Did you mean: 'python_revision'?; FAILED tests/test_text_fit.py: :test_every_text_fits_in_every_language[2] - AssertionError: Traceback (most recent call last)",
+    "files": [
+     "ike/darkengine.py"
+    ],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "tests-failed",
+    "provider": "OpenRouter",
+    "sig": "471e0bf82c6100d2",
+    "summary": "Il modulo colorsys nell'ambiente di test (Python 3.14 con shim) non espone hls_to_rgb , causando AttributeError in darkengine.py quando si calcolano i colori del tema scuro. Ho sostituito la chiamata a colorsys.hls_to_rgb con un'implementazione locale della conversione HLS\u2192RGB, m"
    }
   ],
   "automation/update/drill-python@498d525fa9af7cda": [
@@ -1576,9 +1589,9 @@
    "since": "2026-12-02"
   },
   "automation/update/drill-python": {
-   "at": "2026-12-02T05:08:14Z",
+   "at": "2026-12-02T05:37:52Z",
    "date": "2026-12-02",
-   "n": 3,
+   "n": 4,
    "sig": "471e0bf82c6100d2",
    "since": "2026-12-02"
   },

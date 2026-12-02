@@ -611,8 +611,8 @@
        "tokens": 87103
       },
       "automation/update/drill-python": {
-       "requests": 28,
-       "tokens": 1845967
+       "requests": 36,
+       "tokens": 2439994
       },
       "automation/update/lists-2026-12-01": {
        "requests": 10,
@@ -625,8 +625,8 @@
        "tokens": 761840
       },
       "4": {
-       "requests": 69,
-       "tokens": 3727415
+       "requests": 77,
+       "tokens": 4321442
       }
      },
      "observed": {
@@ -634,13 +634,13 @@
        "at": 1796167008,
        "learned": true,
        "limit": 80,
-       "mark": 79,
+       "mark": 87,
        "window": "day"
       }
      },
-     "requests": 79,
+     "requests": 87,
      "spent": "",
-     "tokens": 4489255
+     "tokens": 5083282
     },
     "Groq": {
      "by": {
@@ -819,21 +819,21 @@
      },
      "observed": {
       "requests": {
-       "at": 1796185195,
+       "at": 1796185789,
        "limit": 1000,
        "mark": 45,
-       "model": "qwen/qwen3.8-27b",
-       "remaining": 997,
-       "reset": 260,
+       "model": "openai/gpt-oss-20b",
+       "remaining": 998,
+       "reset": 173,
        "window": "day"
       },
       "tokens": {
-       "at": 1796185195,
+       "at": 1796185789,
        "limit": 8000,
        "mark": 231883,
-       "model": "qwen/qwen3.8-27b",
-       "remaining": 2501,
-       "reset": 42,
+       "model": "openai/gpt-oss-20b",
+       "remaining": 2611,
+       "reset": 41,
        "window": "minute"
       }
      },
@@ -861,26 +861,26 @@
        "tokens": 63073
       },
       "automation/update/drill-python": {
-       "requests": 7,
-       "tokens": 237320
+       "requests": 8,
+       "tokens": 273468
       }
      },
      "classes": {
       "4": {
-       "requests": 43,
-       "tokens": 973084
+       "requests": 44,
+       "tokens": 1009232
       }
      },
      "observed": {
       "requests": {
        "limit": 50,
-       "mark": 43,
+       "mark": 44,
        "window": "day"
       }
      },
-     "requests": 43,
+     "requests": 44,
      "spent": "",
-     "tokens": 973084
+     "tokens": 1009232
     },
     "Z.AI": {
      "by": {
