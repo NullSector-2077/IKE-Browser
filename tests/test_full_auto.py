@@ -284,9 +284,12 @@ def test_the_automatic_fix_checks_its_patch_with_the_static_guard(tmp_path):
     assert any("tier B" in p for p in guard.check(repo, test, auto=True))
     plain = patch("ike/tabs.py", "def title(tab):\n    return tab.name or ''\n")
     assert guard.check(repo, plain, auto=True) == []           # ordinary code keeps its own rules
+    # (the guard job checks ChatGPT's adopted fix; the AIs' fixes are checked by the simple chain, automat-fix.yml)
     af = (WORKFLOWS / "autofix.yml").read_text()
-    assert af.count('allow="$allow --auto"') == 3 and "--auto" not in (WORKFLOWS / "chatgpt-guard.yml").read_text()
-    assert 'for f in fix-guard.py component-manifest.py; do git show "origin/main:tools/$f"' in af
+    guard_job = af.split("\n  guard:\n", 1)[1].split("\n  try:\n", 1)[0]
+    assert af.count('allow="$allow --auto"') == 1 and 'allow="$allow --auto"' in guard_job
+    assert "--auto" not in (WORKFLOWS / "chatgpt-guard.yml").read_text()
+    assert "fix-guard.py component-manifest.py" in guard_job and 'git show "origin/main:tools/$f"' in guard_job
 
 
 # --- the two independent AI reviewers ------------------------------------------------------------------
@@ -413,8 +416,6 @@ def test_one_problem_per_attempt():
     assert "3 more failing tests in 2 other groups" in text
     assert memory.focus_section("FAILED tests/test_a.py::test_a - X: y\nFAILED tests/test_a.py::test_b - X: y\n") == ""
     assert memory.signature(failure + text) == memory.signature(failure)        # the note does not change the error
-    af = (WORKFLOWS / "autofix.yml").read_text()
-    assert "tools/automat-memory.py focus --failure" in af
     # deterministic settings of every call: a low temperature, a token cap, a time limit
     reserve = (ROOT / "tools/autofix-reserve.py").read_text()
     assert '"temperature": 0.1' in reserve and '"max_tokens": max_tokens' in reserve and "TOTAL_TIMEOUT" in reserve
@@ -726,7 +727,7 @@ def test_with_the_owners_token_the_pull_requests_own_runs_are_started(monkeypatc
     for text in (af, daily, (WORKFLOWS / "automerge.yml").read_text()):
         for block in re.split(r"\n      - ", text):
             if "IKE_WORKFLOW_TOKEN" in block and "secrets.IKE_WORKFLOW_TOKEN" in block:
-                assert "GEMINI_API_KEY" not in block and "autofix-agent.py" not in block
+                assert "GEMINI_API_KEY" not in block and "autofix-reserve.py" not in block
     source = (ROOT / "tools/automerge.py").read_text()
     assert 'owner_token = os.environ.get("IKE_WORKFLOW_TOKEN") or ""' in source  # the refresh's push too
 
@@ -836,11 +837,8 @@ def test_the_prompt_quotes_the_failures_and_leaves_out_what_looks_like_instructi
         assert bad not in text, bad
     assert memory.prompt_section(memory.empty(), comp, sig) == ""
     assert len(memory.prompt_section(mem, comp, sig, budget=12).split("```text\n")[1].split()) <= 13
-    # the workflow: read by the plan, written only by the job with no AI; the reviewers get it with the failure
-    af = (WORKFLOWS / "autofix.yml").read_text()
-    assert 'git show "origin/automat/memory:memory.json"' in af and "tools/automat-memory.py prompt" in af
-    assert 'cat "$RUNNER_TEMP/memory.md" >> "$RUNNER_TEMP/failure/failure.md"' in af
-    assert "tools/automat-memory.py first" in af
+    # the simple chain adds it to the failure; the merge writes it
+    assert "mem.prompt_section(memory, component, sig)" in (ROOT / "tools/automat-fix.py").read_text()
     assert memory.BRANCH == "automat/memory" and "automat-memory.py\" merged" in (WORKFLOWS / "automerge.yml").read_text()
 
 

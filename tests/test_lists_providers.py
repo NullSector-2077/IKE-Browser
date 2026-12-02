@@ -30,13 +30,6 @@ import urllib.error
 import pytest
 from conftest import APP, ROOT, needs_engine
 
-
-@pytest.fixture(autouse=True)
-def _the_agent_cli_on(monkeypatch):
-    """These tests prove the Antigravity CLI's own path; since 2026-11-28 it runs only with AUTOFIX_AGENT_CLI=on
-    (tests/test_gemini_api_first.py proves the default)."""
-    monkeypatch.setenv("AUTOFIX_AGENT_CLI", "on")
-
 WORKFLOWS = ROOT / ".github" / "workflows"
 NOW = dt.datetime(2026, 11, 22, 5, 30, tzinfo=dt.timezone.utc)
 
@@ -266,14 +259,12 @@ def test_an_unknown_scriptlet_becomes_an_ai_plan_on_an_isolated_branch():
     info["unknown_scriptlets"].pop("no-such-scriptlet")
     outputs, _f, _r = lists_tool.plan(info, work, "abc123main")
     assert outputs["action"] == "skip" and "no longer reported" in outputs["reason"]
-    # the workflow: the plan reads the lists work with this tool, the agent and the
-    # reserves get --lists, the guard checks with --lists and adds the recorded rules
+    # the workflow: the plan reads the lists work with this tool, the guard checks
+    # with --lists and adds the recorded rules
     text = (WORKFLOWS / "autofix.yml").read_text()
     assert 'tools/filter-lists.py plan --run-id "$RUN_ID" --work "$WORK"' in text
-    assert text.count('if [ -f "$RUNNER_TEMP/lists-mode" ]; then allow="$allow --lists"; fi') == 2
     assert 'if [ "$MODE" = "lists" ]; then allow="$allow --lists"; fi' in text
     assert 'cp "$RUNNER_TEMP/failure/recorded.txt" "$RECORDED"' in text
-
 
 
 def _lists_analysis_on(monkeypatch):
@@ -427,8 +418,6 @@ def test_the_guard_of_the_lists_analysis(adapter_repo, tmp_path):
         reserve.apply_edits(repo, [{"file": "tests/test_adblock.py", "find": "import", "replace": "import"}],
                             {"tests/test_adblock.py": ""}, True, lists=True)
     assert "ONLY ike/scriptlets.py" in reserve.instructions(True, True)
-    agent = load("autofix-agent")
-    assert "filter lists" in agent.engine_note(True, lists=True)
 
 
 def test_the_new_tools_are_protected():
@@ -440,9 +429,6 @@ def test_the_new_tools_are_protected():
     assert set(guard.FORBIDDEN_FILES) <= ctx.NOT_RECENT
     text = (WORKFLOWS / "autofix.yml").read_text()
     assert "tools/filter-lists.py, tools/ai-work.py, tools/ai-providers.py or tools/provider-check.py" in text
-    # the registry travels with the tools that read it, from main
-    assert "check-autofix-patch.py ai-providers.py; do" in text
-    assert "tools/autofix-agent.py tools/check-autofix-patch.py tools/ai-providers.py" in text
 
 
 # --- WP9: only free providers --------------------------------------------------------------
@@ -571,30 +557,11 @@ def test_the_reserves_use_free_models_only_and_stop_at_a_cost(monkeypatch):
     assert reserve.free_models("k", lambda r, timeout=0: Answer({"data": [
         {"id": "a/b:free", "context_length": 64000, "pricing": {"prompt": "0.1", "completion": "0"}},
         {"id": "c/d:free", "context_length": 64000, "pricing": {"prompt": "0", "completion": "0"}}]})) == ["c/d:free"]
-    # Antigravity: marked unavailable, it does not start; a billing error is not a quota
-    agent = load("autofix-agent")
-    assert agent.classify(1, 'AGY_ERROR: {"error_code": 400, "status": "FAILED_PRECONDITION", "message": '
-                             '"BILLING_DISABLED"}')[0] == "unavailable"
-    assert agent.classify(1, "Error 429 RESOURCE_EXHAUSTED quota per day, check your plan and billing details")[0] \
-        == "day"
-
-
-def test_antigravity_marked_unavailable_does_not_start(tmp_path, monkeypatch):
-    agent = load("autofix-agent")
-    (tmp_path / "prompt.md").write_text("RULES")
-    status = tmp_path / "status.json"
-    monkeypatch.setenv("AUTOFIX_UNAVAILABLE", "Antigravity")
-    started = []
-    monkeypatch.setattr(agent.subprocess, "run", lambda *a, **k: started.append(a))
-    assert agent.main(["--workdir", str(tmp_path), "--prompt", str(tmp_path / "prompt.md"), "--out",
-                       str(tmp_path / "out"), "--status", str(status)]) == 0
-    assert json.loads(status.read_text())["result"] == "unavailable" and not started
 
 
 def test_the_registry_is_the_one_place():
-    reserve, agent = load("autofix-reserve"), load("autofix-agent")
+    reserve = load("autofix-reserve")
     assert reserve.PROVIDERS == tuple(tuple(p) for p in registry.RESERVES)
-    assert agent.FREE_MODELS == registry.GEMINI_MODELS and agent.TOTAL_TIMEOUT == registry.TOTAL_TIMEOUT
     assert reserve.TOTAL_TIMEOUT == registry.RESERVES_TIMEOUT
     assert registry.all_names()[0] == "Antigravity" and registry.RETRY_CAP >= 1
     assert all(m.endswith(":free") for p in registry.RESERVES if p[0] == "OpenRouter" for m in p[4])
@@ -605,8 +572,6 @@ def test_the_registry_is_the_one_place():
     assert text.count("${{ secrets.GEMINI_API_KEY }}") == 1
     assert "PROVIDER_CHECK: ${{ runner.temp }}/providers/ai-providers.json" in text
     assert "name: ai-providers" in text
-    plan = (WORKFLOWS / "autofix.yml").read_text().split("\n  rerun:\n", 1)[0]
-    assert "tools/provider-check.py unavailable" in plan and "secrets." not in plan
 
 
 # --- WP9: no free provider: retry-later, resume, cap, the owner told ------------------------
@@ -749,43 +714,22 @@ def _step(name, workflow="autofix.yml"):
     return textwrap.dedent("\n".join(body)) + "\n"
 
 
-@pytest.mark.parametrize("agent, reserve, deferred", [
-    ("quota", {"result": "quota", "no_provider": True}, "true"),             # every provider busy
-    ("unavailable", {"result": "unavailable", "no_provider": True}, "true"),  # not free anywhere
-    ("quota", {"result": "error", "no_provider": False}, "false"),          # a model answered
-    ("timeout", {"result": "quota", "no_provider": True}, "false"),         # Antigravity worked
-    ("quota", None, "true"),                                                # no reserve keys, Gemini busy
-    ("nokey", None, "false"),                                               # no key at all: the owner's
-])
-def test_the_fix_job_says_when_no_provider_answered(tmp_path, agent, reserve, deferred):
-    script = _step("Reserves, then the patch")
-    snippet = script.split("deferred=$(python3 -I - \"$out\" <<'PY'\n", 1)[1].split("\nPY\n", 1)[0]
-    out = tmp_path / "out"
-    out.mkdir()
-    (out / "status.json").write_text(json.dumps({"result": agent}))
-    if reserve is not None:
-        (out / "reserve.json").write_text(json.dumps(reserve))
-    run = subprocess.run(["python3", "-I", "-", str(out)], input=snippet, capture_output=True, text=True)
-    assert run.stdout.strip() == deferred, run.stderr
-
-
 @pytest.mark.parametrize("env, tell, outcome", [
-    ({"ACTION": "fix", "DEFERRED": "true", "KIND": "main"}, "false", "deferred"),
-    # AUTOMAT (2026-11-22): a fix that did not come asks nobody, it is tried again tomorrow (the old id stays)
-    pytest.param({"ACTION": "fix", "DEFERRED": "false", "KIND": "main"}, "false", "person", id="env1-true-person"),
-    ({"ACTION": "fix", "DEFERRED": "false", "KIND": "lists"}, "false", "person"),
-    ({"ACTION": "issue", "DEFERRED": "", "KIND": "lists"}, "false", "person"),
-    ({"ACTION": "issue", "DEFERRED": "", "KIND": "infra"}, "true", None),
-    # (new cases last: the ids of the ones above stay)
-    ({"ACTION": "retry", "DEFERRED": "", "KIND": "update"}, "false", "person"),
-    ({"ACTION": "issue", "DEFERRED": "", "KIND": "security"}, "true", "person"),
+    # AUTOMAT (2026-11-22): a fix that did not come asks nobody, it is tried again tomorrow (the old ids stay;
+    # the case of a run where no provider answered, "deferred", left with the old fix on 2026-12-02)
+    pytest.param({"ACTION": "fix", "KIND": "main"}, "false", "person", id="env1-true-person"),
+    pytest.param({"ACTION": "fix", "KIND": "lists"}, "false", "person", id="env2-false-person"),
+    pytest.param({"ACTION": "issue", "KIND": "lists"}, "false", "person", id="env3-false-person"),
+    pytest.param({"ACTION": "issue", "KIND": "infra"}, "true", None, id="env4-true-None"),
+    pytest.param({"ACTION": "retry", "KIND": "update"}, "false", "person", id="env5-false-person"),
+    pytest.param({"ACTION": "issue", "KIND": "security"}, "true", "person", id="env6-true-person"),
 ])
 def test_the_report_asks_nobody_when_the_work_waits(tmp_path, env, tell, outcome):
     if not shutil.which("jq"):
         pytest.skip("jq is not installed (GitHub's runners have it)")
     script = _step("Work that waits, or the filter lists' analysis")
     out = tmp_path / "gh-output"
-    full = dict(os.environ, RUNNER_TEMP=str(tmp_path), GITHUB_OUTPUT=str(out), WORK="run/4242", AGENT="quota",
+    full = dict(os.environ, RUNNER_TEMP=str(tmp_path), GITHUB_OUTPUT=str(out), WORK="run/4242",
                 REASON="", WORKFLOW="Tests", RUN_URL="u", **env)
     run = subprocess.run(["bash", "-e", "-c", script], env=full, capture_output=True, text=True)
     assert run.returncode == 0, run.stderr

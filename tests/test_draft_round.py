@@ -19,7 +19,7 @@ TESTS = {
     "tests/test_repair.py": "from ike import repair\n",
     "tests/test_dark_engine_hard.py": "from test_security import JS\n",
     "tests/test_fp.py": "SCRIPT = 'ike/resources/fingerprint.js'\n",
-    "tests/test_tools.py": "load('automat-recipes')\n",
+    "tests/test_tools.py": "load('automat-rules')\n",
     "tests/test_other.py": "x = 1\n",
 }
 
@@ -29,7 +29,7 @@ def test_the_tests_of_the_changed_files():
     assert sel.select(["ike/repair.py"], TESTS) == {"tests/test_repair.py"}
     assert sel.select(["ike/darkengine.js"], TESTS) == {"tests/test_dark_engine_hard.py"}      # by its name
     assert sel.select(["ike/resources/fingerprint.js"], TESTS) == {"tests/test_fp.py"}
-    assert sel.select(["tools/automat-recipes.py"], TESTS) == {"tests/test_tools.py"}
+    assert sel.select(["tools/automat-rules.py"], TESTS) == {"tests/test_tools.py"}
     assert sel.select(["tests/test_other.py"], TESTS) == {"tests/test_other.py"}
     assert sel.select(["README.md"], TESTS) == set()
     # what every test uses, or more than the share of the suite's time: every test
