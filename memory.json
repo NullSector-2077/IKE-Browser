@@ -287,6 +287,19 @@
     "summary": "Il test fallisce perch\u00e9 i worker con spazi o prefissi particolari non ereditano correttamente la protezione della pagina, ma non avendo accesso ai file sorgente di I.K.E. (fuori da tests/) non \u00e8 possibile applicare una correzione al codice. _(La riserva (Antigravity / gemini-3.5-"
    }
   ],
+  "automation/bench/real-trusted-types-filter@8108270a2667a329": [
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-4-hydrogen) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "gemini-4-hydrogen",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "8108270a2667a329",
+    "summary": "Il test test_workers_keep_the_protection_where_the_policy_is_allowed in tests/test_trusted_types_workers.py fallisce su tutti i livelli (balanced, strict, maximum): r['own'] risulta vuoto invece di contenere 'trusted-types:made-here' e la violazione 'require-trusted-types-for'. L"
+   }
+  ],
   "automation/bench/real-worker-addresses@22f67dd611e2c3ff": [
    {
     "attempt": 0,
@@ -1634,6 +1647,13 @@
    "date": "2026-12-02",
    "n": 1,
    "sig": "41f6ffda219da021",
+   "since": "2026-12-02"
+  },
+  "automation/bench/real-trusted-types-filter": {
+   "at": "2026-12-02T14:23:17Z",
+   "date": "2026-12-02",
+   "n": 1,
+   "sig": "8108270a2667a329",
    "since": "2026-12-02"
   },
   "automation/bench/real-worker-addresses": {
