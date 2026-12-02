@@ -400,12 +400,11 @@ are agreed with the project owner; do not reopen them without asking.
      Today `tools/fix-guard.py` and `tools/no-regression.py` find these only to block a merge, and
      `tools/release-notice.py` does not carry them; the comparison must be with the last published
      release. The same red style for the existing alarm "a security finding with no safe fix".
-  2. **The owner first.** The rollout of 24 hours (`make-release.py`, `ike/updater.py`) starts at once
-     for its first share; it should start after a day, while the owner takes it at once with "Check for
-     updates" (which already skips the wait).
-  3. **The AIs never obey outside text, everywhere: done** (the failure, its logs and a refusal reach `autofix-agent.py` and `autofix-reserve.py` between marks made from the text's own hash, `tests/test_ai_outside_text.py`). Already so in `ai-review.py`, `upstream-diff.py`,
-     the memory and the rules (`.github/autofix/prompt.md`); left: the failure and its logs in
-     `autofix-agent.py` and `autofix-reserve.py`, between marks as in `ai-review.py`.
+  2. **The owner first: done** (`tools/make-release.py` ROLLOUT_DELAY_HOURS: the window of 24 hours opens a
+     day after the signature, while the owner takes the release at once with "Check for updates").
+  3. **The AIs never obey outside text, everywhere: done** (the failure, its logs and a refusal reach
+     `autofix-reserve.py` between marks made from the text's own hash, `tests/test_ai_outside_text.py`; so in
+     `ai-review.py`, `upstream-diff.py`, the memory and the rules too).
   4. **uBlock Origin and Dark Reader from published releases only: done in the daily check** (`tools/check-components.py` clones their highest tag like 1.2.3, `tests/test_components_from_tags.py`; and in the browser too, the owner's "anche per ike" of 2026-12-01: `ike/darklists.py` reads the lists of Dark Reader's last release at its tag, never an older one, `tests/test_darklists.py`), checked against their tags, not
      from the head of their branch (`tools/check-components.py`).
   5. **One-command rollback.** Today a halt (`make-release.py --halt`, uploaded by hand) stops a bad

@@ -192,3 +192,36 @@ def test_a_round_after_a_refusal_records_it_and_a_real_fix_is_never_called_merge
     assert fix.refusal(tmp_path / "nothing") == ""
     bench = (ROOT / "tools" / "automat-bench.py").read_text()
     assert "and not real:" in bench and 'a / "fix.patch"' in bench
+
+
+class _Bench:
+    def __init__(self, passes_without_fix):
+        self.passes = passes_without_fix
+        self.calls = []
+
+    def _run(self, cmd, cwd):
+        self.calls.append(cmd)
+        return 0, ""
+
+    def run_tests(self, workdir, tests):
+        return self.passes, ""
+
+    def _last(self, out):
+        return out
+
+
+def test_an_ais_new_test_must_fail_without_its_fix():
+    proves = fix._added_test_proves(ROOT, "fix.patch", "tests/test_ai_x.py", _Bench(passes_without_fix=False))
+    assert proves == ""
+    bench = _Bench(passes_without_fix=True)
+    assert "proves nothing" in fix._added_test_proves(ROOT, "fix.patch", "tests/test_ai_x.py", bench)
+    assert "-R" in bench.calls[0] and "-R" not in bench.calls[1]          # the fix taken away, then put back
+    assert all("--exclude=tests/test_ai_x.py" in c for c in bench.calls)
+
+
+def test_the_merge_takes_an_ais_new_test_only_from_the_simple_chain():
+    f = {"filename": "tests/test_ai_x.py", "status": "added", "changes": 5}
+    assert merge.ai_added_test(f, [_commit(SIMPLE, ["tests/test_ai_x.py"])])
+    assert not merge.ai_added_test(f, [_commit("autofix: attempt 1\n\nAuthor: Groq\n", ["tests/test_ai_x.py"])])
+    assert not merge.ai_added_test(dict(f, status="modified"), [_commit(SIMPLE, ["tests/test_ai_x.py"])])
+    assert not merge.ai_added_test(dict(f, filename="tests/test_x.py"), [_commit(SIMPLE, ["tests/test_x.py"])])

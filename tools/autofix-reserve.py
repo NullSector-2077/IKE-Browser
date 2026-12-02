@@ -152,7 +152,9 @@ SIMPLE_RULES = (
     "scriptlets and icons) is never edited: adapt I.K.E.'s own code to it. Any other file of I.K.E.'s code may "
     "change. Keep the change small and to the point of the error. Whatever you change, add nothing dangerous: "
     "nothing new that reaches the network, the system, files or other code, no new address or host, no weak "
-    "randomness, no entry taken out of a protection table (checked).\n")
+    "randomness, no entry taken out of a protection table (checked). You may also add ONE new test, never change "
+    "an existing one: an edit {\"file\": \"tests/test_ai_<name>.py\", \"create\": \"the whole new file\"}, "
+    "a pytest test that fails without your fix and passes with it (checked; at most 120 lines).\n")
 
 
 @functools.lru_cache(maxsize=1)
@@ -777,6 +779,15 @@ def apply_edits(workdir, edits, shown, allow_adblock=False, security=False, list
         if not isinstance(e, dict):
             raise ValueError("an edit is not an object")
         path, find, repl = e.get("file"), e.get("find"), e.get("replace")
+        if SIMPLE["on"] and isinstance(path, str) and isinstance(e.get("create"), str):
+            # AUTOMAT's rule 4: one new test of the AI's (tools/automat-rules.py ADDED_TEST), never a changed one
+            path = path.strip()
+            if not _simple().ADDED_TEST.match(path) or (workdir / path).exists() or path in new \
+                    or any(_simple().ADDED_TEST.match(x) for x in new):
+                raise ValueError("%s: only one new test tests/test_ai_<name>.py may be created, never an existing "
+                                 "file" % path)
+            new[path] = e["create"] if e["create"].endswith("\n") else e["create"] + "\n"
+            continue
         if not all(isinstance(x, str) for x in (path, find, repl)) or not find:
             raise ValueError("an edit lacks file, find or replace")
         path = path.strip()
@@ -823,6 +834,8 @@ def apply_edits(workdir, edits, shown, allow_adblock=False, security=False, list
         new[path] = current[:start] + repl + current[end:]
     for path, text in new.items():
         (workdir / path).write_text(text, "utf-8")
+        if SIMPLE["on"] and _simple().ADDED_TEST.match(path):
+            _git(workdir, "add", "-N", "--", path)        # a new file: in the diff the checks and the patch read
     return sorted(new)
 
 
@@ -996,7 +1009,12 @@ def diff_of(workdir):
 
 
 def undo(workdir, files):
-    _git(workdir, "checkout", "-q", "--", *files)
+    tracked = [f for f in files if _git(workdir, "cat-file", "-e", "HEAD:" + f).returncode == 0]
+    for f in set(files) - set(tracked):                 # an AI's new test: taken away
+        _git(workdir, "rm", "-q", "--cached", "-f", "--", f)
+        (Path(workdir) / f).unlink(missing_ok=True)
+    if tracked:
+        _git(workdir, "checkout", "-q", "--", *tracked)
 
 
 def checked(workdir, checker, related, allow_adblock, security=False, lists=False, builder=""):
