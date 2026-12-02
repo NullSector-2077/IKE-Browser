@@ -274,6 +274,51 @@
     "summary": "_(Una riserva (OpenRouter / openrouter/free) ha preparato una correzione.)_"
    }
   ],
+  "automation/bench/qt-b1@e6f74d655822e387": [
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "merged into main",
+    "files": [
+     "ike/repair.py",
+     "ike/window.py"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "merged",
+    "ph": "efcc0e1c0c646c4a",
+    "provider": "Antigravity",
+    "sig": "e6f74d655822e387",
+    "summary": "Aggiornato l'accesso a ReloadAndBypassCache in ReloadBypassingCache per garantire la compatibilit\u00e0 con PyQt6 7.0 e Qt 7.0. _(Una riserva (Antigravity / gemini-3.5-flash-lite) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "tests-today: with today's release (Arch Linux runs it): assert 'error' not in {'error': 'Traceback (most recent call last):\\n File \"/home/runner/work/_temp/copy/tests/harness.py\", line 43, in _st...ributeError: type object 'WebAction' has no attribute 'ReloadBypassingCache'. Did you mean: 'ReloadAn",
+    "files": [
+     "ike/repair.py"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "tests-failed",
+    "ph": "5c783a380a939264",
+    "provider": "Groq",
+    "sig": "e6f74d655822e387",
+    "summary": "Il test falliva perch\u00e9 QWebEnginePage.WebAction non ha pi\u00f9 l'attributo ReloadAndBypassCache nella nuova versione di PyQt6. \u00c8 stato aggiornato il codice per usare il nuovo nome ReloadBypassingCache. Ora il reload della pagina funziona correttamente. _(Una riserva (Groq / openai/gp"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "tests-today: with today's release (Arch Linux runs it): assert 'error' not in {'error': 'Traceback (most recent call last):\\n File \"/home/runner/work/_temp/copy/tests/harness.py\", line 43, in _st...ributeError: type object 'WebAction' has no attribute 'ReloadBypassingCache'. Did you mean: 'ReloadAn",
+    "files": [
+     "ike/repair.py"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "tests-failed",
+    "ph": "5c783a380a939264",
+    "provider": "Z.AI",
+    "sig": "e6f74d655822e387",
+    "summary": "Il test fallisce perch\u00e9 PyQt6 7.0 ha rinominato ReloadAndBypassCache in ReloadBypassingCache. Ho aggiornato il codice in repair.py per usare il nuovo nome. _(Una riserva (Z.AI / glm-4.7-flash) ha preparato una correzione.)_"
+   }
+  ],
   "automation/bench/real-bookmarks-bar@8e7684314e782db6": [
    {
     "attempt": 0,
@@ -1956,6 +2001,13 @@
    "date": "2026-12-02",
    "n": 0,
    "sig": "fa25f8b462acfbbc",
+   "since": "2026-12-02"
+  },
+  "automation/bench/qt-b1": {
+   "at": "2026-12-02T22:57:43Z",
+   "date": "2026-12-02",
+   "n": 2,
+   "sig": "e6f74d655822e387",
    "since": "2026-12-02"
   },
   "automation/bench/real-bookmarks-bar": {
