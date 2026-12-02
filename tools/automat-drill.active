@@ -1,0 +1,9 @@
+{
+  "scenario": "python",
+  "candidate": "drill-python",
+  "drill": "python-202612020307",
+  "started": "2026-12-02T03:07:14+00:00",
+  "main": "9c0bdc3d8dcbdf8f1214de79e16d4e0bbd26931e",
+  "hours": 48,
+  "what": "AUTOMAT drill: an exercise, never merged into main and never shipped (tools/automat-drill.py)"
+}
