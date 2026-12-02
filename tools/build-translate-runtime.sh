@@ -20,6 +20,7 @@ CT2_VERSION=4.9.1
 CT2_COMMIT=88e735ac42a2a97c7c10daec4e7ce9db49edf562
 ONEDNN_VERSION=3.1.1          # the version CTranslate2's own wheels are built with
 SPM_VERSION=0.2.3
+PLATFORM=manylinux_2_39_x86_64  # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer
 declare -A SPM_SHA256=(
   [cp314]=22dce81a65b8a1819eef9fef4970d6581ea0cbde7f58fbbbb42521535eba15e2
   [cp315]=016218e381da4c492323f2d7959012338795a2fb2dfccf14a2bc421c1b040612
@@ -48,16 +49,19 @@ cmake -S "$work/ct2" -B "$work/ct2-build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_CXX_FLAGS="-msse4.1" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \
   -DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF
 cmake --build "$work/ct2-build" -j "$jobs" --target install
+strip --strip-unneeded "$work"/prefix/lib/libctranslate2.so.*.*.*
 
 for python in "$@"; do
   tag=$("$python" -c 'import sys; print("cp%d%d" % sys.version_info[:2])')
   [ -n "${SPM_SHA256[$tag]:-}" ] || { echo "no SentencePiece hash for $tag" >&2; exit 1; }
   env=$work/venv-$tag
   "$python" -m venv "$env"
-  "$env/bin/pip" install -q pybind11 setuptools wheel auditwheel patchelf
+  "$env/bin/pip" install -q "pybind11==2.13.6" setuptools wheel auditwheel patchelf
   rm -rf "$work/ct2/python/build"
-  (cd "$work/ct2/python" && CTRANSLATE2_ROOT="$work/prefix" "$env/bin/pip" wheel -q --no-deps -w "$work/raw-$tag" .)
-  LD_LIBRARY_PATH="$work/prefix/lib" "$env/bin/auditwheel" repair -q --plat "manylinux_2_35_x86_64" \
+  (cd "$work/ct2/python" && CTRANSLATE2_ROOT="$work/prefix" "$env/bin/pip" wheel -q --no-deps \
+    --no-build-isolation -w "$work/raw-$tag" .)
+  # the libraries it needs (CTranslate2's, GCC's OpenMP) copied next to it, found through its RPATH
+  PATH="$env/bin:$PATH" LD_LIBRARY_PATH="$work/prefix/lib" auditwheel repair --plat "$PLATFORM" \
     -w "$work/fixed-$tag" "$work"/raw-$tag/ctranslate2-*.whl
   "$env/bin/pip" download -q --no-deps --only-binary=:all: -d "$work/spm-$tag" "sentencepiece==$SPM_VERSION"
   spm=$(ls "$work"/spm-$tag/sentencepiece-*.whl)

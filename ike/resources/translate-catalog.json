@@ -2,13 +2,13 @@
  "version": 1,
  "runtime": {
   "cp314": {
-   "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/ike-translate-runtime-4.9.1-cp314.zip",
+   "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/ike-translate-runtime-4.9.1-cp314.zip",
    "sha256": "4488f9f30baa27c05c834cf7871cfbb7f011ac757cdc592f606e51695b37c61d",
    "size": 11102605,
    "licence": "CTranslate2 4.9.1 (MIT), oneDNN 3.1.1 (Apache-2.0), SentencePiece 0.2.3 (Apache-2.0), GCC's libgomp (GPL-3.0 with the GCC Runtime Library Exception)"
   },
   "cp315": {
-   "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/ike-translate-runtime-4.9.1-cp315.zip",
+   "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/ike-translate-runtime-4.9.1-cp315.zip",
    "sha256": "e437111b7ad1ef8110bac7124905943f24fb87736794d0801c8d8e4cdc39cc63",
    "size": 11103238,
    "licence": "CTranslate2 4.9.1 (MIT), oneDNN 3.1.1 (Apache-2.0), SentencePiece 0.2.3 (Apache-2.0), GCC's libgomp (GPL-3.0 with the GCC Runtime Library Exception)"
@@ -23,37 +23,37 @@
    "files": [
     {
      "name": "LICENSE",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/ar-en-tiny-1.LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/ar-en-tiny-1.LICENSE",
      "sha256": "e9fc874fc09801b9acf3411ba72394098473704d832d713404b6c4861a086318",
      "size": 11607
     },
     {
      "name": "README.md",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/ar-en-tiny-1.README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/ar-en-tiny-1.README.md",
      "sha256": "6d7c7423a2c081835890489ed463befc5935280dfb8a6cb511b39e83952a71e1",
      "size": 2184
     },
     {
      "name": "config.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/ar-en-tiny-1.config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/ar-en-tiny-1.config.json",
      "sha256": "152eb448f1020eb55f90971d7b95f61896abee8415d555ca51ae7897ac0a0e68",
      "size": 221
     },
     {
      "name": "model.bin",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/ar-en-tiny-1.model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/ar-en-tiny-1.model.bin",
      "sha256": "6cb4d0a1bf4a84e98590d6d8689e82777b870148a6e2517bec13bd8dbbaf96a2",
      "size": 19700793
     },
     {
      "name": "shared_vocabulary.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/ar-en-tiny-1.shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/ar-en-tiny-1.shared_vocabulary.json",
      "sha256": "4bb2c880747f456835bb2eac0865204477c71068f2d5fa783433eb18125b3884",
      "size": 983473
     },
     {
      "name": "vocab.spm",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/ar-en-tiny-1.vocab.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/ar-en-tiny-1.vocab.spm",
      "sha256": "a332c963a3670b24bd3486632f5e9d3f9fa9b447556a8c944180f58e786f6a73",
      "size": 873174
     }
@@ -70,37 +70,37 @@
    "files": [
     {
      "name": "LICENSE",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/ca-en-tiny-1.LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/ca-en-tiny-1.LICENSE",
      "sha256": "e9fc874fc09801b9acf3411ba72394098473704d832d713404b6c4861a086318",
      "size": 11607
     },
     {
      "name": "README.md",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/ca-en-tiny-1.README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/ca-en-tiny-1.README.md",
      "sha256": "f903352ce622f8e1bf5abb3970a0d48fea1e789e9b6cc20be13fd4fa4cab8c39",
      "size": 2133
     },
     {
      "name": "config.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/ca-en-tiny-1.config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/ca-en-tiny-1.config.json",
      "sha256": "152eb448f1020eb55f90971d7b95f61896abee8415d555ca51ae7897ac0a0e68",
      "size": 221
     },
     {
      "name": "model.bin",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/ca-en-tiny-1.model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/ca-en-tiny-1.model.bin",
      "sha256": "4dfb438d8554eda422df27813573436ae592337d8c3e9209c931d04b67b346ed",
      "size": 19700793
     },
     {
      "name": "shared_vocabulary.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/ca-en-tiny-1.shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/ca-en-tiny-1.shared_vocabulary.json",
      "sha256": "51456714b4cb2574a40624cc38a59532a0c9961b0dc4cd80c202c00aa0f540bb",
      "size": 571895
     },
     {
      "name": "vocab.spm",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/ca-en-tiny-1.vocab.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/ca-en-tiny-1.vocab.spm",
      "sha256": "f39353ef7507738d1766fb4104ca93b316cc816497198c452433e991a1966971",
      "size": 816709
     }
@@ -117,37 +117,37 @@
    "files": [
     {
      "name": "LICENSE",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/de-en-tiny-1.LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/de-en-tiny-1.LICENSE",
      "sha256": "e9fc874fc09801b9acf3411ba72394098473704d832d713404b6c4861a086318",
      "size": 11607
     },
     {
      "name": "README.md",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/de-en-tiny-1.README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/de-en-tiny-1.README.md",
      "sha256": "137eabaf065e348589c9e7eb652d05bae59f30811e3f27ed328deeac1f9fc5b9",
      "size": 2082
     },
     {
      "name": "config.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/de-en-tiny-1.config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/de-en-tiny-1.config.json",
      "sha256": "152eb448f1020eb55f90971d7b95f61896abee8415d555ca51ae7897ac0a0e68",
      "size": 221
     },
     {
      "name": "model.bin",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/de-en-tiny-1.model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/de-en-tiny-1.model.bin",
      "sha256": "a656b4e2f02d772fed08f35c068a3bfcaa823889775fe0908f9ca67ea6fd308b",
      "size": 19700793
     },
     {
      "name": "shared_vocabulary.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/de-en-tiny-1.shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/de-en-tiny-1.shared_vocabulary.json",
      "sha256": "6dd6022f8c3f0cd6504f014b2e7d9d8b435d8c10c52231d8c815d5ba41c066e6",
      "size": 561707
     },
     {
      "name": "vocab.spm",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/de-en-tiny-1.vocab.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/de-en-tiny-1.vocab.spm",
      "sha256": "b0c0d8de2d7f020afbfe2c9bd86c60cafc340b3d0cf45b969ab13313c462e0fb",
      "size": 813654
     }
@@ -164,37 +164,37 @@
    "files": [
     {
      "name": "LICENSE",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/el-en-tiny-1.LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/el-en-tiny-1.LICENSE",
      "sha256": "e9fc874fc09801b9acf3411ba72394098473704d832d713404b6c4861a086318",
      "size": 11607
     },
     {
      "name": "README.md",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/el-en-tiny-1.README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/el-en-tiny-1.README.md",
      "sha256": "ab178c45e83315da3054d506bb89944902df1855380d6d3fb4d71b226204f5e9",
      "size": 2269
     },
     {
      "name": "config.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/el-en-tiny-1.config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/el-en-tiny-1.config.json",
      "sha256": "152eb448f1020eb55f90971d7b95f61896abee8415d555ca51ae7897ac0a0e68",
      "size": 221
     },
     {
      "name": "model.bin",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/el-en-tiny-1.model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/el-en-tiny-1.model.bin",
      "sha256": "85a25fda264a0d78b6c631caa07b1ba0416b372d76a4cfcb194a02ec5172114f",
      "size": 19700793
     },
     {
      "name": "shared_vocabulary.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/el-en-tiny-1.shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/el-en-tiny-1.shared_vocabulary.json",
      "sha256": "09787c4d51a8982679045fbd9e77b10d96654aed534502b12244c2677760f49a",
      "size": 1157743
     },
     {
      "name": "vocab.spm",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/el-en-tiny-1.vocab.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/el-en-tiny-1.vocab.spm",
      "sha256": "0935c946038cf67e3aa01a137d8ed4d13504ec4066d87083377272a80ec36e1e",
      "size": 930710
     }
@@ -211,37 +211,37 @@
    "files": [
     {
      "name": "LICENSE",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/es-en-tiny-1.LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/es-en-tiny-1.LICENSE",
      "sha256": "e9fc874fc09801b9acf3411ba72394098473704d832d713404b6c4861a086318",
      "size": 11607
     },
     {
      "name": "README.md",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/es-en-tiny-1.README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/es-en-tiny-1.README.md",
      "sha256": "306df004a89c313323cfdbc22612d7f7ca143e110426d9f764a66f0cad05252f",
      "size": 2222
     },
     {
      "name": "config.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/es-en-tiny-1.config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/es-en-tiny-1.config.json",
      "sha256": "152eb448f1020eb55f90971d7b95f61896abee8415d555ca51ae7897ac0a0e68",
      "size": 221
     },
     {
      "name": "model.bin",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/es-en-tiny-1.model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/es-en-tiny-1.model.bin",
      "sha256": "2c8470b8535c5d40f50e9d332487b829c83924821944cf8c9c1ba23d02220dff",
      "size": 19700793
     },
     {
      "name": "shared_vocabulary.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/es-en-tiny-1.shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/es-en-tiny-1.shared_vocabulary.json",
      "sha256": "4413f5aa208f6dee546dcb575b20a1322cf772f96a58d1d0064ef2109d80b9be",
      "size": 575701
     },
     {
      "name": "vocab.spm",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/es-en-tiny-1.vocab.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/es-en-tiny-1.vocab.spm",
      "sha256": "a40ad94d67f431248d5dec9c7f0ded19efce671568ff07c959ee58ca50590265",
      "size": 819359
     }
@@ -258,37 +258,37 @@
    "files": [
     {
      "name": "LICENSE",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/fr-en-tiny-1.LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/fr-en-tiny-1.LICENSE",
      "sha256": "e9fc874fc09801b9acf3411ba72394098473704d832d713404b6c4861a086318",
      "size": 11607
     },
     {
      "name": "README.md",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/fr-en-tiny-1.README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/fr-en-tiny-1.README.md",
      "sha256": "ba1a71c66361456e78ade180ad0ddc0a93c62dfe8257cd711c456d1847a471a7",
      "size": 2174
     },
     {
      "name": "config.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/fr-en-tiny-1.config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/fr-en-tiny-1.config.json",
      "sha256": "152eb448f1020eb55f90971d7b95f61896abee8415d555ca51ae7897ac0a0e68",
      "size": 221
     },
     {
      "name": "model.bin",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/fr-en-tiny-1.model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/fr-en-tiny-1.model.bin",
      "sha256": "11fdf63eb3f8bd734187a4f58c3e9a01d1e727be60e6a86e8fd0563b2fbc6158",
      "size": 19700793
     },
     {
      "name": "shared_vocabulary.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/fr-en-tiny-1.shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/fr-en-tiny-1.shared_vocabulary.json",
      "sha256": "ba42f332abe0ca85dc6d1c4397e367f18499a37e55deddc487fb103c2d07aace",
      "size": 579835
     },
     {
      "name": "vocab.spm",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/fr-en-tiny-1.vocab.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/fr-en-tiny-1.vocab.spm",
      "sha256": "878ba36f64bf4025f296526ce725521839008fb5b69566b10e859e8617601421",
      "size": 817787
     }
@@ -305,37 +305,37 @@
    "files": [
     {
      "name": "LICENSE",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/it-en-tiny-1.LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/it-en-tiny-1.LICENSE",
      "sha256": "e9fc874fc09801b9acf3411ba72394098473704d832d713404b6c4861a086318",
      "size": 11607
     },
     {
      "name": "README.md",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/it-en-tiny-1.README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/it-en-tiny-1.README.md",
      "sha256": "d0be1725109c6299774dd90451b2f4a67c7b383d7c84482376f8dd55ad096635",
      "size": 1850
     },
     {
      "name": "config.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/it-en-tiny-1.config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/it-en-tiny-1.config.json",
      "sha256": "152eb448f1020eb55f90971d7b95f61896abee8415d555ca51ae7897ac0a0e68",
      "size": 221
     },
     {
      "name": "model.bin",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/it-en-tiny-1.model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/it-en-tiny-1.model.bin",
      "sha256": "7d7bb06bb08c46088535e281d35addcd2319b2e32155426f297737d8f699bdf9",
      "size": 19700793
     },
     {
      "name": "shared_vocabulary.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/it-en-tiny-1.shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/it-en-tiny-1.shared_vocabulary.json",
      "sha256": "a91298680e8208149ed6f3be0b9a36cb2b3d7ae518c734fae1e88d78073d09fc",
      "size": 562725
     },
     {
      "name": "vocab.spm",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/it-en-tiny-1.vocab.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/it-en-tiny-1.vocab.spm",
      "sha256": "41026f577bfdf1b448d1383910a7878eee9b202202c972f8f13d7a8c4d1352d7",
      "size": 817363
     }
@@ -352,37 +352,37 @@
    "files": [
     {
      "name": "LICENSE",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/nl-en-tiny-1.LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/nl-en-tiny-1.LICENSE",
      "sha256": "e9fc874fc09801b9acf3411ba72394098473704d832d713404b6c4861a086318",
      "size": 11607
     },
     {
      "name": "README.md",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/nl-en-tiny-1.README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/nl-en-tiny-1.README.md",
      "sha256": "955d0ab3b33b51437b781b2f190e8f4e746f4a270e368689fa93023bacfbef9c",
      "size": 2107
     },
     {
      "name": "config.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/nl-en-tiny-1.config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/nl-en-tiny-1.config.json",
      "sha256": "152eb448f1020eb55f90971d7b95f61896abee8415d555ca51ae7897ac0a0e68",
      "size": 221
     },
     {
      "name": "model.bin",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/nl-en-tiny-1.model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/nl-en-tiny-1.model.bin",
      "sha256": "b22bac1242e50aa8bf055551f812fea8897f9109fbd294c6bcf276baeaff669c",
      "size": 19700793
     },
     {
      "name": "shared_vocabulary.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/nl-en-tiny-1.shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/nl-en-tiny-1.shared_vocabulary.json",
      "sha256": "e9da5059f595a8c9e879f73c22733a79e57f6e7cab4b139c941562b0516f442f",
      "size": 552417
     },
     {
      "name": "vocab.spm",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/nl-en-tiny-1.vocab.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/nl-en-tiny-1.vocab.spm",
      "sha256": "9d0fb485b5d5fa554d8c30192a6a94ad729ed4bbfa3ff820b55eeec4e8ca8855",
      "size": 810940
     }
@@ -399,37 +399,37 @@
    "files": [
     {
      "name": "LICENSE",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/ru-en-tiny-1.LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/ru-en-tiny-1.LICENSE",
      "sha256": "e9fc874fc09801b9acf3411ba72394098473704d832d713404b6c4861a086318",
      "size": 11607
     },
     {
      "name": "README.md",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/ru-en-tiny-1.README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/ru-en-tiny-1.README.md",
      "sha256": "fc644025e5eb203b726ec1029f4c3600caf16ffca101dbae4e693501e2e3d735",
      "size": 2270
     },
     {
      "name": "config.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/ru-en-tiny-1.config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/ru-en-tiny-1.config.json",
      "sha256": "152eb448f1020eb55f90971d7b95f61896abee8415d555ca51ae7897ac0a0e68",
      "size": 221
     },
     {
      "name": "model.bin",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/ru-en-tiny-1.model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/ru-en-tiny-1.model.bin",
      "sha256": "ec77157ae7d378fdb798cd1a1d4fc0c8365ab1321ffd8682079151a31a4c1b54",
      "size": 19700793
     },
     {
      "name": "shared_vocabulary.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/ru-en-tiny-1.shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/ru-en-tiny-1.shared_vocabulary.json",
      "sha256": "8b23c9c9c09c6b3a3b9fde7073990f705d5b94a8ae36e5b6409ccb0da571b4d3",
      "size": 1242786
     },
     {
      "name": "vocab.spm",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/ru-en-tiny-1.vocab.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/ru-en-tiny-1.vocab.spm",
      "sha256": "e684e7edf0c2a134665ac393e09e342175c7f909549e7aa0cbf0ad27390729f1",
      "size": 956176
     }
@@ -446,37 +446,37 @@
    "files": [
     {
      "name": "LICENSE",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/tr-en-tiny-1.LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/tr-en-tiny-1.LICENSE",
      "sha256": "e9fc874fc09801b9acf3411ba72394098473704d832d713404b6c4861a086318",
      "size": 11607
     },
     {
      "name": "README.md",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/tr-en-tiny-1.README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/tr-en-tiny-1.README.md",
      "sha256": "70a9954e8bca746a85bbae2c5485e8eb749bb8540b0eedd69966e0972ee6d803",
      "size": 2193
     },
     {
      "name": "config.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/tr-en-tiny-1.config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/tr-en-tiny-1.config.json",
      "sha256": "152eb448f1020eb55f90971d7b95f61896abee8415d555ca51ae7897ac0a0e68",
      "size": 221
     },
     {
      "name": "model.bin",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/tr-en-tiny-1.model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/tr-en-tiny-1.model.bin",
      "sha256": "6cbf0555ba4a6648ef2758da993fd08be8026ccd78e37dc562862cb93af0f53f",
      "size": 19700793
     },
     {
      "name": "shared_vocabulary.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/tr-en-tiny-1.shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/tr-en-tiny-1.shared_vocabulary.json",
      "sha256": "46f92c739e271b5cd6235743947ed65fcd8681696d9b4b6c605cecbcd0606054",
      "size": 632473
     },
     {
      "name": "vocab.spm",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/tr-en-tiny-1.vocab.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/tr-en-tiny-1.vocab.spm",
      "sha256": "514637f7fbe60aaf50758d3b57dae3a57ed683bd30b6996c719a7c1b8c813641",
      "size": 828303
     }
@@ -493,37 +493,37 @@
    "files": [
     {
      "name": "LICENSE",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/zh-en-tiny-1.LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/zh-en-tiny-1.LICENSE",
      "sha256": "e9fc874fc09801b9acf3411ba72394098473704d832d713404b6c4861a086318",
      "size": 11607
     },
     {
      "name": "README.md",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/zh-en-tiny-1.README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/zh-en-tiny-1.README.md",
      "sha256": "682e703b97f590777420c4ce2c0f11bd42e15139fbeb933ce077506681f36950",
      "size": 2019
     },
     {
      "name": "config.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/zh-en-tiny-1.config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/zh-en-tiny-1.config.json",
      "sha256": "152eb448f1020eb55f90971d7b95f61896abee8415d555ca51ae7897ac0a0e68",
      "size": 221
     },
     {
      "name": "model.bin",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/zh-en-tiny-1.model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/zh-en-tiny-1.model.bin",
      "sha256": "0520055b829bc43c228383a83b154e87fdfee5e7d5ed6e35e57553c3862eeb74",
      "size": 19700793
     },
     {
      "name": "shared_vocabulary.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/zh-en-tiny-1.shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/zh-en-tiny-1.shared_vocabulary.json",
      "sha256": "193c7472e8ee430bce8fd50dce0fa3560a038463e595f70338583a91d9621a07",
      "size": 563448
     },
     {
      "name": "vocab.spm",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/zh-en-tiny-1.vocab.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/zh-en-tiny-1.vocab.spm",
      "sha256": "e5528a5c3685d08f8868902d31febeb763eea8519f9997f43b05964b02554640",
      "size": 755175
     }
@@ -540,37 +540,37 @@
    "files": [
     {
      "name": "LICENSE",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-ca-tiny-1.LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-ca-tiny-1.LICENSE",
      "sha256": "e9fc874fc09801b9acf3411ba72394098473704d832d713404b6c4861a086318",
      "size": 11607
     },
     {
      "name": "README.md",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-ca-tiny-1.README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-ca-tiny-1.README.md",
      "sha256": "fc352e2b007b8a3653d3333ae44f92c8af470fa824aaa5fc393e9d92afe9d3cb",
      "size": 2146
     },
     {
      "name": "config.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-ca-tiny-1.config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-ca-tiny-1.config.json",
      "sha256": "152eb448f1020eb55f90971d7b95f61896abee8415d555ca51ae7897ac0a0e68",
      "size": 221
     },
     {
      "name": "model.bin",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-ca-tiny-1.model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-ca-tiny-1.model.bin",
      "sha256": "63af0ebffe15bdf1fcf9ef84a12365e9c42f9b7bd42684b0f4daac7a0f73fb23",
      "size": 19700793
     },
     {
      "name": "shared_vocabulary.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-ca-tiny-1.shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-ca-tiny-1.shared_vocabulary.json",
      "sha256": "810d4c5c45ba016aecd45d7b8fe0568baea7ca05fa570f7653348e33d667380a",
      "size": 571792
     },
     {
      "name": "vocab.spm",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-ca-tiny-1.vocab.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-ca-tiny-1.vocab.spm",
      "sha256": "246dea757ffcf029535aa268d171f17ea937dfd939d3b3a4dd899088845a5e19",
      "size": 816635
     }
@@ -587,37 +587,37 @@
    "files": [
     {
      "name": "LICENSE",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-de-tiny-1.LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-de-tiny-1.LICENSE",
      "sha256": "e9fc874fc09801b9acf3411ba72394098473704d832d713404b6c4861a086318",
      "size": 11607
     },
     {
      "name": "README.md",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-de-tiny-1.README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-de-tiny-1.README.md",
      "sha256": "85bd54546adada5ad025a96ccefbc31c307b7012d9966b0b3f09b2c440d02068",
      "size": 2076
     },
     {
      "name": "config.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-de-tiny-1.config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-de-tiny-1.config.json",
      "sha256": "152eb448f1020eb55f90971d7b95f61896abee8415d555ca51ae7897ac0a0e68",
      "size": 221
     },
     {
      "name": "model.bin",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-de-tiny-1.model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-de-tiny-1.model.bin",
      "sha256": "98f71046dad3daff58e102ea1f2cf30217975a4d00282e2e3e22c613a6474b96",
      "size": 19700793
     },
     {
      "name": "shared_vocabulary.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-de-tiny-1.shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-de-tiny-1.shared_vocabulary.json",
      "sha256": "6cb6d8add19260809bfef6fdd9a888fd06850fafb32ae061a2291a5fe48235ca",
      "size": 561307
     },
     {
      "name": "vocab.spm",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-de-tiny-1.vocab.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-de-tiny-1.vocab.spm",
      "sha256": "84ce38d6b0dca4b60e3d3e098e68995220837e4c92a661dca0afb065fc8f732b",
      "size": 813372
     }
@@ -634,37 +634,37 @@
    "files": [
     {
      "name": "LICENSE",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-el-tiny-1.LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-el-tiny-1.LICENSE",
      "sha256": "e9fc874fc09801b9acf3411ba72394098473704d832d713404b6c4861a086318",
      "size": 11607
     },
     {
      "name": "README.md",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-el-tiny-1.README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-el-tiny-1.README.md",
      "sha256": "f730e44e9a4c0de45b427d8f5d1683254eba041934973b6661588c5f380aa79f",
      "size": 2202
     },
     {
      "name": "config.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-el-tiny-1.config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-el-tiny-1.config.json",
      "sha256": "152eb448f1020eb55f90971d7b95f61896abee8415d555ca51ae7897ac0a0e68",
      "size": 221
     },
     {
      "name": "model.bin",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-el-tiny-1.model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-el-tiny-1.model.bin",
      "sha256": "a1a3033fee345fe79b23757f7b87744fc56ffccdfef81d925b3632e28d9b5081",
      "size": 19700793
     },
     {
      "name": "shared_vocabulary.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-el-tiny-1.shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-el-tiny-1.shared_vocabulary.json",
      "sha256": "69468029111a7d0ff6ed69f860ba9faf1ba31c591dfdd8e378f06810b7d64fd5",
      "size": 1158669
     },
     {
      "name": "vocab.spm",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-el-tiny-1.vocab.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-el-tiny-1.vocab.spm",
      "sha256": "ce0e8cad569b972cc64b3695689cd769bd18653e08831769679f78d4b8d035ff",
      "size": 931038
     }
@@ -681,37 +681,37 @@
    "files": [
     {
      "name": "LICENSE",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-es-tiny-1.LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-es-tiny-1.LICENSE",
      "sha256": "e9fc874fc09801b9acf3411ba72394098473704d832d713404b6c4861a086318",
      "size": 11607
     },
     {
      "name": "README.md",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-es-tiny-1.README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-es-tiny-1.README.md",
      "sha256": "88936524bb9f46dafe5d28d5a11815e309fd84d1136b2955485f5bea369ad3d9",
      "size": 2205
     },
     {
      "name": "config.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-es-tiny-1.config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-es-tiny-1.config.json",
      "sha256": "152eb448f1020eb55f90971d7b95f61896abee8415d555ca51ae7897ac0a0e68",
      "size": 221
     },
     {
      "name": "model.bin",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-es-tiny-1.model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-es-tiny-1.model.bin",
      "sha256": "89bc03c523637f0d257ecccb387dbb316fad2fa8df65ac3a741519fffcb02ecd",
      "size": 19700793
     },
     {
      "name": "shared_vocabulary.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-es-tiny-1.shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-es-tiny-1.shared_vocabulary.json",
      "sha256": "1e14909bcdd2fead75cd7a3ed6f836317365930e2cfe40eae6816ed2fe3525c0",
      "size": 576088
     },
     {
      "name": "vocab.spm",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-es-tiny-1.vocab.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-es-tiny-1.vocab.spm",
      "sha256": "a8aac80a036107c9c0b1e670f24045d869e39cec21c15936c4670d30676810d6",
      "size": 819637
     }
@@ -728,37 +728,37 @@
    "files": [
     {
      "name": "LICENSE",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-fr-tiny-1.LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-fr-tiny-1.LICENSE",
      "sha256": "e9fc874fc09801b9acf3411ba72394098473704d832d713404b6c4861a086318",
      "size": 11607
     },
     {
      "name": "README.md",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-fr-tiny-1.README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-fr-tiny-1.README.md",
      "sha256": "6beb53dfc562f800ff264d8d6e353fe524630a634d4a4ed462f9797ee493ee4e",
      "size": 2087
     },
     {
      "name": "config.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-fr-tiny-1.config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-fr-tiny-1.config.json",
      "sha256": "152eb448f1020eb55f90971d7b95f61896abee8415d555ca51ae7897ac0a0e68",
      "size": 221
     },
     {
      "name": "model.bin",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-fr-tiny-1.model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-fr-tiny-1.model.bin",
      "sha256": "9ff3bc1ad84f0a80dfe6ca4edf7be5d986cd2285f52e64f0f0e44d04bc800f58",
      "size": 19700793
     },
     {
      "name": "shared_vocabulary.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-fr-tiny-1.shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-fr-tiny-1.shared_vocabulary.json",
      "sha256": "628b90a2fbc1dcd65a0f02faba7ccce98008e8512a58fff6b8e7c3a7cd3e615b",
      "size": 579560
     },
     {
      "name": "vocab.spm",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-fr-tiny-1.vocab.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-fr-tiny-1.vocab.spm",
      "sha256": "fe73acaf706d8f09cc32f9de0096ca59ab6bfe2ac4597705d1781233c51193fe",
      "size": 817703
     }
@@ -775,37 +775,37 @@
    "files": [
     {
      "name": "LICENSE",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-it-tiny-1.LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-it-tiny-1.LICENSE",
      "sha256": "e9fc874fc09801b9acf3411ba72394098473704d832d713404b6c4861a086318",
      "size": 11607
     },
     {
      "name": "README.md",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-it-tiny-1.README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-it-tiny-1.README.md",
      "sha256": "a977cd5174a6931123c61414e210a5af0cce403f5241998e3037f239d213afa9",
      "size": 2259
     },
     {
      "name": "config.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-it-tiny-1.config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-it-tiny-1.config.json",
      "sha256": "152eb448f1020eb55f90971d7b95f61896abee8415d555ca51ae7897ac0a0e68",
      "size": 221
     },
     {
      "name": "model.bin",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-it-tiny-1.model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-it-tiny-1.model.bin",
      "sha256": "3698c9d5bad41cd130bcc5e342d6ad16f0e9f9e2a8dc099e9b782464e0d705cb",
      "size": 19700793
     },
     {
      "name": "shared_vocabulary.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-it-tiny-1.shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-it-tiny-1.shared_vocabulary.json",
      "sha256": "d48aa7a3b4d9537669e3b1c01384046cc744b656bcc15fe0ad95f1a1505cc45d",
      "size": 562257
     },
     {
      "name": "vocab.spm",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-it-tiny-1.vocab.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-it-tiny-1.vocab.spm",
      "sha256": "f56349a46f0f0ebcc0721d6bf966fa2ba130fe748ecf382172665544d6bd33e2",
      "size": 817016
     }
@@ -822,37 +822,37 @@
    "files": [
     {
      "name": "LICENSE",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-nl-tiny-1.LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-nl-tiny-1.LICENSE",
      "sha256": "e9fc874fc09801b9acf3411ba72394098473704d832d713404b6c4861a086318",
      "size": 11607
     },
     {
      "name": "README.md",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-nl-tiny-1.README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-nl-tiny-1.README.md",
      "sha256": "cc4786e90c9d3b090cb6de483c8106bf22cc4ddc1fb76263a1edd6d516cf8852",
      "size": 2258
     },
     {
      "name": "config.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-nl-tiny-1.config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-nl-tiny-1.config.json",
      "sha256": "152eb448f1020eb55f90971d7b95f61896abee8415d555ca51ae7897ac0a0e68",
      "size": 221
     },
     {
      "name": "model.bin",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-nl-tiny-1.model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-nl-tiny-1.model.bin",
      "sha256": "067d604ac8b2415e47eda621a2d5a274a0880115a9ebbb2268a85afb7805c59c",
      "size": 19700793
     },
     {
      "name": "shared_vocabulary.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-nl-tiny-1.shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-nl-tiny-1.shared_vocabulary.json",
      "sha256": "f3d0e55ddcc966668e9274d3254728f20e6624f39ec7b51bc7abd54f1b7c23e7",
      "size": 551618
     },
     {
      "name": "vocab.spm",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-nl-tiny-1.vocab.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-nl-tiny-1.vocab.spm",
      "sha256": "e51e6327c73f871fe120025595215a03a68b58cde757ea510da9558acf79e07f",
      "size": 810466
     }
@@ -869,37 +869,37 @@
    "files": [
     {
      "name": "LICENSE",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-ru-tiny-1.LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-ru-tiny-1.LICENSE",
      "sha256": "e9fc874fc09801b9acf3411ba72394098473704d832d713404b6c4861a086318",
      "size": 11607
     },
     {
      "name": "README.md",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-ru-tiny-1.README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-ru-tiny-1.README.md",
      "sha256": "23f8b7264a8ec02c592d0f0e1eb7c231c6118d61b2b91209298f58e08c0c1a90",
      "size": 2073
     },
     {
      "name": "config.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-ru-tiny-1.config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-ru-tiny-1.config.json",
      "sha256": "152eb448f1020eb55f90971d7b95f61896abee8415d555ca51ae7897ac0a0e68",
      "size": 221
     },
     {
      "name": "model.bin",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-ru-tiny-1.model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-ru-tiny-1.model.bin",
      "sha256": "191b8552ead2b7dc67ad144cd792250bbcacd7824d883c5bf1f5a75fa58703c6",
      "size": 19700793
     },
     {
      "name": "shared_vocabulary.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-ru-tiny-1.shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-ru-tiny-1.shared_vocabulary.json",
      "sha256": "d7fdfce7c8bf8abc6df52deadd54333603a7ad03991d7383c9e6554b594000ad",
      "size": 1244676
     },
     {
      "name": "vocab.spm",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-ru-tiny-1.vocab.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-ru-tiny-1.vocab.spm",
      "sha256": "8282335e85cc36ac5ec1cba7ce18399ce948bf72f3c755b1aced54a13b373c02",
      "size": 956510
     }
@@ -916,37 +916,37 @@
    "files": [
     {
      "name": "LICENSE",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-tr-tiny-1.LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-tr-tiny-1.LICENSE",
      "sha256": "e9fc874fc09801b9acf3411ba72394098473704d832d713404b6c4861a086318",
      "size": 11607
     },
     {
      "name": "README.md",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-tr-tiny-1.README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-tr-tiny-1.README.md",
      "sha256": "51956071b4b479f7743dca8395e42e0b335beb4b8e3ed661014e0faa9f21b55c",
      "size": 2187
     },
     {
      "name": "config.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-tr-tiny-1.config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-tr-tiny-1.config.json",
      "sha256": "152eb448f1020eb55f90971d7b95f61896abee8415d555ca51ae7897ac0a0e68",
      "size": 221
     },
     {
      "name": "model.bin",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-tr-tiny-1.model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-tr-tiny-1.model.bin",
      "sha256": "db5679586deda14d400059252616a12604a3cf0dbf24291c86b15c61382bf44a",
      "size": 19700793
     },
     {
      "name": "shared_vocabulary.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-tr-tiny-1.shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-tr-tiny-1.shared_vocabulary.json",
      "sha256": "81c550653c2c187149a3938edeee47f113faf1af3ecfd17ccdf0281e1a33986c",
      "size": 632468
     },
     {
      "name": "vocab.spm",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/en-tr-tiny-1.vocab.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/en-tr-tiny-1.vocab.spm",
      "sha256": "fe55e84b94d17b424eafba19d1e4815a90b23cd52138b9cdb1072d1b65c9795c",
      "size": 828342
     }
@@ -963,43 +963,43 @@
    "files": [
     {
      "name": "LICENSE",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/de-it-base-1.LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/de-it-base-1.LICENSE",
      "sha256": "e9fc874fc09801b9acf3411ba72394098473704d832d713404b6c4861a086318",
      "size": 11607
     },
     {
      "name": "README.md",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/de-it-base-1.README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/de-it-base-1.README.md",
      "sha256": "c28936e52f9ee17a9a8fd3fdd857bc526e043094da8ae2dd4385eb55daf03579",
      "size": 818
     },
     {
      "name": "config.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/de-it-base-1.config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/de-it-base-1.config.json",
      "sha256": "3e732fbc16f7155d1354f96e746092f95f290d6b0a0cac56e9e4a1dd7ddb13d2",
      "size": 222
     },
     {
      "name": "model.bin",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/de-it-base-1.model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/de-it-base-1.model.bin",
      "sha256": "112f4fdb49f236f2c5bb46506e4c39eeadecb77626e8e2ae20a385bec39b81de",
      "size": 76897955
     },
     {
      "name": "shared_vocabulary.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/de-it-base-1.shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/de-it-base-1.shared_vocabulary.json",
      "sha256": "bf0db231d717999cf89527ad1069029993820065aec7ec1f85d3355e565981ad",
      "size": 1099788
     },
     {
      "name": "source.spm",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/de-it-base-1.source.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/de-it-base-1.source.spm",
      "sha256": "32960f04ff0fdd9c51446dabd675948b92074547cb7275551c2f2595d68b2bb0",
      "size": 829341
     },
     {
      "name": "target.spm",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/de-it-base-1.target.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/de-it-base-1.target.spm",
      "sha256": "96766b8865772f73f02de781eac203a2f5206f2461b4603061ab7c6aa2aa73d7",
      "size": 814042
     }
@@ -1016,43 +1016,43 @@
    "files": [
     {
      "name": "LICENSE",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/es-it-base-1.LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/es-it-base-1.LICENSE",
      "sha256": "e9fc874fc09801b9acf3411ba72394098473704d832d713404b6c4861a086318",
      "size": 11607
     },
     {
      "name": "README.md",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/es-it-base-1.README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/es-it-base-1.README.md",
      "sha256": "6110e00b77bbf86baf788e13180190fa0d6450216edc725448cdfcb4d70d9caf",
      "size": 818
     },
     {
      "name": "config.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/es-it-base-1.config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/es-it-base-1.config.json",
      "sha256": "3e732fbc16f7155d1354f96e746092f95f290d6b0a0cac56e9e4a1dd7ddb13d2",
      "size": 222
     },
     {
      "name": "model.bin",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/es-it-base-1.model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/es-it-base-1.model.bin",
      "sha256": "fde02088bd64c8d182c182d00fdaa1b7e947226abed91bcaca428c852e367fb2",
      "size": 76463235
     },
     {
      "name": "shared_vocabulary.json",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/es-it-base-1.shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/es-it-base-1.shared_vocabulary.json",
      "sha256": "d775e6f33c31f1c8a41e34785240b53f214be9293c7e9e585bf6db81e4792a97",
      "size": 1132274
     },
     {
      "name": "source.spm",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/es-it-base-1.source.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/es-it-base-1.source.spm",
      "sha256": "65513650404974598f0fb0a3156a243c12ad57c38fcc3367c2c6aef7ed4d3865",
      "size": 818750
     },
     {
      "name": "target.spm",
-     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/translate-engine-1/es-it-base-1.target.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/es-it-base-1.target.spm",
      "sha256": "03264679b2a1831b20d3ef2cc946ac99e3acab74ad965d77c637e8253ea30cd3",
      "size": 813114
     }

@@ -3386,6 +3386,14 @@ session where `main` has one is worse.
    test, not every way.
 4. If it raised the version: sign and publish with one command
    ([UPDATES.md](UPDATES.md)).
+5. The files of the I.K.E. Translation Engine (the runtime without Intel MKL
+   and the OPUS-MT models) need nothing more: `translate-engine.yml` builds
+   them and keeps them as its run's artifact (no workflow publishes a
+   release), `ike/resources/translate-catalog.json` names them with their
+   hashes, and `tools/publish.py` takes the run whose catalog is that one,
+   checks every file against it and publishes them with the version that
+   first names them, in the same release. A user downloads only the engine
+   and the models a translation needs, checked against those hashes.
 
 An issue titled "DEVI AIUTARCI CON CHATGPT" (label `automat-help`) asks nothing
 that blocks: AUTOMAT keeps retrying; pasting its message into ChatGPT helps it
