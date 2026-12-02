@@ -321,7 +321,7 @@ def test_the_test_tools_are_pinned_too():
     assert re.search(r"^pytest==\d", req, re.M) and re.search(r"^ruff==\d", req, re.M)
     assert "pytest ruff" not in (ROOT / ".github/actions/ike-test-env/action.yml").read_text()
     autofix = (ROOT / ".github/workflows/autofix.yml").read_text()
-    assert "-q ruff\n" not in autofix and autofix.count("grep -oE '^ruff==[0-9][0-9.]*$'") == 2
+    assert "-q ruff\n" not in autofix and autofix.count("grep -oE '^ruff==[0-9][0-9.]*$'") == 1
     tool = (ROOT / "tools/check-components.py").read_text()
     assert '"pytest", "ruff")' in tool
 
