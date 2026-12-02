@@ -31,10 +31,27 @@ def test_the_failing_tests_come_from_the_failure():
     assert fix.failing("the runner lost its network") == []
 
 
-def test_no_failing_test_or_a_test_that_passes_again_asks_no_ai(tmp_path):
-    (tmp_path / "f.md").write_text("no test named here")
+def test_a_failure_that_names_no_test_is_given_as_its_log_says_it(tmp_path):
+    """2026-12-02 (the owner: "nothing must stay behind"): a build, a compiler or a builder that refused a new
+    upstream version names no failing test; the AIs get its log, the quick checks judge their answers, then the
+    whole run on the branch."""
+    (tmp_path / "f.md").write_text("The build failed\n\nerror[E0425]: cannot find value `x` in this scope\n"
+                                   "  --> ike-adblock/src/lib.rs:12:5\n")
     out = fix.prepare(tmp_path, tmp_path / "f.md", "automation/update/x", {"attempts": {}, "solved": {}})
-    assert not out["ok"] and not out["flaky"] and "no failing test" in out["why"]
+    assert out["untested"] and not out["flaky"] and out["tests"] == []
+    auto = tmp_path / ".autofix"
+    assert "cannot find value" in (auto / "failure.md").read_text()
+    assert (auto / "tests.txt").read_text() == ""
+
+
+def test_an_answer_to_a_failure_with_no_test_is_published_only_when_nothing_better_came(tmp_path):
+    for name, verdict in (("Groq", "untested"), ("Z.AI", "progress")):
+        (tmp_path / ("verdict-" + name)).mkdir()
+        (tmp_path / ("verdict-" + name) / "verdict.json").write_text(json.dumps({"verdict": verdict}))
+    assert fix.choose(tmp_path, ["Groq", "Z.AI"]) == "Z.AI"
+    assert fix.choose(tmp_path, ["Groq"]) == "Groq"
+    bench = load("automat-bench")
+    assert bench.OUTCOME["untested"] == "published" and bench.OUTCOME["build"] == "tests-failed"
 
 
 def test_the_first_answer_that_passed_wins(tmp_path):
@@ -97,8 +114,9 @@ def test_the_plan_hands_the_chosen_branches_to_the_simple_chain():
     text = (ROOT / ".github" / "workflows" / "autofix.yml").read_text()
     chain = json.loads((ROOT / "tools" / "automat-chain.json").read_text())
     assert chain["simple"] and all(p.startswith("automation/") for p in chain["simple"])
-    # every branch of the automation since 2026-12-02 (the owner): main's fix and the security fixes included
-    assert "automation/" in chain["simple"] and 'ok = kind != "builder"' in text
+    # every branch of the automation since 2026-12-02 (the owner): main's fix, the security fixes and the builders
+    # included, a failing test named or not
+    assert "automation/" in chain["simple"] and "kind != \"builder\"" not in text and "fix.failing(" not in text
     assert "automat-fix.yml" in text and "needs.plan.outputs.chain != 'simple'" in text
 
 
@@ -147,3 +165,11 @@ def test_a_round_that_waited_for_the_quotas_starts_again_by_itself():
     text = WORKFLOW.read_text()
     assert "automat-waiting" in _jobs(text)["decide"] and "automat-fix.py resume" in _jobs(text)["resume"]
     assert 'cron: "29 * * * *"' in text and "github.event_name == 'workflow_dispatch'" in _jobs(text)["prep"]
+
+
+def test_the_weekly_check_of_the_providers_reaches_the_simple_chain():
+    """2026-12-02: the providers found not free and the new free models of the weekly check (tools/provider-check.py)
+    reached only the old fix; it was removed, so the simple chain reads them itself."""
+    jobs = _jobs(WORKFLOW.read_text())
+    assert "provider-check.py unavailable" in jobs["prep"] and "provider-check.py discovered" in jobs["prep"]
+    assert "AUTOFIX_DISCOVERED" in jobs["ask"]

@@ -146,7 +146,8 @@ AUTO_RULES = (
 SIMPLE = {"on": False, "youtube": False}
 SIMPLE_ROOTS = ("ike/", "ike-adblock/src/", "vendor/adblock/__init__.py", "ike_boot.py", "launcher/")
 SIMPLE_RULES = (
-    "\n\nThe tests are the judge of this fix, so never change a test, a workflow or a tool under tools/, nor "
+    "\n\nThe tests are the judge of this fix, so never change a test, a workflow or a tool under tools/ (of "
+    "tools/build-ubo-scriptlets.mjs only the path of the library it imports), nor "
     "ike/updater.py, ike/__init__.py or ike/extensions.py; what comes from others (the lists, the bundled "
     "scriptlets and icons) is never edited: adapt I.K.E.'s own code to it. Any other file of I.K.E.'s code may "
     "change. Keep the change small and to the point of the error.\n")
@@ -355,7 +356,7 @@ def instructions(allow_adblock, lists=False, builder=""):
                                % BUILDERS[builder]} + builder_rules(builder)
     if lists:
         return INSTRUCTIONS % {"wrapper": "this run is the filter lists' analysis: ONLY ike/scriptlets.py, "
-                               "ike/blocker.py or ike-adblock/src/, never a test"} + _agent_lists_note()
+                               "ike/blocker.py or ike-adblock/src/, never a test"}
     return INSTRUCTIONS % {"wrapper": (
         "this run updates the ad blocker's engine, so I.K.E.'s own wrapper may change "
         "too: ike-adblock/src/ and vendor/adblock/__init__.py" if allow_adblock else
@@ -994,18 +995,6 @@ def diff_of(workdir):
 
 def undo(workdir, files):
     _git(workdir, "checkout", "-q", "--", *files)
-
-
-def _agent_lists_note():
-    try:
-        import importlib.util
-        spec = importlib.util.spec_from_file_location("ike_autofix_agent", Path(__file__).resolve().parent /
-                                                      "autofix-agent.py")
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        return mod.LISTS_NOTE
-    except Exception:
-        return ""
 
 
 def checked(workdir, checker, related, allow_adblock, security=False, lists=False, builder=""):

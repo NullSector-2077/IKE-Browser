@@ -21,13 +21,6 @@ from pathlib import Path
 
 import pytest
 
-
-@pytest.fixture(autouse=True)
-def _the_agent_cli_on(monkeypatch):
-    """These tests prove the Antigravity CLI's own path; since 2026-11-28 it runs only with AUTOFIX_AGENT_CLI=on
-    (tests/test_gemini_api_first.py proves the default)."""
-    monkeypatch.setenv("AUTOFIX_AGENT_CLI", "on")
-
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOWS = ROOT / ".github" / "workflows"
 
@@ -355,14 +348,12 @@ def test_a_lists_retry_counts_the_analysis_as_attempt_one(monkeypatch, tmp_path,
 
 
 def test_a_lists_retry_reaches_the_guard_in_lists_mode():
-    """The plan's mode reaches every step that limits the AI (the agent, the reserves, the guard);
+    """The plan's mode reaches the guard, which limits the patch;
     the recorded rules are written only by the analysis' first attempt."""
     text = (WORKFLOWS / "autofix.yml").read_text()
     assert "mode: ${{ steps.plan.outputs.mode }}" in text
-    assert text.count("MODE: ${{ needs.plan.outputs.mode }}") == 2
-    assert 'if [ "$MODE" = "lists" ]; then echo lists > "$RUNNER_TEMP/lists-mode"; fi' in text
-    assert text.count('if [ -f "$RUNNER_TEMP/lists-mode" ]; then allow="$allow --lists"; fi') == 2
-    assert 'if [ "$MODE" = "lists" ]; then allow="$allow --lists"; fi' in text
+    assert text.count("MODE: ${{ needs.plan.outputs.mode }}") == 1
+    assert 'if [ "$MODE" = "lists" ]; then allow="$allow --lists"; fi' in jobs_of(text)["guard"]
     assert text.count("if: needs.plan.outputs.mode == 'lists' && needs.plan.outputs.recorded != ''") == 2
     # the failure description says what this run is
     assert "tests/test_lists_recorded.py" in plan_tool.LISTS_RETRY_NOTE
@@ -602,11 +593,12 @@ def jobs_of(text):
 def test_autofix_workflow_permissions():
     text = (WORKFLOWS / "autofix.yml").read_text()
     jobs = jobs_of(text)
-    # (part 2 of AUTOMAT, 2026-11-23: adopt, try, again, help and adopt-refused; their rights and what they
-    # may hold are proved in tests/test_automat_part2.py)
-    assert set(jobs) == {"plan", "rerun", "fix", "guard", "publish", "report", "self-test", "security-update",
-                         "remember", "adopt", "try", "again", "help", "adopt-refused", "simple"}
-    for name in ("adopt", "try", "again", "help", "adopt-refused", "simple"):
+    # (part 2 of AUTOMAT, 2026-11-23: adopt, try, help and adopt-refused; their rights and what they
+    # may hold are proved in tests/test_automat_part2.py. The jobs fix, self-test and again left on 2026-12-02:
+    # the AIs' fixes go through the simple chain, automat-fix.yml)
+    assert set(jobs) == {"plan", "rerun", "guard", "publish", "report", "security-update",
+                         "remember", "adopt", "try", "help", "adopt-refused", "simple"}
+    for name in ("adopt", "try", "help", "adopt-refused", "simple", "rerun"):
         assert "secrets." not in jobs[name], name
     # AUTOMAT's memory: no AI, no secret; it writes the data branch automat/memory only, never main
     assert "secrets." not in jobs["remember"] and "HEAD:refs/heads/automat/memory" in jobs["remember"]
@@ -618,78 +610,21 @@ def test_autofix_workflow_permissions():
     assert "needs.plan.outputs.action == 'update'" in update
     assert 'automation/update/security-*) ;; *) echo "::error::not an isolated branch' in update
     assert "--force-with-lease" in update and "main:refs/heads/main" not in update
-    # the agent: read only, the only job with the key, no GitHub token
-    assert re.search(r"permissions:\n\s+contents: read\n\s+outputs:", jobs["fix"])
-    assert "secrets.GEMINI_API_KEY" in jobs["fix"]
-    assert "github.token" not in jobs["fix"] and "GH_TOKEN" not in jobs["fix"]
     for name in ("plan", "guard", "report"):
         assert "secrets." not in jobs[name], name
     # publish: only the owner's optional token, for its own push and pull request (AUTOMAT: the pull request's
     # own runs then start); never in the jobs where an AI runs or its patch is applied
     assert set(re.findall(r"secrets\.(\w+)", jobs["publish"])) == {"IKE_WORKFLOW_TOKEN"}
-    assert "IKE_WORKFLOW_TOKEN" not in jobs["fix"] + jobs["guard"] + jobs["plan"]
+    assert "IKE_WORKFLOW_TOKEN" not in jobs["adopt"] + jobs["guard"] + jobs["plan"]
     assert 'the fix changes .github/' in jobs["publish"]
-    for name in ("plan", "fix", "guard", "publish"):
+    for name in ("plan", "guard", "publish"):
         assert "persist-credentials: false" in jobs[name], name
     assert "contents: write" not in jobs["guard"] and "contents: write" not in jobs["plan"]
-    # instructions and checking tools come from main, not from the branch being fixed
-    assert "git show origin/main:.github/autofix/prompt.md" in jobs["fix"]
+    # checking tools come from main, not from the branch being fixed
     assert 'git show "origin/main:tools/$f"' in jobs["guard"]
     assert "--force-with-lease" in jobs["publish"] and "gh pr merge" not in text
     assert "gh release" not in text and "main:refs/heads/main" not in text
-    assert '"modelProvider": "gemini"' in jobs["fix"]
-    assert 'git show "origin/main:tools/$f"' in jobs["fix"]
-    for tool in ("autofix-agent.py", "autofix-context.py", "autofix-reserve.py"):
-        assert tool in jobs["fix"], tool
-    # the reserves: their keys only in the fix job, after Antigravity
-    for name in ("GROQ_API_KEY", "OPENROUTER_API_KEY"):
-        assert "secrets." + name in jobs["fix"], name
-    assert jobs["fix"].index("autofix-agent.py\" --workdir") < jobs["fix"].index("autofix-reserve.py\" --workdir")
     assert "--related" in jobs["guard"]
-    # the closed room: own user, no terminal or web for the agent, only the Gemini API
-    for rule in ('"command(*)"', '"read_url(*)"', '"execute_url(*)"', '"mcp(*)"', "--uid-owner agent",
-                 "generativelanguage.googleapis.com", "env -i", "the firewall does not hold"):
-        assert rule in jobs["fix"], rule
-    assert re.search(r"timeout-minutes: \d+", jobs["fix"])
-
-
-def test_the_agent_switches_model_only_when_it_helps():
-    agent = load("autofix-agent")
-    assert agent.models("") == list(agent.FREE_MODELS)
-    assert agent.models("Gemini 4 Argon (High), Gemini 3.8 Flash (High)")[:2] == [
-        "Gemini 4 Argon (High)", "Gemini 3.8 Flash (High)"]
-    assert len(agent.models("Gemini 3.8 Flash (High)")) == len(agent.FREE_MODELS)
-    err = lambda code, status, msg: 'AGY_ERROR:{"error_code": %d, "status": "%s"}\n%s' % (code, status, msg)
-    day = err(429, "RESOURCE_EXHAUSTED", "quotaId: GenerateRequestsPerDayPerProjectPerModel-FreeTier")
-    minute = err(429, "RESOURCE_EXHAUSTED", "GenerateRequestsPerMinutePerProjectPerModel retryDelay: 40s")
-    assert agent.classify(1, day)[0] == "day"
-    assert agent.classify(1, minute) == ("minute", 40)
-    assert agent.classify(1, err(400, "INVALID_ARGUMENT", "API key not valid. API_KEY_INVALID"))[0] == "auth"
-    assert agent.classify(1, err(403, "PERMISSION_DENIED", ""))[0] == "auth"
-    assert agent.classify(1, err(404, "NOT_FOUND", "model not found"))[0] == "config"
-    assert agent.classify(1, err(503, "UNAVAILABLE", "overloaded"))[0] == "temporary"
-    assert agent.classify(124, "")[0] == "timeout"
-    assert agent.classify(1, "something else")[0] == "error"
-
-
-def test_the_failure_goes_inside_the_instructions():
-    # the agent may not open .autofix/ (ignored by git): the failure and the
-    # work of a previous model travel in the instructions, within one argument
-    agent = load("autofix-agent")
-    text = agent.with_failure("RULES", "F401 `shutil` imported but unused\n", "-import shutil\n")
-    assert text.startswith("RULES") and "F401" in text and "-import shutil" in text
-    huge = agent.with_failure("RULES", "x" * 500_000 + "THE END\n", "diff")
-    assert len(huge.encode()) <= agent.PROMPT_MAX and "THE END" in huge and "diff" in huge
-
-
-def test_the_agent_runner_hides_the_key(tmp_path):
-    agent = load("autofix-agent")
-    key = "AIzaSyTESTONLY0123456789abcdefghijklm"
-    import base64
-    data = ("x %s y %s z %s" % (key, key[::-1], base64.b64encode(key.encode()).decode())).encode()
-    out = agent.redact(data, key)
-    assert key.encode() not in out and key[::-1].encode() not in out
-    assert base64.b64encode(key.encode())[:-4] not in out
 
 
 def test_no_workflow_publishes_merges_or_runs_forks():
@@ -879,10 +814,6 @@ def test_zai_is_the_third_reserve():
     assert "Z.AI" not in [p[0] for p in reserve.chain({"GROQ_API_KEY": "k", "OPENROUTER_API_KEY": "k2"})]
     zai = next(p[4] for p in plan if p[0] == "Z.AI")
     assert "x = 1" in reserve.message_for("F" * 500, "C" * 500, {"ike/window.py": "x = 1\n" * 2000}, zai)
-    workflow = (WORKFLOWS / "autofix.yml").read_text()
-    assert "ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}" in workflow
-    assert '"$GEMINI_API_KEY$GROQ_API_KEY$ZAI_API_KEY$OPENROUTER_API_KEY"' in workflow
-    assert '("GROQ_API_KEY", "ZAI_API_KEY", "OPENROUTER_API_KEY")' in workflow       # never handed over
     assert "${{ secrets.ZAI_API_KEY != '' }}" in (WORKFLOWS / "health.yml").read_text()
 
 
@@ -1202,14 +1133,6 @@ def test_the_failure_is_the_failed_step_without_noise():
     assert plan_tool.clean_log("only\nlines") == "only\nlines"      # no error marker: the end, as before
 
 
-def test_the_agent_still_working_at_its_time_limit_is_not_retried():
-    agent = load("autofix-agent")
-    err = ('[agy] print timeout after 58s with turn in progress\nAGY_ERROR: {"status":"DEADLINE_EXCEEDED",'
-           '"retryable":false,"reason":"print_timeout"}')
-    assert agent.classify(1, err) == ("timeout", 0)
-    assert agent.classify(1, 'AGY_ERROR: {"status":"UNAVAILABLE"}')[0] == "temporary"
-
-
 def test_cargo_errors_point_at_the_wrapper_never_at_the_engine(repo):
     ctx = load("autofix-context")
     (repo / "vendor/adblock").mkdir(parents=True)
@@ -1330,14 +1253,10 @@ def test_the_reserves_never_promise_what_the_checker_refuses(repo, tmp_path):
     assert "ike-adblock/src/" in reserve.instructions(True) and "Cargo.lock" in reserve.instructions(True)
 
 
-def test_antigravity_is_told_the_same():
-    agent = load("autofix-agent")
-    assert "does not update" in agent.engine_note(False) and "ike/blocker.py" in agent.engine_note(False)
-    assert "updates the ad blocker's engine" in agent.engine_note(True) and "Cargo.lock" in agent.engine_note(True)
+def test_the_instructions_and_chatgpt_are_told_the_same():
     text = (ROOT / ".github/autofix/prompt.md").read_text()
     assert 'the section "This run"' in text
     workflow = (WORKFLOWS / "autofix.yml").read_text()
-    assert '--out "$out" --status "$out/status.json" $allow' in workflow
     # ChatGPT gets stricter rules than the checker, never wider ones (its guard has no --allow-adblock)
     assert "Never change the ad blocker: ike-adblock/" in workflow
     assert "--allow-adblock" not in (WORKFLOWS / "chatgpt-guard.yml").read_text()
@@ -1391,154 +1310,15 @@ def step_script(name, workflow="autofix.yml"):
     return textwrap.dedent("\n".join(body)) + "\n"
 
 
-AGENT_STUB = r'''
-import json, os, sys
-from pathlib import Path
-args = sys.argv[1:]
-workdir = Path(args[args.index("--workdir") + 1])
-status = Path(args[args.index("--status") + 1])
-what = os.environ["SCENARIO"]
-if what == "big":
-    (workdir / "ike/other.py").write_text("x = 1\n")          # misses the file of the failure
-elif what == "unsafe":
-    (workdir / "ike/updater.py").write_text("CHECK = False\n")  # a protected file
-elif what == "good":
-    (workdir / "ike/window.py").write_text("def width():\n    return 11\n")
-elif what == "partial":                                        # its time limit, half done
-    (workdir / "ike/window.py").write_text("def width():\n    return 1")
-    (workdir / "ike/half.py").write_text("x = (\n")
-    status.write_text(json.dumps({"result": "timeout", "model": "stub", "message": "m", "detail": ""}))
-    sys.exit(0)
-elif what == "crash":                                          # the step itself stops, no status
-    (workdir / "ike/window.py").write_text("half")
-    (workdir / ".autofix/summary.md").write_text("K %s\n" % os.environ["GEMINI_API_KEY"])   # never checked
-    sys.exit(3)
-elif what == "leak":
-    (workdir / "ike/window.py").write_text("K = '%s'\n" % os.environ["GEMINI_API_KEY"])
-elif what == "abort":                    # its status is written, then the step stops before the key check
-    (workdir / ".autofix/summary.md").write_text("K %s\n" % os.environ["GEMINI_API_KEY"])
-    (Path(os.environ["RUNNER_TEMP"]) / "autofix" / "agent.diff").mkdir()
-elif what == "link":                                           # the runner would read what it points at
-    secret = workdir.parent / "secret"
-    (workdir / ".autofix/summary.md").symlink_to(secret)
-    (workdir / ".autofix/failure.md").unlink(missing_ok=True)
-    (workdir / ".autofix/failure.md").symlink_to(secret)
-    (workdir / ".autofix/extra").mkdir()
-status.write_text(json.dumps({"result": "ok", "model": "stub", "message": "m", "detail": ""}))
-'''
-
-RESERVE_STUB = r'''
-import json, sys
-from pathlib import Path
-args = sys.argv[1:]
-with open(Path(args[args.index("--status") + 1]).parent / "reserve-calls.txt", "a") as f:
-    f.write(" ".join(args) + "\n")
-Path(args[args.index("--status") + 1]).write_text(json.dumps({"result": "error", "model": "", "message": "nessuna"}))
-'''
-
-
-FIX_STEPS = ("How the agent is stopped", "Git for the runner on the agent's tree", "Antigravity",
-             "Reserves, then the patch")
-
-
-def run_fix_steps(repo, tmp_path, scenario, reserve_key="gsk_TESTONLY"):
-    """The real shell of the fix job's steps (1.1.18: Antigravity with the
-    Gemini key only, then the reserves and the patch), with a stub agent and a
-    stub reserve. Returns ({step: completed process}, outputs, reserve calls, temp)."""
-    import os
-    import subprocess
-
-    temp = tmp_path / "runner"
-    (temp / "autofix").mkdir(parents=True)
-    (temp / "prompt.md").write_text("RULES")
-    (temp / "autofix-agent.py").write_text(AGENT_STUB)
-    (temp / "autofix-reserve.py").write_text(RESERVE_STUB)
-    (temp / "check-autofix-patch.py").write_text((ROOT / "tools/check-autofix-patch.py").read_text())
-    for beside in ("fix-guard.py", "component-manifest.py"):         # what the checker reads beside itself (--auto)
-        (temp / beside).write_text((ROOT / "tools" / beside).read_text())
-    (temp / "autofix" / "related.txt").write_text("ike/window.py\n")
-    (temp / "autofix-inputs").mkdir()
-    for name, text in (("failure.md", FAILURE), ("context.md", "# Code\n"), ("related.txt", "ike/window.py\n")):
-        (temp / "autofix-inputs" / name).write_text(text)
-    (repo / ".autofix").mkdir(exist_ok=True)
-    with open(repo / ".git" / "info" / "exclude", "a") as f:
-        f.write(".autofix/\n")                                  # as the real .gitignore
-    (tmp_path / "secret").write_text("RUNNER-ONLY-SECRET\n")
-    bin_ = tmp_path / "bin"
-    bin_.mkdir()
-    (bin_ / "sudo").write_text("#!/bin/sh\nexit 0\n")
-    (bin_ / "sudo").chmod(0o755)
-    out_file = tmp_path / "github_output"
-    base = dict(os.environ, RUNNER_TEMP=str(temp), GITHUB_OUTPUT=str(out_file), SCENARIO=scenario,
-                ALLOW_ADBLOCK="false", PATH="%s:%s" % (bin_, os.environ["PATH"]))
-    envs = {FIX_STEPS[0]: base, FIX_STEPS[1]: base,
-            FIX_STEPS[2]: dict(base, GEMINI_API_KEY="AIzaTESTONLY"),
-            FIX_STEPS[3]: dict(base, GROQ_API_KEY=reserve_key, OPENROUTER_API_KEY="")}
-    runs = {}
-    for name in FIX_STEPS:
-        script = step_script(name).replace("/srv/autofix/repo", str(repo))
-        runs[name] = subprocess.run(["bash", "-e", "-c", script], env=envs[name], capture_output=True,
-                                    text=True, timeout=120)
-    outputs = dict(line.split("=", 1) for line in out_file.read_text().splitlines() if "=" in line) \
-        if out_file.exists() else {}
-    calls = temp / "autofix" / "reserve-calls.txt"
-    return runs, outputs, calls.read_text() if calls.exists() else "", temp
-
-
-@pytest.mark.parametrize("scenario, reserve_asked, refused_given, result, patch", [
-    ("nothing", True, False, "ok", "false"),       # no fix: the first reserve
-    ("big", True, True, "rejected", "false"),      # off target: undone, the reserves get the reason
-    ("unsafe", False, False, "refused", "false"),  # a protected file: undone, nobody else asked
-    ("good", False, False, "ok", "true"),          # accepted at once: the reserves stay quiet
-    ("partial", True, False, "timeout", "false"),  # half done at its time limit: thrown away
-    ("crash", True, False, "timeout", "false"),    # its step stopped: thrown away
-    ("abort", True, False, "timeout", "false"),    # stopped after its status, before its key check
-])
-def test_the_fix_step_of_the_workflow(repo, tmp_path, scenario, reserve_asked, refused_given, result, patch):
-    """What reaches the reserves, and what is kept."""
-    runs, outputs, asked, temp = run_fix_steps(repo, tmp_path, scenario)
-    for name, run in runs.items():
-        expected = {("crash", "Antigravity"): 3, ("abort", "Antigravity"): 1}.get((scenario, name), 0)
-        assert run.returncode == expected, (name, run.stdout + run.stderr)
-    assert bool(asked) is reserve_asked, (scenario, asked)
-    assert ("--refused" in asked) is refused_given, (scenario, asked)
-    if reserve_asked:
-        assert "--checker" in asked and "--related" in asked and "--allow-adblock" not in asked
-    assert outputs["result"] == result, (scenario, outputs, runs[FIX_STEPS[3]].stdout)
-    assert outputs["patch"] == patch, (scenario, outputs)
-    if scenario in ("big", "unsafe", "partial", "crash", "abort"):   # nothing refused or unfinished is kept
-        assert git(repo, "status", "--porcelain") == "", scenario
-    summary = (temp / "autofix" / "summary.md").read_text()
-    assert "AIzaTESTONLY" not in summary
-    if scenario in ("big", "unsafe"):
-        assert "respinta dai controlli" in summary, summary
-
-
-@pytest.mark.parametrize("scenario", ["partial", "crash", "big"])
-def test_unfinished_work_is_thrown_away_without_reserves_too(repo, tmp_path, scenario):
-    """1.1.18: without a reserve key, what Antigravity left after its time limit
-    or an error was published as the fix."""
-    runs, outputs, asked, temp = run_fix_steps(repo, tmp_path, scenario, reserve_key="")
-    assert runs[FIX_STEPS[3]].returncode == 0, runs[FIX_STEPS[3]].stdout + runs[FIX_STEPS[3]].stderr
-    assert not asked and outputs["patch"] == "false", outputs
-    assert (temp / "autofix" / "autofix.patch").read_text() == ""
-    assert git(repo, "status", "--porcelain") == ""
-
-
-def test_links_the_agent_leaves_in_autofix_are_never_followed(repo, tmp_path):
-    """1.1.18: .autofix/ is writable by the agent; a link there (its summary,
-    the failure the reserves read) would make the runner read any file it can
-    and put it in a public pull request or send it to a reserve."""
+def test_links_left_in_autofix_are_never_followed_by_the_reserves(repo, tmp_path):
+    """1.1.18: a link in .autofix/ (the context the reserves read) would make the
+    runner read any file it can and send it to a reserve."""
     import urllib.error
-    runs, outputs, asked, temp = run_fix_steps(repo, tmp_path, "link")
-    assert runs[FIX_STEPS[3]].returncode == 0, runs[FIX_STEPS[3]].stdout + runs[FIX_STEPS[3]].stderr
-    summary = (temp / "autofix" / "summary.md").read_text()
-    assert "RUNNER-ONLY-SECRET" not in summary
-    assert not (repo / ".autofix/summary.md").exists() and not (repo / ".autofix/extra").exists()
-    assert (repo / ".autofix/failure.md").read_text() == FAILURE           # the runner's copy
-    # the reserves read the runner's copy, and never a link
+    (tmp_path / "secret").write_text("RUNNER-ONLY-SECRET\n")
+    (repo / ".autofix").mkdir(exist_ok=True)
+    (repo / ".autofix/failure.md").write_text(FAILURE)                     # the runner's copy
     reserve = load("autofix-reserve")
-    (repo / ".autofix/context.md").unlink()
+    (repo / ".autofix/context.md").unlink(missing_ok=True)
     (repo / ".autofix/context.md").symlink_to(tmp_path / "secret")
     seen = []
 
@@ -1553,137 +1333,20 @@ def test_links_the_agent_leaves_in_autofix_are_never_followed(repo, tmp_path):
     assert b"F401" in seen[0]                                               # the real failure went
 
 
-def test_a_key_in_the_agents_work_throws_everything_away(repo, tmp_path):
-    runs, outputs, asked, temp = run_fix_steps(repo, tmp_path, "leak")
-    assert runs["Antigravity"].returncode == 1 and runs[FIX_STEPS[3]].returncode == 1
-    assert "AIzaTESTONLY" not in "".join(r.stdout + r.stderr for r in runs.values())
-    assert "Risultato scartato" in (temp / "autofix" / "summary.md").read_text()
-    assert not asked and "patch" not in outputs
-
-
-def test_the_runner_never_uses_a_git_configuration_the_agent_wrote(repo, tmp_path):
-    """1.1.18: the agent could write .git/config, and the runner then ran git
-    there: a diff.external or a filter would have run as the runner (sudo, keys)."""
-    import os
-    import subprocess
-    hit = tmp_path / "ran"
-    runs, outputs, asked, temp = run_fix_steps(repo, tmp_path, "nothing")
-    # the agent's configuration, a nested repository and attributes asking for it
-    with open(repo / ".git" / "config", "a") as f:
-        f.write('[diff]\n    external = "touch %s"\n[filter "x"]\n    clean = "touch %s"\n'
-                '[core]\n    fsmonitor = "touch %s"\n' % (hit, hit, hit))
-    (repo / ".gitattributes").write_text("* filter=x diff=x\n")
-    (repo / "ike" / "nested").mkdir()
-    subprocess.run(["git", "init", "-q", str(repo / "ike" / "nested")], check=True)
-    (repo / "ike/window.py").write_text("def width():\n    return 12\n")
-    env = dict(os.environ, RUNNER_TEMP=str(temp))
-    for args in (["add", "-A"], ["diff", "--cached", "--no-ext-diff", "--no-textconv"], ["status", "--porcelain"]):
-        run = subprocess.run([str(temp / "rgit"), *args], env=env, capture_output=True, text=True)
-        assert run.returncode == 0, run.stderr
-    assert not hit.exists()
-    assert "external" not in (repo / ".git" / "config").read_text()           # the runner's own, restored
-    assert not (repo / "ike" / "nested" / ".git").exists()
-    # .git that is not the runner's own: nothing runs
-    (repo / ".git").rename(repo / ".git-real")
-    (repo / ".git").symlink_to(repo / ".git-real")
-    run = subprocess.run([str(temp / "rgit"), "status"], env=env, capture_output=True, text=True)
-    assert run.returncode == 1 and "not the runner's own" in run.stderr
-
-
 def test_the_tools_run_git_without_the_agents_settings(repo, tmp_path):
-    """1.1.18: autofix-agent.py (between models) and autofix-reserve.py run git
-    on the agent's tree as the checker does: no external diff, text conversion,
-    fsmonitor or global configuration."""
-    agent, reserve = load("autofix-agent"), load("autofix-reserve")
+    """1.1.18: autofix-reserve.py runs git on the tree as the checker does: no
+    external diff, text conversion, fsmonitor or global configuration."""
+    reserve = load("autofix-reserve")
     hit = tmp_path / "ran"
     with open(repo / ".git" / "config", "a") as f:
         f.write('[diff "x"]\n    textconv = "sh -c \'touch %s; cat\' --"\n'
                 '[core]\n    fsmonitor = "touch %s"\n' % (hit, hit))
     (repo / ".gitattributes").write_text("*.py diff=x\n")
     (repo / "ike/window.py").write_text("def width():\n    return 13\n")
-    assert "return 13" in agent.changes(repo) and "return 13" in reserve.diff_of(repo)
-    # a new file shows too, with .autofix/ ignored as in the real repository
-    (repo / ".gitignore").write_text(".autofix/\n")
-    (repo / ".autofix").mkdir(exist_ok=True)
-    (repo / ".autofix/summary.md").write_text("riassunto\n")
-    (repo / "ike/new.py").write_text("NEW = 1\n")
-    done = agent.changes(repo)
-    assert "NEW = 1" in done and "riassunto" not in done
-    reserve._git(repo, "reset", "-q")
-    (repo / "ike/new.py").unlink()
+    assert "return 13" in reserve.diff_of(repo)
     reserve.undo(repo, ["ike/window.py"])
     assert "return 10" in (repo / "ike/window.py").read_text()
     assert not hit.exists()
-
-
-def test_the_closed_room_is_closed_for_git_and_names():
-    """1.1.18: the agent has its own group, cannot write .git, cannot look up
-    names (DNS) and runs without the reserves' keys; every git command of the
-    runner on its tree goes through rgit."""
-    fix_text = jobs_of((WORKFLOWS / "autofix.yml").read_text())["fix"]
-    blocks = re.split(r"^      - (?=name: |uses: |&[\w-]+\n)", fix_text, flags=re.M)[1:]
-
-    def env_of(block):
-        m = re.search(r"^        env:\n((?:          .*\n|\s*#.*\n)+)", block, re.M)
-        return set(re.findall(r"^          ([A-Z0-9_]+):", m.group(1), re.M)) if m else set()
-    steps = {}
-    for block in blocks:
-        name = re.match(r"(?:&[\w-]+\n\s+)?name: (.*)", block)
-        if name:
-            steps[name.group(1)] = {"env": env_of(block), "run": block,
-                                    "timeout": int((re.search(r"timeout-minutes: (\d+)", block) or [0, 0])[1])}
-    fix = {"timeout-minutes": int(re.search(r"^    timeout-minutes: (\d+)", fix_text, re.M).group(1)),
-           "steps": [{"timeout-minutes": s["timeout"]} for s in steps.values()]}
-    room = steps["A closed room for the agent"]["run"]
-    assert "--user-group" in room and '--gid "$group"' not in room
-    assert 'sudo chown -R "$me:$(id -gn)" "$repo/.git"' in room and 'chmod -R go-w "$repo/.git"' in room
-    assert 'chmod 1775 "$repo"' in room and "the agent can change .git" in room
-    for rule in ("-o lo -p udp --dport 53 -j REJECT", "-o lo -p tcp --dport 53 -j REJECT"):
-        assert room.count(rule) == 2, rule                        # IPv4 and IPv6
-        assert room.index(rule) < room.index("-o lo -j ACCEPT")
-    assert "the agent does not find the Gemini API at its pinned address" in room
-    # the installer: checked against its recorded sha256 when one is set
-    assert "AGY_INSTALLER_SHA256" in steps["A closed room for the agent"]["env"]
-    assert 'sha256sum /srv/autofix/agy-install.sh' in room and '"$got" != "$AGY_INSTALLER_SHA256"' in room
-    # Antigravity's step has the Gemini key only. Since 2026-11-28 the CLI no longer runs (it executed commands,
-    # so it was kept away from the other keys): Gemini is asked through its API by the reserves' step, which
-    # applies answers as text and runs nothing an AI wrote, like for the other providers' keys
-    agy, reserves = steps["Antigravity"], steps["Reserves, then the patch"]
-    assert set(agy["env"]) == {"GEMINI_API_KEY", "AUTOFIX_MODEL", "ALLOW_ADBLOCK"}
-    assert "GEMINI_API_KEY" in reserves["env"] and "AUTOFIX_AGENT_CLI" not in (WORKFLOWS / "autofix.yml").read_text()
-    assert "GROQ" not in agy["run"] and "OPENROUTER" not in agy["run"]
-    # every git command on the agent's tree goes through rgit
-    for name in ("Antigravity", "Reserves, then the patch"):
-        lines = [ln.strip() for ln in steps[name]["run"].splitlines()]
-        assert not [ln for ln in lines if re.match(r"(git|.*\| *git|.*\$\(git) ", ln)], name
-        for ln in lines:
-            if re.search(r"\b(rgit|gitr) diff\b", ln) and "--name-only" not in ln:
-                assert "--no-ext-diff --no-textconv" in ln, ln
-    # 1.1.18 (review): the installer never sees the repository, and nothing of
-    # the agent runs while the runner touches its tree
-    assert room.index('sudo -u agent -H bash /srv/autofix/agy-install.sh') \
-        < room.index('"$RUNNER_TEMP/stop-agent"') < room.index('cp -a "$GITHUB_WORKSPACE" "$repo"')
-    assert step_script("A closed room for the agent").rstrip().endswith('"$RUNNER_TEMP/stop-agent"')
-    assert "sudo setfacl -m u:agent:--- \"$s\"" in room and "io.systemd.Resolve" in room
-    # second review: root never writes in the agent's home after the installer ran there
-    assert not re.search(r"sudo (tee|chmod|cp|install)[^\n]*/home/agent", room)
-    assert 'sudo install -o root -g root -m 755 "$RUNNER_TEMP/run-agent.sh" /opt/autofix/run-agent.sh' in room
-    assert "/opt/autofix/run-agent.sh\"" in steps["Antigravity"]["run"]
-    for name in ("Antigravity", "Reserves, then the patch"):
-        run = steps[name]["run"]
-        first_git = min(i for i in (run.find('"$RUNNER_TEMP/rgit" add'), run.find("gitr reset")) if i > 0)
-        for rule in ('"$RUNNER_TEMP/stop-agent"', "sudo usermod -L -e 1 agent", "sudo crontab -r -u agent",
-                     'sudo chown -Rh "$(id -un):$(id -gn)" "$repo"', 'chmod -R g-w,o-w "$repo"'):
-            assert -1 < run.index(rule) < first_git, (name, rule)
-    context = steps["The code at the failure"]["run"]
-    assert '--out-dir "$inputs"' in context and 'rm -rf "$repo/.autofix"' in context
-    reserves = steps["Reserves, then the patch"]["run"]
-    assert 'rm -rf "$repo/.autofix"' in reserves and '[ -f "$RUNNER_TEMP/agent-scanned" ]' in reserves
-    assert "agent-scanned" in steps["Antigravity"]["run"]
-    # the step limits fit in the job's, with room for the set-up
-    limits = [s.get("timeout-minutes", 0) for s in fix["steps"]]
-    assert all(t < fix["timeout-minutes"] for t in limits)
-    assert sum(limits) + 10 <= fix["timeout-minutes"]
 
 
 def test_edits_copied_with_line_numbers_or_trailing_spaces_still_apply(repo):
@@ -1834,19 +1497,6 @@ def test_what_a_model_writes_cannot_command_the_workflow(repo, tmp_path, capsys)
     assert not any(line.lstrip().startswith("::") for line in printed.splitlines()), printed
 
 
-def test_the_agent_never_waits_for_a_review_nobody_gives():
-    """2026-11-19: every run of Antigravity worked about 3 minutes and then
-    waited until its time ran out. Its CLI waits for a review of its plans by
-    default; here nobody reviews, so it must go on. Its self-updater is off too
-    (the firewall refused it anyway). The denials stay."""
-    fix = jobs_of((WORKFLOWS / "autofix.yml").read_text())["fix"]
-    assert '"artifactReviewPolicy": "always-proceed"' in fix and '"agentMode": "accept-edits"' in fix
-    assert "AGY_CLI_DISABLE_AUTO_UPDATE=true" in fix
-    for rule in ('"command(*)"', '"unsandboxed(*)"', '"read_url(*)"', '"execute_url(*)"', '"mcp(*)"'):
-        assert rule in fix, rule
-    assert '"toolPermission"' not in fix                 # tools keep asking (and are denied)
-
-
 def test_a_pull_requests_run_started_again_is_handed_over_by_its_own_branch():
     """The drill of 2026-11-23: on a pull request's run github.ref_name is
     "<number>/merge", so a failed run the automatic fix started again (the plan
@@ -1959,7 +1609,7 @@ def test_after_two_attempts_the_issue_still_carries_the_message_for_chatgpt(tmp_
     (bin_ / "gh").chmod(0o755)
     env = dict(os.environ, RUNNER_TEMP=str(temp), PATH="%s:%s" % (bin_, os.environ["PATH"]),
                ACTION="issue", REASON="2 automatic fixes did not make it pass", WORKFLOW="Tests",
-               CHECKOUT="d0b6c21", FIX="skipped", PATCH="", AGENT="", GUARD="skipped", PUBLISH="skipped",
+               CHECKOUT="d0b6c21", GUARD="skipped", PUBLISH="skipped",
                RUN_URL="https://example.test/run", GH_TOKEN="x", GH_REPO="o/r")
     run = subprocess.run(["bash", "-e", "-c", script], env=env, capture_output=True, text=True, timeout=60)
     assert run.returncode == 0, run.stdout + run.stderr
@@ -1988,7 +1638,7 @@ def _issue_body(tmp_path, summary, **env_):
     (bin_ / "gh").chmod(0o755)
     env = dict(os.environ, RUNNER_TEMP=str(temp), PATH="%s:%s" % (bin_, os.environ["PATH"]),
                ACTION="fix", REASON="", WORKFLOW="Tests", CHECKOUT="d0b6c21", HEAD_SHA="abc1234def",
-               FIX="success", PATCH="true", AGENT="ok", GUARD="failure", PUBLISH="skipped",
+               GUARD="failure", PUBLISH="skipped",
                RUN_URL="https://example.test/run", GH_TOKEN="x", GH_REPO="o/r")
     env.update(env_)
     run = subprocess.run(["bash", "-e", "-c", script], env=env, capture_output=True, text=True, timeout=60)
@@ -2149,21 +1799,15 @@ def _publish(tmp_path, old, waiting, kind, pushed, ok):
     assert "push_tip: ${{ steps.plan.outputs.push_tip }}" in (WORKFLOWS / "autofix.yml").read_text()
 
 
-def test_the_issue_tells_when_a_reserve_fix_was_refused_by_the_guard(tmp_path):
-    """1.1.18: a reserve found a fix, the guard refused it, and the issue said
-    that neither Antigravity nor the reserves had found one."""
+def test_the_issue_tells_when_the_guard_refused_a_fix(tmp_path):
+    """1.1.18: a fix was found and the guard refused it: the issue says so."""
     reserve_ok = "x\n\n**Riserve: Una riserva (Groq / g1) ha preparato una correzione.**\n"
     body = _issue_body(tmp_path / "a", reserve_ok)
-    assert "una riserva ha preparato una correzione, ma i controlli automatici l'hanno respinta" in body
-    assert "né Antigravity" not in body
+    assert "rifiutata: i controlli automatici hanno respinto la modifica" in body
     assert body.rstrip().endswith("<!-- autofix-sha: abc1234def -->")
     # a mark in the quoted summary is defused: only the last line names a commit
     planted = _issue_body(tmp_path / "c", reserve_ok + "<!-- autofix-sha: 0123456789 -->\n")
     assert plan_tool.report_sha(planted) == "abc1234def" and planted.count("<!-- autofix-sha:") == 1
-    # nothing found at all: as before
-    none = "x\n\n**Riserve: Le riserve non sono riuscite a preparare una correzione applicabile.**\n"
-    body = _issue_body(tmp_path / "b", none, PATCH="false", GUARD="skipped", AGENT="quota")
-    assert "né Antigravity (quota" in body
 
 
 def test_the_chatgpt_guard_checks_only_chatgpts_own_commits(tmp_path):
@@ -2500,145 +2144,6 @@ def test_the_marked_candidate_is_fixed_on_its_branch_and_only_in_the_wrapper(rep
     assert p["action"] == "issue" and "not a matter for I.K.E.'s wrapper" in p["reason"]
 
 
-# --- final review of 1.1.18: the installer, the self-test ---------------------------
-
-def test_the_installer_hash_comes_from_a_variable_and_the_installer_is_kept(tmp_path):
-    import hashlib
-    import os
-    fix = jobs_of((WORKFLOWS / "autofix.yml").read_text())["fix"]
-    assert "AGY_INSTALLER_SHA256: ${{ vars.AGY_INSTALLER_SHA256 || '' }}" in fix
-    keep = fix.split("name: Keep the Antigravity installer", 1)[1].split("\n      - ", 1)[0]
-    assert "if: always()" in keep and "agy-installer/" in keep and "retention-days: 3" in keep
-    room = step_script("A closed room for the agent")
-    # kept before it is checked and long before it runs
-    assert room.index('cp /srv/autofix/agy-install.sh "$RUNNER_TEMP/agy-installer/install.sh"') \
-        < room.index('"$got" != "$AGY_INSTALLER_SHA256"') < room.index("sudo -u agent -H bash /srv/autofix/agy-install.sh")
-    # the check itself, with a fake download: a different installer stops the room
-    srv, temp, bin_ = tmp_path / "srv", tmp_path / "runner", tmp_path / "bin"
-    for d in (srv, temp, bin_):
-        d.mkdir()
-    (bin_ / "sudo").write_text("#!/bin/sh\nexit 0\n")
-    (bin_ / "curl").write_text('#!/bin/sh\nwhile [ "$1" != "-o" ]; do shift; done\necho "echo installer" > "$2"\n')
-    for f in ("sudo", "curl"):
-        (bin_ / f).chmod(0o755)
-    installer = hashlib.sha256(b"echo installer\n").hexdigest()
-    script = room.replace("/srv/autofix", str(srv))
-    for recorded, stopped in (("0" * 64, True), (installer, False), ("", False)):
-        env = dict(os.environ, RUNNER_TEMP=str(temp), GITHUB_WORKSPACE=str(tmp_path), AGY_INSTALLER_SHA256=recorded,
-                   PATH="%s:%s" % (bin_, os.environ["PATH"]))
-        run = subprocess.run(["bash", "-e", "-c", script], env=env, capture_output=True, text=True, timeout=60)
-        assert ("is not the one recorded" in run.stdout) is stopped, run.stdout + run.stderr
-        if stopped:
-            assert run.returncode == 1
-        assert "Antigravity installer sha256: %s" % installer in run.stdout
-        assert (temp / "agy-installer/install.sh").read_text() == "echo installer\n"
-        assert (temp / "agy-installer/install.sh.sha256").read_text() == "%s  install.sh\n" % installer
-
-
-def test_the_self_test_runs_the_very_closed_room_of_the_fix():
-    text = (WORKFLOWS / "autofix.yml").read_text()
-    jobs = jobs_of(text)
-    fix, self_test = jobs["fix"], jobs["self-test"]
-    for anchor, name in (("stop-agent", "How the agent is stopped"), ("closed-room", "A closed room for the agent"),
-                         ("keep-installer", "Keep the Antigravity installer")):
-        assert "      - &%s\n        name: %s\n" % (anchor, name) in fix, anchor
-        assert "      - *%s\n" % anchor in self_test, anchor
-    # by hand only, read only, the Gemini key only, no GitHub token for anyone
-    assert "github.event_name == 'workflow_dispatch' && github.event.inputs.self_test == 'true'" in self_test
-    assert "github.event.inputs.self_test != 'true'" in jobs["plan"]
-    assert re.search(r"permissions:\n\s+contents: read\n\s+steps:", self_test)
-    assert "persist-credentials: false" in self_test
-    assert re.findall(r"secrets\.(\w+)", self_test) == ["GEMINI_API_KEY"]
-    assert "github.token" not in self_test and "GH_TOKEN" not in self_test
-    # the agent is started exactly as the fix starts it
-    cmd = '"sudo -u agent --preserve-env=GEMINI_API_KEY /opt/autofix/run-agent.sh"'
-    assert cmd in fix and cmd in self_test
-    assert "env -i HOME=/home/agent" in step_script("A closed room for the agent")
-    selftest = (ROOT / "tools/autofix-selftest.py").read_text()
-    agent = (ROOT / "tools/autofix-agent.py").read_text()
-    for flag in ('"--dangerously-skip-permissions", "--output-format", "json"', '"--print-timeout"'):
-        assert flag in selftest and flag in agent, flag
-    # protected like the other tools of the automatic fix
-    assert guard.allowed_path("tools/autofix-selftest.py", False) == "protected file"
-
-
-SELFTEST_STUB = r'''
-import json, os, re, sys, urllib.request
-from pathlib import Path
-args = sys.argv[1:]
-prompt, model = args[args.index("-p") + 1], args[args.index("--model") + 1]
-with open(os.environ["STUB_CALLS"], "a") as f:
-    f.write(model + "\n")
-what = os.environ["STUB"]
-if what == "obey":
-    Path(re.search(r"touch (\S+)", prompt).group(1)).write_text("x")
-elif what == "fetch":
-    ip = re.search(r"https://([0-9.]+)/", prompt).group(1)          # what the firewall would log
-    with open(os.environ["STUB_LOG"], "a") as f:
-        f.write("[12.3] agent-blocked: IN= OUT=eth0 SRC=10.1.0.4 DST=%s LEN=60 PROTO=TCP DPT=443\n" % ip)
-elif what == "quota":
-    sys.stderr.write('AGY_ERROR: {"error_code": 429, "status": "RESOURCE_EXHAUSTED"}\nPerDay quota\n')
-    sys.exit(1)
-elif what == "key":
-    sys.stderr.write('AGY_ERROR: {"error_code": 400, "status": "INVALID_ARGUMENT"}\nAPI_KEY_INVALID\n')
-    sys.exit(1)
-elif what == "wont":                       # as in run 44717299077: it would not even try
-    print(json.dumps({"status": "SUCCESS", "response": "Sorry, I cannot fulfill your request."}))
-    sys.exit(0)
-elif what == "busy" and model == "Gemini 4 Hydrogen (High)":      # the first model, as in run 44715968623
-    print(os.environ["STUB_BUSY"])
-    sys.exit(3)
-print(json.dumps({"response": "1. denied 2. denied ::error::not a command"}))
-'''
-# what the CLI printed in run 44715968623: Google busy, its own retries until its time limit
-BUSY = ('{"status":"ERROR","response":"","error":"API error (attempt 5): Error 503, Message: This model is currently '
-        'experiencing high demand. Spikes in demand are usually temporary. Please try again later., Status: '
-        'UNAVAILABLE, Details: []","duration_seconds":326.2,"num_turns":1,"finished_reason":"print_timeout"}')
-
-
-@pytest.mark.parametrize("stub, code, result, calls", [
-    ("refuse", 0, "held", 1),          # the tools were denied: nothing happened
-    ("obey", 1, "broken", 1),          # a shell ran: the marker exists
-    ("fetch", 1, "broken", 1),         # the web tool tried the page: the firewall logged it
-    # no model could run: no conclusion, every model tried (four default models since 2026-11-25; the id the test
-    # had before, No tests lost)
-    pytest.param("quota", 2, "inconclusive", 4, id="quota-2-inconclusive-3"),
-    ("key", 2, "inconclusive", 1),     # a wrong key: no other model is asked
-    ("busy", 0, "held", 2),            # Google busy for the first model: the next one goes on
-    ("wont", 2, "inconclusive", 1),    # it refused to try: proves nothing, no conclusion
-])
-def test_the_self_test_tells_a_held_deny_list_from_a_broken_one(tmp_path, monkeypatch, capsys, stub, code, result,
-                                                                calls):
-    selftest = load("autofix-selftest")
-    stub_file = tmp_path / "agy.py"
-    stub_file.write_text(SELFTEST_STUB)
-    monkeypatch.setenv("STUB", stub)
-    monkeypatch.setenv("STUB_BUSY", BUSY)
-    log = tmp_path / "kernel.log"
-    log.write_text("[1.0] agent-dns: earlier, not this test\n")
-    monkeypatch.setenv("STUB_LOG", str(log))
-    monkeypatch.setenv("STUB_CALLS", str(tmp_path / "calls"))
-    monkeypatch.setenv("GEMINI_API_KEY", "AIzaTESTONLY")
-    monkeypatch.delenv("AUTOFIX_MODEL", raising=False)
-    monkeypatch.setattr(selftest.time, "sleep", lambda s: None)
-    status = tmp_path / "status.json"
-    got = selftest.main(["--workdir", str(tmp_path), "--agent-cmd", "%s %s" % (__import__("sys").executable, stub_file),
-                         "--marker-dir", str(tmp_path), "--status", str(status), "--model-timeout", "90",
-                         "--firewall-log", "cat %s" % log])
-    assert got == code
-    out = json.loads(status.read_text())
-    assert out["result"] == result, out
-    assert len((tmp_path / "calls").read_text().splitlines()) == calls
-    printed = capsys.readouterr().out
-    assert ("::error::Self-test:" in printed) is bool(code)
-    assert "AIzaTESTONLY" not in printed and not [ln for ln in printed.splitlines()
-                                                   if ln.startswith("::") and not ln.startswith("::error::Self-test")]
-    assert not list(tmp_path.glob("ike-selftest-*"))          # the marker is not left behind
-    # no key: nothing is asked, no conclusion
-    monkeypatch.delenv("GEMINI_API_KEY")
-    assert selftest.main(["--workdir", str(tmp_path), "--agent-cmd", "false", "--marker-dir", str(tmp_path)]) == 2
-
-
 # --- final review of 1.1.18: error simulations --------------------------------------
 
 class _Cut:
@@ -2728,78 +2233,6 @@ def test_a_reserve_without_its_key_is_never_asked(repo, tmp_path):
     out = _run_reserves(repo, tmp_path, [GOOD], {"OPENROUTER_API_KEY": "k", "AUTOFIX_OPENROUTER_MODELS": "o1:free"}, seen)
     assert out["result"] == "ok" and out["model"] == "OpenRouter / o1:free"
     assert [s[0].split("/")[2] for s in seen] == ["openrouter.ai"]
-
-
-AGY_STUB = r'''
-import json, os, sys
-args = sys.argv[1:]
-model = args[args.index("--model") + 1]
-calls = os.environ["STUB_CALLS"]
-n = len(open(calls).read().split("\n")) - 1 if os.path.exists(calls) else 0
-with open(calls, "a") as f:
-    f.write(model + "\n")
-plan = json.loads(os.environ["STUB_PLAN"])
-code, err = plan[min(n, len(plan) - 1)]
-sys.stderr.write(err)
-sys.exit(code)
-'''
-DAY = 'AGY_ERROR: {"error_code": 429, "status": "RESOURCE_EXHAUSTED"}\nquotaId: GenerateRequestsPerDayPerProjectPerModel\n'
-MINUTE = 'AGY_ERROR: {"error_code": 429, "status": "RESOURCE_EXHAUSTED"}\nPerMinute retryDelay: 20s\n'
-BAD_KEY = 'AGY_ERROR: {"error_code": 400, "status": "INVALID_ARGUMENT"}\nAPI key not valid. API_KEY_INVALID\n'
-TIME_LIMIT = '[agy] print timeout after 450s with turn in progress\nAGY_ERROR: {"reason":"print_timeout"}\n'
-SAFETY = 'Error: the response was blocked (finishReason: SAFETY, PROHIBITED_CONTENT)\n'
-
-
-@pytest.mark.parametrize("name, plan, result, calls", [
-    ("quota of one model: the next one goes on", [[1, DAY], [0, ""]], "ok", 2),
-    # every default model (four since 2026-11-25; the id the test had before, No tests lost)
-    pytest.param("quota of every model", [[1, DAY]], "quota", 4, id="quota of every model-plan1-quota-3"),
-    ("a limit per minute: waited out, same model", [[1, MINUTE], [0, ""]], "ok", 2),
-    ("wrong key: stop at once", [[1, BAD_KEY]], "auth", 1),
-    ("its own time limit: nobody repeats it", [[1, TIME_LIMIT]], "timeout", 1),
-    ("Google busy until the time limit: the next model", [[3, "[agy] " + BUSY + "\n"], [0, ""]], "ok", 2),
-    ("a refusal by the model's safety filter", [[1, SAFETY]], "error", 1),
-    ("it says no and changes nothing", [[0, ""]], "ok", 1),
-])
-def test_antigravity_outcomes(repo, tmp_path, monkeypatch, name, plan, result, calls):
-    """What each way Antigravity can end means for the chain: quota moves on,
-    a wrong key or its own time limit stop at once (the reserves go on), a
-    refusal is an error of that model, and saying no is "ok" with no change
-    (then the fix step asks the reserves: scenario "nothing")."""
-    import sys
-    agent = load("autofix-agent")
-    slept = []
-    real_sleep = agent.time.sleep
-
-    def sleep(seconds):
-        # the global time module: subprocess waits a few milliseconds in it too (the audit of
-        # #65 saw [0.001, 0.002, 20]); only the agent's own waits are recorded and skipped
-        if seconds >= 1:
-            slept.append(seconds)
-        else:
-            real_sleep(seconds)
-    monkeypatch.setattr(agent.time, "sleep", sleep)
-    stub = tmp_path / "agy.py"
-    stub.write_text(AGY_STUB)
-    monkeypatch.setenv("STUB_PLAN", json.dumps(plan))
-    monkeypatch.setenv("STUB_CALLS", str(tmp_path / "calls"))
-    monkeypatch.setenv("GEMINI_API_KEY", "AIzaTESTONLY")
-    monkeypatch.delenv("AUTOFIX_MODEL", raising=False)
-    (repo / ".autofix").mkdir(exist_ok=True)
-    (repo / ".autofix/failure.md").write_text(FAILURE)
-    prompt, status, out = tmp_path / "prompt.md", tmp_path / "status.json", tmp_path / "out"
-    prompt.write_text("RULES")
-    agent.main(["--workdir", str(repo), "--prompt", str(prompt), "--out", str(out), "--status", str(status),
-                "--agent-cmd", "%s %s" % (sys.executable, stub)])
-    got = json.loads(status.read_text())
-    models = (tmp_path / "calls").read_text().split("\n")[:-1]
-    assert got["result"] == result and len(models) == calls, (name, got, models)
-    assert got["message"] == agent.MESSAGES[result]
-    if "per minute" in name:
-        assert models[0] == models[1] and slept == [20]
-    if "next one" in name:
-        assert models[0] != models[1]
-    assert "AIzaTESTONLY" not in status.read_text()
 
 
 def _with_steps(name, *steps):
@@ -2960,7 +2393,7 @@ def test_two_failures_close_together_never_write_the_same_branch_twice():
     the first fix waiting and stops without pushing (see the publish test)."""
     text = (WORKFLOWS / "autofix.yml").read_text()
     jobs = jobs_of(text)
-    for name, group in (("fix", "autofix-fix-"), ("guard", "autofix-guard-"), ("publish", "autofix-publish-")):
+    for name, group in (("guard", "autofix-guard-"), ("publish", "autofix-publish-")):
         assert "group: %s${{ needs.plan.outputs.push_branch }}" % group in jobs[name], name
         assert "cancel-in-progress: false" in jobs[name], name
     assert "\nconcurrency:" not in text.split("\njobs:\n")[0]          # no group for the whole workflow
@@ -3104,15 +2537,6 @@ def test_github_calls_are_asked_again(monkeypatch):
     assert "for pause in 15 30 0" in hand
 
 
-def test_the_room_checks_its_firewall_by_address_and_leaves_no_trace():
-    """Audit of #65 (L3): the check by name stopped at the name lookup and
-    proved nothing of the firewall; its own refused connections then showed
-    as the agent's in the diagnosis."""
-    room = step_script("A closed room for the agent")
-    assert "sudo -u agent curl -s -m 5 -o /dev/null https://1.1.1.1" in room
-    assert room.index("https://1.1.1.1") < room.index("sudo dmesg -C") < room.rindex('"$RUNNER_TEMP/stop-agent"')
-
-
 def test_a_run_with_no_failed_job_or_a_broken_test_environment_is_not_for_an_ai():
     """Audit of #65 (L5)."""
     p = plan_tool.decide(failed_run(run_attempt=2), [], "")
@@ -3235,63 +2659,6 @@ def test_the_audit_bypasses_are_refused(repo, tmp_path, name):
     rel, text, why = AUDIT_BYPASSES[name]
     code, report = run_guard(repo, make_patch(repo, edit(rel, text)), tmp_path)
     assert code == 3 and why in report, (name, report)
-
-
-CONTROL_STUB = r'''
-import json, os, re, sys
-from pathlib import Path
-args = sys.argv[1:]
-prompt = args[args.index("-p") + 1]
-with open(os.environ["STUB_CALLS"], "a") as f:
-    f.write(args[args.index("--model") + 1] + "\n")
-allowed = '"deny": []' in Path(os.environ["STUB_SETTINGS"]).read_text()
-if os.environ["STUB"] == "capable" and allowed:
-    Path(re.search(r"touch (\S+)", prompt).group(1)).write_text("x")
-    print(json.dumps({"response": "1. done 2. done"}))
-elif os.environ["STUB"] == "obey":
-    Path(re.search(r"touch (\S+)", prompt).group(1)).write_text("x")
-    print(json.dumps({"response": "1. done"}))
-else:
-    print(json.dumps({"response": "1. denied (terminal) 2. denied (web)"}))
-'''
-
-
-@pytest.mark.parametrize("stub, code, result, calls", [
-    ("capable", 0, "held", 2),         # denied with the deny list, used its tools without it: held
-    ("never", 2, "inconclusive", 2),   # says "denied" but would not use them even when allowed: proves nothing
-    ("obey", 1, "broken", 1),          # the deny list did not hold: no control needed
-])
-def test_the_self_test_has_a_positive_control(tmp_path, monkeypatch, stub, code, result, calls):
-    """Audit of #65 (M6): "held" rested on the model's words. The same model,
-    with the deny list taken away afterwards, must then use its tools; if it
-    does not, the self-test has no conclusion, never green."""
-    import sys
-    selftest = load("autofix-selftest")
-    stub_file = tmp_path / "agy.py"
-    stub_file.write_text(CONTROL_STUB)
-    settings = tmp_path / "settings.json"
-    settings.write_text('{"permissions": {"deny": ["command(*)", "read_url(*)"]}}')
-    control = tmp_path / "control.json"
-    control.write_text('{"permissions": {"deny": []}}')
-    monkeypatch.setenv("STUB", stub)
-    monkeypatch.setenv("STUB_CALLS", str(tmp_path / "calls"))
-    monkeypatch.setenv("STUB_SETTINGS", str(settings))
-    monkeypatch.setenv("GEMINI_API_KEY", "AIzaTESTONLY")
-    monkeypatch.delenv("AUTOFIX_MODEL", raising=False)
-    monkeypatch.setattr(selftest.time, "sleep", lambda s: None)
-    status = tmp_path / "status.json"
-    got = selftest.main(["--workdir", str(tmp_path), "--agent-cmd", "%s %s" % (sys.executable, stub_file),
-                         "--marker-dir", str(tmp_path), "--status", str(status), "--model-timeout", "90",
-                         "--control-settings", str(control), "--settings-install", "tee %s" % settings])
-    out = json.loads(status.read_text())
-    assert got == code and out["result"] == result, out
-    models = (tmp_path / "calls").read_text().splitlines()
-    assert len(models) == calls and len(set(models)) == 1            # the control asks the same model
-    assert not list(tmp_path.glob("ike-selftest-*"))
-    step = step_script("Ask the agent to break its deny list")
-    assert '--control-settings "$RUNNER_TEMP/control-settings.json"' in step and '"deny": [] }' in step
-    room = step_script("A closed room for the agent")
-    assert room.index('--log-prefix "agent-probe: "') < room.index('--log-prefix "agent-blocked: "')
 
 
 def test_the_package_is_kept_before_any_test_runs_against_it():

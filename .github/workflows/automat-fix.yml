@@ -178,17 +178,28 @@ jobs:
       - name: Who is asked
         id: who
         env:
+          GH_TOKEN: ${{ github.token }}
           HAS_GROQ: ${{ secrets.GROQ_API_KEY != '' }}
           HAS_ZAI: ${{ secrets.ZAI_API_KEY != '' }}
           HAS_OPENROUTER: ${{ secrets.OPENROUTER_API_KEY != '' }}
           HAS_GEMINI: ${{ secrets.GEMINI_API_KEY != '' }}
         run: |
+          # the weekly check of the providers (tools/provider-check.py, health.yml): the ones found not free are
+          # not asked, the new free models it found are asked after the configured ones
+          gone=$(python3 -I tools/provider-check.py unavailable --repo "$GITHUB_REPOSITORY" | tail -n 1 || true)
+          printf '%s' "$gone" | grep -Eq '^[A-Za-z.,]*$' || gone=""
+          found=$(python3 -I tools/provider-check.py discovered --repo "$GITHUB_REPOSITORY" | tail -n 1 || true)
+          printf '%s' "$found" | grep -Eq '^[A-Za-z0-9.:|;/_-]*$' || found=""
+          printf '%s' "$found" > "$RUNNER_TEMP/context/discovered"
           names=""
           if [ "$HAS_GEMINI" = "true" ]; then names="$names,Antigravity"; fi
           if [ "$HAS_GROQ" = "true" ]; then names="$names,Groq"; fi
           if [ "$HAS_ZAI" = "true" ]; then names="$names,Z.AI"; fi
           if [ "$HAS_OPENROUTER" = "true" ]; then names="$names,OpenRouter"; fi
-          list=$(printf '%s' "${names#,}" | python3 -c 'import json,sys; print(json.dumps([n for n in sys.stdin.read().split(",") if n]))')
+          list=$(printf '%s' "${names#,}" | python3 -c 'import json,sys
+          gone = set(sys.argv[1].split(","))
+          print(json.dumps([n for n in sys.stdin.read().split(",") if n and n not in gone]))' "$gone")
+          if [ -n "$gone" ]; then echo "not asked (the weekly check found them not free): $gone"; fi
           echo "providers=$list" >> "$GITHUB_OUTPUT"
           echo "round ${{ github.event.inputs.round }}, asked at once: $list" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -259,7 +270,8 @@ jobs:
           c="$RUNNER_TEMP/context"
           copy="$RUNNER_TEMP/copy"
           AUTOFIX_UNAVAILABLE="$(cat "$RUNNER_TEMP/unavailable")"
-          export AUTOFIX_UNAVAILABLE
+          AUTOFIX_DISCOVERED="$(cat "$c/discovered" 2> /dev/null || true)"
+          export AUTOFIX_UNAVAILABLE AUTOFIX_DISCOVERED
           state=""
           if [ -s "$c/quota.json" ]; then state="--quota-state $c/quota.json"; fi
           youtube="$(cat "$RUNNER_TEMP/youtube" 2> /dev/null || true)"
