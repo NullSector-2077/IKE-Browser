@@ -4,6 +4,35 @@
 
 - uBlock Origin scriptlets: f8827a4e1e (2026-11-28) -> 107ff911f2 (2026-11-27) (1 changed, 0 new, 0 removed)
 
+### Lighter at Kontrol and Maximum: fewer font masks
+
+At Kontrol and Maximum fingerprint.js puts a blank "mask" in every document
+and frame for each font name a page could ask for, so no site learns which
+fonts the computer has (the owner: can it cost less with the same protection?).
+fontconfig gave a font every family name it carries: "Noto Sans CJK JP" and
+"Noto Sans CJK JP Light", "Noto Sans" and "Noto Sans Black", "DejaVu Sans" and
+"DejaVu Sans Condensed". Now every font keeps only its first name at these
+levels; a weight is still reached by its weight (font-weight), every script
+by its own font.
+
+- 322 masks -> 255 in every document and frame (Arch with noto-fonts, -cjk,
+  -emoji). A page with 30 frames at Kontrol: 1446 -> 1296 ms (-10 %), CPU
+  -9 %, memory -5 % (docs/review/fontmask-names/README.md).
+- **A small leak closed**: four scripts of noto-fonts carry a second name
+  (Noto Sans EgyptHiero, ImpAramaic, InsPahlavi, PsaPahlavi) that Qt does not
+  list, so they had no mask and a page could find them. They are gone now,
+  and tests/test_font_names_139.py checks that every name the engine can find
+  has a mask.
+- I.K.E.'s interface draws every script as before (50 scripts measured: the
+  same font and width); pages too; the protection's 132 tests pass.
+- The renaming happens when fontconfig reads the font files, so these fonts
+  get a cache of their own in ~/.cache/ike-browser/fontconfig (about 1.5 MB):
+  made once, about 0.3 s more at the first start at Kontrol or Maximum and
+  again after the installed fonts change; every other start as before.
+- Tried and not adopted: one name per script (214 masks, -14 % time and
+  memory) changes how ten scripts look in the interface and turns a script's
+  serif style into its sans in pages.
+
 ## 1.1.38
 
 ### Faster with the Dark Engine
