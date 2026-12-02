@@ -267,3 +267,32 @@ def test_the_last_provider_with_room_writes_instead_of_waiting_as_a_reviewer():
     budget.reviewers_left = lambda author: []                       # Groq could write, not review: the reserve holds
     ok, why = budget.allows("Antigravity", 5000)
     assert not ok and quota.RESERVE_WHY in why
+
+
+def test_a_plain_getattr_is_no_danger_a_computed_one_is():
+    """2026-12-02, the bench: a fix of the bookmarks bar was refused for "getattr(...)" taken for a reach-out. A
+    written attribute name is a plain attribute (x.name); a computed name, one that reaches out or a hidden one is
+    still refused."""
+    fg = _fg()
+    assert fg.danger_problems("ike/window.py", "x = 1\n", "x = getattr(w, 'tabbar', None)\n") == []
+    assert fg.danger_problems("ike/window.py", "x = 1\n", "x = hasattr(w, 'tabbar')\n") == []
+    for bad in ("x = getattr(w, name)\n", "x = getattr(w, 'system')\n", "setattr(w, '__class__', 1)\n",
+                "x = getattr(m, 'environ')\n"):
+        assert fg.danger_problems("ike/window.py", "x = 1\n", bad), bad
+
+
+def test_a_common_method_is_a_danger_only_on_what_reaches_out():
+    """A Qt signal's connect, a list's remove, a dialog's open are the program's own objects; the same names on what
+    comes from a module that reaches out (a socket, a network manager, os, subprocess) stay refused."""
+    fg = _fg()
+    window = (ROOT / "ike" / "window.py").read_text()
+    own = window + "\n\ndef _more(self):\n    self.b.clicked.connect(self.go)\n    self.items.remove(1)\n"
+    assert fg.danger_problems("ike/window.py", window, own) == []
+    for old, new in (("import socket\nsock = socket.socket()\n", "import socket\nsock = socket.socket()\n"
+                      "sock.connect(a)\n"),
+                     ("from PyQt6.QtNetwork import QNetworkAccessManager\nclass A:\n    def f(self):\n"
+                      "        self.net = QNetworkAccessManager()\n",
+                      "from PyQt6.QtNetwork import QNetworkAccessManager\nclass A:\n    def f(self):\n"
+                      "        self.net = QNetworkAccessManager()\n        self.net.connect(1)\n"),
+                     ("import os\n", "import os\nos.remove(p)\n")):
+        assert fg.danger_problems("ike/z.py", old, new), new
