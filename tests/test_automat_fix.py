@@ -98,3 +98,23 @@ def test_the_plan_hands_the_chosen_branches_to_the_simple_chain():
     chain = json.loads((ROOT / "tools" / "automat-chain.json").read_text())
     assert chain["simple"] and all(p.startswith("automation/") for p in chain["simple"])
     assert "automat-fix.yml" in text and "needs.plan.outputs.chain != 'simple'" in text
+
+
+def test_several_errors_one_a_round_an_answer_that_takes_one_away_is_progress(tmp_path):
+    """The Python drill (2026-12-02): two errors broke overlapping tests; the AIs fixed the one asked (the colours),
+    and were judged failed because the other error (the About window) still broke those tests. An answer that takes
+    one error away and adds none is progress: it is published and the next round takes the rest."""
+    before = fix.errors_in("E   AttributeError: module 'colorsys' has no attribute 'hls_to_rgb'\n"
+                           "E   AttributeError: module 'platform' has no attribute 'python_version'\n"
+                           "E   AssertionError: assert 0x7f12 == 1\n")
+    assert before == {"AttributeError: module 'colorsys' has no attribute 'hls_to_rgb'",
+                      "AttributeError: module 'platform' has no attribute 'python_version'"}
+    after = fix.errors_in("E   AttributeError: module 'platform' has no attribute 'python_version'\n")
+    assert after < before                                        # one gone, none new: progress
+    assert not (fix.errors_in("E   NameError: name 'x' is not defined\n") | after) < before   # a new one: not
+    for name, verdict in (("Antigravity", "tests-new"), ("Groq", "progress"), ("Z.AI", "solved")):
+        (tmp_path / ("verdict-" + name)).mkdir()
+        (tmp_path / ("verdict-" + name) / "verdict.json").write_text(json.dumps({"verdict": verdict}))
+    assert fix.choose(tmp_path, ["Antigravity", "Groq", "Z.AI"]) == "Z.AI"          # a whole fix first
+    assert fix.choose(tmp_path, ["Antigravity", "Groq"]) == "Groq"                 # else progress
+    assert load("automat-bench").OUTCOME["progress"] == "published"
