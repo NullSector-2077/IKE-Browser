@@ -1,0 +1,406 @@
+{
+ "_exit": 0,
+ "_stderr": "[4969:4977:1202/135719.270010:ERROR:../../../qtwebengine/src/3rdparty/chromium/dbus/bus.cc:408] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory\n",
+ "arabic": {
+  "families": [
+   "DejaVu Sans"
+  ],
+  "glyphs": 7,
+  "notdef": 0,
+  "width": 33.73
+ },
+ "armenian": {
+  "families": [
+   "DejaVu Sans"
+  ],
+  "glyphs": 7,
+  "notdef": 0,
+  "width": 53.89
+ },
+ "balinese": {
+  "families": [
+   "Noto Sans Balinese"
+  ],
+  "glyphs": 3,
+  "notdef": 0,
+  "width": 29.02
+ },
+ "bengali": {
+  "families": [
+   "Noto Sans Bengali"
+  ],
+  "glyphs": 5,
+  "notdef": 0,
+  "width": 24.0
+ },
+ "brahmi": {
+  "families": [
+   "Noto Sans Brahmi"
+  ],
+  "glyphs": 3,
+  "notdef": 0,
+  "width": 21.27
+ },
+ "cherokee": {
+  "families": [
+   "Noto Sans Cherokee"
+  ],
+  "glyphs": 3,
+  "notdef": 0,
+  "width": 30.78
+ },
+ "chinese": {
+  "families": [
+   "Noto Sans CJK KR"
+  ],
+  "glyphs": 4,
+  "notdef": 0,
+  "width": 48.0
+ },
+ "coptic": {
+  "families": [
+   "Noto Sans Coptic"
+  ],
+  "glyphs": 3,
+  "notdef": 0,
+  "width": 22.67
+ },
+ "cuneiform": {
+  "families": [
+   "Noto Sans Cuneiform"
+  ],
+  "glyphs": 3,
+  "notdef": 0,
+  "width": 35.0
+ },
+ "cyrillic": {
+  "families": [
+   "Noto Sans"
+  ],
+  "glyphs": 7,
+  "notdef": 0,
+  "width": 45.91
+ },
+ "devanagari": {
+  "families": [
+   "Noto Sans Devanagari"
+  ],
+  "glyphs": 5,
+  "notdef": 0,
+  "width": 23.47
+ },
+ "emoji": {
+  "families": [
+   "Noto Color Emoji"
+  ],
+  "glyphs": 3,
+  "notdef": 0,
+  "width": 38.25
+ },
+ "ethiopic": {
+  "families": [
+   "Noto Sans Ethiopic"
+  ],
+  "glyphs": 3,
+  "notdef": 0,
+  "width": 25.08
+ },
+ "font": "Sans Serif",
+ "georgian": {
+  "families": [
+   "DejaVu Sans"
+  ],
+  "glyphs": 7,
+  "notdef": 0,
+  "width": 56.62
+ },
+ "glagolitic": {
+  "families": [
+   "Noto Sans Glagolitic"
+  ],
+  "glyphs": 3,
+  "notdef": 0,
+  "width": 32.7
+ },
+ "gothic": {
+  "families": [
+   "Noto Sans Gothic"
+  ],
+  "glyphs": 3,
+  "notdef": 0,
+  "width": 21.14
+ },
+ "greek": {
+  "families": [
+   "Noto Sans"
+  ],
+  "glyphs": 8,
+  "notdef": 0,
+  "width": 51.36
+ },
+ "gujarati": {
+  "families": [
+   "Noto Sans Gujarati"
+  ],
+  "glyphs": 7,
+  "notdef": 0,
+  "width": 36.23
+ },
+ "gurmukhi": {
+  "families": [
+   "Noto Sans Gurmukhi"
+  ],
+  "glyphs": 6,
+  "notdef": 0,
+  "width": 28.75
+ },
+ "hebrew": {
+  "families": [
+   "DejaVu Sans"
+  ],
+  "glyphs": 5,
+  "notdef": 0,
+  "width": 31.75
+ },
+ "hieroglyphs": {
+  "families": [
+   "Noto Sans Egyptian Hieroglyphs"
+  ],
+  "glyphs": 3,
+  "notdef": 0,
+  "width": 33.84
+ },
+ "japanese": {
+  "families": [
+   "Noto Sans CJK KR"
+  ],
+  "glyphs": 7,
+  "notdef": 0,
+  "width": 84.0
+ },
+ "javanese": {
+  "families": [
+   "Noto Sans Javanese"
+  ],
+  "glyphs": 2,
+  "notdef": 0,
+  "width": 23.48
+ },
+ "kannada": {
+  "families": [
+   "Noto Sans Kannada"
+  ],
+  "glyphs": 4,
+  "notdef": 0,
+  "width": 24.8
+ },
+ "khmer": {
+  "families": [
+   "Noto Sans Khmer"
+  ],
+  "glyphs": 6,
+  "notdef": 0,
+  "width": 44.97
+ },
+ "korean": {
+  "families": [
+   "Noto Sans CJK KR"
+  ],
+  "glyphs": 3,
+  "notdef": 0,
+  "width": 33.09
+ },
+ "lao": {
+  "families": [
+   "DejaVu Sans"
+  ],
+  "glyphs": 7,
+  "notdef": 0,
+  "width": 51.44
+ },
+ "latin": {
+  "families": [
+   "Noto Sans"
+  ],
+  "glyphs": 11,
+  "notdef": 0,
+  "width": 65.8
+ },
+ "linearb": {
+  "families": [
+   "Noto Sans Linear B"
+  ],
+  "glyphs": 3,
+  "notdef": 0,
+  "width": 24.38
+ },
+ "malayalam": {
+  "families": [
+   "Noto Sans Malayalam"
+  ],
+  "glyphs": 6,
+  "notdef": 0,
+  "width": 51.53
+ },
+ "math": {
+  "families": [
+   "DejaVu Sans",
+   "Noto Sans"
+  ],
+  "glyphs": 5,
+  "notdef": 0,
+  "width": 39.55
+ },
+ "mongolian": {
+  "families": [
+   "Noto Sans Mongolian"
+  ],
+  "glyphs": 5,
+  "notdef": 0,
+  "width": 37.94
+ },
+ "myanmar": {
+  "families": [
+   "Noto Sans Myanmar"
+  ],
+  "glyphs": 10,
+  "notdef": 0,
+  "width": 63.11
+ },
+ "nko": {
+  "families": [
+   "DejaVu Sans"
+  ],
+  "glyphs": 3,
+  "notdef": 0,
+  "width": 24.12
+ },
+ "ogham": {
+  "families": [
+   "DejaVu Sans"
+  ],
+  "glyphs": 3,
+  "notdef": 0,
+  "width": 26.61
+ },
+ "olchiki": {
+  "families": [
+   "Noto Sans Ol Chiki"
+  ],
+  "glyphs": 2,
+  "notdef": 0,
+  "width": 14.78
+ },
+ "oriya": {
+  "families": [
+   "Noto Sans Oriya"
+  ],
+  "glyphs": 4,
+  "notdef": 0,
+  "width": 27.91
+ },
+ "phoenician": {
+  "families": [
+   "Noto Sans Phoenician"
+  ],
+  "glyphs": 3,
+  "notdef": 0,
+  "width": 24.23
+ },
+ "runic": {
+  "families": [
+   "Noto Sans Runic"
+  ],
+  "glyphs": 6,
+  "notdef": 0,
+  "width": 37.42
+ },
+ "sinhala": {
+  "families": [
+   "Noto Sans Sinhala"
+  ],
+  "glyphs": 4,
+  "notdef": 0,
+  "width": 36.41
+ },
+ "symbols": {
+  "families": [
+   "DejaVu Sans"
+  ],
+  "glyphs": 3,
+  "notdef": 0,
+  "width": 31.55
+ },
+ "syriac": {
+  "families": [
+   "Noto Sans Syriac Eastern"
+  ],
+  "glyphs": 6,
+  "notdef": 0,
+  "width": 35.0
+ },
+ "tamil": {
+  "families": [
+   "Noto Sans Tamil"
+  ],
+  "glyphs": 5,
+  "notdef": 0,
+  "width": 35.17
+ },
+ "telugu": {
+  "families": [
+   "Noto Sans Telugu"
+  ],
+  "glyphs": 5,
+  "notdef": 0,
+  "width": 34.09
+ },
+ "thaana": {
+  "families": [
+   ""
+  ],
+  "glyphs": 6,
+  "notdef": 0,
+  "width": 36.0
+ },
+ "thai": {
+  "families": [
+   "Noto Sans Thai"
+  ],
+  "glyphs": 7,
+  "notdef": 0,
+  "width": 46.83
+ },
+ "tibetan": {
+  "families": [
+   "Noto Sans Tibetan"
+  ],
+  "glyphs": 6,
+  "notdef": 0,
+  "width": 32.17
+ },
+ "tifinagh": {
+  "families": [
+   "DejaVu Sans"
+  ],
+  "glyphs": 8,
+  "notdef": 0,
+  "width": 67.39
+ },
+ "ucas": {
+  "families": [
+   "DejaVu Sans"
+  ],
+  "glyphs": 6,
+  "notdef": 0,
+  "width": 46.03
+ },
+ "vai": {
+  "families": [
+   "Noto Sans Vai"
+  ],
+  "glyphs": 2,
+  "notdef": 0,
+  "width": 19.0
+ }
+}
