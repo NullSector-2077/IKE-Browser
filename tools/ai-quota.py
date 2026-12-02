@@ -1,47 +1,39 @@
 #!/usr/bin/env python3
-"""The budget of each provider's free quota (AUTOMAT part 2; no AI here: this counts what is asked).
+"""The free quota of each provider: ask, and believe the provider's answer (AUTOMAT part 2; no AI here).
 
-Only free providers work for AUTOMAT (tools/ai-providers.py), and a free quota runs out. Until now a
-provider out of quota was found by asking it (a 429) and the fix that had used the last answers left
-none for its reviewers. This file is the scheduler:
+Only free providers work for AUTOMAT (tools/ai-providers.py), and a free quota runs out. Since 2026-12-02 (the
+owner's decision) nothing is predicted: no daily limit is estimated, no share of a provider is kept for one
+candidate, no reserve is kept for the reviewers. The prediction kept causing phantom blocks (providers not asked
+while they still had quota). The rule is now:
 
-- **The limits are data** (tools/ai-quota.json, never code): per provider the requests and tokens per
-  day and per minute, each with its source, and ``"verified": false`` with a conservative value where
-  the provider's documentation could not be read. The answers themselves correct it: the rate-limit
-  headers of every call (observe: the names of each provider's headers are data too) and a 429 with
-  its ``retry-after`` (note). What a provider says today counts more than what the file says.
-- **The use is recorded per day** in ``quota.json`` on the data branch ``automat/memory`` (next to
-  AUTOMAT's memory; written only by the workflows' own jobs, never by a step that holds a key): per
-  provider the requests and tokens of the day, by candidate, whether it is spent today, and what its
-  headers said last. The steps that hold the keys only write a small file of numbers (delta), which a
-  job without keys merges (merge), after checking it is numbers and known names.
-- **Before each call** (Budget.allows): a provider that is spent today is never asked; one without
-  room for the estimated size is skipped; a fix is not started unless, after it, two other providers
-  (three for a tier-B change) still have room for one review each (the reserve: without it the fix
-  waits and nothing is wasted); and while another security fix or real update is pending at the same
-  time, one candidate's fixes take at most ``share_per_candidate`` of a provider's day, so two real
-  updates share it fairly (a lone real update may use all of it). A limit per minute is waited out
-  when it is short (wait_seconds).
-- **The signing notice** shows the use and what is left per provider (summary).
-- A day when the automatic fix ran and no free provider at all could answer is counted (ran): two
-  such days in a row start the notice "DEVI AIUTARCI CON CHATGPT" (tools/automat-help.py).
-- **Real updates first** (the owner's decision of 2026-11-24: "use the free AIs every day, always
-  when needed, above all for real updates; what is left goes to self-evolution, drills etc."). Every
-  piece of AI work has a class by its branch (priority_of; the prefixes are data, "priority" in
-  tools/ai-quota.json): 1 security fixes, 2 updates of what ships to users, 3 the CI and the tools,
-  4 background (the AUTOMAT drill, the replay bench, self-evolution). Real updates (classes 1 and 2)
-  may always use ALL of every free quota; classes 3 and 4 get only what real work leaves, and all of it:
-  never while work of class 1 or 2 is pending or retrying (pending_all: an open pull request whose
-  latest checks are not green, a row of failures in AUTOMAT's memory whose pull request was not closed
-  after it), never while that list could not be read (UNKNOWN: fail closed), and only in the provider's
-  leftover window (leftover_window): the last release_hours hours before its own reset; when a person
-  has not verified that reset, also never during the real day's maintenance window (UTC). Each
-  provider's use is counted on its own day (provider_day: the time and zone of its "reset"), and a
-  quota answer (429) to work of class 3 or 4 never spends a provider for classes 1 and 2.
-- **OpenRouter's free models share one budget**: every ":free" model counts against one daily cap
-  of the account (the provider "OpenRouter", never a model). GET /api/v1/key is read (no redirect
-  followed) only for is_free_tier: the documented cap stays, and the signing notice says when the
-  account is not on the free tier.
+- **Ask, and believe the answer.** A provider is asked; when it answers that its quota is over (a 429 that is the
+  day's quota: rate_limit_scope, the words of tools/ai-quota.json; its own headers saying nothing is left today; a
+  402), it is marked spent until its own reset (provider_day, next_reset) and the next provider is asked. A mark is
+  checked again with one request after SPENT_RECHECK (never one of money asked).
+- **Real work first** (the owner's decision of 2026-11-24): every piece of AI work has a class by its branch
+  (priority_of; the prefixes are data, "priority" in tools/ai-quota.json): 1 security fixes, 2 updates of what
+  ships to users, 3 the CI and the tools, 4 background (the AUTOMAT drill, the replay bench, self-evolution).
+  Classes 1 and 2 may always ask. Classes 3 and 4 wait while work of class 1 or 2 is pending or retrying
+  (pending_all: an open pull request whose latest checks are not green, a row of failures in AUTOMAT's memory
+  whose pull request was not closed after it), while that list could not be read (UNKNOWN: fail closed), or while
+  a release is in preparation or waits for its signature (release_work). A quota answer (429) to work of class 3
+  or 4 never spends a provider for classes 1 and 2.
+- **The provider's limit per minute** is kept: a request is fitted to it (tools/autofix-reserve.py fitted), a
+  request larger than it is not sent (it would be refused at once), and a short wait is waited out
+  (wait_seconds). The limits per minute are data (tools/ai-quota.json) corrected by each answer's rate-limit
+  headers and by the limit a 413/429 names (observe, learn).
+- **The use is recorded per day** in ``quota.json`` on the data branch ``automat/memory`` (next to AUTOMAT's
+  memory; written only by the workflows' own jobs, never by a step that holds a key): per provider the requests
+  and tokens of its day, by candidate and by class, whether it is spent, and what its headers said last. The steps
+  that hold the keys only write a small file of numbers (delta), which a job without keys merges (merge), after
+  checking it is numbers and known names.
+- **The signing notice** shows the use per provider and which are spent (summary).
+- **The watchdog**: a day when the automatic fix ran and no free provider at all could answer is counted (ran):
+  two such days in a row start the notice "DEVI AIUTARCI CON CHATGPT" (tools/automat-help.py), and a branch that
+  asked nobody for UNASKED_DAYS days in a row is named in the notices (stuck_text).
+- **OpenRouter's free models share one quota** of the account (the provider "OpenRouter", never a model).
+  GET /api/v1/key is read (no redirect followed) only for is_free_tier: the signing notice says when the account
+  is not on the free tier.
 
     ai-quota.py merge --state quota.json --delta FILE [--delta FILE ...]   (the job that writes the branch)
     ai-quota.py ran --state quota.json --result answered|no-provider
@@ -50,6 +42,8 @@ none for its reviewers. This file is the scheduler:
                      [--available A,B,C] [--tier-b] [--memory memory.json] (exit 0: it may be asked)
     ai-quota.py priority --candidate ID [--state quota.json] [--memory memory.json]
                      (the class of a branch and whether background work may run now; for the logs)
+    ai-quota.py pending --repo OWNER/NAME [--memory memory.json] [--out FILE]   (the real work still pending)
+    ai-quota.py release --repo OWNER/NAME --version X.Y.Z   (why background work waits for a release, or "")
 """
 
 import argparse
@@ -68,11 +62,11 @@ SCHEMA = 1
 KEEP_DAYS = 8
 MAX_BYTES = 96 * 1024
 NAMES = ("Antigravity", "Groq", "Z.AI", "OpenRouter")
-# what is used when the data file cannot be read: very little, so nothing is drained by mistake
-FALLBACK = {"requests_per_day": 10, "requests_per_minute": 2, "tokens_per_day": 50000, "tokens_per_minute": 6000,
-            "session_requests": 10, "verified": False, "source": "tools/ai-quota.json could not be read",
+# what is used when the data file cannot be read: small limits per minute, so no request is refused at once
+FALLBACK = {"requests_per_minute": 2, "tokens_per_minute": 6000, "verified": False,
+            "source": "tools/ai-quota.json could not be read",
             "headers": {}, "day_words": ["per day", "daily"], "minute_words": ["per minute", "concurrency"]}
-LIMIT_KEYS = ("requests_per_day", "requests_per_minute", "tokens_per_day", "tokens_per_minute")
+LIMIT_KEYS = ("requests_per_minute", "tokens_per_minute")
 PURPOSES = ("fix", "review")
 # the classes of AI work (the owner's decision of 2026-11-24): the lower, the sooner
 SECURITY, UPDATE, CI, BACKGROUND = 1, 2, 3, 4
@@ -82,7 +76,7 @@ CLASS_IT = {SECURITY: "correzione di sicurezza", UPDATE: "aggiornamento di ciò 
 # what is used when tools/ai-quota.json has no "priority" (or a value cannot be read)
 PRIORITY = {"security": ("automation/update/security-",), "ci": ("automation/update/ci-",),
             "background": ("automation/update/drill-", "automation/bench/", "automation/evolve/"),
-            "release_hours": 3, "pending_days": 2, "maintenance_window": {"start": "04:00", "end": "12:00"}}
+            "pending_days": 2}
 # a reset the provider's own headers gave is used only this close to now
 OBSERVED_RESET_MAX = 2 * 86400
 # a branch is only ever made a background one by a prefix of the automation's own work, and never a
@@ -94,11 +88,6 @@ NEVER_LOW = ("automation/update/", "automation/builder/", "automation/update/sec
 LONG_LIVED = ("automation/autofix-main", "automation/daily-maintenance", "automation/audit")
 # the pending work could not be read (the plan's call to GitHub failed): background work pauses, real work never
 UNKNOWN = "unknown"
-# the start of the reason a fix waits for the reviewers' reserve (tools/autofix-reserve.py reads it)
-RESERVE_WHY = "the reviewers' reserve"
-# the tokens a fix is counted as when its request is not built yet (way_forward): a request fitted to a small limit
-# per minute (tools/autofix-reserve.py fitted), with its answer
-FIX_TOKENS = 4000
 # the watchdog (2026-11-25): a branch whose runs asked no provider at all for this many days in a row is named in the
 # notices ("niente deve rimanere indietro")
 UNASKED_DAYS = 2
@@ -122,27 +111,17 @@ def load_limits(path=None):
         assert isinstance(data, dict) and isinstance(data.get("providers"), dict)
     except (OSError, ValueError, AssertionError):
         data = {"providers": {}}
-    out = {"chars_per_token": 3, "share_per_candidate": 0.5, "providers": {},
-           "reserve": {"reviews": 2, "reviews_tier_b": 3, "review_requests": 1, "review_tokens": 9000},
+    out = {"chars_per_token": 3, "providers": {},
            "routing": data.get("routing") if isinstance(data.get("routing"), dict) else {}}
     cpt = data.get("chars_per_token")
     if isinstance(cpt, (int, float)) and not isinstance(cpt, bool) and 1 <= cpt <= 8:
         out["chars_per_token"] = cpt
-    share = data.get("share_per_candidate")
-    if isinstance(share, (int, float)) and not isinstance(share, bool) and 0 < share <= 1:
-        out["share_per_candidate"] = share
-    for key, value in (data.get("reserve") or {}).items() if isinstance(data.get("reserve"), dict) else ():
-        if key in out["reserve"] and isinstance(value, int) and not isinstance(value, bool) and value >= 0:
-            out["reserve"][key] = value
-    # never fewer reviewers than the merge asks for (tools/ai-review.py NEEDED, tools/tier-b.py REVIEWS)
-    out["reserve"]["reviews"] = max(2, out["reserve"]["reviews"])
-    out["reserve"]["reviews_tier_b"] = max(3, out["reserve"]["reviews_tier_b"])
     out["priority"] = load_priority(data.get("priority"))
     for name in NAMES:
         raw = data["providers"].get(name)
         conf = dict(FALLBACK)
         if isinstance(raw, dict):
-            for key in LIMIT_KEYS + ("session_requests", "models_counted"):
+            for key in LIMIT_KEYS:
                 value = raw.get(key, conf.get(key))
                 conf[key] = value if value is None or (isinstance(value, int) and not isinstance(value, bool)
                                                        and value >= 0) else FALLBACK.get(key)
@@ -161,11 +140,6 @@ def load_limits(path=None):
                 60 <= wait <= 86400 else DAY_WAIT
             conf["reset"] = _reset(raw.get("reset"))
             conf["shared_free_models"] = raw.get("shared_free_models") is True
-            account = raw.get("account")
-            if isinstance(account, dict):
-                value = account.get("free_tier_requests_per_day")
-                if isinstance(value, int) and not isinstance(value, bool) and 0 < value <= 100000:
-                    conf["account"] = {"free_tier_requests_per_day": value}
         out["providers"][name] = conf
     return out
 
@@ -181,20 +155,9 @@ def load_priority(raw):
             out[key] = good if good else PRIORITY[key]
         else:
             out[key] = PRIORITY[key]
-    # TEMPORARY (the owner, 2026-11-27): until this date (UTC, inclusive) the AUTOMAT drill (automation/update/
-    # drill-*) may use the free quotas at any hour, not only in the leftover window, while no real update is
-    # pending; then the rule of 2026-11-24 is back by itself. Removed once the drill succeeds with the free AIs
-    until = str(raw.get("drill_any_hour_until") or "")
-    if re.fullmatch(r"\d{4}-\d\d-\d\d", until):
-        out["drill_any_hour_until"] = until
-    for key, low, high in (("release_hours", 0, 12), ("pending_days", 1, 7)):
-        value = raw.get(key)
-        ok = isinstance(value, (int, float)) and not isinstance(value, bool) and low <= value <= high
-        out[key] = value if ok else PRIORITY[key]
-    win = raw.get("maintenance_window") if isinstance(raw.get("maintenance_window"), dict) else {}
-    good = all(RESET.match(str(win.get(k) or "")) for k in ("start", "end")) and win.get("start") != win.get("end")
-    out["maintenance_window"] = {"start": win["start"], "end": win["end"]} if good else \
-        dict(PRIORITY["maintenance_window"])
+    value = raw.get("pending_days")
+    ok = isinstance(value, (int, float)) and not isinstance(value, bool) and 1 <= value <= 7
+    out["pending_days"] = value if ok else PRIORITY["pending_days"]
     return out
 
 
@@ -521,20 +484,11 @@ def next_reset(conf, now=None, observed=None):
 def account_tier(info):
     """What OpenRouter's GET /api/v1/key says of the account: "free" (is_free_tier true), "not-free" (false),
     or "" when the answer cannot be read. Nothing else of the answer is read: money (usage, limit: credits)
-    is never requests, and the cap of the :free models stays the documented one of the data file."""
+    is never requests, and no daily cap is predicted from it (OpenRouter's own 429 says when it is over)."""
     data = info.get("data") if isinstance(info, dict) and isinstance(info.get("data"), dict) else None
     if not isinstance(data, dict) or not isinstance(data.get("is_free_tier"), bool):
         return ""
     return "free" if data["is_free_tier"] else "not-free"
-
-
-def account_limit(conf, info):
-    """OpenRouter's cap of requests a day for all its ":free" models together: the documented free-tier value
-    when the account says it is on the free tier, else None (the file's value stays: never more)."""
-    account = (conf or {}).get("account") or {}
-    if account_tier(info) == "free" and account.get("free_tier_requests_per_day"):
-        return account["free_tier_requests_per_day"]
-    return None
 
 
 def _no_redirects():
@@ -600,7 +554,7 @@ def _prov(state, day, name):
 
 
 def _add_class(p, klass, requests, tokens):
-    """The day's use of one class of work (1 security ... 4 background): the reserve of classes 1 and 2."""
+    """The day's use of one class of work (1 security ... 4 background), for the signing notice."""
     row = p["classes"].setdefault(str(klass), {"requests": 0, "tokens": 0})
     row["requests"] = _count(row.get("requests")) + requests
     row["tokens"] = _count(row.get("tokens")) + tokens
@@ -744,7 +698,8 @@ def learned_minute_tokens(body):
 
 # Gemini's free tier publishes no numbers (ai.google.dev/gemini-api/docs/rate-limits, read on 2026-11-25: "can be
 # viewed in Google AI Studio"); its 429 names the limit it hit and its value (google.rpc.QuotaFailure: quotaId
-# "GenerateRequestsPerDayPerProjectPerModel-FreeTier", quotaValue "250"): the real quota of the project, learned
+# "GenerateRequestsPerDayPerProjectPerModel-FreeTier", quotaValue "250"). Only its limit of tokens a minute is kept
+# (Budget.learn: the next request is fitted to it); a daily value is read but nothing is predicted from it
 QUOTA_FAILURE = re.compile(r'quotaId\W{1,6}([A-Za-z0-9_-]{3,120})(?:(?!quotaId).){0,600}?quotaValue\W{1,6}(\d{1,9})',
                            re.S)
 
@@ -811,11 +766,11 @@ def rate_limit_scope(conf, headers, body):
 
 
 class Budget:
-    """Today's budget of the providers, for one run. state is changed in memory only; delta() is what
-    the run leaves for the job that writes the data branch."""
+    """The providers' quotas for one run: ask, and believe the answer (the owner's decision of 2026-12-02). state is
+    changed in memory only; delta() is what the run leaves for the job that writes the data branch."""
 
     def __init__(self, limits=None, state=None, candidate="", now=None, tier_b=False, available=None, clock=None,
-                 pending=None):
+                 pending=None, release=""):
         self.limits = limits or load_limits()
         self.limits.setdefault("priority", load_priority(None))
         self.state = state if isinstance(state, dict) and isinstance(state.get("days"), dict) else empty_state()
@@ -825,9 +780,11 @@ class Budget:
         self.started = self.clock()
         self.now = now_utc(now)
         self.day = day_of(now)
-        # real updates first (2026-11-24): this run's class, and the work of class 1 or 2 still pending
+        # real work first (2026-11-24): this run's class, the work of class 1 or 2 still pending, and a release in
+        # preparation or waiting for its signature (release_work: why, or "")
         self.priority = priority_of(self.candidate, self.limits)
         self.pending = sorted({str(c) for c in pending or () if c == UNKNOWN or priority_of(c, self.limits) <= UPDATE})
+        self.release = _text(release, 300)
         self.available = tuple(available) if available is not None else NAMES
         self.calls = []                 # [(provider, requests, tokens, purpose)] of this run
         self.recent = {}                # provider -> [(time, requests, tokens)] for the limits per minute
@@ -835,11 +792,7 @@ class Budget:
         self.skipped = {}
         self.result = ""
         self.last_429 = {}              # provider -> (scope, wait, why) of its last 429 in this run
-        # a fix may be written now and reviewed on a later day (way_forward: the deadlock of 2026-11-25)
-        self.defer_reviews = False
-        self.reviews_later = set()           # asked although nobody else could review today
 
-    # --- what is left ---
     def conf(self, provider):
         return self.limits["providers"].get(provider) or dict(FALLBACK)
 
@@ -866,9 +819,9 @@ class Budget:
         return why
 
     def spent(self, provider):
-        """Why the provider is spent today for this run's class ("" when it is not): a 429 that work of class 3
-        or 4 got spends it only for classes 3 and 4 (spent_low), never for security fixes and real updates.
-        A mark older than SPENT_RECHECK is checked again with one request (mark_expired)."""
+        """Why the provider said its quota is over, until its reset, for this run's class ("" when it did not): a
+        429 that work of class 3 or 4 got spends it only for classes 3 and 4 (spent_low), never for security fixes
+        and real updates. A mark older than SPENT_RECHECK is checked again with one request (mark_expired)."""
         p = self._p(provider)
         if self.priority >= CI and self._mark(p, "spent_low"):
             return self._mark(p, "spent") or self._mark(p, "spent_low")
@@ -878,9 +831,10 @@ class Budget:
         p[field] = str(why)[:120]
         p[field + "_at"] = self.moment()
 
+    # --- the provider's limit per minute (a request larger than it is refused at once) ---
     def last_seen(self, provider, kind, window):
         """The limit the provider itself said most recently (its headers, its 429's own numbers) in the days
-        AUTOMAT's memory keeps, or None. 2026-11-27, the owner: what AUTOMAT learns of a provider's real quota
+        AUTOMAT's memory keeps, or None. 2026-11-27, the owner: what AUTOMAT learns of a provider's real limit
         replaces the estimate of tools/ai-quota.json for the next days too, not only for the day it was read."""
         # what its headers said comes first: a limit learned from an error's words is of the one model that was
         # asked (2026-11-28), the headers' of every answer; a learned one only when no header said it
@@ -893,41 +847,6 @@ class Budget:
                         and not stale_reading(obs):
                     return obs["limit"]
         return None
-
-    def day_limit(self, provider, kind):
-        """Today's limit of requests or tokens: what the provider's own headers or errors said (today, else the
-        latest day that said it), else the data file."""
-        obs = (self._p(provider).get("observed") or {}).get(kind) or {}
-        if obs.get("window") == "day" and isinstance(obs.get("limit"), int) and obs["limit"] > 0:
-            return obs["limit"]
-        seen = self.last_seen(provider, kind, "day")
-        return seen if seen is not None else self.conf(provider).get("%s_per_day" % kind)
-
-    def remaining(self, provider):
-        """{"requests": n or None, "tokens": n or None} left today (None: no daily limit known)."""
-        p = self._p(provider)
-        out = {}
-        for kind in ("requests", "tokens"):
-            limit = self.day_limit(provider, kind)
-            left = None if limit is None else max(0, limit - p[kind])
-            obs = (p.get("observed") or {}).get(kind) or {}
-            if obs.get("window") == "day" and isinstance(obs.get("remaining"), int):
-                # the provider's own count, less what was asked since it was read
-                since = max(0, p[kind] - int(obs.get("mark") or 0))
-                left = max(0, obs["remaining"] - since)
-            out[kind] = left
-        return out
-
-    def _room(self, provider, requests, tokens):
-        left = self.remaining(provider)
-        if left["requests"] is not None and left["requests"] < requests:
-            return "its requests of today are used up (%d left, %d needed)" % (left["requests"], requests)
-        if left["tokens"] is not None and left["tokens"] < tokens:
-            return "its tokens of today are used up (%d left, %d needed)" % (left["tokens"], tokens)
-        per_minute = self.minute_limit(provider, "tokens")
-        if per_minute is not None and tokens > per_minute:
-            return "the request is larger than its limit per minute (%d tokens, %d a minute)" % (tokens, per_minute)
-        return ""
 
     def limit_source(self, provider, kind="tokens"):
         """Where the limit a minute comes from, for the log: ", said by <model>'s answer on <day>", ", the data file's",
@@ -956,222 +875,63 @@ class Budget:
         seen = self.last_seen(provider, kind, "minute")
         return seen if seen is not None else self.conf(provider).get("%s_per_minute" % kind)
 
-    # --- real updates first (the owner's decision of 2026-11-24) ---
     def account(self, provider, info):
-        """What the provider's account says about its day (OpenRouter's GET /api/v1/key): whether it is on the free
-        tier (recorded for the signing notice) and then the documented cap of requests a day that all its free
-        models share. True when the free tier's cap was taken; otherwise the file's value stays."""
+        """What the provider's account says (OpenRouter's GET /api/v1/key): whether it is on the free tier, recorded
+        for the signing notice. True when it is; nothing is predicted from it."""
         if provider not in self.limits["providers"]:
             return False
-        p = self._p(provider)
         tier = account_tier(info)
         if tier:
-            p["account"] = tier
-        limit = account_limit(self.conf(provider), info)
-        if not limit:
-            return False
-        obs = p["observed"].get("requests") or {}
-        if obs.get("window") == "day" and isinstance(obs.get("remaining"), int):
-            obs["limit"] = limit               # the headers' own count of the day stays
-        else:
-            p["observed"]["requests"] = {"limit": limit, "window": "day", "mark": p["requests"], "account": True}
-        return True
-
-    def class_used(self, provider, classes=(SECURITY, UPDATE)):
-        """(requests, tokens) used today by the work of these classes."""
-        by = self._p(provider).get("classes") or {}
-        return (sum(int((by.get(str(c)) or {}).get("requests") or 0) for c in classes),
-                sum(int((by.get(str(c)) or {}).get("tokens") or 0) for c in classes))
+            self._p(provider)["account"] = tier
+        return tier == "free"
 
     def next_reset(self, provider):
         obs = (self._p(provider).get("observed") or {}).get("requests")
         return next_reset(self.conf(provider), self.now, obs)
 
-    def in_maintenance(self):
-        """True while the real day's maintenance runs (maintenance_window, UTC: the security tests, the daily
-        check and candidates, and their automatic fixes): the day's real needs are not known yet."""
-        win = self.limits["priority"].get("maintenance_window") or PRIORITY["maintenance_window"]
-        minute = self.now.hour * 60 + self.now.minute
-        start, end = (int(win[k][:2]) * 60 + int(win[k][3:]) for k in ("start", "end"))
-        return start <= minute < end if start <= end else (minute >= start or minute < end)
-
-    def leftover_window(self, provider):
-        """(True, why) when the background (classes 3 and 4) may take this provider's leftovers now, by the
-        clock alone: only in the last release_hours hours of the provider's own day, never while its day has
-        more than that left. A reset a person verified: the provider's own reset header counts more than the
-        data file. One not verified is more careful: the later of the data file's reset (its "reset", even
-        unverified) and the header's, and never during the real day's maintenance window (UTC), when the
-        day's real needs are not known yet. (False, why not) otherwise."""
-        conf = self.conf(provider)
-        release = float(self.limits["priority"]["release_hours"])
-        hours = (self.next_reset(provider) - self.now).total_seconds() / 3600.0
-        checked = bool((conf.get("reset") or {}).get("verified"))
-        if not checked:
-            hours = max(hours, (next_reset(conf, self.now) - self.now).total_seconds() / 3600.0)
-            if self.in_maintenance():
-                win = self.limits["priority"].get("maintenance_window") or PRIORITY["maintenance_window"]
-                return False, ("its reset is not verified: the background waits until the real day's maintenance "
-                               "is over (%s-%s UTC)" % (win["start"], win["end"]))
-        if hours <= release:
-            return True, "the last %.1f hours of its day%s" % (hours, "" if checked else " (its reset is not verified)")
-        return False, ("its day's leftovers go to the background only in its last %s hours (%.1f hours to its "
-                       "%sreset)" % (self.limits["priority"]["release_hours"], hours, "" if checked else "unverified "))
-
-    def drill_any_hour(self):
-        """True while the owner's temporary rule holds (priority "drill_any_hour_until", a date of today or later)
-        for this run, which is the drill's (automation/update/drill-*) or, since 2026-12-01, the replay bench's
-        (automation/bench/*, tools/automat-bench.py): the owner's "un test all'ora finché ci sono quote"."""
-        until = self.limits["priority"].get("drill_any_hour_until") or ""
-        return bool(until) and self.candidate.startswith(("automation/update/drill-", "automation/bench/")) and \
-            self.now.date().isoformat() <= until
-
+    # --- real work first (the owner's decision of 2026-11-24) ---
     def paused(self, provider=None):
-        """Why work of class 3 or 4 pauses now ("" when it may run): work of class 1 or 2 is pending or retrying.
-        Never lifted while it is: real updates may always use everything."""
-        if not self.pending:
-            return ""
-        if UNKNOWN in self.pending:
-            return ("paused for real updates first: the pending security fixes and real updates could not be read "
-                    "(unknown), so the background waits")
-        return ("paused for real updates first: work of class 1 or 2 is pending or retrying (%s)"
-                % ", ".join(self.pending[:4]) + (" and %d more" % (len(self.pending) - 4) if len(self.pending) > 4 else ""))
+        """Why work of class 3 or 4 waits now ("" when it may ask): work of class 1 or 2 is pending or retrying, or a
+        release is in preparation or waits for its signature. Never lifted while it is: real work comes first."""
+        if self.pending:
+            if UNKNOWN in self.pending:
+                return ("paused for real updates first: the pending security fixes and real updates could not be "
+                        "read (unknown), so the background waits")
+            return ("paused for real updates first: work of class 1 or 2 is pending or retrying (%s)"
+                    % ", ".join(self.pending[:4]) + (" and %d more" % (len(self.pending) - 4)
+                                                     if len(self.pending) > 4 else ""))
+        if self.release:
+            return "paused for the release first: %s" % self.release
+        return ""
 
-    def priority_why(self, provider, requests=1, tokens=0, purpose="fix", klass=None):
-        """"" when work of this class may ask the provider now, else why not (the owner's rule of 2026-11-24):
-        security fixes and real updates (classes 1 and 2) may always use all of every free quota; the CI's
-        updates and background work (classes 3 and 4) only what real work leaves: never while work of class 1 or
-        2 is pending, and only in the provider's leftover window (leftover_window). Then everything left is
-        theirs (the provider's own limits still hold)."""
+    def priority_why(self, provider=None, requests=1, tokens=0, purpose="fix", klass=None):
+        """"" when work of this class may ask now, else why not: security fixes and real updates (classes 1 and 2)
+        always may; the CI's updates and background work (classes 3 and 4) wait while real work is pending or a
+        release waits (paused)."""
         klass = self.priority if klass is None else klass
         if klass <= UPDATE:
             return ""
         why = self.paused(provider)
-        if why:
-            return why
-        if self.drill_any_hour():
-            return ""                    # the owner's temporary rule: the drill at any hour, nothing real pending
-        ok, why = self.leftover_window(provider)
-        return "" if ok else "class %d (%s) uses only what real work leaves: %s" % (klass, CLASSES[klass], why)
-
-    def others_pending(self):
-        """The other security fixes and real updates pending now, besides this run's own (UNKNOWN is none)."""
-        mine = self.candidate if self.candidate.startswith("automation/") else "automation/update/" + self.candidate
-        return [c for c in self.pending if c != UNKNOWN and c not in (self.candidate, mine)]
-
-    def reviewers_left(self, author):
-        """The providers other than the author that still have room for one review today (for this run's
-        class: a background fix whose reviews would have to take the reserve waits too)."""
-        r = self.limits["reserve"]
-        return [n for n in self.available if n != author and n in self.limits["providers"] and not self.spent(n)
-                and not self._room(n, r["review_requests"], self.review_size(n))
-                and not self.priority_why(n, r["review_requests"], self.review_size(n), "review")]
-
-    def review_size(self, provider):
-        """The tokens one review is counted as for this provider: the reserve's review_tokens, within the provider's
-        limit per minute (the same rule as background_status; 2026-11-25: Groq's 6,000 tokens a minute against
-        9,000 made it never count as a reviewer, whatever was left of its day)."""
-        size = self.limits["reserve"]["review_tokens"]
-        return min(size, self.minute_limit(provider, "tokens") or size)
-
-    def writers_left(self, author, tokens, requests=1):
-        """The providers other than the author that could still write a fix of this size today."""
-        return [n for n in self.available if n != author and n in self.limits["providers"] and not self.spent(n)
-                and not self._room(n, requests, tokens) and not self.priority_why(n, requests, tokens, "fix")]
-
-    def reviewers_ever(self, author):
-        """The providers other than the author that could review a fix on some day (a key, not marked unavailable),
-        whatever is left of today."""
-        return [n for n in self.available if n != author and n in self.limits["providers"]]
-
-    def reviews_needed(self):
-        if getattr(self, "simple", False):      # AUTOMAT's simple chain (2026-12-01): one light review
-            return 1
-        r = self.limits["reserve"]
-        return r["reviews_tier_b"] if self.tier_b else r["reviews"]
+        return "class %d (%s) waits: %s" % (klass, CLASSES[klass], why) if why else ""
 
     def allows(self, provider, tokens, purpose="fix", requests=1):
-        """(True, "") when the provider may be asked now for this size and purpose, else (False, why)."""
+        """(True, "") when the provider may be asked now, else (False, why). Nothing is predicted: a provider is
+        asked until it answers that its quota is over (spent, until its reset). Only the request's own size is
+        checked against the provider's limit per minute, which would refuse it at once."""
         if provider not in self.limits["providers"]:
             return False, "not a provider of AUTOMAT"
-        if self.spent(provider):
-            return False, "spent today (%s)" % self.spent(provider)
-        why = self._room(provider, requests, tokens)
+        why = self.spent(provider)
         if why:
-            return False, why
+            return False, "spent today (%s): asked again after its reset (%s UTC)" % (
+                why, self.next_reset(provider).strftime("%Y-%m-%d %H:%M"))
         why = self.priority_why(provider, requests, tokens, purpose)
         if why:
             return False, why
-        if purpose == "fix":
-            p = self._p(provider)
-            mine = p["by"].get(self.candidate) or {}
-            share = self.limits["share_per_candidate"]
-            # the share holds only while ANOTHER security fix or real update is pending at the same time (two
-            # real updates share a provider fairly); a lone one may use all of it (the owner, 2026-11-24)
-            for kind, need in (("requests", requests), ("tokens", tokens)) if self.others_pending() else ():
-                limit = self.day_limit(provider, kind)
-                if limit is None or not self.candidate:
-                    continue
-                most = max(1 if kind == "requests" else need, int(limit * share))
-                if int(mine.get(kind) or 0) + need > most:
-                    return False, ("this candidate already used its share of today's %s (%d of %d; while another "
-                                   "real update is pending, at most %d%% of a provider's day goes to one candidate)" % (
-                                       kind, int(mine.get(kind) or 0), limit, int(share * 100)))
-            if self.defer_reviews and self.priority <= UPDATE:
-                # the way forward when the reserve would leave every provider unasked (way_forward): the fix is
-                # written now and waits for its reviews on a later day. Never merged without them
-                # (tools/automerge.py requires the status ai-review), and only when enough other providers could
-                # review it at all
-                ever = self.reviewers_ever(provider)
-                if len(ever) < self.reviews_needed():
-                    return False, ("%s: after a fix by %s only %d other provider(s) could ever review it (%s), and "
-                                   "%d are needed: the fix waits" % (RESERVE_WHY, provider, len(ever),
-                                                                     ", ".join(ever) or "none", self.reviews_needed()))
-                return True, ""
-            left = self.reviewers_left(provider)
-            if len(left) < self.reviews_needed() and not self.writers_left(provider, tokens, requests) \
-                    and len(self.reviewers_ever(provider)) >= self.reviews_needed():
-                # nobody else can write a fix today: keeping this provider for a review nobody would need only
-                # wastes its quota (the owner, 2026-12-02: "use everything we have"); the fix is written now and
-                # waits for its review on the day another provider has room (never merged without it)
-                self.reviews_later.add(provider)
-                return True, ""
-            if len(left) < self.reviews_needed():
-                return False, ("%s: after a fix by %s only %d other provider(s) would have room "
-                               "for a review today (%s), and %d are needed: the fix waits" % (
-                                   RESERVE_WHY, provider, len(left), ", ".join(left) or "none", self.reviews_needed()))
+        per_minute = self.minute_limit(provider, "tokens")
+        if per_minute is not None and int(tokens or 0) > per_minute:
+            return False, "the request is larger than its limit per minute (%d tokens, %d a minute%s)" % (
+                int(tokens), per_minute, self.limit_source(provider))
         return True, ""
-
-    def way_forward(self, names, sizes=None):
-        """Who writes the fix, when the reviewers' reserve alone would leave every provider unasked (the deadlock
-        of 2026-11-25, PR #111: nobody was asked for three days). names: the providers in the order of this
-        attempt; sizes: {name: (tokens, requests)} of a fix by each (default: FIX_TOKENS, one request). Returns
-        (name, "now") for the first one allows() lets through; else (name, "reviews-later") for the one that,
-        asked with its reviews left for a later day (defer_reviews), leaves the most reviewers with room today
-        (the order of names breaks a tie); else (None, why). Only for security fixes and real updates (classes 1
-        and 2): background work simply waits. The fix is never merged without its reviews."""
-        sizes = sizes or {}
-        names = [n for n in names if n in self.limits["providers"]]
-        why = ""
-        for n in names:
-            tokens, requests = sizes.get(n, (FIX_TOKENS, 1))
-            ok, no = self.allows(n, tokens, "fix", requests)
-            if ok:
-                return n, "now"
-            why = why or "%s: %s" % (n, no)
-        if self.priority > UPDATE or self.defer_reviews:
-            return None, why
-        best = []
-        self.defer_reviews = True
-        try:
-            for n in names:
-                tokens, requests = sizes.get(n, (FIX_TOKENS, 1))
-                if self.allows(n, tokens, "fix", requests)[0]:
-                    best.append((-len(self.reviewers_left(n)), names.index(n), n))
-        finally:
-            self.defer_reviews = False
-        if best:
-            return min(best)[2], "reviews-later"
-        return None, why
 
     def wait_seconds(self, provider, tokens, requests=1):
         """Seconds until the provider's limit per minute has room for this request (0: now)."""
@@ -1208,8 +968,9 @@ class Budget:
 
     # --- what was asked, and what the provider said ---
     def note(self, provider, tokens, purpose="fix", requests=1, usage=None, headers=None, status=200, body="", model=""):
-        """One call (or one session of the agent): counted, and the budget corrected by the answer: the
-        real token count when the answer gives it, its rate-limit headers, a 429 and its retry-after."""
+        """One call (or one session of the agent): counted, and what the answer says is believed: the real token
+        count when the answer gives it, its rate-limit headers, a 429 (the day's quota: spent until its reset; a
+        minute: waited out) and its retry-after, a 402 (money asked: never again)."""
         if provider not in self.limits["providers"]:
             return
         conf = self.conf(provider)
@@ -1254,8 +1015,7 @@ class Budget:
                                            "at": int(self.now.timestamp() + max(0, self.clock() - self.started))}
         if status == 429:
             # 2026-11-28: Gemini's quota is per model ("...PerDayPerProjectPerModel..."): one model's exhausted day
-            # is not the provider's spent day (the next model goes on), and the value it names is learned as one
-            # model's day times the models counted (learn)
+            # is not the provider's spent day (the next model goes on)
             one_model = per_model(conf, body)
             self.learn(provider, body)
             scope, wait, why = rate_limit_scope(conf, headers, body)
@@ -1265,33 +1025,26 @@ class Budget:
             elif scope == "day":
                 # work of class 3 or 4 spends it only for itself: security fixes and real updates still ask
                 self._set_mark(p, "spent_low" if self.priority >= CI else "spent", why)
-            elif not per_model(conf, body):
-                # one free model busy upstream holds back only that model, never the provider's others
+            else:
                 self.blocked_until[provider] = max(self.blocked_until.get(provider, 0), self.clock() + wait)
         elif status == 402:
             self._set_mark(p, "spent", "it asked for money (not free)")
 
     def learn(self, provider, body):
-        """The limits the provider's own error names with their values (learned_quotas), kept for the rest of its
-        day like a reading of its headers: Gemini's real quota of requests a day, and of tokens a minute."""
+        """The limit of tokens a minute the provider's own error names with its value (learned_quotas: Gemini's
+        QuotaFailure), kept like a reading of its headers so that the next request is fitted to it. A daily value
+        it names is not kept: nothing is predicted from it (the 429 itself says the day is over)."""
         if provider not in self.limits["providers"]:
             return {}
         found = learned_quotas(body)
         p = self._p(provider)
-        at = self.moment()
-        if found.get("day_requests") and "PerModel" in str(body or ""):
-            # one model's day (Gemini): the provider's day is that of the models it asks (models_counted, data)
-            found["day_requests"] *= max(1, int(self.conf(provider).get("models_counted") or 1))
-        if found.get("day_requests"):
-            p["observed"]["requests"] = {"limit": found["day_requests"], "window": "day", "mark": p["requests"],
-                                         "learned": True, "at": at}
         if found.get("minute_tokens") and (p["observed"].get("tokens") or {}).get("window") != "day":
             p["observed"]["tokens"] = {"limit": found["minute_tokens"], "window": "minute", "mark": p["tokens"],
-                                       "learned": True, "at": at}
+                                       "learned": True, "at": self.moment()}
         return found
 
     def mark_spent(self, provider, why):
-        """Spent today: for everybody, except a quota answer (429) that work of class 3 or 4 got."""
+        """Spent until its reset: for everybody, except a quota answer (429) that work of class 3 or 4 got."""
         if provider in self.limits["providers"]:
             low = self.priority >= CI and "429" in str(why)
             self._set_mark(self._p(provider), "spent_low" if low else "spent", why)
@@ -1340,7 +1093,7 @@ def merge(state, delta, now=None):
                 pass
         return day
     candidate = _text(delta.get("candidate"), 120)
-    # the class of the run's work, by its branch (the reserve of classes 1 and 2 is counted per day)
+    # the class of the run's work, by its branch (the use of each class is counted per day, for the notice)
     klass = priority_of(candidate if re.fullmatch(r"[A-Za-z0-9._/-]{1,120}", candidate) else "", load_limits())
     for call in (delta.get("calls") or [])[:400] if isinstance(delta.get("calls"), list) else ():
         if not isinstance(call, dict) or call.get("provider") not in NAMES:
@@ -1469,71 +1222,53 @@ def days_without_provider(state, now=None):
 
 
 def summary(limits, state, now=None):
-    """Rows for the signing notice: per provider today's use, the limit, what is left, verified or not."""
+    """Rows for the signing notice: per provider today's use (of its own day), whether it said its quota is over
+    and when it resets, the use of the last days, and today's use by real work and by background work."""
     budget = Budget(limits, state, now=now)
     rows = []
     for name in NAMES:
         conf = budget.conf(name)
         used = budget.used(name)
-        left = budget.remaining(name)
         week = [0, 0]
         for d in state["days"].values():
             p = (d.get("providers") or {}).get(name) or {}
             week[0] += int(p.get("requests") or 0)
             week[1] += int(p.get("tokens") or 0)
-        rows.append({"provider": name, "requests": used[0], "tokens": used[1],
-                     "requests_limit": budget.day_limit(name, "requests"),
-                     "tokens_limit": budget.day_limit(name, "tokens"),
-                     "requests_left": left["requests"], "tokens_left": left["tokens"],
-                     "verified": bool(conf.get("verified")), "spent": budget.spent(name),
+        by = budget._p(name).get("classes") or {}
+
+        def of(classes):
+            return sum(int((by.get(str(c)) or {}).get("requests") or 0) for c in classes)
+        rows.append({"provider": name, "requests": used[0], "tokens": used[1], "spent": budget.spent(name),
+                     "reset": budget.next_reset(name).strftime("%Y-%m-%d %H:%M UTC"),
                      "live": bool((budget._p(name).get("observed") or {})),
                      "week_requests": week[0], "week_tokens": week[1],
-                     # real updates first: today's use of classes 1 and 2, and what stays kept for them
-                     "real_requests": budget.class_used(name)[0],
-                     "background_requests": budget.class_used(name, (CI, BACKGROUND))[0],
+                     # real work first: today's use of classes 1 and 2, and of the CI's and background work
+                     "real_requests": of((SECURITY, UPDATE)), "background_requests": of((CI, BACKGROUND)),
                      "day": budget.day_for(name),
                      "reset_verified": bool((conf.get("reset") or {}).get("verified")),
                      "account": (budget._p(name).get("account") or "")})
     return rows
 
 
-def background_status(limits, state, memory=None, now=None, available=None, pending=None, klass=BACKGROUND, prs=None):
-    """Whether background work (class 4; or class 3 with klass) may ask a free AI now: {"state": "open" |
-    "released" | "paused" | "no-room", "why", "pending", "providers": [those with room]}. Read by the drill's
-    scheduler (tools/automat-drill.py) before it starts any of the drill's work again. prs: what
+def background_status(limits, state, memory=None, now=None, available=None, pending=None, klass=BACKGROUND, prs=None,
+                      release=""):
+    """Whether background work (class 4; or class 3 with klass) may ask a free AI now: {"state": "released" |
+    "paused", "why", "pending", "providers": [those that did not say their quota is over]}. Paused while work of
+    class 1 or 2 is pending or retrying, or while a release waits (release: release_work's why); else released.
+    Read by the drill's scheduler (tools/automat-drill.py) before it starts any of the drill's work again. prs: what
     pending_from_prs read of the open pull requests (with "closed": branches whose pull request was closed)."""
     limits = limits or load_limits()
     pending = pending_all(memory, limits, now, prs) if pending is None else list(pending)
     names = tuple(available) if available is not None else NAMES
-    # read by the drill's scheduler: its own work (the owner's temporary rule drill_any_hour_until applies to it)
     budget = Budget(limits, state, "automation/update/drill-" if klass == BACKGROUND else "", now=now,
-                    available=names, pending=pending)
-    reserve = limits["reserve"]
-    room, released, why = [], [], ""
-    for name in names:
-        if name not in limits["providers"] or budget.spent(name) or \
-                budget._p(name).get("spent_low"):
-            continue
-        # one request of the size of a review (within the provider's limit per minute)
-        size = min(reserve["review_tokens"], budget.minute_limit(name, "tokens") or reserve["review_tokens"])
-        if budget._room(name, 1, size):
-            continue
-        no = budget.priority_why(name, 1, size, "fix", klass)
-        if no:
-            why = why or no
-            continue
-        room.append(name)
-        if (budget.conf(name).get("reset") or {}).get("verified"):
-            released.append(name)
-    if pending:
-        state_, why = "paused", budget.paused()
-    elif room:
-        state_ = "released" if released else "open"
-        why = "what real work left today goes to the background (%s)" % ", ".join(room)
-    else:
-        state_ = "no-room"
-        why = why or "no free provider has anything left for the background now"
-    return {"state": state_, "why": why, "pending": pending, "providers": room}
+                    available=names, pending=pending, release=release)
+    room = [n for n in names if n in limits["providers"] and not budget.spent(n) and not budget._p(n).get("spent_low")]
+    why = budget.paused()
+    if why:
+        return {"state": "paused", "why": why, "pending": pending, "providers": room}
+    return {"state": "released", "why": "no real work is pending and no release waits: background work may ask "
+                                        "(%s)" % (", ".join(room) or "every provider said its quota is over today"),
+            "pending": pending, "providers": room}
 
 
 def pending_for_run(memory_path=None, pending_path=None, limits=None):
@@ -1650,9 +1385,9 @@ def main(argv=None):
     limits = load_limits(a.limits)
     if a.cmd == "show":
         for row in summary(limits, state):
-            print("%-12s requests %s/%s, tokens %s/%s%s%s" % (
-                row["provider"], row["requests"], row["requests_limit"], row["tokens"], row["tokens_limit"],
-                "" if row["verified"] else " (limit not verified)", " SPENT: " + row["spent"] if row["spent"] else ""))
+            print("%-12s requests %s, tokens %s today%s" % (
+                row["provider"], row["requests"], row["tokens"],
+                " SPENT until %s: %s" % (row["reset"], row["spent"]) if row["spent"] else ""))
         for name, days in stuck(state):
             print("WATCHDOG: %s asked no provider for %d days in a row" % (name, days))
         return 0

@@ -150,12 +150,14 @@ def _run(cmd, cwd, env=None, timeout=TEST_TIMEOUT):
         return 124, "timed out after %d s\n%s" % (timeout, (e.stdout or "") if isinstance(e.stdout, str) else "")
 
 
-def run_tests(workdir, tests, env=None):
-    """(passed, output tail) of these tests in the copy, without a display."""
+def run_tests(workdir, tests, env=None, full=False):
+    """(passed, output tail) of these tests in the copy, without a display; full: the whole output (the errors
+    are counted on it: 2026-12-02, with many failing tests one error was out of the tail and a fix that took it
+    away was judged as having changed nothing)."""
     env = dict(env or os.environ, QT_QPA_PLATFORM="offscreen")
     code, out = _run([sys.executable, "-m", "pytest", "-q", "-o", "addopts=", "-p", "no:cacheprovider", *tests],
                      workdir, env)
-    return code == 0, out[-OUTPUT_TAIL:]
+    return code == 0, out if full else out[-OUTPUT_TAIL:]
 
 
 def set_release(workdir, case, root=ROOT, on=True):
