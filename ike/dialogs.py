@@ -1008,8 +1008,13 @@ class SettingsDialog(QDialog):
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
         header.setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
         header.setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)
-        self.translation_models_status = Note("")
-        self.translation_disk_usage = Note("")
+        # made with their text, like every Note: one made empty and filled later kept the height of
+        # one line in the form where its text wraps (Arch Linux's Qt), and the text was cut; and the
+        # whole width of the field, so a short state does not wrap at all
+        self.translation_models_status = Note(T("No translation models installed."))
+        self.translation_disk_usage = Note(T("Disk used: %s") % _fmt_size(0))
+        for note in (self.translation_models_status, self.translation_disk_usage):
+            note.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
         self.remove_translation_model = QPushButton(T("Remove selected"))
         self.translation_models.itemSelectionChanged.connect(self._translation_model_selected)
         self.remove_translation_model.clicked.connect(self._remove_translation_model)
@@ -1026,7 +1031,6 @@ class SettingsDialog(QDialog):
         from .translatepanel import language_name
 
         self.translation_models.clear()
-        self.translation_disk_usage.clear()
         try:
             models = self._translation_model_store.installed_models()
             usage = self._translation_model_store.disk_usage()
