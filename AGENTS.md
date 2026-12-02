@@ -32,6 +32,17 @@ It must be removed before anything of this branch is proposed for `main`.
 - If the item for this session is finished early, continue with the next unchecked item of
   the same step. Never start a step marked "reserved for Claude".
 
+## Models and reasoning levels: you choose them
+
+Choose the model and the reasoning level yourself for each part of the work, to save the
+owner's limited quota: the smallest model with low reasoning for simple work (Step A,
+repetitive tests, updating the plan), the main model with medium reasoning for Steps B and D,
+the main model with high reasoning for Step C (alignment projection, process isolation) and for
+any failure you do not understand at the first attempt. If your tool lets you switch model or
+level, or hand a part to a sub-agent with another model, do it without asking; if it does not,
+keep the model you have and adjust how deeply you reason. Record the model and level used for
+each item in the session log.
+
 ## Scope (hard limits)
 
 - Work only on the branch `experimental/translation-engine`. If your tool opens a pull
