@@ -18,15 +18,35 @@ runs:
         rustup toolchain install stable --profile minimal --no-self-update
         rustup default stable
         rustc --version
+    # The packages apt downloads, kept between runs (2026-12-01, the owner: faster, even rounds): some days
+    # Ubuntu's mirror sent them at a few kB/s to the thirteen machines of a round at once, and one machine
+    # spent 10 to 25 minutes here while the others spent one. apt still checks every file it takes from
+    # here against the signed package lists it has just updated, and downloads what is missing or changed;
+    # a new key each week, so the cache follows Ubuntu's updates. GitHub's cache: no cost, no runner more.
+    - name: The week of the packages' cache
+      id: apt-week
+      shell: bash
+      run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/ike-apt
+        key: ike-apt-${{ runner.os }}-${{ steps.apt-week.outputs.week }}
+        restore-keys: ike-apt-${{ runner.os }}-
     - name: System libraries and packaging tools
       shell: bash
       run: |
-        sudo apt-get update -q
-        sudo apt-get install -yq --no-install-recommends libegl1 libgl1 libgbm1 libnss3 \
+        mkdir -p ~/.cache/ike-apt/partial
+        sudo apt-get update -q -o Acquire::Languages=none
+        sudo apt-get install -yq -o Dir::Cache::Archives="$HOME/.cache/ike-apt" \
+            -o APT::Keep-Downloaded-Packages=true --no-install-recommends libegl1 libgl1 libgbm1 libnss3 \
             libxkbcommon0 libxkbcommon-x11-0 libxcomposite1 libxdamage1 libxrandr2 \
             libxtst6 libxshmfence1 libasound2t64 libfontconfig1 libdbus-1-3 \
             dbus libglib2.0-bin ffmpeg fonts-noto-core libnss3-tools openssl \
             makepkg pacman-package-manager libarchive-tools fakeroot zstd
+        # the cache is saved by this user at the end of the job
+        sudo rm -rf ~/.cache/ike-apt/partial ~/.cache/ike-apt/lock
+        sudo chown -R "$(id -u):$(id -g)" ~/.cache/ike-apt
+        echo "packages kept for the next run: $(find ~/.cache/ike-apt -name '*.deb' | wc -l), $(du -sh ~/.cache/ike-apt | cut -f1)"
         # the font of a Plasma desktop: the layout tests measure text widths
         mkdir -p ~/.config/fontconfig
         printf '%s\n' '<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig>' \

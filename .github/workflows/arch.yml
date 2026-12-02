@@ -177,8 +177,8 @@ jobs:
     needs: [adopt, scope]
     if: ${{ !cancelled() && needs.adopt.outputs.run == '' && needs.scope.outputs.scope != 'automat' && !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    # actions: read for main's last test results (the durations); the code it runs is main's own copy
+    timeout-minutes: 10
+    # actions: read for the newest runs' test results (the durations); the code it runs is main's own copy
     permissions:
       contents: read
       actions: read
@@ -227,9 +227,12 @@ jobs:
           print("matrix=" + json.dumps({"include": parts}, separators=(",", ":")))
           PY
       # The durations every part and the gate balance the parts by (2026-11-29, the owner: dynamic balancing
-      # on Arch too): tools/test-timings.json brought up to date with the durations of main's last run of
-      # tests.yml (as tests.yml's own plan), with main's own copy of the tool; without them, the file as it is.
-      # Every part and the gate read the same file (artifact arch-timings), so all use the same plan.
+      # on Arch too): tools/test-timings.json brought up to date with main's own copy of the tool; without them,
+      # the file as it is. Every part and the gate read the same file (artifact arch-timings), so all use the
+      # same plan. Since 2026-12-01 (the owner: even shards) Arch's own durations ("arch"), no longer Ubuntu's:
+      # each file's median over the five newest runs of this workflow that ran its parts (this repository's own
+      # branches; a run that took a pull request's round keeps none), the tests' own time only. They only decide
+      # which part runs a file: the gate still proves every test ran exactly once.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -240,20 +243,26 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          mkdir -p "$RUNNER_TEMP/timings" "$RUNNER_TEMP/main-run"
+          mkdir -p "$RUNNER_TEMP/timings" "$RUNNER_TEMP/runs"
           cp main-code/tools/test-timings.json "$RUNNER_TEMP/timings/timings.json"
-          run=$(gh run list --repo "$REPO" --workflow tests.yml --branch main --event push --limit 20 \
-              --json databaseId,conclusion \
-              --jq '[.[] | select(.conclusion == "success" or .conclusion == "failure")][0].databaseId // empty' \
-              2> /dev/null || true)
-          if [ -n "$run" ] && gh run download "$run" --repo "$REPO" -n test-results -D "$RUNNER_TEMP/main-run" \
-              > /dev/null 2>&1 && ls "$RUNNER_TEMP"/main-run/junit*.xml > /dev/null 2>&1; then
-            args=""
-            for f in "$RUNNER_TEMP"/main-run/junit*.xml; do args="$args --junit $f"; done
-            # shellcheck disable=SC2086
-            python3 main-code/tools/shard-tests.py timings $args --timings "$RUNNER_TEMP/timings/timings.json"
-          else
-            echo "no results of main's last run: the recorded durations as they are"
+          n=0
+          args=""
+          for run in $(gh api "repos/$REPO/actions/workflows/arch.yml/runs?status=completed&per_page=30" \
+              --jq ".workflow_runs[] | select((.conclusion == \"success\" or .conclusion == \"failure\")
+                    and .head_repository.full_name == \"$REPO\") | .id" 2> /dev/null || true); do
+            [ "$n" -lt 5 ] || break
+            gh run download "$run" --repo "$REPO" -p 'arch-installed-*' -D "$RUNNER_TEMP/runs/$run" > /dev/null 2>&1 || true
+            if find "$RUNNER_TEMP/runs/$run" -name junit.xml 2> /dev/null | grep -q .; then
+              n=$((n + 1))
+              args="$args --run $RUNNER_TEMP/runs/$run"
+            fi
+          done
+          echo "the test results of $n of Arch Linux's newest runs"
+          # shellcheck disable=SC2086
+          if [ -z "$args" ] || ! python3 main-code/tools/shard-tests.py timings --profile arch $args --glob junit.xml \
+              --timings "$RUNNER_TEMP/timings/timings.json"; then
+            echo "no durations of Arch Linux's runs: the recorded durations as they are"
+            cp main-code/tools/test-timings.json "$RUNNER_TEMP/timings/timings.json"
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -470,30 +479,50 @@ jobs:
       # measured in the run above, each desktop a case of tests/test_icons.py
       # and tests/test_desktop_colours.py; here every text once more with
       # GNOME's own font (Adwaita Sans 11) and KDE's Breeze Dark.
+      # Since 2026-12-01 (the owner: faster, even rounds) the four widget styles and GNOME's theme run in three
+      # lanes at once (each test in its own folder with its own offscreen screen; the runner has four
+      # processors), each lane into its own log; KDE Plasma's theme runs alone after them, because it writes
+      # the system's kdeglobals, which the Breeze style reads too. Every run as before; any failure fails the step.
       - name: Interface in every widget style
         if: matrix.kind == 'styles'
         run: |
-          set -o pipefail
-          for style in Breeze Oxygen kvantum Windows; do
-            echo "== $style"
-            QT_STYLE_OVERRIDE=$style python3 -m pytest -ra -q -p no:cacheprovider \
-                tests/test_text_fit.py tests/test_tabpreview.py 2>&1 | tee -a out/styles.log
-          done
-          echo "== GNOME's theme (GTK: Adwaita, Adwaita Sans 11)"
-          IKE_TEST_DESKTOP=gnome python3 -m pytest -ra -q -p no:cacheprovider \
-              tests/test_text_fit.py tests/test_switches.py tests/test_tabpreview.py 2>&1 | tee -a out/styles.log
+          styled() {
+            echo "== $1"
+            QT_STYLE_OVERRIDE=$1 python3 -m pytest -ra -q -p no:cacheprovider tests/test_text_fit.py tests/test_tabpreview.py
+          }
+          gnome() {
+            echo "== GNOME's theme (GTK: Adwaita, Adwaita Sans 11)"
+            IKE_TEST_DESKTOP=gnome python3 -m pytest -ra -q -p no:cacheprovider \
+                tests/test_text_fit.py tests/test_switches.py tests/test_tabpreview.py
+          }
+          started=$(date +%s)
+          ( bad=0; styled Breeze || bad=1; styled Oxygen || bad=1; exit $bad ) > out/styles-1.log 2>&1 &
+          lane1=$!
+          ( bad=0; styled kvantum || bad=1; styled Windows || bad=1; exit $bad ) > out/styles-2.log 2>&1 &
+          lane2=$!
+          ( gnome ) > out/styles-3.log 2>&1 &
+          lane3=$!
+          failed=0
+          wait "$lane1" || failed=1
+          wait "$lane2" || failed=1
+          wait "$lane3" || failed=1
+          cat out/styles-1.log out/styles-2.log out/styles-3.log | tee -a out/styles.log
+          rm -f out/styles-1.log out/styles-2.log out/styles-3.log
+          echo "the styles and GNOME's theme: $(( $(date +%s) - started )) s"
           # I.K.E. following the system on KDE Plasma: KDE's theme, Breeze Dark colours
           cp /usr/share/color-schemes/BreezeDark.colors /etc/xdg/kdeglobals
           printf '\n[General]\nColorScheme=BreezeDark\n\n[KDE]\nwidgetStyle=Breeze\n\n[Icons]\nTheme=breeze-dark\n' >> /etc/xdg/kdeglobals
-          echo "== KDE Plasma's theme (Breeze Dark)"
+          echo "== KDE Plasma's theme (Breeze Dark)" | tee -a out/styles.log
+          set -o pipefail
           QT_QPA_PLATFORMTHEME=kde python3 -m pytest -ra -q -p no:cacheprovider \
               tests/test_text_fit.py tests/test_switches.py tests/test_tabpreview.py \
               tests/test_icons.py::test_every_icon_is_kdes_own_on_kde \
               "tests/test_menu_looks.py::test_menu_texts_share_one_left_edge[Breeze-it]" \
               "tests/test_menu_looks.py::test_menu_texts_share_one_left_edge[Breeze-en]" \
               "tests/test_desktop_colours.py::test_windows_take_the_desktops_colours[kde]" \
-              2>&1 | tee -a out/styles.log
+              2>&1 | tee -a out/styles.log || failed=1
           rm -f /etc/xdg/kdeglobals
+          exit "$failed"
       - name: Arch package (makepkg, pacman)
         if: matrix.kind == 'installed'
         run: |
@@ -521,8 +550,8 @@ jobs:
           # the package this part built and installed, recorded with its results
           IKE_PACKAGE_SHA256=$(sha256sum out/ike-browser-*-x86_64.pkg.tar.zst | cut -d' ' -f1)
           export IKE_PACKAGE_SHA256
-          IKE_TEST_APP=/usr/lib/ike-browser python3 tools/shard-tests.py run --kind installed --shard "$SHARD" \
-              --shards "$SHARDS" --out out/shard --timings timings/timings.json -- -ra 2>&1 \
+          IKE_TEST_APP=/usr/lib/ike-browser python3 tools/shard-tests.py run --kind installed --profile arch \
+              --shard "$SHARD" --shards "$SHARDS" --out out/shard --timings timings/timings.json -- -ra 2>&1 \
               | tee out/tests-arch-installed.log
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -560,8 +589,8 @@ jobs:
         if: ${{ !cancelled() && needs.adopt.outputs.run == '' }}
         run: |
           set -o pipefail
-          python3 tools/shard-tests.py verify --kind installed --shards "$SHARDS" --dir "$RUNNER_TEMP/parts" \
-              --timings "$RUNNER_TEMP/parts/arch-timings/timings.json" --collected "$RUNNER_TEMP/parts/arch-styles-0/collected.txt" --sha "$GITHUB_SHA" \
+          python3 tools/shard-tests.py verify --kind installed --profile arch --shards "$SHARDS" \
+              --dir "$RUNNER_TEMP/parts" --timings "$RUNNER_TEMP/parts/arch-timings/timings.json" --collected "$RUNNER_TEMP/parts/arch-styles-0/collected.txt" --sha "$GITHUB_SHA" \
               --run-id "$GITHUB_RUN_ID" | tee -a "$GITHUB_STEP_SUMMARY"
       # each part installed Arch's packages itself (from the plan's snapshot):
       # the run tested one set of packages only when every part recorded the same
