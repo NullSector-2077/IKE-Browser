@@ -1042,7 +1042,7 @@ def decide(repo, pr, commits, files, checks, guard_allowed, published=False, unr
             and not f.get("previous_filename") and (ref == FIX_MAIN or whose.get(n) == {"autofix"})
     for f in files:
         for n in (f.get("filename", ""), f.get("previous_filename") or ""):
-            if n and TEST_FILE.search(n) and not recorded_evidence(f):
+            if n and TEST_FILE.search(n) and not recorded_evidence(f) and not ai_added_test(f, commits):
                 return "person", "%s: a test file changed or removed" % n
             if n.startswith(".github/") and not ci_branch and not opened(f, n):
                 return "person", "%s: a workflow" % n
@@ -1340,6 +1340,17 @@ SIMPLE_YOUTUBE = "YouTube: AUTOMAT found the error there"
 SIMPLE_REVIEWS = 1
 
 
+def ai_added_test(f, commits):
+    """A new test an AI added in AUTOMAT's simple chain (tools/automat-rules.py rule 4: one new file
+    tests/test_ai_<name>.py, proved there to fail without the fix and pass with it): added, never changed or
+    renamed, and only the simple chain's commits touch it. Every other test file is still a person's."""
+    name = f.get("filename", "")
+    if f.get("status") != "added" or f.get("previous_filename") or not _tool("automat-rules").ADDED_TEST.match(name):
+        return False
+    touching = [c for c in commits if name in (c.get("files") or ())]
+    return bool(touching) and all(SIMPLE_CHAIN in ((c.get("commit") or {}).get("message") or "") for c in touching)
+
+
 def simple_requirements(ref, sha, commits, files, evidence, review):
     """The simple chain's gate: AUTOMAT's simple rules on the AI's files (tools/automat-rules.py), "Nothing gets
     worse" passed (a test like the others), one approving review of this commit by another provider than the
@@ -1352,10 +1363,11 @@ def simple_requirements(ref, sha, commits, files, evidence, review):
     bad = []
     for f in mine:
         name = f.get("filename", "")
-        why = rules.allowed_path(name, youtube=youtube)
+        added = ai_added_test(f, commits)
+        why = rules.allowed_path(name, youtube=youtube, new=added)
         if why:
             bad.append("%s: %s" % (name, why))
-        elif f.get("status") not in (None, "", "modified"):
+        elif f.get("status") not in (None, "", "modified") and not added:
             bad.append("%s: a file %s (only changes of existing files)" % (name, f.get("status")))
         elif name in rules.YOUTUBE and int(f.get("changes") or 0) > rules.YOUTUBE_LINES:
             bad.append("%s: too large a change of YouTube's ad blocking" % name)

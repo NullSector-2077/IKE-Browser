@@ -146,3 +146,42 @@ def test_the_builder_of_ubos_scriptlets_may_be_re_anchored_and_nothing_more(tmp_
     other = _patch(tmp_path, path, src.replace("const mod", "let mod", 1))
     assert any("only the path" in r for r in rules.check(tmp_path, other))
     assert rules.allowed_path("tools/builder-anchor.py") and rules.allowed_path("tools/build-darkreader-lists.py")
+
+
+def test_one_new_test_of_the_ais_may_be_added_never_a_changed_one(tmp_path):
+    """The owner, 2026-12-01: the AIs never change or remove a test; they may add one that fails before their fix
+    and passes after it (tools/automat-fix.py judge proves that)."""
+    repo = _repo(tmp_path)
+    (repo / "tests" / "test_ai_colours.py").write_text("def test_colours():\n    assert True\n")
+    subprocess.run(["git", "-C", str(repo), "add", "-N", "tests/test_ai_colours.py"], check=True)
+    added = subprocess.run(["git", "-C", str(repo), "diff"], capture_output=True, text=True).stdout
+    subprocess.run(["git", "-C", str(repo), "rm", "-q", "--cached", "-f", "tests/test_ai_colours.py"], check=True)
+    (repo / "tests" / "test_ai_colours.py").unlink()
+    assert rules.check(repo, added) == []
+    assert rules.check(repo, added.replace("tests/test_ai_colours.py", "tests/test_other.py"))   # another name
+    assert rules.check(repo, added.replace("tests/test_ai_colours.py", "ike/new.py"))            # another file
+    two = added + added.replace("test_ai_colours", "test_ai_other")
+    assert any("more than one new test" in r for r in rules.check(repo, two))
+    assert rules.allowed_path("tests/test_ai_colours.py")                       # once there: a test like any
+    assert rules.allowed_path("tests/test_ai_colours.py", new=True) == ""
+
+
+def test_the_ai_caller_creates_only_that_one_new_test(tmp_path):
+    import pytest
+    spec2 = importlib.util.spec_from_file_location("reserve_create", ROOT / "tools" / "autofix-reserve.py")
+    reserve = importlib.util.module_from_spec(spec2)
+    spec2.loader.exec_module(reserve)
+    repo = _repo(tmp_path)
+    reserve.SIMPLE.update(on=True, youtube=False)
+    try:
+        done = reserve.apply_edits(repo, [{"file": "tests/test_ai_a.py", "create": "def test_a():\n    pass"}],
+                                   [], False)
+        assert done == ["tests/test_ai_a.py"] and (repo / "tests" / "test_ai_a.py").read_text().endswith("pass\n")
+        assert "tests/test_ai_a.py" in reserve.diff_of(repo)                  # in the patch that is judged
+        reserve.undo(repo, done)
+        assert not (repo / "tests" / "test_ai_a.py").exists() and "test_ai_a" not in reserve.diff_of(repo)
+        for bad in ("tests/test_a.py", "ike/a.py", "tests/conftest.py"):
+            with pytest.raises(ValueError):
+                reserve.apply_edits(repo, [{"file": bad, "create": "x = 1\n"}], [], False)
+    finally:
+        reserve.SIMPLE.update(on=False, youtube=False)
