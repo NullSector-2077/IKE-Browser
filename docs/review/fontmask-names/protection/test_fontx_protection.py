@@ -82,6 +82,19 @@ def steps(ike, qapp, out):
                 return
             yield 20
 
+    def promise(key, expr):
+        js("window.__fx = window.__fx || {}; (%s).then(function (x) { window.__fx['%s'] = x; }, function (e) { window.__fx['%s'] = JSON.stringify('ERR ' + e); }); 1" % (expr, key, key))
+        return key
+
+    def result(key):
+        for _ in range(3000):
+            r = js("(window.__fx || {})['%s'] || ''" % key)
+            yield from wait(r)
+            if r.get("x"):
+                return r["x"]
+            yield 100
+        return None
+
     done = {}
     v.page().loadFinished.connect(lambda ok: done.setdefault("ok", ok))
     v.load(QUrl(URL))
@@ -112,14 +125,16 @@ def steps(ike, qapp, out):
       return JSON.stringify({loadedLocal: out, forEach: vis.length, iter: it.length, entries: ent, size: sz,
         forEachFamilies: vis.slice(0, 5)});
     })(%s)""" % json.dumps(names)
-    r = js(code); yield from wait(r, 6000)
-    out["font_face_local"] = {"tested": len(names), "result": json.loads(r["x"]) if r.get("x") else None}
+    promise("ff", code)
+    x = yield from result("ff")
+    out["font_face_local"] = {"tested": len(names), "result": json.loads(x) if x else None}
     # a dedicated worker, same names
     wcode = """new Promise(function (res) { var w = new Worker('/w.js?' + Date.now()); w.onmessage = function (e) { res(JSON.stringify(e.data)); };
       w.onerror = function (e) { res(JSON.stringify('ERR ' + e.message)); }; w.postMessage(%s); })"""
     allnames = sorted(set(A) | set(B) | set(C))
-    r = js(wcode % json.dumps(allnames)); yield from wait(r, 6000)
-    out["worker"] = {"tested": len(allnames), "findable": json.loads(r["x"]) if r.get("x") else None}
+    promise("wk", wcode % json.dumps(allnames))
+    x = yield from result("wk")
+    out["worker"] = {"tested": len(allnames), "findable": json.loads(x) if x else None}
     # the page's own measurement over the same names, for comparison with the worker
     r = js(fontcheck.DETECT % json.dumps(allnames)); yield from wait(r)
     out["page_all"] = r.get("x")
