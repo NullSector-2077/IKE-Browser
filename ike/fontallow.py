@@ -44,7 +44,7 @@ matched directories would keep fontconfig from even scanning them).
   its fallback fonts by family name, so Thai and Ethiopic showed empty boxes
   in tabs and menus and Tamil, Hindi and Telugu came in a wider font.
 
-1.1.39 (the owner, after docs/review/fontmask-names/README.md): every font keeps
+1.1.40 (the owner, after docs/review/fontmask-names/README.md): every font keeps
 only its first family name. fontconfig gives a font all the family names it
 carries: "Noto Sans CJK JP" and "Noto Sans CJK JP Light", "Noto Sans" and "Noto
 Sans Black", "Noto Sans Egyptian Hieroglyphs" and "Noto Sans EgyptHiero". Each
@@ -132,7 +132,7 @@ def config_text(include, cache_dir):
              "     (ike/fontallow.py): the system's configuration, and only the most common",
              "     font families for the engine. Not read at the other levels. -->",
              "<fontconfig>",
-             # I.K.E.'s own cache first (1.1.39): the scan rule below changes what is cached
+             # I.K.E.'s own cache first (1.1.40): the scan rule below changes what is cached
              "  <cachedir>%s</cachedir>" % _xml(str(cache_dir)),
              '  <include ignore_missing="no">%s</include>' % _xml(str(include)),
              "  <selectfont>",
@@ -145,7 +145,7 @@ def config_text(include, cache_dir):
     lines += ["      <glob>%s/%s*</glob>" % (_xml(d), _xml(a)) for d in SYSTEM_FONTS for a in CORE_FILES]
     lines += ["      <glob>%s/*/Noto*-%s.*</glob>" % (_xml(d), w) for d in SYSTEM_FONTS for w in ("Regular", "Bold")]
     lines += ["    </acceptfont>", "  </selectfont>"]
-    # 1.1.39: each font only under its first family name (FIRST_NAME_ONLY). The system's folders
+    # 1.1.40: each font only under its first family name (FIRST_NAME_ONLY). The system's folders
     # again, with a salt: their caches made without the rule are not used, I.K.E.'s are
     lines += ['  <dir salt="%s">%s</dir>' % (SALT, _xml(d)) for d in SYSTEM_FONTS]
     lines += ['  <match target="scan"><edit name="family" mode="assign_replace"><name>family</name></edit></match>',
