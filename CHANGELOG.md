@@ -1,6 +1,6 @@
 # Changelog
 
-## Next (branch `experimental/search-theme-fixes`)
+## 1.1.41
 
 ### The search theme: no more jerks, cleaner light pages
 
