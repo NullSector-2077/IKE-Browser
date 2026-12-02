@@ -790,11 +790,12 @@
    "runs": 3
   },
   "2026-12-02": {
-   "answered": 14,
+   "answered": 15,
    "answered_for": {
     "automation/bench/real-bookmarks-bar": 1,
     "automation/bench/real-cache-partition": 1,
     "automation/bench/real-dark-gradient": 1,
+    "automation/bench/real-downloads-programs": 1,
     "automation/bench/real-hsts-tracking": 1,
     "automation/bench/real-referrer-cap": 1,
     "automation/bench/real-trusted-types-filter": 1,
@@ -816,6 +817,10 @@
       "automation/bench/real-dark-gradient": {
        "requests": 6,
        "tokens": 293954
+      },
+      "automation/bench/real-downloads-programs": {
+       "requests": 7,
+       "tokens": 523441
       },
       "automation/bench/real-hsts-tracking": {
        "requests": 3,
@@ -844,8 +849,8 @@
      },
      "classes": {
       "4": {
-       "requests": 113,
-       "tokens": 5379497
+       "requests": 120,
+       "tokens": 5902938
       }
      },
      "observed": {
@@ -853,13 +858,13 @@
        "at": 1796232744,
        "learned": true,
        "limit": 80,
-       "mark": 113,
+       "mark": 120,
        "window": "day"
       }
      },
-     "requests": 113,
+     "requests": 120,
      "spent": "",
-     "tokens": 5379497
+     "tokens": 5902938
     },
     "Groq": {
      "by": {
@@ -879,6 +884,10 @@
        "requests": 5,
        "tokens": 27206
       },
+      "automation/bench/real-downloads-programs": {
+       "requests": 1,
+       "tokens": 4711
+      },
       "automation/bench/real-hsts-tracking": {
        "requests": 5,
        "tokens": 24715
@@ -894,15 +903,15 @@
      },
      "classes": {
       "4": {
-       "requests": 66,
-       "tokens": 341802
+       "requests": 67,
+       "tokens": 346513
       }
      },
      "observed": {
       "requests": {
        "at": 1796185789,
        "limit": 1000,
-       "mark": 66,
+       "mark": 67,
        "model": "openai/gpt-oss-20b",
        "remaining": 998,
        "reset": 173,
@@ -911,16 +920,16 @@
       "tokens": {
        "at": 1796185789,
        "limit": 8000,
-       "mark": 341802,
+       "mark": 346513,
        "model": "openai/gpt-oss-20b",
        "remaining": 2611,
        "reset": 41,
        "window": "minute"
       }
      },
-     "requests": 66,
+     "requests": 67,
      "spent": "",
-     "tokens": 341802
+     "tokens": 346513
     },
     "OpenRouter": {
      "account": "free",
@@ -945,6 +954,10 @@
        "requests": 11,
        "tokens": 468770
       },
+      "automation/bench/real-downloads-programs": {
+       "requests": 1,
+       "tokens": 42625
+      },
       "automation/bench/real-hsts-tracking": {
        "requests": 8,
        "tokens": 188061
@@ -964,20 +977,26 @@
      },
      "classes": {
       "4": {
-       "requests": 87,
-       "tokens": 2140344
+       "requests": 88,
+       "tokens": 2182969
       }
      },
      "observed": {
       "requests": {
+       "at": 1796251037,
        "limit": 50,
-       "mark": 87,
-       "window": "day"
+       "mark": 88,
+       "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+       "remaining": 0,
+       "reset": 4962,
+       "window": "minute"
       }
      },
-     "requests": 87,
+     "requests": 88,
      "spent": "",
-     "tokens": 2140344
+     "spent_low": "429: the quota of the day (it says so)",
+     "spent_low_at": 1796251037,
+     "tokens": 2182969
     },
     "Z.AI": {
      "by": {
@@ -992,6 +1011,10 @@
       "automation/bench/real-dark-gradient": {
        "requests": 5,
        "tokens": 42575
+      },
+      "automation/bench/real-downloads-programs": {
+       "requests": 5,
+       "tokens": 52712
       },
       "automation/bench/real-hsts-tracking": {
        "requests": 7,
@@ -1008,17 +1031,17 @@
      },
      "classes": {
       "4": {
-       "requests": 48,
-       "tokens": 701113
+       "requests": 53,
+       "tokens": 753825
       }
      },
      "observed": {},
-     "requests": 48,
+     "requests": 53,
      "spent": "",
-     "tokens": 701113
+     "tokens": 753825
     }
    },
-   "runs": 27,
+   "runs": 28,
    "unasked": {
     "automation/bench/real-referrer-cap": 1,
     "automation/bench/real-trusted-types-filter": 1,
