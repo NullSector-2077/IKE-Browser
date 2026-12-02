@@ -790,10 +790,11 @@
    "runs": 3
   },
   "2026-12-02": {
-   "answered": 13,
+   "answered": 14,
    "answered_for": {
     "automation/bench/real-bookmarks-bar": 1,
     "automation/bench/real-cache-partition": 1,
+    "automation/bench/real-dark-gradient": 1,
     "automation/bench/real-hsts-tracking": 1,
     "automation/bench/real-referrer-cap": 1,
     "automation/bench/real-trusted-types-filter": 1,
@@ -811,6 +812,10 @@
       "automation/bench/real-cache-partition": {
        "requests": 10,
        "tokens": 337059
+      },
+      "automation/bench/real-dark-gradient": {
+       "requests": 6,
+       "tokens": 293954
       },
       "automation/bench/real-hsts-tracking": {
        "requests": 3,
@@ -839,8 +844,8 @@
      },
      "classes": {
       "4": {
-       "requests": 107,
-       "tokens": 5085543
+       "requests": 113,
+       "tokens": 5379497
       }
      },
      "observed": {
@@ -848,13 +853,13 @@
        "at": 1796232744,
        "learned": true,
        "limit": 80,
-       "mark": 107,
+       "mark": 113,
        "window": "day"
       }
      },
-     "requests": 107,
+     "requests": 113,
      "spent": "",
-     "tokens": 5085543
+     "tokens": 5379497
     },
     "Groq": {
      "by": {
@@ -869,6 +874,10 @@
       "automation/bench/real-cache-partition": {
        "requests": 6,
        "tokens": 33498
+      },
+      "automation/bench/real-dark-gradient": {
+       "requests": 5,
+       "tokens": 27206
       },
       "automation/bench/real-hsts-tracking": {
        "requests": 5,
@@ -885,15 +894,15 @@
      },
      "classes": {
       "4": {
-       "requests": 61,
-       "tokens": 314596
+       "requests": 66,
+       "tokens": 341802
       }
      },
      "observed": {
       "requests": {
        "at": 1796185789,
        "limit": 1000,
-       "mark": 61,
+       "mark": 66,
        "model": "openai/gpt-oss-20b",
        "remaining": 998,
        "reset": 173,
@@ -902,16 +911,16 @@
       "tokens": {
        "at": 1796185789,
        "limit": 8000,
-       "mark": 314596,
+       "mark": 341802,
        "model": "openai/gpt-oss-20b",
        "remaining": 2611,
        "reset": 41,
        "window": "minute"
       }
      },
-     "requests": 61,
+     "requests": 66,
      "spent": "",
-     "tokens": 314596
+     "tokens": 341802
     },
     "OpenRouter": {
      "account": "free",
@@ -932,6 +941,10 @@
        "requests": 9,
        "tokens": 238204
       },
+      "automation/bench/real-dark-gradient": {
+       "requests": 11,
+       "tokens": 468770
+      },
       "automation/bench/real-hsts-tracking": {
        "requests": 8,
        "tokens": 188061
@@ -951,20 +964,20 @@
      },
      "classes": {
       "4": {
-       "requests": 76,
-       "tokens": 1671574
+       "requests": 87,
+       "tokens": 2140344
       }
      },
      "observed": {
       "requests": {
        "limit": 50,
-       "mark": 76,
+       "mark": 87,
        "window": "day"
       }
      },
-     "requests": 76,
+     "requests": 87,
      "spent": "",
-     "tokens": 1671574
+     "tokens": 2140344
     },
     "Z.AI": {
      "by": {
@@ -975,6 +988,10 @@
       "automation/bench/real-cache-partition": {
        "requests": 5,
        "tokens": 79294
+      },
+      "automation/bench/real-dark-gradient": {
+       "requests": 5,
+       "tokens": 42575
       },
       "automation/bench/real-hsts-tracking": {
        "requests": 7,
@@ -991,17 +1008,17 @@
      },
      "classes": {
       "4": {
-       "requests": 43,
-       "tokens": 658538
+       "requests": 48,
+       "tokens": 701113
       }
      },
      "observed": {},
-     "requests": 43,
+     "requests": 48,
      "spent": "",
-     "tokens": 658538
+     "tokens": 701113
     }
    },
-   "runs": 26,
+   "runs": 27,
    "unasked": {
     "automation/bench/real-referrer-cap": 1,
     "automation/bench/real-trusted-types-filter": 1,
