@@ -402,6 +402,20 @@
     "provider": "Antigravity",
     "sig": "4395652b8e9f266a",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "tests-new: AttributeError: module 'platform' has no attribute 'python_version'. Did you mean: 'python_revision'?; FAILED tests/test_about_131.py: :test_about_names_only_the_lists - AssertionError: Traceback (most recent call last)",
+    "files": [
+     "ike/darkengine.py"
+    ],
+    "model": "gemini-3.6-flash",
+    "outcome": "tests-failed",
+    "ph": "908457706cb785be",
+    "provider": "Antigravity",
+    "sig": "4395652b8e9f266a",
+    "summary": "Nei test in esecuzione su Python 3.14 con lo shim ike_automat_drill_shim , l'accesso a colorsys.hls_to_rgb generava un AttributeError perch\u00e9 lo shim limitava gli attributi. Ho sostituito la chiamata a colorsys.hls_to_rgb in ike/darkengine.py con una conversione HLS \u2192 RGB implemen"
    }
   ],
   "automation/update/drill-python@471e0bf82c6100d2": [
@@ -1710,9 +1724,9 @@
    "since": "2026-12-02"
   },
   "automation/update/drill-python": {
-   "at": "2026-12-02T17:53:09Z",
+   "at": "2026-12-02T19:33:21Z",
    "date": "2026-12-02",
-   "n": 1,
+   "n": 2,
    "sig": "4395652b8e9f266a",
    "since": "2026-12-02"
   },
