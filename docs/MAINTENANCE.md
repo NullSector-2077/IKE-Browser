@@ -905,8 +905,11 @@ the bundled scriptlets and icons, the engine's Cargo files): those are updated w
 YouTube's ad blocking only when AUTOMAT's watch found the error there, and a small change (30 lines). A plain
 patch: it applies, no file added, removed or renamed, nothing binary, no key, at most 8 files and 300 lines.
 
-It starts on the drill's branches (`automation/update/drill-*`: the whole chain on a simulated update, never
-`main`); every branch follows once the drill shows it works. Under the same rules ten real faults of November
+It started on the drill's branches (`automation/update/drill-*`) and, since 2026-12-02 (the owner's decision: the
+old automatic fix never repaired anything by itself, the simple chain did on its first night), takes every branch
+of the automation, `main`'s fix and the security fixes included (`tools/automat-chain.json`). Only the builders'
+re-anchoring stays out: it changes a tool, which AUTOMAT's rules never let an AI change. The old fix's jobs are
+removed step by step. Under the same rules ten real faults of November
 (fixes on `main` whose own tests fail before them) can be repaired; under the old ones one could. They are cases
 of the replay bench (`tools/automat-bench.json`), whose rounds are the same: every free AI at once, the next
 round at once when nobody solved it.

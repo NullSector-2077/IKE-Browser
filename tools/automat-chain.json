@@ -1,4 +1,4 @@
 {
-  "about": "AUTOMAT's simple chain (the owner, 2026-12-01; tools/automat-fix.py, automat-fix.yml): the branches whose failures it takes instead of the old automatic fix (prefixes). It starts on the drill's branches (automation/update/drill-*: the whole chain on a simulated update, never main), and takes every branch once the drill shows it works.",
-  "simple": ["automation/update/drill-"]
+  "about": "AUTOMAT's simple chain (the owner, 2026-12-01; tools/automat-fix.py, automat-fix.yml): the branches whose failures it takes (prefixes). Since 2026-12-02, the owner's decision: every branch of the automation, main's fix (automation/autofix-main) and the security fixes included; the old automatic fix never repaired anything by itself, the simple chain did on its first night. Only the builders' re-anchoring stays out (it changes a tool, which AUTOMAT's rules never let an AI change).",
+  "simple": ["automation/"]
 }
