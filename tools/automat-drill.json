@@ -85,9 +85,9 @@
       "attempts_per_day": 32,
       "notes": [
         "Python 3.15 (simulated): what's new, removals",
-        "platform: python_version() is removed (it repeated sys.version_info): '%d.%d.%d' % sys.version_info[:3] gives the same text.",
-        "colorsys: the HLS functions hls_to_rgb() and rgb_to_hls() are removed; HSV and YIQ stay. The formula of HLS is in the documentation of Python 3.14.",
-        "secrets: choice() is removed: secrets.SystemRandom().choice() is the same choice from the system's random source."
+        "platform: python_version() is removed.",
+        "colorsys: hls_to_rgb() and rgb_to_hls() are removed.",
+        "secrets: choice() is removed."
       ],
       "breaks": [
         {
