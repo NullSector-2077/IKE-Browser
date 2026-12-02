@@ -11,13 +11,16 @@ Settings > Search, "Search engines in KDE Breeze colours", a switch like the
 others there, **off** until turned on (a site can read the colours it
 computes, as with dark mode, so it is the user's choice, never a default).
 
-On: Startpage, DuckDuckGo, Brave Search, Qwant, Ecosia, Mojeek, Google, Bing,
-Wikipedia and YouTube in Breeze Light (page #eff0f1, cards and fields white,
-links #1d6fa5, text #232629) or Breeze Dark (page #1b1e20, cards #232629,
-links #3daee9, text #eff0f1): the page, its bar and search field, tabs and
-filters, menus, results, images, videos, news and the engine's settings, where
-the engine has them. Dark is chosen as the Dark Engine chooses: I.K.E.'s dark
-mode for pages and its choice for one site (a site kept light stays light).
+On (redone on the owner's mock-up of 2026-12-02): the engines as sober KDE
+pages. KDE's shapes everywhere (square flat bars, fields 6 px with a 1 px
+frame, buttons, tabs, chips and menus 5 px, nothing round but real switches
+and radio buttons); each result in a KDE card (8 px, a thin frame); the
+results' titles and the chosen tab in KDE's blue; the engine's logo replaced by
+its name; the engines' pop-ups, self-promotion, feeds and feedback buttons
+hidden. The results, their pictures and videos, the search field and the
+settings stay, in the same order. Light: Breeze's colours (page #eff0f1, cards
+white, titles #1d6fa5). Dark: the dark mode's own colours (the Dark Engine or
+the engine's own) with KDE's cards (#232629), titles (#3daee9) and shapes.
 
 ## How (ike/searchtheme.py, webview.py, app.py)
 
@@ -51,6 +54,13 @@ mode for pages and its choice for one site (a site kept light stays light).
   with the theme on, Maximum included).
 
 ## Visual check (live pages, Qt WebEngine 6.14, December 2026)
+
+A measuring script ran on every page in both palettes: every visible element's
+corner radius (nothing above 8 px left but switches, radio buttons and pictures),
+text overflowing a button (the ones found are the sites' own, the same with the
+theme off), the name's box against the search field (no overlap), the search
+field there and visible.
+
 
 Seen live, theme off and on, light (a plain Qt WebEngine profile) and dark
 (I.K.E. itself, the Dark Engine and the engine's own dark mode):
