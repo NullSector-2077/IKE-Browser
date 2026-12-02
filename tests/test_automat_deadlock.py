@@ -17,9 +17,9 @@ What is proved here (the owner's rule: nothing stays behind, no human step but t
    request cannot fit is the provider skipped, with that reason;
 2. a 429 of a minute or of concurrency is waited out in the run, never the day's quota; the limit a provider tells
    is learned; a 503 is asked again with a growing pause;
-3. when the reviewers' reserve alone would leave every provider unasked, the fix is written now and waits for its
-   reviews on a later day (never merged without them); never for background work, never when too few providers
-   could ever review it;
+3. (the reviewers' reserve and its way forward, proved here until 2026-12-02, were removed with the prediction of
+   the quotas: the owner's decision of 2026-12-02, ask and believe the provider's answer); a fix still never
+   reaches main without its independent reviews;
 4. (the rotation of the Antigravity agent, proved here until 2026-12-02, left with the old fix);
 5. the watchdog: a branch that asked nobody for two days in a row is said in the notices;
 6. the drill: today's four reasons exactly, and someone is asked.
@@ -49,7 +49,6 @@ def load(name):
 quota = load("ai-quota")
 notice = load("release-notice")
 LIMITS = quota.load_limits()
-LIMITS["providers"]["Antigravity"]["requests_per_day"] = 20     # as on 2026-11-25 (250 since 2026-11-28)
 
 # Z.AI's own answers (docs.z.ai's codes, as remembered: tools/ai-quota.json words_source)
 ZAI_CONCURRENCY = '{"error": {"code": "1302", "message": "High concurrency usage of this API, please reduce concurrency"}}'
@@ -176,11 +175,9 @@ def run_reserve(reserve, tmp_path, answers, env, extra, failure=None, files=None
 
 
 def that_day(tmp_path):
-    """tools/ai-quota.json as it was on 2026-11-25 for Groq (6,000 tokens a minute; Groq's own page gives 8,000)
-    and for Gemini (20 requests a day)."""
+    """tools/ai-quota.json as it was on 2026-11-25 for Groq (6,000 tokens a minute; Groq's own page gives 8,000)."""
     data = json.loads((ROOT / "tools/ai-quota.json").read_text("utf-8"))
     data["providers"]["Groq"]["tokens_per_minute"] = 6000
-    data["providers"]["Antigravity"]["requests_per_day"] = 20
     path = tmp_path / "ai-quota-that-day.json"
     path.write_text(json.dumps(data))
     return path
@@ -243,40 +240,10 @@ def test_only_a_request_that_cannot_fit_at_all_is_skipped_with_its_reason(tmp_pa
 
 
 # =====================================================================================================
-# 3. The reviewers' reserve has a way forward; the reviews are never skipped
+# 3. The reviews are never skipped
 # =====================================================================================================
 
-def test_the_way_forward_writes_the_fix_now_and_leaves_its_reviews_for_later():
-    # today's state: Z.AI spent, Antigravity's requests used up
-    state = state_of(**{"Z.AI": {"spent": "429: the quota of the day (it says so)"}, "Antigravity": {"requests": 20}})
-    b = quota.Budget(LIMITS, state, CANDIDATE)
-    # Groq reviews within its own minute now (it never counted as a reviewer: 9,000 tokens against 6,000)
-    assert b.review_size("Groq") == min(9000, LIMITS["providers"]["Groq"]["tokens_per_minute"])
-    assert "Groq" in b.reviewers_left("OpenRouter")
-    small = quota.load_limits()
-    small["providers"]["Groq"]["tokens_per_minute"] = 6000
-    assert quota.Budget(small, state, CANDIDATE).review_size("Groq") == 6000
-    for name in ("OpenRouter", "Groq"):
-        ok, why = b.allows(name, 4000)
-        assert ok is False and why.startswith(quota.RESERVE_WHY)
-    assert b.way_forward(["Z.AI", "OpenRouter", "Groq"]) == ("OpenRouter", "reviews-later")
-    assert b.defer_reviews is False                                       # only for the way forward's own question
-    # the one that leaves the most reviewers with room today is preferred to the order
-    room = quota.Budget(LIMITS, state_of(**{"Z.AI": {"spent": "x"}, "Antigravity": {"requests": 20},
-                                            "OpenRouter": {"spent": "x"}}), CANDIDATE)
-    assert room.way_forward(["OpenRouter", "Groq"])[0] == "Groq"
-    # never for background work, which simply waits; never when too few providers could ever review it
-    drill = quota.Budget(LIMITS, state, "automation/update/drill-x")
-    assert drill.way_forward(["OpenRouter", "Groq"])[0] is None
-    two = quota.Budget(LIMITS, state, CANDIDATE, available=["Groq", "OpenRouter"])
-    assert two.way_forward(["OpenRouter", "Groq"])[0] is None
-    two.defer_reviews = True
-    assert "could ever review it" in two.allows("Groq", 4000)[1]
-    # a provider that is free to be asked is asked now, with the reserve kept
-    assert quota.Budget(LIMITS, None, CANDIDATE).way_forward(["Groq"]) == ("Groq", "now")
-
-
-def test_a_fix_with_its_reviews_later_still_needs_two_independent_reviews_to_merge():
+def test_a_fix_still_needs_two_independent_reviews_to_merge():
     # the merge requires the ai-review status of two independent providers on that very commit: nothing here
     # changes it (tools/automerge.py, tools/ai-review.py NEEDED)
     rv = load("ai-review")
@@ -312,15 +279,16 @@ def test_the_drill_of_the_deadlock_of_2026_11_25_asks_someone(tmp_path, capsys):
     printed = capsys.readouterr().out
     # the first pass meets today's reasons, in today's order
     lines = printed.splitlines()
-    assert lines[:2] == ["Reserve: Z.AI / glm-4.7-flash",
-                         "  not asked: spent today (429: the quota of the day (it says so))"]
+    assert lines[0] == "Reserve: Z.AI / glm-4.7-flash"
+    assert lines[1].startswith("  not asked: spent today (429: the quota of the day (it says so)): asked again "
+                               "after its reset (")
     assert "Reserve: OpenRouter / cohere/north-mini-code:free" in lines
-    # ... and someone is asked at once (2026-12-02, the owner: "use everything we have"): nobody else could write
-    # the fix today, so the reviewers' reserve does not hold it back; its reviews come on a later day
+    # ... and someone is asked at once (2026-12-02, the owner: ask, and believe the provider's answer): nothing
+    # is kept back for the reviewers; the fix still reaches main only with its independent reviews
     assert "larger than its limit per minute" not in printed
     assert [h for h, _b in seen] == ["openrouter.ai"] and out["result"] == "ok"
-    assert out["model"] == "OpenRouter / cohere/north-mini-code:free" and out["reviews_deferred"] is True
-    assert out["no_provider"] is False and "non entra in main senza di esse" in out["message"]
+    assert out["model"] == "OpenRouter / cohere/north-mini-code:free" and "reviews_deferred" not in out
+    assert out["no_provider"] is False
     delta = json.loads(usage.read_text())
     assert [c["provider"] for c in delta["calls"]] == ["OpenRouter"] and delta["result"] == "answered"
 
@@ -411,7 +379,7 @@ def test_the_data_names_its_sources_and_what_is_not_verified():
     assert "docs.z.ai/api-reference/api-code" in data["Z.AI"]["words_source"]
     assert {"code:1308", "code:1309", "code:1310", "code:1313"} <= set(data["Z.AI"]["day_words"])
     assert "openrouter_free_tier_per_minute" in data["OpenRouter"]["minute_words"]
-    assert data["OpenRouter"]["requests_per_minute"] == 20 and data["OpenRouter"]["requests_per_day"] == 50
+    assert data["OpenRouter"]["requests_per_minute"] == 20
     # nothing read only through a search excerpt is marked verified (a person verifies, the file says)
     assert all(p["verified"] is False for p in data.values())
     assert quota.load_limits()["providers"]["Groq"]["day_wait_seconds"] == quota.DAY_WAIT
@@ -447,12 +415,13 @@ def test_the_official_signals_of_2026_11_25(provider, body, headers, scope):
 def test_the_values_read_on_the_providers_pages_are_in_the_data_with_their_sources():
     data = json.loads((ROOT / "tools/ai-quota.json").read_text("utf-8"))
     groq = data["providers"]["Groq"]
-    # console.groq.com/docs/rate-limits: 30 RPM, 1K RPD, 8K TPM, 200K TPD for the three free models
-    assert (groq["requests_per_minute"], groq["requests_per_day"], groq["tokens_per_minute"], groq["tokens_per_day"]) \
-        == (30, 1000, 8000, 200000)
+    # console.groq.com/docs/rate-limits: 30 RPM and 8K TPM for the three free models (the daily values are not kept
+    # since 2026-12-02: nothing is predicted, Groq's own 429 says when its day is over)
+    assert (groq["requests_per_minute"], groq["tokens_per_minute"]) == (30, 8000)
+    assert not any("per_day" in key for conf in data["providers"].values() for key in conf)
     assert groq["headers"]["requests"]["window"] == "day" and groq["headers"]["tokens"]["window"] == "minute"
     router = data["providers"]["OpenRouter"]
-    assert (router["requests_per_minute"], router["requests_per_day"]) == (20, 50)
+    assert router["requests_per_minute"] == 20
     assert router["headers"]["requests"]["window"] == "minute" and router["reset"]["time"] == "00:00"
     zai = data["providers"]["Z.AI"]
     assert "code:1303" not in zai["minute_words"] + zai["day_words"]

@@ -144,52 +144,21 @@ GEMINI_429 = json.dumps({"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", 
     {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "35s"}]}})
 
 
-def test_gemini_real_quota_is_learned_from_its_429(quota):
+def test_one_gemini_models_429_neither_spends_gemini_nor_predicts_its_day(quota):
     assert quota.learned_quotas(GEMINI_429) == {"day_requests": 250}
     budget = quota.Budget(state=quota.empty_state(), candidate=CANDIDATE, now=NOW)
     budget.note("Antigravity", 10, status=429, body=GEMINI_429)
-    # the quota is one model's (PerProjectPerModel, 2026-11-28): Gemini's day is that of the models it asks, and
-    # the provider is not spent: the next model goes on
-    models = quota.load_limits()["providers"]["Antigravity"]["models_counted"]
-    assert budget.day_limit("Antigravity", "requests") == 250 * models
+    # the quota is one model's (PerProjectPerModel, 2026-11-28): the provider is not spent, the next model goes on;
+    # since 2026-12-02 the value it names predicts nothing (the owner's decision: ask, and believe the answer)
     assert not budget._p("Antigravity").get("spent")
+    assert "requests" not in budget._p("Antigravity")["observed"]
     state = quota.merge(quota.empty_state(), budget.delta(), now=NOW)
-    again = quota.Budget(state=state, candidate=CANDIDATE, now=NOW)
-    assert again.day_limit("Antigravity", "requests") == 250 * models
+    assert quota.Budget(state=state, candidate=CANDIDATE, now=NOW).allows("Antigravity", 100) == (True, "")
 
 
 def test_nothing_is_learned_from_words_without_a_value(quota):
     assert quota.learned_quotas('{"error": {"message": "quota exceeded PerDay"}}') == {}
     assert quota.learned_quotas('quotaId: "GenerateRequestsPerDay-FreeTier", quotaValue: "0"') == {}
-
-
-def test_a_learned_limit_is_kept_for_the_next_days(quota):
-    """2026-11-27, the owner: what AUTOMAT learns of a provider's real quota replaces the data file's estimate
-    for the next days too (the latest day that said it), until the provider says otherwise."""
-    budget = quota.Budget(state=quota.empty_state(), candidate=CANDIDATE, now=NOW)
-    budget.note("Antigravity", 10, status=429, body=GEMINI_429)
-    state = quota.merge(quota.empty_state(), budget.delta(), now=NOW)
-    later = quota.Budget(state=state, candidate=CANDIDATE, now=NOW + dt.timedelta(days=2))
-    assert later.day_limit("Antigravity", "requests") == 250 * quota.load_limits()["providers"]["Antigravity"][
-        "models_counted"]
-    assert quota.Budget(state=quota.empty_state(), candidate=CANDIDATE, now=NOW).day_limit(
-        "Antigravity", "requests") == quota.load_limits()["providers"]["Antigravity"]["requests_per_day"]
-def test_the_drill_may_use_the_quotas_at_any_hour_until_the_owners_date(quota):
-    """The owner's temporary rule of 2026-11-27 (priority "drill_any_hour_until"): the drill outside the leftover
-    window while nothing real is pending; never another background branch; back to the rule after the date."""
-    limits = quota.load_limits()
-    limits["priority"]["drill_any_hour_until"] = "2026-11-30"
-    morning = dt.datetime(2026, 11, 28, 9, 0, tzinfo=dt.timezone.utc)
-    drill = quota.Budget(limits, quota.empty_state(), "automation/update/drill-qt", now=morning, pending=[])
-    assert drill.priority_why("Groq") == ""
-    other = quota.Budget(limits, quota.empty_state(), "automation/update/ci-node", now=morning, pending=[])
-    assert other.priority_why("Groq") != ""                                 # the CI's updates keep the rule
-    after = quota.Budget(limits, quota.empty_state(), "automation/update/drill-qt",
-                         now=dt.datetime(2026, 12, 1, 9, 0, tzinfo=dt.timezone.utc), pending=[])
-    assert after.priority_why("Groq") != ""
-    busy = quota.Budget(limits, quota.empty_state(), "automation/update/drill-qt", now=morning,
-                        pending=["automation/update/crates"])
-    assert busy.priority_why("Groq") != ""                                  # a real update first, always
 
 
 def test_a_failure_of_main_ends_when_mains_tests_are_green_again(quota):
