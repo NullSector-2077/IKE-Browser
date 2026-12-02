@@ -319,6 +319,47 @@
     "summary": "Il test fallisce perch\u00e9 PyQt6 7.0 ha rinominato ReloadAndBypassCache in ReloadBypassingCache. Ho aggiornato il codice in repair.py per usare il nuovo nome. _(Una riserva (Z.AI / glm-4.7-flash) ha preparato una correzione.)_"
    }
   ],
+  "automation/bench/qt-b2@54f8dbf82270eaff": [
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "tests-new: with the new release: TypeError: recentlyAudible(self, /): first argument of unbound method must have type 'QWebEnginePage'; FAILED tests/test_accept_language.py: :test_a_german_system_asks_for_german - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "gemini-4-hydrogen",
+    "outcome": "tests-failed",
+    "ph": "3484da8855f32b42",
+    "provider": "Antigravity",
+    "sig": "54f8dbf82270eaff",
+    "summary": "Il test \u00e8 fallito dopo l'aggiornamento a PyQt6 7.0 / Qt 7.0 perch\u00e9 QWebEnginePage ha rinominato il metodo recentlyAudible in isRecentlyAudible. Ho aggiunto un fallback in ike/window.py che, se recentlyAudible non esiste su QWebEnginePage, lo collega a isRecentlyAudible, mantenend"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "tests-today: with today's release (Arch Linux runs it): AttributeError: 'WebPage' object has no attribute 'isRecentlyAudible'. Did you mean: 'recentlyAudible'?; FAILED tests/test_accept_language.py: :test_a_german_system_asks_for_german - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "tests-failed",
+    "ph": "45bae370dc40c1b3",
+    "provider": "Groq",
+    "sig": "54f8dbf82270eaff",
+    "summary": "Il test falliva perch\u00e9 il codice chiamava WebEnginePage.recentlyAudible(), metodo rimosso in Qt7. \u00c8 stato sostituito con il nuovo metodo isRecentlyAudible(). Ora il browser aggiorna correttamente l'icona del tab audio. _(Una riserva (Groq / openai/gpt-oss-120b) ha preparato una c"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "no-patch: no usable fix: the answer could not be applied: the text to replace appears 0 times in ike/window.py (must be exactly once, copied without the line numbers); it began with 'elif view.page().recentlyAudible():'",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "54f8dbf82270eaff",
+    "summary": ""
+   }
+  ],
   "automation/bench/real-bookmarks-bar@8e7684314e782db6": [
    {
     "attempt": 0,
@@ -2008,6 +2049,13 @@
    "date": "2026-12-02",
    "n": 2,
    "sig": "e6f74d655822e387",
+   "since": "2026-12-02"
+  },
+  "automation/bench/qt-b2": {
+   "at": "2026-12-02T23:11:09Z",
+   "date": "2026-12-02",
+   "n": 3,
+   "sig": "54f8dbf82270eaff",
    "since": "2026-12-02"
   },
   "automation/bench/real-bookmarks-bar": {
