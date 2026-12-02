@@ -603,8 +603,8 @@
        "tokens": 253172
       },
       "automation/update/drill-python": {
-       "requests": 23,
-       "tokens": 1439271
+       "requests": 28,
+       "tokens": 1845967
       },
       "automation/update/lists-2026-12-01": {
        "requests": 10,
@@ -617,8 +617,8 @@
        "tokens": 761840
       },
       "4": {
-       "requests": 51,
-       "tokens": 3172233
+       "requests": 56,
+       "tokens": 3578929
       }
      },
      "observed": {
@@ -626,13 +626,13 @@
        "at": 1796167008,
        "learned": true,
        "limit": 80,
-       "mark": 61,
+       "mark": 66,
        "window": "day"
       }
      },
-     "requests": 61,
+     "requests": 66,
      "spent": "",
-     "tokens": 3934073
+     "tokens": 4340769
     },
     "Groq": {
      "by": {
@@ -799,39 +799,39 @@
        "tokens": 25696
       },
       "automation/update/drill-python": {
-       "requests": 31,
-       "tokens": 161722
+       "requests": 33,
+       "tokens": 172910
       }
      },
      "classes": {
       "4": {
-       "requests": 43,
-       "tokens": 220695
+       "requests": 45,
+       "tokens": 231883
       }
      },
      "observed": {
       "requests": {
-       "at": 1796185195,
+       "at": 1796185789,
        "limit": 1000,
-       "mark": 43,
-       "model": "qwen/qwen3.8-27b",
-       "remaining": 997,
-       "reset": 260,
+       "mark": 45,
+       "model": "openai/gpt-oss-20b",
+       "remaining": 998,
+       "reset": 173,
        "window": "day"
       },
       "tokens": {
-       "at": 1796185195,
+       "at": 1796185789,
        "limit": 8000,
-       "mark": 220695,
-       "model": "qwen/qwen3.8-27b",
-       "remaining": 2501,
-       "reset": 42,
+       "mark": 231883,
+       "model": "openai/gpt-oss-20b",
+       "remaining": 2611,
+       "reset": 41,
        "window": "minute"
       }
      },
-     "requests": 43,
+     "requests": 45,
      "spent": "",
-     "tokens": 220695
+     "tokens": 231883
     },
     "OpenRouter": {
      "account": "free",
@@ -849,26 +849,26 @@
        "tokens": 226471
       },
       "automation/update/drill-python": {
-       "requests": 6,
-       "tokens": 201610
+       "requests": 7,
+       "tokens": 237320
       }
      },
      "classes": {
       "4": {
-       "requests": 37,
-       "tokens": 874301
+       "requests": 38,
+       "tokens": 910011
       }
      },
      "observed": {
       "requests": {
        "limit": 50,
-       "mark": 37,
+       "mark": 38,
        "window": "day"
       }
      },
-     "requests": 37,
+     "requests": 38,
      "spent": "",
-     "tokens": 874301
+     "tokens": 910011
     },
     "Z.AI": {
      "by": {
