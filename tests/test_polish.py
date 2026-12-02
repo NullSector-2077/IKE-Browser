@@ -483,15 +483,44 @@ def steps(ike, qapp, out):
     QTest.mouseClick(btn, Qt.MouseButton.LeftButton)
     yield 300
     out["bookmarked"] = [ike.storage.is_bookmarked(view.url().toString()), win.act_tb_bookmark.toolTip()]
-    # the Translate button: a real click opens its panel, a real click on its button opens
-    # the page through the translation service (1.1.33)
+    # Both clicks go through the local panel, with an installed test model.
+    import sys
+    from pathlib import Path
+
+    from ike import translatehw, translatepanel
+    from ike.localtranslate import TranslationManager
+
+    model = {"id": "en-it/tiny@1", "source": "en", "target": "it", "tier": "fast"}
+    translatehw.load_catalog = lambda: {"models": [model], "runtime": {}}
+    translatehw.engine_supported = lambda: (True, "")
+    translatepanel._download_plan = lambda *_: ("test", None, ())
+    root = Path(translatepanel.__file__).resolve().parents[1]
+    worker = """
+import sys
+sys.path.insert(0, sys.argv[1])
+from ike.translateworker import FakeBackend, main
+sys.argv.pop()
+class Backend(FakeBackend):
+    def translate(self, model, segments, beam):
+        return [{"k": segment["k"], "runs": [run.upper() for run in segment["runs"]]} for segment in segments]
+main(lambda _: Backend())
+"""
+    TranslationManager.for_application(model_paths={model["id"]: root},
+        worker_command=(sys.executable, "-I", "-c", worker, str(root)))
     tbtn = [w for w in win.nav.findChildren(QToolButton) if w.defaultAction() is win.act_tb_translate][0]
     QTest.mouseClick(tbtn, Qt.MouseButton.LeftButton)
     yield 400
     tmenu, tpanel = win.panel_of("translate")
+    tpanel.source.setCurrentIndex(tpanel.source.findData("en"))
+    out["translate_panel"] = [tmenu.isVisible(), tpanel.go.isEnabled()]
     QTest.mouseClick(tpanel.go, Qt.MouseButton.LeftButton)
-    yield 1200
-    out["translated"] = view.url().toString()
+    for _ in range(75):
+        heading = yield from js(view, "document.querySelector('article h1').textContent")
+        if heading == "AN ARTICLE":
+            break
+        yield 30
+    out["translated"] = [view.url().toString(), heading, tpanel.go.text()]
+    tmenu.close()
     # the arrow of the Downloads button moves while files arrive, and stops after
     win.show_download_progress("active", 0.3)
     yield 300
@@ -505,8 +534,7 @@ def steps(ike, qapp, out):
 
 def test_toolbar_window_buttons_and_address_bar(run_ike, pages):
     out = run_ike(WINDOW_116.replace("__SITE__", pages), env={"IKE_REDUCED_MOTION": "0"},
-                  settings={"system_titlebar": False, "start_maximized": False, "translate_confirmed": True,
-                            "translate_url": pages + "/translated?u={url}",
+                  settings={"system_titlebar": False, "start_maximized": False, "translate_target": "it",
                             "toolbar_order": ["shield", "reload", "translate", "reader", "downloads", "menu"]},
                   timeout=150)
     assert out["icon_size"] == 24 and out["smooth"] is True
@@ -521,7 +549,8 @@ def test_toolbar_window_buttons_and_address_bar(run_ike, pages):
     assert out["edge"] == [True, 1, True, True]
     assert out["translate_newtab"] == [True, False] and out["translate_site"] == [True, True]
     assert out["bookmarked"] == [True, "Remove bookmark"]
-    assert out["translated"].startswith(pages + "/translated?u=")
+    assert out["translate_panel"] == [True, True]
+    assert out["translated"] == [pages + "/article", "AN ARTICLE", "Show the original"]
     assert out["arrow"] is True and out["arrow_end"] is False
 
 

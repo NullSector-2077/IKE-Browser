@@ -221,9 +221,12 @@ def build(view, req):
         menu.addSeparator()
         add(T("Reader mode"), win.toggle_reader,
             ("view-readermode", "view-reader-symbolic", "x-office-document-symbolic"))
-        if win.ext_on("translate"):
-            add(T("Translate page…"), win.translate_page,
-                ("translate", "preferences-desktop-locale-symbolic", "preferences-desktop-locale"))
+        if win.ext_on("translate") and view.url().scheme() in ("http", "https"):
+            if win.translate_local_active(view):
+                add(T("Show the original"), win.show_original, "go-previous")
+            else:
+                add(T("Translate page…"), win.show_translate_panel,
+                    ("translate", "preferences-desktop-locale-symbolic", "preferences-desktop-locale"))
         menu.addAction(win.act_shot)         # its submenu: visible part, whole page, an area (1.1.24)
         menu.addSeparator()
         add(T("Select all"), engine(WA.SelectAll), "edit-select-all")

@@ -1,10 +1,8 @@
-"""The address bar of 1.1.33 (the owner, 2026-11-28): the octagon never moves
-as its number grows (the number before it, in three cells of the same width),
-no clear button, and Translate out of the bar, fixed after the bookmark button,
-with its panel (translatepanel.py; the addresses: translate.py)."""
+"""The shield keeps its place and the fixed Translate button opens the local panel."""
 
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 import pytest
 from test_security import JS
@@ -15,48 +13,20 @@ ARTICLE = ('<!doctype html><html lang="de"><title>Artikel</title><body><p id="t"
            'liebe Freunde.</p></body></html>')
 
 
-# --- the addresses (no browser) -----------------------------------------------
-def test_page_addresses_of_each_service():
-    page = "https://www.example.org/a?b=1"
-    assert translate.page_url({}, page, "it") == (
-        "https://translate.google.com/translate?sl=auto&tl=it&u=https%3A%2F%2Fwww.example.org%2Fa%3Fb%3D1")
-    assert translate.page_url({"translate_service": "google"}, page, "zh_TW", "de").startswith(
-        "https://translate.google.com/translate?sl=de&tl=zh-TW&u=")
-    assert translate.page_url({"translate_service": "yandex"}, page, "it") == (
-        "https://translate.yandex.com/translate?url=https%3A%2F%2Fwww.example.org%2Fa%3Fb%3D1&lang=it")
-    assert translate.page_url({"translate_service": "yandex"}, page, "it", "en").endswith("&lang=en-it")
-    # an address of one's own written before 1.1.33 stays the service ("custom")
-    own = {"translate_url": "https://tr.example/?u={url}&l={lang}"}
-    assert translate.service(own) == "custom"
-    assert translate.page_url(own, page, "pt_BR") == "https://tr.example/?u=https%3A%2F%2Fwww.example.org%2Fa%3Fb%3D1&l=pt"
-    assert translate.service({}) == "google" and translate.service({"translate_service": "nonsense"}) == "google"
-    # only web pages
-    assert translate.page_url({}, "file:///home/x.html", "it") is None
-    assert translate.page_url({}, "ike:settings", "it") is None
+def test_no_online_translation_endpoints():
+    root = Path(__file__).resolve().parents[1] / "ike"
+    providers = ("translate.google", "translate.yandex", ".deepl.com", "lingva.ml",
+                 "translate.goog", "turbopages")
+    # The obsolete config defaults remain. These two data files ship rules for
+    # visiting sites normally, independent of I.K.E.'s translation feature.
+    retained = {"config.py", "resources/brave-debounce.json", "resources/darkreader-data.json"}
+    for path in root.rglob("*"):
+        if path.suffix not in (".py", ".js", ".json") or path.relative_to(root).as_posix() in retained:
+            continue
+        code = path.read_text(encoding="utf-8").lower()
+        assert not any(provider in code for provider in providers), path
+        assert not any(key in code for key in ("translate_url", "translate_service", "translate_confirmed")), path
 
-
-def test_text_addresses():
-    assert translate.text_url("lingva", "Hello  world", "de") == "https://lingva.ml/auto/de/Hello%20world"
-    assert translate.text_url("google", "a&b", "it") == (
-        "https://translate.google.com/?sl=auto&tl=it&text=a%26b&op=translate")
-    # DeepL reads its fragment: a "/" is escaped
-    assert translate.text_url("deepl", "and/or", "it") == "https://www.deepl.com/translator#auto/it/and%5C%2For"
-    assert translate.text_url("deepl", "   ", "it") is None and translate.text_url("other", "x", "it") is None
-    long = translate.text_url("lingva", "x" * 10000, "it")
-    assert long.endswith("x" * translate.TEXT_MAX) and "x" * (translate.TEXT_MAX + 1) not in long
-
-
-def test_the_original_of_a_translation():
-    o = translate.original
-    assert o("https://www-example-org.translate.goog/a/b?x=1&_x_tr_sl=auto&_x_tr_tl=it") == "https://www.example.org/a/b?x=1"
-    assert o("https://my--site-example.translate.goog/?_x_tr_tl=it") == "https://my-site.example/"
-    assert o("https://translate.google.com/translate?sl=auto&tl=it&u=https%3A%2F%2Fa.example%2F") == "https://a.example/"
-    assert o("https://translated.turbopages.org/proxy_u/it.en.5591/https/www.example.org/doc/") == (
-        "https://www.example.org/doc/")
-    assert o("https://translate.yandex.com/translate?url=https%3A%2F%2Fa.example%2Fp&lang=it") == "https://a.example/p"
-    for not_one in ("https://www.example.org/", "https://translate.goog/", "javascript:alert(1)",
-                    "https://translate.google.com/translate?u=javascript%3Aalert(1)"):
-        assert o(not_one) is None, not_one
 
 
 def test_sites_always_translated():
@@ -76,8 +46,7 @@ def test_sites_always_translated():
 def site():
     class H(BaseHTTPRequestHandler):
         def do_GET(self):
-            data = (ARTICLE if not self.path.startswith("/translated") else
-                    "<!doctype html><title>translated</title><p>übersetzt</p>").encode()
+            data = ARTICLE.encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(data)))
@@ -152,39 +121,18 @@ def steps(ike, qapp, out):
     yield 600
     menu, panel = win.panel_of("translate")
     out["panel"] = [menu.isVisible(), panel.found.text(), panel.target.currentData(), panel.go.text(),
-                    panel.go.isEnabled(), panel.original.isVisible(), panel.always.isEnabled(),
-                    [k for k, c in panel.cards.items() if c.radio.isChecked()], panel.settings.isVisible()]
-    # the service chosen with a click on its card is kept
-    QTest.mouseClick(panel.cards["yandex"], Qt.MouseButton.LeftButton)
-    yield 100
-    out["service"] = ike.config["translate_service"]
-    QTest.mouseClick(panel.cards["custom"], Qt.MouseButton.LeftButton)
-    yield 100
-    out["custom"] = [ike.config["translate_service"], panel.settings.isVisible()]
-    # the selected text: a new tab of the text service, after this one
-    opened = []
-    win.add_tab = lambda url, **kw: opened.append([bytes(url.toEncoded()).decode(), kw.get("after") is view])
-    yield from js(view, "var r = document.createRange(); r.selectNodeContents(document.getElementById('t'));"
-                        "getSelection().removeAllRanges(); getSelection().addRange(r); 1")
-    QTest.mouseClick(panel.text_buttons["lingva"], Qt.MouseButton.LeftButton)
-    yield 600
-    yield from js(view, "getSelection().removeAllRanges(); 1")
-    win.translate_text("deepl")
-    yield 600
-    out["opened"] = opened
-    # the page through the service (here the address of one's own)
-    win.show_translate_panel()
-    yield 400
-    QTest.mouseClick(panel.go, Qt.MouseButton.LeftButton)
-    yield 1500
-    out["translated"] = view.url().toString()
+                    panel.go.isEnabled(), panel.always.isEnabled(), panel.settings.isVisible(),
+                    panel.model_note.text(), panel.engine.text()]
+    panel.go.click()
+    out["unchanged"] = [view.url().toString(), len(view.page().scripts().find("ike-local-translation"))]
+
 '''
 
 
 def test_the_octagon_stays_and_translate_is_fixed_beside_the_star(run_ike, site):
     out = run_ike(BAR.replace("__SITE__", site), settings={
-        "translate_confirmed": True, "translate_url": site + "/translated?u={url}&l={lang}",
-        "language": "it"}, timeout=120)
+        "translate_confirmed": True, "translate_service": "custom",
+        "translate_url": site + "/retired?u={url}&l={lang}", "translate_target": "it"}, timeout=120)
     assert "error" not in out, out.get("error")
     assert out["clear_button"] is False
     # the button keeps its width; the octagon and Qt's icons before it keep their place
@@ -203,34 +151,78 @@ def test_the_octagon_stays_and_translate_is_fixed_beside_the_star(run_ike, site)
     # Translate right after the bookmark button, both after the bar
     assert out["order"] == 1 and out["beside"][2] <= out["beside"][0] < out["beside"][1], out["beside"]
     assert out["enabled"] is True
-    visible, found, target, go, go_on, original, always, chosen, settings = out["panel"]
-    assert visible and found.endswith("Deutsch") and target == "it" and go.endswith("Italiano"), out["panel"]
-    assert go_on and not original and always and chosen == ["custom"] and settings
-    assert out["service"] == "yandex" and out["custom"] == ["custom", True]
-    assert out["opened"] == [["https://lingva.ml/auto/it/Guten%20Morgen%2C%20liebe%20Freunde.", True]], out["opened"]
-    assert out["translated"] == site + "/translated?u=" + translate.quote(site + "/article", safe="") + "&l=it"
+    visible, found, target, go, go_on, always, settings, model, engine = out["panel"]
+    assert visible and found == "This page is in Deutsch" and target == "it" and go == "Translate into Italiano"
+    assert not go_on and always and settings
+    assert model == "This language is not available yet"
+    assert engine == "Engine off · starts when needed"
+    assert out["unchanged"] == [site + "/article", 0]
 
 
 ALWAYS = JS + r'''
 def steps(ike, qapp, out):
+    import sys
+    from pathlib import Path
+
+    from ike import features, translatehw, translatepanel
+    from ike.localtranslate import TranslationManager
+    from ike.translate import set_preference
+
+    model = {"id": "de-it/tiny@1", "source": "de", "target": "it", "tier": "fast"}
+    translatehw.load_catalog = lambda: {"models": [model], "runtime": {}}
+    translatepanel.has_local_translation = lambda *_: True
+    root = Path(features.__file__).resolve().parents[1]
+    worker = """
+import sys
+sys.path.insert(0, sys.argv[1])
+from ike.translateworker import FakeBackend, main
+sys.argv.pop()
+class Backend(FakeBackend):
+    def translate(self, model, segments, beam):
+        return [{"k": segment["k"], "runs": [run.upper() for run in segment["runs"]]} for segment in segments]
+main(lambda _: Backend())
+"""
+    command = (sys.executable, "-I", "-c", worker, str(root))
+    TranslationManager.for_application(model_paths={model["id"]: root}, worker_command=command)
+
+    def text(view, path):
+        yield from load(view, "__SITE__/" + path)
+        yield 900
+        return (yield from js(view, "document.getElementById('t').textContent"))
+
     win = ike.windows[0]
     view = win.current_view()
-    yield from load(view, "__SITE__/article")
-    yield 1500
-    out["normal"] = view.url().toString()
+    out["normal"] = yield from text(view, "article")
+    out["normal_url"] = view.url().toString()
+    out["restored"] = win.show_original()
+    out["restored_text"] = yield from text(view, "after-restore")
     priv = ike.new_window(private=True)
-    yield 800
+    yield 600
     pv = priv.current_view()
-    yield from load(pv, "__SITE__/article")
-    yield 1500
-    out["private"] = pv.url().toString()
+    out["private"] = yield from text(pv, "article")
+    out["private_url"] = pv.url().toString()
+    out["private_has_script"] = bool(pv.page().scripts().find("ike-local-translation"))
+
+    # Always translate by language also works, while an exclusion takes precedence.
+    ike.config["translate_sites"] = []
+    set_preference(ike.config, "translate_always_languages", "de", True)
+    new = win.add_tab()
+    out["by_language"] = yield from text(new, "by-language")
+    set_preference(ike.config, "translate_never_languages", "de", True)
+    excluded = win.add_tab()
+    out["excluded"] = yield from text(excluded, "excluded")
+    out["excluded_has_script"] = bool(excluded.page().scripts().find("ike-local-translation"))
 '''
 
 
 def test_a_site_always_translated_but_not_in_a_private_window(run_ike, site):
     out = run_ike(ALWAYS.replace("__SITE__", site), settings={
-        "translate_confirmed": True, "translate_url": site + "/translated?u={url}&l={lang}",
-        "translate_sites": ["127.0.0.1"]}, timeout=120)
+        "translate_confirmed": True, "translate_url": site + "/retired?u={url}&l={lang}",
+        "translate_service": "custom", "translate_target": "it", "translate_sites": ["127.0.0.1"]}, timeout=120)
     assert "error" not in out, out.get("error")
-    assert out["normal"].startswith(site + "/translated?u="), out
-    assert out["private"] == site + "/article", out
+    original = "Guten Morgen, liebe Freunde."
+    assert out["normal"] != original and out["by_language"] != original
+    assert out["restored"] and out["restored_text"] == original
+    assert out["private"] == out["excluded"] == original
+    assert out["normal_url"] == out["private_url"] == site + "/article"
+    assert not out["private_has_script"] and not out["excluded_has_script"]

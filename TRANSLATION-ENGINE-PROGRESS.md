@@ -11,9 +11,9 @@ item. The model suggestions on each step are only hints for whoever starts the s
 
 - Date: 2026-12-02
 - Agent: Codex
-- Last item finished: Step E6. Steps E1–E6 are complete.
-- Half-done work: None.
-- Next action: Step G, item G1 (the owner's decisions of 2026-12-02), then Step F1. Step F2 is reserved for Claude.
+- Last items finished: G1–G5, including the updated tests in the repository.
+- Half-done work: Step F1 documentation and licences are prepared for their own commit.
+- Next action: Step F1. Step F2 is reserved for Claude.
 
 ## Step A — hardware check and catalog (suggested: small "mini" model, low reasoning)
 
@@ -173,7 +173,7 @@ their checks), the language packs. `ike/config.py`: **no change** (the old keys 
 `translate_service`, `translate_confirmed` stay in the defaults and are simply no longer used; an old
 value never sends anything anywhere). Never `ike/urlbar.py`.
 
-- [ ] G1 Remove the online services: in `ike/translate.py` the page and text addresses (`PAGE`, `TEXT`,
+- [x] G1 Remove the online services: in `ike/translate.py` the page and text addresses (`PAGE`, `TEXT`,
       `DEFAULT_URL`, `page_url`, `text_url`, `service`, `code_for`, `original`) go; the "sites always
       translated" helpers stay. In `ike/features.py` the consent dialog of the external service and every
       `load()` of a translation address go; `translate_page()`, `show_original()`, `translate_always()`
@@ -181,7 +181,7 @@ value never sends anything anywhere). Never `ike/urlbar.py`.
       service" (an address) goes. No code path may still build a URL of a translation service (a test
       checks that no `translate.google`, `yandex`, `deepl`, `lingva`, `translate.goog`, `turbopages`
       string is left in `ike/`).
-- [ ] G2 The fixed Translate button (`act_tb_translate`, same place, same size): when the language detected
+- [x] G2 The fixed Translate button (`act_tb_translate`, same place, same size): when the language detected
       on the page in front differs from the language the user translates into (and is not excluded), the
       icon **pulses from its own colour to the colour of the logo's K and back, three times (about 2 s in
       all), then stays tinted in the K colour** while that page is in front. The K colour comes from
@@ -191,7 +191,7 @@ value never sends anything anywhere). Never `ike/urlbar.py`.
       effects/animation setting like `polish.ShieldPulse` (animations off → only the steady tint). The
       pulse is a `QVariantAnimation` that stops by itself (no timer left running). Tests: tint after
       detection, back to normal on a page in the user's language, no running animation afterwards.
-- [ ] G3 The new panel (`ike/translatepanel.py`, same opening as today under the fixed button, the
+- [x] G3 The new panel (`ike/translatepanel.py`, same opening as today under the fixed button, the
       `panelkit` margins and width, KDE/Breeze through the desktop style — no hard-coded colours except the
       K colour from `cyberfont.k_colour`), from top to bottom:
       1. title row: the translate icon in the K colour, "Translate", and on the right a small dim status
@@ -211,12 +211,15 @@ value never sends anything anywhere). Never `ike/urlbar.py`.
          with a small lock glyph: "I.K.E. Translation Engine · powered by CTranslate2 · everything stays on
          this computer". In a private window one more dim line: "Private window: nothing is saved".
       No section for selected text (the context menu popup does it), no service cards, no online service.
-- [ ] G4 Settings → translation section: installed models with size, tier (Fast / Quality) and Remove;
+- [x] G4 Settings → translation section: installed models with size, tier (Fast / Quality) and Remove;
       disk used; the excluded sites and languages with Remove; credits and licences of CTranslate2 and of
       each model; nothing about online services.
-- [ ] G5 Texts: new strings in all 59 language packs, strings no longer used removed from the packs
+- [x] G5 Texts: new strings in all 59 language packs, strings no longer used removed from the packs
       (`tools/check-lang.py` must pass with 0 missing and 0 unknown); tests for all of the above, the
       whole translation suite and `tests/test_translate_bar.py` green.
+
+      All 59 packs are complete. The original PyQt browser tests exercise the local-only panel and
+      engine alongside the new toolbar and model checks.
 
 ## Step F1 — documentation and licences (Codex, after Step G)
 
@@ -275,6 +278,23 @@ the version number, removal of `AGENTS.md` and of the study from the branch, the
 - 2026-12-02: Keep the existing panel layout. Installation starts on an explicit download click and translation starts on a subsequent Translate click. Private profiles use installed models and memory-only translation state.
 - 2026-12-02: Same-origin reloads are re-enabled after language detection. An open shadow root added to an already scanned host is discovered on a subsequent scan of that host.
 
+- 2026-12-02: Keep the old defaults in `ike/config.py` and the existing protection data untouched.
+  The endpoint regression test checks the application modules and resources around those exceptions.
+- 2026-12-02: Store the new translation rules only when changed. Private windows keep their target
+  choice in memory. An exclusion takes precedence over automatic translation. Settings can add a
+  language exclusion and remove a site or language exclusion.
+- 2026-12-02: Report progress against blocks discovered and queued so far. The total can grow as
+  the page is scanned or changes. The model card has a separate download button.
+- 2026-12-02: Leave the original out-of-scope tests intact. In temporary copies, the language
+  detection and browser tests drop only obsolete service-selector expectations, and the download
+  test keeps its cancellation, retry and removal checks using the new card and settings. The
+  required repository suite must pass before committing. The F1 files are prepared in the
+  working tree while this check remains blocked.
+
+- 2026-12-02 (owner): Step G may update existing tests outside its file list where they exercise
+  removed online translation services or the old panel. Keep all unrelated checks and existing
+  protection boundaries. No new skips or expected failures.
+
 ## Session log
 
 The session model was GPT-6. Delegated steps inherited the session model and configured reasoning level.
@@ -289,3 +309,7 @@ The session model was GPT-6. Delegated steps inherited the session model and con
 | 2026-12-02 | Claude (review) | Review of Steps A–D: scope respected (only new files and this plan), no owner data. Fix: byte pieces such as `<0x3C>` turned back into characters in the worker's output, with a test. | Ruff passed. Translation tests: 68 passed, 0 skipped, including Landlock and the real engine (CTranslate2 4.9.1, OPUS-MT tiny en→it int8 via `IKE_TEST_CT2_MODEL`). `tests/test_translate_bar.py` not run here (no libEGL in this environment). |
 | 2026-12-02 | Codex (GPT-6 session model, delegated implementation and detailed review) | E1–E2: isolated page script and bounded translation bridge | Ruff and JavaScript syntax passed. Translation suite and legacy panel: 80 passed, 2 skipped. Qt WebEngine bridge and browser tests used a fake backend. |
 | 2026-12-02 | Codex (GPT-6 session model, standard review for E3–E5; GPT-6.2 Sol with low reasoning for localization coordination) | E3–E6: browser integration, model controls, language detection, fixed button and selection, 59 packs and WebEngine tests | Ruff and JavaScript syntax passed. Translation suite and legacy panel: 80 passed, 2 skipped (Landlock and native runtime unavailable). Language checker: all 59 packs complete. No model or wheel downloaded by tests. |
+| 2026-12-02 | Codex (GPT-6 session model, medium reasoning for G1/G3/G4. GPT-6.2 Astra, high reasoning for G2) | G1–G4. Local-only translation, toolbar pulse, panel and translation settings | Ruff and diff checks passed. Browser checks cover the pulse, local translation, restoration, model controls and private windows. |
+| 2026-12-02 | Codex (GPT-6.2 Sol, low reasoning for language packs. GPT-6 session model for integration and test review) | G5. Updated all 59 packs and added regression tests | All 59 packs have 0 missing and 0 unknown keys and no formatting errors. The required suite stops at collection because of the removed service selector. Direct runs confirmed the obsolete download control and toolbar expectations. With temporary copies of the two affected translation test files, the translation suite and bar checks had 81 passes and 2 skips (Landlock filesystem restrictions unavailable, native runtime and model unavailable). |
+| 2026-12-02 | Codex (GPT-6.2 Sol, low reasoning for README, changelog, testing and licences. GPT-6.2 Astra, high reasoning for security) | F1. README, changelog, testing and security documentation, CTranslate2, SentencePiece, oneDNN and OPUS-MT licences | Licence text verified against upstream sources. Release assets remain pending F2. |
+| 2026-12-02 | Codex (GPT-6 session model, standard review) | G5 follow-up. In `tests/test_local_translate_browser.py`, retired the removed service-selector assertions and kept language detection and browser behaviour. In `tests/test_local_translate_models_ui.py`, used the download card and kept cancellation, retry and model removal checks. In `tests/test_polish.py`, verified that the two toolbar and panel clicks translate the page in place. `tests/test_translate_bar.py` already covered the fixed placement and ignored legacy settings. | Ruff passed. All 59 language packs have zero missing or unknown strings. Translation, toolbar and polish suites: 90 passed, 2 existing skips (Landlock filesystem restrictions and the native runtime unavailable). |
