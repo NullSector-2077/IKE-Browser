@@ -23,6 +23,7 @@ Cover Your Tracks does.
 
 import http.server
 import json
+import re
 import threading
 
 import pytest
@@ -76,20 +77,38 @@ function audioValue() {
   });
 }
 function pluginsValue() {
-  var out = [];
+  // as Cover Your Tracks' identify_plugins (static/fetch_whorls.js): the
+  // entries' texts SORTED before they are joined (1.1.40: the order alone
+  // never counted there)
+  var plist = [];
   for (var i = 0; i < navigator.plugins.length; i++) {
-    var p = navigator.plugins[i], types = [];
-    for (var j = 0; j < p.length; j++) types.push(p[j].type + '~' + p[j].suffixes);
-    out.push(p.name + '::' + p.description + '::' + types.join(','));
+    var p = navigator.plugins[i], t = p.name + '::' + p.description + '::' + p.filename + '::';
+    for (var j = 0; j < p.length; j++) t += '(' + p[j].description + '~' + p[j].type + '~' + p[j].suffixes + ')';
+    plist.push(t);
   }
-  return out.join(';');
+  plist.sort();
+  return plist.join(';');
+}
+function pluginChecks() {
+  // what a page can check of the list, the same with the shield on and off
+  var P = navigator.plugins, out = [];
+  for (var i = 0; i < P.length; i++) {
+    var p = P[i], r = [p === P[i], p === P.namedItem(p.name), p.length];
+    for (var j = 0; j < p.length; j++) {
+      r.push(p[j] === p.item(j), p[j].enabledPlugin === p, p[j] === p[p[j].type],
+             Object.getOwnPropertyDescriptor(p, j).value === p[j]);
+    }
+    r.push(Array.from(p).length, Object.keys(p).join(','), Object.prototype.toString.call(p));
+    out.push(r.join(','));
+  }
+  return out.join(';') + '|' + navigator.mimeTypes.length + '|' + (navigator.mimeTypes[0] ? navigator.mimeTypes[0].type : '');
 }
 function twice(f) { var a = f(), b = f(); return a !== b ? 'randomized' : a; }
 (async function () {
   var a1 = await audioValue(), a2 = await audioValue();
   window.result = JSON.stringify({
     audio: a1 !== a2 ? 'randomized' : a1, canvas: twice(canvasValue), webgl: twice(webglValue),
-    plugins: pluginsValue(), cores: navigator.hardwareConcurrency});
+    plugins: pluginsValue(), cores: navigator.hardwareConcurrency, checks: pluginChecks()});
 })();
 </script></body>"""
 
@@ -162,18 +181,23 @@ def test_cover_your_tracks_sees_a_randomized_fingerprint(run_ike, site, level):
     same = [k for k in ("audio", "canvas", "webgl", "plugins", "cores") if a[k] == b[k]]
     # what differs between the two sites
     assert a["audio"] != b["audio"] and a["canvas"] != b["canvas"] and a["webgl"] != b["webgl"], (same, a, b)
-    # The plugins: at Kontrol and Maximum the engine's own five entries in an order of
-    # the site's own, one of 5! = 120 orders, so two sites share one in about one
-    # session out of 120 (CI run of #249, 2026-11-28): a chance, not a lost protection;
-    # Cover Your Tracks then counts 3 values. At Balanced the invented entries differ.
+    # The plugins, compared sorted as Cover Your Tracks does: at Kontrol and Maximum the
+    # engine's own five entries, each with its two types in an order of the site's own
+    # (1.1.40; the entries' order alone never counted), so two sites share the sorted
+    # text in about one session out of 32: a chance, not a lost protection; Cover Your
+    # Tracks then counts 3 values on a computer of 4 cores. At Balanced the invented
+    # entries differ.
     chance = level != "balanced" and same == ["plugins", "cores"]
     assert n >= (3 if chance else 4), (level, n, same, a, b)    # "your browser has a randomized fingerprint"
     if not chance:
         assert a["plugins"] != b["plugins"], (a["plugins"], b["plugins"])
     if level != "balanced":
-        # the engine's own five entries, nothing invented, in another order
-        assert sorted(a["plugins"].split(";")) == sorted(b["plugins"].split(";")), (a, b)
-        assert a["plugins"].count("::") == 2 * 5, a["plugins"]
+        # the engine's own five entries and two types, nothing invented
+        def types_kept(v):
+            return sorted((e.split("::")[0], sorted(re.findall(r"\(([^)]*)\)", e))) for e in v.split(";"))
+        assert types_kept(a["plugins"]) == types_kept(b["plugins"]), (a, b)
+        assert a["plugins"].count("::") == 3 * 5, a["plugins"]
+        assert a["plugins"].count("~application/pdf~") == 5 and a["plugins"].count("~text/pdf~") == 5, a["plugins"]
 
 
 def test_nothing_is_randomized_with_the_shield_off(run_ike, site):
@@ -181,3 +205,65 @@ def test_nothing_is_randomized_with_the_shield_off(run_ike, site):
                   env={"QTWEBENGINE_CHROMIUM_FLAGS": GL_FLAGS}, timeout=180)
     a, b = json.loads(out["first"]), json.loads(out["second"])
     assert counted(a, b) == 0, (a, b)
+
+
+STEPS_MANY = STEPS.split("def steps(")[0] + r'''
+def steps(ike, qapp, out):
+    view = ike.windows[0].current_view()
+    for i, url in enumerate(%r):
+        out["site%%d" %% i] = yield from measure(view, url)
+'''
+
+
+@pytest.fixture
+def six_sites(site):
+    """Six first parties: 127.0.0.1, localhost and 127.0.0.2-5, each a server of its own."""
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Content-Length", str(len(PAGE)))
+            self.end_headers()
+            self.wfile.write(PAGE)
+
+        def log_message(self, *a):
+            pass
+    servers = []
+    for k in range(2, 6):
+        srv = http.server.ThreadingHTTPServer(("127.0.0.%d" % k, 0), H)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        servers.append(srv)
+    yield (["http://127.0.0.1:%d/" % site, "http://localhost:%d/" % site]
+           + ["http://%s:%d/" % srv.server_address for srv in servers])
+    for srv in servers:
+        srv.shutdown()
+
+
+@pytest.mark.parametrize("level", ["strict", "maximum"])
+def test_the_sorted_plugins_differ_between_sites(run_ike, six_sites, level):
+    """1.1.40: Cover Your Tracks sorts the plugins before it compares two
+    sites, so the entries' order alone (1.1.30) gave one value on every site
+    and it counted 3 values of 5 ("unique") on a computer of 4 cores. With
+    each plugin's two types in an order of the site's own, six sites share
+    one sorted text about once in 32**5 sessions; before, always."""
+    out = run_ike(STEPS_MANY % (six_sites,), settings={"shield_level": level},
+                  env={"QTWEBENGINE_CHROMIUM_FLAGS": GL_FLAGS}, timeout=240)
+    assert all(out.get("site%d" % i) for i in range(6)), out
+    values = [json.loads(out["site%d" % i])["plugins"] for i in range(6)]
+    assert len(set(values)) > 1, values
+
+
+@pytest.mark.parametrize("level", ["strict", "maximum"])
+def test_plugins_answer_as_the_engines(run_ike, site, level):
+    """The plugins with their types swapped answer every check a page can
+    make as the engine's own (identity, item(), namedItem(), enabledPlugin,
+    descriptors, iteration), the same as with the shield off."""
+    def checks(lvl):
+        out = run_ike(STEPS % (site, site), settings={"shield_level": lvl},
+                      env={"QTWEBENGINE_CHROMIUM_FLAGS": GL_FLAGS}, timeout=180)
+        return [json.loads(out[k])["checks"] for k in ("first", "second")]
+    off, on = checks("off"), checks(level)
+    # the engine's own answers: a type is a new object at every read (item(), an
+    # index, a name, a descriptor), its enabledPlugin is the plugin read
+    assert off[0].count("true") == 5 * (2 + 2), off
+    assert on == off, (on, off)
