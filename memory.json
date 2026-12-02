@@ -360,6 +360,47 @@
     "summary": ""
    }
   ],
+  "automation/bench/qt-b3@a5b6d3d1c1f32f0a": [
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "tests-new: with the new release: FAILED tests/test_polish.py: :test_touches_of_117 - AssertionError: assert (True and True is False); FAILED tests/test_polish.py: :test_touches_of_117 - AssertionError: assert (True and True is False)",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "gemini-4-hydrogen",
+    "outcome": "tests-failed",
+    "ph": "0483f50194887b14",
+    "provider": "Antigravity",
+    "sig": "a5b6d3d1c1f32f0a",
+    "summary": "I test sono falliti dopo l'aggiornamento di PyQt6/Qt WebEngine alla versione 7.0: il metodo findText non accetta pi\u00f9 la funzione di callback come terzo argomento, ma invia il risultato tramite il segnale findTextFinished . Ho aggiunto in ike/window.py una funzione di supporto _fi"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "tests-new: with the new release: FAILED tests/test_polish.py: :test_touches_of_117 - AssertionError: assert ['', None] == ['0 of 0', True]; FAILED tests/test_polish.py: :test_touches_of_117 - AssertionError: assert ['', None] == ['0 of 0', True]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "tests-failed",
+    "ph": "55a760f6d4ff40e6",
+    "provider": "Groq",
+    "sig": "a5b6d3d1c1f32f0a",
+    "summary": "Il test falliva perch\u00e9 QWebEnginePage.findText non accetta pi\u00f9 il callback risultato in Qt7. Il codice chiamava findText con tre argomenti, provocando TypeError. Ho rimosso il parametro callback, chiamando findText solo con il testo e le opzioni. Ora la ricerca funziona senza err"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "no-patch: no usable fix: the answer could not be applied: the text to replace appears 0 times in ike/window.py (must be exactly once, copied without the line numbers); it began with ' self.edit.textChanged.connect(lambda _t: self.find())'",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "a5b6d3d1c1f32f0a",
+    "summary": ""
+   }
+  ],
   "automation/bench/real-bookmarks-bar@8e7684314e782db6": [
    {
     "attempt": 0,
@@ -2056,6 +2097,13 @@
    "date": "2026-12-02",
    "n": 3,
    "sig": "54f8dbf82270eaff",
+   "since": "2026-12-02"
+  },
+  "automation/bench/qt-b3": {
+   "at": "2026-12-02T23:31:13Z",
+   "date": "2026-12-02",
+   "n": 3,
+   "sig": "a5b6d3d1c1f32f0a",
    "since": "2026-12-02"
   },
   "automation/bench/real-bookmarks-bar": {
