@@ -156,41 +156,6 @@
     "task": "python"
    }
   ],
-  "automation/bench/python-p1@621589fc03b14d88": [
-   {
-    "attempt": 0,
-    "date": "2026-12-02",
-    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - tools/automat-drill.json: a workflow or one of AUTOMAT's tools (the referee: never changed by an AI)",
-    "files": [],
-    "model": "gemini-3.5-flash-lite",
-    "outcome": "no-fix",
-    "provider": "Antigravity",
-    "sig": "621589fc03b14d88",
-    "summary": ""
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-02",
-    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - tools/automat-drill.json: a workflow or one of AUTOMAT's tools (the referee: never changed by an AI)",
-    "files": [],
-    "model": "openai/gpt-oss-20b",
-    "outcome": "no-fix",
-    "provider": "Groq",
-    "sig": "621589fc03b14d88",
-    "summary": ""
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-02",
-    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - tools/automat-drill.json: a workflow or one of AUTOMAT's tools (the referee: never changed by an AI)",
-    "files": [],
-    "model": "openrouter/free",
-    "outcome": "no-fix",
-    "provider": "OpenRouter",
-    "sig": "621589fc03b14d88",
-    "summary": ""
-   }
-  ],
   "automation/update/crates@12c104ff9231a16b": [
    {
     "attempt": 1,
