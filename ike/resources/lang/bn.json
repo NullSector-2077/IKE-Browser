@@ -967,7 +967,7 @@
 "Holidays of my country": "আমার দেশের ছুটির দিন",
 "The country's public holidays, civil and religious, from the system's language and region, where I.K.E. knows them.": "দেশের সরকারি ছুটি, নাগরিক ও ধর্মীয়, সিস্টেমের ভাষা ও অঞ্চল অনুযায়ী, I.K.E. যেসব দেশ জানে তাদের জন্য।",
 "Search engines in KDE Breeze colours": "KDE Breeze রঙে সার্চ ইঞ্জিন",
-"Pages, results, images, videos, news and settings of the ten default search engines, light or dark like the page. Only the colours change.": "দশটি ডিফল্ট সার্চ ইঞ্জিনের পাতা, ফলাফল, ছবি, ভিডিও, খবর ও সেটিংস, পাতার মতোই হালকা বা গাঢ়। শুধু রং বদলায়।",
+"The ten default search engines as clean KDE pages, light or dark like the page: KDE's shapes, results in cards, the engine's name instead of its logo, no pop-ups or self-promotion. The results stay as they are.": "দশটি ডিফল্ট সার্চ ইঞ্জিন পরিষ্কার KDE পেজ হিসেবে, পেজের মতো হালকা বা গাঢ়: KDE-র আকৃতি, কার্ডে ফলাফল, লোগোর বদলে ইঞ্জিনের নাম, কোনো পপ-আপ বা নিজের প্রচার নেই। ফলাফল যেমন আছে তেমনই থাকে।",
 "Where downloaded files are saved.": "ডাউনলোড করা ফাইল কোথায় সংরক্ষণ হয়।",
 "Where files are saved. Empty: your Downloads folder.": "ফাইল কোথায় সংরক্ষণ হয়। খালি থাকলে: আপনার ডাউনলোড ফোল্ডার।",
 "Whether they run at all: the “User scripts” switch in Settings → I.K.E. extensions.": "এগুলো চলবে কি না: সেটিংস → I.K.E. এক্সটেনশনে “ইউজার স্ক্রিপ্ট” সুইচ।",

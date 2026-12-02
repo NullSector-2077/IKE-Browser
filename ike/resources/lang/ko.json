@@ -967,7 +967,7 @@
 "Holidays of my country": "우리나라의 공휴일",
 "The country's public holidays, civil and religious, from the system's language and region, where I.K.E. knows them.": "시스템의 언어와 지역에 따른 해당 국가의 공휴일(민간 및 종교), I.K.E.가 아는 국가에 한함.",
 "Search engines in KDE Breeze colours": "KDE Breeze 색상의 검색 엔진",
-"Pages, results, images, videos, news and settings of the ten default search engines, light or dark like the page. Only the colours change.": "기본 검색 엔진 10개의 페이지, 결과, 이미지, 동영상, 뉴스, 설정을 페이지처럼 밝거나 어둡게 표시합니다. 색상만 바뀝니다.",
+"The ten default search engines as clean KDE pages, light or dark like the page: KDE's shapes, results in cards, the engine's name instead of its logo, no pop-ups or self-promotion. The results stay as they are.": "기본 검색엔진 10개를 페이지에 맞춰 밝거나 어두운 깔끔한 KDE 페이지로 바꿉니다. KDE 모양, 카드로 보이는 결과, 로고 대신 엔진 이름, 팝업과 자체 홍보 없음. 검색 결과는 그대로입니다.",
 "Where downloaded files are saved.": "다운로드한 파일이 저장되는 위치입니다.",
 "Where files are saved. Empty: your Downloads folder.": "파일이 저장되는 위치입니다. 비워 두면 다운로드 폴더를 사용합니다.",
 "Whether they run at all: the “User scripts” switch in Settings → I.K.E. extensions.": "실행 여부: 설정 → I.K.E. 확장 프로그램의 “사용자 스크립트” 스위치.",

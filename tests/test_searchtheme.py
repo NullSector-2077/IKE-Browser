@@ -65,7 +65,7 @@ def test_no_theme_outside_allowlist(url):
 ALLOWED = {"color-scheme", "background-color", "color", "border-color", "fill", "outline",
            "outline-offset", "border-radius", "box-shadow", "padding", "margin",
            "display", "content", "font", "white-space",       # the logo given way to the name, the promotions
-           "width", "max-width", "overflow", "background-image"}                  # the name's box: as wide as the name
+           "width", "max-width", "overflow", "background-image", "background-size"}                  # the name's box: as wide as the name
 
 
 @pytest.mark.parametrize("name", sorted(ENGINES))
@@ -82,12 +82,13 @@ def test_local_css(name, dark):
     for value in (v for b in blocks for v in re.findall(r":\s*([^;]+?)\s*(?:!important)?\s*;", b)):
         assert re.fullmatch(r"#[0-9a-f]{6}|light|dark|transparent|none|0|[1-8]px|2px solid #[0-9a-f]{6}"
                             r"|inset 0 0 0 1px #[0-9a-f]{6}|14px 18px|0 0 12px 0|inherit|nowrap"
-                            r"|\"[A-Za-z ]+\"|700 (13|22|30)px/1.25 'Noto Sans', sans-serif|max-content|visible", value), value
+                            r"|\"[A-Za-z ]+\"|700 (13|22|30)px/1.25 'Noto Sans', sans-serif|max-content|visible|0 0", value), value
     # hidden: only the engine's logo (its name is written in its place) and its own promotions
     roles = ENGINES[name]["roles"]
     for rule in re.findall(r"[^{}]*\{[^{}]*\}", css):
         if re.search(r"[{;]\s*display\s*:", rule):
-            assert "display: none" in rule and (" > * {" in rule or roles.get("promo", "@").split(",")[0] in rule), rule
+            assert "display: none" in rule and (") > :is(svg, img, picture, span, div, i, h1) {" in rule
+                                                or roles.get("promo", "@").split(",")[0] in rule), rule
         if re.search(r"[{;]\s*(width|max-width|overflow)\s*:", rule):
             logos = ",".join(roles.get(k, "") for k in ("logo", "logo_home", "logo_small")).replace("\n", " ")
             assert any(sel.strip() and " ".join(sel.split()) in rule for sel in logos.split(",")), rule
@@ -158,3 +159,23 @@ def test_sync_does_nothing_while_off():
         def scripts(self):
             raise AssertionError("touched while off")
     assert searchtheme.sync(Profile(), lambda host: False, False) is False
+
+
+def test_no_rule_that_restyles_a_whole_page():
+    """The jerks of 1.1.40 (the owner: "si inceppa, specialmente con la modalità scura"): a selector
+    whose ancestor is matched by part of a class name ([class*=...] before a combinator), or a
+    whole-subtree condition (:has( with a descendant, or before a combinator), makes the engine restyle
+    the page at every change of a class: 70 ms a change on DuckDuckGo's images, with the Dark Engine
+    changing classes all the time. Only selectors about the element itself, and :has(> ...) at the end."""
+    for name, eng in ENGINES.items():
+        for role, sel in eng["roles"].items():
+            if role == "self":
+                continue
+            for part in (p.strip() for p in sel.split(",")):
+                assert not re.search(r"\*=[^\]]*\]\S*\s*[>+~ ]\s*\S", part), (name, role, part)
+                for has in re.findall(r":has\(([^()]*(?:\([^()]*\))?[^()]*)\)(.*)$", part):
+                    inner, after = has
+                    assert inner.strip().startswith(">") and not after.strip(), (name, role, part)
+    for dark in (False, True):
+        for name in ENGINES:
+            assert ":has(" not in "\n".join(l for l in css_for(name, dark).splitlines() if "where(*" in l)

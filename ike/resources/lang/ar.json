@@ -967,7 +967,7 @@
 "Holidays of my country": "عطلات بلدي",
 "The country's public holidays, civil and religious, from the system's language and region, where I.K.E. knows them.": "العطلات الرسمية للبلد، المدنية والدينية، بحسب لغة النظام ومنطقته، في البلدان التي يعرفها I.K.E.",
 "Search engines in KDE Breeze colours": "محركات البحث بألوان KDE Breeze",
-"Pages, results, images, videos, news and settings of the ten default search engines, light or dark like the page. Only the colours change.": "صفحات محركات البحث العشرة الافتراضية ونتائجها وصورها وفيديوهاتها وأخبارها وإعداداتها، فاتحة أو داكنة مثل الصفحة. تتغير الألوان فقط.",
+"The ten default search engines as clean KDE pages, light or dark like the page: KDE's shapes, results in cards, the engine's name instead of its logo, no pop-ups or self-promotion. The results stay as they are.": "محركات البحث العشرة الافتراضية كصفحات KDE نظيفة، فاتحة أو داكنة مثل الصفحة: أشكال KDE، والنتائج في بطاقات، واسم المحرك بدل شعاره، دون نوافذ منبثقة أو ترويج ذاتي. تبقى النتائج كما هي.",
 "Where downloaded files are saved.": "مكان حفظ الملفات التي تنزّلها.",
 "Where files are saved. Empty: your Downloads folder.": "مكان حفظ الملفات. إن تُرك فارغًا: مجلد التنزيلات.",
 "Whether they run at all: the “User scripts” switch in Settings → I.K.E. extensions.": "هل تعمل أصلًا: مفتاح “النصوص البرمجية للمستخدم” في الإعدادات ← إضافات I.K.E.",
