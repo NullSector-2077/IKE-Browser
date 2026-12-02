@@ -287,6 +287,55 @@
     "summary": "Ho corretto il test sui preferiti per evitare il fallimento del controllo sull'uguaglianza dei segnalibri dopo l'aggiornamento. _(La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.)_"
    }
   ],
+  "automation/bench/real-cache-partition@b0024f5cb75ad1ee": [
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: tests/test_storage_partitioning.py may not be changed: a test (the tests are the judge: never changed by an AI); fix I.K.E.'s own code instead",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "b0024f5cb75ad1ee",
+    "summary": "Il test richiede il supporto del partizionamento della cache di Chromium che viene impostato tramite flag nei test, ma i file del codice sorgente forniti non gestiscono direttamente l'inizializzazione dei flag di QtWebEngine e non \u00e8 consentito modificare i file di test. Di conseg"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 0 times in ike/blocker.py (must be exactly once, copied without the line numbers); it began with '# Build Chromium flags'",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "b0024f5cb75ad1ee",
+    "summary": "I non posso correggere questo errore: il test fallisce perch\u00e9 il motore (Qt WebEngine/Chromium) non applica la partizione della cache HTTP per sito (le flag SplitCacheByNetworkIsolationKey e SplitCodeCacheByNetworkIsolationKey non sono attive), e i file che contengono la logica d"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the checks refused it: Patch refused by AUTOMAT's rules: - ike/doh.py: the change adds the attribute .environ (nothing new may reach the network, the system, files or other code) - ike/doh.py: the change adds the name os (nothing new may re",
+    "files": [],
+    "model": "glm-4.7-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "b0024f5cb75ad1ee",
+    "summary": "Il test fallisce perch\u00e9 il server HTTP locale serve sempre lo stesso script (t.js) per ogni richiesta, indipendentemente dall'host. Il test si aspetta che b.test ottenga un numero diverso (2) per distinguere le cache, ma riceve sempre 1. Il problema \u00e8 nel test, non nel codice di "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "tests-new: FAILED tests/test_storage_partitioning.py: :test_http_cache_is_kept_apart_for_each_site[balanced] - AssertionError: {'titles': {'a': 'sent 1', 'b': 'sent 1', 'a2': 'sent 1'}, '_exit': 0, '_stderr': 'Sandboxing disabled by user.; FAILED tests/test_engine_privacy_129.py: :test_http3_and_parti",
+    "files": [
+     "ike/doh.py"
+    ],
+    "model": "openrouter/free",
+    "outcome": "tests-failed",
+    "ph": "65cbbbed822cfaab",
+    "provider": "OpenRouter",
+    "sig": "b0024f5cb75ad1ee",
+    "summary": "I.K.E. Storage Protection: the HTTP cache is not partitioned per site. The test expects site 'b' to have a different cache than site 'a', but both get the same cached result ('sent 1'). The test checks that three tabs (a.test, b.test, a2.test) each get their own cache entry, but "
+   }
+  ],
   "automation/bench/real-hsts-tracking@7f7162259533e960": [
    {
     "attempt": 0,
@@ -1827,6 +1876,13 @@
    "date": "2026-12-02",
    "n": 1,
    "sig": "8e7684314e782db6",
+   "since": "2026-12-02"
+  },
+  "automation/bench/real-cache-partition": {
+   "at": "2026-12-02T22:21:21Z",
+   "date": "2026-12-02",
+   "n": 4,
+   "sig": "b0024f5cb75ad1ee",
    "since": "2026-12-02"
   },
   "automation/bench/real-hsts-tracking": {
