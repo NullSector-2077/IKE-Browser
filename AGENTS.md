@@ -1,0 +1,64 @@
+# Instructions for coding agents (Codex and others) — branch `experimental/translation-engine`
+
+This file exists only on the experimental branch of the I.K.E. Translation Engine.
+It must be removed before anything of this branch is proposed for `main`.
+
+## Read first, every session
+
+1. `CLAUDE.md` — the project's rules. They apply to every agent, not only to Claude.
+   The most important for you:
+   - **No information about the owner in the repository, ever** (name, e-mail, account,
+     computer, hardware, habits, places...): not in files, comments, tests, commits or PRs.
+   - Code, comments, commit messages and repository documentation in **English**.
+   - Do not change YouTube ad blocking; do not reorganize menus, panels or settings.
+2. `studio-ike-translation-engine.md` — the approved technical study (in Italian). It is the
+   specification: follow its decisions, do not redo the study.
+3. `TRANSLATION-ENGINE-PROGRESS.md` — the work plan, what is done and where the last session
+   stopped. **Continue from the first unchecked item.**
+
+## Autonomy: never ask the owner
+
+- Never stop to ask questions or confirmations. When something is ambiguous, take the
+  study's recommendation (or the simplest safe choice), write it under "Decisions taken"
+  in `TRANSLATION-ENGINE-PROGRESS.md`, and continue.
+- A session can end because of usage limits. Work so that the next session can resume alone:
+  - commit small, coherent steps often (each commit leaves the tests green);
+  - after every finished sub-item, tick it in `TRANSLATION-ENGINE-PROGRESS.md` and update
+    "Where the last session stopped" (file, function, what is half done, next action);
+  - when you feel the session is close to its end, stop starting new things: commit, update
+    the progress file, and finish.
+- At the start of every session: read the three files above, run the tests of the files
+  already written, then continue from the first unchecked item without asking anything.
+- If the item for this session is finished early, continue with the next unchecked item of
+  the same step. Never start a step marked "reserved for Claude".
+
+## Scope (hard limits)
+
+- Work only on the branch `experimental/translation-engine`. If your tool opens a pull
+  request, its **base must be `experimental/translation-engine`, never `main`**. Never merge
+  anything. Do not use branch names starting with `chatgpt/` or `automation/`.
+- You may **create** only the new files listed in the progress file, plus their tests under
+  `tests/`, and edit `TRANSLATION-ENGINE-PROGRESS.md`.
+- You may **not modify** any existing file: nothing under `ike/` that already exists, nothing in
+  `tools/`, `.github/`, `vendor/`, `ike-adblock/`, `PKGBUILD`, `components.json`, `README.md`,
+  `CHANGELOG.md`, `docs/`, `CLAUDE.md`, `ROADMAP.md`, `pyproject.toml`. Protected files
+  (`ike/config.py`, `ike/passwords.py`, `ike/resources/passwords.js`, `ike/webview.py`...) are
+  for a later step reserved for Claude.
+- No new dependency in the package. `ctranslate2` and `sentencepiece` are imported **lazily**,
+  only inside the worker process. Every test must pass **without** `ctranslate2` installed:
+  tests that need the real engine are skipped with a clear reason when it is missing.
+- No network access is needed or allowed in tests: use a local `http.server` on 127.0.0.1 or
+  local files. Never download models or wheels in tests.
+- Never weaken a protection, never add an external service.
+
+## Style and checks
+
+- Follow the style of the existing code (`ike/translate.py`, `ike/translatepanel.py`): plain
+  module docstrings that explain why, small functions, no needless abstractions.
+- `pyproject.toml` targets Python 3.9 syntax for ruff; the system Python is 3.14. Use newer
+  standard library functions (for example `os.unshare`, 3.12) only through `getattr` with a
+  fallback.
+- Before every commit: `ruff check .` and `python3 -m pytest -q tests/test_local_translate_*.py`.
+  Report honestly what could not be run (for example PyQt6 missing): never claim a check you
+  did not run.
+- Commit messages: short English summary of the change; no owner information.
