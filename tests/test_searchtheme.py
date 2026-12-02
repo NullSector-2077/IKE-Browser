@@ -83,6 +83,12 @@ def test_local_css(name, dark):
     assert len(css.encode("utf-8")) < 8192
     if name != "YouTube":
         assert "color-scheme: " + ("dark" if dark else "light") in css
+    if dark:
+        # dark: the colours are the dark mode's (the Dark Engine's or the engine's own), the theme gives
+        # the shapes only (the owner, 2026-12-02): no background, text, fill or variable
+        assert not props & {"background-color", "color", "fill"} and not any(p.startswith("--") for p in props), props
+        assert props <= {"color-scheme", "border-radius", "box-shadow", "border-color"}, props
+    else:
         assert searchtheme.PALETTES[dark]["bg"] in css
 
 

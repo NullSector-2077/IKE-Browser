@@ -70,9 +70,9 @@ results, images, videos, news and settings, where the engine has them.
   (`darkengine.js`, one line: I.K.E.'s own sheets are skipped); the protection,
   Maximum's included, has the same scripts with the theme on.
 - Measured (`tests/measure_search_theme.py`, local pages, docs/review/search-theme/README.md):
-  a results page of 100 results loads in 6-9 ms more with the theme (light
-  94 -> 103 ms, dark 118 -> 124 ms), 1.5 MB more memory, nothing at rest;
-  another site's page: no cost at all.
+  a results page of 100 results loads in about 8-15 ms more with the theme
+  (light 91 -> 105 ms, dark 115 -> 126 ms), 1-4 MB more memory, nothing at
+  rest; another site's page: no cost at all.
 
 ## 1.1.39
 
