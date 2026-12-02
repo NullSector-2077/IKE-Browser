@@ -746,8 +746,9 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         # translation is switched off (Settings → Extensions)
         self.act_tb_translate = self._action(T("Translate"), self.show_translate_panel, None,
                                              ("translate", "crow-translate-tray", "preferences-desktop-locale"),
-                                             T("Translate this page or the text you selected"))
+                                             T("Translate this page or the text you selected"), checkable=True)
         tb.addAction(self.act_tb_translate)
+        self.translate_pulse = polish.TranslatePulse(tb, self.act_tb_translate, self.app.config)
         # the lock opens the site information panel (siteinfo.py)
         from .siteinfo import SiteInfoPanel
         self.site_info_menu = polish.round_menu(QMenu(self))
@@ -2493,7 +2494,9 @@ class BrowserWindow(WindowFeatures, QMainWindow):
     def _load_began(self, view):
         """A new main page: its own green confirmation, at most one (1.1.32)."""
         view._ike_loads = getattr(view, "_ike_loads", 0) + 1
+        view._ike_translation_available = False
         if view is self.current_view():
+            self._update_translation_button()
             self.shield_btn.interference.cancel_confirm()
 
     def _load_finished(self, view, ok):
@@ -2712,6 +2715,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
 
     def show_translate_panel(self, *_):
         """The translate panel under the fixed Translate button."""
+        self._update_translation_button()  # a click opens the panel; the document owns the check
         return self._show_panel("translate", self._translate_factory)
 
     # the downloads panel (downloadpanel.py)

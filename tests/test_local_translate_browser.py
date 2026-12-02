@@ -7,7 +7,6 @@ import pytest
 from test_security import JS
 
 from ike.langdetect import detect_language
-from ike.translate import page_service
 
 
 @pytest.fixture
@@ -223,13 +222,10 @@ def test_local_translation_in_browser(run_ike, translation_site, level):
         assert result["saved_sites"] == ["127.0.0.1"]
 
 
-def test_language_detection_and_page_service_defaults():
+def test_language_detection():
     assert detect_language("pt_BR", "", ()) == "pt-BR"
     assert detect_language("", "Go", {"en"}) == ""
     assert detect_language(
         "", "This article contains the latest news and information about the website.",
         {"en", "fr", "it"},
     ) == "en"
-    assert page_service({"translate_local_default": True}) == "local"
-    assert page_service({"translate_local_default": True, "translate_service": "yandex"}) == "yandex"
-    assert page_service({"translate_local_default": True, "translate_url": "https://example.test/?u={url}"}) == "custom"

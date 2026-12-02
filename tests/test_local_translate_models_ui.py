@@ -48,6 +48,9 @@ def steps(ike, qapp, out):
         def installed_models(self):
             return {model_id: model_dir} if model_dir.exists() else {}
 
+        def disk_usage(self):
+            return (5 if model_dir.exists() else 0) + (2 if runtime else 0)
+
         def remove_model(self, model):
             (model_dir / "model.bin").unlink()
             model_dir.rmdir()
@@ -76,14 +79,14 @@ def steps(ike, qapp, out):
     yield from wait_for(lambda: getattr(view, "_ike_translation_language", "") == "de")
     window.show_translate_panel()
     _menu, panel = window.panel_of("translate")
-    out["before_download"] = [panel.go.text(), panel.go.isEnabled(), list(calls)]
-    panel.go.click()
+    out["before_download"] = [panel.model_note.text(), panel.download.isEnabled(), list(calls)]
+    panel.download.click()
     yield from wait_for(lambda: panel.model_progress.value() > 0 and len(calls) == 2)
     out["progress"] = [panel.model_progress.isVisible(), panel.model_cancel.isVisible()]
     panel.model_cancel.click()
     yield from wait_for(lambda: not panel.model_cancel.isVisible())
     out["cancelled"] = [panel.model_result.text(), list(calls), model_dir.exists()]
-    panel.go.click()
+    panel.download.click()
     yield from wait_for(lambda: not panel.model_cancel.isVisible())
     out["complete"] = [panel.go.text(), panel.model_result.text(), list(calls), model_dir.exists()]
 
@@ -99,14 +102,14 @@ def steps(ike, qapp, out):
 
 
 def test_model_download_cancel_retry_and_remove(run_ike, site):  # noqa: F811
-    out = run_ike(DOWNLOAD.replace("__SITE__", site), settings={"translate_service": "local", "translate_target": "it"})
+    out = run_ike(DOWNLOAD.replace("__SITE__", site), settings={"translate_target": "it"})
     label, enabled, calls = out["before_download"]
-    assert label.startswith("Download ") and label.endswith("(7 B)")
+    assert label.startswith("This translation needs ") and label.endswith(" · 7 B")
     assert enabled and calls == []
     assert out["progress"] == [True, True]
     assert out["cancelled"] == ["Download cancelled.", ["runtime", "de-it/tiny@1"], False]
     label, result, calls, installed = out["complete"]
-    assert label.startswith("Translate the page into ")
+    assert label.startswith("Translate into ")
     assert result == "Translation models are ready." and calls == ["runtime", "de-it/tiny@1", "de-it/tiny@1"]
     assert installed
     assert out["settings"] == [1, "5 B", "Apache-2.0"]

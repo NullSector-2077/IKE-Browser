@@ -1083,6 +1083,67 @@ PULSE_MS = 420
 PULSE_REST = 1.5             # seconds between two pulses, at least: a page that blocks a lot does not flicker
 
 
+class TranslatePulse(QVariantAnimation):
+    """Offer translation once per document on the fixed toolbar button."""
+
+    def __init__(self, toolbar, action, config):
+        super().__init__(toolbar)
+        self.toolbar, self.action, self.config = toolbar, action, config
+        self.original = action.icon()
+        self.tinted = None
+        self.front = (None, 0, "")
+        self.setDuration(660)
+        self.setLoopCount(3)
+        self.setStartValue(0.0)
+        self.setKeyValueAt(0.5, 1.0)
+        self.setEndValue(0.0)
+        self.valueChanged.connect(self._frame)
+        self.finished.connect(self._steady)
+        toolbar.installEventFilter(self)
+
+    @staticmethod
+    def tinted_icon(icon, palette):
+        from .cyberfont import k_colour
+        return pink_icon(icon, k_colour(palette.window().color(), palette.windowText().color()))
+
+    def _frame(self, level):
+        if level == 0:
+            self.action.setIcon(self.original)
+            return
+        if self.tinted is None:
+            self.tinted = self.tinted_icon(self.original, self.toolbar.palette())
+        self.action.setIcon(self.tinted if level == 1 else blend_icon(self.original, self.tinted, level))
+
+    def _steady(self):
+        self._frame(1.0)
+
+    def display(self, view, state):
+        load = getattr(view, "_ike_loads", 0)
+        front = (view, load, state) if state else (None, 0, "")
+        if front == self.front:
+            if self.state() == self.State.Running and not effects.on(self.config):
+                self.stop()
+                self._steady()
+            return
+        self.stop()
+        self.front = front
+        if state == "available" and getattr(view, "_ike_translation_offered_load", None) != load:
+            view._ike_translation_offered_load = load
+            if effects.on(self.config):
+                self._frame(0.0)
+                self.start()
+                return
+        self._frame(1.0 if state else 0.0)
+
+    def eventFilter(self, obj, event):
+        from PyQt6.QtCore import QEvent
+        if event.type() == QEvent.Type.PaletteChange:
+            self.tinted = None
+            if self.front[2]:
+                self._frame(self.currentValue() if self.state() == self.State.Running else 1.0)
+        return False
+
+
 class ShieldPulse(QWidget):
     """A ring in the accent colour that opens once around the shield when it
     blocks something on the page in view (the touch of the old Cyber theme,
