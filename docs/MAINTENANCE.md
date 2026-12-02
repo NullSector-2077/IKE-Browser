@@ -921,7 +921,8 @@ the network, the system, files or other code; no new address or host; no weak ra
 colorsys, statistics...) are no longer taken for a reach-out, nor are a written attribute (`getattr(w, "name")`,
 as `w.name`) and the common method names on the program's own objects (a Qt signal's `connect`, a list's
 `remove`, a dialog's `open`): those count only on what comes from a module that reaches out (`sock.connect`
-after `sock = socket.socket()`, `os.remove`). The quick check judges the AI's whole change on
+after `sock = socket.socket()`, `os.remove`). `sys` only for what it tells (`sys.version_info`, its platform:
+`SYS_INFO`); any other use of it (exit, modules, argv, passing it on) still counts. The quick check judges the AI's whole change on
 the branch (from the commit before its first fix there) and the verified merge judges the same change by the
 same rules (`tools/automerge.py`: the simple chain's AI files skip the old fix's rules), so a refusal comes
 before the whole tests and the review, never after them.

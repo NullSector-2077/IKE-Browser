@@ -297,3 +297,14 @@ def test_a_common_method_is_a_danger_only_on_what_reaches_out():
                       "        self.net = QNetworkAccessManager()\n        self.net.connect(1)\n"),
                      ("import os\n", "import os\nos.remove(p)\n")):
         assert fg.danger_problems("ike/z.py", old, new), new
+
+
+def test_sys_only_telling_is_no_danger():
+    """2026-12-02, the Python drill: a fix was refused for using sys at all. What sys only tells (its version, its
+    platform) reaches nothing; any other use of it (exit, modules, argv, passing it on) is still refused."""
+    fg = _fg()
+    assert fg.danger_problems("ike/window.py", "x = 1\n", "import sys\nv = sys.version_info[:3]\n") == []
+    assert fg.danger_problems("ike/window.py", "x = 1\n", "from sys import version_info\n") == []
+    for bad in ("import sys\nsys.exit(1)\n", "import sys\nm = sys.modules\n", "from sys import argv\n",
+                "import sys\nf(sys)\n"):
+        assert fg.danger_problems("ike/window.py", "x = 1\n", bad), bad
