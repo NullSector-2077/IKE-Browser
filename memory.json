@@ -243,6 +243,37 @@
     "summary": "Il test fallisce perch\u00e9 Python 3.15 ha rimosso colorsys.hls_to_rgb . Il codice in ike/darkengine.py usa questa funzione per convertire i colori HLS in RGB per l'anteprima degli stili del Dark Engine. Ho sostituito la chiamata con un'implementazione locale della conversione HLS\u2192RG"
    }
   ],
+  "automation/bench/python-p3@fa25f8b462acfbbc": [
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "merged into main",
+    "files": [
+     "ike/passwords.py"
+    ],
+    "model": "gemini-3.6-flash",
+    "outcome": "merged",
+    "ph": "b5508e1ab71dfe34",
+    "provider": "Antigravity",
+    "sig": "fa25f8b462acfbbc",
+    "summary": "_(Una riserva (Antigravity / gemini-3.6-flash) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "solved",
+    "files": [
+     "ike/passwords.py"
+    ],
+    "model": "openrouter/free",
+    "outcome": "published",
+    "patch": "diff --git a/ike/passwords.py b/ike/passwords.py\nindex 3f85174..cb397ea 100644\n--- a/ike/passwords.py\n+++ b/ike/passwords.py\n@@ -86,7 +86,8 @@ def generate_password(length=20, upper=True, digits=True, symbols=True):\n         pools.append(\"!@#$%^&*()-_=+[]{};:,.?\")\n     length = max(length, len(pools))\n     while True:\n-        pw = \"\".join(secrets.choice(\"\".join(pools)) for _ in range(length))\n+        joined = \"\".join(pools)\n+        pw = \"\".join(joined[secrets.randbelow(len(joined))] for _ in range(length))\n         if all(any(c in pool for c in pw) for pool in pools):\n             return pw\n \n",
+    "ph": "782a5777b4a7064c",
+    "provider": "OpenRouter",
+    "sig": "fa25f8b462acfbbc",
+    "summary": "_(Una riserva (OpenRouter / openrouter/free) ha preparato una correzione.)_"
+   }
+  ],
   "automation/update/crates@12c104ff9231a16b": [
    {
     "attempt": 1,
@@ -1474,6 +1505,13 @@
    "date": "2026-12-02",
    "n": 1,
    "sig": "ea31393b9daade62",
+   "since": "2026-12-02"
+  },
+  "automation/bench/python-p3": {
+   "at": "2026-12-02T04:54:50Z",
+   "date": "2026-12-02",
+   "n": 0,
+   "sig": "fa25f8b462acfbbc",
    "since": "2026-12-02"
   },
   "automation/update/drill-python": {
