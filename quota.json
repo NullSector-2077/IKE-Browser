@@ -794,7 +794,7 @@
    "answered_for": {
     "automation/update/drill-python": 3
    },
-   "no_provider": 5,
+   "no_provider": 6,
    "providers": {
     "Antigravity": {
      "by": {
@@ -923,8 +923,9 @@
      "tokens": 399047
     }
    },
-   "runs": 8,
+   "runs": 9,
    "unasked": {
+    "automation/bench/real-trusted-types-filter": 1,
     "automation/update/drill-python": 5
    }
   }
