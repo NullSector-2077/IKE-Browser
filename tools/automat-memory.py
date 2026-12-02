@@ -300,6 +300,9 @@ def note(memory, component, sig, outcome, provider="", model="", files=(), summa
     return bound(memory)
 
 
+EXERCISES = ("automation/bench/", "automation/update/drill-")
+
+
 def merged(memory, component, now=None):
     """The component's fix went into main: its last published attempt is "merged", and the error it
     answered is solved by it (a hint for the same error anywhere)."""
@@ -322,7 +325,11 @@ def merged(memory, component, now=None):
             hint[key] = last[key]
     if last.get("patch"):
         hint["patch"] = last.pop("patch")
-    memory["solved"].setdefault(last["sig"], []).append(hint)
+    # an exercise's solution (the replay bench, a drill) is never a hint: the exercises measure what the AIs do
+    # alone, and share their breaks, so one exercise's answer would be the next one's (2026-12-02: a bench round's
+    # fix came back to the AIs as "SOLVED BEFORE")
+    if not str(component).startswith(EXERCISES):
+        memory["solved"].setdefault(last["sig"], []).append(hint)
     memory.setdefault("streak", {}).pop(component, None)          # the row of failures ends
     return bound(memory)
 
@@ -393,7 +400,7 @@ def prompt_section(memory, component, sig, budget=BUDGET_WORDS):
     tried = [r for r in memory["attempts"].get(_key(component, sig), []) if r.get("outcome") in FAILED]
     others = [r for key, records in memory["attempts"].items() if key.split("@", 1)[0] == component
               and key != _key(component, sig) for r in records if r.get("outcome") in FAILED]
-    solved = memory["solved"].get(sig, [])
+    solved = [h for h in memory["solved"].get(sig, []) if not str(h.get("component", "")).startswith(EXERCISES)]
     lines = []
     for r in list(reversed(tried)) + sorted(others, key=lambda r: r.get("date", ""), reverse=True)[:4]:
         lines.append("FAILED (%s, attempt %s, %s, %s): changed %s; approach: %s; ended: %s%s" % (
