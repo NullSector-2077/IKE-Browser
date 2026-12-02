@@ -948,6 +948,8 @@
 "What happens when you click an email address on a page.": "Hva som skjer når du klikker på en e-postadresse på en side.",
 "What the page of a new tab shows: tiles, clock, weather and a photo.": "Hva siden for en ny fane viser: ruter, klokke, vær og et bilde.",
 "What you type is sent to the search engine, to get its suggestions.": "Det du skriver, sendes til søkemotoren for å få forslagene dens.",
+"Search engines in KDE Breeze colours": "Søkemotorer i KDE Breeze-farger",
+"Pages, results, images, videos, news and settings of the ten default search engines, light or dark like the page. Only the colours change.": "Sider, resultater, bilder, videoer, nyheter og innstillinger for de ti standard søkemotorene, lyse eller mørke som siden. Bare fargene endres.",
 "Where downloaded files are saved.": "Hvor nedlastede filer lagres.",
 "Where files are saved. Empty: your Downloads folder.": "Hvor filer lagres. Tomt: mappen Nedlastinger.",
 "Whether they run at all: the “User scripts” switch in Settings → I.K.E. extensions.": "Om de kjører i det hele tatt: bryteren «Brukerskript» i Innstillinger → Utvidelser for I.K.E.",

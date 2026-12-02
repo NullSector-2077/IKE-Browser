@@ -948,6 +948,8 @@
 "What happens when you click an email address on a page.": "Беттегі электрондық пошта мекенжайын басқанда не болатыны.",
 "What the page of a new tab shows: tiles, clock, weather and a photo.": "Жаңа қойынды беті нені көрсетеді: тақтайшалар, сағат, ауа райы және фото.",
 "What you type is sent to the search engine, to get its suggestions.": "Жазғаныңыз ұсыныстарын алу үшін іздеу жүйесіне жіберіледі.",
+"Search engines in KDE Breeze colours": "KDE Breeze түстеріндегі іздеу жүйелері",
+"Pages, results, images, videos, news and settings of the ten default search engines, light or dark like the page. Only the colours change.": "Он әдепкі іздеу жүйесінің беттері, нәтижелері, суреттері, бейнелері, жаңалықтары мен баптаулары, бет сияқты ашық немесе күңгірт. Тек түстер өзгереді.",
 "Where downloaded files are saved.": "Жүктеп алынған файлдар қайда сақталады.",
 "Where files are saved. Empty: your Downloads folder.": "Файлдар қайда сақталады. Бос: «Жүктеп алулар» қалтасы.",
 "Whether they run at all: the “User scripts” switch in Settings → I.K.E. extensions.": "Олардың мүлде жұмыс істейтін-істемейтіні: Баптаулар → I.K.E. кеңейтімдері ішіндегі «Пайдаланушы сценарийлері» қосқышы.",

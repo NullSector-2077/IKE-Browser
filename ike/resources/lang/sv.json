@@ -948,6 +948,8 @@
 "What happens when you click an email address on a page.": "Vad som händer när du klickar på en e-postadress på en sida.",
 "What the page of a new tab shows: tiles, clock, weather and a photo.": "Vad sidan för en ny flik visar: rutor, klocka, väder och ett foto.",
 "What you type is sent to the search engine, to get its suggestions.": "Det du skriver skickas till sökmotorn för att få dess förslag.",
+"Search engines in KDE Breeze colours": "Sökmotorer i KDE Breeze-färger",
+"Pages, results, images, videos, news and settings of the ten default search engines, light or dark like the page. Only the colours change.": "Sidor, resultat, bilder, videor, nyheter och inställningar för de tio standardsökmotorerna, ljusa eller mörka som sidan. Bara färgerna ändras.",
 "Where downloaded files are saved.": "Var nedladdade filer sparas.",
 "Where files are saved. Empty: your Downloads folder.": "Var filer sparas. Tomt: din mapp Hämtat.",
 "Whether they run at all: the “User scripts” switch in Settings → I.K.E. extensions.": "Om de körs alls: reglaget “Användarskript” i Inställningar → Tillägg för I.K.E.",

@@ -948,6 +948,8 @@
 "What happens when you click an email address on a page.": "ما يحدث عند النقر على عنوان بريد إلكتروني في صفحة.",
 "What the page of a new tab shows: tiles, clock, weather and a photo.": "ما تعرضه صفحة علامة التبويب الجديدة: البلاطات والساعة والطقس وصورة.",
 "What you type is sent to the search engine, to get its suggestions.": "ما تكتبه يُرسل إلى محرك البحث للحصول على اقتراحاته.",
+"Search engines in KDE Breeze colours": "محركات البحث بألوان KDE Breeze",
+"Pages, results, images, videos, news and settings of the ten default search engines, light or dark like the page. Only the colours change.": "صفحات محركات البحث العشرة الافتراضية ونتائجها وصورها وفيديوهاتها وأخبارها وإعداداتها، فاتحة أو داكنة مثل الصفحة. تتغير الألوان فقط.",
 "Where downloaded files are saved.": "مكان حفظ الملفات التي تنزّلها.",
 "Where files are saved. Empty: your Downloads folder.": "مكان حفظ الملفات. إن تُرك فارغًا: مجلد التنزيلات.",
 "Whether they run at all: the “User scripts” switch in Settings → I.K.E. extensions.": "هل تعمل أصلًا: مفتاح “النصوص البرمجية للمستخدم” في الإعدادات ← إضافات I.K.E.",

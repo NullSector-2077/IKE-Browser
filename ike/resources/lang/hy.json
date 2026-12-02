@@ -948,6 +948,8 @@
 "What happens when you click an email address on a page.": "Ինչ է լինում, երբ էջում սեղմում եք էլ. փոստի հասցեի վրա։",
 "What the page of a new tab shows: tiles, clock, weather and a photo.": "Ինչ է ցույց տալիս նոր ներդիրի էջը: սալիկներ, ժամացույց, եղանակ և լուսանկար։",
 "What you type is sent to the search engine, to get its suggestions.": "Ձեր մուտքագրածն ուղարկվում է որոնման համակարգին՝ նրա առաջարկները ստանալու համար։",
+"Search engines in KDE Breeze colours": "Որոնողական համակարգեր KDE Breeze-ի գույներով",
+"Pages, results, images, videos, news and settings of the ten default search engines, light or dark like the page. Only the colours change.": "Տասը լռելյայն որոնողական համակարգերի էջերը, արդյունքները, պատկերները, տեսանյութերը, լուրերը և կարգավորումները՝ բաց կամ մուգ, ինչպես էջը։ Փոխվում են միայն գույները։",
 "Where downloaded files are saved.": "Որտեղ են պահվում ներբեռնված ֆայլերը։",
 "Where files are saved. Empty: your Downloads folder.": "Որտեղ են պահվում ֆայլերը։ Դատարկ: ձեր Ներբեռնումների պանակը։",
 "Whether they run at all: the “User scripts” switch in Settings → I.K.E. extensions.": "Արդյոք դրանք աշխատում են ընդհանրապես: «Օգտատիրոջ սկրիպտներ» անջատիչը Կարգավորումներ → I.K.E.-ի ընդլայնումներ բաժնում։",

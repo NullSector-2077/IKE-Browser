@@ -1863,7 +1863,8 @@
     if (!list || !list.length) return;
     for (var i = 0; i < list.length; i++) {
       var s = list[i];
-      if (s.__ikeDE) continue;
+      // I.K.E.'s own sheets: the engine's, and the search theme's (searchtheme.py, in its colours already)
+      if (s.__ikeDE || s.__ikeKeep) continue;
       var rec = adoptedRecords.get(s);
       if (!rec) { rec = { n: -1, last: null }; adoptedRecords.set(s, rec); stats.sheets++; }
       grow(rec, s.cssRules, dBase());

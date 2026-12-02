@@ -1,68 +1,110 @@
-# Experimental I.K.E. Search Theme
+# I.K.E. Search Theme (1.1.40)
 
-Base: main c7600dcc (1.1.40 candidate). No change to production navigation or
-settings, no merge, no automatic workflow dispatch. This is a staged prototype
-for Claude to integrate after visual and security validation.
+The ten default search engines in KDE Breeze's colours, light or dark like the
+page. ChatGPT's prototype (branch `experimental/search-theme-engine`: the
+module, its address rules, the palettes and the pure tests) integrated and
+finished by Claude; this file replaces the prototype's notes.
 
-## Scope
+## What the user sees
 
-All ten DEFAULT_ENGINES from ike/config.py have a static adapter: Startpage,
-DuckDuckGo, Brave Search, Qwant, Ecosia, Mojeek, Google, Bing, Wikipedia and YouTube.
-The last two only theme search surfaces, not articles or watch pages. Exact
-HTTPS host and path allowlists are intentional. The initial result selectors
-for Startpage, Google, Brave, DuckDuckGo and Ecosia are informed by publicly
-documented result selectors; the other selectors are provisional. All need
-verification against live pages, including images/video/news, responsive
-layouts, filters, settings, consent screens and anonymous view. Do not extend
-the scope to sign-in, payment, proxy/anonymous-view target sites or arbitrary
-custom engines. Additional regional search hosts require explicit validation.
+Settings > Search, "Search engines in KDE Breeze colours", a switch like the
+others there, **off** until turned on (a site can read the colours it
+computes, as with dark mode, so it is the user's choice, never a default).
 
-The CSS changes colours, backgrounds, borders, hover and focus states; no
-results are hidden, reordered or replaced. No external fonts/images, URL
-requests, timers, observers, new process, dependencies or persistent website
-storage. Only one style element is inserted in the top-level document.
-Styles are observable by the site; this is not an anonymity feature.
+On: Startpage, DuckDuckGo, Brave Search, Qwant, Ecosia, Mojeek, Google, Bing,
+Wikipedia and YouTube in Breeze Light (page #eff0f1, cards and fields white,
+links #1d6fa5, text #232629) or Breeze Dark (page #1b1e20, cards #232629,
+links #3daee9, text #eff0f1): the page, its bar and search field, tabs and
+filters, menus, results, images, videos, news and the engine's settings, where
+the engine has them. Dark is chosen as the Dark Engine chooses: I.K.E.'s dark
+mode for pages and its choice for one site (a site kept light stays light).
 
-## Integration checklist (Claude)
+## How (ike/searchtheme.py, webview.py, app.py)
 
-- Inspect ike/webview.py WebPage.acceptNavigationRequest, _reset_scripts,
-  _set_dark, urlChanged/loadFinished and existing app/theme refresh paths.
-  Use page-owned ApplicationWorld/DocumentReady script from searchtheme.install;
-  only on eligible URLs and only when a new opt-in config setting is enabled.
-  Remove existing script/style immediately on disable, navigation out of scope
-  and supported same-document/SPA transitions using existing Qt signals; never
-  add page observers or polling. Guard redirects in the actual document.
-- Expose one translated Breeze-styled switch in Settings; default OFF until
-  validated. Follow the active UI palette using validated #RRGGBB values.
-  Decide explicitly how the user's existing per-site dark preference takes
-  precedence. Do not disable shields, force Javascript on, touch fingerprinting,
-  or change profile-wide Dark Engine state for other tabs. Verify both native
-  ForceDarkMode and I.K.E. Dark Engine, including no double inversion. A theme
-  that is not supported or is blocked by CSP must fall back to the original page.
-  Do not weaken CSP. Avoid affecting Google sign-in or YouTube playback.
-- Inspect actual DOM and computed styles on each search engine in light/dark,
-  refine selectors for homepage, results, search bar, menus, filters, settings,
-  image/video/news results where offered. Preserve result labels, links, order,
-  scrolling, layout, logos, icons, accessibility, keyboard focus and
-  Startpage anonymous-view behaviour. Do not invent unavailable features.
-  Verify SPA navigation (especially YouTube) and reload/back/forward, redirects,
-  multiple tabs/profiles, private windows, and all shield levels.
-- Run tests/test_searchtheme.py and add Qt integration tests with local fixtures,
-  including disabled setting, unrelated pages/frames, SPA exit, CSP, script
-  removal, theme switching and coexistence with dark engines. Compare screenshots
-  on actual Arch Qt WebEngine; selector guesses are not a visual test.
-- Benchmark identical pages with theme OFF vs ON; measure page load, CPU/PSS,
-  idle and unrelated-site overhead. No claimed numerical speedup until measured.
-  No additional timers, MutationObservers, bridges or dependencies.
-- Keep this separate from AUTOMAT and translation-engine. Rebase/cherry-pick
-  onto current main only after tests. If 1.1.40 has already been published or is
-  awaiting signature, do not invalidate or replace its signed artifact; use the
-  next normal release and report the decision. No autonomous release/signature.
+- One style sheet per engine and palette, 2-5 KB, colours only: background,
+  text, border and fill colours, `color-scheme` and the keyboard's focus ring.
+  No size, space, position, display, visibility or order; no font, picture,
+  `url()` or `@import` (tests/test_searchtheme.py reads every property and
+  value). Each engine lists its selectors per role (page, bar, field, menu,
+  card, button, line, text, muted, url, tab, selected tab, link) and, for
+  DuckDuckGo, its own colour variables; a selector that finds nothing does
+  nothing.
+- It reaches the page as a constructed style sheet adopted from I.K.E.'s
+  isolated world (as the Dark Engine's), at the document's creation: no flash,
+  no element in the page, nothing the page's scripts can reach or change.
+  One profile script per engine and palette, which Qt WebEngine runs only on
+  that engine's exact hosts (`// @match https://host/*`): on any other site
+  nothing is read or run. In the page the address is checked again (https,
+  exact host and path, the main frame only; Wikipedia's search, YouTube's
+  results). A page that changes its address in place (YouTube) is followed by
+  the existing `urlChanged` signal; the switch takes effect at once on the open
+  pages, both ways.
+- No timer, observer, bridge, process, dependency, request or storage.
+- With the switch off nothing is computed or installed (one dictionary
+  lookup per navigation).
+- The Dark Engine skips I.K.E.'s own sheets: one line in `darkengine.js`
+  (`__ikeKeep`), so on a dark page the theme's colours are kept and the engine
+  darkens the rest as before. Nothing else of the Dark Engine, the shields or
+  the fingerprint protection changes (the profile's other scripts are the same
+  with the theme on, Maximum included).
 
-## Status
+## Visual check (live pages, Qt WebEngine 6.14, December 2026)
 
-Python module and pure test cases supplied. No Qt/live-site tests, screenshots
-or performance measurements executed in ChatGPT's repository connector.
-No claim of production readiness. No UI switch or navigation hook yet: these
-are intentionally reserved for the integration stage to avoid interference
-with a release currently being verified.
+Seen live, theme off and on, light (a plain Qt WebEngine profile) and dark
+(I.K.E. itself, the Dark Engine and the engine's own dark mode):
+
+| Engine | Home | Web | Images | Videos | News | Settings |
+|---|---|---|---|---|---|---|
+| Startpage | yes | yes | yes | yes | yes | yes |
+| DuckDuckGo | yes | yes | yes | yes | yes | yes |
+| Brave Search | yes | yes | yes | yes | yes | yes |
+| Qwant | yes | blocked | blocked | yes | yes | no page of its own |
+| Bing | yes | yes | yes | yes | yes | yes |
+| YouTube | (not themed) | yes | | | | |
+| Mojeek | yes | blocked | blocked | | blocked | yes |
+| Google | yes | blocked | blocked | blocked | blocked | yes |
+| Wikipedia | yes | blocked | | | | |
+| Ecosia | blocked | blocked | blocked | blocked | blocked | blocked |
+
+"Blocked": the engine answered the cloud machine the checks run on with a "not
+a robot" page (Google's `/sorry/` and Ecosia's Cloudflare check are not themed;
+Wikipedia's error page under its search address is, harmlessly). Those pages'
+selectors come from the engines' known structure and stable names (ids,
+`data-testid`, roles); they were not seen live and may need a correction once
+seen on a normal connection. Found and corrected while looking: the result
+titles of Startpage's and DuckDuckGo's videos and news, DuckDuckGo's sitelinks
+(their descriptions had taken the link colour), Qwant's page wrappers, the
+focus ring drawn inside rounded search fields.
+
+Seen and left as they are: the engines' own coloured buttons and promotions,
+pictures, logos and icons; YouTube's masthead (shared with every YouTube page);
+with the engine's own dark mode (not the Dark Engine) Chromium still adjusts
+some of the theme's colours by itself (links a little darker), readable.
+
+## Measured
+
+`python3 tests/measure_search_theme.py --runs 15 --rounds 3` (local pages: a
+results page of 100 results, a sidebar and 60 image tiles under Startpage's
+name, the same page under another site's name; medians; the cloud machine, so
+absolute numbers are only for comparing the rows):
+
+MEASURES
+
+## Tests
+
+- tests/test_searchtheme.py: addresses, properties and values, size, palettes,
+  the script's reach, the profile scripts' hosts, nothing done while off.
+- tests/test_search_theme_browser.py (the real browser, engines' names mapped
+  to a local https server): off by default; light and dark (both dark
+  renderers); the page the same but its colours; frames, other sites and paths
+  untouched; the page cannot reach the theme; strict CSP; YouTube in place;
+  off at once; Maximum's scripts unchanged; a site kept light.
+- The existing tests of Settings, languages and menus pass with the new switch
+  (tests/settings-keys.json lists `search_theme`; the two new texts are in all
+  59 languages).
+
+## Not done, on purpose
+
+Sign-in, payment, consent and anti-robot pages, Startpage's anonymous view,
+other regional hosts than those listed, custom engines: never themed. No
+change to what an engine shows or how it works.

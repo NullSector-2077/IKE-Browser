@@ -589,6 +589,30 @@ class IkeApp(QObject):
             for v in views:
                 self.push_engine_look(v, cfg["dark_engine_look"])
 
+    def search_theme_sync(self, profile):
+        """The search theme's profile scripts as the switch and the pages' dark mode say
+        (searchtheme.py; nothing to do, at the cost of a lookup, while it is off)."""
+        from . import searchtheme
+        searchtheme.sync(profile, self.shields.dark_for, bool(self.config["search_theme"]))
+
+    def search_theme_changed(self):
+        """The search theme's switch moved: every profile and every open search page at once."""
+        seen = set()
+        for w in self.windows:
+            for v in w.all_views():
+                if getattr(v, "sleeping", False) or getattr(v, "pending_url", None):
+                    continue
+                page = v.page()
+                profile = page.profile()
+                if id(profile) not in seen:
+                    seen.add(id(profile))
+                    self.search_theme_sync(profile)
+                if hasattr(page, "search_theme_now"):
+                    page.search_theme_now()
+        for profile in self.all_profiles():
+            if id(profile) not in seen:
+                self.search_theme_sync(profile)
+
     def restart(self):
         """Close and start again, reopening the current tabs."""
         self.config["restore_once"] = True

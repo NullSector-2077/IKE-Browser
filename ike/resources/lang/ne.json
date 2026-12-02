@@ -948,6 +948,8 @@
 "What happens when you click an email address on a page.": "पृष्ठमा इमेल ठेगानामा क्लिक गर्दा के हुन्छ।",
 "What the page of a new tab shows: tiles, clock, weather and a photo.": "नयाँ ट्याबको पृष्ठले के देखाउँछ: टाइल, घडी, मौसम र फोटो।",
 "What you type is sent to the search engine, to get its suggestions.": "तपाईंले टाइप गरेको कुरा खोज इन्जिनमा पठाइन्छ, उसका सुझाव पाउन।",
+"Search engines in KDE Breeze colours": "KDE Breeze रङहरूमा खोज इन्जिनहरू",
+"Pages, results, images, videos, news and settings of the ten default search engines, light or dark like the page. Only the colours change.": "दस पूर्वनिर्धारित खोज इन्जिनहरूका पृष्ठ, नतिजा, तस्बिर, भिडियो, समाचार र सेटिङहरू, पृष्ठजस्तै हल्का वा गाढा। रङहरू मात्र बदलिन्छन्।",
 "Where downloaded files are saved.": "डाउनलोड गरिएका फाइलहरू कहाँ सुरक्षित हुन्छन्।",
 "Where files are saved. Empty: your Downloads folder.": "फाइलहरू कहाँ सुरक्षित हुन्छन्। खाली: तपाईंको डाउनलोड फोल्डर।",
 "Whether they run at all: the “User scripts” switch in Settings → I.K.E. extensions.": "ती चल्छन् कि चल्दैनन्: सेटिङ → I.K.E. एक्सटेन्सनमा “प्रयोगकर्ता स्क्रिप्ट” स्विच।",

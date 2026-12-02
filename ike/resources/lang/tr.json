@@ -948,6 +948,8 @@
 "What happens when you click an email address on a page.": "Bir sayfada e-posta adresine tıkladığınızda ne olacağı.",
 "What the page of a new tab shows: tiles, clock, weather and a photo.": "Yeni sekme sayfasının gösterdikleri: kutucuklar, saat, hava durumu ve bir fotoğraf.",
 "What you type is sent to the search engine, to get its suggestions.": "Yazdıklarınız, önerilerini almak için arama motoruna gönderilir.",
+"Search engines in KDE Breeze colours": "KDE Breeze renklerinde arama motorları",
+"Pages, results, images, videos, news and settings of the ten default search engines, light or dark like the page. Only the colours change.": "On varsayılan arama motorunun sayfaları, sonuçları, görselleri, videoları, haberleri ve ayarları, sayfa gibi açık ya da koyu. Yalnızca renkler değişir.",
 "Where downloaded files are saved.": "İndirilen dosyaların kaydedildiği yer.",
 "Where files are saved. Empty: your Downloads folder.": "Dosyaların kaydedildiği yer. Boş: İndirilenler klasörünüz.",
 "Whether they run at all: the “User scripts” switch in Settings → I.K.E. extensions.": "Çalışıp çalışmayacakları: Ayarlar → I.K.E. uzantıları içindeki “Kullanıcı betikleri” anahtarı.",

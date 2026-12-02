@@ -19,6 +19,34 @@
   `swappedPlugin`; tests/test_cover_your_tracks.py, which now compares the
   plugins sorted as Cover Your Tracks does, on six sites).
 
+### The search engines in KDE Breeze's colours
+
+A switch in Settings > Search, "Search engines in KDE Breeze colours", off
+until it is turned on (ChatGPT's prototype in `experimental/search-theme-engine`,
+integrated): the ten default engines (Startpage, DuckDuckGo, Brave Search,
+Qwant, Ecosia, Mojeek, Google, Bing, Wikipedia, YouTube) in Breeze Light or
+Breeze Dark, as the page is in I.K.E. (the dark mode for pages and its choice
+for one site): the page, its bar and search field, tabs, filters, menus,
+results, images, videos, news and settings, where the engine has them.
+
+- Colours, borders and the focus ring only: nothing is hidden, moved, resized
+  or put in another order (a test checks that every element, text, style sheet
+  and box is the same with the theme on); YouTube only on its results, never a
+  video's page; never in a frame, on another site or on an engine's other pages
+  (sign-in, maps, Startpage's anonymous view, a "not a robot" page).
+- Light: a local style sheet of 2-5 KB per engine, given as a constructed
+  sheet from I.K.E.'s own isolated world at the document's creation (no flash,
+  no element added to the page, nothing the page's scripts can reach). Qt
+  WebEngine runs it only on the engines' exact hosts (`@match`): on every other
+  site nothing at all is read or run. No timer, observer, process, dependency
+  or request. A strict Content-Security-Policy does not stop it.
+- Nothing else changes: the Dark Engine and the engine's own dark mode darken
+  the rest of a dark page as before and leave the theme's sheet as it is
+  (`darkengine.js`, one line: I.K.E.'s own sheets are skipped); the protection,
+  Maximum's included, has the same scripts with the theme on.
+- Measured (`tests/measure_search_theme.py`, local pages): see
+  docs/review/search-theme/README.md.
+
 ## 1.1.39
 
 - uBlock Origin scriptlets: f8827a4e1e (2026-11-28) -> 107ff911f2 (2026-11-27) (1 changed, 0 new, 0 removed)

@@ -948,6 +948,8 @@
 "What happens when you click an email address on a page.": "สิ่งที่เกิดขึ้นเมื่อคุณคลิกที่อีเมลแอดเดรสบนหน้าเว็บ",
 "What the page of a new tab shows: tiles, clock, weather and a photo.": "สิ่งที่หน้าแท็บใหม่แสดง: ไทล์ นาฬิกา สภาพอากาศ และรูปภาพ",
 "What you type is sent to the search engine, to get its suggestions.": "สิ่งที่คุณพิมพ์จะถูกส่งไปยังเสิร์ชเอนจินเพื่อรับคำแนะนำ",
+"Search engines in KDE Breeze colours": "เครื่องมือค้นหาในสีของ KDE Breeze",
+"Pages, results, images, videos, news and settings of the ten default search engines, light or dark like the page. Only the colours change.": "หน้า ผลลัพธ์ รูปภาพ วิดีโอ ข่าว และการตั้งค่าของเครื่องมือค้นหาเริ่มต้นสิบตัว สว่างหรือมืดตามหน้าเว็บ เปลี่ยนแค่สีเท่านั้น",
 "Where downloaded files are saved.": "ที่เก็บไฟล์ที่ดาวน์โหลด",
 "Where files are saved. Empty: your Downloads folder.": "ที่เก็บไฟล์ เว้นว่างไว้: โฟลเดอร์ดาวน์โหลดของคุณ",
 "Whether they run at all: the “User scripts” switch in Settings → I.K.E. extensions.": "ว่าจะทำงานหรือไม่: สวิตช์ “สคริปต์ผู้ใช้” ใน การตั้งค่า → ส่วนขยายของ I.K.E.",
