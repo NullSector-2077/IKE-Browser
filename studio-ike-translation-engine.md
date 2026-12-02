@@ -765,8 +765,8 @@ predefinito disegnato dallo stile del desktop come dalla 1.1.34).
 
 | Elemento | Dove | Proposta |
 |---|---|---|
-| Icona / indicatore | Pulsante fisso `act_tb_translate` | Stati: normale; "disponibile" (piccolo punto d'accento quando la pagina è in un'altra lingua); "tradotta" (pulsante attivo); "al lavoro" (tooltip + punto pulsante discreto, nessuna animazione continua). |
-| Icona nella barra degli indirizzi | **Decisione del proprietario (2026-12-02)**: un'icona di traduzione compare **a destra dell'ottagono** dello scudo **solo** quando la pagina è in una lingua diversa da quella in cui si traduce (`translate_target`, che di base è la lingua di I.K.E.) e quella lingua non è fra le escluse. Clic → stesso pannello del pulsante fisso. Pagina tradotta → icona evidenziata (clic: "Mostra l'originale"). Nessuna animazione continua. Oggi l'ottagono è l'ultimo elemento dentro il campo (`urlbar.set_end_widget`, `ike/urlbar.py` r. 89, 130) e subito dopo il campo vengono la stella e il pulsante fisso Traduci (`window.py` r. 734–750). Da confermare: (a) icona dentro il campo, dopo l'ottagono (l'ottagono si sposta di un'icona sulle pagine straniere) oppure subito fuori dal campo, prima della stella (l'ottagono resta fermo, stella e Traduci scorrono); (b) il pulsante fisso Traduci resta o viene sostituito dall'icona. Il test `test_the_octagon_stays_and_translate_is_fixed_beside_the_star` va esteso, non tolto. |
+| Icona / indicatore | Pulsante fisso `act_tb_translate` (l'unico, nessun altro posto) | Stati: normale; "disponibile" (piccolo punto d'accento quando la pagina è in un'altra lingua); "tradotta" (pulsante attivo); "al lavoro" (tooltip + punto pulsante discreto, nessuna animazione continua). |
+| Icona nella barra degli indirizzi | **Decisione del proprietario (2026-12-02): nessuna icona nella barra degli indirizzi.** Resta solo il pulsante fisso Traduci che c'è già (1.1.33), nella stessa posizione; non si cambia altro della barra. Gli stati "disponibile/tradotta/al lavoro" si mostrano solo sul pulsante fisso. |
 | Rilevamento lingua | `ike/langdetect.py` | `<html lang>` + profili di trigrammi per le lingue con modello (dati < 100 KB, ≈ 1 ms). Niente fastText (licenza CC-BY-SA e un'altra libreria). |
 | Traduci la pagina | Pannello, pulsante principale | "Traduci in Italiano" → traduzione **nella scheda**. Prima volta: "Scarica Inglese → Italiano (20 MB)" con barra di avanzamento. |
 | Selezione lingue | Pannello (combo esistenti) | Le lingue di partenza mostrano quali hanno un modello installato. |
@@ -876,7 +876,7 @@ Ogni fase: un ramo, una PR verso `main`, test, CHANGELOG, `docs/TESTING.md`.
   `translate_never_sites`, chiave nascosta del timeout — solo aggiunte
 - `ike/passwords.py`, `ike/resources/passwords.js` **(tier A)**: registrazione dell'oggetto sul canale, solo aggiunte
 - `ike/dialogs.py` (sezione traduzione: modelli), `ike/contextmenu.py` (selezione, ripristino)
-- `ike/urlbar.py` e `ike/window.py` (icona a destra dell'ottagono, decisione del proprietario del 2026-12-02)
+- `ike/urlbar.py`: **nessuna modifica** (decisione del proprietario del 2026-12-02: niente icona nella barra degli indirizzi)
 - `README.md` (funzione e tabella "External services": PyPI per il runtime, GitHub per i modelli),
   `CHANGELOG.md`, `docs/TESTING.md`, `docs/SECURITY.md`, `docs/THIRD-PARTY.md`, `docs/MAINTENANCE.md`
 - `components.json`, `tools/inventory.py`, `tools/test-categories.py`, `tools/fix-guard.py`,
@@ -1027,7 +1027,7 @@ Regole:
   docs/TESTING.md aggiornati; documentazione del repository in inglese.
 - Nessuna informazione sul proprietario nel repository.
 - Non toccare il blocco pubblicità di YouTube; non riorganizzare pannelli, menu o
-  impostazioni senza chiedere (l'icona a destra dell'ottagono è decisa, i suoi dettagli no;
+  impostazioni senza chiedere (nessuna icona nella barra degli indirizzi: resta solo il pulsante fisso Traduci;
   spostamento dei servizi online: da chiedere).
 - File tier A (config.py, passwords.py/js, webview.py…): solo aggiunte.
 - Workflow, tools/ e AUTOMAT (tier B): solo nella Fase 5 e con l'accordo del proprietario.
@@ -1057,8 +1057,7 @@ con gli allineamenti è il punto con più incertezza e va validata su pagine rea
 **Sostenibilità: buona**, a tre condizioni:
 1. il runtime senza MKL si compila solo quando cambia CT2 (job selettivo, §6.1), non a ogni PR;
 2. i test di tutti i giorni usano un worker finto, il motore vero solo in un job selettivo A/B;
-3. il proprietario decide le questioni aperte: dettagli dell'icona a destra dell'ottagono (§11)
-   e posto dei servizi online nel pannello (§11), `lang` della pagina tradotta (§10).
+3. il proprietario decide le questioni aperte: posto dei servizi online nel pannello (§11), `lang` della pagina tradotta (§10).
 
 **Limite onesto**: i processori senza SSE4.1 non potranno usare il motore; per loro restano i
 servizi esterni. Una pagina tradotta può accorgersi di essere stata tradotta.
