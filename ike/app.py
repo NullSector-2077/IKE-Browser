@@ -2082,7 +2082,7 @@ def main(argv=None):
     # at Strict and Maximum the engine sees only the most common font
     # families (1.1.21): before Qt or the engine reads fontconfig
     from . import fontallow
-    fontallow.apply(config["shield_level"], CONFIG_DIR)
+    fontallow.apply(config["shield_level"], CONFIG_DIR, cache_dir=CACHE_DIR / "fontconfig")
     from .shields import register_scheme
     register_scheme()
 
