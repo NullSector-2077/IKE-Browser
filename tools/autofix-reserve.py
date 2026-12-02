@@ -791,6 +791,9 @@ def apply_edits(workdir, edits, shown, allow_adblock=False, security=False, list
                              "(ike/scriptlets.py, ike/blocker.py, ike-adblock/src/)" % path)
         if not builder and not tier_b_path(path) and (not editable(path, allow_adblock) or (
                 not allow_adblock and not SIMPLE["on"] and path in ("ike/blocker.py", "ike/scriptlets.py"))):
+            if SIMPLE["on"]:                # AUTOMAT's simple rules say why, as the next answer must hear it
+                raise ValueError("%s may not be changed: %s; fix I.K.E.'s own code instead" % (
+                    path, _simple().allowed_path(path, youtube=SIMPLE["youtube"])))
             raise ValueError("%s may not be changed in this run (the ad blocker only with an "
                              "update of its engine)" % path)
         rule = None if builder or (AUTO["on"] and path == MANIFEST) or tier_b_path(path) else _checker_rule()
@@ -1111,9 +1114,15 @@ def one_model(url, key, model, base, tokens, deadline, opener, workdir, shown, a
             seen.update(done=True)
             if budget is not None:
                 budget.note(provider, size, "fix", usage=usage, headers=headers, status=status, body=body, model=model)
+        # within the reserves' own time, every answer of the inner loop included: a request never runs past it
+        # (2026-12-02: a model told "try again" several times ran past its job's 15 minutes, its attempt lost)
+        left = deadline - time.monotonic()
+        if left < 20:
+            print("  out of the reserves' time: the next one", flush=True)
+            return "error", "", refused
         try:
-            answer = ask(url, key, model, messages, opener=opener, max_tokens=tokens,
-                         temperature=run.get("temperature", 0.1), meter=meter, reasoning=reasoning)
+            answer = ask(url, key, model, messages, timeout=min(REQUEST_TIMEOUT, int(left)), opener=opener,
+                         max_tokens=tokens, temperature=run.get("temperature", 0.1), meter=meter, reasoning=reasoning)
         except Stop as s:
             if budget is not None and not seen:
                 budget.note(provider, 0, "fix", requests=1)        # asked, no answer read: one request all the same
