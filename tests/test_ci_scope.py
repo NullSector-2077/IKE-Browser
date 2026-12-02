@@ -46,6 +46,8 @@ def test_the_workflows_ask_mains_rule_and_keep_every_check_on_every_other_change
     for job in ("main-results", "plan", "package", "base-tests"):    # the browser's suite: only when not AUTOMAT's
         body = tests.split("\n  %s:\n" % job, 1)[1].split("\n  ", 1)[0] + tests.split("\n  %s:\n" % job, 1)[1][:600]
         assert "needs.scope.outputs.scope != 'automat'" in body, job
+    automat = tests.split("\n  automat:\n", 1)[1].split("\n  main-results:\n", 1)[0]
+    assert "unset BRANCH" in automat.split("xargs python -m pytest", 1)[0]       # the step's own variable stays out
     gate = tests.split("\n  tests:\n", 1)[1]
     assert re.search(r"needs: \[adopt, scope, automat, plan", gate)
     assert 'result == "success" and (needs.get("scope") or {}).get("result") == "success"' in gate
