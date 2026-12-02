@@ -13,6 +13,7 @@ import platform
 import re
 import resource
 import sys
+import sysconfig
 import threading
 import unicodedata
 from collections import Counter, OrderedDict, deque
@@ -458,6 +459,8 @@ class _Ruleset(ctypes.Structure):
 
 
 class _PathRule(ctypes.Structure):
+    # packed as in the kernel's header; Python 3.14 wants the layout named with _pack_
+    _layout_ = "ms"
     _pack_ = 1
     _fields_ = [("access", ctypes.c_uint64), ("parent", ctypes.c_int32)]
 
@@ -548,7 +551,9 @@ def setup_process(runtime, models_root, read_paths=()):
         # The libc wrapper is also available on Python versions without os.unshare.
         report["net_namespace"] = libc.unshare(0x10000000 | 0x40000000) == 0
 
-    paths = ["/usr", "/etc/ld.so.cache", "/sys/devices/system/cpu", *read_paths]
+    # the interpreter's own standard library, wherever Python is installed (/usr on Arch Linux)
+    stdlib = {sysconfig.get_path("stdlib"), sysconfig.get_path("platstdlib")}
+    paths = ["/usr", "/etc/ld.so.cache", "/sys/devices/system/cpu", *sorted(p for p in stdlib if p), *read_paths]
     if runtime is not None:
         paths.append(runtime)
     if models_root is not None:

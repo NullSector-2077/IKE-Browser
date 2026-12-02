@@ -229,3 +229,9 @@ def test_language_detection():
         "", "This article contains the latest news and information about the website.",
         {"en", "fr", "it"},
     ) == "en"
+    # a script only one catalog language is written in decides by itself, even in a short text
+    assert detect_language("", "Η κυβέρνηση παρουσίασε νέους κανόνες.", {"el", "en"}) == "el"
+    assert detect_language("", "政府今天公布了关于数据保护的新规定。", {"zh", "en"}) == "zh"
+    assert detect_language("", "政府は今日、新しい規則を発表しました。", {"zh", "en"}) == ""
+    assert detect_language("", "أعلنت الحكومة اليوم عن قواعد جديدة.", {"ar", "en"}) == "ar"
+    assert detect_language("", "Η κυβέρνηση παρουσίασε νέους κανόνες.", {"en", "it"}) == ""
