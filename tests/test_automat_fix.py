@@ -165,3 +165,11 @@ def test_a_round_that_waited_for_the_quotas_starts_again_by_itself():
     text = WORKFLOW.read_text()
     assert "automat-waiting" in _jobs(text)["decide"] and "automat-fix.py resume" in _jobs(text)["resume"]
     assert 'cron: "29 * * * *"' in text and "github.event_name == 'workflow_dispatch'" in _jobs(text)["prep"]
+
+
+def test_the_weekly_check_of_the_providers_reaches_the_simple_chain():
+    """2026-12-02: the providers found not free and the new free models of the weekly check (tools/provider-check.py)
+    reached only the old fix; it was removed, so the simple chain reads them itself."""
+    jobs = _jobs(WORKFLOW.read_text())
+    assert "provider-check.py unavailable" in jobs["prep"] and "provider-check.py discovered" in jobs["prep"]
+    assert "AUTOFIX_DISCOVERED" in jobs["ask"]
