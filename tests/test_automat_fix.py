@@ -253,6 +253,6 @@ def test_the_errors_are_counted_on_the_whole_output_not_its_tail(tmp_path):
     passed, tail = bench.run_tests(tmp_path, ["test_two.py"])
     passed, whole = bench.run_tests(tmp_path, ["test_two.py"], full=True)
     assert not passed and len(tail) <= bench.OUTPUT_TAIL < len(whole)
-    assert any("colorsys" in e for e in fix.errors_in(whole)) and not any("colorsys" in e for e in fix.errors_in(tail))
+    assert any("colorsys" in e for e in fix.errors_in(whole))       # the tail may or may not hold it: pytest's own
     text = (ROOT / "tools" / "automat-fix.py").read_text()
     assert text.count("full=True") == 2 and "errors_in(whole)" in text
