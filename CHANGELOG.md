@@ -19,6 +19,61 @@
   `swappedPlugin`; tests/test_cover_your_tracks.py, which now compares the
   plugins sorted as Cover Your Tracks does, on six sites).
 
+### The new tab page: this month's counter only; holidays of your country and famous sentences
+
+- The blocked counter shows this month only (the owner); the month before
+  stays on the ike:kontrol page.
+- Greeting, "Holidays to remember": a new choice, "Holidays of my country":
+  the public holidays, civil and religious, of the country of the system's
+  language and region (34 countries: Italy, Germany, Austria, Switzerland,
+  France, Belgium, the Netherlands, Spain, Mexico, Argentina, Portugal,
+  Brazil, the United Kingdom, Ireland, the United States, Canada, Australia,
+  Poland, Czechia, Slovakia, Hungary, Romania, Greece, Sweden, Norway, Denmark,
+  Finland, Russia, Ukraine, Türkiye, Japan, South Korea, China, India), "Today
+  in Italy: Festa della Repubblica", the holiday under its own name, the
+  country's name from the engine. Fixed dates, days from Easter (western and
+  Orthodox) and "the n-th Monday" kinds, worked out in the page; nothing is
+  asked of the network (`ike/resources/holidays-national.json`). Off like the
+  other traditions until chosen.
+- 30 famous sentences of philosophy and history among the friendly lines
+  (Socrates, Seneca, Marcus Aurelius, Laozi, Confucius, Kant, Camus, Caesar,
+  Galileo, Newton, Armstrong, Martin Luther King Jr., Marie Curie...), with who
+  said them, in all 59 languages.
+
+### The search engines in KDE's style, clean pages
+
+A switch in Settings > Search, "Search engines in KDE Breeze colours", off
+until it is turned on (ChatGPT's prototype in `experimental/search-theme-engine`,
+integrated and redone on the owner's mock-up): the ten default engines
+(Startpage, DuckDuckGo, Brave Search, Qwant, Ecosia, Mojeek, Google, Bing,
+Wikipedia, YouTube's results) as sober KDE pages.
+
+- KDE's shapes everywhere: square, flat bars; fields with 6 px corners and a
+  1 px frame (KDE's blue when focused); buttons, tabs, chips and menus 5 px;
+  nothing left round but real switches and radio buttons.
+- Each result in a KDE card (8 px, a thin frame, a little space around it),
+  the results' titles and the chosen tab in KDE's blue, the rest neutral.
+- The engine's logo gives way to its name, in KDE's blue (DuckDuckGo's and
+  Brave's results bars: a small name, or nothing where there is no room).
+- Clean pages: the engines' pop-ups, promotions of their apps, extensions,
+  browsers and subscriptions, their feeds and feedback buttons are hidden;
+  the results, their pictures and videos, the search field and every
+  setting stay as they are, in the same order.
+- Light: Breeze's colours. Dark: the dark mode's own colours (the Dark Engine
+  or the engine's own), with KDE's cards, titles and shapes; the Dark Engine
+  leaves the theme's sheet as it is (`darkengine.js`, one line).
+- Local and light: one constructed style sheet per engine (a few KB) from
+  I.K.E.'s isolated world, run by Qt WebEngine only on the engines' exact hosts;
+  no timer, observer, process, request or element added; nothing at all on
+  other sites. The protection, Maximum's included, is the same with it on.
+- Checked by a measuring script on every page that could be reached (no round
+  corner, no name over the search field, the search field there), by
+  tests/test_searchtheme.py and tests/test_search_theme_browser.py; measured
+  with `tests/measure_search_theme.py` (docs/review/search-theme/README.md).
+  The results of Google, Ecosia, Mojeek and Wikipedia could not be seen from
+  the cloud machine (their "not a robot" pages): their rules are from the
+  engines' known structure.
+
 ### Lighter at Kontrol and Maximum: fewer font masks
 
 At Kontrol and Maximum fingerprint.js puts a blank "mask" in every document
