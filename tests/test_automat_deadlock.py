@@ -20,7 +20,7 @@ What is proved here (the owner's rule: nothing stays behind, no human step but t
 3. when the reviewers' reserve alone would leave every provider unasked, the fix is written now and waits for its
    reviews on a later day (never merged without them); never for background work, never when too few providers
    could ever review it;
-4. the rotation never skips Antigravity while it is the only one with room;
+4. (the rotation of the Antigravity agent, proved here until 2026-12-02, left with the old fix);
 5. the watchdog: a branch that asked nobody for two days in a row is said in the notices;
 6. the drill: today's four reasons exactly, and someone is asked.
 """
@@ -28,18 +28,10 @@ What is proved here (the owner's rule: nothing stays behind, no human step but t
 import datetime as dt
 import importlib.util
 import json
-import subprocess
 from pathlib import Path
 
 import pytest
 import test_automat_part2 as p2
-
-
-@pytest.fixture(autouse=True)
-def _the_agent_cli_on(monkeypatch):
-    """These tests prove the Antigravity CLI's own path; since 2026-11-28 it runs only with AUTOFIX_AGENT_CLI=on
-    (tests/test_gemini_api_first.py proves the default)."""
-    monkeypatch.setenv("AUTOFIX_AGENT_CLI", "on")
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOWS = ROOT / ".github" / "workflows"
@@ -338,61 +330,6 @@ def test_the_drill_of_the_deadlock_of_2026_11_25_asks_someone(tmp_path, capsys):
     assert [c["provider"] for c in delta["calls"]] == ["OpenRouter"] and delta["result"] == "answered"
 
 
-@pytest.fixture
-def agent_run(tmp_path, monkeypatch):
-    agent = load("autofix-agent")
-    work = tmp_path / "work"
-    (work / ".autofix").mkdir(parents=True)
-    (work / ".autofix/failure.md").write_text(p2.FAILURE)
-    prompt = tmp_path / "prompt.md"
-    prompt.write_text("RULES")
-    status, usage = tmp_path / "status.json", tmp_path / "usage.json"
-    monkeypatch.setenv("GEMINI_API_KEY", "AIzaTESTONLY")
-    monkeypatch.setenv("AUTOFIX_REVIEWERS", "Antigravity,Groq,Z.AI,OpenRouter")
-    for name in ("AUTOFIX_UNAVAILABLE", "AUTOFIX_FIRST", "AUTOFIX_MODEL"):
-        monkeypatch.delenv(name, raising=False)
-    started = []
-
-    real_run = subprocess.run
-
-    def fake_run(cmd, *a, **k):
-        if cmd and cmd[0] == "git":
-            return real_run(cmd, *a, **k)                                # the agent's own look at the tree
-        started.append(cmd)
-        return subprocess.CompletedProcess(cmd, 0, b"{}", b"")
-    monkeypatch.setattr(agent.subprocess, "run", fake_run)
-
-    def run(state, *extra):
-        assert agent.main(["--workdir", str(work), "--prompt", str(prompt), "--out", str(tmp_path / "out"),
-                           "--status", str(status), "--auto", "--quota-limits", str(ROOT / "tools/ai-quota.json"),
-                           "--quota-state", str(state), "--quota-usage", str(usage), "--candidate", CANDIDATE,
-                           "--agent-cmd", "agy", *extra]) == 0
-        return json.loads(status.read_text()), json.loads(usage.read_text()) if usage.is_file() else None, started
-    return run
-
-
-def test_the_drill_rotation_goes_to_the_reserves_while_one_of_them_can_be_asked(tmp_path, agent_run):
-    out, _usage, started = agent_run(todays_state(tmp_path), "--first", "Z.AI")
-    assert out["result"] == "rotated" and started == []                    # OpenRouter will write it (above)
-
-
-def test_the_rotation_never_skips_antigravity_when_it_is_the_only_one_with_room(tmp_path, agent_run, capsys):
-    path = tmp_path / "quota.json"
-    path.write_text(json.dumps(state_of(**{n: {"spent": "429: the quota of the day (it says so)"}
-                                           for n in ("Groq", "Z.AI", "OpenRouter")})))
-    out, usage, started = agent_run(path, "--first", "Z.AI")
-    assert len(started) == 1 and out["result"] == "ok" and out["reviews_deferred"] is True
-    assert "non entra in main senza di esse" in out["message"] and "Antigravity goes on" in capsys.readouterr().out
-    assert [c["provider"] for c in usage["calls"]] == ["Antigravity"]
-    # not rotated: the same way forward (it used to wait for a reserve of reviewers that could not come today)
-    out, _usage, started = agent_run(path)
-    assert len(started) == 2 and out["result"] == "ok" and out["reviews_deferred"] is True
-    # while a reserve can still be asked, Antigravity keeps the reviewers' reserve as before
-    path.write_text(json.dumps(state_of(**{n: {"spent": "x"} for n in ("Groq", "Z.AI")})))
-    out, _usage, started = agent_run(path)
-    assert len(started) == 2 and out["result"] == "budget" and quota.RESERVE_WHY in out["detail"]
-
-
 # =====================================================================================================
 # 5. The watchdog: work that asked nobody for days is said, plainly
 # =====================================================================================================
@@ -446,12 +383,7 @@ def test_the_watchdog_reaches_the_signing_notice_and_the_reserves_message(tmp_pa
     assert out["watchdog"] in out["message"]
 
 
-def test_the_workflow_counts_a_rotated_attempt_that_asked_nobody_and_records_the_branch():
-    fix = p2.jobs_of("autofix.yml")["fix"]
-    assert '"nokey", "budget", "rotated")' in fix
-    remember = p2.jobs_of("autofix.yml")["remember"]
-    assert 'ran --state quota.json --result no-provider --component "$COMPONENT"' in remember
-    assert 'ran --state quota.json --result answered --component "$COMPONENT"' in remember
+def test_the_proofs_of_the_deadlock_stay_protected_and_documented():
     # the new proofs are the AIs' to keep, never to change (a test keeps the two lists together)
     assert "tests/test_automat_deadlock.py" in (ROOT / "tools/check-autofix-patch.py").read_text("utf-8")
     assert "tests/test_automat_deadlock.py" in (ROOT / "tools/autofix-context.py").read_text("utf-8")
@@ -462,53 +394,6 @@ def test_the_workflow_counts_a_rotated_attempt_that_asked_nobody_and_records_the
 # =====================================================================================================
 # The providers' own signals (their documentation and code, 2026-11-25: tools/ai-quota.json's sources)
 # =====================================================================================================
-
-def test_gemini_says_which_limit_and_a_model_that_is_gone_gives_way_to_the_next():
-    agent = load("autofix-agent")
-
-    def err(code, status, msg):
-        return 'AGY_ERROR:{"error_code": %d, "status": "%s"}\n%s' % (code, status, msg)
-    # the day first, before a short retryDelay is trusted (google-gemini/gemini-cli googleQuotaErrors.ts)
-    assert agent.classify(1, err(429, "RESOURCE_EXHAUSTED", "quotaId: GenerateRequestsPerDayPerProjectPerModel-"
-                                                            "FreeTier retryDelay: 20s"))[0] == "day"
-    assert agent.classify(1, err(429, "RESOURCE_EXHAUSTED", "Quota exceeded, limit: 0, model: x retryDelay: 9s"))[0] \
-        == "day"
-    assert agent.classify(1, err(429, "RESOURCE_EXHAUSTED", "GenerateRequestsPerMinutePerProjectPerModel-FreeTier "
-                                                            "retryDelay: 40s")) == ("minute", 40)
-    assert agent.classify(1, err(429, "RESOURCE_EXHAUSTED", "reason: MODEL_CAPACITY_EXHAUSTED"))[0] == "temporary"
-    # a model no longer offered (several free models were announced to leave Antigravity on 2026-11-30): the next one
-    assert agent.MODEL_GONE.search("404 NOT_FOUND: models/gemini-3.8-flash is not found for API version v1beta")
-    assert not agent.MODEL_GONE.search("API key not valid")
-
-
-def test_a_gone_model_does_not_stop_antigravity(tmp_path, monkeypatch):
-    agent = load("autofix-agent")
-    work = tmp_path / "work"
-    (work / ".autofix").mkdir(parents=True)
-    (work / ".autofix/failure.md").write_text(p2.FAILURE)
-    prompt = tmp_path / "prompt.md"
-    prompt.write_text("RULES")
-    monkeypatch.setenv("GEMINI_API_KEY", "AIzaTESTONLY")
-    monkeypatch.setenv("AUTOFIX_MODEL", "Gone Model")
-    for name in ("AUTOFIX_UNAVAILABLE", "AUTOFIX_FIRST", "AUTOFIX_REVIEWERS"):
-        monkeypatch.delenv(name, raising=False)
-    real_run, asked = subprocess.run, []
-
-    def fake_run(cmd, *a, **k):
-        if cmd and cmd[0] == "git":
-            return real_run(cmd, *a, **k)
-        model = cmd[cmd.index("--model") + 1]
-        asked.append(model)
-        if model == "Gone Model":
-            return subprocess.CompletedProcess(cmd, 1, b"", b'AGY_ERROR:{"error_code": 404, "status": "NOT_FOUND"}\n'
-                                                           b"models/gone-model is not found")
-        return subprocess.CompletedProcess(cmd, 0, b"{}", b"")
-    monkeypatch.setattr(agent.subprocess, "run", fake_run)
-    status = tmp_path / "status.json"
-    assert agent.main(["--workdir", str(work), "--prompt", str(prompt), "--out", str(tmp_path / "out"), "--status",
-                       str(status), "--agent-cmd", "agy"]) == 0
-    assert json.loads(status.read_text())["result"] == "ok" and asked[:2] == ["Gone Model", agent.FREE_MODELS[0]]
-
 
 def test_openrouters_privacy_setting_is_said_plainly_and_is_no_quota(tmp_path):
     reserve = load("autofix-reserve")

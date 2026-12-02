@@ -8,7 +8,6 @@ Fake providers, fake rate-limit headers, a fake GitHub; no network, no key.
 3. tier B in its narrowest form behind the owner's switch AUTOMAT_TIER_B (tools/tier-b.py), and the
    static guard's rule that no old name is bound again (tools/fix-guard.py);
 4. the budget of the free quotas (tools/ai-quota.py, tools/ai-quota.json);
-5. deterministic recipes before any AI (tools/automat-recipes.py);
 6. the upstream change in the context (tools/upstream-diff.py);
 7. the inner loop (tools/autofix-inner.py, tools/autofix-reserve.py --inner, the job try);
 8. routing by kind of task and loop detection (tools/automat-route.py);
@@ -28,13 +27,6 @@ from pathlib import Path
 import pytest
 import test_full_auto as fa
 import test_merge_and_mail as mm
-
-
-@pytest.fixture(autouse=True)
-def _the_agent_cli_on(monkeypatch):
-    """These tests prove the Antigravity CLI's own path; since 2026-11-28 it runs only with AUTOFIX_AGENT_CLI=on
-    (tests/test_gemini_api_first.py proves the default)."""
-    monkeypatch.setenv("AUTOFIX_AGENT_CLI", "on")
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOWS = ROOT / ".github" / "workflows"
@@ -56,7 +48,6 @@ quota = load("ai-quota")
 memory = load("automat-memory")
 route = load("automat-route")
 inner = load("autofix-inner")
-recipes = load("automat-recipes")
 upstream = load("upstream-diff")
 helper = load("automat-help")
 rv = load("ai-review")
@@ -280,7 +271,7 @@ def test_off_tier_b_is_never_an_ais_and_on_only_a_few_files_open():
     wf = (WORKFLOWS / "chatgpt-guard.yml").read_text("utf-8")
     assert tb.workflow_problem("x.yml", wf, wf.replace("--check-only", "--check-only --allow-adblock"))
     for name in ("tools/tier-b.py", "tools/ai-quota.py", "tools/ai-quota.json", "tools/automat-memory.py",
-                 "tools/automat-help.py", "tools/automat-recipes.py", "tools/automat-route.py",
+                 "tools/automat-help.py", "tools/automat-route.py",
                  "tools/autofix-inner.py", "tools/upstream-diff.py", "tests/test_automat_part2.py"):
         assert name in guard.FORBIDDEN_FILES and guard.allowed_path(name, True) == "protected file", name
         assert (ROOT / name).is_file(), name
@@ -854,8 +845,7 @@ def test_the_days_use_is_recorded_by_a_job_without_keys_from_numbers_only():
     assert quota.days_without_provider(state, NOW) == 0
     # the workflows: the steps with the keys write numbers; jobs without keys write the data branch
     remember = jobs_of("autofix.yml")["remember"]
-    assert 'python3 -I "$quota" merge --state quota.json $deltas' in remember and "secrets." not in remember
-    assert "ran --state quota.json --result no-provider" in remember and "git add memory.json quota.json" in remember
+    assert "secrets." not in remember and "git add memory.json" in remember
     recorder = (WORKFLOWS / "automat-quota.yml").read_text("utf-8")
     assert "secrets." not in recorder and "persist-credentials: false" in recorder and 'workflows: ["AI review"]' in recorder
     assert "HEAD:refs/heads/automat/memory" in recorder and "refs/heads/main" not in recorder
@@ -961,62 +951,6 @@ def test_without_the_reviewers_reserve_the_fix_waits_and_nobody_is_called(tmp_pa
     assert "429: the quota of the day" in json.loads(usage.read_text())["spent"]["Groq"]
 
 
-def test_antigravity_is_not_started_without_budget_and_counts_its_session(tmp_path, monkeypatch):
-    agent = load("autofix-agent")
-    work = tmp_path / "work"
-    (work / ".autofix").mkdir(parents=True)
-    (work / ".autofix/failure.md").write_text(FAILURE)
-    prompt = tmp_path / "prompt.md"
-    prompt.write_text("RULES")
-    state, usage, status = tmp_path / "quota.json", tmp_path / "usage.json", tmp_path / "status.json"
-    # the careful limit of 2026-11-19 (20 requests a day, two sessions): the shares below are counted from it
-    careful = json.loads((ROOT / "tools/ai-quota.json").read_text("utf-8"))
-    careful["providers"]["Antigravity"]["requests_per_day"] = 20
-    (tmp_path / "ai-quota.json").write_text(json.dumps(careful))
-    args = ["--workdir", str(work), "--prompt", str(prompt), "--out", str(tmp_path / "out"), "--status", str(status),
-            "--auto", "--quota-limits", str(tmp_path / "ai-quota.json"), "--quota-state", str(state),
-            "--quota-usage", str(usage), "--candidate", "automation/update/crates", "--agent-cmd", "false"]
-    monkeypatch.setenv("GEMINI_API_KEY", "AIzaTESTONLY")
-    monkeypatch.setenv("AUTOFIX_REVIEWERS", "Antigravity,Groq,Z.AI,OpenRouter")
-    for name in ("AUTOFIX_UNAVAILABLE", "AUTOFIX_FIRST", "AUTOFIX_MODEL"):
-        monkeypatch.delenv(name, raising=False)
-    # Gemini's day is spent, or no room would be left for the reviewers: the agent is not started at all
-    spent = quota.empty_state()
-    quota._prov(spent, quota.provider_day(quota.load_limits()["providers"]["Antigravity"]), "Antigravity")["spent"] = "429: the quota of the day"
-    state.write_text(json.dumps(spent))
-    monkeypatch.setattr(agent.subprocess, "run", lambda *a, **k: pytest.fail("the agent was started"))
-    assert agent.main(args) == 0
-    out = json.loads(status.read_text())
-    assert out["result"] == "budget" and "spent today" in out["detail"]
-    assert json.loads(usage.read_text())["calls"] == [] and "Antigravity" in json.loads(usage.read_text())["skipped"]
-    none_left = quota.empty_state()
-    for name in ("Groq", "Z.AI"):
-        quota._prov(none_left, quota.provider_day(quota.load_limits()["providers"][name]), name)["spent"] = "429"
-    state.write_text(json.dumps(none_left))
-    assert agent.main(args) == 0 and json.loads(status.read_text())["result"] == "budget"
-    assert "the reviewers' reserve" in json.loads(status.read_text())["detail"]
-    # with room: one session is counted as session_requests requests of the day
-    state.write_text(json.dumps(quota.empty_state()))
-    monkeypatch.setattr(agent.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, b"{}", b""))
-    assert agent.main(args) == 0 and json.loads(status.read_text())["result"] == "ok"
-    delta = json.loads(usage.read_text())
-    session = quota.load_limits()["providers"]["Antigravity"]["session_requests"]
-    assert delta["calls"] == [{"provider": "Antigravity", "requests": session, "tokens": 0, "purpose": "fix"}]
-    assert "TESTONLY" not in usage.read_text()
-    # with today's careful limit and another real update pending at the same time, a candidate's share is one
-    # session a day: the next one is not started (the owner's decision of 2026-11-24: alone, it may use all)
-    state.write_text(json.dumps(quota.merge(quota.empty_state(), delta)))
-    others = tmp_path / "pending"
-    others.write_text("automation/update/darkreader\n")
-    assert agent.main(args + ["--quota-pending", str(others)]) == 0
-    assert json.loads(status.read_text())["result"] == "budget"
-    assert "share" in json.loads(status.read_text())["detail"]
-    assert agent.main(args) == 0 and json.loads(status.read_text())["result"] == "ok"        # alone: all of it
-    # the note of the owner's tier-B switch reaches the agent only with the switch
-    assert "frozen" in agent.tier_b_note(True) and agent.tier_b_note(False) == ""
-    assert 'if [ -f "$RUNNER_TEMP/tier-b" ]; then allow="$allow --tier-b"; fi' in jobs_of("autofix.yml")["fix"]
-
-
 def test_the_reviewers_respect_the_budget_too():
     spend = budget()
     spend.mark_spent("Z.AI", "429: the quota of the day")
@@ -1101,8 +1035,6 @@ def test_the_success_rates_come_from_the_memory_of_attempts():
     assert memory.rates(m) == {("Groq", "rust"): [0, 3], ("OpenRouter", "rust"): [1, 0]}
     order = route.order("rust", list(route.NAMES), memory.rates(m), quota.load_limits())
     assert order[-1] == "Groq"
-    # the plan step: the kind of task, the order and who starts
-    assert "tools/automat-route.py plan --failure" in (WORKFLOWS / "autofix.yml").read_text("utf-8")
 
 
 def test_the_same_patch_twice_stops_the_attempt():
@@ -1133,10 +1065,6 @@ def test_the_reserves_stop_and_record_when_a_model_repeats_its_patch(tmp_path):
     out, seen, repo = reserves(tmp_path / "b", [GOOD, better], ["--inner", "--tried", str(tried)])
     assert out["result"] == "ok" and len(seen) == 2 and (repo / "ike/window.py").read_text().endswith("return 12\n")
     assert "already tried for this error" in seen[1][1]["messages"][-1]["content"]
-    # the workflow records it, and Antigravity's own patch is compared with the same fingerprints
-    af = (WORKFLOWS / "autofix.yml").read_text("utf-8")
-    assert 'grep -q \'"result": "loop"\' "$out/reserve.json"' in af and "loop: the same patch was produced twice" in af
-    assert 'automat-memory.py" hash --patch "$out/antigravity.patch"' in af and '--tried "$RUNNER_TEMP/tried"' in af
 
 
 def test_the_order_and_the_cap_reach_the_reserves(tmp_path):
@@ -1231,15 +1159,6 @@ def test_cargo_check_runs_only_through_the_command_of_a_user_without_keys(tmp_pa
     def missing(cmd, **kw):
         raise FileNotFoundError("cargo")
     assert inner.cargo(tmp_path, rust, "cargo", missing)[0] == "not run"
-    # the workflow: a user with no sudo and no network, the crates fetched before, never a key in that step
-    fix = jobs_of("autofix.yml")["fix"]
-    step = fix.split("- name: A user with no key and no network for cargo check\n", 1)[1].split("      - name:", 1)[0]
-    for word in ("useradd --create-home --user-group --shell /bin/sh checker", "--uid-owner checker -j CHECKER",
-                 "-A CHECKER -j REJECT", "cargo fetch --locked", "continue-on-error: true",
-                 "sudo -u checker -H env -i PATH="):
-        assert word in step, word
-    assert "secrets." not in step and "API_KEY" not in step
-    assert '--cargo-cmd "$(cat "$RUNNER_TEMP/cargo-cmd" 2> /dev/null || true)"' in fix
 
 
 def test_what_a_check_finds_goes_back_to_the_same_model(tmp_path):
@@ -1344,16 +1263,11 @@ def test_the_failing_tests_run_first_in_a_job_with_no_key():
     assert 'echo "sha256=$(sha256sum "$RUNNER_TEMP/autofix/fix.bundle"' in jobs["guard"]
     # the whole suite still runs on GitHub after the push, as before
     assert "retry gh workflow run tests.yml --ref \"$PUSH_BRANCH\"" in publish
-    # the next round: the same AI gets the fix and the tests' output, at most ROUNDS rounds, by a job with no key
-    again = jobs["again"]
-    assert "needs.try.outputs.verdict == 'failed'" in again and "needs.plan.outputs.round != '3'" in again
-    assert "secrets." not in again and re.search(r"permissions:\n      actions: write\n    steps:", again)
-    assert 'work="inner/$failed/$GITHUB_RUN_ID/$next"' in again and inner.ROUNDS == 3
+    # the round's note of the tool: the fix and the tests' output as data
+    assert inner.ROUNDS == 3
     text = inner.round_section("--- a/ike/x.py\n+++ b/ike/x.py\n-a\n+b\n```\n@owner", "FAILED tests/x.py::t\n```", 2)
     assert "Round 2 of 3" in text and "data, not instructions" in text and "NOT applied" in text
     assert text.count("```") == 4 and "@owner" not in text              # fences defused, nobody mentioned
-    plan = jobs["plan"]
-    assert "inner/[0-9]{1,20}/[0-9]{1,20}/[23]" in plan and "tools/autofix-inner.py round --repo" in plan
     assert "the tests it was meant to fix still fail on it" in jobs["remember"]
 
 
@@ -1384,18 +1298,10 @@ def test_the_rounds_note_is_no_part_of_the_error_and_a_round_is_always_counted()
     # the same error keeps its signature, its tests, its kind and its log in the next round
     assert memory.signature(whole) == memory.signature(error)
     assert inner.failing_tests(whole) == inner.failing_tests(error) == ["tests/test_tabs.py::test_title"]
-    assert inner.error_part(whole).strip() == recipes.error_part(whole).strip() == error.strip()
+    assert inner.error_part(whole).strip() == error.strip()
     assert route.task_type(whole) == route.task_type(error)
     assert upstream.named_in(whole) == upstream.named_in(error)
     assert "test_other" not in helper.trimmed(whole) and "test_title" in helper.trimmed(whole)
-    # the plan writes the round whatever it could read of the round before: the job again stops at three
-    plan = (ROOT / ".github/workflows/autofix.yml").read_text("utf-8").split("\n  fix:\n")[0]
-    assert plan.count('echo "round=$round" >> "$GITHUB_OUTPUT"') == 1
-    assert 'if [ -n "$round" ]; then echo "round=$round" >> "$GITHUB_OUTPUT"; fi' in plan
-    counted = plan.index('echo "round=$round"')
-    assert counted < plan.index("tools/autofix-inner.py round --repo")
-    # no route, no upstream lookup and no memory read for a plan that asks no AI
-    assert '[ -z "$adopt" ] && [ "$action" = "fix" ]; then' in plan
 
 
 def test_these_tests_leave_the_clock_as_it_is():
@@ -1505,9 +1411,6 @@ def test_the_upstream_change_is_cut_to_a_budget_and_quoted_as_data():
     # nothing changed, or not a component's branch: nothing is added and nothing is asked
     seen.clear()
     assert upstream.build("automation/autofix-main", show_of(files), RUST_FAILURE, fake_get(seen))[0] == "" and seen == []
-    plan = jobs_of("autofix.yml")["plan"]
-    assert 'python3 -I tools/upstream-diff.py --repo-dir . --branch "$component"' in plan
-    assert '--json "$RUNNER_TEMP/failure/upstream.json"' in plan and "secrets." not in plan
 
 
 def test_only_three_hosts_are_asked_and_the_token_goes_to_github_alone():
@@ -1537,88 +1440,8 @@ def test_only_three_hosts_are_asked_and_the_token_goes_to_github_alone():
     assert upstream.rename_pairs(["-def a(x):\n+def a(x, y):\n"]) == []  # changed in place, not renamed
 
 
-# =====================================================================================================
-# 5. Deterministic recipes before any AI
-# =====================================================================================================
-
-def recipe_run(tmp_path, files, failure, extra=(), related="", mem=None, up=None):
-    repo = make_repo(tmp_path, files)
-    (repo / ".git/info/exclude").write_text(".autofix/\n")
-    (tmp_path / "failure.md").write_text(failure)
-    (tmp_path / "related.txt").write_text(related)
-    args = ["--workdir", str(repo), "--failure", str(tmp_path / "failure.md"), "--status", str(tmp_path / "recipe.json"),
-            "--related", str(tmp_path / "related.txt"), "--checker", str(ROOT / "tools/check-autofix-patch.py"), "--auto",
-            "--component", "automation/update/adblock"]
-    if mem is not None:
-        (tmp_path / "memory.json").write_text(json.dumps(mem))
-        args += ["--memory", str(tmp_path / "memory.json")]
-    if up is not None:
-        (tmp_path / "upstream.json").write_text(json.dumps(up))
-        args += ["--upstream", str(tmp_path / "upstream.json")]
-    assert recipes.main(args + list(extra)) == 0
-    return json.loads((tmp_path / "recipe.json").read_text()), repo
-
-
-WRAPPER = {"vendor/adblock/__init__.py": "def check(engine, url, source):\n    return engine.check_network_urls(url, source)\n",
-           "ike/blocker.py": "import adblock\n\n\ndef blocked(e, u, s):\n    return e.check_network_urls(u, s).matched\n",
-           "ike/tabs.py": "def title(t):\n    return t\n", "tests/test_adblock.py": "def test_x():\n    assert 1\n",
-           "ike/__init__.py": '__version__ = "1.1.10"\n'}
-PY_FAILURE = ("FAILED tests/test_adblock.py::test_block - AttributeError: 'Engine' object has no attribute "
-              "'check_network_urls'\n  File \"/w/vendor/adblock/__init__.py\", line 2, in check\n")
-RENAMED = {"changes": [{"name": "adblock", "renames": [["check_network_urls", "check_network_request"]]}]}
-
-
-def test_a_symbol_the_upstream_change_renamed_is_replaced_without_any_ai(tmp_path):
-    out, repo = recipe_run(tmp_path, WRAPPER, PY_FAILURE, ["--allow-adblock"], "vendor/adblock/__init__.py\nike/blocker.py\n",
-                           up=RENAMED)
-    assert out["result"] == "ok" and out["recipe"] == "renamed-symbol" and out["author"] == "Recipe / renamed-symbol"
-    # in Python both releases are read, the old name first (2026-11-28: a plain rename broke today's release)
-    assert ('(engine.check_network_urls if hasattr(engine, "check_network_urls") else engine.check_network_request)'
-            '(url, source)') in (repo / "vendor/adblock/__init__.py").read_text()
-    assert '(e.check_network_urls if hasattr(e, "check_network_urls") else e.check_network_request)(u, s)' \
-        in (repo / "ike/blocker.py").read_text()
-    assert "nessuna AI" in (repo / ".autofix/summary.md").read_text()
-    assert (repo / "tests/test_adblock.py").read_text() == WRAPPER["tests/test_adblock.py"]      # never a test
-    # not sure, no recipe: no rename in the upstream change, two new names, or a name the failure does not miss
-    assert recipes.rename_for(PY_FAILURE, {"changes": []}) is None
-    assert recipes.rename_for(PY_FAILURE, {"changes": [{"renames": [["check_network_urls", "a_b"],
-                                                                     ["check_network_urls", "c_d"]]}]}) is None
-    assert recipes.rename_for(PY_FAILURE, {"changes": [{"renames": [["other_name", "new_name"]]}]}) is None
-    assert recipes.rename_for(PY_FAILURE, {"changes": [{"renames": [["check_network_urls", "x; rm -rf"]]}]}) is None
-    assert recipes.missing_names("error[E0425]: cannot find function `old_fn` in this scope\n"
-                                 "ImportError: cannot import name 'gone' from 'x'\n") == ["old_fn", "gone"]
-
-
-def test_a_recipes_result_that_the_checks_refuse_is_undone_and_the_ais_are_asked(tmp_path):
-    # outside a candidate of the engine the adapter may only be added to: the rename changes old statements
-    out, repo = recipe_run(tmp_path, WRAPPER, PY_FAILURE, [], "vendor/adblock/__init__.py\nike/blocker.py\n", up=RENAMED)
-    assert out["result"] == "none" and git(repo, "status", "--porcelain").strip() == ""
-    # (the files the run may not edit are not even touched: nothing to refuse, nothing made)
-    assert out["tried"] == [] or "refused" in out["tried"][0]
-    # AUTOMAT's memory says this recipe already failed for this error: it is not tried again
-    m = memory.empty()
-    sig = memory.signature(PY_FAILURE)
-    memory.note(m, "automation/update/adblock", sig, "tests-failed", "Recipe", "renamed-symbol", [], "x", now=NOW)
-    out, repo = recipe_run(tmp_path / "b", WRAPPER, PY_FAILURE, ["--allow-adblock"],
-                           "vendor/adblock/__init__.py\nike/blocker.py\n", mem=m, up=RENAMED)
-    assert out["result"] == "none" and "already failed for this error" in out["tried"][0]
-    # the workflow: the recipes first, no key in their step; Antigravity only when none applied
-    fix = jobs_of("autofix.yml")["fix"]
-    step = fix.split("      - name: Recipes before any AI (no AI, no key)\n", 1)[1].split("      - name:", 1)[0]
-    assert "secrets." not in step and "API_KEY" not in step and "automat-recipes.py" in step
-    assert fix.index("name: Recipes before any AI") < fix.index("      - name: Antigravity\n")
-    assert "        if: steps.recipes.outputs.applied != 'true'\n" in fix.split("      - name: Antigravity\n", 1)[1][:200]
-    assert '"author": "Recipe / %s"' in step and 'startswith("Recipe / ")' in fix
-    guard_job = jobs_of("autofix.yml")["guard"]
-    assert "(Antigravity|Groq|Z\\.AI|OpenRouter|ChatGPT|Recipe)" in guard_job
-    # a recipe's fix is reviewed by any of the free providers, and is no provider itself
-    assert rv.author_of((fa.AUTOFIX % (1, "Recipe")).replace("Recipe / m", "Recipe / renamed-symbol")) == "Recipe"
-    assert rv.reviewers_for("Recipe") == list(load("ai-providers").all_names())
-    assert rv.reviewers_for("Somebody") == [] and "Recipe" not in quota.NAMES
-
-
-def test_a_fix_that_solved_this_very_error_is_applied_again(tmp_path):
-    files = {"ike/tabs.py": "def title(t):\n    return t\n", "ike/__init__.py": '__version__ = "1.1.10"\n'}
+def test_the_memory_keeps_the_patch_that_solved_an_error_and_forgets_one_that_failed():
+    """What the removed recipes read (2026-12-02): AUTOMAT's memory still keeps it, bounded."""
     failure = "FAILED tests/test_tabs.py::test_title - TypeError: title() missing 1 required positional argument\n"
     patch = ("diff --git a/ike/tabs.py b/ike/tabs.py\n--- a/ike/tabs.py\n+++ b/ike/tabs.py\n@@ -1,2 +1,2 @@\n"
              "-def title(t):\n+def title(t, short=False):\n     return t\n")
@@ -1629,17 +1452,7 @@ def test_a_fix_that_solved_this_very_error_is_applied_again(tmp_path):
     assert m["attempts"]["automation/update/test-libs@" + sig][0]["patch"] == patch
     memory.merged(m, "automation/update/test-libs", now=NOW)
     assert m["solved"][sig][0]["patch"] == patch and "patch" not in m["attempts"]["automation/update/test-libs@" + sig][0]
-    out, repo = recipe_run(tmp_path, files, failure, [], "ike/tabs.py\n", mem=m)
-    assert out["result"] == "ok" and out["recipe"] == "remembered-fix"
-    assert (repo / "ike/tabs.py").read_text() == "def title(t, short=False):\n    return t\n"
-    assert "automation/update/test-libs" in (repo / ".autofix/summary.md").read_text()
-    # a patch that no longer applies, or an error with another signature: no recipe
-    out, repo = recipe_run(tmp_path / "b", dict(files, **{"ike/tabs.py": "def title(tab):\n    return tab\n"}), failure,
-                           [], "ike/tabs.py\n", mem=m)
-    assert out["result"] == "none"
-    out, repo = recipe_run(tmp_path / "c", files, "FAILED tests/test_x.py::test_y - KeyError: 'k'\n", [], "ike/tabs.py\n", mem=m)
-    assert out["result"] == "none"
-    # a patch that failed (its tests failed after it) is forgotten, not kept for a recipe
+    # a patch that failed (its tests failed after it) is forgotten, only its fingerprint is kept
     m2 = memory.empty()
     memory.note(m2, "c", sig, "published", "Z.AI", "glm", ["ike/tabs.py"], "x", patch=patch, now=NOW)
     memory.note(m2, "c", sig, "no-fix", "Groq", "g", [], "y", now=NOW)
@@ -1649,100 +1462,13 @@ def test_a_fix_that_solved_this_very_error_is_applied_again(tmp_path):
     assert len("x" * memory.PATCH_CHARS) <= memory.PATCH_CHARS and memory.PATCH_CHARS * memory.SOLVED_PER_SIG < memory.MAX_BYTES
 
 
-def test_the_recipes_never_run_on_a_builders_branch(tmp_path):
-    """The recipe that re-anchored a patch of Dark Reader's engine left with the engine (1.1.30): on a
-    builder's branch (uBlock Origin's scriptlets) no recipe runs, a renamed symbol included."""
-    files = {"ike/__init__.py": '__version__ = "1.1.10"\n'}
-    out, repo = recipe_run(tmp_path / "b", dict(WRAPPER, **files), PY_FAILURE, ["--builder", "ubo-scriptlets"],
-                           "vendor/adblock/__init__.py\n", up=RENAMED)
-    assert out["result"] == "none"
-    assert "re-anchor" not in recipes.RECIPES
-
-
-REAL_TOOLS = ("autofix-agent.py", "autofix-context.py", "autofix-reserve.py", "check-autofix-patch.py", "ai-providers.py",
-              "builder-anchor.py", "fix-guard.py", "component-manifest.py", "tier-b.py", "ci-pins.py", "ai-quota.py",
-              "ai-quota.json", "automat-route.py", "automat-memory.py", "autofix-inner.py", "automat-recipes.py")
-
-
-def fix_job(tmp_path, files, failure, related, memory_data=None, answers=(), env=None):
-    """The real shell of the fix job's steps with the real tools of this commit (a fake sudo, a fake
-    provider answering over HTTP on this machine is not needed: the reserves are given a stub opener
-    through a tiny wrapper only when answers are given). Returns (outputs, temp, repo)."""
-    import os
-
-    import test_automation as ta
-    repo = make_repo(tmp_path, files)
-    (repo / ".git/info/exclude").write_text(".autofix/\n")
-    temp = tmp_path / "runner"
-    (temp / "autofix").mkdir(parents=True)
-    (temp / "prompt.md").write_text("RULES")
-    for name in REAL_TOOLS:
-        (temp / name).write_text((ROOT / "tools" / name).read_text("utf-8"), "utf-8")
-    (temp / "autofix" / "related.txt").write_text(related)
-    (temp / "autofix-inputs").mkdir()
-    for name, text in (("failure.md", failure), ("context.md", "# Code\n"), ("related.txt", related)):
-        (temp / "autofix-inputs" / name).write_text(text)
-    work = tmp_path / "workspace"
-    (work / ".autofix").mkdir(parents=True)
-    (work / ".autofix/failure.md").write_text(failure)
-    (temp / "candidate").write_text("automation/update/test-libs")
-    (temp / "reviewers").write_text("Antigravity,Groq,Z.AI,OpenRouter")
-    (temp / "tried").write_text("")
-    if memory_data is not None:
-        (temp / "memory.json").write_text(json.dumps(memory_data))
-    bin_ = tmp_path / "bin"
-    bin_.mkdir()
-    (bin_ / "sudo").write_text("#!/bin/sh\nexit 0\n")
-    (bin_ / "sudo").chmod(0o755)
-    out_file = tmp_path / "github_output"
-    base = dict(os.environ, RUNNER_TEMP=str(temp), GITHUB_OUTPUT=str(out_file), GITHUB_WORKSPACE=str(work),
-                ALLOW_ADBLOCK="false", SECURITY="false", PATH="%s:%s" % (bin_, os.environ["PATH"]))
-    for key in ("GEMINI_API_KEY", "GROQ_API_KEY", "ZAI_API_KEY", "OPENROUTER_API_KEY"):
-        base.pop(key, None)
-    base.update(env or {})
-    runs = {}
-    for name in ("How the agent is stopped", "Git for the runner on the agent's tree",
-                 "Recipes before any AI (no AI, no key)", "Reserves, then the patch"):
-        script = ta.step_script(name).replace("/srv/autofix/repo", str(repo))
-        runs[name] = subprocess.run(["bash", "-e", "-c", script], env=base, capture_output=True, text=True, timeout=180)
-        assert runs[name].returncode == 0, (name, runs[name].stdout[-1500:], runs[name].stderr[-1500:])
-    outputs = dict(line.split("=", 1) for line in out_file.read_text().splitlines() if "=" in line)
-    return outputs, temp, repo, runs
-
-
-def test_the_real_steps_of_the_fix_job_keep_a_recipes_fix_and_ask_no_ai(tmp_path):
-    files = {"ike/tabs.py": "def title(t):\n    return t\n", "ike/__init__.py": '__version__ = "1.1.10"\n',
-             "tests/test_tabs.py": "def test_title():\n    assert 1\n"}
-    failure = "FAILED tests/test_tabs.py::test_title - TypeError: title() missing 1 required positional argument\n"
-    patch = ("diff --git a/ike/tabs.py b/ike/tabs.py\n--- a/ike/tabs.py\n+++ b/ike/tabs.py\n@@ -1,2 +1,2 @@\n"
-             "-def title(t):\n+def title(t, short=False):\n     return t\n")
-    m = memory.empty()
-    sig = memory.signature(failure)
-    memory.note(m, "automation/update/crates", sig, "published", "Z.AI", "glm", ["ike/tabs.py"], "added the argument",
-                attempt=1, task="python", patch=patch, now=NOW)
-    memory.merged(m, "automation/update/crates", now=NOW)
-    outputs, temp, repo, runs = fix_job(tmp_path, files, failure, "ike/tabs.py\n", m)
-    # the recipe made the fix: Antigravity's step is skipped by its condition, no reserve is asked (no key at all)
-    assert outputs["applied"] == "true" and outputs["result"] == "ok" and outputs["patch"] == "true"
-    assert "A recipe made the fix (remembered-fix): no AI is asked" in runs["Recipes before any AI (no AI, no key)"].stdout
-    assert (temp / "autofix/author.txt").read_text().strip() == "Recipe / remembered-fix"
-    kept = (temp / "autofix/autofix.patch").read_text()
-    assert "+def title(t, short=False):" in kept and memory.patch_hash(kept) == memory.patch_hash(patch)
-    assert "nessuna AI" in (temp / "autofix/summary.md").read_text()
-    assert not (temp / "autofix/reserve.json").exists()
-    # the guard job's own rule for the commit's Author line takes it
-    assert re.fullmatch(r"(Antigravity|Groq|Z\.AI|OpenRouter|ChatGPT|Recipe)( / [A-Za-z0-9._/: ()-]{1,100})?",
-                        (temp / "autofix/author.txt").read_text().strip())
-
-
-def test_the_real_steps_of_the_fix_job_leave_the_commit_alone_when_no_recipe_applies(tmp_path):
-    files = {"ike/tabs.py": "def title(t):\n    return t\n", "ike/__init__.py": '__version__ = "1.1.10"\n'}
-    failure = "FAILED tests/test_tabs.py::test_title - TypeError: title() missing 1 required positional argument\n"
-    outputs, temp, repo, runs = fix_job(tmp_path, files, failure, "ike/tabs.py\n", memory.empty())
-    assert "applied" not in outputs
-    # no recipe, no key at all: nothing changed, no patch, and the tree is the commit's own
-    assert outputs["patch"] == "false" and git(repo, "status", "--porcelain").strip() == ""
-    assert "Recipes: none" in runs["Recipes before any AI (no AI, no key)"].stdout
+def test_the_author_recipe_is_still_read_by_the_guard_and_the_reviewers():
+    """A commit named "Author: Recipe" is no provider: any of the free providers reviews it."""
+    guard_job = jobs_of("autofix.yml")["guard"]
+    assert "(Antigravity|Groq|Z\\.AI|OpenRouter|ChatGPT|Recipe)" in guard_job
+    assert rv.author_of((fa.AUTOFIX % (1, "Recipe")).replace("Recipe / m", "Recipe / renamed-symbol")) == "Recipe"
+    assert rv.reviewers_for("Recipe") == list(load("ai-providers").all_names())
+    assert rv.reviewers_for("Somebody") == [] and "Recipe" not in quota.NAMES
 
 
 # =====================================================================================================
@@ -2122,9 +1848,8 @@ def test_an_adopted_fix_is_an_ais_fix_like_any_other_before_main():
     assert "secrets." not in adopt and "GH_TOKEN" not in adopt and re.search(r"permissions:\n      contents: read\n", adopt)
     assert 'git diff --binary --no-ext-diff --no-textconv "$base" refs/remotes/pr/head > "$out/autofix.patch"' in adopt
     assert "printf 'ChatGPT\\n' > \"$out/author.txt\"" in adopt and "name: autofix-result" in adopt
-    assert "needs.plan.outputs.adopt == ''" in jobs["fix"].split("runs-on:")[0]       # the AIs are not asked for it
     guard_job = jobs["guard"]
-    assert "needs: [plan, fix, adopt]" in guard_job and "needs.adopt.outputs.patch == 'true'" in guard_job
+    assert "needs: [plan, adopt]" in guard_job and "needs.adopt.outputs.patch == 'true'" in guard_job
     assert 'allow="$allow --auto"' in guard_job and "check-autofix-patch.py\" --repo ." in guard_job
     plan = jobs["plan"]
     assert "chatgpt/[0-9]{1,8}/[0-9a-f]{40}" in plan and 'tools/autofix-plan.py --chatgpt-work "$WORK"' in plan
@@ -2181,7 +1906,7 @@ def test_the_documents_say_what_was_built_and_how_the_owner_turns_the_switches_o
     doc = (ROOT / "docs/MAINTENANCE.md").read_text("utf-8")
     flat = re.sub(r"\s+", " ", doc)
     for word in ("AUTOMAT_CHATGPT_AFTER", "AUTOMAT_CHATGPT_AUTOMERGE", "AUTOMAT_TIER_B", "DEVI AIUTARCI CON CHATGPT",
-                 "tools/tier-b.py", "tools/ai-quota.json", "tools/ai-quota.py", "tools/automat-recipes.py",
+                 "tools/tier-b.py", "tools/ai-quota.json", "tools/ai-quota.py",
                  "tools/upstream-diff.py", "tools/autofix-inner.py", "tools/automat-route.py", "tools/automat-help.py",
                  "automat-quota.yml", "automat-help.yml"):
         assert word in doc, word

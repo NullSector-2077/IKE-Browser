@@ -104,14 +104,11 @@ def test_the_line_for_the_fix_and_its_reading(check):
     assert registry.gemini_cli_name("gemini-3.5-flash-lite") == "Gemini 3.5 Flash Lite (High)"
 
 
-def test_the_fix_asks_them_after_the_configured_models(check, monkeypatch):
+def test_the_fix_asks_them_after_the_configured_models(check):
     reserve = load("autofix-reserve")
     env = {"GROQ_API_KEY": "g", "AUTOFIX_DISCOVERED": "Groq:meta/llama-9-70b;Antigravity:gemini-5-flash"}
     groq = [m for name, _u, _k, m, _b, _t in reserve.chain(env) if name == "Groq"]
     assert groq[-1] == "meta/llama-9-70b" and groq[0] == "openai/gpt-oss-120b"
-    monkeypatch.setenv("AUTOFIX_DISCOVERED", "Antigravity:gemini-5-flash")
-    agent = load("autofix-agent")
-    assert agent.models("")[-1] == "Gemini 5 Flash (High)"
     review = load("ai-review")
     names = [m for m, _b, _f in review.models_of("Antigravity", {"GEMINI_API_KEY": "k",
                                                                "AUTOFIX_DISCOVERED": "Antigravity:gemini-5-flash"},
@@ -125,13 +122,6 @@ def test_the_weekly_issue_says_a_gone_model_and_what_replaces_it():
     found = health.problems(now, {}, [], True, models={"gone": {"Groq": ["qwen/qwen3.8-27b"]},
                                                         "discovered": {"Groq": ["meta/llama-9-70b"]}})
     assert any("qwen/qwen3.8-27b" in f and "meta/llama-9-70b" in f for f in found)
-
-
-def test_the_workflow_passes_them_to_the_fix():
-    text = (ROOT / ".github" / "workflows" / "autofix.yml").read_text("utf-8")
-    assert "tools/provider-check.py discovered --repo" in text
-    assert "discovered: ${{ steps.providers.outputs.discovered }}" in text
-    assert text.count('AUTOFIX_DISCOVERED="$(cat "$RUNNER_TEMP/discovered"') == 2
 
 
 def test_a_configured_model_that_answers_is_never_gone(check):
