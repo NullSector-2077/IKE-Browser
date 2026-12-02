@@ -97,6 +97,8 @@ def test_the_plan_hands_the_chosen_branches_to_the_simple_chain():
     text = (ROOT / ".github" / "workflows" / "autofix.yml").read_text()
     chain = json.loads((ROOT / "tools" / "automat-chain.json").read_text())
     assert chain["simple"] and all(p.startswith("automation/") for p in chain["simple"])
+    # every branch of the automation since 2026-12-02 (the owner): main's fix and the security fixes included
+    assert "automation/" in chain["simple"] and 'ok = kind != "builder"' in text
     assert "automat-fix.yml" in text and "needs.plan.outputs.chain != 'simple'" in text
 
 
