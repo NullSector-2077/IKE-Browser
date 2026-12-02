@@ -82,8 +82,29 @@
     } catch (e) { return null; }
   }
   function same(a, b) { return a.getFullYear() == b.getFullYear() && a.getMonth() == b.getMonth() && a.getDate() == b.getDate(); }
+  // 1.1.40: the public holiday of the user's country on this day (D.nat.days: [rule, name]), or ""
+  function nationalOn(d, days) {
+    var y = d.getFullYear(), m = d.getMonth() + 1, n = d.getDate(), wd = d.getDay() || 7;
+    for (var i = 0; i < (days || []).length; i++) {
+      var rule = days[i][0], x;
+      if ((x = /^(\d\d)-(\d\d)$/.exec(rule))) { if (+x[1] == m && +x[2] == n) return days[i][1]; continue; }
+      if ((x = /^([EO])([+-]\d+)$/.exec(rule))) {
+        var e = easter(y, x[1] == "O");
+        if (same(d, new Date(e.getFullYear(), e.getMonth(), e.getDate() + +x[2]))) return days[i][1];
+        continue;
+      }
+      if ((x = /^(\d\d)\/(-?\d)\/(\d)$/.exec(rule)) && +x[1] == m && wd == +x[3]) {
+        var nth = +x[2], last = new Date(y, m, 0).getDate();
+        if (nth > 0 ? Math.ceil(n / 7) == nth : n + 7 > last) return days[i][1];
+      }
+    }
+    return "";
+  }
+  function countryName(cc, lang) {
+    try { return new Intl.DisplayNames([lang || "en"], {type: "region"}).of(cc) || cc; } catch (e) { return cc; }
+  }
   // the word key of the holiday of this day, or "" (the traditions chosen, the tables of dates)
-  function holidayOn(d, chosen, tab) {
+  function holidayOn(d, chosen, tab, nat) {
     var y = d.getFullYear(), m = d.getMonth() + 1, n = d.getDate(), x, has = function (t) { return chosen.indexOf(t) >= 0; };
     tab = tab || {};
     if (has("civil") && m == 1 && n == 1) return "newyear";
@@ -123,6 +144,7 @@
       if ((tab.holi || []).indexOf(day) >= 0) return "holi";
     }
     if (has("buddhist") && (tab.vesak || []).indexOf(day) >= 0) return "vesak";
+    if (has("national") && nat && nat.cc && nationalOn(d, nat.days)) return "national";
     return "";
   }
 
@@ -191,7 +213,9 @@
     ["cheer", function (c) { return 2; }, numbered("cheer", 75)],
     // 1.1.30: I.K.E.'s own thoughts (the owner: "it must seem that I.K.E. really thinks") and tips
     ["thought", function (c) { return 3; }, numbered("thought", 80)],
-    ["tip", function (c) { return 1; }, numbered("tip", 20)]
+    ["tip", function (c) { return 1; }, numbered("tip", 20)],
+    // 1.1.40 (the owner): famous sentences of philosophy and of history
+    ["quote", function (c) { return 2; }, numbered("quote", 30)]
   ];
   function groupKeys(g) { return g[2].map(function (m) { return m[0]; }); }
   function allKeys() {
@@ -267,8 +291,12 @@
   function decide(D, now, rng) {
     rng = rng || Math.random;
     var st = D.st = D.st || {}, u = usage(st, now, D.v), c = context(D, now, u), today = dayNo(now), changed = u.changed;
-    var hol = holidayOn(now, D.hol || [], D.tab);
+    var hol = holidayOn(now, D.hol || [], D.tab, D.nat);
     var out = {p: c.p, key: "", n: st.streak || 0, changed: false};
+    if (hol === "national") {
+      out.holiday = nationalOn(now, D.nat.days);
+      out.country = countryName(D.nat.cc, D.lang);
+    }
     if (hol) { out.key = hol; out.changed = changed; return out; }          // a holiday the user asked for: all day
     if (D.tone === "greetings") { out.changed = changed; return out; }
     var cur = st.cur;
@@ -300,15 +328,17 @@
   // image request to I.K.E.'s own address (answered by I.K.E., refused to any web page)
   function create(D, els, save, rng) {
     var shown = null;
+    var r = null;                       // the line decided last (a holiday of the country carries its names)
     function words(key, n) {
-      return (D.s[key] || "").replace("%d", n).replace("{version}", D.v || "");
+      return (D.s[key] || "").replace("%d", n).replace("{version}", D.v || "")
+        .replace("{country}", (r && r.country) || "").replace("{holiday}", (r && r.holiday) || "");
     }
     return {
       update: function (now) {
         var p = periodOf(now.getHours());
         if (shown === p) return;
         shown = p;
-        var r = decide(D, now, rng);
+        r = decide(D, now, rng);
         els.title(D.s[r.p] || "");
         els.line(r.key ? words(r.key, r.n) : "", r.key || "");
         if (r.changed && save) save(D.st);
@@ -326,7 +356,7 @@
     });
     return out;
   }
-  window.IkeGreeting = {create: create, decide: decide, holidayOn: holidayOn, easter: easter, keys: allKeys,
+  window.IkeGreeting = {create: create, decide: decide, holidayOn: holidayOn, nationalOn: nationalOn, easter: easter, keys: allKeys,
                         groups: function () { return GROUPS.map(function (g) { return [g[0], groupKeys(g)]; }); },
                         options: options, context: context, bag: function (name, st, c, today, rng) {
                           return fromBag(GROUPS.filter(function (g) { return g[0] === name; })[0], st, c, today, rng);

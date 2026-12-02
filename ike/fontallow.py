@@ -44,6 +44,22 @@ matched directories would keep fontconfig from even scanning them).
   its fallback fonts by family name, so Thai and Ethiopic showed empty boxes
   in tabs and menus and Tamil, Hindi and Telugu came in a wider font.
 
+1.1.40 (the owner, after docs/review/fontmask-names/README.md): every font keeps
+only its first family name. fontconfig gives a font all the family names it
+carries: "Noto Sans CJK JP" and "Noto Sans CJK JP Light", "Noto Sans" and "Noto
+Sans Black", "Noto Sans Egyptian Hieroglyphs" and "Noto Sans EgyptHiero". Each
+was a name a page could ask for, so fingerprint.js made a mask for it in every
+document and frame (Qt lists the first names only: the four second names of
+noto-fonts' scripts were findable at Kontrol and Maximum and had no mask). A
+weight is still reached by its weight (font-weight), the script by its first
+name. 322 masks -> 255 on Arch with noto-fonts, -cjk and -emoji; 30 frames at
+Kontrol: -10 % time, -9 % CPU; I.K.E.'s interface draws every script as before.
+The rule acts when fontconfig reads the font files, so these fonts get a cache
+of their own (cache_dir, about 1.5 MB, made once: about 0.3 s more at the first
+start at these levels, and again after the installed fonts change); the system
+folders are named again with a salt, so the system's caches, made without the
+rule, are not used.
+
 What it changes:
 - Read at start, like the engine's language at Maximum: a change of level
   applies after a restart.
@@ -77,6 +93,8 @@ EXTENSIONS = ("ttf", "otf", "ttc", "otc", "pfa", "pfb", "pcf", "pcf.gz", "pcf.Z"
 # the start of the file names whose every file is kept (1.1.35)
 CORE_FILES = ("DejaVu", "Liberation", "Cantarell", "SourceHan", "wqy-", "NotoSans-", "NotoSerif-", "NotoSansMono-",
               "NotoColorEmoji", "NotoSansCJK", "NotoSerifCJK", "NotoSansMonoCJK")
+# the scan rule's salt: a change of the rule needs a new one (the cache is made again)
+SALT = "ike-first-name-1"
 ENV = "FONTCONFIG_FILE"
 FROM = "IKE_FONTCONFIG_FROM"      # the user's own FONTCONFIG_FILE ("" none) while I.K.E.'s is set
 
@@ -107,13 +125,15 @@ def any_allowed(dirs=SYSTEM_FONTS):
     return False
 
 
-def config_text(include):
+def config_text(include, cache_dir):
     lines = ['<?xml version="1.0"?>',
              '<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">',
              "<!-- Written by I.K.E. at every start at the levels Strict and Maximum",
              "     (ike/fontallow.py): the system's configuration, and only the most common",
              "     font families for the engine. Not read at the other levels. -->",
              "<fontconfig>",
+             # I.K.E.'s own cache first (1.1.40): the scan rule below changes what is cached
+             "  <cachedir>%s</cachedir>" % _xml(str(cache_dir)),
              '  <include ignore_missing="no">%s</include>' % _xml(str(include)),
              "  <selectfont>",
              "    <rejectfont>"]
@@ -124,7 +144,12 @@ def config_text(include):
     lines += ["      <glob>%s/*/%s*</glob>" % (_xml(d), _xml(a)) for d in SYSTEM_FONTS for a in CORE_FILES]
     lines += ["      <glob>%s/%s*</glob>" % (_xml(d), _xml(a)) for d in SYSTEM_FONTS for a in CORE_FILES]
     lines += ["      <glob>%s/*/Noto*-%s.*</glob>" % (_xml(d), w) for d in SYSTEM_FONTS for w in ("Regular", "Bold")]
-    lines += ["    </acceptfont>", "  </selectfont>", "</fontconfig>", ""]
+    lines += ["    </acceptfont>", "  </selectfont>"]
+    # 1.1.40: each font only under its first family name (FIRST_NAME_ONLY). The system's folders
+    # again, with a salt: their caches made without the rule are not used, I.K.E.'s are
+    lines += ['  <dir salt="%s">%s</dir>' % (SALT, _xml(d)) for d in SYSTEM_FONTS]
+    lines += ['  <match target="scan"><edit name="family" mode="assign_replace"><name>family</name></edit></match>',
+              "</fontconfig>", ""]
     return "\n".join(lines)
 
 
@@ -147,10 +172,11 @@ def child_env(environ):
     return env
 
 
-def apply(level, config_dir, environ=None, dirs=SYSTEM_FONTS):
+def apply(level, config_dir, environ=None, dirs=SYSTEM_FONTS, cache_dir=None):
     """At the global levels Strict and Maximum, point fontconfig at I.K.E.'s
     configuration (before Qt or the engine reads it). Returns its path, or
-    None when the fonts stay as they are."""
+    None when the fonts stay as they are. cache_dir: fontconfig's cache of
+    these fonts (I.K.E.'s cache folder; config_dir/fontconfig-cache if not given)."""
     environ = os.environ if environ is None else environ
     restore(environ)
     if level not in ON_LEVELS:
@@ -159,8 +185,10 @@ def apply(level, config_dir, environ=None, dirs=SYSTEM_FONTS):
     if include is None or not any_allowed(dirs):
         return None
     path = Path(config_dir) / "fonts-allowed.conf"
-    text = config_text(include)
+    cache = Path(cache_dir) if cache_dir is not None else Path(config_dir) / "fontconfig-cache"
+    text = config_text(include, cache)
     try:
+        cache.mkdir(parents=True, exist_ok=True)
         if not path.is_file() or path.read_text("utf-8") != text:
             tmp = path.with_suffix(".tmp")
             tmp.write_text(text, "utf-8")

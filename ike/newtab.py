@@ -92,10 +92,9 @@ def stats_html(config, level_label, level, now=None):
     if config.data.get("blocked_counter") == "total":
         cells.append((_number(config["blocked_total"]), T("trackers and ads blocked"), True))
     else:
+        # this month only (the owner, 2026-12-02); the month before is on ike:kontrol
         m = roll(config, now)
         cells.append((_number(m["count"]), T("blocked in %s") % month_name(m["key"]), True))
-        if m["prev_key"]:
-            cells.append((_number(m["prev"]), month_name(m["prev_key"]), False))
     out = []
     for value, label, main in cells:
         out.append('<div%s><b class="num" data-n="%s">%s</b><span>%s</span></div>' % (

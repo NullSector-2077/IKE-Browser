@@ -64,7 +64,8 @@ def test_what_the_counter_shows():
     cfg = Cfg(blocked_total=40000, blocked_month={"key": "2026-11", "count": 12480,
                                                   "prev_key": "2026-10", "prev": 21906})
     page = newtab.stats_html(cfg, "Protection level", "Balanced", at(2026, 11))
-    assert "12.480" in page and "21.906" in page and "40.000" not in page
+    # this month only (the owner, 2026-12-02): the month before is on ike:kontrol, not here
+    assert "12.480" in page and "21.906" not in page and "2026" not in page and "40.000" not in page
     cfg.data["blocked_counter"] = "total"
     page = newtab.stats_html(cfg, "Protection level", "Balanced", at(2026, 11))
     assert "40.000" in page and "12.480" not in page

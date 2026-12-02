@@ -16,6 +16,109 @@
 - Publication of the downloadable engine and models is pending Step F2.
   This branch includes the code, tests and licences.
 
+## 1.1.40
+
+- **Cover Your Tracks says "randomized fingerprint" again at Kontrol and
+  Maximum**. It wants four values of five (audio, canvas, WebGL, plugins,
+  cores) that differ between two sites. Audio, canvas and WebGL always did;
+  the plugins never did: Cover Your Tracks sorts the plugins' texts before it
+  compares them (`identify_plugins`: `plist.sort()`), so 1.1.30's order of the
+  site's own gave the same value on every site, and I.K.E.'s own test, which
+  did not sort, did not see it. The cores differ only where the computer has
+  8 or more (4 or 8 per site), so on a computer of 4 cores it said "unique".
+  Now each of Chrome's five PDF viewers lists its two types (application/pdf,
+  text/pdf) in an order of the site's own too: the same entries and types,
+  a sorted text that differs between two sites 31 times in 32. A page sees
+  them as the engine's own (the same plugin at every read, `item()`,
+  `namedItem()`, a type's `enabledPlugin`), checked against the shield off.
+  Balanced keeps its two invented entries (`ike/resources/fingerprint.js`
+  `swappedPlugin`; tests/test_cover_your_tracks.py, which now compares the
+  plugins sorted as Cover Your Tracks does, on six sites).
+
+### The new tab page: this month's counter only; holidays of your country and famous sentences
+
+- The blocked counter shows this month only (the owner); the month before
+  stays on the ike:kontrol page.
+- Greeting, "Holidays to remember": a new choice, "Holidays of my country":
+  the public holidays, civil and religious, of the country of the system's
+  language and region (34 countries: Italy, Germany, Austria, Switzerland,
+  France, Belgium, the Netherlands, Spain, Mexico, Argentina, Portugal,
+  Brazil, the United Kingdom, Ireland, the United States, Canada, Australia,
+  Poland, Czechia, Slovakia, Hungary, Romania, Greece, Sweden, Norway, Denmark,
+  Finland, Russia, Ukraine, Türkiye, Japan, South Korea, China, India), "Today
+  in Italy: Festa della Repubblica", the holiday under its own name, the
+  country's name from the engine. Fixed dates, days from Easter (western and
+  Orthodox) and "the n-th Monday" kinds, worked out in the page; nothing is
+  asked of the network (`ike/resources/holidays-national.json`). Off like the
+  other traditions until chosen.
+- 30 famous sentences of philosophy and history among the friendly lines
+  (Socrates, Seneca, Marcus Aurelius, Laozi, Confucius, Kant, Camus, Caesar,
+  Galileo, Newton, Armstrong, Martin Luther King Jr., Marie Curie...), with who
+  said them, in all 59 languages.
+
+### The search engines in KDE's style, clean pages
+
+A switch in Settings > Search, "Search engines in KDE Breeze colours", off
+until it is turned on (ChatGPT's prototype in `experimental/search-theme-engine`,
+integrated and redone on the owner's mock-up): the ten default engines
+(Startpage, DuckDuckGo, Brave Search, Qwant, Ecosia, Mojeek, Google, Bing,
+Wikipedia, YouTube's results) as sober KDE pages.
+
+- KDE's shapes everywhere: square, flat bars; fields with 6 px corners and a
+  1 px frame (KDE's blue when focused); buttons, tabs, chips and menus 5 px;
+  nothing left round but real switches and radio buttons.
+- Each result in a KDE card (8 px, a thin frame, a little space around it),
+  the results' titles and the chosen tab in KDE's blue, the rest neutral.
+- The engine's logo gives way to its name, in KDE's blue (DuckDuckGo's and
+  Brave's results bars: a small name, or nothing where there is no room).
+- Clean pages: the engines' pop-ups, promotions of their apps, extensions,
+  browsers and subscriptions, their feeds and feedback buttons are hidden;
+  the results, their pictures and videos, the search field and every
+  setting stay as they are, in the same order.
+- Light: Breeze's colours. Dark: the dark mode's own colours (the Dark Engine
+  or the engine's own), with KDE's cards, titles and shapes; the Dark Engine
+  leaves the theme's sheet as it is (`darkengine.js`, one line).
+- Local and light: one constructed style sheet per engine (a few KB) from
+  I.K.E.'s isolated world, run by Qt WebEngine only on the engines' exact hosts;
+  no timer, observer, process, request or element added; nothing at all on
+  other sites. The protection, Maximum's included, is the same with it on.
+- Checked by a measuring script on every page that could be reached (no round
+  corner, no name over the search field, the search field there), by
+  tests/test_searchtheme.py and tests/test_search_theme_browser.py; measured
+  with `tests/measure_search_theme.py` (docs/review/search-theme/README.md).
+  The results of Google, Ecosia, Mojeek and Wikipedia could not be seen from
+  the cloud machine (their "not a robot" pages): their rules are from the
+  engines' known structure.
+
+### Lighter at Kontrol and Maximum: fewer font masks
+
+At Kontrol and Maximum fingerprint.js puts a blank "mask" in every document
+and frame for each font name a page could ask for, so no site learns which
+fonts the computer has (the owner: can it cost less with the same protection?).
+fontconfig gave a font every family name it carries: "Noto Sans CJK JP" and
+"Noto Sans CJK JP Light", "Noto Sans" and "Noto Sans Black", "DejaVu Sans" and
+"DejaVu Sans Condensed". Now every font keeps only its first name at these
+levels; a weight is still reached by its weight (font-weight), every script
+by its own font.
+
+- 322 masks -> 255 in every document and frame (Arch with noto-fonts, -cjk,
+  -emoji). A page with 30 frames at Kontrol: 1446 -> 1296 ms (-10 %), CPU
+  -9 %, memory -5 % (docs/review/fontmask-names/README.md).
+- **A small leak closed**: four scripts of noto-fonts carry a second name
+  (Noto Sans EgyptHiero, ImpAramaic, InsPahlavi, PsaPahlavi) that Qt does not
+  list, so they had no mask and a page could find them. They are gone now,
+  and tests/test_font_names_140.py checks that every name the engine can find
+  has a mask.
+- I.K.E.'s interface draws every script as before (50 scripts measured: the
+  same font and width); pages too; the protection's 132 tests pass.
+- The renaming happens when fontconfig reads the font files, so these fonts
+  get a cache of their own in ~/.cache/ike-browser/fontconfig (about 1.5 MB):
+  made once, about 0.3 s more at the first start at Kontrol or Maximum and
+  again after the installed fonts change; every other start as before.
+- Tried and not adopted: one name per script (214 masks, -14 % time and
+  memory) changes how ten scripts look in the interface and turns a script's
+  serif style into its sans in pages.
+
 ## 1.1.39
 
 - uBlock Origin scriptlets: f8827a4e1e (2026-11-28) -> 107ff911f2 (2026-11-27) (1 changed, 0 new, 0 removed)

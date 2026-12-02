@@ -572,12 +572,21 @@ def steps(ike, qapp, out):
     acts = win.m_closed.actions()
     out["closed"] = [[a.text(), a.toolTip(), not a.icon().isNull()] for a in acts]
     # one picked from the list, then Ctrl+Shift+T: the last one closed
+    # the reopened tab's address: the engine gives it once the navigation
+    # commits (for an address that does not resolve, after the lookup fails:
+    # about 400 ms here, more than the 300 ms this waited until 1.1.40)
+    def address(prev):
+        for _ in range(50):
+            v = win.current_view()
+            url = v.pending_url or v.url().toString()
+            if url and url != prev:
+                return url
+            yield 100
+        return ""
     acts[3].trigger()
-    yield 300
-    out["picked"] = win.current_view().pending_url or win.current_view().url().toString()
+    out["picked"] = yield from address("")
     win.act_reopen.trigger()
-    yield 300
-    out["reopened"] = win.current_view().pending_url or win.current_view().url().toString()
+    out["reopened"] = yield from address(out["picked"])
     out["left"] = len(win.closed_tabs)
     out["keys"] = win.act_reopen.shortcut().toString()
     # the same tabs in the ☰ menu's Bookmarks and history (1.1.30: under their name, the last five)
