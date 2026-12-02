@@ -264,7 +264,7 @@ DEFAULTS = {
     "default_engine": "Startpage",      # 1.1.19, the owner's choice (see the change below for older profiles)
     "engine_1119": False,               # the old default engine became Startpage once
     "search_suggestions": True,
-    "search_theme": False,              # 1.1.41: the default engines in KDE Breeze's colours (searchtheme.py)
+    "search_theme": False,              # 1.1.40: the default engines in KDE Breeze's colours (searchtheme.py)
     # protection
     "shield_level": "balanced",
     "site_levels": {},                  # host -> level
