@@ -41,7 +41,7 @@ PALETTES = {
     True: {
         "bg": "#1b1e20", "surface": "#232629", "raised": "#2a2e32", "text": "#eff0f1",
         "muted": "#a3adb5", "border": "#3e464c", "accent": "#3daee9", "hover": "#2c3e4c",
-        "visited": "#c4a7e7", "scheme": "dark", "focus": "#7f8c95",
+        "visited": "#c4a7e7", "scheme": "dark", "focus": "#3daee9",
     },
 }
 
@@ -90,6 +90,11 @@ ROLES = {
              "border-radius: 5px !important; " + FRAME),
     "button": ("background-color: $surface !important; color: $text !important; border-color: $border !important;",
                "border-radius: 5px !important; " + FRAME),
+    # each result as a sober KDE card (the owner's mock-up of 2026-12-02): its own space inside and
+    # between cards, nothing else of the page moves
+    "result": ("background-color: $surface !important;",
+               "border-radius: 8px !important; " + FRAME + " padding: 14px 18px !important;"
+               " margin: 0 0 12px 0 !important;"),
     "hover": ("background-color: $hover !important;", ""),
     "text": ("color: $text !important;", ""),
     "muted": ("color: $muted !important;", ""),
@@ -100,8 +105,13 @@ ROLES = {
     "link": ("color: $accent !important;", ""),
     "icon": ("fill: $muted !important; color: $muted !important;", ""),
 }
-ORDER = ("page", "clear", "bar", "field", "card", "menu", "button", "hover", "line", "text",
+ORDER = ("page", "clear", "bar", "field", "card", "result", "menu", "button", "hover", "line", "text",
          "muted", "url", "icon", "tab", "tab_on", "link")
+
+
+# dark: the dark mode's colours everywhere but these (the owner's mock-up): the results' cards,
+# their titles and the chosen tab
+DARK_TINTED = ("result", "link", "tab_on")
 
 
 def _rules(roles, scope, variables=None, colours=True):
@@ -116,9 +126,10 @@ def _rules(roles, scope, variables=None, colours=True):
             continue
         sel = " ".join(sel.split())
         colour, shape = ROLES[role]
-        decl = " ".join(d for d in ((colour if colours else ""), shape) if d)
+        tinted = colours or role in DARK_TINTED
+        decl = " ".join(d for d in ((colour if tinted else ""), shape) if d)
         if role == "link":
-            if not colours:
+            if not tinted:
                 continue
             # a link and what its title is written in (not the text under a title in the same link);
             # a visited one in its own colour
@@ -147,6 +158,7 @@ ENGINES = {
         "paths": ("/", "/do/search", "/sp/search", "/do/dsearch", "/sp/dsearch",
                   "/do/settings", "/sp/settings", "/settings"),
         "roles": {
+            "result": ".w-gl > .result, .w-gl > div > .result, .vo-bg .result, article.news-article",
             "page": "main#home, header#home-redesign-header, #root",
             "bar": "header, .page-header, .settings-nav, nav.mobile-nav",
             "field": ".search-form-container, select.form-select, button.dropdown-select, .dropdown-select",
@@ -163,7 +175,7 @@ ENGINES = {
             "url": ".wgl-display-url, .wgl-site-title, .wgl-display-url .link-text, .wgl-site-title .link-text",
             "tab_on": ".settings-nav .nav-item.active a, .vertical-link-container.active .header-nav-item-text,"
                       " .header-nav-item.active .header-nav-item-text, [aria-current='page'] .header-nav-item-text",
-            "link": "a.result-title, a.result-link, .anonymous-view-link-text, a.wiki-attr, .field-subtitle a,"
+            "link": "a.result-title, a.result-link, a.wiki-attr, .field-subtitle a,"
                     " a[data-testid='vid-link'], a.news-article-title-link",
         },
     },
@@ -194,6 +206,7 @@ ENGINES = {
             "--theme-col-bg-pill": "surface", "--col-new-blue-dark": "accent",
         },
         "roles": {
+            "result": "li[data-layout='organic'] > article, [data-testid='result'], li[data-layout='news'] article",
             "page": "#__next > main, main[data-testid='home-desktop'], #home-below-the-fold,"
                     " body#pg-settings, .site-wrapper, #react-layout, #web_content_wrapper",
             "bar": "#header_wrapper, [data-testid='header'], .header-wrap",
@@ -219,6 +232,7 @@ ENGINES = {
         "hosts": ("search.brave.com",),
         "paths": ("/", "/search", "/images", "/videos", "/news", "/settings"),
         "roles": {
+            "result": "#results > .snippet[data-type='web'], #results .snippet.standalone, #results > .snippet",
             "page": "#main, main, .layout-main, body > div",
             "bar": "header#site-header, header, div#nav-tabs, footer",
             "field": "form#searchform, select",
@@ -242,6 +256,7 @@ ENGINES = {
         "hosts": ("qwant.com", "www.qwant.com"),
         "paths": ("/", "/search", "/images", "/videos", "/news", "/settings"),
         "roles": {
+            "result": "[data-testid='webResult'], [data-testid='newsResult']",
             # its page wrappers have only build names (December 2026); a name gone does nothing
             "page": "main#main-content, main#main-content > section, main, .uc0Fb, ._12tmI, .FKS1j",
             "bar": "header, [data-testid='header']",
@@ -263,6 +278,7 @@ ENGINES = {
         "hosts": ("ecosia.org", "www.ecosia.org"),
         "paths": ("/", "/search", "/images", "/videos", "/news", "/settings"),
         "roles": {
+            "result": "[data-test-id='mainline-result-web'], .mainline__result-wrapper",
             "page": "#__nuxt, #__layout, main, .layout, .layout__content",
             "bar": "header, .main-header, .search-navigation, .navigation",
             "field": "form[role='search'], select",
@@ -282,6 +298,7 @@ ENGINES = {
         "hosts": ("mojeek.com", "www.mojeek.com"),
         "paths": ("/", "/search", "/images", "/news", "/preferences"),
         "roles": {
+            "result": "ul.results-standard > li",
             "page": ".container, main, #page, .wrapper",
             "bar": ".header, header, .search-header, footer, .footer",
             "field": "form[name='sf1'] input[name='q'], form[role='search'] input[name='q'], select",
@@ -302,6 +319,7 @@ ENGINES = {
                   "google.co.uk", "www.google.co.uk", "google.es", "www.google.es"),
         "paths": ("/", "/search", "/webhp", "/preferences", "/imghp"),
         "roles": {
+            "result": "#rso > .MjjYud > div > .g, #rso .MjjYud:has(> div > .g), #rso > .g",
             "page": "#main, #rcnt, #cnt, .L3eUgb, #center_col, #search, #botstuff, #appbar, #fbar, .sfbg,"
                     " #searchform .sfbg, c-wiz",
             "bar": "#searchform, .minidiv .sfbg, #top_nav, #hdtb, .Ehjrsb, #sfooter, #fbar",
@@ -324,6 +342,7 @@ ENGINES = {
         "paths": ("/", "/search", "/images/search", "/videos/search", "/news/search",
                   "/account/general"),
         "roles": {
+            "result": "#b_results > li.b_algo, #b_results > li.b_ans:not(.b_top)",
             "page": "#b_content, #b_results, .b_respl, #vm_c, #mmComponent_images_1, .dg_b, .me_content,"
                     " #algocore, .news-main, #main",
             "bar": "header#b_header, #b_header, #rfPane, .b_scopebar, #b_scopeBar, footer#b_footer, #b_footer",
@@ -348,6 +367,7 @@ ENGINES = {
         "paths": ("/", "/w/index.php", "/wiki/Special:Search", "/wiki/Speciale:Ricerca",
                   "/wiki/Spezial:Suche", "/wiki/Sp%C3%A9cial:Recherche", "/wiki/Especial:Buscar"),
         "roles": {
+            "result": ".mw-search-result",
             "page": ".mw-page-container, .mw-body, .vector-body, body#www-wikipedia-org, .central-featured,"
                     " .mw-page-container-inner, #content",
             "bar": ".vector-header-container, .mw-header, .vector-sticky-header, .mw-footer-container,"
@@ -373,6 +393,7 @@ ENGINES = {
         # a single-page app: only its search results, never a video's page
         "scope": "ytd-search",
         "roles": {
+            "result": "ytd-video-renderer, ytd-channel-renderer, ytd-playlist-renderer",
             "self": "background-color: $bg !important;",
             "page": "#container, #contents, ytd-section-list-renderer, ytd-two-column-search-results-renderer,"
                     " ytd-item-section-renderer",
