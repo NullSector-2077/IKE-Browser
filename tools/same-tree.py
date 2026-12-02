@@ -10,7 +10,8 @@ printed (its id), and the workflow on main takes its results instead of running 
 
 Anything else prints nothing, and the workflow runs everything as before: a push of more than one
 merge, a merge whose files differ from the head's (main moved, or the pull request did not hold
-it), a head with no passed run, a gate that was skipped (a draft round only) or failed, any error
+it), a head with no passed run, a gate that was skipped (a draft round only) or failed, a run of
+only AUTOMAT's tests (a pull request of AUTOMAT's own files: not the browser's whole suite), any error
 of the API. Never an error itself: a doubt is a whole round, never a skipped one.
 
 Usage: same-tree.py --repo OWNER/NAME --sha SHA --before SHA --workflow tests.yml --gate tests
@@ -62,9 +63,21 @@ def tested_run(repo, sha, before, workflow, gate, api=gh_api, now=None):
             continue                         # GitHub's machines and Arch's packages may have moved since
         jobs = (api("repos/%s/actions/runs/%s/jobs?filter=latest&per_page=100" % (repo, run.get("id")))
                 or {}).get("jobs") or []
-        if any(j.get("name") == gate and j.get("conclusion") == "success" for j in jobs):
-            return str(run["id"])
+        if not any(j.get("name") == gate and j.get("conclusion") == "success" for j in jobs):
+            continue
+        # a whole round only: a pull request of AUTOMAT's own files ran AUTOMAT's tests, not the browser's suite
+        # (.github/actions/automat-scope; 2026-12-02: main took such a run and had no results of the suite)
+        if any(j.get("name") in PARTIAL and j.get("conclusion") == "success" for j in jobs) or \
+                any(j.get("name") in PLANS and j.get("conclusion") == "skipped" for j in jobs):
+            continue
+        return str(run["id"])
     return ""
+
+
+# a job that ran only for a pull request of AUTOMAT's own files, and the plans skipped then: such a run is no whole
+# round, and a push to main runs everything again
+PARTIAL = ("tests automat",)
+PLANS = ("tests plan", "Arch Linux plan")
 
 
 def main(argv=None):
