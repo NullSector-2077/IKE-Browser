@@ -993,7 +993,7 @@
 "Holidays of my country": "私の国の祝日",
 "The country's public holidays, civil and religious, from the system's language and region, where I.K.E. knows them.": "システムの言語と地域に基づく、その国の市民的・宗教的な祝日(I.K.E.が対応している国のみ)。",
 "Search engines in KDE Breeze colours": "検索エンジンを KDE Breeze の色で表示",
-"Pages, results, images, videos, news and settings of the ten default search engines, light or dark like the page. Only the colours change.": "既定の 10 個の検索エンジンのページ、結果、画像、動画、ニュース、設定を、ページと同じ明るさまたは暗さで表示します。変わるのは色だけです。",
+"The ten default search engines as clean KDE pages, light or dark like the page: KDE's shapes, results in cards, the engine's name instead of its logo, no pop-ups or self-promotion. The results stay as they are.": "既定の検索エンジン10個を、ページに合わせたライト/ダークのすっきりしたKDE風ページにします。KDEの形、カード表示の結果、ロゴの代わりにエンジン名、ポップアップや自己宣伝なし。検索結果自体は変わりません。",
 "Pages open with a secure connection whenever the site offers one.": "サイトが対応していれば、常に安全な接続でページを開きます。",
 "Other sites inside a page cannot follow you from site to site with cookies.": "ページ内の他のサイトは、Cookie を使ってサイトをまたいであなたを追跡できません。",
 "Links lose the parts that only serve to follow you.": "リンクから、追跡のためだけの部分を取り除きます。",

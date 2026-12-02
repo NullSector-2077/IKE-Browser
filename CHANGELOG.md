@@ -1,9 +1,11 @@
 # Changelog
 
-## Unreleased — I.K.E. Translation Engine (experimental branch)
+## 1.1.41
+
+### The I.K.E. Translation Engine: pages translated on your computer
 
 - **Translate on your computer.** CTranslate2 translates pages in place and
-  opens selected text in a popup. The page address and text stay on your
+  opens selected text in a popup. The page address and text never leave your
   computer, and you can restore the original page.
 - The fixed Translate button pulses three times when a page in another
   language can be translated, then stays tinted. The panel shows the
@@ -11,10 +13,40 @@
   always translate a language or a site, or exclude a site. Private windows
   keep their own choices. Translation settings show installed models, the
   space they use, exclusions and credits.
+- **No Intel MKL**: the engine is CTranslate2 4.9.1 built by I.K.E. with oneDNN
+  (free licences: MIT, Apache-2.0), from SSE4.1: it runs on a 10-15 year old
+  processor without AVX2 and on a new one, which gets AVX2 or AVX-512 by
+  itself. Twenty-two OPUS-MT models (University of Helsinki, Apache-2.0):
+  eleven languages to and from English, German and Spanish straight to
+  Italian, the others through English.
+- **Downloaded only when needed, and checked**: the engine (11 MB) and each
+  model (21 MB, 79 MB for German and Spanish to Italian) are downloaded the
+  first time a translation needs them, from this release's own files, and
+  each is checked against the SHA-256 the signed update carries
+  (`ike/resources/translate-catalog.json`). The engine runs in its own
+  sandbox, without network.
 - Removed Google Translate, Yandex Translate and custom addresses for page
   translation, and DeepL, Google Translate and Lingva for selected text.
-- Publication of the downloadable engine and models is pending Step F2.
-  This branch includes the code, tests and licences.
+
+### The search theme: no more jerks, cleaner light pages
+
+- **The jerks, especially in dark mode** (the owner): a few of the theme's rules
+  made the engine restyle the whole page at every change of a class: one that
+  hid a logo inside a box found by part of its class name, `:has()` rules with
+  a descendant, a round-corner rule for wrappers. On DuckDuckGo's images a
+  change cost 20-70 ms with the theme on and 0.03 ms off; the Dark Engine
+  changes classes all the time. Now every rule is about the element itself:
+  the same 0.03 ms as without the theme (DuckDuckGo, YouTube, Startpage, light
+  and dark), and a test refuses such rules (tests/test_searchtheme.py).
+- **Light pages**: darker text (#1b1e20), secondary text and links (#454e57,
+  #17608f); the browser's own controls (drop-down lists, check boxes) keep their
+  look, no black frames; Startpage's text drop-downs ("All regions", "Any
+  time") are left as text; no frame round the sites' icons.
+- **Cleaner**: Startpage's product ads, DuckDuckGo's ads, Google's, Bing's,
+  Qwant's and Ecosia's sponsored results, Bing's photo, its dark overlays and
+  feedback buttons are hidden.
+- The switch moves to Settings > Appearance (the owner), with a description of
+  what it does now.
 
 ## 1.1.40
 
