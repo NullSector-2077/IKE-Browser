@@ -76,7 +76,7 @@ translation that needs them, from the GitHub release of the I.K.E. version
 that first named them (1.1.41: `v1.1.41`), and checks each file against the sha256 that
 `ike/resources/translate-catalog.json` carries in the signed update. As I.K.E.
 publishes these files itself, it passes on their licences: the texts are in
-`licenses/` (installed with the package) and on the release, and every model
+`licenses/` (installed with the package), and every model on the release
 carries its own `LICENSE` and upstream `README.md`.
 
 | Component | Where | Licence | Licence file | Obligations, and how they are met |

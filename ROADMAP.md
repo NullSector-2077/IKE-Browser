@@ -414,6 +414,12 @@ are agreed with the project owner; do not reopen them without asking.
   6. **The built package's behaviour before signing: not done, the owner's decision of 2026-12-02.** The traffic
      light (point 1) already reads the code's changes for a new host, a new download, a protection removed or
      signing code touched.
+- **The Translation Engine's updates** (1.1.41): the runtime (CTranslate2 4.9.1 without Intel MKL, oneDNN 3.1.1,
+  SentencePiece 0.2.3, pinned in `tools/build-translate-runtime.sh`) and the OPUS-MT models (pinned revisions in
+  `tools/translate-models.py`) have no automatic candidate yet: AUTOMAT's daily check does not know them
+  (`tools/inventory.py` records them as kind "translation-runtime"). A new version is a change of those two
+  recipes, a build of `translate-engine.yml`, its catalog in `ike/resources/translate-catalog.json`, and the
+  next signed version carries the new files. To do: a candidate for them, or a person who checks them.
 - **The evolution programme after 1.1.36** (the owner's brief of 2026-11-30:
   compare I.K.E. with the other browsers and close the real gaps):
   docs/review/evolution-1.1.37/ (`REPORT.md` the record, `PROGRESS.md` where
