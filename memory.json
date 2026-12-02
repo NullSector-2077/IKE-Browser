@@ -255,6 +255,47 @@
     "task": "rust"
    }
   ],
+  "automation/update/drill-python@498d525fa9af7cda": [
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "merged into main",
+    "files": [
+     "ike/passwords.py"
+    ],
+    "model": "gemini-4-hydrogen",
+    "outcome": "merged",
+    "provider": "Antigravity",
+    "sig": "498d525fa9af7cda",
+    "summary": "_(Una riserva (Antigravity / gemini-4-hydrogen) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "its tests failed after it (error 498d525fa9af7cda)",
+    "files": [
+     "ike/passwords.py"
+    ],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "tests-failed",
+    "provider": "Groq",
+    "sig": "498d525fa9af7cda",
+    "summary": "_(Una riserva (Groq / qwen/qwen3.8-27b) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "solved",
+    "files": [
+     "ike/passwords.py"
+    ],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "published",
+    "provider": "OpenRouter",
+    "sig": "498d525fa9af7cda",
+    "summary": "_(Una riserva (OpenRouter / nvidia/nemotron-3-ultra-550b-a55b:free) ha preparato una correzione.)_"
+   }
+  ],
   "automation/update/drill-python@984af0e809b2c7c2": [
    {
     "attempt": 0,
@@ -1349,10 +1390,10 @@
    "since": "2026-12-02"
   },
   "automation/update/drill-python": {
-   "at": "2026-12-02T03:04:46Z",
+   "at": "2026-12-02T04:12:53Z",
    "date": "2026-12-02",
-   "n": 7,
-   "sig": "984af0e809b2c7c2",
+   "n": 1,
+   "sig": "498d525fa9af7cda",
    "since": "2026-12-02"
   },
   "automation/update/drill-qt": {
