@@ -1,5 +1,27 @@
 # Changelog
 
+## Next (branch `experimental/search-theme-fixes`)
+
+### The search theme: no more jerks, cleaner light pages
+
+- **The jerks, especially in dark mode** (the owner): a few of the theme's rules
+  made the engine restyle the whole page at every change of a class: one that
+  hid a logo inside a box found by part of its class name, `:has()` rules with
+  a descendant, a round-corner rule for wrappers. On DuckDuckGo's images a
+  change cost 20-70 ms with the theme on and 0.03 ms off; the Dark Engine
+  changes classes all the time. Now every rule is about the element itself:
+  the same 0.03 ms as without the theme (DuckDuckGo, YouTube, Startpage, light
+  and dark), and a test refuses such rules (tests/test_searchtheme.py).
+- **Light pages**: darker text (#1b1e20), secondary text and links (#454e57,
+  #17608f); the browser's own controls (drop-down lists, check boxes) keep their
+  look, no black frames; Startpage's text drop-downs ("All regions", "Any
+  time") are left as text; no frame round the sites' icons.
+- **Cleaner**: Startpage's product ads, DuckDuckGo's ads, Google's, Bing's,
+  Qwant's and Ecosia's sponsored results, Bing's photo, its dark overlays and
+  feedback buttons are hidden.
+- The switch moves to Settings > Appearance (the owner), with a description of
+  what it does now.
+
 ## 1.1.40
 
 - **Cover Your Tracks says "randomized fingerprint" again at Kontrol and
