@@ -1,105 +1,5 @@
 {
  "days": {
-  "2026-11-24": {
-   "answered": 11,
-   "no_provider": 1,
-   "providers": {
-    "Antigravity": {
-     "by": {
-      "automation/autofix-main": {
-       "requests": 30,
-       "tokens": 0
-      }
-     },
-     "classes": {
-      "2": {
-       "requests": 30,
-       "tokens": 0
-      }
-     },
-     "observed": {},
-     "requests": 30,
-     "spent": "",
-     "tokens": 0
-    },
-    "Groq": {
-     "by": {
-      "automation/update/crates": {
-       "requests": 3,
-       "tokens": 19721
-      },
-      "automation/update/darkreader": {
-       "requests": 3,
-       "tokens": 18708
-      },
-      "automation/update/drill-qt": {
-       "requests": 8,
-       "tokens": 36256
-      },
-      "automation/update/lists-2026-11-22": {
-       "requests": 4,
-       "tokens": 22266
-      }
-     },
-     "classes": {
-      "2": {
-       "requests": 2,
-       "tokens": 11134
-      }
-     },
-     "observed": {
-      "requests": {
-       "at": 1795548957,
-       "limit": 1000,
-       "mark": 18,
-       "remaining": 999,
-       "reset": 87,
-       "window": "day"
-      },
-      "tokens": {
-       "at": 1795548957,
-       "limit": 8000,
-       "mark": 96951,
-       "remaining": 3203,
-       "reset": 36,
-       "window": "minute"
-      }
-     },
-     "requests": 18,
-     "spent": "",
-     "tokens": 96951
-    },
-    "OpenRouter": {
-     "account": "free",
-     "by": {},
-     "classes": {},
-     "observed": {
-      "requests": {
-       "limit": 50,
-       "mark": 0,
-       "window": "day"
-      }
-     },
-     "requests": 0,
-     "spent": "",
-     "tokens": 0
-    },
-    "Z.AI": {
-     "by": {
-      "automation/update/lists-2026-11-22": {
-       "requests": 1,
-       "tokens": 23158
-      }
-     },
-     "classes": {},
-     "observed": {},
-     "requests": 1,
-     "spent": "429: the quota of the day (it says so)",
-     "tokens": 23158
-    }
-   },
-   "runs": 12
-  },
   "2026-11-25": {
    "answered": 10,
    "answered_for": {
@@ -690,6 +590,10 @@
    "providers": {
     "Antigravity": {
      "by": {
+      "automation/bench/python-p1": {
+       "requests": 5,
+       "tokens": 385570
+      },
       "automation/bench/python-p3": {
        "requests": 6,
        "tokens": 145286
@@ -709,8 +613,8 @@
        "tokens": 761840
       },
       "4": {
-       "requests": 15,
-       "tokens": 570827
+       "requests": 20,
+       "tokens": 956397
       }
      },
      "observed": {
@@ -718,13 +622,13 @@
        "at": 1796167008,
        "learned": true,
        "limit": 80,
-       "mark": 25,
+       "mark": 30,
        "window": "day"
       }
      },
-     "requests": 25,
+     "requests": 30,
      "spent": "",
-     "tokens": 1332667
+     "tokens": 1718237
     },
     "Groq": {
      "by": {
@@ -872,6 +776,93 @@
     }
    },
    "runs": 3
+  },
+  "2026-12-02": {
+   "answered": 0,
+   "no_provider": 0,
+   "providers": {
+    "Groq": {
+     "by": {
+      "automation/bench/python-p1": {
+       "requests": 3,
+       "tokens": 14273
+      }
+     },
+     "classes": {
+      "4": {
+       "requests": 3,
+       "tokens": 14273
+      }
+     },
+     "observed": {
+      "requests": {
+       "at": 1796174176,
+       "limit": 1000,
+       "mark": 3,
+       "model": "openai/gpt-oss-20b",
+       "remaining": 999,
+       "reset": 87,
+       "window": "day"
+      },
+      "tokens": {
+       "at": 1796174176,
+       "limit": 8000,
+       "mark": 14273,
+       "model": "openai/gpt-oss-20b",
+       "remaining": 3216,
+       "reset": 36,
+       "window": "minute"
+      }
+     },
+     "requests": 3,
+     "spent": "",
+     "tokens": 14273
+    },
+    "OpenRouter": {
+     "account": "free",
+     "by": {
+      "automation/bench/python-p1": {
+       "requests": 11,
+       "tokens": 206899
+      }
+     },
+     "classes": {
+      "4": {
+       "requests": 11,
+       "tokens": 206899
+      }
+     },
+     "observed": {
+      "requests": {
+       "limit": 50,
+       "mark": 11,
+       "window": "day"
+      }
+     },
+     "requests": 11,
+     "spent": "",
+     "tokens": 206899
+    },
+    "Z.AI": {
+     "by": {
+      "automation/bench/python-p1": {
+       "requests": 7,
+       "tokens": 96217
+      }
+     },
+     "classes": {
+      "4": {
+       "requests": 7,
+       "tokens": 96217
+      }
+     },
+     "observed": {},
+     "requests": 7,
+     "spent": "",
+     "tokens": 96217
+    }
+   },
+   "runs": 0
   }
  },
  "schema": 1
