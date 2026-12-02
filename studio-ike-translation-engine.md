@@ -512,6 +512,43 @@ Da misurare (Fase 0).
 l'allocatore e i buffer di MKL/OpenMP restano. Solo la **fine del processo** restituisce
 tutta la memoria. Riavvio misurato a caldo: ≈ 0,13 s (import + caricamento).
 
+### 7.5 Riconoscimento automatico dell'hardware
+
+**Un solo pacchetto per tutti i processori.** CTranslate2 compilato con `ENABLE_CPU_DISPATCH=ON`
+contiene i propri calcoli in più versioni (generica, AVX, AVX2, AVX-512) e sceglie all'avvio
+quella del processore, tramite la libreria `cpu_features` di Google [UPSTREAM, `CMakeLists.txt`,
+`.gitmodules`]. oneDNN fa lo stesso per le moltiplicazioni di matrici: riconosce il processore e
+genera il codice adatto (SSE4.1, AVX, AVX2, AVX-512, VNNI). Le variabili usate nel §7.1
+(`CT2_FORCE_CPU_ISA`, `ONEDNN_MAX_CPU_ISA`) servono **solo a simulare** un PC vecchio: in uso
+normale non si impostano.
+
+Registro del motore con `CT2_VERBOSE=1` [MISURA-C]:
+
+```
+CPU: GenuineIntel (SSE4.1=true, AVX=true, AVX2=true, AVX512=true)
+ - Selected ISA: AVX2
+ - GEMM_S8 backend: MKL (packed: true, u8s8 preferred: true)     # wheel ufficiale su Intel
+ - GEMM_S8 backend: DNNL (packed: false, u8s8 preferred: true)   # con CT2_USE_MKL=0 (= build senza MKL)
+```
+
+La build senza MKL del §6.1 tiene il dispatch acceso: niente da perdere in compatibilità.
+
+**Unico limite fisso: SSE4.1.** Il resto della libreria è compilato con `-msse4.1`, e oneDNN usa
+SSE4.1 come livello minimo dei suoi calcoli veloci [DA VERIFICARE se sotto ricade su un percorso
+di riferimento molto lento]. Un processore senza SSE4.1 si riconosce da `/proc/cpuinfo` prima di
+avviare il motore (§5).
+
+**Profilo automatico di I.K.E.** (scelto dal coordinatore, nessuna impostazione per l'utente):
+
+| Dato letto | Da dove | Cosa decide |
+|---|---|---|
+| `sse4_1`, `avx`, `avx2`, `avx512*` | `/proc/cpuinfo` | Motore disponibile sì/no; testo del pannello |
+| Core fisici | `/sys/devices/system/cpu/*/topology` | `intra_threads` (1 se ≤ 2 core, 2 se ≤ 6, al massimo 4 [DA VERIFICARE la scala su CPU vere]) |
+| Mini-prova di 0,2 s al primo avvio del motore (10 frasi fisse), salvata in cache e ripetuta se cambia il processore o la versione del motore | il worker stesso | Livello proposto: "Rapido" (tiny) sui PC lenti; "Qualità" (base) proposta, mai scaricata da sola, sui PC veloci; dimensione del primo lotto |
+| Risparmio batteria di I.K.E. | stato esistente | Timeout 15 s, `intra_threads` 1 |
+
+Il profilo sceglie solo **quanto** lavorare, mai **se** proteggere: nessuna protezione dipende dall'hardware.
+
 ---
 
 ## 8. Gestione automatica del ciclo di vita del motore
