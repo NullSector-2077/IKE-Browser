@@ -82,7 +82,7 @@
     } catch (e) { return null; }
   }
   function same(a, b) { return a.getFullYear() == b.getFullYear() && a.getMonth() == b.getMonth() && a.getDate() == b.getDate(); }
-  // 1.1.40: the public holiday of the user's country on this day (D.nat.days: [rule, name]), or ""
+  // 1.1.41: the public holiday of the user's country on this day (D.nat.days: [rule, name]), or ""
   function nationalOn(d, days) {
     var y = d.getFullYear(), m = d.getMonth() + 1, n = d.getDate(), wd = d.getDay() || 7;
     for (var i = 0; i < (days || []).length; i++) {
@@ -214,7 +214,7 @@
     // 1.1.30: I.K.E.'s own thoughts (the owner: "it must seem that I.K.E. really thinks") and tips
     ["thought", function (c) { return 3; }, numbered("thought", 80)],
     ["tip", function (c) { return 1; }, numbered("tip", 20)],
-    // 1.1.40 (the owner): famous sentences of philosophy and of history
+    // 1.1.41 (the owner): famous sentences of philosophy and of history
     ["quote", function (c) { return 2; }, numbered("quote", 30)]
   ];
   function groupKeys(g) { return g[2].map(function (m) { return m[0]; }); }

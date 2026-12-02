@@ -1,4 +1,4 @@
-"""I.K.E. Search Theme (1.1.40): the ten default search engines in KDE Breeze's
+"""I.K.E. Search Theme (1.1.41): the ten default search engines in KDE Breeze's
 colours, light or dark as the page is in I.K.E. (the dark mode for pages and its
 per-site choices), one switch in Settings > Search, off by default.
 
