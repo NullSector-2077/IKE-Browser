@@ -28,7 +28,7 @@ RESULTS = """<!doctype html><html><head><title>%s</title>
 <style>body { background: #ffffff; color: #112233; margin: 0; font: 14px sans-serif }
 header { background: #ffffff; border-bottom: 1px solid #dddddd; height: 40px }
 .result-title { color: #0000ee } .description { color: #333333 }</style></head>
-<body><header id="h"><div class="home-btn-logo"><button id="logo" title="Startpage home page"><svg width="90" height="20"></svg></button></div>
+<body><header id="h"><div class="home-btn-logo"><button id="logo" role="link" title="Startpage home page"><svg width="90" height="20"></svg></button></div>
 <div class="search-form-container" id="field" style="border-radius: 20px"><input id="q" name="q" value="kde"></div>
 <div class="go-ad-free-button-wrapper" id="promo"><button>Go Ad-Free</button></div>
 <button id="pill" style="border-radius: 20px">More</button><button id="sw" role="switch" style="border-radius: 20px">on</button></header>

@@ -61,10 +61,9 @@ html:root :is(input, textarea)::placeholder { color: $muted !important; }
 # KDE's shapes for what every engine has (both palettes): buttons, chips, tabs and
 # options 5 px, fields 6 px, menus and dialogs 5 px; switches, radio buttons and
 # pictures (avatars) keep their round shape, as in KDE.
-NOT_ROUND = (":not([role='switch'], [role='radio'], [role='checkbox'], [aria-checked], input[type='radio'],"
-             " input[type='checkbox'], [class*='switch' i], [class*='toggle' i], [class*='avatar' i],"
-             " [class*='radio' i], [class*='spinner' i], [class*='loader' i], [role='progressbar'], progress, img, svg,"
-             " video, picture, canvas, iframe)")
+NOT_ROUND = (":not([role='switch'], input[type='radio'], input[type='checkbox'], [class*='switch' i],"
+             " [class*='avatar' i], [class*='spinner' i], [class*='loader' i], [role='progressbar'], progress, img,"
+             " svg, video, picture, canvas, iframe)")
 COMMON_SHAPES = (
     # one shape for everything that is still round (KDE has no pills): first, below every other rule
     "%(s)s :where(*" + NOT_ROUND + ") { border-radius: 5px !important; }\n"
@@ -134,7 +133,7 @@ def _rules(roles, scope, variables=None, colours=True, name=""):
         out.append("%s { %s }" % (scope, roles["self"]))
     if name and (roles.get("logo") or roles.get("logo_home")):
         # the engine's logo gives way to its name, in KDE's way (the owner's mock-up of 2026-12-02)
-        for key, size in (("logo", 22), ("logo_home", 36)):
+        for key, size in (("logo", 22), ("logo_home", 30)):
             if roles.get(key):
                 sel = " ".join(roles[key].split())
                 out.append("%s :where(%s) > * { display: none !important; }" % (scope, sel))
@@ -183,8 +182,9 @@ ENGINES = {
         "paths": ("/", "/do/search", "/sp/search", "/do/dsearch", "/sp/dsearch",
                   "/do/settings", "/sp/settings", "/settings"),
         "roles": {
-            "logo": ".home-btn-logo button, .page-header-logo a",
-            "logo_home": ".home-redesign-logo button",
+            # the logo's button in every language (its title is translated)
+            "logo": ".home-btn-logo button[role='link'], .page-header-logo button[role='link']",
+            "logo_home": ".home-redesign-logo button[role='link']",
             "promo": ".go-ad-free-button-wrapper, .ad-free-promo-card, .home-redesign-install-promo, .holiday-deal-card,"
                      " .feedback-widget",
             "result": ".w-gl > .result, .w-gl > div > .result, .vo-bg .result, article.news-article",
@@ -264,7 +264,8 @@ ENGINES = {
         "hosts": ("search.brave.com",),
         "paths": ("/", "/search", "/images", "/videos", "/news", "/settings"),
         "roles": {
-            # the results' bar has room for the lion only: it stays
+            # the results' bar has room for the lion only: it stays; the settings' bar has room for the name
+            "logo": "a#nav-logo",
             "logo_home": "a.ntp-logo",
             "promo": ".download-cta",
             "result": "#mixed-main > .snippet[data-type='web'], #mixed-main > .snippet[data-type='news']",
