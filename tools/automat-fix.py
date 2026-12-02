@@ -185,6 +185,19 @@ def judge(workdir, patch, root=ROOT, status=None):
     return "solved", "", files
 
 
+REFUSED_HEADING = "## Why earlier fixes were refused"
+
+
+def refusal(answers):
+    """The reasons the merge or the reviewer gave for the branch's last fix, when this round answers them ("")."""
+    for f in sorted(Path(answers).glob("bench-*/failure-core.md")):
+        text = f.read_text("utf-8", "replace")
+        if REFUSED_HEADING in text:
+            part = text.split(REFUSED_HEADING, 1)[1]
+            return " ".join(ln[2:].strip() for ln in part.splitlines() if ln.startswith("- "))[:400]
+    return ""
+
+
 def choose(verdicts, names):
     """The first provider (in the order asked) whose answer passed, else the first whose answer took one error away
     and added none (progress: the next round takes the rest), else the first that passed the quick checks of a
@@ -297,6 +310,13 @@ def main(argv=None):
         now = a.now or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
         print(json.dumps(resume(runs, waiting, tips, now)))
         return 0
+    refused = refusal(a.answers)
+    if refused:
+        # the branch's last fix was refused at the merge (the plan's "Why earlier fixes were refused"): its record
+        # ends with that reason, and keeps its patch for this round to start from (tools/automat-memory.py)
+        _bench(root)._run([sys.executable, "-I", str(Path(root) / "tools" / "automat-memory.py"), "note",
+                           "--memory", str(a.memory), "--component", a.component, "--outcome", "merge-refused",
+                           "--detail", refused], Path(a.memory).parent)
     out = _bench(root).record_round(a.memory, a.quota, "", a.answers, a.verdicts, names, root,
                                     component_=a.component)
     Path(a.out).write_text(json.dumps(out, indent=1) + "\n", "utf-8")

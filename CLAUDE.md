@@ -63,7 +63,11 @@ decisions, status) and CHANGELOG.md.
   `no-regression`), the static guard accepts it (`tools/fix-guard.py`: only
   statements added, nothing removed or weakened, nothing new that reaches
   out) and two independent AI reviewers of other free providers than the
-  author's approved that commit (`tools/ai-review.py`). Tier B (workflows,
+  author's approved that commit (`tools/ai-review.py`). Since 2026-12-02
+  (the owner) a fix of AUTOMAT's simple chain may change lines of protected
+  code too, under `tools/automat-rules.py` and the danger checks
+  (`tools/fix-guard.py danger_problems`: nothing new that reaches out, no new
+  host, no weak randomness, protection tables only grow), with one reviewer. Tier B (workflows,
   tests, tools, the sandbox and start, the signing and update channel, the
   package, what comes from others, YouTube's ad blocking) is never changed
   by an AI. Nothing waits for a person and nothing is closed or given up:
