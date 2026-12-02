@@ -168,6 +168,7 @@ Agents other than Claude do not start this step.
 - 2026-12-02 (owner): no icon in the address bar; only the existing fixed Translate button.
 - 2026-12-02 (owner): Codex works only on this branch, never asks, resumes alone after usage limits.
 - 2026-12-02 (owner): Step E is done by Codex too; Step F stays reserved for Claude.
+- 2026-12-02 (owner): the Translate panel will be redesigned later around the local engine (today it is built around Google, Yandex and Lingva). That redesign is decided with the owner afterwards and is **not** part of Step E: in Step E only add what E3/E4 describe, do not restructure the panel.
 - 2026-12-02 (Claude's review): byte pieces such as `<0x3C>` are turned back into characters by `_byte_pieces()` at the end of `CT2Backend.translate()` (only for translated runs, never for runs kept as the original); test `test_byte_pieces_become_characters`. Keep it.
 
 - 2026-12-02: Keep the bundled catalog empty until verified release assets are available. Choose the requested tier and newest revision within a direct route before considering an English pivot.
