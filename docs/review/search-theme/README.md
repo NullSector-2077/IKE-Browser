@@ -21,11 +21,13 @@ mode for pages and its choice for one site (a site kept light stays light).
 
 ## How (ike/searchtheme.py, webview.py, app.py)
 
-- One style sheet per engine and palette, 2-5 KB, colours only: background,
-  text, border and fill colours, `color-scheme` and the keyboard's focus ring.
-  No size, space, position, display, visibility or order; no font, picture,
-  `url()` or `@import` (tests/test_searchtheme.py reads every property and
-  value). Each engine lists its selectors per role (page, bar, field, menu,
+- One style sheet per engine and palette, 2-6 KB: background, text, border and
+  fill colours, `color-scheme`, Breeze's shapes (the owner, after the first
+  previews: search fields 6 px corners, buttons and menus 5 px, cards 8 px, a
+  1 px frame drawn inside with an inset shadow, the accent frame on the focused
+  field; the bars square and flat) and the keyboard's focus ring. No size,
+  space, position, display, visibility or order; no font, picture, `url()` or
+  `@import` (tests/test_searchtheme.py reads every property and value). Each engine lists its selectors per role (page, bar, field, menu,
   card, button, line, text, muted, url, tab, selected tab, link) and, for
   DuckDuckGo, its own colour variables; a selector that finds nothing does
   nothing.
@@ -88,7 +90,20 @@ results page of 100 results, a sidebar and 60 image tiles under Startpage's
 name, the same page under another site's name; medians; the cloud machine, so
 absolute numbers are only for comparing the rows):
 
-MEASURES
+| Mode | Load of the engine's page | Load of another site's page | Processor per load | Memory (PSS, all processes) |
+|---|---|---|---|---|
+| light, theme off | 94.1 ms | 90.4 ms | 260 ms | 362.6 MB |
+| light, theme on | 102.6 ms | 87.0 ms | 270 ms | 364.1 MB |
+| dark (Dark Engine), theme off | 118.0 ms | 115.0 ms | 290 ms | 372.2 MB |
+| dark (Dark Engine), theme on | 123.8 ms | 111.3 ms | 300 ms | 373.6 MB |
+
+On the engine's page: about 6-9 ms more per load (the sheet given to a page of
+1,400 elements and its styles worked out once more), processor time within one
+step of the system's clock (10 ms), 1.5 MB more memory. On another site: no
+cost (its differences are noise in both directions: nothing runs there). At
+rest: the same in every mode (no timer or observer; the machine's own rest
+level, about 12 % of one core in this offscreen container, does not change).
+A dark page costs more with or without the theme: that is the Dark Engine.
 
 ## Tests
 

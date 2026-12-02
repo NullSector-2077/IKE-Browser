@@ -55,22 +55,29 @@ html:root :is(a, button, select, [role='button'], [role='tab']):focus-visible {
   outline: 2px solid $accent !important; outline-offset: 1px; }
 html:root :is(input, textarea)::placeholder { color: $muted !important; }
 """
+FOCUSED = "box-shadow: inset 0 0 0 1px $accent !important; border-color: $accent !important;"
 
 # What a role looks like; an engine lists its own selectors for each role.
 # Colours and borders only: no size, space, position, display or order.
+FRAME = "box-shadow: inset 0 0 0 1px $border !important;"     # Breeze's 1 px frame, drawn inside: no size change
 ROLES = {
     "page": "background-color: $bg !important; color: $text !important;",
     "clear": "background-color: transparent !important;",
-    "bar": "background-color: $surface !important; color: $text !important; border-color: $border !important;",
-    "field": "background-color: $raised !important; color: $text !important; border-color: $border !important;",
-    "card": "background-color: $surface !important; color: $text !important; border-color: $border !important;",
-    "menu": "background-color: $raised !important; color: $text !important; border-color: $border !important;",
-    "button": "background-color: $surface !important; color: $text !important; border-color: $border !important;",
+    "bar": "background-color: $surface !important; color: $text !important; border-color: $border !important;"
+           " border-radius: 0 !important; box-shadow: none !important;",
+    "field": "background-color: $raised !important; color: $text !important; border-color: $border !important;"
+             " border-radius: 6px !important; " + FRAME,
+    "card": "background-color: $surface !important; color: $text !important; border-color: $border !important;"
+            " border-radius: 8px !important; " + FRAME,
+    "menu": "background-color: $raised !important; color: $text !important; border-color: $border !important;"
+            " border-radius: 5px !important; " + FRAME,
+    "button": "background-color: $surface !important; color: $text !important; border-color: $border !important;"
+              " border-radius: 5px !important; " + FRAME,
     "hover": "background-color: $hover !important;",
     "text": "color: $text !important;",
     "muted": "color: $muted !important;",
     "line": "border-color: $border !important;",
-    "tab": "color: $muted !important;",
+    "tab": "color: $muted !important; border-radius: 5px !important;",
     "tab_on": "color: $accent !important; border-color: $accent !important;",
     "url": "color: $muted !important;",
     "link": "color: $accent !important;",
@@ -97,6 +104,9 @@ def _rules(roles, scope, variables=None):
             for state, decl in (("", ROLES["link"]), (":visited", "color: $visited !important;")):
                 a = "%s :where(%s)%s" % (scope, sel, state)
                 out.append("%s, %s :where(h2, h3, h2 span, h3 span), %s > span { %s }" % (a, a, a, decl))
+        elif role == "field":
+            out.append("%s :where(%s) { %s }" % (scope, sel, ROLES[role]))
+            out.append("%s :where(%s):focus-within { %s }" % (scope, sel, FOCUSED))
         elif role == "hover":
             out.append("%s :where(%s):hover { %s }" % (scope, sel, ROLES[role]))
         else:
@@ -164,7 +174,8 @@ ENGINES = {
             "page": "#__next > main, main[data-testid='home-desktop'], #home-below-the-fold,"
                     " body#pg-settings, .site-wrapper, #react-layout, #web_content_wrapper",
             "bar": "#header_wrapper, [data-testid='header'], .header-wrap",
-            "field": "[data-testid='search-form-input-wrapper'], form#search_form, #search_form_input_homepage,"
+            "field": "[data-testid='search-form-input-wrapper'], body#pg-settings form#search_form,"
+                     " #search_form_input_homepage,"
                      " .search-wrap--home, [class*='search-toggle-box'][class*='__wrap'], select.frm__select,"
                      " .frm__select",
             "menu": "[role='menu'], nav[data-testid='sidemenu'], .nav-menu--slideout, [role='listbox'],"
@@ -187,7 +198,7 @@ ENGINES = {
         "roles": {
             "page": "#main, main, .layout-main, body > div",
             "bar": "header#site-header, header, div#nav-tabs, footer",
-            "field": "form#searchform, select, .select-wrapper",
+            "field": "form#searchform, select",
             "menu": "[role='menu'], [role='listbox'], .dropdown-menu, .popover, dialog",
             "card": "section#infobox, article, .infobox-card, .enrichment-card-item, .video-cluster-grid a,"
                     " .sidebar-lip, .card, .settings-card, .site-name-wrapper .favicon-wrapper",
@@ -201,7 +212,7 @@ ENGINES = {
             "tab": "ul#primary-tabs a, ul#primary-tabs button",
             "tab_on": "ul#primary-tabs [aria-current='page'], ul#primary-tabs .active, ul#primary-tabs .selected",
             "link": ".snippet a.title, a.svelte-14r20fy .title, .search-snippet-title, .t-interactive,"
-                    " a.heading-serpresult, .result-header",
+                    " a.heading-serpresult, .result-header, a.l1 .title",
         },
     },
     "Qwant": {
@@ -231,7 +242,7 @@ ENGINES = {
         "roles": {
             "page": "#__nuxt, #__layout, main, .layout, .layout__content",
             "bar": "header, .main-header, .search-navigation, .navigation",
-            "field": "form[role='search'], .search-form, .search-form__input-wrapper, .search-input, select",
+            "field": "form[role='search'], select",
             "menu": "[role='menu'], [role='listbox'], .dropdown__content, .modal__content, .main-nav__dropdown",
             "card": ".entity-card, .card, aside .sidebar-card, .settings-section, .settings-item",
             "button": ".button--secondary, .button--tertiary",
@@ -250,7 +261,7 @@ ENGINES = {
         "roles": {
             "page": ".container, main, #page, .wrapper",
             "bar": ".header, header, .search-header, footer, .footer",
-            "field": "form[name='sf1'], form[role='search'], .search-box, input.search, select",
+            "field": "form[name='sf1'] input[name='q'], form[role='search'] input[name='q'], select",
             "menu": "[role='menu'], .dropdown-menu, .menu, .nav-drop",
             "card": ".info-box, .box, .preferences .tab-content, .sidebar .card, .homepage-info .tile, .tile",
             "button": "button.btn-secondary, .btn-default, .tab",
@@ -271,7 +282,7 @@ ENGINES = {
             "page": "#main, #rcnt, #cnt, .L3eUgb, #center_col, #search, #botstuff, #appbar, #fbar, .sfbg,"
                     " #searchform .sfbg, c-wiz",
             "bar": "#searchform, .minidiv .sfbg, #top_nav, #hdtb, .Ehjrsb, #sfooter, #fbar",
-            "field": ".RNNXgb, .A8SBwf .RNNXgb, form[role='search'] .RNNXgb, textarea[name='q']",
+            "field": ".RNNXgb",
             "menu": "[role='menu'], [role='listbox'], g-menu, .tF2Cxc g-menu, .aajZCb, .UUbT9, .erkvQe",
             "card": ".kp-wholepage, .kp-blk, .ULSxyf, .TzHB6b, .liYKde, .xpdopen .ifM9O, g-section-with-header",
             "button": ".FPdoLc input[type='submit'], .gNO89b, .RNmpXc, .lJ9FBc input",
@@ -318,8 +329,7 @@ ENGINES = {
                     " .mw-page-container-inner, #content",
             "bar": ".vector-header-container, .mw-header, .vector-sticky-header, .mw-footer-container,"
                    " .footer, .vector-page-toolbar",
-            "field": "#searchInput, .cdx-text-input__input, .search-input input, .oo-ui-inputWidget-input,"
-                     " .mw-search-profile-tabs, .cdx-search-input, select",
+            "field": "#searchInput, .cdx-text-input__input, .search-input input, .oo-ui-inputWidget-input, select",
             "menu": ".vector-menu-content, .vector-dropdown-content, .cdx-menu, .suggestions-results,"
                     " .oo-ui-menuSelectWidget, .vector-pinnable-element",
             "card": ".mw-search-profile-tabs, .lang-list-content, #js-lang-list-button, .search-types,"

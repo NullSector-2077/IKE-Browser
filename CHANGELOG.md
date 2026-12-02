@@ -19,6 +19,27 @@
   `swappedPlugin`; tests/test_cover_your_tracks.py, which now compares the
   plugins sorted as Cover Your Tracks does, on six sites).
 
+### The new tab page: this month's counter only; holidays of your country and famous sentences
+
+- The blocked counter shows this month only (the owner); the month before
+  stays on the ike:kontrol page.
+- Greeting, "Holidays to remember": a new choice, "Holidays of my country":
+  the public holidays, civil and religious, of the country of the system's
+  language and region (34 countries: Italy, Germany, Austria, Switzerland,
+  France, Belgium, the Netherlands, Spain, Mexico, Argentina, Portugal,
+  Brazil, the United Kingdom, Ireland, the United States, Canada, Australia,
+  Poland, Czechia, Slovakia, Hungary, Romania, Greece, Sweden, Norway, Denmark,
+  Finland, Russia, Ukraine, Türkiye, Japan, South Korea, China, India), "Today
+  in Italy: Festa della Repubblica", the holiday under its own name, the
+  country's name from the engine. Fixed dates, days from Easter (western and
+  Orthodox) and "the n-th Monday" kinds, worked out in the page; nothing is
+  asked of the network (`ike/resources/holidays-national.json`). Off like the
+  other traditions until chosen.
+- 30 famous sentences of philosophy and history among the friendly lines
+  (Socrates, Seneca, Marcus Aurelius, Laozi, Confucius, Kant, Camus, Caesar,
+  Galileo, Newton, Armstrong, Martin Luther King Jr., Marie Curie...), with who
+  said them, in all 59 languages.
+
 ### The search engines in KDE Breeze's colours
 
 A switch in Settings > Search, "Search engines in KDE Breeze colours", off
@@ -29,7 +50,11 @@ Breeze Dark, as the page is in I.K.E. (the dark mode for pages and its choice
 for one site): the page, its bar and search field, tabs, filters, menus,
 results, images, videos, news and settings, where the engine has them.
 
-- Colours, borders and the focus ring only: nothing is hidden, moved, resized
+- Breeze's shapes too, as in I.K.E.'s own interface: search fields with 6 px
+  corners and a 1 px frame (the accent's when focused), buttons and menus 5 px,
+  cards 8 px, bars square and flat; the frames are drawn inside (an inset
+  shadow), so nothing changes size.
+- Colours, shapes and the focus ring only: nothing is hidden, moved, resized
   or put in another order (a test checks that every element, text, style sheet
   and box is the same with the theme on); YouTube only on its results, never a
   video's page; never in a frame, on another site or on an engine's other pages
@@ -44,8 +69,10 @@ results, images, videos, news and settings, where the engine has them.
   the rest of a dark page as before and leave the theme's sheet as it is
   (`darkengine.js`, one line: I.K.E.'s own sheets are skipped); the protection,
   Maximum's included, has the same scripts with the theme on.
-- Measured (`tests/measure_search_theme.py`, local pages): see
-  docs/review/search-theme/README.md.
+- Measured (`tests/measure_search_theme.py`, local pages, docs/review/search-theme/README.md):
+  a results page of 100 results loads in 6-9 ms more with the theme (light
+  94 -> 103 ms, dark 118 -> 124 ms), 1.5 MB more memory, nothing at rest;
+  another site's page: no cost at all.
 
 ## 1.1.39
 

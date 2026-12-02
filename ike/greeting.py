@@ -269,6 +269,39 @@ MORE_CHEERS_129 = [
     'Let go of one small worry today',
     'You have done enough for now',
 ]
+# 1.1.40 (the owner): famous sentences of philosophy and of history, with who said them
+QUOTES = [
+    'Know yourself (inscription at Delphi)',
+    'The unexamined life is not worth living (Socrates)',
+    'I know that I know nothing (Socrates)',
+    'Philosophy begins in wonder (Plato)',
+    'Man is the measure of all things (Protagoras)',
+    'Everything flows (Heraclitus)',
+    'We suffer more in imagination than in reality (Seneca)',
+    'Life is long if you know how to use it (Seneca)',
+    'Very little is needed to make a happy life (Marcus Aurelius)',
+    'What stands in the way becomes the way (Marcus Aurelius)',
+    'I think, therefore I am (Descartes)',
+    'Dare to know! (Kant)',
+    'One must imagine Sisyphus happy (Camus)',
+    'A journey of a thousand miles begins with one step (Laozi)',
+    'Learning without thinking is labour lost (Confucius)',
+    'Whereof one cannot speak, one must be silent (Wittgenstein)',
+    'I came, I saw, I conquered (Julius Caesar)',
+    'The die is cast (Julius Caesar)',
+    'Eureka! (Archimedes)',
+    'Give me a lever and I will move the world (Archimedes)',
+    'And yet it moves (attributed to Galileo)',
+    'On the shoulders of giants (Isaac Newton, 1675)',
+    "That's one small step for man (Neil Armstrong, 1969)",
+    'I have a dream (Martin Luther King Jr., 1963)',
+    'Liberty, equality, fraternity (French Revolution)',
+    "Houston, we've had a problem (Apollo 13, 1970)",
+    'Imagination is more important than knowledge (Einstein)',
+    'Nothing is to be feared, only understood (Marie Curie)',
+    'Mr. Watson, come here (the first phone call, 1876)',
+    'Ich bin ein Berliner (John F. Kennedy, 1963)',
+]
 # the pool of friendly lines: [group, [(key, words)]]; the groups, their weights and when each
 # line fits are in greeting.js (tests/test_greeting.py compares the two lists of keys)
 POOL = (
@@ -318,6 +351,7 @@ POOL = (
               + tuple(("cheer%d" % (11 + i), t) for i, t in enumerate(MORE_CHEERS + MORE_CHEERS_129))),
     ("thought", tuple(("thought%d" % (1 + i), t) for i, t in enumerate(THOUGHTS))),
     ("tip", tuple(("tip%d" % (1 + i), t) for i, t in enumerate(TIPS))),
+    ("quote", tuple(("quote%d" % (1 + i), t) for i, t in enumerate(QUOTES))),
 )
 WORDS = tuple(w for _group, words in POOL for w in words)
 # the greetings of the holidays (respectful, nothing more); one word per holiday, shared where the
@@ -328,6 +362,7 @@ HOLIDAY_WORDS = (
     ("kippur", "Wishing you a meaningful Yom Kippur"), ("hanukkah", "Happy Hanukkah"),
     ("passover", "Happy Passover"), ("diwali", "Happy Diwali"), ("holi", "Happy Holi"),
     ("vesak", "Happy Vesak"), ("lunarny", "Happy Lunar New Year"), ("nowruz", "Happy Nowruz"),
+    ("national", "Today in {country}: {holiday}"),
 )
 # the traditions the user can choose (Settings, New tab page): id, name, the holidays it includes
 TRADITIONS = (
@@ -340,6 +375,9 @@ TRADITIONS = (
     ("lunar", "Lunar New Year", None),
     ("nowruz", "Nowruz", None),
     ("civil", "New Year (1 January)", None),
+    # 1.1.40 (the owner): the public holidays, civil and religious, of the user's country
+    ("national", "Holidays of my country", "The country's public holidays, civil and religious, from the system's "
+                 "language and region, where I.K.E. knows them."),
 )
 TRADITION_IDS = tuple(t[0] for t in TRADITIONS)
 TONES = ("friendly", "greetings")
@@ -393,6 +431,43 @@ def holiday_tables(chosen):
     return {k: [d for d in data.get(k, []) if isinstance(d, str) and DAY.fullmatch(d)] for k in keys}
 
 
+NATIONAL_RULE = re.compile(r"\d\d-\d\d|[EO][+-]\d{1,2}|\d\d/-?[1-5]/[1-7]")
+
+
+def national_days(country, lang):
+    """[[rule, name], ...]: the public holidays of a country (resources/holidays-national.json), each
+    holiday's name in the language of the interface where the country has it, else the country's own."""
+    if not isinstance(country, str) or not re.fullmatch(r"[A-Z]{2}", country):
+        return []
+    try:
+        data = json.loads((RES_DIR / "holidays-national.json").read_text("utf-8"))
+    except (OSError, ValueError):
+        return []
+    lang = (lang or "").split("_")[0].split("-")[0].lower()
+    out = []
+    for item in data.get(country, []) if isinstance(data.get(country), list) else []:
+        if not (isinstance(item, list) and len(item) == 2 and isinstance(item[0], str)
+                and NATIONAL_RULE.fullmatch(item[0])):
+            continue
+        name = item[1]
+        if isinstance(name, dict):
+            name = name.get(lang) or name.get("*")
+        if isinstance(name, str) and 0 < len(name) <= 80:
+            out.append([item[0], name])
+    return out
+
+
+def system_country():
+    """The country of the system's language and region settings ("IT"), or ""."""
+    try:
+        from PyQt6.QtCore import QLocale
+        loc = QLocale.system()
+        code = QLocale.territoryToCode(loc.territory())
+        return code if re.fullmatch(r"[A-Z]{2}", code or "") else ""
+    except Exception:
+        return ""
+
+
 # --- what the page hands back to be kept ---------------------------------------------------------
 DAY = re.compile(r"\d{4}-\d\d-\d\d")
 VERSION = re.compile(r"[0-9A-Za-z.+-]{1,24}")
@@ -441,7 +516,7 @@ EVERY = (0, 60, 120, 1440)       # how long a line stays, in minutes (the greeti
 
 
 def page_data(T, weather=None, hemisphere=0, version="", tone="friendly", chosen=(), state=None, key="",
-              every=120):
+              every=120, country="", lang=""):
     """The JSON the page reads: the words (translated), the weather, the state kept, the choices.
     It sits in a script block that is not run (type application/json): no "<", ">" or "&" can
     leave it."""
@@ -454,6 +529,7 @@ def page_data(T, weather=None, hemisphere=0, version="", tone="friendly", chosen
     data = {"s": {k: T(v) for k, v in words.items()}, "w": weather or {}, "h": hemisphere, "v": version,
             "tone": tone if tone in TONES else "friendly", "hol": chosen,
             "tab": holiday_tables(chosen), "st": clean_state(state), "k": key,
-            "hold": every if every in EVERY else 120}
+            "hold": every if every in EVERY else 120,
+            "nat": {"cc": country, "days": national_days(country, lang)} if "national" in chosen else {}}
     text = json.dumps(data, ensure_ascii=True)
     return text.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
