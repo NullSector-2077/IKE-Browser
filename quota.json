@@ -796,7 +796,7 @@
     "automation/bench/real-trusted-types-workers": 1,
     "automation/update/drill-python": 5
    },
-   "no_provider": 8,
+   "no_provider": 9,
    "providers": {
     "Antigravity": {
      "by": {
@@ -813,14 +813,14 @@
        "tokens": 134836
       },
       "automation/update/drill-python": {
-       "requests": 27,
-       "tokens": 2086894
+       "requests": 36,
+       "tokens": 2785843
       }
      },
      "classes": {
       "4": {
-       "requests": 64,
-       "tokens": 2639693
+       "requests": 73,
+       "tokens": 3338642
       }
      },
      "observed": {
@@ -828,13 +828,13 @@
        "at": 1796232744,
        "learned": true,
        "limit": 80,
-       "mark": 64,
+       "mark": 73,
        "window": "day"
       }
      },
-     "requests": 64,
+     "requests": 73,
      "spent": "",
-     "tokens": 2639693
+     "tokens": 3338642
     },
     "Groq": {
      "by": {
@@ -945,10 +945,10 @@
      "tokens": 399047
     }
    },
-   "runs": 15,
+   "runs": 16,
    "unasked": {
     "automation/bench/real-trusted-types-filter": 1,
-    "automation/update/drill-python": 7
+    "automation/update/drill-python": 8
    }
   }
  },
