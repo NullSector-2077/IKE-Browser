@@ -323,6 +323,13 @@ def steps(ike, qapp, out):
     out["still_here"] = [len(drags), view in win.views]
     QTest.mouseMove(bar, QPoint(start.x() + 10, bar.height() + bar.TEAR_PX + 30))
     yield 600
+    # the new window starts loading the page asynchronously: its address can still be empty here on a busy
+    # machine (2026-12, a flaky failure: "url empty"); waited for, at most 3 s more, the same checks after
+    for _ in range(30):
+        if len(ike.windows) > 1 and ike.windows[-1].current_view() is not None \
+                and ike.windows[-1].current_view().url().toString():
+            break
+        yield 100
     # (the new window may ask for https first: the same page)
     out["torn"] = [len(drags), drags[0] if drags else 0, view in win.views, len(ike.windows),
                    ike.windows[-1].current_view().url().toString().split("://")[-1]
