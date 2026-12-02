@@ -790,14 +790,19 @@
    "runs": 3
   },
   "2026-12-02": {
-   "answered": 3,
+   "answered": 4,
    "answered_for": {
+    "automation/bench/real-trusted-types-filter": 1,
     "automation/update/drill-python": 3
    },
    "no_provider": 7,
    "providers": {
     "Antigravity": {
      "by": {
+      "automation/bench/real-trusted-types-filter": {
+       "requests": 9,
+       "tokens": 151005
+      },
       "automation/bench/real-worker-addresses": {
        "requests": 11,
        "tokens": 134836
@@ -805,14 +810,14 @@
      },
      "classes": {
       "4": {
-       "requests": 11,
-       "tokens": 134836
+       "requests": 20,
+       "tokens": 285841
       }
      },
      "observed": {},
-     "requests": 11,
+     "requests": 20,
      "spent": "",
-     "tokens": 134836
+     "tokens": 285841
     },
     "Groq": {
      "by": {
@@ -923,7 +928,7 @@
      "tokens": 399047
     }
    },
-   "runs": 10,
+   "runs": 11,
    "unasked": {
     "automation/bench/real-trusted-types-filter": 1,
     "automation/update/drill-python": 6
