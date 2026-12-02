@@ -441,8 +441,7 @@ jobs:
   # AUTOMAT part 2, the inner loop: the tests that failed, first (2026-11-23). On the fix the guard
   # accepted, the failing tests of the group this attempt was asked to fix run here, in the tests' own
   # environment, before anything is pushed: when they pass the fix is published and GitHub runs the
-  # whole suite on it as before (tests.yml); when they still fail with the same error it is not pushed,
-  # and the job again starts the next round with their output for the same AI. This job runs code an AI
+  # whole suite on it as before (tests.yml); when they still fail with the same error it is not pushed. This job runs code an AI
   # wrote, so it has no key, no secret and a token that can only read; and, because this workflow runs
   # for main (its caches and artifacts are main's), that code runs as a user of its own ("tester": no
   # sudo, no network but this machine's own, a copy of the tree), which can read nothing of the job's

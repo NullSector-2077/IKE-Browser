@@ -387,6 +387,12 @@ def record_round(memory_path, quota_path, case_id, answers, verdicts, names, roo
                   str(memory_path), "--component", component_], Path(memory_path).parent)
         lines.append("%s: %s %s: %s %s" % (case_id, provider_ or name, model, verdict.get("verdict"),
                                            str(verdict.get("detail") or "")[:200]))
+    # the watchdog of a real branch (tools/ai-quota.py ran: days with no free provider at all, read by the owner's
+    # notices): whether anybody could be asked in this round
+    if quota_path and component_:
+        _run([sys.executable, "-I", str(Path(root) / "tools" / "ai-quota.py"), "ran", "--state", str(quota_path),
+              "--result", "answered" if asked else "no-provider", "--component", component_],
+             Path(memory_path).parent)
     # somebody answered: the next round at once, on this case again or, solved, on the next one (pick); nobody could
     # be asked (the quotas, real work, a release): the hourly run tries again
     return {"lines": lines, "next": "again" if asked else ""}

@@ -356,7 +356,7 @@ def instructions(allow_adblock, lists=False, builder=""):
                                % BUILDERS[builder]} + builder_rules(builder)
     if lists:
         return INSTRUCTIONS % {"wrapper": "this run is the filter lists' analysis: ONLY ike/scriptlets.py, "
-                               "ike/blocker.py or ike-adblock/src/, never a test"} + _agent_lists_note()
+                               "ike/blocker.py or ike-adblock/src/, never a test"}
     return INSTRUCTIONS % {"wrapper": (
         "this run updates the ad blocker's engine, so I.K.E.'s own wrapper may change "
         "too: ike-adblock/src/ and vendor/adblock/__init__.py" if allow_adblock else
@@ -995,18 +995,6 @@ def diff_of(workdir):
 
 def undo(workdir, files):
     _git(workdir, "checkout", "-q", "--", *files)
-
-
-def _agent_lists_note():
-    try:
-        import importlib.util
-        spec = importlib.util.spec_from_file_location("ike_autofix_agent", Path(__file__).resolve().parent /
-                                                      "autofix-agent.py")
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        return mod.LISTS_NOTE
-    except Exception:
-        return ""
 
 
 def checked(workdir, checker, related, allow_adblock, security=False, lists=False, builder=""):

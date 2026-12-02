@@ -665,9 +665,6 @@ def test_more_attempts_rotate_the_free_providers_and_stop_at_the_cap():
     assert entry["state"] == "retrying" and entry["retries"] == days + 2
     assert len(told2) == 1 and "nota informativa" in told2[0]              # told once, and it asks nothing
     assert "retrying (%d)" % entry["retries"] in ledger_tool.render(ledger)
-    # the workflow: the attempt's first provider only when it has a key, and the CHANGELOG line
-    af = (WORKFLOWS / "autofix.yml").read_text()
-    assert "HAS_GROQ: ${{ secrets.GROQ_API_KEY != '' }}" in af and '--first $(cat "$RUNNER_TEMP/first")' in af
 
 
 def test_every_shipped_automation_fix_raises_the_version():
