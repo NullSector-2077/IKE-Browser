@@ -87,6 +87,9 @@ def test_an_ai_that_failed_a_case_is_not_asked_it_again_while_another_has_not():
 def test_no_patch_is_told_apart_from_nobody_asked():
     assert bench.without_patch({"result": "quota", "no_provider": True})[0] == "not-asked"
     assert bench.without_patch(None)[0] == "not-asked"
+    # tried and refused, then out of quota: an attempt all the same, its error kept (2026-12-02)
+    tried = bench.without_patch({"result": "quota", "why": "the answer could not be applied: x"})
+    assert tried[0] == "no-patch" and "could not be applied" in tried[1]
     assert bench.without_patch({"result": "refused", "message": "the guard said no"}) == (
         "patch-refused", "the guard said no")
     assert bench.without_patch({"result": "none"})[0] == "no-patch"
