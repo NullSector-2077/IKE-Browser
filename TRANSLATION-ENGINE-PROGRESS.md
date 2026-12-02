@@ -11,9 +11,9 @@ item. The model suggestions on each step are only hints for whoever starts the s
 
 - Date: 2026-12-02
 - Agent: Codex
-- Last item finished: Step D, including the Qt coordinator and fake-worker integration tests. Steps A–D are complete.
-- Half-done work: None.
-- Next action: Step E, item E1 (the owner's decision of 2026-12-02: Step E is done by Codex). Read first the review note of 2026-12-02 in the session log (Claude's fix `_byte_pieces` in `ike/translateworker.py`).
+- Last item finished: Step E2, including the isolated WebChannel bridge. The page script (E1) is ready.
+- Half-done work: No partial changes in this commit.
+- Next action: Step E3, connect page translation to the browser.
 
 ## Step A — hardware check and catalog (suggested: small "mini" model, low reasoning)
 
@@ -116,7 +116,7 @@ or weakened, every existing test kept): `ike/config.py` (new keys only), `ike/pa
 `ike/resources/lang/`. **Not** `ike/urlbar.py` (owner: no icon in the address bar), not
 `ike/webview.py`, `ike/shields.py`, `ike/blocker.py`, `ike/scriptlets.py`, YouTube's files.
 
-- [ ] E1 `ike/resources/translate.js` (I.K.E.'s world 1, injected only in tabs being translated): blocks and
+- [x] E1 `ike/resources/translate.js` (I.K.E.'s world 1, injected only in tabs being translated): blocks and
       runs with a TreeWalker in time slices; exclusions (tags of §2.1, `translate="no"`, `.notranslate`,
       inputs, textarea, select, contenteditable, password fields, other `lang`); two IntersectionObservers
       for content and two for `title`/`placeholder`/`aria-label` (**no `alt` in this version**, §9.10);
@@ -125,7 +125,7 @@ or weakened, every existing test kept): `ike/config.py` (new keys only), `ike/pa
       parser**; original values in a WeakMap and exact restore; document generation ids; pause when the
       page is hidden; open shadow roots and same-origin iframes; closed shadow roots and cross-origin
       iframes left alone [§9].
-- [ ] E2 Bridge: a new module `ike/translatebridge.py` (QObject with the slots `request`, `cancel` and the
+- [x] E2 Bridge: a new module `ike/translatebridge.py` (QObject with the slots `request`, `cancel` and the
       signal `translated`); registered as `ikeTranslate` on the existing channel in
       `ike/passwords.py::attach()` (one web channel per page); `ike/resources/passwords.js` exposes it
       through the frozen `window.__ikeBridge` like the other shared calls. Requests from tabs not in
@@ -191,3 +191,4 @@ The session model was GPT-6. Delegated steps inherited the session model and con
 | 2026-12-02 | Codex (session model, delegated implementation) | C: worker protocol, inference, markup projection, cancellation and isolation | Ruff passed. Worker tests: 15 passed, 2 skipped (Landlock and native runtime unavailable). The network namespace probe passed. |
 | 2026-12-02 | Codex (session model, delegated implementation) | D: Qt coordinator, scheduling, profile caches, pivot routes and recovery | Ruff passed. Translation suite: 65 passed, 2 skipped (Landlock and native runtime unavailable). No model or wheel downloaded by tests. |
 | 2026-12-02 | Claude (review) | Review of Steps A–D: scope respected (only new files and this plan), no owner data. Fix: byte pieces such as `<0x3C>` turned back into characters in the worker's output, with a test. | Ruff passed. Translation tests: 68 passed, 0 skipped, including Landlock and the real engine (CTranslate2 4.9.1, OPUS-MT tiny en→it int8 via `IKE_TEST_CT2_MODEL`). `tests/test_translate_bar.py` not run here (no libEGL in this environment). |
+| 2026-12-02 | Codex (GPT-6 session model, delegated implementation and detailed review) | E1–E2: isolated page script and bounded translation bridge | Ruff and JavaScript syntax passed. Translation suite and legacy panel: 80 passed, 2 skipped. Qt WebEngine bridge and browser tests used a fake backend. |
