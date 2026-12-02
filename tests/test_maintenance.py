@@ -1125,7 +1125,6 @@ def test_a_rustsec_finding_plans_an_isolated_security_fix():
     assert cand["action"] == "issue" and "the candidate is blocked" in cand["reason"]
     # what reaches the assistants: the security rules (from main), the same for all
     assert "Never touch the engine's sandbox" in plan_tool.SECURITY_NOTE
-    assert "deny.toml" in load("autofix-agent").security_note(True) and load("autofix-agent").security_note(False) == ""
     assert "deny.toml" in load("autofix-reserve").SECURITY_RULES
 
 
@@ -1139,10 +1138,7 @@ def test_the_security_workflows_are_wired():
     assert "python3 -I tools/security-fix.py check-ignores ike-adblock/deny.toml" in _jobs(sec)["rust-advisories"]
     assert set(plan_tool.REPORTING_JOBS["Security"]) >= {"hand-over", "advisories-issue", "sandbox-issue"}
     jobs = _jobs((WORKFLOWS / "autofix.yml").read_text())
-    # the stricter guard for the agent, the reserves and the guard job
-    assert 'if [ -f "$RUNNER_TEMP/security-finding" ]; then allow="$allow --security"; fi' in jobs["fix"]
-    assert 'if [ "$SECURITY" = "true" ]; then touch "$RUNNER_TEMP/security-finding"; fi' in jobs["fix"]
-    assert jobs["fix"].count('if [ "$SECURITY" = "true" ]; then allow="$allow --security"; fi') == 1
+    # the stricter guard for the guard job
     assert 'if [ "$SECURITY" = "true" ]; then allow="$allow --security"; fi' in jobs["guard"]
     assert "security: ${{ steps.plan.outputs.security }}" in jobs["plan"]
     update = jobs["security-update"]

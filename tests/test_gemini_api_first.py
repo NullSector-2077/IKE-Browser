@@ -2,7 +2,7 @@
 
 The Antigravity CLI never worked in the workflow's closed room: it looks up other names, which the firewall
 refuses (about 150 refused lookups a run), and stopped as "temporary" (2026-11-25) or after its 8 minutes
-(2026-11-28). It is no longer started unless AUTOFIX_AGENT_CLI=on; Gemini is asked through the API the reviewers
+(2026-11-28); it was removed with the old fix on 2026-12-02. Gemini is asked through the API the reviewers
 already use (one host, already allowed), under Antigravity's name and quota, with room for whole large files."""
 
 import importlib.util
@@ -17,21 +17,6 @@ def load(name):
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
-
-
-def test_the_cli_is_not_started_by_default(tmp_path, monkeypatch):
-    agent = load("autofix-agent")
-    monkeypatch.delenv("AUTOFIX_AGENT_CLI", raising=False)
-    monkeypatch.setenv("GEMINI_API_KEY", "g")
-    (tmp_path / "prompt.md").write_text("rules\n")
-    status = tmp_path / "status.json"
-    started = []
-    monkeypatch.setattr(agent.subprocess, "run", lambda *a, **k: started.append(a) or None)
-    monkeypatch.setattr(agent.subprocess, "Popen", lambda *a, **k: started.append(a) or None)
-    assert agent.main(["--workdir", str(tmp_path), "--prompt", str(tmp_path / "prompt.md"), "--out",
-                       str(tmp_path / "out"), "--status", str(status), "--agent-cmd", "agy"]) == 0
-    got = json.loads(status.read_text())
-    assert got["result"] == "rotated" and "API" in got["message"] and not started
 
 
 def test_gemini_is_a_reserve_under_antigravitys_name():

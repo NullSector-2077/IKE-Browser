@@ -11,10 +11,12 @@ writes the failure (failure.md). Then automat-fix.yml, a round at a time, every 
     prepare  the failing tests run again on the branch (AUTOMAT's watch, tests/conftest.py, names where each error
              happened, caught or not): when they pass the failure was not the code's (flaky: the run is started
              again, no AI); otherwise .autofix/ gets the failure, AUTOMAT's memory of what was already tried (never
-             to be repeated) and the code at the error with the lines around it (tools/autofix-context.py)
+             to be repeated) and the code at the error with the lines around it (tools/autofix-context.py); a
+             failure that names no test (a build, a compiler, a builder) is given as its log says it
     ask      every provider at once, one job each (tools/autofix-reserve.py --simple)
     judge    each answer on its own copy, no key: AUTOMAT's simple rules (tools/automat-rules.py), ruff, the
-             failing tests, I.K.E.'s start; the first one that passes is the fix
+             failing tests, I.K.E.'s start; the first one that passes is the fix (with no test named: those
+             checks and the engine's wrapper compiled, then the whole run on the branch judges it)
     record   every answer in AUTOMAT's memory; the fix is pushed to the branch and its whole tests start; when
              nobody solved it the next round starts at once
 
@@ -77,11 +79,20 @@ def prepare(workdir, failure_path, component, memory, root=ROOT):
     bench = _bench(root)
     original = Path(failure_path).read_text("utf-8", "replace")
     tests = failing(original, root)
-    if not tests:
-        return {"ok": False, "flaky": False, "tests": [],
-                "why": "the failure names no failing test: not a fault of the code for the simple chain"}
     auto = workdir / ".autofix"
     auto.mkdir(exist_ok=True)
+    mem = _tool("automat-memory", root)
+    if not tests:
+        # a failure that names no test (a build, a compiler, a builder that refused a new upstream version): the
+        # AIs get its log as it is; the quick checks judge their answers, then the whole run on the branch
+        sig = mem.signature(original)
+        (auto / "failure-core.md").write_text(original, "utf-8")
+        (auto / "failure.md").write_text(original + mem.prompt_section(memory, component, sig), "utf-8")
+        (auto / "tried.txt").write_text("\n".join(mem.tried_hashes(memory, component, sig)) + "\n", "utf-8")
+        (auto / "tests.txt").write_text("", "utf-8")
+        (auto / "errors.txt").write_text("".join(e + "\n" for e in sorted(errors_in(original))), "utf-8")
+        return _context(workdir, auto, root, {"ok": True, "flaky": False, "tests": [], "signature": sig,
+                                              "untested": True, "why": ""})
     # what is normal for these tests: the same tests on main's code first (root, where they pass), so AUTOMAT's
     # watch marks the exceptions that come there too as normal and names the others first (tests/conftest.py)
     normal = auto / "normal.txt"
@@ -94,7 +105,6 @@ def prepare(workdir, failure_path, component, memory, root=ROOT):
     if passed:
         return {"ok": False, "flaky": True, "tests": tests,
                 "why": "the failing tests pass when run again: not a fault of the code (the run starts again)"}
-    mem = _tool("automat-memory", root)
     # the failure as it happened again here, with AUTOMAT's watch: what the AIs get, and the error's signature
     probe = ("Tests failed: the failing tests and their output follow (run again by AUTOMAT; its section "
              "\"AUTOMAT: where the error happened\" names where each error happened).\n\nFAILED %s\n\n```text\n%s\n"
@@ -107,11 +117,17 @@ def prepare(workdir, failure_path, component, memory, root=ROOT):
     # the errors these tests show now: an answer that removes one of them and adds none is progress (several errors
     # at once: one a round, each judged by what it takes away)
     (auto / "errors.txt").write_text("".join(e + "\n" for e in sorted(errors_in(output))), "utf-8")
-    code, out = bench._run([sys.executable, str(Path(root) / "tools" / "autofix-context.py"), "--repo",
-                            str(workdir), "--failure", str(auto / "failure.md"), "--out-dir", str(auto),
-                            "--no-recent"], workdir)
-    return {"ok": code == 0, "flaky": False, "tests": tests, "signature": sig,
-            "why": "" if code == 0 else "the context could not be made: " + out[-300:]}
+    return _context(workdir, auto, root, {"ok": True, "flaky": False, "tests": tests, "signature": sig, "why": ""})
+
+
+def _context(workdir, auto, root, info):
+    """The code at the error with the lines around it (tools/autofix-context.py), for the AIs."""
+    code, out = _bench(root)._run([sys.executable, str(Path(root) / "tools" / "autofix-context.py"), "--repo",
+                                   str(workdir), "--failure", str(auto / "failure.md"), "--out-dir", str(auto),
+                                   "--no-recent"], workdir)
+    if code:
+        info.update(ok=False, why="the context could not be made: " + out[-300:])
+    return info
 
 
 def judge(workdir, patch, root=ROOT, status=None):
@@ -141,6 +157,12 @@ def judge(workdir, patch, root=ROOT, status=None):
         tests = [t for t in (workdir / ".autofix" / "tests.txt").read_text("utf-8").split() if t]
     except OSError:
         tests = []
+    if not tests and any(f.startswith("ike-adblock/") for f in files):
+        # no test named the error: the engine's wrapper is compiled here (the whole run on the branch then judges)
+        code, out = bench._run(["cargo", "check", "--locked", "--quiet", "--manifest-path",
+                                str(workdir / "ike-adblock" / "Cargo.toml")], workdir)
+        if code != 0:
+            return "build", bench._last(out), files
     if tests:
         passed, out = bench.run_tests(workdir, tests)
         if not passed:
@@ -158,12 +180,15 @@ def judge(workdir, patch, root=ROOT, status=None):
     passed, out = bench.run_tests(workdir, [STARTUP])
     if not passed:
         return "start", "I.K.E. does not start with it: " + bench._failed(out), files
+    if not tests:
+        return "untested", "no test named the error: the whole run on the branch judges it", files
     return "solved", "", files
 
 
 def choose(verdicts, names):
     """The first provider (in the order asked) whose answer passed, else the first whose answer took one error away
-    and added none (progress: the next round takes the rest), or ""."""
+    and added none (progress: the next round takes the rest), else the first that passed the quick checks of a
+    failure that names no test (untested: the whole run on the branch judges it), or "" (an empty name)."""
     found = {}
     for name in names:
         try:
@@ -171,7 +196,7 @@ def choose(verdicts, names):
         except (OSError, ValueError):
             continue
         found.setdefault(v.get("verdict"), name)
-    return found.get("solved") or found.get("progress") or ""
+    return found.get("solved") or found.get("progress") or found.get("untested") or ""
 
 
 WAIT_HOURS = 48             # a waiting round older than this is left to the daily check (tools/ai-work.py)

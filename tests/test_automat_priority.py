@@ -562,16 +562,13 @@ def test_the_key_is_read_with_one_get_no_redirect_and_the_cap_survives_the_merge
 def test_the_runs_that_hold_the_key_read_the_account_and_pass_the_pending_work():
     reserve = (ROOT / "tools/autofix-reserve.py").read_text("utf-8")
     review = (ROOT / "tools/ai-review.py").read_text("utf-8")
-    agent = (ROOT / "tools/autofix-agent.py").read_text("utf-8")
     for text in (reserve, review):
         assert 'account(' in text and "read_account" in text and "OPENROUTER_KEY_INFO" in text
-    for text in (reserve, agent):
-        assert "--quota-memory" in text and "--quota-pending" in text and "pending=quota.pending_for_run(" in text
-    wf = (ROOT / ".github/workflows/autofix.yml").read_text("utf-8")
-    assert wf.count('--quota-memory $RUNNER_TEMP/memory.json"; fi') == 2
-    assert wf.count('--quota-pending $RUNNER_TEMP/pending"') == 2
-    assert "python3 -I tools/ai-quota.py pending --repo" in wf and "pending: ${{ steps.plan.outputs.pending }}" in wf
-    assert "PENDING: ${{ needs.plan.outputs.pending }}" in wf
+    assert "--quota-memory" in reserve and "--quota-pending" in reserve and "pending=quota.pending_for_run(" in reserve
+    # the simple chain reads the pending work and passes it to the reserves (the old fix job did, until 2026-12-02)
+    wf = (ROOT / ".github/workflows/automat-fix.yml").read_text("utf-8")
+    assert 'tools/ai-quota.py pending --repo "$GITHUB_REPOSITORY" --memory "$c/memory.json"' in wf
+    assert '--quota-memory "$c/memory.json" --quota-pending "$c/pending"' in wf
     merge = (ROOT / ".github/workflows/automerge.yml").read_text("utf-8")
     step = merge.split("- name: AUTOMAT's memory of the fix that was merged", 1)[1]
     assert "if: always()" in step.split("run: |", 1)[0] and " closed --memory memory.json --closed " in step
@@ -810,58 +807,9 @@ def test_an_unknown_list_of_pending_work_pauses_the_background_and_never_real_wo
     assert not (tmp_path / "p.json").exists()                        # nothing is closed on a guess
 
 
-def autofix_snippet(start, end):
-    """A piece of autofix.yml's shell, as GitHub runs it (bash -eo pipefail), from the line holding start to the
-    line before the one holding end."""
-    text = (ROOT / ".github/workflows/autofix.yml").read_text("utf-8")
-    first = text.rindex("\n", 0, text.index(start)) + 1
-    lines = text[first:text.index(end, first)].rsplit("\n", 1)[0]
-    return textwrap.dedent(lines)
-
-
 def run_bash(script, env):
     return subprocess.run(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script], env=env,
                           capture_output=True, text=True, timeout=60)
-
-
-@pytest.mark.parametrize("out, code, written", [
-    ("", 0, "none"),                                           # nothing pending: never "unknown" (review N1)
-    ("automation/update/darkreader,automation/update/security-x", 0,
-     "automation/update/darkreader,automation/update/security-x"),
-    ("unknown", 1, "unknown"),                                 # GitHub not read: the command fails
-    ("", 1, "unknown"),
-    ("automation/update/a b", 0, "unknown"),                   # not a list of branches
-    ("automation/update/a\npending=x", 0, "unknown"),          # never a second line in GITHUB_OUTPUT
-    ("automation/update/" + "a" * 4000, 0, "unknown"),
-])
-def test_the_plans_pending_step_runs_and_writes_none_the_list_or_unknown(tmp_path, out, code, written):
-    """The plan's own shell, executed: what it writes for the fix step (N1: an empty answer is "none")."""
-    snippet = autofix_snippet('if [ "$(sed -n \'s/^action=//p\' "$GITHUB_OUTPUT" | tail -n 1)" = "fix" ]; then',
-                              'echo "work=${WORK:-run/$RUN_ID}"')
-    assert "tools/ai-quota.py pending --repo" in snippet and snippet.rstrip().endswith("fi")
-    output = tmp_path / "output"
-    output.write_text("action=fix\n", "utf-8")
-    stub = 'python3() { printf \'%s\\n\' "$STUB_OUT"; return "$STUB_CODE"; }\n'
-    env = dict(os.environ, GITHUB_OUTPUT=str(output), RUNNER_TEMP=str(tmp_path), GITHUB_REPOSITORY="o/r",
-               STUB_OUT=out, STUB_CODE=str(code))
-    done = run_bash(stub + snippet, env)
-    assert done.returncode == 0, done.stderr
-    lines = output.read_text("utf-8").splitlines()
-    assert lines == ["action=fix", "pending=" + written]
-    assert ("::warning::" in done.stdout) is (written == "unknown")
-
-
-@pytest.mark.parametrize("value, content", [
-    ("none", ""), ("", "unknown\n"), ("unknown", "unknown\n"),
-    ("automation/update/a,automation/update/b", "automation/update/a\nautomation/update/b"),
-])
-def test_the_fix_step_turns_the_plans_value_into_the_list_it_reads(tmp_path, value, content):
-    snippet = autofix_snippet('case "$PENDING" in', 'reviewers=""')
-    done = run_bash(snippet, dict(os.environ, PENDING=value, RUNNER_TEMP=str(tmp_path)))
-    assert done.returncode == 0, done.stderr
-    assert (tmp_path / "pending").read_text("utf-8") == content
-    expected = {"": [], "unknown\n": [quota.UNKNOWN]}.get(content, ["automation/update/a", "automation/update/b"])
-    assert quota.pending_for_run(None, str(tmp_path / "pending")) == expected
 
 
 def test_a_lone_real_update_may_use_all_of_a_provider_and_two_pending_share_it():

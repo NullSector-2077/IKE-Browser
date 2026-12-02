@@ -127,3 +127,22 @@ def test_a_refused_file_is_explained_by_the_simple_rules():
     finally:
         reserve.SIMPLE.update(on=False, youtube=False)
     assert "if left < 20:" in (ROOT / "tools" / "autofix-reserve.py").read_text()       # each request within the time
+
+
+def test_the_builder_of_ubos_scriptlets_may_be_re_anchored_and_nothing_more(tmp_path):
+    """2026-12-02 (the owner: why was the ad blocking left out?): tools/build-ubo-scriptlets.mjs is I.K.E.'s own code
+    adapting to uBlock Origin; an AI may change the path of the library it imports (tools/builder-anchor.py), never
+    another line."""
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    (tmp_path / "tools").mkdir()
+    src = (ROOT / "tools" / "build-ubo-scriptlets.mjs").read_text()
+    (tmp_path / "tools" / "build-ubo-scriptlets.mjs").write_text(src)
+    subprocess.run(["git", "-C", str(tmp_path), "add", "-A"], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "x"],
+                   check=True)
+    path = "tools/build-ubo-scriptlets.mjs"
+    moved = _patch(tmp_path, path, src.replace("/src/src/js/resources/scriptlets.js", "/src/src/js/scriptlets/all.js"))
+    assert moved and rules.check(tmp_path, moved) == []
+    other = _patch(tmp_path, path, src.replace("const mod", "let mod", 1))
+    assert any("only the path" in r for r in rules.check(tmp_path, other))
+    assert rules.allowed_path("tools/builder-anchor.py") and rules.allowed_path("tools/build-darkreader-lists.py")

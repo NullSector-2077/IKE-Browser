@@ -91,8 +91,8 @@ decisions, status) and CHANGELOG.md.
   GitHub Actions. The repository is public: no personal data, keys or secrets.
 - Open pull requests with the REST API (`gh api
   repos/NullSector-2077/IKE-Browser/pulls`); GraphQL is not available.
-- Autofix ("Antigravity": `.github/workflows/autofix.yml`,
-  `tools/autofix-agent.py`, `tools/autofix-plan.py`): do not run tests by
+- Autofix (AUTOMAT's simple chain since 2026-12-02: `.github/workflows/autofix.yml`,
+  `automat-fix.yml`, `tools/automat-fix.py`, `tools/autofix-plan.py`): do not run tests by
   hand, GitHub Actions decides; changes to it never touch the browser's code.
 - Every version merged and signed must reach every user by itself (AdBlock
   engine included), with no commands. The update check stays once every 24

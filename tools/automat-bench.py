@@ -60,7 +60,7 @@ BENCH_ID = {"GIT_AUTHOR_NAME": "bench", "GIT_AUTHOR_EMAIL": "bench@bench", "GIT_
             "GIT_COMMITTER_EMAIL": "bench@bench"}
 OUTPUT_TAIL = 6000
 TEST_TIMEOUT = 600
-VERDICTS = ("solved", "progress", "patch-refused", "guard-refused", "lint", "tests-new", "tests-today", "start",
+VERDICTS = ("solved", "progress", "untested", "build", "patch-refused", "guard-refused", "lint", "tests-new", "tests-today", "start",
             "no-patch", "not-asked")
 
 
@@ -387,6 +387,12 @@ def record_round(memory_path, quota_path, case_id, answers, verdicts, names, roo
                   str(memory_path), "--component", component_], Path(memory_path).parent)
         lines.append("%s: %s %s: %s %s" % (case_id, provider_ or name, model, verdict.get("verdict"),
                                            str(verdict.get("detail") or "")[:200]))
+    # the watchdog of a real branch (tools/ai-quota.py ran: days with no free provider at all, read by the owner's
+    # notices): whether anybody could be asked in this round
+    if quota_path and component_:
+        _run([sys.executable, "-I", str(Path(root) / "tools" / "ai-quota.py"), "ran", "--state", str(quota_path),
+              "--result", "answered" if asked else "no-provider", "--component", component_],
+             Path(memory_path).parent)
     # somebody answered: the next round at once, on this case again or, solved, on the next one (pick); nobody could
     # be asked (the quotas, real work, a release): the hourly run tries again
     return {"lines": lines, "next": "again" if asked else ""}
@@ -411,10 +417,12 @@ def _failed(out, limit=300):
 
 
 # the memory's outcome of each verdict (tools/automat-memory.py OUTCOMES)
-OUTCOME = {"solved": "published", "progress": "published", "patch-refused": "guard-refused", "guard-refused": "guard-refused",
+OUTCOME = {"solved": "published", "progress": "published", "untested": "published", "build": "tests-failed",
+           "patch-refused": "guard-refused", "guard-refused": "guard-refused",
            "lint": "tests-failed", "tests-new": "tests-failed", "tests-today": "tests-failed",
            "start": "tests-failed", "no-patch": "no-fix", "not-asked": ""}
-SAY = {"solved": "**risolto**", "progress": "un errore risolto, ne restano altri", "patch-refused": "patch rifiutata dalle regole", "guard-refused":
+SAY = {"solved": "**risolto**", "progress": "un errore risolto, ne restano altri",
+       "untested": "passa i controlli rapidi, decidono le prove complete", "build": "non si compila", "patch-refused": "patch rifiutata dalle regole", "guard-refused":
        "codice protetto cambiato (rifiutato)", "lint": "errore di stile", "tests-new": "la prova fallisce ancora",
        "tests-today": "rompe la versione di oggi", "start": "I.K.E. non parte", "no-patch": "nessuna risposta",
        "no-fix": "nessuna correzione", "tests-failed": "prove fallite", "published": "risolto (da confermare)",
