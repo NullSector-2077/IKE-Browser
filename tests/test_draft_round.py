@@ -49,3 +49,20 @@ def test_the_whole_suite_decides_and_automats_branches_always_run_it():
     assert "if: ${{ github.event.pull_request.draft && startsWith(github.head_ref, 'claude/') }}" in draft
     assert "name: draft tests" in draft and "\n    name: tests\n" not in draft
     assert "secrets." not in draft and "permissions:\n  contents: read" in draft
+
+
+def test_the_draft_round_weighs_the_files_by_the_sources_own_durations(tmp_path):
+    # 2026-12-01 (#338): the sources' own durations, the median of main's newest runs, else the shared ones
+    import json
+    sel = load()
+    f = tmp_path / "t.json"
+    f.write_text(json.dumps({"default": 1, "files": {"tests/test_a.py": 5},
+                             "profiles": {"source": {"default": 1, "files": {"tests/test_a.py": 700}},
+                                          "arch": {"default": 1, "files": {"tests/test_a.py": 9}}}}))
+    assert sel.recorded_timings(f) == {"tests/test_a.py": 700.0}
+    f.write_text(json.dumps({"default": 1, "files": {"tests/test_a.py": 5}}))
+    assert sel.recorded_timings(f) == {"tests/test_a.py": 5.0}
+    f.write_text("not json")
+    assert sel.recorded_timings(f) == {} and sel.recorded_timings(tmp_path / "none.json") == {}
+    real = sel.recorded_timings()
+    assert len(real) > 150 and "tests/test_no_regression.py" in real

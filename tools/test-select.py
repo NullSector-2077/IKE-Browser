@@ -76,6 +76,19 @@ def words_for(path):
     return out
 
 
+def recorded_timings(path=None):
+    """{test file: seconds} of tools/test-timings.json: the sources' own (profiles.source, each file's median over
+    main's newest runs, 2026-12-01), else the shared durations; {} when the file cannot be read."""
+    import json
+    try:
+        data = json.loads(Path(path or ROOT / "tools" / "test-timings.json").read_text("utf-8"))
+        own = ((data.get("profiles") or {}).get("source") or {}).get("files")
+        data = own if isinstance(own, dict) and own else data.get("files", data)
+        return {k: float(v) for k, v in data.items() if isinstance(v, (int, float))}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
 def select(paths, tests, timings=None):
     """{test files} for the changed paths, or None for all of them. tests: {test file: its text}; timings: {test
     file: seconds} (tools/test-timings.json): more than SHARE of the suite's time is all of it."""
@@ -151,16 +164,8 @@ def main(argv=None):
         print("the change: %s" % ("only AUTOMAT's own files: %d test file(s)" % len(chosen) if chosen
                                   else "not only AUTOMAT's own files (or in doubt): every test"))
         return 0
-    timings = {}
     try:
-        import json
-        data = json.loads((ROOT / "tools" / "test-timings.json").read_text("utf-8"))
-        data = data.get("files", data) if isinstance(data, dict) else {}
-        timings = {k: float(v) for k, v in data.items() if isinstance(v, (int, float))}
-    except (OSError, ValueError, AttributeError):
-        timings = {}
-    try:
-        chosen = select(changed(a.base, a.head), tests, timings)
+        chosen = select(changed(a.base, a.head), tests, recorded_timings())
     except RuntimeError as e:
         print("the changed files could not be read (%s): all of them" % e)
         chosen = None

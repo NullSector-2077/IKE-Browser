@@ -313,8 +313,23 @@ The shards are balanced by the seconds each test file took. Since 2026-11-29 the
 `tools/test-timings.json` up to date with the durations of main's last run (the results the job "tests main
 results" already reads for "Nothing gets worse") and hands the result to every shard and to the gate (artifact
 `tests-timings`), so all of them use the same plan. Before, the file had been recorded once and named half the
-files, and one shard took 26 minutes while another took 12. The plan's log lists the 25 slowest files: those
+files, and one shard took 26 minutes while another took 12. The plan's log lists the slowest files (15 of each kind since 2026-12-01): those
 are the ones to shorten.
+
+Since 2026-12-01 (the owner: even shards on every machine) each kind of machine has durations of its own, in
+`tools/test-timings.json` under `profiles`: `source` (Ubuntu, `tests shard k/N`), `installed` (Ubuntu, `tests
+installed k/N`) and `arch` (`Arch Linux installed k/N`). Before, all three used Ubuntu's durations, the longest of
+the sources and the installed package: a file slow on the sources and quick when installed
+(`test_no_regression.py`, 12 minutes on the sources, under 3 installed) left one installed shard with 3 to 6 minutes of tests and
+the others with 13 to 14, and Arch's parts ranged from 6 to 19 minutes. Each file's duration is now the median of
+the five newest runs (`tests.yml`: main's, read by "tests main results"; `arch.yml`: its own runs that ran the
+parts), so one slow or quick run moves nothing, and it is the tests' own time from junit: the machine's
+preparation (checkout, test environment, the engine's build, the package's install) is not in it, being the same
+work on every shard. The plan is unchanged: longest file first into the shard with the least so far,
+deterministic, no AI. Replayed on the newest run with the medians of the four before it, the longest shard's tests
+went from 14.4 to 12.4 minutes (installed, the ideal 11.7) and from 17.8 to 14.3 on Arch (the ideal 13.8). What a
+plan cannot even out is the preparation: some days the Ubuntu mirror sends the test environment's packages at a
+few kB/s and one shard spends 10 to 25 minutes there while the others spend one.
 
 The balance is automatic; the whole is watched (2026-11-30, the owner): every week AUTOMAT's scoreboard
 (`tools/automat-scoreboard.py`) reads the longest part of the week's whole rounds (the median) against a limit
