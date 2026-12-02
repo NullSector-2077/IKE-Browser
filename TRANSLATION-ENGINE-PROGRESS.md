@@ -1,0 +1,123 @@
+# I.K.E. Translation Engine — work plan and progress
+
+Specification: `studio-ike-translation-engine.md` (sections in brackets below).
+Rules for agents: `AGENTS.md`. Branch: `experimental/translation-engine`.
+
+The owner chooses the model and the reasoning level when starting a session: the
+suggestion is written on each step. An agent never asks the owner anything: it continues
+from the first unchecked item.
+
+## Where the last session stopped
+
+- Date: —
+- Agent: —
+- Last item finished: — (nothing started yet)
+- Half-done work: —
+- Next action: Step A, first item.
+
+## Step A — hardware check and catalog (suggested: small "mini" model, low reasoning)
+
+New files: `ike/translatehw.py`, `ike/resources/translate-catalog.json`,
+`tests/test_local_translate_hw.py`, `tests/test_local_translate_catalog.py`.
+
+- [ ] `ike/translatehw.py`: read `/proc/cpuinfo` flags (`sse4_1`, `avx`, `avx2`, `avx512*`) and the
+      physical cores from `/sys/devices/system/cpu/*/topology` (fallback `os.cpu_count()`); a function
+      `engine_supported()` (False without `sse4_1`, with a reason text); `intra_threads(cores, battery)`
+      (1 if ≤ 2 cores or battery saver, 2 if ≤ 6, otherwise at most 4) [§5, §7.2, §7.5]. Paths injectable
+      for tests.
+- [ ] `ike/resources/translate-catalog.json`: format version 1 with `runtime` (per Python tag `cp314`,
+      `cp315`: url, sha256, size, licence) and `models` (id like `en-it/tiny@1`, source and target
+      language, tier `fast`/`quality`, optional `pivot`, files with name, url, sha256, size; licence and
+      attribution; source revision). Lists may stay empty until the project publishes the converted files
+      [§4.4, §5, §6.1].
+- [ ] Loader and validator of the catalog (in `ike/translatehw.py` or a small function in the future
+      `ike/translatemodels.py`): rejects unknown keys, bad hashes (64 hex chars), sizes ≤ 0 or above a
+      cap, file names outside the whitelist (`model.bin`, `config.json`, `shared_vocabulary.json`,
+      `source.spm`, `target.spm`, `vocab.spm`, `LICENSE`, `README.md`), `..` or `/` in names, non-https
+      urls. A function that picks the route for a language pair: direct model, else pivot through English
+      [§2.3, §4.2].
+- [ ] Tests for all of the above, including malicious catalogs.
+
+## Step B — verified download and atomic install (suggested: main Codex model, medium reasoning)
+
+New files: `ike/translatemodels.py`, `tests/test_local_translate_models.py`.
+
+- [ ] Data layout: `$XDG_DATA_HOME/ike-browser/translate/{runtime,models}/<id>/`; nothing written in a
+      private window (the caller decides; the module never writes outside this folder).
+- [ ] Download of one catalog file with `urllib` (respecting the system proxy), streaming SHA-256 and size
+      check, size cap, timeout, into a temporary folder on the same filesystem; `fsync`; atomic
+      `os.replace` of the whole folder; the old version kept until the new one is complete [§10].
+- [ ] Safe extraction of a runtime wheel (zip): only whitelisted members (`ctranslate2/*.py`,
+      `ctranslate2/_ext*.so`, `ctranslate2.libs/*`, `sentencepiece/*`, `sentencepiece.libs/*`), no absolute
+      paths, no `..`, no symlinks, size caps [§5, §10].
+- [ ] List installed models and runtime, disk usage, remove a model (only inside the folder).
+- [ ] Progress and cancellation callbacks (the UI will use them later; no Qt in this module).
+- [ ] Tests with a local `http.server`: right hash, wrong hash, wrong size, interrupted download, zip with
+      `../`, symlink, extra files, cancellation; nothing left behind after a failure.
+
+## Step C — the inference worker (suggested: main Codex model, high reasoning)
+
+New files: `ike/translateworker.py`, `tests/fake_translate_worker.py`,
+`tests/test_local_translate_worker.py`.
+
+- [ ] Protocol of §3.4: newline-delimited JSON on stdin/stdout (`hello`, `load`, `tr`, `cancel`, `bye`),
+      hard limits (line ≤ 256 KB, ≤ 64 segments per request, ≤ 1500 characters per segment,
+      `max_input_length` 256), errors as messages, never a traceback to stdout.
+- [ ] Backend interface with two implementations: `CT2Backend` (lazy `import ctranslate2, sentencepiece`;
+      `Translator(path, device="cpu", compute_type="int8", intra_threads=…, inter_threads=1)`, greedy by
+      default, `max_decoding_length` ≈ 1.5 × source tokens + 10, capped at 256) and `FakeBackend`
+      (deterministic, for tests) [§3.2, §7.2].
+- [ ] Projection of the runs (inline markup) with the attention alignments (`return_attention=True`):
+      pure function, contiguous span per run, a link run never empty, fallback to translating each run
+      alone when the alignment is uncertain [§9.6]. Thorough unit tests of the pure function.
+- [ ] Cancellation: reader thread for stdin; queued requests dropped by id; a running batch finishes
+      (batches are small) [§3.4, §9.5].
+- [ ] Process setup, best effort, each step reported in the `ready` message: `OMP_WAIT_POLICY=PASSIVE`,
+      `os.nice(10)`, `SCHED_BATCH` where available, `RLIMIT_CORE=0`, `RLIMIT_NOFILE` low,
+      `PR_SET_NO_NEW_PRIVS`, `os.unshare(CLONE_NEWUSER | CLONE_NEWNET)` when allowed [§7.2, §10].
+- [ ] Landlock (read-only on runtime, models and system folders; network rules with ABI ≥ 4) through
+      `ctypes`, best effort, reported, never faked [§10].
+- [ ] `tests/fake_translate_worker.py`: the worker run with `FakeBackend` (used by Step D's tests).
+- [ ] Tests: protocol, limits, malformed input, cancellation, injection strings returned as plain text,
+      sandbox steps (network refused inside the worker when the namespace step succeeded; skipped with a
+      reason otherwise). A real-engine test only when `ctranslate2` and a model path in
+      `IKE_TEST_CT2_MODEL` are available, else skipped.
+
+## Step D — the coordinator (suggested: main Codex model, medium or high reasoning)
+
+New files: `ike/localtranslate.py`, `tests/test_local_translate_manager.py`.
+
+- [ ] `TranslationManager` (one per application, lazily created): `QProcess` started only on the first
+      request, Qt signals only (no polling, no threads of its own) [§3.3, §8.1].
+- [ ] Priority queue: active tab > in viewport > near in scroll direction > near on the other side;
+      paused tabs; generation ids per document; cancellation of stale requests [§9.5, §9.8].
+- [ ] Deduplication and a small LRU cache per profile (memory only for private profiles, dropped when
+      they close) [§7.2, §10].
+- [ ] Idle shutdown: 30 s, 15 s with the battery saver (a flag passed in); `bye`, then `terminate()`
+      after 1 s and `kill()` after 3 s; the idle timer stopped while the process is off [§8.1, §8.2].
+- [ ] Crash policy: in-flight requests re-queued once; 3 crashes in 5 minutes → engine suspended for the
+      session; `SIGILL` → "processor not supported"; RSS read from `/proc/<pid>/statm` after each batch,
+      over 600 MB → restart [§8.4].
+- [ ] Engine refused without SSE4.1 (`translatehw.engine_supported()`) [§5].
+- [ ] Tests with the fake worker under `QCoreApplication` (skipped with a reason when PyQt6 is missing):
+      start on demand, nothing running at rest, idle shutdown, restart on a new request, crash and
+      re-queue, priorities, cancellation, private profile cache.
+
+## Step E — page script, bridge, panel, settings (reserved for Claude)
+
+`ike/resources/translate.js`, the additive changes to the existing `QWebChannel`
+(`ike/passwords.py`, `ike/resources/passwords.js`), `ike/config.py`, the existing panel and
+fixed Translate button (the owner's decision of 2026-12-02: **no icon in the address bar**, only
+the existing fixed button), settings, language packs, the runtime build without MKL, AUTOMAT.
+Agents other than Claude do not start this step.
+
+## Decisions taken during the work
+
+- 2026-12-02 (owner): no icon in the address bar; only the existing fixed Translate button.
+- 2026-12-02 (owner): Codex works only on this branch, never asks, resumes alone after usage limits.
+
+## Session log
+
+| Date | Agent | Items done | Checks run (and not run) |
+|---|---|---|---|
+| 2026-12-02 | Claude | Branch, AGENTS.md, this plan | — |
