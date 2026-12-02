@@ -30,7 +30,7 @@ It must be removed before anything of this branch is proposed for `main`.
 - At the start of every session: read the three files above, run the tests of the files
   already written, then continue from the first unchecked item without asking anything.
 - If the item for this session is finished early, continue with the next unchecked item of
-  the same step. Never start a step marked "reserved for Claude" (Step F).
+  the same step. Never start a step marked "reserved for Claude" (Step F2).
 
 ## Models and reasoning levels: you choose them
 
@@ -50,15 +50,16 @@ each item in the session log.
   anything. Do not use branch names starting with `chatgpt/` or `automation/`.
 - You may **create** only the new files listed in the progress file, plus their tests under
   `tests/`, and edit `TRANSLATION-ENGINE-PROGRESS.md`.
-- You may **modify** existing files only where Step E of the progress file names them, and only
-  additively: nothing removed or weakened, every existing test kept and green. Protected files
-  (`ike/config.py`, `ike/passwords.py`, `ike/resources/passwords.js`) only as Step E says.
+- You may **modify** existing files only where the step you are working on (E, G or F1 of the
+  progress file) names them, and only as that step says. Step G removes the online translation
+  services on the owner's order: that removal is allowed, nothing else is removed or weakened.
 - You may **not modify** anything else: `ike/urlbar.py` (the owner: no icon in the address bar),
-  `ike/webview.py`, `ike/shields.py`, `ike/blocker.py`, `ike/scriptlets.py`, YouTube's files,
-  `tools/`, `.github/`, `vendor/`, `ike-adblock/`, `PKGBUILD`, `components.json`, `README.md`,
-  `CHANGELOG.md`, `docs/`, `CLAUDE.md`, `ROADMAP.md`, `pyproject.toml`. Those belong to Step F,
-  reserved for Claude.
-- Do not reorganize the existing panel, menus or settings: only add what Step E describes.
+  `ike/config.py` in Step G and F1, `ike/webview.py`, `ike/shields.py`, `ike/blocker.py`,
+  `ike/scriptlets.py`, YouTube's files, `tools/`, `.github/`, `vendor/`, `ike-adblock/`, `PKGBUILD`,
+  `components.json`, `docs/THIRD-PARTY.md`, `CLAUDE.md`, `ROADMAP.md`, `pyproject.toml`. Those
+  belong to Step F2, reserved for Claude.
+- Do not reorganize other panels, menus or settings: only the Translate panel and the translation
+  section of the settings, as Step G describes.
 - No new dependency in the package. `ctranslate2` and `sentencepiece` are imported **lazily**,
   only inside the worker process. Every test must pass **without** `ctranslate2` installed:
   tests that need the real engine are skipped with a clear reason when it is missing.
