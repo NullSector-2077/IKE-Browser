@@ -1,7 +1,12 @@
-import os, sys, tempfile, json
+import json
+import os
+import sys
+import tempfile
 from pathlib import Path
+
 sys.path.insert(0, os.environ["IKE_TEST_APP"] + "/tests")
 import measure_perf as mp
+
 out = {}
 for v in ("", "A", "C", "", "A", "C"):
     os.environ["FONTX_VARIANT"] = v
