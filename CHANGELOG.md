@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.39
+
+- uBlock Origin scriptlets: f8827a4e1e (2026-11-28) -> 107ff911f2 (2026-11-27) (1 changed, 0 new, 0 removed)
+
 ## 1.1.38
 
 ### Faster with the Dark Engine
