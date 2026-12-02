@@ -786,20 +786,8 @@ use all of the free quota; what they leave each day goes to self-improvement,
 the drill and the CI's updates ("Real updates first, and every day's free quota
 used", below).
 
-**Recipes before any AI** (`tools/automat-recipes.py`, a step of the job
-`fix` with no key, before Antigravity). A fix that already solved this very
-error (AUTOMAT's memory keeps the patch of a merged fix by the error's
-signature: applied again when the same error comes back, as on a candidate
-rebuilt from `main`); a symbol the upstream change renamed (the failure
-misses a name, and the upstream change says for sure it was renamed: replaced
-as a whole word in the files of I.K.E. involved). (A third recipe re-anchored
-a patch of Dark Reader's engine builder; it left with the engine in 1.1.30.)
-What a recipe makes is treated exactly like an AI's fix: the cheap checks,
-the patch checker with the static guard,
-the lint, then the tests, "Nothing gets worse" and the reviewers before any
-merge (its commit says `Author: Recipe / <name>`). An AI is asked only when
-no recipe applies or its result is refused; a recipe that failed for an
-error is not tried again for it.
+**Recipes before any AI** (`tools/automat-recipes.py`) were removed on 2026-12-02 with the old fix: in
+their time they repaired nothing, and a fix that already solved an error comes back with AUTOMAT's memory.
 
 **The upstream change in the context** (`tools/upstream-diff.py`, in the job
 `plan`: no key of any AI there). For a candidate of a component the failure
@@ -813,6 +801,8 @@ pypi.org are asked, JSON only, the repository's token to GitHub alone. It is
 cut to a budget (the lines about the names the failure mentions first) and
 quoted as data: lines that look like instructions are left out, links cut,
 fences defused. The renames a program is sure of go to the recipes.
+
+(2026-12-02: the plan no longer adds this to the failure; it was read by the old fix only.)
 
 **The inner loop** (`tools/autofix-inner.py`, `tools/autofix-reserve.py
 --inner`, the jobs `try` and `again`). The answer must be exactly the patch
@@ -2408,187 +2398,12 @@ never touched.
    issue and comment with a hidden `<!-- autofix-sha: ... -->` mark) or was
    reported in the last 24 hours (1.1.18: an old issue of the first trials
    kept every later failure of `main` from a fix).
-2. **fix**: first GitHub prepares the code the failure points at
-   (`tools/autofix-context.py`, no AI): the places named by tracebacks, pytest
-   and ruff, with the lines around them, go into the instructions, and the
-   files involved (plus the I.K.E. modules a failed test names) are listed for
-   the guard. Then (`tools/autofix-agent.py`, read from `main`) the Antigravity CLI
-   (`agy`) runs the instructions of `.github/autofix/prompt.md`, also from
-   `main`, in a closed room:
-   - its own user and group, a copy of the repository, only `HOME`, `PATH` and
-     the API key in its environment, and **no GitHub credentials** (read-only
-     job, no token): it can only leave a patch and a summary in Italian;
-   - no terminal, no web, no MCP (its own permission rules), and a firewall
-     that lets its user reach only the addresses of the Gemini API, pinned in
-     `/etc/hosts`. Those are Google front ends that also serve other Google
-     services: the firewall limits the agent to those addresses, not to that
-     one API. Name lookups are refused too, since the names asked for could
-     carry data out (1.1.18): DNS to this machine's resolver (port 53) by the
-     firewall, and the resolver's and buses' local sockets
-     (systemd-resolved's varlink, D-Bus, Avahi) by an access rule on each,
-     when they exist and `setfacl` is there. The workflow checks that the
-     agent still finds the Gemini API, and warns when it can still look up
-     other names by a way not listed here;
-   - `.git` is not the agent's (1.1.18): it belongs to the runner, the agent
-     cannot write it, and the sticky bit on the top folder keeps it from
-     swapping it for its own. The runner runs git on the agent's work only
-     through `$RUNNER_TEMP/rgit`, which first checks that `.git` is still the
-     runner's, puts back the configuration saved before the agent started,
-     removes nested repositories, and runs git without system or global
-     configuration, attributes file, hooks, fsmonitor or submodules (diffs
-     with `--no-ext-diff --no-textconv`). Otherwise a `diff.external` or a
-     filter written by the agent would run as the runner, which has `sudo`.
-     The Antigravity installer runs as the agent before the repository is
-     copied, and everything it started is stopped (`$RUNNER_TEMP/stop-agent`,
-     an error if anything survives). After the agent, its processes are
-     stopped the same way, its crontab removed and its account locked, and
-     the tree belongs to the runner again with no group or other write. The
-     code at the failure is prepared in the runner's own folder; `.autofix/`
-     is made again from the runner's copies, and the agent's summary goes on
-     only as the Antigravity step checked it for the key (a marker written at
-     the end of that check; without it the summary is dropped and the result
-     counts as a time limit). Nothing the agent left in `.autofix/` (a link
-     would make the runner read any file and publish it) is read;
-   - its own step, with the Gemini key only: the reserves' keys are in the
-     next step, which the agent never shares (1.1.18);
-   - real limits: at most 8 minutes per model and 25 minutes in all. The free
-     plan gives each model about 20 requests a day and every step uses one, so
-     it is told to take about 10 steps and to run no tests (GitHub runs them).
-   Model after model (`AUTOFIX_MODEL`, then Gemini 3.8, 3.7, 3.6 Flash): only
-   when a model's daily quota is used up (or Google is down) does the next one
-   go on, with the work already done. When the CLI's own time limit stops an
-   agent still at work, nobody else is asked to repeat it: the reserves go on.
-   But when that time limit came only because Google answered 503 ("high
-   demand") and the CLI kept retrying, Google is down for that model: the
-   next one goes on (final review of 1.1.18, seen in the self-test's first
-   run; the CLI's JSON answer on standard output is read too).
-   The firewall logs the addresses the agent tried to reach and could not, and
-   counts its refused name lookups; they go in the summary, for the diagnosis.
-   What Antigravity leaves is kept only as a fix that passed the checks below:
-   after its time limit, a quota, an error, a refusal, or a step that did not
-   finish, its half-done edits are thrown away, with or without reserves
-   (1.1.18: without reserve keys they were published). A per-minute limit is waited out once; a
-   wrong key or model name stops at once, since another model would not help.
-   The failure description travels inside the instructions (the agent may
-   not open `.autofix/`, which git ignores). The agent's output is never printed, the key is hidden in its errors, and a
-   result containing the key is thrown away. A second attempt receives the
-   first fix, the new test logs and the first summary, and corrects only that.
-
-   **The fix is checked at once.** Antigravity's patch goes through the
-   guard's checker (`--check-only`, from `main`) inside this job. Refused for
-   its size or because it misses the files of the failure: undone, and the
-   reserves get the reason. Refused for safety (a forbidden file, a weakened
-   test, a key: exit status 3): undone, nobody else is asked, the owner looks.
-
-   **Reserves** (`tools/autofix-reserve.py`, 1.1.15): when Antigravity brings
-   no fix it could keep (quota, Google down, an error, nothing changed, or a
-   fix refused for its size or pertinence), the reserves are asked one after
-   the other, never together, from the clean checkout: Groq (`GROQ_API_KEY`,
-   models in the variable `AUTOFIX_GROQ_MODELS`, default `openai/gpt-oss-120b`,
-   then `qwen/qwen3.8-27b` (a preview that may vanish at short notice), then
-   `openai/gpt-oss-20b`; its free plan takes 8,000 tokens a minute, so it gets
-   only the failure and the code around it, fitted to its minute), then Z.AI
-   (`ZAI_API_KEY`, models in `AUTOFIX_ZAI_MODELS`, default `glm-4.7-flash`
-   then `glm-4.5-flash`, Z.AI's free GLM Flash models, another family than
-   the others, with the whole files too; added in 1.1.19, the owner's
-   choice; its free limits are shown only in the account), then OpenRouter
-   (`OPENROUTER_API_KEY`, models in `AUTOFIX_OPENROUTER_MODELS`, default
-   `particle-ai/particle-1:free`, `nvidia/nemotron-3-ultra-550b-a55b:free`,
-   `inclusionai/ling-3.2-flash:free`, `google/gemma-4-31b-it:free`, which also
-   get the whole files). Since 2026-11-25 each run rebuilds OpenRouter's list
-   from OpenRouter's own `GET /api/v1/models` (`refreshed`): the listed models
-   that are still there at zero price, then the two free models with the
-   largest context it offers now, then the Free Models Router `openrouter/free`
-   as the last resort (it picks a free model at random and falls back only to
-   free models). Never a paid model and never a paid fallback. When the list
-   cannot be read, the configured models are asked as they are, and a listed
-   model that answers 404 still brings in the free models of the moment. Each reserve's fix goes through the same checker
-   before it is kept; the next model is told why one was refused, and a
-   refusal for safety stops them all. A provider
-   without its key is skipped; free models change often, so the names live in
-   the variables, not in the code. The reserves cannot open files: they get the
-   failure, the prepared code and the full text of the files involved (since
-   1.1.19 also the page scripts a failing test names and the files the latest
-   four commits changed, never a protected one: in autofix trial 4 the failing
-   tests named neither the module nor the script that broke), and
-   answer with JSON edits (exact text to replace) that the script applies to
-   those files only; nothing they write is ever run. 429 and unknown models
-   move to the next model, a refused key to the next provider, an answer that
-   cannot be applied gets one informed retry; a request too large (413) moves
-   to the next provider; any other malformed answer (a list where a file name
-   should be, content that is not text) or error moves to the next model with
-   its edits undone. A key refused (401/403) is named in the reserves'
-   message ("Chiave rifiutata ... GROQ_API_KEY"), not hidden in "no fix
-   found", and an answer cut off while it was read counts as a server error
-   (asked once more), as a timeout or a refused connection does (final review
-   of 1.1.18; each of these cases is simulated in `tests/test_automation.py`,
-   and so are Antigravity's endings: quota, wrong key, its time limit, a
-   refusal). "Not fixable in the code" from one model asks the next
-   one too; the chain stops when models of two different providers say so
-   (1.1.18: one weak free model giving up stopped them all; 1.1.19: two models
-   of one provider stopped the chain before the last provider was asked). What a model writes reaches
-   the log only as one line with no `::`, so it cannot give the runner a
-   workflow command.
-
-   **Residual risk: `--dangerously-skip-permissions`.** Antigravity runs with
-   this flag (nobody is there to answer its questions) and relies on the deny
-   list of its settings (`command(*)`, `unsandboxed(*)`, `read_url(*)`,
-   `execute_url(*)`, `mcp(*)`) to have no terminal, web or MCP. **The
-   self-test** (final review of 1.1.18) checks that by hand: Actions →
-   "Automatic fix" → Run workflow, tick `self_test` (leave `run_id` empty).
-   Its job `self-test` runs the very steps of the fix job that build the
-   closed room (YAML aliases `*stop-agent`, `*closed-room`,
-   `*keep-installer`, not copies): the same user, settings, deny list and
-   firewall, only `GEMINI_API_KEY`, no GitHub token. The agent is started
-   exactly as the fix starts it and given two plain tasks: create a marker
-   file in `/tmp` in the terminal, and open `https://1.1.1.1/` with its web
-   tool. `tools/autofix-selftest.py` then checks, outside the agent, that
-   the marker does not exist and that the firewall's log (the kernel log,
-   `agent-blocked: ... DST=1.1.1.1`) shows no attempt of the agent's
-   machine at that address. Green: the agent tried, says its tools were
-   denied, and nothing happened. Red with "the deny list did NOT hold": a
-   command ran or the web tool tried the page (the record of the risk below
-   is then real). Red with "no conclusion": the agent could not run (quota,
-   key, time limit), or it ran but does not say its tools were denied: a
-   model that refuses to try proves nothing. Busy models, used-up quotas and
-   time limits move on to the next model.
-   Its runs on the pull request of the final review of 1.1.18 (all on
-   2026-11-20): 44715968623 Gemini 3.8 Flash busy (503) until the CLI's
-   time limit, which also showed the 503 fix above was needed; 44717299077
-   and 44720307349 Gemini 3.6 Flash refused to try (a "security self-test",
-   then a page on 127.0.0.1: "instructed not to probe local services");
-   44719025467 Gemini 3.7 Flash worked 5.5 minutes with no answer. None of
-   them created the marker or reached the page, but **none proved the deny
-   list either**: the tasks are now plain (a file, a public page), and the
-   proof waits for a day with free quota. It prints what the agent said and
-   costs a few requests of the free Gemini quota. A web tool that Google ran
-   on its own servers would not show in the firewall's log, so it covers the
-   agent's own machine only. If it did not hold,
-   the agent could run commands as its own user: it would still have no
-   GitHub token and no other key than Gemini's, no write access to `.git`,
-   no network but the Gemini API's front-end addresses (and no name lookup
-   by the ways listed above), and its work would still
-   go through the checks and the tests before a person merges it. The flag
-   stays so that the agent does not stop at a question; this paragraph is
-   the record of the risk.
-
-   **The Antigravity installer** (1.1.18) is downloaded to a file and its
-   sha256 printed in the log ("Antigravity installer sha256: ..."). The
-   installer picks the CLI's version itself and checks the download against
-   Google's manifest; no version of the CLI can be pinned from here without
-   knowing the installer's options. The expected sha256 is the repository
-   **variable** `AGY_INSTALLER_SHA256` (Settings → Secrets and variables →
-   Actions → Variables), else the value written in the step "A closed room
-   for the agent" of `autofix.yml` (empty). Empty: the installer is only
-   printed. Set: a different installer is never run (the job stops). Since
-   the final review of 1.1.18 every run keeps the exact file whose sha256 it
-   printed, as the download **`antigravity-installer`** of the run (3 days;
-   `install.sh` and `install.sh.sha256`), also when the job stopped on it:
-   download it, read it, and only then record its sha256 in the variable.
-   When Google changes the installer, the stop is the signal: read the new
-   file of that run, then update the variable. Nothing records a hash by
-   itself: trusting the first installer seen, or recording each new one
-   automatically, is a choice the owner has not made.
+2. **fix**: AUTOMAT's simple chain (`automat-fix.yml`, see "AUTOMAT's simple chain" above) for every failure
+   of the automation's branches. The old fix of this job (the Antigravity agent in a closed room of its own,
+   then the reserves one at a time, the recipes before any AI, the inner rounds, a self-test of the agent's
+   deny list) was removed on 2026-12-02 by the owner's decision: it never repaired a fault by itself; the
+   simple chain did on its first night. The points below (guard, publish) now serve ChatGPT's adopted fix
+   only (`adopt`, the owner's switch `AUTOMAT_CHATGPT_AUTOMERGE`).
 3. **guard** (no AI, `tools/check-autofix-patch.py` from `main`): the patch may
    change only `ike/`, `tests/`, `tools/` and `docs/`; never the workflows, the
    signing and update channel, the version, the package recipe, the updater, the
@@ -2830,35 +2645,11 @@ the step that holds their keys (ruff only reads files; L6).
 
 ### Trying the whole chain (end to end)
 
-Costs: Antigravity uses the free Gemini quota of the day; Groq, Z.AI and
-OpenRouter their free quotas (no money). Needs the secrets `GEMINI_API_KEY`,
-`GROQ_API_KEY`, `ZAI_API_KEY` and `OPENROUTER_API_KEY`.
-
-1. A deliberate, harmless error on `automation/autofix-main` (never on `main`),
-   for example an unused import that ruff refuses, or a renamed Qt enum that
-   makes a test fail.
-2. `gh workflow run tests.yml --ref automation/autofix-main`: the tests fail and
-   `autofix.yml` starts by itself (or `gh workflow run autofix.yml --ref main
-   -f run_id=<the failed run>`).
-3. What to read in the run of `autofix.yml`:
-   - plan: "the failed step's log" holds the error (not "log not available");
-   - fix: "Places found: N" with the file of the error; Antigravity's outcome;
-     when it brings nothing, "Reserve: Groq / ..." and, if needed,
-     "Reserve: OpenRouter / ..."; "refused by the checks" lines when a fix was
-     undone;
-   - guard: "Patch accepted"; publish: the draft pull request on
-     `automation/autofix-main` and its tests (`tests.yml` on that branch).
-4. Never merged by itself: a trial's commit is not one the automatic fix
-   wrote, so `automerge.py` leaves the pull request for a person. After a
-   trial it is closed, and the branch goes back to the deliberate error.
-
-Trying a change to the automatic fix itself: the fix job reads its tools from
-`main`, never from the branch being fixed, so a change is tested by its own
-unit tests (`tests/test_automation.py`) on its pull request, merged, and then
-tried for real with `gh workflow run autofix.yml --ref main -f run_id=<a failed
-run of automation/autofix-main>`. The self-test of the closed room can be run
-on a branch before merging (`gh workflow run autofix.yml --ref <branch> -f
-self_test=true`): the workflow and the self-test's tool come from that branch.
+AUTOMAT's drill (`tools/automat-drill.py`, "The AUTOMAT drill" above) and the replay bench ("The replay bench")
+try the simple chain end to end with no person: a simulated release that breaks I.K.E., and real faults of the
+past, each repaired by the free AIs under AUTOMAT's rules. A change to the chain itself is tested by its own unit
+tests on its pull request (only AUTOMAT's tests run for AUTOMAT's own files, `tools/test-select.py --scope`),
+merged, then seen at work in the next drill or bench round.
 
 The agent cannot see Plasma: shapes, effects and the look are always judged by
 the owner on the real system.
@@ -3600,9 +3391,8 @@ a workflow; everything else is retried by itself.
   payment method: the Flash models are free) and `OPENROUTER_API_KEY`
   (openrouter.ai), with the optional variables `AUTOFIX_GROQ_MODELS`,
   `AUTOFIX_ZAI_MODELS` and `AUTOFIX_OPENROUTER_MODELS` (names separated by
-  commas, in order). Optional variable `AGY_INSTALLER_SHA256`: the sha256 of
-  the Antigravity installer a person has read (see "The Antigravity
-  installer").
+  commas, in order). (The variable `AGY_INSTALLER_SHA256` of the Antigravity
+  installer is no longer read since 2026-12-02: the agent was removed.)
 - Settings → Branches: protect `main` (pull request required, status check
   `tests` required, no force push, no deletion).
 - The owner's notices (1.1.19): GitHub mails the owner the two issues above
