@@ -1540,7 +1540,7 @@ class Shields(QObject):
         if not self.config["newtab_greeting"]:
             return ""
         from . import __version__, greeting
-        from .i18n import T
+        from .i18n import T, current
         cfg = self.config
         if self._greeting_js is None:
             self._greeting_js = (RES_DIR / "greeting.js").read_text("utf-8")
@@ -1551,7 +1551,8 @@ class Shields(QObject):
                 '<script>%s</script>'
                 % (greeting.page_data(T, self.weather_info(), self.greeting_hemisphere(), __version__,
                                       cfg["newtab_greeting_tone"], cfg["greeting_holidays"],
-                                      cfg["greeting_state"], self.action_key, cfg["newtab_greeting_every"]),
+                                      cfg["greeting_state"], self.action_key, cfg["newtab_greeting_every"],
+                                      greeting.system_country(), current()),
                    self._greeting_js))
 
     def weather_text(self):
