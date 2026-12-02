@@ -109,3 +109,21 @@ def test_a_fix_already_in_the_work_tree_is_judged_not_refused(tmp_path):
     subprocess.run(["git", "-C", str(repo), "checkout", "-q", "--", "ike/a.py"], check=True)
     other = patch.replace("-x = 1", "-x = 9")
     assert any("does not apply" in r for r in rules.check(repo, other))     # neither: refused
+
+
+def test_a_refused_file_is_explained_by_the_simple_rules():
+    """2026-12-02: an AI that tried to change a test heard "the ad blocker only with an update of its engine" (the old
+    chain's words) and answered that the fault could not be fixed. It hears the simple rules' reason now."""
+    import pytest
+    spec2 = importlib.util.spec_from_file_location("reserve_msg", ROOT / "tools" / "autofix-reserve.py")
+    reserve = importlib.util.module_from_spec(spec2)
+    spec2.loader.exec_module(reserve)
+    reserve.SIMPLE.update(on=True, youtube=False)
+    try:
+        with pytest.raises(ValueError) as e:
+            reserve.apply_edits(ROOT, [{"file": "tests/test_startup.py", "find": "x", "replace": "y"}],
+                                ["tests/test_startup.py"], False)
+        assert "the tests are the judge" in str(e.value) and "ad blocker" not in str(e.value)
+    finally:
+        reserve.SIMPLE.update(on=False, youtube=False)
+    assert "if left < 20:" in (ROOT / "tools" / "autofix-reserve.py").read_text()       # each request within the time
