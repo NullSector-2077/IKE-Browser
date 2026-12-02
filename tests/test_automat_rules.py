@@ -89,3 +89,23 @@ def test_in_the_simple_chain_the_others_still_review_and_one_review_is_kept_room
     assert budget.reviews_needed() == 1
     text = (ROOT / "tools" / "autofix-reserve.py").read_text()
     assert 'if SIMPLE["on"] or n not in gone' in text and "spend.simple = SIMPLE[\"on\"]" in text
+
+
+def test_a_fix_already_in_the_work_tree_is_judged_not_refused(tmp_path):
+    """2026-12-01: the AI's edits are made in its work tree first and the rules read their diff there; reading it
+    as "does not apply" refused every fix of every AI. Already applied is accepted (and not applied twice)."""
+    repo = _repo(tmp_path)
+    (repo / "ike" / "a.py").write_text("x = 2\n")
+    patch = subprocess.run(["git", "-C", str(repo), "diff"], capture_output=True, text=True).stdout
+    assert rules.check(repo, patch) == []                                   # in the tree already
+    p = tmp_path / "fix.patch"
+    p.write_text(patch)
+    assert rules.main(["--repo", str(repo), "--patch", str(p), "--check-only"]) == 0
+    assert rules.main(["--repo", str(repo), "--patch", str(p)]) == 0        # nothing applied twice
+    assert (repo / "ike" / "a.py").read_text() == "x = 2\n"
+    subprocess.run(["git", "-C", str(repo), "checkout", "-q", "--", "ike/a.py"], check=True)
+    assert rules.main(["--repo", str(repo), "--patch", str(p)]) == 0        # on a clean copy: applied
+    assert (repo / "ike" / "a.py").read_text() == "x = 2\n"
+    subprocess.run(["git", "-C", str(repo), "checkout", "-q", "--", "ike/a.py"], check=True)
+    other = patch.replace("-x = 1", "-x = 9")
+    assert any("does not apply" in r for r in rules.check(repo, other))     # neither: refused

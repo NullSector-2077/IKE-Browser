@@ -51,6 +51,14 @@ def test_the_workflows_ask_mains_rule_and_keep_every_check_on_every_other_change
     assert 'result == "success" and (needs.get("scope") or {}).get("result") == "success"' in gate
     arch = (WORKFLOWS / "arch.yml").read_text()
     assert "uses: ./.github/actions/automat-scope" in arch and "needs: [adopt, scope, plan, part]" in arch
+    # every step of the gates that reads the browser's parts waits for them only when they ran (2026-12-01: two
+    # steps of Arch Linux's gate looked for the parts of an AUTOMAT-only change and failed it)
+    for text, gate in ((tests, "\n  tests:\n"), (arch, "\n  arch:\n")):
+        body = text.split(gate, 1)[1].split("\n  hand-over:\n", 1)[0]
+        for step in body.split("\n      - name: ")[1:]:
+            head = step.split("\n        run:", 1)[0]
+            if "needs.adopt.outputs.run == ''" in head:
+                assert "needs.scope.outputs.scope != 'automat'" in head, step.split("\n", 1)[0]
     security = (WORKFLOWS / "security.yml").read_text()
     sandbox = security.split("\n  sandbox:\n", 1)[1].split("\n  rust-advisories:\n", 1)[0]
     assert sandbox.count("if: steps.scope.outputs.scope != 'automat'") == 4
