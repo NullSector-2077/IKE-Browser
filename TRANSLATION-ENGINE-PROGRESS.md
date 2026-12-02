@@ -9,34 +9,34 @@ item. The model suggestions on each step are only hints for whoever starts the s
 
 ## Where the last session stopped
 
-- Date: —
-- Agent: —
-- Last item finished: — (nothing started yet)
-- Half-done work: —
-- Next action: Step A, first item.
+- Date: 2026-12-02
+- Agent: Codex
+- Last item finished: Step A, including catalog validation and hardware tests.
+- Half-done work: None committed.
+- Next action: Step B, verified downloads and installation.
 
 ## Step A — hardware check and catalog (suggested: small "mini" model, low reasoning)
 
 New files: `ike/translatehw.py`, `ike/resources/translate-catalog.json`,
 `tests/test_local_translate_hw.py`, `tests/test_local_translate_catalog.py`.
 
-- [ ] `ike/translatehw.py`: read `/proc/cpuinfo` flags (`sse4_1`, `avx`, `avx2`, `avx512*`) and the
+- [x] `ike/translatehw.py`: read `/proc/cpuinfo` flags (`sse4_1`, `avx`, `avx2`, `avx512*`) and the
       physical cores from `/sys/devices/system/cpu/*/topology` (fallback `os.cpu_count()`); a function
       `engine_supported()` (False without `sse4_1`, with a reason text); `intra_threads(cores, battery)`
       (1 if ≤ 2 cores or battery saver, 2 if ≤ 6, otherwise at most 4) [§5, §7.2, §7.5]. Paths injectable
       for tests.
-- [ ] `ike/resources/translate-catalog.json`: format version 1 with `runtime` (per Python tag `cp314`,
+- [x] `ike/resources/translate-catalog.json`: format version 1 with `runtime` (per Python tag `cp314`,
       `cp315`: url, sha256, size, licence) and `models` (id like `en-it/tiny@1`, source and target
       language, tier `fast`/`quality`, optional `pivot`, files with name, url, sha256, size; licence and
       attribution; source revision). Lists may stay empty until the project publishes the converted files
       [§4.4, §5, §6.1].
-- [ ] Loader and validator of the catalog (in `ike/translatehw.py` or a small function in the future
+- [x] Loader and validator of the catalog (in `ike/translatehw.py` or a small function in the future
       `ike/translatemodels.py`): rejects unknown keys, bad hashes (64 hex chars), sizes ≤ 0 or above a
       cap, file names outside the whitelist (`model.bin`, `config.json`, `shared_vocabulary.json`,
       `source.spm`, `target.spm`, `vocab.spm`, `LICENSE`, `README.md`), `..` or `/` in names, non-https
       urls. A function that picks the route for a language pair: direct model, else pivot through English
       [§2.3, §4.2].
-- [ ] Tests for all of the above, including malicious catalogs.
+- [x] Tests for all of the above, including malicious catalogs.
 
 ## Step B — verified download and atomic install (suggested: main Codex model, medium reasoning)
 
@@ -116,8 +116,11 @@ Agents other than Claude do not start this step.
 - 2026-12-02 (owner): no icon in the address bar; only the existing fixed Translate button.
 - 2026-12-02 (owner): Codex works only on this branch, never asks, resumes alone after usage limits.
 
+- 2026-12-02: Keep the bundled catalog empty until verified release assets are available. Choose the requested tier and newest revision within a direct route before considering an English pivot.
+
 ## Session log
 
 | Date | Agent | Items done | Checks run (and not run) |
 |---|---|---|---|
 | 2026-12-02 | Claude | Branch, AGENTS.md, this plan | — |
+| 2026-12-02 | Codex (session model, lightweight reasoning) | A: CPU support, catalog, routing and tests | Ruff passed. Translation tests: 18 passed. No earlier translation tests existed. |
