@@ -36,7 +36,7 @@ ENGINES = {
     "Qwant": (
         ("qwant.com", "www.qwant.com"),
         ("/", "/search", "/images", "/videos", "/news", "/settings"),
-        "article[data-testid], [data-testid='web-result'], .web-result",
+        "article[data-testid='web-result'], [data-testid='web-result'], .web-result",
         "form[role='search'], [data-testid='search-bar']",
         "header, nav[aria-label], [data-testid='filters']",
     ),
@@ -153,7 +153,9 @@ def css_for(name, dark=False, overrides=None):
     # prototype deliberately leaves its shared masthead outside the theme.
     scope = "ytd-search" if name == "YouTube" else "html"
     root = scope if name == "YouTube" else "html, body"
-    scoped = lambda selectors: f"{scope} :is({selectors})"
+    def scoped(selectors):
+        return f"{scope} :is({selectors})"
+
     scheme = "dark" if dark else "light"
     return f"""
 {root} {{
@@ -225,7 +227,8 @@ def script_for(url, dark=False, overrides=None):
   if (old && (old.tagName !== 'STYLE' || !old.hasAttribute('data-ike-local-theme'))) return false;
   const loc = window.location;
   const q = new URLSearchParams(loc.search);
-  const allowed = loc.protocol === 'https:' && (!loc.port || loc.port === '443')
+  const allowed = loc.protocol === 'https:' && !loc.username && !loc.password
+    && (!loc.port || loc.port === '443')
     && cfg.hosts.includes(loc.hostname) && cfg.paths.includes(loc.pathname)
     && (cfg.name !== 'Wikipedia' || loc.pathname !== '/w/index.php'
       || (q.has('search') && !['action', 'diff', 'oldid'].some(k => q.has(k))))
