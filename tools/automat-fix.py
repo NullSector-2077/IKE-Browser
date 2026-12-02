@@ -29,12 +29,25 @@ import argparse
 import importlib.util
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 STARTUP = "tests/test_startup.py::test_starts_with_new_tab"
 MAX_TESTS = 12               # failing tests run again (the first ones: one error is enough to find its place)
+# an error as the tests' output says it ("E   AttributeError: module 'x' has no attribute 'y'"), the same in every run
+ERROR_LINE = re.compile(r"\b([A-Z]\w*(?:Error|Exception)): (.{1,200})")
+
+
+def errors_in(output):
+    """The distinct errors the tests' output names (type and message; addresses and temporary paths left out)."""
+    out = set()
+    for m in ERROR_LINE.finditer(output or ""):
+        text = re.sub(r"0x[0-9a-f]+|/tmp/\S+|pytest-\d+", "?", m.group(2)).strip()
+        if m.group(1) != "AssertionError":       # an assertion names no error of its own: what caused it does
+            out.add("%s: %s" % (m.group(1), text[:160]))
+    return out
 
 
 def _tool(name, root=ROOT):
@@ -87,6 +100,9 @@ def prepare(workdir, failure_path, component, memory, root=ROOT):
     (auto / "failure.md").write_text(probe + mem.prompt_section(memory, component, sig), "utf-8")
     (auto / "tried.txt").write_text("\n".join(mem.tried_hashes(memory, component, sig)) + "\n", "utf-8")
     (auto / "tests.txt").write_text("\n".join(tests) + "\n", "utf-8")
+    # the errors these tests show now: an answer that removes one of them and adds none is progress (several errors
+    # at once: one a round, each judged by what it takes away)
+    (auto / "errors.txt").write_text("".join(e + "\n" for e in sorted(errors_in(output))), "utf-8")
     code, out = bench._run([sys.executable, str(Path(root) / "tools" / "autofix-context.py"), "--repo",
                             str(workdir), "--failure", str(auto / "failure.md"), "--out-dir", str(auto),
                             "--no-recent"], workdir)
@@ -124,6 +140,16 @@ def judge(workdir, patch, root=ROOT, status=None):
     if tests:
         passed, out = bench.run_tests(workdir, tests)
         if not passed:
+            try:
+                before = {e for e in (workdir / ".autofix" / "errors.txt").read_text("utf-8").splitlines() if e}
+            except OSError:
+                before = set()
+            after = errors_in(out)
+            if after and after < before:                   # one error gone, nothing new: progress, if I.K.E. starts
+                ok, start = bench.run_tests(workdir, [STARTUP])
+                if ok:
+                    return "progress", "fixed: %s; still: %s" % ("; ".join(sorted(before - after))[:200],
+                                                                 "; ".join(sorted(after))[:200]), files
             return "tests-new", bench._failed(out), files
     passed, out = bench.run_tests(workdir, [STARTUP])
     if not passed:
@@ -132,15 +158,16 @@ def judge(workdir, patch, root=ROOT, status=None):
 
 
 def choose(verdicts, names):
-    """The first provider (in the order asked) whose answer passed, or ""."""
+    """The first provider (in the order asked) whose answer passed, else the first whose answer took one error away
+    and added none (progress: the next round takes the rest), or ""."""
+    found = {}
     for name in names:
         try:
             v = json.loads((Path(verdicts) / ("verdict-" + name) / "verdict.json").read_text("utf-8"))
         except (OSError, ValueError):
             continue
-        if v.get("verdict") == "solved":
-            return name
-    return ""
+        found.setdefault(v.get("verdict"), name)
+    return found.get("solved") or found.get("progress") or ""
 
 
 def main(argv=None):
