@@ -287,6 +287,58 @@
     "summary": "Ho corretto il test sui preferiti per evitare il fallimento del controllo sull'uguaglianza dei segnalibri dopo l'aggiornamento. _(La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.)_"
    }
   ],
+  "automation/bench/real-hsts-tracking@7f7162259533e960": [
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "merged into main",
+    "files": [
+     "ike/app.py"
+    ],
+    "model": "gemini-4-hydrogen",
+    "outcome": "merged",
+    "ph": "5994a62d1a69eb9e",
+    "provider": "Antigravity",
+    "sig": "7f7162259533e960",
+    "summary": "I test sull'HSTS (test_hsts_tracking.py) sono falliti perch\u00e9 il browser permetteva ancora ai siti di leggere identificatori salvati tramite HSTS su sotto-risorse di terze parti. Ho aggiunto la funzione 'HstsTopLevelNavigationsOnly' alla lista PRIVACY_FEATURES in ike/app.py, in mo"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 0 times in ike/app.py (must be exactly once, copied without the line numbers); it began with 'PRIVACY_FEATURES = ('",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "7f7162259533e960",
+    "summary": "I cannot see the full text of ike/app.py (it was not sent because it is too large), and the fix requires editing it: the test test_the_engine_is_asked_for_it expects the privacy feature 'HstsTopLevelNavigationsOnly' to be present in ike.app.PRIVACY_FEATURES, but the current tuple"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 0 times in ike/app.py (must be exactly once, copied without the line numbers); it began with 'PRIVACY_FEATURES = ('",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "7f7162259533e960",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "tests-new: FAILED tests/test_hsts_tracking.py: :test_the_engine_is_asked_for_it - AssertionError: assert 'HstsTopLevelNavigationsOnly' in ('HstsTopLevelNavigationsOnly, StaticStorageQuota', 'ReduceUserAgentDataLinuxPlatformVersion', 'PartitionConnectionsByNetworkIsolationKey'); FAILED tests/test_hsts",
+    "files": [
+     "ike/app.py"
+    ],
+    "model": "openrouter/free",
+    "outcome": "tests-failed",
+    "ph": "230581d1fdbe92fa",
+    "provider": "OpenRouter",
+    "sig": "7f7162259533e960",
+    "summary": "In italiano, breve e chiaro: cosa \u00e8 andato storto, perch\u00e9, cosa \u00e8 stato cambiato, cosa non si \u00e8 potuto verificare. _(Una riserva (OpenRouter / openrouter/free) ha preparato una correzione.)_"
+   }
+  ],
   "automation/bench/real-inline-workers@41f6ffda219da021": [
    {
     "attempt": 0,
@@ -1775,6 +1827,13 @@
    "date": "2026-12-02",
    "n": 1,
    "sig": "8e7684314e782db6",
+   "since": "2026-12-02"
+  },
+  "automation/bench/real-hsts-tracking": {
+   "at": "2026-12-02T22:09:09Z",
+   "date": "2026-12-02",
+   "n": 3,
+   "sig": "7f7162259533e960",
    "since": "2026-12-02"
   },
   "automation/bench/real-inline-workers": {
