@@ -247,3 +247,23 @@ def test_the_ai_caller_creates_only_that_one_new_test(tmp_path):
                 reserve.apply_edits(repo, [{"file": bad, "create": "x = 1\n"}], [], False)
     finally:
         reserve.SIMPLE.update(on=False, youtube=False)
+
+
+def test_the_last_provider_with_room_writes_instead_of_waiting_as_a_reviewer():
+    """2026-12-02: Groq, Z.AI and OpenRouter had spent their day; Gemini still had its quota and was kept as the
+    reviewer of a fix nobody else could write, until its own day ended unused. The owner: use everything we have.
+    When nobody else can write a fix today the reserve does not hold; the fix waits for its review instead (never
+    merged without it). While another provider can still write, the reserve holds as before."""
+    spec2 = importlib.util.spec_from_file_location("quota_last", ROOT / "tools" / "ai-quota.py")
+    quota = importlib.util.module_from_spec(spec2)
+    spec2.loader.exec_module(quota)
+    budget = quota.Budget(quota.load_limits(), None, "automation/bench/python-p1",
+                          available=["Antigravity", "Groq", "Z.AI", "OpenRouter"])
+    budget.simple = True
+    budget.priority_why = lambda *a, **k: ""
+    budget.spent = lambda n: "" if n == "Antigravity" else "used up"
+    assert budget.allows("Antigravity", 5000)[0]
+    budget.spent = lambda n: "" if n in ("Antigravity", "Groq") else "used up"
+    budget.reviewers_left = lambda author: []                       # Groq could write, not review: the reserve holds
+    ok, why = budget.allows("Antigravity", 5000)
+    assert not ok and quota.RESERVE_WHY in why
