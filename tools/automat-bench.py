@@ -60,7 +60,7 @@ BENCH_ID = {"GIT_AUTHOR_NAME": "bench", "GIT_AUTHOR_EMAIL": "bench@bench", "GIT_
             "GIT_COMMITTER_EMAIL": "bench@bench"}
 OUTPUT_TAIL = 6000
 TEST_TIMEOUT = 600
-VERDICTS = ("solved", "progress", "patch-refused", "guard-refused", "lint", "tests-new", "tests-today", "start",
+VERDICTS = ("solved", "progress", "untested", "build", "patch-refused", "guard-refused", "lint", "tests-new", "tests-today", "start",
             "no-patch", "not-asked")
 
 
@@ -411,10 +411,12 @@ def _failed(out, limit=300):
 
 
 # the memory's outcome of each verdict (tools/automat-memory.py OUTCOMES)
-OUTCOME = {"solved": "published", "progress": "published", "patch-refused": "guard-refused", "guard-refused": "guard-refused",
+OUTCOME = {"solved": "published", "progress": "published", "untested": "published", "build": "tests-failed",
+           "patch-refused": "guard-refused", "guard-refused": "guard-refused",
            "lint": "tests-failed", "tests-new": "tests-failed", "tests-today": "tests-failed",
            "start": "tests-failed", "no-patch": "no-fix", "not-asked": ""}
-SAY = {"solved": "**risolto**", "progress": "un errore risolto, ne restano altri", "patch-refused": "patch rifiutata dalle regole", "guard-refused":
+SAY = {"solved": "**risolto**", "progress": "un errore risolto, ne restano altri",
+       "untested": "passa i controlli rapidi, decidono le prove complete", "build": "non si compila", "patch-refused": "patch rifiutata dalle regole", "guard-refused":
        "codice protetto cambiato (rifiutato)", "lint": "errore di stile", "tests-new": "la prova fallisce ancora",
        "tests-today": "rompe la versione di oggi", "start": "I.K.E. non parte", "no-patch": "nessuna risposta",
        "no-fix": "nessuna correzione", "tests-failed": "prove fallite", "published": "risolto (da confermare)",

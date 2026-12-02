@@ -8,6 +8,9 @@ No AI here. A patch from an AI is accepted when it keeps to three rules, and the
    workflows and AUTOMAT's own tools (the referee), the signing and update channel (ike/updater.py,
    ike/__init__.py, ike/extensions.py), and never what comes from others or is generated (the lists, the bundled
    scriptlets and icons, the engine's Cargo files): those are updated whole, and I.K.E.'s code adapts to them.
+   The one tool that is I.K.E.'s own code adapting to others' code, the builder of uBlock Origin's scriptlets
+   (tools/build-ubo-scriptlets.mjs), may change only as tools/builder-anchor.py allows: the path of the library
+   it imports, nothing else.
 2. **YouTube's ad blocking** (ike/resources/videoads.js, videorelay.js, mediahook.js) only when AUTOMAT found the
    error there (--youtube: a place of its watch is in one of those files), and a small change (YOUTUBE_LINES).
 3. **A plain, small patch**: it applies; no file added, removed, renamed or made a link; nothing binary; no key or
@@ -29,6 +32,7 @@ from pathlib import Path
 EDITABLE = ("ike/", "ike-adblock/src/", "vendor/adblock/__init__.py", "ike_boot.py", "launcher/")
 NEVER = ("ike/__init__.py", "ike/updater.py", "ike/extensions.py")
 FROM_OTHERS = ("ike/resources/ubo-scriptlets.json", "ike/resources/darkreader", "ike/resources/icons/")
+BUILDERS = {"tools/build-ubo-scriptlets.mjs": "ubo-scriptlets"}   # tools/builder-anchor.py BUILDERS, reversed
 YOUTUBE = ("ike/resources/videoads.js", "ike/resources/videorelay.js", "ike/resources/mediahook.js")
 BINARY = (".so", ".dll", ".exe", ".key", ".pem", ".zst", ".tar", ".gz", ".zip", ".png", ".jpg", ".ico", ".woff2")
 MAX_FILES = 8
@@ -46,6 +50,8 @@ def allowed_path(path, allow_adblock=False, security=False, youtube=False):
         return "outside the repository"
     if path.startswith("tests/"):
         return "a test (the tests are the judge: never changed by an AI)"
+    if path in BUILDERS:
+        return ""                        # its lines are read by check(): only the re-anchoring rule
     if path.startswith((".github/", "tools/")):
         return "a workflow or one of AUTOMAT's tools (the referee: never changed by an AI)"
     if path in NEVER:
@@ -59,6 +65,14 @@ def allowed_path(path, allow_adblock=False, security=False, youtube=False):
     if not any(path == p or path.startswith(p) for p in EDITABLE):
         return "not I.K.E.'s own code"
     return ""
+
+
+def _anchor():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("rules_anchor", Path(__file__).resolve().parent / "builder-anchor.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 def git(repo, *args, stdin=None):
@@ -122,6 +136,11 @@ def check(repo, patch_text, youtube=False):
     for path in sorted(named - set(files) - {"/dev/null"}):
         reasons.append("%s: the patch names a file in a way git reads differently" % path)
     for path, rows in changed_lines(patch_text).items():
+        if path in BUILDERS:
+            why = _anchor().problem(BUILDERS[path], "\n".join(t for s, t in rows if s == "-"),
+                                    "\n".join(t for s, t in rows if s == "+"))
+            if why:
+                reasons.append("%s: only the path of the library it imports may change (%s)" % (path, why))
         if any(sign == "+" and SECRET.search(text) for sign, text in rows):
             reasons.append("%s: a key or token in the added lines" % path)
     if len(files) > MAX_FILES:
