@@ -599,8 +599,8 @@
        "tokens": 253732
       },
       "automation/bench/python-p3": {
-       "requests": 6,
-       "tokens": 145286
+       "requests": 10,
+       "tokens": 253172
       },
       "automation/update/drill-python": {
        "requests": 23,
@@ -617,8 +617,8 @@
        "tokens": 761840
       },
       "4": {
-       "requests": 47,
-       "tokens": 3064347
+       "requests": 51,
+       "tokens": 3172233
       }
      },
      "observed": {
@@ -626,13 +626,13 @@
        "at": 1796167008,
        "learned": true,
        "limit": 80,
-       "mark": 57,
+       "mark": 61,
        "window": "day"
       }
      },
-     "requests": 57,
+     "requests": 61,
      "spent": "",
-     "tokens": 3826187
+     "tokens": 3934073
     },
     "Groq": {
      "by": {
@@ -811,21 +811,21 @@
      },
      "observed": {
       "requests": {
-       "at": 1796186976,
+       "at": 1796185195,
        "limit": 1000,
        "mark": 43,
        "model": "qwen/qwen3.8-27b",
-       "remaining": 999,
-       "reset": 87,
+       "remaining": 997,
+       "reset": 260,
        "window": "day"
       },
       "tokens": {
-       "at": 1796186976,
+       "at": 1796185195,
        "limit": 8000,
        "mark": 220695,
        "model": "qwen/qwen3.8-27b",
-       "remaining": 3191,
-       "reset": 37,
+       "remaining": 2501,
+       "reset": 42,
        "window": "minute"
       }
      },
@@ -844,6 +844,10 @@
        "requests": 2,
        "tokens": 76610
       },
+      "automation/bench/python-p3": {
+       "requests": 9,
+       "tokens": 226471
+      },
       "automation/update/drill-python": {
        "requests": 6,
        "tokens": 201610
@@ -851,20 +855,20 @@
      },
      "classes": {
       "4": {
-       "requests": 28,
-       "tokens": 647830
+       "requests": 37,
+       "tokens": 874301
       }
      },
      "observed": {
       "requests": {
        "limit": 50,
-       "mark": 28,
+       "mark": 37,
        "window": "day"
       }
      },
-     "requests": 28,
+     "requests": 37,
      "spent": "",
-     "tokens": 647830
+     "tokens": 874301
     },
     "Z.AI": {
      "by": {
