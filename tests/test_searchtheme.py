@@ -82,7 +82,7 @@ def test_local_css(name, dark):
     for value in (v for b in blocks for v in re.findall(r":\s*([^;]+?)\s*(?:!important)?\s*;", b)):
         assert re.fullmatch(r"#[0-9a-f]{6}|light|dark|transparent|none|0|[1-8]px|2px solid #[0-9a-f]{6}"
                             r"|inset 0 0 0 1px #[0-9a-f]{6}|14px 18px|0 0 12px 0|inherit|nowrap"
-                            r"|\"[A-Za-z ]+\"|700 (22|36)px/1.25 'Noto Sans', sans-serif|max-content|visible", value), value
+                            r"|\"[A-Za-z ]+\"|700 (22|30)px/1.25 'Noto Sans', sans-serif|max-content|visible", value), value
     # hidden: only the engine's logo (its name is written in its place) and its own promotions
     roles = ENGINES[name]["roles"]
     for rule in re.findall(r"[^{}]*\{[^{}]*\}", css):
