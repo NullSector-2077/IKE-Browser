@@ -407,13 +407,13 @@ are agreed with the project owner; do not reopen them without asking.
      `ai-review.py`, `upstream-diff.py`, the memory and the rules too).
   4. **uBlock Origin and Dark Reader from published releases only: done in the daily check** (`tools/check-components.py` clones their highest tag like 1.2.3, `tests/test_components_from_tags.py`; and in the browser too, the owner's "anche per ike" of 2026-12-01: `ike/darklists.py` reads the lists of Dark Reader's last release at its tag, never an older one, `tests/test_darklists.py`), checked against their tags, not
      from the head of their branch (`tools/check-components.py`).
-  5. **One-command rollback.** Today a halt (`make-release.py --halt`, uploaded by hand) stops a bad
-     version, but those who confirmed it keep it (downgrades are refused): a new, higher version with the
-     previous code, signed with one command of `tools/publish.py`, reaching everyone within the daily
-     check.
-  6. **The built package's behaviour before signing.** The installed package run in a sandbox: its own
-     hosts, the files it opens or writes, any access to keys or passwords, and the clock moved ahead,
-     compared with the last published release; anything new is a red.
+  5. **One-command rollback: not done, the owner's decision of 2026-12-02.** It was built (a new, higher version
+     with the code of the last good release, on its own branch: the closed PR #360, its branch
+     `release/rollback-command` kept) and the owner chose not to have it. A bad version is stopped with a halt
+     (`make-release.py --halt`, docs/UPDATES.md) and fixed with the next release.
+  6. **The built package's behaviour before signing: not done, the owner's decision of 2026-12-02.** The traffic
+     light (point 1) already reads the code's changes for a new host, a new download, a protection removed or
+     signing code touched.
 - **The evolution programme after 1.1.36** (the owner's brief of 2026-11-30:
   compare I.K.E. with the other browsers and close the real gaps):
   docs/review/evolution-1.1.37/ (`REPORT.md` the record, `PROGRESS.md` where
