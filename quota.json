@@ -602,6 +602,10 @@
        "requests": 10,
        "tokens": 253172
       },
+      "automation/bench/real-inline-workers": {
+       "requests": 6,
+       "tokens": 61383
+      },
       "automation/update/drill-python": {
        "requests": 28,
        "tokens": 1845967
@@ -617,8 +621,8 @@
        "tokens": 761840
       },
       "4": {
-       "requests": 56,
-       "tokens": 3578929
+       "requests": 62,
+       "tokens": 3640312
       }
      },
      "observed": {
@@ -626,13 +630,13 @@
        "at": 1796167008,
        "learned": true,
        "limit": 80,
-       "mark": 66,
+       "mark": 72,
        "window": "day"
       }
      },
-     "requests": 66,
+     "requests": 72,
      "spent": "",
-     "tokens": 4340769
+     "tokens": 4402152
     },
     "Groq": {
      "by": {
@@ -811,21 +815,21 @@
      },
      "observed": {
       "requests": {
-       "at": 1796185789,
+       "at": 1796185195,
        "limit": 1000,
        "mark": 45,
-       "model": "openai/gpt-oss-20b",
-       "remaining": 998,
-       "reset": 173,
+       "model": "qwen/qwen3.8-27b",
+       "remaining": 997,
+       "reset": 260,
        "window": "day"
       },
       "tokens": {
-       "at": 1796185789,
+       "at": 1796185195,
        "limit": 8000,
        "mark": 231883,
-       "model": "openai/gpt-oss-20b",
-       "remaining": 2611,
-       "reset": 41,
+       "model": "qwen/qwen3.8-27b",
+       "remaining": 2501,
+       "reset": 42,
        "window": "minute"
       }
      },
