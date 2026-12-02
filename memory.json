@@ -803,6 +803,31 @@
     "provider": "Z.AI",
     "sig": "202d450b7b15f665",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "tests-new: FAILED tests/test_text_fit.py: :test_every_text_fits_in_every_language[3] - AssertionError: the browser ended without results (exit -11); FAILED tests/test_text_fit.py: :test_every_text_fits_in_every_language[3] - AssertionError: the browser ended without results (exit -11)",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "tests-failed",
+    "ph": "007f369493a2db87",
+    "provider": "Groq",
+    "sig": "202d450b7b15f665",
+    "summary": "I test fallivano perch\u00e9 il modulo platform, nell'ambiente di test, non esponeva python_version. Ho corretto ike/window.py per usare un valore di ripiego quando l'attributo non c'\u00e8. _(Una riserva (Groq / qwen/qwen3.8-27b) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - ike/window.py: the change adds import sys (nothing new may reach the network, the system, files or other code) - ike/window.py: the change adds the name sys (nothing new may reach t",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "202d450b7b15f665",
+    "summary": ""
    }
   ],
   "automation/update/drill-python@4395652b8e9f266a": [
@@ -1018,6 +1043,23 @@
     "provider": "OpenRouter",
     "sig": "984af0e809b2c7c2",
     "summary": "_(Una riserva (OpenRouter / nvidia/nemotron-3-ultra-550b-a55b:free) ha preparato una correzione.)_"
+   }
+  ],
+  "automation/update/drill-python@9d2f2f2ec1dcf04c": [
+   {
+    "attempt": 0,
+    "date": "2026-12-02",
+    "detail": "tests-new: FAILED tests/test_start_flash.py: :test_a_light_new_tab_page_starts_in_its_own_colour[on] - AssertionError: #18191a; FAILED tests/test_start_flash.py: :test_a_light_new_tab_page_starts_in_its_own_colour[on] - AssertionError: #18191a",
+    "files": [
+     "ike/darkengine.py",
+     "ike/window.py"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "tests-failed",
+    "ph": "65cfa64ca62c53a6",
+    "provider": "Antigravity",
+    "sig": "9d2f2f2ec1dcf04c",
+    "summary": "Corretto l'uso di colorsys in darkengine.py e l'accesso a platform in window.py per la compatibilit\u00e0 con Python 3.14. _(Una riserva (Antigravity / gemini-3.5-flash-lite) ha preparato una correzione.)_"
    }
   ],
   "automation/update/drill-python@a12bd7467145e61a": [
@@ -2215,9 +2257,9 @@
    "since": "2026-12-02"
   },
   "automation/update/drill-python": {
-   "at": "2026-12-02T23:35:10Z",
+   "at": "2026-12-02T23:58:55Z",
    "date": "2026-12-02",
-   "n": 3,
+   "n": 2,
    "sig": "202d450b7b15f665",
    "since": "2026-12-02"
   },
