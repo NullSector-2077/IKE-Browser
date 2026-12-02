@@ -17,7 +17,9 @@ list of the files involved to .autofix/related.txt:
 
 A test file that failed also brings in the I.K.E. modules it names ("from ike
 import lookalike", "ike.shields") and, since 1.1.19, the page scripts it names
-("fingerprint.js"), as the cause is often there; and so do the files of
+("fingerprint.js"), as the cause is often there; when the failure names no line
+outside the tests, the code its own distinctive words point at (words_places,
+2026-12-02: a page script's error); and so do the files of
 I.K.E. the latest commits changed (autofix trial 4: the reserves, which cannot
 open files, were given only the failing tests and could not see the code that
 broke them).
@@ -169,6 +171,59 @@ def scripts_named(test_text, repo):
     return found
 
 
+_WORD = re.compile(r"[A-Za-z_][\w:.-]{5,60}")
+WORD_FILES = 3              # a word found in more of I.K.E.'s files says nothing about where the error is
+MAX_WORD_FILES = 2          # files brought in by the test's own words
+WORD_PLACES = 3             # places of each such file, apart from each other
+_NOT_CODE = ("ike/resources/ubo-scriptlets.json", "ike/resources/darkreader", "ike/resources/icons/")
+
+
+def _code_files(repo):
+    """I.K.E.'s own code: its modules and page scripts (not what comes from others)."""
+    out = []
+    for p in sorted((repo / "ike").rglob("*")):
+        rel = p.relative_to(repo).as_posix()
+        if p.is_file() and not p.is_symlink() and p.suffix in (".py", ".js") and not rel.startswith(_NOT_CODE):
+            out.append(rel)
+    return out
+
+
+def words_places(repo, test_paths):
+    """[(file, line)] of I.K.E.'s code a failing test points at by its own words (2026-12-02: a page script's error
+    names no line of I.K.E.'s code, only the test; the AIs got the test alone and said the code was not there).
+    The test files' distinctive words (names, strings, events: found in at most WORD_FILES of I.K.E.'s files),
+    the files that hold the most of them, rarer words counting more, and in each the line that holds the most."""
+    words = set()
+    for path in test_paths:
+        words.update(_WORD.findall((repo / path).read_text("utf-8", errors="replace")))
+    texts = {}
+    for rel in _code_files(repo):
+        try:
+            texts[rel] = (repo / rel).read_text("utf-8", errors="replace")
+        except OSError:
+            continue
+    holders = {w: [f for f, t in texts.items() if w in t] for w in words}
+    rare = {w: fs for w, fs in holders.items() if 0 < len(fs) <= WORD_FILES}
+    score = {}
+    for w, fs in rare.items():
+        for f in fs:
+            score[f] = score.get(f, 0) + 1.0 / len(fs)
+    out = []
+    ranked = sorted(score, key=lambda f: (-score[f], f))[:MAX_WORD_FILES]
+    for f in [f for f in ranked if score[f] >= score[ranked[0]] / 2]:     # a far weaker second file is noise
+        mine = [w for w, fs in rare.items() if f in fs]
+        lines = texts[f].splitlines()
+        hits = sorted(((sum(w in ln for w in mine), -i) for i, ln in enumerate(lines)), reverse=True)
+        chosen = []
+        for n, i in hits:
+            if n == 0 or len(chosen) == WORD_PLACES:
+                break
+            if all(abs(-i - c) > 2 * AROUND for c in chosen):       # places apart: a long file's other parts
+                chosen.append(-i)
+        out += [(f, c + 1) for c in sorted(chosen)]
+    return out
+
+
 def recent_changes(repo, commits=RECENT_COMMITS):
     """Files of I.K.E. (ike/, tests/, tools/) the latest commits changed, the
     newest first; a merge counts as its changes to the first parent. Read
@@ -273,6 +328,12 @@ def build(repo, failure, recent=True):
             for mod in modules_named(text, repo) + scripts_named(text, repo):
                 if mod not in related:
                     related.append(mod)
+    # the failure names only tests: the code of I.K.E. their own words point at, with the lines around it
+    if found and all(path.startswith("tests/") for path, _line in found):
+        for place in words_places(repo, [p for p in related if p.startswith("tests/")]):
+            found.append(place)
+            if place[0] not in related:
+                related.append(place[0])
     # the inventory guard names the component manifest: the fix adds the missing entry there
     if "tests/test_inventory_guard.py" in failure and "components.json" not in related \
             and (repo / "components.json").is_file():

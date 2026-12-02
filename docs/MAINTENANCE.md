@@ -873,7 +873,11 @@ judge; a review, not too strict."
    failure). On a branch of the simple chain (`tools/automat-chain.json`) the plan hands it to
    `automat-fix.yml`. There the failing tests run again on the branch: when they pass now the failure was not
    the code's (the failed run starts again, no AI); otherwise AUTOMAT's watch names where each error happened,
-   and `tools/autofix-context.py` gives the code there with the lines around it. A failure that names no test (a
+   and `tools/autofix-context.py` gives the code there with the lines around it. When the failure names no line
+   outside the tests (a page script's error: 2026-12-02, the AIs got the test alone and answered that the code
+   was not there), the test's own distinctive words (names, strings, events found in few of I.K.E.'s files)
+   point at the code: the file holding most of them, at up to three places apart (`words_places`; on the
+   bench's ten real faults it found the file of the fault each time). A failure that names no test (a
    build, a compiler, a builder that refused a new upstream version) is given as its log says it, with the code
    the log points at.
 2. **Every free AI at once.** One job per provider (`tools/autofix-reserve.py --simple`), each with the failure,
