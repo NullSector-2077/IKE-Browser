@@ -135,12 +135,14 @@ def test_the_scoreboard_says_who_solved_what():
     assert "Groq / m: prove fallite" in board and board.rstrip().endswith("<!-- automat-bench -->")
 
 
-def test_the_bench_is_background_work_that_may_use_any_hour_while_the_owners_rule_holds():
+def test_the_bench_is_background_work_that_asks_whenever_no_real_work_or_release_waits():
     limits = quota.load_limits()
     assert quota.priority_of("automation/bench/python-p1", limits) == quota.BACKGROUND
-    budget = quota.Budget(limits, None, "automation/bench/python-p1")
-    until = limits["priority"].get("drill_any_hour_until") or ""
-    assert budget.drill_any_hour() == (bool(until) and budget.now.date().isoformat() <= until)
+    assert quota.Budget(limits, None, "automation/bench/python-p1").allows("Groq", 2000) == (True, "")
+    waits = quota.Budget(limits, None, "automation/bench/python-p1", pending=["automation/update/pyqt6"])
+    assert "paused for real updates first" in waits.allows("Groq", 2000)[1]
+    release = quota.Budget(limits, None, "automation/bench/python-p1", release="a new release is in preparation")
+    assert "paused for the release first" in release.allows("Groq", 2000)[1]
 
 
 def _jobs(text):

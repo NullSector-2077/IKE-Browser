@@ -36,10 +36,10 @@ Qt) tells a fix that forgot the fallback.
   there opens no issue (tools/autofix-plan.py);
 - no mail to the owner but one: the final summary, a comment naming the owner on the drill's issue;
 - **real updates first** (the owner's decision of 2026-11-24): the drill is background work (class 4 of
-  tools/ai-quota.py). Real updates may use all of the free quota; the drill's AI calls use only what they
-  leave (each provider's leftover window), never while one of them is pending or retrying; the tick (every
-  three hours) starts a fix the budget held back again only when background work may run (priority,
-  to_resume), and the report says whether the drill is paused.
+  tools/ai-quota.py). Real updates may always ask the free AIs; the drill's AI calls wait while one of them
+  is pending or retrying (since 2026-12-02 nothing else is predicted: a provider is asked until it answers
+  that its quota is over); the tick (every three hours) starts a fix that waited again only when background
+  work may run (priority, to_resume), and the report says whether the drill is paused.
 
 **The report** (``report``, ``tick``): for each break, fixed or not, by which provider (or recipe)
 and at which attempt, after how long; the attempts of AUTOMAT's memory with how each ended (the
@@ -496,8 +496,7 @@ def priority(memory, quota, now=None, repo=None, api=None):
     background work, class 4. It pauses while a security fix or a real update is pending or retrying (an open
     pull request whose checks are not green, read with GET calls when repo is given, or a row of failures in
     AUTOMAT's memory whose pull request was not closed after it; when the pull requests cannot be read, it
-    pauses too: fail closed), and otherwise takes what real work leaves, in each provider's leftover window
-    (the last hours of its own day; with a reset not verified, also never during the day's maintenance)."""
+    pauses too: fail closed), and otherwise may ask (each provider until it answers its quota is over)."""
     q = _tool("ai-quota")
     limits = q.load_limits()
     state = quota if isinstance(quota, dict) and isinstance(quota.get("days"), dict) else q.empty_state()
@@ -533,7 +532,7 @@ def to_resume(info, status, resumed, busy, now=None):
     while real updates went first): [(branch, run id)]. Only when background work may run now, no automatic
     fix runs or waits, the failure is at least RESUME_AFTER_HOURS old and that run was not started again
     today already (the plan's cap per day still counts every attempt)."""
-    if (status or {}).get("state") not in ("open", "released") or busy:
+    if (status or {}).get("state") != "released" or busy:
         return []
     now = now or info.get("now")
     today = str(now)[:10]
@@ -574,10 +573,8 @@ def with_resumed(body, run_ids, today):
     return body + ("\n\n" + "\n".join(RESUMED_MARK % m for m in keep) + "\n" if keep else "\n")
 
 
-PRIORITY_IT = {"open": "può usare quello che gli aggiornamenti veri hanno lasciato delle AI gratuite",
-               "released": "può usare quello che avanza delle AI gratuite (è l'ultima parte della loro giornata)",
-               "paused": "è in pausa: prima gli aggiornamenti veri",
-               "no-room": "aspetta: ora le AI gratuite non hanno niente di avanzato per il lavoro di fondo"}
+PRIORITY_IT = {"released": "può chiedere alle AI gratuite (a ognuna finché non risponde che la sua quota è finita)",
+               "paused": "è in pausa: prima gli aggiornamenti veri e le nuove versioni"}
 
 
 def due(info, now=None):
