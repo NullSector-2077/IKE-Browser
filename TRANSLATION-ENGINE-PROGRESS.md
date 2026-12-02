@@ -13,7 +13,7 @@ item. The model suggestions on each step are only hints for whoever starts the s
 - Agent: Codex
 - Last item finished: Step D, including the Qt coordinator and fake-worker integration tests. Steps A–D are complete.
 - Half-done work: None.
-- Next action: Step E is reserved for Claude. The catalog can be populated when verified model and runtime release assets are available.
+- Next action: Step E, item E1 (the owner's decision of 2026-12-02: Step E is done by Codex). Read first the review note of 2026-12-02 in the session log (Claude's fix `_byte_pieces` in `ike/translateworker.py`).
 
 ## Step A — hardware check and catalog (suggested: small "mini" model, low reasoning)
 
@@ -103,18 +103,72 @@ New files: `ike/localtranslate.py`, `tests/test_local_translate_manager.py`.
       start on demand, nothing running at rest, idle shutdown, restart on a new request, crash and
       re-queue, priorities, cancellation, private profile cache.
 
-## Step E — page script, bridge, panel, settings (reserved for Claude)
+## Step E — integration in the browser (owner's decision of 2026-12-02: done by Codex)
 
-`ike/resources/translate.js`, the additive changes to the existing `QWebChannel`
-(`ike/passwords.py`, `ike/resources/passwords.js`), `ike/config.py`, the existing panel and
-fixed Translate button (the owner's decision of 2026-12-02: **no icon in the address bar**, only
-the existing fixed button), settings, language packs, the runtime build without MKL, AUTOMAT.
+Read again in the study: §1 (current code and integration points), §8.3, §9 (all of it), §10, §11.
+Main model, high reasoning for E1 and E2; medium for E3–E6.
+
+Existing files that Step E may change, **only as written here and additively** (nothing removed
+or weakened, every existing test kept): `ike/config.py` (new keys only), `ike/passwords.py` and
+`ike/resources/passwords.js` (the bridge only), `ike/translate.py`, `ike/translatepanel.py`,
+`ike/features.py`, `ike/window.py` (fixed button states, tab switch, tab close only),
+`ike/dialogs.py` (the translation section), `ike/contextmenu.py`, the language packs under
+`ike/resources/lang/`. **Not** `ike/urlbar.py` (owner: no icon in the address bar), not
+`ike/webview.py`, `ike/shields.py`, `ike/blocker.py`, `ike/scriptlets.py`, YouTube's files.
+
+- [ ] E1 `ike/resources/translate.js` (I.K.E.'s world 1, injected only in tabs being translated): blocks and
+      runs with a TreeWalker in time slices; exclusions (tags of §2.1, `translate="no"`, `.notranslate`,
+      inputs, textarea, select, contenteditable, password fields, other `lang`); two IntersectionObservers
+      for content and two for `title`/`placeholder`/`aria-label` (**no `alt` in this version**, §9.10);
+      MutationObserver with loop prevention and rate limit; writes in batches (≤ 25 ms / one animation
+      frame) with the observer paused; only `nodeValue` and those attributes, **never `innerHTML` or a
+      parser**; original values in a WeakMap and exact restore; document generation ids; pause when the
+      page is hidden; open shadow roots and same-origin iframes; closed shadow roots and cross-origin
+      iframes left alone [§9].
+- [ ] E2 Bridge: a new module `ike/translatebridge.py` (QObject with the slots `request`, `cancel` and the
+      signal `translated`); registered as `ikeTranslate` on the existing channel in
+      `ike/passwords.py::attach()` (one web channel per page); `ike/resources/passwords.js` exposes it
+      through the frozen `window.__ikeBridge` like the other shared calls. Requests from tabs not in
+      translation mode are dropped; sizes limited [§9.3, §10].
+- [ ] E3 Browser integration: a new page service `"local"` ("I.K.E. Translation Engine · on this
+      computer, nothing leaves it"), **the default** for the page service; Google, Yandex and the custom
+      address stay selectable exactly as now (no feature removed). `translate_page()` with `"local"`
+      injects the page script into the current tab (and into the tab's own `page.scripts()` while the tab
+      stays translated on the same site); no consent dialog for the local engine; `show_original()`
+      restores in place; `translate_always()` works with the local engine (never saved in a private
+      window; local translation itself is allowed there, memory only); tab switch → priority; tab close
+      → cancel. The `TranslationManager` of Step D is created lazily, once per application [§1.3, §1.5,
+      §8, §10].
+- [ ] E4 Models in the UI: in the existing panel, when the pair has no installed model, "Download
+      <language> → <language> (<size>)" with progress and cancel (never a download without that click);
+      when the catalog has no model for the pair, a plain note and the online services still available.
+      Settings → translation section: installed models, sizes, remove, credits "powered by CTranslate2"
+      and the models' licences. A processor without SSE4.1: a clear note, the online services stay
+      [§4.4, §5, §11].
+- [ ] E5 Language detection `ike/langdetect.py` (`<html lang>` + a small trigram profile of the
+      languages with a model, pure Python, no new dependency), read once at `loadFinished` only while
+      the feature is on; states shown **only on the existing fixed Translate button** (available /
+      translated / working, no continuous animation); "Translate the selection" in the context menu
+      as a small popup that does not change the page [§9.2, §11].
+- [ ] E6 New texts in all 59 language packs (`tools/check-lang.py` must pass); tests: headless
+      Qt WebEngine tests with the fake worker (`run_ike` fixture of `tests/conftest.py`): translation in
+      the tab, links and listeners intact, restore identical, no loop on a page that rewrites its DOM,
+      flood limits, injection strings shown as text, private window, Maximum protection level, the six
+      existing tests of `tests/test_translate_bar.py` still green.
+
+## Step F — release work (reserved for Claude)
+
+The runtime built without MKL (§6.1) and its workflow, the converted models published with their
+hashes in the catalog, `components.json` and AUTOMAT, `tools/fix-guard.py`, README "External
+services", CHANGELOG, docs, licences, removal of `AGENTS.md`, the pull request to `main`.
 Agents other than Claude do not start this step.
 
 ## Decisions taken during the work
 
 - 2026-12-02 (owner): no icon in the address bar; only the existing fixed Translate button.
 - 2026-12-02 (owner): Codex works only on this branch, never asks, resumes alone after usage limits.
+- 2026-12-02 (owner): Step E is done by Codex too; Step F stays reserved for Claude.
+- 2026-12-02 (Claude's review): byte pieces such as `<0x3C>` are turned back into characters by `_byte_pieces()` at the end of `CT2Backend.translate()` (only for translated runs, never for runs kept as the original); test `test_byte_pieces_become_characters`. Keep it.
 
 - 2026-12-02: Keep the bundled catalog empty until verified release assets are available. Choose the requested tier and newest revision within a direct route before considering an English pivot.
 
