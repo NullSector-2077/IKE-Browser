@@ -23,7 +23,8 @@ def _api(merge_parents=("main0", "head1"), merge_tree="T", head_tree="T", runs=N
             return {"parents": [{"sha": s} for s in merge_parents], "commit": {"tree": {"sha": merge_tree}}}
         if path == "repos/o/r/commits/head1":
             return {"parents": [{"sha": "x"}], "commit": {"tree": {"sha": head_tree}}}
-        if path.startswith("repos/o/r/actions/workflows/tests.yml/runs?head_sha=head1&status=completed"):
+        if path.startswith(("repos/o/r/actions/workflows/tests.yml/runs?head_sha=head1&status=completed",
+                            "repos/o/r/actions/workflows/arch.yml/runs?head_sha=head1&status=completed")):
             return {"workflow_runs": runs}
         if path.startswith("repos/o/r/actions/runs/"):
             return {"jobs": jobs.get(int(path.split("/")[5]), [])}
@@ -115,3 +116,18 @@ def test_results_older_than_two_days_run_everything_again():
     assert _take(_api(), now=NOW + dt.timedelta(hours=46)) == "7"
     assert _take(_api(), now=NOW + dt.timedelta(hours=47)) == ""
     assert _take(_api(runs=[{"id": 7, "head_sha": "head1", "conclusion": "success"}])) == ""   # no time: no
+
+
+def test_a_run_of_automats_tests_only_is_no_whole_round():
+    """2026-12-02: a pull request of AUTOMAT's own files ran only AUTOMAT's tests (#336); main took its run as a
+    whole round and had no results of the browser's suite. Such a run is never taken: main runs everything."""
+    scoped = [{"name": "tests", "conclusion": "success"}, {"name": "tests automat", "conclusion": "success"},
+              {"name": "tests plan", "conclusion": "skipped"}]
+    assert _take(_api(jobs={7: scoped})) == ""
+    arch = [{"name": "Arch Linux", "conclusion": "success"}, {"name": "Arch Linux plan", "conclusion": "skipped"}]
+    assert same_tree.tested_run(R, "m", "main0", "arch.yml", "Arch Linux", api=_api(jobs={7: arch}), now=NOW) == ""
+    arch[1]["conclusion"] = "success"
+    assert same_tree.tested_run(R, "m", "main0", "arch.yml", "Arch Linux", api=_api(jobs={7: arch}), now=NOW) == "7"
+    whole = [{"name": "tests", "conclusion": "success"}, {"name": "tests automat", "conclusion": "skipped"},
+             {"name": "tests plan", "conclusion": "success"}]
+    assert _take(_api(jobs={7: whole})) == "7"
