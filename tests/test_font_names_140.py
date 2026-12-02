@@ -1,4 +1,4 @@
-"""1.1.39 (the owner, after docs/review/fontmask-names/README.md): at Kontrol and
+"""1.1.40 (the owner, after docs/review/fontmask-names/README.md): at Kontrol and
 Maximum every font keeps only its first family name (ike/fontallow.py).
 
 fontconfig gave a font every family name it carries ("Noto Sans CJK JP" and
@@ -82,7 +82,7 @@ def test_every_font_has_one_name_and_keeps_its_weights_and_scripts(tmp_path):
 
 
 def _without_rule(path, tmp_path):
-    """I.K.E.'s file as it was before 1.1.39 (the filter only), for the comparison."""
+    """I.K.E.'s file as it was before 1.1.40 (the filter only), for the comparison."""
     text = open(path).read()
     keep = [line for line in text.splitlines()
             if "<cachedir>" not in line and "salt=" not in line and 'target="scan"' not in line]
@@ -112,7 +112,7 @@ def steps(ike, qapp, out):
 def test_every_name_a_page_can_ask_for_has_a_mask(run_ike, level):
     """Every family name the engine can find through I.K.E.'s fontconfig file
     has a mask in fingerprint.js (fontcheck.findable), but the ones every
-    system answers to (fontcheck.KEPT). Before 1.1.39 the second names of four
+    system answers to (fontcheck.KEPT). Before 1.1.40 the second names of four
     of noto-fonts' scripts (Noto Sans EgyptHiero, ImpAramaic, InsPahlavi,
     PsaPahlavi) had none: Qt lists only the first name."""
     _have_noto()

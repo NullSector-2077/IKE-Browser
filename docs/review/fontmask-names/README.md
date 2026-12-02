@@ -63,7 +63,7 @@ mask. A style sheet's local(): the same 61 of 333 names load in all three
 (full and PostScript names, unchanged). A dedicated worker: nothing findable in
 any variant.
 
-**Decision (the owner): A, in 1.1.39** (ike/fontallow.py, without
-`FONTX_VARIANT`; tests/test_font_names_139.py). C saves more but changes how
+**Decision (the owner): A, in 1.1.40** (ike/fontallow.py, without
+`FONTX_VARIANT`; tests/test_font_names_140.py). C saves more but changes how
 some scripts look in the interface and in pages, and needs a table of names
 kept up to date; B was not measured on its own (15 names fewer than A).
