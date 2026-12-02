@@ -28,7 +28,9 @@ RESULTS = """<!doctype html><html><head><title>%s</title>
 <style>body { background: #ffffff; color: #112233; margin: 0; font: 14px sans-serif }
 header { background: #ffffff; border-bottom: 1px solid #dddddd; height: 40px }
 .result-title { color: #0000ee } .description { color: #333333 }</style></head>
-<body><header id="h">Startpage<div class="search-form-container" id="field" style="border-radius: 20px">q</div>
+<body><header id="h"><div class="home-btn-logo"><button id="logo" title="Startpage home page"><svg width="90" height="20"></svg></button></div>
+<div class="search-form-container" id="field" style="border-radius: 20px"><input id="q" name="q" value="kde"></div>
+<div class="go-ad-free-button-wrapper" id="promo"><button>Go Ad-Free</button></div>
 <button id="pill" style="border-radius: 20px">More</button><button id="sw" role="switch" style="border-radius: 20px">on</button></header>
 <div class="w-gl"><div class="result"><a class="result-title" href="/a"><h2>One</h2></a>
 <p class="description">first result</p></div>
@@ -108,8 +110,13 @@ PAGE = """JSON.stringify({
   titles: Array.from(document.querySelectorAll('h2')).map(function (e) { return e.textContent; }),
   nodes: document.getElementsByTagName('*').length,
   styles: document.styleSheets.length,
-  boxes: Array.from(document.querySelectorAll('h2, p, header')).map(function (e) {
-    var r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].join(','); }).join(';'),
+  order: Array.from(document.querySelectorAll('h2, p, header, input')).map(function (e) {
+    return e.tagName + (e.textContent || e.value || '').trim().slice(0, 12); }).join(';'),
+  input: (function () { var q = document.getElementById('q'); if (!q) return null; var r = q.getBoundingClientRect();
+    return r.width > 20 && r.height > 5 && getComputedStyle(q).visibility === 'visible'; })(),
+  logo: (function () { var l = document.getElementById('logo'); return l ? getComputedStyle(l, '::after').content : ''; })(),
+  logo_svg: (function () { var l = document.querySelector('#logo svg'); return l ? getComputedStyle(l).display : ''; })(),
+  promo: (function () { var p = document.getElementById('promo'); return p ? getComputedStyle(p).display : ''; })(),
   frame: (function () { try { var d = document.getElementById('f').contentDocument;
     return getComputedStyle(d.body).backgroundColor; } catch (e) { return 'none'; } })(),
   scheme: getComputedStyle(document.documentElement).colorScheme,
@@ -193,9 +200,11 @@ WHITE = "rgb(255, 255, 255)"
 
 
 def same_page(a, b):
-    """Nothing of the page but its colours: elements, texts, order, sheets and layout."""
-    for key in ("titles", "nodes", "styles", "boxes"):
+    """Nothing of the page's content changes: its elements, texts, order and style sheets; the search
+    field there and usable (the results' cards take some room, the logo gives way to the name)."""
+    for key in ("titles", "nodes", "styles", "order"):
         assert a[key] == b[key], (key, a[key], b[key])
+    assert b["input"] is True, b
 
 
 def test_off_by_default_then_light(run_ike, site):
@@ -212,6 +221,8 @@ def test_off_by_default_then_light(run_ike, site):
         assert got["text"] == "rgb(35, 38, 41)", got
         assert got["scheme"] == "light", got
         assert got["shapes"] == ["6px", "5px", "20px"], got          # KDE's corners; a switch stays round
+        assert got["logo"] == '"Startpage"' and got["logo_svg"] == "none", got     # the name, not the logo
+        assert got["promo"] == "none", got                                        # no self-promotion
         same_page(off, got)
     assert on["frame"] == WHITE, on                       # a frame keeps its own colours
     assert out["ran"] == 1, out                             # the profile's script ran once, in this page
@@ -229,6 +240,7 @@ def test_off_by_default_then_light(run_ike, site):
     assert out["yt_back"] == [LIGHT_BG, WHITE, WHITE], out["yt_back"]
     # off again: at once, and the profile's scripts gone
     assert off["shapes"] == ["20px", "20px", "20px"], off
+    assert off["logo"] in ("none", "normal") and off["logo_svg"] != "none" and off["promo"] == "block", off
     assert out["off_now"]["body"] == WHITE and out["off_now"]["html"] == off["html"], out["off_now"]
     assert out["off_now"]["shapes"] == ["20px", "20px", "20px"], out["off_now"]
     same_page(off, out["off_now"])
@@ -237,13 +249,15 @@ def test_off_by_default_then_light(run_ike, site):
 
 @pytest.mark.parametrize("engine", ["ike", "engine"])
 def test_dark(run_ike, site, engine):
-    """Pages dark (the Dark Engine or the engine's own dark mode): the dark mode's own colours, the
-    theme gives KDE's shapes only (the owner, 2026-12-02)."""
+    """Pages dark (the Dark Engine or the engine's own dark mode): the dark mode's own colours; the
+    theme gives KDE's shapes, the results' cards, their titles and the engine's name (the owner, 2026-12-02)."""
     out = run(run_ike, site, {"dark_mode": "on", "dark_engine": engine})
     off, on = out["off"], out["on"]
-    for key in ("html", "body", "text", "header", "link"):
-        assert on[key] == off[key], (key, off[key], on[key])
+    for key in ("html", "body", "text", "header"):
+        assert on[key] == off[key], (key, off[key], on[key])      # the dark mode's own colours
+    assert on["link"] == "rgb(61, 174, 233)", on                   # KDE's blue on the results' titles only
     assert on["shapes"] == ["6px", "5px", "20px"], on
+    assert on["logo"] == '"Startpage"' and on["promo"] == "none", on
     same_page(off, on)
     assert len(out["on_scripts"]) == 10, out["on_scripts"]
     assert all(n.endswith(":dark") for n in out["on_scripts"]), out["on_scripts"]

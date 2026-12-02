@@ -63,8 +63,12 @@ html:root :is(input, textarea)::placeholder { color: $muted !important; }
 # pictures (avatars) keep their round shape, as in KDE.
 NOT_ROUND = (":not([role='switch'], [role='radio'], [role='checkbox'], [aria-checked], input[type='radio'],"
              " input[type='checkbox'], [class*='switch' i], [class*='toggle' i], [class*='avatar' i],"
-             " [class*='radio' i], img, svg, video)")
+             " [class*='radio' i], [class*='spinner' i], [class*='loader' i], [role='progressbar'], progress, img, svg,"
+             " video, picture, canvas, iframe)")
 COMMON_SHAPES = (
+    # one shape for everything that is still round (KDE has no pills): first, below every other rule
+    "%(s)s :where(*" + NOT_ROUND + ") { border-radius: 5px !important; }\n"
+    "%(s)s :where(*" + NOT_ROUND + ")::before, %(s)s :where(*" + NOT_ROUND + ")::after { border-radius: inherit; }\n"
     # :where: below every engine's own rules, which come after
     "%(s)s :where(:is(button, [role='button'], [role='tab'], [role='option'], [role='menuitem'],"
     " a[class*='button' i], a[class*='btn' i], [class*='chip' i], [class*='pill' i], [class*='-button' i],"
@@ -134,6 +138,8 @@ def _rules(roles, scope, variables=None, colours=True, name=""):
             if roles.get(key):
                 sel = " ".join(roles[key].split())
                 out.append("%s :where(%s) > * { display: none !important; }" % (scope, sel))
+                out.append("%s :where(%s) { width: max-content !important; max-width: none !important;"
+                           " overflow: visible !important; }" % (scope, sel))
                 out.append("%s :where(%s)::after { content: %s; font: 700 %dpx/1.25 'Noto Sans', sans-serif;"
                            " color: $accent !important; white-space: nowrap; }" % (scope, sel, json.dumps(name), size))
     if roles.get("promo"):
@@ -286,7 +292,7 @@ ENGINES = {
         "paths": ("/", "/search", "/images", "/videos", "/news", "/settings"),
         "roles": {
             "logo": "a[href='/']:has(> svg[aria-label='Qwant'])",
-            "logo_home": "div:has(> svg[aria-label='Qwant'])",
+            "logo_home": "main div:has(> svg[aria-label='Qwant']):not(footer div)",
             "result": "[data-testid='webResult'], [data-testid='newsResult']",
             # its page wrappers have only build names (December 2026); a name gone does nothing
             "page": "main#main-content, main#main-content > section, main, .uc0Fb, ._12tmI, .FKS1j",
@@ -330,7 +336,7 @@ ENGINES = {
         "hosts": ("mojeek.com", "www.mojeek.com"),
         "paths": ("/", "/search", "/images", "/news", "/preferences"),
         "roles": {
-            "logo": "a.logo, .header a[href='/']:has(img, svg)",
+            "logo": "a:has(> img[alt='Mojeek'])",
             "result": "ul.results-standard > li",
             "page": ".container, main, #page, .wrapper",
             "bar": ".header, header, .search-header, footer, .footer",
@@ -428,8 +434,9 @@ ENGINES = {
     "YouTube": {
         "hosts": ("youtube.com", "www.youtube.com"),
         "paths": ("/results",),
-        # a single-page app: only its search results, never a video's page
-        "scope": "ytd-search",
+        # a single-page app: its search results and the bar above them, only while the results are shown
+        # (webview.py takes the sheet away as the address leaves them: never a video's page)
+        "scope": ":is(ytd-search, ytd-masthead)",
         "roles": {
             "result": "ytd-video-renderer, ytd-channel-renderer, ytd-playlist-renderer",
             "self": "background-color: $bg !important;",
