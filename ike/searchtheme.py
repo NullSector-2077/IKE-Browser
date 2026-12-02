@@ -107,6 +107,8 @@ ROLES = {
                "border-radius: 8px !important; " + FRAME + " padding: 14px 18px !important;"
                " margin: 0 0 12px 0 !important;"),
     "hover": ("background-color: $hover !important;", ""),
+    # a page's big photo or pattern behind the search (Bing's, Brave's): the plain page instead
+    "nobg": ("", "background-image: none !important;"),
     "text": ("color: $text !important;", ""),
     "muted": ("color: $muted !important;", ""),
     "line": ("border-color: $border !important;", ""),
@@ -116,7 +118,7 @@ ROLES = {
     "link": ("color: $accent !important;", ""),
     "icon": ("fill: $muted !important; color: $muted !important;", ""),
 }
-ORDER = ("page", "clear", "bar", "field", "card", "result", "menu", "button", "hover", "line", "text",
+ORDER = ("nobg", "page", "clear", "bar", "field", "card", "result", "menu", "button", "hover", "line", "text",
          "muted", "url", "icon", "tab", "tab_on", "link")
 
 
@@ -240,7 +242,7 @@ ENGINES = {
         "roles": {
             "logo_small": "a#header-logo-wrapper, a.header__logo-wrap",
             "promo": "ul[class*='cta-cards'], [class*='ctaSection'] > h1, [data-testid='social-proof'],"
-                     " [data-testid='home-desktop-customize'], section[data-testid='below-the-fold'],"
+                     " [data-testid^='home-desktop-custom'], section[data-testid='below-the-fold'],"
                      " [data-testid^='floating-feedback'], .set-browser-promo,"
                      " [data-testid='duckai-drawer-promotion'] > [class*='__drawer']",
             # the results' bar has room for the duck only: it stays
@@ -300,7 +302,7 @@ ENGINES = {
         "hosts": ("qwant.com", "www.qwant.com"),
         "paths": ("/", "/search", "/images", "/videos", "/news", "/settings"),
         "roles": {
-            "promo": "[data-testid='heroTiles'], ._1zwSB",
+            "promo": "[data-testid='heroTiles'], ._1zwSB, .iKLGI",
             "logo": "a[href='/']:has(> svg[aria-label='Qwant'])",
             "logo_home": "main div:has(> svg[aria-label='Qwant']):not(footer div)",
             "result": "[data-testid='webResult'], [data-testid='newsResult']",
@@ -394,7 +396,8 @@ ENGINES = {
         "paths": ("/", "/search", "/images/search", "/videos/search", "/news/search",
                   "/account/general"),
         "roles": {
-            "promo": "#id_rh_w, #sb_feedback_floating, .msnpeek",
+            "promo": "#id_rh_w, #sb_feedback_floating, .msnpeek, #img_cont",
+            "nobg": "#hp_top_cover, #img_cont",
             "logo": "a.b_logoArea",
             "result": "#b_results > li.b_algo, #b_results > li.b_ans:not(.b_top)",
             "page": "#b_content, #b_results, .b_respl, #vm_c, #mmComponent_images_1, .dg_b, .me_content,"
