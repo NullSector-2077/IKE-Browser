@@ -3319,12 +3319,12 @@ class BrowserWindow(WindowFeatures, QMainWindow):
 
     def _versions(self):
         """Help → About (1.1.20): each component with the version in use."""
-        import platform
+        import sys
         from html import escape
 
         from PyQt6.QtCore import PYQT_VERSION_STR, qVersion
         from PyQt6.QtWebEngineCore import qWebEngineChromiumVersion
-        rows = [("I.K.E.", __version__), ("Python", platform.python_version()),
+        rows = [("I.K.E.", __version__), ("Python", f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"),
                 ("PyQt6", PYQT_VERSION_STR), ("Qt", qVersion()),
                 ("Qt WebEngine", "%s (Chromium %s)" % (qVersion(), qWebEngineChromiumVersion()))]
         try:
