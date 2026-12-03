@@ -635,6 +635,34 @@
     "provider": "OpenRouter",
     "sig": "382282fe94f27a10",
     "summary": "Il test test_media_controls fallisce perch\u00e9 la connessione D-Bus non si registra. L'errore AttributeError: 'Message' object has no attribute 'serialise' in ike/desktopbus.py:77 \u00e8 dovuto all'aggiornamento di jeepney 1.0 che ha rinominato serialise in serialize (ortografia american"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "merged into main",
+    "files": [
+     "ike/desktopbus.py"
+    ],
+    "model": "gemini-4-hydrogen",
+    "outcome": "merged",
+    "ph": "d7ca9ef3564cd7ea",
+    "provider": "Antigravity",
+    "sig": "382282fe94f27a10",
+    "summary": "Il test test_media_controls falliva perch\u00e9 jeepney 1.0 ha rinominato il metodo serialise in serialize. Ho aggiunto una funzione helper in ike/desktopbus.py che usa serialize se presente, altrimenti serialise, cos\u00ec funziona sia con la nuova versione che con quella attuale su Arch "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "tests-new: with the new release: FAILED tests/test_plasma.py: :test_media_controls - assert False",
+    "files": [
+     "ike/desktopbus.py"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "tests-failed",
+    "ph": "cf66843f190a1a44",
+    "provider": "Groq",
+    "sig": "382282fe94f27a10",
+    "summary": "Il test falliva perch\u00e9 il metodo DBusMessage \u00e8 stato rinominato da serialise a serialize. Per gestire entrambe le versioni, il codice ora usa getattr per chiamare il metodo disponibile, evitando l'AttributeError. _(Una riserva (Groq / openai/gpt-oss-120b) ha preparato una correzi"
    }
   ],
   "automation/bench/real-bookmarks-bar@8e7684314e782db6": [
@@ -3011,9 +3039,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/qt-b6": {
-   "at": "2026-12-03T02:51:06Z",
+   "at": "2026-12-03T09:31:11Z",
    "date": "2026-12-03",
-   "n": 4,
+   "n": 1,
    "sig": "382282fe94f27a10",
    "since": "2026-12-03"
   },
