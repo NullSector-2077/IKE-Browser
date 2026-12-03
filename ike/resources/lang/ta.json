@@ -1771,6 +1771,8 @@
 "This processor cannot run the translation engine": "இந்தச் செயலியால் மொழிபெயர்ப்பு இயந்திரத்தை இயக்க முடியாது",
 "This translation needs the %s → %s model · %s": "இந்த மொழிபெயர்ப்புக்கு %s → %s மாதிரி தேவை · %s",
 "Tier": "நிலை",
-"Translate into %s": "%s மொழிக்கு மொழிபெயர்"
+"Translate into %s": "%s மொழிக்கு மொழிபெயர்",
+"Translation models": "மொழிபெயர்ப்பு மாதிரிகள்",
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "தரம்: சிறப்பாக ஆனால் மெதுவாக மொழிபெயர்க்கும் பெரிய மாதிரிகள், ஒரு மொழிக்கு அது இருந்தால்; மற்றவை வேகமான மாதிரியைப் பயன்படுத்தும்."
 }
 }

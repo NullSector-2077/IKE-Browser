@@ -33,6 +33,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -89,6 +90,28 @@ def versions(root):
 
 def package_name(version, pkgrel):
     return "ike-browser-%s-%s-x86_64.pkg.tar.zst" % (version, pkgrel)
+
+
+def tidy(root=ROOT):
+    """Nothing of a signature stays on the owner's computer (the owner's request of 2026-12-03: "non voglio
+    che rimangano file nel mio PC che non mi servono"): makepkg's folders, the packages (the release keeps
+    them on GitHub), the signed files and notes, the translation engine's files and the build's own Rust
+    downloads, of this version and of every earlier one. Only what these tools make is touched."""
+    for name in ("src", "pkg"):
+        shutil.rmtree(root / name, ignore_errors=True)
+    for package in root.glob("ike-browser-*.pkg.tar.zst"):
+        package.unlink(missing_ok=True)
+    dist = root / "dist"
+    for pattern in ("release-*", "translate-engine-*", "build-*", "notes-*.md"):
+        for path in dist.glob(pattern):
+            if path.is_dir():
+                shutil.rmtree(path, ignore_errors=True)
+            else:
+                path.unlink(missing_ok=True)
+    try:
+        dist.rmdir()                     # only when nothing else is in it
+    except OSError:
+        pass
 
 
 def release_notes(changelog_text, version):
@@ -335,7 +358,12 @@ def publish(a):
             check_engine_published({x["name"]: x["size"] for x in release.get("assets", [])}, items, other)
 
         say("Costruisco il pacchetto (makepkg -Csf)")
-        run(["makepkg", "-Csf"], capture=False)
+        # the Rust crates the build downloads go to a folder of this signature, removed with it (not to
+        # ~/.cargo, where they would stay)
+        build = subprocess.run(["makepkg", "-Csf"], cwd=ROOT, check=False,
+                               env={**os.environ, "CARGO_HOME": str(ROOT / "dist" / ("build-" + version) / "cargo")})
+        if build.returncode:
+            raise Stop("makepkg -Csf non è riuscito")
         pkg = ROOT / package_name(version, pkgrel)
         if not pkg.is_file():
             raise Stop("makepkg non ha prodotto %s" % pkg.name)
@@ -395,10 +423,13 @@ def publish(a):
             check_engine_published({a["name"]: a["size"] for a in release.get("assets", [])}, wanted)
 
         say("Fatto: I.K.E. %s è pubblicata e verificata." % version)
-        print("    Per installare il pacchetto su questo PC:\n    sudo pacman -U '%s'" % pkg)
+        print("    Sul tuo PC non resta niente di questa firma. I.K.E. si aggiorna da sola; per installare\n"
+              "    il pacchetto a mano:\n    sudo pacman -U https://github.com/%s/releases/download/%s/%s"
+              % (REPO, tag, pkg.name))
         return 0
     finally:
         shutil.rmtree(engine_work, ignore_errors=True)
+        tidy()
 
 
 if __name__ == "__main__":

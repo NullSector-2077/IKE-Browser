@@ -123,7 +123,7 @@ def test_the_plan_hands_the_chosen_branches_to_the_simple_chain():
     # every branch of the automation since 2026-12-02 (the owner): main's fix, the security fixes and the builders
     # included, a failing test named or not
     assert "automation/" in chain["simple"] and "kind != \"builder\"" not in text and "fix.failing(" not in text
-    assert "automat-fix.yml" in text and "needs.plan.outputs.chain != 'simple'" in text
+    assert "automat-fix.yml" in text and "needs.plan.outputs.chain == 'simple'" in text
     # the filter lists' branch too, and the owner's notice "DEVI AIUTARCI CON CHATGPT" for every chain (2026-12-03:
     # both had been left out of the simple chain)
     chain_step = text.split("id: chain", 1)[1].split("run:", 1)[0]
@@ -434,3 +434,15 @@ def test_the_ais_read_what_changed_upstream_on_an_update_branch(monkeypatch):
     # both ways of preparing a round add it to what the AIs read
     prepare = (ROOT / "tools" / "automat-fix.py").read_text().split("def prepare(", 1)[1].split("\ndef ", 1)[0]
     assert prepare.count("upstream(workdir, component,") == 2
+
+
+def test_a_pushed_fix_starts_every_check_its_branch_needs():
+    """After a fix is pushed, the checks its kind of branch needs run again: Arch Linux on an update, a builder,
+    Arch's next packages and any branch an earlier attempt fixed Arch on; arch-testing.yml for Arch's next
+    packages; the daily maintenance for a re-anchored builder; the security report on a security fix."""
+    decide = _jobs((ROOT / ".github" / "workflows" / "automat-fix.yml").read_text("utf-8"))["decide"]
+    assert 'after a failure of "Arch Linux"' in decide and '[ "$KIND" = "arch-testing" ]; then' in decide
+    assert "gh workflow run arch.yml --ref \"$PUSH_BRANCH\"" in decide
+    assert "gh workflow run arch-testing.yml --ref \"$PUSH_BRANCH\"" in decide
+    assert "daily-maintenance.yml --ref main -f mode=builder" in decide
+    assert "tools/security-fix.py report" in decide and '--title "$title"' in decide

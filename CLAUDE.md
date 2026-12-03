@@ -32,15 +32,8 @@ decisions, status) and CHANGELOG.md.
   Antigravity, Groq, Z.AI, OpenRouter...), and no agent ever merges its own
   work. Claude merges the PRs the owner asked for when all checks are green
   (the owner's standing order); ChatGPT merges only on the owner's explicit
-  order, after green tests; people's PRs wait for the owner's order. Two
-  switches exist, both off until the owner turns them on in GitHub's settings
-  (repository variables; docs/MAINTENANCE.md, "AUTOMAT, part 2", says how):
-  `AUTOMAT_CHATGPT_AUTOMERGE` (a ChatGPT fix whose checks passed is adopted
-  by AUTOMAT and reaches `main` only under the gate of an AI's fix) and
-  `AUTOMAT_TIER_B` (a few tier-B files open to the AIs in their narrowest
-  form, with a third reviewer); turning either on is the owner's decision,
-  and no agent, workflow or file of the repository ever sets them. The one
-  exception, the verified merge (the owner's second decision of 2026-11-22):
+  order, after green tests; people's PRs (ChatGPT's included) wait for the
+  owner's order. The one exception, the verified merge (the owner's second decision of 2026-11-22):
   the automation's own PRs (the daily candidate
   `automation/daily-maintenance`, an AutoFix fix `automation/autofix-main` or
   `automation/update/*`) are merged by the workflow's own code read from
@@ -56,18 +49,16 @@ decisions, status) and CHANGELOG.md.
   aggiornamenti installarli testarli e correggerli da solo su github. 100%
   lavoro in team di ia", and: "niente annullamenti automatici, l'automazione
   deve essere in grado di riparare tutto, anche se comporta molti
-  tentativi... niente deve rimanere indietro"): an AI fix of tier-A
-  protected code (the ad-blocking adapter, the modules that decide the
-  user's safety, I.K.E.'s own page scripts) merges by itself when it is fully
-  verified as above and also "Nothing gets worse" passed (the category
-  `no-regression`), the static guard accepts it (`tools/fix-guard.py`: only
-  statements added, nothing removed or weakened, nothing new that reaches
-  out) and two independent AI reviewers of other free providers than the
-  author's approved that commit (`tools/ai-review.py`). Since 2026-12-02
-  (the owner) a fix of AUTOMAT's simple chain may change lines of protected
-  code too, under `tools/automat-rules.py` and the danger checks
-  (`tools/fix-guard.py danger_problems`: nothing new that reaches out, no new
-  host, no weak randomness, protection tables only grow), with one reviewer. Tier B (workflows,
+  tentativi... niente deve rimanere indietro"): an AI fix, of tier-A
+  protected code too (the ad-blocking adapter, the modules that decide the
+  user's safety, I.K.E.'s own page scripts), is written by AUTOMAT's simple
+  chain and merges by itself when it is fully verified as above, "Nothing
+  gets worse" passed (the category `no-regression`), AUTOMAT's rules accept
+  it (`tools/automat-rules.py` and the danger checks, `tools/fix-guard.py
+  danger_problems`: nothing new that reaches out, no new host, no weak
+  randomness, protection tables only grow; since 2026-12-02 it may change
+  lines of protected code too) and one AI reviewer of another free provider
+  than the author's approved that commit (`tools/ai-review.py`). Tier B (workflows,
   tests, tools, the signing and update channel, the package, what comes
   from others) is never changed by an AI. The AIs repair everything else
   (the owner, 2026-12-03: "devono riparare tutto"; the reviewer checks):
@@ -80,7 +71,7 @@ decisions, status) and CHANGELOG.md.
   only; a security finding with no safe fix stays blocked and the owner is
   told. The signature is the one human step, so `release-ready.yml`'s notice
   lists everything it covers (changes of reserved files first, each AI
-  change of protected code with its files, its two reviewers' verdicts and
+  change of protected code with its files, its reviewer's verdict and
   the no-regression result, and what is still being retried). Only signing
   and publishing releases belong to the owner (`python3 tools/publish.py` on
   the owner's PC).

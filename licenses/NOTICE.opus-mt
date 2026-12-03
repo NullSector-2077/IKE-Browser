@@ -13,8 +13,17 @@ Licensing follows the upstream distribution of the specific model weights:
   for its separately distributed pretrained weights.
   https://huggingface.co/Helsinki-NLP/opus-mt-en-it
   https://github.com/Helsinki-NLP/OPUS-MT-train#readme
-* OPUS-MT tc-big. The Helsinki-NLP model card declares CC BY 4.0.
+* OPUS-MT tc-big. The Helsinki-NLP model card declares CC BY 4.0. I.K.E. 1.1.42
+  uses English to Italian, French, Spanish, Greek and Turkish, French and
+  Turkish to English for the "Quality" choice; each model package carries the
+  CC BY 4.0 text (licenses/LICENSE.cc-by-4.0) as its LICENSE.
   https://huggingface.co/Helsinki-NLP/opus-mt-tc-big-en-it
+  https://huggingface.co/Helsinki-NLP/opus-mt-tc-big-en-fr
+  https://huggingface.co/Helsinki-NLP/opus-mt-tc-big-en-es
+  https://huggingface.co/Helsinki-NLP/opus-mt-tc-big-en-el
+  https://huggingface.co/Helsinki-NLP/opus-mt-tc-big-en-tr
+  https://huggingface.co/Helsinki-NLP/opus-mt-tc-big-fr-en
+  https://huggingface.co/Helsinki-NLP/opus-mt-tc-big-tr-en
 * OPUS-MT English to Korean (Tatoeba-MT models, I.K.E. 1.1.41), CC BY 4.0,
   converted from the original Marian archive:
   https://object.pouta.csc.fi/Tatoeba-MT-models/eng-kor/opusTCv20210807-sepvoc_transformer-big_2022-07-28.zip

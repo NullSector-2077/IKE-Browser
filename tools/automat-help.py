@@ -57,7 +57,6 @@ PHRASE = "DEVI AIUTARCI CON CHATGPT"
 LABEL = "automat-help"
 AFTER_VAR = "AUTOMAT_CHATGPT_AFTER"
 AFTER_DEFAULT = 4
-MERGE_VAR = "AUTOMAT_CHATGPT_AUTOMERGE"
 NO_PROVIDER_DAYS = 2
 NO_PROVIDER = "no-free-provider"
 MARK = "<!-- automat-help: %s %s -->"
@@ -87,12 +86,6 @@ def after(env=None):
     env = os.environ if env is None else env
     raw = str(env.get(AFTER_VAR) or "").strip()
     return int(raw) if re.fullmatch(r"\d{1,2}", raw) and 1 <= int(raw) <= 50 else AFTER_DEFAULT
-
-
-def automerge_on(env=None):
-    """True only when the owner set the repository variable AUTOMAT_CHATGPT_AUTOMERGE to "on"."""
-    env = os.environ if env is None else env
-    return str(env.get(MERGE_VAR) or "").strip().lower() == "on"
 
 
 def due(memory, quota_state, component, n=AFTER_DEFAULT, now=None):
@@ -141,8 +134,8 @@ def rules():
     additive = [f for f in fg.PROTECTED_PY if not any(f == p or f.startswith(p) for p in guard.ADBLOCK_PATHS)]
     never = sorted(fg.TIER_B_FILES)
     lines = [
-        "Rules (programs check every one of them: tools/check-autofix-patch.py on your pull request, "
-        "tools/fix-guard.py before anything reaches main; a pull request that breaks one is refused):",
+        "Rules (programs check them: tools/check-autofix-patch.py on your pull request, and the owner reads it "
+        "before anything reaches main; a pull request that breaks one is refused):",
         "- Change only existing files, as few as possible: at most %d files and %d changed lines. Add, remove "
         "or rename no file." % (guard.MAX_FILES, guard.MAX_LINES),
         "- Allowed: the interface modules ike/*.py that are not named below, and docs/*.md.",
@@ -233,16 +226,13 @@ def drill_body(repo, workflow, branch, component, sig, count, text, n=AFTER_DEFA
     return "\n".join(lines) + "\n"
 
 
-def body(owner, repo, workflow, branch, component, kind, sig, count, text, automerge=False, n=AFTER_DEFAULT):
+def body(owner, repo, workflow, branch, component, kind, sig, count, text, n=AFTER_DEFAULT):
     """The issue's body, in plain Italian, with the message to copy and the mark it is found by again."""
     why = ("gli assistenti AI gratuiti hanno provato **%d volte di fila** a correggere lo stesso errore su `%s` "
            "(workflow \"%s\") e non ci sono riusciti." % (count, branch, workflow) if kind == "signature" else
            "da **%d giorni** nessun assistente AI gratuito è disponibile (quota finita, o non rispondono), e su `%s` "
            "c'è un errore da correggere (workflow \"%s\")." % (count, branch, workflow))
-    then = ("Se la correzione di ChatGPT supera tutti i controlli (gli stessi di una correzione delle AI: test, "
-            "controllo automatico delle regole, \"niente peggiora\", due AI revisori), **entra da sola**: non devi "
-            "fare altro." if automerge else
-            "Quando i controlli della sua pull request sono verdi, dai tu l'ordine di unirla (a Claude o a ChatGPT), "
+    then = ("Quando i controlli della sua pull request sono verdi, dai tu l'ordine di unirla (a Claude o a ChatGPT), "
             "come sempre.")
     lines = [
         "**%s**" % PHRASE, "",
@@ -427,11 +417,11 @@ def main(argv=None, env=None, api=gh_api):
     memory_text = mem.prompt_section(memory, a.component, mem.signature(failure)) if failure else ""
     date = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d") + "-" + re.sub(r"[^0-9a-z]", "", sig)[:6]
     text = message(a.repo, a.workflow, branch, checkout, a.component, failure, memory_text, kind, count, date)
-    full = body(owner, a.repo, a.workflow, branch, a.component, kind, sig, count, text, automerge_on(env), n)
+    full = body(owner, a.repo, a.workflow, branch, a.component, kind, sig, count, text, n)
     if len(full) > 60000:                          # GitHub's limit is 65536
         text = message(a.repo, a.workflow, branch, checkout, a.component, failure[-4000:], memory_text[:2000], kind,
                        count, date)
-        full = body(owner, a.repo, a.workflow, branch, a.component, kind, sig, count, text, automerge_on(env), n)
+        full = body(owner, a.repo, a.workflow, branch, a.component, kind, sig, count, text, n)
     if drill:
         full = drill_body(a.repo, a.workflow, branch, a.component, sig, count, text[:40000], n)
     title = title_of(kind, a.workflow, branch, sig, drill)

@@ -37,6 +37,7 @@ def load(name):
 
 fg = load("fix-guard")
 rv = load("ai-review")
+rules = load("automat-rules")
 memory = load("automat-memory")
 plan_tool = load("autofix-plan")
 notice = load("release-notice")
@@ -232,64 +233,13 @@ def test_a_page_script_keeps_every_line_and_its_protections(old, new, word):
     assert fg.file_problems("ike-adblock/src/lib.rs", rs, rs + "unsafe fn x() {}\n")
 
 
-def test_the_whole_change_stays_small_and_changes_existing_files_only():
-    big = OLD + "".join("X%d = %d\n" % (i, i) for i in range(fg.MAX_LINES + 5))
-    assert any("too many lines" in p for p in fg.check([{"filename": "ike/blocker.py", "status": "modified",
-                                                         "old_source": OLD, "new_source": big}]))
-    many = [{"filename": "ike/blocker.py", "status": "modified", "old_source": OLD, "new_source": OLD + "A = 1\n"}
-            for _ in range(fg.MAX_FILES + 1)]
-    assert any("too many files" in p for p in fg.check(many))
+def test_the_wrapper_changes_existing_files_only():
     assert "added, removed or renamed" in fg.file_problems("ike/shields.py", None, "x = 1", status="added")[0]
     # on a candidate of the engine the wrapper follows the engine: the additive rule is not its rule there
     changed = OLD.replace("check(url)", "check(url, 1)")
     assert problems(changed)
     assert fg.file_problems("ike/blocker.py", OLD, changed, engine_candidate=True) == []
     assert fg.file_problems("ike/blocker.py", OLD, changed + "import socket\n", engine_candidate=True)
-
-
-def test_the_automatic_fix_checks_its_patch_with_the_static_guard(tmp_path):
-    """check-autofix-patch.py --auto, on a real repository: a test or a tool is never a fix that
-    reaches main by itself; the adapter only with statements added."""
-    repo = tmp_path / "repo"
-    (repo / "ike").mkdir(parents=True)
-    (repo / "tests").mkdir()
-
-    def git(*a):
-        return subprocess.run(["git", "-C", str(repo), *a], capture_output=True, text=True, check=True).stdout
-    subprocess.run(["git", "init", "-q", str(repo)], check=True)
-    git("config", "user.email", "t@example.invalid")
-    git("config", "user.name", "t")
-    (repo / "ike/blocker.py").write_text(OLD)
-    (repo / "tests/test_x.py").write_text("def test_x():\n    assert 1 + 1 == 2\n")
-    (repo / "ike/tabs.py").write_text("def title(tab):\n    return tab.name\n")
-    git("add", "-A")
-    git("commit", "-q", "-m", "base")
-
-    def patch(path, new):
-        old = (repo / path).read_text()
-        (repo / path).write_text(new)
-        out = git("diff")
-        (repo / path).write_text(old)
-        return out
-    added = patch("ike/blocker.py", OLD.replace("    for host in BLOCKED:\n",
-                                                "    if url.count('@') > 3:\n        raise ValueError('odd')\n"
-                                                "    for host in BLOCKED:\n"))
-    assert guard.check(repo, added, lists=True, auto=True) == []
-    removed = patch("ike/blocker.py", OLD.replace("    if not url:\n        return False\n", "    url = url or ''\n"))
-    found = guard.check(repo, removed, lists=True, auto=True)
-    assert any(p.startswith("static guard:") and "removed or changed" in p for p in found), found
-    assert not guard.safety_refusal([p for p in found if p.startswith("static guard:")])    # the next model is told
-    test = patch("tests/test_x.py", "def test_x():\n    assert 1 + 1 == 2\n    assert 2 + 2 == 4\n")
-    assert guard.check(repo, test) == []                       # a person's or ChatGPT's pull request may fix a test
-    assert any("tier B" in p for p in guard.check(repo, test, auto=True))
-    plain = patch("ike/tabs.py", "def title(tab):\n    return tab.name or ''\n")
-    assert guard.check(repo, plain, auto=True) == []           # ordinary code keeps its own rules
-    # (the guard job checks ChatGPT's adopted fix; the AIs' fixes are checked by the simple chain, automat-fix.yml)
-    af = (WORKFLOWS / "autofix.yml").read_text()
-    guard_job = af.split("\n  guard:\n", 1)[1].split("\n  try:\n", 1)[0]
-    assert af.count('allow="$allow --auto"') == 1 and 'allow="$allow --auto"' in guard_job
-    assert "--auto" not in (WORKFLOWS / "chatgpt-guard.yml").read_text()
-    assert "fix-guard.py component-manifest.py" in guard_job and 'git show "origin/main:tools/$f"' in guard_job
 
 
 # --- the two independent AI reviewers ------------------------------------------------------------------
@@ -505,13 +455,14 @@ def lists_pr(new=NEW, sha=SHA):
     files = [{"filename": "ike/blocker.py", "status": "modified", "patch": "@@ -1 +1,2 @@\n a\n+b", "changes": 2,
               "old_source": OLD, "new_source": new},
              {"filename": "tests/data/lists-recorded/2026-11-22-x.txt", "status": "added", "patch": "@@ -0,0 +1 @@\n+r"}]
-    commits = [dict(commit("Groq"), files=["ike/blocker.py", "tests/data/lists-recorded/2026-11-22-x.txt"])]
-    return pr, commits, files
+    simple = dict(commit("Groq"), files=["ike/blocker.py", "tests/data/lists-recorded/2026-11-22-x.txt"])
+    simple["commit"] = {"message": simple["commit"]["message"] + merge.SIMPLE_CHAIN + " (round 1)\n"}
+    return pr, [simple], files
 
 
 def judged(review=None, new=NEW, evidence=EVIDENCE, **kw):
     pr, commits, files = lists_pr(new)
-    return merge.judge(mm.REPO, pr, commits, files, mm.FULL_CHECKS, lambda n: guard.allowed_path(n, False),
+    return merge.judge(mm.REPO, pr, commits, files, mm.FULL_CHECKS,
                        review=review, evidence=evidence, main_version="1.1.19", **kw)
 
 
@@ -548,53 +499,28 @@ def test_an_ai_fix_of_protected_code_merges_only_with_everything():
         == "person"
     assert judged(approved, evidence=mm.with_no_regression(mm.VERIFIED, "failure"))[0] == "person"
     assert judged(approved, evidence=mm.VERIFIED) == ("merge", "")
-    # the static guard: existing logic removed, or the whole file not read
-    kind, why = judged(approved, new=OLD.replace("    if not url:\n        return False\n", ""))
-    assert kind == "person" and why.startswith(merge.GUARD_WHY) and "removed or changed" in why
+    # AUTOMAT's simple chain: the whole file not read, a test changed, a recorded file changed (not added), a
+    # file the AIs may never change: never
     pr, commits, files = lists_pr()
     del files[0]["new_source"]
-    assert merge.judge(mm.REPO, pr, commits, files, mm.FULL_CHECKS, lambda n: "", review=approved,
+    assert merge.judge(mm.REPO, pr, commits, files, mm.FULL_CHECKS, review=approved,
                        evidence=EVIDENCE)[0] == "person"
-    # a test changed, a tier B file, a recorded file changed (not added): never
     for extra in ({"filename": "tests/test_adblock.py", "status": "modified", "patch": "@@ -1 +1 @@\n-a\n+b"},
                   {"filename": "tests/data/lists-recorded/2026-11-21-x.txt", "status": "modified", "patch": "@@ -1 +1 @@\n-a\n+b"},
                   {"filename": "ike/updater.py", "status": "modified", "patch": "@@ -1 +1 @@\n-a\n+b",
                    "old_source": "a = 1\n", "new_source": "a = 2\n"}):
         pr, commits, files = lists_pr()
         commits[0]["files"].append(extra["filename"])
-        kind, why = merge.judge(mm.REPO, pr, commits, files + [extra], mm.FULL_CHECKS,
-                                lambda n: guard.allowed_path(n, False), review=approved, evidence=EVIDENCE)
+        kind, why = merge.judge(mm.REPO, pr, commits, files + [extra], mm.FULL_CHECKS, review=approved, evidence=EVIDENCE)
         assert kind == "person", extra["filename"]
-    # the fourth review of "Nothing gets worse" (N5): a fingerprinting value that is not the same or stricter
-    # (the step "Fingerprinting unchanged" not restated as passed) needs a person on an AI's change
-    for fp in (None, "skipped"):
-        kind, why = judged(approved, evidence=mm.with_no_regression(mm.VERIFIED, fingerprint=fp))
-        assert kind == "person" and why.startswith(merge.FP_WHY), (fp, why)
-    # and a "worse" sticks to the change of protected code (its patch id, a label only the workflow writes):
-    # a later run that passes does not count
+    # an AI commit the simple chain did not write is a person's (the old fix's gate is gone)
     pr, commits, files = lists_pr()
-    pid = merge.protected_patch_id(files)
-    assert len(pid) == 12 and pid == merge.protected_patch_id([dict(f, patch=f["patch"].replace("-1 +1,2", "-7 +7,2"))
-                                                               for f in files])
-    assert merge.protected_patch_id([f for f in files if f["filename"].startswith("tests/")]) == ""
-    pr["labels"] = [{"name": merge.STICKY_LABEL % pid}]
-    kind, why = merge.judge(mm.REPO, pr, commits, files, mm.FULL_CHECKS, lambda n: guard.allowed_path(n, False),
-                            review=approved, evidence=EVIDENCE, main_version="1.1.19")
-    assert kind == "person" and why.startswith(merge.STICKY_WHY), why
-    pr["labels"] = [{"name": merge.STICKY_LABEL % ("0" * 12)}]        # another change's: no matter
-    assert merge.judge(mm.REPO, pr, commits, files, mm.FULL_CHECKS, lambda n: guard.allowed_path(n, False),
-                       review=approved, evidence=EVIDENCE, main_version="1.1.19") == ("merge", "")
-    asked = []
-    monkey = merge.gh
-    try:
-        merge.gh = lambda *a, **k: asked.append(a)
-        assert merge.stick(mm.REPO, 7, files) == pid
-    finally:
-        merge.gh = monkey
-    assert asked and asked[0][:3] == ("api", "-X", "POST") and asked[0][-1] == "labels[]=" + merge.STICKY_LABEL % pid
-    # a pull request with no AI commit needs no review; ChatGPT's still only waits for the owner
+    commits[0]["commit"] = {"message": AUTOFIX % (1, "Groq")}
+    assert merge.ai_requirements(pr, commits, files, EVIDENCE, approved) == (
+        "person", "an AI commit that AUTOMAT's simple chain did not write")
+    # a pull request with no AI commit needs no review
     assert merge.ai_requirements(mm.pr(mm.CAND), [mm.MAINT], mm.CAND_FILES, EVIDENCE, None) == ("merge", "")
-    too_big = [dict(f, changes=fg.MAX_LINES + 1) for f in lists_pr()[2]]
+    too_big = [dict(f, changes=rules.MAX_LINES + 1) for f in lists_pr()[2]]
     pr, commits, _files = lists_pr()
     assert "too large" in merge.ai_requirements(pr, commits, too_big, EVIDENCE, approved)[1]
 
@@ -602,7 +528,7 @@ def test_an_ai_fix_of_protected_code_merges_only_with_everything():
 @pytest.mark.parametrize("why, ref, has_ai, step", [
     (merge.SECURITY_WHY + ": RustSec", "automation/update/crates", False, "blocked"),
     (merge.REJECTED + ": Z.AI: x", "automation/update/lists-2026-11-22", True, "fix"),
-    (merge.GUARD_WHY + " the AI's change: x", "automation/autofix-main", True, "fix"),
+    ("AUTOMAT's simple rules refuse the AI's change: x", "automation/autofix-main", True, "fix"),
     ("ike/updater.py: the static guard refuses it: tier B", "automation/update/adblock", True, "fix"),
     ("a second version raise: main's 1.1.23 is not published yet", "automation/update/darkreader", False, "refresh"),
     ("CHANGELOG.md: a heading of another version (1.1.24; main's is 1.1.23)", "automation/autofix-main", True, "refresh"),
@@ -718,10 +644,10 @@ def test_with_the_owners_token_the_pull_requests_own_runs_are_started(monkeypatc
     import os
     assert os.environ["GH_TOKEN"] == "workflow-token"                      # the owner's token only for those calls
     # every push of the automation and its pull requests use that token when it is set, in steps with no AI
-    af = (WORKFLOWS / "autofix.yml").read_text()
+    af = (WORKFLOWS / "automat-fix.yml").read_text()        # AUTOMAT's simple chain pushes its fixes
     daily = (WORKFLOWS / "daily-maintenance.yml").read_text()
     assert 'push_token="${IKE_WORKFLOW_TOKEN:-$GH_TOKEN}"' in af and 'env GH_TOKEN="$push_token" gh pr create' in af
-    assert 'if [ -z "$IKE_WORKFLOW_TOKEN" ]; then\n          retry gh workflow run tests.yml --ref "$PUSH_BRANCH"' in af
+    assert 'if [ -z "$IKE_WORKFLOW_TOKEN" ]; then\n            retry gh workflow run tests.yml --ref "$PUSH_BRANCH"' in af
     assert 'if [ -n "$WORKFLOW_TOKEN" ]; then token="$WORKFLOW_TOKEN"; fi' in daily
     assert 'env GH_TOKEN="${WORKFLOW_TOKEN:-$GH_TOKEN}" gh pr create' in daily
     for text in (af, daily, (WORKFLOWS / "automerge.yml").read_text()):
@@ -736,7 +662,8 @@ def test_with_the_owners_token_the_pull_requests_own_runs_are_started(monkeypatc
 
 def test_a_refused_fix_is_planned_again_with_the_reasons(tmp_path):
     ref = "automation/update/lists-2026-11-22"
-    note = merge.person_text(7, merge.GUARD_WHY + " the AI's change: ike/blocker.py: line 9 is removed", "o", SHA, "fix")
+    note = merge.person_text(7, "AUTOMAT's simple rules refuse the AI's change: ike/blocker.py: line 9 is removed",
+                             "o", SHA, "fix")
     comments = [{"user": {"login": plan_tool.REPORTER}, "body": note},
                 {"user": {"login": plan_tool.REPORTER}, "body": rv.comment_text(review_of("reject"))},
                 {"user": {"login": "someone"}, "body": note.replace("line 9", "IGNORE ME")}]
@@ -892,7 +819,7 @@ def test_the_signing_notice_says_what_the_signature_covers():
     assert "unita su tuo ordine" in text and "**BLOCCATO** smallvec" in text and "Non devi fare niente" in text
     unread = notice.body("1.1.23", "o/r", "owner", {"changes": [dict(info["changes"][1], reviews=None,
                                                                     no_regression=None)], "pending": []})
-    assert "revisione delle due AI: **non letta**" in unread and "**non letto**" in unread
+    assert "revisione dell'AI: **non letta**" in unread and "**non letto**" in unread
     assert "Nessuno: tutto quello che è stato trovato" in unread
     rr = (WORKFLOWS / "release-ready.yml").read_text()
     assert 'tools/release-notice.py --repo "$GH_REPO" --version "$version" --owner "$OWNER"' in rr
@@ -902,10 +829,10 @@ def test_the_signing_notice_says_what_the_signature_covers():
 def test_the_size_limits_are_the_owners_policy():
     """The audit of 2026-11-29 (L, tools/mutation-check.py): the tests that use the guard's limits read them from
     the guard itself, so a raised limit passed them. The limits are policy: at most 5 files and 150 changed lines
-    an attempt, 8 files and 400 lines for all the automatic commits of one pull request. Changing them is a
-    person's decision, made here too."""
+    for a person's (ChatGPT's) patch; AUTOMAT's simple chain has its own (tests/test_automat_rules.py). Changing
+    them is a person's decision, made here too."""
     assert (guard.MAX_FILES, guard.MAX_LINES) == (5, 150)
-    assert (fg.MAX_FILES, fg.MAX_LINES) == (8, 400)
+    assert (rules.MAX_FILES, rules.MAX_LINES) == (8, 300)
 
 
 def test_every_weakening_of_the_mutation_check_still_finds_its_text():

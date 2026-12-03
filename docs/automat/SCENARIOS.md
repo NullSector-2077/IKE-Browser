@@ -143,8 +143,8 @@ any AI, gated like an AI's fix.
 - mutation tests of "Nothing gets worse".
 
 **Tiers.** Every tool, workflow, test and builder item is tier B, built by
-Claude or a person. No item gives an AI a new tier-B path, and none needs
-`AUTOMAT_TIER_B` or `AUTOMAT_CHATGPT_AUTOMERGE`.
+Claude or a person. No item gives an AI a new tier-B path (the owner's two
+switches of the old chain were removed on 2026-12-03).
 
 ## 5. Decisions for the owner
 

@@ -147,6 +147,7 @@
  "translate_service",
  "translate_sites",
  "translate_target",
+ "translate_tier",
  "translate_url",
  "trim_referrer",
  "ui_effects",

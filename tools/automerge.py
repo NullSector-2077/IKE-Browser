@@ -60,9 +60,8 @@ tests, the security tests and the Arch tests of main start; when they pass,
 release-ready.yml tells the owner a version is ready to sign (tests.yml and
 security.yml, job merge-ready). Signing and publishing stay with the owner.
 
-A fix of ChatGPT (chatgpt/..., no "trial", no maintenance commit) that would
-have merged in 1.1.19 is only marked ready: it waits for the owner's order
-(CLAUDE.md), and so does every pull request of a person. A fix of the
+Every pull request of a person (ChatGPT's included) waits for the owner's
+order (CLAUDE.md): this file never judges it. A fix of the
 automatic fix (and every file it touches on a candidate) must also change only
 existing Python modules of the interface under ike/ (and docs/), with no added
 line that reaches the environment, the network, the system or the test run,
@@ -97,26 +96,12 @@ work of a team of AIs", and: "no automatic cancelling: the automation must be ab
 everything, even with many attempts; nothing stays behind"). judge() is the verdict main() acts on:
 decide(), and for a pull request with a commit an AI wrote (ai_requirements):
 
-- the static guard (tools/fix-guard.py): an AI's change of tier-A protected code (the ad-blocking
-  adapter, the modules that decide the user's safety, I.K.E.'s page scripts, a new entry of the
-  component manifest) only adds statements, removes or changes none, adds no way out of old code and
-  nothing that reaches the network, the system or files; tier B (the workflows, the tests, the tools,
-  the sandbox and start, the signing and update channel, the package, what comes from others,
-  YouTube's ad blocking) is never an AI's; the whole AI change stays small;
+- AUTOMAT's simple rules (tools/automat-rules.py and the danger checks of tools/fix-guard.py,
+  danger_problems) on the AI's files, written by AUTOMAT's simple chain (simple_requirements); an AI
+  commit of any other kind is a person's;
 - the category "no-regression" (the differential check "Nothing gets worse") passed on the commit;
-- two independent AI reviewers approved this very commit (tools/ai-review.py: a status "ai-review" of
-  the workflow and its comment, two providers, none the one that wrote the fix).
-
-**The stricter gate** (permanent: the owner's decision of 2026-11-24; no person is involved): an AI's change
-of ike/resources/fingerprint.js (tools/tier-b.py STRICT_GATE_FILES) also needs **three**
-independent reviewers, and the report of "Nothing gets worse" on the commit (the artifact of tests.yml)
-may hold only "stricter" rows of the fingerprinting surface: any "changed", "accepted", "worse" or
-other row of it refuses the change (strict_gate). Why: an independent review showed weakened copies of
-fingerprint.js that pass both the static guard and "Nothing gets worse" (only one first-party test site,
-APIs and realms it never reads, fonts judged on the settings, noise not tied to the key). A refused change
-is "retrying" like any other: the automatic fix tries again with the reason (next step "fix"); a report
-that cannot be read is "not verified" and its checks run again. Everything else merges by itself as
-before.
+- one AI reviewer of another free provider than the author's approved this very commit
+  (tools/ai-review.py: a status "ai-review" of the workflow and its comment).
 
 Nothing waits for a person any more, and nothing is closed or dropped: a pull request that is not
 merged gets one informational comment (no action asked) saying why and what happens next
@@ -126,22 +111,6 @@ checks are started again by the daily check, or main is merged in with the files
 from main (refresh: "conflicts as main's") and the version files and CHANGELOG moved to main's
 unpublished version. Only an open security finding still blocks and names the owner (the owner's
 earlier decision). The ledger shows these as "retrying".
-
-**Part 2 of AUTOMAT: two switches only the owner sets** (repository variables, in GitHub's settings:
-no file of the repository and no workflow can set them; the workflow passes them in as environment):
-
-- ``AUTOMAT_TIER_B`` = ``on``: a few tier-B files open to the AIs in their narrowest form
-  (tools/tier-b.py: a workflow where nothing changes but a pinned version; ike/app.py, ike/updater.py
-  and ike_boot.py under the additive rule plus fixed invariants). Such a change needs **three**
-  independent reviewers. Off (the default): tier B is never an AI's, as before.
-- ``AUTOMAT_CHATGPT_AUTOMERGE`` = ``on``: a ChatGPT fix (chatgpt/...) whose own checks passed is
-  **adopted** (adoptable, adopt): its diff becomes the next ``autofix:`` commit of the branch it
-  answers (the automatic fix's own for a failure of main, the candidate's for a failure of a
-  candidate), written by the workflow's guard job, never merged as it is. From there it is an AI's
-  fix like any other and reaches main only through judge(): chatgpt-guard.yml and every check, the
-  required categories with "no-regression", the static guard, two independent AI reviews (ChatGPT is
-  none of the free providers), no test changed. A fix that touches a test or a tier-B file is not
-  adopted: it waits for the owner's order. Off (the default): today's rule, it only waits.
 
 **An AUTOMAT drill is never merged** (tools/automat-drill.py, 2026-11-23). A drill's pull request (its
 branch automation/update/drill-*, its title "DRILL...", its label automat-drill or its file
@@ -158,7 +127,6 @@ asked for. The merge call itself refuses one too, and nothing about a drill name
 
 import argparse
 import importlib.util
-import io
 import json
 import os
 import re
@@ -166,7 +134,6 @@ import subprocess
 import sys
 import tempfile
 import time
-import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -184,17 +151,9 @@ VERSION_LINES = {
     "README.md": re.compile(r"^\*\*Version \d+\.\d+\.\d+\*\* - see \[CHANGELOG\.md\]\(CHANGELOG\.md\)\.$"
                             r"|^[^`]*ike-browser-\d+\.\d+\.\d+-\d+-x86_64\.pkg\.tar\.zst[^`]*$"),
 }
-NEVER_PREFIXES = (".github/", "tests/", "tools/", "ike-adblock/", "vendor/", "ike/resources/")
-NEVER_FILES = {"PKGBUILD.in", "ike/blocker.py", "ike/scriptlets.py"}
-# modules where one line decides the user's safety: always read by a person
-# (review 2 of 1.1.19, C1; the update channel, the vault, the network checks)
-PERSON_FILES = {"ike/__main__.py", "ike/app.py", "ike/config.py", "ike/osinfo.py", "ike/passwords.py",
-                "ike/userscripts.py", "ike/extensions.py", "ike/webview.py", "ike/shields.py", "ike/doh.py",
-                "ike/updater.py", "ike/sitedata.py", "ike/drm.py", "ike/chromever.py", "ike_boot.py",
-                "ike/debounce.py", "ike/translateworker.py", "ike/translatemodels.py", "ike/translatehw.py",
-                "ike/translatebridge.py"}
-# added lines that can change where updates come from, reach the network or the
-# system, or tell a test run from a real one: a person reads them (C1, H4)
+# what an added line of the Python wrapper may not bring (wrapper_problem: the AI's change of the wrapper
+# on a candidate of the engine): it can change where updates come from, reach the network or the system,
+# or tell a test run from a real one (C1, H4)
 PERSON_LINES = re.compile(
     r"\bos\.environ\b|\benviron\b|\bputenv\b|\bgetenv\b|IKE_\w+|update\.json|\bpubkey\b|\bsys\.modules\b"
     r"|__import__|\bimportlib\b|\bsubprocess\b|\bsocket\b|\burllib\b|\bhttps?\b|://|\bexec\s*\(|\beval\s*\("
@@ -285,9 +244,6 @@ def tree_problem(name, old, new):
     if more:
         return "%s: %s (a person reads it)" % (name, sorted(more)[0])
     return ""
-
-
-DOC_LINK = re.compile(r"https?://(?!github\.com/NullSector-2077/IKE-Browser[/)\s])")
 
 
 def _guard():
@@ -390,75 +346,20 @@ def rust_risky():
     return _RUST_RISKY[0]
 
 
-def tier_b_on(env=None):
-    """The owner's switch AUTOMAT_TIER_B (a repository variable the workflow passes in)."""
-    return _tool("tier-b").on(env)
-
-
-def protected_problem(f, ref="", sha_of=None, tier_b=False, tags=None):
-    """Why the static guard (tools/fix-guard.py) refuses an AI's change of this file, or "": tier B
-    never (but the few files the owner's switch opens, in their narrow form: tier_b), tier A only
-    added to (on a candidate of the engine the wrapper follows the new engine)."""
+def protected_problem(f, ref="", sha_of=None):
+    """Why the static guard (tools/fix-guard.py) refuses an AI's change of the wrapper on a candidate of the
+    engine, or "": tier B never, tier A only added to (the wrapper follows the new engine)."""
     name = f.get("filename", "")
     fg = _fix_guard()
-    if fg.tier(name) == "B" and not (tier_b and fg.tier_b_open(name)):
+    if fg.tier(name) == "B":
         return "%s: the static guard refuses it: tier B, never changed by an AI (%s)" % (name, fg.tier_b_reason(name))
     if f.get("status") != "modified" or f.get("previous_filename"):
         return "%s: the static guard refuses it: added, removed or renamed" % name
     if "old_source" not in f or "new_source" not in f:
         return "%s: the whole file could not be read" % name
     engine = is_wrapper(name) and _candidates().wrapper_allowed(ref)
-    why = fg.file_problems(name, f["old_source"], f["new_source"], "modified", engine, sha_of, tier_b,
-                           **({"tags": tags} if tags else {}))
+    why = fg.file_problems(name, f["old_source"], f["new_source"], "modified", engine, sha_of)
     return "the static guard refuses it: %s" % why[0] if why else ""
-
-
-def file_problem(f, guard_allowed, repo="", auto=False, ref="", sha_of=None, tier_b=False, tags=None):
-    """Why this changed file keeps the pull request out of main, or "". auto: a fix of the automatic
-    fix (2026-11-22): a tier-A protected file is judged by the static guard instead of being refused.
-    tier_b: the owner's switch is on: so is one of the few tier-B files it opens."""
-    name = f.get("filename", "")
-    if auto and name not in VERSION_LINES and name != "CHANGELOG.md" and (
-            _fix_guard().tier(name) == "A" or (tier_b and _fix_guard().tier_b_open(name))):
-        return protected_problem(f, ref, sha_of, tier_b, tags)
-    if f.get("status") in ("removed", "renamed", "copied") or f.get("previous_filename"):
-        return "%s: removed or renamed" % name
-    if f.get("status") == "added":
-        return "%s: a new file" % name
-    if f.get("patch") is None:
-        return "%s: change not readable" % name
-    if name == "CHANGELOG.md" or name in VERSION_LINES:
-        return version_problem(name, f["patch"], repo)
-    if name.startswith(NEVER_PREFIXES) or name in NEVER_FILES:
-        return "%s: tests, workflows, tools, page scripts or the ad blocker" % name
-    why = guard_allowed(name)
-    if why:
-        return "%s: %s" % (name, why)
-    if not name.startswith(("ike/", "docs/")) or not name.endswith((".py", ".md")):
-        return "%s: outside ike/ and docs/" % name
-    if name in PERSON_FILES:
-        return "%s: a module a person reads before it changes" % name
-    parts = hunks(f["patch"])
-    if parts is None:
-        return "%s: change not readable" % name
-    if name.endswith(".py"):
-        for _start, _removed, added in parts:
-            for line in added:
-                if PERSON_LINES.search(line):
-                    return "%s: a line a person must read (%s)" % (name, line.strip()[:80])
-        if "old_source" not in f or "new_source" not in f:
-            return "%s: the whole file could not be read" % name
-        why = tree_problem(name, f["old_source"], f["new_source"])
-        if why:
-            return why
-    if name.endswith(".md"):
-        # the owner pastes commands from the documents: no new link outside
-        # the repository, no code (N1)
-        for _start, _removed, added in parts:
-            for line in added:
-                if DOC_LINK.search(line) or "`" in line or line.startswith(("    ", "\t")):
-                    return "%s: a link or code a person must read (%s)" % (name, line.strip()[:80])
-    return ""
 
 
 # --- the verified merge (2026-11-22) ------------------------------------------------
@@ -694,7 +595,7 @@ def origins(commits):
     return out
 
 
-def verified_file_problem(f, by, guard_allowed, repo, ref="", tags=None, sha_of=None, tier_b=False):
+def verified_file_problem(f, by, repo, ref="", tags=None, sha_of=None):
     """Why a file of the candidate or of an update keeps it for a person, or ""."""
     name = f.get("filename", "")
     cid = candidate_id(ref)
@@ -734,18 +635,8 @@ def verified_file_problem(f, by, guard_allowed, repo, ref="", tags=None, sha_of=
             return "%s: not a file an update changes" % name
         return ""
     if by == {"autofix"}:
-        builder = _tool("builder-anchor").BUILDERS.get(cid) if ref.startswith(BUILDER_PREFIX) else None
-        if builder and name == builder:
-            # WP11: only a re-anchoring of I.K.E.'s existing patches
-            if f.get("status") != "modified" or "old_source" not in f or "new_source" not in f:
-                return "%s: the whole builder could not be read" % name
-            why = _tool("builder-anchor").problem(cid, f["old_source"], f["new_source"])
-            return "%s: more than a re-anchoring (%s)" % (name, why) if why else ""
-        if is_wrapper(name) and _candidates().wrapper_allowed(ref):
-            # item 2: the wrapper adapted to a new engine (and the static guard's capability rules)
-            return wrapper_problem(f) or (protected_problem(f, ref, sha_of) if "new_source" in f else "")
-        # the 1.1.19 rules of a fix of the automatic fix; a protected file: the static guard
-        return file_problem(f, guard_allowed, repo, auto=True, ref=ref, sha_of=sha_of, tier_b=tier_b, tags=tags)
+        # an AI's file of AUTOMAT's simple chain is judged by simple_requirements (decide skips it)
+        return "%s: an AI's change that AUTOMAT's simple chain did not write" % name
     if by == {"update", "autofix"} and is_wrapper(name) and _candidates().wrapper_allowed(ref):
         # item 2: the engine's own file the update moved (ENGINE_VERSION in lib.rs) adapted by the fix
         return wrapper_problem(f) or (protected_problem(f, ref, sha_of) if "new_source" in f else "")
@@ -1000,11 +891,10 @@ def version_rule(files, main_version, published):
     return ""
 
 
-def decide(repo, pr, commits, files, checks, guard_allowed, published=False, unread=False, evidence=None,
-           findings=(), protected=None, tags=None, main_version=None, sha_of=None, tier_b=False):
-    """("merge", "") for a fully verified pull request of the automation, ("ready", "") for a green
-    and harmless one of ChatGPT (it waits for the owner's order), ("wait", why) while its checks run,
-    or ("person", why). main_version: main's version (version_rule); None only where a test of other
+def decide(repo, pr, commits, files, checks, published=False, evidence=None,
+           findings=(), protected=None, tags=None, main_version=None, sha_of=None):
+    """("merge", "") for a fully verified pull request of the automation, ("wait", why) while its checks
+    run, or ("person", why). main_version: main's version (version_rule); None only where a test of other
     rules leaves it out. A refresh commit counts only with its "refresh" verdict "" (refresh_problem)."""
     head = pr.get("head") or {}
     ref = head.get("ref", "")
@@ -1012,17 +902,15 @@ def decide(repo, pr, commits, files, checks, guard_allowed, published=False, unr
         return "person", "not an open pull request into main"
     if (head.get("repo") or {}).get("full_name") != repo:
         return "person", "not a branch of this repository"
-    chatgpt = ref.startswith("chatgpt/")
-    if not verified_branch(ref) and not chatgpt:
-        return "person", "not a pull request of the automation or of ChatGPT"
-    if not chatgpt:
-        # the refresh: main merged into the branch, checked again from git; the rest judges the others
-        refreshes = [c for c in commits if is_refresh(_first(c))]
-        for c in refreshes:
-            if c.get("refresh") != "":
-                return "person", "a refresh commit that is not main merged in as decided: %s" % (
-                    c.get("refresh") or "not checked")
-        commits = [c for c in commits if c not in refreshes]
+    if not verified_branch(ref):
+        return "person", "not a pull request of the automation"
+    # the refresh: main merged into the branch, checked again from git; the rest judges the others
+    refreshes = [c for c in commits if is_refresh(_first(c))]
+    for c in refreshes:
+        if c.get("refresh") != "":
+            return "person", "a refresh commit that is not main merged in as decided: %s" % (
+                c.get("refresh") or "not checked")
+    commits = [c for c in commits if c not in refreshes]
     messages = [((c.get("commit") or {}).get("message") or "") for c in commits]
     if not messages:
         return "person", "no commits"
@@ -1040,19 +928,12 @@ def decide(repo, pr, commits, files, checks, guard_allowed, published=False, unr
     # the CI pins' candidate: its workflow edits are judged below, line by line (tools/ci-pins.py)
     ci_branch = cid.startswith("ci-") and ref.startswith(UPDATE_PREFIX) and all(
         _tool("ci-pins").COMMIT.match(m.split("\n", 1)[0]) for m in messages)
-    # no test file changed or removed, no protected file, no workflow (the owner's rule). Part 2 of
-    # AUTOMAT: with the owner's switch AUTOMAT_TIER_B, a file it opens that only AI commits changed is
-    # judged below by the static guard's narrow form (tools/tier-b.py) instead
-    whose = origins(commits) if not chatgpt else {}
-    fg = _fix_guard()
-
-    def opened(f, n):
-        return tier_b and not chatgpt and fg.tier_b_open(n) and f.get("status") == "modified" \
-            and not f.get("previous_filename") and (ref == FIX_MAIN or whose.get(n) == {"autofix"})
+    # no test file changed or removed, no protected file, no workflow (the owner's rule)
+    whose = origins(commits)
     # AUTOMAT's simple chain (2026-12-02): its AI's files are judged by the same rules as its quick check
     # (simple_requirements: tools/automat-rules.py and fix-guard's danger_problems), never by the rules of the
     # old fix, which refused at the merge what the quick check had accepted after the whole tests had run
-    simple = not chatgpt and bool(ai_commits(commits)) and all(
+    simple = bool(ai_commits(commits)) and all(
         SIMPLE_CHAIN in ((c.get("commit") or {}).get("message") or "") for c in ai_commits(commits))
 
     def simple_file(n):
@@ -1065,21 +946,24 @@ def decide(repo, pr, commits, files, checks, guard_allowed, published=False, unr
         for n in (f.get("filename", ""), f.get("previous_filename") or ""):
             if n and TEST_FILE.search(n) and not recorded_evidence(f) and not ai_added_test(f, commits):
                 return "person", "%s: a test file changed or removed" % n
-            if n.startswith(".github/") and not ci_branch and not opened(f, n):
+            if n.startswith(".github/") and not ci_branch:
                 return "person", "%s: a workflow" % n
             if n in protected and n not in VERSION_FILES and not (ref == CANDIDATE and n.startswith(UPDATE_FILES)) \
-                    and not (own and n.startswith(own)) and not opened(f, n) \
+                    and not (own and n.startswith(own)) \
                     and not (simple_file(n) and n in _tool("automat-rules").YOUTUBE):
                 return "person", "%s: a protected file" % n
-    if chatgpt or ref == FIX_MAIN:
+    if ref == FIX_MAIN:
         for f in files:
-            if not chatgpt and recorded_evidence(f):
+            if recorded_evidence(f):
                 continue                         # the workflow's own recorded rules (a lists fix of main's branch)
             name = f.get("filename", "")
-            if simple and name not in VERSION_LINES and name != "CHANGELOG.md":
+            if name in VERSION_LINES or name == "CHANGELOG.md":
+                why = version_problem(name, f["patch"], repo) if f.get("patch") is not None \
+                    else "%s: change not readable" % name
+            elif not simple:
+                why = "%s: an AI's change that AUTOMAT's simple chain did not write" % name
+            else:
                 continue                         # the simple chain's own rules (simple_requirements)
-            why = file_problem(f, guard_allowed, repo, auto=not chatgpt, ref=ref, sha_of=sha_of,
-                               tier_b=tier_b and not chatgpt, tags=tags)
             if why:
                 return "person", why
         if published and not any(f.get("filename") == "ike/__init__.py" for f in files):
@@ -1095,17 +979,13 @@ def decide(repo, pr, commits, files, checks, guard_allowed, published=False, unr
                 continue                         # the recorded rules the workflow wrote with the AI's commit
             if simple_file(f.get("filename", "")):
                 continue                         # the simple chain's own rules (simple_requirements)
-            why = verified_file_problem(f, by.get(f.get("filename", "")), guard_allowed, repo, ref, tags, sha_of,
-                                        tier_b)
+            why = verified_file_problem(f, by.get(f.get("filename", "")), repo, ref, tags, sha_of)
             if why:
                 return "person", why
         names = [f.get("filename", "") for f in files]
         if published and "ike/__init__.py" not in names and any(not n.startswith(NOT_SHIPPED) for n in names):
             return "person", "main's version is published already: the version must be raised"
-    if chatgpt and unread:
-        # ChatGPT's fix waits for the owner's order anyway; it is not offered on an unsigned version (M9)
-        return "person", "main already holds a merge by itself not yet signed: that version is signed first (M9)"
-    if not chatgpt and main_version is not None:
+    if main_version is not None:
         # since 2026-11-22 several verified merges share one unpublished version (M9 dropped for them)
         why = version_rule(files, main_version, published)
         if why:
@@ -1119,7 +999,7 @@ def decide(repo, pr, commits, files, checks, guard_allowed, published=False, unr
         if c.get("conclusion") in BAD_CONCLUSIONS:
             return "person", "the check %s did not pass" % c.get("name")
         names[c.get("name")] = c.get("conclusion")
-    need = ["tests", "sandbox", "guard"] if chatgpt else list(VERIFIED_CHECKS)
+    need = list(VERIFIED_CHECKS)
     if ref.startswith(ARCH_TESTING_PREFIX):
         # WP10 (b): a fix for Arch's testing packages merges only when it passes on stable and testing
         testing = [n for n in names if n.startswith(ARCH_TESTING_CHECK)]
@@ -1131,8 +1011,6 @@ def decide(repo, pr, commits, files, checks, guard_allowed, published=False, unr
             return "wait", "the check %s has not run on this commit yet" % n
         if names[n] != "success":
             return "person", "the check %s did not pass (%s)" % (n, names[n])
-    if chatgpt:
-        return "ready", ""
     if evidence is None:
         return "wait", NO_EVIDENCE
     problems = verification_problems(evidence, kinds_of(files, ref))
@@ -1145,28 +1023,14 @@ def decide(repo, pr, commits, files, checks, guard_allowed, published=False, unr
 
 # --- the full automation (2026-11-22): what a commit of an AI needs, and what happens next ----------
 
-NO_REVIEW = "the two independent AI reviews have not run on this commit yet"
+NO_REVIEW = "the AI review has not run on this commit yet"
 NO_REGRESSION = "no-regression"            # tools/test-categories.py: the differential check "Nothing gets worse"
 REJECTED = "the AI reviewers rejected the fix"
-GUARD_WHY = "the static guard refuses"
 
 
 NO_REGRESSION_AT = ("tests.yml", "tests", "Nothing gets worse")     # where tests.yml runs it
 NO_ANSWER = "the AI reviewers have not answered yet"
 REVIEW_AGAIN_HOURS = 6
-
-# PERMANENT (the owner's decision of 2026-11-24): the stricter automatic gate of an AI's change of the files of
-# tools/tier-b.py STRICT_GATE_FILES (ike/resources/fingerprint.js): three reviewers (tier-b.py needed_reviews)
-# and only "stricter" fingerprinting rows of "Nothing gets worse" (strict_gate). Why: an independent review
-# showed weakened copies of fingerprint.js that pass both tools/fix-guard.py and "Nothing gets worse". No
-# person: refused, it is retrying and the automatic fix tries again with the reason.
-STRICT_WHY = "the stricter gate of the fingerprint protection refuses the AI's change"
-NR_ARTIFACT = "tests-checks"                   # tests.yml: the artifact of the job that runs "Nothing gets worse"
-NR_REPORT = "no-regression/report.json"        # in it: tools/no-regression.py check --out-dir's report
-NR_FINGERPRINT = "fingerprinting"              # tools/no-regression.py _section of fingerprint/, fingerprint-config/
-NR_FINGERPRINT_KEYS = ("fingerprint/", "fingerprint-config/")
-NR_FIELDS = ("verdict", "errors", "main", "candidate", "compared", "sections", "unused_allowlist")   # not rows
-
 
 def _hours_since(stamp):
     import datetime
@@ -1177,42 +1041,12 @@ def _hours_since(stamp):
     return (datetime.datetime.now(datetime.timezone.utc) - then).total_seconds() / 3600
 
 
-# N5 of the fourth review of "Nothing gets worse" (2026-11-24): a fingerprinting value that is not the same
-# or stricter on an AI's change (changed, passed by evidence or by the allowlist) needs a person; tests.yml
-# restates the step in the job "tests" only when it passed there
-FP_UNCHANGED_AT = ("tests.yml", "tests", "Fingerprinting unchanged")
-FP_WHY = "a fingerprinting value changed on an AI's change (not the same, not stricter: \"Fingerprinting unchanged\")"
-# a "worse" of "Nothing gets worse" sticks to the change of protected code it was found on (its patch id): a
-# later run that passes, by chance or by a run again, does not count (N5)
-STICKY_LABEL = "nothing-gets-worse:%s"
-STICKY_WHY = "\"Nothing gets worse\" found this very change of protected code weaker before"
-
-
 def step_result(evidence, where):
     """The conclusion of a step (or of a job, step None) of a run of the commit, or ""."""
     workflow, job, step = where
     run = ((evidence or {}).get("runs") or {}).get(workflow) or {}
     j = (run.get("jobs") or {}).get(job) or {}
     return ((j.get("steps") or {}).get(step) if step else j.get("conclusion")) or ""
-
-
-def protected_patch_id(files):
-    """The patch id of the protected (tier-A) files of a change: a digest of their added and removed lines
-    with the hunks' line numbers left out (the same change on another base, or rebased, has the same id);
-    "" when the change touches none."""
-    import hashlib
-    fg = _fix_guard()
-    h, any_file = hashlib.sha256(), False
-    for f in sorted(files or (), key=lambda f: f.get("filename", "")):
-        name = f.get("filename", "")
-        if fg.tier(name) != "A":
-            continue
-        any_file = True
-        h.update(("\0%s\0" % name).encode())
-        for line in str(f.get("patch") or "").split("\n"):
-            if line.startswith(("+", "-")) and not line.startswith(("+++", "---")):
-                h.update((line[0] + line[1:].strip() + "\n").encode())
-    return h.hexdigest()[:12] if any_file else ""
 
 
 def no_regression(evidence):
@@ -1241,59 +1075,9 @@ def ai_files(ref, commits, files):
     return [f for f in files if f.get("filename") in names]
 
 
-def strict_gate_files(ref, commits, files):
-    """The files of the stricter gate (tools/tier-b.py STRICT_GATE_FILES) that an AI commit
-    of this pull request changed; none without an AI commit (an update with no AI, a person's pull request)."""
-    commits = [c for c in commits if not is_refresh(_first(c))]
-    if not ai_commits(commits):
-        return []
-    gate = _tool("tier-b").STRICT_GATE_FILES
-    names = {n for f in ai_files(ref, commits, files) for n in (f.get("filename"), f.get("previous_filename")) if n}
-    return sorted(n for n in names if n in gate)
-
-
-def _fingerprint_row(row):
-    return isinstance(row, dict) and (row.get("section") == NR_FINGERPRINT
-                                      or str(row.get("key") or "").startswith(NR_FINGERPRINT_KEYS))
-
-
-def strict_gate(report):
-    """(state, detail) of the stricter gate on the report of "Nothing gets worse" of the commit:
-    "passed" when its verdict is pass with no error, the fingerprinting surface was measured and every
-    fingerprinting row is "stricter" (a "same" one is not listed); "refused" for any other row of it
-    ("changed", "accepted", "worse", or a kind this file does not know); "unread" when the report is missing."""
-    if not isinstance(report, dict) or not isinstance(report.get("compared"), dict):
-        return "unread", "the report of \"Nothing gets worse\" on this commit could not be read"
-    if report.get("verdict") != "pass" or report.get("errors"):
-        return "refused", "\"Nothing gets worse\" did not pass cleanly (%s%s)" % (
-            report.get("verdict"), ("; " + "; ".join(map(str, report.get("errors") or ())))[:300]
-            if report.get("errors") else "")
-    if not report["compared"].get(NR_FINGERPRINT):
-        return "unread", "the fingerprinting surface was not measured on this commit"
-    bad, seen = [], {}
-    for kind, rows in sorted(report.items()):
-        if kind in NR_FIELDS or not isinstance(rows, list):
-            continue
-        for row in rows:
-            if _fingerprint_row(row) and kind != "stricter":
-                seen[kind] = seen.get(kind, 0) + 1
-                bad.append("%s: %s (%s)" % (str(row.get("key"))[:120], kind, str(row.get("detail") or "")[:160]))
-    counts = (report.get("sections") or {}).get(NR_FINGERPRINT) or {}
-    for kind, n in sorted(counts.items() if isinstance(counts, dict) else ()):
-        if kind != "stricter" and isinstance(n, int) and n > seen.get(kind, 0):
-            bad.append("%d fingerprinting rows %s" % (n - seen.get(kind, 0), kind))
-    if bad:
-        return "refused", "only \"stricter\" rows of the fingerprinting surface are accepted, and %d are not: %s" % (
-            len(bad), "; ".join(bad[:6]))
-    return "passed", ""
-
-
-def ai_requirements(pr, commits, files, evidence, review, sha_of=None, tier_b=False, tags=None):
-    """("merge", "") when the pull request has no AI commit, or when its AI commits have everything the
-    full automation asks (the static guard on the whole AI change, "no-regression" passed, two
-    independent approving reviews of this commit, three when a tier-B file the owner's switch opens
-    is among the AI's files; for a file of the stricter gate also three, and only "stricter"
-    fingerprinting rows of "Nothing gets worse": strict_gate); else ("wait", why) or ("person", why)."""
+def ai_requirements(pr, commits, files, evidence, review):
+    """("merge", "") when the pull request has no AI commit; for AI commits of AUTOMAT's simple chain what
+    it asks (simple_requirements); an AI commit of any other kind is a person's ("person", why)."""
     head = pr.get("head") or {}
     ref, sha = head.get("ref", ""), head.get("sha", "")
     commits = [c for c in commits if not is_refresh(_first(c))]
@@ -1301,63 +1085,7 @@ def ai_requirements(pr, commits, files, evidence, review, sha_of=None, tier_b=Fa
         return "merge", ""
     if all(SIMPLE_CHAIN in ((c.get("commit") or {}).get("message") or "") for c in ai_commits(commits)):
         return simple_requirements(ref, sha, commits, files, evidence, review)
-    fg = _fix_guard()
-    mine = [f for f in ai_files(ref, commits, files)
-            if f.get("filename") not in VERSION_FILES and not recorded_evidence(f)]
-    builder = _tool("builder-anchor").BUILDERS.get(candidate_id(ref)) if ref.startswith(BUILDER_PREFIX) else None
-    changes = [{"filename": f.get("filename", ""), "status": f.get("status", ""), "old_source": f.get("old_source"),
-                "new_source": f.get("new_source")} for f in mine if fg.tier(f.get("filename", "")) != ""]
-    bad = fg.check(changes, engine_candidate=_candidates().wrapper_allowed(ref), exempt=(builder,) if builder else (),
-                   sha_of=sha_of, tier_b=tier_b, **({"tags": tags} if tags else {}))
-    sizes = []
-    lines = sum(int(f.get("changes") or 0) for f in mine)
-    if len(mine) > fg.MAX_FILES or lines > fg.MAX_LINES:
-        sizes = ["the AI's change is too large: %d files, %d lines (at most %d and %d)" % (
-            len(mine), lines, fg.MAX_FILES, fg.MAX_LINES)]
-    if bad or sizes:
-        return "person", "%s the AI's change: %s" % (GUARD_WHY, (bad + sizes)[0])
-    state, detail = no_regression(evidence)
-    if state != "passed":
-        return ("person" if state == "failed" else "wait"), (
-            "%s %s (%s): an AI's change needs the differential check \"Nothing gets worse\"" % (
-                NO_REGRESSION, state, detail))
-    gated = strict_gate_files(ref, commits, files)
-    if gated:
-        # the stricter gate (2026-11-24, permanent): before the reviewers are asked, so a refusal spends none
-        state, detail = strict_gate((evidence or {}).get("no_regression_report"))
-        if state == "unread":
-            return "person", "%s not verified for the stricter gate of %s: %s" % (NO_REGRESSION, ", ".join(gated),
-                                                                                  detail)
-        if state != "passed":
-            return "person", "%s (%s): %s" % (STRICT_WHY, ", ".join(gated), detail)
-    pid = protected_patch_id(mine)
-    labels = {(x.get("name") if isinstance(x, dict) else str(x)) for x in pr.get("labels") or ()}
-    if pid and STICKY_LABEL % pid in labels:
-        return "person", "%s (%s): a later run that passes does not count" % (STICKY_WHY, STICKY_LABEL % pid)
-    fp = step_result(evidence, FP_UNCHANGED_AT)
-    if fp != "success":
-        return "person", "%s: the step %s; a person reads the rows in the run's report" % (
-            FP_WHY, "did not pass" if fp in ("", "skipped") else fp)
-    if review is None or not isinstance(review.get("result"), dict):
-        return "wait", NO_REVIEW
-    result = review["result"]
-    rv = _tool("ai-review")
-    if result.get("sha") != sha:
-        return "wait", NO_REVIEW
-    if result.get("verdict") == "reject":
-        said = "; ".join("%s: %s" % (r.get("provider"), "; ".join(r.get("reasons") or [])[:300])
-                         for r in result.get("reviews") or [] if r.get("verdict") == "reject")
-        return "person", "%s: %s" % (REJECTED, said[:600] or "no reason given")
-    if result.get("verdict") != "approve":
-        return "wait", "%s (%s): asked again later" % (NO_ANSWER, str(result.get("why"))[:200])
-    # three reviewers for a change of a tier-B file (counted here from the files, not from the comment)
-    needed = _tool("tier-b").needed_reviews([f.get("filename", "") for f in mine])
-    why = rv.problem(result, sha, rv.authors(commits)[0], needed)
-    if why:
-        return "person", "the AI review of this commit does not count: %s" % why
-    if not review.get("status"):
-        return "wait", "the status ai-review of the workflow is not on this commit yet"
-    return "merge", ""
+    return "person", "an AI commit that AUTOMAT's simple chain did not write"
 
 
 # AUTOMAT's simple chain (the owner, 2026-12-01: "the tests are the judge; a light review, not too strict"): an AI
@@ -1440,112 +1168,19 @@ def drill(pr, files=()):
     return _tool("automat-drill").is_drill_pr(pr, files)
 
 
-def judge(repo, pr, commits, files, checks, guard_allowed, review=None, **kw):
+def judge(repo, pr, commits, files, checks, review=None, **kw):
     """The verdict main() acts on: decide(), then what a commit of an AI needs (ai_requirements). A
     drill that would merge is "drill" instead: it never merges."""
-    kind, why = decide(repo, pr, commits, files, checks, guard_allowed, **kw)
+    kind, why = decide(repo, pr, commits, files, checks, **kw)
     if kind == "merge":
-        kind, why = ai_requirements(pr, commits, files, kw.get("evidence"), review, kw.get("sha_of"),
-                                    bool(kw.get("tier_b")), kw.get("tags"))
-    if kind in ("merge", "ready") and drill(pr, files):
+        kind, why = ai_requirements(pr, commits, files, kw.get("evidence"), review)
+    if kind == "merge" and drill(pr, files):
         return "drill", DRILL_WHY
     if why.startswith(RAISE_WHY) and drill(pr, files):
         # a drill whose fixes passed everything, held only by main's published version: a real fix raises it, a
         # drill never merges; it is complete (2026-12-03: the refusal went to the AIs, which may not change it)
         return "drill", DRILL_WHY
     return kind, why
-
-
-# --- part 2 of AUTOMAT: a verified ChatGPT fix is adopted (only with the owner's switch) -----------------
-
-CHATGPT_SWITCH = "AUTOMAT_CHATGPT_AUTOMERGE"
-ADOPT_MARK = "<!-- automat-adopt: %s -->"
-
-
-def chatgpt_automerge_on(env=None):
-    """True only when the owner set the repository variable AUTOMAT_CHATGPT_AUTOMERGE to "on"."""
-    env = os.environ if env is None else env
-    return str(env.get(CHATGPT_SWITCH) or "").strip().lower() == "on"
-
-
-def adoptable(repo, pr, commits, files, checks):
-    """("adopt", "") for a ChatGPT fix that may be taken into AUTOMAT's own chain (its diff becomes
-    the next ``autofix:`` commit of the branch it answers, and from there it needs everything an AI's
-    fix needs), ("wait", why) while its checks run, ("person", why) when it waits for the owner's
-    order as before: a base that is neither main nor a branch of the automation, a trial, a test, a
-    tier-B file, a file added or removed, a check that did not pass."""
-    head, base = pr.get("head") or {}, pr.get("base") or {}
-    ref, base_ref = head.get("ref", ""), base.get("ref", "")
-    if pr.get("state") != "open" or not ref.startswith("chatgpt/"):
-        return "person", "not an open pull request of ChatGPT"
-    if (head.get("repo") or {}).get("full_name") != repo or ((base.get("repo") or {}).get("full_name") or repo) != repo:
-        return "person", "not a branch of this repository"
-    if base_ref != "main" and not (verified_branch(base_ref) and base_ref != FIX_MAIN):
-        return "person", "its base is neither main nor a candidate of the automation (%s)" % base_ref[:60]
-    firsts = [_first(c) for c in commits] + [str(pr.get("title") or "")]
-    if any(TRIAL.search(x) for x in firsts):
-        return "person", "a trial"
-    if not files or len(files) >= 100:
-        return "person", "no files, or too many to read"
-    fg = _fix_guard()
-    for f in files:
-        name = f.get("filename", "")
-        if f.get("status") != "modified" or f.get("previous_filename"):
-            return "person", "%s: added, removed or renamed (a fix changes existing files only)" % name
-        if TEST_FILE.search(name):
-            return "person", "%s: a test file changed" % name
-        if fg.tier(name) == "B":
-            return "person", "%s: tier B, never changed by an AI (%s)" % (name, fg.tier_b_reason(name))
-    names = {}
-    for c in checks:
-        if c.get("name") in OWN_JOBS or (c.get("name") or "").split(" / ")[-1] in OWN_JOBS:
-            continue
-        if c.get("status") != "completed":
-            return "wait", "a check is still running: %s" % c.get("name")
-        if c.get("conclusion") in BAD_CONCLUSIONS:
-            return "person", "the check %s did not pass" % c.get("name")
-        names[c.get("name")] = c.get("conclusion")
-    # ChatGPT's own guard always; the tests and the sandbox tests too where they run on its pull request
-    # (into main). On a candidate's branch they run after the adoption, on that branch itself
-    for n in ["guard"] + (["tests", "sandbox"] if base_ref == "main" else []):
-        if n not in names:
-            return "wait", "the check %s has not run on this commit yet" % n
-        if names[n] != "success":
-            return "person", "the check %s did not pass (%s)" % (n, names[n])
-    return "adopt", ""
-
-
-def adopt(repo, pr, sha, dry_run=False):
-    """The automatic fix is started with ChatGPT's pull request as its work (once per commit): its guard
-    job checks the diff as an AI's patch and writes the ``autofix:`` commit. True when it was started."""
-    n = pr["number"]
-    mark = ADOPT_MARK % sha
-    said = api("repos/%s/issues/%d/comments?per_page=100" % (repo, n))
-    if any((c.get("user") or {}).get("login") == BOT and mark in (c.get("body") or "") for c in said or ()):
-        return False
-    if dry_run:
-        return True
-    if not start(repo, "autofix.yml", "main", "run_id=%s" % (os.environ.get("GITHUB_RUN_ID") or "0"),
-                 "work=chatgpt/%d/%s" % (n, sha)):
-        return False
-    base = (pr.get("base") or {}).get("ref", "main")
-    try:
-        _adopt_note(repo, n, mark, base)
-    except RuntimeError as e:
-        # the work is started all the same; without the note it may be started once more, and the
-        # automatic fix then finds the same fix already on its branch
-        print("::warning::#%d: the note of the adoption could not be written: %s" % (n, str(e)[:200]))
-    return True
-
-
-def _adopt_note(repo, n, mark, base):
-    gh("pr", "comment", str(n), "--repo", repo, "--body",
-       "%s\n**Nota informativa, non serve fare niente.** I controlli di questa correzione di ChatGPT sono verdi e "
-       "l'interruttore `%s` è acceso (lo ha acceso il proprietario): AUTOMAT la prende in carico. La modifica viene "
-       "ricontrollata come una correzione delle AI e portata sul ramo %s; da lì entra in `main` da sola solo se "
-       "supera tutto: i test, il controllo automatico delle regole, \"niente peggiora\" e due AI revisori "
-       "indipendenti. Questa pull request viene chiusa quando la modifica è su quel ramo." % (
-           mark, CHATGPT_SWITCH, "`%s`" % (FIX_MAIN if base == "main" else base)))
 
 
 # what happens to a pull request that is not merged (never "a person looks", never closed):
@@ -1628,16 +1263,6 @@ def released(repo, tag):
         return False
 
 
-def unread_merge(repo):
-    """main holds a fix merged by itself since the last published release."""
-    try:
-        tag = json.loads(gh("release", "view", "--repo", repo, "--json", "tagName"))["tagName"]
-        commits = api("repos/%s/compare/%s...main" % (repo, tag)).get("commits", [])
-    except (RuntimeError, KeyError, ValueError):
-        return True                      # not known: a person decides
-    return any("(merged by itself" in ((c.get("commit") or {}).get("message") or "") for c in commits)
-
-
 MARK = "<!-- automerge: left for a person -->"
 BOT = "github-actions[bot]"
 NO_EVIDENCE = "the results of its checks could not be read"
@@ -1716,21 +1341,6 @@ def tell_person(repo, n, why, owner, sha="", step="judge", drill_pr=False):
     gh("pr", "comment", str(n), "--repo", repo, "--body", body)
 
 
-READY_MARK = "<!-- ike-automerge-ready -->"
-
-
-def tell_ready(repo, n, owner):
-    """One comment per pull request: green and harmless, waiting for the
-    owner's order (ChatGPT's fixes never merge by themselves, 2026-11-22)."""
-    said = gh("api", "repos/%s/issues/%d/comments?per_page=100" % (repo, n), "--jq",
-              '[.[] | select(.user.login == "github-actions[bot]") | .body] | join("\\n")')
-    if READY_MARK in said:
-        return
-    gh("pr", "comment", str(n), "--repo", repo, "--body",
-       "%s\n@%s: tutti i controlli sono verdi e la correzione non tocca test né file protetti. "
-       "**Non** entra in `main` da sola: si unisce solo su tuo ordine (a Claude o a ChatGPT)." % (READY_MARK, owner))
-
-
 def commit_files(repo, commits):
     """Each commit with the names of the files it changed ("files"; None when they cannot be read)."""
     for c in commits:
@@ -1745,22 +1355,6 @@ def commit_files(repo, commits):
     return commits
 
 
-def stick(repo, n, files):
-    """N5: the patch id of the AI's change of protected code, as a label of the pull request, so a later run
-    of "Nothing gets worse" that passes on the same change does not count (ai_requirements). Only the
-    workflow's token writes it; a person removes it to let the change be judged again."""
-    pid = protected_patch_id(files)
-    if not pid:
-        return ""
-    try:
-        gh("api", "-X", "POST", "repos/%s/issues/%d/labels" % (repo, n), "-f", "labels[]=" + STICKY_LABEL % pid)
-    except RuntimeError as e:
-        print("#%d: the label %s could not be added: %s" % (n, STICKY_LABEL % pid, str(e)[:200]))
-        return ""
-    print("#%d: %s (%s)" % (n, STICKY_WHY, STICKY_LABEL % pid))
-    return pid
-
-
 def gather_evidence(repo, sha):
     """The runs of Tests, Arch Linux and Security on this commit, with their jobs and steps, and the
     skipped tests of its Tests run (tools/maintenance-ledger.py, GET calls only), or None."""
@@ -1773,28 +1367,6 @@ def gather_evidence(repo, sha):
     tests = runs.get("tests.yml")
     skips = led.run_skips(repo, tests["id"], led.gh_api) if tests and tests.get("status") == "completed" else None
     return {"runs": runs, "skips": skips}
-
-
-def gather_no_regression_report(repo, evidence):
-    """The report of "Nothing gets worse" of the commit's Tests run (its artifact NR_ARTIFACT, GET calls
-    only), for the stricter gate; None when it cannot be read."""
-    led = _tool("maintenance-ledger")
-    run = ((evidence or {}).get("runs") or {}).get("tests.yml") or {}
-    if not run.get("id"):
-        return None
-    try:
-        arts = led.gh_api("repos/%s/actions/runs/%s/artifacts?name=%s" % (repo, run["id"], NR_ARTIFACT))
-        for art in arts.get("artifacts", []):
-            if art.get("expired") or art.get("name") != NR_ARTIFACT:
-                continue
-            data = led.gh_api("repos/%s/actions/artifacts/%s/zip" % (repo, art["id"]), raw=True)
-            with zipfile.ZipFile(io.BytesIO(data)) as z:
-                if z.getinfo(NR_REPORT).file_size > 20_000_000:
-                    return None
-                return json.loads(z.read(NR_REPORT).decode("utf-8"))
-    except Exception as e:
-        print("::warning::the report of \"Nothing gets worse\" could not be read: %s" % str(e)[:200].replace("::", ": "))
-    return None
 
 
 def gather_findings(repo, advisories_passed):
@@ -2129,16 +1701,14 @@ def main(argv=None):
     prs = [p for p in api("repos/%s/pulls?state=open&per_page=100" % a.repo)
            if (p.get("head") or {}).get("sha") == a.sha
            and ((p.get("head") or {}).get("repo") or {}).get("full_name") == a.repo
-           and (verified_branch((p.get("head") or {}).get("ref", ""))
-                or (p.get("head") or {}).get("ref", "").startswith("chatgpt/"))]
+           and verified_branch((p.get("head") or {}).get("ref", ""))]
     if not prs:
-        print("no pull request of the automation or of ChatGPT has this commit as its last one")
+        print("no pull request of the automation has this commit as its last one")
         return 0
     pr = prs[0]
     n, ref = pr["number"], pr["head"]["ref"]
-    verified = verified_branch(ref)
     commits = api("repos/%s/pulls/%d/commits?per_page=100" % (a.repo, n))
-    if verified and ref != FIX_MAIN:
+    if ref != FIX_MAIN:
         commit_files(a.repo, commits)
     files = api("repos/%s/pulls/%d/files?per_page=100" % (a.repo, n))
     base = (pr.get("base") or {}).get("sha", "")
@@ -2146,8 +1716,8 @@ def main(argv=None):
     for f in files:                       # the whole files, before and after (N1)
         name = f.get("filename", "")
         whole = name.endswith((".py", ".rs")) or name == "PKGBUILD" or name.startswith((".github/", "tools/build-")) \
-            or (verified and fg.tier(name) == "A") \
-            or (verified and name.startswith(("ike/", "launcher/", "ike_boot.py", "vendor/")))  # the danger checks
+            or fg.tier(name) == "A" \
+            or name.startswith(("ike/", "launcher/", "ike_boot.py", "vendor/"))  # the danger checks
         if whole and f.get("status") in ("modified", "added"):
             try:
                 if f.get("status") == "modified":
@@ -2168,19 +1738,18 @@ def main(argv=None):
     guard = _guard()
     main_version = version_of_main()
     published = released(a.repo, "v" + main_version)
-    tier_b = tier_b_on()                 # the owner's switch (a repository variable; default off)
     # a refresh commit is judged from git: fetched, and computed again from its parents
-    refreshes = [c for c in commits if is_refresh(_first(c))] if verified else []
+    refreshes = [c for c in commits if is_refresh(_first(c))]
     if refreshes:
         fetched = fetch_commit(a.sha)
         for c in refreshes:
             c["refresh"] = refresh_problem(c.get("sha", ""), ref) if fetched else "the commits could not be fetched"
-    if verified and not a.dry_run:
+    if not a.dry_run:
         ensure_arch(a.repo, ref, a.sha)
         if ref.startswith(ARCH_TESTING_PREFIX):
             ensure_arch(a.repo, ref, a.sha, workflow="arch-testing.yml")
-    has_ai = verified and bool(ai_commits(commits))
-    if verified and not a.dry_run and conflicts_with_main(a.repo, n):
+    has_ai = bool(ai_commits(commits))
+    if not a.dry_run and conflicts_with_main(a.repo, n):
         # GitHub starts no pull_request run on a pull request in conflict with main, so nothing would ever judge
         # it (the drill, 2026-11-28: the fix's CHANGELOG line against main's 1.1.31 notes). main merged in first,
         # as the refresh of a verified candidate does; the refreshed commit is then tested and judged in full
@@ -2198,38 +1767,16 @@ def main(argv=None):
     # while, so that the deciding run does not end on "wait" for good (N7)
     for _round in range(16):
         checks = api("repos/%s/commits/%s/check-runs?per_page=100" % (a.repo, a.sha)).get("check_runs", [])
-        args = (a.repo, pr, commits, files, checks, lambda name: guard.allowed_path(name, False))
-        unread = unread_merge(a.repo) if not verified else False      # M9: ChatGPT's fix only (2026-11-22)
-        kw = dict(published=published, unread=unread, protected=guard.FORBIDDEN_FILES, main_version=main_version,
-                  sha_of=sha_of, tier_b=tier_b)
-        if not verified and chatgpt_automerge_on():
-            # part 2 of AUTOMAT, the owner's switch: a ChatGPT fix whose own checks passed is adopted into
-            # AUTOMAT's chain (never merged as it is); what cannot be adopted waits for the owner, as before
-            how, reason = adoptable(a.repo, pr, commits, files, checks)
-            if how == "adopt":
-                started = adopt(a.repo, pr, a.sha, a.dry_run)
-                print("#%d (%s): ChatGPT's fix %s" % (n, ref, "is adopted: the automatic fix checks it and commits "
-                      "it on AUTOMAT's branch" if started else "was already handed to the automatic fix"))
-                return 0
-            if how == "wait":
-                if not a.dry_run and _round < 15:
-                    time.sleep(30)
-                    continue
-                print("#%d (%s): waiting: %s" % (n, ref, reason))
-                return 0
-            print("#%d (%s): not adopted (%s): today's rule applies" % (n, ref, reason))
+        args = (a.repo, pr, commits, files, checks)
+        kw = dict(published=published, protected=guard.FORBIDDEN_FILES, main_version=main_version, sha_of=sha_of)
         kind, why = judge(*args, **kw)
         if kind == "wait" and why == NO_EVIDENCE:
             # every check passed: what they verified, and the open security findings
             passed = any(c.get("name") == "rust-advisories" and c.get("conclusion") == "success" for c in checks)
             kw.update(evidence=gather_evidence(a.repo, a.sha), findings=gather_findings(a.repo, passed))
-            if kw["evidence"] is not None and strict_gate_files(ref, commits, files):
-                # the stricter gate (2026-11-24, permanent): the rows of "Nothing gets worse" themselves
-                kw["evidence"] = dict(kw["evidence"],
-                                      no_regression_report=gather_no_regression_report(a.repo, kw["evidence"]))
             kind, why = judge(*args, **kw)
             if kind == "wait" and why == NO_REVIEW:
-                # everything else holds: the two independent reviewers (asked once per commit)
+                # everything else holds: the AI reviewer (asked once per commit)
                 review = gather_review(a.repo, n, a.sha)
                 kind, why = judge(*args, review=review or {}, **kw)
                 # asked once per commit; when the reviewers did not answer (busy, out of quota), again
@@ -2238,37 +1785,22 @@ def main(argv=None):
                     >= REVIEW_AGAIN_HOURS
                 if kind == "wait" and (why == NO_REVIEW or stale) and not a.dry_run and review is not None:
                     start(a.repo, "ai-review.yml", "main", "sha=" + a.sha)
-                    print("#%d (%s): the two independent AI reviews are asked for %s" % (n, ref, a.sha[:10]))
+                    print("#%d (%s): the AI review is asked for %s" % (n, ref, a.sha[:10]))
                     return 0
         # Arch Linux takes an hour: its own merge-ready job asks again when it ends
         if kind != "wait" or a.dry_run or "Arch Linux" in why or why.startswith(("the AI review", "the status")) \
                 or why == NO_REVIEW or NO_REGRESSION in why or why.startswith(NO_ANSWER):
             break
         time.sleep(30)
-    print("#%d (%s): %s" % (n, ref, {"merge": "fully verified: merge", "ready": "ready for the owner's order",
-                                     "wait": "waiting: ", "person": "not merged: ", "drill": "not merged: "}[kind] + why))
+    print("#%d (%s): %s" % (n, ref, {"merge": "fully verified: merge", "wait": "waiting: ", "person": "not merged: ", "drill": "not merged: "}[kind] + why))
     if kind == "drill":
         drill_complete(a.repo, pr, a.sha, a.dry_run)
         return 0
     if a.dry_run or kind == "wait":
         return 0
     if kind == "person":
-        if not verified:
-            tell_person(a.repo, n, why, a.repo.split("/")[0], a.sha)      # ChatGPT's: it waits for the owner
-            return 0
-        if has_ai and why.startswith(NO_REGRESSION + " failed"):
-            stick(a.repo, n, files)
         step = follow(a.repo, pr, a.sha, why, next_step(why, ref, has_ai))
         print("#%d (%s): next: %s" % (n, ref, step))
-        return 0
-    if kind == "ready":
-        # ChatGPT's fix: never merged by itself (CLAUDE.md), it waits for the owner's order
-        if pr.get("draft"):
-            gh("pr", "ready", str(n), "--repo", a.repo)
-        tell_ready(a.repo, n, a.repo.split("/")[0])
-        print("#%d ready: every check green; it waits for the owner's order" % n)
-        return 0
-    if not verified:                      # never reached: decide() merges only the automation's own
         return 0
     if behind_main(a.repo, a.sha):
         # verified, but on an older main: main merged in (the refresh), then its tests again

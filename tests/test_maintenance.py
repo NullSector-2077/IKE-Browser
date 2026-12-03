@@ -779,8 +779,9 @@ def test_no_agent_may_change_the_maintenance_tools():
     for path in NEW_TOOLS:
         assert path in guard.FORBIDDEN_FILES and path in ctx.NOT_RECENT, path
         assert guard.allowed_path(path, False), path
-    autofix = (WORKFLOWS / "autofix.yml").read_text()
-    assert all(p in autofix for p in NEW_TOOLS)            # the message for ChatGPT says so too
+    # AUTOMAT's simple chain refuses them too (tools/automat-rules.py: the referee is never an AI's)
+    rules = load("automat-rules")
+    assert all(rules.allowed_path(p) for p in NEW_TOOLS)
 
 
 def _jobs(text):
@@ -1139,8 +1140,7 @@ def test_the_security_workflows_are_wired():
     assert "python3 -I tools/security-fix.py check-ignores ike-adblock/deny.toml" in _jobs(sec)["rust-advisories"]
     assert set(plan_tool.REPORTING_JOBS["Security"]) >= {"hand-over", "advisories-issue", "sandbox-issue"}
     jobs = _jobs((WORKFLOWS / "autofix.yml").read_text())
-    # the stricter guard for the guard job
-    assert 'if [ "$SECURITY" = "true" ]; then allow="$allow --security"; fi' in jobs["guard"]
+    # (the old chain's guard job with its stricter --security run left on 2026-12-03: the simple chain's rules)
     assert "security: ${{ steps.plan.outputs.security }}" in jobs["plan"]
     update = jobs["security-update"]
     assert "tools/security-fix.py apply" in update and "tools/security-fix.py verify" in update
@@ -1149,7 +1149,9 @@ def test_the_security_workflows_are_wired():
     assert 'gh workflow run security.yml --ref "$PUSH_BRANCH"' in update
     assert "gh pr merge" not in update and "--draft" in update
     assert "needs.security-update.outputs.outcome != 'ready'" in jobs["report"]
-    assert "tools/security-fix.py report" in jobs["publish"] and 'if [ "$KIND" = "security" ]' in jobs["publish"]
+    # the deterministic update writes its report (the old chain's publish job that wrote it for an AI's fix left
+    # on 2026-12-03)
+    assert "tools/security-fix.py report" in update
     tests = (WORKFLOWS / "tests.yml").read_text()
     # both hand-over clauses cover a security branch: the dispatch by its ref, a run
     # started again by its pull request's own branch (the drill of 2026-11-23)
@@ -1364,7 +1366,8 @@ def test_no_agent_may_change_the_security_tools():
     for path in ("tools/security-fix.py", "tools/vulnerabilities.py"):
         assert path in guard.FORBIDDEN_FILES and path in ctx.NOT_RECENT, path
         assert guard.allowed_path(path, False) and guard.allowed_path(path, True, True), path
-    assert "tools/security-fix.py or tools/vulnerabilities.py" in (WORKFLOWS / "autofix.yml").read_text()
+    rules = load("automat-rules")
+    assert rules.allowed_path("tools/security-fix.py") and rules.allowed_path("tools/vulnerabilities.py")
 
 
 def test_the_vulnerability_sources_are_documented():

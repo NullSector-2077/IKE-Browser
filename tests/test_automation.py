@@ -344,14 +344,11 @@ def test_a_lists_retry_counts_the_analysis_as_attempt_one(monkeypatch, tmp_path,
     assert "Previous automatic fix" in text and "+x = 2" in text
 
 
-def test_a_lists_retry_reaches_the_guard_in_lists_mode():
-    """The plan's mode reaches the guard, which limits the patch;
-    the recorded rules are written only by the analysis' first attempt."""
+def test_a_lists_retry_keeps_its_mode_in_the_plan():
+    """The plan says its mode (the old chain's guard job that read it is gone since 2026-12-03: the simple chain
+    takes the filter lists' branch too)."""
     text = (WORKFLOWS / "autofix.yml").read_text()
     assert "mode: ${{ steps.plan.outputs.mode }}" in text
-    assert text.count("MODE: ${{ needs.plan.outputs.mode }}") == 1
-    assert 'if [ "$MODE" = "lists" ]; then allow="$allow --lists"; fi' in jobs_of(text)["guard"]
-    assert text.count("if: needs.plan.outputs.mode == 'lists' && needs.plan.outputs.recorded != ''") == 2
     # the failure description says what this run is
     assert "tests/test_lists_recorded.py" in plan_tool.LISTS_RETRY_NOTE
 
@@ -590,16 +587,11 @@ def jobs_of(text):
 def test_autofix_workflow_permissions():
     text = (WORKFLOWS / "autofix.yml").read_text()
     jobs = jobs_of(text)
-    # (part 2 of AUTOMAT, 2026-11-23: adopt, try, help and adopt-refused; their rights and what they
-    # may hold are proved in tests/test_automat_part2.py. The jobs fix, self-test and again left on 2026-12-02:
-    # the AIs' fixes go through the simple chain, automat-fix.yml)
-    assert set(jobs) == {"plan", "rerun", "guard", "publish", "report", "security-update",
-                         "remember", "adopt", "try", "help", "adopt-refused", "simple"}
-    for name in ("adopt", "try", "help", "adopt-refused", "simple", "rerun"):
+    # (the jobs fix, self-test and again left on 2026-12-02, and guard, try, publish, remember, adopt and
+    # adopt-refused on 2026-12-03: the AIs' fixes go through the simple chain, automat-fix.yml)
+    assert set(jobs) == {"plan", "rerun", "report", "security-update", "help", "simple"}
+    for name in ("help", "simple", "rerun"):
         assert "secrets." not in jobs[name], name
-    # AUTOMAT's memory: no AI, no secret; it writes the data branch automat/memory only, never main
-    assert "secrets." not in jobs["remember"] and "HEAD:refs/heads/automat/memory" in jobs["remember"]
-    assert "persist-credentials: false" in jobs["remember"] and "refs/heads/main" not in jobs["remember"]
     assert "permissions: {}" in text and "pull_request_target" not in text
     # WP6: the deterministic security update has no secret, no AI and pushes only its isolated branch
     update = jobs["security-update"]
@@ -607,21 +599,11 @@ def test_autofix_workflow_permissions():
     assert "needs.plan.outputs.action == 'update'" in update
     assert 'automation/update/security-*) ;; *) echo "::error::not an isolated branch' in update
     assert "--force-with-lease" in update and "main:refs/heads/main" not in update
-    for name in ("plan", "guard", "report"):
+    for name in ("plan", "report"):
         assert "secrets." not in jobs[name], name
-    # publish: only the owner's optional token, for its own push and pull request (AUTOMAT: the pull request's
-    # own runs then start); never in the jobs where an AI runs or its patch is applied
-    assert set(re.findall(r"secrets\.(\w+)", jobs["publish"])) == {"IKE_WORKFLOW_TOKEN"}
-    assert "IKE_WORKFLOW_TOKEN" not in jobs["adopt"] + jobs["guard"] + jobs["plan"]
-    assert 'the fix changes .github/' in jobs["publish"]
-    for name in ("plan", "guard", "publish"):
-        assert "persist-credentials: false" in jobs[name], name
-    assert "contents: write" not in jobs["guard"] and "contents: write" not in jobs["plan"]
-    # checking tools come from main, not from the branch being fixed
-    assert 'git show "origin/main:tools/$f"' in jobs["guard"]
-    assert "--force-with-lease" in jobs["publish"] and "gh pr merge" not in text
-    assert "gh release" not in text and "main:refs/heads/main" not in text
-    assert "--related" in jobs["guard"]
+    assert "IKE_WORKFLOW_TOKEN" not in jobs["plan"]
+    assert "persist-credentials: false" in jobs["plan"] and "contents: write" not in jobs["plan"]
+    assert "gh pr merge" not in text and "gh release" not in text and "main:refs/heads/main" not in text
 
 
 def test_no_workflow_publishes_merges_or_runs_forks():
@@ -1254,9 +1236,9 @@ def test_the_reserves_never_promise_what_the_checker_refuses(repo, tmp_path):
 
 def test_the_instructions_and_chatgpt_are_told_the_same():
     # (the simple chain's own prompt says its rules once, from tools/automat-rules.py: test_automat_rules.py)
-    workflow = (WORKFLOWS / "autofix.yml").read_text()
+    helper = (ROOT / "tools/automat-help.py").read_text()
     # ChatGPT gets stricter rules than the checker, never wider ones (its guard has no --allow-adblock)
-    assert "Never change the ad blocker: ike-adblock/" in workflow
+    assert "Never the ad blocker: ike-adblock/" in helper
     assert "--allow-adblock" not in (WORKFLOWS / "chatgpt-guard.yml").read_text()
 
 
@@ -1590,9 +1572,10 @@ def test_a_missing_name_comes_with_its_working_uses(repo):
     assert "same names elsewhere" not in ctx.build(repo, "ImportError: x\n")[0]
 
 
-def test_after_two_attempts_the_issue_still_carries_the_message_for_chatgpt(tmp_path):
-    """2026-11-19: when two automatic fixes did not pass, the issue said only
-    "servono le tue mani", without the failure and without ChatGPT's message."""
+def test_after_two_attempts_the_issue_says_what_failed_and_whom_to_ask(tmp_path):
+    """2026-11-19: when two automatic fixes did not pass, the issue said only "servono le tue mani". Since
+    2026-12-03 ChatGPT's message is the notice "DEVI AIUTARCI CON CHATGPT"'s (tools/automat-help.py,
+    tests/test_automat_part2.py); this issue says what failed and that Claude is asked."""
     import os
     import subprocess
     script = step_script("Tell the owner")
@@ -1612,12 +1595,8 @@ def test_after_two_attempts_the_issue_still_carries_the_message_for_chatgpt(tmp_
     run = subprocess.run(["bash", "-e", "-c", script], env=env, capture_output=True, text=True, timeout=60)
     assert run.returncode == 0, run.stdout + run.stderr
     body = (tmp_path / "body.md").read_text()
-    assert "2 automatic fixes did not make it pass" in body
-    assert "Messaggio per ChatGPT" in body and "from commit d0b6c21" in body
-    # 2026-11-19: ChatGPT fixed it right and stopped before the pull request
-    assert "3. Open a pull request from chatgpt/fix-" in body and "This step is required" in body
-    assert "4. Reply with the link of the pull request" in body
-    assert "no attribute 'Completed'" in body
+    assert "2 automatic fixes did not make it pass" in body and "Run: https://example.test/run" in body
+    assert "Apri una conversazione con Claude e incolla il link di questa issue" in body
 
 
 def _issue_body(tmp_path, summary, **env_):
@@ -1718,94 +1697,11 @@ def test_no_dead_parts_in_the_workflows():
     assert callers == []
     env = (ROOT / ".github/actions/ike-test-env/action.yml").read_text()
     users = [p.name for p in WORKFLOWS.glob("*.yml") if "uses: ./.github/actions/ike-test-env" in p.read_text()]
-    # 1.1.18: the sandbox job uses it too; part 2 of AUTOMAT: the automatic fix's job try runs the tests
-    # that failed on a fix before the whole suite (a job with no key and a token that only reads)
-    # draft: 2026-11-29; the replay bench and AUTOMAT's simple chain (2026-12-01) run the failing tests in it
-    assert sorted(users) == ["autofix.yml", "automat-bench.yml", "automat-fix.yml", "draft-tests.yml", "security.yml",
-                             "tests.yml"]
-    assert jobs_of((WORKFLOWS / "autofix.yml").read_text())["try"].count("uses: ./.github/actions/ike-test-env") == 1
+    # 1.1.18: the sandbox job uses it too; draft: 2026-11-29; the replay bench and AUTOMAT's simple chain
+    # (2026-12-01) run the failing tests in it (the old chain's job try left on 2026-12-03)
+    assert sorted(users) == ["automat-bench.yml", "automat-fix.yml", "draft-tests.yml", "security.yml", "tests.yml"]
     assert "autofix.yml:" not in env and "shared by tests.yml and autofix.yml" not in env
     assert "guard-refused.md" not in (WORKFLOWS / "autofix.yml").read_text()
-
-
-# the ids of 1.1.18 stay ("No tests lost" counts them): (old, waiting, pushed)
-@pytest.mark.parametrize("old, waiting, pushed", [
-    ("tip1", "", True),          # where the plan saw it, nothing waiting: pushed
-    ("tip2", "", False),         # pushed by another run after this plan: an error, the owner looks
-    ("tip1", "12", False),       # another automatic fix of main is waiting: overtaken, ends well
-])
-def test_a_first_fix_of_main_never_overwrites_another(tmp_path, old, waiting, pushed):
-    """1.1.18 (review): two runs planned side by side could each push a first
-    fix of main, the later one replacing the other's."""
-    _publish(tmp_path, old, waiting, "main", pushed, ok=pushed or bool(waiting))
-
-
-@pytest.mark.parametrize("old, waiting, kind, pushed, ok", [
-    ("tip2", "12", "main", False, True),         # the other run published first: overtaken
-    ("main1", "", "maintenance", True, True),    # the candidate the agent started from: pushed
-    ("cand2", "", "maintenance", False, True),   # a newer candidate came: overtaken, no issue
-    ("fixnew", "", "maintenance", False, True),  # audit of #65: pushed by an earlier try: PR and tests follow
-    ("fixnew", "77", "main", False, True),       # the same for a first fix of main whose PR exists
-])
-def test_a_fix_overtaken_or_already_pushed(tmp_path, old, waiting, kind, pushed, ok):
-    """Final review: a fix overtaken by a newer one (a fix already waiting, a
-    newer candidate) ends well without pushing, so the report job opens no
-    "needs you" issue for a race that lost nothing. Audit of #65: a fix
-    already pushed by an earlier try of the job still gets its pull request
-    and its tests."""
-    _publish(tmp_path, old, waiting, kind, pushed, ok)
-
-
-def _publish(tmp_path, old, waiting, kind, pushed, ok):
-    import os
-    import subprocess
-    script = step_script("Push the fix, update the draft PR and start the tests")
-    temp = tmp_path / "runner"
-    (temp / "autofix").mkdir(parents=True)
-    for name in ("summary.md", "guard.md"):
-        (temp / "autofix" / name).write_text("x\n")
-    bin_ = tmp_path / "bin"
-    bin_.mkdir()
-    calls = tmp_path / "calls"
-    (bin_ / "git").write_text('#!/bin/sh\ncase "$*" in *"rev-parse refs/heads/autofix-result"*) echo fixnew;; '
-                              '*rev-parse*) echo "$FAKE_OLD";; *" push "*) '
-                              'echo push >> "%s";; esac\nexit 0\n' % calls)
-    gh_calls = tmp_path / "gh-calls"
-    (bin_ / "gh").write_text('#!/bin/sh\necho "$*" >> "%s"\ncase "$*" in "pr list"*) echo "$FAKE_PR";; esac\nexit 0\n'
-                             % gh_calls)
-    (temp / "autofix" / "summary.md").write_text("Fixed, thanks @someone. Closes #12, fixes owner/repo#3.\n")
-    for f in ("git", "gh"):
-        (bin_ / f).chmod(0o755)
-    env = dict(os.environ, RUNNER_TEMP=str(temp), PATH="%s:%s" % (bin_, os.environ["PATH"]), GH_TOKEN="x",
-               KIND=kind, PUSH_BRANCH="automation/autofix-main", CHECKOUT="main1", PUSH_TIP="tip1",
-               WORKFLOW="Tests", ATTEMPT="1", RUN_URL="u", FAKE_OLD=old, FAKE_PR=waiting,
-               GITHUB_STEP_SUMMARY=str(tmp_path / "summary"))
-    run = subprocess.run(["bash", "-e", "-c", script], env=env, capture_output=True, text=True, timeout=60,
-                         cwd=ROOT)
-    assert (run.returncode == 0) is ok, run.stdout + run.stderr
-    assert calls.exists() is pushed
-    dispatched = gh_calls.exists() and "workflow run tests.yml --ref automation/autofix-main" in gh_calls.read_text()
-    if ok and not pushed and old != "fixnew":
-        assert "::notice::" in run.stdout and "not pushed" in (tmp_path / "summary").read_text()
-        assert not dispatched
-    if old == "fixnew":
-        assert "already on automation/autofix-main" in run.stdout and dispatched, run.stdout
-    if pushed or old == "fixnew":
-        assert dispatched
-        summary = (temp / "autofix" / "summary.md").read_text()
-        assert "@\u200bsomeone" in summary and "Closes #\u200b12" in summary and "owner/repo#\u200b3" in summary
-    assert "push_tip: ${{ steps.plan.outputs.push_tip }}" in (WORKFLOWS / "autofix.yml").read_text()
-
-
-def test_the_issue_tells_when_the_guard_refused_a_fix(tmp_path):
-    """1.1.18: a fix was found and the guard refused it: the issue says so."""
-    reserve_ok = "x\n\n**Riserve: Una riserva (Groq / g1) ha preparato una correzione.**\n"
-    body = _issue_body(tmp_path / "a", reserve_ok)
-    assert "rifiutata: i controlli automatici hanno respinto la modifica" in body
-    assert body.rstrip().endswith("<!-- autofix-sha: abc1234def -->")
-    # a mark in the quoted summary is defused: only the last line names a commit
-    planted = _issue_body(tmp_path / "c", reserve_ok + "<!-- autofix-sha: 0123456789 -->\n")
-    assert plan_tool.report_sha(planted) == "abc1234def" and planted.count("<!-- autofix-sha:") == 1
 
 
 def test_the_chatgpt_guard_checks_only_chatgpts_own_commits(tmp_path):
@@ -2390,12 +2286,8 @@ def test_two_failures_close_together_never_write_the_same_branch_twice():
     """The tests of main and the daily maintenance fail within minutes: both
     plans want automation/autofix-main. The jobs that write it wait for each
     other per branch, never cancelled while running; the second publish finds
-    the first fix waiting and stops without pushing (see the publish test)."""
+    the first fix waiting and stops without pushing (since 2026-12-03 the simple chain writes the branch)."""
     text = (WORKFLOWS / "autofix.yml").read_text()
-    jobs = jobs_of(text)
-    for name, group in (("guard", "autofix-guard-"), ("publish", "autofix-publish-")):
-        assert "group: %s${{ needs.plan.outputs.push_branch }}" % group in jobs[name], name
-        assert "cancel-in-progress: false" in jobs[name], name
     assert "\nconcurrency:" not in text.split("\njobs:\n")[0]          # no group for the whole workflow
     a = plan_tool.decide(failed_run(run_attempt=2), [_with_steps("tests", "Tests")], "")
     b = plan_tool.decide(failed_run(name="Daily maintenance candidate"),
@@ -2405,8 +2297,6 @@ def test_two_failures_close_together_never_write_the_same_branch_twice():
     c = plan_tool.decide(failed_run(name="Daily maintenance candidate"),
                          [_with_steps("prepare", "Prepare the IKE patch release candidate")], "64")
     assert c["action"] == "skip" and "already waiting (PR #64)" in c["reason"]
-    publish = step_script("Push the fix, update the draft PR and start the tests")
-    assert publish.index("--force-with-lease") > publish.index('if [ -n "$overtaken" ]; then')
 
 
 def test_reports_about_other_branches_never_hold_back_a_fix_of_main(monkeypatch):
@@ -3067,8 +2957,8 @@ def test_arch_reaches_the_automatic_fix_and_comes_back_tested_there():
     # (the owner's decision): only a fully verified pull request of the
     # automation merges, with Arch Linux among its checks, and a merge made with
     # the workflow's token starts main's Tests, Security and Arch Linux itself
-    # (test_merge_and_mail.py proves each condition); ChatGPT's stays "ready"
-    assert merge.count('/merge"') == 1 and "tell_ready(" in merge
+    # (test_merge_and_mail.py proves each condition); ChatGPT's is a person's (2026-12-03)
+    assert merge.count('/merge"') == 1 and "tell_ready(" not in merge
     assert '"Arch Linux")' in merge.split("VERIFIED_CHECKS = ", 1)[1].split("\n", 1)[0]
     after = merge.split("def merge_it(", 1)[1].split("\ndef ", 1)[0]
     assert 'for workflow in ("tests.yml", "security.yml", "arch.yml"):' in after and '"--ref", "main"' in after
@@ -3081,39 +2971,15 @@ def test_arch_reaches_the_automatic_fix_and_comes_back_tested_there():
         assert guard.allowed_path(rel, False), rel
 
 
-@pytest.mark.parametrize("workflow, subjects, arch", [
-    ("Arch Linux", "", True),                                   # a fix of an Arch failure
-    ("Tests", 'autofix: attempt 2 after a failure of "Tests"\n'
-              'autofix: attempt 1 after a failure of "Arch Linux"\n', True),   # a later attempt on its branch
-    ("Tests", 'autofix: attempt 1 after a failure of "Tests"\n', False),   # an ordinary fix: as before
-])
-def test_a_fix_of_an_arch_failure_is_tested_on_arch(tmp_path, workflow, subjects, arch):
-    import os
-    script = step_script("Push the fix, update the draft PR and start the tests")
-    temp = tmp_path / "runner"
-    (temp / "autofix").mkdir(parents=True)
-    for name in ("summary.md", "guard.md"):
-        (temp / "autofix" / name).write_text("x\n")
-    bin_ = tmp_path / "bin"
-    bin_.mkdir()
-    (tmp_path / "subjects").write_text(subjects)
-    (bin_ / "git").write_text('#!/bin/sh\ncase "$*" in *"rev-parse refs/heads/autofix-result"*) echo fixnew;; '
-                              '*rev-parse*) echo tip1;; "log --format=%%s origin/main..refs/heads/autofix-result") '
-                              'cat "%s";; esac\nexit 0\n' % (tmp_path / "subjects"))
-    gh_calls = tmp_path / "gh-calls"
-    (bin_ / "gh").write_text('#!/bin/sh\necho "$*" >> "%s"\nexit 0\n' % gh_calls)
-    for f in ("git", "gh"):
-        (bin_ / f).chmod(0o755)
-    env = dict(os.environ, RUNNER_TEMP=str(temp), PATH="%s:%s" % (bin_, os.environ["PATH"]), GH_TOKEN="x",
-               KIND="main", PUSH_BRANCH="automation/autofix-main", CHECKOUT="main1", PUSH_TIP="tip1",
-               WORKFLOW=workflow, ATTEMPT="1", RUN_URL="u", GITHUB_STEP_SUMMARY=str(tmp_path / "summary"))
-    run = subprocess.run(["bash", "-e", "-c", script], env=env, capture_output=True, text=True, timeout=60,
-                         cwd=ROOT)
-    assert run.returncode == 0, run.stdout + run.stderr
-    calls = gh_calls.read_text()
-    assert "workflow run tests.yml --ref automation/autofix-main" in calls
-    assert "workflow run security.yml --ref automation/autofix-main" in calls
-    assert ("workflow run arch.yml --ref automation/autofix-main" in calls) is arch, calls
+def test_a_fix_of_an_arch_failure_is_tested_on_arch():
+    """Since 2026-12-03 the simple chain pushes every fix (automat-fix.yml): a fix of an Arch failure, of an update
+    or of a builder starts Arch Linux on its branch too, besides the tests and Security."""
+    text = (WORKFLOWS / "automat-fix.yml").read_text()
+    assert 'retry gh workflow run tests.yml --ref "$PUSH_BRANCH"' in text
+    assert 'retry gh workflow run security.yml --ref "$PUSH_BRANCH"' in text
+    assert ('if [ "$WORKFLOW" = "Arch Linux" ] || [ "${arch_fix:-0}" != "0" ] || [ "$KIND" = "update" ] || \\\n'
+            '               [ "$KIND" = "builder" ] || [ "$KIND" = "arch-testing" ]; then\n'
+            '              retry gh workflow run arch.yml --ref "$PUSH_BRANCH"') in text
 
 
 def test_a_refused_builder_is_never_infrastructure_and_the_lists_check_is_a_persons():

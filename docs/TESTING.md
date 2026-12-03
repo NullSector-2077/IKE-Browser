@@ -239,7 +239,6 @@ Landlock TCP restrictions.
 | `test_qt_stubdiff.py` | AUTOMAT block 2 (2026-11-27): PyQt's API compared from the type stubs of its wheels (tools/upstream-diff.py). |
 | `test_runtime_paths.py` | The quicker ways in fingerprint.js give pages exactly what the longer ways gave (the Speedometer study of 1.1.23). |
 | `test_shards.py` | The suite split across parallel jobs, and its completeness gate (2026-11-24). |
-| `test_strict_gate.py` | The stricter gate of the fingerprint protection (permanent: the owner's decision of 2026-11-24). |
 | `test_weekly_candidates.py` | AUTOMAT made simpler (2026-11-27): the low-risk candidates are made once a week (tools/update-candidates.py WEEKLY, on Mondays); what ships to users and changes their protection stays daily. |
 | `test_width_noise.py` | The text width noise of Kontrol and Maximum (fingerprint.js widthNoise): never the real width, always within 3 in a million, 0 stays 0. Run in Node on the function's own source, so every seed and width can be tried quickly (a run in the engine draws one site key per session and once missed the 1 width in 61 that kept its real value). |
 | `test_workflow_token_expiry.py` | AUTOMAT block 2: the weekly check says when the owner's IKE_WORKFLOW_TOKEN is about to expire, or is refused. |

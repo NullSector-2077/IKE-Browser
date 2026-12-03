@@ -1771,6 +1771,8 @@
 "This processor cannot run the translation engine": "این پردازنده نمی‌تواند موتور ترجمه را اجرا کند",
 "This translation needs the %s → %s model · %s": "این ترجمه به مدل %s → %s نیاز دارد · %s",
 "Tier": "رده",
-"Translate into %s": "ترجمه به %s"
+"Translate into %s": "ترجمه به %s",
+"Translation models": "مدل‌های ترجمه",
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "کیفیت: مدل‌های بزرگ‌تری که بهتر اما کندتر ترجمه می‌کنند، برای زبان‌هایی که چنین مدلی دارند؛ بقیه از مدل سریع استفاده می‌کنند."
 }
 }

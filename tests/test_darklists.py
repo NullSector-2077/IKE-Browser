@@ -294,3 +294,27 @@ def test_the_same_release_is_not_downloaded_again():
     assert len(op.seen) == 1 and again["fixes"] == first["fixes"] and again["release"] == "4.9.136"
     with pytest.raises(ValueError, match="older than"):     # never back to an older release than the one fetched
         darklists.fetch({"version": "4.9.135"}, opener=opener(texts(), version="4.9.135"), have=first)
+
+
+def test_own_hints_kept_with_the_fetched_lists(tmp_path, monkeypatch):
+    """I.K.E.'s own hint (1.1.41): Startpage follows the system's dark theme by itself, so the Dark
+    Engine leaves it alone on a dark desktop (it left its results blank about one time in two). It
+    stays with any list Dark Reader publishes, and is for Startpage's own hosts only."""
+    from ike import darkfixes, darklists
+    monkeypatch.setattr(darklists, "store_path", lambda: tmp_path / "darkreader-lists.json")
+    darkfixes.reset()
+    try:
+        for data in ("bundled", "fetched"):
+            if data == "fetched":
+                lists = darklists.fetch(None, opener=opener(texts()))
+                lists["lists_date"] = "2999-01-01"
+                darklists.save(lists)
+                darkfixes.reset()
+                assert darkfixes.data()["lists_fetched"]
+            for url in ("https://www.startpage.com/do/search?q=kde", "https://startpage.com/"):
+                assert {"systemTheme": True} in darkfixes.hints_for(url), (data, url)
+            for url in ("https://notstartpage.com/", "https://startpage.com.example.org/",
+                        "https://duckduckgo.com/?q=kde"):
+                assert {"systemTheme": True} not in darkfixes.hints_for(url), (data, url)
+    finally:
+        darkfixes.reset()
