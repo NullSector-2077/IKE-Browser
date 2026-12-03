@@ -1020,13 +1020,167 @@ class SettingsDialog(QDialog):
         f.addRow(box)
         # (1.1.30: the translation of pages, here from System)
         box, g = self._group(T("Translation"))
-        self.translate = QLineEdit(self.cfg["translate_url"])
-        _row(g, T("Translation service"), self.translate,
-             T("{url} is the page address, {lang} the interface language") + "\n\n"
-             + T("Used only when you choose “Translate page”: the address of the page is sent "
-                 "to this service."))
+        self._translation_models(g)
+        self._translation_exclusions(g)
         f.addRow(box)
         return w
+
+    def _translation_models(self, form):
+        from .translatemodels import ModelStore
+
+        self._translation_model_store = ModelStore()
+        self.translation_models = QTreeWidget()
+        self.translation_models.setObjectName("ike_translation_models")
+        self.translation_models.setAccessibleName(T("Installed translation models"))
+        self.translation_models.setHeaderLabels([T("Model"), T("Size"), T("Licence"), T("Tier")])
+        self.translation_models.setRootIsDecorated(False)
+        self.translation_models.setUniformRowHeights(True)
+        self.translation_models.setMinimumHeight(100)
+        header = self.translation_models.header()
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)
+        # made with their text, like every Note: one made empty and filled later kept the height of
+        # one line in the form where its text wraps (Arch Linux's Qt), and the text was cut; and the
+        # whole width of the field (the credits too), so a short text does not wrap at all
+        self.translation_models_status = Note(T("No translation models installed."))
+        self.translation_disk_usage = Note(T("Disk used: %s") % _fmt_size(0))
+        credits = (Note(T("I.K.E. Translation Engine · powered by CTranslate2") + " (MIT)"),
+                   Note("SentencePiece · oneDNN (Apache-2.0)"))
+        for note in (self.translation_models_status, self.translation_disk_usage, *credits):
+            note.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+        self.remove_translation_model = QPushButton(T("Remove selected"))
+        self.translation_models.itemSelectionChanged.connect(self._translation_model_selected)
+        self.remove_translation_model.clicked.connect(self._remove_translation_model)
+        _row(form, T("Installed translation models"), self.translation_models)
+        _row(form, "", self.translation_models_status)
+        _row(form, "", self.remove_translation_model)
+        _row(form, "", self.translation_disk_usage)
+        for note in credits:
+            _row(form, "", note)
+        self._refresh_translation_models()
+
+    def _refresh_translation_models(self):
+        from .translatehw import MODEL_FILES, load_catalog
+        from .translatepanel import language_name
+
+        self.translation_models.clear()
+        try:
+            models = self._translation_model_store.installed_models()
+            usage = self._translation_model_store.disk_usage()
+        except (OSError, ValueError):
+            self.translation_models_status.setText(T("Could not read the local translation models."))
+            self.translation_models_status.show()
+            return
+        self.translation_disk_usage.setText(T("Disk used: %s") % _fmt_size(usage))
+        tiers = {"fast": T("Fast"), "quality": T("Quality")}
+        try:
+            catalog = {model["id"]: model for model in load_catalog()["models"]}
+        except (OSError, ValueError):
+            catalog = {}
+        self.translation_models_status.setText(T("No translation models installed."))
+        self.translation_models_status.setVisible(not models)
+        for model_id, path in models.items():
+            model = catalog.get(model_id)
+            if model is not None:
+                src, dst = (language_name(model[key]) or model[key] for key in ("source", "target"))
+                name = "%s → %s (%s)" % (src, dst, model_id.split("/", 1)[1])
+                licence = model["licence"]
+            else:
+                name, licence = model_id, T("Licence not listed in this catalog")
+            try:
+                size = sum(file.stat().st_size for file in path.iterdir() if file.name in MODEL_FILES)
+            except OSError:
+                continue                     # another window removed the model
+            tier = tiers.get(model["tier"], "") if model is not None else ""
+            item = QTreeWidgetItem([name, _fmt_size(size), licence, tier])
+            item.setData(0, Qt.ItemDataRole.UserRole, model_id)
+            if model is not None:
+                item.setToolTip(2, _tip(model["attribution"], self.translation_models))
+            self.translation_models.addTopLevelItem(item)
+        self._translation_model_selected()
+
+    def _translation_model_selected(self):
+        self.remove_translation_model.setEnabled(bool(self.translation_models.selectedItems())
+                                                 and not getattr(self.parent(), "private", False))
+
+    def _remove_translation_model(self):
+        chosen = self.translation_models.selectedItems()
+        if not chosen or getattr(self.parent(), "private", False):
+            return
+        try:
+            self._translation_model_store.remove_model(chosen[0].data(0, Qt.ItemDataRole.UserRole))
+        except (OSError, ValueError):
+            self.translation_models_status.setText(T("Could not remove the translation model."))
+            self.translation_models_status.show()
+            return
+        self._refresh_translation_models()
+
+    def _translation_exclusions(self, form):
+        from .translatepanel import languages
+
+        self.translation_exclusions = QListWidget()
+        self.translation_exclusions.setAccessibleName(T("Excluded sites and languages"))
+        self.translation_exclusions.setMaximumHeight(120)
+        self.remove_translation_exclusion = QPushButton(T("Remove selected"))
+        self.translation_exclusions.itemSelectionChanged.connect(self._translation_exclusion_selected)
+        self.remove_translation_exclusion.clicked.connect(self._remove_translation_exclusion)
+        self.translation_exclude_language = QComboBox()
+        self.translation_exclude_language.setAccessibleName(T("Language"))
+        for code, name in languages():
+            self.translation_exclude_language.addItem(name, code)
+        exclude = QPushButton(T("Never offer this language"))
+        exclude.clicked.connect(self._add_translation_exclusion)
+        choices = QWidget()
+        row = QHBoxLayout(choices)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(self.translation_exclude_language, 1)
+        row.addWidget(exclude)
+        choices.setEnabled(not getattr(self.parent(), "private", False))
+        _row(form, T("Excluded sites and languages"), self.translation_exclusions)
+        _row(form, "", self.remove_translation_exclusion)
+        _row(form, "", choices)
+        self._refresh_translation_exclusions()
+
+    def _refresh_translation_exclusions(self):
+        from .translate import preferences
+        from .translatepanel import language_name
+
+        self.translation_exclusions.clear()
+        for key in ("translate_never_sites", "translate_never_languages"):
+            for value in sorted(preferences(self.cfg, key)):
+                name = (language_name(value) or value) if key == "translate_never_languages" else value
+                item = QListWidgetItem(name)
+                item.setData(Qt.ItemDataRole.UserRole, (key, value))
+                self.translation_exclusions.addItem(item)
+        self._translation_exclusion_selected()
+
+    def _translation_exclusion_selected(self):
+        self.remove_translation_exclusion.setEnabled(self.translation_exclusions.currentItem() is not None
+                                                     and not getattr(self.parent(), "private", False))
+
+    def _remove_translation_exclusion(self):
+        selected = self.translation_exclusions.currentItem()
+        if selected is not None:
+            key, value = selected.data(Qt.ItemDataRole.UserRole)
+            self._set_translation_exclusion(key, value, False)
+
+    def _add_translation_exclusion(self):
+        from .translate import language_code
+
+        language = language_code(self.translation_exclude_language.currentData())
+        self._set_translation_exclusion("translate_never_languages", language, True)
+
+    def _set_translation_exclusion(self, key, value, on):
+        if getattr(self.parent(), "private", False):
+            return
+        from .translate import set_preference
+
+        set_preference(self.cfg, key, value, on)
+        self.cfg.save()
+        self.parent().refresh_translation_offers()
+        self._refresh_translation_exclusions()
 
     def _system(self):
         w = QWidget()
@@ -1202,6 +1356,9 @@ class SettingsDialog(QDialog):
         self.effects.setChecked(bool(self.cfg["ui_effects"]))
         self.site_tint = Switch(T("Colour the edge of the address bar with the colour of the site"))
         self.site_tint.setChecked(bool(self.cfg["site_tint"]))
+        # 1.1.40: the default search engines in KDE's style (searchtheme.py); in Appearance (the owner)
+        self.search_theme = Switch(T("Search engines in KDE Breeze colours"))
+        self.search_theme.setChecked(bool(self.cfg["search_theme"]))
         self.maximized.setChecked(bool(self.cfg["start_maximized"]))
         self.vauto = Switch(T("Hide vertical tabs; show them when the mouse touches the left edge"))
         self.vauto.setChecked(bool(self.cfg["vtabs_autohide"]))
@@ -1245,6 +1402,10 @@ class SettingsDialog(QDialog):
         _row(f, T("Icons"), self.icon_theme, T("The icons of the toolbar and of the menus."))
         _row(f, "", _wrapping(self.effects), T("They are also off when the desktop is set to show no animations"))
         _row(f, "", _wrapping(self.site_tint), T("A light tint of the site's own colour around the address bar."))
+        _row(f, "", _wrapping(self.search_theme), T(
+            "The ten default search engines as clean KDE pages, light or dark like the page: KDE's shapes, "
+            "results in cards, the engine's name instead of its logo, no pop-ups or self-promotion. "
+            "The results stay as they are."))
         box, g = self._group(T("Window"))
         _row(g, T("Tabs"), self.tabs_pos, T("Tabs in a bar at the top, or in a list at the side."))
         _row(g, "", _wrapping(self.vauto), T("Only with vertical tabs: more room for pages."))
@@ -1647,11 +1808,6 @@ class SettingsDialog(QDialog):
         self.suggest.setChecked(self.cfg["search_suggestions"])
         lay.addWidget(_with_hint(self.suggest,
                                  T("What you type is sent to the search engine, to get its suggestions.")))
-        self.search_theme = Switch(T("Search engines in KDE Breeze colours"))
-        self.search_theme.setChecked(bool(self.cfg["search_theme"]))
-        lay.addWidget(_with_hint(self.search_theme, T(
-            "Pages, results, images, videos, news and settings of the ten default search engines, "
-            "light or dark like the page. Only the colours change.")))
         self.engines = QTableWidget(0, 4)
         self.engines.setHorizontalHeaderLabels(
             [T("Name"), T("Keyword"), T("Search URL ({q} = query)"), T("Suggestions URL")])
@@ -2306,8 +2462,6 @@ class SettingsDialog(QDialog):
         cfg["tab_sleep_minutes"] = self.sleep.value()
         cfg["app_updates"] = self.upd.currentData()
         cfg["update_channel"] = self.channel.currentData()
-        if "{url}" in self.translate.text():
-            cfg["translate_url"] = self.translate.text().strip()
         cfg["spellcheck"] = self.spellcheck.isChecked()
         cfg["history_keep_days"] = int(self.history_keep.currentData())
         cfg["autoplay_block"] = self.autoplay.isChecked()

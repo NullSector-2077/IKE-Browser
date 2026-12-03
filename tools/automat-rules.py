@@ -40,7 +40,10 @@ from pathlib import Path
 
 EDITABLE = ("ike/", "ike-adblock/src/", "vendor/adblock/__init__.py", "ike_boot.py", "launcher/")
 NEVER = ("ike/__init__.py", "ike/updater.py", "ike/extensions.py")
-FROM_OTHERS = ("ike/resources/ubo-scriptlets.json", "ike/resources/darkreader", "ike/resources/icons/")
+# the translation engine's sandbox and the checks of what it downloads (1.1.41; tools/fix-guard.py TIER_B_FILES)
+TRANSLATION = ("ike/translateworker.py", "ike/translatemodels.py", "ike/translatehw.py")
+FROM_OTHERS = ("ike/resources/ubo-scriptlets.json", "ike/resources/darkreader", "ike/resources/icons/",
+               "ike/resources/translate-catalog.json")
 BUILDERS = {"tools/build-ubo-scriptlets.mjs": "ubo-scriptlets"}   # tools/builder-anchor.py BUILDERS, reversed
 YOUTUBE = ("ike/resources/videoads.js", "ike/resources/videorelay.js", "ike/resources/mediahook.js")
 BINARY = (".so", ".dll", ".exe", ".key", ".pem", ".zst", ".tar", ".gz", ".zip", ".png", ".jpg", ".ico", ".woff2")
@@ -70,6 +73,8 @@ def allowed_path(path, allow_adblock=False, security=False, youtube=False, new=F
         return "a workflow or one of AUTOMAT's tools (the referee: never changed by an AI)"
     if path in NEVER:
         return "the signing and update channel (never changed by an AI)"
+    if path in TRANSLATION:
+        return "the translation engine's sandbox and the checks of what it downloads (never changed by an AI)"
     if any(path == p or path.startswith(p) for p in FROM_OTHERS):
         return "from others or generated (updated whole by its own tool; I.K.E.'s code adapts to it)"
     if path in YOUTUBE and not youtube:

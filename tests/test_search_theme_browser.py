@@ -217,8 +217,8 @@ def test_off_by_default_then_light(run_ike, site):
     for got in (out["now"], on):
         assert got["html"] == LIGHT_BG and got["body"] == LIGHT_BG, got
         assert got["header"] == "rgb(252, 252, 252)", got
-        assert got["link"] == "rgb(29, 111, 165)", got
-        assert got["text"] == "rgb(35, 38, 41)", got
+        assert got["link"] == "rgb(23, 96, 143)", got
+        assert got["text"] == "rgb(27, 30, 32)", got
         assert got["scheme"] == "light", got
         assert got["shapes"] == ["6px", "5px", "20px"], got          # KDE's corners; a switch stays round
         assert got["logo"] == '"Startpage"' and got["logo_svg"] == "none", got     # the name, not the logo
