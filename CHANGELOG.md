@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.1.42
+
+### The I.K.E. Translation Engine: fast or quality models
+
+- **Translation models: Fast or Quality** (Settings, Language, Translation).
+  "Fast" is the default and changes nothing. "Quality" uses larger OPUS-MT
+  models that translate better but more slowly, for the languages that have
+  one: QUALITY_LIST. They handle website menus and buttons better, and they
+  keep names with accented letters (Erdoğan, Fernández) and symbols such as
+  "$" intact. Each is downloaded only when a translation needs it. A language
+  without a quality model keeps its fast one. Until the quality model is
+  downloaded, the fast model already on the computer translates.
+- Quality models for more languages can be added later without any other
+  change.
+
+### Signing
+
+- `tools/publish.py` leaves nothing on the owner's computer once it ends:
+  makepkg's folders, the packages (they are on the release), the signed files,
+  the translation engine's files and the Rust crates of the build (no longer
+  in `~/.cargo`), of this version and of earlier ones.
+
 ## 1.1.41
 
 ### The I.K.E. Translation Engine: pages translated on your computer
