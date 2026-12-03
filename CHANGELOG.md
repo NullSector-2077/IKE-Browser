@@ -1,5 +1,41 @@
 # Changelog
 
+## Not released yet: the effects study
+
+The owner's choices of the effects study (F with P4, A, B, P1, P2). Not given
+a version yet: 1.1.41 is the translation engine's. Everything here is off with
+"Interface effects", with the desktop's reduced motion and in battery saver,
+as the effects before it, and each has its switch in `ike/polish.py` PARTS.
+Nothing new runs while the interface is still: no thread, timer or polling,
+no WebGL, shader, blur or extra picture.
+
+- **I.K.E. Capture** (F): once a screenshot is taken (visible part, whole
+  page, chosen area), four corners in the accent close round what was taken,
+  as the frame of a camera, and fade: a fifth of a second. They are a widget
+  of the window laid over the page after the picture was made: the picture
+  never holds them, no second picture is taken, no white flash, and the
+  window that saves the picture opens at once. While an area is chosen, its
+  rectangle has the same corners, still (P4).
+- **Switches that slide** (A): turned by a click, Space or the program, a
+  switch's knob slides to its other end in 120 ms and the track takes the
+  accent on the way. At both ends it is drawn exactly as before; a switch
+  not shown yet, and the small switches of the menus (which close on the
+  click), do not move.
+- **Settings: the accent bar glides** (B): the bar beside the page in view
+  glides to the page chosen next, as the vertical tabs' mark (the same
+  `MarkGlide`, repainting only the band it moves through); on the right from
+  right to left. The vertical tabs' mark is on the right from right to left
+  too.
+- **Plasma's animation speed** (P1): every transition of the interface takes
+  Plasma's "Animation speed" (`AnimationDurationFactor`, kept between 0.1
+  and 4 times; "instant" turns the effects off, as before). The loading line,
+  tied to the page's progress, keeps its pace.
+- **30 pictures a second over the page** (P2): what moves over the page (the
+  page's fade, the flying icons, the sliding pictures, the toasts) is drawn
+  at most 30 times a second, its last step always, so the page under it is
+  composed again half as often. One movement at a time in each place: a new
+  screenshot replaces the corners still shown.
+
 ## 1.1.40
 
 - **Cover Your Tracks says "randomized fingerprint" again at Kontrol and

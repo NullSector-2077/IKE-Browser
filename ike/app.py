@@ -55,6 +55,8 @@ class IkeApp(QObject):
         from .storage import Storage
         self.qapp = qapp
         self.config = config
+        from . import effects
+        effects.use_config(config)            # the switches follow "Interface effects" too (the effects study)
         from .motion import AppTouches
         self.touches = AppTouches(self)       # tooltips that fade, the keys of the buttons (1.1.24)
         self.storage = Storage()

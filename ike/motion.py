@@ -142,7 +142,7 @@ class TipGhost(QWidget):
         self.setGeometry(tip.geometry())
         self.setWindowOpacity(tip.windowOpacity())
         self.anim = QVariantAnimation(self)
-        self.anim.setDuration(TIP_OUT_MS)
+        self.anim.setDuration(effects.duration(TIP_OUT_MS))
         self.anim.setStartValue(float(tip.windowOpacity()))
         self.anim.setEndValue(0.0)
         self.anim.setEasingCurve(QEasingCurve.Type.OutCubic)

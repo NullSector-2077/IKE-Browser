@@ -142,7 +142,7 @@ class SiteTint(QObject):
         anim = self._anim = QVariantAnimation(self)
         anim.setStartValue(start)
         anim.setEndValue(end)
-        anim.setDuration(FADE_MS)
+        anim.setDuration(effects.duration(FADE_MS))
         anim.valueChanged.connect(self._paint)
         anim.finished.connect(lambda t=target: self._paint(t))
         anim.finished.connect(lambda a=anim: self._ended(a))
