@@ -2517,9 +2517,10 @@ never touched.
 6. **ChatGPT, started by the owner.** The issue carries a ready message: the
    owner pastes it into ChatGPT (connected to GitHub), which fixes on a branch
    `chatgpt/...` and opens a pull request. `chatgpt-guard.yml` checks its
-   changes with the same checker of `main` (it runs as `pull_request_target`
-   so a pull request cannot change its own checks, and it never runs anything
-   of the pull request: it reads its diff only; since 1.1.18 the diff must
+   changes with the same checker of `main` (checked out by name; it never runs
+   anything of the pull request: it reads its diff only; it runs as
+   `pull_request` since 2026-12-03, as GitHub blocks `pull_request_target` on
+   public repositories by default; since 1.1.18 the diff must
    also apply to a worktree of the commit it starts from, `main` or the
    automation's branch), and `tests.yml` runs all the tests on it. Nothing
    reaches `main` without green checks, and a ChatGPT or automatic-fix pull

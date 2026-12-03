@@ -1,10 +1,13 @@
 # The checks of the automatic fix, for the pull requests ChatGPT opens when the
 # owner asks it to fix a failure (branches chatgpt/*, see docs/MAINTENANCE.md).
 #
-# It runs as pull_request_target, so this file and the checker always come from
-# main: a pull request cannot change the rules it is checked against. Nothing of
-# the pull request is ever run here; only its diff is read. The tests run on it
-# as on any pull request (tests.yml).
+# The checker always comes from main (checked out by name). Nothing of the pull
+# request is ever run here; only its diff is read. The tests run on it as on any
+# pull request (tests.yml). It runs as pull_request (2026-12-03): GitHub blocks
+# pull_request_target on public repositories by default, and every run failed at
+# startup. The workflow file is then the pull request's own, so a ChatGPT pull
+# request that changes it shows that change in its diff; it never merges without
+# the owner's order anyway.
 #
 # AUTOMAT part 2 (2026-11-23): the notice "DEVI AIUTARCI CON CHATGPT" asks for a pull request against
 # the branch that failed: main, or a candidate's own branch (automation/...). Against a candidate the
@@ -16,7 +19,7 @@
 name: ChatGPT fix guard
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
 
 permissions:
