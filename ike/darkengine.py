@@ -60,8 +60,30 @@ def colours(look):
     lb = (0.17 - d / 50 * 0.07 if d <= 50 else 0.1 - (d - 50) / 50 * 0.06) * dark
     lf = 0.78 + t / 50 * 0.12 if t <= 50 else 0.9 + (t - 50) / 50 * 0.08
 
+    # Fallback per ambienti dove colorsys.hls_to_rgb non è disponibile (es. shim di test)
+    try:
+        hls_to_rgb = colorsys.hls_to_rgb
+    except AttributeError:
+        def hls_to_rgb(h, l, s):
+            """Convert HLS to RGB. h, l, s in [0, 1]."""
+            if s == 0:
+                return l, l, l
+            def hue_to_rgb(p, q, t):
+                if t < 0: t += 1
+                if t > 1: t -= 1
+                if t < 1/6: return p + (q - p) * 6 * t
+                if t < 1/2: return q
+                if t < 2/3: return p + (q - p) * (2/3 - t) * 6
+                return p
+            q = l * (1 + s) if l < 0.5 else l + s - l * s
+            p = 2 * l - q
+            r = hue_to_rgb(p, q, h + 1/3)
+            g = hue_to_rgb(p, q, h)
+            b = hue_to_rgb(p, q, h - 1/3)
+            return r, g, b
+
     def hexa(h, s, li):
-        r, g, b = colorsys.hls_to_rgb(h / 360, li, s)
+        r, g, b = hls_to_rgb(h / 360, li, s)
         return "#%02x%02x%02x" % (round(r * 255), round(g * 255), round(b * 255))
     return hexa(bh, bs, lb), hexa(th, ts, lf), link
 
