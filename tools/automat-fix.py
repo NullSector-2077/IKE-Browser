@@ -84,7 +84,10 @@ def prepare(workdir, failure_path, component, memory, root=ROOT):
     workdir = Path(workdir)
     bench = _bench(root)
     original = Path(failure_path).read_text("utf-8", "replace")
-    tests = failing(original, root)
+    # only the failing tests that exist in this copy: GitHub's tests of a pull request run on it merged with main,
+    # which may hold newer test files (2026-12-03: one of them made pytest stop at once, "no tests ran", and the
+    # AIs got no error and no code at all)
+    tests = [t for t in failing(original, root) if (workdir / t.split("::", 1)[0]).is_file()]
     auto = workdir / ".autofix"
     auto.mkdir(exist_ok=True)
     mem = _tool("automat-memory", root)

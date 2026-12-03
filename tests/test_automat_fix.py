@@ -312,3 +312,16 @@ def test_a_drills_fix_is_checked_with_todays_release_too():
     judge = (ROOT / "tools" / "automat-fix.py").read_text().split("def judge(", 1)[1].split("\ndef ", 1)[0]
     assert '"automat-drill", root).MARKER' in judge and '"tests-today"' in judge and "marker.write_bytes" in judge
     assert "Arch Linux ships today: it must work with both" in (ROOT / "tools" / "autofix-reserve.py").read_text()
+
+
+def test_only_the_failing_tests_that_exist_in_the_copy_are_run(tmp_path):
+    """2026-12-03, the drill: GitHub's tests of the drill's pull request ran on it merged with main, whose newer test
+    file was among the failing ones; on the branch's own copy pytest stopped at once ("no tests ran") and the AIs
+    got no error and no code."""
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_here.py").write_text("def test_a():\n    assert True\n")
+    (tmp_path / "f.md").write_text("FAILED tests/test_here.py::test_a\nFAILED tests/test_only_on_main.py::test_b\n")
+    text = (ROOT / "tools" / "automat-fix.py").read_text()
+    assert '(workdir / t.split("::", 1)[0]).is_file()' in text
+    out = fix.prepare(tmp_path, tmp_path / "f.md", "automation/update/x", {"attempts": {}, "solved": {}})
+    assert out["tests"] == ["tests/test_here.py::test_a"]                    # (it passes here: flaky, no AI)
