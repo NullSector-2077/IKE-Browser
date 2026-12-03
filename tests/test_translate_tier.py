@@ -90,30 +90,45 @@ def steps(ike, qapp, out):
         if getattr(view, "_ike_translation_language", "") == "de":
             break
         yield 20
-    # "Quality": the panel offers the quality model; meanwhile the fast one already here translates
+    # "Quality": the panel shows it and offers the quality model; meanwhile the fast one already here translates
     win.show_translate_panel()
     _menu, panel = win.panel_of("translate")
-    out["quality"] = [panel.model_note.text(), panel.download.isVisible(), panel.go.isEnabled(),
-                      win._local_translation_route("de", "it")]
+    out["quality"] = [panel.tier.currentData(), panel.model_note.text(), panel.download.isVisible(),
+                      panel.go.isEnabled(), win._local_translation_route("de", "it")]
+    # the panel's choice is Settings' choice
+    panel.tier.setCurrentIndex(panel.tier.findData("fast"))
+    out["panel_fast"] = [ike.config["translate_tier"], panel.model_note.isVisible(), panel.download.isVisible(),
+                         panel.go.isEnabled()]
     panel._close()
     settings = win.open_settings("translation")
     out["combo"] = [settings.translation_tier.currentData(), settings.translation_tier.count()]
-    settings.translation_tier.setCurrentIndex(settings.translation_tier.findData("fast"))
+    settings.translation_tier.setCurrentIndex(settings.translation_tier.findData("quality"))
     settings.apply()
     out["saved"] = ike.config["translate_tier"]
     settings.close()
     win.show_translate_panel()
     _menu, panel = win.panel_of("translate")
-    out["fast"] = [panel.model_note.isVisible(), panel.download.isVisible(), panel.go.isEnabled(),
-                   win._local_translation_route("de", "it")]
+    out["again"] = [panel.tier.currentData(), panel.download.isVisible()]
+    panel._close()
+    # a private window keeps its own choice, never saved
+    priv = ike.new_window(private=True)
+    yield from load(priv.current_view(), "__SITE__/article")
+    priv.show_translate_panel()
+    _menu, panel = priv.panel_of("translate")
+    panel.tier.setCurrentIndex(panel.tier.findData("fast"))
+    out["private"] = [priv.translate_tier(), win.translate_tier(), ike.config["translate_tier"]]
+    panel._close()
+    priv.close()
 '''
 
 
 def test_settings_choose_fast_or_quality_models(run_ike, site):  # noqa: F811
     out = run_ike(SETTINGS.replace("__SITE__", site), settings={"translate_target": "it", "translate_tier": "quality"},
                   timeout=120)
-    assert out["quality"] == ["This translation needs the Deutsch → Italiano model · 9 B", True, False,
+    assert out["quality"] == ["quality", "This translation needs the Deutsch → Italiano model · 9 B", True, False,
                               ["de-it/tiny@1"]]
-    assert out["combo"] == ["quality", 2]
-    assert out["saved"] == "fast"
-    assert out["fast"] == [False, False, True, ["de-it/tiny@1"]]
+    assert out["panel_fast"] == ["fast", False, False, True]
+    assert out["combo"] == ["fast", 2]
+    assert out["saved"] == "quality"
+    assert out["again"] == ["quality", True]
+    assert out["private"] == ["fast", "quality", "quality"]

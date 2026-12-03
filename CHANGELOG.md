@@ -4,7 +4,9 @@
 
 ### The I.K.E. Translation Engine: fast or quality models
 
-- **Translation models: Fast or Quality** (Settings, Language, Translation).
+- **Translation models: Fast or Quality**, in the Translate panel of the
+  toolbar button and in Settings (Language, Translation): one choice, the
+  same in both; a private window keeps its own, never saved.
   "Fast" is the default and changes nothing. "Quality" uses larger OPUS-MT
   models that translate better but more slowly, for the 17 pairs that have
   one:
