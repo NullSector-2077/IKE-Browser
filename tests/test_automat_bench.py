@@ -262,3 +262,12 @@ def test_an_exercises_solution_is_never_a_hint():
     mem.note(memory, "automation/update/crates", sig, "published", provider="Groq", model="m", summary="real")
     mem.merged(memory, "automation/update/crates")
     assert "SOLVED BEFORE" in mem.prompt_section(memory, "automation/update/drill-python", sig)   # a real one: a hint
+
+
+def test_the_bench_runs_during_a_release_only_by_hand_when_the_owner_allowed_it():
+    """The owner's rule (2026-12-01): the bench waits while a release is prepared or unsigned. On 2026-12-02 the owner
+    allowed the bench to run anyway that night; a run started by hand with during_release=yes does, and hands it on
+    to its next round. A scheduled run never does."""
+    text = WORKFLOW.read_text()
+    assert "github.event_name == 'workflow_dispatch' && github.event.inputs.during_release" in text
+    assert '[ "$DURING_RELEASE" != "yes" ]' in text and 'inputs[during_release]' in text
