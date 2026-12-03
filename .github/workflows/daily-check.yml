@@ -325,6 +325,29 @@ jobs:
   # such run recorded its versions yet: that run starts on main. Its only
   # permission starts a workflow; a run already queued or running is enough.
   # A failure there goes to the automatic fix (arch.yml, hand-over).
+  # The Translation Engine's files of a version not signed yet live only as GitHub's artifacts (90 days at most):
+  # every day the newest one holding each such file (with the same hash) is read, and when it expires within 14
+  # days, or none holds it, translate-engine.yml is started on main to build them again (at most once in two
+  # days). The same files come back with a later expiry; other files are said (a new candidate is needed), never
+  # looped. Nothing here publishes or deletes a release's files (the owner's request of 2026-12-03).
+  translate-artifacts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: write        # read the artifacts and their catalogs, start translate-engine.yml on main; nothing else
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: The Translation Engine's files that would expire before they are signed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I tools/translate-update.py expiring --rebuild --json translate-expiring.json
+          python3 -I -c 'import json,sys; r=json.load(open(sys.argv[1])); print("Translation Engine, files of a version not signed yet: %d; expiring within 14 days: %s; %s" % (r["pending_files"], ", ".join("%s (%s)" % kv for kv in sorted(r["expiring"].items())) or "none", r["action"] or "nothing to do"))' translate-expiring.json >> "$GITHUB_STEP_SUMMARY"
+
   start-arch:
     needs: check
     if: needs.check.outputs.arch == 'changed' || needs.check.outputs.arch == 'untested'
