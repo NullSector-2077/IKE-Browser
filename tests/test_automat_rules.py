@@ -326,3 +326,23 @@ def test_sys_only_telling_is_no_danger():
     for bad in ("import sys\nsys.exit(1)\n", "import sys\nm = sys.modules\n", "from sys import argv\n",
                 "import sys\nf(sys)\n"):
         assert fg.danger_problems("ike/window.py", "x = 1\n", bad), bad
+
+
+def test_a_small_provider_gets_every_place_of_the_code_to_change_around_its_line():
+    spec2 = importlib.util.spec_from_file_location("reserve_fit", ROOT / "tools" / "autofix-reserve.py")
+    res = importlib.util.module_from_spec(spec2)
+    spec2.loader.exec_module(res)
+
+    def excerpt(path, start, point):
+        body = "\n".join("%5d    line %d of %s %s" % (n, n, path, "x" * 40) for n in range(start, start + 61))
+        return ("### `%s`, lines %d-%d (the failure points at line %d)\n\n```text\n%s\n```\n\n"
+                % (path, start, start + 60, point, body))
+    context = ("# Code at the failure\n\nPrepared by GitHub.\n\n" + excerpt("tests/test_x.py", 1, 30)
+               + excerpt("ike/page.js", 100, 130) + excerpt("ike/page.js", 2000, 2030)
+               + "## What these files are for (their own first lines)\n\n- `ike/page.js`: a page script.\n")
+    assert res.context_within(context, len(context) + 10, ["ike/page.js"]) == context      # it fits: unchanged
+    got = res.context_within(context, 3000, ["ike/page.js"])
+    assert len(got) <= 3000
+    places = [got.find("lines 100-160"), got.find("lines 2000-2060"), got.find("tests/test_x.py")]
+    assert -1 not in places and places == sorted(places)       # the code to change first, the test last
+    assert "line 130 of ike/page.js" in got and "line 2030 of ike/page.js" in got and "line 30 of tests" in got

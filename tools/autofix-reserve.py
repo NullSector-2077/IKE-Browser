@@ -916,6 +916,67 @@ def failure_within(failure, room):
     return error[-left:].rstrip() + "\n\n" + "\n".join(kept)
 
 
+SECTION = re.compile(r"(?m)^(?=### `|## )")
+POINTED = re.compile(r"^### `([\w./-]+)`, lines \d+-\d+ \(the failure points at line (\d+)\)")
+
+
+def _around(section, room):
+    """One excerpt of the code at the failure within `room` characters: its heading and the lines nearest the line
+    the failure points at (not its first lines, which may be far from it)."""
+    if len(section) <= room:
+        return section
+    head, _, body = section.partition("\n")
+    m = POINTED.match(head)
+    lines = body.split("\n")
+    numbered = [i for i, ln in enumerate(lines) if re.match(r"^\s*\d+ ", ln)]
+    if not m or not numbered:
+        return section[:room]
+    point = int(m.group(2))
+    mid = min(numbered, key=lambda i: abs(int(lines[i].split()[0]) - point))
+    lo = hi = mid
+    used = len(head) + len(lines[mid]) + 30
+    while True:
+        grown = False
+        for j in (hi + 1, lo - 1):
+            if j in numbered and used + len(lines[j]) + 1 <= room:
+                used += len(lines[j]) + 1
+                lo, hi = min(lo, j), max(hi, j)
+                grown = True
+        if not grown:
+            break
+    return "%s\n```text\n%s\n```\n" % (head, "\n".join(lines[lo:hi + 1]))
+
+
+def context_within(context, room, to_change=()):
+    """The code at the failure within `room` characters (2026-12-03: cut from its start, a provider with a small
+    limit got the test's excerpt and one place of a page script of three, and answered that it could not see the
+    code to change). The excerpts of the files to change come first, a test's last; when they do not all fit, each
+    gets its share, cut around the line the failure points at; what they leave goes to the others."""
+    room = max(0, int(room))
+    if len(context) <= room:
+        return context
+    parts = SECTION.split(context)
+    lead, rest = parts[0], parts[1:]
+    excerpts = [p for p in rest if POINTED.match(p)]
+    others = [p for p in rest if not POINTED.match(p)]
+
+    def rank(p):
+        path = POINTED.match(p).group(1)
+        return (0 if path in to_change else 1 if not path.startswith("tests/") else 2)
+    excerpts.sort(key=rank)
+    left = room - len(lead) - 20
+    kept = []
+    for n, i in enumerate(sorted(range(len(excerpts)), key=lambda i: len(excerpts[i]))):
+        cut = _around(excerpts[i], left // (len(excerpts) - n))
+        kept.append((i, cut))
+        left -= len(cut)
+    text = lead + "".join(c for _, c in sorted(kept))
+    for p in others:
+        if len(text) + len(p) <= room:
+            text += p
+    return text[:room]
+
+
 def message_for(failure, context, shown, budget, refused=""):
     """The user message within the provider's budget (characters): the failure,
     the code at it, then whole files while they fit."""
@@ -924,7 +985,7 @@ def message_for(failure, context, shown, budget, refused=""):
         head += ("# A fix already refused\n\nThe automatic checks refused an earlier fix for this "
                  "failure:\n\n%s\nDo not repeat it.\n\n" % as_data(refused[:2000]))
     room = budget - len(head)
-    body = context[:max(0, room)]
+    body = context_within(context, room, shown)
     room -= len(body)
     files = ""
     for path, text in shown.items():
@@ -965,7 +1026,7 @@ def compact_message(failure, context, shown, room, refused="", to_change=()):
             left -= len(part)
     text += "# Files involved (full text)\n" + (files or "\n(not sent, too large for this provider: see the code "
                                                           "below)\n")
-    text += "\n# Code at the failure\n\n" + context[:max(0, room - len(text) - 40)]
+    text += "\n# Code at the failure\n\n" + context_within(context, room - len(text) - 40, names)
     return text[:room]
 
 
