@@ -252,6 +252,43 @@
     "https://openrouter.ai/docs/faq",
     "https://openrouter.ai/api/v1/models"
    ]
+  },
+  "Kilo": {
+   "what": "Kilo Gateway's free models (isFree, every price zero in its own list of the run; OpenAI-compatible)",
+   "requests_per_minute": 3,
+   "tokens_per_minute": null,
+   "verified": false,
+   "source": "kilo.ai/docs/gateway/usage-and-billing, read on 2026-12-03: 'All free model requests (both anonymous and authenticated) are rate-limited by IP address', 200 requests an hour (a conservative 3 a minute here); no limit of tokens is published; one limit for every free model (shared_free_models). Only models its own list shows free are asked (tools/ai-providers.py CATALOGS)",
+   "headers": {},
+   "day_words": [
+    "rate limit exceeded for free models",
+    "per day",
+    "daily",
+    "per hour",
+    "hourly"
+   ],
+   "minute_words": [
+    "per minute",
+    "concurrency"
+   ],
+   "model_words": [
+    "rate-limited upstream"
+   ],
+   "words_source": "kilo.ai/docs/gateway/usage-and-billing, read on 2026-12-03: the free models' limit answers 429 {\"error\": {\"message\": \"Rate limit exceeded for free models. Please try again later.\", \"code\": 429}} and documents no Retry-After. The limit is of an hour, longer than a run: the provider is left alone (spent) and asked again with one request after tools/ai-quota.py SPENT_RECHECK, never sooner. 402 'Insufficient balance' asks for money (tools/autofix-reserve.py BILLING: never again); 503 is a provider temporarily unavailable, also an upstream provider's 402 ('it returns 503 to the client'): the next model, the provider stays. Seen on 2026-12-03 (the real request): a free model busy at its own provider answers 429 'Provider returned error' with metadata.raw '... is temporarily rate-limited upstream' (OpenRouter's words: Kilo routes some free models through it): that model's pool, the next model at once (model_words)",
+   "reset": {
+    "time": "00:00",
+    "zone": "UTC",
+    "verified": false,
+    "source": "an hour's window per IP (kilo.ai/docs/gateway/usage-and-billing); no daily reset is published, not checked by a person: the repository's own day (UTC), the mark checked again after SPENT_RECHECK"
+   },
+   "shared_free_models": true,
+   "source_verified_on": "2026-12-03",
+   "source_urls": [
+    "https://kilo.ai/docs/gateway/usage-and-billing",
+    "https://kilo.ai/docs/gateway/authentication",
+    "https://kilo.ai/docs/gateway/api-reference",
+    "https://ai-gateway.kilo.ai/api/v1/models"
+   ]
   }
  }
 }

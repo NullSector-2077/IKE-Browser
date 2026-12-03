@@ -1209,11 +1209,18 @@ that a person verifies a number.
   `openrouter_free_tier_daily`: the day) is shown only on OpenRouter's blog: not verified. A 404 "No
   endpoints found matching your data policy" is the account's privacy setting, not a quota and not a
   model that is gone: the message says so plainly and the other providers go on.
+- **Kilo** (`kilo.ai/docs/gateway/usage-and-billing`, read on 2026-12-03, the fifth provider): free
+  models are rate-limited by IP, keyed or not, 200 requests an hour for all of them together; its 429
+  ("Rate limit exceeded for free models") has no Retry-After and is longer than a run, so Kilo is left
+  alone and asked again after `SPENT_RECHECK`. 402 "Insufficient balance" asks for money (never again);
+  503 is one model's provider unavailable (also an upstream 402): the next model. See
+  `docs/automat/KILO.md`.
 - **The default models** (`tools/ai-providers.py`): Antigravity and the Gemini API `Gemini 4 Hydrogen`,
   then 3.8 Flash, 3.6 Flash, 3.5 Flash Lite (Antigravity's free plan keeps only Gemini 4 Hydrogen after
   2026-11-30; a model that is no longer offered, `MODEL_GONE`, makes way for the next one instead of
   stopping the agent); Groq `openai/gpt-oss-120b`, `qwen/qwen3.8-27b`, `openai/gpt-oss-20b`; Z.AI
-  `glm-4.7-flash`, `glm-4.5-flash`; OpenRouter rebuilt from its own list each run (see "Reserves" below).
+  `glm-4.7-flash`, `glm-4.5-flash`; OpenRouter rebuilt from its own list each run (see "Reserves" below);
+  Kilo none until the bench admits one (`KILO_CANDIDATES` are tried there).
 
 ### PyQt's API compared from its wheels (2026-11-27)
 
@@ -1965,10 +1972,11 @@ provider's change of its free plan that keeps the model listed (the answers' bil
 
 **One place** for the providers: `tools/ai-providers.py` (protected, read by
 the agent, the reserves, the weekly check and the queue). It holds the order
-(Antigravity first, then `RESERVES` in order: Groq, Z.AI, OpenRouter), the
-default models, the time limits, the free-model rule and the retry cap. The
-models can still be chosen in the repository variables (`AUTOFIX_MODEL`,
-`AUTOFIX_GROQ_MODELS`, `AUTOFIX_ZAI_MODELS`, `AUTOFIX_OPENROUTER_MODELS`).
+(Antigravity first, then `RESERVES` in order: Groq, Z.AI, OpenRouter, Kilo),
+the default models, the time limits, the free-model rule and the retry cap.
+The models can still be chosen in the repository variables (`AUTOFIX_MODEL`,
+`AUTOFIX_GROQ_MODELS`, `AUTOFIX_ZAI_MODELS`, `AUTOFIX_OPENROUTER_MODELS`,
+`AUTOFIX_KILO_MODELS`).
 `MAX_ATTEMPTS` of a fix (`tools/autofix-plan.py`) and the guard's size limits
 stay where they were.
 
@@ -1981,6 +1989,18 @@ required", "insufficient balance/credits", Z.AI's code 1113, Gemini's
 `BILLING_DISABLED`, a model only for paid tiers) makes that provider
 **unavailable** for the rest of the run; a rate limit's advice ("upgrade to
 Dev Tier", "check your plan and billing details") is still a quota.
+
+**Kilo: free by its own list of the run, or not asked.** Kilo's free models
+carry no common suffix (`reflection/beam-contributor` is free by its list,
+`recursive/flint-v1.1` is the paid twin of `recursive/flint-v1.1:free`), so a
+name proves nothing: each run reads `GET /api/v1/models` and asks a Kilo model
+only while it is there with `"isFree": true` and every price zero
+(`kilo_free`: also text out, no router, a model that can write a fix). No
+list, no Kilo (`CLOSED`); its routers (`kilo-auto/*`, `openrouter/*`) are never
+asked, by name; the reviewer reads the same list. A model is admitted to
+`RESERVES` only after the bench showed it useful; until then it is one of
+`KILO_CANDIDATES`, tried by a bench run started by hand (input `kilo_models`),
+and the automatic fix starts no runner for Kilo.
 
 **The weekly check** (`health.yml`, step "The AI providers answer and are
 free", `tools/provider-check.py`, with the four keys in that step only):
@@ -1996,6 +2016,9 @@ free", `tools/provider-check.py`, with the four keys in that step only):
   the plan of `autofix.yml` reads it (`provider-check.py unavailable`, GET
   only) and the agent and the reserves skip that provider
   (`AUTOFIX_UNAVAILABLE`); the issue "Automation health" tells the owner;
+- Kilo: its own list is read; each configured model (none yet: the
+  candidates) must be free there, and the first free one is asked; no list,
+  "failing";
 - a refused key or an unknown model is reported as before; a busy provider
   (429, 5xx) is not a fault.
 

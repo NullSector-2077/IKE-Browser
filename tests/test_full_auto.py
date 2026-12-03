@@ -286,9 +286,9 @@ ENV = {"Groq": "1", "Z.AI": "1", "OpenRouter": "1"}
 
 def test_the_reviewers_are_never_the_author_and_two_different_providers():
     assert rv.authors([commit("Groq"), commit("Z.AI", 2)]) == ("Z.AI", ["Groq", "Z.AI"])
-    assert rv.reviewers_for("Z.AI", ["Groq", "Z.AI"]) == ["Antigravity", "OpenRouter", "Groq"]   # fresh ones first
+    assert rv.reviewers_for("Z.AI", ["Groq", "Z.AI"]) == ["Antigravity", "OpenRouter", "Kilo", "Groq"]  # fresh first
     assert "Groq" not in rv.reviewers_for("Groq") and rv.reviewers_for("") == [] and rv.reviewers_for("Me") == []
-    assert rv.reviewers_for("Groq", unavailable={"Z.AI"}) == ["Antigravity", "OpenRouter"]
+    assert rv.reviewers_for("Groq", unavailable={"Z.AI"}) == ["Antigravity", "OpenRouter", "Kilo"]
     assert rv.author_of("autofix: attempt 1 after a failure of \"Tests\"\n\nPrepared.\n") == ""
     fake = FakeReserve({"Z.AI": OK, "OpenRouter": OK})
     result = rv.review("diff --git a/x b/x\n+x\n", "the failure", "Groq", ["Groq"], ENV, None, fake, nonce="N0NCE")
