@@ -16,9 +16,8 @@
 #                     again with the reasons. No answer: nothing is asked of anyone, the daily check
 #                     asks again
 #
-# AUTOMAT part 2: three reviewers for a change of a tier-B file the owner opened with the repository
-# variable AUTOMAT_TIER_B (tools/tier-b.py; the request says how many, the merge counts them again);
-# the reviewers' calls are counted in the budget of the free quotas (tools/ai-quota.py): a provider
+# AUTOMAT's simple chain: one reviewer for its commits (the request says how many, the merge counts them
+# again); the reviewers' calls are counted in the budget of the free quotas (tools/ai-quota.py): a provider
 # spent today is not asked, and the use is written as numbers next to the result (automat-quota.yml,
 # another workflow with no key, records it on the data branch).
 #

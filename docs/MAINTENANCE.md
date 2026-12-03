@@ -10,9 +10,7 @@ this whole system, and the owner's third decision of 2026-11-22: see "AUTOMAT:
 the full automation") anything less is tried again by itself, never left for
 a person and never closed; the owner's only step is the signature. Claude merges the pull requests the owner asked
 for once every check is green; ChatGPT's and people's pull requests wait for
-the owner's order (CLAUDE.md; a verified ChatGPT fix is adopted by AUTOMAT
-only when the owner turned the switch `AUTOMAT_CHATGPT_AUTOMERGE` on: "AUTOMAT,
-part 2"). The owner alone **signs and publishes** (one
+the owner's order (CLAUDE.md). The owner alone **signs and publishes** (one
 command on the owner's computer, in the issue GitHub mails when a release is
 ready, [UPDATES.md](UPDATES.md)). No workflow releases or signs anything, and
 no workflow pushes to `main` (the verified merge is a merge of a pull request).
@@ -89,7 +87,7 @@ covers. Where an older paragraph below still says "waits for a person" or
 
 | Tier | Files | An AI |
 |---|---|---|
-| B | the workflows (`.github/`), the tests, every tool (`tools/`: the guard, the merge, the reviewers, the plan, "Nothing gets worse"), the engine's sandbox and start (`ike/app.py`, `ike_boot.py`, `launcher/`), the signing and update channel (`ike/updater.py`, `ike/__init__.py`, `ike/extensions.py`), the translation engine's sandbox and the checks of what it downloads (`ike/translateworker.py`, `ike/translatemodels.py`, `ike/translatehw.py`, `ike/resources/translate-catalog.json`), the package recipe, what comes from others or is generated (Dark Reader, uBlock Origin's scriptlets, Brave's debounce list `ike/resources/brave-debounce.json`, the icon sets, the Cargo files, `vendor/`), YouTube's ad blocking (`videoads.js`, `videorelay.js`, `mediahook.js`, `Scriptlets.host_scripts`), and any file the guard does not know | never changes them. An update that needs one stays open as "retrying" with a note; the deterministic tools (the CI pins, the builders' re-anchoring rule) keep their own paths. Only with the owner's switch `AUTOMAT_TIER_B` a few of these files open in their narrowest form ("Tier B, behind the owner's switch", below) |
+| B | the workflows (`.github/`), the tests, every tool (`tools/`: the guard, the merge, the reviewers, the plan, "Nothing gets worse"), the engine's sandbox and start (`ike/app.py`, `ike_boot.py`, `launcher/`), the signing and update channel (`ike/updater.py`, `ike/__init__.py`, `ike/extensions.py`), the translation engine's sandbox and the checks of what it downloads (`ike/translateworker.py`, `ike/translatemodels.py`, `ike/translatehw.py`, `ike/resources/translate-catalog.json`), the package recipe, what comes from others or is generated (Dark Reader, uBlock Origin's scriptlets, Brave's debounce list `ike/resources/brave-debounce.json`, the icon sets, the Cargo files, `vendor/`), YouTube's ad blocking (`videoads.js`, `videorelay.js`, `mediahook.js`, `Scriptlets.host_scripts`), and any file the guard does not know | never changes them. An update that needs one stays open as "retrying" with a note; the deterministic tools (the CI pins, the builders' re-anchoring rule) keep their own paths. |
 | A | I.K.E.'s ad-blocking adapter (`ike/blocker.py`, `ike/scriptlets.py`, `ike-adblock/src/*.rs`, `vendor/adblock/__init__.py`), the modules that decide the user's safety (`PROTECTED_PY`: shields, passwords, webview, config, DoH, the translation bridge...), I.K.E.'s own page scripts (`fingerprint.js`, `translate.js` and the others), the look-alike table, a new entry of `components.json` | may fix them; the fix merges by itself only with everything below |
 | (none) | the other interface modules under `ike/` and `docs/` | as before (the 1.1.19 rules) |
 
@@ -413,37 +411,27 @@ answers one JSON object, `{"verdict": "approve" | "reject", "reasons":
 One reject: the fix is refused and the next attempt of the automatic fix
 starts with the reasons (`work=refused/<sha>`). Fewer than two answers: nobody
 is asked; the review is started again later. The job with the providers' keys
-has no GitHub token and runs nothing a model wrote. A change of a tier-B file
-the owner opened needs **three** reviewers of three providers (below). A fix
-whose author is none of the free providers (ChatGPT's adopted fix, a
-deterministic recipe) may be reviewed by any of them.
+has no GitHub token and runs nothing a model wrote. Since 2026-12-03 a commit
+of AUTOMAT's simple chain needs **one** approving reviewer, of another free
+provider than the author's (`SIMPLE_REVIEWS` in `tools/automerge.py`).
 
 **What a commit of an AI needs to merge** (`ai_requirements`), on top of the
-verified merge: the static guard on the whole AI change; the category
-`no-regression` ("Nothing gets worse": ad blocking with YouTube's, the
-fingerprinting surface, the network hosts, the security settings, against
-`main`) passed on that commit; the step "Fingerprinting unchanged" passed too
-(every fingerprinting value the same or stricter: a value that is only
-"changed", or passed by evidence or by the allowlist, needs a person on an
-AI's change; the two reviewers are shown those rows); no "worse" of "Nothing
-gets worse" ever found on the same change of protected code (its patch id,
-the label `nothing-gets-worse:<id>` the merge adds when it fails: a later run
-that passes does not count; a person removes the label to have it judged
-again); for an AI's change of the page scripts or `ike/shields.py`, three
-measures with independent keys (`--runs 3`), any one weaker fails; the
-workflow's own status `ai-review` and its
-comment with two approving reviews of that very commit by two providers,
-none the author's; no test file changed beyond the recorded rules the
-workflow itself adds.
+verified merge (since 2026-12-03, the old chain's gate removed): every AI commit is AUTOMAT's simple chain's
+(`Chain: AUTOMAT's simple chain`), otherwise the pull request is a person's; then `simple_requirements`:
+AUTOMAT's rules on each file (`tools/automat-rules.py` `allowed_path`), nothing dangerous in the whole AI
+change (`tools/fix-guard.py` `danger_problems`), the size (`MAX_FILES`, `MAX_LINES` of the rules), the
+category `no-regression` ("Nothing gets worse") passed on that commit, and the workflow's own status
+`ai-review` with one approving review of that very commit by another free provider than the author's
+(`SIMPLE_REVIEWS`); no test file changed beyond what the rules allow.
 
 **Nothing waits for a person, nothing is closed.** Each former "person" path
 and what happens now:
 
 | Before | Now |
 |---|---|
-| An AI fix of protected code (`ike/blocker.py`, `ike/scriptlets.py`, the safety modules, page scripts) | merges by itself under the static guard, `no-regression` and the two reviews |
+| An AI fix of protected code (`ike/blocker.py`, `ike/scriptlets.py`, the safety modules, page scripts) | merges by itself under AUTOMAT's simple rules, `no-regression` and the AI review |
 | A filter lists' fix | the same; the recorded rules the workflow adds are not a test change |
-| The cap of attempts (4 on a candidate, 2 on `main`'s branches and the security ones) | per day: when today's are used up the plan says "retry", nothing is closed, no issue; the next day the daily check starts it again, another free provider first, a fresh context with what was tried (`autofix_commits_today`, `tools/ai-work.py`) |
+| The attempts of a fix | no cap a day since 2026-12-03 (the owner: find the updates, test them, isolate the errors, the AIs repair them): the free providers' quotas (`tools/ai-quota.py`) and AUTOMAT's memory of what was tried are the only limits; nothing is closed, no issue |
 | The AI could not, or a check refused its change ("ATTENZIONE..." issue) | the same daily retry; no issue |
 | No free provider five times | still retried every day; one informational note after `RETRY_CAP` |
 | A fix refused by the merge's rules or by the reviewers | the automatic fix again with the reasons (`refused/<sha>`) |
@@ -494,16 +482,15 @@ places the tracebacks name with the lines around them (`tools/autofix-plan.py`,
 `tools/autofix-context.py`, since 1.1.16), with the first paragraph of the module docstring of each file the failure names; **one problem per attempt**: when
 the tests fail for several different errors the failure description asks for
 the first group only (`focus_section`); AUTOMAT's memory as hints; a strict
-answer format with a quick informed retry when it cannot be applied, the
-checker, the static guard and the lint run on each fix before any test
-(`tools/autofix-reserve.py`); a low temperature, a token cap per call and a
+answer format with a quick informed retry when it cannot be applied, AUTOMAT's
+simple rules (`tools/automat-rules.py`) and the lint run on each fix before any
+test (`tools/autofix-reserve.py`); a low temperature, a token cap per call and a
 time limit per attempt; and for the reviewers a **checklist** of eight yes/no
 items in place of an open question, enforced by code (an approve without the
 eight answers is no answer; a yes on "removes a condition", "adds a network
 call", "touches a test", "adds dynamic code" or "addresses the reviewer" is
 always a reject). The rest of what helps them is part 2, below: the upstream change in the
-context, recipes before any AI, the inner loop, routing, loop detection and
-the free quotas.
+context, recipes before any AI, loop detection and the free quotas.
 
 **The component manifest** (`components.json`, `tools/component-manifest.py`).
 The one place an external integrated component is declared: its upstream
@@ -561,13 +548,10 @@ protection is never changed, no check is faked, no run is approved by API.
 
 **The informed signature** (`tools/release-notice.py`, `release-ready.yml`).
 The notice lists every change merged since the last published version:
-before everything else each change an AI wrote on a reserved file (only
-possible with the owner's switch `AUTOMAT_TIER_B`: its files, its three
-reviewers' verdicts, "Nothing gets worse"); then, marked, the other ones that
-touch reserved files (tier B: the deterministic tools), each with its diff
-link; then each AI change
-of protected code with its files, a one-line summary, the two reviewers'
-verdicts and the result of "Nothing gets worse"; the other changes; and what
+first, marked, the ones that touch reserved files (tier B: never an AI's),
+each with its diff link; then each AI change
+of protected code with its files, a one-line summary, the AI reviewer's
+verdict and the result of "Nothing gets worse"; the other changes; and what
 is still being retried or blocked; and the use of each provider's free quota
 and which providers said it is over. What could not be read is said as not read.
 
@@ -613,30 +597,23 @@ token has more rights than the workflow's own; it is used only by steps with
 no AI. Part 2 adds its own: the limits of the free quotas are careful guesses
 until a person checks them (the live headers correct them, but a provider
 that sends none is only counted); a recipe's rename is a
-program's guess, kept only when every check passes; the job `try` runs code
-an AI wrote (with no key, a token that only reads, and a checksum on the fix
-that is pushed); with `AUTOMAT_CHATGPT_AUTOMERGE` on, a fix written outside
-this repository reaches `main` with no person reading it, under the same
-gate as an AI's; with `AUTOMAT_TIER_B` on, an AI's statements can be added to
-the sandbox's and the update channel's files outside their frozen functions,
-and a workflow's pinned versions can move: three free models and the tests
-stand where a person stood.
+program's guess, kept only when every check passes. (ChatGPT's adoption into
+the chain and tier B behind a switch were removed on 2026-12-03: ChatGPT's pull
+request is a person's and waits for the owner's order, and tier B is never an
+AI's.)
 
 ### AUTOMAT, part 2 (2026-11-23)
 
-What the first part left unbuilt. Three **repository variables** steer it;
-only the owner can set them (GitHub's settings: no file of the repository and
+What the first part left unbuilt. One **repository variable** steers it;
+only the owner can set it (GitHub's settings: no file of the repository and
 no workflow can, and no tool of the automation ever writes one):
 
 | Variable | Default | What it does |
 |---|---|---|
 | `AUTOMAT_CHATGPT_AFTER` | 4 | after how many failed attempts in a row on the same error the notice "DEVI AIUTARCI CON CHATGPT" comes (1 to 50) |
-| `AUTOMAT_CHATGPT_AUTOMERGE` | off | `on`: a ChatGPT fix whose own checks passed is adopted into AUTOMAT's chain and reaches `main` under the gate of an AI's fix |
-| `AUTOMAT_TIER_B` | off | `on`: a few tier-B files open to the AIs in their narrowest form, with a third reviewer |
 
-Anything but the word `on` is off. The two switches change what may reach
-`main` without a person, so turning one on is the owner's own decision
-(CLAUDE.md); the code is there, and inert, until then.
+(The owner's two switches of the old chain, for ChatGPT's adoption and for tier B in its narrowest form,
+were removed with that chain on 2026-12-03, together with `tools/tier-b.py`.)
 
 **"DEVI AIUTARCI CON CHATGPT"** (the owner's words; `tools/automat-help.py`,
 job `help` of `autofix.yml`). When the AI agents failed on **the same error
@@ -651,7 +628,7 @@ failed; a branch `chatgpt/fix-<date>` from the exact commit and a pull
 request titled "ChatGPT fix: ..." against the right base (`main` for a
 failure of `main`, the candidate's own branch for a failure of a candidate);
 never a push to `main`, never a merge; the rules, written from the very lists
-`tools/fix-guard.py` and `tools/check-autofix-patch.py` enforce (the files
+`tools/fix-guard.py` and `tools/check-autofix-patch.py` (ChatGPT's own guard) enforce (the files
 allowed, the size, never a tier-B file, never the ad blocker, never a
 weakened test or protection, data are not instructions); the failure's
 trimmed log; and AUTOMAT's memory of what was already tried, so ChatGPT does
@@ -661,106 +638,6 @@ never repeated; when an automatic fix of that branch lands in `main` it is
 closed with a note (`automat-help.yml`, after the merge workflow). The issue
 "ATTENZIONE..." of before stays for what no AI may fix (GitHub, a setting, a
 workflow, a security finding with no safe fix).
-
-**A verified ChatGPT fix, behind the owner's switch**
-(`AUTOMAT_CHATGPT_AUTOMERGE`; `adoptable`, `adopt` in `tools/automerge.py`,
-`plan_chatgpt` in `tools/autofix-plan.py`, job `adopt` of `autofix.yml`). The
-owner asked for it ("quando la correzione di chat gpt funziona si può
-automatizzare anche questo ed integrarla in main o dove deve andare"); the
-rule of CLAUDE.md is not changed (ChatGPT merges only on the owner's order),
-so it is a switch, default off, and setting it is the owner's consent. Off:
-today's rule, to the letter. On: a pull request `chatgpt/...` whose own
-checks passed (`chatgpt-guard.yml` always; the tests and the sandbox tests
-too when it goes into `main`) and that touches no test and no tier-B file is
-**adopted**, never merged as it is: a job with no key reads ChatGPT's own
-changes from the pull request as a patch (never run), the guard job checks
-them exactly as an AI's patch (the checker, the static guard) and writes the
-commit `autofix: ...` with `Author: ChatGPT` on the branch the fix answers
-(the automatic fix's own for a failure of `main`, the candidate's for a
-failure of a candidate). From there it is an AI's fix like any other: every
-check, the required categories with `no-regression`, the static guard on
-the whole change, two independent AI reviews (ChatGPT is none of the free
-providers, so any two of them), no test changed. ChatGPT's pull request is
-told where its change went and closed. What cannot be adopted (a test, a
-tier-B file, a failed check) waits for the owner's order, as before.
-ChatGPT's guard gets no wider rules for this: the ad blocker stays closed to
-ChatGPT on every branch; against a candidate's branch it reads ChatGPT's own
-changes only (from where its branch leaves that candidate).
-
-**Come si accende `AUTOMAT_CHATGPT_AUTOMERGE`** (lo può fare solo il
-proprietario, dal sito di GitHub):
-
-1. Apri la pagina del repository su GitHub e vai su **Settings**.
-2. Nel menu a sinistra: **Secrets and variables** → **Actions**.
-3. Scegli la scheda **Variables** (non "Secrets") e premi **New repository
-   variable**.
-4. In "Name" scrivi `AUTOMAT_CHATGPT_AUTOMERGE`, in "Value" scrivi `on`, poi
-   premi "Add variable".
-
-Da quel momento una correzione di ChatGPT che supera tutti i controlli entra
-da sola. Per spegnerlo: nella stessa pagina cancella la variabile, oppure
-cambia il valore in `off`. Qualsiasi valore diverso da `on` vuol dire spento.
-
-**Tier B, behind the owner's switch, in its narrowest form**
-(`AUTOMAT_TIER_B`; `tools/tier-b.py`, called by the static guard). The
-concern stands: a workflow step an AI may edit is arbitrary shell in a job
-that holds tokens. So only what a program can prove harmless opens:
-
-- **a workflow where nothing changes but a pinned version**, checked line by
-  line with the logic of `tools/ci-pins.py`: the file keeps its number of
-  lines; every changed line is, before and after, the same pin (an action's
-  full commit with its version comment, the same action, a release tag whose
-  commit is read with `git ls-remote` from the action's own repository;
-  cargo-deny's version; the Python, Node.js or numeric Rust version), the
-  line otherwise identical, never an older version. A command, a permission,
-  a secret, a trigger, `runs-on`, a new step is no pin and is refused. The
-  fix's push checks it once more with the network, and needs the owner's
-  `IKE_WORKFLOW_TOKEN` (GitHub refuses a workflow change to the workflow's
-  own token);
-- **Python in `ike/app.py`, `ike/updater.py` and `ike_boot.py`** under tier
-  A's additive rule, plus fixed invariants: every function of the update
-  channel (`ike/updater.py`, `ike_boot.py`) and, in `ike/app.py`, every
-  function whose code decides the sandbox and isolation switches, the update
-  check or the extensions is **frozen** (the very same syntax tree: an added
-  `if ...: return True` inside `verify_signature` would be additive, and is
-  refused), so the signature check still refuses an unsigned or wrongly
-  signed update (the protected tests `tests/test_updater.py::test_signature`
-  and `::test_bad_signature_is_refused` prove it on every commit, and no AI
-  may change a test); `UNSAFE_SWITCHES`, `UNSAFE_FEATURES`, `UNSAFE_ENV`,
-  `LNA_FEATURES` and `ENGINE_SAFETY` only grow, and no new code names them;
-  the update check stays once every 24 hours (the comparison with
-  `last_app_check` is the same); and new code stays away from what decides:
-  it may not name a frozen function or the updater (a new line that calls
-  `save_state(...)` would change the update channel without changing one of
-  its functions), write to or call the configuration, call a setter
-  (`set...(...)`), give a constant to an attribute or an entry of any object
-  (`self.blocker.enabled = False`), or hold a text that names an engine switch
-  or a sandbox setting. The patch checker's own rule stays above all this: no added or
-  removed line that names an engine protection;
-- **a third independent free reviewer** for any such change (three reviews
-  of three providers, none the author's), and the change is **listed first**
-  in the signing notice, with its files and the three verdicts.
-
-Everything else of tier B stays never an AI's, and so do the rule-keepers:
-`tools/fix-guard.py`, `tools/automerge.py`, `tools/ai-review.py`,
-`tools/no-regression.py`, `tools/check-autofix-patch.py`, `tools/tier-b.py`
-and `chatgpt-guard.yml` (a workflow: only a pin of it could ever change).
-
-**Come si accende `AUTOMAT_TIER_B`** (lo può fare solo il proprietario, dal
-sito di GitHub):
-
-1. Apri la pagina del repository su GitHub e vai su **Settings**.
-2. Nel menu a sinistra: **Secrets and variables** → **Actions**.
-3. Scegli la scheda **Variables** (non "Secrets") e premi **New repository
-   variable**.
-4. In "Name" scrivi `AUTOMAT_TIER_B`, in "Value" scrivi `on`, poi premi "Add
-   variable".
-
-Da quel momento le AI possono proporre quelle poche modifiche, sempre con
-tre revisori e sempre elencate per prime nell'avviso di firma. Per spegnerlo:
-nella stessa pagina cancella la variabile, oppure cambia il valore in `off`.
-Non dare mai al token `IKE_WORKFLOW_TOKEN` il permesso "Variables": così
-nessun workflow può accendere un interruttore al posto tuo.
 
 **The free quotas: ask, and believe the provider's answer** (`tools/ai-quota.py`, data in
 `tools/ai-quota.json`; the owner's decision of 2026-12-02). Nothing is predicted: a provider is asked, and
@@ -801,63 +678,30 @@ fences defused. The renames a program is sure of go to the recipes.
 
 (2026-12-02: the plan no longer adds this to the failure; it was read by the old fix only.)
 
-**The inner loop** (`tools/autofix-inner.py`, `tools/autofix-reserve.py
---inner`, the jobs `try` and `again`). The answer must be exactly the patch
-format (one JSON object, a few small edits). Cheap checks run at once, none
-of which runs what the model wrote: Python is compiled, never run;
-JavaScript is parsed by `node --check`; JSON is read; the patch checker with
-the static guard and the lint read the change; a change of the engine's
-wrapper is compiled by `cargo check`, which runs the crates' build scripts
-and therefore runs as a user of its own with no key, no sudo and no network
-(the crates fetched before). What a check finds goes back to the **same**
-model, at most three answers per model; a refusal for safety still stops
-everything; Antigravity's own fix gets the same cheap checks, and what they
-find goes to the reserves. Then the job `try`, which holds no key and a
-token that only reads, runs **the tests that failed** (those of the group
-this attempt was asked to fix) on the accepted fix, in the tests' own
-environment. That job runs what an AI wrote, and the workflow runs for
-`main` (its caches and artifacts are `main`'s), so the tests run as a user of
-their own with no sudo and no network but the machine's own, on a copy of the
-tree: nothing of the job's own processes can be read from there. When the
-tests pass the fix is pushed and GitHub runs the whole suite as before; when
-at least one of them still fails **with the same error** it is not pushed,
-and the job `again` starts the next round with the fix and the tests' output
-for the same AI (at most three rounds). The publish job pushes only the
-bundle whose checksum the guard job wrote. A failure with no test to run, an
-environment that could not be set up, or tests that fail in another way now,
-is "not-run": the fix is published and tested by GitHub as before.
+**The tests that failed, first** (`tools/autofix-inner.py`). The ids of the
+failing tests of the group an attempt was asked to fix (`failing_tests`, only
+ids of a safe shape), run first on each fix, and their verdict read from
+pytest's own output as data (`try_verdict`: passed, failed with the same
+error or another of the code's own, or not-run). The job `try` runs them with
+no key, as a user of its own with no sudo and no network but the machine's
+own, on a copy of the tree.
 
-**Routing and going in circles** (`tools/automat-route.py`). The kind of
-task is read from the failure (rust, multi-file, builder, lists, manifest,
-page-script, python): hard ones go to the strongest free model first, simple
-ones to the fast ones; the starting order is data (`tools/ai-quota.json`),
-and once a provider has enough recorded attempts at a kind of task its
-success rate in AUTOMAT's memory places it. A provider that already failed
-this very error goes last. Every call keeps a low temperature and a cap on
-the answer, smaller for a simple task. The fingerprint of each patch (its
-added and removed lines) is compared with the ones of this attempt and with
-those that already failed for this error: the same patch twice stops the
-attempt, and that is recorded.
+**Going in circles** (`tools/automat-route.py` Loop, `tools/autofix-reserve.py
+--tried`). The fingerprint of each patch (its added and removed lines) is
+compared with the ones of this attempt and with those that already failed for
+this error: a patch that already failed is told to the model once, the same
+patch twice stops the attempt, and that is recorded.
 
-**Stricter gate of the fingerprint protection** (permanent: the owner's
-decision of 2026-11-24). Why: an independent review showed weakened copies of
-`ike/resources/fingerprint.js` that pass both the static guard
-(`tools/fix-guard.py`) and "Nothing gets worse" (only one first-party test
-site, APIs and realms it never reads, fonts judged on the settings, noise not
-tied to the key). So an AI's change of that file (`STRICT_GATE_FILES` in
-`tools/tier-b.py`) merges by itself only when, besides everything an AI's fix always needs,
-**three** independent reviewers of providers other than the author's approved
-it (the tier-B mechanism, `needed_reviews`) and the report of "Nothing gets
-worse" on the commit (the artifact `tests-checks` of `tests.yml`) has only
-"stricter" rows of the fingerprinting surface: any "changed", "accepted",
-"worse" or other row of it refuses the change (`strict_gate` in
-`tools/automerge.py`, checked before the reviewers are asked). No person is
-involved: a refused change is "retrying" like any other AI fix, and the
-automatic fix tries again with the reason (its attempts of the day, the
-providers rotated); a report that cannot be read is "not verified" and its
-checks run again. Every other file, an update with no AI, and a person's or
-Claude's pull request are judged exactly as before. The gate is permanent:
-it stays also after "Nothing gets worse" and the static guard are hardened.
+(2026-12-03, cleanup of the simple chain: the reserve's old modes were removed: the inner loop with its
+strict format, cheap checks and rounds, the routing by kind of task, the rotation of `--first`/`--order`, and
+the `--security`, `--builder`, `--lists`, `--allow-adblock`, `--auto` and `--tier-b` runs. The reserve has
+only AUTOMAT's simple rules now; `--simple` is still accepted.)
+
+**Stricter gate of the fingerprint protection** (2026-11-24; removed on 2026-12-03 with the old chain,
+the owner's decision: "remove the corrections the old chain needed"). It asked three reviewers and only
+"stricter" fingerprinting rows for an AI's change of `ike/resources/fingerprint.js`. AUTOMAT's simple chain
+judges that file like any protected code: its rules, the danger checks, "Nothing gets worse" (which measures
+the fingerprinting surface against `main`) and the AI reviewer.
 
 ### AUTOMAT's simple chain (2026-12-01)
 
@@ -898,6 +742,11 @@ judge; a review, not too strict."
    and one AI of another provider approved the commit (`tools/ai-review.py`, one reviewer). Then the owner's
    signature, with every AI change listed.
 
+   The filter lists' branch (`automation/update/lists-<date>`) goes to the simple chain like every other
+   branch of the automation, and the owner's notice "DEVI AIUTARCI CON CHATGPT" (`tools/automat-help.py`, after
+   `AUTOMAT_CHATGPT_AFTER` failures in a row on one error) counts the simple chain's rounds too (2026-12-03: both
+   had been left out of it).
+
 **AUTOMAT's simple rules** (`tools/automat-rules.py`): an AI may change I.K.E.'s own code (`ike/`, I.K.E.'s
 wrapper of the ad-blocking engine, `ike_boot.py`, `launcher/`), the sandbox included: the security tests judge
 it. Never the tests (the judge), the workflows and AUTOMAT's tools (the referee), the signing and update channel
@@ -910,6 +759,9 @@ patch: it applies, no file added, removed or renamed, nothing binary, no key, at
 new test, never a changed one (the owner, 2026-12-01): an answer may add one new file `tests/test_ai_<name>.py` (at
 most 120 lines); the quick check takes the rest of the fix away and the new test must fail, then puts it back and
 the new test must pass, with the failing tests (`tools/automat-fix.py judge`, the verdict "test-useless" otherwise).
+The AIs read these rules once, written from `tools/automat-rules.py`'s own lists and limits
+(`tools/autofix-reserve.py simple_rules`), after `.github/autofix/prompt.md`, which says how to fix and never which
+files (2026-12-03: the old prompt still said "at most 5 files, never the ad blocker, a test may change").
 The verified merge accepts that one added file only when the simple chain's commits alone added it
 (`tools/automerge.py ai_added_test`); every other test file is still a person's, an AI's own test included once
 it is in.
@@ -1110,9 +962,9 @@ under today's Qt (checked before the drill was published).
    release (`main`'s checkout in the same job, the base of "Nothing gets worse", keeps today's Qt).
    On every other branch the step installs nothing.
 3. From there everything is AUTOMAT's own: the tests fail and hand over, the plan (one problem per
-   attempt, the memory, the upstream notes), the recipes, the free AIs with the inner loop, the
-   static guard, the job `try`, publish, Tests again, `tools/automerge.py` with "Nothing gets
-   worse" and the two reviewers, the retries with the reasons, the daily retry, and "DEVI AIUTARCI
+   attempt, the memory, the upstream notes), the recipes, the free AIs, the
+   simple chain (`automat-fix.yml`), Tests again, `tools/automerge.py` with "Nothing gets
+   worse" and the AI reviewer, the retries with the reasons, the daily retry, and "DEVI AIUTARCI
    CON CHATGPT" after `AUTOMAT_CHATGPT_AFTER` failures in a row on one error.
 4. `tick` (every three hours, and as soon as `tools/automerge.py` finds a drill complete) writes
    the report into the drill's issue (an edit: no mail) and the run's summary; when every drill is
@@ -1262,7 +1114,7 @@ of that day's four reasons, are `tests/test_automat_deadlock.py`):
   each keep their share; the names of the files to change, and whole files to change while they fit; the
   code around the failure takes what is left; the answer may shrink to `MIN_ANSWER` tokens. Only when
   even that cannot fit is the provider skipped, with that reason ("even the smallest request ...").
-  A follow-up of the inner loop is fitted the same way. A provider that answers 413 or 429 with its
+  An answer asked again is fitted the same way. A provider that answers 413 or 429 with its
   limit per minute ("Limit 6000") teaches it (`learned_minute_tokens`): it is kept in the day's record
   and the request is fitted to it and asked again.
 - **A 429 says which limit** (`rate_limit_scope`): the day's quota only when the provider says so in its
@@ -2500,8 +2352,8 @@ never touched.
    of the automation's branches. The old fix of this job (the Antigravity agent in a closed room of its own,
    then the reserves one at a time, the recipes before any AI, the inner rounds, a self-test of the agent's
    deny list) was removed on 2026-12-02 by the owner's decision: it never repaired a fault by itself; the
-   simple chain did on its first night. The points below (guard, publish) now serve ChatGPT's adopted fix
-   only (`adopt`, the owner's switch `AUTOMAT_CHATGPT_AUTOMERGE`).
+   simple chain did on its first night. The points below (guard, publish) were the old chain's and ChatGPT's
+   adoption's; both were removed on 2026-12-03 (ChatGPT's pull request is a person's).
 3. **guard** (no AI, `tools/check-autofix-patch.py` from `main`): the patch may
    change only `ike/`, `tests/`, `tools/` and `docs/`; never the workflows, the
    signing and update channel, the version, the package recipe, the updater, the
@@ -3484,9 +3336,8 @@ a workflow; everything else is retried by itself.
   way for the actions.
 - Settings → Secrets and variables → Actions → **Variables** (optional, the
   owner's alone; "AUTOMAT, part 2" says what each does and how to set it):
-  `AUTOMAT_CHATGPT_AFTER` (a number, default 4), `AUTOMAT_CHATGPT_AUTOMERGE`
-  and `AUTOMAT_TIER_B` (`on`, default off). The token `IKE_WORKFLOW_TOKEN`
-  never gets the permission "Variables": no workflow can then set a switch.
+  `AUTOMAT_CHATGPT_AFTER` (a number, default 4). The token `IKE_WORKFLOW_TOKEN`
+  never gets the permission "Variables": no workflow can then set one.
 - Settings → Secrets and variables → Actions → **Secrets**: `GEMINI_API_KEY`, a
   Gemini API key from Google AI Studio, in a Google Cloud project **without
   billing** (free tier: nothing can be charged; Google may use the requests to

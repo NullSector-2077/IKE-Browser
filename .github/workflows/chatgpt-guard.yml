@@ -11,9 +11,8 @@
 # changes checked are still ChatGPT's own only (from where its branch leaves that candidate): the
 # candidate's own update is judged by the candidate's own checks. The rules are the same ones, never
 # wider (the ad blocker stays closed to ChatGPT on every branch). Against main nothing changes. A
-# ChatGPT fix never merges by its checks alone: it waits for the owner's order, or, with the owner's
-# repository variable AUTOMAT_CHATGPT_AUTOMERGE, it is adopted and goes through everything an AI's fix
-# needs (tools/automerge.py).
+# ChatGPT fix never merges by its checks alone: it is a person's pull request and waits for the owner's
+# order (since 2026-12-03 it is never adopted into AUTOMAT's chain).
 name: ChatGPT fix guard
 
 on:

@@ -248,23 +248,20 @@ def test_an_unknown_scriptlet_becomes_an_ai_plan_on_an_isolated_branch():
     assert "other.example##+js(no-such-scriptlet, x)" in failure and "other.example##+js(no-such-scriptlet, x)" in recorded
     for path in ("ike/scriptlets.py", "ike/blocker.py", "ike-adblock/src/lib.rs"):
         assert path in failure
-    assert "Never touch YouTube's ad blocking" in failure and "Never weaken blocking" in failure
-    assert "Do not write tests" in failure
-    # the branch is kept: a later attempt starts from its tip, at most MAX_ATTEMPTS
+    # the rules are AUTOMAT's simple rules, said once (2026-12-03): none of its own here
+    assert "Do not write tests" not in failure and "with every option" in failure
+    # the branch is kept: a later attempt starts from its tip, with no cap (2026-12-03, the owner)
     outputs, _f, _r = lists_tool.plan(info, work, "abc123main", branch_tip="tip456", attempts=1)
     assert outputs["checkout"] == "tip456" and outputs["attempt"] == "2" and outputs["push_tip"] == "tip456"
-    outputs, _f, _r = lists_tool.plan(info, work, "abc123main", branch_tip="tip456", attempts=2)
-    assert outputs["action"] == "issue"
+    outputs, _f, _r = lists_tool.plan(info, work, "abc123main", branch_tip="tip456", attempts=9)
+    assert (outputs["action"], outputs["attempt"]) == ("fix", "10")
     # a finding that is gone: nothing to do
     info["unknown_scriptlets"].pop("no-such-scriptlet")
     outputs, _f, _r = lists_tool.plan(info, work, "abc123main")
     assert outputs["action"] == "skip" and "no longer reported" in outputs["reason"]
-    # the workflow: the plan reads the lists work with this tool, the guard checks
-    # with --lists and adds the recorded rules
+    # the workflow: the plan reads the lists work with this tool (since 2026-12-03 the simple chain fixes it)
     text = (WORKFLOWS / "autofix.yml").read_text()
     assert 'tools/filter-lists.py plan --run-id "$RUN_ID" --work "$WORK"' in text
-    assert 'if [ "$MODE" = "lists" ]; then allow="$allow --lists"; fi' in text
-    assert 'cp "$RUNNER_TEMP/failure/recorded.txt" "$RECORDED"' in text
 
 
 def _lists_analysis_on(monkeypatch):
@@ -412,12 +409,6 @@ def test_the_guard_of_the_lists_analysis(adapter_repo, tmp_path):
     assert guard.main(["--repo", str(repo), "--patch", str(patch_file), "--lists", "--check-only"]) == 3
     patch_file.write_text(alias)
     assert guard.main(["--repo", str(repo), "--patch", str(patch_file), "--lists", "--check-only"]) == 0
-    # the reserves cannot even write outside the adapter in this run
-    reserve = load("autofix-reserve")
-    with pytest.raises(ValueError, match="filter lists' analysis"):
-        reserve.apply_edits(repo, [{"file": "tests/test_adblock.py", "find": "import", "replace": "import"}],
-                            {"tests/test_adblock.py": ""}, True, lists=True)
-    assert "ONLY ike/scriptlets.py" in reserve.instructions(True, True)
 
 
 def test_the_new_tools_are_protected():
@@ -427,8 +418,10 @@ def test_the_new_tools_are_protected():
         assert path in guard.FORBIDDEN_FILES and path in ctx.NOT_RECENT, path
         assert guard.allowed_path(path, True), path
     assert set(guard.FORBIDDEN_FILES) <= ctx.NOT_RECENT
-    text = (WORKFLOWS / "autofix.yml").read_text()
-    assert "tools/filter-lists.py, tools/ai-work.py, tools/ai-providers.py or tools/provider-check.py" in text
+    # AUTOMAT's simple chain refuses them too (tools/automat-rules.py: the referee is never an AI's)
+    rules = load("automat-rules")
+    for path in ("tools/filter-lists.py", "tools/ai-work.py", "tools/ai-providers.py", "tools/provider-check.py"):
+        assert rules.allowed_path(path), path
 
 
 # --- WP9: only free providers --------------------------------------------------------------
