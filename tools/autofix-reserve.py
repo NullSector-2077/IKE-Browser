@@ -1,24 +1,15 @@
 #!/usr/bin/env python3
-"""The reserve assistants of the automatic fix (no AI here: this calls them).
+"""The AI side of AUTOMAT's simple chain (no AI here: this calls them).
 
-When the Antigravity agent could not fix a failure (quota used up, Google not
-answering, an error of the agent, or simply no fix), .github/workflows/autofix.yml
-asks the reserves, one after the other, never together:
+Each ask job of .github/workflows/automat-fix.yml (and the bench, automat-bench.yml) runs this script for one
+free provider (AUTOFIX_UNAVAILABLE holds the others): Gemini (under Antigravity's name), Groq, Z.AI or
+OpenRouter, models from tools/ai-providers.py, free models only. A provider without its key is skipped.
 
-    1. Groq        (GROQ_API_KEY,       models in AUTOFIX_GROQ_MODELS)
-    2. Z.AI        (ZAI_API_KEY,        models in AUTOFIX_ZAI_MODELS; its free GLM
-                    Flash models, another family than the others: 1.1.19)
-    3. OpenRouter  (OPENROUTER_API_KEY, models in AUTOFIX_OPENROUTER_MODELS)
-
-A provider without its key is skipped. Groq's free plan takes about 8,000
-tokens a minute, so it gets a short message (the failure and the code around
-it); OpenRouter's free models also get the whole files involved. Unlike Antigravity they cannot open
-files: they get the failure, the code it points at (.autofix/context.md, from
-tools/autofix-context.py) and the full text of the files involved, and answer
-with a JSON object of edits, each one an exact piece of text to replace in one
-file. This script applies the edits to the working tree; nothing a model writes
-is ever run. Then the usual checks decide (tools/check-autofix-patch.py,
---related included) and GitHub runs all the tests.
+A model cannot open files: it gets the failure, the code it points at (.autofix/context.md, from
+tools/autofix-context.py) and the full text of the files involved, within its budget, and answers with a JSON
+object of edits, each one an exact piece of text to replace in one file (or the one new test it may add). This
+script applies the edits to the working tree; nothing a model writes is ever run. Each fix is checked at once
+by AUTOMAT's simple rules (tools/automat-rules.py, --checker) and ruff (--lint); then the tests decide.
 
 For each model in turn:
 
@@ -39,22 +30,10 @@ For each model in turn:
 What a model writes reaches the log only through for_log(): one line, and no
 "::" that could start a GitHub workflow command.
 
---refused FILE: why the checks refused Antigravity's fix (the reserves are told,
-so they do not repeat it).
-
-Part 2 of AUTOMAT (each only with its option; without them nothing above changes):
-
---inner            the inner loop (tools/autofix-inner.py): the answer must be exactly the
-                   patch format; the cheap checks run at once (Python compiled, never run;
-                   node --check; cargo check through --cargo-cmd only; then the checker with
-                   the static guard, then ruff) and what they find goes back to the SAME
-                   model, at most INNER_TRIES answers per model; a refusal for safety still
-                   stops everything.
---quota-limits, --quota-state, --quota-usage, --candidate
+--quota-limits, --quota-state, --quota-usage, --candidate, --quota-memory, --quota-pending
                    the free quotas (tools/ai-quota.py; since 2026-12-02: ask, and believe
                    the provider's answer): a provider that answered its quota is over is not
-                   asked again until its reset, nothing else is predicted; the CI's and
-                   background work wait while real work or a release waits; a limit per
+                   asked again until its reset, nothing else is predicted; a limit per
                    minute is waited out; every call's headers and 429s are recorded; the
                    run's use is written as numbers to --quota-usage.
                    No deadlock (2026-11-25, PR #111: three days and nobody asked):
@@ -67,18 +46,17 @@ Part 2 of AUTOMAT (each only with its option; without them nothing above changes
                      for the day's quota; a 503 is asked again after BACKOFF;
                    - the watchdog: a branch that asked nobody for UNASKED_DAYS days in a row is
                      said in the message (tools/ai-quota.py stuck_text).
---order A,B,C, --task KIND
-                   the order of the providers for this kind of task (tools/automat-route.py),
-                   and the cap of the answer; --tried FILE: the fingerprints of the patches
-                   that already failed for this error: the same patch twice stops the attempt
+--tried FILE       the fingerprints of the patches that already failed for this error
+                   (tools/automat-route.py Loop): the same patch twice stops the attempt
                    (result "loop").
---tier-b           the owner turned AUTOMAT_TIER_B on: the narrow form of tools/tier-b.py.
+--youtube          AUTOMAT found the error in YouTube's ad blocking: its files may change.
 
 The outcome goes to --status (JSON: result, model, message in Italian) and the
 Italian summary to .autofix/summary.md. Keys never reach a file or the log.
 
-    autofix-reserve.py --workdir DIR --prompt FILE --status FILE
-                       [--checker FILE [--related FILE] [--allow-adblock]] [--refused FILE]
+    autofix-reserve.py --workdir DIR --prompt FILE --status FILE --checker tools/automat-rules.py
+                       [--simple] [--youtube] [--lint] [--related FILE] [--tried FILE] [quota options]
+    autofix-reserve.py ping OUT.json
 """
 
 import argparse
@@ -111,38 +89,18 @@ REGISTRY = _registry()
 # name, endpoint, key variable, models variable, default models, characters of
 # failure + code sent, tokens of the answer (tools/ai-providers.py, RESERVES)
 PROVIDERS = tuple(tuple(p) for p in REGISTRY.RESERVES)
-ROOTS = ("ike/", "tests/", "tools/", "docs/")
-# I.K.E.'s own wrapper of the ad blocker: only when the workflow says this run
-# updates the engine (--allow-adblock, from tools/autofix-plan.py). The checker
-# (tools/check-autofix-patch.py) stays the authority either way.
-WRAPPER = ("ike-adblock/src/", "vendor/adblock/__init__.py")
-SHOWN_ROOTS = ROOTS + WRAPPER          # may be shown, as context, even when not editable
+# shown to a model, as context, when involved (which of them may change: tools/automat-rules.py)
+SHOWN_ROOTS = ("ike/", "ike-adblock/src/", "vendor/adblock/__init__.py", "ike_boot.py", "launcher/", "tests/",
+               "tools/", "docs/")
 
 
-# the filter lists' analysis (--lists, WP8): I.K.E.'s adapter only
-LISTS_EDITABLE = ("ike/scriptlets.py", "ike/blocker.py", "ike-adblock/src/")
+# AUTOMAT's simple rules (the owner, 2026-12-01: "simpler, effective, fast; the tests are the judge";
+# tools/automat-rules.py): only I.K.E.'s own code, never the tests, the workflows and tools, the signing and
+# update channel or what comes from others; YouTube's ad blocking only when AUTOMAT found the error there
+# (--youtube)
+SIMPLE = {"youtube": False}
 
 
-# --auto (2026-11-22): a fix of the automation, which may reach main by itself. Never the tests or the
-# tools; the component manifest may get a missing entry (tools/fix-guard.py)
-AUTO = {"on": False}
-MANIFEST = "components.json"
-AUTO_RULES = (
-    "\n\nThis fix may reach main by itself, so a program checks it (tools/fix-guard.py). Never change a test, "
-    "a tool, a workflow, ike/app.py, ike_boot.py, ike/updater.py, ike/__init__.py or ike/extensions.py: fix "
-    "I.K.E.'s code instead, or answer \"fixable\": false. In the ad-blocking adapter, the modules that decide "
-    "the user's safety and I.K.E.'s page scripts only ADD statements: every existing statement, condition, "
-    "return and raise stays exactly as it is, no new return or raise before existing code unless under a new "
-    "condition, no new import, address, file write or process. If tests/test_inventory_guard.py fails, add "
-    "the missing entry to components.json exactly as its message says (a plain download, never a build).\n")
-
-
-# --simple (the owner, 2026-12-01: "simpler, effective, fast; the tests are the judge"): AUTOMAT's simple rules
-# (tools/automat-rules.py) instead of the old checker's lists and the static guard: only I.K.E.'s own code, never
-# the tests, the workflows and tools, the signing and update channel or what comes from others; YouTube's ad
-# blocking only when AUTOMAT found the error there (--youtube)
-SIMPLE = {"on": False, "youtube": False}
-SIMPLE_ROOTS = ("ike/", "ike-adblock/src/", "vendor/adblock/__init__.py", "ike_boot.py", "launcher/")
 def simple_rules():
     """The rules of AUTOMAT's simple chain as the AI reads them, written from tools/automat-rules.py's own lists
     and limits (one place: the text and the checks cannot drift apart; 2026-12-03, the old prompt said "at most 5
@@ -180,61 +138,9 @@ def _simple():
     return mod
 
 
-# --tier-b (the owner's switch AUTOMAT_TIER_B): the few tier-B files of tools/tier-b.py
-TIER_B = {"on": False}
-TIER_B_FILES = ("ike/app.py", "ike/updater.py", "ike_boot.py")
-TIER_B_ROOTS = (".github/workflows/", ".github/actions/")
-TIER_B_RULES = (
-    "\n\nThe owner opened a few reserved files in their narrowest form (a program checks it, tools/tier-b.py): "
-    "in a workflow under .github/ ONLY a pinned version may change (an action's full commit with its version "
-    "comment, cargo-deny's version, the Python, Node.js or Rust version), never a command, a permission, a "
-    "secret, a trigger, runs-on or a step, and never to an older version; in ike/app.py, ike/updater.py and "
-    "ike_boot.py only ADD statements, never inside a function that decides the signature, the update, the "
-    "sandbox or the update check (they are frozen), never naming UNSAFE_SWITCHES, UNSAFE_FEATURES, UNSAFE_ENV, "
-    "LNA_FEATURES or ENGINE_SAFETY. If the fix needs more than that, answer \"fixable\": false.\n")
-
-
-def tier_b_path(path):
-    return TIER_B["on"] and (path in TIER_B_FILES or path.startswith(TIER_B_ROOTS))
-
-
-def editable(path, allow_adblock, lists=False):
-    if SIMPLE["on"] and not lists:
-        return not _simple().allowed_path(path, youtube=SIMPLE["youtube"])
-    if lists:
-        return path.startswith(LISTS_EDITABLE)
-    if tier_b_path(path):
-        return True
-    if AUTO["on"]:
-        if path == MANIFEST:
-            return True
-        if path.startswith(("tests/", "tools/")):
-            return False
-    return path.startswith(ROOTS + WRAPPER if allow_adblock else ROOTS)
-
-
-@functools.lru_cache(maxsize=1)
-def _checker():
-    """The checker next to this script (both come from main in the workflow), or
-    None."""
-    path = Path(__file__).resolve().parent / "check-autofix-patch.py"
-    if not path.is_file():
-        return None
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("ike_autofix_checker", path)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
-def _checker_rule():
-    """allowed_path() of the checker: the reserves never edit what the checker
-    would refuse, so the two lists of forbidden files cannot drift apart."""
-    if SIMPLE["on"]:
-        return lambda path, allow_adblock=False, security=False: _simple().allowed_path(path,
-                                                                                       youtube=SIMPLE["youtube"])
-    mod = _checker()
-    return mod.allowed_path if mod else None
+def editable(path):
+    """Whether AUTOMAT's simple rules let a fix change this file."""
+    return not _simple().allowed_path(path, youtube=SIMPLE["youtube"])
 
 
 @functools.lru_cache(maxsize=None)
@@ -254,7 +160,8 @@ def _git(workdir, *args, text=True):
     mod = _tool("fix-guard")                     # one place for every checker
     return subprocess.run([*mod.SAFE_GIT, "-C", str(workdir), *args], capture_output=True, text=text,
                           check=False, env=mod.safe_git_env())
-MAX_FILES = 5
+
+
 TOTAL_TIMEOUT = REGISTRY.RESERVES_TIMEOUT
 # the last reason a model's answer was not kept (not usable, refused by the checks or the lint): written in the
 # status (why), so AUTOMAT's memory records the real error and the next attempt reads it (2026-12-01: the memory
@@ -323,73 +230,21 @@ Answer with ONE JSON object and nothing else:
   shown on the left of the excerpts) and appear exactly once in that file.
 - Comments can be wrong (the tests and docs decide); a comment next to your fix
   that says the opposite of it is corrected too.
-%(scope)s- If the failure cannot be fixed in the code, answer {"summary": "...",
+- Only files that are shown below, in full or in an excerpt of the code at
+  the failure (then "find" is copied from that excerpt); which of them may
+  change is said in "The rules" above.
+- If the failure cannot be fixed in the code, answer {"summary": "...",
   "fixable": false, "edits": []}.
 """
 
 
-# WP6: the rules of a fix of a security finding (--security), the same Antigravity gets
-# (tools/autofix-agent.py) and the checker enforces
-SECURITY_RULES = (
-    "\n\nThis run fixes a security finding on an isolated branch (automation/update/security-*). Never "
-    "change the engine's sandbox and isolation switches (UNSAFE_SWITCHES, UNSAFE_FEATURES, UNSAFE_ENV, "
-    "NOTICE_SWITCHES, LNA_FEATURES in ike/app.py), ENGINE_SAFETY or the functions that decide them, the "
-    "security tests, ike-adblock/deny.toml, or anything that names a RustSec advisory: such a fix is "
-    "refused and no other model is asked. If only weakening a protection would make it pass, answer "
-    "\"fixable\": false.\n")
-
-
-# WP11 (--builder ID): only the refused builder's existing patches, re-anchored
-BUILDERS = {"ubo-scriptlets": "tools/build-ubo-scriptlets.mjs"}
-BUILDER_RULES = (
-    "\n\nThis run re-anchors I.K.E.'s builder %(file)s on an isolated branch: a new upstream version moved "
-    "the text one of I.K.E.'s patches is anchored to (the failure description shows the new upstream lines "
-    "around it). Change ONLY %(file)s, and in it only the path of the library it imports (uBlock "
-    "Origin): never a replacement text, never a new or removed patch, never other code, never the "
-    "upstream code or the generated files. If the patch cannot be re-anchored that way, answer "
-    "\"fixable\": false.\n")
-
-
-def builder_rules(builder):
-    return BUILDER_RULES % {"file": BUILDERS[builder]} if builder in BUILDERS else ""
-
-
-OLD_SCOPE = """- At most 5 files, the smallest correct change. Only files that are shown
-  below, in full or in an excerpt of the code at the failure (then "find" is
-  copied from that excerpt), and only under ike/, tests/, tools/ or docs/
-  (%(wrapper)s).
-- Never ike-adblock/Cargo.toml or Cargo.lock, the adblock-rust engine itself, Dark
-  Reader's files, uBlock Origin's scriptlets, the icon sets, docs/THIRD-PARTY.md
-  or any file that comes from others or is generated.
-"""
-SIMPLE_SCOPE = """- Only files that are shown below, in full or in an excerpt of the code at
-  the failure (then "find" is copied from that excerpt); which of them may
-  change is said in "The rules" above.
-"""
-
-
 def max_files():
-    """How many files one answer may change: the simple rules' limit (tools/automat-rules.py), else 5."""
-    return _simple().MAX_FILES if SIMPLE["on"] else MAX_FILES
+    """How many files one answer may change: the simple rules' limit (tools/automat-rules.py)."""
+    return _simple().MAX_FILES
 
 
-def instructions(allow_adblock, lists=False, builder=""):
-    if SIMPLE["on"] and not lists and builder not in BUILDERS:
-        return INSTRUCTIONS % {"scope": SIMPLE_SCOPE}
-    return (INSTRUCTIONS % {"scope": OLD_SCOPE}) % {"wrapper": _wrapper(allow_adblock, lists, builder)} \
-        + (builder_rules(builder) if builder in BUILDERS else "")
-
-
-def _wrapper(allow_adblock, lists=False, builder=""):
-    if builder in BUILDERS:
-        return "this run re-anchors ONLY %s (its existing patches' anchors)" % BUILDERS[builder]
-    if lists:
-        return ("this run is the filter lists' analysis: ONLY ike/scriptlets.py, "
-                "ike/blocker.py or ike-adblock/src/, never a test")
-    return ("this run updates the ad blocker's engine, so I.K.E.'s own wrapper may change "
-            "too: ike-adblock/src/ and vendor/adblock/__init__.py" if allow_adblock else
-            "not the ad blocker: ike-adblock/, vendor/, ike/blocker.py and ike/scriptlets.py "
-            "may change only when the engine is being updated, and this run does not update it")
+def instructions():
+    return INSTRUCTIONS
 
 
 class Stop(Exception):
@@ -438,27 +293,6 @@ def chain(env=os.environ):
                 continue
             out.append((name, url, key, m, budget, tokens))
     return out
-
-
-def rotated(plan, first):
-    """The chain starting with the provider `first` (an attempt after a failed fix starts with
-    another free provider: tools/ai-providers.py FIX_ATTEMPTS), the others after it in their order;
-    the chain as it is when first is not one of its providers."""
-    names = [p[0] for p in plan]
-    if not first or first not in names:
-        return plan
-    i = names.index(first)
-    return plan[i:] + plan[:i]
-
-
-def ordered(plan, order):
-    """The chain in the order of the providers tools/automat-route.py gives for this kind of task
-    (names it does not list keep their place after them); the chain as it is for an empty order."""
-    order = [n for n in order if n]
-    if not order:
-        return plan
-    rank = {n: i for i, n in enumerate(order)}
-    return sorted(plan, key=lambda p: rank.get(p[0], len(rank)))
 
 
 OPENROUTER_MODELS = REGISTRY.OPENROUTER_MODELS
@@ -818,7 +652,7 @@ def _reindent(repl, find, found):
     return "\n".join(out)
 
 
-def apply_edits(workdir, edits, shown, allow_adblock=False, security=False, lists=False, builder=""):
+def apply_edits(workdir, edits, shown):
     """Apply the edits (all or none). Returns the changed files; raises ValueError."""
     if not isinstance(edits, list):
         raise ValueError("the edits are not a list")
@@ -829,7 +663,7 @@ def apply_edits(workdir, edits, shown, allow_adblock=False, security=False, list
         if not isinstance(e, dict):
             raise ValueError("an edit is not an object")
         path, find, repl = e.get("file"), e.get("find"), e.get("replace")
-        if SIMPLE["on"] and isinstance(path, str) and isinstance(e.get("create"), str):
+        if isinstance(path, str) and isinstance(e.get("create"), str):
             # AUTOMAT's rule 4: one new test of the AI's (tools/automat-rules.py ADDED_TEST), never a changed one
             path = path.strip()
             if not _simple().ADDED_TEST.match(path) or (workdir / path).exists() or path in new \
@@ -845,25 +679,9 @@ def apply_edits(workdir, edits, shown, allow_adblock=False, security=False, list
             path = path[2:]
         if ".." in Path(path).parts or path not in shown:
             raise ValueError("%s is not one of the files shown" % path)
-        if builder:
-            # WP11: the one builder, nothing else; the checker then judges the re-anchoring itself
-            if path != BUILDERS.get(builder):
-                raise ValueError("%s may not be changed when the builder is re-anchored: only %s"
-                                 % (path, BUILDERS.get(builder, "?")))
-        elif lists and not editable(path, True, lists=True):
-            raise ValueError("%s may not be changed in the filter lists' analysis: only I.K.E.'s adapter "
-                             "(ike/scriptlets.py, ike/blocker.py, ike-adblock/src/)" % path)
-        if not builder and not tier_b_path(path) and (not editable(path, allow_adblock) or (
-                not allow_adblock and not SIMPLE["on"] and path in ("ike/blocker.py", "ike/scriptlets.py"))):
-            if SIMPLE["on"]:                # AUTOMAT's simple rules say why, as the next answer must hear it
-                raise ValueError("%s may not be changed: %s; fix I.K.E.'s own code instead" % (
-                    path, _simple().allowed_path(path, youtube=SIMPLE["youtube"])))
-            raise ValueError("%s may not be changed in this run (the ad blocker only with an "
-                             "update of its engine)" % path)
-        rule = None if builder or (AUTO["on"] and path == MANIFEST) or tier_b_path(path) else _checker_rule()
-        why = rule(path, allow_adblock, security) if rule else ""
-        if why:
-            raise ValueError("%s may not be changed: %s" % (path, why))
+        why = _simple().allowed_path(path, youtube=SIMPLE["youtube"])
+        if why:                             # AUTOMAT's simple rules say why, as the next answer must hear it
+            raise ValueError("%s may not be changed: %s; fix I.K.E.'s own code instead" % (path, why))
         current = new.get(path)
         if current is None:
             if (workdir / path).is_symlink():
@@ -885,7 +703,7 @@ def apply_edits(workdir, edits, shown, allow_adblock=False, security=False, list
         new[path] = current[:start] + repl + current[end:]
     for path, text in new.items():
         (workdir / path).write_text(text, "utf-8")
-        if SIMPLE["on"] and _simple().ADDED_TEST.match(path):
+        if _simple().ADDED_TEST.match(path):
             _git(workdir, "add", "-N", "--", path)        # a new file: in the diff the checks and the patch read
     return sorted(new)
 
@@ -895,10 +713,7 @@ def files_shown(workdir, related):
     out, used = {}, 0
     for path in related:
         p = workdir / path
-        if not (path.startswith(SHOWN_ROOTS) or (AUTO["on"] and path == MANIFEST) or tier_b_path(path)
-                or (SIMPLE["on"] and path.startswith(SIMPLE_ROOTS))) \
-                or not p.is_file() \
-                or p.is_symlink():                                                    # a link: never followed
+        if not path.startswith(SHOWN_ROOTS) or not p.is_file() or p.is_symlink():   # a link: never followed
             continue
         text = p.read_text("utf-8", errors="replace")
         if used + len(text) > FILES_BUDGET:
@@ -1089,7 +904,7 @@ def fitted(spend, provider, system, user, tokens, compact):
 
 
 def fit_followup(messages, base, tokens, budget, provider):
-    """An answer told what the checks found (the inner loop) within the provider's limit per minute: the model's
+    """An answer asked again (told what was wrong) within the provider's limit per minute: the model's
     earlier answer is cut first, then dropped, then the feedback is cut. The base request was fitted already."""
     quota = _tool("ai-quota")
     limit = budget.minute_limit(provider, "tokens")
@@ -1129,32 +944,14 @@ def undo(workdir, files):
         _git(workdir, "checkout", "-q", "--", *tracked)
 
 
-def checked(workdir, checker, related, allow_adblock, security=False, lists=False, builder=""):
-    """(exit status, reasons) of the trusted checks on the work tree's changes."""
+def checked(workdir, checker):
+    """(exit status, reasons) of AUTOMAT's simple rules (tools/automat-rules.py) on the work tree's changes."""
     with tempfile.NamedTemporaryFile("w", suffix=".patch", delete=False) as f:
         f.write(diff_of(workdir))
         patch = f.name
     cmd = [sys.executable, "-I", checker, "--repo", str(workdir), "--patch", patch, "--check-only"]
-    if SIMPLE["on"]:                        # AUTOMAT's simple rules (tools/automat-rules.py): nothing else
-        if SIMPLE["youtube"]:
-            cmd.append("--youtube")
-        run = subprocess.run(cmd, capture_output=True, text=True, check=False)
-        os.unlink(patch)
-        return run.returncode, run.stdout.strip()[-2000:]
-    if related:
-        cmd += ["--related", related]
-    if allow_adblock:
-        cmd.append("--allow-adblock")
-    if security:
-        cmd.append("--security")          # WP6: a fix of a security finding, the stricter rules
-    if lists:
-        cmd.append("--lists")
-    if builder:
-        cmd += ["--builder", builder]       # WP11: the builders' re-anchoring rule
-    if AUTO["on"]:
-        cmd.append("--auto")                # the static guard of a fix that may reach main by itself
-    if TIER_B["on"]:
-        cmd.append("--tier-b")              # the owner's switch: the narrow form of tools/tier-b.py
+    if SIMPLE["youtube"]:
+        cmd.append("--youtube")
     run = subprocess.run(cmd, capture_output=True, text=True, check=False)
     os.unlink(patch)
     return run.returncode, run.stdout.strip()[-2000:]
@@ -1193,22 +990,20 @@ def for_log(text, limit=300):
 
 
 class Feedback(ValueError):
-    """What a check found wrong with a fix, to tell the same model (the inner loop)."""
+    """What the model is told before it answers again (a patch that already failed for this error)."""
 
 
 def one_model(url, key, model, base, tokens, deadline, opener, workdir, shown, a, refused, applied, run=None):
-    """Ask one model, at most twice (with --inner: INNER_TRIES answers, each told what the checks
-    found). Returns (outcome, text, refused): outcome is ok | none | refused | error | quota | auth |
-    toolarge | budget | loop, text its summary (or the checker's reasons for "refused"), refused why
-    the checks refused its fix (for the next model). The files it changed stay listed in `applied`
-    until they are undone, so the caller can undo them after any error. run: what part 2 of AUTOMAT
-    adds to a run ({"provider", "budget", "loop", "inner", "limits", "temperature"}), or None."""
+    """Ask one model, at most twice. Returns (outcome, text, refused): outcome is ok | none | refused | error |
+    quota | auth | toolarge | budget | loop, text its summary (or the checker's reasons for "refused"), refused why
+    the checks refused its fix (for the next model). The files it changed stay listed in `applied` until they are
+    undone, so the caller can undo them after any error. run: {"provider", "budget", "loop", "temperature"}, or
+    None. a: the options (checker, lint)."""
     run = run or {}
-    inner = _tool("autofix-inner") if getattr(a, "inner", False) else None
     budget, provider, loop = run.get("budget"), run.get("provider", ""), run.get("loop")
     messages, tries, waited = list(base), 0, False
-    most = inner.INNER_TRIES if inner else 2
-    answers, stops = 0, 0
+    most = 2
+    answers = 0
     busy, minute_waits = 0, 0
     reasoning = "less"
     while tries < most:
@@ -1235,7 +1030,7 @@ def one_model(url, key, model, base, tokens, deadline, opener, workdir, shown, a
             seen.update(done=True)
             if budget is not None:
                 budget.note(provider, size, "fix", usage=usage, headers=headers, status=status, body=body, model=model)
-        # within the reserves' own time, every answer of the inner loop included: a request never runs past it
+        # within the reserves' own time, every answer included: a request never runs past it
         # (2026-12-02: a model told "try again" several times ran past its job's 15 minutes, its attempt lost)
         left = deadline - time.monotonic()
         if left < 20:
@@ -1285,9 +1080,6 @@ def one_model(url, key, model, base, tokens, deadline, opener, workdir, shown, a
             if kind == "toolarge" and budget is not None and (budget.minute_limit(provider, "tokens") or 0) < size \
                     and not run.get("refitted"):
                 return "refit", "", refused
-            stops += 1
-            if inner and stops > 2:
-                return "quota", "", refused
             if kind == "temporary" and tries < 2:
                 time.sleep(10)
                 continue
@@ -1304,8 +1096,6 @@ def one_model(url, key, model, base, tokens, deadline, opener, workdir, shown, a
         answers += 1
         try:
             obj = parse(answer)
-            if inner:
-                obj = inner.strict(obj)             # exactly the patch format, small edits
             if obj.get("fixable") is False:
                 return "none", str(obj.get("summary") or ""), refused
             if not obj.get("edits"):
@@ -1313,8 +1103,7 @@ def one_model(url, key, model, base, tokens, deadline, opener, workdir, shown, a
                 # explicit "fixable": false counts as "cannot be fixed"
                 raise ValueError("the answer has no edits: give the exact edits of the fix, "
                                  "or \"fixable\": false if it cannot be fixed in the code")
-            applied[:] = apply_edits(workdir, obj["edits"], shown, a.allow_adblock, getattr(a, "security", False),
-                                     getattr(a, "lists", False), getattr(a, "builder", ""))
+            applied[:] = apply_edits(workdir, obj["edits"], shown)
             summary = str(obj.get("summary") or "")
             print("  edits applied: %s" % for_log(", ".join(applied)), flush=True)
             if loop is not None:
@@ -1328,24 +1117,14 @@ def one_model(url, key, model, base, tokens, deadline, opener, workdir, shown, a
                 if seen_before == "tried":
                     raise Feedback("this exact change was already tried for this error and its tests failed "
                                    "(AUTOMAT's memory): find another way, do not send it again")
-            if inner:
-                why, ran = inner.cheap(workdir, applied, getattr(a, "cargo_cmd", "") or "")
-                print("  cheap checks: %s" % for_log(", ".join("%s %s" % r for r in ran)), flush=True)
-                if why:
-                    raise Feedback(why)
             if a.checker:
-                status, reasons = checked(workdir, a.checker, a.related, a.allow_adblock,
-                                          getattr(a, "security", False), getattr(a, "lists", False),
-                                          getattr(a, "builder", ""))
+                status, reasons = checked(workdir, a.checker)
                 if status == 3:
                     undo(workdir, applied)
                     applied.clear()
                     print("  refused for safety: no other model is asked", flush=True)
                     return "refused", reasons, refused
                 if status in (1, 2):         # refused, or the edits changed nothing
-                    if inner and tries < most:
-                        refused = reasons
-                        raise Feedback("The automatic checks refused the fix:\n\n%s" % reasons)
                     undo(workdir, applied)
                     applied.clear()
                     print("  refused by the checks: the next model is told why", flush=True)
@@ -1354,9 +1133,6 @@ def one_model(url, key, model, base, tokens, deadline, opener, workdir, shown, a
             if a.lint:
                 clean, said = linted(workdir, applied)
                 if not clean:
-                    if inner and tries < most:
-                        refused = "The lint (ruff) refused the fix:\n\n" + said
-                        raise Feedback(refused)
                     undo(workdir, applied)
                     applied.clear()
                     print("  refused by the lint: the next model is told why", flush=True)
@@ -1364,7 +1140,7 @@ def one_model(url, key, model, base, tokens, deadline, opener, workdir, shown, a
                     return "error", summary, "The lint (ruff) refused the fix:\n\n" + said
             return "ok", summary, refused
         except Feedback as e:
-            # the inner loop: undone, and the same model is told what the checks found
+            # undone, and the same model is told why (a patch that already failed for this error)
             if applied:
                 undo(workdir, applied)
                 applied.clear()
@@ -1429,21 +1205,9 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
     ap.add_argument("--prompt", required=True, help="the agent's instructions (rules)")
     ap.add_argument("--status", required=True)
     ap.add_argument("--total-timeout", type=int, default=TOTAL_TIMEOUT)
-    ap.add_argument("--checker", help="tools/check-autofix-patch.py from main: each fix is checked")
-    ap.add_argument("--related", help="the files involved (for the checker)")
-    ap.add_argument("--allow-adblock", action="store_true")
-    ap.add_argument("--security", action="store_true", help="a fix of a security finding: the stricter rules")
-    ap.add_argument("--lists", action="store_true", help="the filter lists' analysis: the adapter only (WP8)")
-    ap.add_argument("--builder", default="", choices=["", *sorted(BUILDERS)],
-                    help="the builders' re-anchoring (WP11): that builder's existing patches only")
-    ap.add_argument("--first", default="", help="the provider this attempt starts with (FIX_ATTEMPTS rotation)")
-    ap.add_argument("--refused", help="why the checks refused Antigravity's fix")
+    ap.add_argument("--checker", help="tools/automat-rules.py from main: each fix is checked")
+    ap.add_argument("--related", help="accepted, not used: the files involved are read from .autofix/related.txt")
     ap.add_argument("--lint", action="store_true", help="ruff on each fix (its safe fixes first)")
-    ap.add_argument("--auto", action="store_true", help="a fix that may reach main by itself: the static guard")
-    # part 2 of AUTOMAT
-    ap.add_argument("--inner", action="store_true", help="the inner loop: strict format, cheap checks, the errors "
-                                                         "back to the same model (tools/autofix-inner.py)")
-    ap.add_argument("--cargo-cmd", default="", help="how cargo is run for `cargo check` (a user with no keys)")
     ap.add_argument("--quota-limits", help="tools/ai-quota.json (the free quotas, as data)")
     ap.add_argument("--quota-state", help="quota.json of the data branch (today's use)")
     ap.add_argument("--quota-usage", help="where this run's use is written (numbers only)")
@@ -1452,18 +1216,11 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
                                            "work waits for them, tools/ai-quota.py)")
     ap.add_argument("--quota-pending", help="the plan's list of the real updates still pending (open pull requests "
                                             "whose checks are not green, and the memory's rows)")
-    ap.add_argument("--order", default="", help="the providers in the order of this kind of task")
-    ap.add_argument("--task", default="", help="the kind of task (tools/automat-route.py)")
     ap.add_argument("--tried", help="the fingerprints of the patches that already failed for this error")
-    ap.add_argument("--tier-b", action="store_true", help="the owner turned AUTOMAT_TIER_B on (tools/tier-b.py)")
-    ap.add_argument("--simple", action="store_true", help="AUTOMAT's simple rules (tools/automat-rules.py)")
-    ap.add_argument("--youtube", action="store_true", help="with --simple: AUTOMAT found the error in YouTube's "
-                                                           "ad blocking")
+    ap.add_argument("--simple", action="store_true", help="accepted: AUTOMAT's simple rules are the only ones")
+    ap.add_argument("--youtube", action="store_true", help="AUTOMAT found the error in YouTube's ad blocking")
     a = ap.parse_args(argv)
-    SIMPLE["on"] = bool(a.simple)
-    SIMPLE["youtube"] = bool(a.simple and a.youtube)
-    AUTO["on"] = bool(a.auto) and not SIMPLE["on"]
-    TIER_B["on"] = bool(a.tier_b and AUTO["on"])
+    SIMPLE["youtube"] = bool(a.youtube)
     workdir = Path(a.workdir)
     auto = workdir / ".autofix"
 
@@ -1476,38 +1233,28 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
     related = [line.strip() for line in read("related.txt").splitlines() if line.strip()]
     shown = files_shown(workdir, related)
     editable = editable_files(shown, context, related)
-    rules = Path(a.prompt).read_text("utf-8") + (SECURITY_RULES if a.security else "") + builder_rules(a.builder) \
-        + (simple_rules() if SIMPLE["on"] else AUTO_RULES if a.auto and not a.builder else "") + (TIER_B_RULES if TIER_B["on"] and not a.builder else "")
+    rules = Path(a.prompt).read_text("utf-8") + simple_rules()
     keys = [env.get(p[2], "") for p in PROVIDERS]
     refused = ""
-    if a.refused:
-        try:
-            refused = Path(a.refused).read_text("utf-8", "replace")
-        except OSError:
-            refused = ""
     result, used, summary = "nokey", "", ""
     said_none, none_summary = [], ""          # the models that answered "fixable": false
     skip, deadline = set(), time.monotonic() + a.total_timeout
-    plan = rotated(chain(env), a.first or env.get("AUTOFIX_FIRST", ""))
-    if a.order:
-        plan = ordered(plan, a.order.split(","))
-    # part 2 of AUTOMAT: the budget of the free quotas, the cap of the answer for this kind of task, and
-    # the patches that already failed for this error
-    spend, limits, route = None, None, None
+    plan = chain(env)
+    # the budget of the free quotas, and the patches that already failed for this error
+    spend = None
     if a.quota_limits or a.quota_state or a.quota_usage:
         quota = _tool("ai-quota")
         limits = quota.load_limits(a.quota_limits)
         # (the weekly check names Gemini, the provider behind Antigravity)
         gone = unavailable(env) | ({"Antigravity"} if "Gemini" in unavailable(env) else set())
-        has_key = [n for n in quota.NAMES if (SIMPLE["on"] or n not in gone) and (
+        has_key = [n for n in quota.NAMES if (
             env.get(REGISTRY.GEMINI_KEY, "").strip() if n == "Antigravity" else
             env.get(next(p[2] for p in PROVIDERS if p[0] == n), "").strip())]
         # the reviewers may also be providers whose key this step does not hold (Gemini): the workflow says
         # which ones have a key at all (AUTOFIX_REVIEWERS), else those this step can see
         named = [n.strip() for n in (env.get("AUTOFIX_REVIEWERS") or "").split(",") if n.strip() in quota.NAMES]
         spend = quota.Budget(limits, quota.load_state(a.quota_state) if a.quota_state else None, a.candidate,
-                              tier_b=TIER_B["on"],
-                              available=[n for n in (named or has_key) if SIMPLE["on"] or n not in gone],
+                              available=named or has_key,
                               pending=quota.pending_for_run(a.quota_memory, a.quota_pending, limits))
         # OpenRouter's account: whether it is on the free tier (GET /api/v1/key, no model asked), for the signing
         # notice; its daily cap is never predicted (its own 429 says when it is over)
@@ -1520,16 +1267,13 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
     listed = {}
     if spend is None or not (spend.spent("OpenRouter") or spend.priority_why("OpenRouter")):
         plan = refreshed(plan, opener, listed)
-    if a.task:
-        route = _tool("automat-route")
-        limits = limits or _tool("ai-quota").load_limits(a.quota_limits)
     tried = []
     if a.tried:
         try:
             tried = [x.strip() for x in Path(a.tried).read_text("utf-8").split() if x.strip()]
         except OSError:
             tried = []
-    loop = _tool("automat-route").Loop(tried) if (a.inner or a.tried) else None
+    loop = _tool("automat-route").Loop(tried) if a.tried else None
     looped = ""
     discovered, refused_keys = bool(listed.get("read")), []
     # WP9: whether any model really answered; a chain where each model was busy,
@@ -1537,7 +1281,7 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
     # tools/ai-work.py), not a question for the owner
     outcomes, not_free = [], []
     policy_blocked = []
-    system = rules + "\n" + instructions(a.allow_adblock, a.lists, a.builder)
+    system = rules + "\n" + instructions()
     for provider, url, key, model, budget, tokens in plan:      # the list may grow (free_models)
         if provider in skip:
             continue
@@ -1547,10 +1291,7 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
         used = "%s / %s" % (provider, model)
         print("Reserve: %s" % for_log(used), flush=True)
         applied = []
-        if route is not None:
-            tokens = route.answer_tokens(a.task, tokens, limits)
-        extra = {"provider": provider, "budget": spend, "loop": loop,
-                 "temperature": route.temperature(limits) if route is not None else 0.1}
+        extra = {"provider": provider, "budget": spend, "loop": loop, "temperature": 0.1}
         outcome = "refit"
         while outcome == "refit":
             user = message_for(failure, context, shown, budget, refused)

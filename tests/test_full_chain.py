@@ -22,8 +22,6 @@ import re
 import subprocess
 from pathlib import Path
 
-import pytest
-
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOWS = ROOT / ".github" / "workflows"
 REPO = "o/r"
@@ -49,7 +47,6 @@ plan_tool = load("autofix-plan")
 ledger_tool = load("maintenance-ledger")
 tc = load("test-categories")
 providers = load("ai-providers")
-reserve = load("autofix-reserve")
 lists_tool = load("filter-lists")
 
 
@@ -505,10 +502,6 @@ def test_a_builder_is_re_anchored_and_merges(tmp_path):
     reasons = guard.check(repo, _patch(repo, refused["the code changed"]), builder="ubo-scriptlets")
     assert reasons and guard.safety_refusal(reasons)
     assert guard.check(repo, _patch(repo, moved), builder="") != []      # protected for every other run
-    # the reserves cannot even write another file in that run
-    with pytest.raises(ValueError, match="only tools/build-ubo-scriptlets.mjs"):
-        reserve.apply_edits(repo, [{"file": "ike/window.py", "find": "a", "replace": "b"}], {"ike/window.py": ""},
-                            builder="ubo-scriptlets")
     # the verified merge: the re-anchoring (the automatic fix) and the update the builder now accepts
     ref = "automation/builder/ubo-scriptlets"
     commits = [commit(AUTOFIX.replace('"Tests"', '"Builder ubo-scriptlets"'), [UBO_BUILDER]),
@@ -623,9 +616,6 @@ def test_more_attempts_rotate_the_free_providers_and_stop_at_the_cap():
     assert [providers.first_provider(n) for n in range(1, len(names) + 2)] == list(names) + [names[0]]
     assert providers.FIX_ATTEMPTS >= 3 and plan_tool.ISOLATED_ATTEMPTS == providers.FIX_ATTEMPTS
     assert plan_tool.MAX_ATTEMPTS == providers.FIX_ATTEMPTS_MAIN
-    chain = [("Groq", "u", "k", "m1", 1, 1), ("Z.AI", "u", "k", "m2", 1, 1), ("OpenRouter", "u", "k", "m3", 1, 1)]
-    assert [c[0] for c in reserve.rotated(chain, "Z.AI")] == ["Z.AI", "OpenRouter", "Groq"]
-    assert reserve.rotated(chain, "Nobody") == chain and reserve.rotated(chain, "") == chain
     run = {"name": "Tests", "head_branch": "automation/update/darkreader", "conclusion": "failure",
            "head_sha": "b" * 40, "head_repository": {"full_name": REPO}, "_repo": REPO, "_tip": "b" * 40,
            "_main_tip": "m" * 40, "_attempts": providers.FIX_ATTEMPTS, "_engine_update": False}

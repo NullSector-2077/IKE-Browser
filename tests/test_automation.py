@@ -840,13 +840,13 @@ def test_a_refused_reserve_fix_goes_to_the_next_model_with_the_reason(repo, tmp_
     prompt = tmp_path / "prompt.md"
     prompt.write_text("RULES")
     status = tmp_path / "status.json"
-    checker = str(ROOT / "tools/check-autofix-patch.py")
+    checker = str(ROOT / "tools/automat-rules.py")
     args = ["--workdir", str(repo), "--prompt", str(prompt), "--status", str(status),
             "--checker", checker, "--related", str(repo / ".autofix/related.txt")]
     env = {"GROQ_API_KEY": "k", "AUTOFIX_GROQ_MODELS": "g1, g2"}
     # too big for the checks: undone, the next model is told why and fixes it small
     huge = json.dumps({"summary": "x", "edits": [{"file": "ike/window.py", "find": "    return 10\n",
-                                                 "replace": "    return 11\n" + "# pad\n" * 200}]})
+                                                 "replace": "    return 11\n" + "# pad\n" * 400}]})
     good = json.dumps({"summary": "ok", "edits": [{"file": "ike/window.py", "find": "    return 10\n",
                                                   "replace": "    return 11\n"}]})
     seen, asked = [], []
@@ -860,13 +860,19 @@ def test_a_refused_reserve_fix_goes_to_the_next_model_with_the_reason(repo, tmp_
     assert "too many changed lines" in asked[1] and "too many changed lines" not in asked[0]
     assert (repo / "ike/window.py").read_text() == "def width():\n    return 11\n"
     git(repo, "checkout", "-q", "--", ".")
-    # a weakened test is a safety refusal: undone, and no other model is asked
+    # a test is never changed (the tests are the judge): nothing written, the model is told why
     skip = json.dumps({"summary": "x", "edits": [{"file": "tests/test_window.py", "find": "def test_width():\n",
                                                  "replace": "@pytest.mark.skip\ndef test_width():\n"}]})
-    seen = []
-    reserve.main(args, env=env, opener=_opener([skip, good], seen))
+    seen, last = [], []
+    opener = _opener([skip, good], seen)
+
+    def told(req, timeout=0):
+        last.append(json.loads(req.data)["messages"][-1]["content"])
+        return opener(req, timeout)
+    reserve.main(args, env=env, opener=told)
     out = json.loads(status.read_text())
-    assert out["result"] == "refused" and len(seen) == 1, out
+    assert out["result"] == "ok" and len(seen) == 2, out
+    assert "the tests are the judge" in last[1] and "the tests are the judge" not in last[0]
     assert "skip" not in (repo / "tests/test_window.py").read_text()
 
 
@@ -1225,29 +1231,25 @@ NEVER_PATHS = ["ike-adblock/Cargo.toml", "ike-adblock/Cargo.lock", "ike-adblock/
 
 
 def test_the_reserves_never_promise_what_the_checker_refuses(repo, tmp_path):
-    """One rule for Antigravity, the reserves, the checker and ChatGPT: what a
-    reserve may edit is always something the checker accepts."""
-    reserve = load("autofix-reserve")
-    for allow in (False, True):
-        for path in WRAPPER_PATHS + NEVER_PATHS + ["ike/window.py", "tests/test_x.py", "tools/x.py", "docs/x.md"]:
-            shown = {path: "x\n"}
-            (repo / path).parent.mkdir(parents=True, exist_ok=True)
-            (repo / path).write_text("x\n")
-            try:
-                reserve.apply_edits(repo, [{"file": path, "find": "x\n", "replace": "y\n"}], shown, allow)
-                applied = True
-            except ValueError:
-                applied = False
-            (repo / path).write_text("x\n")
-            checker_ok = guard.allowed_path(path, allow) == ""
-            if applied:
-                assert checker_ok, (path, allow)          # never more than the checker
-            if path in WRAPPER_PATHS:
-                assert applied is allow, (path, allow)    # the wrapper: exactly with an engine update
-            if path in NEVER_PATHS:
-                assert not applied and not checker_ok, (path, allow)
-    assert "not the ad blocker" in reserve.instructions(False)
-    assert "ike-adblock/src/" in reserve.instructions(True) and "Cargo.lock" in reserve.instructions(True)
+    """One rule for the reserves and the checker (tools/automat-rules.py): what a reserve may edit is exactly
+    what the checker accepts."""
+    reserve, rules = load("autofix-reserve"), load("automat-rules")
+    for path in WRAPPER_PATHS + NEVER_PATHS + ["ike/window.py", "tests/test_x.py", "tools/x.py", "docs/x.md"]:
+        shown = {path: "x\n"}
+        (repo / path).parent.mkdir(parents=True, exist_ok=True)
+        (repo / path).write_text("x\n")
+        try:
+            reserve.apply_edits(repo, [{"file": path, "find": "x\n", "replace": "y\n"}], shown)
+            applied = True
+        except ValueError:
+            applied = False
+        (repo / path).write_text("x\n")
+        checker_ok = rules.allowed_path(path) == ""
+        assert applied is checker_ok, path                # never more than the checker, never less
+        if path in WRAPPER_PATHS:
+            assert applied, path                          # I.K.E.'s own wrapper of the engine
+        if path in NEVER_PATHS:
+            assert not applied, path
 
 
 def test_the_instructions_and_chatgpt_are_told_the_same():
