@@ -775,42 +775,6 @@
     "files": [
      "ike/window.py"
     ],
-    "model": "gemini-4-hydrogen",
-    "outcome": "tests-failed",
-    "ph": "1ad8f667836efcb2",
-    "provider": "Antigravity",
-    "sig": "202d450b7b15f665",
-    "summary": "I test fallivano con AttributeError nella finestra Informazioni su I.K.E. perch\u00e9 nell'ambiente di test il modulo platform non esponeva python_version. Ho aggiunto un controllo try/except AttributeError in ike/window.py per usare '?' come valore di ripiego quando python_version no"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-02",
-    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - ike/window.py: the change adds the name sys (nothing new may reach the network, the system, files or other code)",
-    "files": [],
-    "model": "openai/gpt-oss-20b",
-    "outcome": "no-fix",
-    "provider": "Groq",
-    "sig": "202d450b7b15f665",
-    "summary": ""
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-02",
-    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 0 times in ike/window.py (must be exactly once, copied without the line numbers); it began with 'import platform'",
-    "files": [],
-    "model": "glm-4.5-flash",
-    "outcome": "no-fix",
-    "provider": "Z.AI",
-    "sig": "202d450b7b15f665",
-    "summary": ""
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-02",
-    "detail": "tests-new: FAILED tests/test_text_fit.py: :test_every_text_fits_in_every_language[3] - AssertionError: the browser ended without results (exit -11); FAILED tests/test_text_fit.py: :test_every_text_fits_in_every_language[3] - AssertionError: the browser ended without results (exit -11)",
-    "files": [
-     "ike/window.py"
-    ],
     "model": "qwen/qwen3.8-27b",
     "outcome": "tests-failed",
     "ph": "007f369493a2db87",
@@ -828,6 +792,59 @@
     "provider": "Z.AI",
     "sig": "202d450b7b15f665",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "tests-new: FAILED tests/test_text_fit.py: :test_every_text_fits_in_every_language[3] - AssertionError: the browser ended without results (exit -11); FAILED tests/test_text_fit.py: :test_every_text_fits_in_every_language[3] - AssertionError: the browser ended without results (exit -11)",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "tests-failed",
+    "ph": "06b5a829acc95573",
+    "provider": "Antigravity",
+    "sig": "202d450b7b15f665",
+    "summary": "Evitato l'errore AttributeError quando il modulo platform nell'ambiente di test non espone python_version, aggiungendo un blocco try-except con un valore di ripiego. _(Una riserva (Antigravity / gemini-3.5-flash-lite) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "tests-new: AttributeError: module 'colorsys' has no attribute 'hls_to_rgb'. Did you mean: 'hsv_to_rgb'?; FAILED tests/test_text_fit.py: :test_every_text_fits_in_every_language[3] - AssertionError: the browser ended without results (exit -11)",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "tests-failed",
+    "ph": "d6203beacf12cefa",
+    "provider": "Groq",
+    "sig": "202d450b7b15f665",
+    "summary": "I test fallivano perch\u00e9 il modulo platform, nell'ambiente di test, non esponeva python_version. Ho corretto ike/window.py per usare un valore di ripiego quando l'attributo non c'\u00e8. _(Una riserva (Groq / qwen/qwen3.8-27b) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - ike/window.py: the change adds import sys (nothing new may reach the network, the system, files or other code) - ike/window.py: the change adds the name sys (nothing new may reach t",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "202d450b7b15f665",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "tests-new: FAILED tests/test_text_fit.py: :test_every_text_fits_in_every_language[3] - AssertionError: the browser ended without results (exit -11); FAILED tests/test_text_fit.py: :test_every_text_fits_in_every_language[3] - AssertionError: the browser ended without results (exit -11)",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "tests-failed",
+    "ph": "63188fd572b91880",
+    "provider": "OpenRouter",
+    "sig": "202d450b7b15f665",
+    "summary": "I test falliscono perch\u00e9 nell'ambiente di test (Python 3.14 con shim ike_automat_drill_shim) il modulo platform non espone python_version(). Il metodo _versions() in ike/window.py chiama platform.python_version() direttamente, causando AttributeError. Ho aggiunto un blocco try/ex"
    }
   ],
   "automation/update/drill-python@4395652b8e9f266a": [
@@ -2257,9 +2274,9 @@
    "since": "2026-12-02"
   },
   "automation/update/drill-python": {
-   "at": "2026-12-02T23:58:55Z",
-   "date": "2026-12-02",
-   "n": 2,
+   "at": "2026-12-03T00:23:45Z",
+   "date": "2026-12-03",
+   "n": 6,
    "sig": "202d450b7b15f665",
    "since": "2026-12-02"
   },

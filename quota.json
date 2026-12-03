@@ -1,128 +1,5 @@
 {
  "days": {
-  "2026-11-25": {
-   "answered": 10,
-   "answered_for": {
-    "automation/update/darkreader": 1,
-    "automation/update/lists-2026-11-22": 4
-   },
-   "no_provider": 3,
-   "providers": {
-    "Antigravity": {
-     "by": {
-      "automation/update/darkreader": {
-       "requests": 40,
-       "tokens": 0
-      }
-     },
-     "classes": {
-      "2": {
-       "requests": 40,
-       "tokens": 0
-      }
-     },
-     "observed": {},
-     "requests": 40,
-     "spent": "",
-     "tokens": 0
-    },
-    "Groq": {
-     "by": {
-      "automation/update/darkreader": {
-       "requests": 2,
-       "tokens": 10625
-      },
-      "automation/update/lists-2026-11-22": {
-       "requests": 16,
-       "tokens": 96050
-      }
-     },
-     "classes": {
-      "2": {
-       "requests": 18,
-       "tokens": 106675
-      }
-     },
-     "observed": {
-      "requests": {
-       "at": 1795634626,
-       "limit": 1000,
-       "mark": 18,
-       "remaining": 998,
-       "reset": 173,
-       "window": "day"
-      },
-      "tokens": {
-       "at": 1795634626,
-       "limit": 8000,
-       "mark": 106675,
-       "remaining": 2992,
-       "reset": 38,
-       "window": "minute"
-      }
-     },
-     "requests": 18,
-     "spent": "",
-     "tokens": 106675
-    },
-    "OpenRouter": {
-     "account": "free",
-     "by": {
-      "automation/autofix-main": {
-       "requests": 4,
-       "tokens": 173782
-      },
-      "automation/update/darkreader": {
-       "requests": 18,
-       "tokens": 373232
-      },
-      "automation/update/lists-2026-11-22": {
-       "requests": 25,
-       "tokens": 605096
-      }
-     },
-     "classes": {
-      "2": {
-       "requests": 47,
-       "tokens": 1152110
-      }
-     },
-     "observed": {
-      "requests": {
-       "limit": 50,
-       "mark": 47,
-       "window": "day"
-      }
-     },
-     "requests": 47,
-     "spent": "",
-     "tokens": 1152110
-    },
-    "Z.AI": {
-     "by": {
-      "automation/autofix-main": {
-       "requests": 1,
-       "tokens": 27200
-      }
-     },
-     "classes": {
-      "2": {
-       "requests": 1,
-       "tokens": 27200
-      }
-     },
-     "observed": {},
-     "requests": 1,
-     "spent": "429: the quota of the day (it says so)",
-     "tokens": 27200
-    }
-   },
-   "runs": 13,
-   "unasked": {
-    "automation/update/drill-qt": 1,
-    "automation/update/lists-2026-11-22": 1
-   }
-  },
   "2026-11-26": {
    "answered": 2,
    "answered_for": {
@@ -858,14 +735,14 @@
        "tokens": 134836
       },
       "automation/update/drill-python": {
-       "requests": 48,
-       "tokens": 3642633
+       "requests": 52,
+       "tokens": 3969687
       }
      },
      "classes": {
       "4": {
-       "requests": 137,
-       "tokens": 7251805
+       "requests": 141,
+       "tokens": 7578859
       }
      },
      "observed": {
@@ -873,13 +750,13 @@
        "at": 1796232744,
        "learned": true,
        "limit": 80,
-       "mark": 137,
+       "mark": 141,
        "window": "day"
       }
      },
-     "requests": 137,
+     "requests": 141,
      "spent": "",
-     "tokens": 7251805
+     "tokens": 7578859
     },
     "Groq": {
      "by": {
@@ -1086,6 +963,90 @@
     "automation/bench/real-trusted-types-filter": 1,
     "automation/update/drill-python": 11
    }
+  },
+  "2026-12-03": {
+   "answered": 1,
+   "answered_for": {
+    "automation/update/drill-python": 1
+   },
+   "no_provider": 0,
+   "providers": {
+    "Groq": {
+     "by": {
+      "automation/update/drill-python": {
+       "requests": 2,
+       "tokens": 9221
+      }
+     },
+     "classes": {
+      "4": {
+       "requests": 2,
+       "tokens": 9221
+      }
+     },
+     "observed": {
+      "requests": {
+       "at": 1796256382,
+       "limit": 1000,
+       "mark": 2,
+       "model": "qwen/qwen3.8-27b",
+       "remaining": 999,
+       "reset": 87,
+       "window": "day"
+      },
+      "tokens": {
+       "at": 1796256382,
+       "limit": 8000,
+       "mark": 9221,
+       "model": "qwen/qwen3.8-27b",
+       "remaining": 3299,
+       "reset": 36,
+       "window": "minute"
+      }
+     },
+     "requests": 2,
+     "spent": "",
+     "tokens": 9221
+    },
+    "OpenRouter": {
+     "account": "free",
+     "by": {
+      "automation/update/drill-python": {
+       "requests": 1,
+       "tokens": 13100
+      }
+     },
+     "classes": {
+      "4": {
+       "requests": 1,
+       "tokens": 13100
+      }
+     },
+     "observed": {},
+     "requests": 1,
+     "spent": "",
+     "tokens": 13100
+    },
+    "Z.AI": {
+     "by": {
+      "automation/update/drill-python": {
+       "requests": 4,
+       "tokens": 69724
+      }
+     },
+     "classes": {
+      "4": {
+       "requests": 4,
+       "tokens": 69724
+      }
+     },
+     "observed": {},
+     "requests": 4,
+     "spent": "",
+     "tokens": 69724
+    }
+   },
+   "runs": 1
   }
  },
  "schema": 1
