@@ -27,8 +27,8 @@
 #   help     (no AI)   the owner's notice "DEVI AIUTARCI CON CHATGPT" after
 #                      failures in a row on one error (tools/automat-help.py)
 #
-# The adoption of ChatGPT's fixes into the chain (adopt, guard, try, publish, remember, adopt-refused; the
-# switch AUTOMAT_CHATGPT_AUTOMERGE) was removed on 2026-12-03 by the owner's decision: AUTOMAT finds the
+# The adoption of ChatGPT's fixes into the chain (adopt, guard, try, publish, remember, adopt-refused, and
+# the owner's switch for it) was removed on 2026-12-03 by the owner's decision: AUTOMAT finds the
 # updates, tests them, isolates the errors and the AIs repair them. A ChatGPT pull request is a person's
 # pull request: its guard says whether it keeps AUTOMAT's rules, and it waits for the owner.
 #
@@ -537,10 +537,8 @@ jobs:
           WORKFLOW: ${{ needs.plan.outputs.workflow }}
           BRANCH: ${{ needs.plan.outputs.branch }}
           CHECKOUT: ${{ needs.plan.outputs.checkout }}
-          # the owner's settings (repository variables): after how many failures in a row, and whether a
-          # verified ChatGPT fix is adopted by itself (the notice says which of the two applies)
+          # the owner's setting (a repository variable): after how many failures in a row
           AUTOMAT_CHATGPT_AFTER: ${{ vars.AUTOMAT_CHATGPT_AFTER }}
-          AUTOMAT_CHATGPT_AUTOMERGE: ${{ vars.AUTOMAT_CHATGPT_AUTOMERGE }}
         run: |
           case "$COMPONENT" in automation/*) ;; *) echo "not a branch of the automation"; exit 0 ;; esac
           # the data branch as the job remember just left it (read without a token: the repository is public)
