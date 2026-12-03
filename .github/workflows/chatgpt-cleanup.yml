@@ -3,12 +3,14 @@
 # owner never has to clean them by hand. Merged branches are deleted by the
 # repository's own setting ("Automatically delete head branches").
 #
-# It runs from main (pull_request_target) and never checks out or runs anything
-# of the pull request: it only deletes the branch, by name, in this repository.
+# It never checks out or runs anything of the pull request: it only deletes the
+# branch, by name, in this repository. It runs as pull_request (2026-12-03):
+# GitHub blocks pull_request_target on public repositories by default, and every
+# run failed at startup; a branch of this repository is all it ever deletes.
 name: ChatGPT branch cleanup
 
 on:
-  pull_request_target:
+  pull_request:
     types: [closed]
 
 permissions: {}
