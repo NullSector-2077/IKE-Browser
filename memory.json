@@ -1308,42 +1308,6 @@
    {
     "attempt": 0,
     "date": "2026-12-03",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Z.AI / glm-4.5-flash) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
-    "files": [],
-    "model": "glm-4.5-flash",
-    "outcome": "no-fix",
-    "provider": "Z.AI",
-    "sig": "22f67dd611e2c3ff",
-    "summary": "Il test fallisce perch\u00e9 per un blob inesistente, il browser genera un evento di errore di tipo 'ErrorEvent' con un messaggio dettagliato, mentre il test si aspetta un evento semplice 'Event:-'. Non \u00e8 possibile modificare il codice per cambiare il tipo di evento generato dal brows"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "",
-    "files": [
-     "ike/resources/fingerprint.js"
-    ],
-    "model": "gemini-3.5-flash-lite",
-    "outcome": "tests-failed",
-    "ph": "b80e33af96af5a29",
-    "provider": "Antigravity",
-    "sig": "22f67dd611e2c3ff",
-    "summary": "Corretta la gestione dei worker con indirizzo blob inesistente ('morti'): ora, se la richiesta XHR restituisce uno stato di errore come 404, il worker non utilizza il loader via prelude ma viene avviato con l'URL originale, generando correttamente l'evento di errore semplice atte"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "no-patch: no usable fix: the answer could not be applied: tests/test_worker_addresses.py may not be changed: a test (the tests are the judge: never changed by an AI); fix I.K.E.'s own code instead",
-    "files": [],
-    "model": "glm-4.5-flash",
-    "outcome": "no-fix",
-    "provider": "Z.AI",
-    "sig": "22f67dd611e2c3ff",
-    "summary": ""
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
     "detail": "no-patch: no usable fix (error): the answer could not be applied: Invalid control character at: line 4 column 56 (char 409)",
     "files": [],
     "model": "gemini-3.5-flash-lite",
@@ -1373,6 +1337,45 @@
     "provider": "Antigravity",
     "sig": "22f67dd611e2c3ff",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "tests-new: FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[strict] - AssertionError: ('strict', 'nocsp', {'page': 'pic:eb32a33d', 'space': 'pic:eb32a33d', 'upper': 'pic:eb32a33d', 'dataSpace': 'pic:65d2921b', ...}); FAILED tests/test_worker_addre",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "gemini-4-hydrogen",
+    "outcome": "tests-failed",
+    "ph": "eb1583c7938712e1",
+    "provider": "Antigravity",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test test_inline_workers_keep_the_protection_whatever_their_address falliva perch\u00e9 per un worker con indirizzo blob inesistente la protezione usa blobLoader (che esegue importScripts) ma non applicava sameErrors per convertire l'ErrorEvent di rete in un semplice Event di error"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "tests-new: FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[maximum] - TypeError: string indices must be integers, not 'str'; FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[balanced] - TypeErr",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "tests-failed",
+    "ph": "244fdb3f4ef953f4",
+    "provider": "Groq",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test falliva perch\u00e9, per un indirizzo blob inesistente, il browser generava un errore di rete dettagliato (ErrorEvent) invece del semplice evento di errore atteso (Event:-). Il problema era che il codice cercava di caricare il contenuto del blob (che non esiste) prima di avvia"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Z.AI / glm-4.5-flash) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test fallisce perch\u00e9 per un blob inesistente, il browser genera un evento di errore dettagliato 'ErrorEvent', mentre il test si aspetta un evento semplice 'Event:-'. Non \u00e8 possibile modificare il codice per cambiare il tipo di evento generato dal browser. _(La riserva (Z.AI / "
    }
   ],
   "automation/update/crates@12c104ff9231a16b": [
@@ -3300,9 +3303,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-worker-addresses": {
-   "at": "2026-12-03T14:46:37Z",
+   "at": "2026-12-03T22:38:52Z",
    "date": "2026-12-03",
-   "n": 27,
+   "n": 30,
    "sig": "22f67dd611e2c3ff",
    "since": "2026-12-02"
   },
