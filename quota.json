@@ -731,8 +731,8 @@
        "tokens": 184700
       },
       "automation/bench/real-inline-workers": {
-       "requests": 6,
-       "tokens": 546780
+       "requests": 11,
+       "tokens": 999930
       },
       "automation/bench/real-referrer-cap": {
        "requests": 9,
@@ -757,8 +757,8 @@
      },
      "classes": {
       "4": {
-       "requests": 215,
-       "tokens": 11543795
+       "requests": 220,
+       "tokens": 11996945
       }
      },
      "observed": {
@@ -766,13 +766,13 @@
        "at": 1796232744,
        "learned": true,
        "limit": 80,
-       "mark": 215,
+       "mark": 220,
        "window": "day"
       }
      },
-     "requests": 215,
+     "requests": 220,
      "spent": "",
-     "tokens": 11543795
+     "tokens": 11996945
     },
     "Groq": {
      "by": {
@@ -981,13 +981,13 @@
    }
   },
   "2026-12-03": {
-   "answered": 17,
+   "answered": 18,
    "answered_for": {
     "automation/bench/qt-b4": 1,
     "automation/bench/qt-b5": 1,
     "automation/bench/qt-b6": 1,
     "automation/bench/real-bookmarks-bar": 1,
-    "automation/bench/real-inline-workers": 1,
+    "automation/bench/real-inline-workers": 2,
     "automation/bench/real-trusted-types-filter": 1,
     "automation/bench/real-trusted-types-workers": 1,
     "automation/bench/real-worker-addresses": 1,
@@ -1014,8 +1014,8 @@
        "tokens": 24148
       },
       "automation/bench/real-inline-workers": {
-       "requests": 4,
-       "tokens": 22521
+       "requests": 9,
+       "tokens": 49529
       },
       "automation/bench/real-trusted-types-filter": {
        "requests": 5,
@@ -1036,15 +1036,15 @@
      },
      "classes": {
       "4": {
-       "requests": 56,
-       "tokens": 245766
+       "requests": 61,
+       "tokens": 272774
       }
      },
      "observed": {
       "requests": {
        "at": 1796256382,
        "limit": 1000,
-       "mark": 56,
+       "mark": 61,
        "model": "qwen/qwen3.8-27b",
        "remaining": 999,
        "reset": 87,
@@ -1053,16 +1053,16 @@
       "tokens": {
        "at": 1796256382,
        "limit": 8000,
-       "mark": 245766,
+       "mark": 272774,
        "model": "qwen/qwen3.8-27b",
        "remaining": 3299,
        "reset": 36,
        "window": "minute"
       }
      },
-     "requests": 56,
+     "requests": 61,
      "spent": "",
-     "tokens": 245766
+     "tokens": 272774
     },
     "OpenRouter": {
      "account": "free",
@@ -1084,8 +1084,8 @@
        "tokens": 114475
       },
       "automation/bench/real-inline-workers": {
-       "requests": 11,
-       "tokens": 254436
+       "requests": 12,
+       "tokens": 271673
       },
       "automation/bench/real-trusted-types-filter": {
        "requests": 7,
@@ -1106,26 +1106,26 @@
      },
      "classes": {
       "4": {
-       "requests": 70,
-       "tokens": 1206554
+       "requests": 71,
+       "tokens": 1223791
       }
      },
      "observed": {
       "requests": {
-       "at": 1796282345,
+       "at": 1796282495,
        "limit": 50,
-       "mark": 70,
+       "mark": 71,
        "model": "particle-ai/particle-1:free",
        "remaining": 0,
-       "reset": 60054,
+       "reset": 59904,
        "window": "minute"
       }
      },
-     "requests": 70,
+     "requests": 71,
      "spent": "",
      "spent_low": "429: the quota of the day (it says so)",
-     "spent_low_at": 1796282345,
-     "tokens": 1206554
+     "spent_low_at": 1796282495,
+     "tokens": 1223791
     },
     "Z.AI": {
      "by": {
@@ -1146,8 +1146,8 @@
        "tokens": 151898
       },
       "automation/bench/real-inline-workers": {
-       "requests": 5,
-       "tokens": 53169
+       "requests": 12,
+       "tokens": 154451
       },
       "automation/bench/real-trusted-types-filter": {
        "requests": 6,
@@ -1168,17 +1168,17 @@
      },
      "classes": {
       "4": {
-       "requests": 79,
-       "tokens": 1081164
+       "requests": 86,
+       "tokens": 1182446
       }
      },
      "observed": {},
-     "requests": 79,
+     "requests": 86,
      "spent": "",
-     "tokens": 1081164
+     "tokens": 1182446
     }
    },
-   "runs": 17
+   "runs": 18
   }
  },
  "schema": 1
