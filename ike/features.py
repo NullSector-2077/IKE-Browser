@@ -1386,6 +1386,13 @@ class WindowFeatures:
         chosen = chosen or self.app.config.get("translate_target")
         return chosen if isinstance(chosen, str) and chosen else i18n.current()
 
+    def translate_tier(self):
+        """The models the local engine prefers: the panel's choice in a private window, else Settings'."""
+        from .translatehw import chosen_tier
+
+        chosen = getattr(self, "_private_translate_tier", "") if self.private else ""
+        return chosen if chosen in ("fast", "quality") else chosen_tier(self.app.config)
+
     def show_original(self):
         """Restore the original text and pause automatic translation for this site in the tab."""
         view = self.current_view()
@@ -1402,12 +1409,12 @@ class WindowFeatures:
         # The local engine starts after language detection at loadFinished.
 
     def _local_translation_route(self, source, target):
-        from .translatehw import chosen_tier, load_catalog
+        from .translatehw import load_catalog
         from .translatepanel import has_local_translation, local_translation_route
 
         try:
             catalog = load_catalog()
-            route = local_translation_route(source, target, catalog, chosen_tier(self.app.config))
+            route = local_translation_route(source, target, catalog, self.translate_tier())
             if not has_local_translation(route, catalog):
                 # "Quality" chosen, its model not downloaded yet: the fast models already here
                 # translate meanwhile (the Translate panel offers the download)
