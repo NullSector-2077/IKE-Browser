@@ -1019,39 +1019,6 @@
    {
     "attempt": 0,
     "date": "2026-12-03",
-    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 0 times in ike/resources/fingerprint.js (must be exactly once, copied without the line numbers); it began with ' // a worker the site started from a file of its own (1.1.25): it r",
-    "files": [],
-    "model": "openrouter/free",
-    "outcome": "no-fix",
-    "provider": "OpenRouter",
-    "sig": "41f6ffda219da021",
-    "summary": ""
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - ike/resources/fingerprint.js: the change adds a host name (rawurl.trim) - ike/resources/fingerprint.js: the change adds a host name (uraw.trim)",
-    "files": [],
-    "model": "gemini-3.5-flash-lite",
-    "outcome": "no-fix",
-    "provider": "Antigravity",
-    "sig": "41f6ffda219da021",
-    "summary": ""
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 0 times in ike/blocker.py (must be exactly once, copied without the line numbers); it began with 'self.protections[worker_url] = self.protections[page_url]'",
-    "files": [],
-    "model": "qwen/qwen3.8-27b",
-    "outcome": "no-fix",
-    "provider": "Groq",
-    "sig": "41f6ffda219da021",
-    "summary": "Il test fallisce perch\u00e9 i worker inline con spazi o maiuscole nell'indirizzo non ereditano la protezione della pagina: il codice che normalizza gli indirizzi dei worker non gestisce correttamente questi casi. Non ho accesso ai file sorgente di I.K.E. (ike/resources/fingerprint.js"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
     "detail": "no-patch: no usable fix: the answer could not be applied: the text to replace appears 0 times in ike/resources/fingerprint.js (must be exactly once, copied without the line numbers); it began with ' // a worker the site started from a file of its own (1.1.25): it r",
     "files": [],
     "model": "glm-4.5-flash",
@@ -1084,6 +1051,45 @@
     "provider": "Groq",
     "sig": "41f6ffda219da021",
     "summary": "Il test fallisce perch\u00e9 i worker inline con spazi o maiuscole nell'indirizzo non ereditano la protezione della pagina: il codice che normalizza gli indirizzi dei worker non gestisce correttamente questi casi. Non ho accesso ai file sorgente di I.K.E. (ike/resources/fingerprint.js"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "merged into main",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "gemini-4-hydrogen",
+    "outcome": "merged",
+    "ph": "086d4fc62689a005",
+    "provider": "Antigravity",
+    "sig": "41f6ffda219da021",
+    "summary": "I worker inline con spazi iniziali o schemi in maiuscolo (' blob:...', 'BLOB:...', ' data:...') e i blob creati da un iframe con CSP connect-src 'none' venivano avviati senza protezione. Ho aggiunto la rimozione degli spazi e il controllo case-insensitive dello schema sia nella p"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 0 times in ike/resources/fingerprint.js (must be exactly once, copied without the line numbers); it began with 'function normalizeURL(url){'",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "41f6ffda219da021",
+    "summary": "Il test falliva perch\u00e9 i worker inline con spazi o maiuscole nell'indirizzo non ereditavano la protezione della pagina. Non ho potuto correggere il codice: i file sorgente (ike/resources/fingerprint.js) non erano disponibili nel contesto fornito e i tentativi precedenti hanno gi\u00e0"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "tests-new: FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[maximum] - AssertionError: ('maximum', 'nocsp', 'space', {'page': 'pic:69c9a242', 'space': 'pic:1ce6b6a8', 'upper': 'pic:1ce6b6a8', 'dataSpace': 'pic:1ce6b6a8', ...}); FAILED tests/test_w",
+    "files": [
+     "ike/blocker.py"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "tests-failed",
+    "ph": "27c1a2d20197ebb9",
+    "provider": "Z.AI",
+    "sig": "41f6ffda219da021",
+    "summary": "Il test fallisce perch\u00e9 i worker inline con indirizzi che hanno spazi o maiuscole (' blob:...', 'BLOB:...') non ereditano la protezione della pagina. Il codice che normalizza gli indirizzi dei worker non gestisce correttamente questi casi. _(Una riserva (Z.AI / glm-4.7-flash) ha "
    }
   ],
   "automation/bench/real-referrer-cap@5552fb1c7a610a2b": [
@@ -3131,11 +3137,11 @@
    "since": "2026-12-02"
   },
   "automation/bench/real-inline-workers": {
-   "at": "2026-12-03T10:37:51Z",
+   "at": "2026-12-03T10:53:23Z",
    "date": "2026-12-03",
-   "n": 8,
+   "n": 2,
    "sig": "41f6ffda219da021",
-   "since": "2026-12-02"
+   "since": "2026-12-03"
   },
   "automation/bench/real-referrer-cap": {
    "at": "2026-12-03T08:40:44Z",
