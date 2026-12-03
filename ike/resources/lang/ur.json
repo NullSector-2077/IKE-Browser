@@ -1771,6 +1771,8 @@
 "This processor cannot run the translation engine": "یہ پروسیسر ترجمے کا انجن نہیں چلا سکتا",
 "This translation needs the %s → %s model · %s": "اس ترجمے کے لیے %s → %s ماڈل درکار ہے · %s",
 "Tier": "درجہ",
-"Translate into %s": "%s میں ترجمہ کریں"
+"Translate into %s": "%s میں ترجمہ کریں",
+"Translation models": "ترجمے کے ماڈل",
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "معیار: بڑے ماڈل جو بہتر مگر سست ترجمہ کرتے ہیں، جہاں کسی زبان کے لیے ایسا ماڈل موجود ہو؛ باقی تیز ماڈل استعمال کرتی ہیں۔"
 }
 }

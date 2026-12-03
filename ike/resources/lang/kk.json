@@ -1771,6 +1771,8 @@
 "This processor cannot run the translation engine": "Бұл процессор аударма қозғалтқышын іске қоса алмайды",
 "This translation needs the %s → %s model · %s": "Бұл аудармаға %s → %s моделі қажет · %s",
 "Tier": "Деңгей",
-"Translate into %s": "Мына тілге аудару: %s"
+"Translate into %s": "Мына тілге аудару: %s",
+"Translation models": "Аударма модельдері",
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Сапалы: жақсырақ, бірақ баяуырақ аударатын үлкенірек модельдер, тілде ондай болса; қалғандары жылдам модельді пайдаланады."
 }
 }

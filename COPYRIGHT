@@ -50,6 +50,8 @@ next to this one:
   NOTICE.sentencepiece     SentencePiece (Apache-2.0), shipped with that engine
   NOTICE.opus-mt           the OPUS-MT translation models (Apache-2.0),
                            downloaded only when the user asks
+  LICENSE.cc-by-4.0        Creative Commons Attribution 4.0, the licence of
+                           the OPUS-MT "tc-big" models of the "Quality" choice
 
 Filter lists are not shipped: the browser downloads them at run time from their
 maintainers, and they are covered by their own licences.

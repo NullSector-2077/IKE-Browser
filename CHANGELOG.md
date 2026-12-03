@@ -1,5 +1,53 @@
 # Changelog
 
+## 1.1.42
+
+### The I.K.E. Translation Engine: fast or quality models
+
+- **Translation models: Fast or Quality**, in the Translate panel of the
+  toolbar button and in Settings (Language, Translation): one choice, the
+  same in both; a private window keeps its own, never saved.
+  "Fast" is the default and changes nothing. "Quality" uses larger OPUS-MT
+  models that translate better but more slowly, for the 17 pairs that have
+  one:
+  - English to Italian, French, Spanish, Greek and Turkish, and French and
+    Turkish to English: the large "tc-big" models (about 230 MB each,
+    CC BY 4.0);
+  - Arabic, German, Spanish, Italian, Dutch, Russian and Chinese to English,
+    and English to German, Dutch and Russian: the "base" models (about 79 MB
+    each).
+- On 200 sentences of FLORES-200 the quality models score about 1 to 5
+  COMET points above the fast ones. They handle website menus and buttons
+  better, and they keep names with accented letters (Erdoğan, Fernández) and
+  symbols such as "$" intact.
+- Each quality model is downloaded only when a translation needs it. Until
+  it is downloaded, the fast model already on the computer translates. A
+  language without a quality model keeps its fast one.
+- Catalan, both ways, and Greek to English keep only their fast model: the
+  quality candidates translated worse. Quality models for more languages can
+  be added later without any other change.
+
+### Signing
+
+- `tools/publish.py` leaves nothing on the owner's computer once it ends:
+  makepkg's folders, the packages (they are on the release), the signed files,
+  the translation engine's files and the Rust crates of the build (no longer
+  in `~/.cargo`), of this version and of earlier ones.
+
+### Startpage with the Dark Engine
+
+- **Startpage with the Dark Engine on a dark desktop** (the owner: "con il Dark
+  Engine attivo non carica Startpage"): Startpage follows the system's dark
+  theme by itself, and the Dark Engine darkening it again left its results
+  page blank about one time in two. I.K.E. now tells the Dark Engine that
+  Startpage is dark by itself on a dark desktop (its own hint, kept with every
+  Dark Reader list, `ike/darkfixes.py`): 20 loads of 20 shown. On a light
+  desktop the Dark Engine darkens it as before.
+- **Startpage's search field too light in light mode** on a dark desktop:
+  Startpage went dark by itself under the theme's white field. The theme's
+  light colours now apply only when the system is light; on a dark system the
+  light theme keeps Startpage's own dark field and text, with KDE's shapes.
+
 ## 1.1.41
 
 ### The I.K.E. Translation Engine: pages translated on your computer

@@ -174,6 +174,32 @@ def test_translation_engine_files_do_not_stay_on_the_owners_computer():
     assert body.index("try:") < body.index("translator = engine_files(") < body.index("finally:")
 
 
+def test_nothing_of_a_signature_stays_on_the_owners_computer(tmp_path):
+    """The owner's request of 2026-12-03: makepkg's folders, every package, the signed files, the notes, the
+    translation engine's files and the build's Rust downloads go, of this version and of earlier ones; what
+    these tools do not make stays."""
+    made = ["src/target/release/libike_adblock.so", "pkg/ike-browser/usr/bin/ike-browser",
+            "ike-browser-1.1.41-1-x86_64.pkg.tar.zst", "ike-browser-1.1.42-1-x86_64.pkg.tar.zst",
+            "dist/release-1.1.41/stable.json", "dist/release-1.1.42/stable.json.sig", "dist/notes-1.1.42.md",
+            "dist/translate-engine-1.1.42/files/en-it-base-1.model.bin", "dist/build-1.1.42/cargo/registry/x"]
+    kept = ["ike/__init__.py", "PKGBUILD", "tools/publish.py"]
+    for name in made + kept:
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text("x")
+    publish.tidy(tmp_path)
+    assert not any((tmp_path / name).exists() for name in made)
+    assert not (tmp_path / "dist").exists()
+    assert all((tmp_path / name).exists() for name in kept)
+    (tmp_path / "dist").mkdir()
+    (tmp_path / "dist" / "mine.txt").write_text("x")             # not the tools': it stays, and its folder
+    publish.tidy(tmp_path)
+    assert (tmp_path / "dist" / "mine.txt").exists()
+    src = (ROOT / "tools" / "publish.py").read_text("utf-8")
+    body = src[src.index("def publish(a):"):]
+    assert body.index("finally:") < body.index("        tidy()")
+    assert '"CARGO_HOME": str(ROOT / "dist" / ("build-" + version) / "cargo")' in body
+
+
 def test_translation_engine_files_come_from_several_runs_each_checked():
     """AUTOMAT builds only what changed (tools/translate-update.py): one release's files may come from the first
     build and from later candidates; a file is taken from a run only when that run's catalog names it with the

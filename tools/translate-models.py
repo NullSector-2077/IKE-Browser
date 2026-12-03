@@ -76,6 +76,18 @@ BASE = {
     # direct routes to Italian, where a pivot through English loses too much (1.1.41)
     "opus-mt-de-it": ("9038fd00f2ee9f1671c14f5be664477f78222c39", {"de-it": None}),
     "opus-mt-es-it": ("fceafc8047ea894bc73639e43638677ce8084ee4", {"es-it": None}),
+    # the quality tier of the pairs that have a fast model, where it translates better (1.1.42, COMET
+    # on FLORES-200; Catalan and Greek to English keep only their fast model, which was better)
+    "opus-mt-ar-en": ("c5b2a50db78d6be98ae207223f8d4f63bc7a0ff1", {"ar-en": None}),
+    "opus-mt-de-en": ("1a922f3b32a8e809e17a47d4b32142d8105924e5", {"de-en": None}),
+    "opus-mt-es-en": ("c96e2c5399ebfae4fc43d9669556b9afa74bb69d", {"es-en": None}),
+    "opus-mt-it-en": ("42556a0848fc726f4d27399f20b19ff6f01afe11", {"it-en": None}),
+    "opus-mt-nl-en": ("48af999f2c59b10c05ca6e008dcedc07677a9b15", {"nl-en": None}),
+    "opus-mt-ru-en": ("fbd6dc73284f95536648512cc21d57f19191961a", {"ru-en": None}),
+    "opus-mt-zh-en": ("cf109095479db38d6df799875e34039d4938aaa6", {"zh-en": None}),
+    "opus-mt-en-de": ("6183067f769a302e3861815543b9f312c71b0ca4", {"en-de": None}),
+    "opus-mt-en-nl": ("8aad73b34ff36c090e7fc8a2eb7e2e7cca235d31", {"en-nl": None}),
+    "opus-mt-en-ru": ("bb09c99d180016eac6819df3dae68edb1690fdee", {"en-ru": None}),
     # into English
     "opus-mt-af-en": ("53646a6a13842af0ca3b055ad92e913c65e9d803", {"af-en": None}),
     "opus-mt-az-en": ("e1cd7fd0daa6b9ce0130d51215c2b7b4a9c1c052", {"az-en": None}),
@@ -154,6 +166,20 @@ BASE = {
     "opus-mt-en-zlw": ("92ffd5aa936924688bd715b26d6bb75393082c03", {"en-pl": ">>pol<<"}),
     "opus-mt-en-ROMANCE": ("f8f3a28e8b6272d0ccc0290b832f699e154ae431", {"en-pt": ">>pt_br<<"}),
 }
+# The larger OPUS-MT "tc-big" models (transformer-big, CC BY 4.0 on their model cards): the quality tier
+# where they translate clearly better than "base" (1.1.42, COMET on FLORES-200; Hugging Face's copies
+# of tc-big Greek, Italian and Arabic to English write nonsense and are not used): repository:
+# (revision, {pair: target token}).
+BIG = {
+    "opus-mt-tc-big-en-it": ("592d2cfb0797867f1dd223e49141de051faa65c7", {"en-it": None}),
+    "opus-mt-tc-big-en-fr": ("6e062862ced6f5622a589ab2aadc2a1d4978db78", {"en-fr": None}),
+    "opus-mt-tc-big-en-es": ("8f4d4924189681076e9c642b2fd85278d793fd4d", {"en-es": None}),
+    "opus-mt-tc-big-en-el": ("bb9aa4d8929451dd2396f399f7aa184c788d565b", {"en-el": None}),
+    "opus-mt-tc-big-en-tr": ("e539fc16a8a1a0ea5950eb339b595bfcce990e90", {"en-tr": None}),
+    "opus-mt-tc-big-fr-en": ("5fa3b3c9fa3bcd65fbf31206c3ec7419c9d9cd7d", {"fr-en": None}),
+    "opus-mt-tc-big-tr-en": ("2261c8fc7b1af59caee87f8ff0ecf3fbccfe8391", {"tr-en": None}),
+}
+BIG_LICENCE = "CC-BY-4.0"
 # The models Hugging Face holds a broken copy of, made from their original Marian archive
 # (Tatoeba-MT, University of Helsinki), checked against its sha256: archive: (sha256, {pair: token}).
 # en->ko: Hugging Face's opus-mt-tc-big-en-ko lost its separate target vocabulary and writes nonsense.
@@ -313,6 +339,12 @@ def units():
                       "tier": "quality", "pairs": pairs, "licence": LICENCE, "attribution": ATTRIBUTION % repo,
                       "revision": "huggingface.co/Helsinki-NLP/%s@%s" % (repo, revision),
                       "convert": (convert_base, repo, revision)})
+    for repo, (revision, pairs) in BIG.items():
+        found.append({"stem": repo.removeprefix("opus-mt-"), "size": "base", "tier": "quality", "pairs": pairs,
+                      "licence": BIG_LICENCE, "licence_file": "LICENSE.cc-by-4.0",
+                      "attribution": ATTRIBUTION % repo,
+                      "revision": "huggingface.co/Helsinki-NLP/%s@%s" % (repo, revision),
+                      "convert": (convert_base, repo, revision)})
     for archive, (sha256, pairs, licence) in MARIAN.items():
         found.append({"stem": next(iter(pairs)), "size": "base", "tier": "quality", "pairs": pairs,
                       "licence": licence, "attribution": "OPUS-MT, Helsinki-NLP (University of Helsinki), "
@@ -342,8 +374,9 @@ def build(unit, out, release, licence):
         work = Path(temporary)
         output = work / "model"
         convert(*source, work, output)
-        if not (output / "LICENSE").exists():
-            (output / "LICENSE").write_text(licence, "utf-8")
+        if not (output / "LICENSE").exists():         # the model's own licence text (Apache-2.0 or CC BY 4.0)
+            text = (ROOT / "licenses" / unit["licence_file"]).read_text("utf-8") if "licence_file" in unit else licence
+            (output / "LICENSE").write_text(text, "utf-8")
         for pair, token in unit["pairs"].items():
             check(output, *pair.split("-"), token)
         files = []
