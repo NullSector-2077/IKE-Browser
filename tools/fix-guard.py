@@ -589,7 +589,12 @@ SAFE_IMPORTS = {"re", "json", "typing", "functools", "itertools", "collections",
                 # computation only, nothing reached (2026-12-02: "import random" was taken for a reach-out and a
                 # working fix was refused; weak randomness is a rule of its own below)
                 "random", "secrets", "colorsys", "statistics", "decimal", "fractions", "copy", "difflib", "numbers",
-                "time", "calendar", "array", "struct"}
+                "time", "calendar", "array", "struct",
+                # sys only for what it tells (SYS_INFO); any other use of it still counts (the name sys)
+                "sys"}
+# what sys only tells, reaching nothing (2026-12-02: sys.version_info was taken for a reach-out)
+SYS_INFO = {"version_info", "version", "hexversion", "platform", "maxsize", "byteorder", "float_info", "int_info",
+            "implementation", "getsizeof", "getdefaultencoding", "getfilesystemencoding"}
 # random's own generator is predictable: only random.SystemRandom (the system's, as secrets) may be added
 STRONG_RANDOM = {"SystemRandom"}
 RISKY_NAMES = {"eval", "exec", "compile", "__import__", "open", "getattr", "setattr", "delattr", "globals",
@@ -691,6 +696,8 @@ def capabilities(source):
         return None
     out = collections.Counter()
     names, attrs = _reaching(tree)
+    told = {id(n.value) for n in ast.walk(tree) if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name)
+            and n.value.id == "sys" and n.attr in SYS_INFO}          # sys.version_info: only told
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for a in node.names:
@@ -699,7 +706,7 @@ def capabilities(source):
         elif isinstance(node, ast.ImportFrom):
             mod = "." * node.level + (node.module or "")
             for a in node.names:
-                if mod not in SAFE_IMPORTS:
+                if mod not in SAFE_IMPORTS or (mod == "sys" and a.name not in SYS_INFO):
                     out["from %s import %s" % (mod, a.name)] += 1
                 elif mod == "random" and a.name not in STRONG_RANDOM:
                     out["weak randomness (from random import %s; only random.SystemRandom or secrets)" % a.name] += 1
@@ -718,7 +725,7 @@ def capabilities(source):
         elif isinstance(node, ast.Attribute) and node.attr in ("environ", "__dict__", "__globals__", "__builtins__",
                                                                "__class__", "__subclasses__", "modules", "argv"):
             out["the attribute .%s" % node.attr] += 1
-        elif isinstance(node, ast.Name) and node.id in RISKY_MODULES:
+        elif isinstance(node, ast.Name) and node.id in RISKY_MODULES and id(node) not in told:
             out["the name %s" % node.id] += 1
         elif isinstance(node, ast.Constant) and isinstance(node.value, (str, bytes)):
             text = node.value.decode("latin-1") if isinstance(node.value, bytes) else node.value
