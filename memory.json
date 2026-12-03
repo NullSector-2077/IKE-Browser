@@ -1308,34 +1308,6 @@
    {
     "attempt": 0,
     "date": "2026-12-03",
-    "detail": "",
-    "files": [
-     "ike/resources/fingerprint.js"
-    ],
-    "model": "gemini-3.5-flash-lite",
-    "outcome": "tests-failed",
-    "ph": "742a68573fdda758",
-    "provider": "Antigravity",
-    "sig": "22f67dd611e2c3ff",
-    "summary": "Ho corretto la gestione degli errori per i worker in fingerprint.js convertendo gli errori di caricamento dei blob inesistenti in eventi semplici, soddisfacendo le aspettative del test. _(Una riserva (Antigravity / gemini-3.5-flash-lite) ha preparato una correzione.)_"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "",
-    "files": [
-     "ike/resources/fingerprint.js"
-    ],
-    "model": "openai/gpt-oss-20b",
-    "outcome": "tests-failed",
-    "ph": "31c57f7c174fb7e7",
-    "provider": "Groq",
-    "sig": "22f67dd611e2c3ff",
-    "summary": "Il test falliva perch\u00e9 i worker con indirizzi blob inesistenti generavano un evento di errore dettagliato (ErrorEvent) invece del semplice evento di errore previsto (Event:-). Ho modificato il file fingerprint.js in modo che, quando viene generato un errore di rete, venga restitu"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
     "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 0 times in ike/resources/fingerprint.js (must be exactly once, copied without the line numbers); it began with \" // a blob address that leads nowhere: the engine's own plain error",
     "files": [],
     "model": "glm-4.5-flash",
@@ -1379,6 +1351,31 @@
     "provider": "Z.AI",
     "sig": "22f67dd611e2c3ff",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "tests-failed",
+    "ph": "4bf1e605dab153d9",
+    "provider": "Antigravity",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "I worker con indirizzi blob inesistenti venivano gestiti con un loader che generava un errore di script anzich\u00e9 l'evento di errore semplice atteso. Ho modificato il codice in modo da non usare il loader se il blob non esiste (es. errore 404), permettendo al motore di generare il "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 0 times in ike/resources/fingerprint.js (must be exactly once, copied without the line numbers); it began with \"w.onerror = function(e){ ok(e.constructor.name + ':' + e.message);",
+    "files": [],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "I test falliscono perch\u00e9 i worker con indirizzi blob inesistenti generano un errore di rete dettagliato (ErrorEvent) invece dell'evento semplice previsto (Event:-). Non \u00e8 possibile modificare il comportamento del motore dal codice disponibile senza introdurre dipendenze o cambiam"
    }
   ],
   "automation/update/crates@12c104ff9231a16b": [
@@ -3306,9 +3303,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-worker-addresses": {
-   "at": "2026-12-03T23:23:18Z",
+   "at": "2026-12-03T23:37:43Z",
    "date": "2026-12-03",
-   "n": 39,
+   "n": 41,
    "sig": "22f67dd611e2c3ff",
    "since": "2026-12-02"
   },
