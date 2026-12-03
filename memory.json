@@ -1308,39 +1308,6 @@
    {
     "attempt": 0,
     "date": "2026-12-03",
-    "detail": "no-patch: no usable fix (error): the answer could not be applied: Invalid control character at: line 4 column 56 (char 409)",
-    "files": [],
-    "model": "gemini-3.5-flash-lite",
-    "outcome": "no-fix",
-    "provider": "Antigravity",
-    "sig": "22f67dd611e2c3ff",
-    "summary": ""
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Z.AI / glm-4.5-flash) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
-    "files": [],
-    "model": "glm-4.5-flash",
-    "outcome": "no-fix",
-    "provider": "Z.AI",
-    "sig": "22f67dd611e2c3ff",
-    "summary": "Il test fallisce perch\u00e9 per un blob inesistente, il browser genera un evento di errore di tipo 'ErrorEvent' con un messaggio dettagliato, mentre il test si aspetta un evento semplice 'Event:-'. Non \u00e8 possibile modificare il codice per cambiare il tipo di evento generato dal brows"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "no-patch: no usable fix (error): the answer could not be applied: Invalid control character at: line 4 column 56 (char 304)",
-    "files": [],
-    "model": "gemini-3.5-flash-lite",
-    "outcome": "no-fix",
-    "provider": "Antigravity",
-    "sig": "22f67dd611e2c3ff",
-    "summary": ""
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
     "detail": "tests-new: FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[strict] - AssertionError: ('strict', 'nocsp', {'page': 'pic:eb32a33d', 'space': 'pic:eb32a33d', 'upper': 'pic:eb32a33d', 'dataSpace': 'pic:65d2921b', ...}); FAILED tests/test_worker_addre",
     "files": [
      "ike/resources/fingerprint.js"
@@ -1376,6 +1343,45 @@
     "provider": "Z.AI",
     "sig": "22f67dd611e2c3ff",
     "summary": "Il test fallisce perch\u00e9 per un blob inesistente, il browser genera un evento di errore dettagliato 'ErrorEvent', mentre il test si aspetta un evento semplice 'Event:-'. Non \u00e8 possibile modificare il codice per cambiare il tipo di evento generato dal browser. _(La riserva (Z.AI / "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "tests-new: FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[strict] - AssertionError: ('strict', 'nocsp', {'page': 'pic:e89a82aa', 'space': 'pic:e89a82aa', 'upper': 'pic:e89a82aa', 'dataSpace': 'pic:ab6b0c8d', ...}); FAILED tests/test_worker_addre",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "tests-failed",
+    "ph": "defb0a48f56eda49",
+    "provider": "Antigravity",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Corretto il gestore degli errori per i worker blob inesistenti (blobLoader) in fingerprint.js riutilizzando sameErrors per convertire l'evento di errore di rete in un evento semplice Event:- come atteso dal test. _(Una riserva (Antigravity / gemini-3.5-flash-lite) ha preparato un"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "tests-failed",
+    "ph": "48c2068a5f9d5731",
+    "provider": "Groq",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test falliva perch\u00e9 i worker con indirizzo blob inesistente generavano un errore di rete dettagliato (ErrorEvent) invece del semplice evento di errore atteso (Event:-). Il problema era che il codice cercava di caricare il contenuto del blob (che non esiste) prima di avviare la"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 0 times in ike/resources/fingerprint.js (must be exactly once, copied without the line numbers); it began with ' out.dead = await new Promise(function (ok) {'",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "22f67dd611e2c3ff",
+    "summary": ""
    }
   ],
   "automation/update/crates@12c104ff9231a16b": [
@@ -3303,9 +3309,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-worker-addresses": {
-   "at": "2026-12-03T22:38:52Z",
+   "at": "2026-12-03T22:53:42Z",
    "date": "2026-12-03",
-   "n": 30,
+   "n": 33,
    "sig": "22f67dd611e2c3ff",
    "since": "2026-12-02"
   },
