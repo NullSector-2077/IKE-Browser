@@ -1308,45 +1308,6 @@
    {
     "attempt": 0,
     "date": "2026-12-03",
-    "detail": "tests-new: FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[strict] - AssertionError: ('strict', 'nocsp', {'page': 'pic:e89a82aa', 'space': 'pic:e89a82aa', 'upper': 'pic:e89a82aa', 'dataSpace': 'pic:ab6b0c8d', ...}); FAILED tests/test_worker_addre",
-    "files": [
-     "ike/resources/fingerprint.js"
-    ],
-    "model": "gemini-3.5-flash-lite",
-    "outcome": "tests-failed",
-    "ph": "defb0a48f56eda49",
-    "provider": "Antigravity",
-    "sig": "22f67dd611e2c3ff",
-    "summary": "Corretto il gestore degli errori per i worker blob inesistenti (blobLoader) in fingerprint.js riutilizzando sameErrors per convertire l'evento di errore di rete in un evento semplice Event:- come atteso dal test. _(Una riserva (Antigravity / gemini-3.5-flash-lite) ha preparato un"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "",
-    "files": [
-     "ike/resources/fingerprint.js"
-    ],
-    "model": "qwen/qwen3.8-27b",
-    "outcome": "tests-failed",
-    "ph": "48c2068a5f9d5731",
-    "provider": "Groq",
-    "sig": "22f67dd611e2c3ff",
-    "summary": "Il test falliva perch\u00e9 i worker con indirizzo blob inesistente generavano un errore di rete dettagliato (ErrorEvent) invece del semplice evento di errore atteso (Event:-). Il problema era che il codice cercava di caricare il contenuto del blob (che non esiste) prima di avviare la"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 0 times in ike/resources/fingerprint.js (must be exactly once, copied without the line numbers); it began with ' out.dead = await new Promise(function (ok) {'",
-    "files": [],
-    "model": "glm-4.5-flash",
-    "outcome": "no-fix",
-    "provider": "Z.AI",
-    "sig": "22f67dd611e2c3ff",
-    "summary": ""
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
     "detail": "",
     "files": [
      "ike/resources/fingerprint.js"
@@ -1376,6 +1337,42 @@
     "attempt": 0,
     "date": "2026-12-03",
     "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 0 times in ike/resources/fingerprint.js (must be exactly once, copied without the line numbers); it began with \" // a blob address that leads nowhere: the engine's own plain error",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "22f67dd611e2c3ff",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - ike/resources/fingerprint.js: a new line reaches out or loads code (if (f === made && (RAW(SIX, m, ['NetworkError']) = 0 || RAW(SIX, m, [)",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "22f67dd611e2c3ff",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "tests-new: FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[maximum] - TypeError: string indices must be integers, not 'str'; FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[balanced] - TypeErr",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "tests-failed",
+    "ph": "739f9cbb0cdce4d9",
+    "provider": "Groq",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test falliva perch\u00e9 i worker con indirizzi blob inesistenti generavano un errore di rete dettagliato (ErrorEvent) invece del semplice evento di errore previsto (Event:-). Ho modificato il file fingerprint.js in modo che, quando viene generato un errore di rete, venga restituit"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: no usable fix: the answer could not be applied: the text to replace appears 0 times in ike/resources/fingerprint.js (must be exactly once, copied without the line numbers); it began with \" w.onerror = function (e) { ok(e.constructor.name + ':' + (e.messag",
     "files": [],
     "model": "glm-4.5-flash",
     "outcome": "no-fix",
@@ -3309,9 +3306,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-worker-addresses": {
-   "at": "2026-12-03T23:07:57Z",
+   "at": "2026-12-03T23:23:18Z",
    "date": "2026-12-03",
-   "n": 36,
+   "n": 39,
    "sig": "22f67dd611e2c3ff",
    "since": "2026-12-02"
   },
