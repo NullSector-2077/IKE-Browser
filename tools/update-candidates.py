@@ -104,6 +104,11 @@ SPECS = {
             "kinds": ("github-action",)},
     # WP10 (b): a fix of main's code for Arch's next packages (only the automatic fix's commits)
     "arch-testing-": {"files": (), "serial": "", "ships": True, "wrapper": False, "kinds": ("arch-package",)},
+    # the Rust drill (2026-12-03): its commit also writes the simulated release of the engine's crate and asks
+    # for it (tools/automat-drill.py crate_release); the AI may adapt the engine's wrapper, as on a new engine
+    "drill-rust": {"files": ("tools/automat-drill.active", "tools/automat-drill.json", "tools/automat-drill-crates/",
+                             "ike-adblock/Cargo.toml", "ike-adblock/Cargo.lock"), "serial": "", "ships": False,
+                   "wrapper": True, "kinds": ("pypi-test",), "drill": True},
     # an AUTOMAT drill (tools/automat-drill.py): its own commit only adds the drill's marker and writes the
     # scenario's breaks; no serial group (it never holds back a real candidate); tools/automerge.py never merges it
     "drill-": {"files": ("tools/automat-drill.active", "tools/automat-drill.json"), "serial": "", "ships": False,
