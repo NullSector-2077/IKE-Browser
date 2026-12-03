@@ -355,3 +355,13 @@ def test_a_fix_that_ships_raises_the_version_after_a_signature():
     assert '"$t/automat-rules.py" --repo . --patch' in decide              # main's rules, not the branch's
     text = (ROOT / "tools" / "automerge.py").read_text()
     assert "if why.startswith(RAISE_WHY) and drill(pr, files):" in text
+
+
+def test_a_round_stopped_by_a_person_is_not_started_again():
+    """2026-12-03: a loop stopped by hand (the drill's refusal sent to the AIs) came back with the hourly resume."""
+    b = "automation/update/drill-python"
+    inputs = {"source_run": "1", "failed_run": "2", "checkout": "c" * 40, "push_branch": b, "push_tip": "",
+              "workflow": "Tests", "kind": "update", "attempt": "1", "round": "4"}
+    run = dict(_run(10, b, "2026-12-03T08:03:00Z"), conclusion="cancelled")
+    assert fix.resume([run], {"10": inputs}, {b: "c" * 40}, "2026-12-03T09:05:00") == []
+    assert "conclusion, created_at" in WORKFLOW.read_text()
