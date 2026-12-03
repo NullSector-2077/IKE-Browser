@@ -118,13 +118,34 @@ def prepare(workdir, failure_path, component, memory, root=ROOT):
              "```\n" % ("\nFAILED ".join(tests), output.strip()))
     sig = mem.signature(probe)
     (auto / "failure-core.md").write_text(probe, "utf-8")
-    (auto / "failure.md").write_text(probe + mem.prompt_section(memory, component, sig), "utf-8")
+    (auto / "failure.md").write_text(probe + every_error(whole) + mem.prompt_section(memory, component, sig), "utf-8")
     (auto / "tried.txt").write_text("\n".join(mem.tried_hashes(memory, component, sig)) + "\n", "utf-8")
     (auto / "tests.txt").write_text("\n".join(tests) + "\n", "utf-8")
     # the errors these tests show now: an answer that removes one of them and adds none is progress (several errors
     # at once: one a round, each judged by what it takes away)
     (auto / "errors.txt").write_text("".join(e + "\n" for e in sorted(errors_in(whole))), "utf-8")
     return _context(workdir, auto, root, {"ok": True, "flaky": False, "tests": tests, "signature": sig, "why": ""})
+
+
+_CODE_PLACE = re.compile(r'File "(?:[^"\n]*/)?((?:ike|launcher|vendor)/[^"\n]+|ike_boot\.py)", line \d+, in [^\n]*')
+MAX_EVERY = 30
+
+
+def every_error(whole):
+    """Every error of the failing tests and every place of I.K.E.'s code their whole output names, compact: the AIs
+    read the output's tail, and with a dozen failing tests an error and its place could be out of it (2026-12-02,
+    the drill: an AI wanted to fix ike/darkengine.py, which it had not been shown). The places come first in
+    the failure, so tools/autofix-context.py shows their code."""
+    places = []
+    for line in whole.splitlines():
+        m = _CODE_PLACE.search(line)
+        if m and not line.rstrip().endswith("(normal)") and m.group(0) not in places:
+            places.append(m.group(0))
+    errors = sorted(errors_in(whole))
+    if not places and not errors:
+        return ""
+    return ("\n## Every error of these tests, and where in I.K.E.'s code (from their whole output)\n\n```text\n%s\n"
+            "```\n" % "\n".join(errors + places[:MAX_EVERY]))
 
 
 def _context(workdir, auto, root, info):

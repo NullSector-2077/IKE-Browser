@@ -273,3 +273,33 @@ def test_the_watchs_lines_are_no_errors_of_the_test():
            '  File "ike/blocker.py", line 413, in _signature: FileNotFoundError: [Errno 2] No such file\n'
            '  File "ike/uistyle.py", line 427, in _is_menu: AttributeError: no attribute \'inherits\' (normal)\n')
     assert fix.errors_in(out) == {"AttributeError: module 'colorsys' has no attribute 'hls_to_rgb'"}
+
+
+def test_every_error_and_its_place_reach_the_ais_from_the_whole_output(tmp_path):
+    """2026-12-02, the drill: an AI wanted to fix ike/darkengine.py, which it had not been shown: the error and its
+    place were out of the output's tail. Every error and every place of I.K.E.'s code of the whole output now reach
+    the failure, and tools/autofix-context.py shows their code."""
+    whole = ("E   AttributeError: module 'colorsys' has no attribute 'hls_to_rgb'\n"
+             '  File "/home/runner/work/_temp/copy/ike/darkengine.py", line 64, in hexa\n'
+             '  File "ike/uistyle.py", line 427, in _is_menu: AttributeError: x (normal)\n'
+             '  File "/usr/lib/python3/site-packages/PyQt6/x.py", line 3, in f\n')
+    text = fix.every_error(whole)
+    assert "colorsys" in text and "ike/darkengine.py\", line 64" in text
+    assert "uistyle" not in text and "PyQt6" not in text
+    ctx = load("autofix-context")
+    assert ("ike/darkengine.py", 64) in ctx.places(text, ROOT)
+
+
+def test_a_block_copied_with_another_indentation_is_found_once_and_moved():
+    """2026-12-02, the drill: a model copied "def _versions(self):" with one space instead of four and its answer
+    could not be applied. Found once with another indentation, the replacement is moved by as much."""
+    spec = importlib.util.spec_from_file_location("reserve_indent", ROOT / "tools" / "autofix-reserve.py")
+    reserve = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(reserve)
+    cur = "class A:\n    def v(self):\n        return 1\n\n    def w(self):\n        return 1\n"
+    find = " def v(self):\n     return 1"
+    start, end = reserve._locate(cur, find)
+    assert cur[start:end] == "    def v(self):\n        return 1"
+    assert reserve._reindent(" def v(self):\n     return 2", find, cur[start:end]) == \
+        "    def v(self):\n        return 2"
+    assert reserve._locate(cur, " return 1") is None                   # twice: never guessed
