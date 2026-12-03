@@ -757,11 +757,37 @@ def _locate(current, find):
         pos += len(ln) + 1
     hits = [i for i in range(len(lines) - len(want) + 1)
             if all(lines[i + k].rstrip() == want[k] for k in range(len(want)))]
+    if not hits:
+        # the same lines with another indentation (2026-12-02: a model copied "def _versions(self):" with one space
+        # instead of four), only when they are found once: _reindent then moves the replacement as much
+        flat = [w.strip() for w in want]
+        hits = [i for i in range(len(lines) - len(want) + 1)
+                if all(lines[i + k].strip() == flat[k] for k in range(len(want)))]
     if len(hits) != 1:
         return None
     i = hits[0]
     end_line = i + len(want) - 1
     return offsets[i], offsets[end_line] + len(lines[end_line])
+
+
+def _indent(text):
+    first = next((ln for ln in text.split("\n") if ln.strip()), "")
+    return first[:len(first) - len(first.lstrip())]
+
+
+def _reindent(repl, find, found):
+    """The replacement moved by as much as the text found is indented more (or less) than the model wrote it."""
+    want, have = _indent(find), _indent(found)
+    if want == have:
+        return repl
+    out = []
+    for ln in repl.split("\n"):
+        if ln.strip() and ln.startswith(want):
+            ln = have + ln[len(want):]
+        elif ln.strip() and not want:
+            ln = have + ln
+        out.append(ln)
+    return "\n".join(out)
 
 
 def apply_edits(workdir, edits, shown, allow_adblock=False, security=False, lists=False, builder=""):
@@ -823,6 +849,7 @@ def apply_edits(workdir, edits, shown, allow_adblock=False, security=False, list
                              "copied without the line numbers); it began with %r" % (
                                  current.count(find), path, find.strip("\n").split("\n")[0][:120]))
         start, end = span
+        repl = _reindent(repl, find, current[start:end])
         if current[start:end] != find and find.endswith("\n") and not repl.endswith("\n"):
             repl += "\n"
         if current[start:end] != find and not find.endswith("\n") and repl.endswith("\n"):
