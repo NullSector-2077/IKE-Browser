@@ -981,7 +981,7 @@
    }
   },
   "2026-12-03": {
-   "answered": 33,
+   "answered": 34,
    "answered_for": {
     "automation/bench/qt-b2": 1,
     "automation/bench/qt-b3": 1,
@@ -991,7 +991,7 @@
     "automation/bench/real-bookmarks-bar": 2,
     "automation/bench/real-cache-partition": 1,
     "automation/bench/real-dark-gradient": 1,
-    "automation/bench/real-downloads-programs": 1,
+    "automation/bench/real-downloads-programs": 2,
     "automation/bench/real-inline-workers": 2,
     "automation/bench/real-referrer-cap": 1,
     "automation/bench/real-trusted-types-filter": 2,
@@ -1023,6 +1023,10 @@
        "requests": 8,
        "tokens": 398324
       },
+      "automation/bench/real-downloads-programs": {
+       "requests": 2,
+       "tokens": 139751
+      },
       "automation/bench/real-referrer-cap": {
        "requests": 5,
        "tokens": 236308
@@ -1038,14 +1042,14 @@
      },
      "classes": {
       "4": {
-       "requests": 51,
-       "tokens": 2658584
+       "requests": 53,
+       "tokens": 2798335
       }
      },
      "observed": {},
-     "requests": 51,
+     "requests": 53,
      "spent": "",
-     "tokens": 2658584
+     "tokens": 2798335
     },
     "Groq": {
      "by": {
@@ -1082,8 +1086,8 @@
        "tokens": 20797
       },
       "automation/bench/real-downloads-programs": {
-       "requests": 7,
-       "tokens": 39658
+       "requests": 13,
+       "tokens": 71628
       },
       "automation/bench/real-inline-workers": {
        "requests": 9,
@@ -1112,15 +1116,15 @@
      },
      "classes": {
       "4": {
-       "requests": 119,
-       "tokens": 530105
+       "requests": 125,
+       "tokens": 562075
       }
      },
      "observed": {
       "requests": {
        "at": 1796256382,
        "limit": 1000,
-       "mark": 119,
+       "mark": 125,
        "model": "qwen/qwen3.8-27b",
        "remaining": 999,
        "reset": 87,
@@ -1129,16 +1133,16 @@
       "tokens": {
        "at": 1796256382,
        "limit": 8000,
-       "mark": 530105,
+       "mark": 562075,
        "model": "qwen/qwen3.8-27b",
        "remaining": 3299,
        "reset": 36,
        "window": "minute"
       }
      },
-     "requests": 119,
+     "requests": 125,
      "spent": "",
-     "tokens": 530105
+     "tokens": 562075
     },
     "OpenRouter": {
      "account": "free",
@@ -1238,8 +1242,8 @@
        "tokens": 120522
       },
       "automation/bench/real-downloads-programs": {
-       "requests": 6,
-       "tokens": 75528
+       "requests": 12,
+       "tokens": 229104
       },
       "automation/bench/real-inline-workers": {
        "requests": 12,
@@ -1268,17 +1272,17 @@
      },
      "classes": {
       "4": {
-       "requests": 168,
-       "tokens": 2349950
+       "requests": 174,
+       "tokens": 2503526
       }
      },
      "observed": {},
-     "requests": 168,
+     "requests": 174,
      "spent": "",
-     "tokens": 2349950
+     "tokens": 2503526
     }
    },
-   "runs": 35,
+   "runs": 36,
    "unasked": {
     "automation/update/drill-python": 2
    }
