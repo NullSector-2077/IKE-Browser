@@ -538,12 +538,32 @@ def without_gate(name, failed_jobs):
     return [j for j in failed_jobs if j.get("name") != gate]
 
 
-def infra_failure(name, failed_jobs):
+# the test environment builds the AdBlock engine (.github/actions/ike-test-env): a failure there is GitHub's unless its
+# log shows I.K.E.'s engine not compiling, which is the code's (2026-12-03, the Rust drill: a new engine whose API
+# changed failed every part in "Test environment", was taken for GitHub's and never reached a fix)
+ENV_STEP = "Test environment"
+ENGINE_BUILD_ERROR = re.compile(r"could not compile `ike-adblock`|error\[E\d{4}\][^\n]*\n\s*--> src/[\w/]+\.rs:\d+")
+
+
+def engine_build_failed(log):
+    """True when a log shows I.K.E.'s AdBlock engine (ike-adblock) failing to compile."""
+    return bool(log and ENGINE_BUILD_ERROR.search(log))
+
+
+def env_only(name, failed_jobs):
+    """True when every failed step of the failure (the reporting jobs aside) is the test environment's."""
+    reporting = REPORTING_JOBS.get(name, ())
+    steps = [st for j in failed_jobs if j["name"] not in reporting for st in failed_steps(j)]
+    return bool(steps) and all(st == ENV_STEP for st in steps)
+
+
+def infra_failure(name, failed_jobs, engine_build=False):
     """Why the failure is GitHub's, the runner's or a reporting job's, not the
     code's or the maintenance's; '' when it is a real failure. Only when every
     failed job reports, or every failed step is one of the runner's own (check
     out, set up, an artifact kept or fetched); a job that failed with no failed
-    step (a time limit) counts as real."""
+    step (a time limit) counts as real. engine_build: the test environment's log showed the engine not
+    compiling (engine_build_failed): then its step is the code's."""
     names = [j["name"] for j in failed_jobs]
     if not names:
         # audit of #65 (L5): a run that failed with no failed job (a workflow
@@ -554,6 +574,8 @@ def infra_failure(name, failed_jobs):
         return ("only the job that reports or publishes failed (%s): GitHub, a permission or a repository "
                 "setting, not the code and not the maintenance" % ", ".join(names))
     steps = [st for j in failed_jobs if j["name"] not in reporting for st in failed_steps(j)]
+    if engine_build:
+        steps = [st for st in steps if st != ENV_STEP] or ["the AdBlock engine does not compile"]
     if steps and all(INFRA_STEP.match(st) for st in steps):
         return ("a step of GitHub or the runner failed (%s), not the code and not the maintenance: "
                 "the next run usually passes" % ", ".join(steps))
@@ -792,7 +814,7 @@ def decide(run, failed_jobs, open_fix_pr, open_issues=(), now=None):
                 plan.update(action="issue", kind="infra", reason="%s, again after the whole run ran once more: "
                             "for a person, not for an AI (tools/shard-tests.py verify says what is missing)" % alone)
             return plan
-        infra = infra_failure(name, failed_jobs)
+        infra = infra_failure(name, failed_jobs, engine_build=run.get("_engine_build_failed", False))
         if infra:
             # 2026-11-30 (#275: a runner got GitHub's shutdown signal while it checked out): nothing waits for a
             # person when GitHub's own step failed: the failed jobs run once more by themselves, no AI; an issue
@@ -1554,6 +1576,9 @@ def main(argv=None):
     # An Arch failure is decided as if Tests had passed first: only one that
     # would then be fixed reads what it tested against the last green run on
     # main, and waits for the result of Tests on the same commit
+    # the test environment failed alone: its log says whether the engine did not compile (the code's)
+    if env_only(run["name"], failed):
+        run["_engine_build_failed"] = any(engine_build_failed(job_log(repo, j)) for j in failed[:2])
     arch = None
     arch_like = run["name"] in (ARCH, ARCH_TESTING)
     plan = decide(dict(run, _tests="success") if arch_like else run, failed, open_fix_pr, reports)
