@@ -2977,7 +2977,8 @@ def test_a_fix_of_an_arch_failure_is_tested_on_arch():
     text = (WORKFLOWS / "automat-fix.yml").read_text()
     assert 'retry gh workflow run tests.yml --ref "$PUSH_BRANCH"' in text
     assert 'retry gh workflow run security.yml --ref "$PUSH_BRANCH"' in text
-    assert ('if [ "$WORKFLOW" = "Arch Linux" ] || [ "$KIND" = "update" ] || [ "$KIND" = "builder" ]; then\n'
+    assert ('if [ "$WORKFLOW" = "Arch Linux" ] || [ "${arch_fix:-0}" != "0" ] || [ "$KIND" = "update" ] || \\\n'
+            '               [ "$KIND" = "builder" ] || [ "$KIND" = "arch-testing" ]; then\n'
             '              retry gh workflow run arch.yml --ref "$PUSH_BRANCH"') in text
 
 
