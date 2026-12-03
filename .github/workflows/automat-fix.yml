@@ -502,16 +502,34 @@ jobs:
           [ -n "$used" ] || used="$winner"
           git fetch -q origin "$CHECKOUT"
           git fetch -q origin "+refs/heads/$PUSH_BRANCH:refs/remotes/origin/$PUSH_BRANCH" 2> /dev/null || true
+          # main's own tools, before the branch's commit is checked out (its tools may be older)
+          t="$RUNNER_TEMP/trusted"
+          mkdir -p "$t"
+          for f in automat-rules.py fix-guard.py builder-anchor.py prepare-maintenance.py; do cp "tools/$f" "$t/"; done
           git checkout -q --detach "$CHECKOUT"
           # the same rules once more, on the very change that is committed (the check job already judged where
           # the error was for YouTube's ad blocking: here only the rest); no AI runs here
-          if ! python3 -I tools/automat-rules.py --repo . --patch "$a/fix.patch" --youtube; then
+          if ! python3 -I "$t/automat-rules.py" --repo . --patch "$a/fix.patch" --youtube; then
             echo "::error::the chosen answer does not keep to AUTOMAT's rules: nothing is pushed"
             exit 1
           fi
           git diff --name-only -z | xargs -0 -r git add --
           # an AI's one new test (AUTOMAT's rule 4, tools/automat-rules.py ADDED_TEST): a file the patch created
           git ls-files -o --exclude-standard -z -- 'tests/test_ai_*.py' | xargs -0 -r git add --
+          # a fix that changes what ships gets the next version when main's is published, with a CHANGELOG line,
+          # unless its branch raised it already (as the old fix did; 2026-12-03: without it the verified merge
+          # refused the fix, "main's version is published already", and the refusal went back to the AIs, which
+          # may never change the version)
+          if git diff --cached --name-only | grep -qvE '^(tools|tests|docs|\.github)/' \
+              && [ -z "$(git diff origin/main -- CHANGELOG.md)" ]; then
+            base=$(git show origin/main:ike/__init__.py | sed -n 's/^__version__ = "\(.*\)"/\1/p')
+            keep=""
+            if [ -z "$(git tag -l "v$base")" ]; then keep="--keep-version"; fi
+            line=$(printf -- '- Automatic fix after a failure of "%s" on %s (AUTOMAT, %s).' "$WORKFLOW" "$PUSH_BRANCH" \
+                   "$used" | tr -d '`\r' | cut -c1-300)
+            python3 -I "$t/prepare-maintenance.py" --root . --base-version "$base" $keep --bullet "$line"
+            git add -u
+          fi
           youtube=""
           if git diff --cached --name-only | grep -Eq '^ike/resources/(videoads|videorelay|mediahook)\.js$'; then
             youtube="YouTube: AUTOMAT found the error there"
