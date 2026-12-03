@@ -1266,17 +1266,6 @@
    {
     "attempt": 0,
     "date": "2026-12-02",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: tests/test_worker_addresses.py may not be changed: a test (the tests are the judge: never changed by an AI); fix I.K.E.'s own code instead",
-    "files": [],
-    "model": "gemini-3.5-flash-lite",
-    "outcome": "no-fix",
-    "provider": "Antigravity",
-    "sig": "22f67dd611e2c3ff",
-    "summary": "Il motore Qt WebEngine corrente genera un ErrorEvent con messaggio di errore per i worker blob non validi, mentre il test si aspetta il vecchio formato Event:-. Poich\u00e9 i test non possono essere modificati e il comportamento dipende dal motore sottostante, la correzione non \u00e8 appl"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-02",
     "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the answer has no edits: give the exact edits of the fix, or \"fixable\": false if it cannot be fixed in the code",
     "files": [],
     "model": "openrouter/free",
@@ -1320,6 +1309,31 @@
     "provider": "OpenRouter",
     "sig": "22f67dd611e2c3ff",
     "summary": "Il test fallisce perch\u00e9 il motore Qt WebEngine restituisce un ErrorEvent con messaggio ('ErrorEvent:Uncaught NetworkError: Failed to execute...') invece del formato semplice 'Event:-'. Il test si aspetta 'Event:-' alla riga 124 di tests/test_worker_addresses.py, ma il codice attu"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "tests-new: FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[strict] - AssertionError: ('strict', 'nocsp', {'page': 'pic:c8795c52', 'space': 'pic:c8795c52', 'upper': 'pic:c8795c52', 'dataSpace': 'pic:7a6f7003', ...}); FAILED tests/test_worker_addre",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "gemini-4-hydrogen",
+    "outcome": "tests-failed",
+    "ph": "eb1583c7938712e1",
+    "provider": "Antigravity",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test sui worker inline falliva perch\u00e9 per un indirizzo blob inesistente (morto) si aspettava un evento di errore semplice 'Event:-', mentre riceveva un 'ErrorEvent' con il messaggio di NetworkError di importScripts. Questo accadeva perch\u00e9 la funzione sameErrors (che trasforma "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 0 times in ike/resources/fingerprint.js (must be exactly once, copied without the line numbers); it began with 'obj.onerror = function (ev) { if (ev && ev.constructor && ev.constr",
+    "files": [],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Non \u00e8 stato possibile individuare un punto preciso nel codice da correggere: il file ike/resources/fingerprint.js non \u00e8 stato fornito in intero e non \u00e8 chiaro dove venga generato l\u2019evento di errore per i blob morti. Senza il contesto completo non \u00e8 possibile modificare il comport"
    }
   ],
   "automation/update/crates@12c104ff9231a16b": [
@@ -3109,9 +3123,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-worker-addresses": {
-   "at": "2026-12-03T07:19:31Z",
+   "at": "2026-12-03T09:45:25Z",
    "date": "2026-12-03",
-   "n": 5,
+   "n": 7,
    "sig": "22f67dd611e2c3ff",
    "since": "2026-12-02"
   },
