@@ -1010,10 +1010,12 @@ class SettingsDialog(QDialog):
         header.setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)
         # made with their text, like every Note: one made empty and filled later kept the height of
         # one line in the form where its text wraps (Arch Linux's Qt), and the text was cut; and the
-        # whole width of the field, so a short state does not wrap at all
+        # whole width of the field (the credits too), so a short text does not wrap at all
         self.translation_models_status = Note(T("No translation models installed."))
         self.translation_disk_usage = Note(T("Disk used: %s") % _fmt_size(0))
-        for note in (self.translation_models_status, self.translation_disk_usage):
+        credits = (Note(T("I.K.E. Translation Engine · powered by CTranslate2") + " (MIT)"),
+                   Note("SentencePiece · oneDNN (Apache-2.0)"))
+        for note in (self.translation_models_status, self.translation_disk_usage, *credits):
             note.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
         self.remove_translation_model = QPushButton(T("Remove selected"))
         self.translation_models.itemSelectionChanged.connect(self._translation_model_selected)
@@ -1022,8 +1024,8 @@ class SettingsDialog(QDialog):
         _row(form, "", self.translation_models_status)
         _row(form, "", self.remove_translation_model)
         _row(form, "", self.translation_disk_usage)
-        _row(form, "", Note(T("I.K.E. Translation Engine · powered by CTranslate2") + " (MIT)"))
-        _row(form, "", Note("SentencePiece · oneDNN (Apache-2.0)"))
+        for note in credits:
+            _row(form, "", note)
         self._refresh_translation_models()
 
     def _refresh_translation_models(self):
