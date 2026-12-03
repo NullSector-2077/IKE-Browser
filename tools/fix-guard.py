@@ -73,36 +73,22 @@ The rules of a tier-A file, each one testable:
    none (the inventory guard says which): only added entries, a plain download from an allowed host of
    a file that is already in the repository with the sha256 the entry declares, never a build command
    (tools/component-manifest.py ai_entry_problems).
-6. **Small**: at most MAX_FILES files and MAX_LINES changed lines in all the AI commits of a pull
-   request; no file added, removed or renamed.
+6. **Existing files only**: no file added, removed or renamed (the size of a change is AUTOMAT's simple
+   rules', tools/automat-rules.py).
 
 What this does not prove: a fix can weaken a protection by adding code (a new condition that is
 true too often, a new entry in a list of exceptions). That is what the differential check
-("Nothing gets worse", category no-regression), the whole suite and the two reviewers are for.
+("Nothing gets worse", category no-regression), the whole suite and the AI reviewer are for.
 
-**Tier B behind the owner's switch** (part 2 of AUTOMAT). With the repository variable
-``AUTOMAT_TIER_B`` set to ``on`` by the owner (only the owner can: a setting of the repository, never
-a file), and only then, callers pass ``tier_b=True`` and a few tier-B files open in their narrowest
-form, judged by tools/tier-b.py: a workflow where nothing changes but a pinned version, and
-ike/app.py, ike/updater.py and ike_boot.py under the additive rule above plus fixed invariants (the
-signature check, the engine's protection lists only grow, the 24-hour update check). Everything
-else of tier B stays never an AI's, and so do the rule-keepers (this file, the merge, the reviewers,
-"Nothing gets worse", the patch checker, ChatGPT's guard). Off, the default: nothing changes.
-
-    fix-guard.py --base REV --head REV [--repo DIR] [--engine-candidate] [FILE ...]
+Since 2026-12-03 there is no command and no whole-change gate here: tools/automerge.py asks file_problems for
+the wrapper of a candidate of the engine, and AUTOMAT's simple chain asks danger_problems.
 """
 
-import argparse
 import ast
 import collections
 import json
 import re
-import subprocess
-import sys
 from pathlib import Path
-
-MAX_FILES = 8          # of all the AI commits of one pull request (one attempt: 5, tools/check-autofix-patch.py)
-MAX_LINES = 400
 
 # --- tiers -------------------------------------------------------------------------------------
 
@@ -143,17 +129,6 @@ TIER_B_FUNCTIONS = {"ike/scriptlets.py": ("Scriptlets.host_scripts",)}
 
 
 MANIFEST = "components.json"       # the component manifest: an AI may add a missing entry (rule 7)
-# tier B in its narrowest form, only with the owner's switch AUTOMAT_TIER_B (tools/tier-b.py judges them)
-TIER_B_OPEN_PY = ("ike/app.py", "ike/updater.py", "ike_boot.py")
-TIER_B_OPEN_WORKFLOW = re.compile(r"^\.github/(?:workflows/[A-Za-z0-9_.-]+\.yml|actions/[A-Za-z0-9_./-]+/action\.yml)$")
-
-
-def tier_b_open(path):
-    """A tier-B file an AI may change in its narrowest form when the owner turned AUTOMAT_TIER_B on."""
-    path = str(path or "")
-    return path in TIER_B_OPEN_PY or (bool(TIER_B_OPEN_WORKFLOW.match(path)) and ".." not in path)
-
-
 def _tool(name):
     import importlib.util
     spec = importlib.util.spec_from_file_location(name.replace("-", "_"), Path(__file__).resolve().parent /
@@ -3081,21 +3056,11 @@ def danger_problems(name, old, new):
     return []
 
 
-def file_problems(name, old, new, status="modified", engine_candidate=False, sha_of=None, tier_b=False,
-                  tags=None):
+def file_problems(name, old, new, status="modified", engine_candidate=False, sha_of=None):
     """Why this file of an AI fix is refused by the static guard (a list; empty: accepted).
-    sha_of(path): the sha256 of a file of the changed tree, or "" (for the manifest's entries).
-    tier_b: the owner turned AUTOMAT_TIER_B on, so a few tier-B files open in their narrowest form
-    (tools/tier-b.py); tags(repo): an action's release tags (git ls-remote; tests pass their own)."""
+    sha_of(path): the sha256 of a file of the changed tree, or "" (for the manifest's entries)."""
     level = tier(name)
     if level == "B":
-        if tier_b and tier_b_open(name):
-            if status != "modified" or old is None or new is None:
-                return ["%s: added, removed or renamed (an AI fix changes existing files only)" % name]
-            import types
-            return ["tier B (the owner's switch): " + r for r in _tool("tier-b").file_problems(
-                name, old, new, types.SimpleNamespace(additive_problems=additive_problems,
-                                                      capability_problems=capability_problems, _grows=_grows), tags)]
         return ["%s: tier B, never changed by an AI (%s)" % (name, tier_b_reason(name))]
     if status != "modified" or old is None or new is None:
         return ["%s: added, removed or renamed (an AI fix changes existing files only)" % name]
@@ -3147,86 +3112,3 @@ def measurement_problems(name, old, new):
     before, after = count(old), count(new)
     return ["%s: it names what measures it (%s): code must not tell a test or \"Nothing gets worse\" from a "
             "user" % (name, w) for w in sorted(after) if after[w] > before.get(w, 0)]
-
-
-def changed_lines(old, new):
-    import difflib
-    a, b = (old or "").split("\n"), (new or "").split("\n")
-    return sum(max(i2 - i1, j2 - j1) for tag, i1, i2, j1, j2 in
-               difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes() if tag != "equal")
-
-
-def check(changes, engine_candidate=False, exempt=(), max_files=MAX_FILES, max_lines=MAX_LINES, sha_of=None,
-          tier_b=False, tags=None):
-    """The reasons the AI's changes are refused (empty: the static guard passes).
-
-    changes: [{"filename", "status", "old_source", "new_source"}], the files the AI commits changed,
-    each whole, before and after. exempt: files judged by a rule of their own (a builder's
-    re-anchoring, tools/builder-anchor.py). tier_b: the owner's switch AUTOMAT_TIER_B is on."""
-    out, lines, files = [], 0, 0
-    for c in changes:
-        name = c.get("filename", "")
-        if name in exempt:
-            continue
-        files += 1
-        old, new = c.get("old_source"), c.get("new_source")
-        out += file_problems(name, old, new, c.get("status", "modified"), engine_candidate, sha_of, tier_b, tags)
-        out += measurement_problems(name, old, new)
-        if old is not None and new is not None:
-            lines += changed_lines(old, new)
-    if files > max_files:
-        out.append("too many files changed by the AI: %d (at most %d)" % (files, max_files))
-    if lines > max_lines:
-        out.append("too many lines changed by the AI: %d (at most %d)" % (lines, max_lines))
-    return out
-
-
-def protected(changes):
-    """The tier-A files among the changes (they need the reviews and the no-regression check)."""
-    return sorted(c.get("filename", "") for c in changes if tier(c.get("filename", "")) == "A")
-
-
-def reserved(changes):
-    """The tier-B files among the changes that the owner's switch opens (they need a third reviewer)."""
-    return sorted(c.get("filename", "") for c in changes if tier_b_open(c.get("filename", "")))
-
-
-def _show(repo, rev, path):
-    out = subprocess.run(["git", "-C", str(repo), "show", "%s:%s" % (rev, path)], capture_output=True)
-    return out.stdout.decode("utf-8", "replace") if out.returncode == 0 else None
-
-
-def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--repo", default=".")
-    ap.add_argument("--base", required=True)
-    ap.add_argument("--head", required=True)
-    ap.add_argument("--engine-candidate", action="store_true")
-    ap.add_argument("--tier-b", action="store_true",
-                    help="the owner turned AUTOMAT_TIER_B on: the narrow form of tools/tier-b.py")
-    ap.add_argument("files", nargs="*", help="only these files (default: every file that differs)")
-    a = ap.parse_args(argv)
-    names = a.files or [n for n in subprocess.run(
-        ["git", "-C", a.repo, "diff", "--name-only", "-z", a.base, a.head], capture_output=True,
-        text=True).stdout.split("\0") if n]
-    changes = []
-    for n in names:
-        old, new = _show(a.repo, a.base, n), _show(a.repo, a.head, n)
-        changes.append({"filename": n, "old_source": old, "new_source": new,
-                        "status": "modified" if old is not None and new is not None else "added or removed"})
-    import hashlib
-
-    def sha_of(path):
-        text = _show(a.repo, a.head, path)
-        return hashlib.sha256(subprocess.run(["git", "-C", a.repo, "show", "%s:%s" % (a.head, path)],
-                                             capture_output=True).stdout).hexdigest() if text is not None else ""
-    reasons = check(changes, a.engine_candidate, sha_of=sha_of, tier_b=a.tier_b)
-    for r in reasons:
-        print(re.sub(r":(?=:)", ": ", re.sub(r"\s+", " ", r))[:400])
-    if not reasons:
-        print("the static guard passes (%d files; tier A: %s)" % (len(changes), ", ".join(protected(changes)) or "none"))
-    return 1 if reasons else 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

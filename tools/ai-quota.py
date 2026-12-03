@@ -39,7 +39,7 @@ while they still had quota). The rule is now:
     ai-quota.py ran --state quota.json --result answered|no-provider
     ai-quota.py show --state quota.json [--limits tools/ai-quota.json]
     ai-quota.py gate --state quota.json --provider NAME --tokens N [--purpose fix|review] [--candidate ID]
-                     [--available A,B,C] [--tier-b] [--memory memory.json] (exit 0: it may be asked)
+                     [--available A,B,C] [--memory memory.json] (exit 0: it may be asked)
     ai-quota.py priority --candidate ID [--state quota.json] [--memory memory.json]
                      (the class of a branch and whether background work may run now; for the logs)
     ai-quota.py pending --repo OWNER/NAME [--memory memory.json] [--out FILE]   (the real work still pending)
@@ -769,13 +769,12 @@ class Budget:
     """The providers' quotas for one run: ask, and believe the answer (the owner's decision of 2026-12-02). state is
     changed in memory only; delta() is what the run leaves for the job that writes the data branch."""
 
-    def __init__(self, limits=None, state=None, candidate="", now=None, tier_b=False, available=None, clock=None,
+    def __init__(self, limits=None, state=None, candidate="", now=None, available=None, clock=None,
                  pending=None, release=""):
         self.limits = limits or load_limits()
         self.limits.setdefault("priority", load_priority(None))
         self.state = state if isinstance(state, dict) and isinstance(state.get("days"), dict) else empty_state()
         self.candidate = str(candidate or "")[:120]
-        self.tier_b = bool(tier_b)
         self.clock = clock or time.time
         self.started = self.clock()
         self.now = now_utc(now)
@@ -1318,7 +1317,6 @@ def main(argv=None):
     g.add_argument("--purpose", default="fix", choices=PURPOSES)
     g.add_argument("--candidate", default="")
     g.add_argument("--available", default="")
-    g.add_argument("--tier-b", action="store_true")
     g.add_argument("--memory", help="AUTOMAT's memory.json: the work of class 1 or 2 still pending")
     q = sub.add_parser("priority")
     q.add_argument("--candidate", default="")
@@ -1392,7 +1390,7 @@ def main(argv=None):
             print("WATCHDOG: %s asked no provider for %d days in a row" % (name, days))
         return 0
     names = tuple(n for n in a.available.split(",") if n) or None
-    ok, why = Budget(limits, state, a.candidate, tier_b=a.tier_b, available=names,
+    ok, why = Budget(limits, state, a.candidate, available=names,
                      pending=pending_work(_read_json(a.memory), limits)).allows(
         a.provider, a.tokens, a.purpose, a.requests)
     print("%s: %s" % (a.provider, "may be asked" if ok else "not asked: " + why))

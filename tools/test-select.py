@@ -40,7 +40,7 @@ SHARE = 0.4                     # of the suite's recorded time (one machine inst
 # selection itself, the shards, the test categories, the gate's reuse, the release and the signing (they decide
 # what the tests prove: everything runs), and not tests/automat_raised/ (it runs inside every browser a test starts)
 AUTOMAT_ONLY = ("tools/automat-*", "tools/autofix-*", "tools/ai-*", "tools/automerge.py", "tools/fix-guard.py",
-                "tools/check-autofix-patch.py", "tools/tier-b.py", "tools/provider-check.py", "tools/branch-sweep.py",
+                "tools/check-autofix-patch.py", "tools/provider-check.py", "tools/branch-sweep.py",
                 "tests/test_automat_*.py", "tests/test_autofix*.py", "tests/test_ai_*.py", "tests/test_full_auto.py",
                 "tests/test_full_chain.py", "tests/test_automation.py", "tests/test_reserve_*.py",
                 "tests/test_branch_sweep.py",

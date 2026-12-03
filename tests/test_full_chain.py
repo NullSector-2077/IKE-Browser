@@ -44,6 +44,7 @@ pk = load("pkgbuild-sync")
 merge = load("automerge")
 guard = load("check-autofix-patch")
 plan_tool = load("autofix-plan")
+rules_tool = load("automat-rules")
 ledger_tool = load("maintenance-ledger")
 tc = load("test-categories")
 providers = load("ai-providers")
@@ -84,7 +85,7 @@ def pr(ref):
 
 
 def decide(ref, commits, files, evidence=None, checks=CHECKS, **kw):
-    return merge.decide(REPO, pr(ref), commits, files, checks, lambda n: guard.allowed_path(n, False),
+    return merge.decide(REPO, pr(ref), commits, files, checks,
                         evidence=evidence or {"runs": runs(), "skips": EXPECTED}, **kw)
 
 
@@ -104,7 +105,8 @@ VERSION_FILES = [
     change("PKGBUILD", "@@ -6 +6 @@\n-pkgver=1.1.22\n+pkgver=1.1.23"),
     change("CHANGELOG.md", "@@ -3,0 +4,3 @@\n+## 1.1.23\n+\n+- adblock-rust: 0.13.6 -> 0.14.0"),
 ]
-AUTOFIX = 'autofix: attempt 1 after a failure of "Tests"\n\nPrepared by the automatic fix...'
+AUTOFIX = ('autofix: attempt 1 after a failure of "Tests"\n\nPrepared by the automatic fix...\n'
+           "Author: Groq / qwen/qwen3.8-27b\nChain: AUTOMAT's simple chain (round 1)\n")
 LIB_RS = ('@@ -10,3 +10,4 @@\n-const ENGINE_VERSION: &str = "0.13.6";\n+const ENGINE_VERSION: &str = "0.14.0";\n'
           ' fn engine() {}\n-    let r = e.check(a, b);\n+    let r = e.check_network_request(&Request::new(a, b));\n'
           '+    let _ = r.matched;\n')
@@ -511,9 +513,10 @@ def test_a_builder_is_re_anchored_and_merges(tmp_path):
              change("ike/resources/ubo-scriptlets.json", "@@ -1 +1 @@\n-a\n+b")] + VERSION_FILES
     evidence = {"runs": runs(filter_lists=False), "skips": EXPECTED}
     assert decide(ref, commits, files, evidence=evidence, published=True) == ("merge", "")
-    files[0] = change(UBO_BUILDER, "@@", mjs, refused["the code changed"])
-    kind, why = decide(ref, commits, files, evidence=evidence)
-    assert kind == "person" and "more than a re-anchoring" in why
+    # AUTOMAT's simple chain reads the builder by the same rule: the re-anchoring only (tools/automat-rules.py)
+    assert rules_tool.check(repo, _patch(repo, moved)) == []
+    assert any("only the path of the library it imports may change" in r
+               for r in rules_tool.check(repo, _patch(repo, refused["the code changed"])))
     # the builder's path starts from the daily maintenance: the refusal is the failure description
     report = {"components": [{"name": "uBlock Origin scriptlets", "refused": {
         "current": "a1", "latest": "b2", "step": "the library's import path", "reason": "library gone",
@@ -589,17 +592,20 @@ def test_a_major_crate_is_taken_and_the_ai_adapts_the_wrapper(tmp_path, monkeypa
                     '-version = "1.0.140"\n+version = "2.0.1"'),
              change("ike-adblock/src/lib.rs", rs)] + VERSION_FILES
     assert decide(ref, commits, files) == ("merge", "")
+    old_rs = "fn f() {\n    serde_json::from_str::<V>(t)\n}\n"
+    new_rs = old_rs.replace("(t)\n", "(t).ok()\n")
     for risky in ("    unsafe { libc::exit(0) }", "    let _ = std::process::Command::new(\"sh\");",
                   "    let _ = std::fs::read(\"/etc/passwd\");", "    let k = env!(\"KEY\");"):
-        bad = [change("ike-adblock/src/lib.rs", rs.replace("+1,2 @@", "+1,3 @@") + "+" + risky)] + files[:2] + \
-            VERSION_FILES
-        kind, why = decide(ref, commits, bad)
-        assert kind == "person" and "a person must read" in why, risky
-    # the wrapper is never the AI's on a candidate that does not update the engine
+        bad = [change("ike-adblock/src/lib.rs", rs.replace("+1,2 @@", "+1,3 @@") + "+" + risky, old_rs,
+                      new_rs.replace("}\n", risky + "\n}\n"))] + files[:2] + VERSION_FILES
+        kind, why = merge.judge(REPO, pr(ref), commits, bad, CHECKS, evidence={"runs": runs(), "skips": EXPECTED})
+        assert kind == "person" and "reaches out or loads code" in why, (risky, why)
+    # an AI's commit that AUTOMAT's simple chain did not write is a person's, the wrapper's above all
+    old_chain = AUTOFIX.split("Author:", 1)[0]
     kind, why = decide("automation/update/darkreader", [commit("update: darkreader 1 -> 2 (no AI)", []),
-                                                       commit(AUTOFIX, ["ike-adblock/src/lib.rs"])],
+                                                       commit(old_chain, ["ike-adblock/src/lib.rs"])],
                        [change("ike-adblock/src/lib.rs", rs)])
-    assert kind == "person"
+    assert kind == "person" and "simple chain did not write" in why
     # a major version only adblock brings has no candidate of its own: it waits for a new adblock
     assert uc.candidate_for({"kind": "crate", "name": "thiserror", "type": "transitive",
                              "compatibility": "major update: needs a requirement change"}) == ""
@@ -653,12 +659,12 @@ def test_every_shipped_automation_fix_raises_the_version():
     """Item 5: every automation PR that changes what ships gets the next version when main's is
     published, with a CHANGELOG line written from the report (no code, no link)."""
     af = (WORKFLOWS / "autofix.yml").read_text()
-    step = af.split("- name: A new version for users when a fix of main changes the browser", 1)[1]
-    step = step.split("\n      - name:", 1)[0]
-    for kind in ("main", "lists", "security", "update", "builder", "arch-testing"):
-        assert "needs.plan.outputs.kind == '%s'" % kind in step, kind
-    assert "grep -qvE '^(tools|tests|docs|\\.github)/'" in step and '"$REASON"' in step
-    assert "tr -d '`\\r'" in step and "https?://" in step
+    # since 2026-12-02 every fix of the automation's branches is AUTOMAT's simple chain's (automat-fix.yml): the
+    # step that writes its commit raises the version when the fix changes what ships, with a plain CHANGELOG line
+    fix = (WORKFLOWS / "automat-fix.yml").read_text()
+    step = fix.split("# a fix that changes what ships gets the next version", 1)[1].split("\n          youtube=", 1)[0]
+    assert "grep -qvE '^(tools|tests|docs|\\.github)/'" in step and "prepare-maintenance.py" in step
+    assert "tr -d '`\\r'" in step and "--bullet \"$line\"" in step
     sec = af.split("\n  security-update:\n", 1)[1].split("\n  report:\n", 1)[0]
     assert "prepare-maintenance.py" in sec
     dm = (WORKFLOWS / "daily-maintenance.yml").read_text().split("\n  candidate:\n", 1)[1]
@@ -797,8 +803,6 @@ def test_the_workflows_are_wired_for_the_whole_chain():
     assert "GH_TOKEN" not in make and "secrets." not in make
     af = (WORKFLOWS / "autofix.yml").read_text()
     assert "builder/(ubo-scriptlets)/" in af and "--builder-work" in af
-    assert "workflow-proposal.patch" in af and "mai applicata" in af                # WP12
-    assert 'gh workflow run daily-maintenance.yml --ref main -f mode=builder' in af
     am = (WORKFLOWS / "automerge.yml").read_text()
     assert "IKE_WORKFLOW_TOKEN: ${{ secrets.IKE_WORKFLOW_TOKEN }}" in am
     for name in ("tests.yml", "arch.yml"):
