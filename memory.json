@@ -933,6 +933,59 @@
     "provider": "Antigravity",
     "sig": "991b941f71a9545f",
     "summary": "Aggiornato il test per consentire lo stato di errore dei worker bloccati dalla policy di Trusted Types nei livelli rigorosi. _(La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "merged into main",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "gemini-4-hydrogen",
+    "outcome": "merged",
+    "ph": "0802f47301b29726",
+    "provider": "Antigravity",
+    "sig": "991b941f71a9545f",
+    "summary": "I test dei worker con Trusted Types fallivano perch\u00e9 asTrusted in ike/resources/fingerprint.js , quando la pagina rifiutava la policy della protezione, restituiva comunque la stringa semplice invece di null , facendo scattare la policy default della pagina e bloccando i worker. I"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 0 times in ike/resources/fingerprint.js (must be exactly once, copied without the line numbers); it began with 'r[\"a\"] = \"error\"'",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "991b941f71a9545f",
+    "summary": "I cannot see the full text of the files involved (they were not sent because they are too large for this provider), and the code excerpt for ike/resources/fingerprint.js is truncated at line 7. The failure shows that blob workers are returning 'error' instead of 'pic:' values at "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "tests-new: FAILED tests/test_trusted_types_workers.py: :test_workers_start_where_the_page_refuses_the_protections_policy[maximum] - AssertionError: ('maximum', {'a': 'error', 'b': 'error', 'file': 'error', 'tripped': 3, ...}); FAILED tests/test_trusted_types_workers.py: :test_workers_start_where_the_p",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "tests-failed",
+    "ph": "f1d420418bf8437d",
+    "provider": "Z.AI",
+    "sig": "991b941f71a9545f",
+    "summary": "I test fails because the page's workers return 'error' instead of 'pic:' when the protection's policy is refused. The code in fingerprint.js (lines 2987-2990) wraps the worker's address in a TrustedScriptURL only when the address is a blob. For a data: address, the code skips the"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "tests-new: FAILED tests/test_trusted_types_workers.py: :test_workers_start_where_the_page_refuses_the_protections_policy[maximum] - AssertionError: ('p4136620353', 'p4136620353'); FAILED tests/test_trusted_types_workers.py: :test_workers_start_where_the_page_refuses_the_protections_policy[balanced] -",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "tests-failed",
+    "ph": "c9564b9f7e42bf41",
+    "provider": "OpenRouter",
+    "sig": "991b941f71a9545f",
+    "summary": "I worker blob fallavano perch\u00e9, quando la pagina rifiutava la policy di I.K.E., veniva passato un indirizzo non fidato al default della pagina, che lo sostituiva con uno non avviabile. Ho cambiato fingerprint.js: se la policy \u00e8 rifiutata si riusa l'indirizzo TrustedScriptURL dell"
    }
   ],
   "automation/bench/real-worker-addresses@22f67dd611e2c3ff": [
@@ -2615,11 +2668,11 @@
    "since": "2026-12-02"
   },
   "automation/bench/real-trusted-types-workers": {
-   "at": "2026-12-02T14:34:01Z",
-   "date": "2026-12-02",
-   "n": 1,
+   "at": "2026-12-03T06:17:53Z",
+   "date": "2026-12-03",
+   "n": 3,
    "sig": "991b941f71a9545f",
-   "since": "2026-12-02"
+   "since": "2026-12-03"
   },
   "automation/bench/real-worker-addresses": {
    "at": "2026-12-02T08:35:00Z",

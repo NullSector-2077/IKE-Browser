@@ -743,8 +743,8 @@
        "tokens": 590440
       },
       "automation/bench/real-trusted-types-workers": {
-       "requests": 17,
-       "tokens": 266958
+       "requests": 19,
+       "tokens": 441677
       },
       "automation/bench/real-worker-addresses": {
        "requests": 11,
@@ -757,8 +757,8 @@
      },
      "classes": {
       "4": {
-       "requests": 192,
-       "tokens": 10464414
+       "requests": 194,
+       "tokens": 10639133
       }
      },
      "observed": {
@@ -766,13 +766,13 @@
        "at": 1796232744,
        "learned": true,
        "limit": 80,
-       "mark": 192,
+       "mark": 194,
        "window": "day"
       }
      },
-     "requests": 192,
+     "requests": 194,
      "spent": "",
-     "tokens": 10464414
+     "tokens": 10639133
     },
     "Groq": {
      "by": {
@@ -981,13 +981,14 @@
    }
   },
   "2026-12-03": {
-   "answered": 11,
+   "answered": 12,
    "answered_for": {
     "automation/bench/qt-b4": 1,
     "automation/bench/qt-b5": 1,
     "automation/bench/qt-b6": 1,
     "automation/bench/real-inline-workers": 1,
     "automation/bench/real-trusted-types-filter": 1,
+    "automation/bench/real-trusted-types-workers": 1,
     "automation/update/drill-python": 6
    },
    "no_provider": 0,
@@ -1014,6 +1015,10 @@
        "requests": 5,
        "tokens": 23234
       },
+      "automation/bench/real-trusted-types-workers": {
+       "requests": 4,
+       "tokens": 19656
+      },
       "automation/update/drill-python": {
        "requests": 16,
        "tokens": 60529
@@ -1021,15 +1026,15 @@
      },
      "classes": {
       "4": {
-       "requests": 28,
-       "tokens": 119601
+       "requests": 32,
+       "tokens": 139257
       }
      },
      "observed": {
       "requests": {
        "at": 1796256382,
        "limit": 1000,
-       "mark": 28,
+       "mark": 32,
        "model": "qwen/qwen3.8-27b",
        "remaining": 999,
        "reset": 87,
@@ -1038,16 +1043,16 @@
       "tokens": {
        "at": 1796256382,
        "limit": 8000,
-       "mark": 119601,
+       "mark": 139257,
        "model": "qwen/qwen3.8-27b",
        "remaining": 3299,
        "reset": 36,
        "window": "minute"
       }
      },
-     "requests": 28,
+     "requests": 32,
      "spent": "",
-     "tokens": 119601
+     "tokens": 139257
     },
     "OpenRouter": {
      "account": "free",
@@ -1072,6 +1077,10 @@
        "requests": 7,
        "tokens": 130771
       },
+      "automation/bench/real-trusted-types-workers": {
+       "requests": 6,
+       "tokens": 114035
+      },
       "automation/update/drill-python": {
        "requests": 29,
        "tokens": 286609
@@ -1079,14 +1088,14 @@
      },
      "classes": {
       "4": {
-       "requests": 50,
-       "tokens": 755118
+       "requests": 56,
+       "tokens": 869153
       }
      },
      "observed": {},
-     "requests": 50,
+     "requests": 56,
      "spent": "",
-     "tokens": 755118
+     "tokens": 869153
     },
     "Z.AI": {
      "by": {
@@ -1110,6 +1119,10 @@
        "requests": 6,
        "tokens": 112570
       },
+      "automation/bench/real-trusted-types-workers": {
+       "requests": 3,
+       "tokens": 56582
+      },
       "automation/update/drill-python": {
        "requests": 30,
        "tokens": 318795
@@ -1117,17 +1130,17 @@
      },
      "classes": {
       "4": {
-       "requests": 52,
-       "tokens": 668316
+       "requests": 55,
+       "tokens": 724898
       }
      },
      "observed": {},
-     "requests": 52,
+     "requests": 55,
      "spent": "",
-     "tokens": 668316
+     "tokens": 724898
     }
    },
-   "runs": 11
+   "runs": 12
   }
  },
  "schema": 1
