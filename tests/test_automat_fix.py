@@ -255,4 +255,12 @@ def test_the_errors_are_counted_on_the_whole_output_not_its_tail(tmp_path):
     assert not passed and len(tail) <= bench.OUTPUT_TAIL < len(whole)
     assert any("colorsys" in e for e in fix.errors_in(whole))       # the tail may or may not hold it: pytest's own
     text = (ROOT / "tools" / "automat-fix.py").read_text()
-    assert text.count("full=True") == 2 and "errors_in(whole)" in text
+    assert text.count("full=True") >= 2 and "errors_in(whole)" in text
+
+
+def test_the_failing_tests_run_once_more_before_an_answer_is_judged_failed():
+    """2026-12-02, the drill: an answer was judged on a browser that ended with a crash (exit -11), which may be the
+    machine's. As GitHub's own tests do, a failure is run once more before the verdict."""
+    text = (ROOT / "tools" / "automat-fix.py").read_text()
+    judge = text.split("def judge(", 1)[1].split("\ndef ", 1)[0]
+    assert judge.count("bench.run_tests(workdir, tests, full=True)") == 2

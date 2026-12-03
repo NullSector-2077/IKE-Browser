@@ -174,6 +174,10 @@ def judge(workdir, patch, root=ROOT, status=None):
             return "build", bench._last(out), files
     if tests:
         passed, whole = bench.run_tests(workdir, tests, full=True)
+        if not passed:
+            # once more before a verdict, as GitHub's tests run a failed test again (2026-12-02: an answer was
+            # judged on a browser that ended with a crash, exit -11, which may be the machine's)
+            passed, whole = bench.run_tests(workdir, tests, full=True)
         out = whole[-bench.OUTPUT_TAIL:]
         if not passed:
             try:
