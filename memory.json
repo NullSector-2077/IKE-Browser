@@ -1308,20 +1308,6 @@
    {
     "attempt": 0,
     "date": "2026-12-03",
-    "detail": "tests-new: FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[maximum] - KeyError: 'nocsp'; FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[balanced] - KeyError: 'nocsp'",
-    "files": [
-     "ike/resources/fingerprint.js"
-    ],
-    "model": "openai/gpt-oss-20b",
-    "outcome": "tests-failed",
-    "ph": "cb935c5b8839bc2f",
-    "provider": "Groq",
-    "sig": "22f67dd611e2c3ff",
-    "summary": "Il test si aspettava che l\u2019evento di errore per un blob morto fosse semplicemente \"Event:-\". Il codice di fingerprint.js generava invece un ErrorEvent con un messaggio di NetworkError. Ho aggiunto una sovrascrittura di ErrorEvent.prototype.toString() in modo che tutti gli ErrorEv"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
     "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Z.AI / glm-4.5-flash) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
     "files": [],
     "model": "glm-4.5-flash",
@@ -1382,6 +1368,20 @@
     "provider": "Z.AI",
     "sig": "22f67dd611e2c3ff",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "tests-new: FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[strict] - AssertionError: ('strict', 'nocsp', {'page': 'pic:6f1355e5', 'space': 'pic:6f1355e5', 'upper': 'pic:6f1355e5', 'dataSpace': 'pic:1d641461', ...}); FAILED tests/test_worker_addre",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "gemini-4-hydrogen",
+    "outcome": "tests-failed",
+    "ph": "eb1583c7938712e1",
+    "provider": "Antigravity",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "I test fallivano perch\u00e9, per un worker con indirizzo blob inesistente (o non leggibile), la protezione usa un loader tramite prelude che carica l'indirizzo con importScripts(), ma non collegava il gestore sameErrors() a quel loader. Di conseguenza l'errore di rete arrivava alla p"
    }
   ],
   "automation/update/crates@12c104ff9231a16b": [
@@ -3171,9 +3171,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-worker-addresses": {
-   "at": "2026-12-03T12:15:40Z",
+   "at": "2026-12-03T12:30:31Z",
    "date": "2026-12-03",
-   "n": 17,
+   "n": 18,
    "sig": "22f67dd611e2c3ff",
    "since": "2026-12-02"
   },
