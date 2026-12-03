@@ -325,3 +325,20 @@ def test_only_the_failing_tests_that_exist_in_the_copy_are_run(tmp_path):
     assert '(workdir / t.split("::", 1)[0]).is_file()' in text
     out = fix.prepare(tmp_path, tmp_path / "f.md", "automation/update/x", {"attempts": {}, "solved": {}})
     assert out["tests"] == ["tests/test_here.py::test_a"]                    # (it passes here: flaky, no AI)
+
+
+def test_a_branch_behind_main_is_brought_up_to_date_before_any_ai_is_asked(tmp_path):
+    """2026-12-03, the drill: GitHub tested the branch merged with a newer main, whose test was among the failing
+    ones; the AIs would work on an older tree. When the failing tests are files only main has, no AI is asked:
+    the branch is brought up to date with main (tools/automerge.py refresh_branch, as the verified merge does) and
+    its tests run again."""
+    head = __import__("subprocess").run(["git", "-C", str(ROOT), "rev-parse", "HEAD~0"], capture_output=True,
+                                        text=True).stdout.strip()
+    (tmp_path / "f.md").write_text("FAILED tests/test_automat_fix.py::test_x\nFAILED tests/test_not_anywhere.py::t\n")
+    assert fix.behind_main((tmp_path / "f.md").read_text(), head) == []           # the commit has it: not behind
+    empty = __import__("subprocess").run(["git", "-C", str(ROOT), "hash-object", "-t", "tree", "/dev/null"],
+                                         capture_output=True, text=True).stdout.strip()
+    assert fix.behind_main((tmp_path / "f.md").read_text(), empty) == ["tests/test_automat_fix.py"]
+    jobs = _jobs(WORKFLOW.read_text())
+    assert "automat-fix.py behind" in jobs["prep"] and "behind != 'yes'" in jobs["ask"]
+    assert "refresh_branch" in jobs["decide"] and "behind != 'yes'" in jobs["check"]

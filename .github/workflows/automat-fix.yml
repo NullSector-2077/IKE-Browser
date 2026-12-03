@@ -134,6 +134,7 @@ jobs:
       pull-requests: read
     outputs:
       providers: ${{ steps.who.outputs.providers }}
+      behind: ${{ steps.behind.outputs.behind }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -175,8 +176,24 @@ jobs:
           else
             echo unknown > "$c/pending"
           fi
+      # GitHub tested the branch merged with a newer main: when the failing tests are files the branch has not,
+      # the AIs would work on an older tree; the branch is brought up to date first (job decide), no AI asked
+      - name: The branch behind main
+        id: behind
+        env:
+          CHECKOUT: ${{ github.event.inputs.checkout }}
+        run: |
+          git fetch -q --depth 1 origin "$CHECKOUT"
+          only=$(python3 tools/automat-fix.py behind --failure "$RUNNER_TEMP/context/failure.md" --checkout "$CHECKOUT")
+          if [ -n "$only" ]; then
+            echo "behind=yes" >> "$GITHUB_OUTPUT"
+            printf 'the failing tests name files only main has (%s): the branch is brought up to date first\n' \
+                "$(echo $only)" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Who is asked
         id: who
+        if: steps.behind.outputs.behind != 'yes'
+
         env:
           GH_TOKEN: ${{ github.token }}
           HAS_GROQ: ${{ secrets.GROQ_API_KEY != '' }}
@@ -210,7 +227,7 @@ jobs:
 
   ask:
     needs: prep
-    if: needs.prep.outputs.providers != '[]'
+    if: needs.prep.outputs.providers != '[]' && needs.prep.outputs.behind != 'yes'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -296,7 +313,7 @@ jobs:
 
   check:
     needs: [prep, ask]
-    if: always() && needs.prep.outputs.providers != '[]' && needs.prep.result == 'success'
+    if: always() && needs.prep.outputs.providers != '[]' && needs.prep.outputs.behind != 'yes' && needs.prep.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -422,6 +439,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           IKE_WORKFLOW_TOKEN: ${{ secrets.IKE_WORKFLOW_TOKEN }}
           NAMES: ${{ needs.prep.outputs.providers }}
+          BEHIND: ${{ needs.prep.outputs.behind }}
           SOURCE: ${{ github.event.inputs.source_run }}
           FAILED: ${{ github.event.inputs.failed_run }}
           CHECKOUT: ${{ github.event.inputs.checkout }}
@@ -434,6 +452,18 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           retry() { n=1; until "$@"; do [ "$n" -ge 3 ] && return 1; sleep $((n * 15)); n=$((n + 1)); done; }
+          if [ "$BEHIND" = "yes" ]; then
+            # main merged into the branch as the verified merge's refresh makes it (tools/automerge.py, no AI): its
+            # tests run again on the same tree GitHub tests, and a failure left comes back to this chain
+            git fetch -q origin main "$CHECKOUT"
+            python3 -I -c 'import importlib.util,sys
+          s = importlib.util.spec_from_file_location("m", "tools/automerge.py"); m = importlib.util.module_from_spec(s)
+          s.loader.exec_module(m)
+          commit, why = m.refresh_branch(sys.argv[1], sys.argv[2], sys.argv[3])
+          print("brought up to date with main: %s" % commit if commit else "not brought up to date: %s" % why)' \
+                "$GITHUB_REPOSITORY" "$PUSH_BRANCH" "$CHECKOUT" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           winner=$(python3 -I tools/automat-fix.py choose --verdicts "$RUNNER_TEMP/verdicts" --names "$NAMES")
           flaky=$(cat "$RUNNER_TEMP"/answers/bench-*/prepare.json 2> /dev/null | python3 -I -c 'import json,sys
           text = sys.stdin.read().replace("}\n{", "}\x00{")
