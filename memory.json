@@ -358,6 +358,36 @@
     "provider": "Z.AI",
     "sig": "54f8dbf82270eaff",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "merged into main",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "merged",
+    "ph": "f0ba611e6be14d98",
+    "provider": "Antigravity",
+    "sig": "54f8dbf82270eaff",
+    "summary": "Aggiornato il supporto per Qt 7 aggiungendo un metodo di compatibilit\u00e0 per recentlyAudible mappato su isRecentlyAudible in QWebEnginePage. _(Una riserva (Antigravity / gemini-3.5-flash-lite) ha preparato una correzione.)_"
+   }
+  ],
+  "automation/bench/qt-b2@c4162da42f665061": [
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "tests-today: with today's release (Arch Linux runs it): AttributeError: 'WebPage' object has no attribute 'isRecentlyAudible'. Did you mean: 'recentlyAudible'?; FAILED tests/test_accept_language.py: :test_a_german_system_asks_for_german - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "tests-failed",
+    "ph": "45bae370dc40c1b3",
+    "provider": "Groq",
+    "sig": "c4162da42f665061",
+    "summary": "I test fallivano perch\u00e9 QWebEnginePage ha rinominato il metodo recentlyAudible in isRecentlyAudible. Il codice in ike/window.py chiamava ancora il vecchio nome, provocando AttributeError. Ho sostituito la chiamata con il nuovo metodo isRecentlyAudible(). _(Una riserva (Groq / ope"
    }
   ],
   "automation/bench/qt-b3@a5b6d3d1c1f32f0a": [
@@ -2848,11 +2878,11 @@
    "since": "2026-12-02"
   },
   "automation/bench/qt-b2": {
-   "at": "2026-12-02T23:11:09Z",
-   "date": "2026-12-02",
-   "n": 3,
-   "sig": "54f8dbf82270eaff",
-   "since": "2026-12-02"
+   "at": "2026-12-03T08:03:14Z",
+   "date": "2026-12-03",
+   "n": 1,
+   "sig": "c4162da42f665061",
+   "since": "2026-12-03"
   },
   "automation/bench/qt-b3": {
    "at": "2026-12-02T23:31:13Z",
