@@ -271,72 +271,76 @@ def publish(a):
 
     say("Preparo i file del traduttore di questa versione")
     engine_work = ROOT / "dist" / ("translate-engine-" + version)
-    translator = engine_files(tag, engine_work)
-    wanted = engine_items(json.loads(ENGINE_CATALOG.read_text("utf-8")), tag)
+    # the translation engine's files only pass through this computer: gone once published or stopped
+    try:
+        translator = engine_files(tag, engine_work)
+        wanted = engine_items(json.loads(ENGINE_CATALOG.read_text("utf-8")), tag)
 
-    say("Costruisco il pacchetto (makepkg -Csf)")
-    run(["makepkg", "-Csf"], capture=False)
-    pkg = ROOT / package_name(version, pkgrel)
-    if not pkg.is_file():
-        raise Stop("makepkg non ha prodotto %s" % pkg.name)
+        say("Costruisco il pacchetto (makepkg -Csf)")
+        run(["makepkg", "-Csf"], capture=False)
+        pkg = ROOT / package_name(version, pkgrel)
+        if not pkg.is_file():
+            raise Stop("makepkg non ha prodotto %s" % pkg.name)
 
-    # the engine just built goes inside the signed update: every user gets it
-    # by the self-update, without a new package (1.1.12)
-    engine = ROOT / "pkg" / "ike-browser" / "usr" / "lib" / "ike-browser" / "vendor" / "adblock"
-    if not (engine / "ike_adblock.abi3.so").is_file():
-        raise Stop("makepkg non ha lasciato il motore dell'ad blocker in %s" % engine)
+        # the engine just built goes inside the signed update: every user gets it
+        # by the self-update, without a new package (1.1.12)
+        engine = ROOT / "pkg" / "ike-browser" / "usr" / "lib" / "ike-browser" / "vendor" / "adblock"
+        if not (engine / "ike_adblock.abi3.so").is_file():
+            raise Stop("makepkg non ha lasciato il motore dell'ad blocker in %s" % engine)
 
-    say("Firmo gli aggiornamenti: ti chiedo la passphrase della chiave")
-    cmd = [sys.executable, str(ROOT / "tools" / "make-release.py"), "--engine", str(engine)]
-    if a.key:
-        cmd += ["--key", a.key]
-    if getattr(a, "urgente", False):
-        cmd += ["--rollout-hours", "0"]
-    # its own advice on publishing by hand is not shown: this command does it;
-    # the passphrase is asked on the terminal (stderr), so it still shows
-    signed = subprocess.run(cmd, cwd=ROOT, stdout=subprocess.PIPE, text=True, check=False)
-    if signed.returncode:
-        raise Stop("la firma non è riuscita: passphrase sbagliata, o la chiave non è quella di I.K.E.")
-    out = ROOT / "dist" / ("release-" + version)
-    assets = sorted(p for p in out.iterdir() if p.is_file())
-    if not any(p.name == "stable.json.sig" for p in assets):
-        raise Stop("make-release.py non ha scritto i file firmati in %s" % out)
-    notes_file = out.parent / ("notes-%s.md" % version)
-    notes_file.write_text(notes, "utf-8")
+        say("Firmo gli aggiornamenti: ti chiedo la passphrase della chiave")
+        cmd = [sys.executable, str(ROOT / "tools" / "make-release.py"), "--engine", str(engine)]
+        if a.key:
+            cmd += ["--key", a.key]
+        if getattr(a, "urgente", False):
+            cmd += ["--rollout-hours", "0"]
+        # its own advice on publishing by hand is not shown: this command does it;
+        # the passphrase is asked on the terminal (stderr), so it still shows
+        signed = subprocess.run(cmd, cwd=ROOT, stdout=subprocess.PIPE, text=True, check=False)
+        if signed.returncode:
+            raise Stop("la firma non è riuscita: passphrase sbagliata, o la chiave non è quella di I.K.E.")
+        out = ROOT / "dist" / ("release-" + version)
+        assets = sorted(p for p in out.iterdir() if p.is_file())
+        if not any(p.name == "stable.json.sig" for p in assets):
+            raise Stop("make-release.py non ha scritto i file firmati in %s" % out)
+        notes_file = out.parent / ("notes-%s.md" % version)
+        notes_file.write_text(notes, "utf-8")
 
-    if a.dry_run:
-        say("Prova finita (--dry-run): tutto pronto, NIENTE pubblicato. Verrebbero pubblicati:")
-        for p in assets + [pkg]:
-            print("    " + p.name)
-        if translator:
-            print("    e %d file del traduttore (%.0f MB)" % (len(translator),
-                                                          sum(p.stat().st_size for p in translator) / 1e6))
+        if a.dry_run:
+            say("Prova finita (--dry-run): tutto pronto, NIENTE pubblicato. Verrebbero pubblicati:")
+            for p in assets + [pkg]:
+                print("    " + p.name)
+            if translator:
+                print("    e %d file del traduttore (%.0f MB)" % (len(translator),
+                                                              sum(p.stat().st_size for p in translator) / 1e6))
+            return 0
+
+        say("Pubblico la release %s su GitHub" % tag)
+        run(["gh", "release", "create", tag, *map(str, assets), str(pkg), *map(str, translator), "--repo", REPO,
+             "--target", sha, "--title", "I.K.E. %s" % version, "--notes-file", str(notes_file)],
+            capture=False)
+
+        say("Verifico quello che GitHub offre agli utenti")
+        mr = load_make_release()
+        pubkey = json.loads((ROOT / "data" / "update.json").read_text("utf-8"))["pubkey"]
+        base = "https://github.com/%s/releases/latest/download/" % REPO
+        for i in range(6):
+            manifest_raw = fetch(base + "stable.json")
+            if json.loads(manifest_raw).get("version") == version or i == 5:
+                break
+            time.sleep(10)
+        signature = fetch(base + "stable.json.sig").decode("ascii")
+        payload = fetch(base + json.loads(manifest_raw)["payload"])
+        check_published(manifest_raw, signature, payload, version, pubkey, mr.verify)
+        if wanted:
+            release = json.loads(run(["gh", "api", "repos/%s/releases/tags/%s" % (REPO, tag)]))
+            check_engine_published({a["name"]: a["size"] for a in release.get("assets", [])}, wanted)
+
+        say("Fatto: I.K.E. %s è pubblicata e verificata." % version)
+        print("    Per installare il pacchetto su questo PC:\n    sudo pacman -U '%s'" % pkg)
         return 0
-
-    say("Pubblico la release %s su GitHub" % tag)
-    run(["gh", "release", "create", tag, *map(str, assets), str(pkg), *map(str, translator), "--repo", REPO,
-         "--target", sha, "--title", "I.K.E. %s" % version, "--notes-file", str(notes_file)],
-        capture=False)
-
-    say("Verifico quello che GitHub offre agli utenti")
-    mr = load_make_release()
-    pubkey = json.loads((ROOT / "data" / "update.json").read_text("utf-8"))["pubkey"]
-    base = "https://github.com/%s/releases/latest/download/" % REPO
-    for i in range(6):
-        manifest_raw = fetch(base + "stable.json")
-        if json.loads(manifest_raw).get("version") == version or i == 5:
-            break
-        time.sleep(10)
-    signature = fetch(base + "stable.json.sig").decode("ascii")
-    payload = fetch(base + json.loads(manifest_raw)["payload"])
-    check_published(manifest_raw, signature, payload, version, pubkey, mr.verify)
-    if wanted:
-        release = json.loads(run(["gh", "api", "repos/%s/releases/tags/%s" % (REPO, tag)]))
-        check_engine_published({a["name"]: a["size"] for a in release.get("assets", [])}, wanted)
-
-    say("Fatto: I.K.E. %s è pubblicata e verificata." % version)
-    print("    Per installare il pacchetto su questo PC:\n    sudo pacman -U '%s'" % pkg)
-    return 0
+    finally:
+        shutil.rmtree(engine_work, ignore_errors=True)
 
 
 if __name__ == "__main__":
