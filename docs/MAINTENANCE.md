@@ -1476,6 +1476,8 @@ group of them, `--only <id>`):
 | Brave's debounce list (skipping a tracker's stop on the way to a page, AMP pages; read by `ike/debounce.py`) | `brave-debounce` | `ike/resources/brave-debounce.json`, its commit and sha256 in `components.json` (a plain download, `tools/component-manifest.py`, `"fetched_by_browser": true`) | **No candidate** (1.1.34): the browser fetches the list itself once a day (`ike/debounce.py`: https from raw.githubusercontent.com only, no cookies, a size cap, JSON of rules only, refused when more than a fifth of its rules break I.K.E.'s limits or it is much shorter than the bundled copy, the last good copy kept); the daily check only notes a newer commit "(the browser fetches it itself)". The bundled copy, still checked against its sha256, serves a new profile or one that could not fetch the list yet |
 | The packages of the automatic tests: Qt's wheels; pytest, ruff and theirs; the other libraries | `test-qt`, `test-tools`, `test-libs` | `tools/test-requirements.txt` | A newer package set on PyPI (no new version of I.K.E.: nothing ships) |
 | The workflows' pins: every GitHub Action, cargo-deny, setup-python's and setup-node's versions, the Rust toolchain | `ci-<name>` | `.github/workflows/*.yml`, `.github/actions/*` (`tools/ci-pins.py`) | A newer release (see "The workflows' pins") |
+| The Translation Engine's runtime: CTranslate2 (without Intel MKL), oneDNN, SentencePiece (1.1.41) | `translate-runtime` | `tools/build-translate-runtime.sh` (and the licence line of `tools/translate-models.py`), `ike/resources/translate-catalog.json` | A newer stable CTranslate2 tag (with the oneDNN its own build script names) or a SentencePiece with a wheel for every Python the runtime ships for; checked every day. See "The Translation Engine" below |
+| The Translation Engine's models: OPUS-MT, Helsinki-NLP (1.1.41) | `translate-models` | `tools/translate-models.py` (the pinned revisions), `ike/resources/translate-catalog.json` | A change on Hugging Face of a model's weights, tokenizer or configuration (not of its card or README), the licence unchanged; read on Mondays only |
 | The PKGBUILD's depends, optdepends and minima | `pkgbuild` | `PKGBUILD` (`tools/pkgbuild-sync.py`) | A module, Qt module or program the code uses and no package declares, a package needed at run time that is only optional, or a `# needs: <package> >= <version>` the code declares (see "Arch Linux's own packages") |
 
 The browser itself runs on Arch Linux's `qt6-webengine`, updated with the
@@ -1483,6 +1485,45 @@ system (`sudo pacman -Syu`); the Chrome version presented to sites is the one of
 that engine. Filter lists and user
 scripts update themselves inside the browser (the daily check loads today's
 lists into the bundled engine: see "The default filter lists" below).
+
+### The Translation Engine (1.1.41)
+
+`tools/translate-update.py` is AUTOMAT's own tool for the runtime and the models of the Translation Engine; no
+AI, no person, the owner only signs:
+
+- **check** (`tools/check-components.py`, its checks `translate-runtime` every day and `translate-models` on
+  Mondays): CTranslate2's tags (`git ls-remote`), the oneDNN version CTranslate2's
+  `python/tools/prepare_build_environment_linux.sh` names at the new tag, SentencePiece on PyPI (a wheel and its
+  sha256 for every Python ABI the runtime ships for, else it waits), Arch Linux's Python (a new ABI is said: it
+  needs the runtime built for it). For the models, Hugging Face's API (`/api/models/Helsinki-NLP/<repo>/revision/
+  <rev>?blobs=true`): the content ids of the files the conversion reads (the weights, the SentencePiece models,
+  `vocab.json`, the configuration files) at the pinned revision and at `main`; the same files means a change of
+  documentation only, no update. A licence other than the pinned one keeps the model and is said. The model made
+  from a Tatoeba-MT archive (English to Korean) is pinned by its sha256: the archive never changes.
+- **apply**: only the pins change (`CT2_VERSION`, `CT2_COMMIT`, `ONEDNN_VERSION`, `SPM_VERSION`, the
+  `SPM_SHA256` block; a model's revision).
+- **build** (`daily-maintenance.yml`, the candidate's job, after the version is set): only what changed is built,
+  for the release of the candidate's version (`tools/translate-models.py --keep`: every other model keeps its
+  address, version and hash). A new runtime: built (`tools/build-translate-runtime.sh`), then run on a published
+  model of every kind of the catalog (shared vocabulary, separate vocabularies, a target token), forced on the
+  SSE4.1, AVX and AVX2 code paths (`CT2_FORCE_CPU_ISA`, `DNNL_MAX_CPU_ISA`: the code of an old processor on
+  GitHub's processor, said as such), against the published runtime: quality (chrF on I.K.E.'s samples, at most 5
+  points lower), speed (at most 30% slower, the fastest of eight rounds) and memory (at most 25% more); then the
+  real worker in its sandbox (`tests/test_local_translate_worker.py`) for each Python; no model is converted
+  again. A changed model: converted and tried on sample sentences (`tools/translate-models.py`), then measured
+  against the published model on the same sentences with the same limits. A failure stops the candidate: the
+  published files keep working, and the next day tries again. The candidate made on an earlier day (its branch's
+  catalog, every new file on the same release) is kept, not built again: the same candidate is not pushed and
+  tested every day.
+- The new files and the catalog are the run's artifacts `translate-engine` and `translate-catalog` (90 days);
+  the pull request says what was really checked and what was not. The general checks of the verified merge
+  apply as for every candidate (`tools/test-categories.py`: kinds `translation-runtime` and `translation-model`).
+- **publish**: the owner's `tools/publish.py` takes each file of the version's release from the run whose
+  catalog names it with the same hash (`translate-engine.yml` or `daily-maintenance.yml`, this repository only),
+  checks it against the catalog in main and publishes it with the signed version; it stops when a file the
+  catalog keeps from an older release is not on that release.
+- **published** (`daily-check.yml`): every day, each file the catalog names is on its release (a release not
+  published yet is pending). Nothing ever deletes a release's files: a user on an older version still reads them.
 
 ### Dark Reader's lists (1.1.30: its engine is gone)
 

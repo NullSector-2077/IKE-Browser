@@ -62,3 +62,23 @@ def test_runtime_and_duplicate_catalog_entries(tmp_path):
     path.write_text('{"version": 1, "runtime": {}, "models": [], "models": []}')
     with pytest.raises(ValueError, match="Duplicate"):
         load_catalog(path)
+
+
+def test_target_tokens_and_shared_files():
+    """A model serving several languages is one entry per language, naming the same files, each with
+    the token that tells the model which language to write."""
+    croatian, serbian = model("en", "hr", "base"), model("en", "sr", "base")
+    croatian["target_token"], serbian["target_token"] = ">>hrv<<", ">>srp_Cyrl<<"
+    catalog = {"version": 1, "runtime": {}, "models": [croatian, serbian]}
+    assert validate_catalog(catalog) == catalog
+    for bad in ("hrv", ">>hrv", ">>HRV<<", ">>hrv<< ", ">>a_b<<", 7, None):
+        croatian["target_token"] = bad
+        with pytest.raises(ValueError, match="token"):
+            validate_catalog(catalog)
+    bundled = load_catalog()
+    tokens = {entry["id"]: entry.get("target_token") for entry in bundled["models"]}
+    if "en-hr/base@1" in tokens:
+        assert tokens["en-hr/base@1"] == ">>hrv<<" and tokens["en-sr/base@1"] == ">>srp_Cyrl<<"
+        shared = {entry["id"]: entry["files"] for entry in bundled["models"]}
+        assert shared["en-hr/base@1"] == shared["en-sr/base@1"]
+        assert [entry["id"] for entry in choose_route(bundled, "hr", "it")] == ["hr-en/base@1", "en-it/tiny@1"]

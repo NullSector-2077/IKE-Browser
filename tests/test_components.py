@@ -82,6 +82,11 @@ def tool(monkeypatch, tmp_path, repo):
     # Dark Reader's lists: those the repository has (their own test below and test_darkreader_lists.py)
     monkeypatch.setattr(mod, "check_darkreader", lambda root, work, dr_src=None: {
         "current": "same", "latest": "same", "update": False, "note": ""})
+    # the Translation Engine's runtime and models: their own tests (tests/test_translate_update.py)
+    monkeypatch.setattr(mod, "check_translate_runtime", lambda root: {
+        "current": "same", "latest": "same", "update": False, "note": ""})
+    monkeypatch.setattr(mod, "check_translate_models", lambda root, forced=False: {
+        "current": "same", "latest": "same", "update": False, "note": ""})
     # scriptlets: the repository's file is replaced by one built from a stand-in checkout
     ubo = make_ubo(tmp_path / "ubo")
     if shutil.which("node"):
@@ -112,7 +117,7 @@ def test_repository_versions_agree():
 @needs_node
 def test_nothing_new(tool, repo, tmp_path):
     results = tool.check_all(repo, tool.ubo, tmp_path / "w")
-    assert [r["error"] for r in results] == [""] * 5
+    assert [r["error"] for r in results] == [""] * 7
     assert not any(r["update"] for r in results)
     assert not any(r["also"] for r in results)
 
@@ -196,11 +201,11 @@ def test_report_files(tool, repo, tmp_path, monkeypatch):
     tool.main(["--root", str(repo), "--ubo-src", str(tool.ubo),
                "--json", str(tmp_path / "r.json"), "--markdown", str(tmp_path / "r.md")])
     data = json.loads((tmp_path / "r.json").read_text())
-    assert data["updates"] == 1 and data["errors"] == 0 and len(data["components"]) == 5
+    assert data["updates"] == 1 and data["errors"] == 0 and len(data["components"]) == 7
     assert not any(k.startswith("_") for c in data["components"] for k in c)
     md = (tmp_path / "r.md").read_text()
     assert md.startswith("Nuove versioni trovate") and "| adblock-rust (AdBlock engine) | 0.13" in md
-    assert md.count("\n|") == 7           # header, separator, five components
+    assert md.count("\n|") == 9           # header, separator, seven components
     assert out.read_text() == "updates=1\nerrors=0\nrefused=0\n"
 
 
@@ -520,7 +525,7 @@ def test_the_report_says_what_was_really_tested(tool, repo, tmp_path, monkeypatc
                "--json", str(tmp_path / "r.json"), "--markdown", str(tmp_path / "r.md")])
     assert out.read_text() == "updates=0\nerrors=0\nrefused=0\narch=changed\narch_testing=none\n"
     data = json.loads((tmp_path / "r.json").read_text())
-    assert data["updates"] == 0 and len(data["components"]) == 5
+    assert data["updates"] == 0 and len(data["components"]) == 7
     assert data["arch"]["state"] == "changed"
     assert data["arch"]["changed"] == [{"package": "qt6-webengine", "tested": "6.140.0-1", "now": "6.141.0-1"}]
     assert data["arch"]["tested"]["run"]["sha"] == "cd5cf6a0123456789"

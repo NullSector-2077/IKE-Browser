@@ -414,12 +414,22 @@ are agreed with the project owner; do not reopen them without asking.
   6. **The built package's behaviour before signing: not done, the owner's decision of 2026-12-02.** The traffic
      light (point 1) already reads the code's changes for a new host, a new download, a protection removed or
      signing code touched.
-- **The Translation Engine's updates** (1.1.41): the runtime (CTranslate2 4.9.1 without Intel MKL, oneDNN 3.1.1,
-  SentencePiece 0.2.3, pinned in `tools/build-translate-runtime.sh`) and the OPUS-MT models (pinned revisions in
-  `tools/translate-models.py`) have no automatic candidate yet: AUTOMAT's daily check does not know them
-  (`tools/inventory.py` records them as kind "translation-runtime"). A new version is a change of those two
-  recipes, a build of `translate-engine.yml`, its catalog in `ike/resources/translate-catalog.json`, and the
-  next signed version carries the new files. To do: a candidate for them, or a person who checks them.
+- **The Translation Engine's updates** (the owner's request of 2026-12-03: "AUTOMAT deve occuparsi autonomamente
+  degli aggiornamenti", deterministic first, free AIs only when needed, the owner only signs): done on
+  in 1.1.41 with the 51 languages (the owner's decision of 2026-12-03). `tools/translate-update.py` gives AUTOMAT
+  two candidates of its own, no AI: `translate-runtime` (daily: CTranslate2's tags, the oneDNN version
+  CTranslate2's own build script names at that tag, SentencePiece's wheels and hashes on PyPI, Arch's Python
+  ABI said when new) and `translate-models` (weekly, Mondays: Hugging Face's metadata; only a change of a
+  model's weights, tokenizer or configuration is an update, a card or README alone is not; a changed licence is
+  refused and said). The candidate is built in `daily-maintenance.yml` and only what changed: a new runtime is
+  tried by the real worker in its sandbox and on published models of every kind (shared and separate
+  vocabularies, a target token) on the SSE4.1, AVX and AVX2 code paths, against the published runtime's quality,
+  speed and memory, and no model is converted again; a changed model is converted alone and compared with its
+  published self (chrF on I.K.E.'s samples, speed, memory). Its files are the run's artifacts (90 days);
+  `tools/publish.py` gathers them from every run that built them, checks each against the catalog and refuses a
+  catalog naming a file missing from an older release. `daily-check.yml` checks every day that each file the
+  catalog names is on its release. Old release assets are never deleted. Open: when the artifacts of a merged
+  but unsigned candidate expire (90 days), the owner's `publish.py` stops and the candidate must be built again.
 - **The evolution programme after 1.1.36** (the owner's brief of 2026-11-30:
   compare I.K.E. with the other browsers and close the real gaps):
   docs/review/evolution-1.1.37/ (`REPORT.md` the record, `PROGRESS.md` where

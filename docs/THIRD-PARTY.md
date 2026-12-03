@@ -73,7 +73,7 @@ at the user's request.
 
 Not in the package: the browser downloads them only when the user asks for a
 translation that needs them, from the GitHub release of the I.K.E. version
-that first named them (1.1.41: `v1.1.41`), and checks each file against the sha256 that
+that first named them (`v1.1.41` for every file of 1.1.41), and checks each file against the sha256 that
 `ike/resources/translate-catalog.json` carries in the signed update. As I.K.E.
 publishes these files itself, it passes on their licences: the texts are in
 `licenses/` (installed with the package), and every model on the release
@@ -85,7 +85,8 @@ carries its own `LICENSE` and upstream `README.md`.
 | oneDNN 3.1.1 (Intel) | linked statically into CTranslate2's library in the same archives, built by the same script from the tag `v3.1.1` | Apache-2.0 | `NOTICE.onednn` | licence text; no NOTICE file upstream |
 | SentencePiece 0.2.3 (Google) | the same archives: the official wheels of PyPI, unchanged, their sha256 pinned in the script | Apache-2.0 | `NOTICE.sentencepiece` | licence text and copyright notice |
 | GCC's OpenMP runtime (libgomp) | the same archives, copied by auditwheel next to CTranslate2 and SentencePiece | GPL-3.0-or-later with the GCC Runtime Library Exception 3.1 | `LICENSE` (the GPL v3 text) | the exception allows shipping it with any program; its source is GCC's |
-| OPUS-MT translation models (Helsinki-NLP, University of Helsinki): 20 "tiny" models (to and from English) and 2 "base" models (German and Spanish to Italian) | the files `<pair>-<size>-1.*` of the same release, converted to CTranslate2 (8-bit weights) by `tools/translate-models.py` from Hugging Face at the revisions pinned there | Apache-2.0 (each model card) | `NOTICE.opus-mt`, and `LICENSE` in every model | licence text, attribution (the catalog's `attribution` field, shown in Settings), the upstream model card unchanged; the change (the conversion) is stated in the catalog and here |
+| OPUS-MT translation models (Helsinki-NLP, University of Helsinki): 20 "tiny" models (to and from English), 2 "base" models (German and Spanish to Italian, 1.1.41) and 74 "base" models of 40 more languages, some serving several languages (en-zls: Bosnian, Croatian, Slovenian, Serbian) | the files `<model>-<size>-1.*` of the same release, converted to CTranslate2 (8-bit weights) by `tools/translate-models.py` from Hugging Face at the revisions pinned there | Apache-2.0 (each model card) | `NOTICE.opus-mt`, and `LICENSE` in every model | licence text, attribution (the catalog's `attribution` field, shown in Settings), the upstream model card unchanged; the change (the conversion) is stated in the catalog and here |
+| OPUS-MT English to Korean (Helsinki-NLP, University of Helsinki, Tatoeba-MT models, 1.1.41) | the files `en-ko-base-1.*` of the 1.1.41 release, converted to CTranslate2 (8-bit weights) by `tools/translate-models.py` from the original Marian archive `eng-kor/opusTCv20210807-sepvoc_transformer-big_2022-07-28.zip` (object.pouta.csc.fi, checked against its sha256 there), because the copy on Hugging Face lost its separate Korean vocabulary | CC-BY-4.0 | the archive's own `LICENSE` in the model | licence text, attribution (the catalog's `attribution` field, shown in Settings), the original README unchanged; the change (the conversion) is stated in the catalog and here |
 
 ## From the system (category 4)
 

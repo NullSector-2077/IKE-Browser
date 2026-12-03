@@ -27,6 +27,8 @@ MAX_SEGMENTS = 64
 MAX_CHARS = 1500
 MAX_TOKENS = 256
 MAX_PENDING = 32
+# a model serving several languages reads this token first, to know which one to write (">>pol<<")
+TARGET_TOKEN = re.compile(r">>[a-z]{2,3}(?:_[A-Za-z]{2,4})?<<")
 
 
 def project_runs(runs, source_spans, target, target_spans, attention, links=()):
@@ -110,12 +112,12 @@ class CT2Backend:
     def info(self):
         return {"ct2": self.ct2.__version__, "types": sorted(self.ct2.get_supported_compute_types("cpu"))}
 
-    def load(self, model, path, threads):
+    def load(self, model, path, threads, token=None):
         folder = Path(path).resolve(strict=True)
         if folder == self.models_root or not folder.is_relative_to(self.models_root) or not folder.is_dir():
             raise ValueError("model path outside installed models")
         cached = self.models.get(model)
-        if cached and cached[:2] == (folder, threads):
+        if cached and cached[:2] == (folder, threads) and cached[5] == token:
             self.models.move_to_end(model)
             return
         shared = folder / "vocab.spm"
@@ -126,16 +128,17 @@ class CT2Backend:
         translator = self.ct2.Translator(
             str(folder), device="cpu", compute_type="int8", intra_threads=threads, inter_threads=1
         )
-        self.models[model] = (folder, threads, translator, source, target)
+        self.models[model] = (folder, threads, translator, source, target, token)
         self.models.move_to_end(model)
         if len(self.models) > 2:
             self.models.popitem(last=False)
 
     def translate(self, model, segments, beam):
-        _, _, translator, source, target = self.models[model]
+        _, _, translator, source, target, token = self.models[model]
         self.models.move_to_end(model)
+        prefix = [token] if token else []
         source_rows = [_piece_offsets(source, "".join(seg["runs"])) for seg in segments]
-        inputs = [pieces[:MAX_TOKENS] for pieces, _, _ in source_rows]
+        inputs = [prefix + pieces[:MAX_TOKENS - len(prefix)] for pieces, _, _ in source_rows]
         results = _infer(translator, inputs, beam, attention=any(len(seg["runs"]) > 1 for seg in segments))
         output = []
         fallback = {}
@@ -146,10 +149,12 @@ class CT2Backend:
                 translated = runs.copy()
             elif len(runs) == 1:
                 translated = [_keep_whitespace(runs[0], target.decode(result.hypotheses[0]))]
-            elif len(source_spans) <= MAX_TOKENS:
+            elif len(source_spans) <= MAX_TOKENS - len(prefix):
                 _, target_spans, decoded = _piece_offsets(target, result.hypotheses[0], decode=True)
+                # the target token is no word of the page: its attention column belongs to no run
+                attention = [row[len(prefix):] for row in result.attention[0]]
                 translated = project_runs(runs, source_spans, decoded, target_spans,
-                                          result.attention[0], seg.get("links", ()))
+                                          attention, seg.get("links", ()))
                 if translated is not None:
                     lead = runs[0][:len(runs[0]) - len(runs[0].lstrip())]
                     tail = runs[-1][len(runs[-1].rstrip()):]
@@ -166,14 +171,15 @@ class CT2Backend:
         remaining = list(fallback)
         for start in range(0, len(remaining), MAX_SEGMENTS):
             batch = remaining[start:start + MAX_SEGMENTS]
-            tokens = [source.encode(run, out_type=str)[:MAX_TOKENS] for run in batch]
+            tokens = [prefix + source.encode(run, out_type=str)[:MAX_TOKENS - len(prefix)] for run in batch]
             for run, result in zip(batch, _infer(translator, tokens, beam, attention=False)):
                 if result is not None:
                     text = _keep_whitespace(run, target.decode(result.hypotheses[0]))
                     for segment, index in fallback[run]:
                         output[segment]["runs"][index] = text
         for seg, item in zip(segments, output):
-            item["runs"] = [run if run == old else _byte_pieces(run) for old, run in zip(seg["runs"], item["runs"])]
+            item["runs"] = [run if run == old else _cjk_spaces(_byte_pieces(run))
+                            for old, run in zip(seg["runs"], item["runs"])]
         return output
 
 
@@ -189,6 +195,15 @@ def _byte_pieces(text):
         except UnicodeDecodeError:
             return match.group(0)
     return _BYTE_PIECES.sub(chars, text)
+
+
+# Chinese and Japanese put no space between words; some models trained on segmented text do
+_CJK = "\u3000-\u303f\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uff00-\uffef"
+_CJK_SPACES = re.compile(r"(?<=[%s]) +(?=[%s])" % (_CJK, _CJK))
+
+
+def _cjk_spaces(text):
+    return _CJK_SPACES.sub("", text)
 
 
 def _piece_offsets(processor, value, decode=False):
@@ -236,8 +251,8 @@ class FakeBackend:
     def info(self):
         return {"ct2": "fake", "types": ["int8"]}
 
-    def load(self, model, path, threads):
-        self.models[model] = None
+    def load(self, model, path, threads, token=None):
+        self.models[model] = token
         self.models.move_to_end(model)
         if len(self.models) > 2:
             self.models.popitem(last=False)
@@ -401,7 +416,10 @@ class Worker:
                 raise _RequestError("invalid model path")
             if type(threads) is not int or not 1 <= threads <= 4:
                 raise _RequestError("invalid thread count")
-            self.backend.load(model, path, threads)
+            token = request.get("token")
+            if token is not None and not (isinstance(token, str) and TARGET_TOKEN.fullmatch(token)):
+                raise _RequestError("invalid target token")
+            self.backend.load(model, path, threads, token)
             reply = {"op": "loaded", "model": model}
         else:
             beam = request.get("beam", 1)
