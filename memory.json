@@ -2926,34 +2926,6 @@
    {
     "attempt": 0,
     "date": "2026-12-03",
-    "detail": "build: | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ | For more information about this error, try rustc --explain E0599 . | error: could not compile ike-adblock (lib) due to 2 previous errors",
-    "files": [
-     "ike-adblock/src/lib.rs"
-    ],
-    "model": "gemini-3.6-flash",
-    "outcome": "tests-failed",
-    "ph": "0ddc38696bbfd9b2",
-    "provider": "Antigravity",
-    "sig": "8c1ed673768357da",
-    "summary": "Aggiornate le chiamate dell'interfaccia Rust dell'adblocker alle nuove API del crate adblock per la compilazione in automat-drill-crates. _(Una riserva (Antigravity / gemini-3.6-flash) ha preparato una correzione.)_"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "build: | ----------------------------------------------- private associated function defined here | For more information about this error, try rustc --explain E0624 . | error: could not compile ike-adblock (lib) due to 2 previous errors",
-    "files": [
-     "ike-adblock/src/lib.rs"
-    ],
-    "model": "qwen/qwen3.8-27b",
-    "outcome": "tests-failed",
-    "ph": "ff042ab54642a2c9",
-    "provider": "Groq",
-    "sig": "8c1ed673768357da",
-    "summary": "La compilazione del modulo Rust ike-adblock falliva perch\u00e9 usava funzioni e nomi di campo che non esistono pi\u00f9 nella versione di adblock-rust installata: new_with_filter_set e new_with_filter_set_no_optimize (ora from_filter_set e from_filter_set_unoptimized), PermissionMask: :fr"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
     "detail": "build: Some errors have detailed explanations: E0277, E0599. | For more information about an error, try rustc --explain E0277 . | error: could not compile ike-adblock (lib) due to 3 previous errors",
     "files": [
      "ike-adblock/src/lib.rs"
@@ -2992,6 +2964,45 @@
     "provider": "Z.AI",
     "sig": "8c1ed673768357da",
     "summary": "La compilazione del modulo Rust ike-adblock fallisce perch\u00e9 usa funzioni e nomi di campo che non esistono pi\u00f9 nella versione di adblock-rust installata. Ho corretto il wrapper per usare le nuove API: from_bits \u00e8 diventato PermissionMask: :from_bits_trusted, il campo permissions \u00e8"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "build: | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ | For more information about this error, try rustc --explain E0599 . | error: could not compile ike-adblock (lib) due to 2 previous errors",
+    "files": [
+     "ike-adblock/src/lib.rs"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "tests-failed",
+    "ph": "11ae85b9138464f6",
+    "provider": "Antigravity",
+    "sig": "8c1ed673768357da",
+    "summary": "Aggiornato il wrapper Rust ike-adblock per compatibilit\u00e0 con le nuove API del crate adblock (campi rinominati in ParseOptions, funzioni di creazione dell'Engine e metodi di PermissionMask). _(Una riserva (Antigravity / gemini-3.5-flash-lite) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "build: | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ | For more information about this error, try rustc --explain E0599 . | error: could not compile ike-adblock (lib) due to 2 previous errors",
+    "files": [
+     "ike-adblock/src/lib.rs"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "tests-failed",
+    "ph": "c503f736c231f777",
+    "provider": "Groq",
+    "sig": "8c1ed673768357da",
+    "summary": "Il build falliva perch\u00e9 il wrapper Rust usava API obsolete di adblock-rust. PermissionMask: :from_bits \u00e8 privata, il campo di ParseOptions \u00e8 ora permission_mask e i costruttori di AEngine sono cambiati. Ho aggiornato il codice per usare PermissionMask: :from_bits_trusted , il nuo"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it wrote again a patch that had already failed",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "8c1ed673768357da",
+    "summary": ""
    }
   ],
   "automation/update/lists-2026-11-22@bf8bb9289850a76b": [
@@ -3255,9 +3266,9 @@
    "since": "2026-12-01"
   },
   "automation/update/drill-rust": {
-   "at": "2026-12-03T15:42:33Z",
+   "at": "2026-12-03T15:54:34Z",
    "date": "2026-12-03",
-   "n": 5,
+   "n": 8,
    "sig": "8c1ed673768357da",
    "since": "2026-12-03"
   },
