@@ -1189,50 +1189,6 @@
    {
     "attempt": 0,
     "date": "2026-12-03",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike/window.py is not one of the files shown",
-    "files": [],
-    "model": "glm-4.5-flash",
-    "outcome": "no-fix",
-    "provider": "Z.AI",
-    "sig": "95c1369a0808ff33",
-    "summary": "Il fallimento \u00e8 causato da problemi con platform.python_version() in Python 3.14, ma non ho accesso al file ike/window.py che contiene il codice difettoso. I tentativi precedenti di correggerlo sono falliti e non ho abbastanza informazioni per apportare una modifica valida senza "
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (OpenRouter / openrouter/free) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
-    "files": [],
-    "model": "openrouter/free",
-    "outcome": "no-fix",
-    "provider": "OpenRouter",
-    "sig": "95c1369a0808ff33",
-    "summary": "Il test test_maximum_and_a_site_set_light fallisce perch\u00e9 il file tests/test_search_theme_browser.py non esiste; non \u00e8 possibile correggere il codice per risolvere la mancanza del file. _(La riserva (OpenRouter / openrouter/free) dice che il problema non si corregge nel codice, e"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
-    "files": [],
-    "model": "gemini-3.5-flash-lite",
-    "outcome": "no-fix",
-    "provider": "Antigravity",
-    "sig": "95c1369a0808ff33",
-    "summary": "Non \u00e8 possibile correggere il problema perch\u00e9 il file ike/window.py non \u00e8 accessibile per visualizzare il codice e i tentativi precedenti di modifica della versione di Python hanno causato crash o fallimenti nei test. _(La riserva (Antigravity / gemini-3.5-flash-lite) dice che il"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Groq / openai/gpt-oss-20b) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
-    "files": [],
-    "model": "openai/gpt-oss-20b",
-    "outcome": "no-fix",
-    "provider": "Groq",
-    "sig": "95c1369a0808ff33",
-    "summary": "Non \u00e8 stato possibile individuare alcun file di codice da modificare: i test falliscono per vari motivi (dark mode, palette, flash, ricerca, testo, menu) e inoltre manca un file di test richiesto. Senza il contenuto dei file non \u00e8 possibile applicare una correzione. Non \u00e8 possibi"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
     "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Z.AI / glm-4.5-flash) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
     "files": [],
     "model": "glm-4.5-flash",
@@ -1251,6 +1207,50 @@
     "provider": "OpenRouter",
     "sig": "95c1369a0808ff33",
     "summary": "I test falliscono per molteplici motivi: il file tests/test_search_theme_browser.py risulta mancante, e altri test (dark mode, palette, flash, text fit, menu) falliscono. La memoria AUTOMAT indica che il problema principale \u00e8 in ike/window.py nel metodo _versions() che chiama pla"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "95c1369a0808ff33",
+    "summary": "Non \u00e8 possibile correggere il problema nel codice: i tentativi di modifica per la compatibilit\u00e0 con Python 3.14 causano crash (segnale 11) o fallimenti nei test. _(La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'h"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Groq / openai/gpt-oss-20b) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "95c1369a0808ff33",
+    "summary": "Non \u00e8 stato possibile individuare un file di codice da modificare: i test falliscono per vari motivi (dark mode, palette, flash, ricerca, testo, menu) e inoltre manca un file di test richiesto. Senza il contenuto dei file non \u00e8 possibile applicare una correzione. _(La riserva (Gr"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Z.AI / glm-4.5-flash) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "95c1369a0808ff33",
+    "summary": "I test falliscono per motivi multipli: manca il file di test 'tests/test_search_theme_browser.py' per il test 'test_maximum_and_a_site_set_light', e altri test (dark mode, palette, flash, testo, menu) falliscono. Tentativi precedenti di correggere 'ike/window.py' (relativi a plat"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike/window.py is not one of the files shown",
+    "files": [],
+    "model": "openrouter/free",
+    "outcome": "no-fix",
+    "provider": "OpenRouter",
+    "sig": "95c1369a0808ff33",
+    "summary": "Non posso applicare una correzione: il sistema mi ha fornito solo il testo del fallimento, senza il contenuto dei file da modificare. Inoltre il test indicato (tests/test_search_theme_browser.py) non risulta presente e i tentativi precedenti di toccare ike/window.py hanno peggior"
    }
   ],
   "automation/update/drill-python@984af0e809b2c7c2": [
@@ -2582,9 +2582,9 @@
    "since": "2026-12-02"
   },
   "automation/update/drill-python": {
-   "at": "2026-12-03T03:25:11Z",
+   "at": "2026-12-03T03:44:34Z",
    "date": "2026-12-03",
-   "n": 8,
+   "n": 12,
    "sig": "95c1369a0808ff33",
    "since": "2026-12-03"
   },
