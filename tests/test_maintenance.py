@@ -1085,12 +1085,12 @@ def test_a_rustsec_finding_plans_an_isolated_security_fix():
     assert (tests["action"], tests["kind"], tests["security"]) == ("fix", "security", "true")
     assert tests["push_branch"] == "automation/update/security-rustsec-2021-0003" and tests["checkout"] == "abc"
     assert tests["allow_adblock"] == "true"                      # the new crate: I.K.E.'s wrapper only
-    tired = plan_tool.decide(_tests_run("automation/update/security-rustsec-2021-0003", _attempts=2),
+    # no cap a day since 2026-12-03 (the owner): the next attempt at once, under the same security rules
+    again = plan_tool.decide(_tests_run("automation/update/security-rustsec-2021-0003", _attempts=2),
                              [failed_job("tests", "Lint")], "")
-    # the cap is per day: tried again tomorrow, under the same security rules (nothing weakened, nothing closed)
-    assert tired["action"] == "retry" and tired["reason"].startswith("today's 2 automatic fixes under the security")
+    assert (again["action"], again["security"], again["attempt"]) == ("fix", "true", "3")
     assert plan_tool.decide(_tests_run("automation/update/security-rustsec-2021-0003", _attempts=2,
-                                       _attempts_today=0), [failed_job("tests", "Lint")], "")["action"] == "fix"
+                                       ), [failed_job("tests", "Lint")], "")["action"] == "fix"
     # since WP5 (the full chain) the other candidates of automation/update/<id> are fixed on their own
     # branch too, never with the security rules; a branch that is no candidate of the chain is not
     crates = plan_tool.decide(_tests_run("automation/update/crates"), [failed_job("tests", "Lint")], "")
@@ -1107,8 +1107,8 @@ def test_a_rustsec_finding_plans_an_isolated_security_fix():
     waiting = {"automation/update/security-sandbox": "121"}
     assert plan_tool.decide(security_run(_security_prs=waiting), SANDBOX_JOB, "")["action"] == "skip"
     plan = plan_tool.decide(security_run("automation/update/security-sandbox", _attempts=2), SANDBOX_JOB, "")
-    assert plan["action"] == "retry" and "nothing was weakened" in plan["reason"]     # again tomorrow
-    plan = plan_tool.decide(security_run("automation/update/security-sandbox", _attempts=2, _attempts_today=0),
+    assert (plan["action"], plan["attempt"]) == ("fix", "3")       # no cap a day since 2026-12-03 (the owner)
+    plan = plan_tool.decide(security_run("automation/update/security-sandbox", _attempts=2),
                             SANDBOX_JOB, "")
     assert plan["action"] == "fix" and plan["attempt"] == "3"
     # never a person's pull request, a fork or a branch that moved; never main itself

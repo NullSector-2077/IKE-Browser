@@ -443,7 +443,7 @@ and what happens now:
 |---|---|
 | An AI fix of protected code (`ike/blocker.py`, `ike/scriptlets.py`, the safety modules, page scripts) | merges by itself under the static guard, `no-regression` and the two reviews |
 | A filter lists' fix | the same; the recorded rules the workflow adds are not a test change |
-| The cap of attempts (4 on a candidate, 2 on `main`'s branches and the security ones) | per day: when today's are used up the plan says "retry", nothing is closed, no issue; the next day the daily check starts it again, another free provider first, a fresh context with what was tried (`autofix_commits_today`, `tools/ai-work.py`) |
+| The attempts of a fix | no cap a day since 2026-12-03 (the owner: find the updates, test them, isolate the errors, the AIs repair them): the free providers' quotas (`tools/ai-quota.py`) and AUTOMAT's memory of what was tried are the only limits; nothing is closed, no issue |
 | The AI could not, or a check refused its change ("ATTENZIONE..." issue) | the same daily retry; no issue |
 | No free provider five times | still retried every day; one informational note after `RETRY_CAP` |
 | A fix refused by the merge's rules or by the reviewers | the automatic fix again with the reasons (`refused/<sha>`) |

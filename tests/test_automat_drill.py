@@ -423,7 +423,7 @@ def _with_ledger(mod, body):
 def failed_run(**kw):
     run = {"name": "Tests", "head_branch": BRANCH, "conclusion": "failure", "_repo": REPO,
            "head_repository": {"full_name": REPO}, "head_sha": "t" * 40, "_tip": "t" * 40, "_main_tip": "m" * 40,
-           "run_attempt": 2, "_attempts": 0, "_attempts_today": 0}
+           "run_attempt": 2, "_attempts": 0}
     run.update(kw)
     return run
 
@@ -439,11 +439,8 @@ def test_the_plan_fixes_a_drill_like_a_candidate_and_tells_nobody():
     assert drill.attempts_for("automation/update/test-qt", 4) == 4 and drill.attempts_for("main", 2) == 2
     p = plan_tool.decide(failed_run(), [job("tests")], "")
     assert p["action"] == "fix" and p["kind"] == "update" and p["push_branch"] == BRANCH
-    p = plan_tool.decide(failed_run(_attempts=cap, _attempts_today=cap), [job("tests")], "")
-    assert p["action"] == "retry"
-    if cap > plan_tool.ISOLATED_ATTEMPTS:
-        assert plan_tool.decide(failed_run(_attempts_today=plan_tool.ISOLATED_ATTEMPTS), [job("tests")], "")[
-            "action"] == "fix"
+    # no cap a day since 2026-12-03 (the owner): the quotas are the only limit
+    assert plan_tool.decide(failed_run(_attempts=cap * 5), [job("tests")], "")["action"] == "fix"
     # the drill's Security run: no security branch, no issue
     sec = plan_tool.decide(failed_run(name="Security"), [job("sandbox", ("The sandbox is really on",))], "")
     assert sec["action"] == "skip" and "AUTOMAT drill" in sec["reason"]
