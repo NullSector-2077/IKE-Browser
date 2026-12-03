@@ -123,7 +123,8 @@ def prepare(workdir, failure_path, component, memory, root=ROOT):
         # AIs get its log as it is; the quick checks judge their answers, then the whole run on the branch
         sig = mem.signature(original)
         (auto / "failure-core.md").write_text(original, "utf-8")
-        (auto / "failure.md").write_text(original + mem.prompt_section(memory, component, sig), "utf-8")
+        (auto / "failure.md").write_text(original + upstream(workdir, component, original, root)
+                                         + mem.prompt_section(memory, component, sig), "utf-8")
         (auto / "tried.txt").write_text("\n".join(mem.tried_hashes(memory, component, sig)) + "\n", "utf-8")
         (auto / "tests.txt").write_text("", "utf-8")
         (auto / "errors.txt").write_text("".join(e + "\n" for e in sorted(errors_in(original)) + rust_errors(original)),
@@ -149,7 +150,8 @@ def prepare(workdir, failure_path, component, memory, root=ROOT):
              "```\n" % ("\nFAILED ".join(tests), output.strip()))
     sig = mem.signature(probe)
     (auto / "failure-core.md").write_text(probe, "utf-8")
-    (auto / "failure.md").write_text(probe + every_error(whole) + mem.prompt_section(memory, component, sig), "utf-8")
+    (auto / "failure.md").write_text(probe + every_error(whole) + upstream(workdir, component, probe, root)
+                                     + mem.prompt_section(memory, component, sig), "utf-8")
     (auto / "tried.txt").write_text("\n".join(mem.tried_hashes(memory, component, sig)) + "\n", "utf-8")
     (auto / "tests.txt").write_text("\n".join(tests) + "\n", "utf-8")
     # the errors these tests show now: an answer that removes one of them and adds none is progress (several errors
@@ -177,6 +179,31 @@ def every_error(whole):
         return ""
     return ("\n## Every error of these tests, and where in I.K.E.'s code (from their whole output)\n\n```text\n%s\n"
             "```\n" % "\n".join(errors + places[:MAX_EVERY]))
+
+
+UPSTREAM_BUDGET = 6000
+
+
+def upstream(workdir, component, failure, root=ROOT):
+    """What changed upstream in the component a branch updates (tools/upstream-diff.py: its release notes, its
+    changes), for the AIs; "" for any other branch or when nothing can be read (2026-12-03, the Rust drill: since the
+    old chain went, nothing called it, and the AIs guessed a renamed function's new name)."""
+    import subprocess
+    if not str(component or "").startswith(("automation/update/", "automation/builder/")):
+        return ""
+
+    def show(rev, path):
+        where, ref = (root, "origin/main") if rev == "origin/main" else (workdir, "HEAD")
+        out = subprocess.run(["git", "-C", str(where), "show", "%s:%s" % (ref, path)], capture_output=True)
+        if out.returncode and where == root:
+            out = subprocess.run(["git", "-C", str(root), "show", "HEAD:" + path], capture_output=True)
+        return out.stdout.decode("utf-8", "replace") if out.returncode == 0 else ""
+    try:
+        text, _data = _tool("upstream-diff", root).section(component, show, failure, budget=UPSTREAM_BUDGET)
+    except Exception as e:                  # the network, a registry: the AIs work without it, as before
+        print("::warning::what changed upstream could not be read: %s" % str(e)[:200].replace("::", ": "))
+        return ""
+    return text
 
 
 def _context(workdir, auto, root, info):

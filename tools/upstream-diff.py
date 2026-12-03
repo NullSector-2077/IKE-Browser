@@ -547,20 +547,10 @@ def build(branch, show, failure, get, budget=BUDGET, memory=None, get_bytes=None
     return text, data
 
 
-def main(argv=None, opener=urllib.request.urlopen, env=None):
+def section(branch, show, failure, env=None, opener=urllib.request.urlopen, budget=BUDGET):
+    """The section "What changed upstream" for a branch's failure, or "" (show(rev, path): the file at "origin/main"
+    or at "origin/" + branch). AUTOMAT's simple chain adds it to what the AIs read (tools/automat-fix.py prepare)."""
     env = os.environ if env is None else env
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--repo-dir", default=".")
-    ap.add_argument("--branch", required=True)
-    ap.add_argument("--failure", required=True)
-    ap.add_argument("--out", required=True)
-    ap.add_argument("--json")
-    ap.add_argument("--budget", type=int, default=BUDGET)
-    a = ap.parse_args(argv)
-    try:
-        failure = Path(a.failure).read_text("utf-8", "replace")
-    except OSError:
-        failure = ""
     token = (env.get("GH_TOKEN") or "").strip()
     cache = {}
     deadline = time.monotonic() + TOTAL_SECONDS
@@ -576,16 +566,34 @@ def main(argv=None, opener=urllib.request.urlopen, env=None):
         if isinstance(cache[url], Exception):
             raise cache[url]
         return cache[url]
-    try:
-        memory = _tool("automat-memory")
-    except Exception:
-        memory = None
+
     def get_bytes(url):
         if time.monotonic() > deadline:
             raise RuntimeError("out of time")
         return fetch_bytes(url, opener)
-    text, data = build(a.branch, lambda rev, path: git_show(a.repo_dir, rev, path), failure, get,
-                       max(1000, min(a.budget, 20000)), memory, get_bytes)
+    try:
+        memory = _tool("automat-memory")
+    except Exception:
+        memory = None
+    return build(branch, show, failure, get, max(1000, min(budget, 20000)), memory, get_bytes)
+
+
+def main(argv=None, opener=urllib.request.urlopen, env=None):
+    env = os.environ if env is None else env
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--repo-dir", default=".")
+    ap.add_argument("--branch", required=True)
+    ap.add_argument("--failure", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--json")
+    ap.add_argument("--budget", type=int, default=BUDGET)
+    a = ap.parse_args(argv)
+    try:
+        failure = Path(a.failure).read_text("utf-8", "replace")
+    except OSError:
+        failure = ""
+    text, data = section(a.branch, lambda rev, path: git_show(a.repo_dir, rev, path), failure, env, opener,
+                         a.budget)
     Path(a.out).write_text(text, "utf-8")
     if a.json:
         Path(a.json).write_text(json.dumps(data, ensure_ascii=True) + "\n", "utf-8")
