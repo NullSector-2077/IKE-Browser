@@ -33,6 +33,8 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from . import effects
+
 # the least room between a text and the frame of its button, on each side
 TEXT_ROOM = 8
 
@@ -141,12 +143,16 @@ SWITCH_CUT = 0.34          # of the switch's height: the 45-degree cut of its co
 SWITCH_ROUND = 0.035       # of the height: how much each corner is softened (just softened, not round)
 
 
-def paint_switch(p, rect, on, palette, enabled=True, focus=False, rtl=False, selected=False):
+def paint_switch(p, rect, on, palette, enabled=True, focus=False, rtl=False, selected=False, at=None):
     """A sliding switch in rect: the knob at the end (the right, or the left
     from right to left) when on. focus: a ring around it (the keyboard is on
     it); selected: on a highlighted menu entry (its colours turned round).
     1.1.34 (the owner): an octagon, as I.K.E.'s shield, and an octagonal knob, their corners
-    softened a little; the colours as before."""
+    softened a little; the colours as before.
+    at (the owner's choice A of the effects study): where the knob is on its way, 0 (off)
+    to 1 (on), while the switch slides; the track's grey turns into the accent on the way and the
+    outline of the off state fades. At its two ends the switch is drawn exactly as when still."""
+    moving = at is not None and 0.0 < at < 1.0 and not selected
     R = QPalette.ColorRole
     p.save()
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -170,6 +176,11 @@ def paint_switch(p, rect, on, palette, enabled=True, focus=False, rtl=False, sel
             # of its own track); a thin outline in the text colour, half seen, draws its shape
             line = QColor(palette.color(R.WindowText))
             line.setAlphaF(0.45)
+        if moving:
+            off_line = QColor(palette.color(R.WindowText))
+            off_line.setAlphaF(0.45)
+            track = effects.blend(palette.color(R.Mid), palette.color(R.Highlight), at)
+            line = effects.blend(off_line, palette.color(R.Mid), at)
     soft = max(0.4, h * SWITCH_ROUND)
     if focus:
         p.setPen(QPen(palette.color(R.Highlight), 1))
@@ -183,7 +194,11 @@ def paint_switch(p, rect, on, palette, enabled=True, focus=False, rtl=False, sel
     side = max(2.0, h - (4 if h >= 12 else 3))
     k = QRectF(0, 0, side, side)
     # the knob in the middle of the track's height, as far from its end as from its top and bottom
-    k.moveCenter(QPointF(r.right() - h / 2 if end else r.left() + h / 2, r.center().y()))
+    if moving:
+        a, b = (r.right() - h / 2, r.left() + h / 2) if rtl else (r.left() + h / 2, r.right() - h / 2)
+        k.moveCenter(QPointF(a + (b - a) * at, r.center().y()))
+    else:
+        k.moveCenter(QPointF(r.right() - h / 2 if end else r.left() + h / 2, r.center().y()))
     # the knob follows the track's own shape (the owner: the same room on every side, the slanted
     # ones too): the track's end moved in by `room`, so each cut of the knob runs parallel to the
     # track's at the same distance (an octagon's cut moved in by m loses m * (2 - sqrt 2))
@@ -294,7 +309,8 @@ class SwitchStyle(QProxyStyle):
             paint_switch(p, opt.rect, bool(opt.state & S.State_On), opt.palette,
                          enabled=bool(opt.state & S.State_Enabled),
                          focus=element == PE.PE_IndicatorCheckBox and bool(opt.state & S.State_HasFocus),
-                         rtl=opt.direction == Qt.LayoutDirection.RightToLeft)
+                         rtl=opt.direction == Qt.LayoutDirection.RightToLeft,
+                         at=_slide_at(widget) if element == PE.PE_IndicatorCheckBox else None)
             return
         if element == PE.PE_FrameFocusRect and isinstance(widget, QCheckBox) and not widget.text():
             return               # a switch without its own text: the ring around it shows the focus
@@ -309,10 +325,28 @@ def switch_style():
     return _switch_style
 
 
+def _slide_at(widget):
+    """Where the knob of a Switch is while it slides (0..1); None when still. PyQt can hand a
+    style method the wrapper of a deleted widget (see _real_widget): never raises."""
+    try:
+        return widget.slide_at() if isinstance(widget, Switch) else None
+    except (AttributeError, RuntimeError, TypeError):
+        return None
+
+
 class Switch(QCheckBox):
     """An on / off switch: a check box drawn as a sliding switch, like those
     of the "I.K.E. extensions" page (1.1.20), with its text after it (1.1.21:
-    every check box of the interface). Same signals and states as a check box."""
+    every check box of the interface). Same signals and states as a check box.
+
+    The owner's choice A of the effects study: turned by a click, Space or the program
+    while it is shown, its knob slides in SLIDE_MS and the track takes the accent on the way; only
+    the switch is painted again, never its text. One glide per switch, made the first time it
+    moves and kept; with the effects off (polish.moving: the setting, reduced motion, the battery
+    saver) or while hidden it changes at once, as before. The switches of menus never move: the
+    menu closes as soon as an entry is chosen."""
+
+    SLIDE_MS = 120
 
     def __init__(self, text="", parent=None):
         if isinstance(text, QWidget):
@@ -320,6 +354,33 @@ class Switch(QCheckBox):
         super().__init__(text, parent)
         self.setStyle(switch_style())
         self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._slide = None
+        self.slides = 0                  # slides started (for the tests)
+        self.toggled.connect(self._slid)
+
+    def _slid(self, on):
+        from . import effects, polish
+        config = effects.app_config()
+        if not self.isVisible() or not polish.moving(config, "switch_slide"):
+            if self._slide is not None:
+                self._slide.jump(on)
+            return
+        if self._slide is None:
+            self._slide = effects.Glide(self, config, self._moved, ms=self.SLIDE_MS)
+            self._slide.jump(not on)
+        self.slides += 1
+        self._slide.to(on)
+
+    def slide_at(self):
+        g = self._slide
+        return g.value if g is not None and g.moving else None
+
+    def _moved(self):
+        from PyQt6.QtWidgets import QStyleOptionButton
+        opt = QStyleOptionButton()
+        self.initStyleOption(opt)
+        box = self.style().subElementRect(QStyle.SubElement.SE_CheckBoxIndicator, opt, self)
+        self.update(box.adjusted(-2, -2, 2, 2))      # the switch alone, not its text
 
 
 class SwitchDelegate(QStyledItemDelegate):

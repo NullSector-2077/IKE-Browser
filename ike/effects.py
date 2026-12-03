@@ -6,6 +6,18 @@ They are light on purpose (no blur, no shadows, nothing that keeps running
 while the interface is still) and all of them are off when the user turns
 "Interface effects" off in Settings or the desktop asks for reduced motion.
 Without them everything works the same, changing at once.
+
+The owner's choices P1 and P2 of the effects study:
+- the transitions follow the desktop's animation speed, not only its
+  "Instant": Plasma's slider (kdeglobals, AnimationDurationFactor) makes them
+  slower or quicker (duration()); the rhythms that repeat (the shield's
+  pulses, the speaker, the loading mark) keep their own pace;
+- what moves over the page is drawn at most FRAME_CAP times a second
+  (paced(), Glide's fps): Qt moves an animation about 60 times a second, and
+  over the page each picture makes the window put the page together again.
+  Small parts (a switch, an icon) keep Qt's pace: there a step costs more than
+  its picture. One movement at a time in a place: a new effect does not start
+  over another one running in the same part of the window.
 """
 
 import os
@@ -21,7 +33,9 @@ HOVER_MS = 110
 LINE_MS = 160
 SPIN_MS = 90                  # one step of the loading mark
 SPIN_STEP = 30                # degrees per step
-_checked = {"at": -1e9, "reduced": False}
+FRAME_CAP = 30                # pictures a second, at most, of what moves over the page (P2)
+SPEED_RANGE = (0.1, 4.0)      # the desktop's animation speed, as followed: never more than 4 times slower (P1)
+_checked = {"at": -1e9, "reduced": False, "factor": 1.0}
 
 
 def _ini_value(path, key):
@@ -36,21 +50,36 @@ def _ini_value(path, key):
     return None
 
 
-def _desktop_reduced():
+def _desktop_motion():
+    """(no animations asked, Plasma's animation speed factor: 1.0 when not said)."""
     base = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
-    # Plasma: System Settings → Animation speed set to "Instant"
+    # Plasma: System Settings → Animation speed ("Instant": 0)
     factor = _ini_value(os.path.join(base, "kdeglobals"), "AnimationDurationFactor")
     if factor is not None:
         try:
-            return float(factor) <= 0
+            f = float(factor)
+            return f <= 0, (f if f > 0 else 1.0)
         except ValueError:
             pass
     # GTK desktops (and what Plasma writes for GTK programs)
     for folder in ("gtk-4.0", "gtk-3.0"):
         value = _ini_value(os.path.join(base, folder, "settings.ini"), "gtk-enable-animations")
         if value is not None:
-            return value.lower() in ("0", "false")
-    return False
+            return value.lower() in ("0", "false"), 1.0
+    return False, 1.0
+
+
+def _desktop_reduced():
+    return _desktop_motion()[0]
+
+
+def _look():
+    """The desktop's choices, looked up again every few seconds (a change is
+    followed without a restart; the same reading for both answers)."""
+    now = time.monotonic()
+    if now - _checked["at"] > 5.0:
+        _checked["at"] = now
+        _checked["reduced"], _checked["factor"] = _desktop_motion()
 
 
 def reduced_motion():
@@ -59,10 +88,51 @@ def reduced_motion():
     forced = os.environ.get("IKE_REDUCED_MOTION")
     if forced in ("0", "1"):
         return forced == "1"
-    now = time.monotonic()
-    if now - _checked["at"] > 5.0:
-        _checked["at"], _checked["reduced"] = now, _desktop_reduced()
+    _look()
     return _checked["reduced"]
+
+
+def speed():
+    """How much longer (over 1) or shorter the desktop wants its animations
+    (Plasma's animation speed, P1); 1 where nothing is said, and when the
+    tests set IKE_REDUCED_MOTION."""
+    if os.environ.get("IKE_REDUCED_MOTION") in ("0", "1"):
+        return 1.0
+    _look()
+    lo, hi = SPEED_RANGE
+    return max(lo, min(hi, float(_checked["factor"])))
+
+
+def duration(ms):
+    """ms of a transition at the desktop's animation speed (P1)."""
+    return max(1, round(ms * speed()))
+
+
+def paced(step, fps=FRAME_CAP):
+    """step(v), at most fps times a second; a value of 1 or more (the end) is
+    always passed on (P2)."""
+    gap = 1.0 / fps
+    last = [-1e9]
+
+    def call(v):
+        now = time.monotonic()
+        if float(v) >= 1.0 or now - last[0] >= gap:
+            last[0] = now
+            step(v)
+    return call
+
+
+_app = {"config": None}
+
+
+def use_config(config):
+    """The application's settings, for the parts that are not handed them (the switches); set
+    once by the application (the effects study)."""
+    _app["config"] = config
+
+
+def app_config():
+    return _app["config"]
 
 
 def on(config):
@@ -123,7 +193,7 @@ def fade_in(widget, config, ms=FADE_MS):
         return
     f = _Fader.of(widget)
     f.anim.stop()
-    f.anim.setDuration(ms)
+    f.anim.setDuration(duration(ms))
     widget.setWindowOpacity(0.0)
     f.anim.start()
 
@@ -146,7 +216,7 @@ def cross_fade(widgets, config, ms=200):
         effect = QGraphicsOpacityEffect(shot)
         shot.setGraphicsEffect(effect)
         anim = QPropertyAnimation(effect, b"opacity", shot)
-        anim.setDuration(ms)
+        anim.setDuration(duration(ms))
         anim.setStartValue(1.0)
         anim.setEndValue(0.0)
         anim.finished.connect(shot.deleteLater)
@@ -173,13 +243,16 @@ def _settle(widget):
 
 class Glide(QObject):
     """A level between 0 and 1 that glides to its target, for the hover of a
-    button drawn by I.K.E.: changed() is called at each step to repaint."""
+    button drawn by I.K.E.: changed() is called at each step to repaint.
+    fps: at most so many repaints a second (0: every step of Qt's), P2."""
 
-    def __init__(self, parent, config, changed, ms=HOVER_MS):
+    def __init__(self, parent, config, changed, ms=HOVER_MS, fps=0):
         super().__init__(parent)
-        self.config, self.changed, self.ms = config, changed, ms
+        self.config, self.changed, self.ms, self.fps = config, changed, ms, fps
         self.value = 0.0
+        self.target = 0.0
         self._anim = None
+        self._shown_at = -1e9
 
     @property
     def moving(self):
@@ -187,6 +260,7 @@ class Glide(QObject):
 
     def to(self, target):
         target = 1.0 if target else 0.0
+        self.target = target
         if not on(self.config):
             if self._anim is not None:
                 self._anim.stop()
@@ -198,7 +272,7 @@ class Glide(QObject):
             self._anim.setEasingCurve(QEasingCurve.Type.OutCubic)
             self._anim.valueChanged.connect(self._step)
         self._anim.stop()
-        self._anim.setDuration(max(1, round(self.ms * abs(target - self.value))))
+        self._anim.setDuration(duration(self.ms * abs(target - self.value)))
         self._anim.setStartValue(float(self.value))
         self._anim.setEndValue(target)
         self._anim.start()
@@ -206,10 +280,15 @@ class Glide(QObject):
     def jump(self, target):
         if self._anim is not None:
             self._anim.stop()
-        self.value = 1.0 if target else 0.0
+        self.value = self.target = 1.0 if target else 0.0
 
     def _step(self, v):
         self.value = float(v)
+        if self.fps and self.value != self.target:
+            now = time.monotonic()
+            if now - self._shown_at < 1.0 / self.fps:
+                return                   # the next picture shows this step too
+            self._shown_at = now
         self.changed()
 
 

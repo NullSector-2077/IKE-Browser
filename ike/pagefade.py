@@ -18,11 +18,11 @@ first page.
 
 import time
 
-from PyQt6.QtCore import QEasingCurve, QObject, QPropertyAnimation, Qt, QTimer, QUrl
+from PyQt6.QtCore import QEasingCurve, QObject, Qt, QTimer, QUrl, QVariantAnimation
 from PyQt6.QtWebEngineCore import QWebEngineScript
 from PyQt6.QtWidgets import QGraphicsOpacityEffect, QLabel
 
-from . import polish
+from . import effects, polish
 
 FADE_MS = 190                 # another page
 DARK_FADE_MS = 280            # the same page again (dark mode on or off)
@@ -171,11 +171,19 @@ class PageFade(QObject):
         effect = QGraphicsOpacityEffect(c)
         effect.setOpacity(1.0)
         c.setGraphicsEffect(effect)
-        a = QPropertyAnimation(effect, b"opacity", self)
-        a.setDuration(DARK_FADE_MS if self.same else FADE_MS)
-        a.setStartValue(1.0)
-        a.setEndValue(0.0)
+        a = QVariantAnimation(self)
+        a.setDuration(effects.duration(DARK_FADE_MS if self.same else FADE_MS))
+        a.setStartValue(0.0)
+        a.setEndValue(1.0)
         a.setEasingCurve(QEasingCurve.Type.OutCubic)
+
+        def fade(v, e=effect):
+            try:
+                e.setOpacity(1.0 - float(v))
+            except RuntimeError:             # the picture went with its tab
+                pass
+        # The effects study (P2): the picture over the page, at most effects.FRAME_CAP times a second
+        a.valueChanged.connect(effects.paced(fade))
         a.finished.connect(self._drop)
         self.anim = a
         a.start()

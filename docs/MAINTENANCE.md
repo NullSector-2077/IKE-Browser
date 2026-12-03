@@ -89,8 +89,8 @@ covers. Where an older paragraph below still says "waits for a person" or
 
 | Tier | Files | An AI |
 |---|---|---|
-| B | the workflows (`.github/`), the tests, every tool (`tools/`: the guard, the merge, the reviewers, the plan, "Nothing gets worse"), the engine's sandbox and start (`ike/app.py`, `ike_boot.py`, `launcher/`), the signing and update channel (`ike/updater.py`, `ike/__init__.py`, `ike/extensions.py`), the package recipe, what comes from others or is generated (Dark Reader, uBlock Origin's scriptlets, Brave's debounce list `ike/resources/brave-debounce.json`, the icon sets, the Cargo files, `vendor/`), YouTube's ad blocking (`videoads.js`, `videorelay.js`, `mediahook.js`, `Scriptlets.host_scripts`), and any file the guard does not know | never changes them. An update that needs one stays open as "retrying" with a note; the deterministic tools (the CI pins, the builders' re-anchoring rule) keep their own paths. Only with the owner's switch `AUTOMAT_TIER_B` a few of these files open in their narrowest form ("Tier B, behind the owner's switch", below) |
-| A | I.K.E.'s ad-blocking adapter (`ike/blocker.py`, `ike/scriptlets.py`, `ike-adblock/src/*.rs`, `vendor/adblock/__init__.py`), the modules that decide the user's safety (`PROTECTED_PY`: shields, passwords, webview, config, DoH...), I.K.E.'s own page scripts (`fingerprint.js` and the others), the look-alike table, a new entry of `components.json` | may fix them; the fix merges by itself only with everything below |
+| B | the workflows (`.github/`), the tests, every tool (`tools/`: the guard, the merge, the reviewers, the plan, "Nothing gets worse"), the engine's sandbox and start (`ike/app.py`, `ike_boot.py`, `launcher/`), the signing and update channel (`ike/updater.py`, `ike/__init__.py`, `ike/extensions.py`), the translation engine's sandbox and the checks of what it downloads (`ike/translateworker.py`, `ike/translatemodels.py`, `ike/translatehw.py`, `ike/resources/translate-catalog.json`), the package recipe, what comes from others or is generated (Dark Reader, uBlock Origin's scriptlets, Brave's debounce list `ike/resources/brave-debounce.json`, the icon sets, the Cargo files, `vendor/`), YouTube's ad blocking (`videoads.js`, `videorelay.js`, `mediahook.js`, `Scriptlets.host_scripts`), and any file the guard does not know | never changes them. An update that needs one stays open as "retrying" with a note; the deterministic tools (the CI pins, the builders' re-anchoring rule) keep their own paths. Only with the owner's switch `AUTOMAT_TIER_B` a few of these files open in their narrowest form ("Tier B, behind the owner's switch", below) |
+| A | I.K.E.'s ad-blocking adapter (`ike/blocker.py`, `ike/scriptlets.py`, `ike-adblock/src/*.rs`, `vendor/adblock/__init__.py`), the modules that decide the user's safety (`PROTECTED_PY`: shields, passwords, webview, config, DoH, the translation bridge...), I.K.E.'s own page scripts (`fingerprint.js`, `translate.js` and the others), the look-alike table, a new entry of `components.json` | may fix them; the fix merges by itself only with everything below |
 | (none) | the other interface modules under `ike/` and `docs/` | as before (the 1.1.19 rules) |
 
 **The static guard** (a program, not an AI; `tools/check-autofix-patch.py
@@ -3387,6 +3387,14 @@ session where `main` has one is worse.
    test, not every way.
 4. If it raised the version: sign and publish with one command
    ([UPDATES.md](UPDATES.md)).
+5. The files of the I.K.E. Translation Engine (the runtime without Intel MKL
+   and the OPUS-MT models) need nothing more: `translate-engine.yml` builds
+   them and keeps them as its run's artifact (no workflow publishes a
+   release), `ike/resources/translate-catalog.json` names them with their
+   hashes, and `tools/publish.py` takes the run whose catalog is that one,
+   checks every file against it and publishes them with the version that
+   first names them, in the same release. A user downloads only the engine
+   and the models a translation needs, checked against those hashes.
 
 An issue titled "DEVI AIUTARCI CON CHATGPT" (label `automat-help`) asks nothing
 that blocks: AUTOMAT keeps retrying; pasting its message into ChatGPT helps it

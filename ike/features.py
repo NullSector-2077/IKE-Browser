@@ -22,7 +22,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from . import i18n, tabmemory
+from . import effects, i18n, tabmemory
 from .config import RES_DIR, list_profiles
 from .i18n import T
 
@@ -450,7 +450,7 @@ class WindowFeatures:
             anim.finished.connect(self._vtabs_resize_end)
         self.vtab_panel.setMinimumWidth(self.VTABS_ICONS_WIDTH)
         self.vtab_panel.setMaximumWidth(16777215)
-        anim.setDuration(self.VTABS_RESIZE_MS)
+        anim.setDuration(effects.duration(self.VTABS_RESIZE_MS))
         anim.setStartValue(int(start))
         anim.setEndValue(int(end))
         self.vtabs.doItemsLayout()
@@ -554,7 +554,7 @@ class WindowFeatures:
             if then:
                 then()
             return
-        anim.setDuration(ms)
+        anim.setDuration(effects.duration(ms))
         anim.setStartValue(self.vtab_panel.pos())
         anim.setEndValue(QPoint(x, 0))
         if then:
@@ -1374,93 +1374,337 @@ class WindowFeatures:
         v.page().runJavaScript(src, 1, done)
 
     def translate_page(self, lang=None, src="auto"):
-        """Show the page in front translated (1.1.33: by the service chosen in the
-        Translate panel, translate.py). The first time, I.K.E. asks: the page's
-        address goes to the service."""
-        from . import translate
-        v = self.current_view()
-        if not v or v.url().scheme() not in ("http", "https") or not self.ext_on("translate"):
+        """Translate the page in front in place with I.K.E.'s local engine."""
+        view = self.current_view()
+        if not view or view.url().scheme() not in ("http", "https") or not self.ext_on("translate"):
             return False
-        if not self.translate_allowed():
-            return False
-        target = translate.page_url(self.app.config, v.url().toString(), lang or self.translate_target(), src)
-        if not target:
-            return False
-        v.load(QUrl(target))
-        return True
-
-    def translate_allowed(self):
-        """The first translation asks once whether the page's address may go to the service."""
-        cfg = self.app.config
-        if cfg["translate_confirmed"]:
-            return True
-        box = QMessageBox(self)
-        box.setIcon(QMessageBox.Icon.Question)
-        box.setWindowTitle(T("Translate page"))
-        box.setText(T("I.K.E. has no built-in translator. The page address will be sent to "
-                      "an external translation service (Google Translate by default; you "
-                      "can change it in the settings). Continue?"))
-        box.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
-        if box.exec() != QMessageBox.StandardButton.Yes:
-            return False
-        cfg["translate_confirmed"] = True
-        cfg.save()
-        return True
+        return self._translate_local(view, lang or self.translate_target(), src)
 
     def translate_target(self):
         """The language pages are translated into: the one chosen in the panel, else I.K.E.'s."""
-        chosen = self.app.config.get("translate_target")
+        chosen = getattr(self, "_private_translate_target", "") if self.private else ""
+        chosen = chosen or self.app.config.get("translate_target")
         return chosen if isinstance(chosen, str) and chosen else i18n.current()
 
-    def translate_text(self, service, lang=None):
-        """The text selected in the page in front, in a new tab of a text service
-        (translate.TEXT); a note when nothing is selected."""
-        from . import translate
-        v = self.current_view()
-        if not v or not self.ext_on("translate"):
-            return
-        lang = lang or self.translate_target()
-
-        def got(text):
-            target = translate.text_url(service, text if isinstance(text, str) else "", lang)
-            if not target:
-                self.app._notify(T("Select some text in the page first."))
-                return
-            self.add_tab(QUrl(target), after=v)
-        from PyQt6.QtWebEngineCore import QWebEngineScript
-        v.page().runJavaScript("String(window.getSelection ? window.getSelection() : '')",
-                               QWebEngineScript.ScriptWorldId.ApplicationWorld, got)
-
     def show_original(self):
-        """Back from a translation to the page it shows (and that page is not
-        translated again by itself in this tab)."""
-        from . import translate
-        v = self.current_view()
-        page = translate.original(v.url().toString()) if v else None
-        if not page:
+        """Restore the original text and pause automatic translation for this site in the tab."""
+        view = self.current_view()
+        if not view or not self.translate_local_active(view):
             return False
-        v.translate_skip = QUrl(page).host().lower()
-        v.load(QUrl(page))
+        view.translate_skip = view.url().host().lower()
+        self._stop_local_translation(view)
         return True
 
     def translate_always(self, view):
-        """A page of a site the user has always translated: shown translated
-        (never in a private window, never once the user asked for its original)."""
-        from . import translate
-        url = view.url()
-        host = url.host().lower()
-        if getattr(view, "translate_skip", None) not in (None, host):
-            view.translate_skip = None                    # another site: the choice is over
-        if (getattr(self, "private", False) or url.scheme() not in ("http", "https")
-                or not self.ext_on("translate") or not self.app.config["translate_confirmed"]
-                or getattr(view, "translate_skip", None) == host
-                or not translate.always(self.app.config, host)):
+        """Reset the tab's automatic translation override when it leaves a site."""
+        if getattr(view, "translate_skip", None) not in (None, view.url().host().lower()):
+            view.translate_skip = None
+        # The local engine starts after language detection at loadFinished.
+
+    def _local_translation_route(self, source, target):
+        from .translatehw import load_catalog
+        from .translatepanel import has_local_translation, local_translation_route
+
+        try:
+            catalog = load_catalog()
+            route = local_translation_route(source, target, catalog)
+            return tuple(model["id"] for model in route) if has_local_translation(route, catalog) else ()
+        except (OSError, ValueError):
+            return ()
+
+    def _translation_manager(self, view):
+        from .localtranslate import TranslationManager
+
+        manager = TranslationManager.for_application()
+        self.app._ike_translation_manager = manager
+        profile = view.page().profile()
+        if not hasattr(profile, "_ike_translation_key"):
+            key = profile._ike_translation_key = object()
+            profile.destroyed.connect(lambda _obj=None, key=key: manager.close_profile(key))
+        if not hasattr(view, "_ike_translation_key"):
+            key = view._ike_translation_key = object()
+            view.destroyed.connect(lambda _obj=None, key=key: manager.close_tab(key))
+        if not getattr(view, "_ike_translation_hooks", False):
+            view._ike_translation_hooks = True
+            view.loadStarted.connect(lambda: self._translation_load_started(view))
+        self._focus_translation_tab()
+        return manager, profile._ike_translation_key, view._ike_translation_key
+
+    def _focus_translation_tab(self):
+        manager = getattr(self.app, "_ike_translation_manager", None)
+        if manager is not None:
+            manager.set_active_tab(getattr(self.current_view(), "_ike_translation_key", self))
+
+    @staticmethod
+    def translate_local_active(view):
+        return bool(getattr(view, "_ike_translation_mode", None))
+
+    def _translate_local(self, view, target, source="auto", *, automatic=False):
+        from PyQt6.QtWebEngineCore import QWebEngineScript
+
+        from .translate import same_language
+        from .translatebridge import page_origin
+
+        page = view.page()
+        origin = page_origin(page)
+        bridge = getattr(page, "_ike_translate_bridge", None)
+        if not origin or bridge is None or getattr(view, "loading", False):
             return False
-        target = translate.page_url(self.app.config, url.toString(), self.translate_target())
-        if not target:
+
+        declared = getattr(view, "_ike_translation_language", "")
+        source = declared if source in (None, "", "auto") else source
+        if same_language(source, target):
             return False
-        view.load(QUrl(target))
+        route = self._local_translation_route(source, target)
+        if not route:
+            if not automatic:
+                self.app._notify(T("Local translation is unavailable for this language pair."))
+            return False
+        try:
+            resource = (RES_DIR / "translate.js").read_text(encoding="utf-8")
+        except OSError:
+            return False
+        self._stop_local_translation(view)
+        manager, profile, tab = self._translation_manager(view)
+        generation = getattr(view, "_ike_translation_generation", 0) + 1
+        view._ike_translation_generation = generation
+        if not bridge.enable(manager, profile, tab, generation, route):
+            return False
+        view._ike_translation_mode = (origin, source, target, declared)
+        view._ike_translation_blocks = 0
+        if not getattr(bridge, "_ike_activity_connected", False):
+            bridge._ike_activity_connected = True
+            bridge.activityChanged.connect(lambda busy: self._translation_activity(view, busy))
+            bridge.translated.connect(lambda reply: self._translation_reply(view, reply))
+        script = QWebEngineScript()
+        script.setName("ike-local-translation")
+        script.setWorldId(QWebEngineScript.ScriptWorldId.ApplicationWorld)
+        script.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentReady)
+        script.setSourceCode("if (location.origin === " + json.dumps(origin) + ") {\n" + resource + "\n}")
+        page.scripts().insert(script)
+        args = ", ".join(map(json.dumps, (generation, origin, source)))
+        page.runJavaScript(script.sourceCode() + "\nwindow.__ikeTranslate?.start(" + args + ");", 1)
+        self._update_translation_button()
         return True
+
+    def _translation_load_started(self, view):
+        view._ike_translation_language = ""
+        view._ike_translation_available = False
+        view._ike_translation_generation = getattr(view, "_ike_translation_generation", 0) + 1
+        self.app._ike_translation_manager.set_generation(view._ike_translation_key, view._ike_translation_generation)
+        self._stop_local_translation(view, restore=False, keep_mode=True)
+
+    def _stop_local_translation(self, view, *, restore=True, keep_mode=False):
+        if not self.translate_local_active(view):
+            return
+        if not keep_mode:
+            view._ike_translation_mode = None
+        page = view.page()
+        if page is not None:
+            bridge = getattr(page, "_ike_translate_bridge", None)
+            if bridge is not None:
+                bridge.disable()
+            # Carry the translation choice across navigation, and enable its script
+            # again only after the new document passes language and privacy checks.
+            scripts = page.scripts()
+            for script in scripts.find("ike-local-translation"):
+                scripts.remove(script)
+            if restore:
+                page.runJavaScript("window.__ikeTranslate?.stop()", 1)
+        view._ike_translation_busy = False
+        self._update_translation_button()
+
+    def _translation_activity(self, view, busy):
+        view._ike_translation_busy = busy
+        if view is self.current_view():
+            self._update_translation_button()
+            _, panel = self.panel_of("translate")
+            if panel is not None:
+                panel.translation_activity_changed(view)
+
+    def _translation_reply(self, view, reply):
+        # The bridge emits its own validated response envelope for this document.
+        rows = json.loads(reply).get("out", ())
+        view._ike_translation_blocks += len(rows)
+        if rows and view is self.current_view():
+            _, panel = self.panel_of("translate")
+            if panel is not None:
+                panel.translation_activity_changed(view)
+
+    def translation_progress(self, view):
+        """Completed blocks and the total currently discovered by the bridge."""
+        if not self.translate_local_active(view):
+            return 0, 0
+        bridge = view.page()._ike_translate_bridge
+        manager = bridge._manager
+        done = getattr(view, "_ike_translation_blocks", 0)
+        pending = sum(len(manager._requests[ident].keys) for ident in bridge._pending.values()
+                      if ident in manager._requests) if manager is not None else 0
+        return done, done + pending
+
+    def translation_engine_usage(self):
+        manager = getattr(self.app, "_ike_translation_manager", None)
+        if manager is None or not manager.running:
+            return False, 0
+        from .localtranslate import _rss_bytes
+        pid = manager._process.processId()
+        return True, _rss_bytes(pid) if pid else 0
+
+    def _refresh_translation_offer(self, view):
+        from . import translate
+
+        language = getattr(view, "_ike_translation_language", "")
+        host = view.url().host()
+        view._ike_translation_available = bool(
+            self.ext_on("translate") and view.url().scheme() in ("http", "https")
+            and language and not translate.same_language(language, self.translate_target())
+            and not translate.excluded(self.app.config, host, language))
+
+    def refresh_translation_offers(self):
+        for window in self.app.windows:
+            for view in window.views:
+                window._refresh_translation_offer(view)
+            window._update_translation_button()
+
+    def apply_automatic_translation(self, view):
+        from . import translate
+        from .translatebridge import page_origin
+
+        cfg = self.app.config
+        language = getattr(view, "_ike_translation_language", "")
+        host = view.url().host().lower()
+        if (not self.ext_on("translate") or not language or not host
+                or getattr(view, "_ike_translation_sensitive", True) or translate.excluded(cfg, host, language)):
+            return False
+        mode = getattr(view, "_ike_translation_mode", None)
+        if mode and mode[0] == page_origin(view.page()) and (mode[3] or mode[1]) == language:
+            return self._translate_local(view, mode[2], mode[1], automatic=True)
+        if self.private or getattr(view, "translate_skip", None) == host:
+            return False
+        if (translate.always(cfg, host)
+                or translate.preference(cfg, "translate_always_languages", translate.language_code(language))):
+            return self._translate_local(view, self.translate_target(), language, automatic=True)
+        return False
+
+    def _detect_translation_language(self, view, ok):
+        from .translatebridge import page_origin
+
+        view._ike_translation_language = ""
+        view._ike_translation_available = False
+        if not ok or not self.ext_on("translate") or not page_origin(view.page()):
+            self._stop_local_translation(view, restore=False)
+            if view is self.current_view():
+                self._update_translation_button()
+            return
+        page = view.page()
+        url = view.url()
+        loads = getattr(view, "_ike_loads", 0)
+
+        def detected(result):
+            from PyQt6 import sip
+
+            from .config import SENSITIVE_HOSTS
+            from .langdetect import detect_language
+            from .translatehw import load_catalog
+
+            if (sip.isdeleted(view) or view.page() is not page or view.url() != url
+                    or getattr(view, "_ike_loads", 0) != loads):
+                return
+            if not isinstance(result, list) or len(result) != 3:
+                self._stop_local_translation(view, restore=False)
+                return
+            try:
+                catalog = load_catalog()
+            except (OSError, ValueError):
+                catalog = {"models": []}
+            sources = {model["source"] for model in catalog["models"]}
+            view._ike_translation_language = detect_language(result[0], result[1], sources)
+            view._ike_translation_sensitive = bool(result[2] or url.host().lower() in SENSITIVE_HOSTS)
+            self._refresh_translation_offer(view)
+            if not self.apply_automatic_translation(view) and self.translate_local_active(view):
+                self._stop_local_translation(view, restore=False)
+            _, panel = self.panel_of("translate")
+            if panel is not None:
+                panel.translation_language_changed(view)
+            if view is self.current_view():
+                self._update_translation_button()
+
+        page.runJavaScript("""[
+            document.documentElement.lang,
+            (document.querySelector('main, article') || document.body)?.textContent.slice(0, 2048) || '',
+            !!document.querySelector('input[type=password], [autocomplete^=cc-]')
+        ]""", 1, detected)
+
+    def _update_translation_button(self):
+        pulse = getattr(self, "translate_pulse", None)
+        if pulse is None:
+            return
+        action = self.act_tb_translate
+        view = self.current_view()
+        if not action.isEnabled() or not action.isVisible() or getattr(view, "loading", False):
+            view = None
+        state, title = "", T("Translate")
+        if view and getattr(view, "_ike_translation_busy", False):
+            state, title = "working", T("Translating…")
+        elif view and self.translate_local_active(view):
+            state, title = "translated", T("Page translated")
+        elif view and getattr(view, "_ike_translation_available", False):
+            state, title = "available", T("Translation available")
+        action.setToolTip(title)
+        action.setStatusTip(title)
+        action.setChecked(state in ("working", "translated"))
+        pulse.display(view, state)
+
+    def translate_local_selection(self, view, text, position):
+        from .langdetect import detect_language
+        from .translatehw import load_catalog
+
+        try:
+            languages = {model["source"] for model in load_catalog()["models"]}
+        except (OSError, ValueError):
+            languages = ()
+        source = detect_language(getattr(view, "_ike_translation_language", ""), text, languages)
+        route = self._local_translation_route(source, self.translate_target())
+        if not route:
+            self.app._notify(T("Local translation is unavailable for this language pair."))
+            return
+        from PyQt6.QtWidgets import QFrame
+
+        manager, profile, tab = self._translation_manager(view)
+        generation = getattr(view, "_ike_translation_generation", 0)
+        popup = QFrame(view, Qt.WindowType.Popup)
+        popup.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        layout = QVBoxLayout(popup)
+        label = QLabel(T("Translating…"), popup)
+        label.setTextFormat(Qt.TextFormat.PlainText)
+        label.setWordWrap(True)
+        label.setMaximumWidth(360)
+        layout.addWidget(label)
+        ident = manager.submit(profile, tab, generation, route, [{"k": "selection", "runs": [text[:1500]]}])
+        if ident is None:
+            popup.deleteLater()
+            return
+
+        def translated(done, rows):
+            if done == ident:
+                label.setText(rows[0]["runs"][0])
+                popup.adjustSize()
+
+        def failed(done, _reason):
+            if done == ident:
+                label.setText(T("Local translation is unavailable for this language pair."))
+
+        def close():
+            manager.cancel(ident)
+            manager.translated.disconnect(translated)
+            manager.failed.disconnect(failed)
+
+        popup.destroyed.connect(close)
+        view.loadStarted.connect(popup.close)
+        manager.translated.connect(translated)
+        manager.failed.connect(failed)
+        popup.move(view.mapToGlobal(position))
+        popup.show()
 
     def float_video(self):
         v = self.current_view()

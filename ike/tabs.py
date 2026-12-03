@@ -8,7 +8,7 @@ from PyQt6.QtCore import QEasingCurve, QEvent, QObject, QRect, QRectF, QSize, Qt
 from PyQt6.QtGui import QIcon, QPainter
 from PyQt6.QtWidgets import QApplication, QListWidget, QStyle, QStyledItemDelegate, QTabBar
 
-from . import polish
+from . import effects, polish
 from .closebutton import CloseButtonStyle
 
 AUDIO_ROLE = Qt.ItemDataRole.UserRole + 5       # "" | "on" | "muted"
@@ -79,7 +79,7 @@ class TabBar(QTabBar):
             self._repaint_tab(index)
             return None
         anim = QVariantAnimation(self)
-        anim.setDuration(ms)
+        anim.setDuration(effects.duration(ms))
         anim.setStartValue(float(start))
         anim.setEndValue(float(end))
         anim.setEasingCurve(QEasingCurve.Type.OutCubic)
@@ -338,7 +338,9 @@ class VTabList(QListWidget):
         if r.isEmpty():
             return None
         inset = min(8, r.height() // 4)
-        return QRectF(r.left() + 2, r.top() + inset, 3, r.height() - 2 * inset)
+        # on the side the row starts from: the right from right to left (the effects study)
+        x = r.right() - 4 if self.layoutDirection() == Qt.LayoutDirection.RightToLeft else r.left() + 2
+        return QRectF(x, r.top() + inset, 3, r.height() - 2 * inset)
 
     def paintEvent(self, event):
         super().paintEvent(event)
@@ -435,7 +437,7 @@ class VTabList(QListWidget):
             self._slide.setEasingCurve(QEasingCurve.Type.OutCubic)
             self._slide.valueChanged.connect(self._slide_step)
         self._slide.stop()
-        self._slide.setDuration(self.SLIDE_MS)
+        self._slide.setDuration(effects.duration(self.SLIDE_MS))
         self._slide.start()
 
     def _slide_step(self, v):
@@ -617,7 +619,7 @@ class VTabDelegate(QStyledItemDelegate):
             self._repaint(row)
             return
         anim = QVariantAnimation(self)
-        anim.setDuration(ms)
+        anim.setDuration(effects.duration(ms))
         anim.setStartValue(float(start))
         anim.setEndValue(float(end))
         anim.setEasingCurve(QEasingCurve.Type.OutCubic)

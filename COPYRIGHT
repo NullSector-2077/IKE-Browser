@@ -44,6 +44,12 @@ next to this one:
   LICENSE.brave-adblock-lists
                            Mozilla Public License 2.0 (Brave's debounce list,
                            brave-debounce.json, shipped unchanged)
+  LICENSE.ctranslate2      CTranslate2 (MIT), the translation engine I.K.E.
+                           builds and downloads only when the user asks
+  NOTICE.onednn            oneDNN (Apache-2.0), linked into that engine
+  NOTICE.sentencepiece     SentencePiece (Apache-2.0), shipped with that engine
+  NOTICE.opus-mt           the OPUS-MT translation models (Apache-2.0),
+                           downloaded only when the user asks
 
 Filter lists are not shipped: the browser downloads them at run time from their
 maintainers, and they are covered by their own licences.

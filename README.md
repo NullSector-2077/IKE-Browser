@@ -12,7 +12,7 @@ The interface, the protections, the password manager and the updater are
 I.K.E.'s own code (Python and Qt). Pages are drawn by Qt WebEngine, the
 Chromium engine, which Arch Linux provides and keeps up to date.
 
-**Version 1.1.40** - see [CHANGELOG.md](CHANGELOG.md).
+**Version 1.1.41** - see [CHANGELOG.md](CHANGELOG.md).
 
 ## What makes I.K.E. special
 
@@ -90,6 +90,22 @@ processor. A panel under the toolbar's Dark mode button offers four styles
 brightness and dimmed pictures, for all sites or for one. Details in
 [docs/DARK-ENGINE.md](docs/DARK-ENGINE.md).
 
+### I.K.E. Translation Engine
+
+Use the Translate button beside the address bar to translate a whole page
+in place or show the original again. To translate selected text, open its
+right-click menu. The engine is powered by CTranslate2 and runs on a
+processor with SSE4.1. I.K.E. downloads the engine and language models only
+when you ask. Once installed, translation works offline. Page addresses,
+page text and selected text stay on your computer.
+
+The Translate panel lets you always translate a language or site, or stop
+being offered translations for a site. Automatic translation is off in
+private windows, where translation choices are kept for the window only.
+The engine (11 MB, built without Intel MKL) and each language model (21 MB,
+79 MB for German and Spanish to Italian) come from I.K.E.'s own release and
+are checked against the hashes the signed update carries.
+
 ### Updates that arrive by themselves, maintained by AUTOMAT
 
 Every new version of I.K.E., the ad blocking engine included, reaches every
@@ -129,7 +145,7 @@ Install a ready-made package from the
 [releases page](https://github.com/NullSector-2077/IKE-Browser/releases):
 
 ```bash
-sudo pacman -U ike-browser-1.1.40-1-x86_64.pkg.tar.zst
+sudo pacman -U ike-browser-1.1.41-1-x86_64.pkg.tar.zst
 ```
 
 or build it from a clone of this repository:
@@ -238,10 +254,6 @@ Extra profiles, each with its own data: `ike-browser --profile NAME`.
 - Command bar (F2): menu commands, open tabs, bookmarks, history and settings
   in one search. Optional mouse gestures; touchpad swipes for back and
   forward and a pinch to zoom.
-- Translation through an external service, with the Translate button beside
-  the address bar: whole pages through Google Translate, Yandex Translate or
-  an address you choose; a selected text through DeepL, Google or Lingva;
-  sites always translated if you want (never in a private window).
 - Spell checking while typing, with the Hunspell dictionaries on your
   computer (install the `hunspell-*` package of your language, for example
   `hunspell-it`). Nothing you type is sent anywhere.
@@ -353,8 +365,7 @@ I.K.E. has no servers of its own and sends no telemetry. It contacts only:
 | The search engine you chose | when you search; suggestions while typing, if on | what you type in the address bar |
 | The sites of the installed search engines | once per engine, until its icon is known | a plain request for the site's icon (favicon.ico), nothing else |
 | Encrypted DNS provider | only if you turn DNS over HTTPS on | the names of the sites you visit |
-| Google Translate, Yandex Translate or the address you set (the Translate panel's service) | only when you translate a page, or open a page of a site you chose to have always translated (never in a private window) | the address of the page |
-| DeepL, Google Translate or Lingva (lingva.ml) | only when you choose one of them for a selected text | the text you selected (at most 3000 characters), in a new tab |
+| The project's GitHub releases (github.com and its download servers) | only when you ask to download a translation model or the engine | a plain download, checked against the SHA-256 hash in the signed update |
 | Google's update service for Chrome components (update.googleapis.com), then Google's download servers (dl.google.com, *.gvt1.com) | only if you ask I.K.E. to install Widevine or to check for a newer one | one request that says only "a Chromium on x64 Linux, engine version N, wants the Widevine component" (as if none were installed; no cookies, no user or installation id, no other component), then a plain download of the package it names; the old dl.google.com/widevine-cdm/ folder only if that offers nothing |
 | Open-Meteo (open-meteo.com), free, no account, no key | weather on the new tab page, only after you choose a city | finding the city: its name, once; then only the city's rounded coordinates, asking for the current weather (one request), at most every 30 minutes and only when a new tab is open. Your location is never asked. Can be switched off in Settings → New tab page |
 | The pages you chose to watch | at the interval you chose, only while I.K.E. is open | a normal page load, like a private window: without your cookies |

@@ -60,6 +60,22 @@
       adClick: function (x, y) { ike.adClick(+x, +y); },
       adClickEmbedded: function (x, y) { ike.adClickEmbedded(+x, +y); }
     };
+    var translation = channel.objects.ikeTranslate;
+    if (translation) {
+      // Keep the existing shared calls enumerable for older helpers.
+      Object.defineProperties(shared, {
+        translate: {value: function (json) {
+          if (typeof json === 'string' && json.length <= 262144) translation.request(json);
+        }},
+        cancelTranslate: {value: function (json) {
+          if (typeof json === 'string' && json.length <= 262144) translation.cancel(json);
+        }},
+        translated: {value: Object.freeze({
+          connect: function (f) { translation.translated.connect(f); },
+          disconnect: function (f) { translation.translated.disconnect(f); }
+        })}
+      });
+    }
     Object.defineProperty(window, '__ikeBridge', {value: Object.freeze(shared)});
     // A saved login is offered when the user clicks (or tabs) into the
     // password field or its user name field: I.K.E. shows its own small menu

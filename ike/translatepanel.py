@@ -1,51 +1,121 @@
-"""The panel of the fixed Translate button (1.1.33, the owner: the translate
-button out of the address bar, fixed beside it, with a panel "consistent with
-the other buttons' menus").
+"""The local translation panel of the fixed toolbar button."""
 
-It opens under the button as the other panels do (window.show_translate_panel):
-the language of the page in front, the languages to translate from and into,
-"Translate the page into ...", "Show the original page" on a translation, the
-service for pages (Google Translate, I.K.E.'s since 1.1.6; Yandex Translate; an
-address of one's own, the Settings' "Translation service"), the text selected
-in the page sent to DeepL, Google or Lingva in a new tab, and the sites always
-translated (never in a private window). The addresses: translate.py. Nothing
-is sent anywhere while the panel is only open: a service gets the page's
-address, or the selected text, only when its button is pressed.
-"""
+import sys
+import threading
+from http.client import HTTPException
 
-from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtWidgets import (
-    QButtonGroup,
-    QComboBox,
-    QFrame,
-    QHBoxLayout,
-    QLabel,
-    QPushButton,
-    QRadioButton,
-    QVBoxLayout,
-    QWidget,
-)
+from PyQt6.QtCore import QCoreApplication, QEvent, QObject, Qt, QTimer, pyqtSignal, pyqtSlot
+from PyQt6.QtWidgets import QComboBox, QFrame, QHBoxLayout, QLabel, QProgressBar, QPushButton, QVBoxLayout, QWidget
 
-from . import i18n, translate
+from . import i18n, translate, translatehw
+from .dialogs import _fmt_size
 from .i18n import T
-from .panelkit import MARGINS, WIDTH, dim, link_button, title_row
+from .panelkit import MARGINS, WIDTH, dim, link_button, title_row, trim_left
+from .translatemodels import InstallCancelled, ModelStore
 
 
-def _t(text):
-    """Marks a text for the language packs (tools/check-lang.py); T() translates it when shown."""
-    return text
+def local_translation_route(source, target, catalog):
+    """Match catalogue language tags, preferring a direct route."""
+    if not source or not target or source == "auto":
+        return ()
+    names = {code.casefold(): code for model in catalog["models"] for code in (model["source"], model["target"])}
+
+    def candidates(code):
+        tag = code.replace("_", "-").casefold()
+        base = tag.partition("-")[0]
+        return dict.fromkeys((names.get(tag, tag), names.get(base, base)))
+
+    fallback = ()
+    for src in candidates(source):
+        for dst in candidates(target):
+            route = translatehw.choose_route(catalog, src, dst)
+            if len(route) == 1:
+                return route
+            if route and not fallback:
+                fallback = route
+    return fallback
 
 
-# the notes of the page services (their names are their own and stay as they are)
-SERVICE_NOTES = {"google": _t("The whole page · included with I.K.E."),
-                 "yandex": _t("The whole page"),
-                 "custom": _t("An address of your choice, in the Settings")}
-OWN = _t("Another service…")
+def _download_plan(route, catalog, store):
+    tag = "cp%d%d" % sys.version_info[:2]
+    runtime = catalog["runtime"].get(tag)
+    if runtime is None:
+        return None
+    if store.runtime_path(tag, runtime) is not None:
+        runtime = None
+    missing = tuple(model for model in route if store.model_path(model["id"]) is None)
+    return tag, runtime, missing
 
 
-def _icon(names):
+def has_local_translation(route, catalog, store=None):
+    if not route or not translatehw.engine_supported()[0]:
+        return False
+    try:
+        plan = _download_plan(route, catalog, store if store is not None else ModelStore())
+    except (OSError, ValueError):
+        return False
+    return plan is not None and not plan[1] and not plan[2]
+
+
+def _download_size(plan):
+    _tag, runtime, models = plan
+    return (runtime["size"] if runtime else 0) + sum(file["size"] for model in models for file in model["files"])
+
+
+class _ModelDownload(QObject):
+    progress = pyqtSignal(int)
+    completed = pyqtSignal(str)
+
+    def __init__(self, store, plan, size):
+        # The worker holds this object until it exits. No widget is used from
+        # its thread, and Qt disconnects its signals if the panel is closed.
+        super().__init__()
+        self._store = store
+        self._plan = plan
+        self._size = size
+        self._cancel = threading.Event()
+        QCoreApplication.instance().aboutToQuit.connect(self.cancel)
+
+    def start(self):
+        threading.Thread(target=self._run, daemon=True, name="translation-model-download").start()
+
+    @pyqtSlot()
+    def cancel(self):
+        self._cancel.set()
+
+    def _run(self):
+        tag, runtime, models = self._plan
+        downloaded = 0
+        last_percent = 0
+
+        def report(received, _total):
+            nonlocal last_percent
+            percent = (downloaded + received) * 100 // self._size
+            if percent != last_percent:
+                last_percent = percent
+                self.progress.emit(percent)
+
+        options = {"cancelled": self._cancel.is_set, "progress": report}
+        try:
+            if runtime is not None:
+                self._store.install_runtime(tag, runtime, **options)
+                downloaded += runtime["size"]
+                report(0, 0)
+            for model in models:
+                self._store.install_model(model, **options)
+                downloaded += sum(file["size"] for file in model["files"])
+                report(0, 0)
+        except InstallCancelled:
+            self.completed.emit("cancelled")
+        except (HTTPException, OSError, ValueError):
+            self.completed.emit("failed")
+        else:
+            self.completed.emit("complete")
+
+
+def _icon(names, standard=None):
     from .icons import themed
-    return themed(names)
+    return themed(names, standard)
 
 
 def languages():
@@ -64,174 +134,155 @@ def language_name(code):
     return names.get(code) or names.get(code.split("_")[0].lower()) or ""
 
 
-class ServiceCard(QFrame):
-    """A page service: a radio button with its name, a dimmed line under it; the
-    whole card can be clicked."""
-
-    chosen = pyqtSignal(str)
-
-    def __init__(self, key, name, note, parent=None):
-        super().__init__(parent)
-        self.key = key
-        self.setObjectName("ike_translate_card")
-        self.setFrameShape(QFrame.Shape.StyledPanel)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(10, 6, 10, 6)
-        lay.setSpacing(0)
-        self.radio = QRadioButton(name, self)
-        f = self.radio.font()
-        f.setBold(True)
-        self.radio.setFont(f)
-        self.note = dim(QLabel(note, self), 0.88)
-        self.note.setWordWrap(True)
-        self.note.setIndent(self.radio.style().pixelMetric(self.radio.style().PixelMetric.PM_ExclusiveIndicatorWidth)
-                            + self.radio.style().pixelMetric(self.radio.style().PixelMetric.PM_RadioButtonLabelSpacing))
-        lay.addWidget(self.radio)
-        lay.addWidget(self.note)
-        self.radio.toggled.connect(self._toggled)
-        self.radio.clicked.connect(lambda _c=False: self.chosen.emit(self.key))
-        self._toggled(False)
-
-    def _toggled(self, on):
-        self.setStyleSheet("QFrame#ike_translate_card { border: 1px solid %s; border-radius: 5px; }"
-                           % ("palette(highlight)" if on else "palette(mid)"))
-
-    def mousePressEvent(self, e):
-        if e.button() == Qt.MouseButton.LeftButton:
-            self.radio.click()             # the whole card chooses (its group keeps one chosen)
-            self.radio.setFocus()
-        e.accept()                         # the panel's menu stays open
-
-    def mouseReleaseEvent(self, e):
-        e.accept()                         # else the menu takes the release as a choice and closes
-
-
 class TranslatePanel(QWidget):
-    """Popup of the toolbar's fixed Translate button."""
+    """Offer in-place translation and verified model downloads under the toolbar button."""
 
     def __init__(self, window):
         super().__init__(window)
         from .uistyle import Switch
+
         self.win = window
-        self._busy = False
-        self._page_lang = ""
+        self._refreshing = False
+        self._model_store = None
+        self._model_download = None
+        self._catalog = {"models": [], "runtime": {}}
         lay = QVBoxLayout(self)
         lay.setContentsMargins(*MARGINS)
         lay.setSpacing(8)
+        self.setMinimumWidth(WIDTH)
 
-        # 1. the title, and the page's language
-        head, self.head_icon, self.title = title_row(
-            self, _icon(("translate", "crow-translate-tray", "preferences-desktop-locale")), T("Translate"))
-        self.found = dim(QLabel(self), 1.0)
-        self.found.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        head.addWidget(self.found)
+        self._title_icon = _icon(("translate", "crow-translate-tray", "preferences-desktop-locale"))
+        head, self.head_icon, self.title = title_row(self, self._title_icon, T("Translate"))
+        self.engine = self._note(0.82)
+        self.engine.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        head.addWidget(self.engine, 1)
+        self._tint_title()
         lay.addLayout(head)
 
-        # 2. from → into, and the button
+        language, card = self._card()
+        self.found = self._note(1.0)
+        card.addWidget(self.found)
         pair = QHBoxLayout()
         pair.setSpacing(6)
         self.source = QComboBox(self)
         self.source.setAccessibleName(T("Language of the page"))
-        self.source.addItem(T("Detect language"), "auto")
         self.target = QComboBox(self)
         self.target.setAccessibleName(T("Translate into"))
-        for code, name in languages():
+        names = languages()
+        self.source.addItem(T("Detect language"), "auto")
+        for code, name in names:
             self.source.addItem(name, code)
             self.target.addItem(name, code)
-        arrow = QLabel("→", self)
-        arrow.setAlignment(Qt.AlignmentFlag.AlignCenter)
         pair.addWidget(self.source, 1)
-        pair.addWidget(arrow)
+        pair.addWidget(QLabel("→", self))
         pair.addWidget(self.target, 1)
-        lay.addLayout(pair)
-        self.go = QPushButton(_icon(("translate", "crow-translate-tray", "preferences-desktop-locale")), "", self)
+        card.addLayout(pair)
+        lay.addWidget(language)
+
+        self.go = QPushButton(self._title_icon, "", self)
         self.go.setObjectName("ike_translate_go")
         self.go.setMinimumHeight(34)
-        f = self.go.font()
-        f.setBold(True)
-        self.go.setFont(f)
+        bold = self.go.font()
+        bold.setBold(True)
+        self.go.setFont(bold)
         self.go.setDefault(True)
-        # 1.1.34 (the owner: exactly KDE): no style sheet of its own - the desktop's
-        # style draws it, with Breeze its default button (blue-tinted ground,
-        # the blue edge under the mouse, the 5-px corners)
         lay.addWidget(self.go)
-        self.original = link_button(self, _icon(("go-previous",)), T("Show the original page"))
-        lay.addWidget(self.original, 0, Qt.AlignmentFlag.AlignLeft)
 
-        # 3. the service for pages
-        lay.addWidget(self._line())
-        lay.addWidget(self._heading(T("Service for pages")))
-        self.cards = {}
-        self.service_group = QButtonGroup(self)      # the cards' radios are not siblings
-        self.service_group.setExclusive(True)
-        for key in translate.PAGE_SERVICES:
-            name = translate.PAGE[key][0] if key in translate.PAGE else T(OWN)
-            card = ServiceCard(key, name, T(SERVICE_NOTES[key]), self)
-            card.chosen.connect(self._service_chosen)
-            self.service_group.addButton(card.radio)
-            lay.addWidget(card)
-            self.cards[key] = card
-        self.settings = link_button(self, _icon(("configure", "preferences-system")), T("Settings…"))
+        self.translation_progress = QProgressBar(self)
+        self.translation_progress.setTextVisible(False)
+        self.translation_progress.setFixedHeight(6)
+        self.translation_count = self._note()
+        lay.addWidget(self.translation_progress)
+        lay.addWidget(self.translation_count)
+        self._update_engine()
+        self._status_timer = QTimer(self)
+        self._status_timer.setInterval(1000)
+        self._status_timer.timeout.connect(self._update_engine)
+        QCoreApplication.instance().aboutToQuit.connect(self._status_timer.stop)
+
+        self.model_card, model = self._card()
+        self.model_note = self._note()
+        model.addWidget(self.model_note)
+        self.download = QPushButton(T("Download"), self)
+        self.model_cancel = QPushButton(T("Cancel download"), self)
+        self.model_progress = QProgressBar(self)
+        self.model_progress.setAccessibleName(T("Translation download progress"))
+        self.model_progress.hide()
+        self.model_cancel.hide()
+        controls = QHBoxLayout()
+        controls.addWidget(self.model_progress, 1)
+        controls.addWidget(self.download)
+        controls.addWidget(self.model_cancel)
+        model.addLayout(controls)
+        self.model_result = self._note()
+        self.model_result.hide()
+        model.addWidget(self.model_result)
+        lay.addWidget(self.model_card)
+        self.model_card.hide()
+
+        self.always_language, self.always_language_label = self._switch(lay, Switch, "")
+        self.always, self.always_label = self._switch(lay, Switch, T("Always translate this site"))
+        self.never, self.never_label = self._switch(lay, Switch, T("Never offer this site"))
+        self.settings = link_button(self, _icon(("configure", "preferences-system")), T("Languages and models…"))
         lay.addWidget(self.settings, 0, Qt.AlignmentFlag.AlignLeft)
-
-        # 4. the selected text
-        lay.addWidget(self._line())
-        lay.addWidget(self._heading(T("Selected text")))
-        row = QHBoxLayout()
-        row.setSpacing(6)
-        self.text_buttons = {}
-        for key, (name, _url) in translate.TEXT.items():
-            b = QPushButton(name, self)
-            b.setMinimumHeight(30)
-            b.setToolTip(T("Translate the selected text with %s, in a new tab") % name)
-            b.clicked.connect(lambda _c=False, k=key: self._text(k))
-            row.addWidget(b, 1)
-            self.text_buttons[key] = b
-        lay.addLayout(row)
-        self.text_hint = dim(QLabel(T("Select some text in the page, then choose a service: "
-                                      "it opens in a new tab."), self), 0.88)
-        self.text_hint.setWordWrap(True)
-        lay.addWidget(self.text_hint)
-
-        # 5. this site always translated; what leaves I.K.E.
-        lay.addWidget(self._line())
-        site = QHBoxLayout()
-        site.setSpacing(8)
-        self.always_label = QLabel(T("Always translate the pages of this site"), self)
-        self.always_label.setWordWrap(True)
-        self.always = Switch(self)
-        self.always.setAccessibleName(self.always_label.text())
-        self.always_label.setBuddy(self.always)
-        site.addWidget(self.always_label, 1)
-        site.addWidget(self.always, 0, Qt.AlignmentFlag.AlignTop)
-        lay.addLayout(site)
-        self.privacy = dim(QLabel(T("I.K.E. does not translate by itself: the page address goes to the "
-                                    "chosen service only when you press Translate, a selected text only "
-                                    "when you choose its service."), self), 0.85)
-        self.privacy.setWordWrap(True)
-        lay.addWidget(self.privacy)
-        self.setMinimumWidth(WIDTH)
+        footer = QHBoxLayout()
+        lock = QLabel(self)
+        lock.setPixmap(_icon(("object-locked", "security-high")).pixmap(14, 14))
+        footer.addWidget(lock, 0, Qt.AlignmentFlag.AlignTop)
+        privacy = self._note()
+        privacy.setText(T("I.K.E. Translation Engine · powered by CTranslate2 · everything stays on this computer"))
+        footer.addWidget(privacy, 1)
+        lay.addLayout(footer)
+        if self.win.private:
+            private = self._note()
+            private.setText(T("Private window: nothing is saved"))
+            lay.addWidget(private)
 
         self.go.clicked.connect(self._translate)
-        self.original.clicked.connect(self._original)
+        self.download.clicked.connect(self._download_model)
+        self.model_cancel.clicked.connect(self._cancel_download)
         self.settings.clicked.connect(self._open_settings)
+        self.source.currentIndexChanged.connect(self._source_chosen)
         self.target.currentIndexChanged.connect(self._target_chosen)
+        self.always_language.clicked.connect(self._always_language_clicked)
         self.always.clicked.connect(self._always_clicked)
+        self.never.clicked.connect(self._never_clicked)
 
-    def _line(self):
-        sep = QFrame(self)
-        sep.setFrameShape(QFrame.Shape.HLine)
-        return sep
+    def _tint_title(self):
+        from .polish import TranslatePulse
 
-    def _heading(self, text):
-        label = QLabel(text, self)
-        f = label.font()
-        f.setBold(True)
-        label.setFont(f)
+        tinted = TranslatePulse.tinted_icon(self._title_icon, self.palette())
+        self.head_icon.setPixmap(trim_left(tinted.pixmap(18, 18)))
+
+    def _note(self, factor=0.88):
+        label = dim(QLabel(self), factor)
+        label.setTextFormat(Qt.TextFormat.PlainText)
+        label.setWordWrap(True)
         return label
 
-    # --- what the panel shows -------------------------------------------
+    def _card(self):
+        frame = QFrame(self)
+        frame.setObjectName("ike_translate_card")
+        frame.setStyleSheet("QFrame#ike_translate_card { border: 1px solid palette(mid); border-radius: 5px; }")
+        layout = QVBoxLayout(frame)
+        layout.setContentsMargins(10, 7, 10, 7)
+        layout.setSpacing(6)
+        return frame, layout
+
+    def _switch(self, layout, switch_type, text):
+        row = QHBoxLayout()
+        row.setSpacing(8)
+        label = QLabel(text, self)
+        label.setTextFormat(Qt.TextFormat.PlainText)
+        label.setWordWrap(True)
+        switch = switch_type(self)
+        switch.setAccessibleName(text)
+        label.setBuddy(switch)
+        row.addWidget(label, 1)
+        row.addWidget(switch)
+        layout.addLayout(row)
+        return switch, label
+
     @property
     def cfg(self):
         return self.win.app.config
@@ -239,111 +290,276 @@ class TranslatePanel(QWidget):
     def _view(self):
         return self.win.current_view()
 
-    def _url(self):
-        v = self._view()
-        return v.url().toString() if v else ""
-
     def refresh(self):
-        self._busy = True
+        self._refreshing = True
         try:
-            url = self._url()
-            web = url.startswith(("http://", "https://"))
-            shown = translate.original(url)
             target = self.win.translate_target()
-            i = self.target.findData(target)
-            if i < 0:
-                i = self.target.findData(target.split("_")[0])
-            self.target.setCurrentIndex(max(0, i))
+            index = self.target.findData(target)
+            if index < 0:
+                index = self.target.findData(target.replace("-", "_").split("_")[0])
+            self.target.setCurrentIndex(max(0, index))
             self.source.setCurrentIndex(0)
-            which = translate.service(self.cfg)
-            for key, card in self.cards.items():
-                card.radio.setChecked(key == which)
-            self.settings.setVisible(which == "custom")
-            self.go.setEnabled(web and not shown)
-            self.original.setVisible(bool(shown))
-            for b in self.text_buttons.values():
-                b.setEnabled(web)
-            host = self._view().url().host().lower() if self._view() else ""
-            private = bool(getattr(self.win, "private", False))
-            self.always.setEnabled(web and not shown and not private and bool(host))
-            self.always.setChecked(translate.always(self.cfg, host) and not private)
-            self.always_label.setEnabled(self.always.isEnabled())
+            try:
+                self._catalog = translatehw.load_catalog()
+                if self._model_store is None:
+                    self._model_store = ModelStore()
+                self._mark_installed_sources()
+            except (OSError, ValueError):
+                self._catalog = {"models": [], "runtime": {}}
             self._show_target()
-            self._page_lang = ""
-            self.found.setText("")
-            self._ask_language()
+            self._update_engine()
         finally:
-            self._busy = False
+            self._refreshing = False
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.PaletteChange and hasattr(self, "head_icon"):
+            self._tint_title()
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self._tint_title()
+        self._update_engine()
+        self._status_timer.start()
+
+    def hideEvent(self, event):
+        self._status_timer.stop()
+        super().hideEvent(event)
+
+    def _mark_installed_sources(self):
+        installed = self._model_store.installed_models()
+        sources = {translate.language_code(model["source"]) for model in self._catalog["models"]
+                   if model["id"] in installed}
+        from PyQt6.QtGui import QIcon
+        from PyQt6.QtWidgets import QStyle
+
+        # dialog-ok-apply first: Papirus-Dark has it, not emblem-default (found only in the fallback set)
+        check = _icon(("dialog-ok-apply", "emblem-default"), QStyle.StandardPixmap.SP_DialogApplyButton)
+
+        for index in range(1, self.source.count()):
+            code = translate.language_code(self.source.itemData(index))
+            self.source.setItemIcon(index, check if code in sources else QIcon())
+
+    def _local_source(self):
+        source = self.source.currentData()
+        return getattr(self._view(), "_ike_translation_language", "") if source == "auto" else source
+
+    def _local_options(self):
+        if not translatehw.engine_supported()[0]:
+            return None, T("This processor cannot run the translation engine")
+        source, target = self._local_source(), self.target.currentData()
+        if not source or translate.same_language(source, target):
+            return None, ""
+        route = local_translation_route(source, target, self._catalog)
+        if not route:
+            return None, T("This language is not available yet")
+        try:
+            plan = _download_plan(route, self._catalog, self._model_store)
+            if plan is None:
+                return None, T("The local translation engine is unavailable for this version of Python.")
+            if _download_size(plan) and self.win.private:
+                return None, T("Install translation models from a regular window first.")
+            return plan, ""
+        except (OSError, ValueError):
+            return None, T("Could not read the local translation models.")
 
     def _show_target(self):
-        name = self.target.currentText() or language_name(self.win.translate_target())
-        self.go.setText(T("Translate the page into %s") % name)
+        view = self._view()
+        web = bool(view and view.url().scheme() in ("http", "https"))
+        active = web and self.win.translate_local_active(view)
+        target = self.target.currentText()
+        self.go.setText(T("Show the original") if active else T("Translate into %s") % target)
+        self.go.setEnabled(bool(active or web and not view.loading))
+        self.source.setEnabled(bool(web and not active))
+        self.target.setEnabled(bool(web and not active))
 
-    def _ask_language(self):
-        """The page's own language (its <html lang>), asked of the page in I.K.E.'s world."""
-        v = self._view()
-        if v is None or not self._url().startswith(("http://", "https://")):
-            return
-        from PyQt6.QtWebEngineCore import QWebEngineScript
-        v.page().runJavaScript("document.documentElement ? document.documentElement.lang || '' : ''",
-                               QWebEngineScript.ScriptWorldId.ApplicationWorld, self._got_language)
+        language = getattr(view, "_ike_translation_language", "")
+        name = language_name(language) or language
+        self.found.setText(T("This page is in %s") % name if name else T("Language not recognised"))
+        self._show_switches(view, web, language, name)
 
-    def _got_language(self, lang):
-        try:
-            name = language_name(lang if isinstance(lang, str) else "")
-            self._page_lang = lang if name else ""
-            self.found.setText(T("Page language: %s") % name if name else "")
-        except RuntimeError:
-            pass                       # the panel is gone
+        in_progress = self._model_download is not None
+        plan, reason = (self._local_options() if web and not view.loading and not active and not in_progress
+                        else (None, self.model_note.text() if in_progress else ""))
+        size = _download_size(plan) if plan is not None else 0
+        self.go.setEnabled(self.go.isEnabled() and (active or plan is not None and not size))
+        if size:
+            source = self._local_source()
+            reason = T("This translation needs the %s → %s model · %s") % (
+                language_name(source) or source, target, _fmt_size(size))
+        self.model_note.setText(reason)
+        self.model_note.setVisible(bool(reason))
+        self.download.setVisible(bool(size))
+        self.model_card.setVisible(bool(reason or in_progress or not self.model_result.isHidden()))
 
-    # --- what the panel does --------------------------------------------
+    def _show_switches(self, view, web, language, name):
+        host = view.url().host().lower() if web else ""
+        site_excluded = translate.preference(self.cfg, "translate_never_sites", host)
+        lang_excluded = translate.preference(self.cfg, "translate_never_languages", translate.language_code(language))
+        language_text = T("Always translate %s") % name if name else T("Always translate this language")
+        self.always_language_label.setText(language_text)
+        self.always_language.setAccessibleName(language_text)
+        editable = web and not self.win.private
+        switches = (
+            (self.always_language, self.always_language_label,
+             editable and bool(language) and not lang_excluded and not site_excluded,
+             translate.preference(self.cfg, "translate_always_languages", translate.language_code(language))),
+            (self.always, self.always_label, editable and bool(host) and not site_excluded, translate.always(self.cfg, host)),
+            (self.never, self.never_label, editable and bool(host), site_excluded),
+        )
+        for switch, label, enabled, checked in switches:
+            switch.setEnabled(enabled)
+            label.setEnabled(enabled)
+            switch.setChecked(checked and not self.win.private)
+
+    def _update_engine(self):
+        view = self._view()
+        busy = bool(getattr(view, "_ike_translation_busy", False))
+        running, memory = self.win.translation_engine_usage()
+        old_layout = (self.engine.text(), not self.translation_progress.isHidden())
+        if busy:
+            status = T("Translating…")
+        elif running:
+            status = T("Engine on · %s") % _fmt_size(memory) if memory else T("Engine on")
+        else:
+            status = T("Engine off · starts when needed")
+        if self.engine.text() != status:
+            self.engine.setText(status)
+        done, total = self.win.translation_progress(view)
+        self.translation_progress.setRange(0, total)
+        if total:
+            self.translation_progress.setValue(done)
+        count = T("%d of %d blocks") % (done, total) if total else ""
+        self.translation_count.setText(count)
+        self.translation_progress.setAccessibleName(count or status)
+        self.translation_progress.setVisible(busy)
+        self.translation_count.setVisible(busy and bool(count))
+        if old_layout != (status, busy):
+            self._fit_panel()
+
+    def translation_language_changed(self, view):
+        if self._view() is view:
+            self._show_target()
+            self._update_engine()
+            self._fit_panel()
+
+    def translation_activity_changed(self, view):
+        if self._view() is view and self.isVisible():
+            self._update_engine()
+
+    def _fit_panel(self):
+        menu, _panel = self.win.panel_of("translate")
+        if menu is not None and menu.isVisible():
+            self.win.fit_panel("translate")
+
     def _close(self):
         menu, _panel = self.win.panel_of("translate")
         if menu is not None:
             menu.hide()
 
     def _translate(self):
-        src = self.source.currentData() or "auto"
-        self._close()
-        self.win.translate_page(self.target.currentData(), src)
+        self.model_result.hide()
+        if self.win.translate_local_active(self._view()):
+            self.win.show_original()
+        else:
+            self.win.translate_page(self.target.currentData(), self._local_source())
+        self._show_target()
+        self._update_engine()
+        self._fit_panel()
 
-    def _original(self):
-        self._close()
-        self.win.show_original()
+    def _download_model(self):
+        if self._model_download is not None:
+            return
+        plan, _reason = self._local_options()
+        size = _download_size(plan) if plan is not None else 0
+        if not size:
+            self._show_target()
+            return
+        self.model_result.hide()
+        self.model_progress.setRange(0, 100)
+        self.model_progress.setValue(0)
+        self.model_progress.show()
+        self.model_cancel.setEnabled(True)
+        self.model_cancel.show()
+        job = self._model_download = _ModelDownload(self._model_store, plan, size)
+        job.progress.connect(self.model_progress.setValue)
+        job.completed.connect(self._download_finished)
+        self._show_target()
+        self._fit_panel()
+        try:
+            job.start()
+        except RuntimeError:
+            self._download_finished("failed")
 
-    def _text(self, key):
-        self._close()
-        self.win.translate_text(key, self.target.currentData())
+    def _cancel_download(self):
+        if self._model_download is not None:
+            self.model_cancel.setEnabled(False)
+            self._model_download.cancel()
+
+    @pyqtSlot(str)
+    def _download_finished(self, result):
+        self._model_download = None
+        self.model_progress.hide()
+        self.model_cancel.hide()
+        if result == "complete":
+            self.model_result.setText(T("Translation models are ready."))
+            try:
+                self._mark_installed_sources()
+            except OSError:
+                pass
+        elif result == "cancelled":
+            self.model_result.setText(T("Download cancelled."))
+        else:
+            self.model_result.setText(T("Could not download the translation models."))
+        self.model_result.show()
+        self._show_target()
+        self._fit_panel()
+
+    def _source_chosen(self, _i):
+        if not self._refreshing:
+            self.model_result.hide()
+            self._show_target()
+            self._fit_panel()
 
     def _target_chosen(self, _i):
-        if self._busy:
+        if self._refreshing:
             return
         code = self.target.currentData() or ""
-        # I.K.E.'s own language is the default: it is not kept as a choice
-        self.cfg["translate_target"] = "" if code == i18n.current() else code
-        self.cfg.save()
-        self._show_target()
-
-    def _service_chosen(self, key):
-        if self._busy:
-            return
-        self.cfg["translate_service"] = key
-        self.cfg.save()
-        self.settings.setVisible(key == "custom")
+        if self.win.private:
+            self.win._private_translate_target = code
+        else:
+            self.cfg["translate_target"] = "" if code == i18n.current() else code
+            self.cfg.save()
+        self.win.refresh_translation_offers()
+        self._source_chosen(_i)
 
     def _always_clicked(self, on):
-        v = self._view()
-        if v is None or getattr(self.win, "private", False):
-            return
-        if on and not self.win.translate_allowed():
-            self.always.setChecked(False)
-            return
-        translate.set_always(self.cfg, v.url().host(), on)
+        view = self._view()
+        if view is not None and not self.win.private:
+            translate.set_always(self.cfg, view.url().host(), on)
+            self._save_rules(view, on)
+
+    def _always_language_clicked(self, on):
+        view = self._view()
+        if view is not None and not self.win.private:
+            language = translate.language_code(getattr(view, "_ike_translation_language", ""))
+            translate.set_preference(self.cfg, "translate_always_languages", language, on)
+            self._save_rules(view, on)
+
+    def _never_clicked(self, on):
+        view = self._view()
+        if view is not None and not self.win.private:
+            translate.set_preference(self.cfg, "translate_never_sites", view.url().host().lower(), on)
+            self._save_rules(view)
+
+    def _save_rules(self, view, start=False):
         self.cfg.save()
-        if on:
-            self._close()
-            self.win.translate_page(self.target.currentData())
+        self.win.refresh_translation_offers()
+        if start and not self.win.translate_local_active(view):
+            self.win.apply_automatic_translation(view)
+        self.translation_language_changed(view)
 
     def _open_settings(self):
         self._close()
-        self.win.open_settings("translation")
+        settings = self.win.open_settings("translation")
+        settings.stack.currentWidget().ensureWidgetVisible(settings.translation_models, 0, 20)

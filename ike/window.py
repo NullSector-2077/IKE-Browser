@@ -202,7 +202,7 @@ class FindBar(QWidget):
                 flash = self._flash = QVariantAnimation(self)
                 flash.setEasingCurve(QEasingCurve.Type.OutCubic)
                 flash.valueChanged.connect(lambda v: self._tint(float(v)))
-            flash.setDuration(self.FLASH_MS)
+            flash.setDuration(effects.duration(self.FLASH_MS))
             flash.setStartValue(0.6)
             flash.setEndValue(0.22)
             flash.start()
@@ -746,8 +746,9 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         # translation is switched off (Settings → Extensions)
         self.act_tb_translate = self._action(T("Translate"), self.show_translate_panel, None,
                                              ("translate", "crow-translate-tray", "preferences-desktop-locale"),
-                                             T("Translate this page or the text you selected"))
+                                             T("Translate this page or the text you selected"), checkable=True)
         tb.addAction(self.act_tb_translate)
+        self.translate_pulse = polish.TranslatePulse(tb, self.act_tb_translate, self.app.config)
         # the lock opens the site information panel (siteinfo.py)
         from .siteinfo import SiteInfoPanel
         self.site_info_menu = polish.round_menu(QMenu(self))
@@ -1756,6 +1757,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.app.shields.autoclean_closed(view.page().profile(), site)
 
     def _destroy_view(self, view):
+        self._stop_local_translation(view, restore=False)
         self.stack.removeWidget(view)
         page = view.page()
         view.setPage(None)
@@ -2289,6 +2291,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
     # ------------------------------------------------------------------
     def _current_changed(self):
         v = self.current_view()
+        self._focus_translation_tab()
         if v is not None and getattr(v, "unseen", False):
             v.unseen = False
             self._tab_changed(v)
@@ -2367,6 +2370,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.act_tb_bookmark.setToolTip(T("Remove bookmark") if marked else T("Bookmark this page"))
         self.act_tb_translate.setVisible(self.ext_on("translate"))
         self.act_tb_translate.setEnabled(scheme in ("http", "https"))
+        self._update_translation_button()
         self.sync_engine()
         self.sync_dark_icon(url)
         self._sync_forward_icon()
@@ -2490,11 +2494,14 @@ class BrowserWindow(WindowFeatures, QMainWindow):
     def _load_began(self, view):
         """A new main page: its own green confirmation, at most one (1.1.32)."""
         view._ike_loads = getattr(view, "_ike_loads", 0) + 1
+        view._ike_translation_available = False
         if view is self.current_view():
+            self._update_translation_button()
             self.shield_btn.interference.cancel_confirm()
 
     def _load_finished(self, view, ok):
         self._load_state(view, False)
+        self._detect_translation_language(view, ok)
         if ok and view is self.current_view():
             # the green confirmation: a moment later, once the checks of this
             # page have spoken (a worker refused just after the load...)
@@ -2708,6 +2715,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
 
     def show_translate_panel(self, *_):
         """The translate panel under the fixed Translate button."""
+        self._update_translation_button()  # a click opens the panel; the document owns the check
         return self._show_panel("translate", self._translate_factory)
 
     # the downloads panel (downloadpanel.py)
@@ -3185,12 +3193,19 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         if not v:
             return
         from . import screenshot
+        cfg = self.app.config
+
+        def taken(pm, v=v):
+            # I.K.E. Capture (the effects study, F): the corners come once the picture is made, never in it
+            if pm is not None and not pm.isNull():
+                screenshot.mark_capture(self, v, None, cfg)
+            self._save_screenshot(pm)
         if mode == "page":
-            screenshot.whole_page(v, self._save_screenshot)
+            screenshot.whole_page(v, taken)
         elif mode == "area":
-            screenshot.AreaPicker(v, self, self._save_screenshot)
+            screenshot.AreaPicker(v, self, self._save_screenshot)     # it marks the area itself
         else:
-            self._save_screenshot(screenshot.visible(v))
+            taken(screenshot.visible(v))
 
     def _save_screenshot(self, pm):
         if pm is None or pm.isNull():
@@ -3792,7 +3807,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                 except RuntimeError:
                     pass
             anim = self._dl_pop = QVariantAnimation(self)
-            anim.setDuration(320)
+            anim.setDuration(effects.duration(320))
             anim.setStartValue(0.0)
             anim.setEndValue(1.0)
             anim.setEasingCurve(QEasingCurve.Type.OutBack)
@@ -3885,6 +3900,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         return result
 
     def changeEvent(self, event):
+        if event.type() == QEvent.Type.ActivationChange and self.isActiveWindow():
+            self._focus_translation_tab()
         if event.type() == QEvent.Type.WindowStateChange:
             self._update_max_button()           # the diamond while maximized, the arrow otherwise
         # Follow a change of the desktop theme / colour scheme at once.
@@ -3970,6 +3987,17 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         if save is not None and save.isActive():     # the tab panel's new width (1.1.24)
             save.stop()
             self.app.config.save()
+        manager = getattr(self.app, "_ike_translation_manager", None)
+        if manager is not None:
+            for view in self.all_views():
+                self._stop_local_translation(view, restore=False)
+                key = getattr(view, "_ike_translation_key", None)
+                if key is not None:
+                    manager.close_tab(key)
+            if self.private and not any(w is not self and w.private for w in self.app.windows):
+                key = getattr(self.profile, "_ike_translation_key", None)
+                if key is not None:
+                    manager.close_profile(key)
         self.app.window_closing(self)
         for d in list(self._devtools):
             d.close()

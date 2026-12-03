@@ -18,7 +18,7 @@ from PyQt6.QtCore import QPoint, QPointF, QRect, QRectF, Qt, QTimer
 from PyQt6.QtGui import QColor, QGuiApplication, QPainter, QPainterPath, QPalette, QPen, QPixmap
 from PyQt6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
-from . import battery
+from . import battery, effects
 from .polish import RADIUS  # 1.1.23: one radius for everything I.K.E. draws (was 8)
 
 WIDTH = 240
@@ -367,7 +367,7 @@ class TabPreview(QWidget):
             p.end()
             self.picture.setPixmap(pm)
         anim = self._blend = QVariantAnimation(self)
-        anim.setDuration(ms)
+        anim.setDuration(effects.duration(ms))
         anim.setStartValue(0.0)
         anim.setEndValue(1.0)
         anim.setEasingCurve(QEasingCurve.Type.OutCubic)
