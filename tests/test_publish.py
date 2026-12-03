@@ -156,3 +156,12 @@ def test_the_bundled_translation_catalog_is_published_with_a_version():
     assert all(tuple(map(int, t[1:].split("."))) <= tuple(map(int, version.split("."))) for t in tags)
     if "v" + version in tags:
         assert publish.engine_items(catalog, "v" + version)
+
+
+def test_translation_engine_files_do_not_stay_on_the_owners_computer():
+    """The engine's files (hundreds of MB) only pass through the owner's computer: removed when the
+    publication ends, published, dry run or stopped."""
+    src = (ROOT / "tools" / "publish.py").read_text("utf-8")
+    body = src[src.index("def publish(a):"):]
+    assert "    finally:\n        shutil.rmtree(engine_work, ignore_errors=True)" in body
+    assert body.index("try:") < body.index("translator = engine_files(") < body.index("finally:")
