@@ -65,4 +65,38 @@ into `RESERVES` (and the automatic fix then starts a runner for Kilo). The resul
 
 ## Results
 
-(to be filled with the real requests and the bench runs)
+### The real requests (2026-12-03, one run of a throw-away probe, about 15 requests)
+
+The list of models of that run: nine free models by AUTOMAT's rule (`isFree`, every price zero, text out, no
+router, room for a fix), the five candidates among them. One small task (a Python function with a wrong
+`+ 1`, answer as a JSON edit), on the repository's key:
+
+| Model | Status | Seconds | Tokens (reasoning) | JSON edit | Right fix | Cost |
+|---|---|---|---|---|---|---|
+| `reflection/beam-contributor` | 200 | 1.6 | 239 (86) | yes | yes | 0 |
+| `baidu/ernie-5.5-flash-preview:free` | 429 upstream | 3.3 | - | - | - | - |
+| `nvidia/nemotron-3-ultra-550b-a55b:free` | 200 | 6.9 | 451 (320) | yes | yes | 0 |
+| `recursive/flint-v1.1:free` | 200 | 4.4 | 194 (67) | yes | yes | 0 |
+| `nvidia/nemotron-3.5-super-vl:free` | 200 | 3.2 | 400 (271) | yes | yes | 0 |
+
+- Every answer reports `usage.cost: 0` and `upstream_inference_cost: 0` (tools/autofix-reserve.py
+  `cost_of` reads it: a cost above zero stops Kilo).
+- ERNIE's 429 was `"Provider returned error"` with `metadata.raw` "... is temporarily rate-limited upstream":
+  one model's pool at its provider, not Kilo's limit (the words of OpenRouter, through which Kilo routes some
+  free models). It is now read as that model's only: the next model at once (`model_words`). Asked again a
+  moment later, with reasoning off, ERNIE answered right in 0.9 s.
+- `"reasoning": {"enabled": false}` was accepted by Beam, ERNIE and Nemotron Ultra; JSON mode
+  (`response_format`) by Beam: both are used.
+- No rate-limit headers in any answer: the limit is known only from the 429 (as the docs say).
+- An unknown model: 404 with `"error"` as a plain string ("The requested model ... does not exist"): the next
+  model. A malformed request: 400 "Invalid request". A wrong key: 401 `INVALID_TOKEN`: the next provider.
+- **Anonymous**: the same task without a key answered (200, Beam), and the list of models needs no key
+  either. AUTOMAT uses the key, as the owner set it up. The limit is the same by IP. Without a key no account
+  could ever be billed: if Kilo ever charged a free model on the key, the answer's cost or a 402 stops it, and
+  dropping the key from the requests is the next guard to consider.
+
+### The bench
+
+The candidates are tried on the bench after this change is on `main` (the bench runs `main`'s tools), one
+run per model, `kilo_models` set by hand, during no release and after real work. The results and the models
+admitted are recorded here then.

@@ -186,6 +186,17 @@ def test_the_free_models_limit_leaves_kilo_alone_and_a_busy_model_does_not(reser
     spend = quota.Budget(limits, None, "automation/update/x")
     spend.note("Kilo", 10, status=429, body=said)
     assert spend.spent("Kilo")
+    # one free model busy at its own provider (seen on 2026-12-03): that model only, the next one at once
+    busy = {"error": {"message": "Provider returned error", "code": 429, "metadata": {
+        "raw": "baidu/ernie-5.5-flash-preview:free is temporarily rate-limited upstream. Please retry shortly",
+        "provider_name": "Baidu"}}}
+    with pytest.raises(reserve.Stop) as e:
+        reserve.ask(CHAT, KEY, "baidu/ernie-5.5-flash-preview:free", [{"role": "user", "content": "x"}],
+                    opener=kilo([], chat=(429, busy)))
+    assert e.value.args[0] == "quota" and e.value.args[-1] == "model" and e.value.args[2] == 0
+    other = quota.Budget(limits, None, "automation/update/x")
+    other.note("Kilo", 10, status=429, body=json.dumps(busy))
+    assert not other.spent("Kilo")
     # 503 (a provider of one model unavailable, even an upstream 402) is that model's: the next model, Kilo stays
     with pytest.raises(reserve.Stop) as e:
         reserve.ask(CHAT, KEY, "baidu/ernie-5.5-flash-preview:free", [{"role": "user", "content": "x"}],
@@ -228,9 +239,12 @@ def test_the_key_goes_only_to_kilo_and_never_into_an_error(reserve):
     assert all(KEY.encode() not in (data or b"") for _u, _h, data in seen)
 
 
-def test_reasoning_is_turned_off_with_kilos_own_switch(reserve):
+def test_reasoning_is_turned_off_with_kilos_own_switch_and_json_is_asked(reserve):
     assert reserve.reasoning_params(CHAT, "reflection/beam-contributor", "off") == {"reasoning": {"enabled": False}}
     assert reserve.reasoning_params(CHAT, "reflection/beam-contributor", "less") == {}
+    seen = []
+    reserve.ask(CHAT, KEY, "reflection/beam-contributor", [{"role": "user", "content": "x"}], opener=kilo(seen))
+    assert json.loads(seen[0][2])["response_format"] == {"type": "json_object"}
 
 
 def test_the_weekly_check_proves_kilo_free_from_its_own_list():

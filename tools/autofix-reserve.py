@@ -518,8 +518,8 @@ def reasoning_params(url, model, level):
     if "ai-gateway.kilo.ai/" in url:
         # Kilo's list gives each model its own efforts (2026-12-03: Beam low..max, Nemotron Ultra none|medium|high,
         # ERNIE none..high): no common "less", so the model's own default and room for the answer (12,000 tokens);
-        # "off" is the switch its list names ("reasoning": {"enabled": false}); a model that cannot turn it off
-        # refuses the request, and the next model is asked
+        # "off" is the switch its list names ("reasoning": {"enabled": false}), accepted by Beam, ERNIE and
+        # Nemotron Ultra on 2026-12-03 (a model that cannot turn it off refuses: the next model is asked)
         return {"reasoning": {"enabled": False}} if level == "off" else {}
     if "generativelanguage.googleapis.com/" in url:
         # Gemini's thinking models through the OpenAI-compatible endpoint (2026-11-28): little thinking, so that
@@ -536,7 +536,7 @@ def reasoning_params(url, model, level):
 # the providers whose OpenAI-compatible endpoint offers JSON mode (response_format json_object): the answer is
 # then always one JSON object (2026-11-28, the drill: "no JSON object in the answer" from Gemini). OpenRouter's
 # free models differ from one to the next: not asked there
-JSON_MODE = ("generativelanguage.googleapis.com/", "api.groq.com/", "api.z.ai/")
+JSON_MODE = ("generativelanguage.googleapis.com/", "api.groq.com/", "api.z.ai/", "ai-gateway.kilo.ai/")
 
 
 def ask(url, key, model, messages, timeout=REQUEST_TIMEOUT, opener=urllib.request.urlopen,
@@ -589,8 +589,10 @@ def ask(url, key, model, messages, timeout=REQUEST_TIMEOUT, opener=urllib.reques
             # Gemini's quota is per model (2026-11-28): this model's day or minute, the next model at once
             raise Stop("quota", "HTTP 429, this model's own quota" + (": " + words if words else ""), 0, 429,
                        "model")
-        if e.code == 429 and "openrouter.ai/" in url and model_busy(said):
-            # one free model's own pool, busy upstream: the next model at once, nothing waited
+        if e.code == 429 and ("openrouter.ai/" in url or "ai-gateway.kilo.ai/" in url) and model_busy(
+                said, "Kilo" if "ai-gateway.kilo.ai/" in url else "OpenRouter"):
+            # one free model's own pool, busy upstream: the next model at once, nothing waited (Kilo passes on
+            # OpenRouter's words, 2026-12-03: "... is temporarily rate-limited upstream")
             raise Stop("quota", "HTTP 429, this model is busy upstream" + (": " + words if words else ""), 0, 429,
                        "model")
         raise Stop(classify(e.code), "HTTP %d" % e.code + (": " + words if words else ""), wait, e.code)
@@ -617,11 +619,11 @@ def ask(url, key, model, messages, timeout=REQUEST_TIMEOUT, opener=urllib.reques
     return content if isinstance(content, str) else ""
 
 
-def model_busy(said):
-    """A 429 of one free model's pool upstream (tools/ai-quota.json, OpenRouter's model_words)."""
+def model_busy(said, provider="OpenRouter"):
+    """A 429 of one free model's pool upstream (tools/ai-quota.json, the provider's model_words)."""
     try:
         quota = _tool("ai-quota")
-        conf = quota.load_limits()["providers"].get("OpenRouter") or {}
+        conf = quota.load_limits()["providers"].get(provider) or {}
     except Exception:
         return False
     return quota.per_model(conf, said)
