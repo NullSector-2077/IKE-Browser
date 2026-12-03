@@ -547,6 +547,37 @@ def build(branch, show, failure, get, budget=BUDGET, memory=None, get_bytes=None
     return text, data
 
 
+def section(branch, show, failure, env=None, opener=urllib.request.urlopen, budget=BUDGET):
+    """The section "What changed upstream" for a branch's failure, or "" (show(rev, path): the file at "origin/main"
+    or at "origin/" + branch). AUTOMAT's simple chain adds it to what the AIs read (tools/automat-fix.py prepare)."""
+    env = os.environ if env is None else env
+    token = (env.get("GH_TOKEN") or "").strip()
+    cache = {}
+    deadline = time.monotonic() + TOTAL_SECONDS
+
+    def get(url):
+        if url not in cache:
+            try:
+                if time.monotonic() > deadline:
+                    raise RuntimeError("out of time")
+                cache[url] = fetch(url, token, opener)
+            except (RuntimeError, ValueError) as e:
+                cache[url] = e
+        if isinstance(cache[url], Exception):
+            raise cache[url]
+        return cache[url]
+
+    def get_bytes(url):
+        if time.monotonic() > deadline:
+            raise RuntimeError("out of time")
+        return fetch_bytes(url, opener)
+    try:
+        memory = _tool("automat-memory")
+    except Exception:
+        memory = None
+    return build(branch, show, failure, get, max(1000, min(budget, 20000)), memory, get_bytes)
+
+
 def main(argv=None, opener=urllib.request.urlopen, env=None):
     env = os.environ if env is None else env
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
