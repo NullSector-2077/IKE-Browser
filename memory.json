@@ -1189,28 +1189,6 @@
    {
     "attempt": 0,
     "date": "2026-12-03",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
-    "files": [],
-    "model": "gemini-3.5-flash-lite",
-    "outcome": "no-fix",
-    "provider": "Antigravity",
-    "sig": "95c1369a0808ff33",
-    "summary": "Si \u00e8 verificato un errore in _versions() in ike/window.py a causa dell'assenza di platform.python_version() su Python recenti. Poich\u00e9 i tentativi precedenti con modifiche a _versions hanno causato crash (exit -11) o fallimenti nei test, non effettuiamo modifiche non sicure e ripr"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike/window.py is not one of the files shown",
-    "files": [],
-    "model": "openai/gpt-oss-20b",
-    "outcome": "no-fix",
-    "provider": "Groq",
-    "sig": "95c1369a0808ff33",
-    "summary": "Non \u00e8 stato possibile risolvere i problemi segnalati: i test falliscono per vari motivi (dark mode, palette, flash, ricerca, testo, menu) e inoltre manca un file di test richiesto. Senza il codice sorgente completo non \u00e8 possibile individuare e correggere le cause. Non \u00e8 stato po"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
     "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike/window.py is not one of the files shown",
     "files": [],
     "model": "glm-4.5-flash",
@@ -1229,6 +1207,50 @@
     "provider": "OpenRouter",
     "sig": "95c1369a0808ff33",
     "summary": "Il test test_maximum_and_a_site_set_light fallisce perch\u00e9 il file tests/test_search_theme_browser.py non esiste; non \u00e8 possibile correggere il codice per risolvere la mancanza del file. _(La riserva (OpenRouter / openrouter/free) dice che il problema non si corregge nel codice, e"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "95c1369a0808ff33",
+    "summary": "Non \u00e8 possibile correggere il problema perch\u00e9 il file ike/window.py non \u00e8 accessibile per visualizzare il codice e i tentativi precedenti di modifica della versione di Python hanno causato crash o fallimenti nei test. _(La riserva (Antigravity / gemini-3.5-flash-lite) dice che il"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Groq / openai/gpt-oss-20b) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "95c1369a0808ff33",
+    "summary": "Non \u00e8 stato possibile individuare alcun file di codice da modificare: i test falliscono per vari motivi (dark mode, palette, flash, ricerca, testo, menu) e inoltre manca un file di test richiesto. Senza il contenuto dei file non \u00e8 possibile applicare una correzione. Non \u00e8 possibi"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Z.AI / glm-4.5-flash) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "95c1369a0808ff33",
+    "summary": "Mancanza del file di test 'tests/test_search_theme_browser.py' per il test 'test_maximum_and_a_site_set_light'. Tentativi precedenti di correggere il problema in 'ike/window.py' (relativo a platform.python_version() in Python 3.14) hanno causato crash del browser (exit -11). Non "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (OpenRouter / openrouter/free) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "openrouter/free",
+    "outcome": "no-fix",
+    "provider": "OpenRouter",
+    "sig": "95c1369a0808ff33",
+    "summary": "I test falliscono per molteplici motivi: il file tests/test_search_theme_browser.py risulta mancante, e altri test (dark mode, palette, flash, text fit, menu) falliscono. La memoria AUTOMAT indica che il problema principale \u00e8 in ike/window.py nel metodo _versions() che chiama pla"
    }
   ],
   "automation/update/drill-python@984af0e809b2c7c2": [
@@ -2560,9 +2582,9 @@
    "since": "2026-12-02"
   },
   "automation/update/drill-python": {
-   "at": "2026-12-03T03:07:17Z",
+   "at": "2026-12-03T03:25:11Z",
    "date": "2026-12-03",
-   "n": 4,
+   "n": 8,
    "sig": "95c1369a0808ff33",
    "since": "2026-12-03"
   },
