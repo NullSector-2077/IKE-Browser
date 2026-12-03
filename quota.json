@@ -999,7 +999,7 @@
     "automation/bench/real-worker-addresses": 9,
     "automation/update/drill-python": 14
    },
-   "no_provider": 2,
+   "no_provider": 3,
    "providers": {
     "Antigravity": {
      "by": {
@@ -1040,20 +1040,20 @@
        "tokens": 454636
       },
       "automation/bench/real-worker-addresses": {
-       "requests": 49,
-       "tokens": 4415451
+       "requests": 58,
+       "tokens": 5255187
       }
      },
      "classes": {
       "4": {
-       "requests": 105,
-       "tokens": 7480129
+       "requests": 114,
+       "tokens": 8319865
       }
      },
      "observed": {},
-     "requests": 105,
+     "requests": 114,
      "spent": "",
-     "tokens": 7480129
+     "tokens": 8319865
     },
     "Groq": {
      "by": {
@@ -1268,8 +1268,8 @@
        "tokens": 56582
       },
       "automation/bench/real-worker-addresses": {
-       "requests": 59,
-       "tokens": 848107
+       "requests": 64,
+       "tokens": 905308
       },
       "automation/update/drill-python": {
        "requests": 65,
@@ -1278,18 +1278,19 @@
      },
      "classes": {
       "4": {
-       "requests": 230,
-       "tokens": 3324227
+       "requests": 235,
+       "tokens": 3381428
       }
      },
      "observed": {},
-     "requests": 230,
+     "requests": 235,
      "spent": "",
-     "tokens": 3324227
+     "tokens": 3381428
     }
    },
-   "runs": 45,
+   "runs": 46,
    "unasked": {
+    "automation/bench/real-worker-addresses": 1,
     "automation/update/drill-python": 2
    }
   }
