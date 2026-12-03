@@ -248,13 +248,13 @@ def test_an_unknown_scriptlet_becomes_an_ai_plan_on_an_isolated_branch():
     assert "other.example##+js(no-such-scriptlet, x)" in failure and "other.example##+js(no-such-scriptlet, x)" in recorded
     for path in ("ike/scriptlets.py", "ike/blocker.py", "ike-adblock/src/lib.rs"):
         assert path in failure
-    assert "Never touch YouTube's ad blocking" in failure and "Never weaken blocking" in failure
-    assert "Do not write tests" in failure
-    # the branch is kept: a later attempt starts from its tip, at most MAX_ATTEMPTS
+    # the rules are AUTOMAT's simple rules, said once (2026-12-03): none of its own here
+    assert "Do not write tests" not in failure and "with every option" in failure
+    # the branch is kept: a later attempt starts from its tip, with no cap (2026-12-03, the owner)
     outputs, _f, _r = lists_tool.plan(info, work, "abc123main", branch_tip="tip456", attempts=1)
     assert outputs["checkout"] == "tip456" and outputs["attempt"] == "2" and outputs["push_tip"] == "tip456"
-    outputs, _f, _r = lists_tool.plan(info, work, "abc123main", branch_tip="tip456", attempts=2)
-    assert outputs["action"] == "issue"
+    outputs, _f, _r = lists_tool.plan(info, work, "abc123main", branch_tip="tip456", attempts=9)
+    assert (outputs["action"], outputs["attempt"]) == ("fix", "10")
     # a finding that is gone: nothing to do
     info["unknown_scriptlets"].pop("no-such-scriptlet")
     outputs, _f, _r = lists_tool.plan(info, work, "abc123main")
