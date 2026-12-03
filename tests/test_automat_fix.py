@@ -303,3 +303,12 @@ def test_a_block_copied_with_another_indentation_is_found_once_and_moved():
     assert reserve._reindent(" def v(self):\n     return 2", find, cur[start:end]) == \
         "    def v(self):\n        return 2"
     assert reserve._locate(cur, " return 1") is None                   # twice: never guessed
+
+
+def test_a_drills_fix_is_checked_with_todays_release_too():
+    """An update is tested with the new version and with the one Arch Linux ships today. The bench checked both; the
+    chain's quick check only the new one, and a fix that broke today's release was seen a whole round later. The AIs
+    are told the rule, and a drill's fix is checked without its simulated release too."""
+    judge = (ROOT / "tools" / "automat-fix.py").read_text().split("def judge(", 1)[1].split("\ndef ", 1)[0]
+    assert '"automat-drill", root).MARKER' in judge and '"tests-today"' in judge and "marker.write_bytes" in judge
+    assert "Arch Linux ships today: it must work with both" in (ROOT / "tools" / "autofix-reserve.py").read_text()

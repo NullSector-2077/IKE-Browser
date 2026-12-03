@@ -223,6 +223,18 @@ def judge(workdir, patch, root=ROOT, status=None):
         return "start", "I.K.E. does not start with it: " + bench._failed(out), files
     if not tests:
         return "untested", "no test named the error: the whole run on the branch judges it", files
+    marker = workdir / _tool("automat-drill", root).MARKER
+    if marker.is_file():
+        # a drill's simulated release: the fix must also work with today's, which Arch Linux runs (2026-12-02:
+        # fixes that worked with the new release only were seen at the bench; the chain saw it a round later)
+        saved = marker.read_bytes()
+        marker.unlink()
+        try:
+            passed, out = bench.run_tests(workdir, tests)
+        finally:
+            marker.write_bytes(saved)
+        if not passed:
+            return "tests-today", "with today's release (Arch Linux runs it): " + bench._failed(out), files
     return "solved", "", files
 
 
