@@ -763,7 +763,8 @@ def capability_problems(name, old, new):
 JS_RISKY = re.compile(r"\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|importScripts|\bimport\s*\("
                       r"|\beval\s*\(|\bFunction\s*\(|document\.write|\.src\s*=|\.href\s*=|location\s*(?:\.\w+\s*)?="
                       r"|postMessage|localStorage|sessionStorage|indexedDB|document\.cookie|window\.open|__IKE_CFG__"
-                      r"|qt\.webChannelTransport|new\s+Worker|serviceWorker|\bdebugger\b")
+                      r"|qt\.webChannelTransport|new\s+Worker|serviceWorker|\bdebugger\b"
+                      r"|setAttribute\s*\(\s*['\"](?:on|src|href)")
 RUST_RISKY = re.compile(r"\bunsafe\b|std::(process|net|fs|env|os|ffi|ptr|mem::transmute)|\bCommand\b"
                         r"|include_(bytes|str)!|\benv!|option_env!|\basm!|global_asm!|\bextern\b|#\s*\[\s*link"
                         r"|#\s*\[\s*no_mangle|\blibc\b|\bTcp|\bUdp|\bFile::|\bOpenOptions\b|\bprintln!"
@@ -2916,6 +2917,15 @@ def _strings(text):
         r"'(?:\\.|[^'\\\n])*'|\"(?:\\.|[^\"\\\n])*\"|`(?:\\.|[^`\\])*`", text or ""))
 
 
+def _js_code(line):
+    """A page script's line as code, for RISKY: its quoted texts blanked (2026-12-03: a check of an error's words,
+    "Failed to execute 'importScripts'", was taken for code that loads a script), except a text in brackets, which
+    names what it reaches (self['importScripts']), a text a timer runs as code or an attribute is set by
+    (setTimeout("fetch(...)"), setAttribute('onclick', ...)), and template texts, whose ${...} is code."""
+    return re.sub(r"(\[\s*|\bset(?:Timeout|Interval|Attribute)\s*\(\s*)?('(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\")",
+                  lambda m: m.group(0) if m.group(1) else "''", line)
+
+
 def _strip_strings(line):
     return re.sub(r"'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"|`(?:\\.|[^`\\])*`|//.*$", "''", line)
 
@@ -3039,7 +3049,9 @@ def danger_problems(name, old, new):
         risky = RUST_RISKY if name.endswith(".rs") else JS_RISKY
         before = set(_code_lines(old))
         added = [ln for ln in _code_lines(new) if ln not in before]
-        out = ["%s: a new line reaches out or loads code (%s)" % (name, ln[:70]) for ln in added if risky.search(ln)]
+        code = _js_code if risky is JS_RISKY else (lambda ln: ln)
+        out = ["%s: a new line reaches out or loads code (%s)" % (name, ln[:70]) for ln in added
+               if risky.search(code(ln))]
         # an address in a script is a text (a string literal): its code's own a.b is never one (2026-12-03:
         # "e.isTrusted" was taken for a host name and a fix of a page script was refused)
         return out + ["%s: the change adds %s" % (name, w)
@@ -3083,7 +3095,9 @@ def file_problems(name, old, new, status="modified", engine_candidate=False, sha
     risky = RUST_RISKY if name.endswith(".rs") else JS_RISKY
     if engine_candidate and name.endswith(".rs"):
         added = [ln for ln in _code_lines(new) if ln not in set(_code_lines(old))]
-        out = ["%s: a new line reaches out or loads code (%s)" % (name, ln[:70]) for ln in added if risky.search(ln)]
+        code = _js_code if risky is JS_RISKY else (lambda ln: ln)
+        out = ["%s: a new line reaches out or loads code (%s)" % (name, ln[:70]) for ln in added
+               if risky.search(code(ln))]
         return out + ["%s: the change adds %s" % (name, w)
                       for w in sorted(hosts_in(_strings(new)) - hosts_in(_strings(old)))]
     if name in PROTECTED_JS:

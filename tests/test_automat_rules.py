@@ -346,3 +346,15 @@ def test_a_small_provider_gets_every_place_of_the_code_to_change_around_its_line
     places = [got.find("lines 100-160"), got.find("lines 2000-2060"), got.find("tests/test_x.py")]
     assert -1 not in places and places == sorted(places)       # the code to change first, the test last
     assert "line 130 of ike/page.js" in got and "line 2030 of ike/page.js" in got and "line 30 of tests" in got
+
+
+def test_a_scripts_quoted_words_are_no_code_but_a_text_run_as_code_is():
+    fg = _fg()
+    js, old = "ike/resources/fingerprint.js", "var a = 1;\n"
+    for fine in ("if (s && s.includes(\"Failed to execute 'importScripts'\")) { x(); }",
+                 "var m = 'fetch( it later';", "el.setAttribute('class', 'a');"):
+        assert fg.danger_problems(js, old, old + fine + "\n") == [], fine
+    for bad in ("fetch('/x');", "importScripts(u);", "self['importScripts'](u);", "x = `${fetch('/a')}`;",
+                "setTimeout(\"fetch('/x')\", 1);", "el.setAttribute('onclick', 'go()');",
+                "el.setAttribute('src', u);"):
+        assert fg.danger_problems(js, old, old + bad + "\n"), bad
