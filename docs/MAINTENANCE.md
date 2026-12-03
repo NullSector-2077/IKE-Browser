@@ -1527,6 +1527,12 @@ AI, no person, the owner only signs:
   catalog keeps from an older release is not on that release.
 - **published** (`daily-check.yml`): every day, each file the catalog names is on its release (a release not
   published yet is pending). Nothing ever deletes a release's files: a user on an older version still reads them.
+- **expiring** (`daily-check.yml`, job `translate-artifacts`; the owner's request of 2026-12-03): the files of a
+  version not signed yet live only as GitHub's artifacts, 90 days at most. Every day the newest artifact holding
+  each such file with the same hash is read; when it expires within 14 days, or none holds it,
+  `translate-engine.yml` is started on main to build them again (at most once in two days). A build that gives
+  the same files brings them back with a later expiry; one that does not is said in the run's summary (a new
+  candidate with its own tests is needed), never looped. Nothing publishes or deletes a release's files.
 
 ### Dark Reader's lists (1.1.30: its engine is gone)
 

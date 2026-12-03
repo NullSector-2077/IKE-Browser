@@ -590,7 +590,10 @@ def test_the_arch_workflows():
     parts = re.split(r"^  ([a-z-]+):\n", daily.split("\njobs:\n", 1)[1], flags=re.M)
     jobs = dict(zip(parts[1::2], parts[2::2]))
     assert set(jobs) == {"check", "lists", "update-issue", "start-arch", "start-arch-testing", "ledger", "ai-work",
-                         "judge-again"}
+                         "judge-again", "translate-artifacts"}
+    # 2026-12-03: the Translation Engine's files of a version not signed yet built again before they expire; it
+    # reads the artifacts and starts translate-engine.yml only, never a release's files
+    assert "contents: write" not in jobs["translate-artifacts"] and "secrets." not in jobs["translate-artifacts"]
     # AUTOMAT: the daily round over the open pull requests only reads them and starts workflows
     assert "contents: write" not in jobs["judge-again"] and "secrets." not in jobs["judge-again"]
     # WP8, WP9: the AI work the ledger made due; it only starts workflows
