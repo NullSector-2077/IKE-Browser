@@ -380,7 +380,7 @@ def release_work(repo, api, version):
     """Why background work (the drill, the replay bench) waits for a release ("" when none): the owner,
     2026-12-01: "the bench follows AUTOMAT's rules, real updates or work on a new release first; when the new
     release is signed it starts again". A release is in preparation while an open pull request into main
-    changes the version (VERSION_FILE), and waits for its signature while main's version is not the newest
+    changes the version (VERSION_FILE; a pull request of the background itself, a drill's, never counts), and waits for its signature while main's version is not the newest
     published release's. GET calls only; anything unread counts as a release in progress (fail closed)."""
     try:
         latest = str((api("repos/%s/releases/latest" % repo) or {}).get("tag_name") or "")
@@ -389,6 +389,10 @@ def release_work(repo, api, version):
         for page in range(1, 6):
             got = api("repos/%s/pulls?state=open&base=main&per_page=100&page=%d" % (repo, page)) or []
             for pr in got:
+                # the background's own pull requests (a drill's simulated update) never become a release
+                head = str(((pr.get("head") or {}) if isinstance(pr, dict) else {}).get("ref") or "")
+                if head.startswith(PRIORITY["background"]):
+                    continue
                 files = api("repos/%s/pulls/%d/files?per_page=100" % (repo, int(pr.get("number") or 0))) or []
                 if any(isinstance(f, dict) and f.get("filename") == VERSION_FILE for f in files):
                     return "a new release is in preparation (pull request #%s changes the version)" % pr.get("number")
