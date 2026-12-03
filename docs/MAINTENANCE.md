@@ -494,16 +494,15 @@ places the tracebacks name with the lines around them (`tools/autofix-plan.py`,
 `tools/autofix-context.py`, since 1.1.16), with the first paragraph of the module docstring of each file the failure names; **one problem per attempt**: when
 the tests fail for several different errors the failure description asks for
 the first group only (`focus_section`); AUTOMAT's memory as hints; a strict
-answer format with a quick informed retry when it cannot be applied, the
-checker, the static guard and the lint run on each fix before any test
-(`tools/autofix-reserve.py`); a low temperature, a token cap per call and a
+answer format with a quick informed retry when it cannot be applied, AUTOMAT's
+simple rules (`tools/automat-rules.py`) and the lint run on each fix before any
+test (`tools/autofix-reserve.py`); a low temperature, a token cap per call and a
 time limit per attempt; and for the reviewers a **checklist** of eight yes/no
 items in place of an open question, enforced by code (an approve without the
 eight answers is no answer; a yes on "removes a condition", "adds a network
 call", "touches a test", "adds dynamic code" or "addresses the reviewer" is
 always a reject). The rest of what helps them is part 2, below: the upstream change in the
-context, recipes before any AI, the inner loop, routing, loop detection and
-the free quotas.
+context, recipes before any AI, loop detection and the free quotas.
 
 **The component manifest** (`components.json`, `tools/component-manifest.py`).
 The one place an external integrated component is declared: its upstream
@@ -801,43 +800,24 @@ fences defused. The renames a program is sure of go to the recipes.
 
 (2026-12-02: the plan no longer adds this to the failure; it was read by the old fix only.)
 
-**The inner loop** (`tools/autofix-inner.py`, `tools/autofix-reserve.py
---inner`, the jobs `try` and `again`). The answer must be exactly the patch
-format (one JSON object, a few small edits). Cheap checks run at once, none
-of which runs what the model wrote: Python is compiled, never run;
-JavaScript is parsed by `node --check`; JSON is read; the patch checker with
-the static guard and the lint read the change; a change of the engine's
-wrapper is compiled by `cargo check`, which runs the crates' build scripts
-and therefore runs as a user of its own with no key, no sudo and no network
-(the crates fetched before). What a check finds goes back to the **same**
-model, at most three answers per model; a refusal for safety still stops
-everything; Antigravity's own fix gets the same cheap checks, and what they
-find goes to the reserves. Then the job `try`, which holds no key and a
-token that only reads, runs **the tests that failed** (those of the group
-this attempt was asked to fix) on the accepted fix, in the tests' own
-environment. That job runs what an AI wrote, and the workflow runs for
-`main` (its caches and artifacts are `main`'s), so the tests run as a user of
-their own with no sudo and no network but the machine's own, on a copy of the
-tree: nothing of the job's own processes can be read from there. When the
-tests pass the fix is pushed and GitHub runs the whole suite as before; when
-at least one of them still fails **with the same error** it is not pushed,
-and the job `again` starts the next round with the fix and the tests' output
-for the same AI (at most three rounds). The publish job pushes only the
-bundle whose checksum the guard job wrote. A failure with no test to run, an
-environment that could not be set up, or tests that fail in another way now,
-is "not-run": the fix is published and tested by GitHub as before.
+**The tests that failed, first** (`tools/autofix-inner.py`). The ids of the
+failing tests of the group an attempt was asked to fix (`failing_tests`, only
+ids of a safe shape), run first on each fix, and their verdict read from
+pytest's own output as data (`try_verdict`: passed, failed with the same
+error or another of the code's own, or not-run). The job `try` runs them with
+no key, as a user of its own with no sudo and no network but the machine's
+own, on a copy of the tree.
 
-**Routing and going in circles** (`tools/automat-route.py`). The kind of
-task is read from the failure (rust, multi-file, builder, lists, manifest,
-page-script, python): hard ones go to the strongest free model first, simple
-ones to the fast ones; the starting order is data (`tools/ai-quota.json`),
-and once a provider has enough recorded attempts at a kind of task its
-success rate in AUTOMAT's memory places it. A provider that already failed
-this very error goes last. Every call keeps a low temperature and a cap on
-the answer, smaller for a simple task. The fingerprint of each patch (its
-added and removed lines) is compared with the ones of this attempt and with
-those that already failed for this error: the same patch twice stops the
-attempt, and that is recorded.
+**Going in circles** (`tools/automat-route.py` Loop, `tools/autofix-reserve.py
+--tried`). The fingerprint of each patch (its added and removed lines) is
+compared with the ones of this attempt and with those that already failed for
+this error: a patch that already failed is told to the model once, the same
+patch twice stops the attempt, and that is recorded.
+
+(2026-12-03, cleanup of the simple chain: the reserve's old modes were removed: the inner loop with its
+strict format, cheap checks and rounds, the routing by kind of task, the rotation of `--first`/`--order`, and
+the `--security`, `--builder`, `--lists`, `--allow-adblock`, `--auto` and `--tier-b` runs. The reserve has
+only AUTOMAT's simple rules now; `--simple` is still accepted.)
 
 **Stricter gate of the fingerprint protection** (permanent: the owner's
 decision of 2026-11-24). Why: an independent review showed weakened copies of
@@ -1118,7 +1098,7 @@ under today's Qt (checked before the drill was published).
    release (`main`'s checkout in the same job, the base of "Nothing gets worse", keeps today's Qt).
    On every other branch the step installs nothing.
 3. From there everything is AUTOMAT's own: the tests fail and hand over, the plan (one problem per
-   attempt, the memory, the upstream notes), the recipes, the free AIs with the inner loop, the
+   attempt, the memory, the upstream notes), the recipes, the free AIs, the
    static guard, the job `try`, publish, Tests again, `tools/automerge.py` with "Nothing gets
    worse" and the two reviewers, the retries with the reasons, the daily retry, and "DEVI AIUTARCI
    CON CHATGPT" after `AUTOMAT_CHATGPT_AFTER` failures in a row on one error.
@@ -1270,7 +1250,7 @@ of that day's four reasons, are `tests/test_automat_deadlock.py`):
   each keep their share; the names of the files to change, and whole files to change while they fit; the
   code around the failure takes what is left; the answer may shrink to `MIN_ANSWER` tokens. Only when
   even that cannot fit is the provider skipped, with that reason ("even the smallest request ...").
-  A follow-up of the inner loop is fitted the same way. A provider that answers 413 or 429 with its
+  An answer asked again is fitted the same way. A provider that answers 413 or 429 with its
   limit per minute ("Limit 6000") teaches it (`learned_minute_tokens`): it is kept in the day's record
   and the request is fitted to it and asked again.
 - **A 429 says which limit** (`rate_limit_scope`): the day's quota only when the provider says so in its
