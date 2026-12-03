@@ -1771,6 +1771,8 @@
 "This processor cannot run the translation engine": "Šis procesors nespēj darbināt tulkošanas dzinēju",
 "This translation needs the %s → %s model · %s": "Šim tulkojumam vajadzīgs modelis %s → %s · %s",
 "Tier": "Veids",
-"Translate into %s": "Tulkot %s valodā"
+"Translate into %s": "Tulkot %s valodā",
+"Translation models": "Tulkošanas modeļi",
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kvalitāte: lielāki modeļi, kas tulko labāk, bet lēnāk, ja valodai tāds ir; pārējās izmanto ātro modeli."
 }
 }

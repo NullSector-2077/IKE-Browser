@@ -17,8 +17,8 @@ from .translatemodels import InstallCancelled, ModelStore
 _ALIASES = {"no": "nb", "nob": "nb", "tl": "fil", "iw": "he", "in": "id"}
 
 
-def local_translation_route(source, target, catalog):
-    """Match catalogue language tags, preferring a direct route."""
+def local_translation_route(source, target, catalog, tier="fast"):
+    """Match catalogue language tags, preferring a direct route, then the models of the tier."""
     if not source or not target or source == "auto":
         return ()
     names = {code.casefold(): code for model in catalog["models"] for code in (model["source"], model["target"])}
@@ -32,7 +32,7 @@ def local_translation_route(source, target, catalog):
     fallback = ()
     for src in candidates(source):
         for dst in candidates(target):
-            route = translatehw.choose_route(catalog, src, dst)
+            route = translatehw.choose_route(catalog, src, dst, tier)
             if len(route) == 1:
                 return route
             if route and not fallback:
@@ -354,7 +354,7 @@ class TranslatePanel(QWidget):
         source, target = self._local_source(), self.target.currentData()
         if not source or translate.same_language(source, target):
             return None, ""
-        route = local_translation_route(source, target, self._catalog)
+        route = local_translation_route(source, target, self._catalog, translatehw.chosen_tier(self.cfg))
         if not route:
             return None, T("This language is not available yet")
         try:

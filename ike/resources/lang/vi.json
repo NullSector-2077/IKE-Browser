@@ -1771,6 +1771,8 @@
 "This processor cannot run the translation engine": "Bộ xử lý này không thể chạy bộ máy dịch",
 "This translation needs the %s → %s model · %s": "Bản dịch này cần mô hình %s → %s · %s",
 "Tier": "Cấp",
-"Translate into %s": "Dịch sang %s"
+"Translate into %s": "Dịch sang %s",
+"Translation models": "Mô hình dịch",
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Chất lượng: mô hình lớn hơn, dịch tốt hơn nhưng chậm hơn, cho ngôn ngữ có mô hình này; các ngôn ngữ khác dùng mô hình nhanh."
 }
 }

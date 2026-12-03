@@ -1402,12 +1402,16 @@ class WindowFeatures:
         # The local engine starts after language detection at loadFinished.
 
     def _local_translation_route(self, source, target):
-        from .translatehw import load_catalog
+        from .translatehw import chosen_tier, load_catalog
         from .translatepanel import has_local_translation, local_translation_route
 
         try:
             catalog = load_catalog()
-            route = local_translation_route(source, target, catalog)
+            route = local_translation_route(source, target, catalog, chosen_tier(self.app.config))
+            if not has_local_translation(route, catalog):
+                # "Quality" chosen, its model not downloaded yet: the fast models already here
+                # translate meanwhile (the Translate panel offers the download)
+                route = local_translation_route(source, target, catalog)
             return tuple(model["id"] for model in route) if has_local_translation(route, catalog) else ()
         except (OSError, ValueError):
             return ()
