@@ -790,6 +790,28 @@
     "provider": "Antigravity",
     "sig": "41f6ffda219da021",
     "summary": "Il test fallisce perch\u00e9 i worker con spazi o prefissi particolari non ereditano correttamente la protezione della pagina, ma non avendo accesso ai file sorgente di I.K.E. (fuori da tests/) non \u00e8 possibile applicare una correzione al codice. _(La riserva (Antigravity / gemini-3.5-"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 0 times in ike/blocker.py (must be exactly once, copied without the line numbers); it began with 'self.protections[worker_url] = self.protections[page_url]'",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "41f6ffda219da021",
+    "summary": "Il test fallisce perch\u00e9 i worker inline con spazi o maiuscole nell'indirizzo non ereditano la protezione della pagina: il codice che normalizza gli indirizzi dei worker non gestisce correttamente questi casi. Non ho accesso ai file sorgente di I.K.E. (ike/resources/fingerprint.js"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 0 times in ike/resources/fingerprint.js (must be exactly once, copied without the line numbers); it began with ' // a worker the site started from a file of its own (1.1.25): it r",
+    "files": [],
+    "model": "openrouter/free",
+    "outcome": "no-fix",
+    "provider": "OpenRouter",
+    "sig": "41f6ffda219da021",
+    "summary": ""
    }
   ],
   "automation/bench/real-referrer-cap@5552fb1c7a610a2b": [
@@ -2503,9 +2525,9 @@
    "since": "2026-12-02"
   },
   "automation/bench/real-inline-workers": {
-   "at": "2026-12-02T05:15:20Z",
-   "date": "2026-12-02",
-   "n": 1,
+   "at": "2026-12-03T03:20:44Z",
+   "date": "2026-12-03",
+   "n": 3,
    "sig": "41f6ffda219da021",
    "since": "2026-12-02"
   },
