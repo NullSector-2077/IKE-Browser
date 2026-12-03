@@ -609,8 +609,8 @@ def test_autofix_workflow_permissions():
 def test_no_workflow_publishes_merges_or_runs_forks():
     for path in WORKFLOWS.glob("*.yml"):
         text = path.read_text()
-        if path.name not in ("chatgpt-guard.yml", "chatgpt-cleanup.yml"):
-            assert "pull_request_target" not in text, path.name
+        # GitHub blocks pull_request_target on public repositories by default (2026-12-03): no workflow uses it
+        assert "pull_request_target:" not in text, path.name
         assert "gh pr merge" not in text and "gh release create" not in text, path.name
         # automat-bench.yml (2026-12-01): the replay bench asks the free AIs, its keys in one step (test_automat_bench)
         assert "GEMINI_API_KEY" not in text or path.name in ("autofix.yml", "health.yml", "ai-review.yml",
@@ -765,11 +765,13 @@ def test_the_reserves_never_touch_other_files_and_skip_missing_keys(repo, tmp_pa
 
 def test_the_chatgpt_guard_never_runs_the_pull_request():
     """1.1.16: ChatGPT's fixes (branches chatgpt/*) are checked by the checker of
-    main. The workflow runs from main (pull_request_target) so a pull request
-    cannot change its own checks; in exchange it must never run anything of the
-    pull request, hold no secret and write nothing."""
+    main. It must never run anything of the pull request, hold no secret and
+    write nothing. Since 2026-12-03 it runs as pull_request: GitHub blocks
+    pull_request_target on public repositories by default (every run failed at
+    startup)."""
     text = (WORKFLOWS / "chatgpt-guard.yml").read_text()
-    assert "pull_request_target" in text and "startsWith(github.head_ref, 'chatgpt/')" in text
+    assert "  pull_request:\n    types: [opened, synchronize, reopened]" in text
+    assert "startsWith(github.head_ref, 'chatgpt/')" in text
     assert "permissions:\n  contents: read\n" in text and "write" not in text.split("jobs:")[0]
     assert "secrets." not in text and "GITHUB_TOKEN" not in text
     assert "ref: main" in text and "persist-credentials: false" in text
@@ -1763,7 +1765,7 @@ def test_closed_chatgpt_branches_are_deleted_and_nothing_else():
     branches). Only chatgpt/* of this repository; nothing of the pull request
     is checked out or run."""
     text = (WORKFLOWS / "chatgpt-cleanup.yml").read_text()
-    assert "pull_request_target:\n    types: [closed]" in text and "permissions: {}" in text
+    assert "  pull_request:\n    types: [closed]" in text and "permissions: {}" in text
     assert "github.event.pull_request.merged == false" in text
     assert "startsWith(github.event.pull_request.head.ref, 'chatgpt/')" in text
     assert "head.repo.full_name == github.repository" in text
