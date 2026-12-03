@@ -1441,6 +1441,10 @@ def judge(repo, pr, commits, files, checks, guard_allowed, review=None, **kw):
                                     bool(kw.get("tier_b")), kw.get("tags"))
     if kind in ("merge", "ready") and drill(pr, files):
         return "drill", DRILL_WHY
+    if why.startswith(RAISE_WHY) and drill(pr, files):
+        # a drill whose fixes passed everything, held only by main's published version: a real fix raises it, a
+        # drill never merges; it is complete (2026-12-03: the refusal went to the AIs, which may not change it)
+        return "drill", DRILL_WHY
     return kind, why
 
 
