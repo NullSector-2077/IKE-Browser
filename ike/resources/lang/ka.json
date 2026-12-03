@@ -1771,6 +1771,8 @@
 "This processor cannot run the translation engine": "ამ პროცესორზე თარგმნის ძრავა ვერ იმუშავებს",
 "This translation needs the %s → %s model · %s": "ამ თარგმნისთვის საჭიროა მოდელი %s → %s · %s",
 "Tier": "დონე",
-"Translate into %s": "თარგმნა ენაზე: %s"
+"Translate into %s": "თარგმნა ენაზე: %s",
+"Translation models": "თარგმნის მოდელები",
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "ხარისხიანი: უფრო დიდი მოდელები, რომლებიც უკეთ, მაგრამ უფრო ნელა თარგმნიან, თუ ენას ასეთი აქვს; დანარჩენები სწრაფ მოდელს იყენებენ."
 }
 }

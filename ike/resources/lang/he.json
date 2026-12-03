@@ -1771,6 +1771,8 @@
 "This processor cannot run the translation engine": "המעבד הזה אינו יכול להפעיל את מנוע התרגום",
 "This translation needs the %s → %s model · %s": "תרגום זה מצריך את המודל %s → %s · %s",
 "Tier": "רמה",
-"Translate into %s": "לתרגם ל%s"
+"Translate into %s": "לתרגם ל%s",
+"Translation models": "מודלי תרגום",
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "איכות: מודלים גדולים יותר שמתרגמים טוב יותר אך לאט יותר, כשיש כזה לשפה; השאר משתמשות במודל המהיר."
 }
 }

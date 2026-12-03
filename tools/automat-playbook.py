@@ -177,10 +177,12 @@ PLAYBOOK = (
     },
     {
         "id": "tier-b-engine-switches",
-        "signs": (r"File \"[^\"]*ike/app\.py\", line \d+, in \w+\n(?!\s*File)", r"ike_boot\.py:\d+",
-                  r"ike/updater\.py:\d+", r"\.github/workflows/[\w.-]+\.yml"),
-        "meaning": "The failure is in a file only Claude or a person changes (tier B: the engine's switches, the "
-                   "start, the update channel, the workflows).",
+        # 2026-12-03 (the owner: the AIs repair everything, the start and the sandbox included): ike/app.py and
+        # ike_boot.py are an AI's to fix (tools/automat-rules.py EDITABLE); only the update channel and the
+        # workflows are not
+        "signs": (r"ike/updater\.py:\d+", r"\.github/workflows/[\w.-]+\.yml"),
+        "meaning": "The failure is in a file only Claude or a person changes (tier B: the update channel, the "
+                   "workflows).",
         "where": (),
         "how": "If the fix is in one of these files, answer \"fixable\": false and name the file and the change "
                "it needs: the attempt is recorded and Claude is told. If the cause is in an ordinary module "

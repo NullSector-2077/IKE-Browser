@@ -292,7 +292,8 @@ DRILL_COMMITS = [
     {"sha": "b" * 40, "commit": {"message": "update: drill-qt PyQt6 6.12.1 -> PyQt6 7.0 (simulated) (no AI)"},
      "files": [drill.MARKER, drill.DATA]},
     {"sha": "c" * 40, "commit": {"message": 'autofix: attempt 1 after a failure of "Tests"\n\nPrepared by...\n'
-                                            'Author: Groq / qwen/qwen3.8-27b\n'}, "files": ["ike/window.py"]}]
+                                            'Author: Groq / qwen/qwen3.8-27b\n'
+                                            "Chain: AUTOMAT's simple chain (round 1)\n"}, "files": ["ike/window.py"]}]
 DRILL_FILES = [
     {"filename": drill.MARKER, "status": "added", "patch": "@@ -0,0 +1 @@\n+{}", "changes": 1},
     {"filename": drill.DATA, "status": "modified", "patch": "@@ -1 +1 @@\n-{}\n+{}", "changes": 2},
@@ -305,11 +306,11 @@ def drill_pr(ref=BRANCH, title="DRILL: AUTOMAT, simulated update", labels=("auto
     return dict(mm.pr(ref), title=title, labels=[{"name": x} for x in labels])
 
 
-def judged(p, review=mm.approved("a" * 40), files=DRILL_FILES, commits=DRILL_COMMITS, fingerprint="success"):
-    # an AI's change merges by itself only with "Nothing gets worse" and its step "Fingerprinting unchanged"
-    # passed (the fourth review of "Nothing gets worse", N5): the drill is judged with both, like any candidate
-    return merge.judge(REPO, p, commits, files, mm.FULL_CHECKS, lambda n: guard.allowed_path(n, False),
-                       review=review, evidence=mm.with_no_regression(mm.VERIFIED, fingerprint=fingerprint),
+def judged(p, review=mm.approved("a" * 40), files=DRILL_FILES, commits=DRILL_COMMITS):
+    # an AI's change merges by itself only with "Nothing gets worse" passed: the drill is judged with it, like
+    # any candidate
+    return merge.judge(REPO, p, commits, files, mm.FULL_CHECKS,
+                       review=review, evidence=mm.with_no_regression(mm.VERIFIED),
                        main_version="1.1.24")
 
 
@@ -318,8 +319,9 @@ def test_a_drill_is_judged_like_any_other_but_never_merged():
     real = dict(mm.pr("automation/update/drill-qt"), title="Update: x")
     assert drill.is_drill_pr(real)                 # its branch alone says it is a drill
     assert judged(drill_pr()) == ("drill", merge.DRILL_WHY)
-    # without "Fingerprinting unchanged" a drill is a person's like any AI change: nothing is skipped for it
-    assert judged(drill_pr(), fingerprint=None)[0] == "person"
+    # an AI commit the simple chain did not write makes a drill a person's like any AI change: nothing is skipped
+    old = [dict(c, commit={"message": c["commit"]["message"].split("Chain:")[0]}) for c in DRILL_COMMITS]
+    assert judged(drill_pr(), commits=old)[0] == "person"
     # any one mark is enough: the branch, the title, the label, the marker file
     for p, files in ((drill_pr(title="x", labels=()), DRILL_FILES),
                      (dict(mm.pr("automation/update/test-qt"), title="DRILL: x"), DRILL_FILES),
@@ -330,8 +332,7 @@ def test_a_drill_is_judged_like_any_other_but_never_merged():
     assert not drill.is_drill_pr(dict(mm.pr("automation/update/test-qt"), title="Update: test-qt"), DRILL_FILES[2:])
     # what is not complete is said as for any candidate: the reviews, then "Nothing gets worse"
     assert judged(drill_pr(), review=None) == ("wait", merge.NO_REVIEW)
-    kind, why = merge.judge(REPO, drill_pr(), DRILL_COMMITS, DRILL_FILES, mm.FULL_CHECKS,
-                            lambda n: guard.allowed_path(n, False), review=mm.approved("a" * 40),
+    kind, why = merge.judge(REPO, drill_pr(), DRILL_COMMITS, DRILL_FILES, mm.FULL_CHECKS, review=mm.approved("a" * 40),
                             evidence=mm.with_no_regression(mm.VERIFIED, "failure"), main_version="1.1.24")
     assert kind == "person"
     assert merge.next_step(why, BRANCH, True) == "checks"

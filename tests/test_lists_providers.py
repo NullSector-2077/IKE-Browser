@@ -259,12 +259,9 @@ def test_an_unknown_scriptlet_becomes_an_ai_plan_on_an_isolated_branch():
     info["unknown_scriptlets"].pop("no-such-scriptlet")
     outputs, _f, _r = lists_tool.plan(info, work, "abc123main")
     assert outputs["action"] == "skip" and "no longer reported" in outputs["reason"]
-    # the workflow: the plan reads the lists work with this tool, the guard checks
-    # with --lists and adds the recorded rules
+    # the workflow: the plan reads the lists work with this tool (since 2026-12-03 the simple chain fixes it)
     text = (WORKFLOWS / "autofix.yml").read_text()
     assert 'tools/filter-lists.py plan --run-id "$RUN_ID" --work "$WORK"' in text
-    assert 'if [ "$MODE" = "lists" ]; then allow="$allow --lists"; fi' in text
-    assert 'cp "$RUNNER_TEMP/failure/recorded.txt" "$RECORDED"' in text
 
 
 def _lists_analysis_on(monkeypatch):
@@ -421,8 +418,10 @@ def test_the_new_tools_are_protected():
         assert path in guard.FORBIDDEN_FILES and path in ctx.NOT_RECENT, path
         assert guard.allowed_path(path, True), path
     assert set(guard.FORBIDDEN_FILES) <= ctx.NOT_RECENT
-    text = (WORKFLOWS / "autofix.yml").read_text()
-    assert "tools/filter-lists.py, tools/ai-work.py, tools/ai-providers.py or tools/provider-check.py" in text
+    # AUTOMAT's simple chain refuses them too (tools/automat-rules.py: the referee is never an AI's)
+    rules = load("automat-rules")
+    for path in ("tools/filter-lists.py", "tools/ai-work.py", "tools/ai-providers.py", "tools/provider-check.py"):
+        assert rules.allowed_path(path), path
 
 
 # --- WP9: only free providers --------------------------------------------------------------

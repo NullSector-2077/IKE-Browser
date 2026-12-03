@@ -568,22 +568,40 @@ jobs:
             echo
             echo "The whole tests run on this branch now; when they are green and one other AI approved this commit, the verified merge takes it."
           } > "$body"
+          title="Automatic fix: \"$WORKFLOW\" failed"
+          if [ "$KIND" = "security" ]; then
+            # WP6: a fix of a security finding on its isolated branch: the report in the candidate's format
+            git log --format='%h %s' "origin/main..$new" > "$RUNNER_TEMP/commits.txt" || true
+            python3 -I tools/security-fix.py report --out "$body" --branch "$PUSH_BRANCH" --run "$RUN_URL" \
+              --autofix "$WORKFLOW" --commits "$RUNNER_TEMP/commits.txt" || true
+            title="Security fix: \"$WORKFLOW\" failed on $PUSH_BRANCH"
+          fi
           gh label create autofix --color d93f0b --description "Automatic fix prepared by the AI agent" 2>/dev/null || true
           pr=$(retry gh pr list --head "$PUSH_BRANCH" --base main --state open --json number --jq '.[0].number // empty')
           if [ -n "$pr" ]; then
             retry gh pr comment "$pr" --body-file "$body"
           else
             retry env GH_TOKEN="$push_token" gh pr create --draft --base main --head "$PUSH_BRANCH" --label autofix \
-                --title "Automatic fix: \"$WORKFLOW\" failed" --body-file "$body" || true
+                --title "$title" --body-file "$body" || true
           fi
           if [ -z "$IKE_WORKFLOW_TOKEN" ]; then
             retry gh workflow run tests.yml --ref "$PUSH_BRANCH"
             retry gh workflow run security.yml --ref "$PUSH_BRANCH"
-            if [ "$WORKFLOW" = "Arch Linux" ] || [ "$KIND" = "update" ] || [ "$KIND" = "builder" ]; then
+            # an earlier attempt of this branch fixed Arch Linux: Arch again for this one too
+            arch_fix=$(git log --format=%s "origin/main..$new" | grep -c '^autofix: attempt [0-9]* after a failure of "Arch Linux"' || true)
+            if [ "$WORKFLOW" = "Arch Linux" ] || [ "${arch_fix:-0}" != "0" ] || [ "$KIND" = "update" ] || \
+               [ "$KIND" = "builder" ] || [ "$KIND" = "arch-testing" ]; then
               retry gh workflow run arch.yml --ref "$PUSH_BRANCH"
             fi
           fi
+          # WP10 (b): a fix for Arch's next packages merges only when it passes on testing too
+          if [ "$KIND" = "arch-testing" ]; then retry gh workflow run arch-testing.yml --ref "$PUSH_BRANCH" || true; fi
           retry gh workflow run automerge.yml --ref main -f sha="$new" || true
+          # WP11: the re-anchored builder: the daily maintenance applies the update on its branch
+          if [ "$KIND" = "builder" ]; then
+            retry gh workflow run daily-maintenance.yml --ref main -f mode=builder \
+                -f id="${PUSH_BRANCH#automation/builder/}" || true
+          fi
           echo "fixed by $used in round $ROUND: pushed to $PUSH_BRANCH ($new)" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

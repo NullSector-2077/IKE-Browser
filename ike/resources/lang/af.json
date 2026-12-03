@@ -1771,6 +1771,8 @@
 "This processor cannot run the translation engine": "Hierdie verwerker kan nie die vertaalenjin laat loop nie",
 "This translation needs the %s → %s model · %s": "Hierdie vertaling benodig die %s → %s-model · %s",
 "Tier": "Vlak",
-"Translate into %s": "Vertaal na %s"
+"Translate into %s": "Vertaal na %s",
+"Translation models": "Vertaalmodelle",
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Gehalte: groter modelle wat beter maar stadiger vertaal, waar 'n taal een het; die ander gebruik die vinnige model."
 }
 }

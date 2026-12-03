@@ -1771,6 +1771,8 @@
 "This processor cannot run the translation engine": "Гэты працэсар не можа запусціць рухавік перакладу",
 "This translation needs the %s → %s model · %s": "Для гэтага перакладу патрэбная мадэль %s → %s · %s",
 "Tier": "Узровень",
-"Translate into %s": "Перакласці на мову %s"
+"Translate into %s": "Перакласці на мову %s",
+"Translation models": "Мадэлі перакладу",
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Якасць: большыя мадэлі, якія перакладаюць лепш, але павольней, калі для мовы такая ёсць; астатнія мовы выкарыстоўваюць хуткую мадэль."
 }
 }

@@ -1771,6 +1771,8 @@
 "This processor cannot run the translation engine": "এই প্রসেসরে অনুবাদ ইঞ্জিন চালানো যায় না",
 "This translation needs the %s → %s model · %s": "এই অনুবাদের জন্য %s → %s মডেলটি প্রয়োজন · %s",
 "Tier": "স্তর",
-"Translate into %s": "%s ভাষায় অনুবাদ করুন"
+"Translate into %s": "%s ভাষায় অনুবাদ করুন",
+"Translation models": "অনুবাদ মডেল",
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "গুণমান: বড় মডেল যা ভালো কিন্তু ধীরে অনুবাদ করে, যেখানে ভাষাটির এমন মডেল আছে; অন্যগুলো দ্রুত মডেল ব্যবহার করে।"
 }
 }

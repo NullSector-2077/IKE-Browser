@@ -69,6 +69,19 @@ are agreed with the project owner; do not reopen them without asking.
 
 ## Owner's decisions
 
+- 2026-12-03, **the old chain's corrections removed** (the owner: "remove the
+  corrections the old chain needed, but never remove the parts proven to
+  work"). The merge judges every AI commit only by AUTOMAT's simple chain
+  (its rules, the danger checks, "Nothing gets worse", one AI reviewer); an
+  AI commit the simple chain did not write makes the pull request a
+  person's. Removed: the static guard as a whole-change gate, the stricter
+  gate of the fingerprint protection, the label of a "worse" change, ChatGPT's
+  adoption into the chain and tier B in its narrowest form, with their two
+  switches (`tools/tier-b.py` deleted). ChatGPT's pull request is a person's
+  and waits for the owner's order, as CLAUDE.md always said. Kept: the
+  verified merge, the refresh and conflicts, the drills, the version rules,
+  the evidence and findings, the help notice, the release round, AUTOMAT's
+  memory and the quotas.
 - 2026-11-29, **the independent audit of AUTOMAT** (by ChatGPT, given by the owner as input, not as an
   order; the owner's earlier directives come first; the owner's manual signature stays as it is). Points
   checked against the code, and the decision on each:
@@ -198,7 +211,8 @@ are agreed with the project owner; do not reopen them without asking.
   with the reason, like any refused AI fix. The gate stays for good, also
   after "Nothing gets worse" and the static guard are hardened. Nothing else
   changes (`tools/tier-b.py` `STRICT_GATE_FILES`, `tools/automerge.py`
-  `strict_gate`; docs/MAINTENANCE.md, "AUTOMAT, part 2").
+  `strict_gate`; docs/MAINTENANCE.md, "AUTOMAT, part 2"). Removed on
+  2026-12-03 with the old chain (below).
 - 2026-11-24, **AUTOMAT, block 1: real updates first, and the branches
   cleaned** (the owner: "use the free AIs every day, always when needed,
   above all for real updates; what is left goes to self-evolution, drills
@@ -263,7 +277,8 @@ are agreed with the project owner; do not reopen them without asking.
   `ike/app.py`, `ike/updater.py`, `ike_boot.py` outside their frozen
   functions; three reviewers). Still to do by a person: check each
   provider's limits against its documentation and mark them verified
-  (docs/MAINTENANCE.md, "AUTOMAT, part 2").
+  (docs/MAINTENANCE.md, "AUTOMAT, part 2"). The two switches were removed on
+  2026-12-03 with the old chain (below).
 - 2026-11-22, **AUTOMAT**, the full automation (the owner's name for the
   whole automatic maintenance; in the owner's words: "intervento umano
   limitato solo alla firma... 100% lavoro in team di ia", and "niente
@@ -345,6 +360,15 @@ are agreed with the project owner; do not reopen them without asking.
   removed, every setting keeps its name, default and meaning; the two new
   extensions (automatic scrolling, open the selected text with the middle
   button) are off until the user turns them on.
+- **Fast or quality translation models** (2026-12-03, the owner's choice and order): one option in
+  the Translate panel and in Settings, Language, Translation ("Translation models: Fast / Quality"; the
+  owner wanted it in the panel too), "Fast" by default. The quality
+  tier is built to grow: a quality model added for any pair (one line in `tools/translate-models.py`) is
+  used with no other change. A candidate enters only when it translates better than the fast model on
+  FLORES-200 (COMET); 1.1.42 holds 17 (10 "base", 7 "tc-big"), Catalan both ways and Greek to English stay
+  fast only. Hugging Face's copies of tc-big Greek, Italian and Arabic to English write nonsense.
+- **Signing leaves nothing on the owner's computer** (2026-12-03, the owner's order): `tools/publish.py`
+  removes what it made once it ends (`tidy()`), the build's Rust crates included.
 
 ## Status
 
