@@ -1788,7 +1788,7 @@ def test_the_adoption_is_planned_only_with_the_switch_on_the_branch_the_fix_answ
         return api
     p = gpt_pr()
     p["head"]["repo"]["full_name"] = "o/r"
-    kw = dict(tip_of=lambda b: tips.get(b, ""), attempts_of=lambda b: 2, today_of=lambda b: 1)
+    kw = dict(tip_of=lambda b: tips.get(b, ""), attempts_of=lambda b: 2)
     on = {"AUTOMAT_CHATGPT_AUTOMERGE": "on"}
     # off: nothing, whoever started the work
     for env in ({}, {"AUTOMAT_CHATGPT_AUTOMERGE": "ON "[:2] + "x"}, {"AUTOMAT_TIER_B": "on"}):
@@ -1809,10 +1809,10 @@ def test_the_adoption_is_planned_only_with_the_switch_on_the_branch_the_fix_answ
     got = plan_tool.plan_chatgpt("o/r", work, tmp_path, api=api_of(cand), env=on, **kw)
     assert (got["action"], got["kind"], got["push_branch"], got["checkout"], got["attempt"]) == (
         "fix", "update", "automation/update/crates", "c" * 40, "3")
-    # today's attempts used up there: tomorrow, like any fix
-    tired = plan_tool.plan_chatgpt("o/r", work, tmp_path, api=api_of(cand), env=on,
-                                   **dict(kw, today_of=lambda b: plan_tool.ISOLATED_ATTEMPTS))
-    assert tired["action"] == "retry" and tired["adopt"] == ""
+    # no cap a day since 2026-12-03 (the owner): many attempts there, still a fix
+    many = plan_tool.plan_chatgpt("o/r", work, tmp_path, api=api_of(cand), env=on,
+                                  **dict(kw, attempts_of=lambda b: plan_tool.ISOLATED_ATTEMPTS * 5))
+    assert many["action"] == "fix"
     # moved, closed, not ChatGPT's, another base, a malformed work: nothing
     for bad in (dict(p, head=dict(p["head"], sha="b" * 40)), dict(p, state="closed"),
                 dict(p, head=dict(p["head"], ref="feature/x")), dict(p, base={"ref": "feature/y"}),

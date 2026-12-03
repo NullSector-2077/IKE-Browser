@@ -548,14 +548,9 @@ def test_the_builders_path_is_planned_and_capped(tmp_path):
     assert (p["action"], p["kind"], p["mode"], p["builder"], p["push_branch"]) == (
         "fix", "builder", "builder", "ubo-scriptlets", "automation/builder/ubo-scriptlets")
     assert (tmp_path / "related.txt").read_text() == UBO_BUILDER + "\n"
-    # the cap is per day (2026-11-22): today's attempts used up, it stays open and goes on tomorrow
-    tired = plan_tool.plan_builder(REPO, work, "77", tmp_path, api=api,
-                                   tip_of=lambda b: "t" * 40, attempts_of=lambda b: plan_tool.ISOLATED_ATTEMPTS,
-                                   today_of=lambda b: plan_tool.ISOLATED_ATTEMPTS)
-    assert tired["action"] == "retry" and "tries again tomorrow" in tired["reason"] and "stays" in tired["reason"]
+    # no cap a day since 2026-12-03 (the owner): the next attempt goes on at once
     again = plan_tool.plan_builder(REPO, work, "77", tmp_path, api=api,
-                                   tip_of=lambda b: "t" * 40, attempts_of=lambda b: plan_tool.ISOLATED_ATTEMPTS,
-                                   today_of=lambda b: 0)
+                                   tip_of=lambda b: "t" * 40, attempts_of=lambda b: plan_tool.ISOLATED_ATTEMPTS)
     assert again["action"] == "fix" and again["attempt"] == str(plan_tool.ISOLATED_ATTEMPTS + 1)
     assert plan_tool.plan_builder(REPO, "builder/../x", "77", tmp_path, api=api)["action"] == "skip"
     # Dark Reader's builder path is gone with its engine (1.1.30)
@@ -634,11 +629,8 @@ def test_more_attempts_rotate_the_free_providers_and_stop_at_the_cap():
     run = {"name": "Tests", "head_branch": "automation/update/darkreader", "conclusion": "failure",
            "head_sha": "b" * 40, "head_repository": {"full_name": REPO}, "_repo": REPO, "_tip": "b" * 40,
            "_main_tip": "m" * 40, "_attempts": providers.FIX_ATTEMPTS, "_engine_update": False}
-    p = plan_tool.decide(run, [{"name": "tests", "conclusion": "failure",
-                                "steps": [{"name": "Lint", "conclusion": "failure"}]}], "")
-    # the cap is per day: nothing is closed, no one is asked; the next day it goes on, another provider first
-    assert p["action"] == "retry" and "stays open" in p["reason"] and "tries again tomorrow" in p["reason"]
-    p = plan_tool.decide(dict(run, _attempts_today=0), [{"name": "tests", "conclusion": "failure",
+    # no cap a day since 2026-12-03 (the owner): past the old cap it goes on, another provider first
+    p = plan_tool.decide(dict(run), [{"name": "tests", "conclusion": "failure",
                                                         "steps": [{"name": "Lint", "conclusion": "failure"}]}], "")
     assert p["action"] == "fix" and p["attempt"] == str(providers.FIX_ATTEMPTS + 1)
     assert plan_tool.first_provider(p, 1) == providers.first_provider(providers.FIX_ATTEMPTS + 2)
