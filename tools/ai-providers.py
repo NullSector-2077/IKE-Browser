@@ -2,7 +2,8 @@
 """The AI providers of the automatic maintenance: their order and limits, in one place.
 
 Only free providers (the owner's decision of 2026-11-22: no billing on Gemini,
-Groq, Z.AI, OpenRouter or Antigravity), no local inference. This file is read,
+Groq, Z.AI, OpenRouter or Antigravity; Kilo Gateway's free models since
+2026-12-03), no local inference. This file is read,
 never run, by:
 
 - tools/autofix-agent.py      the Antigravity agent (Gemini), always first: it
@@ -20,7 +21,8 @@ retry cap, change it here (a person's change: the automatic fix's guard
 refuses this file, tools/check-autofix-patch.py). The models can also be set
 without a change of code, in the repository variables named below
 (AUTOFIX_MODEL, AUTOFIX_GROQ_MODELS, AUTOFIX_ZAI_MODELS,
-AUTOFIX_OPENROUTER_MODELS; names separated by commas, in order).
+AUTOFIX_OPENROUTER_MODELS, AUTOFIX_KILO_MODELS; names separated by commas, in
+order).
 """
 
 # Antigravity (the `agy` CLI with GEMINI_API_KEY): the first to work on a fix.
@@ -62,6 +64,15 @@ RESERVES = (
      "AUTOFIX_OPENROUTER_MODELS", ("particle-ai/particle-1:free", "nvidia/nemotron-3-ultra-550b-a55b:free",
                                    "inclusionai/ling-3.2-flash:free", "google/gemma-4-31b-it:free"),
      120_000, 6_000),
+    # Kilo Gateway (the owner, 2026-12-03: a fifth free provider, other families of models). Its free models
+    # (kilo.ai/docs/gateway/usage-and-billing, read on 2026-12-03: "Models tagged with `:free` have zero cost --
+    # usage is tracked but not billed"; GET /api/v1/models gives each one "isFree": true and prices of zero) are
+    # asked only when the run's own reading of that list shows them free (CATALOGS: never by name alone; no list,
+    # no Kilo). Its free models are rate-limited "by IP address", 200 requests an hour, keyed or not. A model is
+    # admitted here only after the bench showed it useful (the owner: "only models that prove a concrete use");
+    # until then it is one of KILO_CANDIDATES, asked by the bench alone (docs/automat/KILO.md)
+    ("Kilo", "https://ai-gateway.kilo.ai/api/v1/chat/completions", "KILO_API_KEY",
+     "AUTOFIX_KILO_MODELS", (), 120_000, 12_000),
 )
 RESERVES_TIMEOUT = 12 * 60      # seconds for all reserves together
 
@@ -78,6 +89,23 @@ FREE_SUFFIX = {"OpenRouter": ":free"}
 FREE_ROUTER = "openrouter/free"
 OPENROUTER_MODELS = "https://openrouter.ai/api/v1/models"
 OPENROUTER_KEY_INFO = "https://openrouter.ai/api/v1/key"
+KILO_MODELS = "https://ai-gateway.kilo.ai/api/v1/models"
+
+# The providers whose own price list is read at every run (tools/autofix-reserve.py refreshed) and every week
+# (tools/provider-check.py): a model is asked only while that list shows it free. Kilo fails closed: when its list
+# cannot be read, no Kilo model is asked (its free models carry no common suffix: "reflection/beam-contributor" is
+# free by its list, "recursive/flint-v1.1" is the paid twin of "recursive/flint-v1.1:free").
+CATALOGS = {"OpenRouter": OPENROUTER_MODELS, "Kilo": KILO_MODELS}
+CLOSED = ("Kilo",)
+# Kilo's routers pick a model by themselves (kilo.ai/docs: "Auto Free may route your requests to providers that log
+# prompts"; kilo-auto/small and others may pick a paid model): never asked, so that no request can land on a paid one
+KILO_NEVER = ("kilo-auto/", "openrouter/")
+# Kilo's free models on trial (its list on 2026-12-03, families AUTOMAT does not use yet first): the bench asks
+# them one at a time (automat-bench.yml, the input "models"); the weekly check asks the first free one a tiny
+# question while none is admitted. Not asked by the automatic fix until moved into RESERVES.
+KILO_CANDIDATES = ("reflection/beam-contributor", "baidu/ernie-5.5-flash-preview:free",
+                   "nvidia/nemotron-3-ultra-550b-a55b:free", "recursive/flint-v1.1:free",
+                   "nvidia/nemotron-3.5-super-vl:free")
 
 # Work that found no free provider at all (every one busy, out of quota, or
 # unavailable): it stays in the maintenance ledger as "retry-later", with its
@@ -125,6 +153,8 @@ def is_free_model(provider, model):
     suffix = FREE_SUFFIX.get(provider)
     if provider == "OpenRouter" and model == FREE_ROUTER:
         return True
+    if provider == "Kilo" and str(model).startswith(KILO_NEVER):
+        return False
     return bool(model) and (not suffix or model.endswith(suffix))
 
 
@@ -143,7 +173,7 @@ def discovered(env=None, provider=None):
     out = {}
     for part in str(text).split(";"):
         name, _, models = part.partition(":")
-        if name in all_names() and name not in FREE_SUFFIX:
+        if name in all_names() and name not in CATALOGS:
             ok = [m for m in models.split("|") if _SAFE_ID.match(m)][:4]
             if ok:
                 out[name] = ok

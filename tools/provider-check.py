@@ -3,7 +3,7 @@
 
 Run weekly by .github/workflows/health.yml, with the providers' keys in that
 one step only. For each provider that has a key (tools/ai-providers.py: the
-Gemini API of Antigravity, then the reserves Groq, Z.AI and OpenRouter):
+Gemini API of Antigravity, then the reserves Groq, Z.AI, OpenRouter and Kilo):
 
 - the endpoint and the first configured model answer one tiny request
   ("Answer with the word OK.", at most 16 tokens);
@@ -12,6 +12,9 @@ Gemini API of Antigravity, then the reserves Groq, Z.AI and OpenRouter):
   AUTOFIX_OPENROUTER_MODELS); its own price list (/api/v1/models) must give
   each one a price of zero, and its key (/api/v1/key) must be on the free tier
   with nothing spent. A name alone proves nothing;
+- Kilo: its own list (/api/v1/models) is read; each configured model (none
+  yet: the candidates of the bench) must be there with "isFree" and every
+  price zero, or it is never asked; no list, no Kilo;
 - any answer that reports a cost, a paid tier or a billing error (HTTP 402,
   "payment required", "insufficient balance", Z.AI's code 1113, Gemini's
   BILLING_DISABLED...) marks the provider **unavailable**: the automatic fix
@@ -193,6 +196,32 @@ def check_openrouter(name, url, key, models, opener):
     return rows
 
 
+def check_kilo(name, url, key, models, opener):
+    """Kilo: its own list of models read now (the same reading as the automatic fix's, tools/autofix-reserve.py
+    kilo_free: isFree, every price zero, no router); each configured model must be free there (none configured:
+    the candidates the bench tries, REGISTRY.KILO_CANDIDATES), and the first free one answers a tiny question. No
+    list, no Kilo: free unproven."""
+    models = models or list(REGISTRY.KILO_CANDIDATES)
+    found = RESERVE.free_catalog(key, opener, name)
+    if found is None:
+        return [{"provider": name, "model": models[0], "state": "failing", "free": "unknown",
+                 "reason": "its own list of models could not be read: no Kilo model is asked (free unproven)"}]
+    free = {mid for mid, _ctx in found}
+    rows, usable = [], []
+    for m in models:
+        if m in free:
+            usable.append(m)
+        else:
+            rows.append({"provider": name, "model": m, "state": "unavailable", "free": "no",
+                         "reason": "not free in Kilo's own list of today (or gone, or a router): never asked"})
+    if not usable:
+        return rows
+    state, reason = tiny(url, key, usable[0], opener)
+    rows.append({"provider": name, "model": usable[0], "state": state, "reason": reason,
+                 "free": "proven: isFree and priced 0 in Kilo's own list of today" if state != "unavailable" else "no"})
+    return rows
+
+
 def _number(value):
     try:
         return float(value or 0)
@@ -213,6 +242,9 @@ def check(env=os.environ, opener=urllib.request.urlopen):
         models = [m.strip() for m in (env.get(models_var) or "").split(",") if m.strip()] or list(default)
         if name in REGISTRY.FREE_SUFFIX:
             rows += check_openrouter(name, url, key, models, opener)
+            continue
+        if name == "Kilo":
+            rows += check_kilo(name, url, key, models, opener)
             continue
         state, reason = tiny(url, key, models[0], opener)
         rows.append({"provider": name, "model": models[0], "state": state, "reason": reason,
@@ -307,7 +339,7 @@ def discover(env=os.environ, opener=urllib.request.urlopen, most=TRY_NEW):
                                                                 list(REGISTRY.GEMINI_MODELS)]))
     for name, url, key_var, models_var, default, _budget, _tokens in REGISTRY.RESERVES:
         key = (env.get(key_var) or "").strip()
-        if not key or name in REGISTRY.FREE_SUFFIX:
+        if not key or name in REGISTRY.CATALOGS:       # their own lists are read at every run (refreshed)
             continue
         configured = [m.strip() for m in (env.get(models_var) or "").split(",") if m.strip()] or list(default)
         jobs.append((name, url, key, configured))
