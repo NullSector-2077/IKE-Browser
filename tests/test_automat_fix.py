@@ -365,3 +365,41 @@ def test_a_round_stopped_by_a_person_is_not_started_again():
     run = dict(_run(10, b, "2026-12-03T08:03:00Z"), conclusion="cancelled")
     assert fix.resume([run], {"10": inputs}, {b: "c" * 40}, "2026-12-03T09:05:00") == []
     assert "conclusion, created_at" in WORKFLOW.read_text()
+
+
+def _build_errors(*items):
+    return "".join("error[%s]: %s\n   --> src/lib.rs:%d:5\n    |\n" % (code, text, line) for code, text, line in items) \
+        + "error: could not compile `ike-adblock` (lib) due to %d previous errors\n" % len(items)
+
+
+def test_an_answer_that_takes_build_errors_away_and_adds_none_is_progress(tmp_path, monkeypatch):
+    six = _build_errors(("E0624", "associated function `from_bits` is private", 88),
+                        ("E0560", "struct `ParseOptions` has no field named `permissions`", 89),
+                        ("E0599", "no associated function named `new_with_filter_set`", 210),
+                        ("E0624", "associated function `from_bits` is private", 379))
+    assert len(fix.rust_errors(six)) == 4 and fix.rust_errors(six).count(
+        "error[E0624]: associated function `from_bits` is private (src/lib.rs)") == 2   # one per place
+    work = tmp_path / "work"
+    (work / ".autofix").mkdir(parents=True)
+    (work / ".autofix" / "errors.txt").write_text("".join(e + "\n" for e in fix.rust_errors(six)))
+    patch = tmp_path / "fix.patch"
+    patch.write_text("diff --git a/ike-adblock/src/lib.rs b/ike-adblock/src/lib.rs\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b\n")
+
+    class Bench:
+        def _run(self, cmd, cwd):
+            return 0, ""
+        def youtube_error(self, workdir):
+            return False
+        def _last(self, out):
+            return out[-80:]
+    monkeypatch.setattr(fix, "_bench", lambda root=None: Bench())
+    after = {"now": ""}
+    monkeypatch.setattr(fix, "cargo_check", lambda workdir, bench: (101, after["now"]))
+    after["now"] = _build_errors(("E0624", "associated function `from_bits` is private", 90))      # 3 of 4 gone
+    verdict, detail, files = fix.judge(work, patch)
+    assert verdict == "progress" and "still" in detail and files == ["ike-adblock/src/lib.rs"]
+    after["now"] = _build_errors(("E0624", "associated function `from_bits` is private", 90),
+                                 ("E0425", "cannot find value `mask` in this scope", 91))        # one new error
+    assert fix.judge(work, patch)[0] == "build"
+    after["now"] = six                                                                           # nothing gone
+    assert fix.judge(work, patch)[0] == "build"
