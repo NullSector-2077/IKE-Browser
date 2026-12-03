@@ -401,6 +401,67 @@
     "summary": ""
    }
   ],
+  "automation/bench/qt-b4@084bf6f57ad70d41": [
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "tests-today: with today's release (Arch Linux runs it): + where ['Traceback (most recent call last):\\n File \"/home/runner/work/_temp/copy/ike/webview.py\", line 927, in _fullscreen\\n...AttributeError: \\'QWebEngineFullScreenRequest\\' object has no attribute \\'isToggleOn\\'. Did you mean: \\'toggleOn\\'",
+    "files": [
+     "ike/webview.py"
+    ],
+    "model": "glm-4.5-flash",
+    "outcome": "tests-failed",
+    "ph": "c24291e5560c4350",
+    "provider": "Z.AI",
+    "sig": "084bf6f57ad70d41",
+    "summary": "Test fallito: l'oggetto QWebEngineFullScreenRequest non ha il metodo toggleOn perch\u00e9 in PyQt6 7.0 \u00e8 stato rinominato in isToggleOn. Ho corretto la chiamata in ike/webview.py. _(Una riserva (Z.AI / glm-4.5-flash) ha preparato una correzione.)_"
+   }
+  ],
+  "automation/bench/qt-b4@8dac74d3cff22ef1": [
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "merged into main",
+    "files": [
+     "ike/webview.py"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "merged",
+    "ph": "ca01df233edba2ba",
+    "provider": "Antigravity",
+    "sig": "8dac74d3cff22ef1",
+    "summary": "Aggiornato il codice in ike/webview.py per supportare QQt 7 dove QWebEngineFullScreenRequest.toggleOn() \u00e8 stato rinominato in isToggleOn(), mantenendo la compatibilit\u00e0 con le versioni precedenti tramite getattr. _(Una riserva (Antigravity / gemini-3.5-flash-lite) ha preparato una"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "tests-today: with today's release (Arch Linux runs it): + where ['Traceback (most recent call last):\\n File \"/home/runner/work/_temp/copy/ike/webview.py\", line 927, in _fullscreen\\n...AttributeError: \\'QWebEngineFullScreenRequest\\' object has no attribute \\'isToggleOn\\'. Did you mean: \\'toggleOn\\'",
+    "files": [
+     "ike/webview.py"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "tests-failed",
+    "ph": "c24291e5560c4350",
+    "provider": "Groq",
+    "sig": "8dac74d3cff22ef1",
+    "summary": "Il test fullscreen falliva perch\u00e9 QWebEngineFullScreenRequest non ha pi\u00f9 il metodo toggleOn ma isToggleOn. Ho aggiornato il codice in webview.py per usare il nuovo getter, cos\u00ec la richiesta di fullscreen funziona correttamente. _(Una riserva (Groq / openai/gpt-oss-120b) ha prepar"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "solved",
+    "files": [
+     "ike/webview.py"
+    ],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "published",
+    "patch": "diff --git a/ike/webview.py b/ike/webview.py\nindex 6d081e8..96fc2af 100644\n--- a/ike/webview.py\n+++ b/ike/webview.py\n@@ -924,7 +924,7 @@ class WebPage(QWebEnginePage):\n                 and not win.isMinimized())\n \n     def _fullscreen(self, request):\n-        on = request.toggleOn()\n+        on = request.isToggleOn() if hasattr(request, \"isToggleOn\") else request.toggleOn()\n         if on and not self.visible_tab():\n             request.reject()             # a tab in the background cannot take the screen\n             return\n",
+    "ph": "5e92ded6acb52aa6",
+    "provider": "OpenRouter",
+    "sig": "8dac74d3cff22ef1",
+    "summary": "Il test fallisce perch\u00e9 PyQt6 7.0 (Qt 7) ha rinominato il metodo toggleOn() in isToggleOn() nella classe QWebEngineFullScreenRequest . Il codice in ike/webview.py alla linea 927 usa ancora il vecchio nome. _(Una riserva (OpenRouter / nvidia/nemotron-3-ultra-550b-a55b:free) ha pre"
+   }
+  ],
   "automation/bench/real-bookmarks-bar@8e7684314e782db6": [
    {
     "attempt": 0,
@@ -2223,6 +2284,13 @@
    "n": 3,
    "sig": "a5b6d3d1c1f32f0a",
    "since": "2026-12-02"
+  },
+  "automation/bench/qt-b4": {
+   "at": "2026-12-03T02:21:23Z",
+   "date": "2026-12-03",
+   "n": 0,
+   "sig": "8dac74d3cff22ef1",
+   "since": "2026-12-03"
   },
   "automation/bench/real-bookmarks-bar": {
    "at": "2026-12-02T19:42:01Z",
