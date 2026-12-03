@@ -143,18 +143,30 @@ AUTO_RULES = (
 # blocking only when AUTOMAT found the error there (--youtube)
 SIMPLE = {"on": False, "youtube": False}
 SIMPLE_ROOTS = ("ike/", "ike-adblock/src/", "vendor/adblock/__init__.py", "ike_boot.py", "launcher/")
-SIMPLE_RULES = (
-    "\n\nThe tests are the judge of this fix, so never change a test, a workflow or a tool under tools/ (of "
-    "tools/build-ubo-scriptlets.mjs only the path of the library it imports), nor "
-    "ike/updater.py, ike/__init__.py, ike/extensions.py, ike/translateworker.py, ike/translatemodels.py or "
-    "ike/translatehw.py; what comes from others (the lists, the bundled scriptlets and icons, the translation "
-    "catalog) is never edited: adapt I.K.E.'s own code to it. Any other file of I.K.E.'s code may "
-    "change. Keep the change small and to the point of the error. Whatever you change, add nothing dangerous: "
-    "nothing new that reaches the network, the system, files or other code, no new address or host, no weak "
-    "randomness, no entry taken out of a protection table (checked). A fix of an update is tested twice, with "
-    "the new version and with the one Arch Linux ships today: it must work with both (checked). You may also add ONE new test, never change "
-    "an existing one: an edit {\"file\": \"tests/test_ai_<name>.py\", \"create\": \"the whole new file\"}, "
-    "a pytest test that fails without your fix and passes with it (checked; at most 120 lines).\n")
+def simple_rules():
+    """The rules of AUTOMAT's simple chain as the AI reads them, written from tools/automat-rules.py's own lists
+    and limits (one place: the text and the checks cannot drift apart; 2026-12-03, the old prompt said "at most 5
+    files, never the ad blocker, a test may change" while the checks said 8 files, the wrapper may, never a test)."""
+    r = _simple()
+    yt = ("YouTube's ad blocking (%s) may change in this run, at most %d lines" % (", ".join(r.YOUTUBE),
+                                                                                  r.YOUTUBE_LINES)
+          if SIMPLE["youtube"] else "never YouTube's ad blocking (%s): the error is not there" % ", ".join(r.YOUTUBE))
+    return (
+        "\n\n## The rules (tools/automat-rules.py checks each of them)\n\n"
+        "- Only I.K.E.'s own code may change: %s. Never a test, a workflow or a tool under tools/ (of %s only the "
+        "path of the library it imports); never %s; never what comes from others or is generated (%s, the filter "
+        "lists, the engine's Cargo.toml and Cargo.lock): adapt I.K.E.'s own code to it; %s.\n"
+        "- At most %d files and %d changed lines; no file added, removed or renamed, nothing binary.\n"
+        "- Nothing dangerous, whatever the file: nothing new that reaches the network, the system, files or other "
+        "code, no new address or host, no weak randomness, no entry taken out of a protection table, no code cut "
+        "off by a new return.\n"
+        "- A fix of an update is tested twice, with the new version and with the one Arch Linux ships today: it "
+        "must work with both.\n"
+        "- You may add ONE new test, never change an existing one: an edit {\"file\": \"tests/test_ai_<name>.py\", "
+        "\"create\": \"the whole new file\"}, a pytest test that fails without your fix and passes with it (at "
+        "most %d lines).\n"
+        % (", ".join(r.EDITABLE), ", ".join(r.BUILDERS), ", ".join(r.NEVER + r.TRANSLATION),
+           ", ".join(r.FROM_OTHERS), yt, r.MAX_FILES, r.MAX_LINES, r.ADDED_TEST_LINES))
 
 
 @functools.lru_cache(maxsize=1)
@@ -311,14 +323,7 @@ Answer with ONE JSON object and nothing else:
   shown on the left of the excerpts) and appear exactly once in that file.
 - Comments can be wrong (the tests and docs decide); a comment next to your fix
   that says the opposite of it is corrected too.
-- At most 5 files, the smallest correct change. Only files that are shown
-  below, in full or in an excerpt of the code at the failure (then "find" is
-  copied from that excerpt), and only under ike/, tests/, tools/ or docs/
-  (%(wrapper)s).
-- Never ike-adblock/Cargo.toml or Cargo.lock, the adblock-rust engine itself, Dark
-  Reader's files, uBlock Origin's scriptlets, the icon sets, docs/THIRD-PARTY.md
-  or any file that comes from others or is generated.
-- If the failure cannot be fixed in the code, answer {"summary": "...",
+%(scope)s- If the failure cannot be fixed in the code, answer {"summary": "...",
   "fixable": false, "edits": []}.
 """
 
@@ -349,18 +354,42 @@ def builder_rules(builder):
     return BUILDER_RULES % {"file": BUILDERS[builder]} if builder in BUILDERS else ""
 
 
+OLD_SCOPE = """- At most 5 files, the smallest correct change. Only files that are shown
+  below, in full or in an excerpt of the code at the failure (then "find" is
+  copied from that excerpt), and only under ike/, tests/, tools/ or docs/
+  (%(wrapper)s).
+- Never ike-adblock/Cargo.toml or Cargo.lock, the adblock-rust engine itself, Dark
+  Reader's files, uBlock Origin's scriptlets, the icon sets, docs/THIRD-PARTY.md
+  or any file that comes from others or is generated.
+"""
+SIMPLE_SCOPE = """- Only files that are shown below, in full or in an excerpt of the code at
+  the failure (then "find" is copied from that excerpt); which of them may
+  change is said in "The rules" above.
+"""
+
+
+def max_files():
+    """How many files one answer may change: the simple rules' limit (tools/automat-rules.py), else 5."""
+    return _simple().MAX_FILES if SIMPLE["on"] else MAX_FILES
+
+
 def instructions(allow_adblock, lists=False, builder=""):
+    if SIMPLE["on"] and not lists and builder not in BUILDERS:
+        return INSTRUCTIONS % {"scope": SIMPLE_SCOPE}
+    return (INSTRUCTIONS % {"scope": OLD_SCOPE}) % {"wrapper": _wrapper(allow_adblock, lists, builder)} \
+        + (builder_rules(builder) if builder in BUILDERS else "")
+
+
+def _wrapper(allow_adblock, lists=False, builder=""):
     if builder in BUILDERS:
-        return INSTRUCTIONS % {"wrapper": "this run re-anchors ONLY %s (its existing patches' anchors)"
-                               % BUILDERS[builder]} + builder_rules(builder)
+        return "this run re-anchors ONLY %s (its existing patches' anchors)" % BUILDERS[builder]
     if lists:
-        return INSTRUCTIONS % {"wrapper": "this run is the filter lists' analysis: ONLY ike/scriptlets.py, "
-                               "ike/blocker.py or ike-adblock/src/, never a test"}
-    return INSTRUCTIONS % {"wrapper": (
-        "this run updates the ad blocker's engine, so I.K.E.'s own wrapper may change "
-        "too: ike-adblock/src/ and vendor/adblock/__init__.py" if allow_adblock else
-        "not the ad blocker: ike-adblock/, vendor/, ike/blocker.py and ike/scriptlets.py "
-        "may change only when the engine is being updated, and this run does not update it")}
+        return ("this run is the filter lists' analysis: ONLY ike/scriptlets.py, "
+                "ike/blocker.py or ike-adblock/src/, never a test")
+    return ("this run updates the ad blocker's engine, so I.K.E.'s own wrapper may change "
+            "too: ike-adblock/src/ and vendor/adblock/__init__.py" if allow_adblock else
+            "not the ad blocker: ike-adblock/, vendor/, ike/blocker.py and ike/scriptlets.py "
+            "may change only when the engine is being updated, and this run does not update it")
 
 
 class Stop(Exception):
@@ -793,8 +822,8 @@ def apply_edits(workdir, edits, shown, allow_adblock=False, security=False, list
     """Apply the edits (all or none). Returns the changed files; raises ValueError."""
     if not isinstance(edits, list):
         raise ValueError("the edits are not a list")
-    if len({e.get("file") for e in edits if isinstance(e, dict) and isinstance(e.get("file"), str)}) > MAX_FILES:
-        raise ValueError("more than %d files" % MAX_FILES)
+    if len({e.get("file") for e in edits if isinstance(e, dict) and isinstance(e.get("file"), str)}) > max_files():
+        raise ValueError("more than %d files" % max_files())
     new = {}
     for e in edits:
         if not isinstance(e, dict):
@@ -1448,7 +1477,7 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
     shown = files_shown(workdir, related)
     editable = editable_files(shown, context, related)
     rules = Path(a.prompt).read_text("utf-8") + (SECURITY_RULES if a.security else "") + builder_rules(a.builder) \
-        + (SIMPLE_RULES if SIMPLE["on"] else AUTO_RULES if a.auto and not a.builder else "") + (TIER_B_RULES if TIER_B["on"] and not a.builder else "")
+        + (simple_rules() if SIMPLE["on"] else AUTO_RULES if a.auto and not a.builder else "") + (TIER_B_RULES if TIER_B["on"] and not a.builder else "")
     keys = [env.get(p[2], "") for p in PROVIDERS]
     refused = ""
     if a.refused:

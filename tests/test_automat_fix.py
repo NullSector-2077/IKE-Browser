@@ -311,7 +311,10 @@ def test_a_drills_fix_is_checked_with_todays_release_too():
     are told the rule, and a drill's fix is checked without its simulated release too."""
     judge = (ROOT / "tools" / "automat-fix.py").read_text().split("def judge(", 1)[1].split("\ndef ", 1)[0]
     assert '"automat-drill", root).MARKER' in judge and '"tests-today"' in judge and "marker.write_bytes" in judge
-    assert "Arch Linux ships today: it must work with both" in (ROOT / "tools" / "autofix-reserve.py").read_text()
+    spec = importlib.util.spec_from_file_location("reserve_today", ROOT / "tools" / "autofix-reserve.py")
+    reserve = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(reserve)
+    assert "Arch Linux ships today: it must work with both" in reserve.simple_rules()
 
 
 def test_only_the_failing_tests_that_exist_in_the_copy_are_run(tmp_path):

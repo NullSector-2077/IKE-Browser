@@ -371,3 +371,25 @@ def test_one_place_for_the_secret_and_git_rules():
         text = (ROOT / "tools" / name).read_text()
         for const in ("SECRET = re.compile(", "SAFE_GIT = [", "RUST_RISKY = re.compile("):
             assert const not in text, (name, const)
+
+
+def test_the_ai_reads_the_very_rules_the_checks_apply():
+    """2026-12-03, the cleanup: the simple chain's AIs read the old prompt ("at most 5 files", "never the ad
+    blocker", "change a test when it is wrong") beside the new rules (8 files, I.K.E.'s wrapper may change, never a
+    test). Now the rules they read are written from tools/automat-rules.py's own lists and limits, once."""
+    spec = importlib.util.spec_from_file_location("reserve_prompt", ROOT / "tools" / "autofix-reserve.py")
+    reserve = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(reserve)
+    prompt = (ROOT / ".github/autofix/prompt.md").read_text("utf-8")
+    reserve.SIMPLE["on"] = True
+    try:
+        text = prompt + reserve.simple_rules() + reserve.instructions(False)
+        assert reserve.max_files() == rules.MAX_FILES
+    finally:
+        reserve.SIMPLE["on"] = False
+    assert "at most %d files and %d changed lines" % (rules.MAX_FILES, rules.MAX_LINES) in text.lower()
+    for path in rules.EDITABLE + rules.NEVER + rules.TRANSLATION + rules.FROM_OTHERS + rules.YOUTUBE:
+        assert path in text, path
+    for old in ("at most 5 files", "only under ike/, tests/", "not the ad blocker", "Change only `ike/`",
+                "change a\n  test only when"):
+        assert old not in text, old
