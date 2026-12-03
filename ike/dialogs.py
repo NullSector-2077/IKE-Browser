@@ -1026,8 +1026,18 @@ class SettingsDialog(QDialog):
         return w
 
     def _translation_models(self, form):
+        from .translatehw import chosen_tier
         from .translatemodels import ModelStore
 
+        # 1.1.42 (the owner's choice): fast or quality models, for the languages that have both
+        self.translation_tier = QComboBox()
+        self.translation_tier.setObjectName("ike_translation_tier")
+        self.translation_tier.addItem(T("Fast"), "fast")
+        self.translation_tier.addItem(T("Quality"), "quality")
+        self.translation_tier.setCurrentIndex(max(0, self.translation_tier.findData(chosen_tier(self.cfg))))
+        _row(form, T("Translation models"), self.translation_tier,
+             T("Quality: larger models that translate better but more slowly, where a language has one; "
+               "the others use the fast model."))
         self._translation_model_store = ModelStore()
         self.translation_models = QTreeWidget()
         self.translation_models.setObjectName("ike_translation_models")
@@ -2463,6 +2473,7 @@ class SettingsDialog(QDialog):
         cfg["app_updates"] = self.upd.currentData()
         cfg["update_channel"] = self.channel.currentData()
         cfg["spellcheck"] = self.spellcheck.isChecked()
+        cfg["translate_tier"] = self.translation_tier.currentData()
         cfg["history_keep_days"] = int(self.history_keep.currentData())
         cfg["autoplay_block"] = self.autoplay.isChecked()
         cfg["mouse_gestures"] = self.gestures.isChecked()

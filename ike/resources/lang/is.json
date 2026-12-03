@@ -1771,6 +1771,8 @@
 "This processor cannot run the translation engine": "Þessi örgjörvi getur ekki keyrt þýðingarvélina",
 "This translation needs the %s → %s model · %s": "Þessi þýðing þarfnast líkansins %s → %s · %s",
 "Tier": "Flokkur",
-"Translate into %s": "Þýða á %s"
+"Translate into %s": "Þýða á %s",
+"Translation models": "Þýðingarlíkön",
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Gæði: stærri líkön sem þýða betur en hægar, þar sem tungumál hefur slíkt; hin nota hraðvirka líkanið."
 }
 }

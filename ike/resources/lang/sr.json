@@ -1771,6 +1771,8 @@
 "This processor cannot run the translation engine": "Овај процесор не може да покрене механизам за превођење",
 "This translation needs the %s → %s model · %s": "За овај превод је потребан модел %s → %s · %s",
 "Tier": "Ниво",
-"Translate into %s": "Преведи на језик %s"
+"Translate into %s": "Преведи на језик %s",
+"Translation models": "Модели за превођење",
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Квалитет: већи модели који преводе боље, али спорије, где језик има такав модел; остали користе брзи модел."
 }
 }

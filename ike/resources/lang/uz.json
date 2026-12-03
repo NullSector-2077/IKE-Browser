@@ -1771,6 +1771,8 @@
 "This processor cannot run the translation engine": "Bu protsessor tarjima dvigatelini ishga tushira olmaydi",
 "This translation needs the %s → %s model · %s": "Bu tarjima uchun %s → %s modeli kerak · %s",
 "Tier": "Daraja",
-"Translate into %s": "%s tiliga tarjima qilish"
+"Translate into %s": "%s tiliga tarjima qilish",
+"Translation models": "Tarjima modellari",
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Sifat: yaxshiroq, lekin sekinroq tarjima qiladigan kattaroq modellar, agar til uchun shunday model bo‘lsa; qolganlari tezkor modeldan foydalanadi."
 }
 }

@@ -518,17 +518,50 @@ def _palette(dark, overrides):
     return colours
 
 
-def css_for(name, dark=False, overrides=None):
-    """The style sheet of one engine in one palette; unknown names are refused."""
+def _palette_css(name, dark, overrides=None):
+    """The whole sheet of one engine in one palette, before the two are put together."""
     eng = ENGINES[name]
     c = _palette(dark, overrides)
     scope = eng.get("scope") or "html:root"
-    colours = not dark
-    text = ("" if eng.get("scope") or not colours else COMMON_COLOURS) + _rules(eng["roles"], scope, eng.get("vars"),
-                                                                           colours, name)
-    if dark:
-        text = "html:root { color-scheme: dark; }\n" + text if not eng.get("scope") else text
+    text = ("" if eng.get("scope") or dark else COMMON_COLOURS) + _rules(eng["roles"], scope, eng.get("vars"),
+                                                                       not dark, name)
+    if dark and not eng.get("scope"):
+        text = "html:root { color-scheme: dark; }\n" + text
     return re.sub(r"\$([a-z]+)", lambda m: c[m.group(1)], text).strip()
+
+
+def _split(css):
+    """The rules of a sheet, one string each (a rule may span lines)."""
+    rules, cur = [], ""
+    for line in css.splitlines():
+        cur += line + "\n"
+        if "{" in cur and cur.count("{") == cur.count("}"):
+            rules.append(cur.strip())
+            cur = ""
+    return rules
+
+
+def css_for(name, dark=False, overrides=None):
+    """The style sheet of one engine; unknown names are refused.
+
+    dark: the page is made dark by I.K.E. (its dark mode for pages, the Dark Engine or the
+    engine's own): the dark palette. Otherwise the light palette, but only while the system is
+    light: on a dark desktop an engine that follows it (Startpage, Google, YouTube...) is dark by
+    itself, and light colours over it gave light text on a white field (the owner, 2026-12-03,
+    Startpage's search field); there the sheet follows the site and gives the dark palette."""
+    if dark:
+        return _palette_css(name, True, overrides)
+    light = _split(_palette_css(name, False, overrides))
+    darkr = _split(_palette_css(name, True, overrides))
+    both = [r for r in light if r in darkr]
+    only_light = [r for r in light if r not in both]
+    only_dark = [r for r in darkr if r not in both]
+    out = list(both)
+    if only_light:
+        out.append("@media not (prefers-color-scheme: dark) {\n%s\n}" % "\n".join(only_light))
+    if only_dark:
+        out.append("@media (prefers-color-scheme: dark) {\n%s\n}" % "\n".join(only_dark))
+    return "\n".join(out)
 
 
 _JS = """(function (cfg) {
