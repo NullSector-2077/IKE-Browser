@@ -711,8 +711,8 @@
        "tokens": 184894
       },
       "automation/bench/real-bookmarks-bar": {
-       "requests": 6,
-       "tokens": 281700
+       "requests": 10,
+       "tokens": 473673
       },
       "automation/bench/real-cache-partition": {
        "requests": 10,
@@ -757,8 +757,8 @@
      },
      "classes": {
       "4": {
-       "requests": 194,
-       "tokens": 10639133
+       "requests": 198,
+       "tokens": 10831106
       }
      },
      "observed": {
@@ -766,13 +766,13 @@
        "at": 1796232744,
        "learned": true,
        "limit": 80,
-       "mark": 194,
+       "mark": 198,
        "window": "day"
       }
      },
-     "requests": 194,
+     "requests": 198,
      "spent": "",
-     "tokens": 10639133
+     "tokens": 10831106
     },
     "Groq": {
      "by": {
@@ -981,11 +981,12 @@
    }
   },
   "2026-12-03": {
-   "answered": 12,
+   "answered": 13,
    "answered_for": {
     "automation/bench/qt-b4": 1,
     "automation/bench/qt-b5": 1,
     "automation/bench/qt-b6": 1,
+    "automation/bench/real-bookmarks-bar": 1,
     "automation/bench/real-inline-workers": 1,
     "automation/bench/real-trusted-types-filter": 1,
     "automation/bench/real-trusted-types-workers": 1,
@@ -1007,6 +1008,10 @@
        "requests": 1,
        "tokens": 4421
       },
+      "automation/bench/real-bookmarks-bar": {
+       "requests": 5,
+       "tokens": 24148
+      },
       "automation/bench/real-inline-workers": {
        "requests": 4,
        "tokens": 22521
@@ -1026,15 +1031,15 @@
      },
      "classes": {
       "4": {
-       "requests": 32,
-       "tokens": 139257
+       "requests": 37,
+       "tokens": 163405
       }
      },
      "observed": {
       "requests": {
        "at": 1796256382,
        "limit": 1000,
-       "mark": 32,
+       "mark": 37,
        "model": "qwen/qwen3.8-27b",
        "remaining": 999,
        "reset": 87,
@@ -1043,16 +1048,16 @@
       "tokens": {
        "at": 1796256382,
        "limit": 8000,
-       "mark": 139257,
+       "mark": 163405,
        "model": "qwen/qwen3.8-27b",
        "remaining": 3299,
        "reset": 36,
        "window": "minute"
       }
      },
-     "requests": 32,
+     "requests": 37,
      "spent": "",
-     "tokens": 139257
+     "tokens": 163405
     },
     "OpenRouter": {
      "account": "free",
@@ -1068,6 +1073,10 @@
       "automation/bench/qt-b6": {
        "requests": 1,
        "tokens": 34491
+      },
+      "automation/bench/real-bookmarks-bar": {
+       "requests": 3,
+       "tokens": 114475
       },
       "automation/bench/real-inline-workers": {
        "requests": 11,
@@ -1088,14 +1097,14 @@
      },
      "classes": {
       "4": {
-       "requests": 56,
-       "tokens": 869153
+       "requests": 59,
+       "tokens": 983628
       }
      },
      "observed": {},
-     "requests": 56,
+     "requests": 59,
      "spent": "",
-     "tokens": 869153
+     "tokens": 983628
     },
     "Z.AI": {
      "by": {
@@ -1110,6 +1119,10 @@
       "automation/bench/qt-b6": {
        "requests": 5,
        "tokens": 97946
+      },
+      "automation/bench/real-bookmarks-bar": {
+       "requests": 6,
+       "tokens": 151898
       },
       "automation/bench/real-inline-workers": {
        "requests": 5,
@@ -1130,17 +1143,17 @@
      },
      "classes": {
       "4": {
-       "requests": 55,
-       "tokens": 724898
+       "requests": 61,
+       "tokens": 876796
       }
      },
      "observed": {},
-     "requests": 55,
+     "requests": 61,
      "spent": "",
-     "tokens": 724898
+     "tokens": 876796
     }
    },
-   "runs": 12
+   "runs": 13
   }
  },
  "schema": 1
