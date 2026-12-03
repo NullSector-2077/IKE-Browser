@@ -703,6 +703,30 @@
     "summary": "Il test fallisce perch\u00e9 set_marks non pulisce correttamente i vecchi segnalibri prima di aggiungerne di nuovi. Ogni chiamata accumula azioni e widget nella barra, facendo crescere len(bar.children()) di 410 invece di restare a 0, e il primo segnalibro non \u00e8 pi\u00f9 lo stesso oggetto "
    }
   ],
+  "automation/bench/real-cache-partition@7e1047899fcb8937": [
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "7e1047899fcb8937",
+    "summary": "Non \u00e8 possibile correggere il partizionamento della cache HTTP e delle connessioni in quanto richiede l'impostazione dei flag di Chromium per QtWebEngine nei file di inizializzazione dell'applicazione principale, i quali non sono inclusi nei file modificabili forniti. _(La riserv"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 0 times in ike/blocker.py (must be exactly once, copied without the line numbers); it began with 'os.environ.setdefault(\"QTWEBENGINE_CHROMIUM_FLAGS\", \"\")'",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "7e1047899fcb8937",
+    "summary": "Il test di protezione dello storage (1.1.37) fallisce perch\u00e9 Qt WebEngine 6.140 lascia spenta la partizione della cache HTTP di Chromium: lo script di terze parti (t.test) viene servito dalla cache anche sotto un altro sito (b.test riceve 'sent 1' invece di 'sent 2'). La partizio"
+   }
+  ],
   "automation/bench/real-cache-partition@b0024f5cb75ad1ee": [
    {
     "attempt": 0,
@@ -2976,11 +3000,11 @@
    "since": "2026-12-02"
   },
   "automation/bench/real-cache-partition": {
-   "at": "2026-12-02T22:21:21Z",
-   "date": "2026-12-02",
-   "n": 4,
-   "sig": "b0024f5cb75ad1ee",
-   "since": "2026-12-02"
+   "at": "2026-12-03T08:55:04Z",
+   "date": "2026-12-03",
+   "n": 2,
+   "sig": "7e1047899fcb8937",
+   "since": "2026-12-03"
   },
   "automation/bench/real-dark-gradient": {
    "at": "2026-12-02T22:35:34Z",
