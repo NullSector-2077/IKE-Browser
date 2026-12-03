@@ -1,0 +1,85 @@
+name: Translation engine files
+
+# The files of the I.K.E. Translation Engine, made by GitHub from public sources: the runtime without
+# Intel MKL (tools/build-translate-runtime.sh, cp314 and cp315, tested with the real worker in its
+# sandbox) and the OPUS-MT models (tools/translate-models.py), with translate-catalog.json, the
+# catalog of their hashes, for the release of the version in ike/__init__.py. They are kept as this
+# run's artifacts: no workflow publishes a release (tests/test_automation.py). The catalog goes to
+# ike/resources/translate-catalog.json by a commit; the owner's tools/publish.py takes the files of
+# the run whose catalog is that one, checks each against it and publishes them with the version.
+#
+# It runs when one of the recipes changes on the experimental branch, or by hand.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [experimental/translation-engine]
+    paths:
+      - tools/build-translate-runtime.sh
+      - tools/translate-models.py
+      - .github/workflows/translate-engine.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: translate-engine
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The version's release
+        run: echo "TAG=v$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' ike/__init__.py)" >> "$GITHUB_ENV"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: |
+            3.13
+            3.15
+            3.14
+          allow-prereleases: true
+      - name: Build tools
+        run: sudo apt-get install -y --no-install-recommends ninja-build cmake
+      - name: Runtime without MKL (cp314, cp315)
+        run: bash tools/build-translate-runtime.sh "$RUNNER_TEMP/runtime" python3.14 python3.15
+      - name: The runtime runs the real worker in its sandbox
+        run: |
+          python3.13 -m venv "$RUNNER_TEMP/convert"
+          "$RUNNER_TEMP/convert/bin/pip" install -q ctranslate2==4.9.1 sentencepiece numpy pyyaml
+          "$RUNNER_TEMP/convert/bin/pip" install -q --index-url https://download.pytorch.org/whl/cpu torch
+          "$RUNNER_TEMP/convert/bin/pip" install -q transformers
+          PATH="$RUNNER_TEMP/convert/bin:$PATH" "$RUNNER_TEMP/convert/bin/python" tools/translate-models.py \
+            "$RUNNER_TEMP/check" --release "$TAG" --only en-it/tiny@1
+          mkdir -p "$RUNNER_TEMP/en-it"
+          for f in "$RUNNER_TEMP"/check/en-it-tiny-1.*; do cp "$f" "$RUNNER_TEMP/en-it/${f##*/en-it-tiny-1.}"; done
+          python3.14 -m venv "$RUNNER_TEMP/test"
+          "$RUNNER_TEMP/test/bin/pip" install -q pytest
+          for minor in 14 15; do
+            IKE_TEST_CT2_RUNTIME="$RUNNER_TEMP/runtime/ike-translate-runtime-4.9.1-cp3$minor.zip" \
+            IKE_TEST_CT2_MODEL="$RUNNER_TEMP/en-it" IKE_TEST_CT2_PYTHON="$(command -v python3.$minor)" \
+              "$RUNNER_TEMP/test/bin/python" -m pytest -q -rs -p no:cacheprovider -o addopts= \
+              tests/test_local_translate_worker.py::test_published_runtime_without_mkl
+          done
+      - name: Models, and the catalog with every hash
+        run: |
+          PATH="$RUNNER_TEMP/convert/bin:$PATH" "$RUNNER_TEMP/convert/bin/python" tools/translate-models.py \
+            "$RUNNER_TEMP/release" --release "$TAG" --runtime "$RUNNER_TEMP/runtime"
+          (cd "$RUNNER_TEMP/release" && sha256sum -- * > SHA256SUMS && ls | wc -l && du -sh .)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: translate-catalog
+          path: ${{ runner.temp }}/release/translate-catalog.json
+          retention-days: 90
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: translate-engine
+          path: ${{ runner.temp }}/release/
+          retention-days: 90
+          compression-level: 0

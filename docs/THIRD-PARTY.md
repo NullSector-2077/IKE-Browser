@@ -69,6 +69,24 @@ Lists a user adds keep their own terms. Widevine is **not** included: it is
 proprietary software by Google, which I.K.E. downloads from Google's server only
 at the user's request.
 
+## The I.K.E. Translation Engine (category 2, published by I.K.E.)
+
+Not in the package: the browser downloads them only when the user asks for a
+translation that needs them, from the GitHub release of the I.K.E. version
+that first named them (1.1.41: `v1.1.41`), and checks each file against the sha256 that
+`ike/resources/translate-catalog.json` carries in the signed update. As I.K.E.
+publishes these files itself, it passes on their licences: the texts are in
+`licenses/` (installed with the package), and every model on the release
+carries its own `LICENSE` and upstream `README.md`.
+
+| Component | Where | Licence | Licence file | Obligations, and how they are met |
+|---|---|---|---|---|
+| CTranslate2 4.9.1 (SYSTRAN, the OpenNMT authors) | `ike-translate-runtime-4.9.1-cp314.zip` and `-cp315.zip`: compiled from the tag `v4.9.1` (commit 88e735ac42a2a97c7c10daec4e7ce9db49edf562) by `tools/build-translate-runtime.sh`, without Intel MKL | MIT | `LICENSE.ctranslate2` | copyright notice and licence text |
+| oneDNN 3.1.1 (Intel) | linked statically into CTranslate2's library in the same archives, built by the same script from the tag `v3.1.1` | Apache-2.0 | `NOTICE.onednn` | licence text; no NOTICE file upstream |
+| SentencePiece 0.2.3 (Google) | the same archives: the official wheels of PyPI, unchanged, their sha256 pinned in the script | Apache-2.0 | `NOTICE.sentencepiece` | licence text and copyright notice |
+| GCC's OpenMP runtime (libgomp) | the same archives, copied by auditwheel next to CTranslate2 and SentencePiece | GPL-3.0-or-later with the GCC Runtime Library Exception 3.1 | `LICENSE` (the GPL v3 text) | the exception allows shipping it with any program; its source is GCC's |
+| OPUS-MT translation models (Helsinki-NLP, University of Helsinki): 20 "tiny" models (to and from English) and 2 "base" models (German and Spanish to Italian) | the files `<pair>-<size>-1.*` of the same release, converted to CTranslate2 (8-bit weights) by `tools/translate-models.py` from Hugging Face at the revisions pinned there | Apache-2.0 (each model card) | `NOTICE.opus-mt`, and `LICENSE` in every model | licence text, attribution (the catalog's `attribution` field, shown in Settings), the upstream model card unchanged; the change (the conversion) is stated in the catalog and here |
+
 ## From the system (category 4)
 
 The Arch package uses these packages, installed and updated by pacman under

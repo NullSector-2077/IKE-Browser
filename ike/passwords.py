@@ -520,9 +520,14 @@ class PasswordManager(QObject):
 
     def attach(self, page):
         from PyQt6.QtWebChannel import QWebChannel
+
+        from .translatebridge import TranslateBridge
         channel = QWebChannel(page)
         bridge = PageBridge(self, page)
         channel.registerObject("ike", bridge)
+        translation = TranslateBridge(page)
+        channel.registerObject("ikeTranslate", translation)
+        page._ike_translate_bridge = translation
         page.setWebChannel(channel, WORLD)
         page._ike_bridge = bridge
 

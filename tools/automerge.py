@@ -191,7 +191,8 @@ NEVER_FILES = {"PKGBUILD.in", "ike/blocker.py", "ike/scriptlets.py"}
 PERSON_FILES = {"ike/__main__.py", "ike/app.py", "ike/config.py", "ike/osinfo.py", "ike/passwords.py",
                 "ike/userscripts.py", "ike/extensions.py", "ike/webview.py", "ike/shields.py", "ike/doh.py",
                 "ike/updater.py", "ike/sitedata.py", "ike/drm.py", "ike/chromever.py", "ike_boot.py",
-                "ike/debounce.py"}
+                "ike/debounce.py", "ike/translateworker.py", "ike/translatemodels.py", "ike/translatehw.py",
+                "ike/translatebridge.py"}
 # added lines that can change where updates come from, reach the network or the
 # system, or tell a test run from a real one: a person reads them (C1, H4)
 PERSON_LINES = re.compile(
