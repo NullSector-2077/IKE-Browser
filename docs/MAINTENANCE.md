@@ -1041,6 +1041,15 @@ of the standard library I.K.E. uses (`platform.python_version`, `colorsys.hls_to
 standard library (`MODULES`): a module built into the interpreter is found before its finder.
 `-f scenario=python` starts it.
 
+`rust` (2026-12-03, the third family: the AdBlock engine does not compile) simulates adblock-rust 0.14.0:
+an engine constructor renamed, a field of the parse options renamed and the constructor of the
+permission mask (what lets only a trusted list run trusted scriptlets) no longer public. No shim: the
+drill's commit holds the real crate 0.13.6 (downloaded from crates.io, its checksum the one in
+`ike-adblock/Cargo.lock`) changed by the scenario's breaks (`crate-rename`, `crate-edit`), with the
+version 0.14.0, under `tools/automat-drill-crates/` (never changed by an AI), and `ike-adblock/Cargo.toml`
+asks for it through `[patch.crates-io]`; every build of the branch uses it, main never does.
+`-f scenario=rust` starts it.
+
 **The one command** (on the owner's computer, or by Claude):
 
 ```bash

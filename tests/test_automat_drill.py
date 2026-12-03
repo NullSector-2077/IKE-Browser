@@ -719,3 +719,77 @@ def test_the_second_family_a_release_of_python():
                 (b["id"], f)
         # every removal is in the release notes, so the recipes and the AIs can read it
         assert any(b["old"] in n for n in py["notes"]), b["id"]
+
+
+# --- the Rust drill: a simulated release of a crate ------------------------------------------------
+
+def _fake_crate(name="adblock", version="0.13.6"):
+    import hashlib
+    import tarfile
+    files = {
+        "Cargo.toml": '[package]\nname = "%s"\nversion = "%s"\nedition = "2021"\n' % (name, version),
+        "Cargo.toml.orig": "x",
+        "src/engine.rs": "pub fn new_with_filter_set() {}\npub fn new_with_filter_set_no_optimize() {}\n",
+        "src/resources/mod.rs": "    pub const fn from_bits(bits: u8) -> Self {\n        Self(bits)\n    }\n",
+        "src/lists.rs": "pub struct ParseOptions {\n    pub permissions: u8,\n}\n",
+    }
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tar:
+        for path, text in files.items():
+            data = text.encode()
+            info = tarfile.TarInfo("%s-%s/%s" % (name, version, path))
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
+    blob = buf.getvalue()
+    return blob, hashlib.sha256(blob).hexdigest()
+
+
+def _crate_repo(tmp_path, checksum):
+    (tmp_path / "ike-adblock").mkdir()
+    (tmp_path / "ike-adblock" / "Cargo.toml").write_text(
+        '[package]\nname = "ike-adblock"\n\n[dependencies]\nadblock = { version = "=0.13.6", '
+        'default-features = false }\n')
+    (tmp_path / "ike-adblock" / "Cargo.lock").write_text(
+        '[[package]]\nname = "adblock"\nversion = "0.13.6"\nsource = "registry+https://github.com/rust-lang/'
+        'crates.io-index"\nchecksum = "%s"\n' % checksum)
+    return tmp_path
+
+
+def test_the_rust_drill_builds_against_a_changed_copy_of_the_real_crate(tmp_path):
+    blob, checksum = _fake_crate()
+    repo = _crate_repo(tmp_path, checksum)
+    sc = drill.load(ROOT)["scenarios"]["rust"]
+    ran = []
+
+    def run(cmd, **kw):
+        ran.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+    files = drill.crate_release(repo, sc, fetch=lambda n, v: blob, run=run)
+    crate = repo / drill.CRATES_DIR / "adblock"
+    assert files == [drill.CRATES_DIR + "/adblock", "ike-adblock/Cargo.toml", "ike-adblock/Cargo.lock"]
+    engine = (crate / "src" / "engine.rs").read_text()
+    assert "fn from_filter_set()" in engine and "fn from_filter_set_unoptimized()" in engine
+    assert "new_with_filter_set" not in engine
+    res = (crate / "src" / "resources" / "mod.rs").read_text()
+    assert "pub(crate) const fn from_bits" in res and "pub const fn with_bits" in res
+    assert "pub permission_mask: u8" in (crate / "src" / "lists.rs").read_text()
+    assert 'version = "0.14.0"' in (crate / "Cargo.toml").read_text()
+    assert not (crate / "Cargo.toml.orig").exists()
+    manifest = (repo / "ike-adblock" / "Cargo.toml").read_text()
+    assert 'adblock = { version = "=0.14.0"' in manifest
+    assert '[patch.crates-io]\nadblock = { path = "../%s/adblock" }' % drill.CRATES_DIR in manifest
+    assert ran and ran[0][:4] == ["cargo", "update", "-p", "adblock"]
+    # the branch carries no crate break for the shim, and the AIs may not change the copy
+    data = drill.branch_data(drill.load(ROOT), "rust")
+    assert data["scenarios"]["rust"]["breaks"] == []
+    rules = load("automat-rules")
+    assert rules.allowed_path(drill.CRATES_DIR + "/adblock/src/engine.rs")
+
+
+def test_the_rust_drill_refuses_a_crate_that_is_not_the_one_in_the_lock(tmp_path):
+    blob, _checksum = _fake_crate()
+    repo = _crate_repo(tmp_path, "0" * 64)
+    with pytest.raises(RuntimeError, match="checksum"):
+        drill.crate_release(repo, drill.load(ROOT)["scenarios"]["rust"], fetch=lambda n, v: blob,
+                            run=lambda *a, **k: None)
+    assert not (repo / drill.CRATES_DIR).exists()
