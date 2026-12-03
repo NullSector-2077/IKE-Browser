@@ -1607,7 +1607,7 @@ def _manifest():
 
 
 def _translate_update():
-    """tools/translate-update.py: the Translation Engine's runtime and models (1.1.42)."""
+    """tools/translate-update.py: the Translation Engine's runtime and models (1.1.41)."""
     import importlib.util
     spec = importlib.util.spec_from_file_location("translate_update", Path(__file__).resolve().parent /
                                                   "translate-update.py")

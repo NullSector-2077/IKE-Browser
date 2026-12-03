@@ -416,7 +416,7 @@ are agreed with the project owner; do not reopen them without asking.
      signing code touched.
 - **The Translation Engine's updates** (the owner's request of 2026-12-03: "AUTOMAT deve occuparsi autonomamente
   degli aggiornamenti", deterministic first, free AIs only when needed, the owner only signs): done on
-  `experimental/translation-automat`, to main after v1.1.41 is signed. `tools/translate-update.py` gives AUTOMAT
+  in 1.1.41 with the 51 languages (the owner's decision of 2026-12-03). `tools/translate-update.py` gives AUTOMAT
   two candidates of its own, no AI: `translate-runtime` (daily: CTranslate2's tags, the oneDNN version
   CTranslate2's own build script names at that tag, SentencePiece's wheels and hashes on PyPI, Arch's Python
   ABI said when new) and `translate-models` (weekly, Mondays: Hugging Face's metadata; only a change of a

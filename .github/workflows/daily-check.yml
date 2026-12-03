@@ -76,7 +76,7 @@ jobs:
             arch-tested.json
           if-no-files-found: error
           retention-days: 14
-      # 1.1.42: every file the Translation Engine's catalog names is on its published release (a release not
+      # 1.1.41: every file the Translation Engine's catalog names is on its published release (a release not
       # published yet is pending: its files go with the signature, tools/publish.py); GitHub's public API only
       # (GET, no token: this job built others' sources above)
       - name: The Translation Engine's files on their releases

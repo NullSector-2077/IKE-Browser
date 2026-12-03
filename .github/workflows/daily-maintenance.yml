@@ -183,7 +183,7 @@ jobs:
         run: |
           rustup toolchain install stable --profile minimal --no-self-update
           rustup default stable
-      # the Translation Engine (1.1.42): the runtime is built for every Python it ships for, the models are
+      # the Translation Engine (1.1.41): the runtime is built for every Python it ships for, the models are
       # converted with the tools translate-engine.yml uses (Python 3.13: PyTorch's CPU wheels)
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         if: matrix.action == 'make' && startsWith(matrix.id, 'translate-')
