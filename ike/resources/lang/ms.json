@@ -1771,6 +1771,8 @@
 "This processor cannot run the translation engine": "Pemproses ini tidak dapat menjalankan enjin terjemahan",
 "This translation needs the %s → %s model · %s": "Terjemahan ini memerlukan model %s → %s · %s",
 "Tier": "Tahap",
-"Translate into %s": "Terjemah ke bahasa %s"
+"Translate into %s": "Terjemah ke bahasa %s",
+"Translation models": "Model terjemahan",
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kualiti: model lebih besar yang menterjemah dengan lebih baik tetapi lebih perlahan, jika bahasa itu mempunyainya; yang lain menggunakan model pantas."
 }
 }

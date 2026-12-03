@@ -1771,6 +1771,8 @@
 "This processor cannot run the translation engine": "Bu işlemci çeviri motorunu çalıştıramıyor",
 "This translation needs the %s → %s model · %s": "Bu çeviri için %s → %s modeli gerekli · %s",
 "Tier": "Seviye",
-"Translate into %s": "Çevir: %s"
+"Translate into %s": "Çevir: %s",
+"Translation models": "Çeviri modelleri",
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kalite: dilin böyle bir modeli varsa daha iyi ama daha yavaş çeviren daha büyük modeller; diğerleri hızlı modeli kullanır."
 }
 }

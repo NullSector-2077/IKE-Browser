@@ -1062,6 +1062,536 @@
    "source_revision": "huggingface.co/Helsinki-NLP/opus-mt-es-it@fceafc8047ea894bc73639e43638677ce8084ee4"
   },
   {
+   "id": "ar-en/base@1",
+   "source": "ar",
+   "target": "en",
+   "tier": "quality",
+   "files": [
+    {
+     "name": "LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/ar-en-base-1.LICENSE",
+     "sha256": "e9fc874fc09801b9acf3411ba72394098473704d832d713404b6c4861a086318",
+     "size": 11607
+    },
+    {
+     "name": "README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/ar-en-base-1.README.md",
+     "sha256": "35e4a45fc28e591430ec663b3a5dff970311d90f94fcba3d9c983d5fe999a170",
+     "size": 818
+    },
+    {
+     "name": "config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/ar-en-base-1.config.json",
+     "sha256": "3e732fbc16f7155d1354f96e746092f95f290d6b0a0cac56e9e4a1dd7ddb13d2",
+     "size": 222
+    },
+    {
+     "name": "model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/ar-en-base-1.model.bin",
+     "sha256": "68115fa2b5737a40cd53ec76ce88ff8a813fe1ee2baceb26e40ab0a248e178ef",
+     "size": 78440795
+    },
+    {
+     "name": "shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/ar-en-base-1.shared_vocabulary.json",
+     "sha256": "fd300311c28d6d3e347df902da557d2c3de0a0028fc9fe3260084de8477dc7b2",
+     "size": 1828507
+    },
+    {
+     "name": "source.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/ar-en-base-1.source.spm",
+     "sha256": "484f7210e5f4466f7e5b99b660717c6ef2a6f90746196daba507795b69dc02a2",
+     "size": 917407
+    },
+    {
+     "name": "target.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/ar-en-base-1.target.spm",
+     "sha256": "156cae4f035ba812224e79d71626802a07296a3ad2ea5c6bc1f2cb35420dfeb4",
+     "size": 801886
+    }
+   ],
+   "licence": "Apache-2.0",
+   "attribution": "OPUS-MT, Helsinki-NLP (University of Helsinki), https://huggingface.co/Helsinki-NLP/opus-mt-ar-en",
+   "source_revision": "huggingface.co/Helsinki-NLP/opus-mt-ar-en@c5b2a50db78d6be98ae207223f8d4f63bc7a0ff1"
+  },
+  {
+   "id": "de-en/base@1",
+   "source": "de",
+   "target": "en",
+   "tier": "quality",
+   "files": [
+    {
+     "name": "LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/de-en-base-1.LICENSE",
+     "sha256": "e9fc874fc09801b9acf3411ba72394098473704d832d713404b6c4861a086318",
+     "size": 11607
+    },
+    {
+     "name": "README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/de-en-base-1.README.md",
+     "sha256": "ae6f262ce3e16c3ee213703b6e89bdc744e6c8d784a1f286a3de8abc86667e89",
+     "size": 1372
+    },
+    {
+     "name": "config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/de-en-base-1.config.json",
+     "sha256": "3e732fbc16f7155d1354f96e746092f95f290d6b0a0cac56e9e4a1dd7ddb13d2",
+     "size": 222
+    },
+    {
+     "name": "model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/de-en-base-1.model.bin",
+     "sha256": "399ce16d36b721cd166fe973b31c1f1195b92af200665eccd9a7fc62263e02ec",
+     "size": 75979635
+    },
+    {
+     "name": "shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/de-en-base-1.shared_vocabulary.json",
+     "sha256": "fa4c8d666c582ad39892a2ae5d4ded1b0ddde4b49dc784a7fcbd73940f9fa13e",
+     "size": 993828
+    },
+    {
+     "name": "source.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/de-en-base-1.source.spm",
+     "sha256": "bbd1f495eea99c8e21ae086d9146e0fa7b096c3dfdd9ba07ab8b631889df5c9b",
+     "size": 796845
+    },
+    {
+     "name": "target.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/de-en-base-1.target.spm",
+     "sha256": "678f2a1177d8389f67b66299762dcc4fc567e89b07e212ba91b0c56daecf47ce",
+     "size": 768489
+    }
+   ],
+   "licence": "Apache-2.0",
+   "attribution": "OPUS-MT, Helsinki-NLP (University of Helsinki), https://huggingface.co/Helsinki-NLP/opus-mt-de-en",
+   "source_revision": "huggingface.co/Helsinki-NLP/opus-mt-de-en@1a922f3b32a8e809e17a47d4b32142d8105924e5"
+  },
+  {
+   "id": "es-en/base@1",
+   "source": "es",
+   "target": "en",
+   "tier": "quality",
+   "files": [
+    {
+     "name": "LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/es-en-base-1.LICENSE",
+     "sha256": "e9fc874fc09801b9acf3411ba72394098473704d832d713404b6c4861a086318",
+     "size": 11607
+    },
+    {
+     "name": "README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/es-en-base-1.README.md",
+     "sha256": "d67ee971854b4c166da1cc281b58fbdc8596e0412441ef71fb0d422263230e0a",
+     "size": 2427
+    },
+    {
+     "name": "config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/es-en-base-1.config.json",
+     "sha256": "3e732fbc16f7155d1354f96e746092f95f290d6b0a0cac56e9e4a1dd7ddb13d2",
+     "size": 222
+    },
+    {
+     "name": "model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/es-en-base-1.model.bin",
+     "sha256": "44c5adc2c680f27c14c991e5ab7f74f38b41597153f7123bc8f6455f09a3b38b",
+     "size": 79567635
+    },
+    {
+     "name": "shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/es-en-base-1.shared_vocabulary.json",
+     "sha256": "040e48c9d00734f48506e052695837720bd1f6aa01c70636cde83038362baf19",
+     "size": 1276136
+    },
+    {
+     "name": "source.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/es-en-base-1.source.spm",
+     "sha256": "e236ee6d866b635c0142114f8647f39831f9d92534aa2aad75c942f6a78ad0e3",
+     "size": 825924
+    },
+    {
+     "name": "target.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/es-en-base-1.target.spm",
+     "sha256": "4dd547c24816a335e7b0b2e63376a8f1b3cbfc671eda5ab808dd44fdadaa8791",
+     "size": 801636
+    }
+   ],
+   "licence": "Apache-2.0",
+   "attribution": "OPUS-MT, Helsinki-NLP (University of Helsinki), https://huggingface.co/Helsinki-NLP/opus-mt-es-en",
+   "source_revision": "huggingface.co/Helsinki-NLP/opus-mt-es-en@c96e2c5399ebfae4fc43d9669556b9afa74bb69d"
+  },
+  {
+   "id": "it-en/base@1",
+   "source": "it",
+   "target": "en",
+   "tier": "quality",
+   "files": [
+    {
+     "name": "LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/it-en-base-1.LICENSE",
+     "sha256": "e9fc874fc09801b9acf3411ba72394098473704d832d713404b6c4861a086318",
+     "size": 11607
+    },
+    {
+     "name": "README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/it-en-base-1.README.md",
+     "sha256": "45a950bcb79576832baf346543ac3fe054d4fb2a03f713dc255b27811f4c0cbd",
+     "size": 901
+    },
+    {
+     "name": "config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/it-en-base-1.config.json",
+     "sha256": "3e732fbc16f7155d1354f96e746092f95f290d6b0a0cac56e9e4a1dd7ddb13d2",
+     "size": 222
+    },
+    {
+     "name": "model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/it-en-base-1.model.bin",
+     "sha256": "a9e2a6f326679be7f1ed1cebfa070bbc2e78cca6930c12480d82f2e6ca0a7fb2",
+     "size": 87564195
+    },
+    {
+     "name": "shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/it-en-base-1.shared_vocabulary.json",
+     "sha256": "493ed8b6729325acf56272e0fd96fc2e5db6a098e85b5240e08b6288c5d1d1d4",
+     "size": 1979039
+    },
+    {
+     "name": "source.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/it-en-base-1.source.spm",
+     "sha256": "1bd307e2756991d470e4b40172147f7889b46a323b1a9a2150e66274825b1f21",
+     "size": 813709
+    },
+    {
+     "name": "target.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/it-en-base-1.target.spm",
+     "sha256": "5d0ea845f1daa59c379e797de366607b75594935f7c6d476c933e527bf25e0a8",
+     "size": 789549
+    }
+   ],
+   "licence": "Apache-2.0",
+   "attribution": "OPUS-MT, Helsinki-NLP (University of Helsinki), https://huggingface.co/Helsinki-NLP/opus-mt-it-en",
+   "source_revision": "huggingface.co/Helsinki-NLP/opus-mt-it-en@42556a0848fc726f4d27399f20b19ff6f01afe11"
+  },
+  {
+   "id": "nl-en/base@1",
+   "source": "nl",
+   "target": "en",
+   "tier": "quality",
+   "files": [
+    {
+     "name": "LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/nl-en-base-1.LICENSE",
+     "sha256": "e9fc874fc09801b9acf3411ba72394098473704d832d713404b6c4861a086318",
+     "size": 11607
+    },
+    {
+     "name": "README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/nl-en-base-1.README.md",
+     "sha256": "836d28b9ae7f2d46a204e0cb728882287befeb997390059464ab3eaee313b6c8",
+     "size": 818
+    },
+    {
+     "name": "config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/nl-en-base-1.config.json",
+     "sha256": "3e732fbc16f7155d1354f96e746092f95f290d6b0a0cac56e9e4a1dd7ddb13d2",
+     "size": 222
+    },
+    {
+     "name": "model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/nl-en-base-1.model.bin",
+     "sha256": "999d3c51fa30cb198ec609521b907984fc7df3c6c024404ab0a70dccffdf0cd0",
+     "size": 80621675
+    },
+    {
+     "name": "shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/nl-en-base-1.shared_vocabulary.json",
+     "sha256": "78c1ea4f71b7d582051c7250032d2d959e60c5d42078f5d540951153ad836774",
+     "size": 1336177
+    },
+    {
+     "name": "source.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/nl-en-base-1.source.spm",
+     "sha256": "f538d23d4b30641cd97c608d2a83890d503aa1286a5560f19ef949404a786e94",
+     "size": 813866
+    },
+    {
+     "name": "target.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/nl-en-base-1.target.spm",
+     "sha256": "d05781fde84b8793191528a7a176e1b17f96265388f602379ee6ae3139f59141",
+     "size": 789525
+    }
+   ],
+   "licence": "Apache-2.0",
+   "attribution": "OPUS-MT, Helsinki-NLP (University of Helsinki), https://huggingface.co/Helsinki-NLP/opus-mt-nl-en",
+   "source_revision": "huggingface.co/Helsinki-NLP/opus-mt-nl-en@48af999f2c59b10c05ca6e008dcedc07677a9b15"
+  },
+  {
+   "id": "ru-en/base@1",
+   "source": "ru",
+   "target": "en",
+   "tier": "quality",
+   "files": [
+    {
+     "name": "LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/ru-en-base-1.LICENSE",
+     "sha256": "e9fc874fc09801b9acf3411ba72394098473704d832d713404b6c4861a086318",
+     "size": 11607
+    },
+    {
+     "name": "README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/ru-en-base-1.README.md",
+     "sha256": "58decd5dfb14dfd59bd63a80286869798f94b7d432d249dd289de467ba9a1417",
+     "size": 3159
+    },
+    {
+     "name": "config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/ru-en-base-1.config.json",
+     "sha256": "3e732fbc16f7155d1354f96e746092f95f290d6b0a0cac56e9e4a1dd7ddb13d2",
+     "size": 222
+    },
+    {
+     "name": "model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/ru-en-base-1.model.bin",
+     "sha256": "0efde44155f1d73b07d81bae640d9cca79657c6ade8e338d0862e34c30ffeee9",
+     "size": 78276475
+    },
+    {
+     "name": "shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/ru-en-base-1.shared_vocabulary.json",
+     "sha256": "bf1812383ed402163a2ed1b553e175e7db96a54ed68b6c15566018fdf945ed99",
+     "size": 2300269
+    },
+    {
+     "name": "source.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/ru-en-base-1.source.spm",
+     "sha256": "745998e51ba5b058e38b7ac7765c25c43ed5c1c39cc92b27163b9b2e323c9d7c",
+     "size": 1080169
+    },
+    {
+     "name": "target.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/ru-en-base-1.target.spm",
+     "sha256": "16bebef1389a0b8ab452772c4e35b9e605e5713f8ac7baa71ca701394eaa086d",
+     "size": 802781
+    }
+   ],
+   "licence": "Apache-2.0",
+   "attribution": "OPUS-MT, Helsinki-NLP (University of Helsinki), https://huggingface.co/Helsinki-NLP/opus-mt-ru-en",
+   "source_revision": "huggingface.co/Helsinki-NLP/opus-mt-ru-en@fbd6dc73284f95536648512cc21d57f19191961a"
+  },
+  {
+   "id": "zh-en/base@1",
+   "source": "zh",
+   "target": "en",
+   "tier": "quality",
+   "files": [
+    {
+     "name": "LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/zh-en-base-1.LICENSE",
+     "sha256": "e9fc874fc09801b9acf3411ba72394098473704d832d713404b6c4861a086318",
+     "size": 11607
+    },
+    {
+     "name": "README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/zh-en-base-1.README.md",
+     "sha256": "7f4b7f90672cd55b85b213bbe21f4b2d0c92327e885734b7e86b019feb145a6b",
+     "size": 3174
+    },
+    {
+     "name": "config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/zh-en-base-1.config.json",
+     "sha256": "3e732fbc16f7155d1354f96e746092f95f290d6b0a0cac56e9e4a1dd7ddb13d2",
+     "size": 222
+    },
+    {
+     "name": "model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/zh-en-base-1.model.bin",
+     "sha256": "e4955858cae9542bef37424a9b79720e3db2f32501fe62264c0cd3eac6319777",
+     "size": 79567635
+    },
+    {
+     "name": "shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/zh-en-base-1.shared_vocabulary.json",
+     "sha256": "acbf13516c56af2bb78ebdb770c2e4648fd8232ddd17af75298119cbfa7ee33d",
+     "size": 1303998
+    },
+    {
+     "name": "source.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/zh-en-base-1.source.spm",
+     "sha256": "e27a3a1b539f4959ec72ea60e453f49156289f95d4e6000b29332efc45616203",
+     "size": 804677
+    },
+    {
+     "name": "target.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/zh-en-base-1.target.spm",
+     "sha256": "6a881f4717cd7265f53fea54fd3dc689c767c05338fac7a4590f3088cb2d7855",
+     "size": 806530
+    }
+   ],
+   "licence": "Apache-2.0",
+   "attribution": "OPUS-MT, Helsinki-NLP (University of Helsinki), https://huggingface.co/Helsinki-NLP/opus-mt-zh-en",
+   "source_revision": "huggingface.co/Helsinki-NLP/opus-mt-zh-en@cf109095479db38d6df799875e34039d4938aaa6"
+  },
+  {
+   "id": "en-de/base@1",
+   "source": "en",
+   "target": "de",
+   "tier": "quality",
+   "files": [
+    {
+     "name": "LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/en-de-base-1.LICENSE",
+     "sha256": "e9fc874fc09801b9acf3411ba72394098473704d832d713404b6c4861a086318",
+     "size": 11607
+    },
+    {
+     "name": "README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/en-de-base-1.README.md",
+     "sha256": "7625de996b7c4c51c217095941cf2e27d2b5cc5b4cd695c382882679f2f53710",
+     "size": 3312
+    },
+    {
+     "name": "config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/en-de-base-1.config.json",
+     "sha256": "3e732fbc16f7155d1354f96e746092f95f290d6b0a0cac56e9e4a1dd7ddb13d2",
+     "size": 222
+    },
+    {
+     "name": "model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/en-de-base-1.model.bin",
+     "sha256": "3cad348e65aa400a0fce83b2b89a876030092e108ebc5a824ac1def6c76957b2",
+     "size": 75979635
+    },
+    {
+     "name": "shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/en-de-base-1.shared_vocabulary.json",
+     "sha256": "fa4c8d666c582ad39892a2ae5d4ded1b0ddde4b49dc784a7fcbd73940f9fa13e",
+     "size": 993828
+    },
+    {
+     "name": "source.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/en-de-base-1.source.spm",
+     "sha256": "678f2a1177d8389f67b66299762dcc4fc567e89b07e212ba91b0c56daecf47ce",
+     "size": 768489
+    },
+    {
+     "name": "target.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/en-de-base-1.target.spm",
+     "sha256": "bbd1f495eea99c8e21ae086d9146e0fa7b096c3dfdd9ba07ab8b631889df5c9b",
+     "size": 796845
+    }
+   ],
+   "licence": "Apache-2.0",
+   "attribution": "OPUS-MT, Helsinki-NLP (University of Helsinki), https://huggingface.co/Helsinki-NLP/opus-mt-en-de",
+   "source_revision": "huggingface.co/Helsinki-NLP/opus-mt-en-de@6183067f769a302e3861815543b9f312c71b0ca4"
+  },
+  {
+   "id": "en-nl/base@1",
+   "source": "en",
+   "target": "nl",
+   "tier": "quality",
+   "files": [
+    {
+     "name": "LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/en-nl-base-1.LICENSE",
+     "sha256": "e9fc874fc09801b9acf3411ba72394098473704d832d713404b6c4861a086318",
+     "size": 11607
+    },
+    {
+     "name": "README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/en-nl-base-1.README.md",
+     "sha256": "0a0fbb867d334fca38994124f7416196e0323d7749edd307a512bb41b9b9e486",
+     "size": 818
+    },
+    {
+     "name": "config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/en-nl-base-1.config.json",
+     "sha256": "3e732fbc16f7155d1354f96e746092f95f290d6b0a0cac56e9e4a1dd7ddb13d2",
+     "size": 222
+    },
+    {
+     "name": "model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/en-nl-base-1.model.bin",
+     "sha256": "6399213f6bf2144d766438c6703e03126eaec562e91ed5d3be31e26180bd830c",
+     "size": 80621675
+    },
+    {
+     "name": "shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/en-nl-base-1.shared_vocabulary.json",
+     "sha256": "78c1ea4f71b7d582051c7250032d2d959e60c5d42078f5d540951153ad836774",
+     "size": 1336177
+    },
+    {
+     "name": "source.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/en-nl-base-1.source.spm",
+     "sha256": "d05781fde84b8793191528a7a176e1b17f96265388f602379ee6ae3139f59141",
+     "size": 789525
+    },
+    {
+     "name": "target.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/en-nl-base-1.target.spm",
+     "sha256": "f538d23d4b30641cd97c608d2a83890d503aa1286a5560f19ef949404a786e94",
+     "size": 813866
+    }
+   ],
+   "licence": "Apache-2.0",
+   "attribution": "OPUS-MT, Helsinki-NLP (University of Helsinki), https://huggingface.co/Helsinki-NLP/opus-mt-en-nl",
+   "source_revision": "huggingface.co/Helsinki-NLP/opus-mt-en-nl@8aad73b34ff36c090e7fc8a2eb7e2e7cca235d31"
+  },
+  {
+   "id": "en-ru/base@1",
+   "source": "en",
+   "target": "ru",
+   "tier": "quality",
+   "files": [
+    {
+     "name": "LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/en-ru-base-1.LICENSE",
+     "sha256": "e9fc874fc09801b9acf3411ba72394098473704d832d713404b6c4861a086318",
+     "size": 11607
+    },
+    {
+     "name": "README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/en-ru-base-1.README.md",
+     "sha256": "020bfd697b7d0da0338611cf445eb44ae45dda27ff49f2bf64e21ee46882b48b",
+     "size": 1123
+    },
+    {
+     "name": "config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/en-ru-base-1.config.json",
+     "sha256": "3e732fbc16f7155d1354f96e746092f95f290d6b0a0cac56e9e4a1dd7ddb13d2",
+     "size": 222
+    },
+    {
+     "name": "model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/en-ru-base-1.model.bin",
+     "sha256": "f5ae1da30bcb61e877c549be8fb5a434193893eb97509ccd0b954465f9a8f80c",
+     "size": 78276475
+    },
+    {
+     "name": "shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/en-ru-base-1.shared_vocabulary.json",
+     "sha256": "bf1812383ed402163a2ed1b553e175e7db96a54ed68b6c15566018fdf945ed99",
+     "size": 2300269
+    },
+    {
+     "name": "source.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/en-ru-base-1.source.spm",
+     "sha256": "16bebef1389a0b8ab452772c4e35b9e605e5713f8ac7baa71ca701394eaa086d",
+     "size": 802781
+    },
+    {
+     "name": "target.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/en-ru-base-1.target.spm",
+     "sha256": "745998e51ba5b058e38b7ac7765c25c43ed5c1c39cc92b27163b9b2e323c9d7c",
+     "size": 1080169
+    }
+   ],
+   "licence": "Apache-2.0",
+   "attribution": "OPUS-MT, Helsinki-NLP (University of Helsinki), https://huggingface.co/Helsinki-NLP/opus-mt-en-ru",
+   "source_revision": "huggingface.co/Helsinki-NLP/opus-mt-en-ru@bb09c99d180016eac6819df3dae68edb1690fdee"
+  },
+  {
    "id": "af-en/base@1",
    "source": "af",
    "target": "en",
@@ -5421,6 +5951,377 @@
    "attribution": "OPUS-MT, Helsinki-NLP (University of Helsinki), https://huggingface.co/Helsinki-NLP/opus-mt-en-ROMANCE",
    "source_revision": "huggingface.co/Helsinki-NLP/opus-mt-en-ROMANCE@f8f3a28e8b6272d0ccc0290b832f699e154ae431",
    "target_token": ">>pt_br<<"
+  },
+  {
+   "id": "en-it/base@1",
+   "source": "en",
+   "target": "it",
+   "tier": "quality",
+   "files": [
+    {
+     "name": "LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-it-base-1.LICENSE",
+     "sha256": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411",
+     "size": 18657
+    },
+    {
+     "name": "README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-it-base-1.README.md",
+     "sha256": "41b613845635a5abc7408b9ad792643d19107eca95d5491ea794e35a730768c5",
+     "size": 6266
+    },
+    {
+     "name": "config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-it-base-1.config.json",
+     "sha256": "3e732fbc16f7155d1354f96e746092f95f290d6b0a0cac56e9e4a1dd7ddb13d2",
+     "size": 222
+    },
+    {
+     "name": "model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-it-base-1.model.bin",
+     "sha256": "56f3c2c9119c64018b05a07e221e6064fd15cf761d9d0418a29e72d0d41f0f43",
+     "size": 235260753
+    },
+    {
+     "name": "shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-it-base-1.shared_vocabulary.json",
+     "sha256": "f5c68b6df775feff1a2c6035b513810163b4d7009374bd22e952d9aadf992226",
+     "size": 969793
+    },
+    {
+     "name": "source.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-it-base-1.source.spm",
+     "sha256": "50e828d41b3ea6c89ef4c3312cb74ba3d942f4d313ec19c5115aa535cb5ba286",
+     "size": 802852
+    },
+    {
+     "name": "target.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-it-base-1.target.spm",
+     "sha256": "cf5ee094f498d8391ff2bbd52c4488c3d53f72175ff9b3e8094bfd45ffc77c59",
+     "size": 820134
+    }
+   ],
+   "licence": "CC-BY-4.0",
+   "attribution": "OPUS-MT, Helsinki-NLP (University of Helsinki), https://huggingface.co/Helsinki-NLP/opus-mt-tc-big-en-it",
+   "source_revision": "huggingface.co/Helsinki-NLP/opus-mt-tc-big-en-it@592d2cfb0797867f1dd223e49141de051faa65c7"
+  },
+  {
+   "id": "en-fr/base@1",
+   "source": "en",
+   "target": "fr",
+   "tier": "quality",
+   "files": [
+    {
+     "name": "LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-fr-base-1.LICENSE",
+     "sha256": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411",
+     "size": 18657
+    },
+    {
+     "name": "README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-fr-base-1.README.md",
+     "sha256": "6c0d6e0cc97d03683a0cd177554c7173a0b173b4857973d4e4dedf01c2c108cc",
+     "size": 10312
+    },
+    {
+     "name": "config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-fr-base-1.config.json",
+     "sha256": "3e732fbc16f7155d1354f96e746092f95f290d6b0a0cac56e9e4a1dd7ddb13d2",
+     "size": 222
+    },
+    {
+     "name": "model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-fr-base-1.model.bin",
+     "sha256": "68473b88d245ecb48ef2e76bfcfb9935a4b677d4924e78a845a7bf5013fd6d45",
+     "size": 233813603
+    },
+    {
+     "name": "shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-fr-base-1.shared_vocabulary.json",
+     "sha256": "f3c2304ee3eaec82e2da0de98e602bca4a0f4e108c3b204983ba14ac7bae7603",
+     "size": 971990
+    },
+    {
+     "name": "source.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-fr-base-1.source.spm",
+     "sha256": "18bb5a422a53a0bd699b005c8086cbd58a85c4be427fd57ca687c958588edcc9",
+     "size": 802408
+    },
+    {
+     "name": "target.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-fr-base-1.target.spm",
+     "sha256": "6437b5600d2ae14888939e589773b09bc667c77e81326e20e3f57698a4078593",
+     "size": 819955
+    }
+   ],
+   "licence": "CC-BY-4.0",
+   "attribution": "OPUS-MT, Helsinki-NLP (University of Helsinki), https://huggingface.co/Helsinki-NLP/opus-mt-tc-big-en-fr",
+   "source_revision": "huggingface.co/Helsinki-NLP/opus-mt-tc-big-en-fr@6e062862ced6f5622a589ab2aadc2a1d4978db78"
+  },
+  {
+   "id": "en-es/base@1",
+   "source": "en",
+   "target": "es",
+   "tier": "quality",
+   "files": [
+    {
+     "name": "LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-es-base-1.LICENSE",
+     "sha256": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411",
+     "size": 18657
+    },
+    {
+     "name": "README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-es-base-1.README.md",
+     "sha256": "c42997ca3767c6750c346d1da84758a9755422c7f5c5294f12a8f4d92f8a94bc",
+     "size": 8077
+    },
+    {
+     "name": "config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-es-base-1.config.json",
+     "sha256": "3e732fbc16f7155d1354f96e746092f95f290d6b0a0cac56e9e4a1dd7ddb13d2",
+     "size": 222
+    },
+    {
+     "name": "model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-es-base-1.model.bin",
+     "sha256": "9332e2dd98f10fba1c3cf762d366c76f5f514122e630b074f2e7b9b1cc2072ea",
+     "size": 235883903
+    },
+    {
+     "name": "shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-es-base-1.shared_vocabulary.json",
+     "sha256": "4bb5db1d9067fd2d8fe0b1ed843bc338ebcc0d1840ac58acaad25e90495a98c7",
+     "size": 1003932
+    },
+    {
+     "name": "source.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-es-base-1.source.spm",
+     "sha256": "b1763341d3a71262ed5aacc3f8287d3c3c2f2ae82295e11d03aea80879c98009",
+     "size": 804235
+    },
+    {
+     "name": "target.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-es-base-1.target.spm",
+     "sha256": "c70086dcac73d9c759cca0b5f195a073033906dcd29433d6c5fe74e66b2cc8da",
+     "size": 824118
+    }
+   ],
+   "licence": "CC-BY-4.0",
+   "attribution": "OPUS-MT, Helsinki-NLP (University of Helsinki), https://huggingface.co/Helsinki-NLP/opus-mt-tc-big-en-es",
+   "source_revision": "huggingface.co/Helsinki-NLP/opus-mt-tc-big-en-es@8f4d4924189681076e9c642b2fd85278d793fd4d"
+  },
+  {
+   "id": "en-el/base@1",
+   "source": "en",
+   "target": "el",
+   "tier": "quality",
+   "files": [
+    {
+     "name": "LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-el-base-1.LICENSE",
+     "sha256": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411",
+     "size": 18657
+    },
+    {
+     "name": "README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-el-base-1.README.md",
+     "sha256": "6d03ec10aeab6874ae4b9d8870a7e7453bd324d8ed1908887be67cb0cb3f3b9a",
+     "size": 5998
+    },
+    {
+     "name": "config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-el-base-1.config.json",
+     "sha256": "3e732fbc16f7155d1354f96e746092f95f290d6b0a0cac56e9e4a1dd7ddb13d2",
+     "size": 222
+    },
+    {
+     "name": "model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-el-base-1.model.bin",
+     "sha256": "8442e28f50671b7d2d9ac6a7070f64472a69fc24cf059d8c486e2a0d2c565147",
+     "size": 239799963
+    },
+    {
+     "name": "shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-el-base-1.shared_vocabulary.json",
+     "sha256": "de77938983aa10bc06e52ed06ab217e25e4545b61b04341034c0d3f0b6efcea7",
+     "size": 1977376
+    },
+    {
+     "name": "source.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-el-base-1.source.spm",
+     "sha256": "88b64b8dedc045a78ff259f0910ec8970b042f2210ed2575e9a37ea440fb8307",
+     "size": 798543
+    },
+    {
+     "name": "target.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-el-base-1.target.spm",
+     "sha256": "6274798c1831a98a55cf0c5b6809f8444f4d0bc3ca35f571895280e27bc1ab9b",
+     "size": 1003064
+    }
+   ],
+   "licence": "CC-BY-4.0",
+   "attribution": "OPUS-MT, Helsinki-NLP (University of Helsinki), https://huggingface.co/Helsinki-NLP/opus-mt-tc-big-en-el",
+   "source_revision": "huggingface.co/Helsinki-NLP/opus-mt-tc-big-en-el@bb9aa4d8929451dd2396f399f7aa184c788d565b"
+  },
+  {
+   "id": "en-tr/base@1",
+   "source": "en",
+   "target": "tr",
+   "tier": "quality",
+   "files": [
+    {
+     "name": "LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-tr-base-1.LICENSE",
+     "sha256": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411",
+     "size": 18657
+    },
+    {
+     "name": "README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-tr-base-1.README.md",
+     "sha256": "c79a92d2daf4cc9751e46ea4f47b42a4cd7fde60c8408738a1628a24f28efd23",
+     "size": 7151
+    },
+    {
+     "name": "config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-tr-base-1.config.json",
+     "sha256": "3e732fbc16f7155d1354f96e746092f95f290d6b0a0cac56e9e4a1dd7ddb13d2",
+     "size": 222
+    },
+    {
+     "name": "model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-tr-base-1.model.bin",
+     "sha256": "a5a148aae553f2573fd1f9ba735a03385f050437f98e51f8b5c4e4f9c4de3719",
+     "size": 237977893
+    },
+    {
+     "name": "shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-tr-base-1.shared_vocabulary.json",
+     "sha256": "19bb107d0d72fde62e5c28378da7eb1bb379a2203b9957890618d3df18ba2bb3",
+     "size": 1112966
+    },
+    {
+     "name": "source.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-tr-base-1.source.spm",
+     "sha256": "180d3f94ddfee5585d78b702290ded0f4f9bd40f299349c8383b32a579fefad4",
+     "size": 796953
+    },
+    {
+     "name": "target.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-en-tr-base-1.target.spm",
+     "sha256": "cd0c475692178b6c626aadaef01bd8f98d8053946938e4e67005fc1e4811d797",
+     "size": 833391
+    }
+   ],
+   "licence": "CC-BY-4.0",
+   "attribution": "OPUS-MT, Helsinki-NLP (University of Helsinki), https://huggingface.co/Helsinki-NLP/opus-mt-tc-big-en-tr",
+   "source_revision": "huggingface.co/Helsinki-NLP/opus-mt-tc-big-en-tr@e539fc16a8a1a0ea5950eb339b595bfcce990e90"
+  },
+  {
+   "id": "fr-en/base@1",
+   "source": "fr",
+   "target": "en",
+   "tier": "quality",
+   "files": [
+    {
+     "name": "LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-fr-en-base-1.LICENSE",
+     "sha256": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411",
+     "size": 18657
+    },
+    {
+     "name": "README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-fr-en-base-1.README.md",
+     "sha256": "0e74b1b29aff617090d9a1e82b7aaa419da05042a9e57007a0423ea4c4381a8c",
+     "size": 10205
+    },
+    {
+     "name": "config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-fr-en-base-1.config.json",
+     "sha256": "3e732fbc16f7155d1354f96e746092f95f290d6b0a0cac56e9e4a1dd7ddb13d2",
+     "size": 222
+    },
+    {
+     "name": "model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-fr-en-base-1.model.bin",
+     "sha256": "cca66d988a9305a7d3b61777dee9b8254cc5cbd8ae0ba12706788e0570dcd691",
+     "size": 233813603
+    },
+    {
+     "name": "shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-fr-en-base-1.shared_vocabulary.json",
+     "sha256": "f3c2304ee3eaec82e2da0de98e602bca4a0f4e108c3b204983ba14ac7bae7603",
+     "size": 971990
+    },
+    {
+     "name": "source.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-fr-en-base-1.source.spm",
+     "sha256": "622a0fef37ea7c6d7cd4a6530c2279d4688987c5417bba26fba9ae416f8b7758",
+     "size": 819955
+    },
+    {
+     "name": "target.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-fr-en-base-1.target.spm",
+     "sha256": "69e8272c2d215294ae2e19c6fcef39fc26b386fcf64cd07f376b965740c80592",
+     "size": 802408
+    }
+   ],
+   "licence": "CC-BY-4.0",
+   "attribution": "OPUS-MT, Helsinki-NLP (University of Helsinki), https://huggingface.co/Helsinki-NLP/opus-mt-tc-big-fr-en",
+   "source_revision": "huggingface.co/Helsinki-NLP/opus-mt-tc-big-fr-en@5fa3b3c9fa3bcd65fbf31206c3ec7419c9d9cd7d"
+  },
+  {
+   "id": "tr-en/base@1",
+   "source": "tr",
+   "target": "en",
+   "tier": "quality",
+   "files": [
+    {
+     "name": "LICENSE",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-tr-en-base-1.LICENSE",
+     "sha256": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411",
+     "size": 18657
+    },
+    {
+     "name": "README.md",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-tr-en-base-1.README.md",
+     "sha256": "9055d3b933b97a28e46d9574262ab8a49d6ed34fef2cafa6bd4fcffc2720b80d",
+     "size": 7166
+    },
+    {
+     "name": "config.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-tr-en-base-1.config.json",
+     "sha256": "3e732fbc16f7155d1354f96e746092f95f290d6b0a0cac56e9e4a1dd7ddb13d2",
+     "size": 222
+    },
+    {
+     "name": "model.bin",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-tr-en-base-1.model.bin",
+     "sha256": "61df8aed31762eaefa0e3a9807a8caa91894d305a2eb5a56156699d1d1ebfbac",
+     "size": 237977893
+    },
+    {
+     "name": "shared_vocabulary.json",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-tr-en-base-1.shared_vocabulary.json",
+     "sha256": "19bb107d0d72fde62e5c28378da7eb1bb379a2203b9957890618d3df18ba2bb3",
+     "size": 1112966
+    },
+    {
+     "name": "source.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-tr-en-base-1.source.spm",
+     "sha256": "a6946a00a5cbd04044bb1c25b48ea798561a2fd12d872e5d1452bdc3dc076e77",
+     "size": 833378
+    },
+    {
+     "name": "target.spm",
+     "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.42/tc-big-tr-en-base-1.target.spm",
+     "sha256": "cfd9506b675c3f26850ae08995f5a7c8baf56db49d9784a80f418fb8a9210d48",
+     "size": 796940
+    }
+   ],
+   "licence": "CC-BY-4.0",
+   "attribution": "OPUS-MT, Helsinki-NLP (University of Helsinki), https://huggingface.co/Helsinki-NLP/opus-mt-tc-big-tr-en",
+   "source_revision": "huggingface.co/Helsinki-NLP/opus-mt-tc-big-tr-en@2261c8fc7b1af59caee87f8ff0ecf3fbccfe8391"
   },
   {
    "id": "en-ko/base@1",

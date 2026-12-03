@@ -1771,6 +1771,8 @@
 "This processor cannot run the translation engine": "Selle protsessoriga ei saa tõlkemootorit käivitada",
 "This translation needs the %s → %s model · %s": "See tõlge vajab mudelit %s → %s · %s",
 "Tier": "Tase",
-"Translate into %s": "Tõlgi keelde %s"
+"Translate into %s": "Tõlgi keelde %s",
+"Translation models": "Tõlkemudelid",
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kvaliteet: suuremad mudelid, mis tõlgivad paremini, kuid aeglasemalt, kui keelel selline on; teised kasutavad kiiret mudelit."
 }
 }

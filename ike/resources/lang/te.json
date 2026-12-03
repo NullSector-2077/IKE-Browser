@@ -1771,6 +1771,8 @@
 "This processor cannot run the translation engine": "ఈ ప్రాసెసర్ అనువాద ఇంజిన్‌ను నడపలేదు",
 "This translation needs the %s → %s model · %s": "ఈ అనువాదానికి %s → %s నమూనా అవసరం · %s",
 "Tier": "స్థాయి",
-"Translate into %s": "%s భాషలోకి అనువదించు"
+"Translate into %s": "%s భాషలోకి అనువదించు",
+"Translation models": "అనువాద నమూనాలు",
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "నాణ్యత: మెరుగ్గా కానీ నెమ్మదిగా అనువదించే పెద్ద నమూనాలు, ఒక భాషకు అలాంటిది ఉన్న చోట; మిగిలినవి వేగవంతమైన నమూనాను ఉపయోగిస్తాయి."
 }
 }

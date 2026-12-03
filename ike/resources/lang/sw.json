@@ -1771,6 +1771,8 @@
 "This processor cannot run the translation engine": "Kichakataji hiki hakiwezi kuendesha injini ya tafsiri",
 "This translation needs the %s → %s model · %s": "Tafsiri hii inahitaji muundo wa %s → %s · %s",
 "Tier": "Kiwango",
-"Translate into %s": "Tafsiri kwa %s"
+"Translate into %s": "Tafsiri kwa %s",
+"Translation models": "Miundo ya kutafsiri",
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Ubora: miundo mikubwa zaidi inayotafsiri vizuri zaidi lakini polepole, pale lugha ina muundo huo; nyingine hutumia muundo wa haraka."
 }
 }

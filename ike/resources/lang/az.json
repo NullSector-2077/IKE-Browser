@@ -1771,6 +1771,8 @@
 "This processor cannot run the translation engine": "Bu prosessor tərcümə mühərrikini işlədə bilmir",
 "This translation needs the %s → %s model · %s": "Bu tərcümə üçün %s → %s modeli lazımdır · %s",
 "Tier": "Səviyyə",
-"Translate into %s": "%s dilinə tərcümə et"
+"Translate into %s": "%s dilinə tərcümə et",
+"Translation models": "Tərcümə modelləri",
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Keyfiyyət: dilin belə modeli varsa, daha yaxşı, lakin daha yavaş tərcümə edən böyük modellər; digər dillər sürətli modeldən istifadə edir."
 }
 }

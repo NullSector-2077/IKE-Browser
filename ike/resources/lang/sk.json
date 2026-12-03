@@ -1771,6 +1771,8 @@
 "This processor cannot run the translation engine": "Tento procesor nedokáže spustiť prekladové jadro",
 "This translation needs the %s → %s model · %s": "Na tento preklad je potrebný model %s → %s · %s",
 "Tier": "Úroveň",
-"Translate into %s": "Preložiť do jazyka %s"
+"Translate into %s": "Preložiť do jazyka %s",
+"Translation models": "Prekladové modely",
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kvalita: väčšie modely, ktoré prekladajú lepšie, ale pomalšie, ak pre jazyk existujú; ostatné jazyky používajú rýchly model."
 }
 }
