@@ -873,6 +873,53 @@
     "provider": "Antigravity",
     "sig": "8108270a2667a329",
     "summary": "Il test test_workers_keep_the_protection_where_the_policy_is_allowed in tests/test_trusted_types_workers.py fallisce su tutti i livelli (balanced, strict, maximum): r['own'] risulta vuoto invece di contenere 'trusted-types:made-here' e la violazione 'require-trusted-types-for'. L"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - ike/resources/fingerprint.js: the change adds a host name (e.istrusted)",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "8108270a2667a329",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 0 times in ike/resources/fingerprint.js (must be exactly once, copied without the line numbers); it began with 'const own = [];'",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "8108270a2667a329",
+    "summary": "Il test test_workers_keep_the_protection_where_the_policy_is_allowed fallisce su tutti i livelli: r['own'] \u00e8 vuoto invece di contenere 'trusted-types:made-here'. La violazione generata dalla pagina non arriva al worker. Non ho abbastanza contesto sul codice di ike/resources/finge"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: Unterminated string starting at: line 7 column 15 (char 504)",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "8108270a2667a329",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "tests-new: FAILED tests/test_trusted_types_workers.py: :test_workers_keep_the_protection_where_the_policy_is_allowed[maximum] - AssertionError: ('maximum', {'worker': 'pic:2d87e9e4', 'page': 'pic:2d87e9e4', 'violations': [], 'own': []}); FAILED tests/test_trusted_types_workers.py: :test_workers_keep_t",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "outcome": "tests-failed",
+    "ph": "c0ecd4ca0a934396",
+    "provider": "OpenRouter",
+    "sig": "8108270a2667a329",
+    "summary": "Il test test_workers_keep_the_protection_where_the_policy_is_allowed fallisce perch\u00e9 r['own'] \u00e8 vuoto: il worker non riceve 'trusted-types:made-here' nelle propriet\u00e0 proprie. Il problema \u00e8 nella fingerprint.js che non registra correttamente l'evento di violazione della trusted-ty"
    }
   ],
   "automation/bench/real-trusted-types-workers@991b941f71a9545f": [
@@ -2561,9 +2608,9 @@
    "since": "2026-12-02"
   },
   "automation/bench/real-trusted-types-filter": {
-   "at": "2026-12-02T14:23:17Z",
-   "date": "2026-12-02",
-   "n": 1,
+   "at": "2026-12-03T03:44:42Z",
+   "date": "2026-12-03",
+   "n": 5,
    "sig": "8108270a2667a329",
    "since": "2026-12-02"
   },
