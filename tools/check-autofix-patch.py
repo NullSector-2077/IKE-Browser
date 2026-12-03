@@ -96,7 +96,6 @@ start a workflow command.
 import argparse
 import ast
 import fnmatch
-import os
 import re
 import subprocess
 import sys
