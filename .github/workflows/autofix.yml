@@ -182,7 +182,9 @@ jobs:
       # guard, try and publish below
       - name: The chain
         id: chain
-        if: steps.plan.outputs.action == 'fix' && steps.plan.outputs.adopt == '' && steps.plan.outputs.mode != 'lists'
+        # (the filter lists' branch too since 2026-12-03: the fix job that took it is gone, and the simple rules let
+        # an AI change I.K.E.'s scriptlets, blocker and wrapper; nothing else took its failures)
+        if: steps.plan.outputs.action == 'fix' && steps.plan.outputs.adopt == ''
         env:
           PUSH_BRANCH: ${{ steps.plan.outputs.push_branch }}
         run: |
@@ -1270,9 +1272,11 @@ jobs:
   # issue names the owner with a ready message for ChatGPT (tools/automat-help.py). One issue per
   # error: edited, never repeated; closed when an automatic fix lands (automat-help.yml). AUTOMAT keeps
   # retrying meanwhile. No AI here and no key; the log and the memory go into the issue as fenced data.
+  # the simple chain's failures too (2026-12-03: "DEVI AIUTARCI CON CHATGPT", the owner's own notice, was left
+  # out of it; AUTOMAT's memory counts its rounds the same way)
   help:
     needs: [plan, remember]
-    if: always() && needs.plan.outputs.action == 'fix' && needs.plan.outputs.push_branch != '' && needs.plan.outputs.chain != 'simple'
+    if: always() && needs.plan.outputs.action == 'fix' && needs.plan.outputs.push_branch != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     continue-on-error: true

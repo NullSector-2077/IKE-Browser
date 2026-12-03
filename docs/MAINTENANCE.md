@@ -898,6 +898,11 @@ judge; a review, not too strict."
    and one AI of another provider approved the commit (`tools/ai-review.py`, one reviewer). Then the owner's
    signature, with every AI change listed.
 
+   The filter lists' branch (`automation/update/lists-<date>`) goes to the simple chain like every other
+   branch of the automation, and the owner's notice "DEVI AIUTARCI CON CHATGPT" (`tools/automat-help.py`, after
+   `AUTOMAT_CHATGPT_AFTER` failures in a row on one error) counts the simple chain's rounds too (2026-12-03: both
+   had been left out of it).
+
 **AUTOMAT's simple rules** (`tools/automat-rules.py`): an AI may change I.K.E.'s own code (`ike/`, I.K.E.'s
 wrapper of the ad-blocking engine, `ike_boot.py`, `launcher/`), the sandbox included: the security tests judge
 it. Never the tests (the judge), the workflows and AUTOMAT's tools (the referee), the signing and update channel
