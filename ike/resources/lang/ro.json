@@ -1771,6 +1771,8 @@
 "This processor cannot run the translation engine": "Acest procesor nu poate rula motorul de traducere",
 "This translation needs the %s → %s model · %s": "Pentru această traducere este necesar modelul %s → %s · %s",
 "Tier": "Nivel",
-"Translate into %s": "Tradu în limba %s"
+"Translate into %s": "Tradu în limba %s",
+"Translation models": "Modele de traducere",
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Calitate: modele mai mari care traduc mai bine, dar mai lent, acolo unde limba are unul; celelalte folosesc modelul rapid."
 }
 }

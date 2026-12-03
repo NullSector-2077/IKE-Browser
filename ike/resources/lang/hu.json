@@ -1771,6 +1771,8 @@
 "This processor cannot run the translation engine": "Ez a processzor nem tudja futtatni a fordítómotort",
 "This translation needs the %s → %s model · %s": "A fordításhoz szükséges modell: %s → %s · %s",
 "Tier": "Szint",
-"Translate into %s": "Fordítás erre a nyelvre: %s"
+"Translate into %s": "Fordítás erre a nyelvre: %s",
+"Translation models": "Fordítási modellek",
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Minőség: nagyobb modellek, amelyek jobban, de lassabban fordítanak, ha a nyelvhez van ilyen; a többi a gyors modellt használja."
 }
 }

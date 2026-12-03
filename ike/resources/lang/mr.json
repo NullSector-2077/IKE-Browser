@@ -1771,6 +1771,8 @@
 "This processor cannot run the translation engine": "या प्रोसेसरवर भाषांतर इंजिन चालू शकत नाही",
 "This translation needs the %s → %s model · %s": "या भाषांतरासाठी %s → %s मॉडेल आवश्यक आहे · %s",
 "Tier": "श्रेणी",
-"Translate into %s": "%s भाषेत भाषांतर करा"
+"Translate into %s": "%s भाषेत भाषांतर करा",
+"Translation models": "भाषांतर मॉडेल",
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "गुणवत्ता: मोठी मॉडेल जी अधिक चांगले पण हळू भाषांतर करतात, जिथे भाषेसाठी असे मॉडेल आहे; इतर भाषा जलद मॉडेल वापरतात."
 }
 }

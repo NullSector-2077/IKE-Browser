@@ -17,8 +17,8 @@ from .translatemodels import InstallCancelled, ModelStore
 _ALIASES = {"no": "nb", "nob": "nb", "tl": "fil", "iw": "he", "in": "id"}
 
 
-def local_translation_route(source, target, catalog):
-    """Match catalogue language tags, preferring a direct route."""
+def local_translation_route(source, target, catalog, tier="fast"):
+    """Match catalogue language tags, preferring a direct route, then the models of the tier."""
     if not source or not target or source == "auto":
         return ()
     names = {code.casefold(): code for model in catalog["models"] for code in (model["source"], model["target"])}
@@ -32,7 +32,7 @@ def local_translation_route(source, target, catalog):
     fallback = ()
     for src in candidates(source):
         for dst in candidates(target):
-            route = translatehw.choose_route(catalog, src, dst)
+            route = translatehw.choose_route(catalog, src, dst, tier)
             if len(route) == 1:
                 return route
             if route and not fallback:
@@ -181,6 +181,20 @@ class TranslatePanel(QWidget):
         pair.addWidget(QLabel("→", self))
         pair.addWidget(self.target, 1)
         card.addLayout(pair)
+        # 1.1.42 (the owner's choice): fast or quality models, the same choice as in Settings
+        tier = QHBoxLayout()
+        tier.setSpacing(6)
+        tier_label = QLabel(T("Translation models"), self)
+        tier_label.setTextFormat(Qt.TextFormat.PlainText)
+        self.tier = QComboBox(self)
+        self.tier.setObjectName("ike_translate_tier")
+        self.tier.setAccessibleName(T("Translation models"))
+        self.tier.addItem(T("Fast"), "fast")
+        self.tier.addItem(T("Quality"), "quality")
+        tier_label.setBuddy(self.tier)
+        tier.addWidget(tier_label)
+        tier.addWidget(self.tier, 1)
+        card.addLayout(tier)
         lay.addWidget(language)
 
         self.go = QPushButton(self._title_icon, "", self)
@@ -248,6 +262,7 @@ class TranslatePanel(QWidget):
         self.settings.clicked.connect(self._open_settings)
         self.source.currentIndexChanged.connect(self._source_chosen)
         self.target.currentIndexChanged.connect(self._target_chosen)
+        self.tier.currentIndexChanged.connect(self._tier_chosen)
         self.always_language.clicked.connect(self._always_language_clicked)
         self.always.clicked.connect(self._always_clicked)
         self.never.clicked.connect(self._never_clicked)
@@ -302,6 +317,7 @@ class TranslatePanel(QWidget):
             if index < 0:
                 index = self.target.findData(target.replace("-", "_").split("_")[0])
             self.target.setCurrentIndex(max(0, index))
+            self.tier.setCurrentIndex(max(0, self.tier.findData(self.win.translate_tier())))
             self.source.setCurrentIndex(0)
             try:
                 self._catalog = translatehw.load_catalog()
@@ -354,7 +370,7 @@ class TranslatePanel(QWidget):
         source, target = self._local_source(), self.target.currentData()
         if not source or translate.same_language(source, target):
             return None, ""
-        route = local_translation_route(source, target, self._catalog)
+        route = local_translation_route(source, target, self._catalog, self.win.translate_tier())
         if not route:
             return None, T("This language is not available yet")
         try:
@@ -533,6 +549,18 @@ class TranslatePanel(QWidget):
             self.win._private_translate_target = code
         else:
             self.cfg["translate_target"] = "" if code == i18n.current() else code
+            self.cfg.save()
+        self.win.refresh_translation_offers()
+        self._source_chosen(_i)
+
+    def _tier_chosen(self, _i):
+        if self._refreshing:
+            return
+        tier = self.tier.currentData()
+        if self.win.private:
+            self.win._private_translate_tier = tier
+        else:
+            self.cfg["translate_tier"] = tier
             self.cfg.save()
         self.win.refresh_translation_offers()
         self._source_chosen(_i)
