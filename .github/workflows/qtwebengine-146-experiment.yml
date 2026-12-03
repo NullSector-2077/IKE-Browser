@@ -15,7 +15,7 @@ jobs:
   test:
     runs-on: ubuntu-24.04
     container: archlinux:base-devel
-    timeout-minutes: 25
+    timeout-minutes: 100
     defaults:
       run:
         shell: bash
@@ -26,9 +26,9 @@ jobs:
       - name: Install Arch runtime and test dependencies
         run: |
           pacman -Syu --noconfirm --needed \
-            git git-lfs rust qt6-webengine qt6-svg qt6-positioning qt6-webchannel \
+            git git-lfs rust nodejs qt6-webengine qt6-svg qt6-positioning qt6-webchannel \
             python-pyqt6 python-pyqt6-webengine python-pyqt6-pdf python-pytest \
-            python-cryptography python-jeepney publicsuffix-list hicolor-icon-theme \
+            python-cryptography python-jeepney python-yaml publicsuffix-list hicolor-icon-theme \
             mesa nss alsa-lib snappy openh264 opus noto-fonts ttf-dejavu
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -67,5 +67,11 @@ jobs:
           loaded = [line.split()[-1] for line in maps.splitlines() if "/libQt6WebEngineCore.so" in line]
           assert loaded and all(Path(name).is_relative_to(runtime) for name in loaded), loaded
           PY
-          python -m pytest -ra --tb=short tests/test_startup.py tests/test_about_131.py \
-            tests/test_client_hints.py tests/test_downloads_panel.py tests/test_newtab_page.py
+          python -m pytest -ra --tb=short --junitxml=qt146-tests.xml
+      - name: Save functional test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: qt146-functional-tests
+          path: qt146-tests.xml
+          if-no-files-found: ignore
