@@ -93,7 +93,7 @@ SPECS = {
     "test-libs": {"files": ("tools/test-requirements.txt",), "serial": "test-requirements", "ships": False,
                   "wrapper": False, "kinds": ("pypi-test",)},
     "pkgbuild": {"files": (), "serial": "", "ships": True, "wrapper": False, "kinds": ("arch-package",)},
-    # 1.1.42: the Translation Engine (tools/translate-update.py): its pins, and the catalog its build writes
+    # 1.1.41: the Translation Engine (tools/translate-update.py): its pins, and the catalog its build writes
     # (only what changed is built; the files go with the next signed version, tools/publish.py)
     "translate-runtime": {"files": ("tools/build-translate-runtime.sh", "tools/translate-models.py",
                                     "ike/resources/translate-catalog.json"), "serial": "translate", "ships": True,

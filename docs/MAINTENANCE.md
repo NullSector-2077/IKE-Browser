@@ -1476,8 +1476,8 @@ group of them, `--only <id>`):
 | Brave's debounce list (skipping a tracker's stop on the way to a page, AMP pages; read by `ike/debounce.py`) | `brave-debounce` | `ike/resources/brave-debounce.json`, its commit and sha256 in `components.json` (a plain download, `tools/component-manifest.py`, `"fetched_by_browser": true`) | **No candidate** (1.1.34): the browser fetches the list itself once a day (`ike/debounce.py`: https from raw.githubusercontent.com only, no cookies, a size cap, JSON of rules only, refused when more than a fifth of its rules break I.K.E.'s limits or it is much shorter than the bundled copy, the last good copy kept); the daily check only notes a newer commit "(the browser fetches it itself)". The bundled copy, still checked against its sha256, serves a new profile or one that could not fetch the list yet |
 | The packages of the automatic tests: Qt's wheels; pytest, ruff and theirs; the other libraries | `test-qt`, `test-tools`, `test-libs` | `tools/test-requirements.txt` | A newer package set on PyPI (no new version of I.K.E.: nothing ships) |
 | The workflows' pins: every GitHub Action, cargo-deny, setup-python's and setup-node's versions, the Rust toolchain | `ci-<name>` | `.github/workflows/*.yml`, `.github/actions/*` (`tools/ci-pins.py`) | A newer release (see "The workflows' pins") |
-| The Translation Engine's runtime: CTranslate2 (without Intel MKL), oneDNN, SentencePiece (1.1.42) | `translate-runtime` | `tools/build-translate-runtime.sh` (and the licence line of `tools/translate-models.py`), `ike/resources/translate-catalog.json` | A newer stable CTranslate2 tag (with the oneDNN its own build script names) or a SentencePiece with a wheel for every Python the runtime ships for; checked every day. See "The Translation Engine" below |
-| The Translation Engine's models: OPUS-MT, Helsinki-NLP (1.1.42) | `translate-models` | `tools/translate-models.py` (the pinned revisions), `ike/resources/translate-catalog.json` | A change on Hugging Face of a model's weights, tokenizer or configuration (not of its card or README), the licence unchanged; read on Mondays only |
+| The Translation Engine's runtime: CTranslate2 (without Intel MKL), oneDNN, SentencePiece (1.1.41) | `translate-runtime` | `tools/build-translate-runtime.sh` (and the licence line of `tools/translate-models.py`), `ike/resources/translate-catalog.json` | A newer stable CTranslate2 tag (with the oneDNN its own build script names) or a SentencePiece with a wheel for every Python the runtime ships for; checked every day. See "The Translation Engine" below |
+| The Translation Engine's models: OPUS-MT, Helsinki-NLP (1.1.41) | `translate-models` | `tools/translate-models.py` (the pinned revisions), `ike/resources/translate-catalog.json` | A change on Hugging Face of a model's weights, tokenizer or configuration (not of its card or README), the licence unchanged; read on Mondays only |
 | The PKGBUILD's depends, optdepends and minima | `pkgbuild` | `PKGBUILD` (`tools/pkgbuild-sync.py`) | A module, Qt module or program the code uses and no package declares, a package needed at run time that is only optional, or a `# needs: <package> >= <version>` the code declares (see "Arch Linux's own packages") |
 
 The browser itself runs on Arch Linux's `qt6-webengine`, updated with the
@@ -1486,7 +1486,7 @@ that engine. Filter lists and user
 scripts update themselves inside the browser (the daily check loads today's
 lists into the bundled engine: see "The default filter lists" below).
 
-### The Translation Engine (1.1.42)
+### The Translation Engine (1.1.41)
 
 `tools/translate-update.py` is AUTOMAT's own tool for the runtime and the models of the Translation Engine; no
 AI, no person, the owner only signs:

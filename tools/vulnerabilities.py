@@ -79,7 +79,7 @@ def osv_targets(records):
             else:
                 skipped[rec["id"]] = "no pinned version: no lockfile pins it"
         elif kind == "translation-runtime":
-            # 1.1.42: the Translation Engine's runtime, by the versions tools/build-translate-runtime.sh pins
+            # 1.1.41: the Translation Engine's runtime, by the versions tools/build-translate-runtime.sh pins
             ver = _version(rec.get("installed"))
             if rec["name"] in ("ctranslate2", "sentencepiece") and ver and re.match(r"^\d", ver):
                 asked.append((rec, "PyPI", rec["name"], ver))

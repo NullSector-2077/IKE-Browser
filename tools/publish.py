@@ -46,7 +46,7 @@ REPO = "NullSector-2077/IKE-Browser"
 CHECK_NAME = "tests"
 ENGINE_CATALOG = ROOT / "ike" / "resources" / "translate-catalog.json"
 # the workflows that keep the translation engine's files as artifacts (translate-engine, translate-catalog):
-# the first build, and AUTOMAT's candidates (tools/translate-update.py, 1.1.42)
+# the first build, and AUTOMAT's candidates (tools/translate-update.py, 1.1.41)
 ENGINE_WORKFLOWS = ("translate-engine.yml", "daily-maintenance.yml")
 
 
