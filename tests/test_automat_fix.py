@@ -123,7 +123,7 @@ def test_the_plan_hands_the_chosen_branches_to_the_simple_chain():
     # every branch of the automation since 2026-12-02 (the owner): main's fix, the security fixes and the builders
     # included, a failing test named or not
     assert "automation/" in chain["simple"] and "kind != \"builder\"" not in text and "fix.failing(" not in text
-    assert "automat-fix.yml" in text and "needs.plan.outputs.chain != 'simple'" in text
+    assert "automat-fix.yml" in text and "needs.plan.outputs.chain == 'simple'" in text
     # the filter lists' branch too, and the owner's notice "DEVI AIUTARCI CON CHATGPT" for every chain (2026-12-03:
     # both had been left out of the simple chain)
     chain_step = text.split("id: chain", 1)[1].split("run:", 1)[0]
