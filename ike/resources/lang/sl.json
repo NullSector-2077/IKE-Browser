@@ -1771,6 +1771,8 @@
 "This processor cannot run the translation engine": "Ta procesor ne more zagnati prevajalskega pogona",
 "This translation needs the %s → %s model · %s": "Za ta prevod je potreben model %s → %s · %s",
 "Tier": "Raven",
-"Translate into %s": "Prevedi v jezik %s"
+"Translate into %s": "Prevedi v jezik %s",
+"Translation models": "Prevajalski modeli",
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kakovost: večji modeli, ki prevajajo bolje, a počasneje, kjer jezik tak model ima; drugi uporabljajo hitri model."
 }
 }

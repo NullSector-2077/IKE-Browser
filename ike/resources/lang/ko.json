@@ -1771,6 +1771,8 @@
 "This processor cannot run the translation engine": "이 프로세서에서는 번역 엔진을 실행할 수 없습니다",
 "This translation needs the %s → %s model · %s": "이 번역에는 %s → %s 모델이 필요합니다 · %s",
 "Tier": "모델 유형",
-"Translate into %s": "%s(으)로 번역"
+"Translate into %s": "%s(으)로 번역",
+"Translation models": "번역 모델",
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "품질 우선: 더 정확하지만 더 느리게 번역하는 큰 모델로, 해당 모델이 있는 언어에만 쓰입니다. 나머지 언어는 빠른 모델을 사용합니다."
 }
 }

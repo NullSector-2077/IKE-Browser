@@ -17,6 +17,9 @@ LANGUAGE = r"[a-z]{2,3}(?:-[a-zA-Z0-9]{2,8})*"
 MODEL_ID = rf"{LANGUAGE}-{LANGUAGE}/(?:tiny|base)@[1-9][0-9]*"
 # the token a model serving several languages reads first to know which one to write (">>pol<<")
 TARGET_TOKEN = r">>[a-z]{2,3}(?:_[A-Za-z]{2,4})?<<"
+# the kinds of model: the small fast ones and the larger ones that translate better (1.1.42: chosen
+# in Settings, Language)
+TIERS = ("fast", "quality")
 
 
 def cpu_flags(path="/proc/cpuinfo"):
@@ -113,7 +116,7 @@ def validate_model(model):
         raise ValueError("Invalid catalog model ID")
     if model_id.split("/")[0] != f"{source}-{target}":
         raise ValueError("Model ID must match its language pair")
-    if model["tier"] not in ("fast", "quality") or ("pivot" in model and model["pivot"] != "en"):
+    if model["tier"] not in TIERS or ("pivot" in model and model["pivot"] != "en"):
         raise ValueError("Invalid model tier or pivot")
     if "target_token" in model and not (isinstance(model["target_token"], str)
                                         and re.fullmatch(TARGET_TOKEN, model["target_token"])):
@@ -169,8 +172,14 @@ def load_catalog(path=CATALOG):
         return validate_catalog(json.load(file, object_pairs_hook=_unique_pairs))
 
 
+def chosen_tier(config):
+    """The kind of model the user prefers (Settings, Language: "fast" unless "quality"; 1.1.42)."""
+    return "quality" if config.get("translate_tier") == "quality" else "fast"
+
+
 def choose_route(catalog, source, target, tier="fast"):
-    """Return model entries in translation order, or an empty tuple."""
+    """Return model entries in translation order, or an empty tuple. A pair with a model of the
+    preferred tier uses it; a pair with none uses the other one (most languages have only one)."""
     def direct(src, dst):
         candidates = [
             model for model in catalog["models"]

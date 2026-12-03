@@ -1771,6 +1771,8 @@
 "This processor cannot run the translation engine": "Αυτός ο επεξεργαστής δεν μπορεί να εκτελέσει τη μηχανή μετάφρασης",
 "This translation needs the %s → %s model · %s": "Αυτή η μετάφραση απαιτεί το μοντέλο %s → %s · %s",
 "Tier": "Επίπεδο",
-"Translate into %s": "Μετάφραση σε %s"
+"Translate into %s": "Μετάφραση σε %s",
+"Translation models": "Μοντέλα μετάφρασης",
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Ποιότητα: μεγαλύτερα μοντέλα που μεταφράζουν καλύτερα αλλά πιο αργά, όπου μια γλώσσα διαθέτει τέτοιο· οι υπόλοιπες χρησιμοποιούν το γρήγορο μοντέλο."
 }
 }
