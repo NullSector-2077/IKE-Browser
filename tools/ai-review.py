@@ -67,7 +67,7 @@ MARK = "<!-- ai-review: %s %s -->"
 MARK_RE = re.compile(r"<!-- ai-review: ([0-9a-f]{40}) (approve|reject|no-answer) -->")
 DATA_RE = re.compile(r"<!-- ai-review-data: (\{.*?\}) -->", re.S)
 AUTOFIX_COMMIT = re.compile(r"^autofix: attempt \d+ after a failure of ")
-AUTHOR = re.compile(r"^Author: (Antigravity|Groq|Z\.AI|OpenRouter|ChatGPT|Recipe)(?: / ([^\n]{1,120}))?$", re.M)
+AUTHOR = re.compile(r"^Author: (Antigravity|Groq|Z\.AI|OpenRouter|Kilo|ChatGPT|Recipe)(?: / ([^\n]{1,120}))?$", re.M)
 # authors that are none of the free providers: every one of them is independent of such an author
 EXTERNAL = ("ChatGPT", "Recipe")
 MOST = 3                        # never more reviewers than this
@@ -258,8 +258,9 @@ def ask_gemini(key, model, system, user, opener, reserve, timeout=150, meter=Non
         raise reserve.Stop("temporary", "no answer")
 
 
-def models_of(provider, env, reserve):
-    """[(model, budget in characters, ask(system, user, opener))] of one provider with a key: free models only."""
+def models_of(provider, env, reserve, opener=None):
+    """[(model, budget in characters, ask(system, user, opener))] of one provider with a key: free models only (Kilo's
+    as its own list shows them now: no list, no Kilo, tools/autofix-reserve.py refreshed)."""
     off = reserve.unavailable(env)
     if provider in off or ("Gemini" in off and provider == "Antigravity"):
         return []
@@ -271,7 +272,10 @@ def models_of(provider, env, reserve):
                 for m in (configured + list(REGISTRY.GEMINI_MODELS))[:3] +
                 [REGISTRY.gemini_cli_name(x) for x in REGISTRY.discovered(env, "Antigravity")][:2]] if key else []
     out = []
-    for name, url, key, model, budget, _tokens in reserve.chain(env):
+    plan = [p for p in reserve.chain(env) if p[0] == provider]
+    if provider in REGISTRY.CLOSED and plan:
+        plan = reserve.refreshed(plan, opener or reserve.urllib.request.urlopen)
+    for name, url, key, model, budget, _tokens in plan:
         if name == provider:
             out.append((model, budget, (lambda s, u, o, meter=None, url=url, key=key, model=model: reserve.ask(
                 url, key, model, [{"role": "system", "content": s}, {"role": "user", "content": u}],
@@ -283,7 +287,7 @@ def ask_reviewer(provider, system, user, env, opener, reserve, spend=None):
     """One provider's review: {"provider", "model", "verdict", "reasons"}, or None (no answer: every
     model busy, out of quota, not free, too small for the change, or an answer that is not the JSON).
     spend: the budget of the free quotas (tools/ai-quota.py Budget), or None."""
-    for model, budget, ask in models_of(provider, env, reserve):
+    for model, budget, ask in models_of(provider, env, reserve, opener):
         if len(system) + len(user) > budget:
             print("%s / %s: the change does not fit (%d characters): not asked" % (
                 provider, reserve.for_log(model), len(user)), flush=True)

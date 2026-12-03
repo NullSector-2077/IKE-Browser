@@ -83,8 +83,10 @@ decisions, status) and CHANGELOG.md.
   never change their own protections or permissions. A vulnerability starts
   an analysis and a fix on an isolated branch; with no safe fix the candidate
   is blocked and the owner is told. Only free AI providers (the owner
-  confirmed no billing on Gemini, Groq, Z.AI, OpenRouter, Antigravity), with
-  periodic checks, `:free` models on OpenRouter, no local inference.
+  confirmed no billing on Gemini, Groq, Z.AI, OpenRouter, Antigravity; Kilo
+  Gateway's free models since 2026-12-03), with periodic checks, `:free`
+  models on OpenRouter, on Kilo only what its own list shows free at each run,
+  no local inference.
 - The private signing key never goes in the repository, in a package or on
   GitHub Actions. The repository is public: no personal data, keys or secrets.
 - Open pull requests with the REST API (`gh api
