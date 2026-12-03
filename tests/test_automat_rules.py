@@ -179,6 +179,18 @@ def test_a_change_is_refused_for_what_is_dangerous_not_for_changing_a_line():
     assert fg.danger_problems(table, '{"a": ["x"]}', '{"a": []}')
 
 
+
+def test_a_scripts_own_names_are_no_host_but_a_new_address_in_a_string_is():
+    fg = _fg()
+    js = "ike/resources/fingerprint.js"
+    old = "var a = 1;\n"
+    member = old + "if (e.isTrusted && window.trustedTypes) { p.createHTML(x.innerHTML); }\n"
+    assert fg.danger_problems(js, old, member) == []
+    assert fg.danger_problems(js, old, old + "var u = 'https://tracker.example.com/x';\n")
+    assert fg.danger_problems(js, old, old + 'var h = "evil-cdn.net";\n')
+    kept = "var h = 'cdn.example.org';\n"
+    assert fg.danger_problems(js, kept, kept + "var g = 'cdn.example.org';\n") == []
+
 def test_the_rules_judge_the_ais_whole_change_on_the_branch(tmp_path):
     """The quick check judges what the merge will judge: the AI's whole change since the commit before its first
     fix on the branch, so a danger left by an earlier round is still seen."""

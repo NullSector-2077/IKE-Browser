@@ -3028,8 +3028,10 @@ def danger_problems(name, old, new):
         before = set(_code_lines(old))
         added = [ln for ln in _code_lines(new) if ln not in before]
         out = ["%s: a new line reaches out or loads code (%s)" % (name, ln[:70]) for ln in added if risky.search(ln)]
+        # an address in a script is a text (a string literal): its code's own a.b is never one (2026-12-03:
+        # "e.isTrusted" was taken for a host name and a fix of a page script was refused)
         return out + ["%s: the change adds %s" % (name, w)
-                      for w in sorted(hosts_in("\n".join(added)) - hosts_in(old))]
+                      for w in sorted(hosts_in(_strings("\n".join(added))) - hosts_in(_strings(old)))]
     return []
 
 
