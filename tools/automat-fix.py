@@ -332,6 +332,8 @@ def resume(runs, waiting, tips, now):
         inputs = waiting.get(str(run.get("id")))
         if branch in busy or not isinstance(inputs, dict) or inputs.get("push_branch") != branch:
             continue
+        if run.get("conclusion") == "cancelled":
+            continue                  # stopped by a person (2026-12-03: a loop stopped by hand came back): not waiting
         age = (_when(now) - _when(run.get("created_at"))).total_seconds() / 3600
         if age > WAIT_HOURS or tips.get(branch, "") not in (inputs.get("checkout"), inputs.get("push_tip")) \
                 or not tips.get(branch):
