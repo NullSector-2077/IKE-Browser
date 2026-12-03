@@ -592,31 +592,8 @@ def main(argv=None, opener=urllib.request.urlopen, env=None):
         failure = Path(a.failure).read_text("utf-8", "replace")
     except OSError:
         failure = ""
-    token = (env.get("GH_TOKEN") or "").strip()
-    cache = {}
-    deadline = time.monotonic() + TOTAL_SECONDS
-
-    def get(url):
-        if url not in cache:
-            try:
-                if time.monotonic() > deadline:
-                    raise RuntimeError("out of time")
-                cache[url] = fetch(url, token, opener)
-            except (RuntimeError, ValueError) as e:
-                cache[url] = e
-        if isinstance(cache[url], Exception):
-            raise cache[url]
-        return cache[url]
-    try:
-        memory = _tool("automat-memory")
-    except Exception:
-        memory = None
-    def get_bytes(url):
-        if time.monotonic() > deadline:
-            raise RuntimeError("out of time")
-        return fetch_bytes(url, opener)
-    text, data = build(a.branch, lambda rev, path: git_show(a.repo_dir, rev, path), failure, get,
-                       max(1000, min(a.budget, 20000)), memory, get_bytes)
+    text, data = section(a.branch, lambda rev, path: git_show(a.repo_dir, rev, path), failure, env, opener,
+                         a.budget)
     Path(a.out).write_text(text, "utf-8")
     if a.json:
         Path(a.json).write_text(json.dumps(data, ensure_ascii=True) + "\n", "utf-8")
