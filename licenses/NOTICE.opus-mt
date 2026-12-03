@@ -15,10 +15,14 @@ Licensing follows the upstream distribution of the specific model weights:
   https://github.com/Helsinki-NLP/OPUS-MT-train#readme
 * OPUS-MT tc-big. The Helsinki-NLP model card declares CC BY 4.0.
   https://huggingface.co/Helsinki-NLP/opus-mt-tc-big-en-it
+* OPUS-MT English to Korean (Tatoeba-MT models, I.K.E. 1.1.42), CC BY 4.0,
+  converted from the original Marian archive:
+  https://object.pouta.csc.fi/Tatoeba-MT-models/eng-kor/opusTCv20210807-sepvoc_transformer-big_2022-07-28.zip
+  The model package carries the archive's own LICENSE (CC BY 4.0) and README.
 
 I.K.E. model packages convert the upstream weights for CPU inference with
-CTranslate2 and use int8 quantization. No model packages are published
-with this experimental branch.
+CTranslate2 and use int8 quantization. They are published on the GitHub
+release of the I.K.E. version that first names them.
 
 Apache License 2.0
 https://www.apache.org/licenses/LICENSE-2.0
