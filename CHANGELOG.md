@@ -6,14 +6,24 @@
 
 - **Translation models: Fast or Quality** (Settings, Language, Translation).
   "Fast" is the default and changes nothing. "Quality" uses larger OPUS-MT
-  models that translate better but more slowly, for the languages that have
-  one: QUALITY_LIST. They handle website menus and buttons better, and they
-  keep names with accented letters (Erdoğan, Fernández) and symbols such as
-  "$" intact. Each is downloaded only when a translation needs it. A language
-  without a quality model keeps its fast one. Until the quality model is
-  downloaded, the fast model already on the computer translates.
-- Quality models for more languages can be added later without any other
-  change.
+  models that translate better but more slowly, for the 17 pairs that have
+  one:
+  - English to Italian, French, Spanish, Greek and Turkish, and French and
+    Turkish to English: the large "tc-big" models (about 230 MB each,
+    CC BY 4.0);
+  - Arabic, German, Spanish, Italian, Dutch, Russian and Chinese to English,
+    and English to German, Dutch and Russian: the "base" models (about 79 MB
+    each).
+- On 200 sentences of FLORES-200 the quality models score about 1 to 5
+  COMET points above the fast ones. They handle website menus and buttons
+  better, and they keep names with accented letters (Erdoğan, Fernández) and
+  symbols such as "$" intact.
+- Each quality model is downloaded only when a translation needs it. Until
+  it is downloaded, the fast model already on the computer translates. A
+  language without a quality model keeps its fast one.
+- Catalan, both ways, and Greek to English keep only their fast model: the
+  quality candidates translated worse. Quality models for more languages can
+  be added later without any other change.
 
 ### Signing
 
