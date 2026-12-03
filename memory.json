@@ -1030,6 +1030,33 @@
     "provider": "Z.AI",
     "sig": "a41d478e3d6cd6cb",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: no usable fix: the answer could not be applied: the text to replace appears 0 times in ike/app.py (must be exactly once, copied without the line numbers); it began with 'PRIVACY_FEATURES = (\"StaticStorageQuota\", \"ReduceUserAgentDataLinuxPlatformVersion\",",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "a41d478e3d6cd6cb",
+    "summary": ""
+   }
+  ],
+  "automation/bench/real-referrer-cap@cdafef540ce4ec60": [
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "merged into main",
+    "files": [
+     "ike/app.py"
+    ],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "merged",
+    "ph": "50d5b7610ae311f4",
+    "provider": "Groq",
+    "sig": "cdafef540ce4ec60",
+    "summary": "Il test del limite del referrer falliva perch\u00e9 la funzione di privacy 'CapReferrerToOriginOnCrossOrigin' non era presente nella lista PRIVACY_FEATURES di ike/app.py. Ho aggiunto questa voce alla tupla PRIVACY_FEATURES in modo che il motore WebEngine la attivi e il referrer venga "
    }
   ],
   "automation/bench/real-trusted-types-filter@8108270a2667a329": [
@@ -2984,11 +3011,11 @@
    "since": "2026-12-02"
   },
   "automation/bench/real-referrer-cap": {
-   "at": "2026-12-02T21:57:58Z",
-   "date": "2026-12-02",
+   "at": "2026-12-03T08:40:44Z",
+   "date": "2026-12-03",
    "n": 1,
-   "sig": "5552fb1c7a610a2b",
-   "since": "2026-12-02"
+   "sig": "a41d478e3d6cd6cb",
+   "since": "2026-12-03"
   },
   "automation/bench/real-trusted-types-filter": {
    "at": "2026-12-03T03:44:42Z",

@@ -981,7 +981,7 @@
    }
   },
   "2026-12-03": {
-   "answered": 26,
+   "answered": 27,
    "answered_for": {
     "automation/bench/qt-b2": 1,
     "automation/bench/qt-b3": 1,
@@ -991,6 +991,7 @@
     "automation/bench/real-bookmarks-bar": 1,
     "automation/bench/real-downloads-programs": 1,
     "automation/bench/real-inline-workers": 2,
+    "automation/bench/real-referrer-cap": 1,
     "automation/bench/real-trusted-types-filter": 1,
     "automation/bench/real-trusted-types-workers": 1,
     "automation/bench/real-worker-addresses": 1,
@@ -1003,18 +1004,22 @@
       "automation/bench/qt-b3": {
        "requests": 2,
        "tokens": 0
+      },
+      "automation/bench/real-referrer-cap": {
+       "requests": 5,
+       "tokens": 236308
       }
      },
      "classes": {
       "4": {
-       "requests": 2,
-       "tokens": 0
+       "requests": 7,
+       "tokens": 236308
       }
      },
      "observed": {},
-     "requests": 2,
+     "requests": 7,
      "spent": "",
-     "tokens": 0
+     "tokens": 236308
     },
     "Groq": {
      "by": {
@@ -1050,6 +1055,10 @@
        "requests": 9,
        "tokens": 49529
       },
+      "automation/bench/real-referrer-cap": {
+       "requests": 5,
+       "tokens": 26868
+      },
       "automation/bench/real-trusted-types-filter": {
        "requests": 5,
        "tokens": 23234
@@ -1069,15 +1078,15 @@
      },
      "classes": {
       "4": {
-       "requests": 89,
-       "tokens": 381452
+       "requests": 94,
+       "tokens": 408320
       }
      },
      "observed": {
       "requests": {
        "at": 1796256382,
        "limit": 1000,
-       "mark": 89,
+       "mark": 94,
        "model": "qwen/qwen3.8-27b",
        "remaining": 999,
        "reset": 87,
@@ -1086,16 +1095,16 @@
       "tokens": {
        "at": 1796256382,
        "limit": 8000,
-       "mark": 381452,
+       "mark": 408320,
        "model": "qwen/qwen3.8-27b",
        "remaining": 3299,
        "reset": 36,
        "window": "minute"
       }
      },
-     "requests": 89,
+     "requests": 94,
      "spent": "",
-     "tokens": 381452
+     "tokens": 408320
     },
     "OpenRouter": {
      "account": "free",
@@ -1194,6 +1203,10 @@
        "requests": 12,
        "tokens": 154451
       },
+      "automation/bench/real-referrer-cap": {
+       "requests": 7,
+       "tokens": 111442
+      },
       "automation/bench/real-trusted-types-filter": {
        "requests": 6,
        "tokens": 112570
@@ -1213,17 +1226,17 @@
      },
      "classes": {
       "4": {
-       "requests": 124,
-       "tokens": 1599924
+       "requests": 131,
+       "tokens": 1711366
       }
      },
      "observed": {},
-     "requests": 124,
+     "requests": 131,
      "spent": "",
-     "tokens": 1599924
+     "tokens": 1711366
     }
    },
-   "runs": 27,
+   "runs": 28,
    "unasked": {
     "automation/update/drill-python": 1
    }
