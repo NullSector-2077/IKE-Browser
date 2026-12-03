@@ -358,3 +358,28 @@ def test_a_scripts_quoted_words_are_no_code_but_a_text_run_as_code_is():
                 "setTimeout(\"fetch('/x')\", 1);", "el.setAttribute('onclick', 'go()');",
                 "el.setAttribute('src', u);"):
         assert fg.danger_problems(js, old, old + bad + "\n"), bad
+
+
+def test_a_protection_table_only_grows():
+    """2026-12-03: an AI's fix could take "--no-sandbox" out of ike/app.py's UNSAFE_SWITCHES and the danger checks
+    let it through; a constant table of a protected file may gain entries, never lose one."""
+    fg = rules._guard()
+    old = 'UNSAFE = (\n    "--no-sandbox", "--single-process",\n)\nclass K:\n    BAD = {"a": 1, "b": 2}\n'
+    assert fg.danger_problems("ike/app.py", old, old.replace('"--no-sandbox", ', ""))
+    assert fg.danger_problems("ike/app.py", old, old.replace('"b": 2', '"b": 3'))
+    assert fg.danger_problems("ike/app.py", old, old.replace("UNSAFE = (", "UNSAFE = () and ("))
+    assert fg.danger_problems("ike/app.py", old, old.replace('"--single-process",', '"--single-process", "--x",')) == []
+    # an ordinary module's table is its own business (the tests judge)
+    assert fg.danger_problems("ike/window.py", old, old.replace('"--no-sandbox", ', "")) == []
+
+
+def test_a_new_return_that_cuts_a_function_off_is_a_danger():
+    """2026-12-03: a "return []" put first in a function of ike/scriptlets.py emptied it and the danger checks let
+    it through."""
+    fg = rules._guard()
+    old = "def host_scripts(host):\n    out = [host]\n    return out\n"
+    assert fg.danger_problems("ike/scriptlets.py", old, old.replace("    out =", "    return []\n    out ="))
+    assert fg.danger_problems("ike/window.py", old, old.replace("    out =", "    raise SystemExit\n    out ="))
+    assert fg.danger_problems("ike/scriptlets.py", old, old.replace("[host]", "[host, host]")) == []
+    early = "def f(x):\n    if not x:\n        return []\n    return [x]\n"
+    assert fg.danger_problems("ike/scriptlets.py", early.replace("        return []\n", "        pass\n"), early) == []

@@ -3030,11 +3030,81 @@ def json_superset(old, new):
 
 # --- one file, one pull request ----------------------------------------------------------------
 
+def _tables(tree):
+    """{name: value} of the module's and its classes' constant tables (a tuple, list, set or dict, or one of them
+    passed to frozenset/set/tuple/list/dict/sorted), assigned once to one name."""
+    out, seen = {}, collections.Counter()
+    for scope in [tree] + [n for n in tree.body if isinstance(n, ast.ClassDef)]:
+        prefix = "" if scope is tree else scope.name + "."
+        for node in scope.body:
+            target, value = None, None
+            if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+                target, value = node.targets[0].id, node.value
+            elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.value is not None:
+                target, value = node.target.id, node.value
+            if target is None:
+                continue
+            seen[prefix + target] += 1
+            inner = value.args[0] if isinstance(value, ast.Call) and isinstance(value.func, ast.Name) and \
+                value.func.id in ("frozenset", "set", "tuple", "list", "dict", "sorted") and len(value.args) == 1 \
+                else value
+            if isinstance(inner, (ast.Tuple, ast.List, ast.Set, ast.Dict)) and len(getattr(inner, "elts", None) or
+                                                                                getattr(inner, "keys", None) or []) > 1:
+                out[prefix + target] = value
+    return {k: v for k, v in out.items() if seen[k] == 1}
+
+
+def table_problems(name, old, new):
+    """A protection table of a protected file only grows (2026-12-03: an AI's fix could take "--no-sandbox" out of
+    ike/app.py's UNSAFE_SWITCHES and the danger checks let it through). A table: a constant tuple, list, set or
+    dict of the module or of a class, assigned once; it may gain entries, never lose or change one."""
+    if tier(name) not in ("A", "B") or not old:
+        return []
+    try:
+        before, after = _tables(ast.parse(old)), _tables(ast.parse(new))
+    except (SyntaxError, ValueError):
+        return []                                   # capability_problems said it
+    return ["%s: an entry of the table %s is removed or changed (a protection table may only grow)" % (name, t)
+            for t in sorted(before) if t not in after or not _grows(before[t], after[t])]
+
+
+def _cut_off(tree):
+    """{function: how many of its statements no run reaches} (after a return, raise, continue or break of the
+    same block)."""
+    out = collections.Counter()
+    for fn in ast.walk(tree):
+        if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        for node in ast.walk(fn):
+            for field in ("body", "orelse", "finalbody"):
+                block = getattr(node, field, None)
+                if not isinstance(block, list):
+                    continue
+                for i, stmt in enumerate(block[:-1]):
+                    if isinstance(stmt, (ast.Return, ast.Raise, ast.Continue, ast.Break)):
+                        out[fn.name] += len(block) - i - 1
+                        break
+    return out
+
+
+def cut_off_problems(name, old, new):
+    """No code is cut off (2026-12-03: a "return []" put first in a function of ike/scriptlets.py emptied it and
+    the danger checks let it through): a fix never leaves statements after a return, raise, continue or break
+    that no run reaches any more."""
+    try:
+        before, after = _cut_off(ast.parse(old or "")), _cut_off(ast.parse(new))
+    except (SyntaxError, ValueError):
+        return []
+    return ["%s: the change cuts off the rest of %s() (statements after a return that never run)" % (name, fn)
+            for fn in sorted(after) if after[fn] > before.get(fn, 0)]
+
+
 def danger_problems(name, old, new):
     """What makes a change of I.K.E.'s own code dangerous whatever else it does, for AUTOMAT's simple chain (the
     owner, 2026-12-02: an AI may change lines of protected code too, "but with the checks of danger"): nothing new
     that reaches the network, the system, files or other code (Python: capabilities; page scripts and Rust: a new
-    line of RISKY), no new address or host, no weak randomness, and a protection table only grows. old is "" for a
+    line of RISKY), no new address or host, no weak randomness, a protection table only grows (Python:
+    table_problems) and no code is cut off by a new return (cut_off_problems). old is "" for a
     file that is new. A list; empty: nothing dangerous."""
     old, new = old or "", new or ""
     if name in PROTECTED_JSON:
@@ -3044,7 +3114,8 @@ def danger_problems(name, old, new):
             return ["%s: the file does not parse" % name]
         return [] if ok else ["%s: an entry of the protection table is removed or changed (it may only grow)" % name]
     if name.endswith(".py"):
-        return capability_problems(name, old, new)
+        out = capability_problems(name, old, new)
+        return out + (cut_off_problems(name, old, new) + table_problems(name, old, new) if not out else [])
     if name.endswith((".js", ".mjs", ".rs")):
         risky = RUST_RISKY if name.endswith(".rs") else JS_RISKY
         before = set(_code_lines(old))

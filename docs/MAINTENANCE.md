@@ -920,7 +920,10 @@ and was refused at the very end by the old fix's static guard: "import random" w
 protected code could only get new lines. Now an AI may change lines of protected code too, and what is
 dangerous is refused in every file of I.K.E. (`tools/fix-guard.py danger_problems`): nothing new that reaches
 the network, the system, files or other code; no new address or host; no weak randomness (only
-`random.SystemRandom` or `secrets`); a protection table only grows. Modules that only compute (random,
+`random.SystemRandom` or `secrets`); a protection table only grows (2026-12-03, in Python too: a constant
+tuple, list, set or dict of a protected module or class may gain entries, never lose or change one, so
+`--no-sandbox` cannot leave `UNSAFE_SWITCHES`); no code is cut off (a new `return`, `raise`, `continue` or
+`break` that leaves statements no run reaches, such as a `return []` put first in a function). Modules that only compute (random,
 colorsys, statistics...) are no longer taken for a reach-out, nor are a written attribute (`getattr(w, "name")`,
 as `w.name`) and the common method names on the program's own objects (a Qt signal's `connect`, a list's
 `remove`, a dialog's `open`): those count only on what comes from a module that reaches out (`sock.connect`
