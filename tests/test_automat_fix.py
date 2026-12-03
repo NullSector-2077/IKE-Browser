@@ -264,3 +264,12 @@ def test_the_failing_tests_run_once_more_before_an_answer_is_judged_failed():
     text = (ROOT / "tools" / "automat-fix.py").read_text()
     judge = text.split("def judge(", 1)[1].split("\ndef ", 1)[0]
     assert judge.count("bench.run_tests(workdir, tests, full=True)") == 2
+
+
+def test_the_watchs_lines_are_no_errors_of_the_test():
+    """2026-12-02, the Python drill: the errors before and after an answer were counted with the lines of AUTOMAT's
+    watch, whose list differs in every run (temporary files, normal exceptions); no answer ever looked like progress."""
+    out = ("E   AttributeError: module 'colorsys' has no attribute 'hls_to_rgb'\n"
+           '  File "ike/blocker.py", line 413, in _signature: FileNotFoundError: [Errno 2] No such file\n'
+           '  File "ike/uistyle.py", line 427, in _is_menu: AttributeError: no attribute \'inherits\' (normal)\n')
+    assert fix.errors_in(out) == {"AttributeError: module 'colorsys' has no attribute 'hls_to_rgb'"}
