@@ -1417,39 +1417,6 @@
     "outcome": "no-fix",
     "provider": "Antigravity",
     "sig": "66d0b3cffa892d5b",
-    "summary": "Il fallimento \u00e8 dovuto a un conflitto di versione con il ramo principale (la versione su main \u00e8 gi\u00e0 pubblicata e va alzata), ma le regole del repository vietano espressamente di modificare il file della versione (ike/__init__.py). Pertanto, il problema non pu\u00f2 essere risolto tram"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Groq / qwen/qwen3.8-27b) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
-    "files": [],
-    "model": "qwen/qwen3.8-27b",
-    "outcome": "no-fix",
-    "provider": "Groq",
-    "sig": "66d0b3cffa892d5b",
-    "summary": "Il branch di aggiornamento di drill-python non poteva essere unito perch\u00e9 la versione in main era gi\u00e0 pubblicata: la versione nel branch doveva essere alzata. La correzione automatica non pu\u00f2 farlo: il file ike/__init__.py (dove sta la versione) \u00e8 esplicitamente vietato alle modi"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Z.AI / glm-4.5-flash) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
-    "files": [],
-    "model": "glm-4.5-flash",
-    "outcome": "no-fix",
-    "provider": "Z.AI",
-    "sig": "66d0b3cffa892d5b",
-    "summary": "Il branch non pu\u00f2 essere unito perch\u00e9 la versione in main \u00e8 gi\u00e0 pubblicata e la versione nel branch \u00e8 inferiore. Non \u00e8 possibile aggiornare la versione nel branch (ike/__init__.py) perch\u00e9 vietato dalle regole. Quindi, il problema non \u00e8 risolvibile con modifiche al codice. _(La ri"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
-    "files": [],
-    "model": "gemini-3.5-flash-lite",
-    "outcome": "no-fix",
-    "provider": "Antigravity",
-    "sig": "66d0b3cffa892d5b",
     "summary": "Impossibile unire il ramo perch\u00e9 la versione in main \u00e8 gi\u00e0 pubblicata e deve essere alzata, ma le regole del repository vietano di modificare il file della versione (ike/__init__.py). Il problema non \u00e8 risolvibile tramite codice. _(La riserva (Antigravity / gemini-3.5-flash-lite)"
    },
    {
@@ -1473,6 +1440,39 @@
     "provider": "Z.AI",
     "sig": "66d0b3cffa892d5b",
     "summary": "Il branch non pu\u00f2 essere unito perch\u00e9 la versione in main \u00e8 gi\u00e0 pubblicata e quella nel branch \u00e8 inferiore. Non \u00e8 possibile aggiornare la versione nel branch (ike/__init__.py) perch\u00e9 vietato dalle regole. Quindi, il problema non \u00e8 risolvibile con modifiche al codice. _(La riserva"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "66d0b3cffa892d5b",
+    "summary": "Il fallimento \u00e8 dovuto a un conflitto con la versione gi\u00e0 pubblicata sul ramo principale, ma le regole del repository vietano di modificare il file della versione (ike/__init__.py). Il problema non \u00e8 risolvibile con modifiche al codice. _(La riserva (Antigravity / gemini-3.5-flas"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Groq / openai/gpt-oss-20b) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "66d0b3cffa892d5b",
+    "summary": "Il test falliva perch\u00e9 la versione di I.K.E. era inferiore a quella pubblicata su main, ma la regola vieta modificare __init__.py. Non \u00e8 possibile risolvere il problema senza violare le regole, quindi non ho apportato modifiche. _(La riserva (Groq / openai/gpt-oss-20b) dice che i"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Z.AI / glm-4.5-flash) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "66d0b3cffa892d5b",
+    "summary": "Il branch non pu\u00f2 essere unito perch\u00e9 la versione in main \u00e8 gi\u00e0 pubblicata e quella nel branch \u00e8 inferiore. Non \u00e8 possibile aggiornare la versione nel branch (ike/__init__.py) perch\u00e9 vietato dalle regole. Il problema non \u00e8 risolvibile con modifiche al codice. _(La riserva (Z.AI /"
    }
   ],
   "automation/update/drill-python@95c1369a0808ff33": [
@@ -2928,9 +2928,9 @@
    "since": "2026-12-02"
   },
   "automation/update/drill-python": {
-   "at": "2026-12-03T07:41:48Z",
+   "at": "2026-12-03T07:47:53Z",
    "date": "2026-12-03",
-   "n": 12,
+   "n": 15,
    "sig": "66d0b3cffa892d5b",
    "since": "2026-12-03"
   },
