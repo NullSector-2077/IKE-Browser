@@ -78,6 +78,11 @@ def cases(root=ROOT):
     data = json.loads((Path(root) / "tools" / "automat-drill.json").read_text("utf-8"))
     out = []
     for name, sc in (data.get("scenarios") or {}).items():
+        if sc.get("crate"):
+            # a simulated crate release needs the AdBlock engine built again with it: only the drill's own branch
+            # (GitHub's tests build it) practises it (2026-12-03: the bench took rust-r1, found its tests passing
+            # "before any repair" and every provider's job failed)
+            continue
         for b in sc.get("breaks") or ():
             if not b.get("tests") or not b.get("id"):
                 continue
