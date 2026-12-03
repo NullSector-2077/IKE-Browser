@@ -1308,31 +1308,6 @@
    {
     "attempt": 0,
     "date": "2026-12-03",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Z.AI / glm-4.5-flash) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
-    "files": [],
-    "model": "glm-4.5-flash",
-    "outcome": "no-fix",
-    "provider": "Z.AI",
-    "sig": "22f67dd611e2c3ff",
-    "summary": "Il test fallisce perch\u00e9 per un blob inesistente, il browser genera un evento di errore di tipo 'ErrorEvent' con un messaggio dettagliato, mentre il test si aspetta un evento semplice 'Event:-'. Non \u00e8 possibile modificare il codice per cambiare il tipo di evento generato dal brows"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "",
-    "files": [
-     "ike/resources/fingerprint.js"
-    ],
-    "model": "gemini-3.5-flash-lite",
-    "outcome": "tests-failed",
-    "ph": "6f25ec6894f7daaa",
-    "provider": "Antigravity",
-    "sig": "22f67dd611e2c3ff",
-    "summary": "Corretta la gestione dei worker blob inesistenti (morti): ora viene verificato se il fallimento della richiesta XHR \u00e8 dovuto a restrizioni CSP oppure a un blob non esistente, evitando di caricare il loader tramite prelude per i blob morti. _(Una riserva (Antigravity / gemini-3.5-"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
     "detail": "",
     "files": [
      "ike/resources/fingerprint.js"
@@ -1382,6 +1357,31 @@
     "provider": "Antigravity",
     "sig": "22f67dd611e2c3ff",
     "summary": "I test fallivano perch\u00e9, per un worker con indirizzo blob inesistente (o non leggibile), la protezione usa un loader tramite prelude che carica l'indirizzo con importScripts(), ma non collegava il gestore sameErrors() a quel loader. Di conseguenza l'errore di rete arrivava alla p"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "tests-failed",
+    "ph": "4e2c6317f0277fe0",
+    "provider": "Antigravity",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Corretta la gestione dei worker con indirizzo blob inesistente (morti): ora, se la richiesta XHR restituisce stato 404, il worker viene avviato direttamente senza il loader tramite prelude, generando correttamente l'evento di errore semplice atteso. _(Una riserva (Antigravity / g"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 0 times in ike/resources/fingerprint.js (must be exactly once, copied without the line numbers); it began with \" // a blob address that leads nowhere: the engine's own plain error",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test fallisce perch\u00e9 per un blob inesistente, il browser genera un evento di errore di tipo 'ErrorEvent' con un messaggio dettagliato, mentre il test si aspetta un evento semplice 'Event:-'. Non \u00e8 possibile modificare il codice per cambiare il tipo di evento generato dal brows"
    }
   ],
   "automation/update/crates@12c104ff9231a16b": [
@@ -3171,9 +3171,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-worker-addresses": {
-   "at": "2026-12-03T12:30:31Z",
+   "at": "2026-12-03T12:45:00Z",
    "date": "2026-12-03",
-   "n": 18,
+   "n": 20,
    "sig": "22f67dd611e2c3ff",
    "since": "2026-12-02"
   },
