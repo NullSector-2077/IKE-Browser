@@ -202,7 +202,7 @@ class FindBar(QWidget):
                 flash = self._flash = QVariantAnimation(self)
                 flash.setEasingCurve(QEasingCurve.Type.OutCubic)
                 flash.valueChanged.connect(lambda v: self._tint(float(v)))
-            flash.setDuration(self.FLASH_MS)
+            flash.setDuration(effects.duration(self.FLASH_MS))
             flash.setStartValue(0.6)
             flash.setEndValue(0.22)
             flash.start()
@@ -3185,12 +3185,19 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         if not v:
             return
         from . import screenshot
+        cfg = self.app.config
+
+        def taken(pm, v=v):
+            # I.K.E. Capture (the effects study, F): the corners come once the picture is made, never in it
+            if pm is not None and not pm.isNull():
+                screenshot.mark_capture(self, v, None, cfg)
+            self._save_screenshot(pm)
         if mode == "page":
-            screenshot.whole_page(v, self._save_screenshot)
+            screenshot.whole_page(v, taken)
         elif mode == "area":
-            screenshot.AreaPicker(v, self, self._save_screenshot)
+            screenshot.AreaPicker(v, self, self._save_screenshot)     # it marks the area itself
         else:
-            self._save_screenshot(screenshot.visible(v))
+            taken(screenshot.visible(v))
 
     def _save_screenshot(self, pm):
         if pm is None or pm.isNull():
@@ -3792,7 +3799,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                 except RuntimeError:
                     pass
             anim = self._dl_pop = QVariantAnimation(self)
-            anim.setDuration(320)
+            anim.setDuration(effects.duration(320))
             anim.setStartValue(0.0)
             anim.setEndValue(1.0)
             anim.setEasingCurve(QEasingCurve.Type.OutBack)

@@ -3,8 +3,8 @@
 import time
 from pathlib import Path
 
-from PyQt6.QtCore import QEvent, QRect, QSize, Qt, QTimer, QUrl
-from PyQt6.QtGui import QFont, QFontMetrics, QIcon, QPalette
+from PyQt6.QtCore import QEvent, QRect, QRectF, QSize, Qt, QTimer, QUrl
+from PyQt6.QtGui import QFont, QFontMetrics, QIcon, QPainter, QPalette
 from PyQt6.QtWebEngineCore import QWebEngineDownloadRequest
 from PyQt6.QtWidgets import (
     QAbstractButton,
@@ -617,6 +617,39 @@ class _NavDelegate(QStyledItemDelegate):
         super().paint(painter, opt, index)
 
 
+class _SettingsNav(QListWidget):
+    """The pages' list of Settings with a thin accent bar beside the page in view, gliding to the
+    next one (the owner's choice B of the effects study): the vertical tabs' own mark
+    (polish.MarkGlide), on the side the rows start from, beside the page's row and never beside
+    the name of its area drawn above it (_NavDelegate)."""
+
+    def __init__(self, parent, config):
+        super().__init__(parent)
+        from . import polish
+        self.mark = polish.MarkGlide(self.viewport(), config, self._mark_target, name="settings_mark")
+        self.currentRowChanged.connect(self.mark.current_changed)
+
+    def _mark_target(self):
+        item = self.currentItem()
+        if item is None or item.isHidden():
+            return None
+        r = self.visualItemRect(item)
+        if r.isEmpty():
+            return None
+        delegate = self.itemDelegate()
+        if item.data(_NavDelegate.AREA) and isinstance(delegate, _NavDelegate):
+            r.setTop(r.top() + delegate.head_height(self.font()))
+        inset = min(8, r.height() // 4)
+        x = r.right() - 4 if self.layoutDirection() == Qt.LayoutDirection.RightToLeft else r.left() + 2
+        return QRectF(x, r.top() + inset, 3, r.height() - 2 * inset)
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        p = QPainter(self.viewport())
+        self.mark.paint(p)
+        p.end()
+
+
 class SettingsDialog(QDialog):
     # The pages, in the order of the sidebar (1.1.20). Their names are what
     # open_settings(page) takes; the names of earlier versions still work.
@@ -670,7 +703,7 @@ class SettingsDialog(QDialog):
         lay = QVBoxLayout(self)
         body = QHBoxLayout()
         lay.addLayout(body, 1)
-        self.nav = QListWidget(self)
+        self.nav = _SettingsNav(self, self.cfg)
         self.nav.setObjectName("settingsNav")
         # 1.1.30, the owner: the pages' icons larger, 28 px (sharp on any
         # scale: drawn by the icon theme at the screen's own size)

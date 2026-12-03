@@ -22,7 +22,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from . import i18n, tabmemory
+from . import effects, i18n, tabmemory
 from .config import RES_DIR, list_profiles
 from .i18n import T
 
@@ -450,7 +450,7 @@ class WindowFeatures:
             anim.finished.connect(self._vtabs_resize_end)
         self.vtab_panel.setMinimumWidth(self.VTABS_ICONS_WIDTH)
         self.vtab_panel.setMaximumWidth(16777215)
-        anim.setDuration(self.VTABS_RESIZE_MS)
+        anim.setDuration(effects.duration(self.VTABS_RESIZE_MS))
         anim.setStartValue(int(start))
         anim.setEndValue(int(end))
         self.vtabs.doItemsLayout()
@@ -554,7 +554,7 @@ class WindowFeatures:
             if then:
                 then()
             return
-        anim.setDuration(ms)
+        anim.setDuration(effects.duration(ms))
         anim.setStartValue(self.vtab_panel.pos())
         anim.setEndValue(QPoint(x, 0))
         if then:
