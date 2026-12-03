@@ -46,10 +46,16 @@ MAX_TESTS = 12               # failing tests run again (the first ones: one erro
 ERROR_LINE = re.compile(r"\b([A-Z]\w*(?:Error|Exception)): (.{1,200})")
 
 
+# a line of AUTOMAT's watch (tests/conftest.py): where an exception was raised, caught or not; its list changes
+# from run to run (temporary files, normal ones, "(13 more)"), so it is no error of the test's
+WATCH_LINE = re.compile(r'^[ \t]*File "[^"\n]*", line \d+, in [^\n]*$', re.M)
+
+
 def errors_in(output):
-    """The distinct errors the tests' output names (type and message; addresses and temporary paths left out)."""
+    """The distinct errors the tests' output names (type and message; addresses and temporary paths left out), not
+    the lines of AUTOMAT's watch (2026-12-02: they differed in every run, so no answer ever looked like progress)."""
     out = set()
-    for m in ERROR_LINE.finditer(output or ""):
+    for m in ERROR_LINE.finditer(WATCH_LINE.sub("", output or "")):
         text = re.sub(r"0x[0-9a-f]+|/tmp/\S+|pytest-\d+", "?", m.group(2)).strip()
         if m.group(1) != "AssertionError":       # an assertion names no error of its own: what caused it does
             out.add("%s: %s" % (m.group(1), text[:160]))
