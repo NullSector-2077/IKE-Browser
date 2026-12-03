@@ -69,13 +69,10 @@ def test_the_ai_caller_follows_the_same_rules():
     spec2 = importlib.util.spec_from_file_location("reserve_rules", ROOT / "tools" / "autofix-reserve.py")
     reserve = importlib.util.module_from_spec(spec2)
     spec2.loader.exec_module(reserve)
-    reserve.SIMPLE.update(on=True, youtube=False)
-    try:
-        assert reserve.editable("ike/app.py", False) and reserve.editable("ike/blocker.py", False)
-        assert not reserve.editable("tests/test_x.py", False) and not reserve.editable("tools/x.py", False)
-        assert reserve._checker_rule()("ike/updater.py", False, False)
-    finally:
-        reserve.SIMPLE.update(on=False, youtube=False)
+    reserve.SIMPLE.update(youtube=False)
+    assert reserve.editable("ike/app.py") and reserve.editable("ike/blocker.py")
+    assert not reserve.editable("tests/test_x.py") and not reserve.editable("tools/x.py")
+    assert not reserve.editable("ike/updater.py")
 
 
 def test_in_the_simple_chain_each_provider_is_asked_and_nothing_is_kept_for_a_review():
@@ -90,7 +87,7 @@ def test_in_the_simple_chain_each_provider_is_asked_and_nothing_is_kept_for_a_re
     assert budget.allows("Groq", 4000) == (True, "") and budget.allows("Z.AI", 4000) == (True, "")
     assert not hasattr(budget, "reviews_needed")
     text = (ROOT / "tools" / "autofix-reserve.py").read_text()
-    assert 'if SIMPLE["on"] or n not in gone' in text and "spend.simple" not in text
+    assert "available=named or has_key" in text and "n not in gone" not in text and "spend.simple" not in text
 
 
 def test_a_fix_already_in_the_work_tree_is_judged_not_refused(tmp_path):
@@ -120,14 +117,11 @@ def test_a_refused_file_is_explained_by_the_simple_rules():
     spec2 = importlib.util.spec_from_file_location("reserve_msg", ROOT / "tools" / "autofix-reserve.py")
     reserve = importlib.util.module_from_spec(spec2)
     spec2.loader.exec_module(reserve)
-    reserve.SIMPLE.update(on=True, youtube=False)
-    try:
-        with pytest.raises(ValueError) as e:
-            reserve.apply_edits(ROOT, [{"file": "tests/test_startup.py", "find": "x", "replace": "y"}],
-                                ["tests/test_startup.py"], False)
-        assert "the tests are the judge" in str(e.value) and "ad blocker" not in str(e.value)
-    finally:
-        reserve.SIMPLE.update(on=False, youtube=False)
+    reserve.SIMPLE.update(youtube=False)
+    with pytest.raises(ValueError) as e:
+        reserve.apply_edits(ROOT, [{"file": "tests/test_startup.py", "find": "x", "replace": "y"}],
+                            ["tests/test_startup.py"])
+    assert "the tests are the judge" in str(e.value) and "ad blocker" not in str(e.value)
     assert "if left < 20:" in (ROOT / "tools" / "autofix-reserve.py").read_text()       # each request within the time
 
 
@@ -253,19 +247,15 @@ def test_the_ai_caller_creates_only_that_one_new_test(tmp_path):
     reserve = importlib.util.module_from_spec(spec2)
     spec2.loader.exec_module(reserve)
     repo = _repo(tmp_path)
-    reserve.SIMPLE.update(on=True, youtube=False)
-    try:
-        done = reserve.apply_edits(repo, [{"file": "tests/test_ai_a.py", "create": "def test_a():\n    pass"}],
-                                   [], False)
-        assert done == ["tests/test_ai_a.py"] and (repo / "tests" / "test_ai_a.py").read_text().endswith("pass\n")
-        assert "tests/test_ai_a.py" in reserve.diff_of(repo)                  # in the patch that is judged
-        reserve.undo(repo, done)
-        assert not (repo / "tests" / "test_ai_a.py").exists() and "test_ai_a" not in reserve.diff_of(repo)
-        for bad in ("tests/test_a.py", "ike/a.py", "tests/conftest.py"):
-            with pytest.raises(ValueError):
-                reserve.apply_edits(repo, [{"file": bad, "create": "x = 1\n"}], [], False)
-    finally:
-        reserve.SIMPLE.update(on=False, youtube=False)
+    reserve.SIMPLE.update(youtube=False)
+    done = reserve.apply_edits(repo, [{"file": "tests/test_ai_a.py", "create": "def test_a():\n    pass"}], [])
+    assert done == ["tests/test_ai_a.py"] and (repo / "tests" / "test_ai_a.py").read_text().endswith("pass\n")
+    assert "tests/test_ai_a.py" in reserve.diff_of(repo)                  # in the patch that is judged
+    reserve.undo(repo, done)
+    assert not (repo / "tests" / "test_ai_a.py").exists() and "test_ai_a" not in reserve.diff_of(repo)
+    for bad in ("tests/test_a.py", "ike/a.py", "tests/conftest.py"):
+        with pytest.raises(ValueError):
+            reserve.apply_edits(repo, [{"file": bad, "create": "x = 1\n"}], [])
 
 
 def test_the_last_provider_with_room_writes_instead_of_waiting_as_a_reviewer():
@@ -358,3 +348,34 @@ def test_a_scripts_quoted_words_are_no_code_but_a_text_run_as_code_is():
                 "setTimeout(\"fetch('/x')\", 1);", "el.setAttribute('onclick', 'go()');",
                 "el.setAttribute('src', u);"):
         assert fg.danger_problems(js, old, old + bad + "\n"), bad
+
+
+def test_one_place_for_the_secret_and_git_rules():
+    """2026-12-03, the cleanup: the patterns of a key and the safe git live in tools/fix-guard.py only, and every
+    checker takes them from there (the copies had drifted: automat-rules missed Groq's and Z.AI's keys)."""
+    fg = rules._guard()
+    assert rules.SECRET.pattern == fg.SECRET.pattern and rules.SAFE_GIT == fg.SAFE_GIT
+    for key in ("gsk_" + "a" * 30, "0123456789abcdef0123456789abcdef.ABCDEFGHIJKLMNOP", "sk-or-v1-" + "b" * 30):
+        assert fg.SECRET.search(key), key
+    for name in ("automat-rules.py", "check-autofix-patch.py", "automerge.py", "autofix-reserve.py"):
+        text = (ROOT / "tools" / name).read_text()
+        for const in ("SECRET = re.compile(", "SAFE_GIT = [", "RUST_RISKY = re.compile("):
+            assert const not in text, (name, const)
+
+
+def test_the_ai_reads_the_very_rules_the_checks_apply():
+    """2026-12-03, the cleanup: the simple chain's AIs read the old prompt ("at most 5 files", "never the ad
+    blocker", "change a test when it is wrong") beside the new rules (8 files, I.K.E.'s wrapper may change, never a
+    test). Now the rules they read are written from tools/automat-rules.py's own lists and limits, once."""
+    spec = importlib.util.spec_from_file_location("reserve_prompt", ROOT / "tools" / "autofix-reserve.py")
+    reserve = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(reserve)
+    prompt = (ROOT / ".github/autofix/prompt.md").read_text("utf-8")
+    text = prompt + reserve.simple_rules() + reserve.instructions()
+    assert reserve.max_files() == rules.MAX_FILES
+    assert "at most %d files and %d changed lines" % (rules.MAX_FILES, rules.MAX_LINES) in text.lower()
+    for path in rules.EDITABLE + rules.NEVER + rules.TRANSLATION + rules.FROM_OTHERS + rules.YOUTUBE:
+        assert path in text, path
+    for old in ("at most 5 files", "only under ike/, tests/", "not the ad blocker", "Change only `ike/`",
+                "change a\n  test only when"):
+        assert old not in text, old

@@ -779,8 +779,9 @@ def test_no_agent_may_change_the_maintenance_tools():
     for path in NEW_TOOLS:
         assert path in guard.FORBIDDEN_FILES and path in ctx.NOT_RECENT, path
         assert guard.allowed_path(path, False), path
-    autofix = (WORKFLOWS / "autofix.yml").read_text()
-    assert all(p in autofix for p in NEW_TOOLS)            # the message for ChatGPT says so too
+    # AUTOMAT's simple chain refuses them too (tools/automat-rules.py: the referee is never an AI's)
+    rules = load("automat-rules")
+    assert all(rules.allowed_path(p) for p in NEW_TOOLS)
 
 
 def _jobs(text):
@@ -1085,12 +1086,12 @@ def test_a_rustsec_finding_plans_an_isolated_security_fix():
     assert (tests["action"], tests["kind"], tests["security"]) == ("fix", "security", "true")
     assert tests["push_branch"] == "automation/update/security-rustsec-2021-0003" and tests["checkout"] == "abc"
     assert tests["allow_adblock"] == "true"                      # the new crate: I.K.E.'s wrapper only
-    tired = plan_tool.decide(_tests_run("automation/update/security-rustsec-2021-0003", _attempts=2),
+    # no cap a day since 2026-12-03 (the owner): the next attempt at once, under the same security rules
+    again = plan_tool.decide(_tests_run("automation/update/security-rustsec-2021-0003", _attempts=2),
                              [failed_job("tests", "Lint")], "")
-    # the cap is per day: tried again tomorrow, under the same security rules (nothing weakened, nothing closed)
-    assert tired["action"] == "retry" and tired["reason"].startswith("today's 2 automatic fixes under the security")
+    assert (again["action"], again["security"], again["attempt"]) == ("fix", "true", "3")
     assert plan_tool.decide(_tests_run("automation/update/security-rustsec-2021-0003", _attempts=2,
-                                       _attempts_today=0), [failed_job("tests", "Lint")], "")["action"] == "fix"
+                                       ), [failed_job("tests", "Lint")], "")["action"] == "fix"
     # since WP5 (the full chain) the other candidates of automation/update/<id> are fixed on their own
     # branch too, never with the security rules; a branch that is no candidate of the chain is not
     crates = plan_tool.decide(_tests_run("automation/update/crates"), [failed_job("tests", "Lint")], "")
@@ -1107,8 +1108,8 @@ def test_a_rustsec_finding_plans_an_isolated_security_fix():
     waiting = {"automation/update/security-sandbox": "121"}
     assert plan_tool.decide(security_run(_security_prs=waiting), SANDBOX_JOB, "")["action"] == "skip"
     plan = plan_tool.decide(security_run("automation/update/security-sandbox", _attempts=2), SANDBOX_JOB, "")
-    assert plan["action"] == "retry" and "nothing was weakened" in plan["reason"]     # again tomorrow
-    plan = plan_tool.decide(security_run("automation/update/security-sandbox", _attempts=2, _attempts_today=0),
+    assert (plan["action"], plan["attempt"]) == ("fix", "3")       # no cap a day since 2026-12-03 (the owner)
+    plan = plan_tool.decide(security_run("automation/update/security-sandbox", _attempts=2),
                             SANDBOX_JOB, "")
     assert plan["action"] == "fix" and plan["attempt"] == "3"
     # never a person's pull request, a fork or a branch that moved; never main itself
@@ -1123,9 +1124,10 @@ def test_a_rustsec_finding_plans_an_isolated_security_fix():
     # a candidate that brings an advisory is blocked
     cand = plan_tool.decide(security_run("automation/daily-maintenance", _advisories=found), ADVISORY_JOB, "")
     assert cand["action"] == "issue" and "the candidate is blocked" in cand["reason"]
-    # what reaches the assistants: the security rules (from main), the same for all
+    # what reaches the assistants: the security rules (from main), the same for all; the simple chain's AIs never
+    # write deny.toml at all (tools/automat-rules.py)
     assert "Never touch the engine's sandbox" in plan_tool.SECURITY_NOTE
-    assert "deny.toml" in load("autofix-reserve").SECURITY_RULES
+    assert load("automat-rules").allowed_path("ike-adblock/deny.toml")
 
 
 def test_the_security_workflows_are_wired():
@@ -1138,8 +1140,7 @@ def test_the_security_workflows_are_wired():
     assert "python3 -I tools/security-fix.py check-ignores ike-adblock/deny.toml" in _jobs(sec)["rust-advisories"]
     assert set(plan_tool.REPORTING_JOBS["Security"]) >= {"hand-over", "advisories-issue", "sandbox-issue"}
     jobs = _jobs((WORKFLOWS / "autofix.yml").read_text())
-    # the stricter guard for the guard job
-    assert 'if [ "$SECURITY" = "true" ]; then allow="$allow --security"; fi' in jobs["guard"]
+    # (the old chain's guard job with its stricter --security run left on 2026-12-03: the simple chain's rules)
     assert "security: ${{ steps.plan.outputs.security }}" in jobs["plan"]
     update = jobs["security-update"]
     assert "tools/security-fix.py apply" in update and "tools/security-fix.py verify" in update
@@ -1148,7 +1149,9 @@ def test_the_security_workflows_are_wired():
     assert 'gh workflow run security.yml --ref "$PUSH_BRANCH"' in update
     assert "gh pr merge" not in update and "--draft" in update
     assert "needs.security-update.outputs.outcome != 'ready'" in jobs["report"]
-    assert "tools/security-fix.py report" in jobs["publish"] and 'if [ "$KIND" = "security" ]' in jobs["publish"]
+    # the deterministic update writes its report (the old chain's publish job that wrote it for an AI's fix left
+    # on 2026-12-03)
+    assert "tools/security-fix.py report" in update
     tests = (WORKFLOWS / "tests.yml").read_text()
     # both hand-over clauses cover a security branch: the dispatch by its ref, a run
     # started again by its pull request's own branch (the drill of 2026-11-23)
@@ -1235,15 +1238,8 @@ def test_the_guard_never_lets_a_fix_touch_the_protections(tmp_path):
     # an ordinary fix of I.K.E.'s code still passes under the security rules
     ordinary = _patch(root, "ike/window.py", "    return 10\n", "    return 12\n")
     assert _check(root, tmp_path, ordinary, "--security")[0] == 0
-    # the reserves refuse the same files before the checker sees them, and check each fix with --security
-    reserve = load("autofix-reserve")
-    rule = reserve._checker_rule()
-    assert rule("tests/test_sandbox.py", False, True) and not rule("tests/test_sandbox.py", False, False)
-    (root / "tests/test_sandbox.py").write_text("def test_on():\n    assert 1\n    assert len('ab') == 2\n")
-    checker = str(ROOT / "tools/check-autofix-patch.py")
-    assert reserve.checked(root, checker, None, False, True)[0] == 3
-    assert reserve.checked(root, checker, None, False)[0] == 0
-    subprocess.run(["git", "-C", str(root), "checkout", "-q", "--", "."], check=True)
+    # the reserves (AUTOMAT's simple chain) never write a security test at all, nor any test
+    assert not load("autofix-reserve").editable("tests/test_sandbox.py")
     # the security tests are those security.yml runs with the sandbox on (and they exist)
     named_in_workflow = set(re.findall(r"tests/test_\w+\.py", (WORKFLOWS / "security.yml").read_text()))
     assert named_in_workflow and named_in_workflow <= guard.SECURITY_TESTS
@@ -1370,7 +1366,8 @@ def test_no_agent_may_change_the_security_tools():
     for path in ("tools/security-fix.py", "tools/vulnerabilities.py"):
         assert path in guard.FORBIDDEN_FILES and path in ctx.NOT_RECENT, path
         assert guard.allowed_path(path, False) and guard.allowed_path(path, True, True), path
-    assert "tools/security-fix.py or tools/vulnerabilities.py" in (WORKFLOWS / "autofix.yml").read_text()
+    rules = load("automat-rules")
+    assert rules.allowed_path("tools/security-fix.py") and rules.allowed_path("tools/vulnerabilities.py")
 
 
 def test_the_vulnerability_sources_are_documented():

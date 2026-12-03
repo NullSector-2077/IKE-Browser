@@ -36,9 +36,6 @@ def test_gemini_is_a_reserve_under_antigravitys_name():
     for off in ("Antigravity", "Gemini"):
         assert "Antigravity" not in [p[0] for p in reserve.chain({"GEMINI_API_KEY": "g",
                                                                    "AUTOFIX_UNAVAILABLE": off})]
-    # a starting order of another provider puts Gemini after it, never out
-    assert [p[0] for p in reserve.rotated(plan, "Groq")][0] == "Groq"
-    assert "Antigravity" in [p[0] for p in reserve.rotated(plan, "Groq")]
 
 
 def test_gemini_gets_whole_large_files():

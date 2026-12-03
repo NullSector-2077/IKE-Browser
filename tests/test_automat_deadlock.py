@@ -221,14 +221,10 @@ def test_only_a_request_that_cannot_fit_at_all_is_skipped_with_its_reason(tmp_pa
     spend = quota.Budget(small, None, CANDIDATE)
     user, _tokens, why = reserve.fitted(spend, "Groq", "R" * 3000, "U" * 20000, 2000, lambda room: "u" * room)
     assert user is None and "even the smallest request" in why and "1500" in why
-    # the real rules of today's task (the filter lists' analysis of a fix that may reach main by itself) fit
-    # Groq's free minute with room for the failure: Groq is never unusable for this task by its size
-    reserve.AUTO["on"] = True
-    try:
-        system = (ROOT / ".github/autofix/prompt.md").read_text("utf-8") + reserve.AUTO_RULES + "\n" + \
-            reserve.instructions(False, lists=True)
-    finally:
-        reserve.AUTO["on"] = False
+    # the real rules of today's task (AUTOMAT's simple chain, as the reserve builds them) fit Groq's free minute
+    # with room for the failure: Groq is never unusable for this task by its size
+    system = (ROOT / ".github/autofix/prompt.md").read_text("utf-8") + reserve.simple_rules() + "\n" + \
+        reserve.instructions()
     spend = quota.Budget(quota.load_limits(), None, CANDIDATE)
     user, tokens, why = reserve.fitted(spend, "Groq", system, "U" * 40000, 2000,
                                        lambda room: reserve.compact_message(FAILURE, "C" * 9000, BIG, room, "r",
@@ -272,15 +268,17 @@ def test_the_drill_of_the_deadlock_of_2026_11_25_asks_someone(tmp_path, capsys):
     reserve = load("autofix-reserve")
     reserve.time = p2.QuietTime()
     state, usage = todays_state(tmp_path), tmp_path / "usage.json"
-    out, seen = run_reserve(reserve, tmp_path / "w", [p2.GOOD], ENV, [
+    # one job of the simple chain: the providers of the other jobs are held back (AUTOFIX_UNAVAILABLE)
+    out, seen = run_reserve(reserve, tmp_path / "w", [p2.GOOD], dict(ENV, AUTOFIX_UNAVAILABLE="Groq"), [
         "--quota-limits", str(that_day(tmp_path)), "--quota-state", str(state), "--quota-usage", str(usage),
-        "--candidate", CANDIDATE, "--first", "Z.AI", "--order", "Z.AI,OpenRouter,Antigravity,Groq", "--task", "lists"],
+        "--candidate", CANDIDATE],
         failure=FAILURE, files=BIG, related="ike/window.py\nike/big.py\n", context=CONTEXT)
     printed = capsys.readouterr().out
     # the first pass meets today's reasons, in today's order
     lines = printed.splitlines()
-    assert lines[0] == "Reserve: Z.AI / glm-4.7-flash"
-    assert lines[1].startswith("  not asked: spent today (429: the quota of the day (it says so)): asked again "
+    first = lines.index("Reserve: Z.AI / glm-4.7-flash")
+    assert not any(ln.startswith("Reserve: ") for ln in lines[:first])
+    assert lines[first + 1].startswith("  not asked: spent today (429: the quota of the day (it says so)): asked again "
                                "after its reset (")
     assert "Reserve: OpenRouter / cohere/north-mini-code:free" in lines
     # ... and someone is asked at once (2026-12-02, the owner: ask, and believe the provider's answer): nothing

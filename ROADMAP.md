@@ -69,6 +69,19 @@ are agreed with the project owner; do not reopen them without asking.
 
 ## Owner's decisions
 
+- 2026-12-03, **the old chain's corrections removed** (the owner: "remove the
+  corrections the old chain needed, but never remove the parts proven to
+  work"). The merge judges every AI commit only by AUTOMAT's simple chain
+  (its rules, the danger checks, "Nothing gets worse", one AI reviewer); an
+  AI commit the simple chain did not write makes the pull request a
+  person's. Removed: the static guard as a whole-change gate, the stricter
+  gate of the fingerprint protection, the label of a "worse" change, ChatGPT's
+  adoption into the chain and tier B in its narrowest form, with their two
+  switches (`tools/tier-b.py` deleted). ChatGPT's pull request is a person's
+  and waits for the owner's order, as CLAUDE.md always said. Kept: the
+  verified merge, the refresh and conflicts, the drills, the version rules,
+  the evidence and findings, the help notice, the release round, AUTOMAT's
+  memory and the quotas.
 - 2026-11-29, **the independent audit of AUTOMAT** (by ChatGPT, given by the owner as input, not as an
   order; the owner's earlier directives come first; the owner's manual signature stays as it is). Points
   checked against the code, and the decision on each:
@@ -198,7 +211,8 @@ are agreed with the project owner; do not reopen them without asking.
   with the reason, like any refused AI fix. The gate stays for good, also
   after "Nothing gets worse" and the static guard are hardened. Nothing else
   changes (`tools/tier-b.py` `STRICT_GATE_FILES`, `tools/automerge.py`
-  `strict_gate`; docs/MAINTENANCE.md, "AUTOMAT, part 2").
+  `strict_gate`; docs/MAINTENANCE.md, "AUTOMAT, part 2"). Removed on
+  2026-12-03 with the old chain (below).
 - 2026-11-24, **AUTOMAT, block 1: real updates first, and the branches
   cleaned** (the owner: "use the free AIs every day, always when needed,
   above all for real updates; what is left goes to self-evolution, drills
@@ -263,7 +277,8 @@ are agreed with the project owner; do not reopen them without asking.
   `ike/app.py`, `ike/updater.py`, `ike_boot.py` outside their frozen
   functions; three reviewers). Still to do by a person: check each
   provider's limits against its documentation and mark them verified
-  (docs/MAINTENANCE.md, "AUTOMAT, part 2").
+  (docs/MAINTENANCE.md, "AUTOMAT, part 2"). The two switches were removed on
+  2026-12-03 with the old chain (below).
 - 2026-11-22, **AUTOMAT**, the full automation (the owner's name for the
   whole automatic maintenance; in the owner's words: "intervento umano
   limitato solo alla firma... 100% lavoro in team di ia", and "niente

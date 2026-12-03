@@ -60,23 +60,8 @@ whether the patch stays inside what an automatic fix may change:
   (uBlock Origin); nothing else of the builder, no upstream code. (Dark
   Reader's builder of its engine left with the engine in 1.1.30.)
 
-- with --auto (2026-11-22, the full automation: a fix of the automation may reach main by itself):
-  the static guard of tools/fix-guard.py too. Never a tier B file (the workflows, the tests, the tools,
-  the sandbox and start, the signing and update channel, the package, what comes from others,
-  YouTube's ad blocking); a protected file (the ad-blocking adapter, the modules that decide the
-  user's safety, I.K.E.'s page scripts) only with statements added, nothing removed or changed, no
-  new way out of old code, nothing new that reaches the network, the system or files; the component
-  manifest only with a new entry of a plain download. ChatGPT's guard does not use it (its pull
-  requests wait for the owner's order).
-
-- with --tier-b (part 2 of AUTOMAT; only together with --auto, and only when the owner turned the
-  repository variable AUTOMAT_TIER_B on): the few tier-B files of tools/tier-b.py are judged by its
-  narrow rules instead of being refused: a workflow where nothing changes but a pinned version,
-  ike/app.py, ike/updater.py and ike_boot.py under the additive rule plus the fixed invariants. Every
-  other rule of this file stays (the engine's protections are still never touched).
-
     check-autofix-patch.py --repo DIR --patch FILE [--allow-adblock] [--security] [--lists] [--builder ID]
-                           [--related FILE] [--report FILE.md] [--check-only] [--auto] [--tier-b]
+                           [--related FILE] [--report FILE.md] [--check-only]
 
 The patch is applied to the index and work tree of DIR only when every rule
 passes; the exit status is 0 then, 1 when the patch is refused (the reasons go
@@ -96,7 +81,6 @@ start a workflow command.
 import argparse
 import ast
 import fnmatch
-import os
 import re
 import subprocess
 import sys
@@ -147,22 +131,20 @@ FORBIDDEN_FILES = {
     # round 6 of "Nothing gets worse" (2026-11-25): the static guard's parser of the page scripts, and the
     # users' configurations the measurement covers and the guard's conditions may read
     "tools/js-parse.py", "tools/env-axes.py", "tools/engine-renames.json",
-    # part 2 of AUTOMAT: the narrow form of tier B, the budget of the free quotas and its data, AUTOMAT's
+    # part 2 of AUTOMAT: the budget of the free quotas and its data, AUTOMAT's
     # memory, the notice for ChatGPT, the recipes, the routing, the inner loop, the upstream change, and
     # their proofs: an agent never changes what judges it, feeds it or counts it
-    "tools/tier-b.py", "tools/ai-quota.py", "tools/ai-quota.json", "tools/automat-memory.py",
+    "tools/ai-quota.py", "tools/ai-quota.json", "tools/automat-memory.py",
     "tools/automat-help.py", "tools/automat-recipes.py", "tools/automat-route.py", "tools/autofix-inner.py",
     "tools/upstream-diff.py", "tests/test_automat_part2.py",
     # 2026-11-24: the proofs of the priority of the free quotas; the cleanup of the branches and its proofs
     "tests/test_automat_priority.py", "tools/branch-sweep.py", "tests/test_branch_sweep.py",
-    # 2026-11-24: the proofs of the stricter gate of the fingerprint protection
-    "tests/test_strict_gate.py",
     # 2026-11-25: the proofs that the free quotas can no longer deadlock AUTOMAT (PR #111)
     "tests/test_automat_deadlock.py",
     # 2026-11-27: AUTOMAT's playbook, what the AIs are told (never changed by them)
     "tools/automat-playbook.py", "tests/test_automat_playbook.py",
 }
-# the component manifest: with --auto an AI may add a missing entry (tools/fix-guard.py, rule 7)
+# the component manifest (tools/fix-guard.py, rule 7)
 MANIFEST = "components.json"
 # WP11 (--builder ID): the builders' re-anchoring on automation/builder/<id>, only that builder
 BUILDERS = {"ubo-scriptlets": "tools/build-ubo-scriptlets.mjs"}
@@ -267,28 +249,17 @@ PRODUCT_TAMPERING = re.compile(
 # what decides which tests run, at any depth (1.1.18)
 TEST_CONFIG = {"conftest.py", "pytest.ini", "tox.ini", "setup.cfg", "pyproject.toml", "ruff.toml", ".ruff.toml",
                ".gitattributes"}       # audit of #65: linguist-generated hides a file from review
-SECRET = re.compile(r"AIza[0-9A-Za-z_\-]{30,}|\bgh[pousr]_[0-9A-Za-z]{20,}|github_pat_[0-9A-Za-z_]{20,}"
-                    r"|\bgsk_[0-9A-Za-z]{20,}"                 # Groq
-                    r"|\bsk-[0-9A-Za-z_\-]{20,}"               # OpenRouter (sk-or-v1-...), OpenAI and alike
-                    r"|\b[0-9a-f]{32}\.[0-9A-Za-z]{16}\b"      # Z.AI (an id and a secret, 1.1.19)
-                    r"|-----BEGIN [A-Z ]*PRIVATE" r" KEY-----")   # split: not a key marker itself
-
-# git run on a tree an AI wrote (1.1.18): no system or global configuration, no
-# attributes file, no hooks, no fsmonitor, no submodules, and no external diff
-# or text conversion (diff passes --no-ext-diff --no-textconv). The
-# repository's own .git/config stays: the workflow keeps it out of the agent's
-# reach and restores it before each use.
-SAFE_GIT_ENV = {"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_ATTR_NOSYSTEM": "1",
-                "GIT_TERMINAL_PROMPT": "0"}
-SAFE_GIT = ["git", "-c", "safe.directory=*", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false",
-            "-c", "core.attributesFile=/dev/null", "-c", "submodule.recurse=false",
-            "-c", "diff.ignoreSubmodules=all"]
+def _guard_now():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("ike_fix_guard_consts", Path(__file__).resolve().parent / "fix-guard.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
-def safe_git_env():
-    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-    env.update(SAFE_GIT_ENV)
-    return env
+# a key or token, and git run on a tree an AI wrote (1.1.18): one place, tools/fix-guard.py
+_FG = _guard_now()
+SECRET, SAFE_GIT, SAFE_GIT_ENV, safe_git_env = _FG.SECRET, _FG.SAFE_GIT, _FG.SAFE_GIT_ENV, _FG.safe_git_env
 
 
 def git(repo, *args, stdin=None):
@@ -467,68 +438,11 @@ def builder_reasons(repo, patch_text, builder, files):
         if why else []
 
 
-def _fix_guard():
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("ike_fix_guard", Path(__file__).resolve().parent / "fix-guard.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
-def _at_commit(repo, path):
-    """The bytes of a file at the commit being fixed, or None."""
-    shown = subprocess.run([*SAFE_GIT, "-C", str(repo), "show", "HEAD:" + path], capture_output=True,
-                           check=False, env=safe_git_env())
-    return shown.stdout if shown.returncode == 0 else None
-
-
-def auto_reasons(repo, patch_text, files, allow_adblock=False, lists=False, builder="", tier_b=False):
-    """--auto (2026-11-22): the static guard of a fix that may reach main by itself (tools/fix-guard.py):
-    tier B never, a protected file only with statements added, nothing new that reaches out. The old
-    files are the commit's, the new ones the patch applied to them in a folder of its own."""
-    import hashlib
-    import tempfile
-    fg = _fix_guard()
-    with tempfile.TemporaryDirectory() as tmp:
-        old = {}
-        for path in files:
-            data = _at_commit(repo, path)
-            old[path] = data.decode("utf-8", "replace") if data is not None else None
-            if data is not None:
-                target = Path(tmp) / path
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(data)
-        done = git(tmp, "apply", "-", stdin=patch_text)
-        if done.returncode:
-            return ["the patch does not apply to the files of the commit: %s" % done.stderr.strip()[:200]]
-        changes = []
-        for path in sorted(files):
-            target = Path(tmp) / path
-            new = target.read_text("utf-8", "replace") if target.is_file() and not target.is_symlink() else None
-            changes.append({"filename": path, "old_source": old[path], "new_source": new,
-                            "status": "modified" if old[path] is not None and new is not None else "added"})
-
-        def sha_of(path):
-            target = Path(tmp) / path
-            if target.is_file() and not target.is_symlink():
-                return hashlib.sha256(target.read_bytes()).hexdigest()
-            data = _at_commit(repo, path)
-            return hashlib.sha256(data).hexdigest() if data is not None else ""
-        exempt = (BUILDERS[builder],) if builder in BUILDERS else ()
-        return ["static guard: " + r for r in fg.check(changes, engine_candidate=allow_adblock and not lists,
-                                                       exempt=exempt, max_files=MAX_FILES, max_lines=MAX_LINES,
-                                                       sha_of=sha_of, tier_b=tier_b)]
-
-
-def check(repo, patch_text, allow_adblock=False, security=False, lists=False, builder="", auto=False,
-          tier_b=False):
+def check(repo, patch_text, allow_adblock=False, security=False, lists=False, builder=""):
     """The list of reasons the patch is refused (empty: accepted). lists: the
     AI analysis of the filter lists (WP8), the adapter only. builder: the
-    builders' re-anchoring (WP11), that builder's PATCHES anchors only. auto: a fix
-    of the automation, which may reach main by itself: the static guard too. tier_b (with
-    auto only): the owner's switch AUTOMAT_TIER_B is on, the narrow form of tools/tier-b.py."""
+    builders' re-anchoring (WP11), that builder's PATCHES anchors only."""
     allow_adblock = allow_adblock or lists
-    tier_b = bool(tier_b and auto and not lists and not builder and not security)
     reasons = []
     stat = git(repo, "apply", "--numstat", "--summary", "-", stdin=patch_text)
     if stat.returncode:
@@ -572,15 +486,9 @@ def check(repo, patch_text, allow_adblock=False, security=False, lists=False, bu
     for path in sorted(files):
         if builder and path == BUILDERS.get(builder):
             continue
-        if auto and path == MANIFEST and not lists:
-            continue                         # judged by the static guard (only a new entry, a plain download)
-        if tier_b and _fix_guard().tier_b_open(path):
-            continue                         # judged by the static guard's narrow form (tools/tier-b.py)
         why = allowed_path(path, allow_adblock, security)
         if why:
             reasons.append("%s: %s" % (path, why))
-    if auto:
-        reasons += auto_reasons(repo, patch_text, files, allow_adblock, lists, builder, tier_b)
     if lists:
         reasons += lists_reasons(files, patch_text, repo)
     if len(files) > MAX_FILES:
@@ -926,11 +834,6 @@ def main(argv=None):
     ap.add_argument("--report", help="write the outcome here (Markdown)")
     ap.add_argument("--related", help="files involved in the failure, one per line")
     ap.add_argument("--check-only", action="store_true", help="check, do not apply")
-    ap.add_argument("--auto", action="store_true",
-                    help="a fix of the automation (it may reach main by itself): the static guard too "
-                         "(tools/fix-guard.py: no tier B file, no test, protected files only added to)")
-    ap.add_argument("--tier-b", action="store_true",
-                    help="with --auto, when the owner turned AUTOMAT_TIER_B on: the narrow form of tools/tier-b.py")
     a = ap.parse_args(argv)
     # bytes, then text: reading as text would turn a lone carriage return into a
     # new line and hide it from the checks (git sees it as part of the line)
@@ -940,7 +843,7 @@ def main(argv=None):
         if a.report:
             Path(a.report).write_text("The agent changed nothing.\n", "utf-8")
         return 2
-    reasons = check(a.repo, patch_text, a.allow_adblock, a.security, a.lists, a.builder, a.auto, a.tier_b)
+    reasons = check(a.repo, patch_text, a.allow_adblock, a.security, a.lists, a.builder)
     related = []
     if a.related:
         try:

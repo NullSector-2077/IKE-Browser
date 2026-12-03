@@ -25,13 +25,9 @@ the differential check "Nothing gets worse".
   attempt of the automatic fix; fewer than two answers is "no answer": asked again later, nobody is
   called.
 
-Part 2 of AUTOMAT: **three** reviewers, of three different providers, for a change of a tier-B file
-the owner opened with AUTOMAT_TIER_B (tools/tier-b.py needed_reviews; the request says how many, and
-tools/automerge.py counts them again from the files), and, under the stricter gate (permanent, the
-owner's decision of 2026-11-24), for an AI's change of ike/resources/fingerprint.js (tools/tier-b.py
-STRICT_GATE_FILES). A fix whose author is not one of the free
-providers (ChatGPT's fix adopted with the owner's switch AUTOMAT_CHATGPT_AUTOMERGE, a deterministic
-recipe: EXTERNAL) is reviewed by any of them. The reviewers' calls are counted in the budget of the
+AUTOMAT's simple chain (the owner, 2026-12-01 and 2026-12-03): **one** reviewer for its commits (LIGHT).
+A fix whose author is not one of the free
+providers (ChatGPT, a deterministic recipe: EXTERNAL) is reviewed by any of them. The reviewers' calls are counted in the budget of the
 free quotas (tools/ai-quota.py: a provider spent today is not asked; the use is written as numbers).
 
 The result is a comment on the pull request (with a mark and the data tools/automerge.py and
@@ -74,7 +70,7 @@ AUTOFIX_COMMIT = re.compile(r"^autofix: attempt \d+ after a failure of ")
 AUTHOR = re.compile(r"^Author: (Antigravity|Groq|Z\.AI|OpenRouter|ChatGPT|Recipe)(?: / ([^\n]{1,120}))?$", re.M)
 # authors that are none of the free providers: every one of them is independent of such an author
 EXTERNAL = ("ChatGPT", "Recipe")
-MOST = 3                        # reviewers of a tier-B change (tools/tier-b.py REVIEWS)
+MOST = 3                        # never more reviewers than this
 RUN = re.compile(r"^Run: https://github\.com/[\w.-]+/[\w.-]+/actions/runs/(\d{1,20})$", re.M)
 NOT_REVIEWED = ("ike/__init__.py", "PKGBUILD", "README.md", "CHANGELOG.md")     # the automation's own version raise
 RECORDED = "tests/data/lists-recorded/"                                         # written by the workflow
@@ -338,7 +334,7 @@ def measurement_marks(diff):
 def review(diff, failure, author, all_authors=(), env=os.environ, opener=urllib.request.urlopen, reserve=None,
            nonce=None, needed=NEEDED, spend=None, floor=NEEDED):
     """The reviews of one change: {"verdict": approve | reject | no-answer, "author", "reviews", "why",
-    "needed"}. needed: 2, or 3 for a change of a tier-B file (never fewer than NEEDED)."""
+    "needed"}. needed: 2 (never fewer than floor; one, LIGHT, in AUTOMAT's simple chain)."""
     reserve = reserve or _tool("autofix-reserve")
     needed = max(floor, min(MOST, int(needed or NEEDED)))     # one only in the simple chain (floor=LIGHT)
     out = {"verdict": "no-answer", "author": author, "reviews": [], "why": "", "needed": needed}
@@ -556,7 +552,7 @@ def prepare(repo, sha, out, api=gh_api, diff=ai_diff):
     simple = all(SIMPLE_CHAIN in ((c.get("commit") or {}).get("message") or "") for c in commits
                  if AUTOFIX_COMMIT.match((c.get("commit") or {}).get("message") or ""))
     request = {"sha": sha, "pr": pr["number"], "ref": pr["head"]["ref"], "author": author, "authors": everyone,
-               "files": files, "needed": _tool("tier-b").needed_reviews(files)}
+               "files": files, "needed": NEEDED}
     if simple:                          # AUTOMAT's simple chain: one review, not too strict (the owner, 2026-12-01)
         request.update(needed=LIGHT, simple=True)
     (out / "request.json").write_text(json.dumps(request) + "\n", "utf-8")
@@ -630,8 +626,7 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
             if key:
                 spend.account("OpenRouter", quota.read_account(spend.conf("OpenRouter"), key, opener,
                                                                REGISTRY.OPENROUTER_KEY_INFO))
-        # never fewer reviewers than the files ask for, whatever the request says
-        needed = max(int(request.get("needed") or NEEDED), _tool("tier-b").needed_reviews(request.get("files") or []))
+        needed = int(request.get("needed") or NEEDED)
         floor = NEEDED
         if request.get("simple") is True:   # written by the prepare step from the commits' own lines, never an AI
             needed = floor = LIGHT

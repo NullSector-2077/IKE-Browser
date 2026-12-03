@@ -325,8 +325,10 @@ def test_the_test_tools_are_pinned_too():
     req = (ROOT / "tools/test-requirements.txt").read_text()
     assert re.search(r"^pytest==\d", req, re.M) and re.search(r"^ruff==\d", req, re.M)
     assert "pytest ruff" not in (ROOT / ".github/actions/ike-test-env/action.yml").read_text()
-    autofix = (ROOT / ".github/workflows/autofix.yml").read_text()
-    assert "-q ruff\n" not in autofix and autofix.count("grep -oE '^ruff==[0-9][0-9.]*$'") == 1
+    # (the old chain's guard job that installed the pinned ruff left on 2026-12-03; the simple chain's checks
+    # run in the test environment, with the pinned tools)
+    for name in ("autofix.yml", "automat-fix.yml"):
+        assert "-q ruff\n" not in (ROOT / ".github/workflows" / name).read_text(), name
     tool = (ROOT / "tools/check-components.py").read_text()
     assert '"pytest", "ruff")' in tool
 
