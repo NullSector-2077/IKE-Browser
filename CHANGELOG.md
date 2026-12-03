@@ -34,6 +34,20 @@
   the translation engine's files and the Rust crates of the build (no longer
   in `~/.cargo`), of this version and of earlier ones.
 
+### Startpage with the Dark Engine
+
+- **Startpage with the Dark Engine on a dark desktop** (the owner: "con il Dark
+  Engine attivo non carica Startpage"): Startpage follows the system's dark
+  theme by itself, and the Dark Engine darkening it again left its results
+  page blank about one time in two. I.K.E. now tells the Dark Engine that
+  Startpage is dark by itself on a dark desktop (its own hint, kept with every
+  Dark Reader list, `ike/darkfixes.py`): 20 loads of 20 shown. On a light
+  desktop the Dark Engine darkens it as before.
+- **Startpage's search field too light in light mode** on a dark desktop:
+  Startpage went dark by itself under the theme's white field. The theme's
+  light colours now apply only when the system is light; on a dark system the
+  light theme keeps Startpage's own dark field and text, with KDE's shapes.
+
 ## 1.1.41
 
 ### The I.K.E. Translation Engine: pages translated on your computer
