@@ -999,7 +999,7 @@
     "automation/bench/real-worker-addresses": 13,
     "automation/update/drill-python": 14
    },
-   "no_provider": 3,
+   "no_provider": 4,
    "providers": {
     "Antigravity": {
      "by": {
@@ -1288,9 +1288,10 @@
      "tokens": 3716740
     }
    },
-   "runs": 50,
+   "runs": 51,
    "unasked": {
     "automation/bench/real-worker-addresses": 1,
+    "automation/bench/rust-r1": 1,
     "automation/update/drill-python": 2
    }
   }
