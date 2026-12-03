@@ -58,6 +58,7 @@ the drill's issue holds the latest one (an edit, which mails nobody); at the end
 
 import argparse
 import datetime as dt
+import hashlib
 import importlib.util
 import io
 import json
@@ -67,6 +68,9 @@ import shutil
 import subprocess
 import sys
 import sysconfig
+import tarfile
+import tempfile
+import urllib.request
 import zipfile
 from pathlib import Path
 
@@ -172,7 +176,8 @@ def notes_for(ref, root=ROOT, data=None):
 def branch_data(data, name):
     """The JSON the drill's branch carries: only this scenario, each break with only what the shim needs."""
     sc = data["scenarios"][name]
-    breaks = [{k: b[k] for k in SHIM_KEYS if k in b} for b in sc.get("breaks") or ()]
+    breaks = [{k: b[k] for k in SHIM_KEYS if k in b} for b in sc.get("breaks") or ()
+              if b.get("kind") not in CRATE_KINDS]
     return {"schema": data.get("schema", 1), "scenarios": {name: {"candidate": sc["candidate"], "breaks": breaks}},
             "note": "An AUTOMAT drill's branch: the scenario's breaks only (main's copy holds the rest)."}
 
@@ -198,7 +203,7 @@ def _git(cwd, *args, env=None, check=True):
     return out.stdout.strip()
 
 
-def make_branch(repo_dir, name, data, drill_id, now, base="origin/main"):
+def make_branch(repo_dir, name, data, drill_id, now, base="origin/main", fetch=None):
     """The drill's commit on a local branch automat-drill-local-<candidate> made from base: (branch, sha, files)."""
     sc = data["scenarios"][name]
     base_sha = _git(repo_dir, "rev-parse", base)
@@ -208,6 +213,8 @@ def make_branch(repo_dir, name, data, drill_id, now, base="origin/main"):
                                          "utf-8")
     (Path(repo_dir) / DATA).write_text(json.dumps(branch_data(data, name), indent=2) + "\n", "utf-8")
     _git(repo_dir, "add", MARKER, DATA)
+    if sc.get("crate"):
+        _git(repo_dir, "add", "-f", *crate_release(repo_dir, sc, fetch=fetch or fetch_crate))
     env = dict(os.environ, GIT_AUTHOR_NAME=BOT, GIT_AUTHOR_EMAIL=BOT_MAIL, GIT_COMMITTER_NAME=BOT,
                GIT_COMMITTER_EMAIL=BOT_MAIL)
     _git(repo_dir, "commit", "-q", "-m", commit_message(sc) + "\n\nAUTOMAT drill %s: an exercise, never merged into "
@@ -215,6 +222,99 @@ def make_branch(repo_dir, name, data, drill_id, now, base="origin/main"):
     sha = _git(repo_dir, "rev-parse", "HEAD")
     files = sorted(f for f in _git(repo_dir, "diff", "--name-only", base_sha, sha).split("\n") if f)
     return local, sha, files
+
+
+# --- a simulated release of a Rust crate -----------------------------------------------------------
+#
+# A scenario with "crate" ({"name": "adblock", "from": "0.13.6", "to": "0.14.0", "manifest": "ike-adblock/Cargo.toml"})
+# simulates a new release of a crate the AdBlock engine is built on, as an update candidate brings it: the drill's
+# commit holds the real crate of "from" (downloaded from crates.io, its checksum the one in Cargo.lock) changed by the
+# scenario's breaks of kind "crate-rename" (a name, everywhere in the crate's code) and "crate-edit" (a text, once in
+# one of its files), with the version "to", under CRATES_DIR (tools/: never changed by an AI), and the engine's
+# manifest asks for "to" through [patch.crates-io]; Cargo.lock follows (cargo update). Every build of the branch
+# (the tests, Security, Arch Linux, the quick check) builds against it; main and users never see it.
+
+CRATES_DIR = "tools/automat-drill-crates"
+CRATE_KINDS = ("crate-rename", "crate-edit")
+CRATES_IO = "https://crates.io/api/v1/crates/%s/%s/download"
+_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_-]{0,63}$")
+_VERSION = re.compile(r"^\d{1,4}\.\d{1,4}\.\d{1,4}$")
+
+
+def lock_checksum(lock_text, name, version):
+    """The checksum Cargo.lock records for a crate of crates.io, or ""."""
+    for block in (lock_text or "").split("[[package]]"):
+        if re.search(r'^name = "%s"$' % re.escape(name), block, re.M) and \
+                re.search(r'^version = "%s"$' % re.escape(version), block, re.M):
+            m = re.search(r'^checksum = "([0-9a-f]{64})"$', block, re.M)
+            return m.group(1) if m else ""
+    return ""
+
+
+def fetch_crate(name, version):
+    """The .crate (a .tar.gz) of a release on crates.io: bytes."""
+    req = urllib.request.Request(CRATES_IO % (name, version), headers={"User-Agent": "ike-automat-drill"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return r.read()
+
+
+def crate_release(repo_dir, sc, fetch=fetch_crate, run=subprocess.run):
+    """The simulated release of the scenario's crate written in repo_dir: the paths to add to the drill's commit."""
+    repo, c = Path(repo_dir), sc["crate"]
+    name, old, new = c["name"], c["from"], c["to"]
+    if not (_NAME.match(name) and _VERSION.match(old) and _VERSION.match(new)):
+        raise ValueError("the scenario's crate is not a name and two versions: %r" % (c,))
+    manifest = repo / c.get("manifest", "ike-adblock/Cargo.toml")
+    lock = manifest.with_name("Cargo.lock")
+    want = lock_checksum(lock.read_text("utf-8"), name, old)
+    blob = fetch(name, old)
+    if not want or hashlib.sha256(blob).hexdigest() != want:
+        raise RuntimeError("the crate %s %s does not match the checksum of %s" % (name, old, lock.name))
+    dest = repo / CRATES_DIR / name
+    shutil.rmtree(dest, ignore_errors=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        with tarfile.open(fileobj=io.BytesIO(blob), mode="r:gz") as tar:
+            tar.extractall(tmp, filter="data")
+        shutil.copytree(Path(tmp) / ("%s-%s" % (name, old)), dest)
+    for extra in ("Cargo.toml.orig", ".cargo_vcs_info.json", "Cargo.lock"):
+        (dest / extra).unlink(missing_ok=True)
+    sources = sorted(dest.rglob("*.rs"))
+    for b in sc.get("breaks") or ():
+        if b.get("kind") == "crate-rename":
+            word = re.compile(r"\b%s\b" % re.escape(b["old"]))
+            hits = 0
+            for f in sources:
+                text = f.read_text("utf-8")
+                done, n = word.subn(b["new"], text)
+                if n:
+                    f.write_text(done, "utf-8")
+                    hits += n
+            if not hits:
+                raise ValueError("break %s: %s is nowhere in the crate" % (b.get("id"), b["old"]))
+        elif b.get("kind") == "crate-edit":
+            f = dest / b["file"]
+            text = f.read_text("utf-8")
+            if ".." in Path(b["file"]).parts or text.count(b["old"]) != 1:
+                raise ValueError("break %s: the text is not once in %s" % (b.get("id"), b["file"]))
+            f.write_text(text.replace(b["old"], b["new"]), "utf-8")
+    toml = (dest / "Cargo.toml").read_text("utf-8")
+    pkg = re.compile(r'(\[package\][^\[]*?^version = ")%s(")' % re.escape(old), re.M | re.S)
+    if not pkg.search(toml):
+        raise ValueError("the crate's Cargo.toml has no version %s" % old)
+    (dest / "Cargo.toml").write_text(pkg.sub(r"\g<1>%s\g<2>" % new, toml, count=1), "utf-8")
+    text = manifest.read_text("utf-8")
+    dep = re.compile(r'^(%s = \{ version = "=?)%s(")' % (re.escape(name), re.escape(old)), re.M)
+    if not dep.search(text):
+        raise ValueError("%s does not ask for %s %s" % (manifest.name, name, old))
+    rel = os.path.relpath(dest, manifest.parent)
+    text = dep.sub(r"\g<1>%s\g<2>" % new, text, count=1).rstrip("\n")
+    text += ('\n\n# AUTOMAT drill: the simulated release of %s (tools/automat-drill.py), never on main\n'
+             '[patch.crates-io]\n%s = { path = "%s" }\n' % (name, name, rel))
+    manifest.write_text(text, "utf-8")
+    out = run(["cargo", "update", "-p", name, "--manifest-path", str(manifest)], capture_output=True, text=True)
+    if out.returncode:
+        raise RuntimeError("cargo update: %s" % (out.stderr or "")[-400:])
+    return [str(p.relative_to(repo)) for p in (dest, manifest, lock)]
 
 
 # --- the shim -------------------------------------------------------------------------------------
