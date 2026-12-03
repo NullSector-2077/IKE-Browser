@@ -379,6 +379,17 @@ def _fix_guard():
     return _tool("fix-guard")
 
 
+_RUST_RISKY = []
+
+
+def rust_risky():
+    """What an added line of Rust in the wrapper may not bring without a person: the static guard's list
+    (tools/fix-guard.py RUST_RISKY, one place) and any address."""
+    if not _RUST_RISKY:
+        _RUST_RISKY.append(re.compile(_fix_guard().RUST_RISKY.pattern + r"|https?://"))
+    return _RUST_RISKY[0]
+
+
 def tier_b_on(env=None):
     """The owner's switch AUTOMAT_TIER_B (a repository variable the workflow passes in)."""
     return _tool("tier-b").on(env)
@@ -477,9 +488,6 @@ UPDATE_COMMITS = (
 WRAPPER_FILES = ("vendor/adblock/__init__.py", "ike/blocker.py")
 WRAPPER_RS = re.compile(r"^ike-adblock/src/[A-Za-z0-9_/]+\.rs$")
 # what an added line of Rust in the wrapper may not bring without a person
-RUST_RISKY = re.compile(r"\bunsafe\b|std::(process|net|fs|env|os|ffi|ptr|mem::transmute)|\bCommand\b"
-                        r"|include_(bytes|str)!|\benv!|option_env!|\basm!|global_asm!|\bextern\b|#\s*\[\s*link"
-                        r"|#\s*\[\s*no_mangle|\blibc\b|\bTcp|\bUdp|\bFile::|\bOpenOptions\b|https?://|\bprintln!")
 TEST_FILE = re.compile(r"(^|/)(tests?/|conftest\.py$|test_[^/]*\.py$|[^/]*_test\.py$)")
 NOT_SHIPPED = ("tools/", "tests/", "docs/", ".github/")
 SECURITY_WHY = "an open security finding"
@@ -513,7 +521,7 @@ def wrapper_problem(f):
         return "%s: change not readable" % name
     for _start, _removed, added in parts:
         for line in added:
-            if name.endswith(".rs") and RUST_RISKY.search(line):
+            if name.endswith(".rs") and rust_risky().search(line):
                 return "%s: a line a person must read (%s)" % (name, line.strip()[:80])
             if name.endswith(".py") and PERSON_LINES.search(line):
                 return "%s: a line a person must read (%s)" % (name, line.strip()[:80])

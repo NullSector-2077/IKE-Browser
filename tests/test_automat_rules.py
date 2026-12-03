@@ -358,3 +358,16 @@ def test_a_scripts_quoted_words_are_no_code_but_a_text_run_as_code_is():
                 "setTimeout(\"fetch('/x')\", 1);", "el.setAttribute('onclick', 'go()');",
                 "el.setAttribute('src', u);"):
         assert fg.danger_problems(js, old, old + bad + "\n"), bad
+
+
+def test_one_place_for_the_secret_and_git_rules():
+    """2026-12-03, the cleanup: the patterns of a key and the safe git live in tools/fix-guard.py only, and every
+    checker takes them from there (the copies had drifted: automat-rules missed Groq's and Z.AI's keys)."""
+    fg = rules._guard()
+    assert rules.SECRET.pattern == fg.SECRET.pattern and rules.SAFE_GIT == fg.SAFE_GIT
+    for key in ("gsk_" + "a" * 30, "0123456789abcdef0123456789abcdef.ABCDEFGHIJKLMNOP", "sk-or-v1-" + "b" * 30):
+        assert fg.SECRET.search(key), key
+    for name in ("automat-rules.py", "check-autofix-patch.py", "automerge.py", "autofix-reserve.py"):
+        text = (ROOT / "tools" / name).read_text()
+        for const in ("SECRET = re.compile(", "SAFE_GIT = [", "RUST_RISKY = re.compile("):
+            assert const not in text, (name, const)

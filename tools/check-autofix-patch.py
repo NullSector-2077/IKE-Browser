@@ -267,28 +267,17 @@ PRODUCT_TAMPERING = re.compile(
 # what decides which tests run, at any depth (1.1.18)
 TEST_CONFIG = {"conftest.py", "pytest.ini", "tox.ini", "setup.cfg", "pyproject.toml", "ruff.toml", ".ruff.toml",
                ".gitattributes"}       # audit of #65: linguist-generated hides a file from review
-SECRET = re.compile(r"AIza[0-9A-Za-z_\-]{30,}|\bgh[pousr]_[0-9A-Za-z]{20,}|github_pat_[0-9A-Za-z_]{20,}"
-                    r"|\bgsk_[0-9A-Za-z]{20,}"                 # Groq
-                    r"|\bsk-[0-9A-Za-z_\-]{20,}"               # OpenRouter (sk-or-v1-...), OpenAI and alike
-                    r"|\b[0-9a-f]{32}\.[0-9A-Za-z]{16}\b"      # Z.AI (an id and a secret, 1.1.19)
-                    r"|-----BEGIN [A-Z ]*PRIVATE" r" KEY-----")   # split: not a key marker itself
-
-# git run on a tree an AI wrote (1.1.18): no system or global configuration, no
-# attributes file, no hooks, no fsmonitor, no submodules, and no external diff
-# or text conversion (diff passes --no-ext-diff --no-textconv). The
-# repository's own .git/config stays: the workflow keeps it out of the agent's
-# reach and restores it before each use.
-SAFE_GIT_ENV = {"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_ATTR_NOSYSTEM": "1",
-                "GIT_TERMINAL_PROMPT": "0"}
-SAFE_GIT = ["git", "-c", "safe.directory=*", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false",
-            "-c", "core.attributesFile=/dev/null", "-c", "submodule.recurse=false",
-            "-c", "diff.ignoreSubmodules=all"]
+def _guard_now():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("ike_fix_guard_consts", Path(__file__).resolve().parent / "fix-guard.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
-def safe_git_env():
-    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-    env.update(SAFE_GIT_ENV)
-    return env
+# a key or token, and git run on a tree an AI wrote (1.1.18): one place, tools/fix-guard.py
+_FG = _guard_now()
+SECRET, SAFE_GIT, SAFE_GIT_ENV, safe_git_env = _FG.SECRET, _FG.SAFE_GIT, _FG.SAFE_GIT_ENV, _FG.safe_git_env
 
 
 def git(repo, *args, stdin=None):

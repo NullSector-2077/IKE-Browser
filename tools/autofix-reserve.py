@@ -239,9 +239,7 @@ def _tool(name):
 def _git(workdir, *args, text=True):
     """git on the work tree, as the checker runs it (SAFE_GIT, 1.1.18): no system
     or global configuration, hooks, fsmonitor, attributes file or submodules."""
-    mod = _checker()
-    if mod is None:
-        raise OSError("tools/check-autofix-patch.py is missing next to this script")
+    mod = _tool("fix-guard")                     # one place for every checker
     return subprocess.run([*mod.SAFE_GIT, "-C", str(workdir), *args], capture_output=True, text=text,
                           check=False, env=mod.safe_git_env())
 MAX_FILES = 5
