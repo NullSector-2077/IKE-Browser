@@ -207,10 +207,8 @@ def test_plan_maintenance_candidate_is_fixed_on_its_branch():
 
 
 def test_plan_stops_after_two_attempts():
-    p = plan_tool.decide(failed_run(branch="automation/autofix-main", _attempts=2), [job("tests")], "5")
-    # the cap is per day (2026-11-22): no issue asks anyone, the next day it goes on
-    assert p["action"] == "retry" and "2 automatic fixes" in p["reason"] and "tries again tomorrow" in p["reason"]
-    p = plan_tool.decide(failed_run(branch="automation/autofix-main", _attempts=2, _attempts_today=0),
+    # no cap a day since 2026-12-03 (the owner): the free providers' quotas are the only limit
+    p = plan_tool.decide(failed_run(branch="automation/autofix-main", _attempts=2),
                          [job("tests")], "5")
     assert p["action"] == "fix" and p["attempt"] == "3"
 
@@ -258,11 +256,10 @@ def test_a_lists_branch_whose_tests_fail_is_fixed_there_in_lists_mode():
     for done in range(1, plan_tool.ISOLATED_ATTEMPTS):
         p = plan_tool.decide(failed_run(branch=LISTS, _attempts=done, run_attempt=2), failed_tests_jobs(), "")
         assert p["action"] == "fix" and p["attempt"] == str(done + 1), done
-    # at the cap: a person, the branch kept
+    # no cap a day since 2026-12-03 (the owner): past the old cap it goes on
     p = plan_tool.decide(failed_run(branch=LISTS, _attempts=plan_tool.ISOLATED_ATTEMPTS, run_attempt=2),
                          failed_tests_jobs(), "")
-    assert p["action"] == "retry" and "stays open" in p["reason"] and "tries again tomorrow" in p["reason"]
-    assert plan_tool.first_provider(p) == ""
+    assert p["action"] == "fix" and p["attempt"] == str(plan_tool.ISOLATED_ATTEMPTS + 1)
     # a test that failed once runs again first, as everywhere
     assert plan_tool.decide(failed_run(branch=LISTS, _attempts=1), failed_tests_jobs(), "")["action"] == "rerun"
     # an older failure of the branch: nothing
@@ -288,10 +285,10 @@ def test_the_isolated_candidates_get_every_attempt_of_their_cap():
     run = failed_run(branch="automation/update/darkreader", _attempts=plan_tool.MAX_ATTEMPTS, run_attempt=2)
     p = plan_tool.decide(run, failed_tests_jobs(), "")
     assert p["action"] == "fix" and p["attempt"] == str(plan_tool.MAX_ATTEMPTS + 1)
-    # main's own branches keep theirs
+    # main's own branches too, since 2026-12-03 (the owner: no cap a day)
     p = plan_tool.decide(failed_run(branch="automation/daily-maintenance", _attempts=plan_tool.MAX_ATTEMPTS),
                          [job("tests")], "")
-    assert p["action"] == "retry" and "%d automatic fixes" % plan_tool.MAX_ATTEMPTS in p["reason"]
+    assert p["action"] == "fix" and p["attempt"] == str(plan_tool.MAX_ATTEMPTS + 1)
 
 
 def test_a_lists_retry_counts_the_analysis_as_attempt_one(monkeypatch, tmp_path, capsys):
@@ -2860,7 +2857,7 @@ def test_an_arch_failure_follows_the_rules_of_the_tests():
     p = plan_tool.decide(_arch_run(head_branch="automation/autofix-main", _attempts=1), tests_failed, "87")
     assert (p["action"], p["attempt"], p["push_branch"]) == ("fix", "2", "automation/autofix-main")
     p = plan_tool.decide(_arch_run(head_branch="automation/autofix-main", _attempts=2), tests_failed, "87")
-    assert p["action"] == "retry" and "2 automatic fixes" in p["reason"]
+    assert (p["action"], p["attempt"]) == ("fix", "3")
     # the reason names what changed in Arch
     p = plan_tool.decide(_arch_run(_arch_changes=["qt6-webengine 6.140.0-1 -> 6.141.0-1"]), tests_failed, "")
     assert "qt6-webengine 6.140.0-1 -> 6.141.0-1" in p["reason"] and "Tests passed on the same commit" in p["reason"]
