@@ -412,12 +412,6 @@ def test_the_guard_of_the_lists_analysis(adapter_repo, tmp_path):
     assert guard.main(["--repo", str(repo), "--patch", str(patch_file), "--lists", "--check-only"]) == 3
     patch_file.write_text(alias)
     assert guard.main(["--repo", str(repo), "--patch", str(patch_file), "--lists", "--check-only"]) == 0
-    # the reserves cannot even write outside the adapter in this run
-    reserve = load("autofix-reserve")
-    with pytest.raises(ValueError, match="filter lists' analysis"):
-        reserve.apply_edits(repo, [{"file": "tests/test_adblock.py", "find": "import", "replace": "import"}],
-                            {"tests/test_adblock.py": ""}, True, lists=True)
-    assert "ONLY ike/scriptlets.py" in reserve.instructions(True, True)
 
 
 def test_the_new_tools_are_protected():

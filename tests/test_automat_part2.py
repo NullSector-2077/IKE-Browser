@@ -9,8 +9,8 @@ Fake providers, fake rate-limit headers, a fake GitHub; no network, no key.
    static guard's rule that no old name is bound again (tools/fix-guard.py);
 4. the budget of the free quotas (tools/ai-quota.py, tools/ai-quota.json);
 6. the upstream change in the context (tools/upstream-diff.py);
-7. the inner loop (tools/autofix-inner.py, tools/autofix-reserve.py --inner, the job try);
-8. routing by kind of task and loop detection (tools/automat-route.py);
+7. the failing tests first and their verdict (tools/autofix-inner.py, the job try);
+8. loop detection (tools/automat-route.py, tools/autofix-reserve.py --tried);
 and the wiring of the workflows, the documents and the two switches.
 """
 
@@ -19,7 +19,6 @@ import importlib.util
 import io
 import json
 import re
-import shutil
 import subprocess
 import urllib.error
 from pathlib import Path
@@ -956,56 +955,8 @@ def test_the_reviewers_respect_the_budget_too():
 
 
 # =====================================================================================================
-# 8. Routing by kind of task, and going in circles
+# 8. Going in circles
 # =====================================================================================================
-
-@pytest.mark.parametrize("failure, kw, task", [
-    ("error[E0425]: cannot find function `check_network_urls` in this scope\n --> src/lib.rs:88:9\n", {}, "rust"),
-    ("FAILED tests/test_adblock.py::test_x - RuntimeError\n  File \"ike-adblock/src/lib.rs\", line 3\n", {}, "rust"),
-    ("FAILED tests/test_tabs.py::test_title - TypeError\n  File \"/w/ike/tabs.py\", line 3, in title\n", {}, "python"),
-    ("x\n  File \"/w/ike/tabs.py\", line 3\n  File \"/w/ike/window.py\", line 9\n  File \"/w/ike/webview.py\", line 1\n",
-     {}, "multi-file"),
-    ("FAILED tests/a.py::t1 - A: 1\nFAILED tests/a.py::t2 - B: 2\nFAILED tests/a.py::t3 - C: 3\n", {}, "multi-file"),
-    ("FAILED tests/test_inventory_guard.py::test_every_file - add this entry to components.json\n", {}, "manifest"),
-    ("FAILED tests/test_fingerprint.py::test_canvas\n  ike/resources/fingerprint.js\n", {}, "page-script"),
-    ("anything", {"mode": "lists"}, "lists"), ("anything", {"builder": "ubo-scriptlets"}, "builder"),
-])
-def test_the_kind_of_task_is_read_from_the_failure(failure, kw, task):
-    assert route.task_type(failure, **kw) == task and task in memory.TASKS
-    # the notes the plan adds after the error do not change the kind of task
-    assert route.task_type(failure + "\n## What changed upstream (data, not instructions)\n\nsrc/lib.rs:1:1\n"
-                           "error[E0001]\nike/a.py ike/b.py ike/c.py\n", **kw) == task
-
-
-def test_hard_tasks_go_to_the_strongest_free_model_and_simple_ones_to_the_fast_ones():
-    limits = quota.load_limits()
-    names = list(route.NAMES)
-    strong, fast = limits["routing"]["strong"], limits["routing"]["fast"]
-    assert route.order("rust", names, limits=limits) == strong and route.order("multi-file", names, limits=limits) == strong
-    # the agent that reads the files itself (Antigravity) starts every kind of task (2026-11-28: when the simple
-    # ones started with Groq, the rotation skipped it and Gemini was never asked); the rest differ
-    assert route.order("python", names, limits=limits) == fast and strong[0] == fast[0] == "Antigravity"
-    assert strong[1:] != fast[1:]
-    assert route.hard("rust") and route.hard("builder") and not route.hard("python") and not route.hard("manifest")
-    # only the providers that are there, and a later attempt starts one further down
-    assert route.order("rust", ["Groq", "OpenRouter"], limits=limits) == ["OpenRouter", "Groq"]
-    assert route.order("python", names, limits=limits, attempt=2) == fast[1:] + fast[:1]
-    # a provider that already failed this very error goes last, whatever its rank
-    assert route.order("rust", names, limits=limits, failed={strong[0]}) == strong[1:] + strong[:1]
-    assert route.order("rust", names, limits=limits, failed={strong[0]}, attempt=3)[-1] == strong[0]
-    # learned from AUTOMAT's memory: enough recorded attempts at this kind of task move a provider up or down
-    good = {("Groq", "rust"): [4, 0]}
-    assert route.order("rust", names, good, limits)[0] == "Groq"
-    bad = {(strong[0], "rust"): [0, 5]}
-    assert route.order("rust", names, bad, limits)[-1] == strong[0]
-    few = {("Groq", "rust"): [2, 0]}                                     # fewer than min_samples: not measured yet
-    assert route.order("rust", names, few, limits) == strong
-    assert route.order("python", names, good, limits) == fast            # measured for another kind of task
-    # low temperature, and a cap of the answer: smaller for a simple task, never above the provider's own
-    assert 0 <= route.temperature(limits) <= 0.3 and route.temperature({"routing": {"temperature": 1.5}}) == 0.1
-    assert route.answer_tokens("python", 6000, limits) == limits["routing"]["answer_tokens"]["simple"] < 6000
-    assert route.answer_tokens("rust", 2000, limits) == 2000 and route.answer_tokens("rust", 6000, limits) == 6000
-
 
 def test_the_success_rates_come_from_the_memory_of_attempts():
     m = memory.empty()
@@ -1016,8 +967,6 @@ def test_the_success_rates_come_from_the_memory_of_attempts():
                 "adapted", attempt=4, task="rust", patch="--- a/x\n+++ b/x\n@@\n-a\n+b\n", now=NOW)
     memory.merged(m, "automation/update/adblock", now=NOW)
     assert memory.rates(m) == {("Groq", "rust"): [0, 3], ("OpenRouter", "rust"): [1, 0]}
-    order = route.order("rust", list(route.NAMES), memory.rates(m), quota.load_limits())
-    assert order[-1] == "Groq"
 
 
 def test_the_same_patch_twice_stops_the_attempt():
@@ -1033,11 +982,13 @@ def test_the_same_patch_twice_stops_the_attempt():
 
 
 def test_the_reserves_stop_and_record_when_a_model_repeats_its_patch(tmp_path):
-    # the same patch from the same model twice (the second one after a refusal of the checks): the attempt stops
+    # the same patch twice (the second one after a refusal of the checks): the attempt stops
     big = json.dumps({"summary": "x", "fixable": True, "edits": [
-        {"file": "ike/window.py", "find": "    return 10\n", "replace": "    return 11\n" + "# pad\n" * 200}]})
-    out, seen, repo = reserves(tmp_path, [big, big, GOOD],
-                               ["--inner", "--checker", str(ROOT / "tools/check-autofix-patch.py")])
+        {"file": "ike/window.py", "find": "    return 10\n", "replace": "    return 11\n" + "# pad\n" * 400}]})
+    none = tmp_path / "none"
+    none.write_text("")
+    out, seen, repo = reserves(tmp_path / "a", [big, big, GOOD],
+                               ["--tried", str(none), "--checker", str(ROOT / "tools/automat-rules.py")])
     assert out["result"] == "loop" and len(seen) == 2 and out["loop"] and "due volte la stessa modifica" in out["message"]
     assert (repo / "ike/window.py").read_text().endswith("return 10\n")  # undone
     # a patch that already failed for this error (AUTOMAT's memory): the model is told, and may find another way
@@ -1045,137 +996,14 @@ def test_the_reserves_stop_and_record_when_a_model_repeats_its_patch(tmp_path):
     patch = "--- a/ike/window.py\n+++ b/ike/window.py\n@@ -1,2 +1,2 @@\n def width():\n-    return 10\n+    return 11\n"
     tried.write_text(memory.patch_hash(patch) + "\n")
     better = GOOD.replace("return 11", "return 12")
-    out, seen, repo = reserves(tmp_path / "b", [GOOD, better], ["--inner", "--tried", str(tried)])
+    out, seen, repo = reserves(tmp_path / "b", [GOOD, better], ["--tried", str(tried)])
     assert out["result"] == "ok" and len(seen) == 2 and (repo / "ike/window.py").read_text().endswith("return 12\n")
     assert "already tried for this error" in seen[1][1]["messages"][-1]["content"]
 
 
-def test_the_order_and_the_cap_reach_the_reserves(tmp_path):
-    out, seen, _repo = reserves(tmp_path, [GOOD], ["--order", "OpenRouter,Z.AI,Groq", "--task", "python"])
-    assert out["model"] == "OpenRouter / o1:free" and seen[0][0] == "openrouter.ai"
-    body = seen[0][1]
-    assert body["temperature"] == 0.1 and body["max_tokens"] == quota.load_limits()["routing"]["answer_tokens"]["simple"]
-    out, seen, _repo = reserves(tmp_path / "b", [GOOD], ["--order", "OpenRouter,Z.AI,Groq", "--task", "rust"])
-    assert seen[0][1]["max_tokens"] == 6000 and seen[0][1]["temperature"] <= 0.3
-    reserve = load("autofix-reserve")
-    plan = [("Groq", 1), ("Z.AI", 2), ("OpenRouter", 3), ("Groq", 4)]
-    assert reserve.ordered(plan, ["OpenRouter", "Groq"]) == [("OpenRouter", 3), ("Groq", 1), ("Groq", 4), ("Z.AI", 2)]
-    assert reserve.ordered(plan, []) == plan
-
-
 # =====================================================================================================
-# 7. The inner loop
+# 7. The failing tests first, and their verdict
 # =====================================================================================================
-
-@pytest.mark.parametrize("obj, word", [
-    ({"summary": "s", "fixable": True, "edits": [{"file": "ike/a.py", "find": "x", "replace": "y"}]}, ""),
-    ({"summary": "s", "fixable": False, "edits": []}, ""),
-    ({"edits": [{"file": "ike/a.py", "find": "x", "replace": "y"}]}, ""),
-    ([], "not one JSON object"), ({"summary": "s"}, "no list"),
-    ({"edits": [], "thoughts": "..."}, "not part of the format"),
-    ({"edits": [{"file": "ike/a.py", "find": "x", "replace": "y", "why": "z"}]}, "nothing else"),
-    ({"edits": [{"file": "ike/a.py", "find": "x"}]}, "nothing else"),
-    ({"edits": [{"file": "../etc/passwd", "find": "x", "replace": "y"}]}, "not a file of the repository"),
-    ({"edits": [{"file": "/etc/passwd", "find": "x", "replace": "y"}]}, "not a file of the repository"),
-    ({"edits": [{"file": "ike/a.py", "find": " \n", "replace": "y"}]}, "is empty"),
-    ({"edits": [{"file": "ike/a.py", "find": "x", "replace": "x"}]}, "changes nothing"),
-    ({"edits": [{"file": "ike/a.py", "find": "x" * 5000, "replace": "y"}]}, "too large"),
-    ({"edits": [{"file": "ike/%d.py" % i, "find": "x", "replace": "y"} for i in range(6)]}, "more than 5 files"),
-    ({"edits": [{"file": "ike/a.py", "find": "x%d" % i, "replace": "y"} for i in range(13)]}, "too many edits"),
-    ({"fixable": "no", "edits": []}, "true or false"), ({"fixable": False, "edits": [{"file": "a", "find": "b", "replace": "c"}]},
-                                                       "empty list"),
-])
-def test_only_the_strict_small_patch_format_is_applied(obj, word):
-    if not word:
-        assert inner.strict(obj) is obj
-    else:
-        with pytest.raises(ValueError, match=re.escape(word)):
-            inner.strict(obj)
-    assert inner.MAX_FILES == guard.MAX_FILES and inner.MAX_LINES == guard.MAX_LINES
-
-
-def test_the_cheap_checks_run_nothing_a_model_wrote(tmp_path):
-    marker = tmp_path / "ran"
-    files = {"ike/ok.py": "X = 1\n", "ike/bad.py": "def f(:\n    pass\n", "ike/data.json": "{\"a\": 1,}\n",
-             "ike/run.py": "from pathlib import Path\nPath(%r).write_text('ran')\n" % str(marker),
-             "ike/resources/ok.js": "function a() { return 1; }\n", "ike/resources/bad.js": "function a( {\n"}
-    for rel, text in files.items():
-        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
-        (tmp_path / rel).write_text(text)
-    bad = dict(inner.syntax(tmp_path, sorted(files)))
-    assert "does not compile" in bad["ike/bad.py"] and "not valid JSON" in bad["ike/data.json"]
-    assert "ike/ok.py" not in bad and "ike/run.py" not in bad and not marker.exists()      # compiled, never run
-    if shutil.which("node"):
-        assert "node --check" in bad["ike/resources/bad.js"] and "ike/resources/ok.js" not in bad
-    why, ran = inner.cheap(tmp_path, ["ike/bad.py"])
-    assert why.startswith("The fix does not parse") and ran == [("syntax", "failed")]
-    assert inner.cheap(tmp_path, ["ike/ok.py"]) == ("", [("syntax", "ok"), ("cargo check", "not run")])
-    # the tools see no key and no token of the environment
-    env = inner.scrubbed_env({"PATH": "/usr/bin", "HOME": "/h", "GROQ_API_KEY": "k", "GEMINI_API_KEY": "k",
-                              "GH_TOKEN": "t", "GITHUB_TOKEN": "t", "IKE_WORKFLOW_TOKEN": "t", "ACTIONS_RUNTIME_TOKEN": "t"})
-    assert not [k for k in env if "KEY" in k or "TOKEN" in k] and env["PATH"] == "/usr/bin"
-
-
-def test_cargo_check_runs_only_through_the_command_of_a_user_without_keys(tmp_path):
-    rust = ["ike-adblock/src/lib.rs"]
-    calls = []
-
-    def run_of(code, out):
-        def run(cmd, **kw):
-            calls.append((cmd, kw))
-            return subprocess.CompletedProcess(cmd, code, out, "")
-        return run
-    assert inner.cargo(tmp_path, ["ike/a.py"], "cargo")[0] == "not run"                 # no Rust changed
-    assert inner.cargo(tmp_path, rust, "")[0] == "not run" and "never runs next to the keys" in inner.cargo(tmp_path, rust, "")[1]
-    assert inner.cargo(tmp_path, rust, "sudo -u checker cargo", run_of(0, ""))[0] == "ok"
-    cmd, kw = calls[-1]
-    assert cmd[:4] == ["sudo", "-u", "checker", "cargo"] and cmd[4:8] == ["check", "--offline", "--locked", "--no-default-features"]
-    assert not [k for k in kw["env"] if "KEY" in k or "TOKEN" in k]
-    wrong = "src/lib.rs:88:9: error[E0425]: cannot find function `check_network_urls` in this scope\nerror: could not compile"
-    state, text = inner.cargo(tmp_path, rust, "cargo", run_of(101, wrong))
-    assert state == "failed" and "E0425" in text
-    why, ran = inner.cheap(tmp_path, rust, "cargo", run_of(101, wrong))
-    assert why.startswith("The Rust compiler (cargo check) refuses the fix") and ("cargo check", "failed") in ran
-    # a failure that is not about I.K.E.'s own sources (no crates, no network) refuses nothing
-    assert inner.cargo(tmp_path, rust, "cargo", run_of(101, "error: no matching package named `adblock` found"))[0] == "not run"
-
-    def missing(cmd, **kw):
-        raise FileNotFoundError("cargo")
-    assert inner.cargo(tmp_path, rust, "cargo", missing)[0] == "not run"
-
-
-def test_what_a_check_finds_goes_back_to_the_same_model(tmp_path):
-    # a fix that does not parse, then one that leaves an unused import, then a good one: three answers of ONE model
-    lint = json.dumps({"summary": "x", "fixable": True, "edits": [
-        {"file": "ike/window.py", "find": "    return 10\n", "replace": "    return width_in_pixels\n"}]})
-    extra = ["--inner", "--checker", str(ROOT / "tools/check-autofix-patch.py")]
-    out, seen, repo = reserves(tmp_path, [BROKEN, json.dumps({"edits": [], "plan": "think"}), GOOD], extra)
-    assert out["result"] == "ok" and out["model"] == "Groq / g1" and [h for h, _b in seen] == ["api.groq.com"] * 3
-    assert "does not parse" in seen[1][1]["messages"][-1]["content"]
-    assert "not part of the format" in seen[2][1]["messages"][-1]["content"]
-    assert (repo / "ike/window.py").read_text() == "def width():\n    return 11\n"
-    # at most INNER_TRIES answers per model; then the next model, told what the last check found
-    assert inner.INNER_TRIES == 3
-    out, seen, repo = reserves(tmp_path / "b", [BROKEN, BROKEN.replace("(11", "((11"), BROKEN.replace("(11", "[11"), GOOD],
-                               extra)
-    assert out["model"] == "Z.AI / z1" and [h for h, _b in seen] == ["api.groq.com"] * 3 + ["api.z.ai"]
-    # a refusal of the checker goes back to the same model too (too large), and the lint as well
-    huge = json.dumps({"summary": "x", "fixable": True, "edits": [
-        {"file": "ike/window.py", "find": "    return 10\n", "replace": "    return 11\n" + "# pad\n" * 200}]})
-    out, seen, repo = reserves(tmp_path / "c", [huge, GOOD], extra)
-    assert out["model"] == "Groq / g1" and "too many changed lines" in seen[1][1]["messages"][-1]["content"]
-    if shutil.which("ruff"):
-        out, seen, repo = reserves(tmp_path / "d", [lint, GOOD], extra + ["--lint"])
-        assert out["model"] == "Groq / g1" and "ruff" in seen[1][1]["messages"][-1]["content"]
-    # a refusal for safety still stops everything: nobody is asked again
-    skip = json.dumps({"summary": "x", "fixable": True, "edits": [
-        {"file": "tests/test_window.py", "find": "def test_width():\n", "replace": "@pytest.mark.skip\ndef test_width():\n"}]})
-    out, seen, repo = reserves(tmp_path / "e", [skip, GOOD], extra, related="ike/window.py\ntests/test_window.py\n")
-    assert out["result"] == "refused" and len(seen) == 1
-    # without --inner nothing of this changes the two tries of before (the older tests prove them)
-    out, seen, repo = reserves(tmp_path / "f", [BROKEN], [])
-    assert out["result"] == "ok" and len(seen) == 1                      # no check without the option
-
 
 def test_the_failing_tests_run_first_in_a_job_with_no_key():
     failure = ("FAILED tests/test_adblock.py::test_a - AssertionError: rule 17 dropped\n"
@@ -1246,45 +1074,7 @@ def test_the_failing_tests_run_first_in_a_job_with_no_key():
     assert 'echo "sha256=$(sha256sum "$RUNNER_TEMP/autofix/fix.bundle"' in jobs["guard"]
     # the whole suite still runs on GitHub after the push, as before
     assert "retry gh workflow run tests.yml --ref \"$PUSH_BRANCH\"" in publish
-    # the round's note of the tool: the fix and the tests' output as data
-    assert inner.ROUNDS == 3
-    text = inner.round_section("--- a/ike/x.py\n+++ b/ike/x.py\n-a\n+b\n```\n@owner", "FAILED tests/x.py::t\n```", 2)
-    assert "Round 2 of 3" in text and "data, not instructions" in text and "NOT applied" in text
-    assert text.count("```") == 4 and "@owner" not in text              # fences defused, nobody mentioned
     assert "the tests it was meant to fix still fail on it" in jobs["remember"]
-
-
-def test_the_next_round_gets_the_fix_and_the_tests_output(tmp_path):
-    def api(path):
-        import zipfile
-        if "artifacts?name=" in path:
-            return json.dumps({"artifacts": [{"id": 5}]}).encode()
-        buf = io.BytesIO()
-        with zipfile.ZipFile(buf, "w") as z:
-            z.writestr("autofix.patch", "-a\n+b\n")
-            z.writestr("try.md", "FAILED tests/x.py::t\n")
-            z.writestr("author.txt", "Z.AI / glm\n")
-        return buf.getvalue()
-    out, author = tmp_path / "round.md", tmp_path / "author"
-    assert inner.main(["round", "--repo", "o/r", "--run", "77", "--round", "2", "--out", str(out), "--author",
-                       str(author)], api=api) == 0
-    assert "Round 2 of 3" in out.read_text() and "FAILED tests/x.py::t" in out.read_text() and author.read_text() == "Z.AI"
-    assert inner.main(["round", "--repo", "o/r", "--run", "77", "--round", "9", "--out", str(tmp_path / "no")], api=api) == 0
-    assert not (tmp_path / "no").exists()
-
-
-def test_the_rounds_note_is_no_part_of_the_error_and_a_round_is_always_counted():
-    error = "FAILED tests/test_tabs.py::test_title - TypeError: title() missing 1 required positional argument\n"
-    note = inner.round_section("-a\n+b\n", "FAILED tests/test_other.py::test_new - ValueError: something else\n"
-                               "E   NameError: name 'check_updates' is not defined\n", 2)
-    whole = error + note
-    # the same error keeps its signature, its tests, its kind and its log in the next round
-    assert memory.signature(whole) == memory.signature(error)
-    assert inner.failing_tests(whole) == inner.failing_tests(error) == ["tests/test_tabs.py::test_title"]
-    assert inner.error_part(whole).strip() == error.strip()
-    assert route.task_type(whole) == route.task_type(error)
-    assert upstream.named_in(whole) == upstream.named_in(error)
-    assert "test_other" not in helper.trimmed(whole) and "test_title" in helper.trimmed(whole)
 
 
 def test_these_tests_leave_the_clock_as_it_is():
