@@ -1015,13 +1015,12 @@
    {
     "attempt": 0,
     "date": "2026-12-03",
-    "detail": "progress: fixed: AttributeError: module 'platform' has no attribute 'python_version'. Did you mean: 'python_revision'?; still: AttributeError: module 'colorsys' has no attribute 'hls_to_rgb'. Did you mean: 'hsv_to_rgb'?; TypeError: the JSON object must be str, bytes or bytearray, not NoneType",
+    "detail": "its tests failed after it (error 95c1369a0808ff33)",
     "files": [
      "ike/window.py"
     ],
     "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
-    "outcome": "published",
-    "patch": "diff --git a/ike/window.py b/ike/window.py\nindex ee1d002..3806465 100644\n--- a/ike/window.py\n+++ b/ike/window.py\n@@ -3324,7 +3324,11 @@ class BrowserWindow(WindowFeatures, QMainWindow):\n \n         from PyQt6.QtCore import PYQT_VERSION_STR, qVersion\n         from PyQt6.QtWebEngineCore import qWebEngineChromiumVersion\n-        rows = [(\"I.K.E.\", __version__), (\"Python\", platform.python_version()),\n+        if hasattr(platform, 'python_version'):\n+            python_version = platform.python_version()\n+        else:\n+            python_version = \".\".join(platform.python_version_tuple())\n+        rows = [(\"I.K.E.\", __version__), (\"Python\", python_version),\n                 (\"PyQt6\", PYQT_VERSION_STR), (\"Qt\", qVersion()),\n                 (\"Qt WebEngine\", \"%s (Chromium %s)\" % (qVersion(), qWebEngineChromiumVersion()))]\n         try:\n",
+    "outcome": "tests-failed",
     "ph": "3d7c51d03bec0d80",
     "provider": "OpenRouter",
     "sig": "202d450b7b15f665",
@@ -1162,6 +1161,52 @@
     "provider": "OpenRouter",
     "sig": "498d525fa9af7cda",
     "summary": "_(Una riserva (OpenRouter / nvidia/nemotron-3-ultra-550b-a55b:free) ha preparato una correzione.)_"
+   }
+  ],
+  "automation/update/drill-python@95c1369a0808ff33": [
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "95c1369a0808ff33",
+    "summary": "Si \u00e8 verificato un errore in _versions() in ike/window.py a causa dell'assenza di platform.python_version() su Python recenti. Poich\u00e9 i tentativi precedenti con modifiche a _versions hanno causato crash (exit -11) o fallimenti nei test, non effettuiamo modifiche non sicure e ripr"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike/window.py is not one of the files shown",
+    "files": [],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "95c1369a0808ff33",
+    "summary": "Non \u00e8 stato possibile risolvere i problemi segnalati: i test falliscono per vari motivi (dark mode, palette, flash, ricerca, testo, menu) e inoltre manca un file di test richiesto. Senza il codice sorgente completo non \u00e8 possibile individuare e correggere le cause. Non \u00e8 stato po"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike/window.py is not one of the files shown",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "95c1369a0808ff33",
+    "summary": "Il fallimento \u00e8 causato da problemi con platform.python_version() in Python 3.14, ma non ho accesso al file ike/window.py che contiene il codice difettoso. I tentativi precedenti di correggerlo sono falliti e non ho abbastanza informazioni per apportare una modifica valida senza "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (OpenRouter / openrouter/free) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "openrouter/free",
+    "outcome": "no-fix",
+    "provider": "OpenRouter",
+    "sig": "95c1369a0808ff33",
+    "summary": "Il test test_maximum_and_a_site_set_light fallisce perch\u00e9 il file tests/test_search_theme_browser.py non esiste; non \u00e8 possibile correggere il codice per risolvere la mancanza del file. _(La riserva (OpenRouter / openrouter/free) dice che il problema non si corregge nel codice, e"
    }
   ],
   "automation/update/drill-python@984af0e809b2c7c2": [
@@ -2493,10 +2538,10 @@
    "since": "2026-12-02"
   },
   "automation/update/drill-python": {
-   "at": "2026-12-03T01:38:07Z",
+   "at": "2026-12-03T03:07:17Z",
    "date": "2026-12-03",
-   "n": 2,
-   "sig": "202d450b7b15f665",
+   "n": 4,
+   "sig": "95c1369a0808ff33",
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
