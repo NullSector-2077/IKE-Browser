@@ -1,5 +1,36 @@
 # Changelog
 
+## 1.1.42
+
+### The I.K.E. Translation Engine: 51 languages
+
+- **51 languages translated on your computer**, from 11: Afrikaans, Albanian,
+  Armenian, Azerbaijani, Basque, Belarusian, Bengali, Bosnian, Bulgarian,
+  Croatian, Czech, Danish, Estonian, Filipino, Finnish, Galician, Hebrew,
+  Hindi, Hungarian, Icelandic, Indonesian, Japanese, Korean, Latvian,
+  Lithuanian, Macedonian, Marathi, Norwegian, Polish, Portuguese, Romanian,
+  Serbian, Slovak, Slovenian, Swahili, Swedish, Ukrainian, Urdu and
+  Vietnamese join the ten of 1.1.41, and Arabic and Chinese, which could only
+  be read, can now be written too. Georgian, Tamil and Thai pages are
+  translated into the other languages.
+  Every language reaches every other through English.
+- New OPUS-MT "base" models (University of Helsinki, Apache-2.0; English to
+  Korean CC-BY-4.0), about 75 MB each (210 MB English to Korean), downloaded
+  only when a translation needs them, as before. A model that writes several
+  languages (English to Bosnian, Croatian, Slovenian and Serbian) is one
+  model: the catalog tells it which language to write. English to Korean is
+  made from the University of Helsinki's original model: the copy on Hugging
+  Face lost its Korean vocabulary and writes nonsense.
+- Every model is tried on sample sentences when GitHub builds it, in the
+  right language and script, before it can be published.
+- A page that does not say its language is recognised among the 54 languages
+  by I.K.E.'s own language packs: a language with its own letters (Hebrew,
+  Korean, Thai...) by its letters, the others by their most frequent groups of
+  letters, now told apart even when close (Spanish and Galician, Danish and
+  Norwegian, Bulgarian and Macedonian).
+- Japanese and Chinese translations lose the spaces some models put between
+  words.
+
 ## 1.1.41
 
 ### The I.K.E. Translation Engine: pages translated on your computer

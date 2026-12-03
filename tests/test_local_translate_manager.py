@@ -259,3 +259,14 @@ def test_missing_model_fails_request_without_crash(make_manager):
     wait_for(lambda: len(errors) == 1)
     assert errors == [(request, "The translation model is not installed")]
     assert not result and not operations(commands)
+
+
+def test_a_model_of_several_languages_is_loaded_with_its_target_token(make_manager):
+    manager, result, errors, commands = make_manager(target_tokens={DIRECT: ">>ita<<"})
+    manager.submit("p", "tab", 0, DIRECT, [segment("Hello")])
+    wait_for(lambda: result)
+    assert [message.get("token") for message in operations(commands, "load")] == [">>ita<<"]
+    manager.submit("p", "tab", 0, PIVOT, [segment("Bonjour")])
+    wait_for(lambda: len(result) == 2)
+    assert [message.get("token") for message in operations(commands, "load")] == [">>ita<<", None, ">>ita<<"]
+    assert not errors

@@ -144,7 +144,9 @@ def engine_items(catalog, tag):
         if not item["url"].startswith(base):
             continue
         name = item["url"][len(base):]
-        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", name) or name in wanted:
+        # a model serving several languages is named by each of their entries, always the same file
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", name) or \
+                wanted.get(name, (item["sha256"], item["size"])) != (item["sha256"], item["size"]):
             raise Stop("il catalogo del traduttore ha un nome di file non valido: %s" % name)
         wanted[name] = (item["sha256"], item["size"])
     return wanted

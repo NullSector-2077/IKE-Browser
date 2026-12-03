@@ -235,3 +235,17 @@ def test_language_detection():
     assert detect_language("", "政府は今日、新しい規則を発表しました。", {"zh", "en"}) == ""
     assert detect_language("", "أعلنت الحكومة اليوم عن قواعد جديدة.", {"ar", "en"}) == "ar"
     assert detect_language("", "Η κυβέρνηση παρουσίασε νέους κανόνες.", {"en", "it"}) == ""
+    everything = {"ar", "be", "bg", "en", "he", "hi", "it", "ja", "ko", "mk", "mr", "ru", "sr", "uk", "ur", "zh"}
+    assert detect_language("", "הממשלה הציגה היום כללים חדשים.", everything) == "he"
+    assert detect_language("", "정부는 오늘 새로운 규칙을 발표했습니다.", everything) == "ko"
+    assert detect_language("", "政府は今日、新しい規則を発表しました。", everything) == "ja"
+    # a script several languages share: the trigrams of those languages only
+    assert detect_language("", "Правителството обяви днес нови правила за защита на данните на гражданите.",
+                           everything) == "bg"
+    assert detect_language("", "Правительство сегодня объявило новые правила о защите данных граждан.",
+                           everything) == "ru"
+    assert detect_language("", "حکومت نے آج شہریوں کے ڈیٹا کے تحفظ کے لیے نئے قواعد کا اعلان کیا ہے۔",
+                           everything) == "ur"
+    assert detect_language("", "सरकार ने आज नागरिकों के डेटा की सुरक्षा के लिए नए नियमों की घोषणा की है।",
+                           everything) == "hi"
+    assert detect_language("", "Правителството обяви днес нови правила.", {"en", "it"}) == ""
