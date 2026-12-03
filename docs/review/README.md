@@ -22,6 +22,7 @@ version it was written and what supersedes parts of it.
 | [performance-audit-1.1.35/](performance-audit-1.1.35/README.md) | Performance audit of 1.1.35 against Falkon, Chromium and Firefox: memory, processor at rest, page loads, Speedometer, the allocator, animations, font masks; its open points studied for 1.1.36 |
 | [evolution-1.1.37/](evolution-1.1.37/REPORT.md) | Evolution programme after 1.1.36: I.K.E. against other browsers (privacy, security, memory with 5 and 20 tabs, Speedometer), the Memory Engine, cache partitioning, HSTS and referrer; progress log in PROGRESS.md |
 | [evolution-1.1.37/SPEED.md](evolution-1.1.37/SPEED.md) | Speed study (2026-12-01): start-up, page loads and Back against Falkon, Brave and Chromium, each gap traced to its cause (the page fade's picture, the fingerprinting script per document, the window built while the first page waits, the back/forward cache off); proposals V-1 to V-4, not applied (the owner: left as it is) |
+| [translation-coverage-study.md](translation-coverage-study.md) | Translation Engine coverage study (2026-12-03, after 1.1.41): which OPUS-MT models can bring the translator to I.K.E.'s 60 languages, their licences, sizes and published scores, the code changes and the GitHub weight; decisions for the owner |
 
 **Speed and memory: read these before measuring again**, in this order:
 tests-and-performance.md (1.0.1 to 1.1.25), performance-audit-1.1.35/ (the
