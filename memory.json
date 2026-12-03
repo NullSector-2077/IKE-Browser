@@ -2926,48 +2926,6 @@
    {
     "attempt": 0,
     "date": "2026-12-03",
-    "detail": "build: Some errors have detailed explanations: E0277, E0599. | For more information about an error, try rustc --explain E0277 . | error: could not compile ike-adblock (lib) due to 3 previous errors",
-    "files": [
-     "ike-adblock/src/lib.rs"
-    ],
-    "model": "glm-4.7-flash",
-    "outcome": "tests-failed",
-    "ph": "c09c6192d98aa960",
-    "provider": "Z.AI",
-    "sig": "8c1ed673768357da",
-    "summary": "L'API del crate adblock \u00e8 cambiata: new_with_filter_set \u00e8 diventato new_with_list_text , new_with_filter_set_no_optimize \u00e8 diventato from_filter_set_unoptimized , il campo permissions \u00e8 diventato permission_mask e from_bits \u00e8 privato. Ho aggiornato il wrapper Rust per usare le nu"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "build: | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ | For more information about this error, try rustc --explain E0599 . | error: could not compile ike-adblock (lib) due to 2 previous errors",
-    "files": [
-     "ike-adblock/src/lib.rs"
-    ],
-    "model": "openai/gpt-oss-120b",
-    "outcome": "tests-failed",
-    "ph": "9a8c5ba3b056dfd2",
-    "provider": "Groq",
-    "sig": "8c1ed673768357da",
-    "summary": "Il compilatore falliva perch\u00e9 l'API di adblock-rust \u00e8 cambiata: PermissionMask: :from_bits \u00e8 privata, il campo di ParseOptions si chiama permission_mask e le funzioni di creazione di AEngine sono ora from_filter_set e from_filter_set_unoptimized . Ho aggiornato il wrapper Rust pe"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "build: | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ | For more information about this error, try rustc --explain E0599 . | error: could not compile ike-adblock (lib) due to 2 previous errors",
-    "files": [
-     "ike-adblock/src/lib.rs"
-    ],
-    "model": "glm-4.5-flash",
-    "outcome": "tests-failed",
-    "ph": "7073b320b68906ae",
-    "provider": "Z.AI",
-    "sig": "8c1ed673768357da",
-    "summary": "La compilazione del modulo Rust ike-adblock fallisce perch\u00e9 usa funzioni e nomi di campo che non esistono pi\u00f9 nella versione di adblock-rust installata. Ho corretto il wrapper per usare le nuove API: from_bits \u00e8 diventato PermissionMask: :from_bits_trusted, il campo permissions \u00e8"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
     "detail": "build: | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ | For more information about this error, try rustc --explain E0599 . | error: could not compile ike-adblock (lib) due to 2 previous errors",
     "files": [
      "ike-adblock/src/lib.rs"
@@ -3003,6 +2961,48 @@
     "provider": "Z.AI",
     "sig": "8c1ed673768357da",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "build: | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ | For more information about this error, try rustc --explain E0599 . | error: could not compile ike-adblock (lib) due to 2 previous errors",
+    "files": [
+     "ike-adblock/src/lib.rs"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "tests-failed",
+    "ph": "0ddc38696bbfd9b2",
+    "provider": "Antigravity",
+    "sig": "8c1ed673768357da",
+    "summary": "Aggiornato il wrapper Rust ike-adblock per la compatibilit\u00e0 con le nuove API del crate adblock (campi e metodi di ParseOptions, PermissionMask e costruttori di Engine). _(Una riserva (Antigravity / gemini-3.5-flash-lite) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "build: | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ | For more information about this error, try rustc --explain E0599 . | error: could not compile ike-adblock (lib) due to 2 previous errors",
+    "files": [
+     "ike-adblock/src/lib.rs"
+    ],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "tests-failed",
+    "ph": "c5bc9475698c3b5a",
+    "provider": "Groq",
+    "sig": "8c1ed673768357da",
+    "summary": "Il build del modulo Rust ike-adblock falliva perch\u00e9 usava API di adblock-rust che non esistono pi\u00f9: PermissionMask: :from_bits \u00e8 privata, il campo di ParseOptions si chiama permission_mask e i metodi AEngine: :new_with_filter_set(_no_optimize) sono stati rinominati. Ho aggiornato"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "build: | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ | For more information about this error, try rustc --explain E0599 . | error: could not compile ike-adblock (lib) due to 2 previous errors",
+    "files": [
+     "ike-adblock/src/lib.rs"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "tests-failed",
+    "ph": "c5bc9475698c3b5a",
+    "provider": "Z.AI",
+    "sig": "8c1ed673768357da",
+    "summary": "Il wrapper Rust usa API obsolete di adblock-rust: il campo 'permissions' di ParseOptions \u00e8 diventato 'permission_mask', le funzioni di creazione di AEngine sono cambiate e from_bits \u00e8 privata. Ho aggiornato il codice per usare le nuove API. _(Una riserva (Z.AI / glm-4.7-flash) ha"
    }
   ],
   "automation/update/lists-2026-11-22@bf8bb9289850a76b": [
@@ -3266,9 +3266,9 @@
    "since": "2026-12-01"
   },
   "automation/update/drill-rust": {
-   "at": "2026-12-03T15:54:34Z",
+   "at": "2026-12-03T16:16:30Z",
    "date": "2026-12-03",
-   "n": 8,
+   "n": 11,
    "sig": "8c1ed673768357da",
    "since": "2026-12-03"
   },
