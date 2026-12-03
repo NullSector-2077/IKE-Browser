@@ -778,6 +778,31 @@
     "provider": "Z.AI",
     "sig": "b881e2dd9f28c38f",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "tests-new: FAILED tests/test_safe_downloads.py: :test_programs_and_scripts_by_name_and_type - AssertionError: app.flatpak; FAILED tests/test_safe_downloads.py: :test_programs_and_scripts_by_name_and_type - AssertionError: app.flatpak",
+    "files": [
+     "ike/safedownload.py"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "tests-failed",
+    "ph": "997e11ebca3d4533",
+    "provider": "Antigravity",
+    "sig": "b881e2dd9f28c38f",
+    "summary": "Aggiunto il controllo per i pacchetti Arch e altre estensioni multi-estensione come .pkg.tar.zst in is_executable in safedownload.py. _(Una riserva (Antigravity / gemini-3.5-flash-lite) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 0 times in ike/safedownload.py (must be exactly once, copied without the line numbers); it began with 'EXTENSIONS = (\".appimage\", \".run\", \".sh\", \".exe\", \".msi\", \".deb\", \".rpm\", \".",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "b881e2dd9f28c38f",
+    "summary": "Il test chiedeva che i pacchetti Arch, Flatpak, Snap, i componenti KDE e altri script ed eseguibili Windows fossero riconosciuti come eseguibili, ma la funzione is_executable di ike/safedownload.py non li includeva. Non ho potuto applicare la modifica: non ho il testo esatto del "
    }
   ],
   "automation/bench/real-hsts-tracking@7f7162259533e960": [
@@ -2879,9 +2904,9 @@
    "since": "2026-12-02"
   },
   "automation/bench/real-downloads-programs": {
-   "at": "2026-12-02T22:48:59Z",
-   "date": "2026-12-02",
-   "n": 3,
+   "at": "2026-12-03T07:48:40Z",
+   "date": "2026-12-03",
+   "n": 5,
    "sig": "b881e2dd9f28c38f",
    "since": "2026-12-02"
   },

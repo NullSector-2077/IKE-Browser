@@ -723,8 +723,8 @@
        "tokens": 293954
       },
       "automation/bench/real-downloads-programs": {
-       "requests": 7,
-       "tokens": 523441
+       "requests": 13,
+       "tokens": 955365
       },
       "automation/bench/real-hsts-tracking": {
        "requests": 3,
@@ -757,8 +757,8 @@
      },
      "classes": {
       "4": {
-       "requests": 234,
-       "tokens": 12168544
+       "requests": 240,
+       "tokens": 12600468
       }
      },
      "observed": {
@@ -766,13 +766,13 @@
        "at": 1796232744,
        "learned": true,
        "limit": 80,
-       "mark": 234,
+       "mark": 240,
        "window": "day"
       }
      },
-     "requests": 234,
+     "requests": 240,
      "spent": "",
-     "tokens": 12168544
+     "tokens": 12600468
     },
     "Groq": {
      "by": {
@@ -981,12 +981,13 @@
    }
   },
   "2026-12-03": {
-   "answered": 21,
+   "answered": 22,
    "answered_for": {
     "automation/bench/qt-b4": 1,
     "automation/bench/qt-b5": 1,
     "automation/bench/qt-b6": 1,
     "automation/bench/real-bookmarks-bar": 1,
+    "automation/bench/real-downloads-programs": 1,
     "automation/bench/real-inline-workers": 2,
     "automation/bench/real-trusted-types-filter": 1,
     "automation/bench/real-trusted-types-workers": 1,
@@ -1013,6 +1014,10 @@
        "requests": 5,
        "tokens": 24148
       },
+      "automation/bench/real-downloads-programs": {
+       "requests": 7,
+       "tokens": 39658
+      },
       "automation/bench/real-inline-workers": {
        "requests": 9,
        "tokens": 49529
@@ -1036,15 +1041,15 @@
      },
      "classes": {
       "4": {
-       "requests": 72,
-       "tokens": 309779
+       "requests": 79,
+       "tokens": 349437
       }
      },
      "observed": {
       "requests": {
        "at": 1796256382,
        "limit": 1000,
-       "mark": 72,
+       "mark": 79,
        "model": "qwen/qwen3.8-27b",
        "remaining": 999,
        "reset": 87,
@@ -1053,16 +1058,16 @@
       "tokens": {
        "at": 1796256382,
        "limit": 8000,
-       "mark": 309779,
+       "mark": 349437,
        "model": "qwen/qwen3.8-27b",
        "remaining": 3299,
        "reset": 36,
        "window": "minute"
       }
      },
-     "requests": 72,
+     "requests": 79,
      "spent": "",
-     "tokens": 309779
+     "tokens": 349437
     },
     "OpenRouter": {
      "account": "free",
@@ -1112,19 +1117,19 @@
      },
      "observed": {
       "requests": {
-       "at": 1796282345,
+       "at": 1796282495,
        "limit": 50,
        "mark": 71,
        "model": "particle-ai/particle-1:free",
        "remaining": 0,
-       "reset": 60054,
+       "reset": 59904,
        "window": "minute"
       }
      },
      "requests": 71,
      "spent": "",
      "spent_low": "429: the quota of the day (it says so)",
-     "spent_low_at": 1796282345,
+     "spent_low_at": 1796282495,
      "tokens": 1223791
     },
     "Z.AI": {
@@ -1144,6 +1149,10 @@
       "automation/bench/real-bookmarks-bar": {
        "requests": 6,
        "tokens": 151898
+      },
+      "automation/bench/real-downloads-programs": {
+       "requests": 6,
+       "tokens": 75528
       },
       "automation/bench/real-inline-workers": {
        "requests": 12,
@@ -1168,17 +1177,17 @@
      },
      "classes": {
       "4": {
-       "requests": 99,
-       "tokens": 1296593
+       "requests": 105,
+       "tokens": 1372121
       }
      },
      "observed": {},
-     "requests": 99,
+     "requests": 105,
      "spent": "",
-     "tokens": 1296593
+     "tokens": 1372121
     }
    },
-   "runs": 21
+   "runs": 22
   }
  },
  "schema": 1
