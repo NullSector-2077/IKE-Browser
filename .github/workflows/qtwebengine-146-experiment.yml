@@ -1,4 +1,4 @@
-name: Qt WebEngine 146 experiment
+name: Qt WebEngine 146 packaged-runtime test
 
 on:
   push:
@@ -9,97 +9,63 @@ permissions:
 
 concurrency:
   group: qtwebengine-146-experiment
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  build:
+  test:
     runs-on: ubuntu-24.04
     container: archlinux:base-devel
+    timeout-minutes: 25
     defaults:
       run:
         shell: bash
-    timeout-minutes: 360
     env:
-      WEBENGINE_REVISION: 4ac494517a005c8ff809d55d47ad87c98f57eaec
-      CHROMIUM_VERSION: 146.0.7680.216
+      RUNTIME_DIR: experiments/qtwebengine-146
+      RUNTIME_NAME: qtwebengine-6.146.0-alpha1-linux-x86_64
     steps:
-      - name: Install build and test dependencies
+      - name: Install Arch runtime and test dependencies
         run: |
-          pacman -Syu --noconfirm --needed             git curl ccache cmake ninja clang lld llvm rust rust-bindgen nodejs gperf bison flex pkgconf             qt6-base qt6-declarative qt6-webchannel qt6-positioning qt6-svg             python-pyqt6 python-pyqt6-webengine python-pyqt6-pdf python-pytest             python-cryptography python-jeepney python-html5lib publicsuffix-list             alsa-lib pipewire libpulse mesa nss libxcomposite libxcursor libxdamage libxrandr             libxss libxtst libxkbcommon-x11 libdrm fontconfig cups ffmpeg snappy dbus             glib2 noto-fonts ttf-dejavu
-          pacman -Scc --noconfirm
-          df -h "$RUNNER_TEMP"
-          echo "CCACHE_DIR=$RUNNER_TEMP/qt146-ccache" >> "$GITHUB_ENV"
-          echo "CCACHE_BASEDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
-          echo "CCACHE_MAXSIZE=3G" >> "$GITHUB_ENV"
-      - uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
-        with:
-          path: ${{ runner.temp }}/qt146-ccache
-          key: qt146-experiment-v1-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: qt146-experiment-v1-
+          pacman -Syu --noconfirm --needed \
+            git git-lfs rust qt6-webengine qt6-svg qt6-positioning qt6-webchannel \
+            python-pyqt6 python-pyqt6-webengine python-pyqt6-pdf python-pytest \
+            python-cryptography python-jeepney publicsuffix-list hicolor-icon-theme \
+            mesa nss alsa-lib snappy openh264 opus noto-fonts ttf-dejavu
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          lfs: true
           persist-credentials: false
-      - name: Fetch pinned Qt WebEngine and Chromium
-        working-directory: ${{ runner.temp }}
+      - name: Check checksum and extract the published runtime
         run: |
-          git init qtwebengine
-          git -C qtwebengine remote add origin https://github.com/qt/qtwebengine.git
-          git -C qtwebengine fetch --depth 1 origin "$WEBENGINE_REVISION"
-          git -C qtwebengine checkout --detach FETCH_HEAD
-          chromium_commit=$(git -C qtwebengine rev-parse HEAD:src/3rdparty)
-          curl -fLS --retry 3 "https://codeload.github.com/qt/qtwebengine-chromium/tar.gz/$chromium_commit" |
-            tar xz --strip-components=1 -C qtwebengine/src/3rdparty
-          cat qtwebengine/CHROMIUM_VERSION
-          df -h .
-      - name: Configure and compile
-        id: compile
-        working-directory: ${{ runner.temp }}
+          cd "$RUNTIME_DIR"
+          sha256sum -c "$RUNTIME_NAME.tar.gz.sha256"
+          tar -xzf "$RUNTIME_NAME.tar.gz"
+          test -x "$RUNTIME_NAME/lib/qt6/QtWebEngineProcess"
+          bash launch-ike-qt146.sh "$GITHUB_WORKSPACE" --version
+      - name: Build I.K.E.'s AdBlock dependency
         run: |
-          CC=clang CXX=clang++ cmake -S qtwebengine -B build-146 -GNinja             -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr             -DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DQT_BUILD_TESTS=OFF -DQT_BUILD_EXAMPLES=OFF             -DQT_FEATURE_webengine_proprietary_codecs=ON
-          # Leave time before GitHub's hard limit to save compiled objects.
-          status=0
-          timeout --kill-after=90s 315m cmake --build build-146 --parallel 3 || status=$?
-          ccache --show-stats
-          if [[ "$status" == 124 ]]; then
-            echo "timed_out=true" >> "$GITHUB_OUTPUT"
-            echo "::warning::Build window expired. A rerun can restore the compiler cache."
-          fi
-          exit "$status"
-      - name: Save compiler cache
-        id: save_cache
-        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
-        if: ${{ !cancelled() && (steps.compile.outcome == 'success' || steps.compile.outcome == 'failure') }}
-        with:
-          path: ${{ runner.temp }}/qt146-ccache
-          key: qt146-experiment-v1-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Retry checkpoint ready
-        if: ${{ !cancelled() && steps.compile.outputs.timed_out == 'true' && steps.save_cache.outcome == 'success' }}
-        run: echo "The next attempt can restore the compiler cache."
-      - name: Package Linux binary
-        working-directory: ${{ runner.temp }}
+          cargo build --release --locked --manifest-path ike-adblock/Cargo.toml
+          install -m755 ike-adblock/target/release/libike_adblock.so vendor/adblock/ike_adblock.abi3.so
+      - name: Check Chromium and run I.K.E. tests with the downloaded engine
         run: |
-          DESTDIR="$RUNNER_TEMP/qt146-install" cmake --install build-146 --strip
-          tar -C qt146-install -czf qtwebengine-146-linux-x86_64.tar.gz usr
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: qtwebengine-146-linux-x86_64
-          path: ${{ runner.temp }}/qtwebengine-146-linux-x86_64.tar.gz
-          if-no-files-found: error
-          retention-days: 7
-          compression-level: 0
-      - name: Verify the loaded Chromium and test I.K.E. 1.1.41
-        run: |
-          # Replace the runtime inside this disposable Arch container only.
-          cp -a "$RUNNER_TEMP/qt146-install/usr/." /usr/
+          runtime="$GITHUB_WORKSPACE/$RUNTIME_DIR/$RUNTIME_NAME"
+          export LD_LIBRARY_PATH="$runtime/lib"
+          export QTWEBENGINEPROCESS_PATH="$runtime/lib/qt6/QtWebEngineProcess"
+          export QTWEBENGINE_RESOURCES_PATH="$runtime/share/qt6/resources"
+          export QTWEBENGINE_LOCALES_PATH="$runtime/share/qt6/translations/qtwebengine_locales"
           python - <<'PY'
           import os
+          from pathlib import Path
           from PyQt6.QtCore import qVersion
           from PyQt6.QtWebEngineCore import qWebEngineChromiumVersion, qWebEngineVersion
-          chromium = qWebEngineChromiumVersion()
-          engine = qWebEngineVersion()
+
+          engine, chromium = qWebEngineVersion(), qWebEngineChromiumVersion()
           print(f"Qt {qVersion()} | WebEngine {engine} | Chromium {chromium}")
-          assert engine.startswith("6.146."), engine
-          assert chromium == os.environ["CHROMIUM_VERSION"], chromium
+          assert engine == "6.146.0", engine
+          assert chromium == "146.0.7680.216", chromium
+          runtime = Path(os.environ["LD_LIBRARY_PATH"])
+          maps = Path("/proc/self/maps").read_text()
+          loaded = [line.split()[-1] for line in maps.splitlines() if "/libQt6WebEngineCore.so" in line]
+          assert loaded and all(Path(name).is_relative_to(runtime) for name in loaded), loaded
           PY
           python -m pytest -ra --tb=short tests/test_startup.py tests/test_about_131.py \
             tests/test_client_hints.py tests/test_downloads_panel.py tests/test_newtab_page.py
