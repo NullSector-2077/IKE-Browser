@@ -417,7 +417,9 @@ def _failed(out, limit=300):
     """What went wrong, for the memory the next AI reads: the error itself (its last "...Error: ..." line, as
     raised inside the browser), and the test that failed; never the harness's own lines."""
     lines = [ln.strip() for ln in (out or "").splitlines()]
-    errors = [re.sub(r"^E\s+", "", ln) for ln in lines if ERROR_NAME.search(ln)]
+    # (not a line of AUTOMAT's watch, 'File "ike/x.py", line N, in f: ...Error': where exceptions were raised, often
+    # normal ones; 2026-12-02 the memory said "weather.py: FileNotFoundError" for a fix that broke another test)
+    errors = [re.sub(r"^E\s+", "", ln) for ln in lines if ERROR_NAME.search(ln) and not ln.startswith('File "')]
     tests = [ln for ln in lines if ln.startswith(("FAILED ", "ERROR "))]
     said = "; ".join(([errors[-1]] if errors else []) + tests[:1])
     return (said or _last(out))[:limit]
