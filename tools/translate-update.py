@@ -5,6 +5,9 @@
     tools/translate-update.py build --id ID --out DIR         the candidate's files, tried (daily-maintenance)
     tools/translate-update.py published [--json FILE]         every file the catalog names is on its release
     tools/translate-update.py report REPORT                   the build's report as Markdown (the candidate's PR)
+    tools/translate-update.py expiring [--days 14] [--json FILE] [--rebuild]
+                                                              the files of a version not signed yet whose kept
+                                                              artifacts expire soon; --rebuild: build them again
 
 tools/check-components.py runs check_runtime (its check "translate-runtime", every day) and
 check_models ("translate-models", once a week: tools/update-candidates.py WEEKLY), and apply_runtime
@@ -586,6 +589,87 @@ def published(root=ROOT, get=None):
     return report
 
 
+EXPIRE_DAYS = 14            # a file of a version not signed yet is built again this long before its artifact expires
+ENGINE_WORKFLOWS = ("translate-engine.yml", "daily-maintenance.yml")     # tools/publish.py takes them from these
+REBUILD_EVERY_DAYS = 2      # at most one rebuild in this many days: a rebuild that gives other files is said, not looped
+
+
+def pending_files(catalog, pending):
+    """{name: (sha256, size, tag)} of the files the catalog places on releases not published yet."""
+    out = {}
+    items = list(catalog["runtime"].values()) + [f for m in catalog["models"] for f in m["files"]]
+    for item in items:
+        tag, name = item["url"].split("/releases/download/")[1].split("/", 1)
+        if tag in pending:
+            out[name] = (item["sha256"], item["size"], tag)
+    return out
+
+
+def expiring(wanted, kept, now, days=EXPIRE_DAYS):
+    """The files (of pending_files) whose newest kept artifact holding them with the same hash and size expires
+    within `days`, or that none holds: {name: "YYYY-MM-DD" or "none"}. kept: [(expires_at ISO, {name: (sha256,
+    size)})] of the artifacts translate-engine with their run's catalog, not expired (tools/publish.py takes the
+    files from the same runs)."""
+    import datetime as dt
+    limit = now + dt.timedelta(days=days)
+    out = {}
+    for name, (sha256, size, _tag) in sorted(wanted.items()):
+        ends = [dt.datetime.fromisoformat(exp.replace("Z", "+00:00")) for exp, files in kept
+                if files.get(name) == (sha256, size)]
+        best = max(ends) if ends else None
+        if best is None or best <= limit:
+            out[name] = best.strftime("%Y-%m-%d") if best else "none"
+    return out
+
+
+def _gh(*args):
+    return subprocess.run(["gh", *args], capture_output=True, text=True, check=False)
+
+
+def kept_artifacts(work):
+    """[(expires_at, {name: (sha256, size)})] of this repository's runs of ENGINE_WORKFLOWS (never a pull request's
+    or a fork's) that kept the engine's files, with the catalog each kept (downloaded: read, never run)."""
+    listing = _gh("api", "repos/%s/actions/artifacts?name=translate-engine&per_page=100" % REPOSITORY)
+    out = []
+    for art in json.loads(listing.stdout or "{}").get("artifacts", []):
+        wr = art.get("workflow_run") or {}
+        if art.get("expired") or not wr.get("id") or wr.get("head_repository_id") != wr.get("repository_id"):
+            continue
+        info = json.loads(_gh("api", "repos/%s/actions/runs/%d" % (REPOSITORY, wr["id"])).stdout or "{}")
+        if info.get("path", "").rsplit("/", 1)[-1] not in ENGINE_WORKFLOWS or info.get("event") == "pull_request":
+            continue
+        own = Path(work) / ("catalog-%d" % wr["id"])
+        if _gh("run", "download", str(wr["id"]), "--repo", REPOSITORY, "--name", "translate-catalog",
+               "--dir", str(own)).returncode:
+            continue
+        try:
+            theirs = json.loads((own / "translate-catalog.json").read_text("utf-8"))
+        except (OSError, ValueError):
+            continue
+        files = {name: (sha, size) for name, (sha, size, _t) in pending_files(theirs, {
+            i["url"].split("/releases/download/")[1].split("/", 1)[0]
+            for i in list(theirs["runtime"].values()) + [f for m in theirs["models"] for f in m["files"]]}).items()}
+        out.append((art.get("expires_at") or "", files))
+    return out
+
+
+def rebuild(runtime, now):
+    """Starts translate-engine.yml on main (it builds what the published catalog does not hold, for main's
+    version), at most once in REBUILD_EVERY_DAYS. Returns what it did, in words."""
+    import datetime as dt
+    runs = json.loads(_gh("api", "repos/%s/actions/workflows/translate-engine.yml/runs?branch=main&per_page=5"
+                          % REPOSITORY).stdout or "{}").get("workflow_runs", [])
+    since = now - dt.timedelta(days=REBUILD_EVERY_DAYS)
+    recent = [r for r in runs if dt.datetime.fromisoformat(r["created_at"].replace("Z", "+00:00")) > since]
+    if recent:
+        return ("rebuilt already on %s and the files still expire: the new build is not byte-identical, a new "
+                "candidate with its own tests is needed" % recent[0]["created_at"][:10]
+                if all(r.get("status") == "completed" for r in recent) else "a rebuild is running")
+    done = _gh("workflow", "run", "translate-engine.yml", "--repo", REPOSITORY, "--ref", "main",
+               "-f", "runtime=%s" % ("true" if runtime else "false"))
+    return "rebuild started" if done.returncode == 0 else "the rebuild could not start: " + done.stderr[-200:]
+
+
 def markdown(report):
     """What the candidate's build really checked, and what it could not: for its pull request."""
     out = ["", "### What the Translation Engine's build checked (tools/translate-update.py)", "",
@@ -613,6 +697,10 @@ def main(argv=None):
     make.add_argument("--previous", type=Path, help="the catalog of the candidate's branch, when it is open")
     pub = sub.add_parser("published")
     pub.add_argument("--json", type=Path)
+    exp = sub.add_parser("expiring")
+    exp.add_argument("--days", type=int, default=EXPIRE_DAYS)
+    exp.add_argument("--json", type=Path)
+    exp.add_argument("--rebuild", action="store_true")
     rep = sub.add_parser("report")
     rep.add_argument("file", type=Path)
     one = sub.add_parser("measure")
@@ -632,6 +720,22 @@ def main(argv=None):
         public = {k: {n: v for n, v in r.items() if not n.startswith("_")} for k, r in result.items()}
         text = json.dumps(public, indent=1)
         (args.json.write_text(text + "\n", "utf-8") if args.json else print(text))
+        return 0
+    if args.command == "expiring":
+        import datetime as dt
+        now = dt.datetime.now(dt.timezone.utc)
+        catalog = json.loads((ROOT / CATALOG).read_text("utf-8"))
+        wanted = pending_files(catalog, set(published()["pending"]))
+        with tempfile.TemporaryDirectory() as work:
+            soon = expiring(wanted, kept_artifacts(work), now, args.days) if wanted else {}
+        result = {"pending_files": len(wanted), "expiring": soon, "action": ""}
+        if soon and args.rebuild:
+            runtime_files = {i["url"].rsplit("/", 1)[-1] for i in catalog["runtime"].values()}
+            result["action"] = rebuild(any(name in runtime_files for name in soon), now)
+        text = json.dumps(result, indent=1)
+        (args.json.write_text(text + "\n", "utf-8") if args.json else print(text))
+        if "not byte-identical" in result["action"]:
+            print("::warning::%s" % result["action"], file=sys.stderr)
         return 0
     if args.command == "build":
         report = build(ROOT, args.id, args.out, args.release, args.previous)
