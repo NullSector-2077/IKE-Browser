@@ -1139,28 +1139,6 @@
   "automation/bench/real-trusted-types-filter@8108270a2667a329": [
    {
     "attempt": 0,
-    "date": "2026-12-02",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-4-hydrogen) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
-    "files": [],
-    "model": "gemini-4-hydrogen",
-    "outcome": "no-fix",
-    "provider": "Antigravity",
-    "sig": "8108270a2667a329",
-    "summary": "Il test test_workers_keep_the_protection_where_the_policy_is_allowed in tests/test_trusted_types_workers.py fallisce su tutti i livelli (balanced, strict, maximum): r['own'] risulta vuoto invece di contenere 'trusted-types:made-here' e la violazione 'require-trusted-types-for'. L"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - ike/resources/fingerprint.js: the change adds a host name (e.istrusted)",
-    "files": [],
-    "model": "gemini-3.5-flash-lite",
-    "outcome": "no-fix",
-    "provider": "Antigravity",
-    "sig": "8108270a2667a329",
-    "summary": ""
-   },
-   {
-    "attempt": 0,
     "date": "2026-12-03",
     "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 0 times in ike/resources/fingerprint.js (must be exactly once, copied without the line numbers); it began with 'const own = [];'",
     "files": [],
@@ -1194,6 +1172,39 @@
     "provider": "OpenRouter",
     "sig": "8108270a2667a329",
     "summary": "Il test test_workers_keep_the_protection_where_the_policy_is_allowed fallisce perch\u00e9 r['own'] \u00e8 vuoto: il worker non riceve 'trusted-types:made-here' nelle propriet\u00e0 proprie. Il problema \u00e8 nella fingerprint.js che non registra correttamente l'evento di violazione della trusted-ty"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: no usable fix: the checks refused it: Patch refused by AUTOMAT's rules: - ike/resources/fingerprint.js: the change adds a host name (e.istrusted)",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "8108270a2667a329",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 0 times in ike/resources/fingerprint.js (must be exactly once, copied without the line numbers); it began with 'const own = [];'",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "8108270a2667a329",
+    "summary": "Il test test_workers_keep_the_protection_where_the_policy_is_allowed fallisce perch\u00e9 r['own'] \u00e8 vuoto: il worker non riceve l'evento 'trusted-types:made-here'. Il problema \u00e8 in ike/resources/fingerprint.js, dove la registrazione delle violazioni Trusted Types non funziona corrett"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: no usable fix (error): Le riserve non sono riuscite a preparare una correzione applicabile.",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "8108270a2667a329",
+    "summary": ""
    }
   ],
   "automation/bench/real-trusted-types-workers@991b941f71a9545f": [
@@ -3109,9 +3120,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-trusted-types-filter": {
-   "at": "2026-12-03T03:44:42Z",
+   "at": "2026-12-03T10:00:14Z",
    "date": "2026-12-03",
-   "n": 5,
+   "n": 8,
    "sig": "8108270a2667a329",
    "since": "2026-12-02"
   },
