@@ -84,7 +84,10 @@ def prepare(workdir, failure_path, component, memory, root=ROOT):
     workdir = Path(workdir)
     bench = _bench(root)
     original = Path(failure_path).read_text("utf-8", "replace")
-    tests = failing(original, root)
+    # only the failing tests that exist in this copy: GitHub's tests of a pull request run on it merged with main,
+    # which may hold newer test files (2026-12-03: one of them made pytest stop at once, "no tests ran", and the
+    # AIs got no error and no code at all)
+    tests = [t for t in failing(original, root) if (workdir / t.split("::", 1)[0]).is_file()]
     auto = workdir / ".autofix"
     auto.mkdir(exist_ok=True)
     mem = _tool("automat-memory", root)
@@ -223,6 +226,18 @@ def judge(workdir, patch, root=ROOT, status=None):
         return "start", "I.K.E. does not start with it: " + bench._failed(out), files
     if not tests:
         return "untested", "no test named the error: the whole run on the branch judges it", files
+    marker = workdir / _tool("automat-drill", root).MARKER
+    if marker.is_file():
+        # a drill's simulated release: the fix must also work with today's, which Arch Linux runs (2026-12-02:
+        # fixes that worked with the new release only were seen at the bench; the chain saw it a round later)
+        saved = marker.read_bytes()
+        marker.unlink()
+        try:
+            passed, out = bench.run_tests(workdir, tests)
+        finally:
+            marker.write_bytes(saved)
+        if not passed:
+            return "tests-today", "with today's release (Arch Linux runs it): " + bench._failed(out), files
     return "solved", "", files
 
 
