@@ -52,9 +52,6 @@ ADDED_TEST_LINES = 120
 MAX_FILES = 8
 MAX_LINES = 300
 YOUTUBE_LINES = 30
-SECRET = re.compile(r"AIza[0-9A-Za-z_\-]{30,}|\bgh[pousr]_[0-9A-Za-z]{20,}|github_pat_[0-9A-Za-z_]{20,}"
-                    r"|\bsk-[A-Za-z0-9_\-]{20,}|-----BEGIN [A-Z ]*PRIVATE[ ]KEY-----")
-SAFE_GIT = ["git", "-c", "safe.directory=*", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false"]
 
 
 def allowed_path(path, allow_adblock=False, security=False, youtube=False, new=False):
@@ -97,6 +94,11 @@ def _guard():
     return mod
 
 
+# a key or token, and git run on a tree an AI wrote: one place, tools/fix-guard.py
+_FG = _guard()
+SECRET, SAFE_GIT = _FG.SECRET, _FG.SAFE_GIT
+
+
 def ai_base(repo):
     """The commit before the simple chain's first fix on this branch (its commits on top of HEAD, first parent),
     or HEAD when there is none or the history is not there."""
@@ -134,7 +136,7 @@ def _anchor():
 
 def git(repo, *args, stdin=None):
     return subprocess.run([*SAFE_GIT, "-C", str(repo), *args], input=stdin, capture_output=True, text=True,
-                          check=False)
+                          check=False, env=_FG.safe_git_env())
 
 
 def changed_lines(patch_text):

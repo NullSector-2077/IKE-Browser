@@ -1832,6 +1832,8 @@ def test_the_chatgpt_guard_checks_only_chatgpts_own_commits(tmp_path):
     (work / "ike/__init__.py").write_text('__version__ = "1.1.16"\n')
     (work / "ike/app.py").write_text("X = DR.DownloadState.DownloadCompleted\n")
     (work / "tools/check-autofix-patch.py").write_text((ROOT / "tools/check-autofix-patch.py").read_text())
+    # its patterns of a key and its safe git live in the static guard beside it (one place, 2026-12-03)
+    (work / "tools/fix-guard.py").write_text((ROOT / "tools/fix-guard.py").read_text())
     g(work, "add", "-A")
     g(work, "commit", "-qm", "base")
     g(work, "remote", "add", "origin", str(bare))

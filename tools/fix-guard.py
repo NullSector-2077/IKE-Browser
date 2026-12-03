@@ -769,6 +769,28 @@ RUST_RISKY = re.compile(r"\bunsafe\b|std::(process|net|fs|env|os|ffi|ptr|mem::tr
                         r"|include_(bytes|str)!|\benv!|option_env!|\basm!|global_asm!|\bextern\b|#\s*\[\s*link"
                         r"|#\s*\[\s*no_mangle|\blibc\b|\bTcp|\bUdp|\bFile::|\bOpenOptions\b|\bprintln!"
                         r"|\bpanic!|\bunreachable!|\btodo!|\bunimplemented!|#\s*\[\s*cfg|\bstd::process::exit")
+# a key or token in a change (one place for every checker: tools/automat-rules.py, tools/check-autofix-patch.py)
+SECRET = re.compile(r"AIza[0-9A-Za-z_\-]{30,}|\bgh[pousr]_[0-9A-Za-z]{20,}|github_pat_[0-9A-Za-z_]{20,}"
+                    r"|\bgsk_[0-9A-Za-z]{20,}"                 # Groq
+                    r"|\bsk-[0-9A-Za-z_\-]{20,}"               # OpenRouter (sk-or-v1-...), OpenAI and alike
+                    r"|\b[0-9a-f]{32}\.[0-9A-Za-z]{16}\b"      # Z.AI (an id and a secret, 1.1.19)
+                    r"|-----BEGIN [A-Z ]*PRIVATE" r" KEY-----")   # split: not a key marker itself
+# git run on a tree an AI wrote (1.1.18): no system or global configuration, no attributes file, no hooks, no
+# fsmonitor, no submodules (one place for every checker; the repository's own .git/config stays)
+SAFE_GIT_ENV = {"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_ATTR_NOSYSTEM": "1",
+                "GIT_TERMINAL_PROMPT": "0"}
+SAFE_GIT = ["git", "-c", "safe.directory=*", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false",
+            "-c", "core.attributesFile=/dev/null", "-c", "submodule.recurse=false",
+            "-c", "diff.ignoreSubmodules=all"]
+
+
+def safe_git_env():
+    import os
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env.update(SAFE_GIT_ENV)
+    return env
+
+
 EXIT_WORD = re.compile(r"(?<![\w$.])(return|throw|break|continue)(?![\w$])")
 CONSTANT_ASSIGN = re.compile(r"^\s*(?:var\s+|let\s+|const\s+|let\s+mut\s+)?([\w$.\[\]'\"]+)\s*(?::[^=]+)?=\s*"
                              r"(?:false|true|null|undefined|None|!0|!1|0|1|''|\"\"|'off'|\"off\"|\{\s*\}|\[\s*\])\s*[;,]?\s*$")
