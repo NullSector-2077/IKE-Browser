@@ -1592,7 +1592,8 @@ def write_lists_report(info, json_path=None, markdown_path=None):
 # --- report -----------------------------------------------------------------
 
 # the check each candidate comes from (WP5): its family
-FAMILIES = ("adblock", "crates", "ubo-scriptlets", "darkreader", "test-packages")
+FAMILIES = ("adblock", "crates", "ubo-scriptlets", "darkreader", "test-packages", "translate-runtime",
+            "translate-models")
 
 
 def _manifest():
@@ -1603,6 +1604,37 @@ def _manifest():
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+def _translate_update():
+    """tools/translate-update.py: the Translation Engine's runtime and models (1.1.42)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("translate_update", Path(__file__).resolve().parent /
+                                                  "translate-update.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def check_translate_runtime(root):
+    return _translate_update().check_runtime(root)
+
+
+def check_translate_models(root, forced=False, today=None):
+    """The models' metadata are read once a week (Mondays, tools/update-candidates.py WEEKLY_DAY), or when
+    the candidate is made (--only translate-models): about a hundred Hugging Face pages, not every day."""
+    if not forced and (today or datetime.date.today()).weekday() != 0:
+        return {"current": "pinned revisions", "latest": "pinned revisions", "update": False,
+                "note": "read on Mondays"}
+    return _translate_update().check_models(root)
+
+
+def apply_translate_runtime(root, info):
+    _translate_update().apply_runtime(root, info)
+
+
+def apply_translate_models(root, info):
+    _translate_update().apply_models(root, info)
 
 
 def manifest_checks(root, get=None, tags=None, work=None):
@@ -1636,7 +1668,7 @@ def manifest_checks(root, get=None, tags=None, work=None):
 
 def family_of(cid, root=ROOT):
     """The check (FAMILIES, or the manifest's own id) a candidate id comes from, or "" for an unknown id."""
-    if cid in ("adblock", "ubo-scriptlets", "darkreader"):
+    if cid in ("adblock", "ubo-scriptlets", "darkreader", "translate-runtime", "translate-models"):
         return cid
     if cid and (_manifest().components(root).get(cid) or {}).get("download"):
         return cid
@@ -1703,6 +1735,10 @@ def check_all(root, ubo_src=None, work=None, dr_src=None, only=None, get=None, t
         ("uBlock Origin scriptlets", check_scriptlets, apply_scriptlets, (work, ubo_src), "ubo-scriptlets"),
         ("Dark Reader (lists)", check_darkreader, apply_darkreader, (work, dr_src), "darkreader"),
         ("Qt WebEngine / PyQt6 (tests)", check_test_packages, apply_test_packages, (), "test-packages"),
+        ("Translation Engine runtime (CTranslate2, oneDNN, SentencePiece)", check_translate_runtime,
+         apply_translate_runtime, (), "translate-runtime"),
+        ("Translation Engine models (OPUS-MT)", check_translate_models, apply_translate_models,
+         (only == "translate-models",), "translate-models"),
     ]
     checks += manifest_checks(root, get, tags, work)
     if only:

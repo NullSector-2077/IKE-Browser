@@ -23,6 +23,13 @@
   Face lost its Korean vocabulary and writes nonsense.
 - Every model is tried on sample sentences when GitHub builds it, in the
   right language and script, before it can be published.
+- **The Translation Engine keeps itself up to date** (AUTOMAT, no AI): every
+  day a newer CTranslate2, oneDNN or SentencePiece, every Monday a model
+  whose weights, vocabulary or settings changed (not a change of its
+  description). Only what changed is built, tried against the version in use
+  (quality, speed, memory, the code of older processors, the worker in its
+  sandbox) and published with the next signed version; every other model
+  keeps its file, and nothing already downloaded is downloaded again.
 - A page that does not say its language is recognised among the 54 languages
   by I.K.E.'s own language packs: a language with its own letters (Hebrew,
   Korean, Thai...) by its letters, the others by their most frequent groups of
