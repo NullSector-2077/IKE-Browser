@@ -101,6 +101,11 @@ REQUIRED = {
     "runtime-tool": ["desktop"],
     "build-tool": ["build", "old-cpu", "arch-packaging"],
     "vendored": _ENGINE,
+    # 1.1.41: the Translation Engine's runtime and models; each is also built and tried before its candidate
+    # exists (tools/translate-update.py build: the real worker in its sandbox, every kind of model, quality,
+    # speed and memory against the published file)
+    "translation-runtime": ["unit-integration", "installed", "tests-kept", "sandbox", "arch-packaging"],
+    "translation-model": ["unit-integration", "installed", "tests-kept"],
 }
 
 # the part of I.K.E. a test file checks, for the list of skipped tests

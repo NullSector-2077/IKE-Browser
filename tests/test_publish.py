@@ -127,6 +127,13 @@ def test_translation_engine_files_of_this_release_only():
     bad["runtime"]["cp314"]["url"] += "/../x"
     with pytest.raises(publish.Stop, match="non valido"):
         publish.engine_items(bad, "v1.1.41")
+    # one model serving several languages (en-zls: Bosnian, Croatian...): each entry names its files
+    shared = _engine_catalog("v1.1.41")
+    shared["models"].append({"files": [dict(shared["models"][0]["files"][0])]})
+    assert publish.engine_items(shared, "v1.1.41") == wanted
+    shared["models"][1]["files"][0]["sha256"] = "d" * 64          # the same name, another file
+    with pytest.raises(publish.Stop, match="non valido"):
+        publish.engine_items(shared, "v1.1.41")
 
 
 def test_translation_engine_files_are_checked(tmp_path):
@@ -165,3 +172,29 @@ def test_translation_engine_files_do_not_stay_on_the_owners_computer():
     body = src[src.index("def publish(a):"):]
     assert "    finally:\n        shutil.rmtree(engine_work, ignore_errors=True)" in body
     assert body.index("try:") < body.index("translator = engine_files(") < body.index("finally:")
+
+
+def test_translation_engine_files_come_from_several_runs_each_checked():
+    """AUTOMAT builds only what changed (tools/translate-update.py): one release's files may come from the first
+    build and from later candidates; a file is taken from a run only when that run's catalog names it with the
+    hash and size of the catalog of this commit."""
+    missing = {"a.bin": ("a" * 64, 1), "b.bin": ("b" * 64, 2)}
+    assert publish.engine_useful(missing, {"a.bin": ("a" * 64, 1), "b.bin": ("c" * 64, 2)}) == ["a.bin"]
+    assert publish.engine_useful(missing, {}) == []
+    assert set(publish.ENGINE_WORKFLOWS) == {"translate-engine.yml", "daily-maintenance.yml"}
+
+
+def test_the_catalogs_older_files_must_be_on_their_releases():
+    """A file the catalog keeps from an earlier version is looked for on that version's release before
+    anything is published."""
+    catalog = _engine_catalog("v1.1.41")
+    catalog["models"].append({"files": [{"url": "https://github.com/%s/releases/download/v1.1.42/x.bin"
+                                                % publish.REPO, "sha256": "e" * 64, "size": 5}]})
+    old = {"v1.1.0": {"old.model.bin": ("c" * 64, 5)}}
+    assert publish.engine_older(catalog, "v1.1.42") == dict(old, **{"v1.1.41": publish.engine_items(catalog, "v1.1.41")})
+    assert publish.engine_older(catalog, "v1.1.41") == dict(old, **{"v1.1.42": {"x.bin": ("e" * 64, 5)}})
+    with pytest.raises(publish.Stop, match="v1.1.41 mancano"):
+        publish.check_engine_published({}, publish.engine_items(catalog, "v1.1.41"), "v1.1.41")
+    src = (ROOT / "tools" / "publish.py").read_text("utf-8")
+    body = src[src.index("def publish(a):"):]
+    assert body.index("engine_older(catalog, tag)") < body.index('"gh", "release", "create"')

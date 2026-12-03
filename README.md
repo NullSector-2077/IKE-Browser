@@ -102,9 +102,12 @@ page text and selected text stay on your computer.
 The Translate panel lets you always translate a language or site, or stop
 being offered translations for a site. Automatic translation is off in
 private windows, where translation choices are kept for the window only.
-The engine (11 MB, built without Intel MKL) and each language model (21 MB,
-79 MB for German and Spanish to Italian) come from I.K.E.'s own release and
-are checked against the hashes the signed update carries.
+It translates 51 languages, each to and from every other through English,
+and Georgian, Tamil and Thai pages into them. The engine (11 MB, built
+without Intel MKL) and each language model (21 MB for the first eleven
+languages, about 75 MB for the others, 210 MB for English to Korean) come
+from I.K.E.'s own release and are checked against the hashes the signed
+update carries.
 
 ### Updates that arrive by themselves, maintained by AUTOMAT
 

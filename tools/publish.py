@@ -45,7 +45,9 @@ ROOT = Path(__file__).resolve().parent.parent
 REPO = "NullSector-2077/IKE-Browser"
 CHECK_NAME = "tests"
 ENGINE_CATALOG = ROOT / "ike" / "resources" / "translate-catalog.json"
-ENGINE_WORKFLOW = "translate-engine.yml"
+# the workflows that keep the translation engine's files as artifacts (translate-engine, translate-catalog):
+# the first build, and AUTOMAT's candidates (tools/translate-update.py, 1.1.41)
+ENGINE_WORKFLOWS = ("translate-engine.yml", "daily-maintenance.yml")
 
 
 class Stop(Exception):
@@ -144,7 +146,9 @@ def engine_items(catalog, tag):
         if not item["url"].startswith(base):
             continue
         name = item["url"][len(base):]
-        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", name) or name in wanted:
+        # a model serving several languages is named by each of their entries, always the same file
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", name) or \
+                wanted.get(name, (item["sha256"], item["size"])) != (item["sha256"], item["size"]):
             raise Stop("il catalogo del traduttore ha un nome di file non valido: %s" % name)
         wanted[name] = (item["sha256"], item["size"])
     return wanted
@@ -161,42 +165,85 @@ def check_engine_files(folder, wanted):
     return files
 
 
-def check_engine_published(assets, wanted):
+def check_engine_published(assets, wanted, tag=""):
     """The release's files (name: size, from GitHub) hold every file of the translation engine."""
     missing = sorted(name for name, (_, size) in wanted.items() if assets.get(name) != size)
     if missing:
-        raise Stop("nella release mancano file del traduttore: %s" % ", ".join(missing))
+        raise Stop("nella release %smancano file del traduttore: %s" % (tag + " " if tag else "", ", ".join(missing)))
+
+
+def engine_older(catalog, tag):
+    """{release: its files} of the other releases the catalog names (the files published before)."""
+    urls = [i["url"] for i in catalog.get("runtime", {}).values()] + [
+        f["url"] for m in catalog.get("models", []) for f in m.get("files", [])]
+    prefix = "https://github.com/%s/releases/download/" % REPO
+    tags = {u[len(prefix):].split("/", 1)[0] for u in urls if u.startswith(prefix)}
+    return {other: engine_items(catalog, other) for other in sorted(tags) if other != tag}
+
+
+def engine_useful(missing, theirs):
+    """The files still missing that another run's catalog names with the same hash and size."""
+    return sorted(name for name, item in missing.items() if theirs.get(name) == item)
 
 
 # --- the steps ------------------------------------------------------------------
 
+def engine_sources():
+    """The runs of this repository (never a fork's) that kept the translation engine's files, newest first."""
+    data = json.loads(run(["gh", "api", "repos/%s/actions/artifacts?name=translate-engine&per_page=100" % REPO]))
+    out = []
+    for art in data.get("artifacts", []):
+        wr = art.get("workflow_run") or {}
+        if art.get("expired") or not wr.get("id") or wr.get("head_repository_id") != wr.get("repository_id"):
+            continue
+        if wr["id"] not in out:
+            out.append(wr["id"])
+    return out
+
+
 def engine_files(tag, work):
-    """The translation engine's files of this release, from the run of translate-engine.yml that
-    made the catalog of this commit; [] when the catalog places none in this release."""
+    """The translation engine's files of this release, gathered from the runs that built them (the first
+    build, translate-engine.yml, and AUTOMAT's candidates, daily-maintenance.yml: only what changed is
+    built, so the files of one release may come from several runs); each checked against the catalog of
+    this commit. [] when the catalog places none in this release."""
     catalog = json.loads(ENGINE_CATALOG.read_text("utf-8"))
     wanted = engine_items(catalog, tag)
     if not wanted:
         return []
     shutil.rmtree(work, ignore_errors=True)
-    runs = json.loads(run(["gh", "api", "repos/%s/actions/workflows/%s/runs?status=success&per_page=30"
-                           % (REPO, ENGINE_WORKFLOW)]))["workflow_runs"]
-    for found in runs:
-        own = work / ("catalog-%d" % found["id"])
-        if subprocess.run(["gh", "run", "download", str(found["id"]), "--repo", REPO, "--name",
+    files = work / "files"
+    files.mkdir(parents=True)
+    missing = dict(wanted)
+    for run_id in engine_sources():
+        if not missing:
+            break
+        info = json.loads(run(["gh", "api", "repos/%s/actions/runs/%d" % (REPO, run_id)]))
+        if info.get("path", "").rsplit("/", 1)[-1] not in ENGINE_WORKFLOWS or info.get("event") == "pull_request":
+            continue
+        own = work / ("catalog-%d" % run_id)
+        if subprocess.run(["gh", "run", "download", str(run_id), "--repo", REPO, "--name",
                            "translate-catalog", "--dir", str(own)], cwd=ROOT, capture_output=True).returncode:
             continue
         try:
-            same = json.loads((own / "translate-catalog.json").read_text("utf-8")) == catalog
-        except (OSError, ValueError):
-            same = False
-        if same:
-            say("Scarico i file del traduttore costruiti da GitHub (%d file)" % len(wanted))
-            files = work / "files"
-            run(["gh", "run", "download", str(found["id"]), "--repo", REPO, "--name", "translate-engine",
-                 "--dir", str(files)])
-            return check_engine_files(files, wanted)
-    raise Stop("non trovo su GitHub i file del traduttore di questo catalogo (%s): "
-               "forse sono scaduti, serve una nuova costruzione" % ENGINE_WORKFLOW)
+            useful = engine_useful(missing, engine_items(json.loads((own / "translate-catalog.json").read_text("utf-8")),
+                                                         tag))
+        except (OSError, ValueError, Stop):
+            continue
+        if not useful:
+            continue
+        say("Scarico %d file del traduttore costruiti da GitHub (run %d)" % (len(useful), run_id))
+        part = work / ("run-%d" % run_id)
+        run(["gh", "run", "download", str(run_id), "--repo", REPO, "--name", "translate-engine", "--dir", str(part)])
+        for name in useful:
+            path = part / name
+            if path.is_file() and path.stat().st_size == wanted[name][1] and digest(path) == wanted[name][0]:
+                shutil.move(str(path), str(files / name))
+                missing.pop(name)
+        shutil.rmtree(part, ignore_errors=True)
+    if missing:
+        raise Stop("non trovo su GitHub %d file del traduttore di questo catalogo (%s): forse sono scaduti "
+                   "(90 giorni), serve una nuova costruzione" % (len(missing), ", ".join(sorted(missing)[:5])))
+    return check_engine_files(files, wanted)
 
 
 def fetch(url, tries=6):
@@ -274,7 +321,18 @@ def publish(a):
     # the translation engine's files only pass through this computer: gone once published or stopped
     try:
         translator = engine_files(tag, engine_work)
-        wanted = engine_items(json.loads(ENGINE_CATALOG.read_text("utf-8")), tag)
+        catalog = json.loads(ENGINE_CATALOG.read_text("utf-8"))
+        wanted = engine_items(catalog, tag)
+        # the files the catalog keeps from earlier versions must be on their releases: a catalog naming a
+        # file that is nowhere would reach every user (a candidate built for a version published without it)
+        for other, items in engine_older(catalog, tag).items():
+            found = subprocess.run(["gh", "api", "repos/%s/releases/tags/%s" % (REPO, other)], cwd=ROOT,
+                                   capture_output=True, text=True)
+            if found.returncode:
+                raise Stop("il catalogo del traduttore nomina file della release %s, che su GitHub non c'è: "
+                           "serve una nuova costruzione del traduttore" % other)
+            release = json.loads(found.stdout)
+            check_engine_published({x["name"]: x["size"] for x in release.get("assets", [])}, items, other)
 
         say("Costruisco il pacchetto (makepkg -Csf)")
         run(["makepkg", "-Csf"], capture=False)

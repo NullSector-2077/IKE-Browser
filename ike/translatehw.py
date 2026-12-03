@@ -10,11 +10,13 @@ CATALOG = Path(__file__).with_name("resources") / "translate-catalog.json"
 MAX_FILE_SIZE = 512 * 1024 * 1024
 MODEL_FILES = frozenset({
     "model.bin", "config.json", "shared_vocabulary.json", "source.spm",
-    "target.spm", "vocab.spm", "LICENSE", "README.md",
+    "target.spm", "vocab.spm", "source_vocabulary.json", "target_vocabulary.json", "LICENSE", "README.md",
 })
 PYTHON_TAGS = frozenset({"cp314", "cp315"})
 LANGUAGE = r"[a-z]{2,3}(?:-[a-zA-Z0-9]{2,8})*"
 MODEL_ID = rf"{LANGUAGE}-{LANGUAGE}/(?:tiny|base)@[1-9][0-9]*"
+# the token a model serving several languages reads first to know which one to write (">>pol<<")
+TARGET_TOKEN = r">>[a-z]{2,3}(?:_[A-Za-z]{2,4})?<<"
 
 
 def cpu_flags(path="/proc/cpuinfo"):
@@ -100,7 +102,8 @@ def validate_artifact(artifact):
 
 
 def validate_model(model):
-    _keys(model, {"id", "source", "target", "tier", "files", "licence", "attribution", "source_revision"}, {"pivot"})
+    _keys(model, {"id", "source", "target", "tier", "files", "licence", "attribution", "source_revision"},
+          {"pivot", "target_token"})
     source, target = model["source"], model["target"]
     for language in (source, target):
         if not isinstance(language, str) or not re.fullmatch(LANGUAGE, language):
@@ -112,6 +115,9 @@ def validate_model(model):
         raise ValueError("Model ID must match its language pair")
     if model["tier"] not in ("fast", "quality") or ("pivot" in model and model["pivot"] != "en"):
         raise ValueError("Invalid model tier or pivot")
+    if "target_token" in model and not (isinstance(model["target_token"], str)
+                                        and re.fullmatch(TARGET_TOKEN, model["target_token"])):
+        raise ValueError("Invalid model target token")
     if not all(_nonempty(model[key]) for key in ("licence", "attribution", "source_revision")):
         raise ValueError("Missing model attribution or revision")
     if not isinstance(model["files"], list) or not model["files"]:
