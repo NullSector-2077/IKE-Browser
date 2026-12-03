@@ -1374,6 +1374,41 @@
     "summary": "_(Una riserva (OpenRouter / nvidia/nemotron-3-ultra-550b-a55b:free) ha preparato una correzione.)_"
    }
   ],
+  "automation/update/drill-python@66d0b3cffa892d5b": [
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike/window.py is not one of the files shown",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "66d0b3cffa892d5b",
+    "summary": "Non \u00e8 stato possibile modificare ike/window.py perch\u00e9 non \u00e8 tra i file consentiti/mostrati. Annuo l'operazione. _(La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Groq / openai/gpt-oss-20b) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "66d0b3cffa892d5b",
+    "summary": "Non \u00e8 stato possibile individuare un errore specifico nei file forniti che possa essere corretto con le modifiche consentite. La descrizione del fallimento indica solo che la versione del pacchetto dovrebbe essere aumentata, ma modificare la versione \u00e8 vietato dalle regole. Perta"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Z.AI / glm-4.5-flash) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "66d0b3cffa892d5b",
+    "summary": "Il branch non pu\u00f2 essere unito perch\u00e9 la versione in main \u00e8 gi\u00e0 pubblicata. Non \u00e8 possibile aggiornare la versione nel branch (ike/__init__.py) perch\u00e9 vietato dalle regole. Quindi, il problema non \u00e8 risolvibile con modifiche al codice. _(La riserva (Z.AI / glm-4.5-flash) dice che"
+   }
+  ],
   "automation/update/drill-python@95c1369a0808ff33": [
    {
     "attempt": 0,
@@ -1594,12 +1629,12 @@
    {
     "attempt": 0,
     "date": "2026-12-03",
-    "detail": "solved",
+    "detail": "",
     "files": [
      "ike/darkengine.py"
     ],
     "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
-    "outcome": "published",
+    "outcome": "merge-refused",
     "patch": "diff --git a/ike/darkengine.py b/ike/darkengine.py\nindex 3b92ae0..9a53f3f 100644\n--- a/ike/darkengine.py\n+++ b/ike/darkengine.py\n@@ -60,8 +60,30 @@ def colours(look):\n     lb = (0.17 - d / 50 * 0.07 if d <= 50 else 0.1 - (d - 50) / 50 * 0.06) * dark\n     lf = 0.78 + t / 50 * 0.12 if t <= 50 else 0.9 + (t - 50) / 50 * 0.08\n \n+    # Fallback per ambienti dove colorsys.hls_to_rgb non \u00e8 disponibile (es. shim di test)\n+    try:\n+        hls_to_rgb = colorsys.hls_to_rgb\n+    except AttributeError:\n+        def hls_to_rgb(h, l, s):\n+            \"\"\"Convert HLS to RGB. h, l, s in [0, 1].\"\"\"\n+            if s == 0:\n+                return l, l, l\n+            def hue_to_rgb(p, q, t):\n+                if t < 0: t += 1\n+                if t > 1: t -= 1\n+                if t < 1/6: return p + (q - p) * 6 * t\n+                if t < 1/2: return q\n+                if t < 2/3: return p + (q - p) * (2/3 - t) * 6\n+                return p\n+            q = l * (1 + s) if l < 0.5 else l + s - l * s\n+            p = 2 * l - q\n+            r = hue_to_rgb(p, q, h + 1/3)\n+            g = hue_to_rgb(p, q, h)\n+            b = hue_to_rgb(p, q, h - 1/3)\n+            return r, g, b\n+\n     def hexa(h, s, li):\n-        r, g, b = colorsys.hls_to_rgb(h / 360, li, s)\n+        r, g, b = hls_to_rgb(h / 360, li, s)\n         return \"#%02x%02x%02x\" % (round(r * 255), round(g * 255), round(b * 255))\n     return hexa(bh, bs, lb), hexa(th, ts, lf), link\n \n",
     "ph": "4d32a5c73011811a",
     "provider": "OpenRouter",
@@ -2827,10 +2862,10 @@
    "since": "2026-12-02"
   },
   "automation/update/drill-python": {
-   "at": "2026-12-03T06:47:34Z",
+   "at": "2026-12-03T07:20:53Z",
    "date": "2026-12-03",
    "n": 3,
-   "sig": "d3170460f0edbbfc",
+   "sig": "66d0b3cffa892d5b",
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
