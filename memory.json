@@ -1063,6 +1063,42 @@
     "provider": "OpenRouter",
     "sig": "22f67dd611e2c3ff",
     "summary": "Il test sui worker inline fallisce perch\u00e9 per un indirizzo blob morto si aspetta un evento di errore semplice (Event:-), mentre il motore ne restituisce uno con messaggio (ErrorEvent:...). \u00c8 un comportamento del motore, non del codice di I.K.E.; non ho modificato nulla. _(La rise"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "tests-new: FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[strict] - AssertionError: ('strict', 'nocsp', {'page': 'pic:2a3f2cf1', 'space': 'pic:2a3f2cf1', 'upper': 'pic:2a3f2cf1', 'dataSpace': 'pic:ccefe4ca', ...}); FAILED tests/test_worker_addre",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "tests-failed",
+    "ph": "7395e3818fea5f00",
+    "provider": "Antigravity",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Corretta la gestione degli errori per i worker blob non validi o inesistenti, trasformando l'evento di errore di rete del loader nel formato 'Event:-' atteso dai test. _(Una riserva (Antigravity / gemini-3.5-flash-lite) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 23 times in ike/resources/fingerprint.js (must be exactly once, copied without the line numbers); it began with 'return r;'",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test sui worker inline fallisce perch\u00e9 per un indirizzo blob morto si aspetta un evento di errore semplice (Event:-), mentre il motore Qt WebEngine corrente ne restituisce uno con messaggio (ErrorEvent:...). \u00c8 un comportamento del motore, non del codice di I.K.E.; non ho modif"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the checks refused it: Patch refused by AUTOMAT's rules: - ike/resources/fingerprint.js: the change adds a host name (ev.constructor) - ike/resources/fingerprint.js: the change adds a host name (obj.onerror)",
+    "files": [],
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "outcome": "no-fix",
+    "provider": "OpenRouter",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test fallisce perch\u00e9 il motore Qt WebEngine restituisce un ErrorEvent con messaggio ('ErrorEvent:Uncaught NetworkError: Failed to execute...') invece del formato semplice 'Event:-'. Il test si aspetta 'Event:-' alla riga 124 di tests/test_worker_addresses.py, ma il codice attu"
    }
   ],
   "automation/update/crates@12c104ff9231a16b": [
@@ -2784,9 +2820,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-worker-addresses": {
-   "at": "2026-12-02T08:35:00Z",
-   "date": "2026-12-02",
-   "n": 2,
+   "at": "2026-12-03T07:19:31Z",
+   "date": "2026-12-03",
+   "n": 5,
    "sig": "22f67dd611e2c3ff",
    "since": "2026-12-02"
   },
