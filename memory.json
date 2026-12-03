@@ -1308,17 +1308,6 @@
    {
     "attempt": 0,
     "date": "2026-12-03",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 23 times in ike/resources/fingerprint.js (must be exactly once, copied without the line numbers); it began with 'return r;'",
-    "files": [],
-    "model": "qwen/qwen3.8-27b",
-    "outcome": "no-fix",
-    "provider": "Groq",
-    "sig": "22f67dd611e2c3ff",
-    "summary": "Il test sui worker inline fallisce perch\u00e9 per un indirizzo blob morto si aspetta un evento di errore semplice (Event:-), mentre il motore Qt WebEngine corrente ne restituisce uno con messaggio (ErrorEvent:...). \u00c8 un comportamento del motore, non del codice di I.K.E.; non ho modif"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
     "detail": "no-patch: it answered that it cannot be fixed in the code: the checks refused it: Patch refused by AUTOMAT's rules: - ike/resources/fingerprint.js: the change adds a host name (ev.constructor) - ike/resources/fingerprint.js: the change adds a host name (obj.onerror)",
     "files": [],
     "model": "nvidia/nemotron-3.5-lightning:free",
@@ -1373,6 +1362,17 @@
     "provider": "Groq",
     "sig": "22f67dd611e2c3ff",
     "summary": "Il test fallisce perch\u00e9 l\u2019evento di errore generato per un blob morto contiene un messaggio di NetworkError, mentre il test si aspetta solo la stringa semplice \"Event:-\". Non \u00e8 possibile individuare il codice esatto da modificare senza il contenuto completo di ike/resources/finge"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 0 times in ike/resources/fingerprint.js (must be exactly once, copied without the line numbers); it began with 'ErrorEvent:'",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "I test sui worker inline fallivano perch\u00e9, per un indirizzo blob morto, il test si aspettava un semplice evento di errore 'Event:-' ma riceveva un 'ErrorEvent' con il messaggio di NetworkError di importScripts. Non ho potuto correggere il codice: il file ike/resources/fingerprint"
    }
   ],
   "automation/update/crates@12c104ff9231a16b": [
@@ -3162,9 +3162,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-worker-addresses": {
-   "at": "2026-12-03T11:15:08Z",
+   "at": "2026-12-03T11:33:43Z",
    "date": "2026-12-03",
-   "n": 9,
+   "n": 10,
    "sig": "22f67dd611e2c3ff",
    "since": "2026-12-02"
   },
