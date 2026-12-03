@@ -30,6 +30,10 @@ on:
         description: "the provider to ask (empty: the first that has not failed this case)"
         required: false
         default: ""
+      kilo_models:
+        description: "Kilo's models to try, by id, separated by commas (with provider Kilo; empty: the admitted ones)"
+        required: false
+        default: ""
       during_release:
         description: "yes: run while a release waits for its signature, only when the owner allowed it (by hand)"
         required: false
@@ -115,6 +119,8 @@ jobs:
           HAS_GROQ: ${{ secrets.GROQ_API_KEY != '' }}
           HAS_ZAI: ${{ secrets.ZAI_API_KEY != '' }}
           HAS_OPENROUTER: ${{ secrets.OPENROUTER_API_KEY != '' }}
+          HAS_KILO: ${{ secrets.KILO_API_KEY != '' }}
+          KILO_MODELS: ${{ github.event.inputs.kilo_models || vars.AUTOFIX_KILO_MODELS }}
           HAS_GEMINI: ${{ secrets.GEMINI_API_KEY != '' }}
         run: |
           # every free provider with a key, at once (one job each): the first right answer wins
@@ -123,6 +129,10 @@ jobs:
           if [ "$HAS_GROQ" = "true" ]; then names="$names,Groq"; fi
           if [ "$HAS_ZAI" = "true" ]; then names="$names,Z.AI"; fi
           if [ "$HAS_OPENROUTER" = "true" ]; then names="$names,OpenRouter"; fi
+          # Kilo: a job only when a model of it is admitted (tools/ai-providers.py RESERVES, or the variable): its
+          # candidates are tried by the bench alone (KILO_CANDIDATES), never a runner for nothing
+          kilo=$(python3 -I -c 'import importlib.util as u; s = u.spec_from_file_location("p", "tools/ai-providers.py"); m = u.module_from_spec(s); s.loader.exec_module(m); print("yes" if any(r[0] == "Kilo" and r[4] for r in m.RESERVES) else "")')
+          if [ "$HAS_KILO" = "true" ] && { [ -n "$KILO_MODELS" ] || [ -n "$kilo" ]; }; then names="$names,Kilo"; fi
           case "$WANT" in *[!A-Za-z.]*) WANT="" ;; esac
           if [ -n "$WANT" ]; then names=",$WANT"; fi
           list=$(printf '%s' "${names#,}" | python3 -c 'import json,sys; print(json.dumps([n for n in sys.stdin.read().split(",") if n]))')
@@ -184,9 +194,13 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          KILO_API_KEY: ${{ secrets.KILO_API_KEY }}
           AUTOFIX_GROQ_MODELS: ${{ vars.AUTOFIX_GROQ_MODELS }}
           AUTOFIX_ZAI_MODELS: ${{ vars.AUTOFIX_ZAI_MODELS }}
           AUTOFIX_OPENROUTER_MODELS: ${{ vars.AUTOFIX_OPENROUTER_MODELS }}
+          # a run started by hand may try Kilo's candidates (tools/ai-providers.py KILO_CANDIDATES): only models its
+          # own list shows free are asked (tools/autofix-reserve.py refreshed)
+          AUTOFIX_KILO_MODELS: ${{ github.event.inputs.kilo_models || vars.AUTOFIX_KILO_MODELS }}
         run: |
           b="$RUNNER_TEMP/bench"
           c="$RUNNER_TEMP/context"
