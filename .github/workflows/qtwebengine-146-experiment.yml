@@ -1,0 +1,76 @@
+name: Qt WebEngine 146 experiment
+
+on:
+  push:
+    branches: [experiment/qtwebengine-146]
+    paths: [.github/workflows/qtwebengine-146-experiment.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qtwebengine-146-experiment
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    defaults:
+      run:
+        shell: bash
+    timeout-minutes: 350
+    env:
+      WEBENGINE_REVISION: 4ac494517a005c8ff809d55d47ad87c98f57eaec
+      CHROMIUM_VERSION: 146.0.7680.216
+    steps:
+      - name: Install build and test dependencies
+        run: |
+          pacman -Syu --noconfirm --needed             git curl cmake ninja clang lld llvm rust rust-bindgen nodejs gperf bison flex pkgconf             qt6-base qt6-declarative qt6-webchannel qt6-positioning qt6-svg             python-pyqt6 python-pyqt6-webengine python-pyqt6-pdf python-pytest             python-cryptography python-jeepney python-html5lib publicsuffix-list             alsa-lib pipewire libpulse mesa nss libxcomposite libxcursor libxdamage libxrandr             libxss libxtst libxkbcommon-x11 libdrm fontconfig cups ffmpeg snappy dbus             glib2 noto-fonts ttf-dejavu
+          pacman -Scc --noconfirm
+          df -h "$RUNNER_TEMP"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Fetch pinned Qt WebEngine and Chromium
+        working-directory: ${{ runner.temp }}
+        run: |
+          git init qtwebengine
+          git -C qtwebengine remote add origin https://github.com/qt/qtwebengine.git
+          git -C qtwebengine fetch --depth 1 origin "$WEBENGINE_REVISION"
+          git -C qtwebengine checkout --detach FETCH_HEAD
+          chromium_commit=$(git -C qtwebengine rev-parse HEAD:src/3rdparty)
+          curl -fLS --retry 3 "https://codeload.github.com/qt/qtwebengine-chromium/tar.gz/$chromium_commit" |
+            tar xz --strip-components=1 -C qtwebengine/src/3rdparty
+          cat qtwebengine/CHROMIUM_VERSION
+          df -h .
+      - name: Configure and compile
+        working-directory: ${{ runner.temp }}
+        run: |
+          CC=clang CXX=clang++ cmake -S qtwebengine -B build-146 -GNinja             -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr             -DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld -DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld             -DQT_BUILD_TESTS=OFF -DQT_BUILD_EXAMPLES=OFF             -DQT_FEATURE_webengine_proprietary_codecs=ON
+          cmake --build build-146 --parallel 3
+          DESTDIR="$RUNNER_TEMP/qt146-install" cmake --install build-146 --strip
+          tar -C qt146-install -czf qtwebengine-146-linux-x86_64.tar.gz usr
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: qtwebengine-146-linux-x86_64
+          path: ${{ runner.temp }}/qtwebengine-146-linux-x86_64.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+      - name: Verify the loaded Chromium and test I.K.E. 1.1.41
+        run: |
+          # Replace the runtime inside this disposable Arch container only.
+          cp -a "$RUNNER_TEMP/qt146-install/usr/." /usr/
+          python - <<'PY'
+          import os
+          from PyQt6.QtCore import qVersion
+          from PyQt6.QtWebEngineCore import qWebEngineChromiumVersion, qWebEngineVersion
+          chromium = qWebEngineChromiumVersion()
+          engine = qWebEngineVersion()
+          print(f"Qt {qVersion()} | WebEngine {engine} | Chromium {chromium}")
+          assert engine.startswith("6.146."), engine
+          assert chromium == os.environ["CHROMIUM_VERSION"], chromium
+          PY
+          python -m pytest -ra --tb=short tests/test_startup.py tests/test_about_131.py \
+            tests/test_client_hints.py tests/test_downloads_panel.py tests/test_newtab_page.py
