@@ -241,6 +241,22 @@ def judge(workdir, patch, root=ROOT, status=None):
     return "solved", "", files
 
 
+def behind_main(failure_text, checkout, root=ROOT):
+    """The failing tests' files that main has and the branch's commit has not: GitHub tested the branch merged with
+    a newer main (2026-12-03, the drill: 1.1.41's tests). The AIs would work on an older tree; the branch is
+    brought up to date with main first (tools/automerge.py refresh_branch), then its tests run again."""
+    import subprocess
+    out = []
+    for test in failing(failure_text, root):
+        path = test.split("::", 1)[0]
+        if path in out or not (Path(root) / path).is_file():
+            continue
+        if subprocess.run(["git", "-C", str(root), "cat-file", "-e", "%s:%s" % (checkout, path)],
+                          capture_output=True).returncode:
+            out.append(path)
+    return out
+
+
 REFUSED_HEADING = "## Why earlier fixes were refused"
 
 
@@ -329,7 +345,8 @@ def resume(runs, waiting, tips, now):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("cmd", choices=("prepare", "judge", "choose", "record", "resume"))
+    ap.add_argument("cmd", choices=("prepare", "judge", "choose", "record", "resume", "behind"))
+    ap.add_argument("--checkout", default="")
     ap.add_argument("--runs")
     ap.add_argument("--waiting")
     ap.add_argument("--tips")
@@ -371,6 +388,9 @@ def main(argv=None):
         return 0
     if a.cmd == "choose":
         print(choose(a.verdicts, names))
+        return 0
+    if a.cmd == "behind":
+        print("\n".join(behind_main(Path(a.failure).read_text("utf-8", "replace"), a.checkout, root)))
         return 0
     if a.cmd == "resume":
         from datetime import datetime, timezone
