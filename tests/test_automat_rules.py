@@ -20,7 +20,8 @@ def test_only_ikes_own_code_may_change():
     for never in ("tests/test_x.py", "tests/conftest.py", ".github/workflows/tests.yml", "tools/automat-rules.py",
                   "ike/updater.py", "ike/__init__.py", "ike/extensions.py", "ike/resources/ubo-scriptlets.json",
                   "ike/resources/icons/a.svg", "ike-adblock/Cargo.toml", "PKGBUILD", "components.json",
-                  "../x.py", "/etc/passwd", "docs/MAINTENANCE.md"):
+                  "../x.py", "/etc/passwd", "docs/MAINTENANCE.md", "ike/translateworker.py",
+                  "ike/translatemodels.py", "ike/translatehw.py", "ike/resources/translate-catalog.json"):
         assert rules.allowed_path(never), never
 
 

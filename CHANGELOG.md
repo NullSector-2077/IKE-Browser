@@ -1,5 +1,89 @@
 # Changelog
 
+## 1.1.41
+
+### The I.K.E. Translation Engine: pages translated on your computer
+
+- **Translate on your computer.** CTranslate2 translates pages in place and
+  opens selected text in a popup. The page address and text never leave your
+  computer, and you can restore the original page.
+- The fixed Translate button pulses three times when a page in another
+  language can be translated, then stays tinted. The panel shows the
+  detected language, translation progress and any model needed. You can
+  always translate a language or a site, or exclude a site. Private windows
+  keep their own choices. Translation settings show installed models, the
+  space they use, exclusions and credits.
+- **No Intel MKL**: the engine is CTranslate2 4.9.1 built by I.K.E. with oneDNN
+  (free licences: MIT, Apache-2.0), from SSE4.1: it runs on a 10-15 year old
+  processor without AVX2 and on a new one, which gets AVX2 or AVX-512 by
+  itself. Twenty-two OPUS-MT models (University of Helsinki, Apache-2.0):
+  eleven languages to and from English, German and Spanish straight to
+  Italian, the others through English.
+- **Downloaded only when needed, and checked**: the engine (11 MB) and each
+  model (21 MB, 79 MB for German and Spanish to Italian) are downloaded the
+  first time a translation needs them, from this release's own files, and
+  each is checked against the SHA-256 the signed update carries
+  (`ike/resources/translate-catalog.json`). The engine runs in its own
+  sandbox, without network.
+- Removed Google Translate, Yandex Translate and custom addresses for page
+  translation, and DeepL, Google Translate and Lingva for selected text.
+
+### The search theme: no more jerks, cleaner light pages
+
+- **The jerks, especially in dark mode** (the owner): a few of the theme's rules
+  made the engine restyle the whole page at every change of a class: one that
+  hid a logo inside a box found by part of its class name, `:has()` rules with
+  a descendant, a round-corner rule for wrappers. On DuckDuckGo's images a
+  change cost 20-70 ms with the theme on and 0.03 ms off; the Dark Engine
+  changes classes all the time. Now every rule is about the element itself:
+  the same 0.03 ms as without the theme (DuckDuckGo, YouTube, Startpage, light
+  and dark), and a test refuses such rules (tests/test_searchtheme.py).
+- **Light pages**: darker text (#1b1e20), secondary text and links (#454e57,
+  #17608f); the browser's own controls (drop-down lists, check boxes) keep their
+  look, no black frames; Startpage's text drop-downs ("All regions", "Any
+  time") are left as text; no frame round the sites' icons.
+- **Cleaner**: Startpage's product ads, DuckDuckGo's ads, Google's, Bing's,
+  Qwant's and Ecosia's sponsored results, Bing's photo, its dark overlays and
+  feedback buttons are hidden.
+- The switch moves to Settings > Appearance (the owner), with a description of
+  what it does now.
+
+### Interface effects: screenshot corners, sliding switches, Settings bar
+
+The owner's choices of the effects study (F with P4, A, B, P1, P2), in the
+same version as the translation engine (the owner). Everything here is off with
+"Interface effects", with the desktop's reduced motion and in battery saver,
+as the effects before it, and each has its switch in `ike/polish.py` PARTS.
+Nothing new runs while the interface is still: no thread, timer or polling,
+no WebGL, shader, blur or extra picture.
+
+- **I.K.E. Capture** (F): once a screenshot is taken (visible part, whole
+  page, chosen area), four corners in the accent close round what was taken,
+  as the frame of a camera, and fade: a fifth of a second. They are a widget
+  of the window laid over the page after the picture was made: the picture
+  never holds them, no second picture is taken, no white flash, and the
+  window that saves the picture opens at once. While an area is chosen, its
+  rectangle has the same corners, still (P4).
+- **Switches that slide** (A): turned by a click, Space or the program, a
+  switch's knob slides to its other end in 120 ms and the track takes the
+  accent on the way. At both ends it is drawn exactly as before; a switch
+  not shown yet, and the small switches of the menus (which close on the
+  click), do not move.
+- **Settings: the accent bar glides** (B): the bar beside the page in view
+  glides to the page chosen next, as the vertical tabs' mark (the same
+  `MarkGlide`, repainting only the band it moves through); on the right from
+  right to left. The vertical tabs' mark is on the right from right to left
+  too.
+- **Plasma's animation speed** (P1): every transition of the interface takes
+  Plasma's "Animation speed" (`AnimationDurationFactor`, kept between 0.1
+  and 4 times; "instant" turns the effects off, as before). The loading line,
+  tied to the page's progress, keeps its pace.
+- **30 pictures a second over the page** (P2): what moves over the page (the
+  page's fade, the flying icons, the sliding pictures, the toasts) is drawn
+  at most 30 times a second, its last step always, so the page under it is
+  composed again half as often. One movement at a time in each place: a new
+  screenshot replaces the corners still shown.
+
 ## 1.1.40
 
 - **Cover Your Tracks says "randomized fingerprint" again at Kontrol and

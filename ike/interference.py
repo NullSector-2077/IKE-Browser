@@ -39,6 +39,8 @@ import time
 from PyQt6.QtCore import QEvent, QObject, QPointF, QRectF, Qt, QTimer, QVariantAnimation, pyqtSignal
 from PyQt6.QtGui import QColor, QPainter, QPainterPath, QPen, QRadialGradient
 
+from . import effects
+
 FRAME_MS = 66                    # about 15 pictures a second (1.1.37, the owner: 24 before; light on the computer)
 SEGMENTS = 12                    # pieces of each trail
 POINTS = 720                     # points along the rim, worked out once
@@ -236,7 +238,7 @@ class Interference(QObject):
 
     def _animate(self, a, b, ms, step, done):
         anim = self._anim = QVariantAnimation(self)
-        anim.setDuration(ms)
+        anim.setDuration(effects.duration(ms))
         anim.setStartValue(a)
         anim.setEndValue(b)
         anim.valueChanged.connect(step)

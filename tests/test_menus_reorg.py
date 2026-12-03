@@ -39,6 +39,9 @@ GONE_ABOUTS = {
     "What I.K.E. blocks: ads, trackers, fingerprinting and unsafe connections.",
     "What is kept on this computer, and what sites are allowed to use.",
 }
+# options the owner took out on purpose later (2026-12-02: the online translation services, replaced by
+# the I.K.E. Translation Engine, whose own options are in the same page)
+GONE_OPTIONS = {"Translation service"}
 
 
 def _rows(rows, out, depth=0, path=""):
@@ -110,7 +113,7 @@ def test_nothing_reachable_was_lost(run_ike):
         return i
     items = [{json.dumps(choices_kept(i)) for p in inv["settings"] for i in p["items"]} for inv in (BEFORE, after)]
     lost = {json.loads(i)[1] if json.loads(i)[0] == "label" else i for i in items[0] - items[1]}
-    assert lost - ENGINE_ONLY <= GONE_ABOUTS, sorted(lost - ENGINE_ONLY - GONE_ABOUTS)
+    assert lost - ENGINE_ONLY <= GONE_ABOUTS | GONE_OPTIONS, sorted(lost - ENGINE_ONLY - GONE_ABOUTS - GONE_OPTIONS)
     assert after["extensions"] == BEFORE["extensions"]
     assert after["settings_icon"] == [28, 28]
     # the ☰ menu: no "More", at most two levels (a category, then its entries)
@@ -189,7 +192,7 @@ def steps(ike, qapp, out):
     out["rows"] = [dlg.nav.visualItemRect(dlg.nav.item(i)).height() for i in range(dlg.nav.count())]
     out["nav_scroll"] = dlg.nav.verticalScrollBar().maximum()          # the whole list in view
     found = {}
-    for text in ("Translation service", "Filter lists", "Camera", "Do not let videos and sounds",
+    for text in ("Installed translation models", "Filter lists", "Camera", "Do not let videos and sounds",
                  "Background depth", "Battery saver", "Privacy and security"):
         found[text] = sorted(dlg.find_options(text))
         yield 80
@@ -265,7 +268,7 @@ def test_links_search_extensions_and_settings_kept(run_ike, tmp_path):
     assert out["nav_scroll"] == 0, out["nav_scroll"]               # on a 1366 x 768 screen
     assert min(out["rows"]) >= 28 + 6, out["rows"]          # the icon never clipped (3 px around it)
     f = out["found"]
-    assert "language" in f["Translation service"] and "blocker" in f["Filter lists"]
+    assert "language" in f["Installed translation models"] and "blocker" in f["Filter lists"]
     assert "permissions" in f["Camera"] and f["Do not let videos and sounds"] == ["sites"]
     assert f["Background depth"] == ["sites"] and f["Battery saver"] == ["system"]
     assert set(f["Privacy and security"]) >= {"protection", "blocker", "privacy", "permissions"}

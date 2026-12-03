@@ -21,9 +21,12 @@ It stops, changing nothing on GitHub, at the first thing that is not right:
    AdBlock engine just built travels inside the update, so every user gets
    every release by the self-update, without a new package;
 6. the release notes are taken from the version's section of CHANGELOG.md;
-7. the release is created on GitHub, its tag on that exact commit;
-8. the published files are read back from GitHub: the signature, the version
-   and the hash of the update must match.
+7. the files of the I.K.E. Translation Engine that ike/resources/translate-catalog.json places in
+   this release (the runtime without Intel MKL, the language models) are taken from the run of
+   translate-engine.yml whose catalog is that one, each checked against its size and SHA-256;
+8. the release is created on GitHub, its tag on that exact commit, with those files;
+9. the published files are read back from GitHub: the signature, the version
+   and the hash of the update must match, and every file of the translation engine is there.
 """
 
 import argparse
@@ -41,6 +44,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "NullSector-2077/IKE-Browser"
 CHECK_NAME = "tests"
+ENGINE_CATALOG = ROOT / "ike" / "resources" / "translate-catalog.json"
+ENGINE_WORKFLOW = "translate-engine.yml"
 
 
 class Stop(Exception):
@@ -121,7 +126,78 @@ def check_published(manifest_raw, signature, payload, version, pubkey, verify):
         raise Stop("l'hash dell'aggiornamento pubblicato non corrisponde")
 
 
+def digest(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def engine_items(catalog, tag):
+    """{name: (sha256, size)} of the translation engine's files the catalog places in this release."""
+    base = "https://github.com/%s/releases/download/%s/" % (REPO, tag)
+    named = list(catalog.get("runtime", {}).values()) + [
+        item for model in catalog.get("models", []) for item in model.get("files", [])]
+    wanted = {}
+    for item in named:
+        if not item["url"].startswith(base):
+            continue
+        name = item["url"][len(base):]
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", name) or name in wanted:
+            raise Stop("il catalogo del traduttore ha un nome di file non valido: %s" % name)
+        wanted[name] = (item["sha256"], item["size"])
+    return wanted
+
+
+def check_engine_files(folder, wanted):
+    """Every file the catalog names for this release, with its size and hash."""
+    files = []
+    for name, (sha256, size) in sorted(wanted.items()):
+        path = folder / name
+        if not path.is_file() or path.stat().st_size != size or digest(path) != sha256:
+            raise Stop("il file del traduttore %s non è quello del catalogo" % name)
+        files.append(path)
+    return files
+
+
+def check_engine_published(assets, wanted):
+    """The release's files (name: size, from GitHub) hold every file of the translation engine."""
+    missing = sorted(name for name, (_, size) in wanted.items() if assets.get(name) != size)
+    if missing:
+        raise Stop("nella release mancano file del traduttore: %s" % ", ".join(missing))
+
+
 # --- the steps ------------------------------------------------------------------
+
+def engine_files(tag, work):
+    """The translation engine's files of this release, from the run of translate-engine.yml that
+    made the catalog of this commit; [] when the catalog places none in this release."""
+    catalog = json.loads(ENGINE_CATALOG.read_text("utf-8"))
+    wanted = engine_items(catalog, tag)
+    if not wanted:
+        return []
+    shutil.rmtree(work, ignore_errors=True)
+    runs = json.loads(run(["gh", "api", "repos/%s/actions/workflows/%s/runs?status=success&per_page=30"
+                           % (REPO, ENGINE_WORKFLOW)]))["workflow_runs"]
+    for found in runs:
+        own = work / ("catalog-%d" % found["id"])
+        if subprocess.run(["gh", "run", "download", str(found["id"]), "--repo", REPO, "--name",
+                           "translate-catalog", "--dir", str(own)], cwd=ROOT, capture_output=True).returncode:
+            continue
+        try:
+            same = json.loads((own / "translate-catalog.json").read_text("utf-8")) == catalog
+        except (OSError, ValueError):
+            same = False
+        if same:
+            say("Scarico i file del traduttore costruiti da GitHub (%d file)" % len(wanted))
+            files = work / "files"
+            run(["gh", "run", "download", str(found["id"]), "--repo", REPO, "--name", "translate-engine",
+                 "--dir", str(files)])
+            return check_engine_files(files, wanted)
+    raise Stop("non trovo su GitHub i file del traduttore di questo catalogo (%s): "
+               "forse sono scaduti, serve una nuova costruzione" % ENGINE_WORKFLOW)
+
 
 def fetch(url, tries=6):
     for i in range(tries):
@@ -193,6 +269,11 @@ def publish(a):
 
     notes = release_notes((ROOT / "CHANGELOG.md").read_text("utf-8"), version)
 
+    say("Preparo i file del traduttore di questa versione")
+    engine_work = ROOT / "dist" / ("translate-engine-" + version)
+    translator = engine_files(tag, engine_work)
+    wanted = engine_items(json.loads(ENGINE_CATALOG.read_text("utf-8")), tag)
+
     say("Costruisco il pacchetto (makepkg -Csf)")
     run(["makepkg", "-Csf"], capture=False)
     pkg = ROOT / package_name(version, pkgrel)
@@ -227,10 +308,13 @@ def publish(a):
         say("Prova finita (--dry-run): tutto pronto, NIENTE pubblicato. Verrebbero pubblicati:")
         for p in assets + [pkg]:
             print("    " + p.name)
+        if translator:
+            print("    e %d file del traduttore (%.0f MB)" % (len(translator),
+                                                          sum(p.stat().st_size for p in translator) / 1e6))
         return 0
 
     say("Pubblico la release %s su GitHub" % tag)
-    run(["gh", "release", "create", tag, *map(str, assets), str(pkg), "--repo", REPO,
+    run(["gh", "release", "create", tag, *map(str, assets), str(pkg), *map(str, translator), "--repo", REPO,
          "--target", sha, "--title", "I.K.E. %s" % version, "--notes-file", str(notes_file)],
         capture=False)
 
@@ -246,6 +330,9 @@ def publish(a):
     signature = fetch(base + "stable.json.sig").decode("ascii")
     payload = fetch(base + json.loads(manifest_raw)["payload"])
     check_published(manifest_raw, signature, payload, version, pubkey, mr.verify)
+    if wanted:
+        release = json.loads(run(["gh", "api", "repos/%s/releases/tags/%s" % (REPO, tag)]))
+        check_engine_published({a["name"]: a["size"] for a in release.get("assets", [])}, wanted)
 
     say("Fatto: I.K.E. %s è pubblicata e verificata." % version)
     print("    Per installare il pacchetto su questo PC:\n    sudo pacman -U '%s'" % pkg)

@@ -7,14 +7,24 @@ is grabbed once the engine has drawn it and the parts are put together; the
 elements that stay in place while the page scrolls (fixed and sticky bars)
 are hidden after the first part, so they appear once, and everything is put
 back as it was afterwards. A very long page is cut at MAX_PIXELS.
+
+I.K.E. Capture (the owner's choice F of the effects study): once the
+picture is taken, four corners in the accent close round what was taken, as
+the frame of a camera, in a fifth of a second (CaptureMark). They are drawn
+by a widget of the window laid over the page after the picture was made: no
+picture is taken for them, and the picture never holds them (the view's own
+grab does not see the window's other children). No white flash; the window
+that saves the picture opens at once. While an area is chosen, its rectangle
+has the same corners (P4).
 """
 
 import json
 
-from PyQt6.QtCore import QPoint, QRect, Qt, QTimer
-from PyQt6.QtGui import QColor, QImage, QPainter, QPen, QPixmap
+from PyQt6.QtCore import QEasingCurve, QPoint, QPointF, QRect, QRectF, Qt, QTimer, QVariantAnimation
+from PyQt6.QtGui import QColor, QImage, QPainter, QPalette, QPen, QPixmap, QRegion
 from PyQt6.QtWidgets import QApplication, QWidget
 
+from . import effects, polish
 from .i18n import T
 
 WORLD = 1                # I.K.E.'s own script world: the page's scripts see nothing of it
@@ -132,6 +142,115 @@ def whole_page(view, done):
     page.runJavaScript(_MEASURE, WORLD, measured)
 
 
+# --- I.K.E. Capture (the effects study, F) -----------------------------------------------
+CAPTURE_MS = 220
+CAPTURE_ARM = 22          # px: the length of each side of a corner
+CAPTURE_PEN = 2.5
+CAPTURE_REACH = 18        # px: how far out the corners start
+CAPTURE_INSET = 12        # px: the whole view taken, the corners settle this far inside its edges
+
+
+def corners(p, rect, colour, arm=CAPTURE_ARM, width=CAPTURE_PEN):
+    """The four corners of a camera's frame on rect (QRectF), each two sides of arm px."""
+    rect = QRectF(rect)
+    arm = max(4.0, min(arm, rect.width() / 3, rect.height() / 3))
+    pen = QPen(colour, width)
+    pen.setCapStyle(Qt.PenCapStyle.SquareCap)
+    pen.setJoinStyle(Qt.PenJoinStyle.MiterJoin)
+    p.save()
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    p.setPen(pen)
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    for x, y, dx, dy in ((rect.left(), rect.top(), 1, 1), (rect.right(), rect.top(), -1, 1),
+                         (rect.left(), rect.bottom(), 1, -1), (rect.right(), rect.bottom(), -1, -1)):
+        p.drawPolyline([QPointF(x + dx * arm, y), QPointF(x, y), QPointF(x, y + dy * arm)])
+    p.restore()
+
+
+class CaptureMark(QWidget):
+    """Four corners closing round what a screenshot took, over the page, then fading: a fifth of
+    a second, at most effects.FRAME_CAP pictures a second, and only the corners' own places
+    painted again. One at a time in a window; gone at its end (or with its window)."""
+
+    NAME = "ike_capture_mark"
+
+    def __init__(self, window, area, target):
+        super().__init__(window)
+        self.setObjectName(self.NAME)
+        polish.keep(self)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground)
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.setGeometry(area)
+        self.target = QRectF(target)
+        r = CAPTURE_REACH
+        self.start = self.target.adjusted(-r, -r, r, r).intersected(QRectF(self.rect()).adjusted(1, 1, -1, -1))
+        self.colour = QColor(window.palette().color(QPalette.ColorRole.Highlight))
+        self.t = 0.0
+        self.frames = 0                  # pictures drawn (for the tests)
+        self.region = self._region()
+        self.anim = QVariantAnimation(self)
+        self.anim.setDuration(effects.duration(CAPTURE_MS))
+        self.anim.setStartValue(0.0)
+        self.anim.setEndValue(1.0)
+        self.anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self.anim.valueChanged.connect(effects.paced(self._step))
+        self.anim.finished.connect(self.deleteLater)
+        self.show()
+        self.raise_()
+        self.anim.start()
+
+    def _region(self):
+        """Where the corners pass, from their start to their end: what is painted again."""
+        reg = QRegion()
+        a, b = self.start, self.target
+        room = CAPTURE_ARM + CAPTURE_PEN + 2
+        for pa, pb in ((a.topLeft(), b.topLeft()), (a.topRight(), b.topRight()),
+                       (a.bottomLeft(), b.bottomLeft()), (a.bottomRight(), b.bottomRight())):
+            box = QRectF(pa, pb).normalized().adjusted(-room, -room, room, room)
+            reg = reg.united(QRegion(box.toAlignedRect()))
+        return reg
+
+    def rect_now(self):
+        a, b, k = self.start, self.target, self.t
+        return QRectF(a.x() + (b.x() - a.x()) * k, a.y() + (b.y() - a.y()) * k,
+                      a.width() + (b.width() - a.width()) * k, a.height() + (b.height() - a.height()) * k)
+
+    def _step(self, v):
+        self.t = float(v)
+        self.update(self.region)
+
+    def paintEvent(self, _event):
+        self.frames += 1
+        p = QPainter(self)
+        p.setOpacity(1.0 if self.t < 2 / 3 else max(0.0, (1.0 - self.t) * 3))
+        corners(p, self.rect_now(), self.colour)
+        p.end()
+
+
+def mark_capture(window, view, part=None, config=None):
+    """The corners round what was taken of view (part: a rectangle in the view's pixels; None:
+    the whole visible page). None when the effects are off or nothing can be marked."""
+    if not polish.moving(config, "capture_mark"):
+        return None
+    try:
+        area = QRect(view.mapTo(window, QPoint(0, 0)), view.size())
+    except RuntimeError:
+        return None
+    if area.width() < 40 or area.height() < 40:
+        return None
+    for old in window.findChildren(CaptureMark, CaptureMark.NAME, Qt.FindChildOption.FindDirectChildrenOnly):
+        old.anim.stop()                  # one at a time
+        old.hide()
+        old.deleteLater()
+    if part is None:
+        i = CAPTURE_INSET
+        target = QRectF(0, 0, area.width(), area.height()).adjusted(i, i, -i, -i)
+    else:
+        target = QRectF(part)
+    return CaptureMark(window, area, target)
+
+
 class AreaPicker(QWidget):
     """Over the page, a still picture of it: drag over the part to keep;
     Esc, a right click or a click without dragging cancels."""
@@ -141,6 +260,7 @@ class AreaPicker(QWidget):
     def __init__(self, view, window, done):
         super().__init__(window)
         self.setObjectName("ike_area_picker")
+        self.view, self.window_ = view, window
         self.shot = view.grab()
         self.done = done
         self.start = None
@@ -179,8 +299,17 @@ class AreaPicker(QWidget):
                      QRect(0, r.top(), r.left(), r.height()),
                      QRect(r.right() + 1, r.top(), self.width() - r.right() - 1, r.height())):
             p.fillRect(part, shade)
-        p.setPen(QPen(self.palette().highlight().color(), 2))
+        colour = self.palette().highlight().color()
         p.setBrush(Qt.BrushStyle.NoBrush)
+        if polish.part("capture_mark"):
+            # P4 (the effects study): the rectangle as the frame of a camera, its corners as I.K.E. Capture's
+            line = QColor(colour)
+            line.setAlphaF(0.55)
+            p.setPen(QPen(line, 1))
+            p.drawRect(r)
+            corners(p, QRectF(r), colour)
+            return
+        p.setPen(QPen(colour, 2))
         p.drawRect(r)
 
     def mousePressEvent(self, e):
@@ -206,7 +335,10 @@ class AreaPicker(QWidget):
         if r.width() < self.MIN or r.height() < self.MIN:
             self.finish(None)
             return
-        self.finish(self.crop(r))
+        picture = self.crop(r)               # taken before the corners exist
+        mark_capture(self.window_, self.view, QRectF(r),
+                     getattr(getattr(self.window_, "app", None), "config", None))
+        self.finish(picture)
 
     def crop(self, r):
         """The part r (in this widget's pixels) of the still picture."""

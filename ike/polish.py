@@ -16,6 +16,7 @@ others.
 
 import functools
 import math
+import time
 
 from PyQt6.QtCore import QEasingCurve, QObject, QPoint, QPointF, QRect, QRectF, QSize, QSizeF, Qt, QVariantAnimation
 from PyQt6.QtGui import (
@@ -98,6 +99,10 @@ PARTS = {
     "dark_morph": True,      # the page mode's sun turns into the moon (and back), not a plain swap
     "page_fade": True,       # the old page fades into the new one (and into its dark colours), pagefade.py
     "shield_flip": True,     # the shield's octagon turns half a turn, as a coin, to the new level
+    # the owner's choices of the effects study
+    "switch_slide": True,    # A: a switch's knob slides to its other end, the track taking the accent
+    "settings_mark": True,   # B: Settings: the accent bar beside the page in view glides to the next
+    "capture_mark": True,    # F: a screenshot: four corners close round what was taken; P4: the area's corners
 }
 
 MARK_MS = 180
@@ -278,7 +283,7 @@ def fade_icon(owner, key, old, new, config, apply, ms=ICON_MS, name="icon_fade",
         return None
     anim = QVariantAnimation(owner)
     anim.ike_to = new
-    anim.setDuration(ms)
+    anim.setDuration(effects.duration(ms))
     anim.setStartValue(0.0)
     anim.setEndValue(1.0)
     anim.setEasingCurve(QEasingCurve.Type.OutCubic)
@@ -324,7 +329,7 @@ def fade_child(widget, config, ms=140):
     effect.setOpacity(0.0)
     widget.setGraphicsEffect(effect)
     anim = QVariantAnimation(widget)
-    anim.setDuration(ms)
+    anim.setDuration(effects.duration(ms))
     anim.setStartValue(0.0)
     anim.setEndValue(1.0)
     anim.setEasingCurve(QEasingCurve.Type.OutCubic)
@@ -370,7 +375,7 @@ class FoldStrip(QWidget):
         self.setGeometry(widget.rect())
         self.t = 0.0
         self.anim = QVariantAnimation(self)
-        self.anim.setDuration(ms)
+        self.anim.setDuration(effects.duration(ms))
         self.anim.setStartValue(0.0)
         self.anim.setEndValue(1.0)
         self.anim.setEasingCurve(QEasingCurve.Type.OutCubic)
@@ -442,24 +447,34 @@ class FlyingIcon(QWidget):
         self.t = 0.0
         self.setGeometry(parent.rect())
         self.anim = QVariantAnimation(self)
-        self.anim.setDuration(self.MS)
+        self.anim.setDuration(effects.duration(self.MS))
         self.anim.setStartValue(0.0)
         self.anim.setEndValue(1.0)
         self.anim.setEasingCurve(QEasingCurve.Type.InOutCubic)
-        self.anim.valueChanged.connect(self._step)
+        # The effects study (P2): over the page, at most effects.FRAME_CAP pictures a second, and only the
+        # icon's own place painted again (it was the whole window, at every step of Qt's)
+        self.anim.valueChanged.connect(effects.paced(self._step))
         self.anim.finished.connect(self.deleteLater)
+        self._was = QRect()
         self.show()
         self.raise_()
         self.anim.start()
 
+    def _where(self):
+        """(centre, side) of the icon now."""
+        t, u = self.t, 1 - self.t
+        return self.a * (u * u) + self.c * (2 * u * t) + self.b * (t * t), self.SIZE * (1 - 0.5 * t)   # an arc
+
     def _step(self, v):
         self.t = float(v)
-        self.update()
+        pos, side = self._where()
+        now = QRectF(pos.x() - side / 2, pos.y() - side / 2, side, side).toAlignedRect().adjusted(-2, -2, 2, 2)
+        self.update(now.united(self._was))
+        self._was = now
 
     def paintEvent(self, event):
-        t, u = self.t, 1 - self.t
-        pos = self.a * (u * u) + self.c * (2 * u * t) + self.b * (t * t)       # a quadratic arc
-        side = self.SIZE * (1 - 0.5 * t)
+        t = self.t
+        pos, side = self._where()
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
         p.setOpacity(1.0 if t < 0.7 else max(0.0, (1 - t) / 0.3))
@@ -538,11 +553,11 @@ class SlidingPicture(QWidget):
         self.setGeometry(rect)
         self.t = 0.0
         self.anim = QVariantAnimation(self)
-        self.anim.setDuration(ms)
+        self.anim.setDuration(effects.duration(ms))
         self.anim.setStartValue(0.0)
         self.anim.setEndValue(1.0)
         self.anim.setEasingCurve(QEasingCurve.Type.OutCubic)
-        self.anim.valueChanged.connect(self._step)
+        self.anim.valueChanged.connect(effects.paced(self._step))      # the effects study (P2): over the page
         self.anim.finished.connect(self.deleteLater)
         self.show()
         self.raise_()
@@ -656,11 +671,12 @@ def raised(colour):
 
 class MarkGlide(QObject):
     """Where the mark of the current tab is drawn: the target's rectangle, or on
-    the way to it after the current tab changed."""
+    the way to it after the current tab changed. name: its switch in PARTS (the effects study:
+    the pages' list of Settings has the same mark, "settings_mark")."""
 
-    def __init__(self, widget, config, target):
+    def __init__(self, widget, config, target, name="tab_mark"):
         super().__init__(widget)
-        self.widget, self.config, self.target = widget, config, target
+        self.widget, self.config, self.target, self.name = widget, config, target, name
         self._from = None
         self._t = 1.0
         self._shown = None
@@ -674,7 +690,7 @@ class MarkGlide(QObject):
 
     def current_changed(self, *_):
         start = self._shown
-        if start is None or not moving(self.config, "tab_mark") or not self.widget.isVisible():
+        if start is None or not moving(self.config, self.name) or not self.widget.isVisible():
             if self._anim is not None:
                 self._anim.stop()
             self._from = None
@@ -682,7 +698,7 @@ class MarkGlide(QObject):
             return
         if self._anim is None:
             self._anim = QVariantAnimation(self)
-            self._anim.setDuration(MARK_MS)
+            self._anim.setDuration(effects.duration(MARK_MS))
             self._anim.setStartValue(0.0)
             self._anim.setEndValue(1.0)
             self._anim.setEasingCurve(QEasingCurve.Type.OutCubic)
@@ -725,7 +741,7 @@ class MarkGlide(QObject):
         return r
 
     def paint(self, painter):
-        if not part("tab_mark"):
+        if not part(self.name):
             return
         r = self.rect()
         if r is None or r.width() <= 0 or r.height() <= 0:
@@ -1083,6 +1099,67 @@ PULSE_MS = 420
 PULSE_REST = 1.5             # seconds between two pulses, at least: a page that blocks a lot does not flicker
 
 
+class TranslatePulse(QVariantAnimation):
+    """Offer translation once per document on the fixed toolbar button."""
+
+    def __init__(self, toolbar, action, config):
+        super().__init__(toolbar)
+        self.toolbar, self.action, self.config = toolbar, action, config
+        self.original = action.icon()
+        self.tinted = None
+        self.front = (None, 0, "")
+        self.setDuration(660)
+        self.setLoopCount(3)
+        self.setStartValue(0.0)
+        self.setKeyValueAt(0.5, 1.0)
+        self.setEndValue(0.0)
+        self.valueChanged.connect(self._frame)
+        self.finished.connect(self._steady)
+        toolbar.installEventFilter(self)
+
+    @staticmethod
+    def tinted_icon(icon, palette):
+        from .cyberfont import k_colour
+        return pink_icon(icon, k_colour(palette.window().color(), palette.windowText().color()))
+
+    def _frame(self, level):
+        if level == 0:
+            self.action.setIcon(self.original)
+            return
+        if self.tinted is None:
+            self.tinted = self.tinted_icon(self.original, self.toolbar.palette())
+        self.action.setIcon(self.tinted if level == 1 else blend_icon(self.original, self.tinted, level))
+
+    def _steady(self):
+        self._frame(1.0)
+
+    def display(self, view, state):
+        load = getattr(view, "_ike_loads", 0)
+        front = (view, load, state) if state else (None, 0, "")
+        if front == self.front:
+            if self.state() == self.State.Running and not effects.on(self.config):
+                self.stop()
+                self._steady()
+            return
+        self.stop()
+        self.front = front
+        if state == "available" and getattr(view, "_ike_translation_offered_load", None) != load:
+            view._ike_translation_offered_load = load
+            if effects.on(self.config):
+                self._frame(0.0)
+                self.start()
+                return
+        self._frame(1.0 if state else 0.0)
+
+    def eventFilter(self, obj, event):
+        from PyQt6.QtCore import QEvent
+        if event.type() == QEvent.Type.PaletteChange:
+            self.tinted = None
+            if self.front[2]:
+                self._frame(self.currentValue() if self.state() == self.State.Running else 1.0)
+        return False
+
+
 class ShieldPulse(QWidget):
     """A ring in the accent colour that opens once around the shield when it
     blocks something on the page in view (the touch of the old Cyber theme,
@@ -1094,7 +1171,7 @@ class ShieldPulse(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground)
         self._anim = QVariantAnimation(self)
-        self._anim.setDuration(PULSE_MS)
+        self._anim.setDuration(effects.duration(PULSE_MS))
         self._anim.setStartValue(0.0)
         self._anim.setEndValue(1.0)
         self._anim.setEasingCurve(QEasingCurve.Type.OutCubic)
@@ -1200,7 +1277,7 @@ class BlockBars(QWidget):
             self.k = 1.0             # nothing to show (no blocks here): no animation either
             return
         a = self._grow = QVariantAnimation(self)
-        a.setDuration(ms)
+        a.setDuration(effects.duration(ms))
         a.setStartValue(0.0)
         a.setEndValue(1.0)
         a.setEasingCurve(QEasingCurve.Type.OutCubic)
@@ -1422,10 +1499,19 @@ class Toast(QWidget):
         self._opacity = 1.0
         self._anim = QVariantAnimation(self)
         self._anim.setEasingCurve(QEasingCurve.Type.OutCubic)
-        self._anim.valueChanged.connect(self._set_opacity)
+        self._anim.valueChanged.connect(self._paced)
         self._anim.finished.connect(self._done)
         anchor.installEventFilter(self)
         self.hide()
+
+    def _paced(self, v):
+        """A step of the fade, over the page: at most effects.FRAME_CAP a second (the effects study, P2); the
+        last value of either fade (1 in, 0 out) always."""
+        now = time.monotonic()
+        end = float(v) == float(self._anim.endValue())
+        if end or now - getattr(self, "_painted_at", -1e9) >= 1.0 / effects.FRAME_CAP:
+            self._painted_at = now
+            self._set_opacity(v)
 
     def _set_opacity(self, v):
         self._opacity = float(v)
@@ -1454,7 +1540,7 @@ class Toast(QWidget):
         self._anim.stop()
         if moving(self.config, "toasts") and not self.isVisible():
             self._fading_out = False
-            self._anim.setDuration(140)
+            self._anim.setDuration(effects.duration(140))
             self._anim.setStartValue(0.0)
             self._anim.setEndValue(1.0)
             self._opacity = 0.0
@@ -1472,7 +1558,7 @@ class Toast(QWidget):
             return
         self._fading_out = True
         self._anim.stop()
-        self._anim.setDuration(220)
+        self._anim.setDuration(effects.duration(220))
         self._anim.setStartValue(self._opacity)
         self._anim.setEndValue(0.0)
         self._anim.start()
@@ -1630,7 +1716,7 @@ class ShieldCount(QWidget):
         self.delta = 0
         self.last = None
         self._anim = QVariantAnimation(self)
-        self._anim.setDuration(self.MS)
+        self._anim.setDuration(effects.duration(self.MS))
         self._anim.setStartValue(0.0)
         self._anim.setEndValue(1.0)
         self._anim.setEasingCurve(QEasingCurve.Type.OutCubic)
@@ -1839,7 +1925,7 @@ def pop_in(owner, key, new, config, apply, ms=380):
         return None
     colour = accent(owner)
     anim = QVariantAnimation(owner)
-    anim.setDuration(ms)
+    anim.setDuration(effects.duration(ms))
     anim.setStartValue(0.0)
     anim.setEndValue(1.0)
     anim.valueChanged.connect(lambda v: apply(QIcon(PopIconEngine(new, float(v), colour))))
@@ -1914,7 +2000,7 @@ def ghost_out(view, rect, config, ms=170, name="vtab_close"):
     effect = QGraphicsOpacityEffect(shot)
     shot.setGraphicsEffect(effect)
     anim = QVariantAnimation(shot)
-    anim.setDuration(ms)
+    anim.setDuration(effects.duration(ms))
     anim.setStartValue(1.0)
     anim.setEndValue(0.0)
     anim.setEasingCurve(QEasingCurve.Type.OutCubic)

@@ -106,3 +106,53 @@ def test_each_check_is_asked_by_its_name():
     assert "check_name=sandbox" in publish.check_runs_path("a" * 40, "sandbox")
     src = (publish.ROOT / "tools" / "publish.py").read_text("utf-8")
     assert "check-runs?per_page=100\" % (REPO, sha)" not in src
+
+
+def _engine_catalog(tag):
+    base = "https://github.com/NullSector-2077/IKE-Browser/releases/download/"
+    return {
+        "runtime": {"cp314": {"url": base + tag + "/runtime.zip", "sha256": "a" * 64, "size": 3}},
+        "models": [{"files": [{"url": base + tag + "/en-it.model.bin", "sha256": "b" * 64, "size": 4},
+                              {"url": base + "v1.1.0/old.model.bin", "sha256": "c" * 64, "size": 5}]}],
+    }
+
+
+def test_translation_engine_files_of_this_release_only():
+    """Only the files the catalog places in this release are taken and published; the ones of an
+    earlier release stay where they are."""
+    wanted = publish.engine_items(_engine_catalog("v1.1.41"), "v1.1.41")
+    assert wanted == {"runtime.zip": ("a" * 64, 3), "en-it.model.bin": ("b" * 64, 4)}
+    assert publish.engine_items(_engine_catalog("v1.1.41"), "v1.1.42") == {}
+    bad = _engine_catalog("v1.1.41")
+    bad["runtime"]["cp314"]["url"] += "/../x"
+    with pytest.raises(publish.Stop, match="non valido"):
+        publish.engine_items(bad, "v1.1.41")
+
+
+def test_translation_engine_files_are_checked(tmp_path):
+    good = tmp_path / "en-it.model.bin"
+    good.write_bytes(b"data")
+    wanted = {"en-it.model.bin": (hashlib.sha256(b"data").hexdigest(), 4)}
+    assert publish.check_engine_files(tmp_path, wanted) == [good]
+    good.write_bytes(b"dat4")                                     # same size, other content
+    with pytest.raises(publish.Stop, match="en-it.model.bin"):
+        publish.check_engine_files(tmp_path, wanted)
+    with pytest.raises(publish.Stop, match="runtime.zip"):
+        publish.check_engine_files(tmp_path, {"runtime.zip": ("a" * 64, 3)})
+    publish.check_engine_published({"en-it.model.bin": 4, "stable.json": 9}, wanted)
+    with pytest.raises(publish.Stop, match="en-it.model.bin"):
+        publish.check_engine_published({"en-it.model.bin": 3}, wanted)
+
+
+def test_the_bundled_translation_catalog_is_published_with_a_version():
+    """Every file the bundled catalog names is in a version's own release (vX.Y.Z): publish.py
+    uploads it with the version that first names it."""
+    catalog = json.loads((ROOT / "ike" / "resources" / "translate-catalog.json").read_text("utf-8"))
+    version = publish.versions(ROOT)[0]
+    urls = [i["url"] for i in catalog["runtime"].values()] + [
+        f["url"] for m in catalog["models"] for f in m["files"]]
+    assert urls and all("/releases/download/v" in url for url in urls)
+    tags = {url.split("/releases/download/")[1].split("/")[0] for url in urls}
+    assert all(tuple(map(int, t[1:].split("."))) <= tuple(map(int, version.split("."))) for t in tags)
+    if "v" + version in tags:
+        assert publish.engine_items(catalog, "v" + version)

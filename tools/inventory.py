@@ -138,6 +138,10 @@ UPDATE_MODES = {
     "ci-runtime": "workflow file: a proposal for a person",
     "ci-package": "the runner's apt archive (unpinned)",
     "runtime-tool": "system: its Arch package (pacman -Syu)",
+    "translation-runtime": "I.K.E.'s own GitHub release, downloaded only when the user asks: "
+                           "tools/build-translate-runtime.sh pins the version, the signed update's "
+                           "ike/resources/translate-catalog.json names the archive and its sha256; a newer "
+                           "upstream is a change of the script, a proposal for a person",
     "build-tool": "system: its Arch package (makedepends)",
 }
 
@@ -175,6 +179,9 @@ OWN_RESOURCES = (
     "ike/resources/greeting.js", "ike/resources/holidays.json", "ike/resources/holidays-national.json",
     # 1.1.31: ike:kontrol, what I.K.E. blocked (shields.kontrol_html)
     "ike/resources/kontrol.html",
+    # the I.K.E. Translation Engine: the page script, and the catalog of the runtime and models that
+    # I.K.E. publishes itself on its own GitHub releases (their upstreams are in components.json)
+    "ike/resources/translate.js", "ike/resources/translate-catalog.json",
 )
 # folders of I.K.E.'s own resources: its language packs, the icon sets (Lucide, Phosphor) and the
 # Orbitron font (ike/resources/fonts/, 1.1.30): fixed copies with their licences in licenses/, chosen
@@ -516,6 +523,23 @@ def _started_program(call):
     return None
 
 
+def _runtime_pin(name):
+    """The version tools/build-translate-runtime.sh pins (NAME_VERSION=...)."""
+    def read(root):
+        try:
+            text = (Path(root) / "tools" / "build-translate-runtime.sh").read_text("utf-8")
+        except OSError:
+            return ""
+        found = re.search(r"^%s_VERSION=([0-9][0-9A-Za-z.]*)" % name, text, re.M)
+        return found.group(1) if found else ""
+    return read
+
+
+# Python modules only the translation worker imports, from the runtime I.K.E. builds and publishes
+# itself and downloads when the user asks (ike/translatemodels.py): not Arch packages
+TRANSLATION_RUNTIME = {"ctranslate2": _runtime_pin("CT2"), "sentencepiece": _runtime_pin("SPM")}
+
+
 def module_package(module):
     """The Arch package of a Python module, by Arch's naming rule."""
     if module in MODULE_PACKAGES:
@@ -809,6 +833,12 @@ def discover(root, arch_tested=None):
             add(record(top, "vendored", "runtime", ["vendor/%s" % top] + info["files"],
                        "built from ike-adblock/ (Rust, crates.io) with the package", ver or UNKNOWN,
                        notes=["imported by: %s" % ", ".join(info["files"][:6])]))
+            continue
+        if top in TRANSLATION_RUNTIME:
+            add(record(top, "translation-runtime", "on demand", info["files"],
+                       "I.K.E.'s GitHub releases (built by tools/build-translate-runtime.sh)",
+                       TRANSLATION_RUNTIME[top](root) or UNKNOWN,
+                       notes=["imported only by the translation worker: %s" % ", ".join(info["files"][:6])]))
             continue
         package = module_package(top)
         how = covered(package)

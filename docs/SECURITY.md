@@ -567,11 +567,67 @@ engine as it is.
 - The print window (`ike/printpreview.py`) keeps the preview's PDF in
   memory, so a private window leaves no file behind; only "Save as PDF"
   writes a file, the one the user chose.
-- Translation (`ike/translate.py`, `ike/translatepanel.py`): nothing is sent
-  while the Translate panel is only open; a service gets the page's address,
-  or the selected text (at most 3000 characters), only when its button is
-  pressed. Sites set to be always translated are never translated by
-  themselves in a private window.
+
+## I.K.E. Translation Engine
+
+Page text and selections are translated on this computer. The browser starts a
+separate worker for CTranslate2 and SentencePiece and exchanges text over pipes.
+The worker uses installed files and opens no listening service. Downloading an
+engine or a language model is a separate user action. The installer checks the
+catalog size and SHA-256 before publishing the files. The model installer tests
+cover a failed verification, unsafe archive entries and retention of the
+previous version (`tests/test_local_translate_models.py`).
+
+The worker attempts these restrictions before it starts a thread or loads the
+native libraries. Its startup reply reports which steps succeeded. An
+unavailable restriction allows translation to continue with less isolation.
+The translation worker installs no seccomp filter.
+
+- **Network.** The worker requests a new user namespace and network namespace.
+  Landlock ABI 4 or later can also deny TCP bind and connect. On its own the
+  Landlock network rule covers only TCP. The loopback test in
+  `tests/test_local_translate_worker.py` checks that the worker setup prevents
+  a connection to a listener in the parent process. It skips if neither
+  network restriction took effect.
+- **Files.** On supported kernels, Landlock grants read access to the runtime,
+  installed models, `/usr`, the dynamic loader cache and CPU information,
+  with execute access in the allowed directories. It grants no write access.
+  The Landlock test in the same file tries to create a file outside those
+  locations and checks that permission was denied. It skips if filesystem
+  restrictions were unavailable.
+- **Privileges and resources.** The worker requests `no_new_privs` to prevent
+  gaining privileges on exec, a zero core dump limit and at most 64 open file
+  descriptors. It also asks for lower scheduling priority. The protocol test
+  checks the startup report and its boolean fields. The coordinator checks
+  resident memory after each completed batch and recycles the worker above
+  600 MiB. Memory can exceed that threshold during a batch.
+  `tests/test_local_translate_manager.py` supplies an over-limit reading and
+  simulates worker crashes to check recycling, retry and suspension.
+- **Requests.** Messages have a 256 KiB limit, with at most 64 segments per
+  translation request and 1,500 characters per segment. The worker tests check
+  rejection of malformed and oversized requests and recovery on the next
+  valid request. The browser bridge also limits outstanding requests and the
+  rate of incoming segments. Only the browser can enable translation for an
+  HTTP(S) origin and document generation. Navigation cancels pending requests.
+  `tests/test_local_translate_bridge.py` checks these limits, stale requests
+  and registration in Qt's isolated ApplicationWorld.
+
+The page script writes translations to existing text nodes or to three text
+attributes (`title`, `placeholder`, `aria-label`). It never parses a translation
+as HTML. It skips input fields, text areas, selects and editable subtrees.
+It can reach same-origin frames and open shadow roots. Cross-origin frames and
+closed shadow roots are outside its reach. A site can observe the changed text
+in its own document and infer the target language. In the browser test a fake
+worker returns text resembling an image tag. The test checks that it remains
+literal text in the page and selection popup, that links and button listeners
+still work, and that text in a same-origin frame and an open shadow root is
+translated (`tests/test_local_translate_browser.py`).
+
+Private windows can translate with installed models on request. Saved
+automatic-translation rules do not start translation there. Each profile has
+its own in-memory result cache, which the coordinator clears when the profile
+closes. The browser test exercises private translation and the manager tests
+check cache separation and eviction on profile close.
 
 ## The sandbox on Arch Linux and CachyOS
 
