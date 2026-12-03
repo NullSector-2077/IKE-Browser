@@ -191,6 +191,11 @@ def test_a_scripts_own_names_are_no_host_but_a_new_address_in_a_string_is():
     kept = "var h = 'cdn.example.org';\n"
     assert fg.danger_problems(js, kept, kept + "var g = 'cdn.example.org';\n") == []
 
+
+def test_a_file_that_does_not_parse_is_refused_with_its_line_and_why():
+    why = _fg().danger_problems("ike/window.py", "x = 1\n", "x = 1\ndef f(:\n    pass\n")
+    assert len(why) == 1 and "does not parse" in why[0] and "line 2" in why[0]
+
 def test_the_rules_judge_the_ais_whole_change_on_the_branch(tmp_path):
     """The quick check judges what the merge will judge: the AI's whole change since the commit before its first
     fix on the branch, so a danger left by an earlier round is still seen."""

@@ -574,7 +574,7 @@ def additive_problems(name, old, new):
     try:
         a, b = ast.parse(old), ast.parse(new)
     except (SyntaxError, ValueError):
-        return ["%s: the file does not parse" % name]
+        return [not_parsed(name, new, old)]
     out = []
     frozen = TIER_B_FUNCTIONS.get(name, ())
     if frozen and _function_ranges(a, frozen) != _function_ranges(b, frozen):
@@ -738,10 +738,22 @@ def capabilities(source):
     return out
 
 
+def not_parsed(name, *sources):
+    """Why a Python file does not parse, with the line and Python's own words, so that the AI is told what to mend
+    (2026-12-03: "the file does not parse" alone left it guessing)."""
+    for source in sources:
+        try:
+            ast.parse(source or "")
+        except (SyntaxError, ValueError) as e:
+            where = ", line %d" % e.lineno if getattr(e, "lineno", None) else ""
+            return "%s: the file does not parse (%s%s)" % (name, getattr(e, "msg", None) or e, where)
+    return "%s: the file does not parse" % name
+
+
 def capability_problems(name, old, new):
     a, b = capabilities(old), capabilities(new)
     if a is None or b is None:
-        return ["%s: the file does not parse" % name]
+        return [not_parsed(name, new, old)]
     return ["%s: the change adds %s (nothing new may reach the network, the system, files or other code)"
             % (name, what) for what in sorted(b - a)]
 
