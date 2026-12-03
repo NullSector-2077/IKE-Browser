@@ -28,14 +28,21 @@ def test_the_panel_route_follows_the_tier():
     assert local_translation_route("de-AT", "en", catalog, "quality") == (quality,)
 
 
+# the pairs whose quality candidate translated worse than the fast model (1.1.42, COMET on FLORES-200)
+FAST_ONLY = {"ca-en", "en-ca", "el-en"}
+
+
 def test_the_bundled_catalog_has_both_kinds_for_the_fast_languages():
-    """Every pair with a fast model has a quality one too, which "Quality" chooses."""
+    """Every pair with a fast model has a quality one too, which "Quality" chooses, but the few where the
+    fast one was better; "Fast" keeps choosing the fast one."""
     bundled = load_catalog()
-    for entry in bundled["models"]:
-        if entry["tier"] == "fast":
-            best = choose_route(bundled, entry["source"], entry["target"], tier="quality")
-            assert [m["tier"] for m in best] == ["quality"], entry["id"]
-            assert choose_route(bundled, entry["source"], entry["target"]) == (entry,)
+    fast = [entry for entry in bundled["models"] if entry["tier"] == "fast"]
+    assert len(fast) == 20
+    for entry in fast:
+        pair = "%s-%s" % (entry["source"], entry["target"])
+        best = choose_route(bundled, entry["source"], entry["target"], tier="quality")
+        assert [m["tier"] for m in best] == (["fast"] if pair in FAST_ONLY else ["quality"]), entry["id"]
+        assert choose_route(bundled, entry["source"], entry["target"]) == (entry,)
     assert [m["id"] for m in choose_route(bundled, "fr", "it", tier="quality")] == ["fr-en/base@1", "en-it/base@1"]
     assert [m["id"] for m in choose_route(bundled, "fr", "it")] == ["fr-en/tiny@1", "en-it/tiny@1"]
 

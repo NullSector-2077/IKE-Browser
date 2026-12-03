@@ -345,6 +345,14 @@ are agreed with the project owner; do not reopen them without asking.
   removed, every setting keeps its name, default and meaning; the two new
   extensions (automatic scrolling, open the selected text with the middle
   button) are off until the user turns them on.
+- **Fast or quality translation models** (2026-12-03, the owner's choice and order): one option in
+  Settings, Language, Translation ("Translation models: Fast / Quality"), "Fast" by default. The quality
+  tier is built to grow: a quality model added for any pair (one line in `tools/translate-models.py`) is
+  used with no other change. A candidate enters only when it translates better than the fast model on
+  FLORES-200 (COMET); 1.1.42 holds 17 (10 "base", 7 "tc-big"), Catalan both ways and Greek to English stay
+  fast only. Hugging Face's copies of tc-big Greek, Italian and Arabic to English write nonsense.
+- **Signing leaves nothing on the owner's computer** (2026-12-03, the owner's order): `tools/publish.py`
+  removes what it made once it ends (`tidy()`), the build's Rust crates included.
 
 ## Status
 
