@@ -668,31 +668,6 @@
   "automation/bench/real-bookmarks-bar@8e7684314e782db6": [
    {
     "attempt": 0,
-    "date": "2026-12-02",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: the checks refused it: Patch refused by AUTOMAT's rules: - ike/window.py: the change adds a call of getattr() (nothing new may reach the network, the system, files or other code)",
-    "files": [],
-    "model": "gemini-3.5-flash-lite",
-    "outcome": "no-fix",
-    "provider": "Antigravity",
-    "sig": "8e7684314e782db6",
-    "summary": "Ho corretto il test sui preferiti per evitare il fallimento del controllo sull'uguaglianza dei segnalibri dopo l'aggiornamento. _(La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.)_"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [42, True, True]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [42, True, True]",
-    "files": [
-     "ike/window.py"
-    ],
-    "model": "gemini-3.5-flash-lite",
-    "outcome": "tests-failed",
-    "ph": "291f534c3971c064",
-    "provider": "Antigravity",
-    "sig": "8e7684314e782db6",
-    "summary": "Implementato il controllo in set_marks per mantenere i segnalibri invariati se identici, risolvendo il fallimento del test. _(Una riserva (Antigravity / gemini-3.5-flash-lite) ha preparato una correzione.)_"
-   },
-   {
-    "attempt": 0,
     "date": "2026-12-03",
     "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 0 times in ike/window.py (must be exactly once, copied without the line numbers); it began with 'def set_marks(self, marks, callback):'",
     "files": [],
@@ -729,6 +704,42 @@
     "provider": "OpenRouter",
     "sig": "8e7684314e782db6",
     "summary": "Il test fallisce perch\u00e9 set_marks non pulisce correttamente i vecchi segnalibri prima di aggiungerne di nuovi. Ogni chiamata accumula azioni e widget nella barra, facendo crescere len(bar.children()) di 410 invece di restare a 0, e il primo segnalibro non \u00e8 pi\u00f9 lo stesso oggetto "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [2, True, True]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [2, True, True]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "gemini-4-hydrogen",
+    "outcome": "tests-failed",
+    "ph": "e374cedbeeb7d913",
+    "provider": "Antigravity",
+    "sig": "8e7684314e782db6",
+    "summary": "Il test test_bookmarks_overflow_button falliva perch\u00e9 BookmarksBar.set_marks ricreava tutte le azioni anche quando i segnalibri erano identici, e non eliminava le vecchie azioni quando cambiavano, facendo crescere il numero di figli della barra. Ho aggiunto un controllo iniziale "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 0 times in ike/window.py (must be exactly once, copied without the line numbers); it began with 'def set_marks(self, marks, callback):'",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "8e7684314e782db6",
+    "summary": "Il test test_bookmarks_overflow_button fallisce perch\u00e9, dopo aver chiamato set_marks cinque volte con gli stessi segnalibri, la barra accumula 410 widget figli in pi\u00f9 e il primo segnalibro non \u00e8 pi\u00f9 lo stesso oggetto. Il metodo set_marks in ike/window.py non pulisce i vecchi widg"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: no usable fix: the checks refused it: Patch refused by AUTOMAT's rules: - ike/window.py: the file does not parse",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "8e7684314e782db6",
+    "summary": ""
    }
   ],
   "automation/bench/real-cache-partition@7e1047899fcb8937": [
@@ -3071,9 +3082,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-bookmarks-bar": {
-   "at": "2026-12-03T06:40:28Z",
+   "at": "2026-12-03T10:13:29Z",
    "date": "2026-12-03",
-   "n": 5,
+   "n": 8,
    "sig": "8e7684314e782db6",
    "since": "2026-12-02"
   },
