@@ -13,6 +13,7 @@ concurrency:
 
 jobs:
   test:
+    if: github.event.head_commit.message == 'Test latest signed I.K.E. with Qt 146'
     runs-on: ubuntu-24.04
     container: archlinux:base-devel
     timeout-minutes: 100
@@ -26,7 +27,7 @@ jobs:
       - name: Install Arch runtime and test dependencies
         run: |
           pacman -Syu --noconfirm --needed \
-            git git-lfs rust nodejs qt6-webengine qt6-svg qt6-positioning qt6-webchannel \
+            git git-lfs github-cli rust nodejs qt6-webengine qt6-svg qt6-positioning qt6-webchannel \
             python-pyqt6 python-pyqt6-webengine python-pyqt6-pdf python-pytest \
             python-cryptography python-jeepney python-yaml publicsuffix-list hicolor-icon-theme \
             mesa nss alsa-lib snappy openh264 opus noto-fonts ttf-dejavu
@@ -34,15 +35,51 @@ jobs:
         with:
           lfs: true
           persist-credentials: false
+      - name: Resolve the signed stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          signed=$(mktemp -d)
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" \
+            -p stable.json -p stable.json.sig -D "$signed"
+          python - "$signed" "$tag" <<'PYTHON'
+          import base64
+          import json
+          import sys
+          from pathlib import Path
+          from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+
+          signed, tag = Path(sys.argv[1]), sys.argv[2]
+          key = json.loads(Path("data/update.json").read_text())["pubkey"]
+          manifest = (signed / "stable.json").read_bytes()
+          signature = base64.b64decode((signed / "stable.json.sig").read_bytes().strip())
+          Ed25519PublicKey.from_public_bytes(base64.b64decode(key)).verify(signature, manifest)
+          release = json.loads(manifest)
+          assert release["channel"] == "stable", release
+          assert release["version"] == tag.removeprefix("v"), release
+          assert not release.get("halt"), release
+          PYTHON
+          app="$RUNNER_TEMP/ike-stable"
+          git clone --single-branch --no-tags --branch main \
+            "https://github.com/$GITHUB_REPOSITORY.git" "$app"
+          git -C "$app" fetch origin "refs/tags/$tag:refs/tags/$tag"
+          revision=$(git -C "$app" rev-parse "$tag^{commit}")
+          git -C "$app" merge-base --is-ancestor "$revision" origin/main
+          git -C "$app" switch --detach "$revision"
+          printf 'Verified stable manifest for %s. Testing source commit %s.\n' "$tag" "$revision"
+          printf 'IKE_TEST_CHECKOUT=%s\n' "$app" >> "$GITHUB_ENV"
       - name: Check checksum and extract the published runtime
         run: |
           cd "$RUNTIME_DIR"
           sha256sum -c "$RUNTIME_NAME.tar.gz.sha256"
           tar -xzf "$RUNTIME_NAME.tar.gz"
           test -x "$RUNTIME_NAME/lib/qt6/QtWebEngineProcess"
-          bash launch-ike-qt146.sh "$GITHUB_WORKSPACE" --version
+          bash launch-ike-qt146.sh "$IKE_TEST_CHECKOUT" --version
       - name: Build I.K.E.'s AdBlock dependency
         run: |
+          cd "$IKE_TEST_CHECKOUT"
           cargo build --release --locked --manifest-path ike-adblock/Cargo.toml
           install -m755 ike-adblock/target/release/libike_adblock.so vendor/adblock/ike_adblock.abi3.so
       - name: Check Chromium and run I.K.E. tests with the downloaded engine
@@ -67,11 +104,12 @@ jobs:
           loaded = [line.split()[-1] for line in maps.splitlines() if "/libQt6WebEngineCore.so" in line]
           assert loaded and all(Path(name).is_relative_to(runtime) for name in loaded), loaded
           PY
-          python -m pytest -ra --tb=short --junitxml=qt146-tests.xml
+          cd "$IKE_TEST_CHECKOUT"
+          python -m pytest -ra --tb=short --junitxml="$RUNNER_TEMP/qt146-tests.xml"
       - name: Save functional test results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: qt146-functional-tests
-          path: qt146-tests.xml
+          path: ${{ runner.temp }}/qt146-tests.xml
           if-no-files-found: ignore
