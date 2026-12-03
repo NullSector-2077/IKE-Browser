@@ -1417,39 +1417,6 @@
     "outcome": "no-fix",
     "provider": "Antigravity",
     "sig": "66d0b3cffa892d5b",
-    "summary": "Non \u00e8 possibile incrementare la versione in ike/__init__.py perch\u00e9 il file \u00e8 protetto dalle regole del repository, impedendo di risolvere il conflitto di versione con il ramo principale. _(La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel c"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike/passwords.py is not one of the files shown",
-    "files": [],
-    "model": "qwen/qwen3.8-27b",
-    "outcome": "no-fix",
-    "provider": "Groq",
-    "sig": "66d0b3cffa892d5b",
-    "summary": "Il branch di aggiornamento di drill-python era pronto e i test passavano, ma il merge \u00e8 stato rifiutato perch\u00e9 la versione in main \u00e8 gi\u00e0 pubblicata: la versione deve essere alzata. Non posso correggerlo: il file che contiene la versione (ike/__init__.py) \u00e8 vietato dalle regole, q"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Z.AI / glm-4.5-flash) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
-    "files": [],
-    "model": "glm-4.5-flash",
-    "outcome": "no-fix",
-    "provider": "Z.AI",
-    "sig": "66d0b3cffa892d5b",
-    "summary": "Il branch non pu\u00f2 essere unito perch\u00e9 la versione in main \u00e8 gi\u00e0 pubblicata e la versione nel branch \u00e8 inferiore. Non \u00e8 possibile aggiornare la versione nel branch (ike/__init__.py) perch\u00e9 vietato dalle regole. Quindi, il problema non \u00e8 risolvibile con modifiche al codice. _(La ri"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
-    "files": [],
-    "model": "gemini-3.5-flash-lite",
-    "outcome": "no-fix",
-    "provider": "Antigravity",
-    "sig": "66d0b3cffa892d5b",
     "summary": "Il fallimento \u00e8 dovuto a un conflitto di versione con il ramo principale (la versione su main \u00e8 gi\u00e0 pubblicata e va alzata), ma le regole del repository vietano espressamente di modificare il file della versione (ike/__init__.py). Pertanto, il problema non pu\u00f2 essere risolto tram"
    },
    {
@@ -1473,6 +1440,39 @@
     "provider": "Z.AI",
     "sig": "66d0b3cffa892d5b",
     "summary": "Il branch non pu\u00f2 essere unito perch\u00e9 la versione in main \u00e8 gi\u00e0 pubblicata e la versione nel branch \u00e8 inferiore. Non \u00e8 possibile aggiornare la versione nel branch (ike/__init__.py) perch\u00e9 vietato dalle regole. Quindi, il problema non \u00e8 risolvibile con modifiche al codice. _(La ri"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "66d0b3cffa892d5b",
+    "summary": "Impossibile unire il ramo perch\u00e9 la versione in main \u00e8 gi\u00e0 pubblicata e deve essere alzata, ma le regole del repository vietano di modificare il file della versione (ike/__init__.py). Il problema non \u00e8 risolvibile tramite codice. _(La riserva (Antigravity / gemini-3.5-flash-lite)"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike/passwords.py is not one of the files shown",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "66d0b3cffa892d5b",
+    "summary": "Il fix precedente (che passava i test) \u00e8 stato rifiutato solo perch\u00e9 la versione non era stata alzata: la versione in main \u00e8 gi\u00e0 pubblicata e quella del branch era inferiore. Il codice di ike/passwords.py va lasciato com'\u00e8 (era corretto); l'unico cambiamento necessario \u00e8 alzare l"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Z.AI / glm-4.5-flash) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "66d0b3cffa892d5b",
+    "summary": "Il branch non pu\u00f2 essere unito perch\u00e9 la versione in main \u00e8 gi\u00e0 pubblicata e quella nel branch \u00e8 inferiore. Non \u00e8 possibile aggiornare la versione nel branch (ike/__init__.py) perch\u00e9 vietato dalle regole. Quindi, il problema non \u00e8 risolvibile con modifiche al codice. _(La riserva"
    }
   ],
   "automation/update/drill-python@95c1369a0808ff33": [
@@ -2928,9 +2928,9 @@
    "since": "2026-12-02"
   },
   "automation/update/drill-python": {
-   "at": "2026-12-03T07:35:24Z",
+   "at": "2026-12-03T07:41:48Z",
    "date": "2026-12-03",
-   "n": 9,
+   "n": 12,
    "sig": "66d0b3cffa892d5b",
    "since": "2026-12-03"
   },
