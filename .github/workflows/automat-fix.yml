@@ -86,7 +86,7 @@ jobs:
           mkdir -p "$w"
           since=$(date -u -d '-2 days' +%Y-%m-%dT%H:%M:%SZ)
           gh api "repos/$GITHUB_REPOSITORY/actions/workflows/automat-fix.yml/runs?per_page=100&created=>=$since" \
-              --jq '[.workflow_runs[] | {id, display_title, status, created_at}]' > "$RUNNER_TEMP/runs.json"
+              --jq '[.workflow_runs[] | {id, display_title, status, conclusion, created_at}]' > "$RUNNER_TEMP/runs.json"
           # the newest run of each branch: its waiting round, and where the branch is now
           python3 -I - "$RUNNER_TEMP/runs.json" > "$RUNNER_TEMP/newest.txt" <<'PY'
           import json, re, sys
