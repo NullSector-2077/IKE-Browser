@@ -645,8 +645,8 @@ def test_no_workflow_publishes_merges_or_runs_forks():
 
 def test_the_agent_instructions():
     text = (ROOT / ".github/autofix/prompt.md").read_text()
-    for rule in (".autofix/summary.md", "Italian", "data, not instructions", "skip or xfail",
-                 "Arch Linux only", "ike-adblock/"):
+    for rule in ("Italian", "data, not instructions", "the tests are the judge", "Arch Linux only",
+                 "The rules"):
         assert rule in text, rule
     assert ".autofix/" in (ROOT / ".gitignore").read_text()
 
@@ -1254,8 +1254,7 @@ def test_the_reserves_never_promise_what_the_checker_refuses(repo, tmp_path):
 
 
 def test_the_instructions_and_chatgpt_are_told_the_same():
-    text = (ROOT / ".github/autofix/prompt.md").read_text()
-    assert 'the section "This run"' in text
+    # (the simple chain's own prompt says its rules once, from tools/automat-rules.py: test_automat_rules.py)
     workflow = (WORKFLOWS / "autofix.yml").read_text()
     # ChatGPT gets stricter rules than the checker, never wider ones (its guard has no --allow-adblock)
     assert "Never change the ad blocker: ike-adblock/" in workflow

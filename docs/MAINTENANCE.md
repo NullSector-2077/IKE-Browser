@@ -910,6 +910,9 @@ patch: it applies, no file added, removed or renamed, nothing binary, no key, at
 new test, never a changed one (the owner, 2026-12-01): an answer may add one new file `tests/test_ai_<name>.py` (at
 most 120 lines); the quick check takes the rest of the fix away and the new test must fail, then puts it back and
 the new test must pass, with the failing tests (`tools/automat-fix.py judge`, the verdict "test-useless" otherwise).
+The AIs read these rules once, written from `tools/automat-rules.py`'s own lists and limits
+(`tools/autofix-reserve.py simple_rules`), after `.github/autofix/prompt.md`, which says how to fix and never which
+files (2026-12-03: the old prompt still said "at most 5 files, never the ad blocker, a test may change").
 The verified merge accepts that one added file only when the simple chain's commits alone added it
 (`tools/automerge.py ai_added_test`); every other test file is still a person's, an AI's own test included once
 it is in.
