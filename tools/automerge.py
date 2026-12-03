@@ -280,7 +280,7 @@ def tree_problem(name, old, new):
     """"" when the new source adds nothing risky to the old one (both whole files)."""
     a, b = risky_features(old or ""), risky_features(new or "")
     if a is None or b is None:
-        return "%s: the file does not parse" % name
+        return _fix_guard().not_parsed(name, new, old)
     more = b - a
     if more:
         return "%s: %s (a person reads it)" % (name, sorted(more)[0])
