@@ -1018,28 +1018,6 @@
   "automation/bench/real-inline-workers@41f6ffda219da021": [
    {
     "attempt": 0,
-    "date": "2026-12-02",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: tests/test_worker_addresses.py may not be changed in this run (the ad blocker only with an update of its engine)",
-    "files": [],
-    "model": "gemini-3.5-flash-lite",
-    "outcome": "no-fix",
-    "provider": "Antigravity",
-    "sig": "41f6ffda219da021",
-    "summary": "Il test fallisce perch\u00e9 i worker con spazi o prefissi particolari non ereditano correttamente la protezione della pagina, ma non avendo accesso ai file sorgente di I.K.E. (fuori da tests/) non \u00e8 possibile applicare una correzione al codice. _(La riserva (Antigravity / gemini-3.5-"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 0 times in ike/blocker.py (must be exactly once, copied without the line numbers); it began with 'self.protections[worker_url] = self.protections[page_url]'",
-    "files": [],
-    "model": "qwen/qwen3.8-27b",
-    "outcome": "no-fix",
-    "provider": "Groq",
-    "sig": "41f6ffda219da021",
-    "summary": "Il test fallisce perch\u00e9 i worker inline con spazi o maiuscole nell'indirizzo non ereditano la protezione della pagina: il codice che normalizza gli indirizzi dei worker non gestisce correttamente questi casi. Non ho accesso ai file sorgente di I.K.E. (ike/resources/fingerprint.js"
-   },
-   {
-    "attempt": 0,
     "date": "2026-12-03",
     "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 0 times in ike/resources/fingerprint.js (must be exactly once, copied without the line numbers); it began with ' // a worker the site started from a file of its own (1.1.25): it r",
     "files": [],
@@ -1081,6 +1059,31 @@
     "provider": "Z.AI",
     "sig": "41f6ffda219da021",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "tests-new: FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[maximum] - AssertionError: ('maximum', 'noconnect', {'page': 'pic:a8ffb924', 'space': 'pic:a8ffb924', 'upper': 'pic:a8ffb924', 'dataSpace': 'pic:ed54dca8', ...}); FAILED tests/test_worker",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "gemini-4-hydrogen",
+    "outcome": "tests-failed",
+    "ph": "f47862fb35c045b4",
+    "provider": "Antigravity",
+    "sig": "41f6ffda219da021",
+    "summary": "Il test test_inline_workers_keep_the_protection_whatever_their_address falliva perch\u00e9 gli indirizzi dei worker inline con spazi iniziali o schemi in maiuscolo (' blob:...', 'BLOB:...', ' data:...') non venivano riconosciuti come blob: o data: n\u00e9 nella pagina n\u00e9 nei worker annidat"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 0 times in ike/resources/fingerprint.js (must be exactly once, copied without the line numbers); it began with 'function normalizeURL(url){'",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "41f6ffda219da021",
+    "summary": "Il test fallisce perch\u00e9 i worker inline con spazi o maiuscole nell'indirizzo non ereditano la protezione della pagina: il codice che normalizza gli indirizzi dei worker non gestisce correttamente questi casi. Non ho accesso ai file sorgente di I.K.E. (ike/resources/fingerprint.js"
    }
   ],
   "automation/bench/real-referrer-cap@5552fb1c7a610a2b": [
@@ -3128,9 +3131,9 @@
    "since": "2026-12-02"
   },
   "automation/bench/real-inline-workers": {
-   "at": "2026-12-03T07:34:24Z",
+   "at": "2026-12-03T10:37:51Z",
    "date": "2026-12-03",
-   "n": 6,
+   "n": 8,
    "sig": "41f6ffda219da021",
    "since": "2026-12-02"
   },

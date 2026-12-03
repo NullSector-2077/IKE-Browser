@@ -981,7 +981,7 @@
    }
   },
   "2026-12-03": {
-   "answered": 34,
+   "answered": 35,
    "answered_for": {
     "automation/bench/qt-b2": 1,
     "automation/bench/qt-b3": 1,
@@ -992,7 +992,7 @@
     "automation/bench/real-cache-partition": 1,
     "automation/bench/real-dark-gradient": 1,
     "automation/bench/real-downloads-programs": 2,
-    "automation/bench/real-inline-workers": 2,
+    "automation/bench/real-inline-workers": 3,
     "automation/bench/real-referrer-cap": 1,
     "automation/bench/real-trusted-types-filter": 2,
     "automation/bench/real-trusted-types-workers": 1,
@@ -1027,6 +1027,10 @@
        "requests": 2,
        "tokens": 139751
       },
+      "automation/bench/real-inline-workers": {
+       "requests": 4,
+       "tokens": 360263
+      },
       "automation/bench/real-referrer-cap": {
        "requests": 5,
        "tokens": 236308
@@ -1042,14 +1046,14 @@
      },
      "classes": {
       "4": {
-       "requests": 53,
-       "tokens": 2798335
+       "requests": 57,
+       "tokens": 3158598
       }
      },
      "observed": {},
-     "requests": 53,
+     "requests": 57,
      "spent": "",
-     "tokens": 2798335
+     "tokens": 3158598
     },
     "Groq": {
      "by": {
@@ -1090,8 +1094,8 @@
        "tokens": 71628
       },
       "automation/bench/real-inline-workers": {
-       "requests": 9,
-       "tokens": 49529
+       "requests": 13,
+       "tokens": 70233
       },
       "automation/bench/real-referrer-cap": {
        "requests": 5,
@@ -1116,15 +1120,15 @@
      },
      "classes": {
       "4": {
-       "requests": 125,
-       "tokens": 562075
+       "requests": 129,
+       "tokens": 582779
       }
      },
      "observed": {
       "requests": {
        "at": 1796256382,
        "limit": 1000,
-       "mark": 125,
+       "mark": 129,
        "model": "qwen/qwen3.8-27b",
        "remaining": 999,
        "reset": 87,
@@ -1133,16 +1137,16 @@
       "tokens": {
        "at": 1796256382,
        "limit": 8000,
-       "mark": 562075,
+       "mark": 582779,
        "model": "qwen/qwen3.8-27b",
        "remaining": 3299,
        "reset": 36,
        "window": "minute"
       }
      },
-     "requests": 125,
+     "requests": 129,
      "spent": "",
-     "tokens": 562075
+     "tokens": 582779
     },
     "OpenRouter": {
      "account": "free",
@@ -1164,8 +1168,8 @@
        "tokens": 114475
       },
       "automation/bench/real-inline-workers": {
-       "requests": 12,
-       "tokens": 271673
+       "requests": 13,
+       "tokens": 301391
       },
       "automation/bench/real-trusted-types-filter": {
        "requests": 7,
@@ -1186,26 +1190,26 @@
      },
      "classes": {
       "4": {
-       "requests": 71,
-       "tokens": 1223791
+       "requests": 72,
+       "tokens": 1253509
       }
      },
      "observed": {
       "requests": {
-       "at": 1796282495,
+       "at": 1796293509,
        "limit": 50,
-       "mark": 71,
+       "mark": 72,
        "model": "particle-ai/particle-1:free",
        "remaining": 0,
-       "reset": 59904,
+       "reset": 48890,
        "window": "minute"
       }
      },
-     "requests": 71,
+     "requests": 72,
      "spent": "",
      "spent_low": "429: the quota of the day (it says so)",
-     "spent_low_at": 1796282495,
-     "tokens": 1223791
+     "spent_low_at": 1796293509,
+     "tokens": 1253509
     },
     "Z.AI": {
      "by": {
@@ -1246,8 +1250,8 @@
        "tokens": 229104
       },
       "automation/bench/real-inline-workers": {
-       "requests": 12,
-       "tokens": 154451
+       "requests": 18,
+       "tokens": 210191
       },
       "automation/bench/real-referrer-cap": {
        "requests": 7,
@@ -1272,17 +1276,17 @@
      },
      "classes": {
       "4": {
-       "requests": 174,
-       "tokens": 2503526
+       "requests": 180,
+       "tokens": 2559266
       }
      },
      "observed": {},
-     "requests": 174,
+     "requests": 180,
      "spent": "",
-     "tokens": 2503526
+     "tokens": 2559266
     }
    },
-   "runs": 36,
+   "runs": 37,
    "unasked": {
     "automation/update/drill-python": 2
    }
