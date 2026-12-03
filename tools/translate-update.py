@@ -565,15 +565,19 @@ def published(root=ROOT, get=None):
     for item in items:
         tag, name = item["url"].split("/releases/download/")[1].split("/", 1)
         wanted.setdefault(tag, {})[name] = item["size"]
-    report = {"present": 0, "missing": [], "pending": []}
+    report = {"present": 0, "missing": [], "pending": [], "unread": []}
     for tag, files in sorted(wanted.items(), key=lambda kv: vkey(kv[0])):
         try:
             assets = {a["name"]: a["size"] for a in get(GITHUB_RELEASE % (REPOSITORY, tag))["assets"]}
         except urllib.error.HTTPError as e:
-            if e.code == 404:
-                report["pending"].append(tag)
+            if e.code != 404:
+                report["unread"].append("%s (HTTP %d)" % (tag, e.code))   # a limit of GitHub's: said, tried tomorrow
                 continue
-            raise
+            report["pending"].append(tag)
+            continue
+        except (OSError, ValueError, KeyError) as e:
+            report["unread"].append("%s (%s)" % (tag, type(e).__name__))
+            continue
         for name, size in sorted(files.items()):
             if assets.get(name) == size:
                 report["present"] += 1
@@ -636,6 +640,9 @@ def main(argv=None):
     report = published()
     text = json.dumps(report, indent=1)
     (args.json.write_text(text + "\n", "utf-8") if args.json else print(text))
+    if report["unread"]:
+        print("::warning::releases of the translation catalog not read today: %s" % ", ".join(report["unread"]),
+              file=sys.stderr)
     if report["missing"]:
         print("::error::files of the translation catalog missing from their release: %s"
               % ", ".join(report["missing"][:20]), file=sys.stderr)

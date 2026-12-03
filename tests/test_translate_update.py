@@ -176,6 +176,11 @@ def test_the_catalogs_files_are_checked_on_their_releases(root):
     report = m.published(root, get=lambda url: get(url, missing=gone))
     assert report["missing"] == ["%s/%s" % (first, gone)]
 
+    def limited(url):
+        raise urllib.error.HTTPError(url, 403, "rate limit", {}, io.BytesIO())
+    report = m.published(root, get=limited)
+    assert not report["missing"] and len(report["unread"]) == len(tags)
+
 
 def tool(name):
     spec = importlib.util.spec_from_file_location(name.replace("-", "_"), ROOT / "tools" / ("%s.py" % name))
