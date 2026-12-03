@@ -1771,6 +1771,8 @@
 "This processor cannot run the translation engine": "لا يمكن لهذا المعالج تشغيل محرك الترجمة",
 "This translation needs the %s → %s model · %s": "تتطلب هذه الترجمة نموذج %s → %s · %s",
 "Tier": "المستوى",
-"Translate into %s": "الترجمة إلى %s"
+"Translate into %s": "الترجمة إلى %s",
+"Translation models": "نماذج الترجمة",
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "الجودة: نماذج أكبر تترجم بشكل أفضل ولكن أبطأ، للغات التي يتوفر لها نموذج منها؛ وتستخدم اللغات الأخرى النموذج السريع."
 }
 }

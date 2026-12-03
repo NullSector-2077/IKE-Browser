@@ -1771,6 +1771,8 @@
 "This processor cannot run the translation engine": "Prozesadore honek ezin du itzulpen-motorra exekutatu",
 "This translation needs the %s → %s model · %s": "Itzulpen honek eredu hau behar du: %s → %s · %s",
 "Tier": "Maila",
-"Translate into %s": "Itzuli hizkuntza honetara: %s"
+"Translate into %s": "Itzuli hizkuntza honetara: %s",
+"Translation models": "Itzulpen-ereduak",
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kalitatea: eredu handiagoak, hobeto baina motelago itzultzen dutenak, hizkuntzak halakorik badu; besteek eredu azkarra erabiltzen dute."
 }
 }

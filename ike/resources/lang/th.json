@@ -1771,6 +1771,8 @@
 "This processor cannot run the translation engine": "ตัวประมวลผลนี้ไม่สามารถเรียกใช้กลไกแปลได้",
 "This translation needs the %s → %s model · %s": "การแปลนี้ต้องใช้โมเดล %s → %s · %s",
 "Tier": "ระดับ",
-"Translate into %s": "แปลเป็น %s"
+"Translate into %s": "แปลเป็น %s",
+"Translation models": "โมเดลการแปล",
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "คุณภาพ: โมเดลขนาดใหญ่ที่แปลได้ดีกว่าแต่ช้ากว่า สำหรับภาษาที่มีโมเดลนี้ ภาษาอื่นใช้โมเดลแบบเร็ว"
 }
 }

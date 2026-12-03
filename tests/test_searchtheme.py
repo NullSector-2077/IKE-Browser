@@ -98,7 +98,7 @@ def test_local_css(name, dark):
     for rule in re.findall(r"[^{}]*\{[^{}]*\}", css):
         if "padding" in rule or "margin" in rule:
             assert ENGINES[name]["roles"]["result"].split(",")[0].strip() in rule, rule
-    assert len(css.encode("utf-8")) < 10240                     # a few KB, parsed once per page
+    assert len(css.encode("utf-8")) < 16384     # a few KB (both palettes on a light page), parsed once per page
     if name != "YouTube":
         assert "color-scheme: " + ("dark" if dark else "light") in css
     if dark:

@@ -378,6 +378,9 @@ DEFAULTS = {
     "translate_service": "",
     "translate_target": "",
     "translate_sites": [],
+    # 1.1.42: the models the local engine prefers, "fast" or "quality" (translatehw.chosen_tier);
+    # a language without a model of that kind uses the other one
+    "translate_tier": "fast",
     # program updates
     # auto | ask | off. "auto" is the default (1.1.13, the owner's rule): users only
     # browse, every signed release installs by itself; "off" is the user's choice
