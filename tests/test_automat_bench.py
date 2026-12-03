@@ -271,3 +271,12 @@ def test_the_bench_runs_during_a_release_only_by_hand_when_the_owner_allowed_it(
     text = WORKFLOW.read_text()
     assert "github.event_name == 'workflow_dispatch' && github.event.inputs.during_release" in text
     assert '[ "$DURING_RELEASE" != "yes" ]' in text and 'inputs[during_release]' in text
+
+
+def test_the_memory_says_the_tests_error_not_a_line_of_the_watch():
+    """2026-12-02: the memory read "weather.py: FileNotFoundError" (a normal exception of AUTOMAT's watch, printed
+    last) for a fix that had broken another test; the next AI was told the wrong reason."""
+    out = ("E   AssertionError: {'sleeping': [False]}\nFAILED tests/test_resources.py::test_x - AssertionError\n"
+           '  File "ike/weather.py", line 218, in __init__: FileNotFoundError: [Errno 2] No such file\n')
+    said = bench._failed(out)
+    assert "weather" not in said and "sleeping" in said and "test_resources" in said
