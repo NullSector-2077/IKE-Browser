@@ -138,10 +138,12 @@ UPDATE_MODES = {
     "ci-runtime": "workflow file: a proposal for a person",
     "ci-package": "the runner's apt archive (unpinned)",
     "runtime-tool": "system: its Arch package (pacman -Syu)",
-    "translation-runtime": "I.K.E.'s own GitHub release, downloaded only when the user asks: "
-                           "tools/build-translate-runtime.sh pins the version, the signed update's "
-                           "ike/resources/translate-catalog.json names the archive and its sha256; a newer "
-                           "upstream is a change of the script, a proposal for a person",
+    "translation-runtime": "candidate: tools/translate-update.py (daily; tools/build-translate-runtime.sh "
+                           "pins the version): built, tried on the published models, published with the next "
+                           "signed version; ike/resources/translate-catalog.json names the archive and its sha256",
+    "translation-model": "candidate: tools/translate-update.py (weekly, Mondays): only a model whose weights, "
+                         "tokenizer or configuration changed upstream is converted again, tried and published "
+                         "with the next signed version; the others keep their files",
     "build-tool": "system: its Arch package (makedepends)",
 }
 
@@ -266,7 +268,8 @@ def undeclared_files(root=ROOT, files=None):
 
 
 # kinds whose update comes through a candidate of its own (tools/update-candidates.py candidate_for)
-CANDIDATE_KINDS = ("adblock-engine", "crate", "integrated", "npm", "pypi-test", "github-action")
+CANDIDATE_KINDS = ("adblock-engine", "crate", "integrated", "npm", "pypi-test", "github-action", "translation-runtime",
+                   "translation-model")
 
 
 def update_path(rec):
@@ -538,6 +541,18 @@ def _runtime_pin(name):
 # Python modules only the translation worker imports, from the runtime I.K.E. builds and publishes
 # itself and downloads when the user asks (ike/translatemodels.py): not Arch packages
 TRANSLATION_RUNTIME = {"ctranslate2": _runtime_pin("CT2"), "sentencepiece": _runtime_pin("SPM")}
+
+
+def translation_models(root):
+    """The OPUS-MT models tools/translate-models.py pins (one conversion may serve several languages)."""
+    try:
+        spec = importlib.util.spec_from_file_location("translate_models_inv", Path(root) / "tools" /
+                                                      "translate-models.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod.units()
+    except (OSError, SyntaxError, AttributeError):
+        return []
 
 
 def module_package(module):
@@ -839,6 +854,19 @@ def discover(root, arch_tested=None):
                        "I.K.E.'s GitHub releases (built by tools/build-translate-runtime.sh)",
                        TRANSLATION_RUNTIME[top](root) or UNKNOWN,
                        notes=["imported only by the translation worker: %s" % ", ".join(info["files"][:6])]))
+            if top == "ctranslate2":
+                # built into CTranslate2's library (static), and the models the runtime reads
+                add(record("onednn", "translation-runtime", "on demand", ["tools/build-translate-runtime.sh"],
+                           "linked into I.K.E.'s CTranslate2 (the version CTranslate2's own build script names)",
+                           _runtime_pin("ONEDNN")(root) or UNKNOWN,
+                           notes=["no advisory database covers it: its version follows CTranslate2's"]))
+                units = translation_models(root)
+                add(record("opus-mt", "translation-model", "on demand", ["tools/translate-models.py"],
+                           "I.K.E.'s GitHub releases (converted from Helsinki-NLP's OPUS-MT, pinned revisions)",
+                           "%d models, %d language pairs" % (len(units), sum(len(u["pairs"]) for u in units))
+                           if units else UNKNOWN,
+                           notes=["downloaded only when the user asks; each file checked against the signed "
+                                  "catalog's sha256"]))
             continue
         package = module_package(top)
         how = covered(package)

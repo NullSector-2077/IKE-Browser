@@ -67,7 +67,8 @@ PREFIX = "automation/update/"
 BUILDER_PREFIX = "automation/builder/"
 SECURITY_PREFIX = PREFIX + "security-"
 ID = re.compile(r"^(adblock|crates|pyo3|crate-major-[a-z0-9_-]{1,40}|ubo-scriptlets|darkreader|test-qt|test-tools"
-                r"|test-libs|pkgbuild|ci-[a-z0-9-]{1,60}|arch-testing-\d{4}-\d\d-\d\d|drill-[a-z0-9]{1,30})$")
+                r"|test-libs|pkgbuild|ci-[a-z0-9-]{1,60}|arch-testing-\d{4}-\d\d-\d\d|drill-[a-z0-9]{1,30}"
+                r"|translate-runtime|translate-models)$")
 ENGINE_FILES = ("ike-adblock/Cargo.toml", "ike-adblock/Cargo.lock")
 LICENCE_FILES = ("docs/THIRD-PARTY.md", "licenses/")
 VERSION_FILES = ("ike/__init__.py", "PKGBUILD", "README.md", "CHANGELOG.md")
@@ -92,6 +93,13 @@ SPECS = {
     "test-libs": {"files": ("tools/test-requirements.txt",), "serial": "test-requirements", "ships": False,
                   "wrapper": False, "kinds": ("pypi-test",)},
     "pkgbuild": {"files": (), "serial": "", "ships": True, "wrapper": False, "kinds": ("arch-package",)},
+    # 1.1.42: the Translation Engine (tools/translate-update.py): its pins, and the catalog its build writes
+    # (only what changed is built; the files go with the next signed version, tools/publish.py)
+    "translate-runtime": {"files": ("tools/build-translate-runtime.sh", "tools/translate-models.py",
+                                    "ike/resources/translate-catalog.json"), "serial": "translate", "ships": True,
+                          "wrapper": False, "kinds": ("translation-runtime",)},
+    "translate-models": {"files": ("tools/translate-models.py", "ike/resources/translate-catalog.json"),
+                         "serial": "translate", "ships": True, "wrapper": False, "kinds": ("translation-model",)},
     "ci-": {"files": (".github/workflows/", ".github/actions/"), "serial": "", "ships": False, "wrapper": False,
             "kinds": ("github-action",)},
     # WP10 (b): a fix of main's code for Arch's next packages (only the automatic fix's commits)
@@ -102,7 +110,8 @@ SPECS = {
                "wrapper": False, "kinds": ("pypi-test",), "drill": True},
 }
 # the order in which candidates of one serial group go (the security fixes' branches always count as open)
-PRIORITY = ("adblock", "pyo3", "crates", "crate-major-", "test-qt", "test-tools", "test-libs")
+PRIORITY = ("adblock", "pyo3", "crates", "crate-major-", "test-qt", "test-tools", "test-libs", "translate-runtime",
+            "translate-models")
 # AUTOMAT made simpler (2026-11-27, the owner's approval): the low-risk candidates are made once a week, on
 # WEEKLY_DAY (UTC), not every day. In the week of 2026-11-20 crates and ci-cargo-deny alone started 26 runs of
 # Tests and 25 of Arch Linux, each rebuilt as an upstream moved by a patch release. What ships to users and
@@ -115,7 +124,7 @@ PRIORITY = ("adblock", "pyo3", "crates", "crate-major-", "test-qt", "test-tools"
 # daily or weekly (tools/check-components.py check_darkreader: "update" is always False, the change only
 # noted). The copy I.K.E. comes with (for a new profile, or one that could not fetch them) is only the first
 # start's fallback.
-WEEKLY = ("crates", "test-tools", "test-libs", "ci-")
+WEEKLY = ("crates", "test-tools", "test-libs", "ci-", "translate-models")
 WEEKLY_DAY = 0                  # Monday
 UPDATE_COMMIT = re.compile(r"^update: ([a-z0-9_-]+) (.{1,300}) -> (.{1,300}) \(no AI\)$")
 CI_COMMIT = re.compile(r"^ci: ([a-z0-9-]+) (\S{1,80}) -> (\S{1,80}) \(tools/ci-pins\.py, no AI\)$")
@@ -191,6 +200,10 @@ def candidate_for(rec):
         return rec["candidate"]              # a component of the manifest: the inventory names its entry
     if kind == "adblock-engine":
         return "adblock"
+    if kind == "translation-runtime":
+        return "translate-runtime"
+    if kind == "translation-model":
+        return "translate-models"
     if kind == "crate":
         if name == "pyo3":
             return "pyo3" if compat.startswith("major") else "crates"
