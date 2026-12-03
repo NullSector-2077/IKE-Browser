@@ -342,3 +342,16 @@ def test_a_branch_behind_main_is_brought_up_to_date_before_any_ai_is_asked(tmp_p
     jobs = _jobs(WORKFLOW.read_text())
     assert "automat-fix.py behind" in jobs["prep"] and "behind != 'yes'" in jobs["ask"]
     assert "refresh_branch" in jobs["decide"] and "behind != 'yes'" in jobs["check"]
+
+
+def test_a_fix_that_ships_raises_the_version_after_a_signature():
+    """2026-12-03: after 1.1.41 was signed the verified merge refused the drill's green fixes, "main's version is
+    published already: the version must be raised"; the old fix raised it, the simple chain did not, and the
+    refusal went back to the AIs, which may never change the version: they answered "cannot be fixed" round after
+    round. The chain's decide raises it as the old fix did (tools/prepare-maintenance.py); a drill held only by the
+    version is complete, it never merges."""
+    decide = _jobs(WORKFLOW.read_text())["decide"]
+    assert "prepare-maintenance.py\" --root . --base-version" in decide and "--keep-version" in decide
+    assert '"$t/automat-rules.py" --repo . --patch' in decide              # main's rules, not the branch's
+    text = (ROOT / "tools" / "automerge.py").read_text()
+    assert "if why.startswith(RAISE_WHY) and drill(pr, files):" in text
