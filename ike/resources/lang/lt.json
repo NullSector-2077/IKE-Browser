@@ -1771,6 +1771,8 @@
 "This processor cannot run the translation engine": "Šis procesorius negali paleisti vertimo variklio",
 "This translation needs the %s → %s model · %s": "Šiam vertimui reikia modelio %s → %s · %s",
 "Tier": "Tipas",
-"Translate into %s": "Versti į %s kalbą"
+"Translate into %s": "Versti į %s kalbą",
+"Translation models": "Vertimo modeliai",
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kokybė: didesni modeliai, kurie verčia geriau, bet lėčiau, jei kalba tokį turi; kitos naudoja greitąjį modelį."
 }
 }

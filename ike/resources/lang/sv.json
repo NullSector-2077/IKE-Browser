@@ -1771,6 +1771,8 @@
 "This processor cannot run the translation engine": "Den här processorn kan inte köra översättningsmotorn",
 "This translation needs the %s → %s model · %s": "Den här översättningen kräver modellen för %s → %s · %s",
 "Tier": "Nivå",
-"Translate into %s": "Översätt till %s"
+"Translate into %s": "Översätt till %s",
+"Translation models": "Översättningsmodeller",
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kvalitet: större modeller som översätter bättre men långsammare, där ett språk har en; de övriga använder den snabba modellen."
 }
 }
