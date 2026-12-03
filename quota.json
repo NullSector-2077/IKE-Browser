@@ -981,7 +981,7 @@
    }
   },
   "2026-12-03": {
-   "answered": 51,
+   "answered": 52,
    "answered_for": {
     "automation/bench/qt-b2": 1,
     "automation/bench/qt-b3": 1,
@@ -998,7 +998,7 @@
     "automation/bench/real-trusted-types-workers": 1,
     "automation/bench/real-worker-addresses": 13,
     "automation/update/drill-python": 14,
-    "automation/update/drill-rust": 4
+    "automation/update/drill-rust": 5
    },
    "no_provider": 5,
    "providers": {
@@ -1045,20 +1045,20 @@
        "tokens": 8109709
       },
       "automation/update/drill-rust": {
-       "requests": 26,
-       "tokens": 1080267
+       "requests": 31,
+       "tokens": 1205917
       }
      },
      "classes": {
       "4": {
-       "requests": 171,
-       "tokens": 12254654
+       "requests": 176,
+       "tokens": 12380304
       }
      },
      "observed": {},
-     "requests": 171,
+     "requests": 176,
      "spent": "",
-     "tokens": 12254654
+     "tokens": 12380304
     },
     "Groq": {
      "by": {
@@ -1123,21 +1123,21 @@
        "tokens": 176528
       },
       "automation/update/drill-rust": {
-       "requests": 7,
-       "tokens": 32595
+       "requests": 9,
+       "tokens": 42348
       }
      },
      "classes": {
       "4": {
-       "requests": 161,
-       "tokens": 743759
+       "requests": 163,
+       "tokens": 753512
       }
      },
      "observed": {
       "requests": {
        "at": 1796256382,
        "limit": 1000,
-       "mark": 161,
+       "mark": 163,
        "model": "qwen/qwen3.8-27b",
        "remaining": 999,
        "reset": 87,
@@ -1146,18 +1146,18 @@
       "tokens": {
        "at": 1796256382,
        "limit": 8000,
-       "mark": 743759,
+       "mark": 753512,
        "model": "qwen/qwen3.8-27b",
        "remaining": 3299,
        "reset": 36,
        "window": "minute"
       }
      },
-     "requests": 161,
+     "requests": 163,
      "spent": "",
      "spent_low": "429: the quota of the day (it says so)",
      "spent_low_at": 1796300287,
-     "tokens": 743759
+     "tokens": 753512
     },
     "OpenRouter": {
      "account": "free",
@@ -1285,23 +1285,23 @@
        "tokens": 668543
       },
       "automation/update/drill-rust": {
-       "requests": 17,
-       "tokens": 326004
+       "requests": 22,
+       "tokens": 401433
       }
      },
      "classes": {
       "4": {
-       "requests": 277,
-       "tokens": 4042744
+       "requests": 282,
+       "tokens": 4118173
       }
      },
      "observed": {},
-     "requests": 277,
+     "requests": 282,
      "spent": "",
-     "tokens": 4042744
+     "tokens": 4118173
     }
    },
-   "runs": 56,
+   "runs": 57,
    "unasked": {
     "automation/bench/real-worker-addresses": 1,
     "automation/bench/rust-r1": 2,
