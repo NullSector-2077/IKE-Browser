@@ -462,6 +462,64 @@
     "summary": "Il test fallisce perch\u00e9 PyQt6 7.0 (Qt 7) ha rinominato il metodo toggleOn() in isToggleOn() nella classe QWebEngineFullScreenRequest . Il codice in ike/webview.py alla linea 927 usa ancora il vecchio nome. _(Una riserva (OpenRouter / nvidia/nemotron-3-ultra-550b-a55b:free) ha pre"
    }
   ],
+  "automation/bench/qt-b5@1496ad6cd62a628c": [
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "merged into main",
+    "files": [
+     "ike/tabmemory.py"
+    ],
+    "model": "gemini-3.6-flash",
+    "outcome": "merged",
+    "ph": "6f22493d652f23a0",
+    "provider": "Antigravity",
+    "sig": "1496ad6cd62a628c",
+    "summary": "Aggiornata la gestione dello stato del ciclo di vita dei tab per PyQt6 7.0 / Qt 7.0, dove QWebEnginePage.LifecycleState.Discarded \u00e8 stato rinominato in Evicted . _(Una riserva (Antigravity / gemini-3.6-flash) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "tests-new: with the new release: FAILED tests/test_resources.py: :test_memory_pressure_suspends_the_oldest_tabs - AssertionError: {'sleeping': [False, False, False, False, False], 'current': False, 'again': [False, False, False, False, False], '_exit': 0, ...}; FAILED tests/test_resources.py: :test_me",
+    "files": [
+     "ike/tabmemory.py"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "tests-failed",
+    "ph": "75113ff554a93941",
+    "provider": "Groq",
+    "sig": "1496ad6cd62a628c",
+    "summary": "Il test falliva perch\u00e9 il codice usava l'attributo rinominato LifecycleState.Discarded, ora Evicted in Qt7. Il codice \u00e8 stato aggiornato per usare _LS.Evicted nei controlli di stato della pagina. Cos\u00ec il meccanismo di scaricamento dei tab funziona correttamente. _(Una riserva (Gr"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "tests-today: with today's release (Arch Linux runs it): FAILED tests/test_resources.py: :test_memory_pressure_suspends_the_oldest_tabs - AssertionError: {'sleeping': [False, False, False, False, False], 'current': False, 'again': [False, False, False, False, False], '_exit': 0, ...}; FAILED tests/tes",
+    "files": [
+     "ike/tabmemory.py"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "tests-failed",
+    "ph": "1a75f5a10face41d",
+    "provider": "Z.AI",
+    "sig": "1496ad6cd62a628c",
+    "summary": "Il test fallisce perch\u00e9 Qt 7.0 ha rinominato LifecycleState.Discarded in LifecycleState.Evicted. Il codice in tabmemory.py usa ancora il vecchio nome, causando un errore AttributeError. Ho aggiornato i riferimenti a Discarded in tabmemory.py per usare Evicted. _(Una riserva (Z.AI"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-03",
+    "detail": "tests-today: with today's release (Arch Linux runs it): FAILED tests/test_resources.py: :test_memory_pressure_suspends_the_oldest_tabs - AssertionError: {'sleeping': [False, False, False, False, False], 'current': False, 'again': [False, False, False, False, False], '_exit': 0, ...}; FAILED tests/tes",
+    "files": [
+     "ike/tabmemory.py"
+    ],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "tests-failed",
+    "ph": "1a75f5a10face41d",
+    "provider": "OpenRouter",
+    "sig": "1496ad6cd62a628c",
+    "summary": "Il test fallisce perch\u00e9 Qt 7.0 ha rinominato QWebEnginePage.LifecycleState.Discarded in Evicted . Il codice in ike/tabmemory.py usa ancora il vecchio nome in 5 punti, causando un AttributeError quando prova a sospendere le schede sotto pressione di memoria. La correzione sostitui"
+   }
+  ],
   "automation/bench/real-bookmarks-bar@8e7684314e782db6": [
    {
     "attempt": 0,
@@ -2290,6 +2348,13 @@
    "date": "2026-12-03",
    "n": 0,
    "sig": "8dac74d3cff22ef1",
+   "since": "2026-12-03"
+  },
+  "automation/bench/qt-b5": {
+   "at": "2026-12-03T02:37:08Z",
+   "date": "2026-12-03",
+   "n": 3,
+   "sig": "1496ad6cd62a628c",
    "since": "2026-12-03"
   },
   "automation/bench/real-bookmarks-bar": {
