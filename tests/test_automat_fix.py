@@ -124,6 +124,12 @@ def test_the_plan_hands_the_chosen_branches_to_the_simple_chain():
     # included, a failing test named or not
     assert "automation/" in chain["simple"] and "kind != \"builder\"" not in text and "fix.failing(" not in text
     assert "automat-fix.yml" in text and "needs.plan.outputs.chain != 'simple'" in text
+    # the filter lists' branch too, and the owner's notice "DEVI AIUTARCI CON CHATGPT" for every chain (2026-12-03:
+    # both had been left out of the simple chain)
+    chain_step = text.split("id: chain", 1)[1].split("run:", 1)[0]
+    assert "mode" not in chain_step.split("if:", 1)[1].split("\n", 1)[0]
+    help_job = text.split("\n  help:\n", 1)[1].split("\n  adopt-refused:", 1)[0]
+    assert "automat-help.py check" in help_job and "chain" not in help_job.split("runs-on", 1)[0]
 
 
 def test_several_errors_one_a_round_an_answer_that_takes_one_away_is_progress(tmp_path):
