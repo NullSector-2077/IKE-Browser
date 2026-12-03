@@ -793,3 +793,34 @@ def test_the_rust_drill_refuses_a_crate_that_is_not_the_one_in_the_lock(tmp_path
         drill.crate_release(repo, drill.load(ROOT)["scenarios"]["rust"], fetch=lambda n, v: blob,
                             run=lambda *a, **k: None)
     assert not (repo / drill.CRATES_DIR).exists()
+
+
+def test_the_rust_drill_may_write_its_crate_and_adapt_the_wrapper_and_only_it():
+    s = uc.spec("drill-rust")
+    assert s["drill"] is True and s["ships"] is False and s["wrapper"] is True
+    first = drill.commit_message(MAIN_DATA["scenarios"]["rust"] if not ON_DRILL_BRANCH else
+                                 {"candidate": "drill-rust", "from": "adblock 0.13.6", "to": "adblock 0.14.0"})
+    written = [drill.MARKER, drill.DATA, drill.CRATES_DIR + "/adblock/src/engine.rs", "ike-adblock/Cargo.toml",
+               "ike-adblock/Cargo.lock"]
+    assert uc.commit_problem("drill-rust", first, written) == ""
+    assert uc.commit_problem("drill-rust", first, ["ike-adblock/src/lib.rs"])         # the AIs' part
+    assert uc.wrapper_allowed("automation/update/drill-rust")
+    assert not uc.wrapper_allowed("automation/update/drill-python")
+    assert uc.spec("drill-python")["files"] == (drill.MARKER, drill.DATA)
+
+
+def test_an_engine_that_does_not_compile_in_the_test_environment_is_the_codes_failure():
+    log = ("   Compiling ike-adblock v1.0.0 (/home/runner/work/IKE-Browser/IKE-Browser/ike-adblock)\n"
+           "error[E0599]: no associated function or constant named `new_with_filter_set` found\n"
+           "   --> src/lib.rs:210:30\n"
+           "error: could not compile `ike-adblock` (lib) due to 6 previous errors\n")
+    assert plan_tool.engine_build_failed(log)
+    assert not plan_tool.engine_build_failed("error: failed to download from `https://static.crates.io/x`")
+    assert not plan_tool.engine_build_failed(None)
+    jobs = [{"name": "tests shard %d/4" % n, "steps": [{"name": "Test environment", "conclusion": "failure"}]}
+            for n in (1, 2)]
+    assert plan_tool.env_only("Tests", jobs)
+    assert plan_tool.infra_failure("Tests", jobs).startswith("a step of GitHub")      # a download, a mirror...
+    assert plan_tool.infra_failure("Tests", jobs, engine_build=True) == ""             # the code's: a fix
+    jobs[0]["steps"].append({"name": "Upload results", "conclusion": "failure"})
+    assert not plan_tool.env_only("Tests", jobs)

@@ -51,6 +51,25 @@ ERROR_LINE = re.compile(r"\b([A-Z]\w*(?:Error|Exception)): (.{1,200})")
 WATCH_LINE = re.compile(r'^[ \t]*File "[^"\n]*", line \d+, in [^\n]*$', re.M)
 
 
+# an error of the AdBlock engine's build (rustc: "error[E0599]: ..." then "--> src/lib.rs:210:30"), the same in every
+# build: its code and message, and the file without the line (an answer moves the lines)
+RUST_ERROR = re.compile(r"^\s*error(\[E\d{4}\])?: ([^\n]{1,200})\n\s*--> (src/[\w/.-]+\.rs):\d+", re.M)
+ENGINE = "ike-adblock/Cargo.toml"
+
+
+def rust_errors(output):
+    """The errors of a build of the engine's wrapper an output names, one per place (2026-12-03, the Rust drill: an answer
+    that took 4 of 6 errors away was refused as "build" and the next round started from nothing)."""
+    return sorted("error%s: %s (%s)" % (m.group(1) or "", m.group(2).strip(), m.group(3)) for m in RUST_ERROR.finditer(
+        output or ""))
+
+
+def cargo_check(workdir, bench):
+    """(passed, output) of the engine's wrapper built here."""
+    return bench._run(["cargo", "check", "--locked", "--quiet", "--manifest-path", str(Path(workdir) / ENGINE)],
+                      workdir)
+
+
 def errors_in(output):
     """The distinct errors the tests' output names (type and message; addresses and temporary paths left out), not
     the lines of AUTOMAT's watch (2026-12-02: they differed in every run, so no answer ever looked like progress)."""
@@ -91,15 +110,25 @@ def prepare(workdir, failure_path, component, memory, root=ROOT):
     auto = workdir / ".autofix"
     auto.mkdir(exist_ok=True)
     mem = _tool("automat-memory", root)
+    if not tests and rust_errors(original) and (workdir / ENGINE).is_file():
+        # the engine did not build: its errors as they are now on the branch (an earlier round may have taken some
+        # away), so the AIs read today's errors and an answer that takes one away is progress
+        code, out = cargo_check(workdir, bench)
+        if code != 0 and rust_errors(out):
+            original = ("The AdBlock engine's wrapper (ike-adblock) does not compile: the errors of cargo check on "
+                        "the branch as it is now (run again by AUTOMAT) follow.\n\n```text\n%s\n```\n"
+                        % out.strip()[-bench.OUTPUT_TAIL:])
     if not tests:
         # a failure that names no test (a build, a compiler, a builder that refused a new upstream version): the
         # AIs get its log as it is; the quick checks judge their answers, then the whole run on the branch
         sig = mem.signature(original)
         (auto / "failure-core.md").write_text(original, "utf-8")
-        (auto / "failure.md").write_text(original + mem.prompt_section(memory, component, sig), "utf-8")
+        (auto / "failure.md").write_text(original + upstream(workdir, component, original, root)
+                                         + mem.prompt_section(memory, component, sig), "utf-8")
         (auto / "tried.txt").write_text("\n".join(mem.tried_hashes(memory, component, sig)) + "\n", "utf-8")
         (auto / "tests.txt").write_text("", "utf-8")
-        (auto / "errors.txt").write_text("".join(e + "\n" for e in sorted(errors_in(original))), "utf-8")
+        (auto / "errors.txt").write_text("".join(e + "\n" for e in sorted(errors_in(original)) + rust_errors(original)),
+                                         "utf-8")
         return _context(workdir, auto, root, {"ok": True, "flaky": False, "tests": [], "signature": sig,
                                               "untested": True, "why": ""})
     # what is normal for these tests: the same tests on main's code first (root, where they pass), so AUTOMAT's
@@ -121,7 +150,8 @@ def prepare(workdir, failure_path, component, memory, root=ROOT):
              "```\n" % ("\nFAILED ".join(tests), output.strip()))
     sig = mem.signature(probe)
     (auto / "failure-core.md").write_text(probe, "utf-8")
-    (auto / "failure.md").write_text(probe + every_error(whole) + mem.prompt_section(memory, component, sig), "utf-8")
+    (auto / "failure.md").write_text(probe + every_error(whole) + upstream(workdir, component, probe, root)
+                                     + mem.prompt_section(memory, component, sig), "utf-8")
     (auto / "tried.txt").write_text("\n".join(mem.tried_hashes(memory, component, sig)) + "\n", "utf-8")
     (auto / "tests.txt").write_text("\n".join(tests) + "\n", "utf-8")
     # the errors these tests show now: an answer that removes one of them and adds none is progress (several errors
@@ -149,6 +179,31 @@ def every_error(whole):
         return ""
     return ("\n## Every error of these tests, and where in I.K.E.'s code (from their whole output)\n\n```text\n%s\n"
             "```\n" % "\n".join(errors + places[:MAX_EVERY]))
+
+
+UPSTREAM_BUDGET = 6000
+
+
+def upstream(workdir, component, failure, root=ROOT):
+    """What changed upstream in the component a branch updates (tools/upstream-diff.py: its release notes, its
+    changes), for the AIs; "" for any other branch or when nothing can be read (2026-12-03, the Rust drill: since the
+    old chain went, nothing called it, and the AIs guessed a renamed function's new name)."""
+    import subprocess
+    if not str(component or "").startswith(("automation/update/", "automation/builder/")):
+        return ""
+
+    def show(rev, path):
+        where, ref = (root, "origin/main") if rev == "origin/main" else (workdir, "HEAD")
+        out = subprocess.run(["git", "-C", str(where), "show", "%s:%s" % (ref, path)], capture_output=True)
+        if out.returncode and where == root:
+            out = subprocess.run(["git", "-C", str(root), "show", "HEAD:" + path], capture_output=True)
+        return out.stdout.decode("utf-8", "replace") if out.returncode == 0 else ""
+    try:
+        text, _data = _tool("upstream-diff", root).section(component, show, failure, budget=UPSTREAM_BUDGET)
+    except Exception as e:                  # the network, a registry: the AIs work without it, as before
+        print("::warning::what changed upstream could not be read: %s" % str(e)[:200].replace("::", ": "))
+        return ""
+    return text
 
 
 def _context(workdir, auto, root, info):
@@ -198,9 +253,18 @@ def judge(workdir, patch, root=ROOT, status=None):
         tests = tests + [added[0]]
     if not tests and any(f.startswith("ike-adblock/") for f in files):
         # no test named the error: the engine's wrapper is compiled here (the whole run on the branch then judges)
-        code, out = bench._run(["cargo", "check", "--locked", "--quiet", "--manifest-path",
-                                str(workdir / "ike-adblock" / "Cargo.toml")], workdir)
+        code, out = cargo_check(workdir, bench)
         if code != 0:
+            from collections import Counter
+            try:
+                before = Counter(e for e in (workdir / ".autofix" / "errors.txt").read_text("utf-8").splitlines()
+                                 if e.startswith("error"))
+            except OSError:
+                before = Counter()
+            after = Counter(rust_errors(out))
+            if after and not after - before and sum(after.values()) < sum(before.values()):    # fewer, none new
+                return "progress", "fixed: %s; still: %s" % ("; ".join(sorted(before - after))[:200],
+                                                             "; ".join(sorted(after))[:200]), files
             return "build", bench._last(out), files
     if tests:
         passed, whole = bench.run_tests(workdir, tests, full=True)
