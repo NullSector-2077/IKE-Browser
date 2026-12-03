@@ -61,14 +61,20 @@ jobs:
           timeout --kill-after=90s 315m cmake --build build-146 --parallel 3 || status=$?
           ccache --show-stats
           if [[ "$status" == 124 ]]; then
+            echo "timed_out=true" >> "$GITHUB_OUTPUT"
             echo "::warning::Build window expired. A rerun can restore the compiler cache."
           fi
           exit "$status"
-      - uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
+      - name: Save compiler cache
+        id: save_cache
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
         if: ${{ !cancelled() && (steps.compile.outcome == 'success' || steps.compile.outcome == 'failure') }}
         with:
           path: ${{ runner.temp }}/qt146-ccache
           key: qt146-experiment-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Retry checkpoint ready
+        if: ${{ !cancelled() && steps.compile.outputs.timed_out == 'true' && steps.save_cache.outcome == 'success' }}
+        run: echo "The next attempt can restore the compiler cache."
       - name: Package Linux binary
         working-directory: ${{ runner.temp }}
         run: |
