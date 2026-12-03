@@ -271,7 +271,10 @@
     "per minute",
     "concurrency"
    ],
-   "words_source": "kilo.ai/docs/gateway/usage-and-billing, read on 2026-12-03: the free models' limit answers 429 {\"error\": {\"message\": \"Rate limit exceeded for free models. Please try again later.\", \"code\": 429}} and documents no Retry-After. The limit is of an hour, longer than a run: the provider is left alone (spent) and asked again with one request after tools/ai-quota.py SPENT_RECHECK, never sooner. 402 'Insufficient balance' asks for money (tools/autofix-reserve.py BILLING: never again); 503 is a provider temporarily unavailable, also an upstream provider's 402 ('it returns 503 to the client'): the next model, the provider stays",
+   "model_words": [
+    "rate-limited upstream"
+   ],
+   "words_source": "kilo.ai/docs/gateway/usage-and-billing, read on 2026-12-03: the free models' limit answers 429 {\"error\": {\"message\": \"Rate limit exceeded for free models. Please try again later.\", \"code\": 429}} and documents no Retry-After. The limit is of an hour, longer than a run: the provider is left alone (spent) and asked again with one request after tools/ai-quota.py SPENT_RECHECK, never sooner. 402 'Insufficient balance' asks for money (tools/autofix-reserve.py BILLING: never again); 503 is a provider temporarily unavailable, also an upstream provider's 402 ('it returns 503 to the client'): the next model, the provider stays. Seen on 2026-12-03 (the real request): a free model busy at its own provider answers 429 'Provider returned error' with metadata.raw '... is temporarily rate-limited upstream' (OpenRouter's words: Kilo routes some free models through it): that model's pool, the next model at once (model_words)",
    "reset": {
     "time": "00:00",
     "zone": "UTC",
