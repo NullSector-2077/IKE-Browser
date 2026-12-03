@@ -52,6 +52,8 @@ def test_the_cases_are_the_drills_breaks_never_their_answers():
         assert c["tests"] and all(t.startswith("tests/test_") for t in c["tests"])
         assert set(c) == {"id", "scenario", "break", "tests", "files", "difficulty"}     # no "expected", no notes
     assert all(bench.component(c["id"]).startswith("automation/bench/") for c in cases)
+    # a simulated crate release needs the engine built again: only the drill's branch practises it (2026-12-03)
+    assert not any(c["scenario"] == "rust" for c in cases)
 
 
 def test_the_next_case_is_the_first_unsolved_with_the_fewest_attempts():
