@@ -13,6 +13,9 @@ from .i18n import T
 from .panelkit import MARGINS, WIDTH, dim, link_button, title_row, trim_left
 from .translatemodels import InstallCancelled, ModelStore
 
+# codes pages still declare for languages the catalog names otherwise
+_ALIASES = {"no": "nb", "nob": "nb", "tl": "fil", "iw": "he", "in": "id"}
+
 
 def local_translation_route(source, target, catalog):
     """Match catalogue language tags, preferring a direct route."""
@@ -23,6 +26,7 @@ def local_translation_route(source, target, catalog):
     def candidates(code):
         tag = code.replace("_", "-").casefold()
         base = tag.partition("-")[0]
+        base = _ALIASES.get(base, base)
         return dict.fromkeys((names.get(tag, tag), names.get(base, base)))
 
     fallback = ()

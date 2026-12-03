@@ -127,6 +127,13 @@ def test_translation_engine_files_of_this_release_only():
     bad["runtime"]["cp314"]["url"] += "/../x"
     with pytest.raises(publish.Stop, match="non valido"):
         publish.engine_items(bad, "v1.1.41")
+    # one model serving several languages (en-zls: Bosnian, Croatian...): each entry names its files
+    shared = _engine_catalog("v1.1.41")
+    shared["models"].append({"files": [dict(shared["models"][0]["files"][0])]})
+    assert publish.engine_items(shared, "v1.1.41") == wanted
+    shared["models"][1]["files"][0]["sha256"] = "d" * 64          # the same name, another file
+    with pytest.raises(publish.Stop, match="non valido"):
+        publish.engine_items(shared, "v1.1.41")
 
 
 def test_translation_engine_files_are_checked(tmp_path):

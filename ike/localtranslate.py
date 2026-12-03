@@ -118,9 +118,11 @@ class TranslationManager(QObject):
         return manager
 
     def __init__(self, parent=None, *, model_paths=None, runtime=None, models_root=None,
-                 worker_command=None, idle_ms=30_000, battery_idle_ms=15_000, battery_saver=False):
+                 worker_command=None, idle_ms=30_000, battery_idle_ms=15_000, battery_saver=False,
+                 target_tokens=None):
         super().__init__(parent)
         self._model_paths = model_paths
+        self._target_tokens = target_tokens
         self._runtime = runtime
         self._models_root = models_root
         self._worker_command = worker_command
@@ -391,7 +393,11 @@ class TranslationManager(QObject):
                 self._finish_batch_error("The translation model is not installed")
                 return
             self._watchdog.start(120_000)
-            self._send({"op": "load", "model": batch.model, "path": str(path), "threads": threads})
+            load = {"op": "load", "model": batch.model, "path": str(path), "threads": threads}
+            token = self._target_token(batch.model)
+            if token:
+                load["token"] = token
+            self._send(load)
 
     def _model_path(self, model):
         if self._model_paths is not None:
@@ -399,6 +405,16 @@ class TranslationManager(QObject):
         else:
             path = self._model_store().model_path(model)
         return None if path is None else Path(path).absolute()
+
+    def _target_token(self, model):
+        """The token a model serving several languages reads first (en-zls: ">>hrv<<" for Croatian)."""
+        if self._target_tokens is not None:
+            return self._target_tokens.get(model)
+        try:
+            models = translatehw.load_catalog()["models"]
+        except (OSError, ValueError):
+            return None
+        return next((entry.get("target_token") for entry in models if entry["id"] == model), None)
 
     def _model_store(self):
         if self._store is None:

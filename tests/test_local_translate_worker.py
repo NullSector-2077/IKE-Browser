@@ -7,6 +7,7 @@ import select
 import subprocess
 import sys
 import threading
+from collections import OrderedDict
 from http.server import HTTPServer
 from pathlib import Path
 from types import SimpleNamespace
@@ -17,9 +18,11 @@ from ike.translateworker import (
     MAX_CHARS,
     MAX_LINE,
     MAX_SEGMENTS,
+    CT2Backend,
     FakeBackend,
     Worker,
     _byte_pieces,
+    _cjk_spaces,
     _piece_offsets,
     project_runs,
 )
@@ -273,3 +276,54 @@ def test_byte_pieces_become_characters():
     assert _byte_pieces("<0x3C>script> e 3 <0x3C> 4") == "<script> e 3 < 4"
     assert _byte_pieces("caff<0xC3><0xA8>") == "caffè"
     assert _byte_pieces("<0xC3> resta") == "<0xC3> resta"
+
+
+def test_cjk_output_loses_the_spaces_of_segmented_training_text():
+    assert _cjk_spaces("これ は この 記事 の 説明 です。") == "これはこの記事の説明です。"
+    assert _cjk_spaces("I.K.E. は web です") == "I.K.E. は web です"
+    assert _cjk_spaces("이것은 기사의 설명입니다") == "이것은 기사의 설명입니다"
+
+
+def test_target_token_is_checked_by_the_protocol():
+    ready, loaded, bad, wrong = run_worker(
+        HELLO, {**LOAD, "token": ">>srp_Cyrl<<"}, {**LOAD, "token": "<<hrv>>"}, {**LOAD, "token": 7},
+        {"op": "bye"})
+    assert loaded == {"op": "loaded", "model": LOAD["model"], "ms": loaded["ms"]}
+    assert bad["op"] == wrong["op"] == "error" and bad["message"] == "invalid target token"
+
+
+class _Pieces:
+    """Words as pieces, enough for the backend's offsets."""
+
+    EncodeAsOffsetMapping = True
+
+    def encode(self, text, out_type=str):
+        words, spans, start = text.split(), [], 0
+        for word in words:
+            start = text.index(word, start)
+            spans.append((start, start + len(word)))
+            start += len(word)
+        return {"pieces": words, "offsets": spans, "text": text} if out_type == "offset_mapping" else words
+
+    def decode(self, pieces, out_type=str):
+        text = " ".join(pieces)
+        return self.encode(text, "offset_mapping") if out_type == "offset_mapping" else text
+
+
+def test_a_model_of_several_languages_reads_its_target_token_first():
+    """en-zls writes Bosnian, Croatian, Slovenian or Serbian: the token goes before the page's words,
+    and its attention column belongs to no run of the page."""
+    seen = []
+
+    class Translator:
+        def translate_batch(self, rows, return_attention=False, **options):
+            seen.extend(rows)
+            # the token's column is the strongest: counted as a word, the runs would be swapped
+            return [SimpleNamespace(hypotheses=[["Kliknite", "ovdje"]],
+                                    attention=[[[0.0, 0.9, 0.1, 0.0], [0.95, 0.05, 0.9, 0.0]]]) for _ in rows]
+
+    backend = CT2Backend.__new__(CT2Backend)
+    backend.models = OrderedDict({"en-hr/base@1": (None, 1, Translator(), _Pieces(), _Pieces(), ">>hrv<<")})
+    out = backend.translate("en-hr/base@1", [{"k": "a", "runs": ["Click ", "here"], "links": [1]}], 1)
+    assert seen == [[">>hrv<<", "Click", "here"]]
+    assert out == [{"k": "a", "runs": ["Kliknite ", "ovdje"]}]

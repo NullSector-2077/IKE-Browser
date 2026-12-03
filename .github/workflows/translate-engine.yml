@@ -1,10 +1,12 @@
 name: Translation engine files
 
-# The files of the I.K.E. Translation Engine, made by GitHub from public sources: the runtime without
-# Intel MKL (tools/build-translate-runtime.sh, cp314 and cp315, tested with the real worker in its
-# sandbox) and the OPUS-MT models (tools/translate-models.py), with translate-catalog.json, the
-# catalog of their hashes, for the release of the version in ike/__init__.py. They are kept as this
-# run's artifacts: no workflow publishes a release (tests/test_automation.py). The catalog goes to
+# The files of the I.K.E. Translation Engine, made by GitHub from public sources: the OPUS-MT models
+# (tools/translate-models.py: each converted, tried on sample sentences) and, when asked, the
+# runtime without Intel MKL (tools/build-translate-runtime.sh, cp314 and cp315, tested with the real
+# worker in its sandbox), with translate-catalog.json, the catalog of their hashes, for the release
+# of the version in ike/__init__.py. Only what the published catalog does not already hold is built:
+# a model or runtime published once keeps its address. They are kept as this run's artifacts: no
+# workflow publishes a release (tests/test_automation.py). The catalog goes to
 # ike/resources/translate-catalog.json by a commit; the owner's tools/publish.py takes the files of
 # the run whose catalog is that one, checks each against it and publishes them with the version.
 #
@@ -12,6 +14,11 @@ name: Translation engine files
 
 on:
   workflow_dispatch:
+    inputs:
+      runtime:
+        description: Build the runtime again (otherwise the published one stays)
+        type: boolean
+        default: false
   push:
     branches: [experimental/translation-engine]
     paths:
@@ -27,7 +34,45 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  models:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The version's release
+        run: echo "TAG=v$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' ike/__init__.py)" >> "$GITHUB_ENV"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Conversion tools
+        run: |
+          python3.13 -m venv "$RUNNER_TEMP/convert"
+          "$RUNNER_TEMP/convert/bin/pip" install -q ctranslate2==4.9.1 sentencepiece numpy pyyaml
+          "$RUNNER_TEMP/convert/bin/pip" install -q --index-url https://download.pytorch.org/whl/cpu torch
+          "$RUNNER_TEMP/convert/bin/pip" install -q transformers
+      - name: The models of this part, each tried on sample sentences
+        run: |
+          PATH="$RUNNER_TEMP/convert/bin:$PATH" "$RUNNER_TEMP/convert/bin/python" tools/translate-models.py \
+            "$RUNNER_TEMP/part" --release "$TAG" --keep ike/resources/translate-catalog.json \
+            --shard "${{ matrix.part }}/6"
+          (cd "$RUNNER_TEMP/part" && ls | wc -l && du -sh .)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: translate-part-${{ matrix.part }}
+          path: ${{ runner.temp }}/part/
+          retention-days: 3
+          compression-level: 0
+
+  runtime:
+    if: inputs.runtime
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     permissions:
@@ -53,8 +98,6 @@ jobs:
         run: |
           python3.13 -m venv "$RUNNER_TEMP/convert"
           "$RUNNER_TEMP/convert/bin/pip" install -q ctranslate2==4.9.1 sentencepiece numpy pyyaml
-          "$RUNNER_TEMP/convert/bin/pip" install -q --index-url https://download.pytorch.org/whl/cpu torch
-          "$RUNNER_TEMP/convert/bin/pip" install -q transformers
           PATH="$RUNNER_TEMP/convert/bin:$PATH" "$RUNNER_TEMP/convert/bin/python" tools/translate-models.py \
             "$RUNNER_TEMP/check" --release "$TAG" --only en-it/tiny@1
           mkdir -p "$RUNNER_TEMP/en-it"
@@ -67,10 +110,41 @@ jobs:
               "$RUNNER_TEMP/test/bin/python" -m pytest -q -rs -p no:cacheprovider -o addopts= \
               tests/test_local_translate_worker.py::test_published_runtime_without_mkl
           done
-      - name: Models, and the catalog with every hash
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: translate-runtime
+          path: ${{ runner.temp }}/runtime/*.zip
+          retention-days: 3
+          compression-level: 0
+
+  catalog:
+    needs: [models, runtime]
+    if: ${{ !cancelled() && needs.models.result == 'success' && needs.runtime.result != 'failure' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The version's release
+        run: echo "TAG=v$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' ike/__init__.py)" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: translate-part-*
+          path: ${{ runner.temp }}/parts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.runtime.result == 'success'
+        with:
+          name: translate-runtime
+          path: ${{ runner.temp }}/runtime
+      - name: The catalog with every hash
         run: |
-          PATH="$RUNNER_TEMP/convert/bin:$PATH" "$RUNNER_TEMP/convert/bin/python" tools/translate-models.py \
-            "$RUNNER_TEMP/release" --release "$TAG" --runtime "$RUNNER_TEMP/runtime"
+          runtime=()
+          if [ -d "$RUNNER_TEMP/runtime" ]; then runtime=(--runtime "$RUNNER_TEMP/runtime"); fi
+          python3 tools/translate-models.py "$RUNNER_TEMP/release" --release "$TAG" \
+            --keep ike/resources/translate-catalog.json --merge "$RUNNER_TEMP"/parts/* "${runtime[@]}"
           (cd "$RUNNER_TEMP/release" && sha256sum -- * > SHA256SUMS && ls | wc -l && du -sh .)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
