@@ -691,8 +691,8 @@
        "tokens": 443155
       },
       "automation/bench/qt-b2": {
-       "requests": 3,
-       "tokens": 255719
+       "requests": 7,
+       "tokens": 608498
       },
       "automation/bench/qt-b3": {
        "requests": 3,
@@ -757,8 +757,8 @@
      },
      "classes": {
       "4": {
-       "requests": 248,
-       "tokens": 12696040
+       "requests": 252,
+       "tokens": 13048819
       }
      },
      "observed": {
@@ -766,13 +766,13 @@
        "at": 1796232744,
        "learned": true,
        "limit": 80,
-       "mark": 248,
+       "mark": 252,
        "window": "day"
       }
      },
-     "requests": 248,
+     "requests": 252,
      "spent": "",
-     "tokens": 12696040
+     "tokens": 13048819
     },
     "Groq": {
      "by": {
@@ -981,8 +981,9 @@
    }
   },
   "2026-12-03": {
-   "answered": 24,
+   "answered": 25,
    "answered_for": {
+    "automation/bench/qt-b2": 1,
     "automation/bench/qt-b4": 1,
     "automation/bench/qt-b5": 1,
     "automation/bench/qt-b6": 1,
@@ -998,6 +999,10 @@
    "providers": {
     "Groq": {
      "by": {
+      "automation/bench/qt-b2": {
+       "requests": 1,
+       "tokens": 4370
+      },
       "automation/bench/qt-b4": {
        "requests": 1,
        "tokens": 4302
@@ -1041,15 +1046,15 @@
      },
      "classes": {
       "4": {
-       "requests": 87,
-       "tokens": 372175
+       "requests": 88,
+       "tokens": 376545
       }
      },
      "observed": {
       "requests": {
        "at": 1796256382,
        "limit": 1000,
-       "mark": 87,
+       "mark": 88,
        "model": "qwen/qwen3.8-27b",
        "remaining": 999,
        "reset": 87,
@@ -1058,16 +1063,16 @@
       "tokens": {
        "at": 1796256382,
        "limit": 8000,
-       "mark": 372175,
+       "mark": 376545,
        "model": "qwen/qwen3.8-27b",
        "remaining": 3299,
        "reset": 36,
        "window": "minute"
       }
      },
-     "requests": 87,
+     "requests": 88,
      "spent": "",
-     "tokens": 372175
+     "tokens": 376545
     },
     "OpenRouter": {
      "account": "free",
@@ -1117,23 +1122,27 @@
      },
      "observed": {
       "requests": {
-       "at": 1796282345,
+       "at": 1796282495,
        "limit": 50,
        "mark": 71,
        "model": "particle-ai/particle-1:free",
        "remaining": 0,
-       "reset": 60054,
+       "reset": 59904,
        "window": "minute"
       }
      },
      "requests": 71,
      "spent": "",
      "spent_low": "429: the quota of the day (it says so)",
-     "spent_low_at": 1796282345,
+     "spent_low_at": 1796282495,
      "tokens": 1223791
     },
     "Z.AI": {
      "by": {
+      "automation/bench/qt-b2": {
+       "requests": 7,
+       "tokens": 120887
+      },
       "automation/bench/qt-b4": {
        "requests": 4,
        "tokens": 46795
@@ -1177,17 +1186,17 @@
      },
      "classes": {
       "4": {
-       "requests": 115,
-       "tokens": 1458797
+       "requests": 122,
+       "tokens": 1579684
       }
      },
      "observed": {},
-     "requests": 115,
+     "requests": 122,
      "spent": "",
-     "tokens": 1458797
+     "tokens": 1579684
     }
    },
-   "runs": 24
+   "runs": 25
   }
  },
  "schema": 1
