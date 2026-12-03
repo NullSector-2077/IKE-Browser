@@ -981,7 +981,7 @@
    }
   },
   "2026-12-03": {
-   "answered": 53,
+   "answered": 54,
    "answered_for": {
     "automation/bench/qt-b2": 1,
     "automation/bench/qt-b3": 1,
@@ -996,7 +996,7 @@
     "automation/bench/real-referrer-cap": 1,
     "automation/bench/real-trusted-types-filter": 2,
     "automation/bench/real-trusted-types-workers": 1,
-    "automation/bench/real-worker-addresses": 13,
+    "automation/bench/real-worker-addresses": 14,
     "automation/update/drill-python": 14,
     "automation/update/drill-rust": 6
    },
@@ -1041,8 +1041,8 @@
        "tokens": 454636
       },
       "automation/bench/real-worker-addresses": {
-       "requests": 89,
-       "tokens": 8109709
+       "requests": 92,
+       "tokens": 8377860
       },
       "automation/update/drill-rust": {
        "requests": 38,
@@ -1051,14 +1051,14 @@
      },
      "classes": {
       "4": {
-       "requests": 183,
-       "tokens": 12555851
+       "requests": 186,
+       "tokens": 12824002
       }
      },
      "observed": {},
-     "requests": 183,
+     "requests": 186,
      "spent": "",
-     "tokens": 12555851
+     "tokens": 12824002
     },
     "Groq": {
      "by": {
@@ -1115,8 +1115,8 @@
        "tokens": 19656
       },
       "automation/bench/real-worker-addresses": {
-       "requests": 28,
-       "tokens": 142566
+       "requests": 30,
+       "tokens": 152652
       },
       "automation/update/drill-python": {
        "requests": 49,
@@ -1129,15 +1129,15 @@
      },
      "classes": {
       "4": {
-       "requests": 165,
-       "tokens": 766100
+       "requests": 167,
+       "tokens": 776186
       }
      },
      "observed": {
       "requests": {
        "at": 1796256382,
        "limit": 1000,
-       "mark": 165,
+       "mark": 167,
        "model": "qwen/qwen3.8-27b",
        "remaining": 999,
        "reset": 87,
@@ -1146,18 +1146,18 @@
       "tokens": {
        "at": 1796256382,
        "limit": 8000,
-       "mark": 766100,
+       "mark": 776186,
        "model": "qwen/qwen3.8-27b",
        "remaining": 3299,
        "reset": 36,
        "window": "minute"
       }
      },
-     "requests": 165,
+     "requests": 167,
      "spent": "",
      "spent_low": "429: the quota of the day (it says so)",
      "spent_low_at": 1796300287,
-     "tokens": 766100
+     "tokens": 776186
     },
     "OpenRouter": {
      "account": "free",
@@ -1191,8 +1191,8 @@
        "tokens": 114035
       },
       "automation/bench/real-worker-addresses": {
-       "requests": 9,
-       "tokens": 146153
+       "requests": 10,
+       "tokens": 164122
       },
       "automation/update/drill-python": {
        "requests": 32,
@@ -1205,26 +1205,26 @@
      },
      "classes": {
       "4": {
-       "requests": 74,
-       "tokens": 1298109
+       "requests": 75,
+       "tokens": 1316078
       }
      },
      "observed": {
       "requests": {
-       "at": 1796315952,
+       "at": 1796336935,
        "limit": 50,
-       "mark": 74,
+       "mark": 75,
        "model": "particle-ai/particle-1:free",
        "remaining": 0,
-       "reset": 26447,
+       "reset": 5464,
        "window": "minute"
       }
      },
-     "requests": 74,
+     "requests": 75,
      "spent": "",
      "spent_low": "429: the quota of the day (it says so)",
-     "spent_low_at": 1796315952,
-     "tokens": 1298109
+     "spent_low_at": 1796336935,
+     "tokens": 1316078
     },
     "Z.AI": {
      "by": {
@@ -1281,8 +1281,8 @@
        "tokens": 56582
       },
       "automation/bench/real-worker-addresses": {
-       "requests": 89,
-       "tokens": 1240620
+       "requests": 93,
+       "tokens": 1307465
       },
       "automation/update/drill-python": {
        "requests": 65,
@@ -1295,17 +1295,17 @@
      },
      "classes": {
       "4": {
-       "requests": 287,
-       "tokens": 4194772
+       "requests": 291,
+       "tokens": 4261617
       }
      },
      "observed": {},
-     "requests": 287,
+     "requests": 291,
      "spent": "",
-     "tokens": 4194772
+     "tokens": 4261617
     }
    },
-   "runs": 62,
+   "runs": 63,
    "unasked": {
     "automation/bench/real-worker-addresses": 3,
     "automation/bench/rust-r1": 2,
