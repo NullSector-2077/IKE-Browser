@@ -68,11 +68,14 @@ decisions, status) and CHANGELOG.md.
   code too, under `tools/automat-rules.py` and the danger checks
   (`tools/fix-guard.py danger_problems`: nothing new that reaches out, no new
   host, no weak randomness, protection tables only grow), with one reviewer. Tier B (workflows,
-  tests, tools, the sandbox and start, the signing and update channel, the
-  package, what comes from others, YouTube's ad blocking) is never changed
-  by an AI. Nothing waits for a person and nothing is closed or given up:
-  what is not merged stays open as "retrying" and is tried again every day
-  (the attempts capped per day, the free providers rotated, a fresh context
+  tests, tools, the signing and update channel, the package, what comes
+  from others) is never changed by an AI. The AIs repair everything else
+  (the owner, 2026-12-03: "devono riparare tutto"; the reviewer checks):
+  the sandbox and start (ike/app.py, ike_boot.py, launcher/) included, and
+  YouTube's ad blocking where AUTOMAT found the error (tools/automat-rules.py). Nothing waits for a person and nothing is closed or given up:
+  what is not merged stays open as "retrying" and is tried again
+  (no cap of attempts a day since 2026-12-03: the free providers' quotas are
+  the only limit; the free providers rotated, a fresh context
   with AUTOMAT's memory of what was already tried), with informational notes
   only; a security finding with no safe fix stays blocked and the owner is
   told. The signature is the one human step, so `release-ready.yml`'s notice

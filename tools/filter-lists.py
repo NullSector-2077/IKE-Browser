@@ -80,7 +80,6 @@ RECORDED_MAX = 12              # rules recorded for one AI analysis
 RECORDED_DIR = "tests/data/lists-recorded"
 BRANCH = "automation/update/lists-%s"
 WORKFLOW = "Filter lists"
-MAX_ATTEMPTS = 2               # AI fixes on one lists branch, as for any automatic fix
 ADAPTER = ("ike/scriptlets.py", "ike/blocker.py", "ike-adblock/src/lib.rs")
 # uBlock Origin's own resources used as scriptlets: as tools/check-components.py
 KNOWN_UNRUN_SCRIPTLETS = ("noeval", "nofab", "popads-dummy", "popads.net", "fingerprint2")
@@ -366,22 +365,15 @@ def failure_text(finding, branch, lines=None):
                finding["count"], ", ".join(finding["lists"]) or "the lists", finding["why"]), "",
            "```text"] + rules + ["```", "",
            "## Your task", "",
-           "Make I.K.E. read these rules with the meaning uBlock Origin gives them, by changing I.K.E.'s "
-           "adapter only:", ""]
+           "Make I.K.E. read these rules with the meaning uBlock Origin gives them, with every option they "
+           "have; I.K.E.'s adapter reads them here:", ""]
     for path in ADAPTER:
         out.append("- %s:%s" % (path, lines.get(path, 1)))
+    # what the AI may change is said once, by AUTOMAT's simple rules (tools/automat-rules.py; 2026-12-03: this
+    # text had rules of its own that contradicted them, "Do not write tests" among them)
     out += ["",
-            "Rules you must follow (the checks refuse anything else):", "",
-            "- Change only the files above. Never the filter lists, ike/config.py, the bundled uBlock Origin "
-            "resources (ike/resources/ubo-scriptlets.json), the engine's Cargo files, the tests or their data.",
-            "- Never weaken blocking: never drop an option or a rule to make it parse, never turn a rule that "
-            "modifies or redirects into one that blocks or allows, never remove an existing rule or check.",
-            "- Never touch YouTube's ad blocking (ike/resources/videoads.js, videorelay.js, mediahook.js, "
-            "Scriptlets.host_scripts, the YouTube rules of ike/blocker.py).",
-            "- The workflow adds these rules to %s/ and tests/test_lists_recorded.py checks that I.K.E. reads "
-            "each one with every option it has. Do not write tests." % RECORDED_DIR,
-            "- If the engine itself (the adblock-rust crate) must change, change nothing and say so in the "
-            "summary: that is for a person.", "",
+            "The workflow adds these rules to %s/ and tests/test_lists_recorded.py checks that I.K.E. reads "
+            "each one with every option it has (dropping an option or a rule does not pass)." % RECORDED_DIR, "",
             "Branch: %s (isolated; never main)." % branch]
     return "\n".join(out) + "\n"
 
@@ -432,10 +424,6 @@ def plan(info, work, main_sha, branch_tip="", attempts=0, root=ROOT):
         return out, "", ""
     attempt = attempts + 1
     out.update(attempt=str(attempt), checkout=branch_tip or main_sha)
-    if attempt > MAX_ATTEMPTS:
-        out.update(action="issue", reason="%d AI analyses did not make I.K.E. read these rules: a person looks"
-                   % MAX_ATTEMPTS)
-        return out, "", ""
     out.update(action="fix", reason="%s in today's filter lists (%s): an AI analysis of I.K.E.'s adapter on %s"
                % (CLASS_TEXT[finding["class"]], finding["detail"], branch))
     rules = recorded_rules(finding)

@@ -757,13 +757,11 @@ def test_a_refused_fix_is_planned_again_with_the_reasons(tmp_path):
             return [{"number": 7, "head": {"sha": SHA, "ref": ref, "repo": {"full_name": "o/r"}}}]
         return comments
     kw = dict(api=api, tip_of=lambda b: SHA if b == ref else "m" * 40, attempts_of=lambda b: 1)
-    p = plan_tool.plan_refused("o/r", "refused/" + SHA, tmp_path, today_of=lambda b: 1, **kw)
+    p = plan_tool.plan_refused("o/r", "refused/" + SHA, tmp_path, **kw)
     assert (p["action"], p["mode"], p["push_branch"], p["attempt"], p["checkout"]) == ("fix", "lists", ref, "2", SHA)
     assert "line 9 is removed" in (tmp_path / "failure.md").read_text()
-    # today's attempts used up: again tomorrow; an older commit or another branch: nothing
-    tired = plan_tool.plan_refused("o/r", "refused/" + SHA, tmp_path, today_of=lambda b: plan_tool.ISOLATED_ATTEMPTS, **kw)
-    assert tired["action"] == "retry" and "tries again tomorrow" in tired["reason"]
-    assert plan_tool.plan_refused("o/r", "refused/" + "b" * 40, tmp_path, today_of=lambda b: 0, **kw)["action"] == "skip"
+    # no cap a day since 2026-12-03 (the owner); an older commit or another branch: nothing
+    assert plan_tool.plan_refused("o/r", "refused/" + "b" * 40, tmp_path, **kw)["action"] == "skip"
     assert plan_tool.plan_refused("o/r", "refused/../x", tmp_path, **kw)["action"] == "skip"
     af = (WORKFLOWS / "autofix.yml").read_text()
     assert "refused/[0-9a-f]{40})$'" in af and '--refused-work "$WORK"' in af
