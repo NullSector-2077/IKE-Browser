@@ -9,7 +9,8 @@ data, no account, no key, nothing about I.K.E.'s users:
   name and version of each component, in batches of OSV_BATCH, then ``GET
   /v1/vulns/<id>`` once per advisory found for its summary and fixed
   versions. Ecosystems: PyPI (the test and CI packages of the workflows,
-  pinned in tools/test-requirements.txt), npm (the modules of tools/*.mjs
+  pinned in tools/test-requirements.txt, and CTranslate2 and SentencePiece of
+  the Translation Engine's runtime), npm (the modules of tools/*.mjs
   when a version is known) and GitHub Actions (each
   ``uses:`` pinned to a commit, by the release its comment names);
 - the Arch Linux security tracker (https://security.archlinux.org,
@@ -77,6 +78,15 @@ def osv_targets(records):
                 asked.append((rec, "npm", rec["name"], ver))
             else:
                 skipped[rec["id"]] = "no pinned version: no lockfile pins it"
+        elif kind == "translation-runtime":
+            # 1.1.42: the Translation Engine's runtime, by the versions tools/build-translate-runtime.sh pins
+            ver = _version(rec.get("installed"))
+            if rec["name"] in ("ctranslate2", "sentencepiece") and ver and re.match(r"^\d", ver):
+                asked.append((rec, "PyPI", rec["name"], ver))
+            else:
+                skipped[rec["id"]] = "no advisory database covers it (oneDNN: its version follows CTranslate2's)"
+        elif kind == "translation-model":
+            skipped[rec["id"]] = "a model's weights: no advisory database; each file checked by the signed catalog's sha256"
         elif kind == "github-action":
             ver = _version(rec.get("release"))
             if rec.get("pinned_sha") and ver and re.match(r"^\d", ver):

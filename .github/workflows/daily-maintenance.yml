@@ -154,7 +154,8 @@ jobs:
     if: needs.plan-candidates.outputs.any == 'true'
     name: candidate (${{ matrix.id }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    # the Translation Engine's candidates build and try their files (tools/translate-update.py)
+    timeout-minutes: ${{ startsWith(matrix.id, 'translate-') && 240 || 40 }}
     permissions:
       contents: read
     strategy:
@@ -182,6 +183,33 @@ jobs:
         run: |
           rustup toolchain install stable --profile minimal --no-self-update
           rustup default stable
+      # the Translation Engine (1.1.42): the runtime is built for every Python it ships for, the models are
+      # converted with the tools translate-engine.yml uses (Python 3.13: PyTorch's CPU wheels)
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: matrix.action == 'make' && startsWith(matrix.id, 'translate-')
+        with:
+          python-version: |
+            3.13
+            3.15
+            3.14
+          allow-prereleases: true
+      - name: The Translation Engine's build tools
+        if: matrix.action == 'make' && startsWith(matrix.id, 'translate-')
+        env:
+          ID: ${{ matrix.id }}
+        run: |
+          set -euo pipefail
+          ct2=$(sed -n 's/^CT2_VERSION=\([0-9.]*\).*/\1/p' tools/build-translate-runtime.sh)
+          if [ "$ID" = "translate-runtime" ]; then
+            sudo apt-get install -y --no-install-recommends ninja-build cmake
+            python3.14 -m venv "$RUNNER_TEMP/translate-python"
+            "$RUNNER_TEMP/translate-python/bin/pip" install -q pytest
+          else
+            python3.13 -m venv "$RUNNER_TEMP/translate-python"
+            "$RUNNER_TEMP/translate-python/bin/pip" install -q "ctranslate2==$ct2" sentencepiece numpy pyyaml
+            "$RUNNER_TEMP/translate-python/bin/pip" install -q --index-url https://download.pytorch.org/whl/cpu torch
+            "$RUNNER_TEMP/translate-python/bin/pip" install -q transformers
+          fi
       - name: Download the plan
         if: matrix.action == 'make'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -244,6 +272,19 @@ jobs:
             line=$(python3 tools/update-candidates.py bullet --report "$out/component.json" --id "$ID")
             python3 tools/prepare-maintenance.py --root . --base-version "$base_version" $keep --bullet "$line"
           fi
+          # the Translation Engine: only what changed is built and tried, for the release of this version; the
+          # candidate made on an earlier day (its branch) is kept, not built again (tools/translate-update.py)
+          case "$ID" in
+            translate-*)
+              previous=()
+              if git show "origin/$BRANCH:ike/resources/translate-catalog.json" > "$out/previous-catalog.json" 2> /dev/null; then
+                previous=(--previous "$out/previous-catalog.json")
+              fi
+              tag="v$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' ike/__init__.py)"
+              PATH="$RUNNER_TEMP/translate-python/bin:$PATH" "$RUNNER_TEMP/translate-python/bin/python" \
+                tools/translate-update.py build --id "$ID" --out "$RUNNER_TEMP/translate" --release "$tag" "${previous[@]}"
+              cp "$RUNNER_TEMP/translate/report.json" "$out/translate-report.json" ;;
+          esac
           git add -u
           git add -- licenses docs/THIRD-PARTY.md 2> /dev/null || true
           printf '%s\n\nMade by daily-maintenance.yml (one candidate per component).\n' "$msg" > "$out/message"
@@ -277,6 +318,23 @@ jobs:
           path: ${{ runner.temp }}/candidate/
           if-no-files-found: error
           retention-days: 7
+      # the Translation Engine's new files and their catalog, kept until the owner's tools/publish.py publishes
+      # them with the signed version (it checks each file against the catalog in main)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.make.outputs.changed == 'true' && startsWith(matrix.id, 'translate-')
+        with:
+          name: translate-catalog
+          path: ${{ runner.temp }}/translate/translate-catalog.json
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.make.outputs.changed == 'true' && startsWith(matrix.id, 'translate-')
+        with:
+          name: translate-engine
+          path: ${{ runner.temp }}/translate/files/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
 
   # Only the real run on main publishes (a rehearsal shows the candidates in its summary).
   publish:
@@ -371,6 +429,9 @@ jobs:
             printf 'Candidate `%s`: %s -> %s\n' "$ID" "$FROM" "$TO" > "$body"
           fi
           sed -i "1i **One candidate per component** (\`$ID\`, branch \`$BRANCH\`): its own tests, Arch Linux run, automatic fix and verified merge (tools/update-candidates.py).\n" "$body"
+          if [ -f "$cand/translate-report.json" ]; then
+            python3 -I tools/translate-update.py report "$cand/translate-report.json" >> "$body"
+          fi
           title=$(printf 'Update: %s %s -> %s' "$ID" "$FROM" "$TO" | cut -c1-200)
           gh label create maintenance --color 0e8a16 --description "Automated component maintenance candidate" 2>/dev/null || true
           pr=$(retry gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
