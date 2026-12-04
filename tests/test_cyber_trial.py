@@ -158,11 +158,11 @@ def steps(ike, qapp, out):
     view.setHtml("<title>QR trial</title><p>Local test</p>", QUrl("https://example.org/"))
     yield 700
     menu = build(view, None)
-    matches = [action for action in menu.actions() if action.text() == "Show page QR code…"]
+    matches = [action for action in menu.actions() if action.text() == "QR · Address…"]
     out["action"] = bool(matches)
     if matches:
         matches[0].trigger()
-        dlg = next(d for d in win.findChildren(QDialog) if d.windowTitle() == "Page QR code")
+        dlg = next(d for d in win.findChildren(QDialog) if d.windowTitle() == "QR")
         code = next(label for label in dlg.findChildren(QLabel) if not label.pixmap().isNull())
         out["pixel_size"] = [code.pixmap().width(), code.pixmap().height()]
         out["quiet"] = code.pixmap().toImage().pixelColor(0, 0).name()

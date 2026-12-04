@@ -1,7 +1,7 @@
 # Ramo di prova Cyber Effects
 
-Apri **Impostazioni → Aspetto → Effetti cyber sperimentali…**.
-**Attiva tutti** seleziona CE-A–CE-R. Conferma la finestra e applica le impostazioni.
+Apri **Impostazioni → Aspetto → I.K.E. Cyber Effects…**.
+**Seleziona tutto** seleziona CE-A–CE-R. Conferma la finestra e applica le impostazioni.
 Ogni effetto ha anche **Anteprima**, con geometrie e dati di esempio. L'impostazione generale degli effetti, il movimento ridotto e il risparmio energetico continuano a valere. Le preferenze di prova vengono salvate solo dopo un cambio esplicito.
 
 | Effetto | Evento del browser da provare |
@@ -12,7 +12,7 @@ Ogni effetto ha anche **Anteprima**, con geometrie e dati di esempio. L'impostaz
 | D · Ghost | Apri una nuova finestra privata. Il portale compare nella testata, con il browser già interattivo. |
 | E · Decode | Apri il pannello Traduci e avvia una traduzione locale. L'indicazione appare con i primi blocchi del documento corrente e usa soltanto una sigla di lingua. |
 | F · Vault | Apri il gestore passando da bloccato a sbloccato, oppure premi Blocca. Un blocco automatico non anima la finestra. |
-| G · Matrix | Su una pagina HTTP(S), **Mostra il codice QR della pagina…** nel menu contestuale. Il QR locale appare subito. La versione di prova supporta URL fino a 106 byte codificati ed esclude URL con credenziali incorporate. Il dialogo conserva la leggibilità con movimento ridotto. |
+| G · Matrix | Su una pagina HTTP(S), **QR · Indirizzo…** nel menu contestuale. Il QR locale appare subito. La versione di prova supporta URL fino a 106 byte codificati ed esclude URL con credenziali incorporate. Il dialogo conserva la leggibilità con movimento ridotto. |
 | H · Network | Carica una nuova scheda visibile con sfondo ufficiale in modalità Riempi, zoom 100%. Prova ridotta a un impulso nativo lungo una piccola regione sull'Atlantico, anziché animare la superficie intera del prototipo. |
 | I · Data Transfer | Mostra il pannello Download durante l'avvio o la ripresa di un trasferimento. L'impulso resta nella parte riempita e non parte per ogni aggiornamento percentuale. |
 | J · Energy Switch | Attiva uno switch visibile con click o Space. La scarica accompagna lo scorrimento. |

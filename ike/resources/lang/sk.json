@@ -1773,6 +1773,7 @@
 "Tier": "Úroveň",
 "Translate into %s": "Preložiť do jazyka %s",
 "Translation models": "Prekladové modely",
-"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kvalita: väčšie modely, ktoré prekladajú lepšie, ale pomalšie, ak pre jazyk existujú; ostatné jazyky používajú rýchly model."
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kvalita: väčšie modely, ktoré prekladajú lepšie, ale pomalšie, ak pre jazyk existujú; ostatné jazyky používajú rýchly model.",
+"Preview": "Náhľad"
 }
 }

@@ -148,17 +148,17 @@ def show(win, url):
     try:
         image = render(bytes(url.toEncoded()))
     except ValueError:
-        QMessageBox.information(win, T("Page QR code"), T("The address is too long for the experimental QR code."))
+        QMessageBox.information(win, "QR", f"{T('Address')} · ≤ {MAX_BYTES} B")
         return
     dlg = QDialog(win)
     dlg.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-    dlg.setWindowTitle(T("Page QR code"))
+    dlg.setWindowTitle("QR")
     layout = QVBoxLayout(dlg)
     code = QLabel(dlg)
     code.setFixedSize(330, image.height())
     code.setAlignment(Qt.AlignmentFlag.AlignCenter)
     code.setPixmap(QPixmap.fromImage(image))
-    code.setAccessibleName(T("QR code for the current page address"))
+    code.setAccessibleName(f"QR · {T('Address')}")
     layout.addWidget(code)
     buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, parent=dlg)
     buttons.rejected.connect(dlg.close)

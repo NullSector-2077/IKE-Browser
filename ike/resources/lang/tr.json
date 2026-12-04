@@ -1773,6 +1773,7 @@
 "Tier": "Seviye",
 "Translate into %s": "Çevir: %s",
 "Translation models": "Çeviri modelleri",
-"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kalite: dilin böyle bir modeli varsa daha iyi ama daha yavaş çeviren daha büyük modeller; diğerleri hızlı modeli kullanır."
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kalite: dilin böyle bir modeli varsa daha iyi ama daha yavaş çeviren daha büyük modeller; diğerleri hızlı modeli kullanır.",
+"Preview": "Önizleme"
 }
 }
