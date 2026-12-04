@@ -2280,34 +2280,6 @@
    {
     "attempt": 0,
     "date": "2026-12-04",
-    "detail": "tests-new: FAILED tests/test_polish.py: :test_touches_of_117 - AssertionError: assert (True and True is False); FAILED tests/test_plasma.py: :test_krunner - assert (\"'Zebra crossing guide'\" in \"Error: GDBus.Error:org.freedesktop.DBus.Error.Failed: 'WebPage' object has no attribute 'recentlyAudible'\\n\"",
-    "files": [
-     "ike/window.py"
-    ],
-    "model": "gemini-3.8-flash",
-    "outcome": "tests-failed",
-    "ph": "d13f5dc9d5980746",
-    "provider": "Antigravity",
-    "sig": "1de98a0d96f6548b",
-    "summary": "In PyQt6 7.0 / Qt 7.0 l'overload con callback di QWebEnginePage.findText() \u00e8 stato rimosso (il risultato viene notificato tramite il segnale findTextFinished). In ike/window.py il blocco try/except TypeError connetteva findTextFinished e rieseguiva findText, ma alla chiamata del "
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
-    "detail": "tests-new: FAILED tests/test_polish.py: :test_touches_of_117 - AssertionError: assert ['', None] == ['0 of 0', True]; FAILED tests/test_plasma.py: :test_krunner - assert (\"'Zebra crossing guide'\" in \"Error: GDBus.Error:org.freedesktop.DBus.Error.Failed: 'WebPage' object has no attribute 'recentlyAudib",
-    "files": [
-     "ike/window.py"
-    ],
-    "model": "openai/gpt-oss-20b",
-    "outcome": "tests-failed",
-    "ph": "55a760f6d4ff40e6",
-    "provider": "Groq",
-    "sig": "1de98a0d96f6548b",
-    "summary": "Il problema era che l\u2019API di PyQt6 7.0 aveva cambiato il metodo findText e l\u2019import del motore adblock. Ho aggiornato window.py per usare la nuova firma di findText, ho aggiunto il percorso del pacchetto adblock a sys.path in blocker.py e ho rimosso l\u2019uso di un callback non pi\u00f9 s"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
     "detail": "no-patch: no usable fix: the answer could not be applied: ike/resources.py is not one of the files shown",
     "files": [],
     "model": "glm-4.5-flash",
@@ -2329,6 +2301,56 @@
     "provider": "Kilo",
     "sig": "1de98a0d96f6548b",
     "summary": "Qt 7 ha rimosso il callback di findText e rinominato recentlyAudible. Corretto il find bar per usare il segnale findTextFinished con fallback, compatibile con Qt 6 e Qt 7. _(Una riserva (Kilo / reflection/beam-contributor) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: FAILED tests/test_polish.py: :test_touches_of_117 - AssertionError: assert (True and True is False); FAILED tests/test_plasma.py: :test_krunner - assert (\"'Zebra crossing guide'\" in \"Error: GDBus.Error:org.freedesktop.DBus.Error.Failed: 'WebPage' object has no attribute 'recentlyAudible'\\n\"",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "tests-failed",
+    "ph": "a59c197abcd2e6e7",
+    "provider": "Antigravity",
+    "sig": "1de98a0d96f6548b",
+    "summary": "Ho corretto la gestione di findText in ike/window.py per la compatibilit\u00e0 con la nuova versione di PyQt6/Qt 7, evitando problemi di connessione multipla dei segnali. _(Una riserva (Antigravity / gemini-3.5-flash-lite) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 2 times in ike/blocker.py (must be exactly once, copied without the line numbers); it began with 'import adblock as mod'",
+    "files": [],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "1de98a0d96f6548b",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: FAILED tests/test_polish.py: :test_touches_of_117 - AssertionError: assert (True and True is False); FAILED tests/test_plasma.py: :test_krunner - assert (\"'Zebra crossing guide'\" in \"Error: GDBus.Error:org.freedesktop.DBus.Error.Failed: 'WebPage' object has no attribute 'recentlyAudible'\\n\"",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "tests-failed",
+    "ph": "e4eb8572d643ff70",
+    "provider": "Z.AI",
+    "sig": "1de98a0d96f6548b",
+    "summary": "Il test fallisce perch\u00e9 PyQt6 7.0 ha rinominato recentlyAudible in isRecentlyAudible. Ho aggiunto un fallback in ike/window.py per usare il nuovo nome, mantenendo la compatibilit\u00e0 con le versioni precedenti. _(Una riserva (Z.AI / glm-4.7-flash) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike/plasma.py is not one of the files shown",
+    "files": [],
+    "model": "reflection/beam-contributor",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "1de98a0d96f6548b",
+    "summary": "Non posso correggere il problema: la parte che fallisce per il test krunner \u00e8 in ike/plasma.py, che non \u00e8 tra i file mostrati e modificabili. Senza poter toccare quel file, la correzione non \u00e8 applicabile. _(La riserva (Kilo / reflection/beam-contributor) dice che il problema non"
    }
   ],
   "automation/update/drill-qt@20ebaccd1dea71f7": [
@@ -4163,9 +4185,9 @@
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
-   "at": "2026-12-04T19:54:41Z",
+   "at": "2026-12-04T20:11:43Z",
    "date": "2026-12-04",
-   "n": 4,
+   "n": 8,
    "sig": "1de98a0d96f6548b",
    "since": "2026-12-04"
   },
