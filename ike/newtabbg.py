@@ -23,7 +23,8 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from .config import CACHE_DIR, DATA_DIR, RES_DIR
+from . import config as _config
+from .config import DATA_DIR, RES_DIR
 
 MAX_SIDE = 3840                  # longest side of the stored copy, in pixels
 MAX_FILE = 200 * 1024 * 1024     # larger files are refused without being opened
@@ -307,7 +308,7 @@ def glass_data(config, light):
     path = current(config)
     if path is None:
         return ""
-    cells = grid(path, light, KEEP_DIR)
+    cells = grid(path, light, keep_dir())
     size, problem = probe(path)
     if cells is None or problem:
         return ""
@@ -336,7 +337,14 @@ def veil_of(config):
 # is what the page is given; the stored photo is never changed. A photo shown at its own size
 # ("centre"), or one not much larger than the screen, is given as it is. Removing or changing the
 # photo removes both.
-KEEP_DIR = CACHE_DIR / "newtab-photo"
+KEEP_DIR = None                  # another folder than the cache's own (the tests)
+
+
+def keep_dir():
+    """The folder of what is kept: "newtab-photo" in I.K.E.'s cache folder."""
+    return Path(KEEP_DIR) if KEEP_DIR is not None else _config.CACHE_DIR / "newtab-photo"
+
+
 SCREEN_SHARE = 0.8               # a copy only when it is at most this much of the photo's side
 COPY_QUALITY = 92
 _copy = {}                       # the copy given last: {"key": ..., "data": (bytes, mime type)}
@@ -385,7 +393,7 @@ def forget_kept(keep=None):
     _copy.clear()
     _grid_cache.clear()
     try:
-        for f in Path(keep or KEEP_DIR).iterdir():
+        for f in Path(keep or keep_dir()).iterdir():
             if f.is_file():
                 f.unlink()
     except OSError:
@@ -484,7 +492,7 @@ def served(config, folder=None):
     want = copy_size(config, folder)
     if want is not None:
         try:
-            copy = _screen_copy(current(config, folder), want, KEEP_DIR)
+            copy = _screen_copy(current(config, folder), want, keep_dir())
         except (OSError, ValueError, RuntimeError):
             copy = None
         if copy is not None:

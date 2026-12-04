@@ -121,9 +121,9 @@ def test_the_grid_is_kept_from_one_start_to_the_next(tmp_path, monkeypatch):
 
 def test_the_new_tab_page_keeps_its_grid_in_the_cache_folder(tmp_path, monkeypatch):
     """glass_data (what the new tab page is given) keeps the grid; what it gives is the same."""
-    from ike import newtabbg
-    from ike.config import CACHE_DIR
-    assert newtabbg.KEEP_DIR == CACHE_DIR / "newtab-photo"       # the cache, never the settings or the data
+    from ike import config, newtabbg
+    monkeypatch.setattr(config, "CACHE_DIR", tmp_path / "cache")
+    assert newtabbg.keep_dir() == tmp_path / "cache" / "newtab-photo"       # the cache, never the settings or the data
     app = _qt()
     monkeypatch.setattr(newtabbg, "KEEP_DIR", tmp_path / "keep")
     config = {"newtab_bg": "default"}
