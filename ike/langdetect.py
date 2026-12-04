@@ -1,6 +1,8 @@
 """Prefer the document language, then the script, then compare language trigram profiles."""
 
+import hashlib
 import json
+import os
 import re
 from collections import Counter
 from functools import lru_cache
@@ -138,19 +140,102 @@ _TOP = 400
 _UI_MARKS = re.compile(r"%[sd]|&(?=\w)|https?://\S+|I\.K\.E\.")
 
 
-@lru_cache(maxsize=None)
-def _ranks(lang):
-    """A language's 400 most frequent trigrams, by rank: from its sample and from I.K.E.'s own
-    language pack (the interface's words, thousands of them: the short samples alone mix up close
-    languages, Spanish and Galician, Bulgarian and Macedonian). English: the packs' own keys."""
+def _top_trigrams(lang):
+    """A language's 400 most frequent trigrams, the most frequent first: from its sample and from
+    I.K.E.'s own language pack (the interface's words, thousands of them: the short samples alone
+    mix up close languages, Spanish and Galician, Bulgarian and Macedonian). English: the packs'
+    own keys."""
     text = SAMPLES.get(lang, "")
     try:
-        strings = json.loads((_PACKS / ("it.json" if lang == "en" else lang + ".json")).read_text("utf-8"))["strings"]
+        strings = json.loads(_pack(lang).read_text("utf-8"))["strings"]
         pieces = list(strings) if lang == "en" else [value for value in strings.values() if isinstance(value, str)]
         text += " " + _UI_MARKS.sub(" ", " ".join(pieces[::2]))
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         pass
-    return {gram: rank for rank, (gram, _) in enumerate(_trigrams(text).most_common(_TOP))}
+    return [gram for gram, _ in _trigrams(text).most_common(_TOP)]
+
+
+def _pack(lang):
+    return _PACKS / ("it.json" if lang == "en" else lang + ".json")
+
+
+# The trigrams of each language are kept in the cache folder (1.1.44). They were worked out again
+# in every session, at the first page that does not say its language: 34 language packs read and
+# counted in the interface's thread, which stood still for about 0.2 s while the page loaded.
+# Kept by what they were worked out from (the pack's file, its size and time, the sample, how many):
+# another pack or sample is counted again, a damaged copy too. The same trigrams in the same order.
+_KEPT_NAME = "language-trigrams.json"
+_kept = {"folder": None, "langs": {}, "changed": False}
+
+
+def _keep_folder():
+    from .config import CACHE_DIR
+    return CACHE_DIR
+
+
+def _source(lang):
+    """What a language's trigrams are worked out from, as the kept copy names it."""
+    pack = _pack(lang)
+    try:
+        st = pack.stat()
+        stamp = [st.st_mtime_ns, st.st_size]
+    except OSError:
+        stamp = None
+    sample = hashlib.sha256(SAMPLES.get(lang, "").encode("utf-8")).hexdigest()[:16]
+    return [str(pack), stamp, sample, _TOP]
+
+
+def _kept_langs():
+    folder = _keep_folder()
+    if _kept["folder"] != folder:
+        langs = {}
+        try:
+            langs = json.loads((Path(folder) / _KEPT_NAME).read_text("utf-8"))
+        except (OSError, ValueError):
+            pass
+        _kept.update(folder=folder, langs=langs if isinstance(langs, dict) else {}, changed=False)
+    return _kept["langs"]
+
+
+def _save_kept():
+    """Write what was worked out since the last time (once for all the languages of a page)."""
+    if not _kept["changed"] or _kept["folder"] is None:
+        return
+    _kept["changed"] = False
+    folder = Path(_kept["folder"])
+    tmp = folder / ("%s.%d.tmp" % (_KEPT_NAME, os.getpid()))
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        tmp.write_text(json.dumps(_kept["langs"], ensure_ascii=True), "utf-8")
+        os.replace(tmp, folder / _KEPT_NAME)
+    except OSError:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+
+
+@lru_cache(maxsize=None)
+def _ranks(lang):
+    """A language's 400 most frequent trigrams, by rank (see _top_trigrams)."""
+    source = _source(lang)
+    grams = None
+    try:
+        kept = _kept_langs().get(lang)
+        if (isinstance(kept, dict) and kept.get("from") == source and isinstance(kept.get("grams"), list)
+                and len(kept["grams"]) <= _TOP and len(set(kept["grams"])) == len(kept["grams"])
+                and all(isinstance(gram, str) and len(gram) == 3 for gram in kept["grams"])):
+            grams = kept["grams"]
+    except (OSError, TypeError, AttributeError):
+        pass
+    if grams is None:
+        grams = _top_trigrams(lang)
+        try:
+            _kept_langs()[lang] = {"from": source, "grams": grams}
+            _kept["changed"] = True
+        except (OSError, TypeError):
+            pass
+    return {gram: rank for rank, gram in enumerate(grams)}
 
 
 def _closeness(sample, lang):
@@ -210,6 +295,7 @@ def detect_language(declared, text, supported=()):
     if not sample:
         return ""
     scores = sorted(((_closeness(sample, lang), lang) for lang in options), reverse=True)
+    _save_kept()
     if not scores:
         return ""
     score, lang = scores[0]
