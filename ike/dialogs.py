@@ -3061,7 +3061,8 @@ class BookmarksDialog(QDialog):
         if path:
             Path(path).write_text(self.app.storage.export_bookmarks_html(), "utf-8")
             from .cybereffects import play
-            play(self, self.app.config, "M")
+            button = self.sender()
+            play(button if isinstance(button, QPushButton) else self, self.app.config, "M")
 
 
 class DownloadsDialog(QDialog):
@@ -3232,7 +3233,7 @@ class ClearDataDialog(QDialog):
         lay.addWidget(bb)
 
     def _clear(self):
-        from .cybereffects import play
+        from .cybereffects import page_view, play
         history, cookies, cache, permissions = (box.isChecked() for box in
                                                 (self.history, self.cookies, self.cache, self.perms))
         parent = self.parentWidget()
@@ -3243,13 +3244,10 @@ class ClearDataDialog(QDialog):
                               T("Failed"), parent=self)
             box.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
             box.open()
-            play(box, self.app.config, "A", state=2)
             return
         self.accept()
         if history or cookies or cache or permissions:
-            awaiting = cookies or cache or permissions
-            state = (1 if history else 3) if awaiting else 0
-            play(parent, self.app.config, "A", state=state)
+            play(page_view(parent), self.app.config, "A")
 
 
 class ClearHistoryDialog(QDialog):
@@ -3281,11 +3279,11 @@ class ClearHistoryDialog(QDialog):
         lay.addWidget(bb)
 
     def _clear(self):
-        from .cybereffects import play
+        from .cybereffects import page_view, play
         parent = self.parentWidget()
         self.app.clear_recent_history(self.span.currentData())
         self.accept()
-        play(parent, self.app.config, "A")
+        play(page_view(parent), self.app.config, "A")
 
 
 class AboutDialog(QDialog):

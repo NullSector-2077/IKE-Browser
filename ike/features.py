@@ -1267,12 +1267,10 @@ class WindowFeatures:
         self.content.setSizes([w, w])
         self.split_title.setText(view.title())
         self.act_split.setChecked(True)
-        from .cybereffects import play
+        from .cybereffects import later
         handle = self.content.handle(1)
         if handle is not None:
-            center = handle.geometry().center()
-            play(self.content, self.app.config, "P",
-                 area=QRect(center.x() - 47, center.y() - 25, 94, 50))
+            later(handle, self.app.config, "P", 80)       # once both pages are laid out
 
     def unsplit(self):
         view = self.split
@@ -1553,11 +1551,8 @@ class WindowFeatures:
                 panel.translation_activity_changed(view)
                 if first:
                     from .cybereffects import play
-                    mode = getattr(view, "_ike_translation_mode", None)
-                    if mode:
-                        play(panel, self.app.config, "E",
-                             area=QRect(panel.width() // 3, 5, panel.width() * 2 // 3, 36),
-                             language=mode[2])
+                    if getattr(view, "_ike_translation_mode", None):
+                        play(panel, self.app.config, "E", area=QRect(0, 0, panel.width(), 40))
 
     def translation_progress(self, view):
         """Completed blocks and the total currently discovered by the bridge."""

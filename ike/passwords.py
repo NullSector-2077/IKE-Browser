@@ -985,13 +985,8 @@ class PasswordsDialog(QDialog):
                 "The master password must have at least 8 characters."))
 
     def _lock(self):
-        from .cybereffects import play
-        win = self.parentWidget()
-        was_unlocked = self.manager.vault.unlocked
         self.manager.lock_vault("button")
         self.close()
-        if was_unlocked and not self.manager.vault.unlocked:
-            play(getattr(win, "nav", None), self.app.config, "F", state=1)
 
 
 def handle_webauthn(page, request):

@@ -264,8 +264,8 @@ class IkeApp(QObject):
         else:
             win.show()
         if private and not popup:
-            from .cybereffects import play
-            play(win.nav, self.config, "D")
+            from .cybereffects import later
+            later(win.nav, self.config, "D", 150)     # once the window is drawn, never before
         return win
 
     def active_window(self):
@@ -814,8 +814,6 @@ class IkeApp(QObject):
         from .i18n import T
         manual = getattr(self, "_manual_app", False)
         self._manual_app = False
-        if manual:
-            self._cyber_update_finished("app")
         win = self.active_window()
         if kind == "error":
             self._desktop_notify(T("I.K.E. update check failed: %s") % data)
@@ -888,25 +886,15 @@ class IkeApp(QObject):
                     stop_internal(win)
 
     def _cyber_update(self, operation):
-        from weakref import ref
-
+        """CE-B: a check started by hand: a light runs once round the shield (its lap is not cut
+        short by a quick answer: the answer has its own message)."""
         from .cybereffects import play
-        win = self.active_window()
-        if win is not None and play(getattr(win, "nav", None), self.config, "B"):
-            win._cyber_pulse.operation = operation
-            self._cyber_update_owner = ref(win)
-
-    def _cyber_update_finished(self, operation):
-        owner = getattr(self, "_cyber_update_owner", None)
-        win = owner() if owner else None
-        pulse = getattr(win, "_cyber_pulse", None)
-        if pulse is not None and pulse.key == "B" and getattr(pulse, "operation", None) == operation:
-            pulse.finish()
+        shield = getattr(self.active_window(), "shield_btn", None)
+        if shield is not None:
+            play(shield, self.config, "B", area=shield.icon_rect().toAlignedRect())
 
     def _lists_updated(self, ok, failed):
         from .i18n import T
-        if getattr(self, "_manual_update", False):
-            self._cyber_update_finished("lists")
         if getattr(self, "_manual_update", False) or failed:
             self._manual_update = False
             if failed and not ok:
@@ -1463,14 +1451,14 @@ class IkeApp(QObject):
         return self._show("downloads", lambda: DownloadsDialog(self, self.active_window()))
 
     def show_passwords(self):
-        from .cybereffects import play
+        from .cybereffects import later
         from .passwords import PasswordsDialog
         was_locked = not self.passwords.vault.unlocked
         if not self.passwords.ensure_unlocked(self.active_window()):
             return None
         dialog = self._show("passwords", lambda: PasswordsDialog(self, self.active_window()))
-        if was_locked and self.passwords.vault.unlocked:
-            play(dialog, self.config, "F")
+        if was_locked and self.passwords.vault.unlocked and dialog is not None:
+            later(dialog, self.config, "F", 60, area=dialog.rect().adjusted(5, 5, -5, -5))
         return dialog
 
     def show_import(self):

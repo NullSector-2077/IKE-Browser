@@ -1,5 +1,46 @@
 # Changelog
 
+## 1.1.44
+
+### Cyber Effects redrawn: on the element, in I.K.E.'s circuit
+
+The owner found 1.1.43's Cyber Effects ugly and full of defects. Each effect
+played a small picture (a box, a lock, a star, dashes) loaded from a file of
+SVG frames, over the middle of what it concerned: too small to see on a
+button (the bookmark star got a few dots; the switch, the find count, the
+split view and a private window showed nothing), or a stray picture over the
+page (a little box in the middle of it after the history was cleared).
+
+- **One language for all eighteen**: a stroke of I.K.E.'s circuit drawn on
+  the element itself, in the accent colour, round I.K.E.'s octagon where it
+  goes round something. A light runs once round a tab, a button, the shield
+  or the find count (B, H, J, K, O, Q); two lights meet round the bookmark
+  star, the Export button or the password manager's window (L, M, F); a line
+  wipes the page after clearing history or data, or crosses the repair bar,
+  the translation panel's head or a download's bar (A, C, E, I); a light runs
+  down the split view's divider (P); the toolbar's lower edge of a new private
+  window lights up in its purple (D); four corners close round the QR code,
+  never over it or its quiet zone (G). Kontrol (N): the traces grow again, as
+  before 1.1.43, then the first three pads lock on once.
+- **Lighter**: drawn with QPainter, no SVG parsed for every picture, no file
+  of pictures in the package (`ike/cyber-trial.dat` removed); at most 30
+  pictures a second, only the effect's own places painted again, its length
+  at the desktop's animation speed; one movement in each place, several
+  places at once (a new workspace's tab no longer cancels the workspace's
+  effect).
+- **Defects fixed**: clearing a site's data says "Data of ... deleted." again
+  (the effect changed the message); the bookmark star keeps its own pop; a
+  switch's effect comes only from a click or Space ("Select all" started
+  eighteen); a private window's effect starts once the window is drawn and the
+  split view's once both pages are laid out (they played unseen); the effect
+  follows its element when it changes size (the find count's ended at once)
+  and goes round the shield's octagon, not the whole address bar's end; the
+  update check's lap is not cut short; the new tab's effect goes round the
+  search field (it guessed a place on the background picture); nothing on
+  locking the password manager.
+- The previews of the eighteen switches play the real effect on a stand-in of
+  its element, one at a time.
+
 ## 1.1.43
 
 ### Experimental Cyber Effects
