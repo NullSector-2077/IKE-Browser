@@ -1352,56 +1352,6 @@
    {
     "attempt": 0,
     "date": "2026-12-03",
-    "detail": "no-patch: no usable fix: the answer could not be applied: the text to replace appears 0 times in ike/resources/fingerprint.js (must be exactly once, copied without the line numbers); it began with \" w.onerror = function (e) { ok(e.constructor.name + ':' + (e.messag",
-    "files": [],
-    "model": "glm-4.5-flash",
-    "outcome": "no-fix",
-    "provider": "Z.AI",
-    "sig": "22f67dd611e2c3ff",
-    "summary": ""
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "",
-    "files": [
-     "ike/resources/fingerprint.js"
-    ],
-    "model": "gemini-3.5-flash-lite",
-    "outcome": "tests-failed",
-    "ph": "4bf1e605dab153d9",
-    "provider": "Antigravity",
-    "sig": "22f67dd611e2c3ff",
-    "summary": "I worker con indirizzi blob inesistenti venivano gestiti con un loader che generava un errore di script anzich\u00e9 l'evento di errore semplice atteso. Ho modificato il codice in modo da non usare il loader se il blob non esiste (es. errore 404), permettendo al motore di generare il "
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 0 times in ike/resources/fingerprint.js (must be exactly once, copied without the line numbers); it began with \"w.onerror = function(e){ ok(e.constructor.name + ':' + e.message);",
-    "files": [],
-    "model": "openai/gpt-oss-120b",
-    "outcome": "no-fix",
-    "provider": "Groq",
-    "sig": "22f67dd611e2c3ff",
-    "summary": "I test falliscono perch\u00e9 i worker con indirizzi blob inesistenti generano un errore di rete dettagliato (ErrorEvent) invece dell'evento semplice previsto (Event:-). Non \u00e8 possibile modificare il comportamento del motore dal codice disponibile senza introdurre dipendenze o cambiam"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "tests-new: FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[strict] - AssertionError: ('strict', 'nocsp', {'page': 'pic:9a6ec7a6', 'space': 'pic:9a6ec7a6', 'upper': 'pic:9a6ec7a6', 'dataSpace': 'pic:6c474315', ...}); FAILED tests/test_worker_addre",
-    "files": [
-     "ike/resources/fingerprint.js"
-    ],
-    "model": "gemini-4-hydrogen",
-    "outcome": "tests-failed",
-    "ph": "eb1583c7938712e1",
-    "provider": "Antigravity",
-    "sig": "22f67dd611e2c3ff",
-    "summary": "Il test falliva perch\u00e9 un worker avviato con un indirizzo blob inesistente veniva caricato tramite un loader interno che, fallendo importScripts, generava un ErrorEvent dettagliato invece dell'Event semplice atteso. Ho esteso la chiamata a sameErrors anche ai worker caricati tram"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
     "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 0 times in ike/resources/fingerprint.js (must be exactly once, copied without the line numbers); it began with \"w.onerror = function(e){ ok(e.constructor.name + ':' + e.message);",
     "files": [],
     "model": "openai/gpt-oss-20b",
@@ -1423,6 +1373,56 @@
     "provider": "Z.AI",
     "sig": "22f67dd611e2c3ff",
     "summary": "Il test fallisce perch\u00e9 un indirizzo blob inesistente genera un errore di rete dettagliato (ErrorEvent) invece dell'evento semplice previsto (Event:-). La modifica consiste nel catturare l'errore di caricamento del blob e restituire un evento vuoto, simulando l'errore del motore."
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "tests-failed",
+    "ph": "70d9209ea753e944",
+    "provider": "Antigravity",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Gestito correttamente l'indirizzo blob inesistente (morto) evitando l'uso del loader dei worker protetti quando la risorsa restituisce uno stato 404, ripristinando cos\u00ec l'evento di errore semplice atteso dal test. _(Una riserva (Antigravity / gemini-3.5-flash-lite) ha preparato u"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "no-patch: no usable fix: the answer could not be applied: the text to replace appears 0 times in ike/resources/fingerprint.js (must be exactly once, copied without the line numbers); it began with 'function sameErrors(e) {'",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "22f67dd611e2c3ff",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Z.AI / glm-4.5-flash) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test fallisce perch\u00e9 un indirizzo blob inesistente genera un errore di rete dettagliato (ErrorEvent) invece dell'evento semplice previsto (Event:-). Non \u00e8 possibile modificare il comportamento del browser dal codice disponibile senza introdurre dipendenze o cambiamenti non con"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "tests-failed",
+    "ph": "b663b325782a90f9",
+    "provider": "OpenRouter",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test falliva perch\u00e9 un indirizzo blob inesistente veniva trasformato in un blob vuoto e il worker protetto emetteva un errore dettagliato. Ho cambiato il codice cos\u00ec da creare il blob solo se la lettura restituisce testo: l'indirizzo morto resta al motore, che genera l'evento "
    }
   ],
   "automation/update/crates@12c104ff9231a16b": [
@@ -3376,9 +3376,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-worker-addresses": {
-   "at": "2026-12-03T23:48:01Z",
-   "date": "2026-12-03",
-   "n": 44,
+   "at": "2026-12-04T00:29:56Z",
+   "date": "2026-12-04",
+   "n": 48,
    "sig": "22f67dd611e2c3ff",
    "since": "2026-12-02"
   },
