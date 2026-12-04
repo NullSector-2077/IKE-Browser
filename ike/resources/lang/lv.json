@@ -1774,6 +1774,18 @@
 "Translate into %s": "Tulkot %s valodā",
 "Translation models": "Tulkošanas modeļi",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kvalitāte: lielāki modeļi, kas tulko labāk, bet lēnāk, ja valodai tāds ir; pārējās izmanto ātro modeli.",
-"Preview": "Priekšskatījums"
+"Preview": "Priekšskatījums",
+"Button animations": "Pogu animācijas",
+"No animation": "Bez animācijas",
+"Half a second": "Pussekunde",
+"One second": "Viena sekunde",
+"Two seconds": "Divas sekundes",
+"Photo effects": "Fotoattēla efekti",
+"Arcs that light up": "Iedegošies loki",
+"No arcs": "Bez lokiem",
+"Light (15 pictures a second)": "Viegla (15 kadri sekundē)",
+"Smooth (30 pictures a second)": "Plūstoša (30 kadri sekundē)",
+"Grid on the planet": "Režģis uz planētas",
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Tikai uz I.K.E. paša fotoattēla, kas aizpilda lapu, kopā ar logotipa gaismu."
 }
 }

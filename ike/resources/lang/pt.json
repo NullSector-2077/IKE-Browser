@@ -1774,6 +1774,18 @@
 "Translate into %s": "Traduzir para %s",
 "Translation models": "Modelos de tradução",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Qualidade: modelos maiores que traduzem melhor, mas mais devagar, quando o idioma tem um; os outros usam o modelo rápido.",
-"Preview": "Pré-visualização"
+"Preview": "Pré-visualização",
+"Button animations": "Animações dos botões",
+"No animation": "Sem animação",
+"Half a second": "Meio segundo",
+"One second": "Um segundo",
+"Two seconds": "Dois segundos",
+"Photo effects": "Efeitos da foto",
+"Arcs that light up": "Arcos que se iluminam",
+"No arcs": "Sem arcos",
+"Light (15 pictures a second)": "Leve (15 imagens por segundo)",
+"Smooth (30 pictures a second)": "Fluido (30 imagens por segundo)",
+"Grid on the planet": "Grade sobre o planeta",
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Só na foto do I.K.E. preenchendo a página, com a luz do logótipo."
 }
 }

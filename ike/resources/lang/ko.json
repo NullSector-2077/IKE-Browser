@@ -1774,6 +1774,18 @@
 "Translate into %s": "%s(으)로 번역",
 "Translation models": "번역 모델",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "품질 우선: 더 정확하지만 더 느리게 번역하는 큰 모델로, 해당 모델이 있는 언어에만 쓰입니다. 나머지 언어는 빠른 모델을 사용합니다.",
-"Preview": "미리보기"
+"Preview": "미리보기",
+"Button animations": "버튼 애니메이션",
+"No animation": "애니메이션 없음",
+"Half a second": "0.5초",
+"One second": "1초",
+"Two seconds": "2초",
+"Photo effects": "사진 효과",
+"Arcs that light up": "빛나는 호",
+"No arcs": "호 없음",
+"Light (15 pictures a second)": "가볍게 (초당 15장)",
+"Smooth (30 pictures a second)": "부드럽게 (초당 30장)",
+"Grid on the planet": "행성 위의 격자",
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "페이지를 채우는 I.K.E. 자체 사진에서만, 로고의 빛과 함께."
 }
 }

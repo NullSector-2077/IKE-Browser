@@ -1774,6 +1774,18 @@
 "Translate into %s": "Isalin sa %s",
 "Translation models": "Mga modelo ng pagsasalin",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kalidad: mas malalaking modelo na mas mahusay ngunit mas mabagal magsalin, kung mayroon nito ang wika; ang iba ay gumagamit ng mabilis na modelo.",
-"Preview": "Silipin"
+"Preview": "Silipin",
+"Button animations": "Mga animasyon ng button",
+"No animation": "Walang animasyon",
+"Half a second": "Kalahating segundo",
+"One second": "Isang segundo",
+"Two seconds": "Dalawang segundo",
+"Photo effects": "Mga epekto ng larawan",
+"Arcs that light up": "Mga arko na umiilaw",
+"No arcs": "Walang arko",
+"Light (15 pictures a second)": "Magaan (15 larawan bawat segundo)",
+"Smooth (30 pictures a second)": "Makinis (30 larawan bawat segundo)",
+"Grid on the planet": "Grid sa planeta",
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Sa sariling larawan lang ng I.K.E. na pumupuno sa pahina, kasabay ng ilaw ng logo."
 }
 }

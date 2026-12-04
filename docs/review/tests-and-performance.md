@@ -28,6 +28,118 @@
   `measure_smooth.py`, `measure_fp125.py`; Speedometer 3.0 / 3.1
   (WebKit/Speedometer, served locally).
 
+## 1.1.44, real sites
+
+The owner asked for faster page loads only if the Dark Engine and the
+protection keep working as they do, checked on real sites. Fourteen
+well-known sites were loaded live in the same container at Balanced (an
+encyclopedia article, developer documentation, a distribution's wiki, four
+news sites, three technology sites, two video sites, a forum, a search page);
+each page loaded once, then loaded again under the engine's own profiler
+(DevTools protocol, 100 µs samples), the time given to each of I.K.E.'s page
+scripts by its name. Live pages differ from load to load (advertising,
+consent banners, the order of late scripts): only large differences count,
+and what must be equal is checked on saved copies (below).
+
+### Where the time goes
+
+Script time of the page (ms), and I.K.E.'s own scripts' share of it:
+
+| page | dark mode off | I.K.E. | dark mode on | I.K.E. |
+|---|---|---|---|---|
+| encyclopedia article | 250 | 47 | 456 | 264 |
+| developer documentation | 68 | 20 | 187 | 112 |
+| a distribution's wiki | 87 | 19 | 199 | 125 |
+| news A | 964 | 34 | 1236 | 208 |
+| news B | 903 | 59 | 2280 | 1275 |
+| news C | 569 | 125 | 1067 | 600 |
+| news D | 985 | 15 | 989 | 204 |
+| technology A | 134 | 23 | 344 | 208 |
+| technology B | 1243 | 66 | 3424 | 2177 |
+| technology C | 1343 | 23 | 1823 | 368 |
+| video | 1453 | 30 | 2124 | 598 |
+| live video | 2057 | 18 | 2366 | 318 |
+| forum | 1435 | 45 | 1975 | 523 |
+| search page | 299 | 15 | 681 | 334 |
+
+With dark mode off I.K.E.'s scripts are 1 to 20 % of a page's script time
+(the most on news C, where the cookie-banner handler looks at 8,000
+elements): nothing was changed there. With it on, the Dark Engine is the cost.
+On technology B three rules of the page hold about 1,870 colour variables
+each (3,050 declarations once the engine's own are added). The web engine
+finds a custom property by going through the block: reading each with
+`getPropertyValue` and `getPropertyPriority` took 105 to 145 ms a rule, and
+each rule was read again for each of its pictures that came back (six times):
+325 ms for the first readings, 773 ms for the later ones, and 589 ms to write
+again, one by one, the values of the variables that point at other variables
+(already there, unchanged). About 1.7 s of the engine's 1.9 s. Nine of the
+fourteen sites have a block of 300 variables or more.
+
+### The change, live
+
+The engine's own time (ms, its `stats.ms`), two loads with each engine:
+
+| page | before | after |
+|---|---|---|
+| technology B | 1962, 2010 | 258, 298 |
+| live video | 224, 303 | 146, 153 |
+| news B | 686, 663 | 594, 566 |
+| video | 563, 645 | 510, 432 |
+| forum | 456, 500 | 441, 510 |
+| search page | 281, 291 | 249, 275 |
+| news C | 442, 514 | 397, 589 |
+| encyclopedia article | 161, 390 | 223, 241 |
+| technology C | 299, 249 | 380, 438 |
+
+Technology C's page had more rules in the loads of the second column (its
+content changes from load to load); on its saved copy the two engines take
+the same time (291 and 302 ms; the same engine twice: 291 and 285).
+
+### The same result
+
+- **The reading.** On the fourteen live pages, every style rule's variables
+  read in one pass and one by one: 67,601 rules, 2,081 blocks with variables,
+  56,723 variables, no value or priority that differs, no block refused
+  (1,810 ms one by one, 144 ms in one pass).
+- **Saved copies** of the fourteen pages (`tests/dark_engine/snapshot.py`,
+  `render.py` with an engine per mode), the page's whole state taken after
+  11 s: the text of every rule of every sheet, eighteen computed colour
+  properties of every element and of its `::before` and `::after`, every
+  `style` and `class` attribute, and the picture. Nine pages: all the same
+  with both engines. Five pages differ between two runs of the same engine as
+  they do between the two engines, in a few elements or pixels (looked into:
+  a carousel's `transform`, the order in which the page's own late scripts
+  add three elements). The engine's time on technology B's copy: 1,727 ms
+  before, 253 ms after.
+- **The copies changed after their load**, the same way under each engine
+  (scrolled to the bottom and back; a third of the palette's colours changed
+  by script, a seventh removed, five added; a sheet of 400 variables with a
+  picture added, removed and added again; the site's theme class set and
+  taken away; four style elements written again; six rules given their own
+  text back without the engine's variables; a part of the page copied in; a
+  large inline palette): the same on all fourteen but for three of those pages'
+  own differences. Technology B: 2,086 ms before, 347 ms after.
+- **Late pictures while the page changes the rule** (the new test's page): the
+  same rules and colours; 758 ms before, 189 ms after. Two engines broken on
+  purpose are found out (one that skips every value it wrote once, one that
+  reads `!important` as part of the value).
+- **The sites used live as a reader does** (scrolled to the bottom in ten
+  steps, back up, an article opened, scrolled, back), two rounds with each
+  engine, at each of eight stages: the share of the screen painted light, the
+  elements of the whole page painted light, the texts whose colour is too
+  close to what is under them, the errors raised in the engine.
+  The four runs give the same figures: of 960 points of the screen looked at
+  at each stage, none is light on twelve sites and the same few are on the
+  other two with both engines (299 of 94,080 in every run); one light element
+  on one site in every run; no text that cannot be read; no error of the
+  engine.
+- **The protection**, whose code is not touched: every request of those live
+  sessions noted at the interceptor with what it decided (blocked, redirected,
+  headers set), two complete copies of I.K.E. that differ only in
+  `ike/darkengine.js`: 2,688 requests made in both sessions, 53 of them
+  blocked, none decided differently.
+- The Dark Engine's 44 automatic tests pass with the new engine.
+
 ## 1.1.44, while it is used
 
 The owner asked for a general and deep pass: faster and more responsive

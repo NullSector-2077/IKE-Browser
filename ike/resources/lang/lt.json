@@ -1774,6 +1774,18 @@
 "Translate into %s": "Versti į %s kalbą",
 "Translation models": "Vertimo modeliai",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kokybė: didesni modeliai, kurie verčia geriau, bet lėčiau, jei kalba tokį turi; kitos naudoja greitąjį modelį.",
-"Preview": "Peržiūra"
+"Preview": "Peržiūra",
+"Button animations": "Mygtukų animacijos",
+"No animation": "Be animacijos",
+"Half a second": "Pusė sekundės",
+"One second": "Viena sekundė",
+"Two seconds": "Dvi sekundės",
+"Photo effects": "Nuotraukos efektai",
+"Arcs that light up": "Užsidegantys lankai",
+"No arcs": "Be lankų",
+"Light (15 pictures a second)": "Lengva (15 kadrų per sekundę)",
+"Smooth (30 pictures a second)": "Sklandi (30 kadrų per sekundę)",
+"Grid on the planet": "Tinklelis ant planetos",
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Tik ant I.K.E. nuotraukos, užpildančios puslapį, kartu su logotipo šviesa."
 }
 }

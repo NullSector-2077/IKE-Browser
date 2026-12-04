@@ -69,6 +69,28 @@ mode button.
   (`darkfixes.engine_css`). The panel and Settings: `ike/darkenginepanel.py`,
   `ike/darkengine.py`.
 
+## A site's whole palette in one rule
+
+The web engine finds a custom property by going through its declaration
+block, so every reading and writing of one variable of a block of thousands
+costs with the block's length.
+
+- The first writing (1.1.37): a rule that would get many variables is made
+  again once, at its place, from its own text with the variables appended
+  (`together()`; only a plain rule of 300 declarations or more).
+- The reading (1.1.44): from 200 declarations on (`LARGE`) the variables are
+  read in one pass from the block's text (`customsOf()`). The text is the web
+  engine's own serialisation; the reading is still checked against the block
+  (the same names in the same order, the block's answer for the first and the
+  last), and anything unexpected is read one by one.
+- The later readings (1.1.44): a rule is read again when one of its pictures
+  comes back. A value the engine wrote, still in the block with the same
+  priority and asked for again with the same text, is not written again
+  (`standing()`); whatever the page changed meanwhile is.
+
+`test_dark_engine_palette.py` and `test_dark_engine_large_rule.py` hold both;
+the second compares the engine with itself made to read and write one by one.
+
 ## The techniques of light pages (the review of 1.1.34)
 
 How pages put colour on the screen, one small page each in
@@ -233,6 +255,7 @@ profile for each start; Dark Reader from I.K.E. 1.1.28 (`drcompare.py`).
 ## Tests and tools
 
 - Automatic tests: `test_dark_engine_review.py`, `test_dark_engine_experiment.py`, `test_dark_engine_hard.py`,
+  `test_dark_engine_palette.py`, `test_dark_engine_large_rule.py`,
   `test_dark_engine_detect.py`, `test_dark_engine_lists.py`,
   `test_dark_engine_panel.py`, `test_dark_csp.py`, `test_dark_blank.py`,
   `test_darklists.py`, `test_darkreader_lists.py` (docs/TESTING.md).

@@ -1774,6 +1774,18 @@
 "Translate into %s": "%s భాషలోకి అనువదించు",
 "Translation models": "అనువాద నమూనాలు",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "నాణ్యత: మెరుగ్గా కానీ నెమ్మదిగా అనువదించే పెద్ద నమూనాలు, ఒక భాషకు అలాంటిది ఉన్న చోట; మిగిలినవి వేగవంతమైన నమూనాను ఉపయోగిస్తాయి.",
-"Preview": "మునుజూపు"
+"Preview": "మునుజూపు",
+"Button animations": "బటన్ యానిమేషన్లు",
+"No animation": "యానిమేషన్ లేదు",
+"Half a second": "అర సెకను",
+"One second": "ఒక సెకను",
+"Two seconds": "రెండు సెకన్లు",
+"Photo effects": "ఫోటో ప్రభావాలు",
+"Arcs that light up": "వెలిగే వంపులు",
+"No arcs": "వంపులు లేవు",
+"Light (15 pictures a second)": "తేలిక (సెకనుకు 15 చిత్రాలు)",
+"Smooth (30 pictures a second)": "మృదువు (సెకనుకు 30 చిత్రాలు)",
+"Grid on the planet": "గ్రహంపై గ్రిడ్",
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "పేజీని నింపే I.K.E. సొంత ఫోటోపై మాత్రమే, లోగో వెలుగుతో పాటు."
 }
 }

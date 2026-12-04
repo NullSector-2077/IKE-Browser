@@ -22,7 +22,7 @@ from PyQt6.QtCore import QEasingCurve, QObject, QPoint, QPointF, QRect, QRectF, 
 from PyQt6.QtGui import QColor, QIcon, QImage, QLinearGradient, QPainter, QPainterPath, QPalette, QPen, QPixmap
 from PyQt6.QtWidgets import QProxyStyle, QStyle, QStyledItemDelegate, QStyleOptionTab, QToolButton, QWidget
 
-from . import effects
+from . import effects, toolpress
 from .icons import PaintedEngine
 
 PARTS = {
@@ -93,6 +93,7 @@ PARTS = {
     "switch_slide": True,    # A: a switch's knob slides to its other end, the track taking the accent
     "settings_mark": True,   # B: Settings: the accent bar beside the page in view glides to the next
     "capture_mark": True,    # F: a screenshot: four corners close round what was taken; P4: the area's corners
+    "button_press": True,    # 1.1.44 (the owner): a toolbar button's icon moves once when clicked (toolpress.py)
 }
 
 MARK_MS = 180
@@ -2412,6 +2413,14 @@ class RoundHoverStyle(QProxyStyle):
         if not opt.state & QStyle.StateFlag.State_On:
             o.state &= ~QStyle.StateFlag.State_Sunken
             o.activeSubControls = QStyle.SubControl.SC_None
+        if widget.property(toolpress.KIND) and not o.icon.isNull():
+            # 1.1.44: its icon moving after a click (toolpress.py): the button drawn without it,
+            # then the icon on its own, kept inside the button's frame
+            icon, o.icon, o.text = QIcon(o.icon), QIcon(), ""
+            super().drawComplexControl(cc, o, p, widget)
+            area = super().subControlRect(cc, o, QStyle.SubControl.SC_ToolButton, widget)
+            toolpress.paint(p, widget, icon, area, o.iconSize, r)
+            return
         super().drawComplexControl(cc, o, p, widget)
 
 
@@ -2453,6 +2462,7 @@ class HoverGlides(QObject):
         self.bar, self.config = bar, config
         self.style = RoundHoverStyle()
         self.glides = {}
+        self.presses = toolpress.Presses(bar, config)
         bar.installEventFilter(self)
         self.adopt()
 
@@ -2501,4 +2511,18 @@ class HoverGlides(QObject):
                 g.to(1)
             elif t == QEvent.Type.Leave:
                 g.to(0)
+            elif t in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease) and self._clicked(obj, event):
+                self.presses.pressed(obj)          # 1.1.44: its icon moves once (toolpress.py)
         return False
+
+    @staticmethod
+    def _clicked(b, event):
+        """A left click on b: on the press for a button that opens its menu at once, else on the
+        release inside it (what QToolButton takes for a click)."""
+        from PyQt6.QtCore import QEvent
+        if event.button() != Qt.MouseButton.LeftButton:
+            return False
+        instant = b.popupMode() == QToolButton.ToolButtonPopupMode.InstantPopup
+        if event.type() == QEvent.Type.MouseButtonPress:
+            return instant
+        return not instant and b.rect().contains(event.position().toPoint())

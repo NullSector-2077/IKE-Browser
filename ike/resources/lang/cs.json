@@ -1774,6 +1774,18 @@
 "Translate into %s": "Přeložit do jazyka %s",
 "Translation models": "Překladové modely",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kvalita: větší modely, které překládají lépe, ale pomaleji, pokud pro jazyk existují; ostatní jazyky používají rychlý model.",
-"Preview": "Náhled"
+"Preview": "Náhled",
+"Button animations": "Animace tlačítek",
+"No animation": "Bez animace",
+"Half a second": "Půl sekundy",
+"One second": "Jedna sekunda",
+"Two seconds": "Dvě sekundy",
+"Photo effects": "Efekty fotografie",
+"Arcs that light up": "Rozsvěcující se oblouky",
+"No arcs": "Bez oblouků",
+"Light (15 pictures a second)": "Lehké (15 snímků za sekundu)",
+"Smooth (30 pictures a second)": "Plynulé (30 snímků za sekundu)",
+"Grid on the planet": "Mřížka na planetě",
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Jen na vlastní fotografii I.K.E., která vyplňuje stránku, se světlem loga."
 }
 }

@@ -1774,6 +1774,18 @@
 "Translate into %s": "%s भाषेत भाषांतर करा",
 "Translation models": "भाषांतर मॉडेल",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "गुणवत्ता: मोठी मॉडेल जी अधिक चांगले पण हळू भाषांतर करतात, जिथे भाषेसाठी असे मॉडेल आहे; इतर भाषा जलद मॉडेल वापरतात.",
-"Preview": "पूर्वदृश्य"
+"Preview": "पूर्वदृश्य",
+"Button animations": "बटणांचे ॲनिमेशन",
+"No animation": "ॲनिमेशन नाही",
+"Half a second": "अर्धा सेकंद",
+"One second": "एक सेकंद",
+"Two seconds": "दोन सेकंद",
+"Photo effects": "फोटो इफेक्ट",
+"Arcs that light up": "उजळणारे चाप",
+"No arcs": "चाप नाहीत",
+"Light (15 pictures a second)": "हलके (सेकंदाला 15 चित्रे)",
+"Smooth (30 pictures a second)": "सहज (सेकंदाला 30 चित्रे)",
+"Grid on the planet": "ग्रहावरील ग्रिड",
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "फक्त पान भरणाऱ्या I.K.E.च्या स्वतःच्या फोटोवर, लोगोच्या प्रकाशासोबत."
 }
 }

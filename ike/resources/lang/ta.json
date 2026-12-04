@@ -1774,6 +1774,18 @@
 "Translate into %s": "%s மொழிக்கு மொழிபெயர்",
 "Translation models": "மொழிபெயர்ப்பு மாதிரிகள்",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "தரம்: சிறப்பாக ஆனால் மெதுவாக மொழிபெயர்க்கும் பெரிய மாதிரிகள், ஒரு மொழிக்கு அது இருந்தால்; மற்றவை வேகமான மாதிரியைப் பயன்படுத்தும்.",
-"Preview": "முன்னோட்டம்"
+"Preview": "முன்னோட்டம்",
+"Button animations": "பொத்தான் அசைவூட்டங்கள்",
+"No animation": "அசைவூட்டம் இல்லை",
+"Half a second": "அரை விநாடி",
+"One second": "ஒரு விநாடி",
+"Two seconds": "இரண்டு விநாடிகள்",
+"Photo effects": "படத்தின் விளைவுகள்",
+"Arcs that light up": "ஒளிரும் வளைவுகள்",
+"No arcs": "வளைவுகள் இல்லை",
+"Light (15 pictures a second)": "இலகு (வினாடிக்கு 15 படங்கள்)",
+"Smooth (30 pictures a second)": "மென்மை (வினாடிக்கு 30 படங்கள்)",
+"Grid on the planet": "கோளின் மேல் கட்டம்",
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "பக்கத்தை நிரப்பும் I.K.E.-இன் சொந்தப் படத்தில் மட்டும், சின்னத்தின் ஒளியுடன்."
 }
 }

@@ -1774,6 +1774,18 @@
 "Translate into %s": "Oversett til %s",
 "Translation models": "Oversettelsesmodeller",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kvalitet: større modeller som oversetter bedre, men saktere, der et språk har en; de andre bruker den raske modellen.",
-"Preview": "Forhåndsvisning"
+"Preview": "Forhåndsvisning",
+"Button animations": "Knappeanimasjoner",
+"No animation": "Ingen animasjon",
+"Half a second": "Et halvt sekund",
+"One second": "Ett sekund",
+"Two seconds": "To sekunder",
+"Photo effects": "Fotoeffekter",
+"Arcs that light up": "Buer som lyser opp",
+"No arcs": "Ingen buer",
+"Light (15 pictures a second)": "Lett (15 bilder i sekundet)",
+"Smooth (30 pictures a second)": "Jevn (30 bilder i sekundet)",
+"Grid on the planet": "Rutenett på planeten",
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Bare på I.K.E.s eget bilde som fyller siden, sammen med logoens lys."
 }
 }

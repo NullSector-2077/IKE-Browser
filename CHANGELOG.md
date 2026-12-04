@@ -41,6 +41,63 @@ page (a little box in the middle of it after the history was cleared).
 - The previews of the eighteen switches play the real effect on a stand-in of
   its element, one at a time.
 
+### I.K.E.'s photo: its arcs light up and a grid crosses its planet
+
+On I.K.E.'s own photo, filling the page, the arcs of the photo light up with
+the logo's light, node to node from the middle of their network, and a
+scanner lights a grid of hexagons on the planet as the logo's I, K and E
+light (the owner: "a submenu to use them").
+
+- **Chosen** in the Background photo's menu, under "Photo effects", and in
+  Settings, on the new tab page's under the photo: the arcs off, light (15
+  pictures a second, the first choice) or smooth (30), and the grid on or off
+  (the owner: their level chosen in the menus, to pick the one wanted later).
+  The submenu is greyed out with another photo, with none, or with the photo
+  not filling the page: the shapes are drawn on that photo.
+- **Light**: their shapes are sent to the page only then; they run only while
+  the logo's light runs and rest and stop with it; an arc's pieces under a
+  pane of glass are never lit (the pane would be blurred again); none with
+  "Interface effects" off, with reduced motion or in battery saver.
+
+### A video leaving full screen leaves the window as it was
+
+A window in full screen (F11) stayed so no more when a video in it left its
+own full screen: the window followed the video out (the owner). It now goes
+back to what it was before the video: in full screen, maximized or not.
+
+### The toolbar's buttons move when they are clicked
+
+The owner: "the broom could pretend to sweep, the others turn or move in some
+way"; then, of half a second, one and two seconds shown side by side: one
+second). Each toolbar button without a movement of its own now gets one on a
+click, of about a second so that the eye follows it (the broom's sweep 1.3 s). Only the icon moves, inside its own
+button, whatever the icon theme:
+
+- Back and Forward take two steps their way, and Home hops.
+- The reader's page turns, and the screenshot's shutter closes with a flash.
+- Picture-in-picture jumps to its corner, and the split view parts.
+- The private window hides a moment.
+- The broom sweeps twice and raises a little dust.
+- Zoom and Site resources pulse twice.
+- The bookmarks tilt out of their shelf.
+- The printer feeds its sheet, twice.
+- Send flies off and comes back.
+
+Reload (its fade into Stop), the Dark Engine (its sun turning into the moon)
+and Downloads (its arrow, ring and pop) keep their own.
+
+- **Their length is chosen** in the toolbar's menu (a right click on the
+  toolbar) and on the strip shown while it is arranged, under "Button
+  animations": no animation, half a second, one second (the first choice) or
+  two seconds (the owner).
+- **Light**: at most 30 pictures a second, only the button painted again, its
+  length at the desktop's animation speed, nothing running at its end.
+- **Off** with "Interface effects" off, with reduced motion, in battery
+  saver, and while the toolbar is being arranged.
+- New module `ike/toolpress.py`, drawn by the toolbar's own style
+  (`polish.RoundHoverStyle`).
+- Tests: `tests/test_toolbar_press.py`.
+
 ### The new tab page keeps its order when the window is resized
 
 The clock and the weather did not keep their place (the owner, "look at how
@@ -141,10 +198,59 @@ ever unless the user chooses otherwise):
   protection (most of it the engine preparing WebGL's two interfaces, which
   the protection must cover before the page can reach them) and about 3 ms
   with the Dark Engine; the Dark Engine's own work on a page of 3,000
-  elements is 20 ms. No work done twice was found in either: they stay as
-  they are.
+  elements is 20 ms. No work done twice was found in either on these local
+  pages: they stay as they are there (a real site's palette of thousands of
+  colours: the next section).
 - At rest I.K.E. uses nothing on the new tab page once the logo's light has
   gone to rest, and under 1 % of a processor on a page (the shield's light).
+
+### Faster: sites with a palette of thousands of colours (Dark Engine)
+
+The owner asked for faster page loads only if the Dark Engine and the
+protection keep working as they do, checked on real sites. Fourteen well-known
+sites were loaded live at Balanced with the engine's own profiler (an
+encyclopedia, developer documentation, a distribution's wiki, news and
+technology sites, video sites, a forum, a search page). With the Dark Engine
+off, I.K.E.'s own scripts take 15 to 126 ms of a page: nothing worth a change.
+With it on, most pages cost 0.1 to 0.6 s and one technology news site 1.9 s:
+three of its rules hold about 1,870 colour variables each
+(docs/review/tests-and-performance.md, "1.1.44, real sites").
+
+- **A large rule's variables are read in one pass.** The web engine finds a
+  custom property by going through its whole block, so reading thousands one
+  by one costs with the square of their number (110 ms each time such a rule
+  was read). From 200 declarations on, the Dark Engine reads them once from
+  the block's own text. The reading is checked against the block (the same
+  names in the same order, the block's own answer for the first and the last
+  of them); a text that is not what was expected is read one by one, as
+  before. Smaller rules are read as before.
+- **A rule read again does not write what is already there.** A rule is read
+  again each time one of its pictures comes back (six times on that site),
+  and every value written before was written once more, one by one. A value
+  still in the block as the engine left it is now left; one the page changed,
+  removed or overwrote meanwhile is written, as before.
+- **The gain**: the engine's work on that site's page from 1.7-2.0 s to
+  0.25-0.35 s; three other sites 0.1 s less; the others unchanged. 1.1.37
+  had made the first writing of such a rule fast (the rule made again once);
+  its reading, and every later reading, had stayed as slow.
+- **The same result as before**, which is what was asked. Saved copies of the
+  fourteen pages give the same rules' text, the same eighteen colour
+  properties on every element and the same picture with both engines, as
+  loaded and again after the page is scrolled and changed by script (its
+  palette changed, styles and content added, a theme switched and back);
+  where two runs differ (a carousel's position, the order of the page's own
+  late scripts), two runs of the same engine differ as they do. The one-pass
+  reading gave the values of all 56,723 variables of the fourteen live sites
+  exactly as the reading one by one. The sites used live as a reader does
+  (scrolled to the bottom, an article opened, back), two rounds with each
+  engine: no part left light that was dark before, no text that cannot be
+  read, no error of the engine. The protection's code is not touched, and
+  of 2,688 requests made in both of two live sessions none was decided
+  differently.
+- New test: `test_dark_engine_large_rule.py` loads a page with the engine as
+  it is and with the same engine made to read and write one by one, while the
+  page changes a large rule between one late picture and the next, and wants
+  the same rules and colours; an engine that skips too much is found out.
 
 ### Fixed: a bar left at the bottom of the window
 

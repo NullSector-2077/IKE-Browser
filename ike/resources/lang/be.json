@@ -1774,6 +1774,18 @@
 "Translate into %s": "Перакласці на мову %s",
 "Translation models": "Мадэлі перакладу",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Якасць: большыя мадэлі, якія перакладаюць лепш, але павольней, калі для мовы такая ёсць; астатнія мовы выкарыстоўваюць хуткую мадэль.",
-"Preview": "Папярэдні прагляд"
+"Preview": "Папярэдні прагляд",
+"Button animations": "Анімацыя кнопак",
+"No animation": "Без анімацыі",
+"Half a second": "Паўсекунды",
+"One second": "Адна секунда",
+"Two seconds": "Дзве секунды",
+"Photo effects": "Эфекты фота",
+"Arcs that light up": "Дугі, якія загараюцца",
+"No arcs": "Без дуг",
+"Light (15 pictures a second)": "Лёгкія (15 кадраў у секунду)",
+"Smooth (30 pictures a second)": "Плаўныя (30 кадраў у секунду)",
+"Grid on the planet": "Сетка на планеце",
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Толькі на ўласным фота I.K.E., што запаўняе старонку, разам са святлом лагатыпа."
 }
 }

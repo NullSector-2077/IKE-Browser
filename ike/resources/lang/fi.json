@@ -1774,6 +1774,18 @@
 "Translate into %s": "Käännä kielelle %s",
 "Translation models": "Käännösmallit",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Laatu: suuremmat mallit, jotka kääntävät paremmin mutta hitaammin, jos kielelle on sellainen; muut käyttävät nopeaa mallia.",
-"Preview": "Esikatselu"
+"Preview": "Esikatselu",
+"Button animations": "Painikkeiden animaatiot",
+"No animation": "Ei animaatiota",
+"Half a second": "Puoli sekuntia",
+"One second": "Yksi sekunti",
+"Two seconds": "Kaksi sekuntia",
+"Photo effects": "Kuvan tehosteet",
+"Arcs that light up": "Syttyvät kaaret",
+"No arcs": "Ei kaaria",
+"Light (15 pictures a second)": "Kevyt (15 kuvaa sekunnissa)",
+"Smooth (30 pictures a second)": "Sulava (30 kuvaa sekunnissa)",
+"Grid on the planet": "Ruudukko planeetalla",
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Vain I.K.E.:n omassa kuvassa, joka täyttää sivun, logon valon kanssa."
 }
 }
