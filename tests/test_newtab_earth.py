@@ -107,3 +107,26 @@ def test_the_photo_menu_chooses_them(run_ike):
                               ["Smooth (30 pictures a second)", False], ["Grid on the planet", True]]
     assert out["chosen"] == ["smooth", False]
     assert out["other_place"] is False                     # only on I.K.E.'s photo filling the page
+
+
+SETTINGS = r'''
+def steps(ike, qapp, out):
+    win = ike.windows[0]
+    yield 600
+    dlg = ike.show_settings(win)
+    yield 300
+    out["shown"] = [dlg.bg_arcs.currentData(), dlg.bg_grid.isChecked(),
+                    [dlg.bg_arcs.itemData(i) for i in range(dlg.bg_arcs.count())]]
+    dlg.bg_arcs.setCurrentIndex(dlg.bg_arcs.findData("off"))
+    dlg.bg_grid.setChecked(False)
+    dlg.apply()
+    out["chosen"] = [ike.config["newtab_arcs"], ike.config["newtab_earth_grid"]]
+    dlg.close()
+'''
+
+
+def test_settings_choose_them_too(run_ike):
+    # the owner: their level chosen in the menus and in Settings, to choose later the one wanted
+    out = run_ike(SETTINGS, settings={"welcome_done": True, "newtab_bg": "default"}, timeout=120)
+    assert out["shown"] == ["light", True, ["off", "light", "smooth"]]
+    assert out["chosen"] == ["off", False]
