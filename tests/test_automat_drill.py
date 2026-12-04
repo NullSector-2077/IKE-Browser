@@ -810,9 +810,14 @@ def test_the_rust_drills_licence_files_follow_the_new_release(tmp_path):
     (repo / "ike-adblock" / "src").mkdir()
     (repo / "ike-adblock" / "src" / "lib.rs").write_text('const ENGINE_VERSION: &str = "0.13.6";\n')
     files = drill.crate_release(repo, rust_scenario(), fetch=lambda n, v: blob, run=run)
-    # the engine's version follows, as the daily maintenance writes it for a real release
-    assert (repo / "ike-adblock" / "src" / "lib.rs").read_text() == 'const ENGINE_VERSION: &str = "0.14.0";\n'
-    assert "ike-adblock/src/lib.rs" in files
+    # the wrapper is the fix's: the drill's commit may not change it (tools/update-candidates.py "drill-rust")
+    assert (repo / "ike-adblock" / "src" / "lib.rs").read_text() == 'const ENGINE_VERSION: &str = "0.13.6";\n'
+    assert "ike-adblock/src/lib.rs" not in files
+    # (git names the files the folders hold)
+    named = [f + "/RUST-CRATES.txt" if f == "licenses" else f + "/src/lib.rs" if f.endswith("/adblock") else f
+             for f in files]
+    assert uc.commit_problem("drill-rust", drill.commit_message(rust_scenario()), named) == ""
+    assert uc.commit_problem("drill-rust", drill.commit_message(rust_scenario()), ["ike-adblock/src/lib.rs"])
     assert ran[0][0][:2] == ["cargo", "update"]
     assert ran[1] == ([sys.executable, str(repo / "tools" / "third-party.py")], str(repo))
     assert files[-2:] == ["docs/THIRD-PARTY.md", "licenses"]
