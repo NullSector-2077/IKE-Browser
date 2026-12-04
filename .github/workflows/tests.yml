@@ -518,6 +518,10 @@ jobs:
     runs-on: ubuntu-24.04
     # "Nothing gets worse" has 45 minutes of its own (three runs for an AI's change of the fingerprinting)
     timeout-minutes: 90
+    permissions:
+      contents: read
+      # the list of a pull request's commits, for "No personal identity" (read only)
+      pull-requests: read
     outputs:
       fp-unchanged: ${{ steps.fp-unchanged.outcome }}
       rust: ${{ steps.rust.outcome }}
@@ -563,6 +567,18 @@ jobs:
       - name: Lint
         id: lint
         run: ruff check .
+      # 1.1.44: the repository holds nothing about its owner (CLAUDE.md, AGENTS.md); git writes
+      # the computer's own name and e-mail into every commit, so each commit of a pull request
+      # must carry an anonymous identity (tools/check-identities.py, which never prints an address)
+      - name: No personal identity in the commits
+        id: identities
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -o pipefail
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/commits?per_page=100" | python3 tools/check-identities.py
       # review 2 of 1.1.19, H4: code under ike/ could make the test run report
       # success (by finding pytest or the runner). A test that must fail, kept
       # out of the tree, is run with every module of ike/ imported first: if
