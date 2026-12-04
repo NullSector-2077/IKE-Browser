@@ -1,0 +1,9 @@
+{
+  "scenario": "rust",
+  "candidate": "drill-rust",
+  "drill": "rust-202612040309",
+  "started": "2026-12-04T03:09:36+00:00",
+  "main": "8866e4d68f571e69b6738658b1e7b0a6dd16fd08",
+  "hours": 48,
+  "what": "AUTOMAT drill: an exercise, never merged into main and never shipped (tools/automat-drill.py)"
+}

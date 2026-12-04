@@ -29,11 +29,11 @@ RUST-STD-COPYRIGHT.html). Both licence texts are reproduced below.
 Inventory (62 libraries)
 ------------------------
 
-adblock 0.13.6
+adblock 0.14.0
   licence:    MPL-2.0
-  copyright:  not stated in its licence files; authors: Anton Lazarev, Andrius Aucinas
+  copyright:  Copyright (C) 2026 the I.K.E. project
   repository: https://github.com/brave/adblock-rust
-  source:     https://crates.io/api/v1/crates/adblock/0.13.6/download (sha256 7d0e54f8c5fda98d15b910f3d787a6290cbdf5448b6318ce4fcaa39ff8ce2b0c)
+  source:     ike-adblock/ in the I.K.E. repository (this release's tag)
   texts:      [1] LICENSE
 
 addr 0.15.6
@@ -469,7 +469,7 @@ Licence and notice texts
 
 ===============================================================================
 [1] MPL-2.0
-Used by: adblock 0.13.6 (LICENSE), ike-adblock 1.0.0 ((standard text of MPL-2.0: the crate's source has none)), selectors 0.32.0 ((standard text of MPL-2.0: the crate's source has none))
+Used by: adblock 0.14.0 (LICENSE), ike-adblock 1.0.0 ((standard text of MPL-2.0: the crate's source has none)), selectors 0.32.0 ((standard text of MPL-2.0: the crate's source has none))
 ===============================================================================
 
 Mozilla Public License Version 2.0
