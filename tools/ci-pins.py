@@ -14,7 +14,10 @@ its own isolated branch ``automation/update/ci-<name>`` (daily-maintenance.yml):
 - Python to the version Arch Linux ships (users run Arch's Python), when
   setup-python offers it; Node.js to the newest LTS line;
 - the Rust toolchain: "stable" follows Rust's releases by itself (nothing to
-  pin); a numeric toolchain moves to the newest stable release.
+  pin); a numeric toolchain moves to the newest stable release;
+- GitHub's Ubuntu runner (``runs-on: ubuntu-XX.04``) to the one GitHub itself
+  names ``ubuntu-latest`` (its runner-images README), so a retired runner never
+  stops the workflows (2026-12-04: tier B kept current without an AI).
 
 Its commit is ``ci: <name> <old> -> <new> (tools/ci-pins.py, no AI)`` and changes
 one line per pin and nothing else. The tests run on that branch, and the
@@ -51,6 +54,8 @@ CARGO_DENY = re.compile(r"cargo-deny(?P<sep>@|-| )(?P<version>\d+\.\d+\.\d+)")
 PYTHON = re.compile(r"^(?P<lead>\s*python-version:\s*)(?P<q>[\"']?)(?P<version>3\.\d+)(?P=q)\s*$")
 NODE = re.compile(r"^(?P<lead>\s*node-version:\s*)(?P<q>[\"']?)(?P<version>\d+)(?P=q)\s*$")
 RUST = re.compile(r"rustup toolchain install (?P<version>stable|\d+\.\d+(?:\.\d+)?)\b")
+RUNNER = re.compile(r"^(?P<lead>\s*runs-on:\s*ubuntu-)(?P<version>\d+\.04)\s*$")
+RUNNERS = "https://raw.githubusercontent.com/actions/runner-images/main/README.md"
 COMMIT = re.compile(r"^ci: (ci-[a-z0-9-]+) (\S{1,80}) -> (\S{1,80}) \(tools/ci-pins\.py, no AI\)$")
 UA = {"User-Agent": "ike-browser-ci-pins"}
 
@@ -82,6 +87,9 @@ def pin_of_line(line):
     m = RUST.search(line)
     if m:
         return ("ci-rust", "rust", "Rust toolchain", m.group("version"), "")
+    m = RUNNER.match(line)
+    if m:
+        return ("ci-runner", "runner", "Ubuntu runner", m.group("version"), "")
     return None
 
 
@@ -182,6 +190,16 @@ def newest_node_lts(get=None):
     return str(max(majors)) if majors else ""
 
 
+def latest_runner(get=None):
+    """The Ubuntu version GitHub names ubuntu-latest (x64) in its runner-images README, or ""."""
+    for line in (get or _get)(RUNNERS).splitlines():
+        if "`ubuntu-latest`" in line:
+            m = re.search(r"`ubuntu-(\d+\.04)`", line)
+            if m:
+                return m.group(1)
+    return ""
+
+
 def newest_rust(get=None):
     text = (get or _get)("https://static.rust-lang.org/dist/channel-rust-stable.toml")
     m = re.search(r'^\[pkg\.rust\]\s*\nversion = "(\d+\.\d+\.\d+)', text, re.M)
@@ -211,6 +229,10 @@ def check(root=ROOT, tags=ls_remote_tags, get=None):
                     row["to"] = new
             elif rec["kind"] == "node":
                 new = newest_node_lts(get)
+                if new and vkey(new) > vkey(current):
+                    row["to"] = new
+            elif rec["kind"] == "runner":
+                new = latest_runner(get)
                 if new and vkey(new) > vkey(current):
                     row["to"] = new
             elif rec["kind"] == "rust":
@@ -253,6 +275,8 @@ def apply(root, pid, to, sha=""):
                     rx = PYTHON if pin[1] == "python" else NODE
                     m = rx.match(line)
                     line = "%s%s%s%s" % (m.group("lead"), m.group("q"), to, m.group("q"))
+                elif pin[1] == "runner":
+                    line = RUNNER.match(line).group("lead") + to
                 else:
                     line = RUST.sub("rustup toolchain install %s" % to, line)
                 changed += line != orig
