@@ -179,6 +179,21 @@ def test_a_round_that_waited_for_the_quotas_starts_again_by_itself():
     assert 'cron: "29 * * * *"' in text and "github.event_name == 'workflow_dispatch'" in _jobs(text)["prep"]
 
 
+def test_the_resume_has_four_chances_an_hour_and_waits_its_hour():
+    """2026-12-03: GitHub ran three of the hourly resumes in the whole day and the drill stood still for hours. The
+    resume is scheduled four times an hour; a round is started again only after it waited about an hour."""
+    b = "automation/update/drill-rust"
+    inputs = {"source_run": "1", "failed_run": "2", "checkout": "c" * 40, "push_branch": b, "push_tip": "",
+              "workflow": "Tests", "kind": "update", "attempt": "1", "round": "2"}
+    runs = [_run(10, b, "2026-12-03T22:13:00Z", rnd=2)]
+    assert fix.resume(runs, {"10": inputs}, {b: "c" * 40}, "2026-12-03T22:44:00") == []        # 31 minutes: not yet
+    assert fix.resume(runs, {"10": inputs}, {b: "c" * 40}, "2026-12-03T22:59:00") == []        # 46 minutes: not yet
+    assert fix.resume(runs, {"10": inputs}, {b: "c" * 40}, "2026-12-03T23:14:00") == [inputs]  # 61 minutes
+    assert fix.resume(runs, {"10": inputs}, {b: "c" * 40}, "2026-12-04T00:29:00")[0]["round"] == "1"
+    text = WORKFLOW.read_text()
+    assert all('cron: "%s * * * *"' % m in text for m in ("14", "29", "44", "59"))
+
+
 def test_the_weekly_check_of_the_providers_reaches_the_simple_chain():
     """2026-12-02: the providers found not free and the new free models of the weekly check (tools/provider-check.py)
     reached only the old fix; it was removed, so the simple chain reads them itself."""

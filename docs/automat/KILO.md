@@ -63,6 +63,13 @@ started by hand with `provider: Kilo` and `kilo_models: <id>`), on the same case
 which are not changed for it. Only a model that solves cases, or makes real progress on them, is moved
 into `RESERVES` (and the automatic fix then starts a runner for Kilo). The results are added below.
 
+**2026-12-03, the owner's order**: "put it in our chain with the others; if it does not do well we remove it".
+Then: "put them all in, we try them all and remove the ones that do not do
+well". Every candidate is admitted in `RESERVES` before the bench, the four that fixed the real test task first
+(Beam, Nemotron Ultra, Nemotron Super VL, Flint), then ERNIE (cut off once by its own reasoning on a bench
+case): the automatic fix, the reviewer and the bench ask them with the other providers, and their results there
+decide which ones stay.
+
 ## Results
 
 ### The real requests (2026-12-03, one run of a throw-away probe, about 15 requests)
