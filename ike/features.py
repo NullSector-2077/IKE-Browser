@@ -60,6 +60,35 @@ def group_colours(palette=None):
 _PERM_LABELS = None
 
 
+_sources = {}                    # the answer of translation_sources() and what it was read from
+
+
+def translation_sources():
+    """The languages the translation catalogue has a model from: what the language of a page is
+    looked for among. The catalogue (122 models) was read and checked whole after every page
+    load to learn them, about 8 ms of the interface's thread each time (1.1.44); the answer is
+    kept while the catalogue's file, and the function that reads it, stay the same. A catalogue
+    that cannot be read gives none, and is read again the next time, as before."""
+    import os
+
+    from . import translatehw
+    try:
+        st = os.stat(translatehw.CATALOG)
+        key = (translatehw.load_catalog, st.st_mtime_ns, st.st_size)
+    except OSError:
+        key = None
+    if key is None or _sources.get("key") != key:
+        _sources.clear()
+        try:
+            found = frozenset(model["source"] for model in translatehw.load_catalog()["models"])
+        except (OSError, ValueError):
+            return frozenset()
+        if key is None:
+            return found
+        _sources.update(key=key, found=found)
+    return _sources["found"]
+
+
 def tab_icon(base, group_color=None, container_color=None):
     """Favicon with a coloured bar (tab group) and/or dot (container)."""
     if not group_color and not container_color:
@@ -1628,7 +1657,6 @@ class WindowFeatures:
 
             from .config import SENSITIVE_HOSTS
             from .langdetect import detect_language
-            from .translatehw import load_catalog
 
             if (sip.isdeleted(view) or view.page() is not page or view.url() != url
                     or getattr(view, "_ike_loads", 0) != loads):
@@ -1636,12 +1664,7 @@ class WindowFeatures:
             if not isinstance(result, list) or len(result) != 3:
                 self._stop_local_translation(view, restore=False)
                 return
-            try:
-                catalog = load_catalog()
-            except (OSError, ValueError):
-                catalog = {"models": []}
-            sources = {model["source"] for model in catalog["models"]}
-            view._ike_translation_language = detect_language(result[0], result[1], sources)
+            view._ike_translation_language = detect_language(result[0], result[1], translation_sources())
             view._ike_translation_sensitive = bool(result[2] or url.host().lower() in SENSITIVE_HOSTS)
             self._refresh_translation_offer(view)
             if not self.apply_automatic_translation(view) and self.translate_local_active(view):
@@ -1680,13 +1703,8 @@ class WindowFeatures:
 
     def translate_local_selection(self, view, text, position):
         from .langdetect import detect_language
-        from .translatehw import load_catalog
 
-        try:
-            languages = {model["source"] for model in load_catalog()["models"]}
-        except (OSError, ValueError):
-            languages = ()
-        source = detect_language(getattr(view, "_ike_translation_language", ""), text, languages)
+        source = detect_language(getattr(view, "_ike_translation_language", ""), text, translation_sources())
         route = self._local_translation_route(source, self.translate_target())
         if not route:
             self.app._notify(T("Local translation is unavailable for this language pair."))

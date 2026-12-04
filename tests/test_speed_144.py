@@ -647,3 +647,198 @@ def test_the_resources_window_loads_its_widgets_when_it_opens():
     top = [a.name for n in tree.body if isinstance(n, ast.ImportFrom) and n.module == "PyQt6.QtWidgets" for a in n.names]
     assert top == ["QDialog"], top
     assert not [n for n in tree.body if isinstance(n, ast.ImportFrom) and n.module == "uistyle"]
+
+
+# --- page loads: what the translation offer needs, kept --------------------------
+
+def _fresh_trigrams(langdetect, folder):
+    """As a new start: nothing in memory, the kept copy in `folder`."""
+    langdetect._ranks.cache_clear()
+    langdetect._kept.update(folder=None, langs={}, changed=False)
+
+
+def test_the_languages_trigrams_are_kept_and_are_the_same(tmp_path, monkeypatch):
+    """The first page of a session that does not say its language had every language pack read
+    and counted in the interface's thread (about 0.2 s). The trigrams are kept: the same ones in
+    the same order, the same language found, no pack read at the next start; another pack, another
+    sample or a damaged copy is counted again."""
+    import shutil
+
+    from ike import langdetect
+    from ike.features import translation_sources
+    monkeypatch.setattr(langdetect, "_keep_folder", lambda: tmp_path / "cache")
+    languages = sorted(translation_sources())
+    assert len(languages) > 40 and {"en", "it", "de", "ru", "ja"} <= set(languages)
+    _fresh_trigrams(langdetect, tmp_path)
+    fresh = {lang: langdetect._top_trigrams(lang) for lang in languages}
+    assert all(0 < len(grams) <= 400 and len(set(grams)) == len(grams) for grams in fresh.values())
+
+    def found():
+        return {lang: langdetect.detect_language("", langdetect.SAMPLES[lang], languages)
+                for lang in languages if lang in langdetect.SAMPLES}
+
+    first = found()
+    assert sum(1 for lang, got in first.items() if got == lang) > len(first) * 0.9, first
+    kept_file = tmp_path / "cache" / "language-trigrams.json"
+    kept = json.loads(kept_file.read_text())
+    latin = [lang for lang in languages if lang not in langdetect._NOT_LATIN]
+    assert set(latin) <= set(kept) and all(kept[lang]["grams"] == fresh[lang] for lang in kept)
+    assert sorted(p.name for p in kept_file.parent.iterdir()) == ["language-trigrams.json"]
+    # the next start: read back, nothing counted, the same answers and the same ranks
+    counted = []
+    real = langdetect._top_trigrams
+    monkeypatch.setattr(langdetect, "_top_trigrams", lambda lang: counted.append(lang) or real(lang))
+    _fresh_trigrams(langdetect, tmp_path)
+    assert found() == first and counted == []
+    for lang in latin:
+        assert langdetect._ranks(lang) == {gram: rank for rank, gram in enumerate(fresh[lang])}, lang
+    assert counted == []
+    # another pack (an update of I.K.E.) or another sample: that language is counted again, only it
+    packs = tmp_path / "packs"
+    shutil.copytree(langdetect._PACKS, packs)
+    monkeypatch.setattr(langdetect, "_PACKS", packs)
+    _fresh_trigrams(langdetect, tmp_path)
+    found()
+    assert sorted(counted) == sorted(set(kept)), "kept by the pack's own file"
+    del counted[:]
+    pack = packs / "de.json"
+    strings = json.loads(pack.read_text("utf-8"))
+    strings["strings"] = {key: "zzq " + value if isinstance(value, str) else value
+                          for key, value in strings["strings"].items()}
+    pack.write_text(json.dumps(strings), "utf-8")
+    _fresh_trigrams(langdetect, tmp_path)
+    found()
+    assert counted == ["de"] and "zzq" in langdetect._ranks("de")
+    del counted[:]
+    monkeypatch.setitem(langdetect.SAMPLES, "it", langdetect.SAMPLES["it"] + " Altre parole ancora.")
+    _fresh_trigrams(langdetect, tmp_path)
+    found()
+    assert counted == ["it"]
+    # damaged copies: counted again, never used
+    good = json.loads(kept_file.read_text())
+    for bad in ("", "[1, 2]", "{", json.dumps(dict(good, fr=5)), json.dumps(dict(good, fr={"from": good["fr"]["from"]})),
+                json.dumps(dict(good, fr=dict(good["fr"], grams=good["fr"]["grams"] + ["toolong"]))),
+                json.dumps(dict(good, fr=dict(good["fr"], grams=good["fr"]["grams"][:5] * 2))),
+                json.dumps(dict(good, fr=dict(good["fr"], grams=[1, 2, 3]))),
+                json.dumps(dict(good, fr=dict(good["fr"], grams="abc")))):
+        kept_file.write_text(bad)
+        del counted[:]
+        _fresh_trigrams(langdetect, tmp_path)
+        assert langdetect._ranks("fr") == {gram: rank for rank, gram in enumerate(real("fr"))}, bad[:40]
+        assert "fr" in counted, bad[:40]
+    # a folder that cannot be written: the language all the same
+    monkeypatch.setattr(langdetect, "_keep_folder", lambda: tmp_path / "packs" / "de.json" / "no")
+    _fresh_trigrams(langdetect, tmp_path)
+    assert langdetect.detect_language("", langdetect.SAMPLES["fr"], languages) == "fr"
+    # a page that says its language never needs any of it
+    del counted[:]
+    _fresh_trigrams(langdetect, tmp_path)
+    assert langdetect.detect_language("pt-BR", langdetect.SAMPLES["fr"], languages) == "pt-BR" and counted == []
+    langdetect._ranks.cache_clear()
+    langdetect._kept.update(folder=None, langs={}, changed=False)
+
+
+def test_the_catalogues_languages_are_read_once(tmp_path, monkeypatch):
+    """The translation catalogue was read and checked whole after every page load, for the list
+    of languages it translates from: read once now, again when its file or its reader changes."""
+    from ike import features, translatehw
+    monkeypatch.setattr(features, "_sources", {})
+    real = translatehw.load_catalog
+    assert features.translation_sources() == frozenset(model["source"] for model in real()["models"])
+    calls = []
+    copy = tmp_path / "catalog.json"
+    copy.write_bytes(translatehw.CATALOG.read_bytes())
+
+    def reader():
+        calls.append(1)
+        return real(copy)
+    monkeypatch.setattr(translatehw, "CATALOG", copy)
+    monkeypatch.setattr(translatehw, "load_catalog", reader)
+    first = features.translation_sources()
+    assert features.translation_sources() is first and features.translation_sources() is first and calls == [1]
+    assert "it" in first and isinstance(first, frozenset)
+    # another catalogue in the file (an update): read again
+    catalog = json.loads(copy.read_text())
+    catalog["models"] = [model for model in catalog["models"] if model["source"] != "it"]
+    copy.write_text(json.dumps(catalog))
+    _later(copy)
+    second = features.translation_sources()
+    assert "it" not in second and second == first - {"it"} and calls == [1, 1]
+    assert features.translation_sources() is second and calls == [1, 1]
+    # a catalogue that cannot be used: no language, and looked at again the next time
+    copy.write_text("{")
+    _later(copy)
+    assert features.translation_sources() == frozenset() and features.translation_sources() == frozenset()
+    assert len(calls) == 4
+    copy.write_text(json.dumps(catalog))
+    _later(copy)
+    assert features.translation_sources() == second
+    # a reader put in its place (as the tests of the translation do): asked, not the kept answer
+    monkeypatch.setattr(translatehw, "load_catalog", lambda: {"models": [{"source": "xx"}]})
+    assert features.translation_sources() == frozenset({"xx"})
+
+
+LOADS = r'''
+def steps(ike, qapp, out):
+    import os
+    from PyQt6.QtCore import QUrl
+    from ike import translatehw
+    calls = []
+    real = translatehw.load_catalog
+    def reader(*a, **k):
+        calls.append(1)
+        return real(*a, **k)
+    translatehw.load_catalog = reader
+    win = ike.windows[0]
+    view = win.current_view()
+    base = os.environ["IKE_T_BASE"]
+    seen = []
+    for name in ("en", "it", "en", "said", "it"):
+        view.load(QUrl(base + name))
+        for _ in range(100):
+            yield 100
+            if not view.loading and view.url().toString().endswith("/" + name) and view.title() == "page " + name:
+                break
+        for _ in range(40):
+            if getattr(view, "_ike_translation_language", ""):
+                break
+            yield 50
+        seen.append([name, getattr(view, "_ike_translation_language", None)])
+    out["seen"] = seen
+    out["calls"] = len(calls)
+'''
+
+
+class _Texts(BaseHTTPRequestHandler):
+    TEXT = {"en": ("", "This is a short description of the article. Find out more about the latest news and "
+                       "information on our website. You can read the entire story or share it with your friends. "),
+            "it": ("", "Questa è una breve descrizione dell'articolo. Scopri le ultime notizie e tutte le informazioni "
+                       "sul nostro sito. Puoi leggere il testo completo e condividerlo con i tuoi amici. "),
+            "said": (' lang="de"', "Some words that say little. ")}
+
+    def do_GET(self):
+        name = self.path.strip("/")
+        lang, text = self.TEXT.get(name, ("", "nothing"))
+        body = ('<!doctype html><html%s><head><meta charset="utf-8"><title>page %s</title></head>'
+                "<body><main><p>%s</p></main></body></html>" % (lang, name, text * 4)).encode("utf-8")
+        self.send_response(200 if name in self.TEXT else 404)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *a):
+        pass
+
+
+def test_page_loads_find_the_language_without_reading_the_catalogue_again(run_ike, tmp_path):
+    """In the real browser: five pages loaded, the language of each found as before (from its
+    text, or as the page says), the catalogue read once."""
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _Texts)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        out = run_ike(LOADS, env={"IKE_T_BASE": "http://127.0.0.1:%d/" % server.server_address[1]}, timeout=120)
+    finally:
+        server.shutdown()
+    assert out["seen"] == [["en", "en"], ["it", "it"], ["en", "en"], ["said", "de"], ["it", "it"]], out["seen"]
+    assert out["calls"] == 1, out["calls"]
