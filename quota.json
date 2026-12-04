@@ -953,8 +953,8 @@
        "tokens": 454636
       },
       "automation/bench/real-worker-addresses": {
-       "requests": 133,
-       "tokens": 12074931
+       "requests": 139,
+       "tokens": 12611516
       },
       "automation/update/drill-rust": {
        "requests": 43,
@@ -963,14 +963,14 @@
      },
      "classes": {
       "4": {
-       "requests": 237,
-       "tokens": 16818197
+       "requests": 243,
+       "tokens": 17354782
       }
      },
      "observed": {},
-     "requests": 237,
+     "requests": 243,
      "spent": "",
-     "tokens": 16818197
+     "tokens": 17354782
     },
     "Groq": {
      "by": {
@@ -1244,10 +1244,10 @@
    }
   },
   "2026-12-04": {
-   "answered": 5,
+   "answered": 6,
    "answered_for": {
     "automation/bench/real-cache-partition": 1,
-    "automation/bench/real-worker-addresses": 3,
+    "automation/bench/real-worker-addresses": 4,
     "automation/update/drill-rust": 1
    },
    "no_provider": 0,
@@ -1298,27 +1298,27 @@
     "Kilo": {
      "by": {
       "automation/bench/real-worker-addresses": {
-       "requests": 3,
-       "tokens": 46420
+       "requests": 4,
+       "tokens": 58232
       }
      },
      "classes": {
       "4": {
-       "requests": 3,
-       "tokens": 46420
+       "requests": 4,
+       "tokens": 58232
       }
      },
      "observed": {},
-     "requests": 3,
+     "requests": 4,
      "spent": "",
-     "tokens": 46420
+     "tokens": 58232
     },
     "OpenRouter": {
      "account": "free",
      "by": {
       "automation/bench/real-worker-addresses": {
-       "requests": 15,
-       "tokens": 230923
+       "requests": 22,
+       "tokens": 340140
       },
       "automation/update/drill-rust": {
        "requests": 2,
@@ -1327,20 +1327,20 @@
      },
      "classes": {
       "4": {
-       "requests": 17,
-       "tokens": 273201
+       "requests": 24,
+       "tokens": 382418
       }
      },
      "observed": {},
-     "requests": 17,
+     "requests": 24,
      "spent": "",
-     "tokens": 273201
+     "tokens": 382418
     },
     "Z.AI": {
      "by": {
       "automation/bench/real-worker-addresses": {
-       "requests": 14,
-       "tokens": 209925
+       "requests": 18,
+       "tokens": 273178
       },
       "automation/update/drill-rust": {
        "requests": 1,
@@ -1349,17 +1349,17 @@
      },
      "classes": {
       "4": {
-       "requests": 15,
-       "tokens": 228592
+       "requests": 19,
+       "tokens": 291845
       }
      },
      "observed": {},
-     "requests": 15,
+     "requests": 19,
      "spent": "",
-     "tokens": 228592
+     "tokens": 291845
     }
    },
-   "runs": 5
+   "runs": 6
   }
  },
  "schema": 1

@@ -1356,62 +1356,6 @@
     "files": [
      "ike/resources/fingerprint.js"
     ],
-    "model": "glm-4.5-flash",
-    "outcome": "tests-failed",
-    "ph": "e00fb4e30d5cfbb4",
-    "provider": "Z.AI",
-    "sig": "22f67dd611e2c3ff",
-    "summary": "Il test fallisce perch\u00e9 un indirizzo blob inesistente genera un errore di rete dettagliato (ErrorEvent) invece dell'evento semplice previsto (Event:-). Ho modificato la gestione degli errori nel codice che carica i blob per catturare l'errore e restituire un evento vuoto, come ri"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
-    "detail": "tests-new: FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[maximum] - AssertionError: ('maximum', 'nocsp', {'page': 'pic:1ce6b6a8', 'space': 'pic:1ce6b6a8', 'upper': 'pic:1ce6b6a8', 'dataSpace': 'pic:1ce6b6a8', ...}, 'pic:1ce6b6a8'); FAILED tests",
-    "files": [
-     "ike/resources/fingerprint.js"
-    ],
-    "model": "baidu/ernie-5.5-flash-preview:free",
-    "outcome": "tests-failed",
-    "ph": "7d15bd06130ec34b",
-    "provider": "OpenRouter",
-    "sig": "22f67dd611e2c3ff",
-    "summary": "Il test falliva perch\u00e9 un indirizzo blob inesistente veniva caricato come copia protetta vuota e il worker emetteva un errore dettagliato. Ho cambiato il codice cos\u00ec che un blob morto resti al motore, mentre un blob valido ma non leggibile dalla pagina continui a essere protetto."
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
-    "detail": "",
-    "files": [
-     "ike/resources/fingerprint.js"
-    ],
-    "model": "gemini-3.5-flash-lite",
-    "outcome": "tests-failed",
-    "ph": "518f6e6262e7e66f",
-    "provider": "Antigravity",
-    "sig": "22f67dd611e2c3ff",
-    "summary": "Il test falliva perch\u00e9 la gestione dei worker con indirizzo blob morto o non trovato restituiva un evento di errore di rete dettagliato anzich\u00e9 l'evento semplice 'Event:-' atteso. Ho modificato il codice di gestione dell'errore nell'intercepting del worker per restituire l'evento"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
-    "detail": "",
-    "files": [
-     "ike/resources/fingerprint.js"
-    ],
-    "model": "glm-4.7-flash",
-    "outcome": "tests-failed",
-    "ph": "44139dd299071691",
-    "provider": "Z.AI",
-    "sig": "22f67dd611e2c3ff",
-    "summary": "Il test fallisce perch\u00e9 un indirizzo blob morto genera un errore di rete dettagliato (ErrorEvent) invece dell'evento semplice previsto (Event:-). Ho modificato la gestione degli errori nel codice che carica i blob per catturare l'errore e restituire un evento vuoto, come richiest"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
-    "detail": "",
-    "files": [
-     "ike/resources/fingerprint.js"
-    ],
     "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
     "outcome": "tests-failed",
     "ph": "cd78753681dd0259",
@@ -1432,6 +1376,62 @@
     "provider": "Kilo",
     "sig": "22f67dd611e2c3ff",
     "summary": "Il test falliva perch\u00e9 un indirizzo blob inesistente produceva un errore di rete dettagliato (ErrorEvent) invece dell'evento semplice atteso (Event:-). Ho modificato la gestione del caricamento dei blob inesistenti in fingerprint.js per catturare l'errore e restituire un evento v"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "tests-failed",
+    "ph": "b8e78acbc85a1210",
+    "provider": "Antigravity",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Ho corretto la gestione degli errori dei worker in ike/resources/fingerprint.js affinch\u00e9, in caso di errore di rete su un blob inesistente, venga emesso un evento di tipo '-' anzich\u00e9 un 'error', soddisfacendo l'asserzione del test 'Event:-'. _(Una riserva (Antigravity / gemini-3."
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "tests-failed",
+    "ph": "fbd05617e34e40b4",
+    "provider": "Z.AI",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test fallisce perch\u00e9 un indirizzo blob morto (non esistente) genera un evento di errore di rete dettagliato (ErrorEvent) invece dell'evento semplice atteso (Event:-). La modifica consiste nel catturare l'errore di rete generato dal caricamento del blob morto e restituire l'eve"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[strict] - AssertionError: ('strict', 'nocsp', {'page': 'pic:dcacd903', 'space': 'pic:dcacd903', 'upper': 'pic:dcacd903', 'dataSpace': 'pic:bd53cfe8', ...}); FAILED tests/test_worker_addre",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "tests-failed",
+    "ph": "1bcf3541488fef08",
+    "provider": "OpenRouter",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test falliva perch\u00e9 un indirizzo blob inesistente generava un ErrorEvent dettagliato invece del semplice Event atteso. Ho modificato ike/resources/fingerprint.js per normalizzare solo l'errore di caricamento di un worker, trasformandolo in un Event semplice. Nessuna modifica a"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "tests-failed",
+    "ph": "72254df000e581c1",
+    "provider": "Kilo",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test fallisce perch\u00e9 un indirizzo blob inesistente, invece di produrre l'errore semplice del motore (Event:-), viene caricato dal wrapper della protezione e genera un ErrorEvent dettagliato. Il problema \u00e8 nel ramo che gestisce i blob non leggibili: il codice tenta sempre di sc"
    }
   ],
   "automation/update/crates@12c104ff9231a16b": [
@@ -3385,9 +3385,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-worker-addresses": {
-   "at": "2026-12-04T01:28:00Z",
+   "at": "2026-12-04T01:54:35Z",
    "date": "2026-12-04",
-   "n": 55,
+   "n": 59,
    "sig": "22f67dd611e2c3ff",
    "since": "2026-12-02"
   },
