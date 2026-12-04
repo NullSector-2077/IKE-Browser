@@ -1779,6 +1779,12 @@
 "No animation": "Sin animación",
 "Half a second": "Medio segundo",
 "One second": "Un segundo",
-"Two seconds": "Dos segundos"
+"Two seconds": "Dos segundos",
+"Photo effects": "Efectos de la foto",
+"Arcs that light up": "Arcos que se iluminan",
+"No arcs": "Sin arcos",
+"Light (15 pictures a second)": "Ligero (15 imágenes por segundo)",
+"Smooth (30 pictures a second)": "Fluido (30 imágenes por segundo)",
+"Grid on the planet": "Cuadrícula sobre el planeta"
 }
 }

@@ -1779,6 +1779,12 @@
 "No animation": "యానిమేషన్ లేదు",
 "Half a second": "అర సెకను",
 "One second": "ఒక సెకను",
-"Two seconds": "రెండు సెకన్లు"
+"Two seconds": "రెండు సెకన్లు",
+"Photo effects": "ఫోటో ప్రభావాలు",
+"Arcs that light up": "వెలిగే వంపులు",
+"No arcs": "వంపులు లేవు",
+"Light (15 pictures a second)": "తేలిక (సెకనుకు 15 చిత్రాలు)",
+"Smooth (30 pictures a second)": "మృదువు (సెకనుకు 30 చిత్రాలు)",
+"Grid on the planet": "గ్రహంపై గ్రిడ్"
 }
 }

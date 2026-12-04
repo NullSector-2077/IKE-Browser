@@ -1779,6 +1779,12 @@
 "No animation": "Brez animacije",
 "Half a second": "Pol sekunde",
 "One second": "Ena sekunda",
-"Two seconds": "Dve sekundi"
+"Two seconds": "Dve sekundi",
+"Photo effects": "Učinki fotografije",
+"Arcs that light up": "Loki, ki zasvetijo",
+"No arcs": "Brez lokov",
+"Light (15 pictures a second)": "Lahko (15 slik na sekundo)",
+"Smooth (30 pictures a second)": "Gladko (30 slik na sekundo)",
+"Grid on the planet": "Mreža na planetu"
 }
 }

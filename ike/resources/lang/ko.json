@@ -1779,6 +1779,12 @@
 "No animation": "애니메이션 없음",
 "Half a second": "0.5초",
 "One second": "1초",
-"Two seconds": "2초"
+"Two seconds": "2초",
+"Photo effects": "사진 효과",
+"Arcs that light up": "빛나는 호",
+"No arcs": "호 없음",
+"Light (15 pictures a second)": "가볍게 (초당 15장)",
+"Smooth (30 pictures a second)": "부드럽게 (초당 30장)",
+"Grid on the planet": "행성 위의 격자"
 }
 }

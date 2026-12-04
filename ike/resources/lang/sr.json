@@ -1779,6 +1779,12 @@
 "No animation": "Без анимације",
 "Half a second": "Пола секунде",
 "One second": "Једна секунда",
-"Two seconds": "Две секунде"
+"Two seconds": "Две секунде",
+"Photo effects": "Ефекти фотографије",
+"Arcs that light up": "Лукови који светле",
+"No arcs": "Без лукова",
+"Light (15 pictures a second)": "Лагано (15 слика у секунди)",
+"Smooth (30 pictures a second)": "Глатко (30 слика у секунди)",
+"Grid on the planet": "Мрежа на планети"
 }
 }

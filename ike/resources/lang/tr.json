@@ -1779,6 +1779,12 @@
 "No animation": "Animasyon yok",
 "Half a second": "Yarım saniye",
 "One second": "Bir saniye",
-"Two seconds": "İki saniye"
+"Two seconds": "İki saniye",
+"Photo effects": "Fotoğraf efektleri",
+"Arcs that light up": "Yanan yaylar",
+"No arcs": "Yay yok",
+"Light (15 pictures a second)": "Hafif (saniyede 15 kare)",
+"Smooth (30 pictures a second)": "Akıcı (saniyede 30 kare)",
+"Grid on the planet": "Gezegen üzerinde ızgara"
 }
 }

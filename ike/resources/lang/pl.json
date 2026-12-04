@@ -1779,6 +1779,12 @@
 "No animation": "Bez animacji",
 "Half a second": "Pół sekundy",
 "One second": "Jedna sekunda",
-"Two seconds": "Dwie sekundy"
+"Two seconds": "Dwie sekundy",
+"Photo effects": "Efekty zdjęcia",
+"Arcs that light up": "Rozświetlające się łuki",
+"No arcs": "Bez łuków",
+"Light (15 pictures a second)": "Lekkie (15 klatek na sekundę)",
+"Smooth (30 pictures a second)": "Płynne (30 klatek na sekundę)",
+"Grid on the planet": "Siatka na planecie"
 }
 }

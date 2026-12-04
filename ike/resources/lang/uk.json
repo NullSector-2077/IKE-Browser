@@ -1779,6 +1779,12 @@
 "No animation": "Без анімації",
 "Half a second": "Пів секунди",
 "One second": "Одна секунда",
-"Two seconds": "Дві секунди"
+"Two seconds": "Дві секунди",
+"Photo effects": "Ефекти фото",
+"Arcs that light up": "Дуги, що спалахують",
+"No arcs": "Без дуг",
+"Light (15 pictures a second)": "Легкі (15 кадрів на секунду)",
+"Smooth (30 pictures a second)": "Плавні (30 кадрів на секунду)",
+"Grid on the planet": "Сітка на планеті"
 }
 }

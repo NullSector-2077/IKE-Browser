@@ -1779,6 +1779,12 @@
 "No animation": "アニメーションなし",
 "Half a second": "0.5 秒",
 "One second": "1 秒",
-"Two seconds": "2 秒"
+"Two seconds": "2 秒",
+"Photo effects": "写真のエフェクト",
+"Arcs that light up": "光る弧",
+"No arcs": "弧なし",
+"Light (15 pictures a second)": "軽量 (毎秒 15 枚)",
+"Smooth (30 pictures a second)": "なめらか (毎秒 30 枚)",
+"Grid on the planet": "惑星のグリッド"
 }
 }

@@ -1779,6 +1779,12 @@
 "No animation": "Ei animaatiota",
 "Half a second": "Puoli sekuntia",
 "One second": "Yksi sekunti",
-"Two seconds": "Kaksi sekuntia"
+"Two seconds": "Kaksi sekuntia",
+"Photo effects": "Kuvan tehosteet",
+"Arcs that light up": "Syttyvät kaaret",
+"No arcs": "Ei kaaria",
+"Light (15 pictures a second)": "Kevyt (15 kuvaa sekunnissa)",
+"Smooth (30 pictures a second)": "Sulava (30 kuvaa sekunnissa)",
+"Grid on the planet": "Ruudukko planeetalla"
 }
 }

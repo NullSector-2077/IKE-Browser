@@ -1779,6 +1779,12 @@
 "No animation": "Χωρίς κίνηση",
 "Half a second": "Μισό δευτερόλεπτο",
 "One second": "Ένα δευτερόλεπτο",
-"Two seconds": "Δύο δευτερόλεπτα"
+"Two seconds": "Δύο δευτερόλεπτα",
+"Photo effects": "Εφέ φωτογραφίας",
+"Arcs that light up": "Τόξα που φωτίζονται",
+"No arcs": "Χωρίς τόξα",
+"Light (15 pictures a second)": "Ελαφριά (15 καρέ το δευτερόλεπτο)",
+"Smooth (30 pictures a second)": "Ομαλή (30 καρέ το δευτερόλεπτο)",
+"Grid on the planet": "Πλέγμα στον πλανήτη"
 }
 }
