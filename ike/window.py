@@ -1621,7 +1621,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             prefix = "💤 "
         elif view.page().isAudioMuted():
             prefix = "🔇 "
-        elif view.page().recentlyAudible():
+        elif getattr(view.page(), "isRecentlyAudible", getattr(view.page(), "recentlyAudible", None))():
             prefix = "🔊 "
         tip = title
         g = self.groups.get(view.group) if view.group else None
