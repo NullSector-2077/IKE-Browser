@@ -1356,48 +1356,6 @@
     "files": [
      "ike/resources/fingerprint.js"
     ],
-    "model": "glm-4.7-flash",
-    "outcome": "tests-failed",
-    "ph": "fbd05617e34e40b4",
-    "provider": "Z.AI",
-    "sig": "22f67dd611e2c3ff",
-    "summary": "Il test fallisce perch\u00e9 un indirizzo blob morto (non esistente) genera un evento di errore di rete dettagliato (ErrorEvent) invece dell'evento semplice atteso (Event:-). La modifica consiste nel catturare l'errore di rete generato dal caricamento del blob morto e restituire l'eve"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
-    "detail": "tests-new: FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[strict] - AssertionError: ('strict', 'nocsp', {'page': 'pic:dcacd903', 'space': 'pic:dcacd903', 'upper': 'pic:dcacd903', 'dataSpace': 'pic:bd53cfe8', ...}); FAILED tests/test_worker_addre",
-    "files": [
-     "ike/resources/fingerprint.js"
-    ],
-    "model": "baidu/ernie-5.5-flash-preview:free",
-    "outcome": "tests-failed",
-    "ph": "1bcf3541488fef08",
-    "provider": "OpenRouter",
-    "sig": "22f67dd611e2c3ff",
-    "summary": "Il test falliva perch\u00e9 un indirizzo blob inesistente generava un ErrorEvent dettagliato invece del semplice Event atteso. Ho modificato ike/resources/fingerprint.js per normalizzare solo l'errore di caricamento di un worker, trasformandolo in un Event semplice. Nessuna modifica a"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
-    "detail": "",
-    "files": [
-     "ike/resources/fingerprint.js"
-    ],
-    "model": "reflection/beam-contributor",
-    "outcome": "tests-failed",
-    "ph": "72254df000e581c1",
-    "provider": "Kilo",
-    "sig": "22f67dd611e2c3ff",
-    "summary": "Il test fallisce perch\u00e9 un indirizzo blob inesistente, invece di produrre l'errore semplice del motore (Event:-), viene caricato dal wrapper della protezione e genera un ErrorEvent dettagliato. Il problema \u00e8 nel ramo che gestisce i blob non leggibili: il codice tenta sempre di sc"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
-    "detail": "",
-    "files": [
-     "ike/resources/fingerprint.js"
-    ],
     "model": "glm-4.5-flash",
     "outcome": "tests-failed",
     "ph": "483fcbc32714000e",
@@ -1432,6 +1390,48 @@
     "provider": "Kilo",
     "sig": "22f67dd611e2c3ff",
     "summary": "Il problema \u00e8 che per un blob morto il wrapper tenta comunque di avviare il worker con l'indirizzo originale dopo il fallimento del fetch, generando l'ErrorEvent dettagliato. La correzione \u00e8 di non creare il worker quando il blob non pu\u00f2 essere caricato, lasciando che il motore g"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "gemini-3.6-flash",
+    "outcome": "tests-failed",
+    "ph": "1963c1417af69590",
+    "provider": "Antigravity",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Fixato l'errore nei test sui worker con URL blob inesistenti. Quando l'engine restituisce un messaggio di NetworkError caricando uno script blob da importScripts/import, il codice di gestione degli errori lo trasforma correttamente nell'errore standard atteso. _(Una riserva (Anti"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "tests-failed",
+    "ph": "374acf6a8cf02e28",
+    "provider": "Z.AI",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test fallisce perch\u00e9 un indirizzo blob morto (non esistente) genera un ErrorEvent dettagliato invece dell'evento semplice 'Event:-' atteso. Il problema \u00e8 nel codice che gestisce i worker: quando un blob non viene trovato, viene generato un errore di rete che non viene normaliz"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "tests-failed",
+    "ph": "1d06d13d135af371",
+    "provider": "Kilo",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test falliva perch\u00e9 un indirizzo blob inesistente veniva comunque caricato dal wrapper della protezione, generando un ErrorEvent dettagliato invece dell'evento semplice del motore (Event:-). Ho modificato ike/resources/fingerprint.js per non tentare il caricamento del blob mor"
    }
   ],
   "automation/update/crates@12c104ff9231a16b": [
@@ -3458,9 +3458,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-worker-addresses": {
-   "at": "2026-12-04T02:48:40Z",
+   "at": "2026-12-04T02:57:21Z",
    "date": "2026-12-04",
-   "n": 62,
+   "n": 65,
    "sig": "22f67dd611e2c3ff",
    "since": "2026-12-02"
   },
