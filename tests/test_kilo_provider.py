@@ -129,10 +129,14 @@ def test_routers_are_refused_by_name_even_from_the_variable(reg, reserve, capsys
 
 
 def test_a_candidate_is_not_asked_by_the_automatic_fix_until_admitted(reg, reserve):
-    # no admitted model yet: the key alone asks nothing (the bench tries the candidates, one run each)
-    assert not [r for r in reg.RESERVES if r[0] == "Kilo"][0][4]
-    assert [p for p in reserve.chain({"KILO_API_KEY": KEY}) if p[0] == "Kilo"] == []
-    assert set(reg.KILO_CANDIDATES) >= {"reflection/beam-contributor", "baidu/ernie-5.5-flash-preview:free"}
+    # admitted on the owner's order of 2026-12-03: the four candidates that fixed the real test task; a candidate
+    # not admitted (ERNIE: its answer was cut off by its own reasoning) is not asked by the automatic fix
+    admitted = [r for r in reg.RESERVES if r[0] == "Kilo"][0][4]
+    assert list(admitted) == ["reflection/beam-contributor", "nvidia/nemotron-3-ultra-550b-a55b:free",
+                              "nvidia/nemotron-3.5-super-vl:free", "recursive/flint-v1.1:free"]
+    assert set(admitted) <= set(reg.KILO_CANDIDATES)
+    asked = [p[3] for p in reserve.chain({"KILO_API_KEY": KEY}) if p[0] == "Kilo"]
+    assert asked == list(admitted) and "baidu/ernie-5.5-flash-preview:free" not in asked
     # nor does the weekly discovery hand it models (AUTOFIX_DISCOVERED is for the providers without a list)
     assert reg.discovered({"AUTOFIX_DISCOVERED": "Kilo:reflection/beam-contributor"}) == {}
 
@@ -259,7 +263,7 @@ def test_the_weekly_check_proves_kilo_free_from_its_own_list():
     # one tiny question, to a free model only
     asked = [json.loads(d)["model"] for url, _h, d in seen if url == CHAT]
     assert asked == ["reflection/beam-contributor"]
-    # no model admitted yet: the candidates are checked
+    # no model named: the admitted ones (all of them candidates) are checked
     rows = check.check({"KILO_API_KEY": KEY}, kilo([]))
     assert {r["model"] for r in rows} <= set(load("ai-providers").KILO_CANDIDATES)
     # no list: failing, nothing asked
