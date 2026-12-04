@@ -260,6 +260,18 @@ def unavailable(env=os.environ):
     return {n.strip() for n in (env.get("AUTOFIX_UNAVAILABLE") or "").split(",") if n.strip()}
 
 
+# the providers whose models take turns as the first one asked, round by round (GITHUB_RUN_NUMBER): Kilo's are
+# all on trial (the owner, 2026-12-04: "li dobbiamo provare tutti", the ones that do badly removed later)
+TAKE_TURNS = ("Kilo",)
+
+
+def _run_number(env):
+    try:
+        return max(0, int(env.get("GITHUB_RUN_NUMBER") or 0))
+    except ValueError:
+        return 0
+
+
 def chain(env=os.environ):
     """[(provider, endpoint, key, model, budget, max_tokens)] in order; providers
     without a key, or marked unavailable, left out, and so is a model the
@@ -289,6 +301,11 @@ def chain(env=os.environ):
         models = [m.strip() for m in (env.get(models_var) or "").split(",") if m.strip()] or list(default)
         # the provider's new free models the weekly check found (AUTOFIX_DISCOVERED), after the configured ones
         models += [m for m in REGISTRY.discovered(env, name) if m not in models]
+        if name in TAKE_TURNS and models:
+            # each round starts from the next model, so every admitted one is really tried (a model is asked only
+            # when the one before it gave no fix, and a patch that fails the tests still counts as given)
+            turn = _run_number(env) % len(models)
+            models = models[turn:] + models[:turn]
         for m in models:
             if not REGISTRY.is_free_model(name, m):
                 print("%s: %s is not a free model (%s): refused" % (

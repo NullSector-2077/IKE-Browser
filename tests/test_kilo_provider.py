@@ -142,6 +142,24 @@ def test_a_candidate_is_not_asked_by_the_automatic_fix_until_admitted(reg, reser
     assert reg.discovered({"AUTOFIX_DISCOVERED": "Kilo:reflection/beam-contributor"}) == {}
 
 
+def test_kilos_models_take_turns_as_the_first_asked(reg, reserve):
+    # a model is asked only when the one before it gave no fix: without turns the first one would be the only one
+    # ever tried (2026-12-04, the first bench round: only reflection/beam-contributor answered)
+    admitted = list([r for r in reg.RESERVES if r[0] == "Kilo"][0][4])
+    firsts = []
+    for n in range(len(admitted)):
+        asked = [p[3] for p in reserve.chain({"KILO_API_KEY": KEY, "GITHUB_RUN_NUMBER": str(n + 1)})
+                 if p[0] == "Kilo"]
+        assert sorted(asked) == sorted(admitted)          # all of them, in a turned order
+        firsts.append(asked[0])
+    assert sorted(firsts) == sorted(admitted)
+    assert [p[3] for p in reserve.chain({"KILO_API_KEY": KEY, "GITHUB_RUN_NUMBER": "x"}) if p[0] == "Kilo"] == \
+        admitted
+    # the others keep their order: their first model is the best one
+    groq = [p[3] for p in reserve.chain({"GROQ_API_KEY": "g", "GITHUB_RUN_NUMBER": "3"}) if p[0] == "Groq"]
+    assert groq == [p[3] for p in reserve.chain({"GROQ_API_KEY": "g"}) if p[0] == "Groq"]
+
+
 def test_the_list_of_the_run_decides_and_no_list_means_no_kilo(reserve):
     env = {"KILO_API_KEY": KEY, "AUTOFIX_KILO_MODELS":
            "recursive/flint-v1.1,reflection/beam-contributor,cheap/looks-free:free"}
