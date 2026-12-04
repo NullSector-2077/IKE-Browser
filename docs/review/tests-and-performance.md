@@ -28,6 +28,149 @@
   `measure_smooth.py`, `measure_fp125.py`; Speedometer 3.0 / 3.1
   (WebKit/Speedometer, served locally).
 
+## 1.1.44, while it is used
+
+The owner asked for a general and deep pass: faster and more responsive
+while I.K.E. is used (page loads, memory, the processor), at every protection
+level, with the Dark Engine off and on, with nothing broken or taken away;
+the protection and the Dark Engine may be improved only where they keep
+working exactly as they do. Same container and method as above; scratch
+tools: each level and dark mode in its own profile whose font check had
+answered (a new profile at Kontrol and Maximum masks all 714 font names until
+it has, and measures twice as slow), local pages, medians of 6 loads; the
+page from inside with the engine's own profiler (DevTools protocol, 50 µs
+samples); the interface's thread with cProfile and its processor time.
+
+### Every level, dark mode off and on
+
+Page load in ms (the page's own clock). The article: 60 requests, 12 to ad
+servers. The busy page: a script makes 3,000 elements, measures 300 of them,
+draws on a canvas and reads it. 30 frames from the server. The heavy page:
+400 requests. The last column is the page's own script making 30 empty
+frames.
+
+| Level | Dark | Article | Busy page | 30 frames | Heavy | Making 30 empty frames |
+|---|---|---|---|---|---|---|
+| Off | off | 547 | 90 | 277 | 1842 | 80 |
+| Off | on | 490 | 105 | 348 | 1811 | 81 |
+| Compatibility | off | 116 | 90 | 280 | 326 | 119 |
+| Compatibility | on | 114 | 110 | 331 | 334 | 118 |
+| Balanced | off | 122 | 100 | 350 | 340 | 205 |
+| Balanced | on | 126 | 131 | 458 | 304 | 214 |
+| Kontrol | off | 122 | 107 | 398 | 296 | 231 |
+| Kontrol | on | 132 | 124 | 525 | 312 | 227 |
+| Maximum | off | 136 | 124 | 436 | 309 | 264 |
+| Maximum | on | 153 | 120 | 529 | 347 | 247 |
+
+Read with the container's spread (10–20 %): at Off the article and the heavy
+page wait for the ad servers that nothing blocks; from Compatibility up an
+ordinary page loads in the same time at every level, dark or not. What
+grows with the level and with dark mode is the cost of each frame.
+
+The interface's thread uses 110–137 ms of processor for the article at every
+level and 218–283 ms for the 30 frames (each frame is asked of the main
+process); the main process holds 281–310 MB at every level. One
+page open at Balanced: 418 MB in all, 441 MB with the Dark Engine (16 MB more
+in the page's process, 6 in the main one). After 35 loads in one tab the
+total moves between 735 and 1322 MB with when the engine gives memory back,
+not with the level.
+
+### A frame of a page, from inside
+
+Each script I.K.E. puts into pages was taken out in turn (30 empty frames
+made by the page, Balanced, dark mode on, ms for the 30):
+
+| Scripts | Page's work | Load |
+|---|---|---|
+| all | 236 | 394 |
+| without `fingerprint.js` | 126 | 256 |
+| without the video scripts' main part | 211 | 379 |
+| without the Dark Engine | 215 | 311 |
+| none | 79 | 120 |
+
+So a frame costs about 2.6 ms to the engine alone, 3 to 4 ms more for the
+fingerprinting protection at Balanced and above (1.2 ms at Compatibility,
+nothing at Off: the script leaves at once and the engine keeps its compiled
+copy), and about 3 ms more for the Dark Engine.
+
+**`fingerprint.js`** (the question left open as V-4 in
+evolution-1.1.37/SPEED.md: what could be done once per process). The engine's
+profiler, line by line: one `install()` for each realm, never two (a frame
+its page protected is recognised by the frame's own copy, which then only
+masks the fonts); of its own time 72 % is one line, the first look at
+`WebGLRenderingContext` and `WebGL2RenderingContext` in the new realm: the
+engine makes the two interfaces, hundreds of constants and methods each, at
+that moment, and the protection must wrap their methods before the page can
+take them. Putting it off until WebGL is used would leave a moment in which
+a page takes the unwrapped methods, or would change what a page sees of
+`window` (a getter where the engine has a value). The rest is spread over
+1,300 lines with no line above 4 %. **Not changed**: nothing is done twice,
+and what remains is the protection itself.
+
+**The Dark Engine** on the busy page (3,000 elements, 300 with styles of
+their own): 20 ms of script for the whole load (its first pass 10 ms, inline
+styles 3 ms, the check of what the window shows 4 ms), the rest of the 30 ms
+it adds is the engine drawing the page again with the new colours. **Not
+changed** (the owner: it has been made lighter several
+times, and stays as it is where nothing safe is left to gain).
+
+`consent.js` takes 7 ms on the busy page (its known selectors looked for in
+3,000 elements); the page's own measuring 49 ms.
+
+### The interface on common actions
+
+Processor time of the interface's thread, or the time of the call alone
+where said, 8 tabs open, 30,000 pages in the history (ms; the processor
+times include about 10 ms of the measuring loop itself):
+
+| Action | before | after |
+|---|---|---|
+| Switching tab | 24 | 19 |
+| A letter typed in the address bar, with its suggestions | 26 | 20 |
+| The suggestions for a text most pages hold (the call alone) | 21 | 10 |
+| The shield's panel | 25 | 21 |
+| The downloads' panel | 10 | 11 |
+| The broom's panel (the call alone) | 43 | 13 |
+| The menu | 17 | 11 |
+| Closing a tab | 43 | 39 |
+| Settings, the first time / later (the call alone) | 408 / 145 | 362 / 149 |
+
+Only the suggestions and the broom's panel are changes of this round (the
+other rows are the same code, within the spread). Found with the profiler:
+
+| Found | before | after |
+|---|---|---|
+| The address bar's suggestions (`Storage.suggest`) grouped and sorted every page that matched before six were shown | 15 ms with 30,000 pages, 58 ms with 100,000, for a text most addresses hold | 4 ms and 14 ms at most: the history gives its first six by visits (the last seen first among equals), read in the table's own order; the index of the visits was tried and is four times slower when little matches |
+| The broom's panel read the whole history once for each other site of the page (`visited_before`) | 3 ms a site with 30,000 pages, 10 ms with 100,000 | one reading for all of them (`Storage.visited_among`, at most 40 names a reading): 2 ms for reading the table and under 1 ms a site |
+| A toolbar button's panel refreshed twice at each opening (once to size it, once more as its menu showed) | the broom's panel counted cookies and stored data twice | once |
+
+Reading each address of 30,000 costs 2.2 ms by itself, so one site's lookup
+cannot be made shorter; an index of the sites or a list kept in memory would
+be new data to keep right when the history is cleared, for a panel opened
+now and then: not done. Settings builds its fourteen pages when it opens;
+building each when it is shown would touch how every setting is saved: not
+done.
+
+**At rest** (10 s, nothing touched): a page open, 78 ms of the interface's
+thread (0.8 % of a processor: the shield's light, 6.6 drawings a second, the
+owner's limit of 2 %); the new tab page 1.9 ms once the logo's light rests
+(half a minute), about 20 % of a processor while it runs without a graphics
+card (known since the audit of 1.1.36).
+
+### What could still be had without changing the engine
+
+The owner's question. None of it is applied or measured here; the gains are
+estimates from the figures above.
+
+| What | Gain | Cost |
+|---|---|---|
+| The interface's Python compiled (Cython, mypyc or Nuitka for the modules the page load and the tab bar run) | part of the 50 ms of I.K.E.'s own Python in a page load and of every drawing of the bars | a compiled copy for each Python version, the self-update must carry it, a second build to test |
+| A newer Python when Arch ships it | a few per cent of the same | none: it comes with the system |
+| The engine's back/forward cache (V-2) and a new tab page made in advance (N-1) | Back, Forward and new tabs at once | memory; protections of a page brought back to be tested |
+| Another memory allocator loaded with I.K.E. | little: the engine has its own, and the main process was tuned in 1.1.35 (R-M1) | one more component to keep safe |
+| A graphics path forced by switches | depends on the card | against the rule that the engine chooses; breaks old cards |
+| Qt WebEngine built for newer processors | some per cent of scripts and drawing | needs AVX2: not for the old computers I.K.E. must run on |
+
 ## 1.1.44, start and new tabs
 
 Aim: a faster start and faster new tabs with every protection, setting and
