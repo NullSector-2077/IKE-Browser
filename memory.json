@@ -2197,6 +2197,59 @@
     "task": "python"
    }
   ],
+  "automation/update/drill-qt@18aced7d90b3f18c": [
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "its tests failed after it (error 18aced7d90b3f18c)",
+    "files": [
+     "ike/repair.py",
+     "ike/shieldpanel.py"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "tests-failed",
+    "ph": "da60914ada6cf9f7",
+    "provider": "Antigravity",
+    "sig": "18aced7d90b3f18c",
+    "summary": "Nei test con Qt 7 / PyQt6 7.0, l'enum WebAction.ReloadAndBypassCache \u00e8 stato rinominato in ReloadBypassingCache. Ho introdotto un fallback compatibile sia con Qt 6 che con Qt 7 in ike/repair.py e ike/shieldpanel.py. _(Una riserva (Antigravity / gemini-3.8-flash) ha preparato una "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "no-patch: no usable fix: the answer could not be applied: the text to replace appears 0 times in ike/window.py (must be exactly once, copied without the line numbers); it began with 'if page.lifecycleState() == QWebEnginePage.LifecycleState.Discarded:'",
+    "files": [],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "18aced7d90b3f18c",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: FAILED tests/test_tab_memory.py: :test_links_opened_from_a_tab - AssertionError: {'advice': {'ike:newtab': 'Frozen', 'links': 'Active', 'plain?mid': 'Active', 'links?2': 'Active', ...}, 'slept': {'ik...teSizeHints(); FAILED tests/test_site_workers.py: :test_repair_puts_the_cause_first_and_u",
+    "files": [
+     "ike/repair.py"
+    ],
+    "model": "glm-4.5-flash",
+    "outcome": "tests-failed",
+    "ph": "a60b96c661942f22",
+    "provider": "Z.AI",
+    "sig": "18aced7d90b3f18c",
+    "summary": "I.K.E. falliva perch\u00e9 Qt 7 ha rinominato ReloadAndBypassCache in ReloadBypassingCache. Ho corretto il nome in ike/repair.py per usare il nuovo attributo, mantenendo la compatibilit\u00e0 con le versioni precedenti di PyQt/Qt. _(Una riserva (Z.AI / glm-4.5-flash) ha preparato una corre"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - ike/battery.py: the file does not parse (unmatched ')', line 139)",
+    "files": [],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "18aced7d90b3f18c",
+    "summary": ""
+   }
+  ],
   "automation/update/drill-qt@19bd99de16c06f44": [
    {
     "attempt": 2,
@@ -3765,10 +3818,10 @@
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
-   "at": "2026-12-04T09:49:35Z",
+   "at": "2026-12-04T10:31:18Z",
    "date": "2026-12-04",
-   "n": 3,
-   "sig": "825db62ef16e9f4c",
+   "n": 4,
+   "sig": "18aced7d90b3f18c",
    "since": "2026-12-04"
   },
   "automation/update/drill-rust": {
