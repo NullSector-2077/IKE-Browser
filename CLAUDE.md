@@ -31,7 +31,11 @@ decisions, status) and CHANGELOG.md.
   owner's decision of 2026-11-22): no AI agent merges by itself (AutoFix,
   Antigravity, Groq, Z.AI, OpenRouter...), and no agent ever merges its own
   work. Claude merges the PRs the owner asked for when all checks are green
-  (the owner's standing order); ChatGPT merges only on the owner's explicit
+  (the owner's standing order). Claude's own fixes of AUTOMAT (its tools,
+  workflows, tests and drills, never the browser's code) are merged by Claude
+  as soon as every check is green, without asking (the owner, 2026-12-04:
+  "I tuoi errori li devi correggere senza chiedermi il permesso. Le unisci e
+  vai avanti"); the other rules here still hold. ChatGPT merges only on the owner's explicit
   order, after green tests; people's PRs (ChatGPT's included) wait for the
   owner's order. The one exception, the verified merge (the owner's second decision of 2026-11-22):
   the automation's own PRs (the daily candidate

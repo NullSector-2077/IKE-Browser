@@ -654,7 +654,10 @@ def parse(text):
     start, end = text.find("{"), text.rfind("}")
     if start < 0 or end <= start:
         raise ValueError("no JSON object in the answer")
-    obj = json.loads(text[start:end + 1])
+    # strict=False: a line break or a tab written as it is inside a string (code copied across lines, not as
+    # "\n") is read as that character, as the model meant it (2026-12-04: Antigravity's fix on the bench was lost
+    # to "Invalid control character"); the text to replace must still be in the file exactly once
+    obj = json.loads(text[start:end + 1], strict=False)
     if not isinstance(obj, dict) or not isinstance(obj.get("edits", []), list):
         raise ValueError("the JSON object has no list of edits")
     return obj
