@@ -73,6 +73,19 @@ docs/review/tests-and-performance.md, "1.1.44, start and new tabs").
   the modules and settings it is loading (about 10 ms) and sets them aside
   once the application is made, so later searches are shorter too; the
   widgets of the Resources window are loaded when it opens (about 7 ms).
+- **Page loads, with the translation on**: after every page load the
+  translation catalogue (122 models) was read and checked whole to learn
+  which languages it knows (about 8 ms of the interface's thread per page):
+  read once now. The first page of a session that does not say its language
+  made the window stand still for about 0.2 s while 34 language packs were
+  read and counted to recognise it: the result is kept in the cache folder
+  (`language-trigrams.json`), the same trigrams, the same language found, in
+  3 ms.
+- The whole of I.K.E. was gone through again for speed, memory and processor
+  (the record: docs/review/tests-and-performance.md, "The rest looked at").
+  Python's own share of the main process is 22 MB of 313; nothing else of
+  I.K.E.'s own costs more than 2 ms of a page load. Five further ideas change
+  something that is seen or cost memory, and wait for the owner's word.
 
 ## 1.1.43
 

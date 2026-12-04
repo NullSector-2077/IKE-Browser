@@ -87,35 +87,91 @@ largest screen). The copy's address in the page carries its width, so a page
 never shows a copy made for a smaller screen.
 
 `tests/measure_perf.py --runs 3` (its start is one without a session and
-without waiting for the page), each copy once, other work running beside the
-second one:
+without waiting for the page), each copy twice, alternating (other work ran
+beside the first pair):
 
-| | before | after |
+| | before (two runs) | after (two runs) |
 |---|---|---|
-| start to the first window, new profile / warm | 1.15 / 0.60 s | 1.16 / 0.59 s |
-| engine rebuilt after a list update, longest stall | 504 ms, 34 ms | 501 ms, 38 ms |
-| page of 400 requests: load, request checks, interface thread's CPU | 321 ms, 14.4 ms, 255 ms | 371 ms, 13.6 ms, 254 ms |
-| page of 30 frames: Off / Balanced / Kontrol / Maximum | 264 / 358 / 504 / 529 ms | 327 / 390 / 479 / 489 ms |
-| change of tab, new tab (`add_tab`), refresh | 3.6, 12.0, 0.5 ms | 1.2, 11.1, 0.5 ms |
-| at rest, 1 tab / 10 tabs: CPU, memory of all processes | 0.13 % / 0.95 %, 590 / 745 MB | 0.67 % / 1.20 %, 589 / 747 MB |
-| main process over 400 pages opened and closed | 311–313 MB | 311–312 MB |
+| start to the first window, warm | 0.60 / 0.60 s | 0.59 / 0.60 s |
+| engine rebuilt after a list update, longest stall | 504 / 465 ms, 34 / 25 ms | 501 / 527 ms, 38 / 32 ms |
+| page of 400 requests: load | 321 / 381 ms | 371 / 320 ms |
+| its request checks, the interface thread's CPU | 14.4 / 17.2 ms, 255 / 246 ms | 13.6 / 13.8 ms, 254 / 222 ms |
+| page of 30 frames: Off / Balanced / Kontrol / Maximum | 264 / 358 / 504 / 529 and 277 / 360 / 495 / 516 ms | 327 / 390 / 479 / 489 and 287 / 377 / 498 / 507 ms |
+| change of tab, new tab (`add_tab`), refresh | 3.6 / 1.7, 12.0 / 10.3, 0.5 ms | 1.2 / 1.4, 11.1 / 15.1, 0.5 ms |
+| at rest, 1 tab / 10 tabs: memory of all processes | 590 / 745 and 559 / 743 MB | 589 / 747 and 560 / 744 MB |
+| main process over 400 pages opened and closed | 311–313, 309–313 MB | 311–312, 308–312 MB |
 
-Nothing here is read as a change: the pages' loads moved both ways by less
-than the spread of this container, with the same CPU in the interface's
-thread and the same request checks; memory is the same.
+Nothing here is read as a change: each figure of one copy lies inside the two
+runs of the other. Memory is the same.
 
 **Checked the same:** the copy is the same picture (the test compares pixels;
 I.K.E.'s own looked at by eye), the grid is the same grid, the stored photo
 is never written; the interceptor, the engine and the page scripts are in
 place when the restored page is asked for (`tests/test_speed_144.py`).
 
-Looked at and left: a spare new tab page made in advance (a new tab would
-show at once, for the memory of one more renderer at all times: against the
-aim of running well on old computers); the desktop integration's start
-(about 6 ms, and tied to the order the desktop's services are asked in); the
-new tab page's own scripts and panes (about 50 ms over a one-line page: any
-change there changes what the page shows); the window's bars and menus (64
-ms in many small parts).
+Looked at and left: the desktop integration's start (about 6 ms, and tied to
+the order the desktop's services are asked in); the window's bars (in many
+small parts, none above 3 ms). What needs the owner's word is in the table at
+the end of the next part.
+
+### The rest looked at: page loads, memory, the processor
+
+The owner asked for the whole of it once more: everything that can be made
+faster, page loads included, and the memory and the processor, with every
+function kept. The audits of 1.1.35 to 1.1.37 (docs/review/) had been through
+the request check, the injected scripts, the memory allocator and the timers;
+this round looked for what they could not see: work of I.K.E.'s own Python in
+the interface's thread while a page loads (cProfile of that thread only, a
+local article page of 60 requests and one of 400; then each finding timed
+alone, without the profiler).
+
+| Found | before | after |
+|---|---|---|
+| After every page load the translation catalogue (122 models) was read and checked whole, to learn which languages it translates from | 8.2 ms of the interface's thread per page | read once (again when the file changes) |
+| The first page of a session that does not say its language (`<html lang>`): 34 language packs (10 MB) read and their trigrams counted, in the interface's thread | 223 ms, the window standing still | 2.9 ms: the trigrams kept in the cache folder (108 kB), by each pack's file, size and time; 183 ms once after an update of I.K.E. |
+
+End to end the first one is inside this container's spread (the article
+page: 113 / 123 / 125 ms of the interface's thread per load before, 122 / 106
+/ 118 after, three series of 10 loads): it is given as timed alone.
+
+**Where the interface thread's time goes while a page loads** (the article
+page, the 1.2 s after the load included): about 100–120 ms in I.K.E., 56 ms
+in a bare Qt WebEngine view of the same page (which blocks nothing and so
+waits for the ad servers). Of I.K.E.'s Python: the request checks 4 ms (57
+requests), the shield's count and its trail 15 drawings, the tab bar 5, the
+loading line, two pictures of the page (the fade's and the preview's, 3 ms
+here, 40 ms each without a graphics card on a real screen: R-PV1, V-1). No
+other part above 2 ms.
+
+**Memory** (main process after a start, one tab): 313 MB resident, 263 MB
+proportional (123 anonymous, 138 of files, mostly Qt WebEngine's library);
+Python's own objects 21.7 MB, 14 of them the code of the modules. Nothing of
+I.K.E.'s own left to give back there; the engine's share was the audits'
+(R-M1, R-M2). The photo's copy holds 0.5–1 MB in place of the 1.7 MB of the
+whole photo.
+
+**The new tab page from inside** (Navigation Timing and marks in a scratch
+copy): answer after 3–5 ms, its first script at 40–50 ms (a bare page of one
+line: 25 ms), the page complete at about 88 ms. Its main script takes 18–28
+ms: the clock's and the date's first `toLocaleString` 10–11 ms (the engine
+making its date formats for the language), the panes behind the text 4–11 ms,
+the logo's light 2–4 ms. A page of I.K.E.'s scheme arrives as fast at 400 kB
+as at 1 kB: making the page smaller gains nothing.
+
+**The window while the first page waits**: after the page is asked for, the
+toolbar takes 29 ms, the menus 14 ms, the layout 4 ms here (56 ms before the
+interface's thread can answer the page).
+
+Left for the owner to decide (each changes something that is seen, or costs
+memory; none applied):
+
+| # | What | Gain | Cost |
+|---|---|---|---|
+| V-1 (SPEED.md) | The page fade's picture only where taking it is quick | 40 ms on every navigation without a graphics card, a few with one | no fade on those computers |
+| V-2 (SPEED.md) | The engine's back/forward cache, 2 pages a tab | Back and Forward at once, the page as it was left | about 70 MB with history in the tabs; the protections of a page brought back must be tested |
+| N-1 | A new tab page made in advance, shown at once | a new tab in about 10 ms instead of 105 | one more page process at all times (tens of MB) |
+| N-2 | The new tab page's clock written just after the page is drawn | about 10 ms of each new tab | the clock appears a moment after the rest |
+| V-3 (SPEED.md) | Menus built after the first page has answered | 14 ms of a start here, more on slow processors | every part that touches a menu at the start must wait for it |
 
 ## 1.1.25 fingerprinting
 
