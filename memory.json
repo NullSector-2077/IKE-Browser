@@ -2981,6 +2981,52 @@
     "task": "multi-file"
    }
   ],
+  "automation/update/drill-rust@7ab860f98c9ab70a": [
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike-adblock/src/lib.rs is not one of the files shown",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "7ab860f98c9ab70a",
+    "summary": "Il file ike-adblock/src/lib.rs non pu\u00f2 essere modificato perch\u00e9 non incluso tra i file consentiti dalle regole. Nessuna modifica eseguita. _(La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "no-patch: no usable fix: the answer could not be applied: ike-adblock/src/lib.rs is not one of the files shown",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "7ab860f98c9ab70a",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: ike-adblock/src/lib.rs is not one of the files shown",
+    "files": [],
+    "model": "openrouter/free",
+    "outcome": "no-fix",
+    "provider": "OpenRouter",
+    "sig": "7ab860f98c9ab70a",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: ike-adblock/src/lib.rs is not one of the files shown",
+    "files": [],
+    "model": "reflection/beam-contributor",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "7ab860f98c9ab70a",
+    "summary": ""
+   }
+  ],
   "automation/update/drill-rust@8c1ed673768357da": [
    {
     "attempt": 0,
@@ -3138,13 +3184,12 @@
    {
     "attempt": 0,
     "date": "2026-12-04",
-    "detail": "untested: no test named the error: the whole run on the branch judges it",
+    "detail": "its tests failed after it (error 7ab860f98c9ab70a)",
     "files": [
      "ike-adblock/src/lib.rs"
     ],
     "model": "reflection/beam-contributor",
-    "outcome": "published",
-    "patch": "diff --git a/ike-adblock/src/lib.rs b/ike-adblock/src/lib.rs\nindex 0f6b968..51e95bb 100644\n--- a/ike-adblock/src/lib.rs\n+++ b/ike-adblock/src/lib.rs\n@@ -24,7 +24,7 @@ use pyo3::prelude::*;\n use pyo3::types::{PyBytes, PyDict};\n \n /// Version of the adblock-rust engine this module was built with.\n-const ENGINE_VERSION: &str = \"0.13.6\";\n+const ENGINE_VERSION: &str = \"0.14.0\";\n \n /// Run a call into the filter engine and turn a panic inside it into an\n /// error value. The engine reads addresses chosen by web pages and lists\n@@ -85,8 +85,8 @@ impl FilterSet {\n             \"cosmetic\" | \"cosmeticonly\" => RuleTypes::CosmeticOnly,\n             other => return Err(PyValueError::new_err(format!(\"unknown rule types: {other}\"))),\n         };\n-        let permissions = if trusted { PermissionMask::from_bits(1) } else { PermissionMask::default() };\n-        let opts = ParseOptions { format, rule_types, permissions };\n+        let permission_mask = if trusted { PermissionMask::with_bits(1) } else { PermissionMask::default() };\n+        let opts = ParseOptions { format, rule_types, permission_mask };\n         let inner = &mut self.inner;\n         // parsing a list takes milliseconds: other Python threads (the\n         // interface) go on meanwhile\n@@ -207,9 +207,9 @@ impl Engine {\n         let inner = py.detach(move || {\n             guarded_py(\"Engine\", move || {\n                 if optimize {\n-                    AEngine::new_with_filter_set(set)\n+                    AEngine::from_filter_set(set)\n                 } else {\n-                    AEngine::new_with_filter_set_no_optimize(set)\n+                    AEngine::from_filter_set_unoptimized(set)\n                 }\n             })\n         })?;\n@@ -376,8 +376,8 @@ fn parse_report<'py>(\n     trusted: bool,\n     examples: usize,\n ) -> PyResult<Bound<'py, PyDict>> {\n-    let permissions = if trusted { PermissionMask::from_bits(1) } else { PermissionMask::default() };\n-    let opts = ParseOptions { format: FilterFormat::Standard, rule_types: RuleTypes::All, permissions };\n+    let permission_mask = if trusted { PermissionMask::with_bits(1) } else { PermissionMask::default() };\n+    let opts = ParseOptions { format: FilterFormat::Standard, rule_types: RuleTypes::All, permission_mask };\n     let counted = py.detach(move || {\n         guarded_py(\"parse_report\", move || {\n             let (mut lines, mut comments, mut network, mut cosmetic) = (0usize, 0usize, 0usize, 0usize);\n",
+    "outcome": "tests-failed",
     "ph": "09fde605f1a2d631",
     "provider": "Kilo",
     "sig": "cf92a821f3406a90",
@@ -3412,11 +3457,11 @@
    "since": "2026-12-01"
   },
   "automation/update/drill-rust": {
-   "at": "2026-12-04T02:04:52Z",
+   "at": "2026-12-04T02:43:59Z",
    "date": "2026-12-04",
-   "n": 11,
-   "sig": "cf92a821f3406a90",
-   "since": "2026-12-03"
+   "n": 4,
+   "sig": "7ab860f98c9ab70a",
+   "since": "2026-12-04"
   },
   "automation/update/lists-2026-11-22": {
    "at": "2026-11-27T10:44:28Z",
