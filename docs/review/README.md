@@ -1,7 +1,7 @@
 # Research records
 
 Studies, audits and measurements made while building I.K.E., kept so that
-later work can build on them. The current state of I.K.E. 1.1.33 is described
+later work can build on them. The current state of I.K.E. is described
 in [README.md](../../README.md), [docs/SECURITY.md](../SECURITY.md) and
 [CHANGELOG.md](../../CHANGELOG.md); open work and decisions are in
 [ROADMAP.md](../../ROADMAP.md). Each dated record says at the top for which
@@ -22,6 +22,11 @@ version it was written and what supersedes parts of it.
 | [performance-audit-1.1.35/](performance-audit-1.1.35/README.md) | Performance audit of 1.1.35 against Falkon, Chromium and Firefox: memory, processor at rest, page loads, Speedometer, the allocator, animations, font masks; its open points studied for 1.1.36 |
 | [evolution-1.1.37/](evolution-1.1.37/REPORT.md) | Evolution programme after 1.1.36: I.K.E. against other browsers (privacy, security, memory with 5 and 20 tabs, Speedometer), the Memory Engine, cache partitioning, HSTS and referrer; progress log in PROGRESS.md |
 | [evolution-1.1.37/SPEED.md](evolution-1.1.37/SPEED.md) | Speed study (2026-12-01): start-up, page loads and Back against Falkon, Brave and Chromium, each gap traced to its cause (the page fade's picture, the fingerprinting script per document, the window built while the first page waits, the back/forward cache off); proposals V-1 to V-4, not applied (the owner: left as it is) |
+| [speed-1.1.37/](speed-1.1.37/REPORT.md) | Speed study of 1.1.37 at every protection level, Dark Engine off and on (Speedometer, JetStream, MotionMark, real page loads), with its raw data and scripts |
+| [ci-audit-2026-12-01.md](ci-audit-2026-12-01.md) | CI audit (2026-12-01): where a round of tests spends its time, and how the rounds were made faster with no runner more (pull request #338) |
+| [fontmask-names/](fontmask-names/README.md) | Font masks at Kontrol and Maximum with fewer names (experiment after 1.1.38, not a release): memory, protection and interface measured for each variant; its branches are `claude/font-names-*` |
+| [search-theme/](search-theme/README.md) | The I.K.E. Search Theme (1.1.40): the ten default search engines as KDE Breeze pages, how it is built and measured (since 1.1.41 its switch is in Settings > Appearance) |
+| [../../study/cyber-effects/](../../study/cyber-effects/REPORT.md) | The Cyber Effects study (1.1.43, in Italian): prototypes, previews and benchmarks of the effects |
 
 **Speed and memory: read these before measuring again**, in this order:
 tests-and-performance.md (1.0.1 to 1.1.25), performance-audit-1.1.35/ (the

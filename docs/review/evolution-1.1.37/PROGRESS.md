@@ -100,10 +100,9 @@ can resume exactly here. The technical report is `REPORT.md` (same folder).
   is the largest memory gap (≈ 380 MB over Balanced at 20 tabs: font masks).
 - Full suite in the chroot: everything passes except what the environment
   causes (git refused in a root-owned checkout for user tester, a test data
-  folder not writable): both pass once that is fixed. The CHANGELOG lines are
-  kept in `CHANGELOG-1.1.37.md`: CHANGELOG.md's first section must be the
-  version in `ike/__init__.py` (tests/test_versions.py, tools/automerge.py),
-  so they go in when 1.1.37 is prepared.
+  folder not writable): both pass once that is fixed. The CHANGELOG lines were
+  kept apart until 1.1.37 was prepared; they are now in CHANGELOG.md, under
+  "1.1.37".
 - Downloads (REPORT 4.3): Arch packages, Flatpak, Snap, KDE add-ons, other
   scripts added to the programs that ask first.
 

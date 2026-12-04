@@ -48,8 +48,8 @@ checked.
 
 Since 1.1.34 part of the protection happens inside the web engine itself,
 before any page script runs: the **I.K.E. Native Protection Layer (NPL)**.
-At Kontrol and Maximum the engine itself keeps a font of the user's own
-private (only the common families, and only from the system's font
+At Kontrol and Maximum the engine itself keeps the fonts the user installed
+private (sites see only the common families from the system's own font
 folders), and tells sites the same memory as I.K.E.'s page scripts; those
 scripts, the Engine Privacy Layer, keep doing what only they can do, such as
 the noise that differs for every site. Each step is measured before it goes
@@ -122,10 +122,10 @@ Behind the updates there is AUTOMAT, the project's automatic maintenance on
 GitHub. Every day it looks for new versions of the components inside I.K.E.,
 builds a candidate and tests it. When something fails, free AI services
 propose a fix on a separate branch; it reaches the main code only when every
-test passes and, for the code that guards your safety, also a code guard and
-two independent AI reviewers approve it. Nothing is given up: what does not pass
-is tried again the next day. The one human step is the signature: the owner
-signs and publishes each release. See [docs/MAINTENANCE.md](docs/MAINTENANCE.md).
+test passes, nothing gets worse, AUTOMAT's own safety rules accept it and an
+AI reviewer of another provider approves it. Nothing is given up: what does
+not pass is tried again until it does. The one human step is the signature:
+the owner signs and publishes each release. See [docs/MAINTENANCE.md](docs/MAINTENANCE.md).
 
 ### Light enough for old computers, any graphics card
 
@@ -289,10 +289,11 @@ Extra profiles, each with its own data: `ike-browser --profile NAME`.
   interface themes (I.K.E., Night, Paper, Forest, High contrast) and your
   own colours and font; icon sets (I.K.E., Lucide, Phosphor, Phosphor Bold,
   Breeze) or the icon theme of your system.
-- The ten default search engines in KDE Breeze's colours, light or dark like
-  the page (Settings > Search, off until you turn it on): pages, results,
-  images, videos, news and settings, colours only, from a small local style
-  sheet; nothing else of the page changes.
+- The ten default search engines as clean KDE Breeze pages, light or dark
+  like the page (Settings > Appearance, off until you turn it on): KDE's
+  shapes and colours, results in cards, the engine's name instead of its
+  logo, no pop-ups, sponsored results or self-promotion, from a small local
+  style sheet; the results themselves stay as they are.
 - A new tab page with a clock, the weather for a city you choose, tiles of
   your bookmarks or most visited sites, the trackers and ads blocked this
   month, short friendly messages worked out in the page itself, and I.K.E.'s
@@ -306,6 +307,12 @@ Extra profiles, each with its own data: `ike-browser --profile NAME`.
   tab, tab previews, a light tint of the site's colour on the toolbar, no
   white flash between pages, and light effects that follow the desktop's
   reduced-motion setting.
+- I.K.E. Cyber Effects (experimental, Settings > Appearance): 18 short
+  effects for real browser events (a frozen tab reopened, the password vault
+  unlocked, a bookmark saved, a workspace changed...), each with a preview
+  and its own switch, all off until you turn them on; they follow the
+  interface effects setting, the desktop's reduced motion and the battery
+  saver.
 - A short welcome at the first start: the language, how much I.K.E. blocks,
   the search engine and, if you want, I.K.E. as the default browser.
 
@@ -388,7 +395,7 @@ and never with anything about its users ([docs/MAINTENANCE.md](docs/MAINTENANCE.
 | RustSec's advisory database (github.com/rustsec) | every day and on every pull request (cargo-deny) | a plain download of the database |
 | Arch Linux's package mirror (geo.mirror.pkgbuild.com) | the daily component check | a plain download of the core and extra package databases, to compare every package of I.K.E.'s Arch dependency closure with what arch.yml tested |
 | The release lists of the tools the workflows pin (github.com tags, raw.githubusercontent.com/actions/python-versions, nodejs.org/dist, static.rust-lang.org) | the daily maintenance (tools/ci-pins.py) | plain requests for the newest release of each pinned action and tool (no account, no key) |
-| The automatic fix's free AI providers (Google Gemini, Groq, Z.AI, OpenRouter) | only when a check fails | the failure and the code around it (the repository is public) |
+| The automatic fix's free AI providers (Google Gemini and Antigravity, Groq, Z.AI, OpenRouter, Kilo Gateway; free models only) | only when a check fails | the failure and the code around it (the repository is public) |
 
 ## How it is built
 
@@ -407,7 +414,8 @@ run where the page cannot reach them. A small C launcher starts it.
 | `data/` | desktop entry, icons, update channel configuration |
 | `docs/` | the documentation listed below |
 | `licenses/` | licences of bundled third-party components |
-| `tools/` | release and maintenance scripts |
+| `tools/` | release and maintenance scripts (AUTOMAT included) |
+| `study/` | design studies with their prototypes (the Cyber Effects) |
 | `tests/` | automatic tests (pytest) |
 
 ## Documentation
@@ -421,6 +429,7 @@ run where the page cannot reach them. A small C launcher starts it.
 - [docs/TRANSLATING.md](docs/TRANSLATING.md): translating the interface.
 - [docs/THIRD-PARTY.md](docs/THIRD-PARTY.md): third-party components and their licences.
 - [docs/automat/](docs/automat/): AUTOMAT's scenarios and the research on its AI providers.
+- [study/cyber-effects/](study/cyber-effects/REPORT.md): the Cyber Effects study (in Italian).
 - [docs/review/](docs/review/README.md): reviews, audits and studies.
 - [ROADMAP.md](ROADMAP.md): working rules, decisions and planned work.
 - [CHANGELOG.md](CHANGELOG.md): what changed in each version.
@@ -439,6 +448,8 @@ I.K.E. stands on the work of these projects, each under its own licence:
 | EasyList Cookie List (Fanboy's Cookiemonster) | filter list | CC BY 3.0 |
 | [Malicious URL Blocklist](https://gitlab.com/malware-filter/urlhaus-filter) by curben, from abuse.ch URLhaus | filter list | CC0 1.0 / MIT |
 | [Phishing URL Blocklist](https://gitlab.com/malware-filter/phishing-filter) by curben, from OpenPhish, IPThreat and PhishTank | filter list | CC BY-SA 4.0 |
+| [CTranslate2](https://github.com/OpenNMT/CTranslate2) by SYSTRAN and the OpenNMT authors, with [oneDNN](https://github.com/uxlfoundation/oneDNN) and [SentencePiece](https://github.com/google/sentencepiece) | the I.K.E. Translation Engine, downloaded only when you ask | MIT / Apache-2.0 |
+| [OPUS-MT](https://github.com/Helsinki-NLP/Opus-MT) models by Helsinki-NLP, University of Helsinki | the translation models, downloaded only when you ask | Apache-2.0 / CC BY 4.0 |
 | [Dark Reader](https://github.com/darkreader/darkreader) | its lists (fixes for single sites, sites dark already, dark theme hints), read by the I.K.E. Dark Engine | MIT |
 | Qt, Qt WebEngine (Chromium), PyQt6 | the window and the web engine, from the system | LGPL-3.0 / BSD / GPL-3.0 |
 | Lucide, Phosphor Icons | icon sets | ISC / MIT |
@@ -446,7 +457,9 @@ I.K.E. stands on the work of these projects, each under its own licence:
 | Orbitron | the lettering of the logo, the number beside the shield and the new tab page's figures | SIL OFL 1.1 |
 
 The filter lists are not shipped: the browser downloads them from their
-maintainers. The same list is in Help → About; the complete one, with every
+maintainers. The translation engine and its models are not in the package
+either: I.K.E. downloads them from its own release only when you ask, checked
+against the hashes of the signed update. The same list is in Help → About; the complete one, with every
 Rust library of the engine, the new tab picture and the icons, is
 [docs/THIRD-PARTY.md](docs/THIRD-PARTY.md), kept up to date by the daily
 maintenance.
