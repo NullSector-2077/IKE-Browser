@@ -14,13 +14,14 @@ Nothing is run: the files of `ike/` are parsed, so the check is the same on ever
 import ast
 import re
 
-from conftest import APP
+from conftest import APP, ROOT
 
 CODE = sorted((APP / "ike").glob("*.py")) + [APP / "ike_boot.py"]
 # where a name of ike/ may be used: the code itself, its tests and tools, and the pages and
-# scripts that call back into it by name
-READERS = (CODE + sorted((APP / "tests").glob("*.py")) + sorted((APP / "tools").glob("*.py"))
-           + sorted((APP / "launcher").rglob("*")) + sorted((APP / "ike" / "resources").glob("*.*")))
+# scripts that call back into it by name (the tests, tools and launcher are the repository's:
+# an installed copy has none)
+READERS = (CODE + sorted((ROOT / "tests").glob("*.py")) + sorted((ROOT / "tools").glob("*.py"))
+           + sorted((ROOT / "launcher").rglob("*")) + sorted((APP / "ike" / "resources").glob("*.*")))
 WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 
