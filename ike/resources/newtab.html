@@ -366,6 +366,16 @@ body[data-logo="circuits"] .wm-base.on,body[data-logo="off"] .wm-base.on{animati
 .el-free{position:fixed!important;margin:0!important;right:auto!important;bottom:auto!important;z-index:2}
 .el-sized{transform:scale(var(--s,1))}
 .el-free.stats,.el-free.tiles{margin:0!important}
+/* 1.1.44: an element moved keeps its own width, as a widget of KDE's: its text is not wrapped by the room
+   left between its point and the window's edge (it grew taller and stuck there, out of its place) */
+.el-free:is(.corner,.greet,.stats,h1,.logo-wrap){width:max-content;max-width:calc(100vw - 16px)}
+/* 1.1.44: a window too small for the column and the corners (the page's script, room): first the logo
+   and the gaps smaller, then the clock and the weather under the column, in the page that scrolls */
+.nt-tight img.logo{width:94px}
+.nt-tight h1{margin:4px 0 14px}
+.nt-tight .tiles{margin-top:14px}
+.nt-tight .stats{margin-top:16px}
+body.nt-flow .corner{position:static;order:9;margin:22px 0 22px;align-self:center}
 .glass .plain{background:none!important;border-color:transparent!important;-webkit-backdrop-filter:none!important;
  backdrop-filter:none!important}
 /* "Edit page" (1.1.34), made after KDE Plasma's own edit mode (DesktopEditMode.qml and its widgets'
@@ -483,7 +493,8 @@ function ikeIconLater(img) {
   function side(x, y) { return [x * 3 < C ? 0 : x * 3 > 2 * C ? 2 : 1, y * 3 < R ? 0 : y * 3 > 2 * R ? 2 : 1]; }
   // where an element at the grid's point p sits: its box drawn, kept inside the page -> [x, y, w, h, side]
   function spot(w, h, p, s) {
-    var a = side(p[0], p[1]), vw = innerWidth, vh = innerHeight, M = 8;
+    // 1.1.44: the window's room without its scroll bar (a page too small for its elements scrolls)
+    var a = side(p[0], p[1]), vw = de.clientWidth || innerWidth, vh = de.clientHeight || innerHeight, M = 8;
     var x = p[0] / C * vw - a[0] * w / 2, y = p[1] / R * vh - a[1] * h / 2;
     var ox = a[0] * w / 2 * (1 - s), oy = a[1] * h / 2 * (1 - s);
     var vl = Math.max(M, Math.min(vw - w * s - M, x + ox)), vt = Math.max(M, Math.min(vh - h * s - M, y + oy));
@@ -511,6 +522,70 @@ function ikeIconLater(img) {
   function all() { IDS.forEach(put); }
   all();
   addEventListener("resize", function () { all(); if (E) fit(); });
+  // 1.1.44 (the owner: the weather out of its place when the window is resized): an element is placed
+  // again whenever its own size changes, as a widget of KDE's that keeps to its side of the screen (the
+  // weather, its details or the fonts arrive after the page is drawn; a window resized shows or hides
+  // the details), never left where its old size put it, half out of the page
+  if (window.ResizeObserver) {
+    var watch = new ResizeObserver(function () {
+      all();
+      if (window.ikeFitMore) window.ikeFitMore(); else room();
+    });
+    IDS.forEach(function (id) { var n = q(id); if (n) watch.observe(n); });
+  }
+  // 1.1.44, as KDE's panels keep their room on the screen: the elements in the corners (the greeting,
+  // Settings, the background photo's button, the clock and the weather) keep theirs, and the column in
+  // the middle moves away from them, never under them (a narrow or low window, a long weather); the page
+  // scrolls only when nothing else fits. Nothing in the way: the page exactly as before.
+  var COL = ".logo-wrap, h1, .search, .tile, .stats", GAP = 12;
+  function seen(sel, free) {
+    return Array.prototype.filter.call(document.querySelectorAll(sel), function (n) {
+      var el = n.closest("[data-el]");
+      return !(el && el.classList.contains("el-free")) === !free && n.offsetWidth > 0 && n.offsetHeight > 0;
+    }).map(function (n) { return n.getBoundingClientRect(); });
+  }
+  // what keeps its room: the corners where the page has them; one moved by the user ("Edit page") where
+  // it was put, at the top or the bottom as the half of the page it is in
+  function corners() {
+    var top = seen(".greet, .nt-settings"), low = seen(body.classList.contains("nt-flow") ? ".nt-photo" : ".corner, .nt-photo");
+    seen('[data-el="greet"], [data-el="clock"], [data-el="settings"], [data-el="photo"]', true).forEach(function (r) {
+      (r.top + r.bottom > innerHeight ? low : top).push(r);
+    });
+    return [top, low];
+  }
+  function need(fixed, low) {
+    var col = seen(COL), r = 0;
+    fixed.forEach(function (f) {
+      col.forEach(function (c) {
+        if (!(c.left < f.right + GAP && f.left < c.right + GAP)) return;
+        if (low && c.bottom + GAP > f.top) r = Math.max(r, innerHeight - f.top + GAP);
+        if (!low && c.top - GAP < f.bottom) r = Math.max(r, f.bottom + GAP);
+      });
+    });
+    return Math.ceil(r);
+  }
+  function pad() {
+    body.style.paddingTop = body.style.paddingBottom = "";
+    var k = corners(), b = need(k[1], true), t;
+    if (b) body.style.paddingBottom = b + "px";
+    t = need(k[0], false);
+    if (t) body.style.paddingTop = t + "px";
+    if (t && !b) { b = need(k[1], true); if (b) body.style.paddingBottom = b + "px"; }
+    return b || t;
+  }
+  function room() {
+    if (E) return;                        // "Edit page" shows the page as it is
+    var cl = body.classList, tall = function () { return de.scrollHeight > innerHeight + 1; };
+    cl.remove("nt-tight", "nt-flow");
+    if (!pad() || !tall()) return;
+    cl.add("nt-tight");                   // not enough room: the logo and the gaps of the column smaller
+    if (!pad() || !tall()) return;
+    var c = q("clock");
+    if (c && !c.classList.contains("el-free")) { cl.add("nt-flow"); pad(); }   // still not: the clock and the
+  }                                       // weather go under the column, which scrolls, never under them
+  window.ikeRoom = room;
+  window.ikePlace = all;
+  room();
 
   // a right click on an element: its own menu, as a widget of KDE's (a site's tile, the search box and
   // its engines keep the page's own menu); elsewhere the page's menu, with "Enter Edit Mode"
@@ -1082,17 +1157,25 @@ function ikeIconLater(img) {
   // the details are dropped rather than wrapped or laid over the figures
   function fitMore() {
     var box = document.getElementById("weather-more"), corner = document.querySelector(".corner");
-    if (!box || !corner) return;
+    var room = window.ikeRoom || function () {};
+    if (!box || !corner) return room();
     box.classList.remove("wx-off");
     delete box.dataset.off;
-    if (getComputedStyle(box).display === "none") return;
+    if (getComputedStyle(box).display === "none") return room();
+    room();                                // 1.1.44: the column first moves away from the corner
     var c = corner.getBoundingClientRect();
     var hit = Array.prototype.some.call(document.querySelectorAll(".stats, .tile, .search, .nt-btn"), function (e) {
       var r = e.getBoundingClientRect();
       return r.width > 0 && r.height > 0 && c.left < r.right && r.left < c.right && c.top < r.bottom && r.top < c.bottom;
     });
-    if (hit) { box.classList.add("wx-off"); box.dataset.off = "crowded"; }
+    // the details give way when they would still meet the rest, or make the page scroll
+    if (hit || document.documentElement.scrollHeight > innerHeight + 1) {
+      box.classList.add("wx-off"); box.dataset.off = "crowded";
+      room();
+    }
+    if (window.ikePlace) window.ikePlace();   // 1.1.44: an element moved, placed with its final size
   }
+  window.ikeFitMore = fitMore;
   function settle() { centreSym(); fitMore(); }
   try {
     var wm = document.getElementById("weather-more-data");
