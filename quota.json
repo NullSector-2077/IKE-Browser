@@ -957,20 +957,20 @@
        "tokens": 12611516
       },
       "automation/update/drill-rust": {
-       "requests": 48,
-       "tokens": 1633948
+       "requests": 56,
+       "tokens": 2352589
       }
      },
      "classes": {
       "4": {
-       "requests": 248,
-       "tokens": 17481147
+       "requests": 256,
+       "tokens": 18199788
       }
      },
      "observed": {},
-     "requests": 248,
+     "requests": 256,
      "spent": "",
-     "tokens": 17481147
+     "tokens": 18199788
     },
     "Groq": {
      "by": {
@@ -1244,11 +1244,11 @@
    }
   },
   "2026-12-04": {
-   "answered": 7,
+   "answered": 8,
    "answered_for": {
     "automation/bench/real-cache-partition": 1,
     "automation/bench/real-worker-addresses": 4,
-    "automation/update/drill-rust": 2
+    "automation/update/drill-rust": 3
    },
    "no_provider": 0,
    "providers": {
@@ -1302,20 +1302,20 @@
        "tokens": 58232
       },
       "automation/update/drill-rust": {
-       "requests": 2,
-       "tokens": 43505
+       "requests": 10,
+       "tokens": 261117
       }
      },
      "classes": {
       "4": {
-       "requests": 6,
-       "tokens": 101737
+       "requests": 14,
+       "tokens": 319349
       }
      },
      "observed": {},
-     "requests": 6,
+     "requests": 14,
      "spent": "",
-     "tokens": 101737
+     "tokens": 319349
     },
     "OpenRouter": {
      "account": "free",
@@ -1325,20 +1325,20 @@
        "tokens": 340140
       },
       "automation/update/drill-rust": {
-       "requests": 10,
-       "tokens": 205824
+       "requests": 25,
+       "tokens": 780400
       }
      },
      "classes": {
       "4": {
-       "requests": 32,
-       "tokens": 545964
+       "requests": 47,
+       "tokens": 1120540
       }
      },
      "observed": {},
-     "requests": 32,
+     "requests": 47,
      "spent": "",
-     "tokens": 545964
+     "tokens": 1120540
     },
     "Z.AI": {
      "by": {
@@ -1347,23 +1347,23 @@
        "tokens": 273178
       },
       "automation/update/drill-rust": {
-       "requests": 4,
-       "tokens": 79382
+       "requests": 11,
+       "tokens": 174441
       }
      },
      "classes": {
       "4": {
-       "requests": 22,
-       "tokens": 352560
+       "requests": 29,
+       "tokens": 447619
       }
      },
      "observed": {},
-     "requests": 22,
+     "requests": 29,
      "spent": "",
-     "tokens": 352560
+     "tokens": 447619
     }
    },
-   "runs": 7
+   "runs": 8
   }
  },
  "schema": 1
