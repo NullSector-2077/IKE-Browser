@@ -12,7 +12,9 @@ insertAdjacentElement, <object>, document.write into a frame, DOMParser with
 importNode / adoptNode, Element.setHTMLUnsafe with a declarative shadow root,
 cloneNode of a subtree, moveBefore, a frame's document opened again, a frame
 sent to a new about:blank, frames inside a frame made with the frame's own
-methods, and the innerHTML of the body. Frames are read through window[i]
+methods, an empty frame written in the HTML of a srcdoc frame or of a frame
+of the site (1.1.44: the frame's own guard), and the innerHTML of the body.
+Frames are read through window[i]
 (and frames[i] of a frame), never through contentWindow, whose getter
 protects a frame by itself; only the frame inside a shadow root, which is
 not in window[i], is read through contentWindow.
@@ -40,6 +42,7 @@ function last() { return window[window.length - 1]; }
 function box() { return document.getElementById('box'); }
 function slot() { var p = document.createElement('p'); box().appendChild(p); return p; }
 function loaded(el) { return new Promise(function (ok) { el.addEventListener('load', function () { ok(); }, {once: true}); }); }
+var NESTED = %s;
 window.run = async function () {
   var R = {top: sig(window)};
   // srcdoc: its first (empty) window at once, then its own document
@@ -108,12 +111,23 @@ window.run = async function () {
     await new Promise(function (ok) { setTimeout(ok, 0); });
   }
   R.renavigated_early = sig(window[k]);
+  // an empty frame written in the HTML of a frame's own document (a srcdoc frame, a page of
+  // the site): read by that document's own script while it is built, and from here (1.1.44)
+  var n1 = document.createElement('iframe'); n1.srcdoc = NESTED;
+  var n1l = loaded(n1); box().appendChild(n1); await n1l;
+  R.nested_srcdoc_inside = window.nestedSeen; R.nested_srcdoc = sig(last()[0]);
+  var n2 = document.createElement('iframe'); n2.src = '/nested';
+  var n2l = loaded(n2); box().appendChild(n2); await n2l;
+  R.nested_site_inside = window.nestedSeen; R.nested_site = sig(last()[0]);
   // the body's innerHTML written again with a frame in it
   document.body.insertAdjacentHTML('beforeend', '<div id=tail></div>');
   document.getElementById('tail').innerHTML += '<iframe></iframe>'; R.innerhtml_plus = sig(last());
   window.result = JSON.stringify(R);
 };
 </script>frames</body>"""
+# a document with an empty frame in its own HTML, read at once by its own script
+NESTED = r"<!doctype html><iframe></iframe><script>parent.nestedSeen = parent.sig(window[0]);<\/script>"
+PAGE = PAGE.replace("var NESTED = %s;", "var NESTED = '%s';" % NESTED)
 
 
 @pytest.fixture
@@ -122,7 +136,11 @@ def site():
 
     class H(BaseHTTPRequestHandler):
         def do_GET(self):
-            body = b"<!doctype html><p>frame</p>" if self.path.startswith("/frame") else page
+            body = page
+            if self.path.startswith("/frame"):
+                body = b"<!doctype html><p>frame</p>"
+            elif self.path.startswith("/nested"):
+                body = NESTED.replace("<\\/", "</").encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
