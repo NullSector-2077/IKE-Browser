@@ -784,6 +784,34 @@ def test_the_rust_drill_builds_against_a_changed_copy_of_the_real_crate(tmp_path
     assert rules.allowed_path(drill.CRATES_DIR + "/adblock/src/engine.rs")
 
 
+def test_the_rust_drills_licence_files_follow_the_new_release(tmp_path):
+    # a real candidate of the engine has its licence files rewritten (tools/check-components.py
+    # refresh_licences); they are reserved, so the drill's release must bring them too, or the round
+    # fails at tests/test_credits.py with nothing an AI may fix (2026-12-04)
+    blob, checksum = _fake_crate()
+    repo = _crate_repo(tmp_path, checksum)
+    (repo / "tools").mkdir()
+    (repo / "tools" / "third-party.py").write_text("")
+    ran = []
+
+    def run(cmd, **kw):
+        ran.append((cmd, kw.get("cwd")))
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+    files = drill.crate_release(repo, drill.load(ROOT)["scenarios"]["rust"], fetch=lambda n, v: blob, run=run)
+    assert ran[0][0][:2] == ["cargo", "update"]
+    assert ran[1] == ([sys.executable, str(repo / "tools" / "third-party.py")], str(repo))
+    assert files[-2:] == ["docs/THIRD-PARTY.md", "licenses"]
+
+    def fails(cmd, **kw):
+        return subprocess.CompletedProcess(cmd, 1 if "third-party" in str(cmd) else 0, "", "a new licence")
+    (tmp_path / "again").mkdir()
+    again = _crate_repo(tmp_path / "again", checksum)
+    (again / "tools").mkdir()
+    (again / "tools" / "third-party.py").write_text("")
+    with pytest.raises(RuntimeError, match="third-party"):
+        drill.crate_release(again, drill.load(ROOT)["scenarios"]["rust"], fetch=lambda n, v: blob, run=fails)
+
+
 def test_the_rust_drill_refuses_a_crate_that_is_not_the_one_in_the_lock(tmp_path):
     blob, _checksum = _fake_crate()
     repo = _crate_repo(tmp_path, "0" * 64)
