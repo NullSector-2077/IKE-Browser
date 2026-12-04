@@ -953,8 +953,8 @@
        "tokens": 454636
       },
       "automation/bench/real-worker-addresses": {
-       "requests": 121,
-       "tokens": 10987525
+       "requests": 128,
+       "tokens": 11623007
       },
       "automation/update/drill-rust": {
        "requests": 43,
@@ -963,14 +963,14 @@
      },
      "classes": {
       "4": {
-       "requests": 225,
-       "tokens": 15730791
+       "requests": 232,
+       "tokens": 16366273
       }
      },
      "observed": {},
-     "requests": 225,
+     "requests": 232,
      "spent": "",
-     "tokens": 15730791
+     "tokens": 16366273
     },
     "Groq": {
      "by": {
@@ -1244,10 +1244,10 @@
    }
   },
   "2026-12-04": {
-   "answered": 3,
+   "answered": 4,
    "answered_for": {
     "automation/bench/real-cache-partition": 1,
-    "automation/bench/real-worker-addresses": 1,
+    "automation/bench/real-worker-addresses": 2,
     "automation/update/drill-rust": 1
    },
    "no_provider": 0,
@@ -1299,8 +1299,8 @@
      "account": "free",
      "by": {
       "automation/bench/real-worker-addresses": {
-       "requests": 6,
-       "tokens": 90065
+       "requests": 12,
+       "tokens": 182947
       },
       "automation/update/drill-rust": {
        "requests": 2,
@@ -1309,20 +1309,20 @@
      },
      "classes": {
       "4": {
-       "requests": 8,
-       "tokens": 132343
+       "requests": 14,
+       "tokens": 225225
       }
      },
      "observed": {},
-     "requests": 8,
+     "requests": 14,
      "spent": "",
-     "tokens": 132343
+     "tokens": 225225
     },
     "Z.AI": {
      "by": {
       "automation/bench/real-worker-addresses": {
-       "requests": 6,
-       "tokens": 85703
+       "requests": 12,
+       "tokens": 182773
       },
       "automation/update/drill-rust": {
        "requests": 1,
@@ -1331,17 +1331,17 @@
      },
      "classes": {
       "4": {
-       "requests": 7,
-       "tokens": 104370
+       "requests": 13,
+       "tokens": 201440
       }
      },
      "observed": {},
-     "requests": 7,
+     "requests": 13,
      "spent": "",
-     "tokens": 104370
+     "tokens": 201440
     }
    },
-   "runs": 3
+   "runs": 4
   }
  },
  "schema": 1
