@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset=utf-8><title>wait</title></head><body><div id=root></div><script>
+// dombench.html with ?mo=1: a MutationObserver of the document is made and stopped before the rounds
+if (location.search.indexOf('mo=1') >= 0) {
+  var mo = new MutationObserver(function () {}); mo.observe(document, {childList: true, subtree: true}); mo.disconnect();
+}
+function round() {
+  var root = document.getElementById('root'), t = performance.now();
+  for (var i = 0; i < 30000; i++) {
+    var row = document.createElement('div'), a = document.createElement('span'), b = document.createElement('b');
+    a.appendChild(document.createTextNode('row ' + i)); b.appendChild(a); row.appendChild(b);
+    root.appendChild(row);
+    if (i % 3 === 0) root.insertBefore(row, root.firstChild);
+  }
+  var d = performance.now() - t; root.textContent = ''; return d;
+}
+setTimeout(function () {
+  var all = []; for (var k = 0; k < 9; k++) all.push(Math.round(round() * 10) / 10);
+  var s = 'R' + JSON.stringify(all); document.title = s; try { parent.document.title = s; } catch (e) {}
+}, 300);
+</script></body></html>

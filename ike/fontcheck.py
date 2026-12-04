@@ -80,15 +80,18 @@ def candidates(families=None):
 
 
 def installed(families=None):
-    """Every family installed here, Qt's " [foundry]" removed, but never the
-    six every system answers to."""
+    """Every family installed here that a page could ask for, Qt's
+    " [foundry]" removed: never the six every system answers to, nor a name
+    hidden behind this computer's key (fontallow.py: nobody can ask for it,
+    and a mask would show the key to the page)."""
+    from . import fontallow
     if families is None:
         from PyQt6.QtGui import QFontDatabase
         families = QFontDatabase.families()
     out, seen = [], set(KEPT)
     for f in families:
         f = re.sub(r"\s*\[[^\]]*\]$", "", str(f)).strip()
-        if f and f.lower() not in seen:
+        if f and f.lower() not in seen and not fontallow.hidden(f):
             seen.add(f.lower())
             out.append(f)
     return out

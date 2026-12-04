@@ -252,6 +252,64 @@ three of its rules hold about 1,870 colour variables each
   page changes a large rule between one late picture and the next, and wants
   the same rules and colours; an engine that skips too much is found out.
 
+### Lighter at Kontrol and Maximum: fonts no page can ask for
+
+The owner asked whether the fingerprinting protection can use less memory and
+processor without giving up any function or any protection. Measured part by
+part (docs/review/fp-resources-1.1.44/README.md): Balanced costs about 3 ms and
+0.3 MB for each document and nothing in it can be put off without a page
+seeing it; at Kontrol and Maximum three quarters of the cost was the font
+masks, 255 blank fonts made again in every document and frame (about 9 ms and
+1.3 MB each time).
+
+- **Most masks are no longer needed**: a mask is there because a page could
+  ask for an installed family by its name. The Noto families of a single
+  script ("Noto Sans Thai"...: 212 of the 255 names) now get, in I.K.E.'s own
+  fontconfig file, a name no page can ask for: their own followed by a key of
+  128 random bits, made once for the profile and kept in that file. They are
+  used as before when a page shows their script (chosen by its characters);
+  43 masks are left, for the families the system asks for by name.
+- **Measured** on a page of 30 frames, the same commit before and after, at
+  Kontrol: load 695 -> 441 ms, processor 1.45 -> 1.04 s, 19 MB less in the
+  page and 74 MB less in all of I.K.E.'s processes; the protection's script
+  in a document 14.7 -> 6.2 ms, in a frame 8.0 -> 2.5 ms. Maximum the same.
+  The start and Balanced are unchanged.
+- **The protection is the same or better**: a page finds none of the 714
+  names of the list and none of the system's 586 families, before and after;
+  a style sheet's `local()` finds 343 font names where it found 929, and a
+  shared worker 58 where it found 100 (the limits left open in 1.1.33). The
+  key never reaches a page: no mask and no script carries it, and the list of
+  the local fonts is refused to every site while names are hidden.
+- **Nothing looks different**: 465 samples of 78 scripts in pages and 936 in
+  I.K.E.'s interface are drawn with the same fonts and widths; the interface
+  and its font chooser keep the plain names.
+- Limits: the global levels Kontrol and Maximum only; a rule of the user's own
+  fontconfig file that names one of the hidden families no longer acts inside
+  I.K.E. at these levels; a site allowed the list of the local fonts at a
+  lower level loses that permission at these levels.
+- Tests: `tests/test_font_hidden_names.py` (new), `tests/test_font_names_140.py`.
+
+### Fixed: an empty frame written in a frame's own HTML was not protected
+
+Found while measuring frames, at Balanced, Kontrol and Maximum: an empty
+`<iframe>` written in the HTML of a frame of the site, or of a `srcdoc` frame,
+answered with the engine's own values (canvas without noise, the real number
+of cores, the real graphics card), to that document's script and to the page
+around it. Such a document keeps the window the page around had protected;
+its own protection found the work done and stopped without setting a guard
+for the new document, and the guard of the page around watched the empty
+document it replaced. Three lines of script on any page were enough.
+
+- The protection of such a document now sets its guard too (the watch of the
+  parser while it is built, `document.open`, the load of a frame); the
+  window's DOM hooks are already there and are not put twice.
+- Cost: 0.15 ms for each document of a frame; a script in such a frame that
+  inserts very many nodes now pays what the same script always paid in a page
+  (about half a microsecond for each node: the engine's own cost in a
+  document that was watched while it was built).
+- Test: `tests/test_frame_guard.py` (four new cases, read from inside the
+  frame and from the page; they fail without the fix).
+
 ### Fixed: a bar left at the bottom of the window
 
 The owner: now and then a bar in the window's colour appeared at the bottom
