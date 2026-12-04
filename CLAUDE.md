@@ -15,8 +15,13 @@ decisions, status) and CHANGELOG.md.
   measured results alike. A measure taken on the owner's PC is written
   without the PC (for example "an old PC without AVX2"); old PCs are
   described as about 10-15 years old, without AVX2. When unsure, leave it
-  out. Commits carry an anonymous identity, never the computer's own
-  (AGENTS.md, checked on every pull request by `tools/check-identities.py`).
+  out. Commits carry an anonymous identity, name and address alike, never
+  the computer's own (Claude: `Claude <noreply@anthropic.com>`; ChatGPT,
+  Codex and every other agent: AGENTS.md; checked on every pull request by
+  `tools/check-identities.py`). The same rule binds ChatGPT, Codex and every
+  other agent, and holds for pull request texts, issues, comments and
+  release notes too. Personal details found already on GitHub are never
+  copied anywhere: say where they are, so that they can be removed.
 - Arch Linux / CachyOS only. The multiplatform pull requests (#16, #14, #13,
   #11, #10) were closed on 2026-11-20 by the owner's decision; their branches
   (windows/port, windows/engine, linux/packages, linux/flatpak,
