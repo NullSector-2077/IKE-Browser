@@ -512,7 +512,7 @@ class DesktopIntegration(QObject):
                     acts = ["close"]
                     if page.isAudioMuted():
                         acts.insert(0, "unmute")
-                    elif page.recentlyAudible():
+                    elif (getattr(page, "isRecentlyAudible", None) or page.recentlyAudible)():
                         acts.insert(0, "mute")
                     out.append(("tab:%d:%d" % (wi, id(v)), title, "ike-browser", 70, rel,
                                 {"subtext": ("s", url), "actions": ("as", acts)}))
