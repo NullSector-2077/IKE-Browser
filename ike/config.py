@@ -223,6 +223,7 @@ DEFAULTS = {
     "vtabs_icons_only": False,          # vertical tabs: only their icons, a narrow panel (1.1.16)
     "vtabs_anim_ms": 200,               # slide of the auto-hidden tab panel (0 = none)
     "ui_effects": True,                 # short fades and the loading mark of tabs (see effects.py)
+    "button_press_s": 1.0,              # toolbar buttons' movement when clicked: 0 (none), 0.5, 1, 2 s (toolpress)
     "toolbar_hidden": [],               # keys of TOOLBAR_ITEMS the user does not want
     "toolbar_known": ["back", "forward", "reload", "home", "downloads"],
     # 1.1.9: the owner's arrangement (Reload is fixed, toolbar.py; the shield is in the address bar;

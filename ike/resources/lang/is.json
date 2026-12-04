@@ -1774,6 +1774,11 @@
 "Translate into %s": "Þýða á %s",
 "Translation models": "Þýðingarlíkön",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Gæði: stærri líkön sem þýða betur en hægar, þar sem tungumál hefur slíkt; hin nota hraðvirka líkanið.",
-"Preview": "Forskoðun"
+"Preview": "Forskoðun",
+"Button animations": "Hreyfing hnappa",
+"No animation": "Engin hreyfing",
+"Half a second": "Hálf sekúnda",
+"One second": "Ein sekúnda",
+"Two seconds": "Tvær sekúndur"
 }
 }

@@ -1774,6 +1774,11 @@
 "Translate into %s": "Traducir a %s",
 "Translation models": "Modelos de tradución",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Calidade: modelos máis grandes que traducen mellor pero máis amodo, cando a lingua ten un; as demais usan o modelo rápido.",
-"Preview": "Vista previa"
+"Preview": "Vista previa",
+"Button animations": "Animacións dos botóns",
+"No animation": "Sen animación",
+"Half a second": "Medio segundo",
+"One second": "Un segundo",
+"Two seconds": "Dous segundos"
 }
 }

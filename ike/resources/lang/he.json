@@ -1774,6 +1774,11 @@
 "Translate into %s": "לתרגם ל%s",
 "Translation models": "מודלי תרגום",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "איכות: מודלים גדולים יותר שמתרגמים טוב יותר אך לאט יותר, כשיש כזה לשפה; השאר משתמשות במודל המהיר.",
-"Preview": "תצוגה מקדימה"
+"Preview": "תצוגה מקדימה",
+"Button animations": "הנפשת הכפתורים",
+"No animation": "ללא הנפשה",
+"Half a second": "חצי שנייה",
+"One second": "שנייה אחת",
+"Two seconds": "שתי שניות"
 }
 }

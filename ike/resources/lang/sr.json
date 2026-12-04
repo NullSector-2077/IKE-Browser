@@ -1774,6 +1774,11 @@
 "Translate into %s": "Преведи на језик %s",
 "Translation models": "Модели за превођење",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Квалитет: већи модели који преводе боље, али спорије, где језик има такав модел; остали користе брзи модел.",
-"Preview": "Преглед"
+"Preview": "Преглед",
+"Button animations": "Анимације дугмади",
+"No animation": "Без анимације",
+"Half a second": "Пола секунде",
+"One second": "Једна секунда",
+"Two seconds": "Две секунде"
 }
 }

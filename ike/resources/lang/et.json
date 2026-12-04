@@ -1774,6 +1774,11 @@
 "Translate into %s": "Tõlgi keelde %s",
 "Translation models": "Tõlkemudelid",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kvaliteet: suuremad mudelid, mis tõlgivad paremini, kuid aeglasemalt, kui keelel selline on; teised kasutavad kiiret mudelit.",
-"Preview": "Eelvaade"
+"Preview": "Eelvaade",
+"Button animations": "Nuppude animatsioonid",
+"No animation": "Animatsioonita",
+"Half a second": "Pool sekundit",
+"One second": "Üks sekund",
+"Two seconds": "Kaks sekundit"
 }
 }

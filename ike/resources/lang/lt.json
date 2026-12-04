@@ -1774,6 +1774,11 @@
 "Translate into %s": "Versti į %s kalbą",
 "Translation models": "Vertimo modeliai",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kokybė: didesni modeliai, kurie verčia geriau, bet lėčiau, jei kalba tokį turi; kitos naudoja greitąjį modelį.",
-"Preview": "Peržiūra"
+"Preview": "Peržiūra",
+"Button animations": "Mygtukų animacijos",
+"No animation": "Be animacijos",
+"Half a second": "Pusė sekundės",
+"One second": "Viena sekundė",
+"Two seconds": "Dvi sekundės"
 }
 }
