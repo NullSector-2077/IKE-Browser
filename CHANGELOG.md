@@ -48,10 +48,12 @@ the logo's light, node to node from the middle of their network, and a
 scanner lights a grid of hexagons on the planet as the logo's I, K and E
 light (the owner: "a submenu to use them").
 
-- **Chosen** in the Background photo's menu, under "Photo effects": the arcs
-  off, light (15 pictures a second, the first choice) or smooth (30), and the
-  grid on or off. The submenu is greyed out with another photo, with none, or
-  with the photo not filling the page: the shapes are drawn on that photo.
+- **Chosen** in the Background photo's menu, under "Photo effects", and in
+  Settings, on the new tab page's under the photo: the arcs off, light (15
+  pictures a second, the first choice) or smooth (30), and the grid on or off
+  (the owner: their level chosen in the menus, to pick the one wanted later).
+  The submenu is greyed out with another photo, with none, or with the photo
+  not filling the page: the shapes are drawn on that photo.
 - **Light**: their shapes are sent to the page only then; they run only while
   the logo's light runs and rest and stop with it; an arc's pieces under a
   pane of glass are never lit (the pane would be blurred again); none with
