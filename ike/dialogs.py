@@ -1587,6 +1587,9 @@ class SettingsDialog(QDialog):
             self.bg_arcs.addItem(T(label), key)
         arcs = self.cfg.get("newtab_arcs")
         self.bg_arcs.setCurrentIndex(max(0, self.bg_arcs.findData(arcs if arcs in newtabbg.ARCS else "light")))
+        # as wide as its longest entry and a letter more: some styles draw the field a little narrower
+        # than the size they ask for (Arch's, Chinese's full-width brackets: 2 px short)
+        self.bg_arcs.setMinimumWidth(self.bg_arcs.sizeHint().width() + self.bg_arcs.fontMetrics().horizontalAdvance("M"))
         self.bg_grid = Switch(T("Grid on the planet"))
         self.bg_grid.setChecked(bool(self.cfg.get("newtab_earth_grid", True)))
         hint = T("Only on I.K.E.'s own photo filling the page, with the logo's light.")
