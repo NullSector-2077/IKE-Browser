@@ -2280,56 +2280,6 @@
    {
     "attempt": 0,
     "date": "2026-12-04",
-    "detail": "no-patch: no usable fix: the answer could not be applied: ike/resources.py is not one of the files shown",
-    "files": [],
-    "model": "glm-4.5-flash",
-    "outcome": "no-fix",
-    "provider": "Z.AI",
-    "sig": "1de98a0d96f6548b",
-    "summary": ""
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
-    "detail": "tests-new: FAILED tests/test_polish.py: :test_touches_of_117 - AssertionError: assert (True and True is False); FAILED tests/test_plasma.py: :test_krunner - assert (\"'Zebra crossing guide'\" in \"Error: GDBus.Error:org.freedesktop.DBus.Error.Failed: 'WebPage' object has no attribute 'recentlyAudible'\\n\"",
-    "files": [
-     "ike/window.py"
-    ],
-    "model": "reflection/beam-contributor",
-    "outcome": "tests-failed",
-    "ph": "06f0ef08ad1327ba",
-    "provider": "Kilo",
-    "sig": "1de98a0d96f6548b",
-    "summary": "Qt 7 ha rimosso il callback di findText e rinominato recentlyAudible. Corretto il find bar per usare il segnale findTextFinished con fallback, compatibile con Qt 6 e Qt 7. _(Una riserva (Kilo / reflection/beam-contributor) ha preparato una correzione.)_"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
-    "detail": "tests-new: FAILED tests/test_polish.py: :test_touches_of_117 - AssertionError: assert (True and True is False); FAILED tests/test_plasma.py: :test_krunner - assert (\"'Zebra crossing guide'\" in \"Error: GDBus.Error:org.freedesktop.DBus.Error.Failed: 'WebPage' object has no attribute 'recentlyAudible'\\n\"",
-    "files": [
-     "ike/window.py"
-    ],
-    "model": "gemini-3.5-flash-lite",
-    "outcome": "tests-failed",
-    "ph": "a59c197abcd2e6e7",
-    "provider": "Antigravity",
-    "sig": "1de98a0d96f6548b",
-    "summary": "Ho corretto la gestione di findText in ike/window.py per la compatibilit\u00e0 con la nuova versione di PyQt6/Qt 7, evitando problemi di connessione multipla dei segnali. _(Una riserva (Antigravity / gemini-3.5-flash-lite) ha preparato una correzione.)_"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
-    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 2 times in ike/blocker.py (must be exactly once, copied without the line numbers); it began with 'import adblock as mod'",
-    "files": [],
-    "model": "openai/gpt-oss-20b",
-    "outcome": "no-fix",
-    "provider": "Groq",
-    "sig": "1de98a0d96f6548b",
-    "summary": ""
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
     "detail": "tests-new: FAILED tests/test_polish.py: :test_touches_of_117 - AssertionError: assert (True and True is False); FAILED tests/test_plasma.py: :test_krunner - assert (\"'Zebra crossing guide'\" in \"Error: GDBus.Error:org.freedesktop.DBus.Error.Failed: 'WebPage' object has no attribute 'recentlyAudible'\\n\"",
     "files": [
      "ike/window.py"
@@ -2351,6 +2301,59 @@
     "provider": "Kilo",
     "sig": "1de98a0d96f6548b",
     "summary": "Non posso correggere il problema: la parte che fallisce per il test krunner \u00e8 in ike/plasma.py, che non \u00e8 tra i file mostrati e modificabili. Senza poter toccare quel file, la correzione non \u00e8 applicabile. _(La riserva (Kilo / reflection/beam-contributor) dice che il problema non"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: FAILED tests/test_polish.py: :test_touches_of_117 - AssertionError: assert (True and True is False); FAILED tests/test_plasma.py: :test_krunner - assert (\"'Zebra crossing guide'\" in \"Error: GDBus.Error:org.freedesktop.DBus.Error.Failed: 'WebPage' object has no attribute 'recentlyAudible'\\n\"",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "gemini-3.6-flash",
+    "outcome": "tests-failed",
+    "ph": "26f049efb797824f",
+    "provider": "Antigravity",
+    "sig": "1de98a0d96f6548b",
+    "summary": "Fix del fallback findText per Qt7 in ike/window.py (rimozione callback overload). _(Una riserva (Antigravity / gemini-3.6-flash) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: FAILED tests/test_polish.py: :test_touches_of_117 - AssertionError: assert ['', None] == ['0 of 0', True]; FAILED tests/test_plasma.py: :test_krunner - assert (\"'Zebra crossing guide'\" in \"Error: GDBus.Error:org.freedesktop.DBus.Error.Failed: 'WebPage' object has no attribute 'recentlyAudib",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "tests-failed",
+    "ph": "41fe79309bd3148a",
+    "provider": "Groq",
+    "sig": "1de98a0d96f6548b",
+    "summary": "Il test falliva perch\u00e9 la chiamata a findText usava la vecchia API con callback, ora \u00e8 stata rimossa. Ho aggiornato window.py per usare la nuova firma e collegare il segnale findTextFinished. Ho anche cambiato la logica che mostra il numero di risultati: se non ci sono risultati "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - ike/window.py: the file does not parse (unindent does not match any outer indentation level, line 182)",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "1de98a0d96f6548b",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: FAILED tests/test_polish.py: :test_touches_of_117 - AssertionError: assert ['', None] == ['0 of 0', True]; FAILED tests/test_plasma.py: :test_krunner - assert (\"'Zebra crossing guide'\" in \"Error: GDBus.Error:org.freedesktop.DBus.Error.Failed: 'WebPage' object has no attribute 'recentlyAudib",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "tests-failed",
+    "ph": "a4297ad071260eab",
+    "provider": "Kilo",
+    "sig": "1de98a0d96f6548b",
+    "summary": "Il pulsante di ricerca non funziona con Qt 7: findText non accetta pi\u00f9 il callback. Ho corretto la ricerca in ike/window.py usando il segnale findTextFinished, compatibile con Qt 6 e Qt 7. _(Una riserva (Kilo / nvidia/nemotron-3.5-super-vl:free) ha preparato una correzione.)_"
    }
   ],
   "automation/update/drill-qt@20ebaccd1dea71f7": [
@@ -4185,9 +4188,9 @@
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
-   "at": "2026-12-04T20:11:43Z",
+   "at": "2026-12-04T20:33:15Z",
    "date": "2026-12-04",
-   "n": 8,
+   "n": 12,
    "sig": "1de98a0d96f6548b",
    "since": "2026-12-04"
   },
