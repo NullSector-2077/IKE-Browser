@@ -41,6 +41,35 @@ page (a little box in the middle of it after the history was cleared).
 - The previews of the eighteen switches play the real effect on a stand-in of
   its element, one at a time.
 
+### The toolbar's buttons move when they are clicked
+
+The owner: "the broom could pretend to sweep, the others turn or move in some
+way"; then: "half a second shows nothing... at least 2 seconds"). Each
+toolbar button without a movement of its own now gets one on a click, of two
+seconds or more so that the eye follows it (the broom's sweep 2.6 s). Only the icon moves, inside its own
+button, whatever the icon theme:
+
+- Back and Forward take two steps their way, and Home hops.
+- The reader's page turns, and the screenshot's shutter closes with a flash.
+- Picture-in-picture jumps to its corner, and the split view parts.
+- The private window hides a moment.
+- The broom sweeps twice and raises a little dust.
+- Zoom and Site resources pulse twice.
+- The bookmarks tilt out of their shelf.
+- The printer feeds its sheet, twice.
+- Send flies off and comes back.
+
+Reload (its fade into Stop), the Dark Engine (its sun turning into the moon)
+and Downloads (its arrow, ring and pop) keep their own.
+
+- **Light**: at most 30 pictures a second, only the button painted again, its
+  length at the desktop's animation speed, nothing running at its end.
+- **Off** with "Interface effects" off, with reduced motion, in battery
+  saver, and while the toolbar is being arranged.
+- New module `ike/toolpress.py`, drawn by the toolbar's own style
+  (`polish.RoundHoverStyle`).
+- Tests: `tests/test_toolbar_press.py`.
+
 ### The new tab page keeps its order when the window is resized
 
 The clock and the weather did not keep their place (the owner, "look at how
