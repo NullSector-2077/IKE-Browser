@@ -934,6 +934,12 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                            ("print", self.act_tb_print, right),
                            ("send", self.act_tb_send, right),
                            ("resources", self.act_tb_resources, right)]
+        # 1.1.44 (the owner): each button's icon moves once when it is clicked (toolpress.py); Reload,
+        # the Dark Engine and Downloads move on their own already and keep theirs
+        from . import toolpress
+        for key, act in [("back", self.act_back), ("forward", self.act_fwd), ("home", self.act_home)] + \
+                [(k, a) for k, a, _ in self._nav_items if k in toolpress.KINDS]:
+            toolpress.mark(act, key)
         # buttons whose click opens their menu, with no arrow (1.1.23 for dark mode)
         self._menu_buttons = (self.act_dark, self.act_tb_zoom, self.act_tb_print, self.act_tb_send, self.act_tb_shot)
 
