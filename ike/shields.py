@@ -1066,7 +1066,8 @@ class IkeSchemeHandler(QWebEngineUrlSchemeHandler):
             mime = b"image/svg+xml"
         elif path == "background":
             from . import newtabbg
-            data, mime = newtabbg.content(self.s.config)         # the user's own photo
+            # the photo, no larger than the screen needs (1.1.44)
+            data, mime = newtabbg.served(self.s.config)
             if data is None:
                 job.fail(QWebEngineUrlRequestJob.Error.RequestDenied)
                 return

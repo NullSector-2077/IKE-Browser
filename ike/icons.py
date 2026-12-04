@@ -7,10 +7,28 @@ Three kinds of choice (setting "icon_theme"):
                   drawn in the text colour of the palette.
 """
 
-from PyQt6.QtCore import QByteArray, QRectF, QSize, Qt
+from PyQt6.QtCore import QByteArray, QRect, QRectF, QSize, Qt
 from PyQt6.QtGui import QGuiApplication, QIcon, QIconEngine, QPainter, QPalette, QPixmap
 
 from .config import RES_DIR
+
+
+class PaintedEngine(QIconEngine):
+    """An icon drawn by its own paint(): its picture is that drawing on a clear ground, at
+    whatever size is asked. The base of the toolbar's moving icons (the download ring, an
+    icon turning into another, the dot of something unseen)."""
+
+    def pixmap(self, size, mode, state):
+        pm = QPixmap(size)
+        pm.fill(Qt.GlobalColor.transparent)
+        p = QPainter(pm)
+        self.paint(p, QRect(0, 0, size.width(), size.height()), mode, state)
+        p.end()
+        return pm
+
+    def actualSize(self, size, mode, state):
+        return QSize(size)
+
 
 _DIR = RES_DIR / "icons" / "fallback"
 _SETS_DIR = RES_DIR / "icons" / "sets"
@@ -68,15 +86,23 @@ def setup(config):
     _cache.clear()
 
 
-def apply_scheme(config):
+def apply_scheme(config, first=False):
     """Light or dark interface, or whatever the system says (a colour theme
-    counts as light or dark according to its background, see themes)."""
+    counts as light or dark according to its background, see themes).
+
+    first: at the start, when I.K.E. has asked Qt for nothing yet. Following
+    the system is then what Qt already does: asking for it again made Qt read
+    the desktop's theme and style every widget a second time (9 ms of every
+    start, 1.1.44)."""
     from .themes import colour_scheme
     wanted = {"light": Qt.ColorScheme.Light, "dark": Qt.ColorScheme.Dark}.get(
         colour_scheme(config), Qt.ColorScheme.Unknown)
     try:
         hints = QGuiApplication.styleHints()
-        if hints.colorScheme() != wanted or wanted == Qt.ColorScheme.Unknown:
+        if wanted == Qt.ColorScheme.Unknown:
+            if not first:
+                hints.setColorScheme(wanted)
+        elif hints.colorScheme() != wanted:
             hints.setColorScheme(wanted)
     except AttributeError:               # Qt older than 6.8
         pass

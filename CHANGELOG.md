@@ -63,6 +63,115 @@ clock and the weather covered the blocked counter.
 - Tests: `tests/test_newtab_room.py` (eight window sizes, a live resize, the
   weather arriving later, an element moved and made larger).
 
+### Faster: the start and new tabs
+
+Measured before changing anything, on the usual start (the session restored,
+the new tab page with I.K.E.'s own photo, the default filter lists) and on
+new tabs; no protection, setting or page changed (the record and the method:
+docs/review/tests-and-performance.md, "1.1.44, start and new tabs").
+
+- **A new tab opens in about half the time** (about 190 → 105 ms to the
+  loaded page in the test environment) and **the first page of a start comes
+  about a quarter sooner** (about 615 → 450 ms). Most of both was the photo
+  behind the new tab page: 3840 x 2160, decoded whole for every new tab and,
+  at each start, once more in the interface's thread for the grid that keeps
+  the page's text readable. Now the page is given a copy of the photo no
+  larger than the largest screen needs to be filled by it (a JPEG, a PNG for
+  a photo with transparent parts), made once and kept in
+  `~/.cache/ike-browser/newtab-photo` with the grid; both are read back at
+  the next start. The stored photo is never changed, a 4K screen and the
+  "centre" placement still get the photo itself, a larger screen plugged in
+  gets a larger copy, and removing or changing the photo removes what was
+  kept. The same holds for a photo of the user's.
+- **A restored session shows its page sooner**: the page of the tab the
+  window shows is asked for while the window is being built, as the first
+  page of a start without a session has been since 1.1.23, with the request
+  interceptor, the filter engine and the page scripts in place at that
+  moment. The other tabs wait until they are shown, as before; a tab of a
+  container is asked for as before.
+- **Small costs of every start removed**: Qt is no longer asked a second time
+  to follow the system's colours (it read the desktop's theme and styled
+  every widget again, about 9 ms); Python does not search for garbage among
+  the modules and settings it is loading (about 10 ms) and sets them aside
+  once the application is made, so later searches are shorter too; the
+  widgets of the Resources window are loaded when it opens (about 7 ms).
+- **Page loads, with the translation on**: after every page load the
+  translation catalogue (122 models) was read and checked whole to learn
+  which languages it knows (about 8 ms of the interface's thread per page):
+  read once now. The first page of a session that does not say its language
+  made the window stand still for about 0.2 s while 34 language packs were
+  read and counted to recognise it: the result is kept in the cache folder
+  (`language-trigrams.json`), the same trigrams, the same language found, in
+  3 ms.
+- The whole of I.K.E. was gone through again for speed, memory and processor
+  (the record: docs/review/tests-and-performance.md, "The rest looked at").
+  Python's own share of the main process is 22 MB of 313; nothing else of
+  I.K.E.'s own costs more than 2 ms of a page load. Five further ideas change
+  something that is seen or cost memory, and wait for the owner's word.
+
+### Faster: while it is used
+
+The owner asked for a general and deep pass on speed and responsiveness while
+I.K.E. is used, at every protection level, with the Dark Engine off and on,
+with nothing broken or taken away. Every level was measured with dark mode
+off and on, the page from inside with the engine's own profiler, and the
+interface on its common actions (docs/review/tests-and-performance.md,
+"1.1.44, while it is used"). What reads the whole history on the interface's
+thread was the one cost that grows with the years (the history is kept for
+ever unless the user chooses otherwise):
+
+- **The address bar's suggestions**: a few letters that many addresses hold
+  made every page that matched be grouped and sorted before six were shown
+  (58 ms with 100,000 pages in the history, 15 ms with 30,000, each time the
+  typing paused). The history now gives only its first six: at most 14 ms
+  and 4 ms. The same pages are suggested, the bookmarks first; among pages
+  opened as often, the last seen comes first (their order was left to
+  chance).
+- **The broom's panel** read the whole history once for each other site of
+  the page, to tell the trackers from the sites the user opens himself (3 ms
+  each with 30,000 pages, 10 ms with 100,000; a page with twenty other sites:
+  0.2 s). It reads it once for all of them, with the same answer for every
+  site.
+- **A toolbar button's panel** (the broom's, dark mode's, the zoom's, the
+  downloads', the translation's) was refreshed twice each time it opened;
+  the broom's counted the site's cookies and stored data twice. Once now:
+  the broom's panel opens in 13 ms instead of 43 in the test environment.
+- **The protection and the Dark Engine were measured, not changed.** A frame
+  of a page costs 3 to 4 ms at Balanced and above for the fingerprinting
+  protection (most of it the engine preparing WebGL's two interfaces, which
+  the protection must cover before the page can reach them) and about 3 ms
+  with the Dark Engine; the Dark Engine's own work on a page of 3,000
+  elements is 20 ms. No work done twice was found in either: they stay as
+  they are.
+- At rest I.K.E. uses nothing on the new tab page once the logo's light has
+  gone to rest, and under 1 % of a processor on a page (the shield's light).
+
+### Fixed: a bar left at the bottom of the window
+
+The owner: now and then a bar in the window's colour appeared at the bottom
+and stayed until I.K.E. was closed. It was the status bar, which I.K.E. shows
+only for the hint "Move button to a new position" while a toolbar button
+held for a moment is ready to be moved.
+
+- The bar was hidden again only if it still showed that hint. The mouse over
+  a menu entry puts the entry's status tip in its place (or empties it), and
+  the bar then stayed for good. It now goes with the hint whatever it says,
+  and it is never left showing nothing: once its message is gone it hides,
+  and a button still held gets its hint back.
+- Screenshot, Print and Send to device open their menu at the press, and the
+  menu then has the mouse: held for a moment (a menu read for a second), the
+  button was readied all the same, with nothing that could end it. A button
+  whose press opens its menu is no longer readied by a long press, nor is
+  any button while a menu is open; it is moved in "Customise toolbar", as
+  before. A press whose release goes to another window ends there.
+- The second fault the owner reported, the toolbar's movable buttons
+  missing with black behind them until the mouse passes over them, could
+  not be made to happen: about 2,000 random sequences of what rebuilds,
+  hides, moves and repaints the toolbar, on a real X11 screen with the
+  engine's composition and a backing store cleared before each paint (the
+  case in which an unpainted area shows black), at whole and fractional
+  scales, left no area unpainted. Nothing was changed for it; it is open.
+
 ### No personal identity in the commits
 
 Git writes the computer's own name and e-mail address into every commit, and
@@ -73,6 +182,33 @@ in the commits" (`tools/check-identities.py`, in "tests checks", reading the pul
 request's commits with git alone, with no token or right for the job) fails
 when an author or a committer uses an address that is not an anonymous one (GitHub's
 noreply addresses, its bots, the agents' own); it never prints the address.
+
+### The code kept in order
+
+The owner asked whether the code is in order and easy to update, to tidy it
+where needed, and for that to be a strict rule for every change from now on
+(the review: docs/review/code-order.md).
+
+- **Tidied**, with nothing that is seen or measured changed: six definitions
+  nothing used are removed (two colours of the close button, a constant of
+  the weather, three helpers, and in `ike/webview.py` a way to add a script
+  to one page together with the step that removed such scripts at each
+  navigation, which had nothing left to remove); the four icons drawn by
+  their own `paint()` share one `pixmap()` (`icons.PaintedEngine`) instead of
+  carrying four copies; the gliding mark of the tabs and of Settings is
+  painted from one place (`polish.MarkGlide.paint_on`). 113 lines less, 44
+  more.
+- **The rule**: "Clean code" in CLAUDE.md, AGENTS.md and ROADMAP.md, for
+  people and for every AI agent: one thing in one place, nothing dead left
+  behind, functions short enough to follow, every module saying what it is
+  for, no larger rewrite without the owner's word.
+- **What keeps it**: `tests/test_code_order.py`, on every pull request,
+  refuses a module without a docstring, something defined and never used,
+  the same function written twice, a new function over 100 lines and one of
+  today's 18 long ones growing further.
+- Left for the owner, none done: the window's class (185 methods) and
+  Settings' (84) each split into their natural parts, the long functions,
+  the 109 `except Exception`.
 
 ## 1.1.43
 
