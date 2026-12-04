@@ -7,10 +7,28 @@ Three kinds of choice (setting "icon_theme"):
                   drawn in the text colour of the palette.
 """
 
-from PyQt6.QtCore import QByteArray, QRectF, QSize, Qt
+from PyQt6.QtCore import QByteArray, QRect, QRectF, QSize, Qt
 from PyQt6.QtGui import QGuiApplication, QIcon, QIconEngine, QPainter, QPalette, QPixmap
 
 from .config import RES_DIR
+
+
+class PaintedEngine(QIconEngine):
+    """An icon drawn by its own paint(): its picture is that drawing on a clear ground, at
+    whatever size is asked. The base of the toolbar's moving icons (the download ring, an
+    icon turning into another, the dot of something unseen)."""
+
+    def pixmap(self, size, mode, state):
+        pm = QPixmap(size)
+        pm.fill(Qt.GlobalColor.transparent)
+        p = QPainter(pm)
+        self.paint(p, QRect(0, 0, size.width(), size.height()), mode, state)
+        p.end()
+        return pm
+
+    def actualSize(self, size, mode, state):
+        return QSize(size)
+
 
 _DIR = RES_DIR / "icons" / "fallback"
 _SETS_DIR = RES_DIR / "icons" / "sets"

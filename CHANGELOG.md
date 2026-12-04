@@ -161,6 +161,33 @@ request's commits with git alone, with no token or right for the job) fails
 when an author or a committer uses an address that is not an anonymous one (GitHub's
 noreply addresses, its bots, the agents' own); it never prints the address.
 
+### The code kept in order
+
+The owner asked whether the code is in order and easy to update, to tidy it
+where needed, and for that to be a strict rule for every change from now on
+(the review: docs/review/code-order.md).
+
+- **Tidied**, with nothing that is seen or measured changed: six definitions
+  nothing used are removed (two colours of the close button, a constant of
+  the weather, three helpers, and in `ike/webview.py` a way to add a script
+  to one page together with the step that removed such scripts at each
+  navigation, which had nothing left to remove); the four icons drawn by
+  their own `paint()` share one `pixmap()` (`icons.PaintedEngine`) instead of
+  carrying four copies; the gliding mark of the tabs and of Settings is
+  painted from one place (`polish.MarkGlide.paint_on`). 113 lines less, 44
+  more.
+- **The rule**: "Clean code" in CLAUDE.md, AGENTS.md and ROADMAP.md, for
+  people and for every AI agent: one thing in one place, nothing dead left
+  behind, functions short enough to follow, every module saying what it is
+  for, no larger rewrite without the owner's word.
+- **What keeps it**: `tests/test_code_order.py`, on every pull request,
+  refuses a module without a docstring, something defined and never used,
+  the same function written twice, a new function over 100 lines and one of
+  today's 18 long ones growing further.
+- Left for the owner, none done: the window's class (185 methods) and
+  Settings' (84) each split into their natural parts, the long functions,
+  the 109 `except Exception`.
+
 ## 1.1.43
 
 ### Experimental Cyber Effects
