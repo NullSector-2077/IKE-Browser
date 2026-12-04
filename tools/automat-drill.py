@@ -314,7 +314,17 @@ def crate_release(repo_dir, sc, fetch=fetch_crate, run=subprocess.run):
     out = run(["cargo", "update", "-p", name, "--manifest-path", str(manifest)], capture_output=True, text=True)
     if out.returncode:
         raise RuntimeError("cargo update: %s" % (out.stderr or "")[-400:])
-    return [str(p.relative_to(repo)) for p in (dest, manifest, lock)]
+    paths = [dest, manifest, lock]
+    # the licence files follow the new release, as the daily maintenance makes them follow a real one
+    # (tools/check-components.py refresh_licences): they are generated and reserved, so a list left behind
+    # would be an error no AI may fix (2026-12-04: the first Rust round failed only at tests/test_credits.py)
+    tool = repo / "tools" / "third-party.py"
+    if tool.is_file():
+        out = run([sys.executable, str(tool)], capture_output=True, text=True, cwd=str(repo))
+        if out.returncode:
+            raise RuntimeError("tools/third-party.py: %s" % (out.stderr or out.stdout or "")[-400:])
+        paths += [repo / "docs" / "THIRD-PARTY.md", repo / "licenses"]
+    return [str(p.relative_to(repo)) for p in paths]
 
 
 # --- the shim -------------------------------------------------------------------------------------
