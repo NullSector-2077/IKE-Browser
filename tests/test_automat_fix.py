@@ -382,6 +382,11 @@ def test_a_round_on_a_branch_that_moved_asks_no_ai():
     assert "moved != 'yes'" in jobs["ask"] and "moved != 'yes'" in jobs["check"]
     decide = jobs["decide"]
     assert decide.index('if [ "$MOVED" = "yes" ]') < decide.index("round $((ROUND + 1))")
+    # and again just before the next round starts: the branch may move while a round runs, and only one round of
+    # a branch waits, so a stale one would push the new failure's own round out (rounds 5 and 6 of 2026-12-04)
+    again = decide.index('if [ "$next" = "again" ]')
+    assert decide.rindex("now_tip=$(gh api", 0, again) > decide.index('if [ "$MOVED" = "yes" ]')
+    assert decide.index('the branch moved while this round ran', 0) < again
 
 
 def test_a_fix_that_ships_raises_the_version_after_a_signature():
