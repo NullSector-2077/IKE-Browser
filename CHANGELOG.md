@@ -41,6 +41,28 @@ page (a little box in the middle of it after the history was cleared).
 - The previews of the eighteen switches play the real effect on a stand-in of
   its element, one at a time.
 
+### The new tab page keeps its order when the window is resized
+
+The clock and the weather did not keep their place (the owner, "look at how
+KDE does it"). Moved or made larger in "Edit page", they were placed once,
+before the weather and its details arrived: the block then ran out of the
+window, or stood away from its edge after a resize. In a narrow window, the
+clock and the weather covered the blocked counter.
+
+- **Each element keeps to its side, as a widget of KDE's**: placed again
+  whenever its own size changes (the weather, its details, the fonts, a
+  window resized), never half out of the window; one moved keeps its own
+  width instead of wrapping against the window's edge, and its margin is
+  counted without the scroll bar.
+- **The corners keep their room, as KDE's panels**: the greeting, Settings,
+  the background photo's button, the clock and the weather. The column in
+  the middle moves away from them instead of running under them. In a window
+  too small for both, the logo and the gaps get smaller first; then the
+  clock and the weather go under the column, which scrolls. With nothing in
+  the way, the page is exactly as before.
+- Tests: `tests/test_newtab_room.py` (eight window sizes, a live resize, the
+  weather arriving later, an element moved and made larger).
+
 ### Faster: the start and new tabs
 
 Measured before changing anything, on the usual start (the session restored,
