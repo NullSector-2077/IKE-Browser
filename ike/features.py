@@ -724,13 +724,19 @@ class WindowFeatures:
             return w.mapTo(self.nav, w.rect().topLeft()).x() - 2
         return self.nav.width() - 4
 
+    _toolbar_hint = None        # the hint's text while a button is ready to be moved
+
     def toolbar_hint(self, on):
-        """Tell in the status bar that a button is ready to be moved."""
+        """Tell in the status bar that a button is ready to be moved. The bar goes with the
+        hint whatever it says by then (1.1.44: a menu's status tip had taken the hint's
+        place, and the bar stayed, empty, until I.K.E. was closed)."""
         bar = self.statusBar()
         if on:
-            bar.showMessage(T("Move button to a new position"))
+            self._toolbar_hint = T("Move button to a new position")
+            bar.showMessage(self._toolbar_hint)
             bar.show()
-        elif bar.currentMessage() == T("Move button to a new position"):
+        elif self._toolbar_hint:
+            self._toolbar_hint = None
             self._hide_status()
 
     def customise_toolbar(self, on=True):

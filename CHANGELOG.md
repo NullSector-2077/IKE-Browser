@@ -124,6 +124,32 @@ ever unless the user chooses otherwise):
 - At rest I.K.E. uses nothing on the new tab page once the logo's light has
   gone to rest, and under 1 % of a processor on a page (the shield's light).
 
+### Fixed: a bar left at the bottom of the window
+
+The owner: now and then a bar in the window's colour appeared at the bottom
+and stayed until I.K.E. was closed. It was the status bar, which I.K.E. shows
+only for the hint "Move button to a new position" while a toolbar button
+held for a moment is ready to be moved.
+
+- The bar was hidden again only if it still showed that hint. The mouse over
+  a menu entry puts the entry's status tip in its place (or empties it), and
+  the bar then stayed for good. It now goes with the hint whatever it says,
+  and it is never left showing nothing: once its message is gone it hides,
+  and a button still held gets its hint back.
+- Screenshot, Print and Send to device open their menu at the press, and the
+  menu then has the mouse: held for a moment (a menu read for a second), the
+  button was readied all the same, with nothing that could end it. A button
+  whose press opens its menu is no longer readied by a long press, nor is
+  any button while a menu is open; it is moved in "Customise toolbar", as
+  before. A press whose release goes to another window ends there.
+- The second fault the owner reported, the toolbar's movable buttons
+  missing with black behind them until the mouse passes over them, could
+  not be made to happen: about 2,000 random sequences of what rebuilds,
+  hides, moves and repaints the toolbar, on a real X11 screen with the
+  engine's composition and a backing store cleared before each paint (the
+  case in which an unpainted area shows black), at whole and fractional
+  scales, left no area unpainted. Nothing was changed for it; it is open.
+
 ## 1.1.43
 
 ### Experimental Cyber Effects

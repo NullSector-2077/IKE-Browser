@@ -133,6 +133,16 @@ def spill(widths, room, keep=PINNED):
     return out
 
 
+def _opens_menu(button):
+    """True for a button whose press opens its own menu at once (dark mode for pages, Zoom):
+    the menu takes the mouse, so a long press there moves nothing (1.1.44: it readied the
+    button all the same, and its hint stayed in the status bar)."""
+    if button.popupMode() != QToolButton.ToolButtonPopupMode.InstantPopup:
+        return False
+    action = button.defaultAction()
+    return button.menu() is not None or (action is not None and action.menu() is not None)
+
+
 class _Overlay(QWidget):
     """Drawn over the toolbar while it is customised: an outline around each
     button that can be moved, and the marker of the place a dragged button
@@ -187,6 +197,7 @@ class ToolbarMover(QObject):
         self._timer.setSingleShot(True)
         self._timer.setInterval(self.LONG_PRESS_MS)
         self._timer.timeout.connect(self._long_pressed)
+        QApplication.instance().focusWindowChanged.connect(self._press_lost)
 
     # -- buttons -------------------------------------------------------
     def attach(self, key, button):
@@ -263,7 +274,8 @@ class ToolbarMover(QObject):
             if self.customising:
                 self._armed = True
                 return True                     # no click, no menu: the button is being arranged
-            self._timer.start()
+            if not _opens_menu(obj):            # (its release goes to the menu, never to the button)
+                self._timer.start()
             return False
         if kind == QEvent.Type.MouseButtonDblClick and self.customising:
             return True
@@ -291,12 +303,20 @@ class ToolbarMover(QObject):
 
     def _long_pressed(self):
         b = self._button
-        if b is None or not (QApplication.mouseButtons() & Qt.MouseButton.LeftButton or b.isDown()):
+        if b is None or QApplication.activePopupWidget() is not None:
+            return                              # a menu took the press: nothing is being moved
+        if not (QApplication.mouseButtons() & Qt.MouseButton.LeftButton or b.isDown()):
             return
         self._armed = True
         b.setDown(False)                        # releasing will not click
         b.setCursor(Qt.CursorShape.ClosedHandCursor)
         self.win.toolbar_hint(True)
+
+    def _press_lost(self, _window=None):
+        """The keyboard's window changed while a button was held (another window, a
+        dialog): the release may never come here, so the press ends now."""
+        if self._armed or self._timer.isActive():
+            self._finish()
 
     # -- dragging ------------------------------------------------------
     def _start_drag(self):

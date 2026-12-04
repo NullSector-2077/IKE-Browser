@@ -535,6 +535,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self._build_menus()
         self.statusBar().setSizeGripEnabled(False)
         self.statusBar().hide()
+        self.statusBar().messageChanged.connect(self._status_said)
         self._init_features()
         self.apply_layout()
         from . import themes
@@ -2568,6 +2569,16 @@ class BrowserWindow(WindowFeatures, QMainWindow):
     def _hide_status(self):
         self.statusBar().clearMessage()
         self.statusBar().hide()
+
+    def _status_said(self, text):
+        """The status bar is seen only while it says something (1.1.44): once its message
+        is gone it hides, and a button still ready to be moved gets its hint back."""
+        if text:
+            return
+        if self._toolbar_hint:
+            self.statusBar().showMessage(self._toolbar_hint)
+        else:
+            self.statusBar().hide()
 
     def sync_engine(self):
         """The icon and the tooltip of the engine button: the default engine."""
