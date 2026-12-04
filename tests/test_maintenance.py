@@ -313,7 +313,12 @@ def test_the_real_repository_is_covered():
     lists = inv_tool.default_lists(ROOT)
     assert lists and all("filter-list:" + e["name"] in found for e in lists)
     crates = inv_tool.parse_cargo_lock((ROOT / "ike-adblock/Cargo.lock").read_text())
-    assert sum(r["kind"] in ("crate", "adblock-engine") for r in inv["components"]) == len(crates) - 1
+    # ike-adblock itself is no component; nor is an AUTOMAT drill's simulated release of a crate, a path crate
+    # under tools/automat-drill-crates/ that exists only on the drill's branch (2026-12-04)
+    drill = ROOT / "tools" / "automat-drill-crates"
+    simulated = [c for c in crates if not c["source"] and (ROOT / "tools" / "automat-drill.active").is_file()
+                 and (drill / c["name"]).is_dir()]
+    assert sum(r["kind"] in ("crate", "adblock-engine") for r in inv["components"]) == len(crates) - 1 - len(simulated)
     for kind in ("python-module", "pyqt-module", "runtime-tool", "github-action", "pypi-test", "integrated",
                  "build-tool", "node", "ci-tool"):
         assert inv["counts"].get(kind), kind

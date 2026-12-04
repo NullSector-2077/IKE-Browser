@@ -26,6 +26,19 @@ def load_tool():
     return mod
 
 
+def _newer_engine():
+    """A version of adblock-rust newer than the one in use: the next minor one. Never a fixed number: the day
+    the engine really reaches it, a fixed "0.14.0" would be the version in use and the update candidate would
+    fail here, on a test no AI may change (found by AUTOMAT's Rust drill, 2026-12-04, whose simulated release
+    is 0.14.0)."""
+    cur = re.search(r'^adblock = \{ version = "=(\d+)\.(\d+)\.', (ROOT / "ike-adblock" / "Cargo.toml").read_text(
+        "utf-8"), re.M)
+    return "%s.%d.0" % (cur.group(1), int(cur.group(2)) + 1)
+
+
+NEWER = _newer_engine()
+
+
 UBO_JS = """
 function abortOnPropertyRead(chain = '') { return '%s' + chain; }
 function safeSelf() { return {}; }
@@ -124,12 +137,12 @@ def test_nothing_new(tool, repo, tmp_path):
 
 @needs_node
 def test_each_new_version_found(tool, repo, tmp_path):
-    tool.up["adblock"] = "0.14.0"
+    tool.up["adblock"] = NEWER
     tool.up["set"]["pyqt6-webengine-qt6"] = ("PyQt6-WebEngine-Qt6", "6.141.0")
     tool.up["arch"] = "6.14.1-1"
     make_ubo(tool.ubo, "v2")
     r = by_name(tool.check_all(repo, tool.ubo, tmp_path / "w"))
-    assert r["adblock-rust"]["update"] and r["adblock-rust"]["latest"] == "0.14.0"
+    assert r["adblock-rust"]["update"] and r["adblock-rust"]["latest"] == NEWER
     assert "self-update" in r["adblock-rust"]["note"] and "__min_system__" not in r["adblock-rust"]["note"]
     assert r["uBlock"]["update"] and r["uBlock"]["note"] == "1 changed, 0 new, 0 removed"
     assert r["Qt"]["update"] and "6.141.0" in r["Qt"]["note"] and "6.141.0" in r["Qt"]["latest"]
@@ -153,7 +166,7 @@ def test_minor_changes_do_not_count(tool, repo, tmp_path):
 
 @needs_node
 def test_apply_rewrites_the_version_files(tool, repo, tmp_path):
-    tool.up["adblock"] = "0.14.0"
+    tool.up["adblock"] = NEWER
     tool.up["set"]["pyqt6"] = ("PyQt6", "6.13.0")
     tool.up["set"]["pyqt6-qt6"] = ("PyQt6-Qt6", "6.13.1")
     tool.up["set"]["certifi"] = ("certifi", "2999.1.1")
@@ -161,9 +174,9 @@ def test_apply_rewrites_the_version_files(tool, repo, tmp_path):
     del tool.up["set"]["pycparser"]
     make_ubo(tool.ubo, "v2")
     assert tool.main(["--root", str(repo), "--ubo-src", str(tool.ubo), "--apply"]) == 0
-    assert 'adblock = { version = "=0.14.0"' in (repo / "ike-adblock/Cargo.toml").read_text()
-    assert 'const ENGINE_VERSION: &str = "0.14.0"' in (repo / "ike-adblock/src/lib.rs").read_text()
-    assert ["cargo", "update", "-p", "adblock", "--precise", "0.14.0"] in [c[:6] for c in tool.calls]
+    assert 'adblock = { version = "=%s"' % NEWER in (repo / "ike-adblock/Cargo.toml").read_text()
+    assert 'const ENGINE_VERSION: &str = "%s"' % NEWER in (repo / "ike-adblock/src/lib.rs").read_text()
+    assert ["cargo", "update", "-p", "adblock", "--precise", NEWER] in [c[:6] for c in tool.calls]
     req = (repo / "tools/test-requirements.txt").read_text()
     assert req.startswith("# Python packages the automatic tests run with")
     assert "PyQt6==6.13.0\nPyQt6-Qt6==6.13.1\n" in req and "certifi==2999.1.1" in req
@@ -195,7 +208,7 @@ def test_failing_source_is_reported_alone(tool, repo, tmp_path, monkeypatch):
 
 @needs_node
 def test_report_files(tool, repo, tmp_path, monkeypatch):
-    tool.up["adblock"] = "0.14.0"
+    tool.up["adblock"] = NEWER
     out = tmp_path / "gh-output"
     monkeypatch.setenv("GITHUB_OUTPUT", str(out))
     tool.main(["--root", str(repo), "--ubo-src", str(tool.ubo),
@@ -204,7 +217,7 @@ def test_report_files(tool, repo, tmp_path, monkeypatch):
     assert data["updates"] == 1 and data["errors"] == 0 and len(data["components"]) == 7
     assert not any(k.startswith("_") for c in data["components"] for k in c)
     md = (tmp_path / "r.md").read_text()
-    assert md.startswith("Nuove versioni trovate") and "| adblock-rust (AdBlock engine) | 0.13" in md
+    assert md.startswith("Nuove versioni trovate") and "| adblock-rust (AdBlock engine) | %s |" % tool.current_adblock(repo) in md
     assert md.count("\n|") == 9           # header, separator, seven components
     assert out.read_text() == "updates=1\nerrors=0\nrefused=0\n"
 
@@ -628,7 +641,7 @@ def test_the_arch_workflows():
 
 @needs_node
 def test_a_refused_builder_keeps_its_component_and_the_others_go_on(tool, repo, tmp_path, monkeypatch):
-    tool.up["adblock"] = "0.14.0"
+    tool.up["adblock"] = NEWER
     # uBlock Origin moves its scriptlet library: the builder cannot read it
     lib = tool.ubo / "src" / "js" / "resources"
     (lib / "scriptlets.js").rename(lib / "scriptlets-core.js")
@@ -650,7 +663,7 @@ def test_a_refused_builder_keeps_its_component_and_the_others_go_on(tool, repo, 
     monkeypatch.setenv("GITHUB_OUTPUT", str(out))
     assert tool.main(["--root", str(repo), "--ubo-src", str(tool.ubo), "--apply", "--json", str(tmp_path / "r.json"),
                       "--markdown", str(tmp_path / "r.md")]) == 0
-    assert 'adblock = { version = "=0.14.0"' in (repo / "ike-adblock/Cargo.toml").read_text()
+    assert 'adblock = { version = "=%s"' % NEWER in (repo / "ike-adblock/Cargo.toml").read_text()
     assert (repo / "ike/resources/ubo-scriptlets.json").read_text() == before
     assert out.read_text() == "updates=1\nerrors=0\nrefused=1\n"
     data = json.loads((tmp_path / "r.json").read_text())

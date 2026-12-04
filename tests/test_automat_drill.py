@@ -73,6 +73,16 @@ def qt_scenarios():
     return data if "qt" in (data or {}).get("scenarios", {}) else None
 
 
+def rust_scenario():
+    """main's Rust scenario with its crate (a drill's branch carries its breaks only): skipped when main's copy
+    cannot be read from this checkout (2026-12-04: on the Rust drill's branch these tests failed, KeyError 'crate',
+    and no AI may change them)."""
+    sc = ((main_scenarios() or MAIN_DATA).get("scenarios") or {}).get("rust") or {}
+    if "crate" not in sc:
+        pytest.skip("main's Rust scenario is not in this checkout (a drill's branch without origin/main)")
+    return sc
+
+
 # --- the scenario ----------------------------------------------------------------------------------
 
 def test_the_scenario_is_a_real_emergency_with_its_expected_solutions():
@@ -756,7 +766,7 @@ def _crate_repo(tmp_path, checksum):
 def test_the_rust_drill_builds_against_a_changed_copy_of_the_real_crate(tmp_path):
     blob, checksum = _fake_crate()
     repo = _crate_repo(tmp_path, checksum)
-    sc = drill.load(ROOT)["scenarios"]["rust"]
+    sc = rust_scenario()
     ran = []
 
     def run(cmd, **kw):
@@ -797,7 +807,12 @@ def test_the_rust_drills_licence_files_follow_the_new_release(tmp_path):
     def run(cmd, **kw):
         ran.append((cmd, kw.get("cwd")))
         return subprocess.CompletedProcess(cmd, 0, "", "")
-    files = drill.crate_release(repo, drill.load(ROOT)["scenarios"]["rust"], fetch=lambda n, v: blob, run=run)
+    (repo / "ike-adblock" / "src").mkdir()
+    (repo / "ike-adblock" / "src" / "lib.rs").write_text('const ENGINE_VERSION: &str = "0.13.6";\n')
+    files = drill.crate_release(repo, rust_scenario(), fetch=lambda n, v: blob, run=run)
+    # the engine's version follows, as the daily maintenance writes it for a real release
+    assert (repo / "ike-adblock" / "src" / "lib.rs").read_text() == 'const ENGINE_VERSION: &str = "0.14.0";\n'
+    assert "ike-adblock/src/lib.rs" in files
     assert ran[0][0][:2] == ["cargo", "update"]
     assert ran[1] == ([sys.executable, str(repo / "tools" / "third-party.py")], str(repo))
     assert files[-2:] == ["docs/THIRD-PARTY.md", "licenses"]
@@ -809,14 +824,14 @@ def test_the_rust_drills_licence_files_follow_the_new_release(tmp_path):
     (again / "tools").mkdir()
     (again / "tools" / "third-party.py").write_text("")
     with pytest.raises(RuntimeError, match="third-party"):
-        drill.crate_release(again, drill.load(ROOT)["scenarios"]["rust"], fetch=lambda n, v: blob, run=fails)
+        drill.crate_release(again, rust_scenario(), fetch=lambda n, v: blob, run=fails)
 
 
 def test_the_rust_drill_refuses_a_crate_that_is_not_the_one_in_the_lock(tmp_path):
     blob, _checksum = _fake_crate()
     repo = _crate_repo(tmp_path, "0" * 64)
     with pytest.raises(RuntimeError, match="checksum"):
-        drill.crate_release(repo, drill.load(ROOT)["scenarios"]["rust"], fetch=lambda n, v: blob,
+        drill.crate_release(repo, rust_scenario(), fetch=lambda n, v: blob,
                             run=lambda *a, **k: None)
     assert not (repo / drill.CRATES_DIR).exists()
 
