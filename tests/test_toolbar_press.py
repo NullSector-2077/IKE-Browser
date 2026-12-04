@@ -23,9 +23,9 @@ def test_every_button_without_a_movement_of_its_own_gets_one():
     assert "reload" not in toolpress.KINDS
     assert toolpress.KINDS["cleansite"] == "sweep"                    # the broom sweeps (the owner)
     assert set(toolpress.KINDS.values()) == set(toolpress.MS) == set(toolpress.MOVES)
-    # long enough for the eye to follow (the owner: half a second showed nothing; "at least 2
-    # seconds"), never more than 3 s
-    assert all(2000 <= ms <= 3000 for ms in toolpress.MS.values())
+    # long enough for the eye to follow (the owner: half a second showed nothing; of 2 s, 1 s and
+    # 0.5 s shown side by side, 1 s)
+    assert all(1000 <= ms <= 1500 for ms in toolpress.MS.values())
 
 
 STEPS = r'''

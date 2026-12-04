@@ -1,7 +1,7 @@
 """A toolbar button's icon moves once when it is clicked (1.1.44, the owner: "the broom could pretend
 to sweep, the others turn or move in some way").
 
-Each button has its own movement, of two seconds or more, kept inside its own frame: Back and Forward take two steps
+Each button has its own movement, of about a second, kept inside its own frame: Back and Forward take two steps
 their way, Home hops, the reader's page turns, the screenshot's shutter closes with a flash,
 picture-in-picture jumps to its corner, the split view parts, the private window hides a moment,
 the broom sweeps and raises a little dust, Zoom and Site resources pulse, the bookmarks tilt out
@@ -22,10 +22,10 @@ from PyQt6.QtGui import QColor, QIcon, QPainter, QPalette
 
 from . import effects
 
-# the movement of each kind and its length in ms (at the desktop's usual speed): two seconds or more,
-# so that the eye follows it (the owner: half a second showed nothing; "at least 2 seconds")
-MS = {"left": 2000, "right": 2000, "hop": 2000, "page": 2000, "shutter": 2000, "corner": 2000, "split": 2000,
-      "hide": 2200, "sweep": 2600, "pulse": 2000, "tilt": 2000, "feed": 2000, "fly": 2400}
+# the movement of each kind and its length in ms (at the desktop's usual speed): about a second, so
+# that the eye follows it (the owner: half a second showed nothing; of 2 s, 1 s and 0.5 s, 1 s)
+MS = {"left": 1000, "right": 1000, "hop": 1000, "page": 1000, "shutter": 1000, "corner": 1000, "split": 1000,
+      "hide": 1100, "sweep": 1300, "pulse": 1000, "tilt": 1000, "feed": 1000, "fly": 1200}
 # the toolbar's buttons (config.TOOLBAR_ITEMS, and the fixed Back, Forward and Home) -> their movement
 KINDS = {"back": "left", "forward": "right", "home": "hop", "reader": "page", "screenshot": "shutter",
          "pip": "corner", "split": "split", "private": "hide", "cleansite": "sweep", "zoom": "pulse",
