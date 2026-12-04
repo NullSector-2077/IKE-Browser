@@ -87,6 +87,43 @@ docs/review/tests-and-performance.md, "1.1.44, start and new tabs").
   I.K.E.'s own costs more than 2 ms of a page load. Five further ideas change
   something that is seen or cost memory, and wait for the owner's word.
 
+### Faster: while it is used
+
+The owner asked for a general and deep pass on speed and responsiveness while
+I.K.E. is used, at every protection level, with the Dark Engine off and on,
+with nothing broken or taken away. Every level was measured with dark mode
+off and on, the page from inside with the engine's own profiler, and the
+interface on its common actions (docs/review/tests-and-performance.md,
+"1.1.44, while it is used"). What reads the whole history on the interface's
+thread was the one cost that grows with the years (the history is kept for
+ever unless the user chooses otherwise):
+
+- **The address bar's suggestions**: a few letters that many addresses hold
+  made every page that matched be grouped and sorted before six were shown
+  (58 ms with 100,000 pages in the history, 15 ms with 30,000, each time the
+  typing paused). The history now gives only its first six: at most 14 ms
+  and 4 ms. The same pages are suggested, the bookmarks first; among pages
+  opened as often, the last seen comes first (their order was left to
+  chance).
+- **The broom's panel** read the whole history once for each other site of
+  the page, to tell the trackers from the sites the user opens himself (3 ms
+  each with 30,000 pages, 10 ms with 100,000; a page with twenty other sites:
+  0.2 s). It reads it once for all of them, with the same answer for every
+  site.
+- **A toolbar button's panel** (the broom's, dark mode's, the zoom's, the
+  downloads', the translation's) was refreshed twice each time it opened;
+  the broom's counted the site's cookies and stored data twice. Once now:
+  the broom's panel opens in 13 ms instead of 43 in the test environment.
+- **The protection and the Dark Engine were measured, not changed.** A frame
+  of a page costs 3 to 4 ms at Balanced and above for the fingerprinting
+  protection (most of it the engine preparing WebGL's two interfaces, which
+  the protection must cover before the page can reach them) and about 3 ms
+  with the Dark Engine; the Dark Engine's own work on a page of 3,000
+  elements is 20 ms. No work done twice was found in either: they stay as
+  they are.
+- At rest I.K.E. uses nothing on the new tab page once the logo's light has
+  gone to rest, and under 1 % of a processor on a page (the shield's light).
+
 ## 1.1.43
 
 ### Experimental Cyber Effects

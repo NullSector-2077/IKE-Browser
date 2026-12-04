@@ -2655,8 +2655,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             wa = QWidgetAction(menu)
             wa.setDefaultWidget(scroll)
             menu.addAction(wa)
-            menu.aboutToShow.connect(panel.refresh)
-            menu.aboutToShow.connect(lambda k=key: self.fit_panel(k, place=False))
+            menu.aboutToShow.connect(lambda k=key, p=panel: self._panel_shown(k, p))
             if hasattr(panel, "commit"):
                 menu.aboutToHide.connect(panel.commit)      # a value still waiting is kept
             if hasattr(panel, "closed"):
@@ -2666,6 +2665,15 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             effects.fading(menu, self.app.config)
             popups[key] = (menu, panel, scroll, wa)
         return popups[key]
+
+    def _panel_shown(self, key, panel):
+        """The panel's menu is about to show: the panel as things are now, at
+        its size. _show_panel has just done both for this opening (it needs
+        the size to place the menu): not a second time (1.1.44; the broom's
+        panel counted the site's data twice each time it opened)."""
+        if self.__dict__.get("_panel_fresh") != key:
+            panel.refresh()
+            self.fit_panel(key, place=False)
 
     PANEL_ACTIONS = {"dark": "act_dark", "zoom": "act_tb_zoom", "downloads": "act_downloads",
                      "clean": "act_tb_clean", "translate": "act_tb_translate"}
@@ -2698,7 +2706,11 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         area = (b.screen() or QGuiApplication.primaryScreen()).availableGeometry()
         if b.mapToGlobal(QPoint(x, 0)).x() < area.left():
             x = 0
-        menu.popup(b.mapToGlobal(QPoint(x, b.height())))
+        self._panel_fresh = key
+        try:
+            menu.popup(b.mapToGlobal(QPoint(x, b.height())))
+        finally:
+            self._panel_fresh = None
         return menu
 
     def panel_of(self, key):
@@ -3682,13 +3694,11 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         himself (not in the history, not bookmarked): the page's trackers and
         services, whose cookies the broom may delete (1.1.30). A site the user
         uses (Google's sign-in, a video site) is never among them."""
-        out = []
-        for other in sorted(self.app.shields.page_sites.get(site, ())):
-            if other == site or self.app.storage.visited_before(other) or \
-                    other in (self.app.config.get("bounce_used") or {}):
-                continue
-            out.append(other)
-        return out
+        used = self.app.config.get("bounce_used") or {}
+        others = [other for other in sorted(self.app.shields.page_sites.get(site, ()))
+                  if other != site and other not in used]
+        known = self.app.storage.visited_among(others)      # the history read once for all of them
+        return [other for other in others if other not in known]
 
     def site_contents(self, view, site, done):
         """What the site keeps (the broom's panel, 1.1.30): done({"cookies",
