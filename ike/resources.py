@@ -22,24 +22,11 @@ import time
 
 from PyQt6.QtCore import QObject, Qt, QTimer
 from PyQt6.QtWebEngineCore import QWebEnginePage, QWebEngineScript
-from PyQt6.QtWidgets import (
-    QAbstractItemView,
-    QDialog,
-    QDialogButtonBox,
-    QHBoxLayout,
-    QHeaderView,
-    QLabel,
-    QPushButton,
-    QSpinBox,
-    QTableWidget,
-    QTableWidgetItem,
-    QVBoxLayout,
-)
+from PyQt6.QtWidgets import QDialog
 
 from . import tabmemory
 from .i18n import T
 from .shields import site_of
-from .uistyle import Switch
 
 _WORLD = QWebEngineScript.ScriptWorldId.ApplicationWorld   # unseen by the page
 CHECK_MS = 5000
@@ -276,6 +263,21 @@ class ResourcesDialog(QDialog):
     COLS = ("Site", "Tabs", "Memory", "CPU", "Requests", "Data", "State")
 
     def __init__(self, app, parent=None):
+        # the window's own widgets, loaded when it opens: at the top of the module they cost
+        # every start about 7 ms (1.1.44; the monitor above is made at each start, the window rarely)
+        from PyQt6.QtWidgets import (
+            QAbstractItemView,
+            QDialogButtonBox,
+            QHBoxLayout,
+            QHeaderView,
+            QLabel,
+            QPushButton,
+            QSpinBox,
+            QTableWidget,
+            QVBoxLayout,
+        )
+
+        from .uistyle import Switch
         super().__init__(parent)
         self.app = app
         self.mon = app.resources
@@ -372,6 +374,7 @@ class ResourcesDialog(QDialog):
             for c, val in enumerate(vals):
                 it = self.table.item(r, c)
                 if it is None:
+                    from PyQt6.QtWidgets import QTableWidgetItem
                     it = QTableWidgetItem()
                     self.table.setItem(r, c, it)
                 it.setText(val)

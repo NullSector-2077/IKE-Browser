@@ -242,10 +242,11 @@ class IkeApp(QObject):
         cfg.save()
 
     # --- windows -----------------------------------------------------
-    def new_window(self, private=False, urls=None, open_default=True, popup=False):
+    def new_window(self, private=False, urls=None, open_default=True, popup=False, first=None):
         from .window import NEWTAB, BrowserWindow
-        # the first page is asked for while the window is built (1.1.23)
-        first = urls[0] if urls else (NEWTAB if open_default else None)
+        # the first page is asked for while the window is built (1.1.23); first: the one a
+        # restored session shows (1.1.44)
+        first = urls[0] if urls else (NEWTAB if open_default else first)
         win = BrowserWindow(self, private=private, popup=popup, first=first)
         self.windows.append(win)
         if self._dl_state[0] != "idle":
@@ -355,7 +356,7 @@ class IkeApp(QObject):
 
     def start(self, urls=None, private=False):
         from .mailto import is_mailto
-        from .window import NEWTAB
+        from .window import NEWTAB, BrowserWindow
         self.blocker.load()
         cfg = self.config
         mails = [u for u in urls or () if is_mailto(u)]
@@ -373,7 +374,10 @@ class IkeApp(QObject):
             session = cfg["session"] if startup == "restore" or once else []
             opened = False
             for entry in session:
-                win = self.new_window(open_default=False)
+                # the tab the window shows is asked for while the window is built, as the first
+                # page of a start without a session (1.1.44: the usual start restores one)
+                shown = BrowserWindow.session_shown(entry, cfg)
+                win = self.new_window(open_default=False, first=shown[2] if shown else None)
                 if win.restore_session(entry):
                     opened = True
                 else:
@@ -2108,6 +2112,11 @@ def parse_args(argv):
 def main(argv=None):
     from . import tune_allocator
     tune_allocator()                     # before Qt and the engine allocate anything large (1.1.36)
+    # Python's search for unreachable cycles waits until the application object is made (1.1.44):
+    # the modules, classes and settings loaded until then stay for the whole session, and looking
+    # through all of them at every step of the start took about 10 ms of it (see below)
+    import gc
+    gc.disable()
     args, unknown = parse_args(list(argv if argv is not None else sys.argv[1:]))
     if unknown:
         # not passed on to Qt: another program hands over its "address" as
@@ -2176,7 +2185,7 @@ def main(argv=None):
     from . import uistyle
     uistyle.install(qapp)
     from . import icons
-    icons.apply_scheme(config)
+    icons.apply_scheme(config, first=True)
     from . import themes
     if themes.current(config) is not None:
         themes.apply(config)
@@ -2200,6 +2209,12 @@ def main(argv=None):
         ike = IkeApp(qapp, config)
     finally:
         timezone.restore()
+        # what the start made (modules, classes, the settings, the application's own objects)
+        # is never garbage: set aside, so that no later search goes through it again, at the
+        # start or in the hours after it. Windows, tabs and pages are made after this line
+        # and are looked after as before.
+        gc.freeze()
+        gc.enable()
 
     server = QLocalServer(qapp)
     server_name = ""

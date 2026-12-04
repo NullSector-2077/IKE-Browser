@@ -226,7 +226,7 @@ class InfoPopup(QWidget):
 
     def paintEvent(self, _event):
         from PyQt6.QtCore import QRectF
-        from PyQt6.QtGui import QPainter, QPen
+        from PyQt6.QtGui import QPen
 
         from .polish import LINK_RADIUS, separator
         pal = self.palette()
@@ -507,7 +507,7 @@ class _Marks(QWidget):
         return out
 
     def paintEvent(self, event):
-        from PyQt6.QtGui import QColor, QPainter, QPen
+        from PyQt6.QtGui import QColor, QPen
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         hl = self.palette().color(QPalette.ColorRole.Highlight)
@@ -646,9 +646,7 @@ class _SettingsNav(QListWidget):
 
     def paintEvent(self, event):
         super().paintEvent(event)
-        p = QPainter(self.viewport())
-        self.mark.paint(p)
-        p.end()
+        self.mark.paint_on(self.viewport())
 
 
 class SettingsDialog(QDialog):

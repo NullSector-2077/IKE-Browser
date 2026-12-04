@@ -535,6 +535,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self._build_menus()
         self.statusBar().setSizeGripEnabled(False)
         self.statusBar().hide()
+        self.statusBar().messageChanged.connect(self._status_said)
         self._init_features()
         self.apply_layout()
         from . import themes
@@ -1436,16 +1437,28 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         view.load(QUrl(url) if isinstance(url, str) else url)
         return text, view
 
+    def _drop_early(self):
+        """The page asked for while the window was built is not wanted after all."""
+        early, self._early = getattr(self, "_early", None), None
+        if early is not None:
+            early[1].setParent(None)
+            early[1].deleteLater()
+
     def add_tab(self, url=NEWTAB, background=False, after=None, container=None,
-                group=None, lazy=False, title=None):
+                group=None, lazy=False, title=None, early=True):
+        """early=False: this tab leaves the page asked for while the window was built to
+        another one (a restored session's tab that is not the one shown first)."""
         if self.private:
             container = None
         profile = self.app.container_profile(container) if container else self.profile
         text = url if isinstance(url, str) or url is None else url.toString()
-        early, self._early = getattr(self, "_early", None), None
-        if early is not None and (early[0] != text or container):
-            early[1].setParent(None)          # not the tab it was made for
-            early[1].deleteLater()
+        if early:
+            early = getattr(self, "_early", None)
+            if early is not None and (early[0] != text or container):
+                self._drop_early()            # not the tab it was made for
+                early = None
+            self._early = None
+        else:
             early = None
         view = early[1] if early is not None else WebView(self, profile)
         view.container = container
@@ -2557,6 +2570,16 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.statusBar().clearMessage()
         self.statusBar().hide()
 
+    def _status_said(self, text):
+        """The status bar is seen only while it says something (1.1.44): once its message
+        is gone it hides, and a button still ready to be moved gets its hint back."""
+        if text:
+            return
+        if self._toolbar_hint:
+            self.statusBar().showMessage(self._toolbar_hint)
+        else:
+            self.statusBar().hide()
+
     def sync_engine(self):
         """The icon and the tooltip of the engine button: the default engine."""
         e = self.app.config.engine()
@@ -2643,8 +2666,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             wa = QWidgetAction(menu)
             wa.setDefaultWidget(scroll)
             menu.addAction(wa)
-            menu.aboutToShow.connect(panel.refresh)
-            menu.aboutToShow.connect(lambda k=key: self.fit_panel(k, place=False))
+            menu.aboutToShow.connect(lambda k=key, p=panel: self._panel_shown(k, p))
             if hasattr(panel, "commit"):
                 menu.aboutToHide.connect(panel.commit)      # a value still waiting is kept
             if hasattr(panel, "closed"):
@@ -2654,6 +2676,15 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             effects.fading(menu, self.app.config)
             popups[key] = (menu, panel, scroll, wa)
         return popups[key]
+
+    def _panel_shown(self, key, panel):
+        """The panel's menu is about to show: the panel as things are now, at
+        its size. _show_panel has just done both for this opening (it needs
+        the size to place the menu): not a second time (1.1.44; the broom's
+        panel counted the site's data twice each time it opened)."""
+        if self.__dict__.get("_panel_fresh") != key:
+            panel.refresh()
+            self.fit_panel(key, place=False)
 
     PANEL_ACTIONS = {"dark": "act_dark", "zoom": "act_tb_zoom", "downloads": "act_downloads",
                      "clean": "act_tb_clean", "translate": "act_tb_translate"}
@@ -2686,7 +2717,11 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         area = (b.screen() or QGuiApplication.primaryScreen()).availableGeometry()
         if b.mapToGlobal(QPoint(x, 0)).x() < area.left():
             x = 0
-        menu.popup(b.mapToGlobal(QPoint(x, b.height())))
+        self._panel_fresh = key
+        try:
+            menu.popup(b.mapToGlobal(QPoint(x, b.height())))
+        finally:
+            self._panel_fresh = None
         return menu
 
     def panel_of(self, key):
@@ -2707,9 +2742,6 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             menu, panel, scroll, wa = self._panel_popup("dark", self._dark_factory)
             self.dark_menu, self.dark_panel, self.dark_scroll, self.dark_wa = menu, panel, scroll, wa
         return self.dark_menu
-
-    def fit_dark_menu(self, place=True):
-        self.fit_panel("dark", place)
 
     def show_dark_panel(self, *_):
         """The dark mode panel under its button."""
@@ -3670,13 +3702,11 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         himself (not in the history, not bookmarked): the page's trackers and
         services, whose cookies the broom may delete (1.1.30). A site the user
         uses (Google's sign-in, a video site) is never among them."""
-        out = []
-        for other in sorted(self.app.shields.page_sites.get(site, ())):
-            if other == site or self.app.storage.visited_before(other) or \
-                    other in (self.app.config.get("bounce_used") or {}):
-                continue
-            out.append(other)
-        return out
+        used = self.app.config.get("bounce_used") or {}
+        others = [other for other in sorted(self.app.shields.page_sites.get(site, ()))
+                  if other != site and other not in used]
+        known = self.app.storage.visited_among(others)      # the history read once for all of them
+        return [other for other in others if other not in known]
 
     def site_contents(self, view, site, done):
         """What the site keeps (the broom's panel, 1.1.30): done({"cookies",

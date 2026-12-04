@@ -19,21 +19,11 @@ import math
 import time
 
 from PyQt6.QtCore import QEasingCurve, QObject, QPoint, QPointF, QRect, QRectF, QSize, QSizeF, Qt, QVariantAnimation
-from PyQt6.QtGui import (
-    QColor,
-    QIcon,
-    QIconEngine,
-    QImage,
-    QLinearGradient,
-    QPainter,
-    QPainterPath,
-    QPalette,
-    QPen,
-    QPixmap,
-)
+from PyQt6.QtGui import QColor, QIcon, QImage, QLinearGradient, QPainter, QPainterPath, QPalette, QPen, QPixmap
 from PyQt6.QtWidgets import QProxyStyle, QStyle, QStyledItemDelegate, QStyleOptionTab, QToolButton, QWidget
 
 from . import effects
+from .icons import PaintedEngine
 
 PARTS = {
     "tab_mark": True,        # the line under the current tab, gliding to the new one
@@ -167,7 +157,7 @@ def accent(widget):
 
 
 # --- two icons in one, for the fades -------------------------------------
-class BlendIconEngine(QIconEngine):
+class BlendIconEngine(PaintedEngine):
     """a, fading into b: t = 0 shows a, t = 1 shows b."""
 
     def __init__(self, a, b, t):
@@ -187,17 +177,6 @@ class BlendIconEngine(QIconEngine):
             painter.setOpacity(base * self.t)
             self.b.paint(painter, rect, Qt.AlignmentFlag.AlignCenter, mode, state)
         painter.restore()
-
-    def pixmap(self, size, mode, state):
-        pm = QPixmap(size)
-        pm.fill(Qt.GlobalColor.transparent)
-        p = QPainter(pm)
-        self.paint(p, QRect(0, 0, size.width(), size.height()), mode, state)
-        p.end()
-        return pm
-
-    def actualSize(self, size, mode, state):
-        return QSize(size)
 
 
 def blend_icon(a, b, t):
@@ -739,6 +718,13 @@ class MarkGlide(QObject):
                        f.width() + (r.width() - f.width()) * t, f.height() + (r.height() - f.height()) * t)
         self._shown = r
         return r
+
+    def paint_on(self, surface):
+        """Draw the mark over what the widget has painted on surface (the widget itself, or
+        the viewport of a list)."""
+        painter = QPainter(surface)
+        self.paint(painter)
+        painter.end()
 
     def paint(self, painter):
         if not part(self.name):
@@ -1871,7 +1857,7 @@ class ShieldCount(QWidget):
 
 
 # --- 1.1.9 ------------------------------------------------------------------------
-class PopIconEngine(QIconEngine):
+class PopIconEngine(PaintedEngine):
     """An icon coming in with a small pop: it grows past its size and settles,
     while a thin ring in the accent colour opens around it and fades."""
 
@@ -1900,17 +1886,6 @@ class PopIconEngine(QIconEngine):
         self.base.paint(painter, QRect(round(c.x() - s / 2), round(c.y() - s / 2), round(s), round(s)),
                         Qt.AlignmentFlag.AlignCenter, mode, state)
         painter.restore()
-
-    def pixmap(self, size, mode, state):
-        pm = QPixmap(size)
-        pm.fill(Qt.GlobalColor.transparent)
-        p = QPainter(pm)
-        self.paint(p, QRect(0, 0, size.width(), size.height()), mode, state)
-        p.end()
-        return pm
-
-    def actualSize(self, size, mode, state):
-        return QSize(size)
 
 
 def pop_in(owner, key, new, config, apply, ms=380):
@@ -1946,7 +1921,7 @@ def popping(owner, key):
     return a is not None and a.state() == QVariantAnimation.State.Running
 
 
-class UnseenIconEngine(QIconEngine):
+class UnseenIconEngine(PaintedEngine):
     """A tab's icon with a small dot in the accent colour: the page finished
     loading in the background and was not looked at yet."""
 
@@ -1967,17 +1942,6 @@ class UnseenIconEngine(QIconEngine):
         painter.setBrush(self.colour)
         painter.drawEllipse(QRectF(rect.right() + 1 - d, rect.bottom() + 1 - d, d - 1, d - 1))
         painter.restore()
-
-    def pixmap(self, size, mode, state):
-        pm = QPixmap(size)
-        pm.fill(Qt.GlobalColor.transparent)
-        p = QPainter(pm)
-        self.paint(p, QRect(0, 0, size.width(), size.height()), mode, state)
-        p.end()
-        return pm
-
-    def actualSize(self, size, mode, state):
-        return QSize(size)
 
 
 def unseen_icon(base, palette):

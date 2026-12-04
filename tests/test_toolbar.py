@@ -108,7 +108,7 @@ def test_layout_is_stored_and_read_back():
 HELPERS = r'''
 from PyQt6.QtCore import QCoreApplication, QEvent, QPoint, QPointF, Qt
 from PyQt6.QtGui import QMouseEvent
-from PyQt6.QtWidgets import QWidget
+from PyQt6.QtWidgets import QApplication, QWidget
 
 LEFT_BTN, NO_BTN = Qt.MouseButton.LeftButton, Qt.MouseButton.NoButton
 
@@ -119,6 +119,10 @@ def ev(w, kind, gpos, button, buttons):
 
 def centre(w):
     return w.mapToGlobal(w.rect().center())
+
+def close_menus():
+    while QApplication.activePopupWidget() is not None:
+        QApplication.activePopupWidget().hide()
 
 def keys(win):
     """Keys of the movable buttons as the toolbar shows them: [left zone], [right zone]."""
@@ -181,6 +185,8 @@ def steps(ike, qapp, out):
     win.act_tb_reader.triggered.connect(lambda *_a: fired.append("reader"))
     win.act_tb_shot.triggered.disconnect()
     win.act_tb_shot.triggered.connect(lambda *_a: fired.append("screenshot"))
+    win.act_tb_split.triggered.disconnect()
+    win.act_tb_split.triggered.connect(lambda *_a: fired.append("split"))
     out["start"] = keys(win)
     first_button = button(win, "dark")
     shape = geometry(win)
@@ -213,7 +219,18 @@ def steps(ike, qapp, out):
     ev(b, QEvent.Type.MouseButtonRelease, centre(b), LEFT_BTN, NO_BTN)
     yield 100
     out["click"] = list(fired)
+    # 1.1.44: Screenshot opens its menu at the press, and the menu then has the mouse: held
+    # there, the button is not readied and the status bar says nothing (the hint stayed for
+    # good once a menu entry's status tip had taken its place)
+    ev(b, QEvent.Type.MouseButtonPress, centre(b), LEFT_BTN, LEFT_BTN)
+    yield 900
+    out["menu_button_held"] = [QApplication.activePopupWidget() is not None, win.toolbar_mover._armed,
+                               win.statusBar().isVisible()]
+    ev(b, QEvent.Type.MouseButtonRelease, centre(b), LEFT_BTN, NO_BTN)
+    yield 100
+    close_menus()
     fired.clear()
+    b = button(win, "split")
     ev(b, QEvent.Type.MouseButtonPress, centre(b), LEFT_BTN, LEFT_BTN)
     yield 900
     out["hint"] = [win.statusBar().isVisible(), win.statusBar().currentMessage()]
@@ -226,7 +243,7 @@ def steps(ike, qapp, out):
     fired.clear()
     was = keys(win)
     far = after(win, "reader") + QPoint(0, 300)
-    yield from drag(win, "screenshot", far)
+    yield from drag(win, "split", far)
     out["cancelled"] = [keys(win) == was, list(fired), win.toolbar_mover._ghost is None]
 
     # 6. the fixed buttons (Home, Reload; the shield is in the address bar): no key, a long press and drag does nothing
@@ -276,6 +293,7 @@ def steps(ike, qapp, out):
                                    ["downloads", "reader"]]
     assert out["after_short"] == out["after_second"]
     assert out["click"] == ["screenshot"]
+    assert out["menu_button_held"] == [True, False, False]
     assert out["hint"][0] is True and out["hint"][1]
     assert out["long_press_no_click"] == [] and out["hint_gone"] == [False, "", False]
     assert out["cancelled"] == [True, [], True]
