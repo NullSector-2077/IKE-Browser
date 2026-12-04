@@ -3007,39 +3007,6 @@
    {
     "attempt": 0,
     "date": "2026-12-04",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike-adblock/src/lib.rs is not one of the files shown",
-    "files": [],
-    "model": "glm-4.5-flash",
-    "outcome": "no-fix",
-    "provider": "Z.AI",
-    "sig": "27033fb1dbc0a628",
-    "summary": "Il test fallisce perch\u00e9 la versione del motore AdBlock nel file Rust (ike-adblock/src/lib.rs) non corrisponde alla versione 0.14.0 attesa. Tuttavia, il file ike-adblock/src/lib.rs non \u00e8 tra quelli mostrati e non pu\u00f2 essere modificato. Il problema \u00e8 che il wrapper Rust non \u00e8 stato"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
-    "detail": "no-patch: no usable fix (error): the answer could not be applied: ike-adblock/src/lib.rs is not one of the files shown",
-    "files": [],
-    "model": "recursive/flint-v1.1:free",
-    "outcome": "no-fix",
-    "provider": "Kilo",
-    "sig": "27033fb1dbc0a628",
-    "summary": ""
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
-    "files": [],
-    "model": "gemini-3.5-flash-lite",
-    "outcome": "no-fix",
-    "provider": "Antigravity",
-    "sig": "27033fb1dbc0a628",
-    "summary": "Il test fallisce perch\u00e9 la versione del motore AdBlock in ike-adblock/src/lib.rs non corrisponde alla versione 0.14.0 attesa dal test automatico, ma le regole di I.K.E. non permettono di modificare file nel wrapper Rust direttamente. _(La riserva (Antigravity / gemini-3.5-flash-l"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
     "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 0 times in ike/resources.py (must be exactly once, copied without the line numbers); it began with 'def current_adblock(root):'",
     "files": [],
     "model": "qwen/qwen3.8-27b",
@@ -3069,6 +3036,39 @@
     "provider": "Kilo",
     "sig": "27033fb1dbc0a628",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "27033fb1dbc0a628",
+    "summary": "Il test fallisce perch\u00e9 il wrapper Rust in ike-adblock/src/lib.rs non \u00e8 aggiornato alla versione 0.14.0 del motore AdBlock e richiede modifiche al codice Rust che non \u00e8 presente tra i file modificabili forniti. _(La riserva (Antigravity / gemini-3.5-flash-lite) dice che il proble"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Z.AI / glm-4.5-flash) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "27033fb1dbc0a628",
+    "summary": "Il test test_repository_versions_agree fallisce perch\u00e9 non riesce a trovare la stringa della versione 0.14.0 nel file ike-adblock/src/lib.rs. Tuttavia, il contenuto completo di questo file non \u00e8 fornito, quindi non \u00e8 possibile apportare la modifica richiesta. _(La riserva (Z.AI /"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike-adblock/src/lib.rs is not one of the files shown",
+    "files": [],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "27033fb1dbc0a628",
+    "summary": "Il test controlla che la versione del motore AdBlock scritta in ike-adblock/src/lib.rs (ENGINE_VERSION) sia uguale a quella del repository: adesso 0.14.0. Dopo l'aggiornamento il file Rust \u00e8 rimasto alla versione vecchia e usa ancora le vecchie API (from_filter_set, permission_ma"
    }
   ],
   "automation/update/drill-rust@7ab860f98c9ab70a": [
@@ -3614,9 +3614,9 @@
    "since": "2026-12-01"
   },
   "automation/update/drill-rust": {
-   "at": "2026-12-04T05:39:27Z",
+   "at": "2026-12-04T05:51:23Z",
    "date": "2026-12-04",
-   "n": 8,
+   "n": 11,
    "sig": "27033fb1dbc0a628",
    "since": "2026-12-04"
   },
