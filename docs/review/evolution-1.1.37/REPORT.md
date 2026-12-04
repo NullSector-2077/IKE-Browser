@@ -400,9 +400,8 @@ Reading:
 | S-2 | Memory Engine: safe suspension, PSI | `ike/tabmemory.py`, `ike/features.py`, `ike/resources.py`, `ike/window.py`, `ike/webview.py`, `ike/shields.py`, `ike/app.py`; AUTOMAT drill data | `tests/test_tab_memory.py` (4 tests, 2 on the real engine), `tests/test_resources.py`, `tests/test_fluidity.py`, `tests/test_automat_drill.py` | reviewed (Fable 5.2), findings fixed; PR #294 |
 | S-3 | Downloads: Arch packages, Flatpak, Snap, KDE add-ons, other scripts asked like programs | `ike/safedownload.py` | `tests/test_safe_downloads.py` | PR #295 |
 
-The report itself: PR #296. PR #288 (another session's 1.1.37 round) raises
-the version: once it is merged, the lines of `CHANGELOG-1.1.37.md` go under
-its heading.
+The report itself: PR #296. The programme's CHANGELOG lines are in
+CHANGELOG.md, under "1.1.37".
 
 ## 7. Discarded or left, with the reason
 
