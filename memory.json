@@ -2384,6 +2384,66 @@
     "task": "python"
    }
   ],
+  "automation/update/drill-qt@27770fb3132be943": [
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "its tests failed after it (error 27770fb3132be943)",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "gemini-3.6-flash",
+    "outcome": "tests-failed",
+    "ph": "fabddba76d8ceedb",
+    "provider": "Antigravity",
+    "sig": "27770fb3132be943",
+    "summary": "In Qt 7 / PyQt6 7.0 findText non accetta pi\u00f9 la callback come terzo parametro. Il fallback per findTextFinished accumulava slot delle ricerche precedenti che venivano invocati da risultati vecchi disconnettendo i gestori prima del completamento dell'ultima ricerca. Disconnettiamo"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: FAILED tests/test_polish.py: :test_touches_of_117 - AssertionError: assert ['', None] == ['0 of 0', True]; FAILED tests/test_polish.py: :test_horizontal_tabs - AssertionError: Traceback (most recent call last)",
+    "files": [
+     "ike/shields.py",
+     "ike/window.py"
+    ],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "tests-failed",
+    "ph": "1b3489e59e511e86",
+    "provider": "Groq",
+    "sig": "27770fb3132be943",
+    "summary": "Il browser falliva perch\u00e9 Qt 7 ha rimosso il risultato diretto della ricerca nel testo: la pagina non restituisce pi\u00f9 il numero di corrispondenze, ma le manda dopo, con un segnale. Ho corretto la finestra per leggere quel segnale e mostrare il conteggio, e ho tolto un controllo c"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "its tests failed after it (error 27770fb3132be943)",
+    "files": [
+     "ike/shields.py",
+     "ike/window.py"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "tests-failed",
+    "ph": "2b7a070d38f168f3",
+    "provider": "Z.AI",
+    "sig": "27770fb3132be943",
+    "summary": "Il test fallisce perch\u00e9 Qt 7 ha rinominato findText() e aggiunto un callback opzionale. Il codice usa la vecchia firma con callback, ora obsoleta. Ho aggiunto un fallback per usare la nuova firma con il segnale findTextFinished. Inoltre, ho corretto il nome di un enum in shields."
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: FAILED tests/test_polish.py: :test_touches_of_117 - AssertionError: assert (True and True is False); FAILED tests/test_polish.py: :test_horizontal_tabs - AssertionError: Traceback (most recent call last)",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "tests-failed",
+    "ph": "2a2e13bcde569403",
+    "provider": "Kilo",
+    "sig": "27770fb3132be943",
+    "summary": "Qt 7 ha rinominato o rimosso alcune API usate da I.K.E.: setDnsMode non esiste pi\u00f9 su QWebEngineGlobalSettings e weather_lat pu\u00f2 essere None. Ho reso apply_dns compatibile (usa setDnsMode solo se presente, altrimenti configura solo DoH) e greeting_hemisphere gestisce il valore No"
+   }
+  ],
   "automation/update/drill-qt@286440e4e78d2295": [
    {
     "attempt": 10,
@@ -2515,13 +2575,12 @@
    {
     "attempt": 0,
     "date": "2026-12-04",
-    "detail": "progress: now passing: tests/test_newtab_weather.py: :test_symbol_and_text_are_one_tidy_block; tests/test_plasma.py: :test_krunner; still failing: tests/test_polish.py: :test_horizontal_tabs; tests/test_polish.py: :test_touches_of_117",
+    "detail": "its tests failed after it (error 27770fb3132be943)",
     "files": [
      "ike/plasma.py"
     ],
     "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
-    "outcome": "published",
-    "patch": "diff --git a/ike/plasma.py b/ike/plasma.py\nindex cbdfa1b..6a49659 100644\n--- a/ike/plasma.py\n+++ b/ike/plasma.py\n@@ -512,7 +512,7 @@ class DesktopIntegration(QObject):\n                     acts = [\"close\"]\n                     if page.isAudioMuted():\n                         acts.insert(0, \"unmute\")\n-                    elif page.recentlyAudible():\n+                    elif getattr(page, 'isRecentlyAudible', page.recentlyAudible)():\n                         acts.insert(0, \"mute\")\n                     out.append((\"tab:%d:%d\" % (wi, id(v)), title, \"ike-browser\", 70, rel,\n                                 {\"subtext\": (\"s\", url), \"actions\": (\"as\", acts)}))\n@@ -608,7 +608,10 @@ class DesktopIntegration(QObject):\n \n     def _ask_device_type(self, device_id):\n         \"\"\"A device's kind, for its icon in \"Send to device\" (1.1.25).\"\"\"\n-        def got(value):\n+        def got(*args):\n+            if not args:\n+                return\n+            value = args[0]\n             if isinstance(value, (tuple, list)) and len(value) == 2 and isinstance(value[0], str):\n                 value = value[1]                  # a variant: (signature, value)\n             if isinstance(value, str):\n",
+    "outcome": "tests-failed",
     "ph": "d8cdc2fac7cef768",
     "provider": "Kilo",
     "sig": "36dd94183c894cfb",
@@ -4231,10 +4290,10 @@
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
-   "at": "2026-12-04T21:47:16Z",
+   "at": "2026-12-04T22:28:52Z",
    "date": "2026-12-04",
-   "n": 2,
-   "sig": "36dd94183c894cfb",
+   "n": 4,
+   "sig": "27770fb3132be943",
    "since": "2026-12-04"
   },
   "automation/update/drill-rust": {
