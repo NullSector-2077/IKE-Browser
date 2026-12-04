@@ -490,6 +490,13 @@ def test_an_answer_that_makes_failing_tests_pass_and_breaks_none_is_progress(tmp
     assert fix.judge(work, patch)[0] == "tests-new"
     out["tests"], out["start"] = still, False
     assert fix.judge(work, patch)[0] == "tests-new"
+    # a test that already passed again before any answer (2026-12-04, the weather's): no answer's merit
+    out["start"] = True
+    (work / ".autofix" / "failed.txt").write_text("tests/test_tab_memory.py::test_c\n")
+    assert fix.judge(work, patch)[0] == "tests-new"
+    (work / ".autofix" / "failed.txt").write_text("tests/test_handoff.py::test_a\ntests/test_tab_memory.py::test_c\n")
+    verdict, detail, _files = fix.judge(work, patch)
+    assert verdict == "progress" and "test_handoff.py::test_a" in detail and "test_b" not in detail
 
 
 def test_an_answer_that_takes_build_errors_away_and_adds_none_is_progress(tmp_path, monkeypatch):
