@@ -3410,31 +3410,6 @@
    {
     "attempt": 0,
     "date": "2026-12-04",
-    "detail": "tests-new: AttributeError: 'NoneType' object has no attribute 'isActive'; FAILED tests/test_polish.py: :test_horizontal_tabs - AssertionError: Traceback (most recent call last)",
-    "files": [
-     "ike/shields.py"
-    ],
-    "model": "gemini-3.5-flash-lite",
-    "outcome": "tests-failed",
-    "ph": "f2b48742b2bfb441",
-    "provider": "Antigravity",
-    "sig": "d4f83961616b7839",
-    "summary": "Nei test con Qt 7 / PyQt6 7.0, sono falliti diversi attributi e API Qt rimossi o rinominati (come QWebEngineGlobalSettings.setDnsMode/DnsMode, QWebEnginePage.LifecycleState.Discarded e recentlyAudible). Ho introdotto fallback compatibili con Qt 6 e Qt 7 in ike/shields.py. _(Una r"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the answer has no edits: give the exact edits of the fix, or \"fixable\": false if it cannot be fixed in the code",
-    "files": [],
-    "model": "openai/gpt-oss-20b",
-    "outcome": "no-fix",
-    "provider": "Groq",
-    "sig": "d4f83961616b7839",
-    "summary": "Non \u00e8 stato possibile individuare un punto di modifica consentito che risolva l'errore di test. _(La riserva (Groq / openai/gpt-oss-20b) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.)_"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
     "detail": "no-patch: no usable fix (error): the answer could not be applied: ike/polish.py is not one of the files shown",
     "files": [],
     "model": "glm-4.5-flash",
@@ -3453,6 +3428,50 @@
     "provider": "Kilo",
     "sig": "d4f83961616b7839",
     "summary": "Il modulo che legge la propriet\u00e0 audio della pagina (dove si avvia _audio_timer) non \u00e8 tra i file mostrati, quindi non posso applicare la correzione qui. _(La riserva (Kilo / reflection/beam-contributor) dice che il problema non si corregge nel codice, e nessun'altra l'ha corrett"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: tests/test_polish.py may not be changed: a test (the tests are the judge: never changed by an AI); fix I.K.E.'s own code instead",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "d4f83961616b7839",
+    "summary": "L'errore si verifica in un modulo relativo alla gestione audio e dei tab che non \u00e8 presente tra i file mostrati e modificabili, rendendo impossibile applicare la correzione direttamente. _(La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel c"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 0 times in ike/tabpreview.py (must be exactly once, copied without the line numbers); it began with 'self._audio_timer = None'",
+    "files": [],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "d4f83961616b7839",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: ike/polish.py is not one of the files shown",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "d4f83961616b7839",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike/polish.py is not one of the files shown",
+    "files": [],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "d4f83961616b7839",
+    "summary": "Con Qt 7 l'altoparlante che pulsa non parte: il timer audio del browser resta vuoto e il test si ferma. Il file che accende quel timer non \u00e8 tra quelli mostrati, quindi qui non posso scrivere la correzione. Non ho cambiato nulla. _(La riserva (Kilo / baidu/ernie-5.5-flash-preview"
    }
   ],
   "automation/update/drill-qt@d5f11ae23364cda0": [
@@ -4339,9 +4358,9 @@
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
-   "at": "2026-12-04T23:21:59Z",
+   "at": "2026-12-04T23:35:30Z",
    "date": "2026-12-04",
-   "n": 4,
+   "n": 8,
    "sig": "d4f83961616b7839",
    "since": "2026-12-04"
   },
