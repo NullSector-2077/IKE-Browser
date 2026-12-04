@@ -201,15 +201,20 @@ class FindBar(QWidget):
         try:
             v.page().findText(self.edit.text(), flags, result)
         except TypeError:
-            def _on_found(res, cb=result, p=v.page(), req=requested):
+            p = v.page()
+            old_slot = getattr(p, "_find_slot", None)
+            if old_slot is not None:
                 try:
-                    p.findTextFinished.disconnect(_on_found)
+                    p.findTextFinished.disconnect(old_slot)
                 except (TypeError, RuntimeError):
                     pass
-                if req == self.edit.text():
-                    cb(res)
-            v.page().findTextFinished.connect(_on_found)
-            v.page().findText(self.edit.text(), flags)
+            def _on_found(res):
+                if getattr(p, "_find_req", None) == self.edit.text():
+                    result(res)
+            p._find_req = requested
+            p._find_slot = _on_found
+            p.findTextFinished.connect(_on_found)
+            p.findText(self.edit.text(), flags)
 
     def _nothing(self, nothing):
         """No match: the field is tinted red, softly, as in other browsers."""
