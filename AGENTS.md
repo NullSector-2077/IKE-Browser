@@ -16,7 +16,7 @@ unsure, leave it out.
 
 Git writes a name and an e-mail address into every commit, as author and as
 committer, and takes them from the computer's own settings, which are the
-owner's. Never commit with them. Commit as yourself:
+owner's. Never commit with them: neither the address nor the name. Commit as yourself:
 
     git -c user.name=Codex -c user.email=codex@openai.com commit ...
 
@@ -35,5 +35,11 @@ pushed.
 
 Every pull request is checked: "No personal identity in the commits"
 (`tools/check-identities.py`, in the job "tests checks") fails when any
-author or committer uses an address that is not an anonymous one, and the
-pull request cannot be merged.
+author or committer uses an address or a name that is not an anonymous one
+(an agent's or service's name, or the account's GitHub name with its own
+noreply address), and the pull request cannot be merged.
+
+The same holds for everything else written on GitHub: pull request titles
+and texts, issues, comments, review notes, release notes and workflow logs.
+If you find something about the owner already there, do not copy it
+anywhere: say where it is so that it can be removed.
