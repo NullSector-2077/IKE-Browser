@@ -2567,15 +2567,14 @@
    {
     "attempt": 0,
     "date": "2026-12-04",
-    "detail": "progress: fixed: AttributeError: 'QWebEngineFullScreenRequest' object has no attribute 'toggleOn'; AttributeError: 'WebPage' object has no attribute 'recentlyAudible'. Did you mean: 'isRecentlyAudible'?; still: AttributeError: 'FindBar' object has no attribute 'tint_level'",
+    "detail": "its tests failed after it (error 9c458097c6cef031)",
     "files": [
      "ike/battery.py",
      "ike/webview.py",
      "ike/window.py"
     ],
     "model": "nvidia/nemotron-3.5-super-vl:free",
-    "outcome": "published",
-    "patch": "diff --git a/ike/battery.py b/ike/battery.py\nindex 8350948..1424ac4 100644\n--- a/ike/battery.py\n+++ b/ike/battery.py\n@@ -135,7 +135,7 @@ class Battery(QObject):\n                     continue\n                 page = v.page()\n                 try:\n-                    if (page.recentlyAudible()\n+                    if (page.isRecentlyAudible() if hasattr(page, \"isRecentlyAudible\") else page.recentlyAudible()\n                             or page.recommendedState() == QWebEnginePage.LifecycleState.Active):\n                         continue        # sound, a capture, its devices: left running\n                 except RuntimeError:\ndiff --git a/ike/webview.py b/ike/webview.py\nindex 6d081e8..96fc2af 100644\n--- a/ike/webview.py\n+++ b/ike/webview.py\n@@ -924,7 +924,7 @@ class WebPage(QWebEnginePage):\n                 and not win.isMinimized())\n \n     def _fullscreen(self, request):\n-        on = request.toggleOn()\n+        on = request.isToggleOn() if hasattr(request, \"isToggleOn\") else request.toggleOn()\n         if on and not self.visible_tab():\n             request.reject()             # a tab in the background cannot take the screen\n             return\ndiff --git a/ike/window.py b/ike/window.py\nindex fccf2a8..632ba86 100644\n--- a/ike/window.py\n+++ b/ike/window.py\n@@ -194,7 +194,7 @@ class FindBar(QWidget):\n                     play(self.info, self.win.app.config, \"Q\")\n             else:\n                 self.info.setText(\"%d / %d\" % (res.activeMatch(), n) if text else \"\")\n-        v.page().findText(self.edit.text(), flags, result)\n+        v.page().findText(self.edit.text(), flags)\n \n     def _nothing(self, nothing):\n         \"\"\"No match: the field is tinted red, softly, as in other browsers.\"\"\"\n",
+    "outcome": "tests-failed",
     "ph": "98711891f9a7367a",
     "provider": "Kilo",
     "sig": "47fc2982b3723dc7",
@@ -2932,6 +2931,66 @@
     "sig": "9bb974249c103954",
     "summary": "L'agente non ha scritto un riassunto. **Riserve: La quota gratuita di oggi non basta per scrivere una correzione e farla anche rivedere da altre AI, oppure \u00e8 lavoro di fondo che aspetta (prima gli aggiornamenti veri): la correzione aspetta, nessuna quota \u00e8 stata sprecata. Riprova",
     "task": "multi-file"
+   }
+  ],
+  "automation/update/drill-qt@9c458097c6cef031": [
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: FAILED tests/test_tab_memory.py: :test_links_opened_from_a_tab - AssertionError: {'advice': {'ike:newtab': 'Frozen', 'links': 'Active', 'plain?mid': 'Active', 'links?2': 'Active', ...}, 'slept': {'ik...teSizeHints(); FAILED tests/test_resources.py: :test_memory_limit - assert (False)",
+    "files": [
+     "ike/desktopbus.py"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "tests-failed",
+    "ph": "27212838b4a323fa",
+    "provider": "Antigravity",
+    "sig": "9c458097c6cef031",
+    "summary": "Con l'aggiornamento a jeepney 1.0 e Qt/PyQt 7.0, Message.serialise \u00e8 stato rinominato in Message.serialize. In ike/desktopbus.py veniva ancora chiamato il vecchio nome 'serialise', provocando un AttributeError e bloccando le connessioni D-Bus (e di conseguenza il corretto funzion"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: + where 1 = CompletedProcess(args=['/opt/hostedtoolcache/Python/3.14.10/x64/bin/python3', '-c', '\\nimport json, os, sys, time\\nsys... \\'%s\\'\" % (type(instance).__name__, self.name))\\nAttributeError: \\'Message\\' object has no attribute \\'serialise\\'\\n').returncode; FAILED tests/test_resou",
+    "files": [
+     "ike/desktopbus.py",
+     "ike/resources.py"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "tests-failed",
+    "ph": "badcbd4cab7d74b0",
+    "provider": "Groq",
+    "sig": "9c458097c6cef031",
+    "summary": "I test falliti perch\u00e9 PyQt6 7 ha rinominato metodi. In desktopbus.py il messaggio veniva serializzato con il vecchio metodo serialise; ora si usa serialize. In resources.py il controllo dell'audio usava recentlyAudible, ora si usa isRecentlyAudible. Entrambe le correzioni permett"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: + where 1 = CompletedProcess(args=['/opt/hostedtoolcache/Python/3.14.10/x64/bin/python3', '-c', '\\nimport json, os, sys, time\\nsys....serialize\\n ^^^^^^^^^^^^^^^^\\nAttributeError: type object \\'Parser\\' has no attribute \\'serialize\\'\\n').returncode; FAILED tests/test_tab_m",
+    "files": [
+     "ike/desktopbus.py"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "tests-failed",
+    "ph": "017e8f5d1d4bbfc4",
+    "provider": "Z.AI",
+    "sig": "9c458097c6cef031",
+    "summary": "Il test fallisce perch\u00e9 PyQt6 7.0 ha rinominato 'serialise' in 'serialize' nel modulo jeepney. Il codice di I.K.E. usa ancora il vecchio nome, causando un errore AttributeError. Ho aggiunto un fallback per usare il nuovo nome se disponibile. _(Una riserva (Z.AI / glm-4.7-flash) h"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: FAILED tests/test_handoff.py: :test_an_older_portal_and_no_portal - AssertionError: []; FAILED tests/test_resources.py: :test_memory_limit - assert (False)",
+    "files": [
+     "ike/resources.py",
+     "ike/tabmemory.py"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "tests-failed",
+    "ph": "1d6ddc9edc52eea5",
+    "provider": "Kilo",
+    "sig": "9c458097c6cef031",
+    "summary": "Qt 7 ha rinominato il metodo recentlyAudible() in isRecentlyAudible(). I.K.E. lo chiamava ancora col vecchio nome in due punti (resources.py e tabmemory.py), quindi il controllo delle schede in sottofondo e la sospensione fallivano. Ho aggiornato entrambe le chiamate al nuovo nom"
    }
   ],
   "automation/update/drill-qt@a7cef3ff1933688f": [
@@ -3870,10 +3929,10 @@
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
-   "at": "2026-12-04T11:17:31Z",
+   "at": "2026-12-04T11:55:47Z",
    "date": "2026-12-04",
-   "n": 2,
-   "sig": "47fc2982b3723dc7",
+   "n": 4,
+   "sig": "9c458097c6cef031",
    "since": "2026-12-04"
   },
   "automation/update/drill-rust": {

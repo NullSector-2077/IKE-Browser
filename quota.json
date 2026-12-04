@@ -1244,13 +1244,13 @@
    }
   },
   "2026-12-04": {
-   "answered": 31,
+   "answered": 32,
    "answered_for": {
     "automation/bench/real-bookmarks-bar": 2,
     "automation/bench/real-cache-partition": 1,
     "automation/bench/real-trusted-types-filter": 1,
     "automation/bench/real-worker-addresses": 9,
-    "automation/update/drill-qt": 5,
+    "automation/update/drill-qt": 6,
     "automation/update/drill-rust": 13
    },
    "no_provider": 1,
@@ -1258,20 +1258,20 @@
     "Antigravity": {
      "by": {
       "automation/update/drill-qt": {
-       "requests": 18,
-       "tokens": 1250033
+       "requests": 19,
+       "tokens": 1320022
       }
      },
      "classes": {
       "4": {
-       "requests": 18,
-       "tokens": 1250033
+       "requests": 19,
+       "tokens": 1320022
       }
      },
      "observed": {},
-     "requests": 18,
+     "requests": 19,
      "spent": "",
-     "tokens": 1250033
+     "tokens": 1320022
     },
     "Groq": {
      "by": {
@@ -1288,8 +1288,8 @@
        "tokens": 29666
       },
       "automation/update/drill-qt": {
-       "requests": 10,
-       "tokens": 54372
+       "requests": 11,
+       "tokens": 59082
       },
       "automation/update/drill-rust": {
        "requests": 22,
@@ -1298,15 +1298,15 @@
      },
      "classes": {
       "4": {
-       "requests": 42,
-       "tokens": 232771
+       "requests": 43,
+       "tokens": 237481
       }
      },
      "observed": {
       "requests": {
        "at": 1796342969,
        "limit": 1000,
-       "mark": 42,
+       "mark": 43,
        "model": "openai/gpt-oss-120b",
        "remaining": 999,
        "reset": 87,
@@ -1315,18 +1315,18 @@
       "tokens": {
        "at": 1796342969,
        "limit": 8000,
-       "mark": 232771,
+       "mark": 237481,
        "model": "openai/gpt-oss-120b",
        "remaining": 8000,
        "reset": 1,
        "window": "minute"
       }
      },
-     "requests": 42,
+     "requests": 43,
      "spent": "",
      "spent_low": "429: the quota of the day (it says so)",
      "spent_low_at": 1796342969,
-     "tokens": 232771
+     "tokens": 237481
     },
     "Kilo": {
      "by": {
@@ -1343,8 +1343,8 @@
        "tokens": 322432
       },
       "automation/update/drill-qt": {
-       "requests": 18,
-       "tokens": 501313
+       "requests": 24,
+       "tokens": 645926
       },
       "automation/update/drill-rust": {
        "requests": 72,
@@ -1353,14 +1353,14 @@
      },
      "classes": {
       "4": {
-       "requests": 120,
-       "tokens": 2834217
+       "requests": 126,
+       "tokens": 2978830
       }
      },
      "observed": {},
-     "requests": 120,
+     "requests": 126,
      "spent": "",
-     "tokens": 2834217
+     "tokens": 2978830
     },
     "OpenRouter": {
      "account": "free",
@@ -1374,8 +1374,8 @@
        "tokens": 514482
       },
       "automation/update/drill-qt": {
-       "requests": 5,
-       "tokens": 221473
+       "requests": 6,
+       "tokens": 264998
       },
       "automation/update/drill-rust": {
        "requests": 39,
@@ -1384,26 +1384,26 @@
      },
      "classes": {
       "4": {
-       "requests": 78,
-       "tokens": 2119445
+       "requests": 79,
+       "tokens": 2162970
       }
      },
      "observed": {
       "requests": {
        "at": 1796352673,
        "limit": 50,
-       "mark": 78,
+       "mark": 79,
        "model": "particle-ai/particle-1:free",
        "remaining": 0,
        "reset": 76126,
        "window": "minute"
       }
      },
-     "requests": 78,
+     "requests": 79,
      "spent": "",
      "spent_low": "429: the quota of the day (it says so)",
      "spent_low_at": 1796352673,
-     "tokens": 2119445
+     "tokens": 2162970
     },
     "Z.AI": {
      "by": {
@@ -1420,8 +1420,8 @@
        "tokens": 581597
       },
       "automation/update/drill-qt": {
-       "requests": 32,
-       "tokens": 616294
+       "requests": 35,
+       "tokens": 683634
       },
       "automation/update/drill-rust": {
        "requests": 64,
@@ -1430,17 +1430,17 @@
      },
      "classes": {
       "4": {
-       "requests": 145,
-       "tokens": 2650531
+       "requests": 148,
+       "tokens": 2717871
       }
      },
      "observed": {},
-     "requests": 145,
+     "requests": 148,
      "spent": "",
-     "tokens": 2650531
+     "tokens": 2717871
     }
    },
-   "runs": 32,
+   "runs": 33,
    "unasked": {
     "automation/update/drill-rust": 1
    }
