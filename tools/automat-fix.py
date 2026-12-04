@@ -85,6 +85,14 @@ def errors_in(output):
 MISSING_NAME = re.compile(r"has no attribute '(\w+)'|name '(\w+)' is not defined|cannot import name '(\w+)'")
 
 
+FAILED_LINE = re.compile(r"^(?:FAILED|ERROR) (tests/\S+?)(?: - .*)?$", re.M)
+
+
+def tests_failed(output):
+    """The tests pytest's summary names as failed (or in error) in the whole output."""
+    return set(FAILED_LINE.findall(output or ""))
+
+
 def unmasked(before, after, patch_text):
     """The errors an answer let the tests reach, not its own: the Qt drill (2026-12-04), where one break made I.K.E.
     crash at its start and hid the next; Antigravity and Z.AI fixed the crash, the next break's error came out and
@@ -306,6 +314,15 @@ def judge(workdir, patch, root=ROOT, status=None):
                 if ok:
                     return "progress", "fixed: %s; still: %s" % ("; ".join(sorted(before - after))[:200],
                                                                  "; ".join(sorted(after))[:200]), files
+            # failing tests that pass now, none failing that passed and no new error: the Qt drill (2026-12-04), where
+            # Antigravity fixed the handoff's break and its two tests passed, but its error was named only in the
+            # lines of AUTOMAT's watch, the errors counted were the same before and after, and it was "tests-new"
+            failed = tests_failed(whole)
+            if failed and failed < set(tests) and not after - before:
+                ok, start = bench.run_tests(workdir, [STARTUP])
+                if ok:
+                    return "progress", "now passing: %s; still failing: %s" % (
+                        "; ".join(sorted(set(tests) - failed))[:200], "; ".join(sorted(failed))[:200]), files
             if unmasked(before, after, text):              # an error gone, the next one it hid now reached
                 return "progress", "fixed: %s; then reached: %s" % ("; ".join(sorted(before - after))[:200],
                                                                     "; ".join(sorted(after - before))[:200]), files
