@@ -2,10 +2,10 @@
 import csv
 import io
 import json
-from pathlib import Path
 import statistics
 import subprocess
 import time
+from pathlib import Path
 
 from PIL import Image
 

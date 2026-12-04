@@ -1,12 +1,11 @@
 """Microbenchmark CPU offscreen. Avviare dalla radice con QT_QPA_PLATFORM=offscreen."""
 import csv
 import json
-from math import ceil, pi, sin
-from pathlib import Path
 import statistics
 import subprocess
-import sys
 import time
+from math import ceil, pi, sin
+from pathlib import Path
 
 from PyQt6.QtCore import QByteArray, QRect, QRectF, Qt
 from PyQt6.QtGui import QColor, QGuiApplication, QImage, QImageReader, QMovie, QPainter, QPen

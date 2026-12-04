@@ -2,11 +2,11 @@
 import argparse
 import json
 import os
-from pathlib import Path
 import statistics
 import time
+from pathlib import Path
 
-from PyQt6.QtCore import QCoreApplication, QEvent, QEventLoop, QTimer, QUrl, Qt
+from PyQt6.QtCore import QCoreApplication, QEvent, QEventLoop, Qt, QTimer, QUrl
 from PyQt6.QtWebEngineCore import QWebEngineProfile, QWebEngineUrlRequestInterceptor
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 from PyQt6.QtWidgets import QApplication

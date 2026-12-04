@@ -1,9 +1,9 @@
 """Superficie raster 1080p/4K e prova temporizzata di Network, senza compositore."""
 import json
-from pathlib import Path
 import resource
 import subprocess
 import time
+from pathlib import Path
 
 from PyQt6.QtCore import QByteArray, QEventLoop, QRect, QRectF, Qt, QTimer
 from PyQt6.QtGui import QGuiApplication, QImage, QPainter

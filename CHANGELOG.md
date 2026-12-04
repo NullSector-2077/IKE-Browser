@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.43
+
+### Experimental Cyber Effects
+
+- Appearance includes 18 opt-in effects (CE-A through CE-R), with an example
+  preview and an individual switch for each. The effects start disabled and
+  follow the interface effects setting, reduced motion and battery saver.
+- Short feedback accompanies real browser events such as reopening a frozen
+  tab, unlocking the password manager, saving a bookmark or switching workspaces.
+  The new-tab map uses a brief, bounded overlay on the official background.
+- Matrix adds a local QR preview for HTTP(S) page addresses up to 106 encoded
+  bytes. The drawing stays outside the code and its quiet zone.
+
 ## 1.1.42
 
 ### The I.K.E. Translation Engine: fast or quality models
