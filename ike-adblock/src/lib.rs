@@ -100,8 +100,8 @@ impl FilterSet {
             "cosmetic" | "cosmeticonly" => RuleTypes::CosmeticOnly,
             other => return Err(PyValueError::new_err(format!("unknown rule types: {other}"))),
         };
-        let permissions = if trusted { PermissionMask::from_bits(1) } else { PermissionMask::default() };
-        let opts = ParseOptions { format, rule_types, permissions };
+        let permissions = if trusted { PermissionMask::with_bits(1) } else { PermissionMask::default() };
+        let opts = ParseOptions { format, rule_types, permission_mask: permissions };
         let inner = &mut self.inner;
         // parsing a list takes milliseconds: other Python threads (the
         // interface) go on meanwhile
