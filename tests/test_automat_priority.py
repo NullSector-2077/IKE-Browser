@@ -490,10 +490,11 @@ def test_openrouters_free_models_are_one_provider_of_the_account():
     # every :free model is the one provider "OpenRouter": two models' calls count as one provider's use, and one
     # 429 of the account's day spends it for all of them
     b = budget(REAL)
-    for _model in registry.RESERVES[-1][4]:
+    openrouter = [r for r in registry.RESERVES if r[0] == "OpenRouter"][0]      # by name: Kilo comes after it
+    for _model in openrouter[4]:
         assert registry.is_free_model("OpenRouter", _model)
         b.note("OpenRouter", 100, "review")
-    assert b.used("OpenRouter")[0] == len(registry.RESERVES[-1][4])
+    assert b.used("OpenRouter")[0] == len(openrouter[4])
     b.note("OpenRouter", 0, "fix", status=429, body='{"error": {"message": "Rate limit exceeded: free-models-per-day"}}')
     assert "spent today" in b.allows("OpenRouter", 100)[1]
     assert set(quota.NAMES) == {"Antigravity", "Groq", "Z.AI", "OpenRouter", "Kilo"}  # no model is a budget of its own

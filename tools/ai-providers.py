@@ -68,11 +68,13 @@ RESERVES = (
     # (kilo.ai/docs/gateway/usage-and-billing, read on 2026-12-03: "Models tagged with `:free` have zero cost --
     # usage is tracked but not billed"; GET /api/v1/models gives each one "isFree": true and prices of zero) are
     # asked only when the run's own reading of that list shows them free (CATALOGS: never by name alone; no list,
-    # no Kilo). Its free models are rate-limited "by IP address", 200 requests an hour, keyed or not. A model is
-    # admitted here only after the bench showed it useful (the owner: "only models that prove a concrete use");
-    # until then it is one of KILO_CANDIDATES, asked by the bench alone (docs/automat/KILO.md)
+    # no Kilo). Its free models are rate-limited "by IP address", 200 requests an hour, keyed or not. Admitted
+    # on the owner's order of 2026-12-03 ("put it in our chain with the others; if it does not do well we remove
+    # it"): the four candidates that fixed the real test task (docs/automat/KILO.md), the chain and the bench
+    # then judge them; the other candidates (KILO_CANDIDATES) are asked by a run started by hand only
     ("Kilo", "https://ai-gateway.kilo.ai/api/v1/chat/completions", "KILO_API_KEY",
-     "AUTOFIX_KILO_MODELS", (), 120_000, 12_000),
+     "AUTOFIX_KILO_MODELS", ("reflection/beam-contributor", "nvidia/nemotron-3-ultra-550b-a55b:free",
+                             "nvidia/nemotron-3.5-super-vl:free", "recursive/flint-v1.1:free"), 120_000, 12_000),
 )
 RESERVES_TIMEOUT = 12 * 60      # seconds for all reserves together
 
