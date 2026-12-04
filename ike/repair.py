@@ -214,7 +214,8 @@ class Repair(QObject):
         self.step += 1
         page = self.view.page() if self.view else None
         if page is not None:
-            page.triggerAction(QWebEnginePage.WebAction.ReloadAndBypassCache)
+            action = getattr(QWebEnginePage.WebAction, "ReloadBypassingCache", None) or getattr(QWebEnginePage.WebAction, "ReloadAndBypassCache")
+            page.triggerAction(action)
         self.changed.emit()
 
     def _restore(self):
