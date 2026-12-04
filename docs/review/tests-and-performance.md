@@ -1,6 +1,6 @@
 # Tests and performance
 
-> Measurement records from 1.0.1 to 1.1.25, newest first; each section names
+> Measurement records from 1.0.1 to 1.1.44, newest first; each section names
 > the version it measured. The level called Strict here is Kontrol since
 > 1.1.30 (its saved value is still `strict`). Dark Reader's engine, measured
 > in the "Dark Reader" sections, left I.K.E. in 1.1.30: the I.K.E. Dark Engine
@@ -27,6 +27,95 @@
   `measure_startup.py`, `measure_idle.py`, `measure_dom.py`,
   `measure_smooth.py`, `measure_fp125.py`; Speedometer 3.0 / 3.1
   (WebKit/Speedometer, served locally).
+
+## 1.1.44, start and new tabs
+
+Aim: a faster start and faster new tabs with every protection, setting and
+page as it was. Container as above (4 shared cores, PyQt6 and Qt WebEngine
+from PyPI, Chromium 140, an offscreen screen of 800 x 800); before = `main`
+(0d20717), after = the branch; the twelve real default lists. The start
+measured is the usual one: a profile started again ("warm") whose session is
+restored (one tab, the new tab page) with I.K.E.'s own photo behind it. Three
+series of 8 starts of each copy, alternating; medians, interquartile range in
+brackets.
+
+| Start (warm, session restored) | series 1: before → after | series 2 | series 3 | change |
+|---|---|---|---|---|
+| to the first window | 318 [303–324] → 317 [296–340] ms | 298 [296–318] → 307 [298–324] ms | 313 [304–319] → 309 [304–318] ms | within the spread |
+| to the first page | 661 [570–708] → 459 [428–475] ms | 615 [585–647] → 447 [435–464] ms | 600 [591–672] → 448 [446–458] ms | **-150 to -200 ms (-25 to -30 %)** |
+| CPU of the main process to the page | 620 [600–642] → 466 [456–514] ms | 629 [577–643] → 452 [442–473] ms | 621 [614–641] → 455 [451–478] ms | **-155 to -175 ms** |
+
+| New tab (new tab page, 13 tabs one after the other, twice) | before | after |
+|---|---|---|
+| `add_tab` itself (the interface's thread) | 8.2 / 8.7 ms | 7.9 / 8.1 ms |
+| to the loaded page | 187 [117–193] / 196 [175–199] ms | **108 [101–113] / 103 [100–105] ms** |
+| switching to another tab | 4.8 / 5.2 ms | 5.0 / 5.0 ms |
+| closing the tab | 1.9 / 1.8 ms | 2.1 / 1.8 ms |
+
+**Where the time went (before):** Python, `ike_boot.py` and the imports about
+54 ms (PyQt6 and Qt WebEngine's libraries 35); the application object about
+88 ms (the web profile, Qt WebEngine starting Chromium, 36–45); the window
+about 64 ms, with no part of it above 3 ms; asking for the page 20–28 ms;
+then about 280 ms to the loaded page, 121 ms of them in `newtab_html` for the
+photo's grid (the 3840 x 2160 WebP decoded in the interface's thread to read
+64 x 36 cells of it) and most of the rest the renderer decoding the same
+photo.
+
+**The photo, per new tab** (to the loaded page): the photo as shipped (3840 x
+2160, WebP) 185–196 ms; the same pixels as JPEG 116 ms; a JPEG of 1920 x 1080
+106–112 ms; no photo about 100 ms. For comparison a `data:` page of one line
+took about 50 ms and `about:blank` 27 ms: the rest of a new tab is the engine
+making a page.
+
+| Change | before | after |
+|---|---|---|
+| The photo's grid kept in the cache folder beside the photo's copy, by the photo's file, size and time | 121 ms at every start | under 1 ms (read back); as before at the first start with a photo |
+| The page given a copy of the photo no larger than the largest screen needs to be filled (JPEG at quality 92, PNG with transparency), made once | each new tab decodes 8.3 million pixels | 1423 x 800 here (473 kB), 1920 x 1080 on a Full HD screen; the photo itself from 80 % of its side, for "centre" and where Qt cannot read it |
+| A restored session's shown tab asked for while the window is built (as a start without a session since 1.1.23) | asked for after the window | about 25 ms sooner |
+| Qt not asked again to follow the system's colours at the start | 9 ms (the desktop's theme read and every widget styled again) | 0 |
+| Python's search for garbage off until the application object is made, then `gc.freeze()` | about 10 ms up to the window (25 searches over a start) | 0 up to there; later searches skip what the start made |
+| The Resources window's widgets loaded when it opens | about 7 ms of imports | 0 |
+
+The first window comes no sooner in the table above although the last three
+lines take about 25 ms out of the way to it: the restored page is now asked
+for before the window (20–28 ms), where a start without a session already
+asked. The gain shows in the page.
+
+Making the copy costs once what a new tab cost before (the photo decoded and
+written, about 0.2 s, at the first new tab page after a new photo or a new
+largest screen). The copy's address in the page carries its width, so a page
+never shows a copy made for a smaller screen.
+
+`tests/measure_perf.py --runs 3` (its start is one without a session and
+without waiting for the page), each copy once, other work running beside the
+second one:
+
+| | before | after |
+|---|---|---|
+| start to the first window, new profile / warm | 1.15 / 0.60 s | 1.16 / 0.59 s |
+| engine rebuilt after a list update, longest stall | 504 ms, 34 ms | 501 ms, 38 ms |
+| page of 400 requests: load, request checks, interface thread's CPU | 321 ms, 14.4 ms, 255 ms | 371 ms, 13.6 ms, 254 ms |
+| page of 30 frames: Off / Balanced / Kontrol / Maximum | 264 / 358 / 504 / 529 ms | 327 / 390 / 479 / 489 ms |
+| change of tab, new tab (`add_tab`), refresh | 3.6, 12.0, 0.5 ms | 1.2, 11.1, 0.5 ms |
+| at rest, 1 tab / 10 tabs: CPU, memory of all processes | 0.13 % / 0.95 %, 590 / 745 MB | 0.67 % / 1.20 %, 589 / 747 MB |
+| main process over 400 pages opened and closed | 311–313 MB | 311–312 MB |
+
+Nothing here is read as a change: the pages' loads moved both ways by less
+than the spread of this container, with the same CPU in the interface's
+thread and the same request checks; memory is the same.
+
+**Checked the same:** the copy is the same picture (the test compares pixels;
+I.K.E.'s own looked at by eye), the grid is the same grid, the stored photo
+is never written; the interceptor, the engine and the page scripts are in
+place when the restored page is asked for (`tests/test_speed_144.py`).
+
+Looked at and left: a spare new tab page made in advance (a new tab would
+show at once, for the memory of one more renderer at all times: against the
+aim of running well on old computers); the desktop integration's start
+(about 6 ms, and tied to the order the desktop's services are asked in); the
+new tab page's own scripts and panes (about 50 ms over a one-line page: any
+change there changes what the page shows); the window's bars and menus (64
+ms in many small parts).
 
 ## 1.1.25 fingerprinting
 

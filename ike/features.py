@@ -1807,8 +1807,36 @@ class WindowFeatures:
             out.append({"name": name, "tabs": tabs, "current": cur})
         return {"workspaces": out, "active": self.workspace, "groups": self.groups}
 
+    @staticmethod
+    def session_shown(data, config):
+        """(workspace's place, tab's place, address) of the tab a window restored from `data`
+        shows first, or None: the page asked for while the window is built (1.1.44; a tab of a
+        container has another profile and is asked for as before)."""
+        try:
+            if "workspaces" not in data:        # an older format
+                data = {"workspaces": [{"current": data.get("current", 0),
+                                        "tabs": [{"url": u} for u in data.get("urls", []) if u]}]}
+            kept = [(ws, [t for t in ws.get("tabs", []) if t.get("url")]) for ws in data["workspaces"]]
+            kept = [(ws, tabs) for ws, tabs in kept if tabs]
+            if not kept:
+                return None
+            names = [ws.get("name") or T("Main") for ws, _tabs in kept]
+            # the workspace in front: the one named, the last one of the list otherwise (as restore_session)
+            w = names.index(data["active"]) if data.get("active") in names else len(names) - 1
+            if names.count(names[w]) > 1:
+                return None
+            ws, tabs = kept[w]
+            i = min(max(ws.get("current", 0), 0), len(tabs) - 1)
+            tab = tabs[i]
+            if tab.get("container") in {c["name"] for c in config["containers"]} or not isinstance(tab["url"], str):
+                return None
+            return w, i, tab["url"]
+        except (AttributeError, KeyError, TypeError, ValueError):
+            return None
+
     def restore_session(self, data):
         """Fill a new, empty window from session_data() output."""
+        shown = self.session_shown(data, self.app.config) if getattr(self, "_early", None) is not None else None
         if "workspaces" not in data:            # an older format
             data = {"workspaces": [{"name": self.workspace, "current": data.get("current", 0),
                                     "tabs": [{"url": u} for u in data.get("urls", []) if u]}]}
@@ -1818,10 +1846,12 @@ class WindowFeatures:
         self._restoring = True
         first = True
         currents = {}
+        place = -1
         for ws in data["workspaces"]:
             tabs = [t for t in ws.get("tabs", []) if t.get("url")]
             if not tabs:
                 continue
+            place += 1
             name = ws.get("name") or T("Main")
             if first:
                 self.workspaces = {name: self.views}
@@ -1830,12 +1860,15 @@ class WindowFeatures:
             else:
                 self.workspaces[name] = []
                 self._activate_ws(name)
-            for t in tabs:
+            for i, t in enumerate(tabs):
                 cont = t.get("container") if t.get("container") in containers else None
+                # the page asked for while the window was built goes to the tab shown first, only
                 self.add_tab(t["url"], background=True, lazy=True, title=t.get("title"),
-                             group=t.get("group"), container=cont)
+                             group=t.get("group"), container=cont,
+                             early=shown is not None and shown[:2] == (place, i))
             currents[name] = min(max(ws.get("current", 0), 0), len(self.views) - 1)
         self._restoring = False
+        self._drop_early()                      # asked for, and no tab took it
         if first:
             return False
         for name, views in self.workspaces.items():

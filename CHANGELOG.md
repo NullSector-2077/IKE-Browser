@@ -41,6 +41,39 @@ page (a little box in the middle of it after the history was cleared).
 - The previews of the eighteen switches play the real effect on a stand-in of
   its element, one at a time.
 
+### Faster: the start and new tabs
+
+Measured before changing anything, on the usual start (the session restored,
+the new tab page with I.K.E.'s own photo, the default filter lists) and on
+new tabs; no protection, setting or page changed (the record and the method:
+docs/review/tests-and-performance.md, "1.1.44, start and new tabs").
+
+- **A new tab opens in about half the time** (about 190 → 105 ms to the
+  loaded page in the test environment) and **the first page of a start comes
+  about a quarter sooner** (about 615 → 450 ms). Most of both was the photo
+  behind the new tab page: 3840 x 2160, decoded whole for every new tab and,
+  at each start, once more in the interface's thread for the grid that keeps
+  the page's text readable. Now the page is given a copy of the photo no
+  larger than the largest screen needs to be filled by it (a JPEG, a PNG for
+  a photo with transparent parts), made once and kept in
+  `~/.cache/ike-browser/newtab-photo` with the grid; both are read back at
+  the next start. The stored photo is never changed, a 4K screen and the
+  "centre" placement still get the photo itself, a larger screen plugged in
+  gets a larger copy, and removing or changing the photo removes what was
+  kept. The same holds for a photo of the user's.
+- **A restored session shows its page sooner**: the page of the tab the
+  window shows is asked for while the window is being built, as the first
+  page of a start without a session has been since 1.1.23, with the request
+  interceptor, the filter engine and the page scripts in place at that
+  moment. The other tabs wait until they are shown, as before; a tab of a
+  container is asked for as before.
+- **Small costs of every start removed**: Qt is no longer asked a second time
+  to follow the system's colours (it read the desktop's theme and styled
+  every widget again, about 9 ms); Python does not search for garbage among
+  the modules and settings it is loading (about 10 ms) and sets them aside
+  once the application is made, so later searches are shorter too; the
+  widgets of the Resources window are loaded when it opens (about 7 ms).
+
 ## 1.1.43
 
 ### Experimental Cyber Effects

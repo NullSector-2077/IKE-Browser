@@ -1436,16 +1436,28 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         view.load(QUrl(url) if isinstance(url, str) else url)
         return text, view
 
+    def _drop_early(self):
+        """The page asked for while the window was built is not wanted after all."""
+        early, self._early = getattr(self, "_early", None), None
+        if early is not None:
+            early[1].setParent(None)
+            early[1].deleteLater()
+
     def add_tab(self, url=NEWTAB, background=False, after=None, container=None,
-                group=None, lazy=False, title=None):
+                group=None, lazy=False, title=None, early=True):
+        """early=False: this tab leaves the page asked for while the window was built to
+        another one (a restored session's tab that is not the one shown first)."""
         if self.private:
             container = None
         profile = self.app.container_profile(container) if container else self.profile
         text = url if isinstance(url, str) or url is None else url.toString()
-        early, self._early = getattr(self, "_early", None), None
-        if early is not None and (early[0] != text or container):
-            early[1].setParent(None)          # not the tab it was made for
-            early[1].deleteLater()
+        if early:
+            early = getattr(self, "_early", None)
+            if early is not None and (early[0] != text or container):
+                self._drop_early()            # not the tab it was made for
+                early = None
+            self._early = None
+        else:
             early = None
         view = early[1] if early is not None else WebView(self, profile)
         view.container = container
