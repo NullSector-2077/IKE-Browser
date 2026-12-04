@@ -150,6 +150,17 @@ held for a moment is ready to be moved.
   case in which an unpainted area shows black), at whole and fractional
   scales, left no area unpainted. Nothing was changed for it; it is open.
 
+### No personal identity in the commits
+
+Git writes the computer's own name and e-mail address into every commit, and
+an agent working with them put them on GitHub. AGENTS.md now tells every agent
+(Codex included) the repository's privacy rule and to commit with its own
+anonymous identity, and every pull request is checked: "No personal identity
+in the commits" (`tools/check-identities.py`, in "tests checks", reading the pull
+request's commits with git alone, with no token or right for the job) fails
+when an author or a committer uses an address that is not an anonymous one (GitHub's
+noreply addresses, its bots, the agents' own); it never prints the address.
+
 ## 1.1.43
 
 ### Experimental Cyber Effects
