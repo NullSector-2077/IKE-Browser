@@ -1779,6 +1779,13 @@
 "No animation": "Animasiya yoxdur",
 "Half a second": "Yarım saniyə",
 "One second": "Bir saniyə",
-"Two seconds": "İki saniyə"
+"Two seconds": "İki saniyə",
+"Photo effects": "Şəkil effektləri",
+"Arcs that light up": "İşıqlanan qövslər",
+"No arcs": "Qövs yoxdur",
+"Light (15 pictures a second)": "Yüngül (saniyədə 15 kadr)",
+"Smooth (30 pictures a second)": "Hamar (saniyədə 30 kadr)",
+"Grid on the planet": "Planetdə tor",
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Yalnız səhifəni dolduran I.K.E.-nin öz şəklində, loqonun işığı ilə."
 }
 }

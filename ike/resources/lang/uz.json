@@ -1779,6 +1779,13 @@
 "No animation": "Animatsiyasiz",
 "Half a second": "Yarim soniya",
 "One second": "Bir soniya",
-"Two seconds": "Ikki soniya"
+"Two seconds": "Ikki soniya",
+"Photo effects": "Rasm effektlari",
+"Arcs that light up": "Yonadigan yoylar",
+"No arcs": "Yoylarsiz",
+"Light (15 pictures a second)": "Yengil (soniyasiga 15 kadr)",
+"Smooth (30 pictures a second)": "Silliq (soniyasiga 30 kadr)",
+"Grid on the planet": "Sayyoradagi to‘r",
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Faqat sahifani to‘ldiruvchi I.K.E.ning o‘z rasmida, logotip nuri bilan birga."
 }
 }

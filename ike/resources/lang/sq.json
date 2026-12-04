@@ -1779,6 +1779,13 @@
 "No animation": "Pa animacion",
 "Half a second": "Gjysmë sekonde",
 "One second": "Një sekondë",
-"Two seconds": "Dy sekonda"
+"Two seconds": "Dy sekonda",
+"Photo effects": "Efektet e fotos",
+"Arcs that light up": "Harqe që ndizen",
+"No arcs": "Pa harqe",
+"Light (15 pictures a second)": "E lehtë (15 pamje në sekondë)",
+"Smooth (30 pictures a second)": "E rrjedhshme (30 pamje në sekondë)",
+"Grid on the planet": "Rrjetë mbi planet",
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Vetëm në foton e vetë I.K.E. që mbush faqen, bashkë me dritën e logos."
 }
 }
