@@ -138,6 +138,7 @@ class FindBar(QWidget):
             lay.addWidget(w)
         lay.addStretch(1)
         lay.addWidget(close)
+        self.tint_level = 0.0
         self.edit.textChanged.connect(lambda _t: self.find())
         # Enter: the next match; Shift+Enter: the previous one
         self.edit.returnPressed.connect(lambda: self.find(back=bool(
@@ -194,7 +195,17 @@ class FindBar(QWidget):
                     play(self.info, self.win.app.config, "Q")
             else:
                 self.info.setText("%d / %d" % (res.activeMatch(), n) if text else "")
-        v.page().findText(self.edit.text(), flags, result)
+        try:
+            v.page().findText(self.edit.text(), flags, result)
+        except TypeError:
+            def _on_found(res, cb=result, p=v.page()):
+                try:
+                    p.findTextFinished.disconnect(_on_found)
+                except (TypeError, RuntimeError):
+                    pass
+                cb(res)
+            v.page().findTextFinished.connect(_on_found)
+            v.page().findText(self.edit.text(), flags)
 
     def _nothing(self, nothing):
         """No match: the field is tinted red, softly, as in other browsers."""
