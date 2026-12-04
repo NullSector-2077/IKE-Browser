@@ -1244,10 +1244,10 @@
    }
   },
   "2026-12-04": {
-   "answered": 8,
+   "answered": 9,
    "answered_for": {
     "automation/bench/real-cache-partition": 1,
-    "automation/bench/real-worker-addresses": 4,
+    "automation/bench/real-worker-addresses": 5,
     "automation/update/drill-rust": 3
    },
    "no_provider": 0,
@@ -1298,8 +1298,8 @@
     "Kilo": {
      "by": {
       "automation/bench/real-worker-addresses": {
-       "requests": 4,
-       "tokens": 58232
+       "requests": 7,
+       "tokens": 104984
       },
       "automation/update/drill-rust": {
        "requests": 10,
@@ -1308,21 +1308,21 @@
      },
      "classes": {
       "4": {
-       "requests": 14,
-       "tokens": 319349
+       "requests": 17,
+       "tokens": 366101
       }
      },
      "observed": {},
-     "requests": 14,
+     "requests": 17,
      "spent": "",
-     "tokens": 319349
+     "tokens": 366101
     },
     "OpenRouter": {
      "account": "free",
      "by": {
       "automation/bench/real-worker-addresses": {
-       "requests": 22,
-       "tokens": 340140
+       "requests": 32,
+       "tokens": 496257
       },
       "automation/update/drill-rust": {
        "requests": 25,
@@ -1331,20 +1331,20 @@
      },
      "classes": {
       "4": {
-       "requests": 47,
-       "tokens": 1120540
+       "requests": 57,
+       "tokens": 1276657
       }
      },
      "observed": {},
-     "requests": 47,
+     "requests": 57,
      "spent": "",
-     "tokens": 1120540
+     "tokens": 1276657
     },
     "Z.AI": {
      "by": {
       "automation/bench/real-worker-addresses": {
-       "requests": 18,
-       "tokens": 273178
+       "requests": 24,
+       "tokens": 354625
       },
       "automation/update/drill-rust": {
        "requests": 11,
@@ -1353,17 +1353,17 @@
      },
      "classes": {
       "4": {
-       "requests": 29,
-       "tokens": 447619
+       "requests": 35,
+       "tokens": 529066
       }
      },
      "observed": {},
-     "requests": 29,
+     "requests": 35,
      "spent": "",
-     "tokens": 447619
+     "tokens": 529066
     }
    },
-   "runs": 8
+   "runs": 9
   }
  },
  "schema": 1

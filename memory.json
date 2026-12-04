@@ -1356,48 +1356,6 @@
     "files": [
      "ike/resources/fingerprint.js"
     ],
-    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
-    "outcome": "tests-failed",
-    "ph": "cd78753681dd0259",
-    "provider": "OpenRouter",
-    "sig": "22f67dd611e2c3ff",
-    "summary": "Il test fallisce perch\u00e9 un indirizzo blob inesistente genera un errore di rete dettagliato (ErrorEvent) invece dell'evento semplice previsto (Event:-). Nel codice che carica i blob per i worker (ike/resources/fingerprint.js), la fetch sincrona accetta status 0 come successo, crea"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
-    "detail": "",
-    "files": [
-     "ike/resources/fingerprint.js"
-    ],
-    "model": "reflection/beam-contributor",
-    "outcome": "tests-failed",
-    "ph": "4214ca5f39255da1",
-    "provider": "Kilo",
-    "sig": "22f67dd611e2c3ff",
-    "summary": "Il test falliva perch\u00e9 un indirizzo blob inesistente produceva un errore di rete dettagliato (ErrorEvent) invece dell'evento semplice atteso (Event:-). Ho modificato la gestione del caricamento dei blob inesistenti in fingerprint.js per catturare l'errore e restituire un evento v"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
-    "detail": "",
-    "files": [
-     "ike/resources/fingerprint.js"
-    ],
-    "model": "gemini-3.5-flash-lite",
-    "outcome": "tests-failed",
-    "ph": "b8e78acbc85a1210",
-    "provider": "Antigravity",
-    "sig": "22f67dd611e2c3ff",
-    "summary": "Ho corretto la gestione degli errori dei worker in ike/resources/fingerprint.js affinch\u00e9, in caso di errore di rete su un blob inesistente, venga emesso un evento di tipo '-' anzich\u00e9 un 'error', soddisfacendo l'asserzione del test 'Event:-'. _(Una riserva (Antigravity / gemini-3."
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
-    "detail": "",
-    "files": [
-     "ike/resources/fingerprint.js"
-    ],
     "model": "glm-4.7-flash",
     "outcome": "tests-failed",
     "ph": "fbd05617e34e40b4",
@@ -1432,6 +1390,48 @@
     "provider": "Kilo",
     "sig": "22f67dd611e2c3ff",
     "summary": "Il test fallisce perch\u00e9 un indirizzo blob inesistente, invece di produrre l'errore semplice del motore (Event:-), viene caricato dal wrapper della protezione e genera un ErrorEvent dettagliato. Il problema \u00e8 nel ramo che gestisce i blob non leggibili: il codice tenta sempre di sc"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "glm-4.5-flash",
+    "outcome": "tests-failed",
+    "ph": "483fcbc32714000e",
+    "provider": "Z.AI",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test fallisce perch\u00e9 un indirizzo blob inesistente genera un ErrorEvent dettagliato invece dell'evento semplice 'Event:-' atteso. Il problema \u00e8 nel codice che gestisce i worker: quando un blob non viene trovato, viene generato un errore di rete che non viene normalizzato corre"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "openrouter/free",
+    "outcome": "tests-failed",
+    "ph": "bc54eb68e7fe5535",
+    "provider": "OpenRouter",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test falliva perch\u00e9 un indirizzo blob inesistente veniva comunque caricato dalla protezione: il wrapper provava a importare lo script morto e generava un errore dettagliato (ErrorEvent con messaggio), mentre il test vuole l'errore semplice del motore (Event senza messaggio). H"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[maximum] - AssertionError: ('maximum', 'noconnect', {'page': 'pic:a6d37e69', 'space': 'pic:a6d37e69', 'upper': 'pic:a6d37e69', 'dataSpace': 'pic:74d258b5', ...}); FAILED tests/test_worker",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "tests-failed",
+    "ph": "8be21c9d1d3d4ab3",
+    "provider": "Kilo",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il problema \u00e8 che per un blob morto il wrapper tenta comunque di avviare il worker con l'indirizzo originale dopo il fallimento del fetch, generando l'ErrorEvent dettagliato. La correzione \u00e8 di non creare il worker quando il blob non pu\u00f2 essere caricato, lasciando che il motore g"
    }
   ],
   "automation/update/crates@12c104ff9231a16b": [
@@ -3436,9 +3436,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-worker-addresses": {
-   "at": "2026-12-04T01:54:35Z",
+   "at": "2026-12-04T02:48:40Z",
    "date": "2026-12-04",
-   "n": 59,
+   "n": 62,
    "sig": "22f67dd611e2c3ff",
    "since": "2026-12-02"
   },
