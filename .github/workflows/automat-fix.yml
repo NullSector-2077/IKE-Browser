@@ -517,6 +517,14 @@ jobs:
               exit 0
             fi
             next=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("next", ""))' "$RUNNER_TEMP/round.json")
+            # the branch may have moved while this round ran: a next round of an older failure would take the place
+            # of the new failure's own round, as only one round of a branch waits (2026-12-04: the Rust drill's
+            # stale rounds 5 and 6 pushed its fresh round 1 out)
+            now_tip=$(gh api "repos/$GITHUB_REPOSITORY/branches/$PUSH_BRANCH" --jq '.commit.sha' 2> /dev/null || true)
+            if printf '%s' "$now_tip" | grep -Eq '^[0-9a-f]{40}$' && [ "$now_tip" != "$CHECKOUT" ] && [ "$now_tip" != "$PUSH_TIP" ]; then
+              echo "the branch moved while this round ran: no next round (its own tests decide)" | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
             if [ "$next" = "again" ]; then
               retry gh workflow run automat-fix.yml --ref main -f source_run="$SOURCE" -f failed_run="$FAILED" \
                   -f checkout="$CHECKOUT" -f push_branch="$PUSH_BRANCH" -f push_tip="$PUSH_TIP" -f workflow="$WORKFLOW" \
