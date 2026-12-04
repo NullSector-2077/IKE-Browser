@@ -1352,28 +1352,6 @@
    {
     "attempt": 0,
     "date": "2026-12-04",
-    "detail": "no-patch: no usable fix (error): the answer could not be applied: Invalid control character at: line 4 column 56 (char 340)",
-    "files": [],
-    "model": "gemini-3.5-flash-lite",
-    "outcome": "no-fix",
-    "provider": "Antigravity",
-    "sig": "22f67dd611e2c3ff",
-    "summary": ""
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
-    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 0 times in ike/resources/fingerprint.js (must be exactly once, copied without the line numbers); it began with ' } else if (isBlob) {'",
-    "files": [],
-    "model": "reflection/beam-contributor",
-    "outcome": "no-fix",
-    "provider": "Kilo",
-    "sig": "22f67dd611e2c3ff",
-    "summary": ""
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
     "detail": "",
     "files": [
      "ike/resources/fingerprint.js"
@@ -1426,6 +1404,47 @@
     "provider": "Kilo",
     "sig": "22f67dd611e2c3ff",
     "summary": "Il controllo sui worker con indirizzo blob non valido falliva: invece di un errore semplice del motore veniva mostrato un messaggio dettagliato. \u00c8 successo perch\u00e9 la copia protetta provava a caricare il blob mancante. Ho cambiato il codice della protezione: per un blob che non si"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[maximum] - AssertionError: ('maximum', 'noconnect', {'page': 'pic:3f4ea1b0', 'space': 'pic:3f4ea1b0', 'upper': 'pic:3f4ea1b0', 'dataSpace': 'pic:81da468', ...}); FAILED tests/test_worker_",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "gemini-3.6-flash",
+    "outcome": "tests-failed",
+    "ph": "e30fd01f7653c7c0",
+    "provider": "Antigravity",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "_(Una riserva (Antigravity / gemini-3.6-flash) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "no-patch: it wrote again a patch that had already failed",
+    "files": [],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "22f67dd611e2c3ff",
+    "summary": ""
+   }
+  ],
+  "automation/bench/real-worker-addresses@970725ca3aa34986": [
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[maximum] - TypeError: string indices must be integers, not 'str'; FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[balanced] - TypeErr",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "glm-4.5-flash",
+    "outcome": "tests-failed",
+    "ph": "7f037214746afc91",
+    "provider": "Z.AI",
+    "sig": "970725ca3aa34986",
+    "summary": "Il test falliva perch\u00e9 un indirizzo blob inesistente generava un errore di rete dettagliato (ErrorEvent) invece dell'evento semplice atteso (Event:-). Il problema era nel codice che gestiva i worker: quando un blob non poteva essere caricato, il wrapper tentava comunque di avviar"
    }
   ],
   "automation/update/crates@12c104ff9231a16b": [
@@ -3447,11 +3466,11 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-worker-addresses": {
-   "at": "2026-12-04T03:50:49Z",
+   "at": "2026-12-04T04:11:50Z",
    "date": "2026-12-04",
-   "n": 71,
+   "n": 1,
    "sig": "22f67dd611e2c3ff",
-   "since": "2026-12-02"
+   "since": "2026-12-04"
   },
   "automation/update/drill-python": {
    "at": "2026-12-03T08:02:58Z",
