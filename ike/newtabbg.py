@@ -15,11 +15,15 @@ own picture, "" = none),
 "newtab_bg_fit" (fill / fit / centre), "newtab_bg_veil" (0-90, per cent).
 """
 
+import hashlib
+import json
+import math
 import os
+import re
 from functools import lru_cache
 from pathlib import Path
 
-from .config import DATA_DIR, RES_DIR
+from .config import CACHE_DIR, DATA_DIR, RES_DIR
 
 MAX_SIDE = 3840                  # longest side of the stored copy, in pixels
 MAX_FILE = 200 * 1024 * 1024     # larger files are refused without being opened
@@ -157,6 +161,7 @@ def set_photo(config, path, folder=None):
             except OSError:
                 pass
     config["newtab_bg"] = name
+    forget_kept()                    # what was worked out from the photo before this one
     return ""
 
 
@@ -166,6 +171,7 @@ def _forget_copy(folder):
             (folder / (NAME + ext)).unlink()
         except OSError:
             pass
+    forget_kept()                    # and what was worked out from it (the cache folder)
 
 
 def remove_photo(config, folder=None):
@@ -231,10 +237,14 @@ def style(config, folder=None):
     # the veil is a layer of the same background (not an element of its own over
     # the page): one painted surface, about 15-20 MB less memory per page
     veil_colour = "color-mix(in srgb,var(--bg) %d%%,transparent)" % veil
+    # the address changes with the photo and with the size it is given at (1.1.44, served() below):
+    # a page never shows a copy made for a smaller screen that is no longer the largest
+    want = copy_size(config, folder)
+    address = "%d" % stamp + ("-%d" % want[0] if want else "")
     return ('<style>html{background:linear-gradient(%s,%s) fixed,'
-            'var(--bg) url("ike:background?%d") center / %s no-repeat fixed}'
+            'var(--bg) url("ike:background?%s") center / %s no-repeat fixed}'
             'body{background:transparent}'
-            '</style>' % (veil_colour, veil_colour, stamp, size))
+            '</style>' % (veil_colour, veil_colour, address, size))
 
 
 # --- readable text over any photo (1.1.24) -------------------------------------------------
@@ -250,9 +260,10 @@ _grid_cache = {}
 GRID_SIDE = 64
 
 
-def grid(path, light):
+def grid(path, light, keep=None):
     """(width, height, hex of one byte per cell) of the photo, at most GRID_SIDE cells on its long
-    side, or None. Transparent parts count as white (light text) or black (dark text)."""
+    side, or None. Transparent parts count as white (light text) or black (dark text).
+    keep: the folder where the grid stays from one start to the next (the browser's own page)."""
     try:
         st = Path(path).stat()
         key = (str(path), st.st_mtime_ns, st.st_size, bool(light))
@@ -260,8 +271,13 @@ def grid(path, light):
         return None
     if key in _grid_cache:
         return _grid_cache[key]
+    out = _kept_grid(keep, key) if keep is not None else None
+    if out is not None:
+        if len(_grid_cache) > 4:
+            _grid_cache.clear()
+        _grid_cache[key] = out
+        return out
     image, problem = load_scaled(path, GRID_SIDE)
-    out = None
     if not problem:
         from PyQt6.QtCore import Qt
         if max(image.width(), image.height()) > GRID_SIDE:
@@ -277,6 +293,8 @@ def grid(path, light):
                 v = max(rgb) if light else min(rgb)
                 cells.append(round(v * a + base * (1 - a)))
         out = (image.width(), image.height(), bytes(cells).hex())
+        if keep is not None:
+            _keep_grid(keep, key, out)
     if len(_grid_cache) > 4:
         _grid_cache.clear()
     _grid_cache[key] = out
@@ -289,7 +307,7 @@ def glass_data(config, light):
     path = current(config)
     if path is None:
         return ""
-    cells = grid(path, light)
+    cells = grid(path, light, KEEP_DIR)
     size, problem = probe(path)
     if cells is None or problem:
         return ""
@@ -306,3 +324,169 @@ def veil_of(config):
         return max(0, min(VEIL_MAX, int(config.get("newtab_bg_veil") or 0)))
     except (TypeError, ValueError):
         return 0
+
+
+# --- kept from one start to the next, and the photo as large as the screen (1.1.44) -------------
+# Measured on the new tab page with I.K.E.'s own photo (3840 x 2160, WebP): its grid was worked out
+# again at every start, the whole photo decoded for 64 x 36 cells in the interface's thread while the
+# first page waited (about 120 ms); and each new tab decoded all of its 8 million pixels for a
+# screen that shows a quarter of them (a new tab took about 190 ms instead of 105). Both are kept in
+# the cache folder now, by the photo's file, size and time: the grid, and a copy of the photo no
+# larger than the largest screen needs to be filled by it, as JPEG (PNG with transparency). The copy
+# is what the page is given; the stored photo is never changed. A photo shown at its own size
+# ("centre"), or one not much larger than the screen, is given as it is. Removing or changing the
+# photo removes both.
+KEEP_DIR = CACHE_DIR / "newtab-photo"
+SCREEN_SHARE = 0.8               # a copy only when it is at most this much of the photo's side
+COPY_QUALITY = 92
+_copy = {}                       # the copy given last: {"key": ..., "data": (bytes, mime type)}
+
+
+def _photo_id(key):
+    return hashlib.sha1(json.dumps([key[0], key[1], key[2]]).encode("utf-8")).hexdigest()[:16]
+
+
+def _kept_grid(keep, key):
+    """The grid kept for this very file and text colour, or None."""
+    try:
+        kept = json.loads((Path(keep) / "grid.json").read_text("utf-8"))
+        if kept.get("photo") != [key[0], key[1], key[2]]:
+            return None
+        w, h, cells = kept["grids"]["light" if key[3] else "dark"]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+    if (isinstance(w, int) and isinstance(h, int) and isinstance(cells, str) and 0 < w <= GRID_SIDE
+            and 0 < h <= GRID_SIDE and len(cells) == 2 * w * h and re.fullmatch(r"[0-9a-f]+", cells)):
+        return (w, h, cells)
+    return None
+
+
+def _keep_grid(keep, key, out):
+    keep = Path(keep)
+    photo = [key[0], key[1], key[2]]
+    try:
+        kept = json.loads((keep / "grid.json").read_text("utf-8"))
+        if kept.get("photo") != photo or not isinstance(kept.get("grids"), dict):
+            raise ValueError
+    except (OSError, ValueError, AttributeError):
+        kept = {"photo": photo, "grids": {}}
+    kept["grids"]["light" if key[3] else "dark"] = list(out)
+    try:
+        keep.mkdir(parents=True, exist_ok=True)
+        tmp = keep / ("grid.%d.tmp" % os.getpid())
+        tmp.write_text(json.dumps(kept), "utf-8")
+        os.replace(tmp, keep / "grid.json")
+    except OSError:
+        pass
+
+
+def forget_kept(keep=None):
+    """Nothing worked out from a photo stays (it was removed or changed)."""
+    _copy.clear()
+    _grid_cache.clear()
+    try:
+        for f in Path(keep or KEEP_DIR).iterdir():
+            if f.is_file():
+                f.unlink()
+    except OSError:
+        pass
+
+
+def screens():
+    """The screens' sizes in their own pixels: [(width, height)]."""
+    from PyQt6.QtGui import QGuiApplication
+    out = []
+    if QGuiApplication.instance() is not None:
+        for s in QGuiApplication.screens():
+            r = s.devicePixelRatio()
+            out.append((math.ceil(s.size().width() * r), math.ceil(s.size().height() * r)))
+    return out
+
+
+def screen_size(size, shown=None):
+    """The size at which a photo of `size` fills the largest of the screens `shown` (keeping its
+    proportions, as "fill" places it), or None when the photo is needed about as it is."""
+    w, h = size
+    shown = screens() if shown is None else shown
+    if not shown or w < 1 or h < 1:
+        return None
+    need = (0, 0)
+    for sw, sh in shown:
+        if sw < 1 or sh < 1:
+            continue
+        # filled: the screen's whole width or its whole height, whichever asks for more of the photo
+        fill = (sw, -(-sw * h // w)) if sw * h >= sh * w else (-(-sh * w // h), sh)
+        need = max(need, fill)
+    if need[0] < 1 or need[0] > w * SCREEN_SHARE:
+        return None
+    return need
+
+
+def copy_size(config, folder=None):
+    """(width, height) of the copy the new tab page is given in place of the stored photo, or
+    None: the stored photo itself."""
+    path = current(config, folder)
+    fit = config.get("newtab_bg_fit")
+    if path is None or _CSS_SIZE.get(fit if isinstance(fit, str) else "", "cover") == "auto":
+        return None                              # no photo, or one shown at its own size
+    if _preview_source(path) != path:
+        return None                              # Qt cannot read the photo here; the engine can
+    size, problem = probe(path)
+    return None if problem else screen_size(size)
+
+
+def _screen_copy(path, want, keep):
+    """(bytes, mime type) of the copy of the photo that is `want` large, made once, or None."""
+    st = Path(path).stat()
+    key = (str(path), st.st_mtime_ns, st.st_size, tuple(want))
+    if _copy.get("key") == key:
+        return _copy["data"]
+    keep = Path(keep)
+    name = "%s-%dx%d" % (_photo_id(key), want[0], want[1])
+    data = None
+    for ext in (".jpg", ".png"):
+        try:
+            found = (keep / (name + ext)).read_bytes()
+        except OSError:
+            continue
+        if found:
+            data = (found, _MIME[ext])
+            break
+    if data is None:
+        image, problem = load_scaled(path, max(want))
+        if problem:
+            return None
+        from PyQt6.QtCore import QBuffer, QIODevice
+        ext = ".png" if image.hasAlphaChannel() else ".jpg"
+        buf = QBuffer()
+        buf.open(QIODevice.OpenModeFlag.WriteOnly)
+        if not (image.save(buf, "PNG") if ext == ".png" else image.save(buf, "JPEG", COPY_QUALITY)):
+            return None
+        data = (bytes(buf.data()), _MIME[ext])
+        try:
+            keep.mkdir(parents=True, exist_ok=True)
+            for old in keep.iterdir():           # one copy at a time: an older photo's or screen's goes
+                if old.suffix in (".jpg", ".png", ".part"):
+                    old.unlink()
+            tmp = keep / (name + ext + ".part")
+            tmp.write_bytes(data[0])
+            os.replace(tmp, keep / (name + ext))
+        except OSError:
+            pass                                 # kept for this session only
+    _copy.clear()
+    _copy.update(key=key, data=data)
+    return data
+
+
+def served(config, folder=None):
+    """(bytes, mime type) the new tab page is given as its photo, or (None, None): the copy that
+    fills the screen where the photo is larger than that, the stored photo otherwise."""
+    want = copy_size(config, folder)
+    if want is not None:
+        try:
+            copy = _screen_copy(current(config, folder), want, KEEP_DIR)
+        except (OSError, ValueError, RuntimeError):
+            copy = None
+        if copy is not None:
+            return copy
+    return content(config, folder)
