@@ -446,7 +446,8 @@ function ikeIconLater(img) {
   setTimeout(function () { img.src = img.src + "&again=1"; }, 2500);
 }
 </script>{{background}}</head>
-<body class="{{fx}}{{photo}}{{again}}" data-logo="{{logofx}}" data-calm="{{logocalm}}">
+<body class="{{fx}}{{photo}}{{again}}" data-logo="{{logofx}}" data-calm="{{logocalm}}" data-cyber-rest="{{cyber_rest}}"
+ data-cyber-delay="{{cyber_delay}}" data-cyber-speed="{{cyber_speed}}">
 <div class="corner" data-el="clock">{{corner}}</div>
 <svg class="wx-defs" aria-hidden="true" focusable="false">
 <symbol id="wx-feels" viewBox="0 0 16 16"><path d="M6.5 9.4V3.2a1.5 1.5 0 0 1 3 0v6.2a3 3 0 1 1-3 0z"/><path d="M8 6.2v5"/></symbol>
@@ -923,6 +924,10 @@ function ikeIconLater(img) {
   // none while the tab is not shown, none without the interface's effects or with reduced motion
   var glow = document.querySelector(".logo-glow");
   if (glow && document.body.classList.contains("fx") && getComputedStyle(glow).display !== "none") {
+    var trialRest = document.body.dataset.cyberRest === "1", trialStarted = false;
+    var trialDelay = Number(document.body.dataset.cyberDelay) || 0;
+    var trialSpeed = Number(document.body.dataset.cyberSpeed) || 1;
+    if (trialRest) document.body.dataset.logo = "circuits";
     var pulseAt = null, stepAt = null, REST = 2000, STEP = 60;    // the owner: a light of about 3 s, then 2 s of rest
     // 1.1.34: calm after a while (light on the computer): three pulses at that rhythm, then one about every
     // 3 s (the owner) while the page stays in front; a page shown again starts over
@@ -942,9 +947,11 @@ function ikeIconLater(img) {
     var live = [];
     var drop = function () { live.forEach(function (a) { try { a[0].cancel(); } catch (e) { /* gone */ } }); live = []; };
     var stop = function () { clearTimeout(pulseAt); clearTimeout(stepAt); pulseAt = stepAt = null; drop(); lit(false); };
+    if (trialRest) addEventListener("ike-cyber-stop", function () { trialStarted = true; stop(); });
     var pulse = function () {
       stop();
-      if (document.hidden) return;
+      if (document.hidden || (trialRest && trialStarted)) return;
+      trialStarted = true;
       lit(true);
       // lighter on the computer (1.1.34): each step moves only the lights running at that moment (a
       // light not started yet, or over and set once to its end, is left alone: the logo has dozens),
@@ -958,7 +965,7 @@ function ikeIconLater(img) {
         live.push([x, from, to, false]);
       });
       var step = function () {
-        var t = performance.now() - t0;
+        var t = (performance.now() - t0) / trialSpeed;
         for (var i = 0; i < live.length; i++) {
           var a = live[i];
           if (a[3] || t < a[1] - STEP) continue;
@@ -968,6 +975,7 @@ function ikeIconLater(img) {
         if (t < end) stepAt = setTimeout(step, STEP);
         else {
           drop(); lit(false); stepAt = null; pulses++;
+          if (trialRest) return;
           if (calm && pulses >= SLEEP_AFTER) asleep = true;
           else pulseAt = setTimeout(pulse, calm && pulses >= 3 ? CALM_REST : REST);
         }
@@ -976,17 +984,17 @@ function ikeIconLater(img) {
     };
     document.addEventListener("visibilitychange", function () {
       stop();
-      if (!document.hidden) { pulses = 0; asleep = false; pulseAt = setTimeout(pulse, 700); }      // shown again: from the start
+      if (!document.hidden && !(trialRest && trialStarted)) { pulses = 0; asleep = false; pulseAt = setTimeout(pulse, Math.max(700, trialDelay)); }      // shown again: from the start
     });
     var wake = function () {
-      if (!asleep || document.hidden) return;
+      if (trialRest || !asleep || document.hidden) return;
       asleep = false; pulses = 0;
       pulseAt = setTimeout(pulse, 700);
     };
     ["pointermove", "pointerdown", "keydown", "wheel", "touchstart", "focus"].forEach(function (t) {
       window.addEventListener(t, wake, {passive: true, capture: true});
     });
-    if (!document.hidden) pulseAt = setTimeout(pulse, document.body.classList.contains("still") ? REST : 1100);
+    if (!document.hidden) pulseAt = setTimeout(pulse, Math.max(trialDelay, document.body.classList.contains("still") ? REST : 1100));
   }
   // the widgets' gears: each opens its widget's menu, a real menu of I.K.E.'s drawn under the gear
   // (ike:menu, newtabmenu.py); the address carries the session's key, nothing is loaded

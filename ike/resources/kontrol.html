@@ -50,4 +50,34 @@ body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.35 system-ui,"Not
 <div class="panel cut"><h2>{{kinds_title}}</h2>{{kinds}}</div>
 <div class="panel cut"><h2>{{sites_title}}</h2>{{sites}}</div>
 <div class="note">{{note}}</div>
-</div></body></html>
+</div>
+<script>
+if ("{{cyber_hud}}" === "1") {
+  let played = false;
+  let pulses = [];
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const stop = () => { pulses.forEach(animation => animation.cancel()); pulses = []; };
+  const maybePlay = () => {
+    if (document.hidden || reduced.matches) { stop(); return; }
+    if (played) return;
+    played = true;
+    const pads = Array.from(document.querySelectorAll(".trace i")).filter(bar => {
+      const area = bar.getBoundingClientRect();
+      return area.width > 0 && area.top >= 0 && area.bottom <= innerHeight;
+    }).slice(0, 3);
+    pulses = pads.map((bar, i) => {
+      const animation = bar.animate([{opacity:1},{opacity:.58},{opacity:1}], {
+        duration: Number("{{hud_ms}}"), delay: i * Number("{{hud_delay}}"),
+        pseudoElement: "::after", easing: "steps(8, end)"
+      });
+      animation.onfinish = () => { pulses = pulses.filter(item => item !== animation); };
+      return animation;
+    });
+  };
+  document.addEventListener("visibilitychange", maybePlay);
+  reduced.addEventListener("change", maybePlay);
+  addEventListener("pagehide", stop, {once:true});
+  addEventListener("ike-cyber-stop", () => { played = true; stop(); });
+  maybePlay();
+}
+</script></body></html>
