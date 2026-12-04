@@ -213,6 +213,11 @@ def build(view, req):
         add(T("Reload"), engine(WA.Reload), "view-refresh")
         menu.addSeparator()
         add(T("Bookmark this page"), win.toggle_bookmark, "bookmark-new")
+        from .cybereffects import selected
+        page_url = view.url()
+        if selected(app.config, "G") and page_url.scheme() in ("http", "https") and not page_url.userInfo():
+            from .trialqr import show
+            add(T("Show page QR code…"), lambda: show(win, page_url))
         if not win.private:
             app.desktop.add_send_menu(menu, view.url().toString())
         add(T("Save page as…"), engine(WA.SavePage), "document-save")

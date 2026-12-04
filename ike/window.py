@@ -158,6 +158,7 @@ class FindBar(QWidget):
         self.edit.selectAll()
 
     def close_bar(self):
+        self._cyber_find_matches = 0
         self.hide()
         v = self.win.current_view()
         if v:
@@ -174,13 +175,23 @@ class FindBar(QWidget):
         if self.case.isChecked():
             flags |= QWebEnginePage.FindFlag.FindCaseSensitively
 
+        requested = self.edit.text()
+
         def result(res):
             n = res.numberOfMatches()
             text = self.edit.text()
+            if v is self.win.current_view() and requested == text and self.isVisible():
+                previous = getattr(self, "_cyber_find_matches", 0)
+                self._cyber_find_matches = n if text else 0
+            else:
+                previous = n
             if polish.part("find_pill"):
                 self.info.setText(T("%d of %d") % (res.activeMatch(), n) if text else "")
                 self.info.setVisible(bool(text))
                 self._nothing(bool(text) and n == 0)
+                if text and n and not previous:
+                    from .cybereffects import play
+                    play(self.info, self.win.app.config, "Q")
             else:
                 self.info.setText("%d / %d" % (res.activeMatch(), n) if text else "")
         v.page().findText(self.edit.text(), flags, result)
@@ -1513,6 +1524,10 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         view.last_active = time.time()
         tabmemory.shown(view)               # it may be typed in (ike/tabmemory.py)
         self.link_preview.hide()            # the link's address of the tab left
+        from . import cybereffects
+        lifecycle = QWebEnginePage.LifecycleState
+        before = view.page().lifecycleState() if cybereffects.enabled(self.app.config, "K") else None
+        cybereffects.cancel(self, "CEHKQ")
         self.app.resources.wake(view)       # a tab frozen for using too much CPU
         if view.pending_url and not self._restoring:
             url, view.pending_url = view.pending_url, None
@@ -1548,6 +1563,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             setter(i)
             w.blockSignals(False)
         self._current_changed()
+        if before in (lifecycle.Frozen, lifecycle.Discarded) and view.page().lifecycleState() == lifecycle.Active:
+            cybereffects.tab_restored(self, i)
 
     def _tabbar_changed(self, i):
         if 0 <= i < len(self.views):
@@ -2511,6 +2528,9 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             self.shield_btn.interference.cancel_confirm()
         if ok:
             self.site_tint.page_loaded(view)
+        if ok and view is self.current_view() and not self.private and view.url() == QUrl(NEWTAB):
+            from .cybereffects import newtab_network
+            newtab_network(view, self.app.config)
         if ok and view.url().scheme() == "ike":
             self.app.push_weather(view)
         if ok and not self.private:
@@ -2986,8 +3006,11 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             st.remove_bookmark(url)
         self.app.refresh_windows()
         self.sync_urlbar()
-        if added:          # the star fills with a small pop (1.1.9)
-            polish.pop_in(self, "star", self.act_tb_bookmark.icon(), self.app.config, self.act_tb_bookmark.setIcon)
+        if added:
+            from .cybereffects import play
+            button = self.nav.widgetForAction(self.act_tb_bookmark)
+            if not play(button, self.app.config, "L"):
+                polish.pop_in(self, "star", self.act_tb_bookmark.icon(), self.app.config, self.act_tb_bookmark.setIcon)
             self.osd(T("Bookmark added"), "bookmark-new")
 
     def site_icon(self, url, fetch=False):
@@ -3781,11 +3804,16 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         lines = [T("Cookies: %d") % cookies, T("Site storage: %d") % storage, T("Cache: %d") % cache]
         if kept:
             lines.append(T("Permissions kept: %s") % ", ".join(kept))
-        box = QMessageBox(QMessageBox.Icon.Information, APP_NAME, T("Data of %s deleted.") % site, parent=self)
+        from .cybereffects import enabled, play
+        trial = enabled(self.app.config, "A")
+        heading = T("Site data cleaning requested for %s.") if trial else T("Data of %s deleted.")
+        box = QMessageBox(QMessageBox.Icon.Information, APP_NAME, heading % site, parent=self)
         box.setInformativeText("\n".join(lines))
         box.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self._cleaned_box = box
         box.open()
+        if trial:
+            play(box, self.app.config, "A", state=1 if cookies else 3)
 
     def show_download_progress(self, state, fraction=None):
         """state: "idle", "active" (fraction 0..1 or None) or "done"."""
@@ -3903,6 +3931,9 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         if event.type() == QEvent.Type.ActivationChange and self.isActiveWindow():
             self._focus_translation_tab()
         if event.type() == QEvent.Type.WindowStateChange:
+            if self.isMinimized() and (self.app.config.get("cyber_N") or self.app.config.get("cyber_R")):
+                from .cybereffects import stop_internal
+                stop_internal(self)
             self._update_max_button()           # the diamond while maximized, the arrow otherwise
         # Follow a change of the desktop theme / colour scheme at once.
         if (event.type() in (QEvent.Type.PaletteChange, QEvent.Type.StyleChange)
@@ -3980,6 +4011,9 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                 self.show_shield_menu()
                 return
             self.repair_bar.start(view, host, f.keys if f is not None and f.host == host else ())
+            if f is not None and f.host == host:
+                from .cybereffects import play
+                play(self.repair_bar, self.app.config, "C")
 
     def closeEvent(self, event):
         self.repair_bar.cancel()           # nothing half-done is saved
