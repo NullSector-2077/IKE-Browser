@@ -315,15 +315,9 @@ def crate_release(repo_dir, sc, fetch=fetch_crate, run=subprocess.run):
     if out.returncode:
         raise RuntimeError("cargo update: %s" % (out.stderr or "")[-400:])
     paths = [dest, manifest, lock]
-    # the engine's own version, as the daily maintenance writes it for a real release (tools/check-components.py
-    # apply_adblock): the wrapper's ENGINE_VERSION
-    lib = manifest.parent / "src" / "lib.rs"
-    if name == "adblock" and lib.is_file():
-        text = lib.read_text("utf-8")
-        done = re.sub(r'(const ENGINE_VERSION: &str = ")%s"' % re.escape(old), r'\g<1>%s"' % new, text)
-        if done != text:
-            lib.write_text(done, "utf-8")
-            paths.append(lib)
+    # (the wrapper's ENGINE_VERSION is left to the fix, as an error of the wrapper the tests name: the drill's commit
+    # may not change ike-adblock/src/lib.rs, tools/update-candidates.py "drill-rust"; 2026-12-04, the first try was
+    # refused at the start)
     # the licence files follow the new release, as the daily maintenance makes them follow a real one
     # (tools/check-components.py refresh_licences): they are generated and reserved, so a list left behind
     # would be an error no AI may fix (2026-12-04: the first Rust round failed only at tests/test_credits.py)
