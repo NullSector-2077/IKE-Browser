@@ -957,20 +957,20 @@
        "tokens": 14142178
       },
       "automation/update/drill-rust": {
-       "requests": 96,
-       "tokens": 4798339
+       "requests": 100,
+       "tokens": 5071513
       }
      },
      "classes": {
       "4": {
-       "requests": 321,
-       "tokens": 22727223
+       "requests": 325,
+       "tokens": 23000397
       }
      },
      "observed": {},
-     "requests": 321,
+     "requests": 325,
      "spent": "",
-     "tokens": 22727223
+     "tokens": 23000397
     },
     "Groq": {
      "by": {
@@ -1244,13 +1244,13 @@
    }
   },
   "2026-12-04": {
-   "answered": 24,
+   "answered": 25,
    "answered_for": {
     "automation/bench/real-bookmarks-bar": 1,
     "automation/bench/real-cache-partition": 1,
     "automation/bench/real-trusted-types-filter": 1,
     "automation/bench/real-worker-addresses": 9,
-    "automation/update/drill-rust": 12
+    "automation/update/drill-rust": 13
    },
    "no_provider": 1,
    "providers": {
@@ -1269,21 +1269,21 @@
        "tokens": 29666
       },
       "automation/update/drill-rust": {
-       "requests": 21,
-       "tokens": 112022
+       "requests": 22,
+       "tokens": 119201
       }
      },
      "classes": {
       "4": {
-       "requests": 28,
-       "tokens": 156026
+       "requests": 29,
+       "tokens": 163205
       }
      },
      "observed": {
       "requests": {
        "at": 1796342969,
        "limit": 1000,
-       "mark": 28,
+       "mark": 29,
        "model": "openai/gpt-oss-120b",
        "remaining": 999,
        "reset": 87,
@@ -1292,18 +1292,18 @@
       "tokens": {
        "at": 1796342969,
        "limit": 8000,
-       "mark": 156026,
+       "mark": 163205,
        "model": "openai/gpt-oss-120b",
        "remaining": 8000,
        "reset": 1,
        "window": "minute"
       }
      },
-     "requests": 28,
+     "requests": 29,
      "spent": "",
      "spent_low": "429: the quota of the day (it says so)",
      "spent_low_at": 1796342969,
-     "tokens": 156026
+     "tokens": 163205
     },
     "Kilo": {
      "by": {
@@ -1320,20 +1320,20 @@
        "tokens": 322432
       },
       "automation/update/drill-rust": {
-       "requests": 68,
-       "tokens": 1832424
+       "requests": 72,
+       "tokens": 1907149
       }
      },
      "classes": {
       "4": {
-       "requests": 97,
-       "tokens": 2217550
+       "requests": 101,
+       "tokens": 2292275
       }
      },
      "observed": {},
-     "requests": 97,
+     "requests": 101,
      "spent": "",
-     "tokens": 2217550
+     "tokens": 2292275
     },
     "OpenRouter": {
      "account": "free",
@@ -1343,32 +1343,32 @@
        "tokens": 514482
       },
       "automation/update/drill-rust": {
-       "requests": 38,
-       "tokens": 1295362
+       "requests": 39,
+       "tokens": 1339728
       }
      },
      "classes": {
       "4": {
-       "requests": 71,
-       "tokens": 1809844
+       "requests": 72,
+       "tokens": 1854210
       }
      },
      "observed": {
       "requests": {
        "at": 1796352673,
        "limit": 50,
-       "mark": 71,
+       "mark": 72,
        "model": "particle-ai/particle-1:free",
        "remaining": 0,
        "reset": 76126,
        "window": "minute"
       }
      },
-     "requests": 71,
+     "requests": 72,
      "spent": "",
      "spent_low": "429: the quota of the day (it says so)",
      "spent_low_at": 1796352673,
-     "tokens": 1809844
+     "tokens": 1854210
     },
     "Z.AI": {
      "by": {
@@ -1385,23 +1385,23 @@
        "tokens": 581597
       },
       "automation/update/drill-rust": {
-       "requests": 60,
-       "tokens": 1202287
+       "requests": 64,
+       "tokens": 1295323
       }
      },
      "classes": {
       "4": {
-       "requests": 107,
-       "tokens": 1903172
+       "requests": 111,
+       "tokens": 1996208
       }
      },
      "observed": {},
-     "requests": 107,
+     "requests": 111,
      "spent": "",
-     "tokens": 1903172
+     "tokens": 1996208
     }
    },
-   "runs": 25,
+   "runs": 26,
    "unasked": {
     "automation/update/drill-rust": 1
    }

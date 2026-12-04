@@ -3007,39 +3007,6 @@
    {
     "attempt": 0,
     "date": "2026-12-04",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 0 times in ike/resources.py (must be exactly once, copied without the line numbers); it began with 'def current_adblock(root):'",
-    "files": [],
-    "model": "qwen/qwen3.8-27b",
-    "outcome": "no-fix",
-    "provider": "Groq",
-    "sig": "27033fb1dbc0a628",
-    "summary": "Il test fallisce perch\u00e9 cerca la versione 0.14.0 del motore AdBlock nel file ike-adblock/src/lib.rs, ma quel file non \u00e8 incluso tra quelli mostrati e non pu\u00f2 essere modificato. Le modifiche breaking dell'aggiornamento (rinomina di metodi e campi) richiedono di aggiornare proprio "
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Z.AI / glm-4.5-flash) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
-    "files": [],
-    "model": "glm-4.5-flash",
-    "outcome": "no-fix",
-    "provider": "Z.AI",
-    "sig": "27033fb1dbc0a628",
-    "summary": "Il test test_repository_versions_agree fallisce perch\u00e9 la versione del motore AdBlock (0.14.0) non corrisponde a quella attesa nel file Rust (ike-adblock/src/lib.rs). Tuttavia, il file ike-adblock/src/lib.rs non \u00e8 tra quelli modificabili secondo le regole. Il problema \u00e8 che il wr"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
-    "detail": "no-patch: no usable fix: the answer could not be applied: ike-adblock/Cargo.toml is not one of the files shown",
-    "files": [],
-    "model": "recursive/flint-v1.1:free",
-    "outcome": "no-fix",
-    "provider": "Kilo",
-    "sig": "27033fb1dbc0a628",
-    "summary": ""
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
     "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
     "files": [],
     "model": "gemini-3.5-flash-lite",
@@ -3069,6 +3036,49 @@
     "provider": "Kilo",
     "sig": "27033fb1dbc0a628",
     "summary": "Il test controlla che la versione del motore AdBlock scritta in ike-adblock/src/lib.rs (ENGINE_VERSION) sia uguale a quella del repository: adesso 0.14.0. Dopo l'aggiornamento il file Rust \u00e8 rimasto alla versione vecchia e usa ancora le vecchie API (from_filter_set, permission_ma"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "its tests failed after it (error 27033fb1dbc0a628)",
+    "files": [
+     "ike-adblock/src/lib.rs"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "tests-failed",
+    "ph": "4e79af51764ace78",
+    "provider": "Antigravity",
+    "sig": "27033fb1dbc0a628",
+    "summary": "Aggiornata la versione del motore AdBlock (ENGINE_VERSION) in ike-adblock/src/lib.rs da 0.13.6 a 0.14.0 per sincronizzarla con quella del file Cargo.toml e fare passare il test di coerenza delle versioni. _(Una riserva (Antigravity / gemini-3.5-flash-lite) ha preparato una correz"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "its tests failed after it (error 27033fb1dbc0a628)",
+    "files": [
+     "ike-adblock/src/lib.rs"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "tests-failed",
+    "ph": "4e79af51764ace78",
+    "provider": "Z.AI",
+    "sig": "27033fb1dbc0a628",
+    "summary": "Il test fallisce perch\u00e9 la versione del motore AdBlock nel file Rust (0.13.6) non corrisponde alla versione aggiornata (0.14.0). Ho aggiornato la costante ENGINE_VERSION e le funzioni Rust per usare le nuove API (from_filter_set, with_bits). _(Una riserva (Z.AI / glm-4.7-flash) h"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "solved",
+    "files": [
+     "ike-adblock/src/lib.rs"
+    ],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "published",
+    "patch": "diff --git a/ike-adblock/src/lib.rs b/ike-adblock/src/lib.rs\nindex f313170..52c5d3c 100644\n--- a/ike-adblock/src/lib.rs\n+++ b/ike-adblock/src/lib.rs\n@@ -39,7 +39,7 @@ use pyo3::prelude::*;\n use pyo3::types::{PyBytes, PyDict};\n \n /// Version of the adblock-rust engine this module was built with.\n-const ENGINE_VERSION: &str = \"0.13.6\";\n+const ENGINE_VERSION: &str = \"0.14.0\";\n \n /// Run a call into the filter engine and turn a panic inside it into an\n /// error value. The engine reads addresses chosen by web pages and lists\n",
+    "ph": "4e79af51764ace78",
+    "provider": "Kilo",
+    "sig": "27033fb1dbc0a628",
+    "summary": "Il controllo giornaliero ha trovato l'aggiornamento del motore AdBlock alla versione 0.14.0, ma nel file Rust era rimasta scritta la vecchia versione 0.13.6: per questo il test che confronta le versioni falliva. Ho cambiato solo quel numero in ike-adblock/src/lib.rs, portandolo a"
    }
   ],
   "automation/update/drill-rust@7ab860f98c9ab70a": [
@@ -3614,9 +3624,9 @@
    "since": "2026-12-01"
   },
   "automation/update/drill-rust": {
-   "at": "2026-12-04T05:51:23Z",
+   "at": "2026-12-04T06:05:36Z",
    "date": "2026-12-04",
-   "n": 11,
+   "n": 13,
    "sig": "27033fb1dbc0a628",
    "since": "2026-12-04"
   },
