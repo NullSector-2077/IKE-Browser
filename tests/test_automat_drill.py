@@ -68,8 +68,10 @@ def main_scenarios():
 
 def qt_scenarios():
     """main's scenarios when they hold the Qt drill these tests are written around, else None: on the branch of
-    another drill (2026-12-01, the drill "python") without main's copy in the checkout, main runs them."""
-    data = main_scenarios() or MAIN_DATA
+    another drill (2026-12-01, the drill "python") without main's copy in the checkout, main runs them. Never the
+    branch's own copy, which holds the breaks only (2026-12-04: on the Qt drill's branch, without main's copy,
+    the release notes were read from it, the test failed, and no AI may change it)."""
+    data = main_scenarios()
     return data if "qt" in (data or {}).get("scenarios", {}) else None
 
 
@@ -809,7 +811,7 @@ def test_the_rust_drill_builds_against_a_changed_copy_of_the_real_crate(tmp_path
     assert '[patch.crates-io]\nadblock = { path = "../%s/adblock" }' % drill.CRATES_DIR in manifest
     assert ran and ran[0][:4] == ["cargo", "update", "-p", "adblock"]
     # the branch carries no crate break for the shim, and the AIs may not change the copy
-    data = drill.branch_data(drill.load(ROOT), "rust")
+    data = drill.branch_data({"scenarios": {"rust": sc}}, "rust")
     assert data["scenarios"]["rust"]["breaks"] == []
     rules = load("automat-rules")
     assert rules.allowed_path(drill.CRATES_DIR + "/adblock/src/engine.rs")
