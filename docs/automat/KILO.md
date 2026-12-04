@@ -70,6 +70,11 @@ well". Every candidate is admitted in `RESERVES` before the bench, the four that
 case): the automatic fix, the reviewer and the bench ask them with the other providers, and their results there
 decide which ones stay.
 
+**Turns (2026-12-04).** A provider's next model is asked only when the one before it gave no fix, and a fix
+that fails the tests still counts as given: the first bench round with Kilo asked Beam only. Kilo's models
+therefore take turns as the first one asked, one step a run (`GITHUB_RUN_NUMBER`, `TAKE_TURNS` in
+`tools/autofix-reserve.py`), so each of the five meets real cases. The other providers keep their order.
+
 ## Results
 
 ### The real requests (2026-12-03, one run of a throw-away probe, about 15 requests)
