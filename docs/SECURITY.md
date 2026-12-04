@@ -494,8 +494,8 @@ engine as it is.
 - The site's own workers that cannot be protected (service and shared
   workers, dedicated workers whose protected copy is refused) see the real
   values of the computer at Balanced and Kontrol (anti-fingerprinting, not an
-  exploit protection); Maximum refuses them. A partial way around it waits
-  for the owner on `experiment/file-workers`. The protected time zone is the
+  exploit protection); Maximum refuses them. A partial way around it was
+  built on `experiment/file-workers` (no longer on GitHub), never merged. The protected time zone is the
   exception: it is the engine's own, so those workers see UTC too.
 - The engine's patch lag depends on Qt and Arch: Chrome fixes arrive in
   `qt6-webengine` some weeks later.
