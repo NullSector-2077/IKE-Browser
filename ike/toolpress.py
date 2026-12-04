@@ -50,10 +50,14 @@ def fill_speed_menu(menu, config):
     from PyQt6.QtGui import QActionGroup
 
     from .i18n import T
+    from .icons import themed
     menu.clear()
     group = QActionGroup(menu)
-    for value, name in zip(SPEEDS, (T("No animation"), T("Half a second"), T("One second"), T("Two seconds"))):
-        a = menu.addAction(name)
+    names = (T("No animation"), T("Half a second"), T("One second"), T("Two seconds"))
+    looks = ("process-stop", ("media-seek-forward", "media-skip-forward", "media-playback-start"), "media-playback-start",
+             "media-playback-start")
+    for value, name, look in zip(SPEEDS, names, looks):
+        a = menu.addAction(themed(look), name)
         a.setCheckable(True)
         a.setChecked(value == seconds(config))
         group.addAction(a)
