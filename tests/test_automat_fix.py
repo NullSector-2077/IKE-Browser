@@ -152,6 +152,34 @@ def test_several_errors_one_a_round_an_answer_that_takes_one_away_is_progress(tm
     assert load("automat-bench").OUTCOME["progress"] == "published"
 
 
+def test_an_answer_that_lets_the_tests_reach_the_next_hidden_error_is_progress(tmp_path):
+    """The Qt drill (2026-12-04): one break made I.K.E. crash at its start and hid the next. Antigravity and Z.AI fixed
+    the crash, the next break's error came out, and the answers were judged as adding an error ("tests-new"): the
+    branch never moved. An error gone and a new one that says a name is missing which the answer never wrote is
+    progress; an error the answer made itself never is."""
+    crash = "E   AttributeError: type object 'LifecycleState' has no attribute 'Discarded'\n"
+    hidden = "E   AttributeError: 'WebPage' object has no attribute 'recentlyAudible'. Did you mean: 'isRecentlyAudible'?\n"
+    before, after = fix.errors_in(crash), fix.errors_in(hidden)
+    good = ("diff --git a/ike/tabs.py b/ike/tabs.py\n--- a/ike/tabs.py\n+++ b/ike/tabs.py\n@@ -1 +1 @@\n"
+            "-    if state == QWebEnginePage.LifecycleState.Discarded:\n"
+            "+    if state == QWebEnginePage.LifecycleState.Frozen:\n")
+    assert fix.unmasked(before, after, good)
+    # a missing name the answer wrote itself is its own error
+    own = good.replace("Frozen:", "Frozen and page.recentlyAudible():")
+    assert not fix.unmasked(before, after, own)
+    # nothing gone, nothing new, or a new error that names no missing name: not progress
+    assert not fix.unmasked(before, before | after, good)
+    assert not fix.unmasked(before, before, good)
+    assert not fix.unmasked(before, fix.errors_in("E   AttributeError: cannot reassign member 'Discarded'\n"), good)
+    assert not fix.unmasked(before, fix.errors_in("E   TypeError: an int is required\n"), good)
+    # the other forms of a missing name
+    for error in ("E   NameError: name 'audible' is not defined\n",
+                  "E   ImportError: cannot import name 'QAudio' from 'PyQt6.QtMultimedia'\n"):
+        assert fix.unmasked(before, fix.errors_in(error), good), error
+    text = (ROOT / "tools" / "automat-fix.py").read_text().split("def judge(", 1)[1].split("\ndef ", 1)[0]
+    assert "unmasked(before, after, text)" in text and text.index("after < before") < text.index("unmasked(")
+
+
 def _run(i, branch, when, status="completed", rnd=3):
     return {"id": i, "display_title": "AUTOMAT fix %s round %d" % (branch, rnd), "status": status, "created_at": when}
 

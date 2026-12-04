@@ -81,6 +81,28 @@ def errors_in(output):
     return out
 
 
+# the name an error says is missing: "has no attribute 'x'", "name 'x' is not defined", "cannot import name 'x'"
+MISSING_NAME = re.compile(r"has no attribute '(\w+)'|name '(\w+)' is not defined|cannot import name '(\w+)'")
+
+
+def unmasked(before, after, patch_text):
+    """The errors an answer let the tests reach, not its own: the Qt drill (2026-12-04), where one break made I.K.E.
+    crash at its start and hid the next; Antigravity and Z.AI fixed the crash, the next break's error came out and
+    the answer was judged as adding an error ("tests-new"), so the branch never moved. True when an error of before
+    is gone and every new one says a name is missing that the answer's added lines never write (an error the answer
+    made itself, a name it wrote wrongly, is never unmasked)."""
+    gone, new = set(before) - set(after), set(after) - set(before)
+    if not gone or not new:
+        return False
+    added = "\n".join(ln[1:] for ln in (patch_text or "").splitlines()
+                      if ln.startswith("+") and not ln.startswith("+++"))
+    for error in new:
+        names = [n for m in MISSING_NAME.finditer(error) for n in m.groups() if n]
+        if not names or any(re.search(r"\b%s\b" % re.escape(n), added) for n in names):
+            return False
+    return True
+
+
 def _tool(name, root=ROOT):
     spec = importlib.util.spec_from_file_location("ike_fix_" + name.replace("-", "_"),
                                                   Path(root) / "tools" / (name + ".py"))
@@ -284,6 +306,9 @@ def judge(workdir, patch, root=ROOT, status=None):
                 if ok:
                     return "progress", "fixed: %s; still: %s" % ("; ".join(sorted(before - after))[:200],
                                                                  "; ".join(sorted(after))[:200]), files
+            if unmasked(before, after, text):              # an error gone, the next one it hid now reached
+                return "progress", "fixed: %s; then reached: %s" % ("; ".join(sorted(before - after))[:200],
+                                                                    "; ".join(sorted(after - before))[:200]), files
             return "tests-new", bench._failed(out), files
     passed, out = bench.run_tests(workdir, [STARTUP])
     if not passed:
