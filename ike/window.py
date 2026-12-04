@@ -518,6 +518,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.closed_tabs = []
         self._fullscreen_page = False
         self._was_maximized = False
+        self._page_found_full = False          # the window was in full screen when a page asked for it
         self._devtools = []
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setWindowIcon(app.icon)
@@ -2320,11 +2321,16 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             self.showFullScreen()
 
     def set_page_fullscreen(self, on):
+        """A page (a video) takes the whole screen, or gives it back: the window goes back to what it
+        was before. A window already in full screen (F11) stays so (the owner: it followed the video
+        out of full screen)."""
         self._fullscreen_page = on
         if on:
-            self._was_maximized = self.isMaximized()
-            self.showFullScreen()
-        else:
+            self._page_found_full = self.isFullScreen()
+            if not self._page_found_full:
+                self._was_maximized = self.isMaximized()
+                self.showFullScreen()
+        elif not self._page_found_full:
             self.showMaximized() if self._was_maximized else self.showNormal()
         self.apply_layout()
 
@@ -3649,7 +3655,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         m.addAction(self.act_customise)
         reset = m.addAction(icon(("edit-reset", "edit-undo")), T("Reset to default layout"))
         m.addSeparator()
-        toolpress.fill_speed_menu(m.addMenu(T("Button animations")), self.app.config)
+        toolpress.fill_speed_menu(m.addMenu(icon("media-playback-start"), T("Button animations")), self.app.config)
         chosen = m.exec(self.nav.mapToGlobal(pos))
         if chosen is reset:
             self.reset_toolbar()
