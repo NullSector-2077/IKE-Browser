@@ -1171,6 +1171,33 @@ def test_the_place_of_a_missing_name_comes_before_the_others(repo):
     assert "### `ike/plasma.py`, lines" in text
 
 
+def test_the_steps_of_a_test_are_shown_around_the_line_that_failed(repo):
+    """The Qt drill, 2026-12-04: a test failed in its steps, which run inside I.K.E. from a file written for the
+    run; the traceback named that file, and the AIs were shown the harness and not the test's steps. The line's own
+    text is found in the test file the failure names, and the steps around it are shown; a line that is there
+    twice, or in no test file the failure names, shows nothing."""
+    ctx = load("autofix-context")
+    (repo / "tests").mkdir(exist_ok=True)
+    (repo / "ike").mkdir(exist_ok=True)
+    (repo / "ike/window.py").write_text("x = 1\n" * 20)
+    steps = ["STEPS = '''"] + ["    step_%d()" % n for n in range(40)] + ["    twice()", "    twice()", "'''"]
+    steps[25] = '    out["pulse"] = [win.timer.isActive(), 1,'
+    (repo / "tests/test_tabs.py").write_text("\n".join(steps) + "\n")
+    failure = ("FAILED tests/test_tabs.py::test_t - AssertionError: Traceback (most recent call last):\n"
+               '    File "/tmp/pytest-of-x/pytest-1/test_t0/steps.py", line 66, in steps\n'
+               '      out["pulse"] = [win.timer.isActive(), 1,\n'
+               "                      ^^^^^^^^^\n"
+               "  AttributeError: 'Window' object has no attribute 'timer'\n"
+               '    File "/tmp/pytest-of-x/pytest-1/test_t0/steps.py", line 70, in steps\n'
+               "      twice()\n"
+               '  File "ike/window.py", line 5, in f: ValueError: x\n')
+    assert ctx.step_places(failure, repo) == [("tests/test_tabs.py", 26)]
+    text, related = ctx.build(repo, failure, recent=False)
+    assert "### `tests/test_tabs.py`, lines 1-44 (the failure points at line 26)" in text
+    assert text.index("`ike/window.py`, lines") < text.index("`tests/test_tabs.py`, lines")
+    assert ctx.step_places(failure.replace("tests/test_tabs.py", "tests/test_none.py"), repo) == []
+
+
 def test_job_logs_are_read_with_their_colour_codes(monkeypatch):
     """2026-11-19: newer gh refuses to print a job log with escape sequences
     unless asked, and no assistant got the error. Older gh lacks the flag."""
