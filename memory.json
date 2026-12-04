@@ -3059,34 +3059,6 @@
    {
     "attempt": 0,
     "date": "2026-12-03",
-    "detail": "build: | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ | For more information about this error, try rustc --explain E0599 . | error: could not compile ike-adblock (lib) due to 2 previous errors",
-    "files": [
-     "ike-adblock/src/lib.rs"
-    ],
-    "model": "gemini-3.5-flash-lite",
-    "outcome": "tests-failed",
-    "ph": "c5bc9475698c3b5a",
-    "provider": "Antigravity",
-    "sig": "cf92a821f3406a90",
-    "summary": "Aggiornato il wrapper Rust ike-adblock per renderlo compatibile con le nuove API del crate adblock-rust (permessi e campi di ParseOptions, e metodi di creazione di Engine). _(Una riserva (Antigravity / gemini-3.5-flash-lite) ha preparato una correzione.)_"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "build: | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ | For more information about this error, try rustc --explain E0599 . | error: could not compile ike-adblock (lib) due to 3 previous errors",
-    "files": [
-     "ike-adblock/src/lib.rs"
-    ],
-    "model": "openai/gpt-oss-120b",
-    "outcome": "tests-failed",
-    "ph": "432082ac4f2e17e9",
-    "provider": "Groq",
-    "sig": "cf92a821f3406a90",
-    "summary": "Il build falliva perch\u00e9 il wrapper Rust usava API obsolete di adblock-rust. Il campo permissions di ParseOptions \u00e8 stato rinominato in permission_mask , il costruttore AEngine: :new_with_filter_set_no_optimize \u00e8 stato sostituito con AEngine: :from_filter_set_unoptimized e Permiss"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
     "detail": "its tests failed after it (error cf92a821f3406a90)",
     "files": [
      "ike-adblock/src/lib.rs"
@@ -3108,6 +3080,60 @@
     "provider": "Groq",
     "sig": "cf92a821f3406a90",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "its tests failed after it (error cf92a821f3406a90)",
+    "files": [
+     "ike-adblock/src/lib.rs"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "tests-failed",
+    "ph": "c112449e7bfb7ce7",
+    "provider": "Antigravity",
+    "sig": "cf92a821f3406a90",
+    "summary": "Aggiornato il wrapper Rust ike-adblock per compatibilit\u00e0 con le nuove API del crate adblock 0.14.0 (PermissionMask: :with_bits al posto di from_bits, permission_mask in ParseOptions e metodi from_filter_set / from_filter_set_unoptimized per l'Engine). _(Una riserva (Antigravity /"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "no-patch: no usable fix: the answer could not be applied: the text to replace appears 2 times in ike-adblock/src/lib.rs (must be exactly once, copied without the line numbers); it began with 'let permissions = if trusted { PermissionMask: :from_bits(1) } else { Per",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "cf92a821f3406a90",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "its tests failed after it (error cf92a821f3406a90)",
+    "files": [
+     "ike-adblock/src/lib.rs"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "tests-failed",
+    "ph": "058bc868d32c9e80",
+    "provider": "Z.AI",
+    "sig": "cf92a821f3406a90",
+    "summary": "Il wrapper Rust usa API obsolete del crate adblock-rust. Ho aggiornato i nomi dei metodi e campi: PermissionMask: :with_bits, permission_mask in ParseOptions, e from_filter_set/from_filter_set_unoptimized. _(Una riserva (Z.AI / glm-4.7-flash) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "untested: no test named the error: the whole run on the branch judges it",
+    "files": [
+     "ike-adblock/src/lib.rs"
+    ],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "published",
+    "patch": "diff --git a/ike-adblock/src/lib.rs b/ike-adblock/src/lib.rs\nindex 0f6b968..6749373 100644\n--- a/ike-adblock/src/lib.rs\n+++ b/ike-adblock/src/lib.rs\n@@ -85,8 +85,8 @@ impl FilterSet {\n             \"cosmetic\" | \"cosmeticonly\" => RuleTypes::CosmeticOnly,\n             other => return Err(PyValueError::new_err(format!(\"unknown rule types: {other}\"))),\n         };\n-        let permissions = if trusted { PermissionMask::from_bits(1) } else { PermissionMask::default() };\n-        let opts = ParseOptions { format, rule_types, permissions };\n+        let permission_mask = if trusted { PermissionMask::with_bits(1) } else { PermissionMask::default() };\n+        let opts = ParseOptions { format, rule_types, permission_mask };\n         let inner = &mut self.inner;\n         // parsing a list takes milliseconds: other Python threads (the\n         // interface) go on meanwhile\n@@ -207,9 +207,9 @@ impl Engine {\n         let inner = py.detach(move || {\n             guarded_py(\"Engine\", move || {\n                 if optimize {\n-                    AEngine::new_with_filter_set(set)\n+                    AEngine::from_filter_set(set)\n                 } else {\n-                    AEngine::new_with_filter_set_no_optimize(set)\n+                    AEngine::from_filter_set_unoptimized(set)\n                 }\n             })\n         })?;\n@@ -376,8 +376,8 @@ fn parse_report<'py>(\n     trusted: bool,\n     examples: usize,\n ) -> PyResult<Bound<'py, PyDict>> {\n-    let permissions = if trusted { PermissionMask::from_bits(1) } else { PermissionMask::default() };\n-    let opts = ParseOptions { format: FilterFormat::Standard, rule_types: RuleTypes::All, permissions };\n+    let permission_mask = if trusted { PermissionMask::with_bits(1) } else { PermissionMask::default() };\n+    let opts = ParseOptions { format: FilterFormat::Standard, rule_types: RuleTypes::All, permission_mask };\n     let counted = py.detach(move || {\n         guarded_py(\"parse_report\", move || {\n             let (mut lines, mut comments, mut network, mut cosmetic) = (0usize, 0usize, 0usize, 0usize);\n",
+    "ph": "c112449e7bfb7ce7",
+    "provider": "OpenRouter",
+    "sig": "cf92a821f3406a90",
+    "summary": "Il wrapper Rust ike-adblock non compila perch\u00e9 l'aggiornamento ad adblock-rust 0.14.0 ha rinominato API: PermissionMask: :from_bits() \u00e8 diventato privato (usare with_bits()), il campo ParseOptions.permissions \u00e8 ora permission_mask, e i costruttori Engine sono stati rinominati (ne"
    }
   ],
   "automation/update/lists-2026-11-22@bf8bb9289850a76b": [
@@ -3371,9 +3397,9 @@
    "since": "2026-12-01"
   },
   "automation/update/drill-rust": {
-   "at": "2026-12-03T16:54:32Z",
-   "date": "2026-12-03",
-   "n": 4,
+   "at": "2026-12-04T00:29:07Z",
+   "date": "2026-12-04",
+   "n": 7,
    "sig": "cf92a821f3406a90",
    "since": "2026-12-03"
   },
