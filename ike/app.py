@@ -2151,6 +2151,7 @@ def main(argv=None):
     register_scheme()
 
     qapp = QApplication([sys.argv[0]])
+    fontallow.keep_for_interface()
     qapp.setApplicationName(APP_ID)
     qapp.setApplicationDisplayName(APP_NAME if PROFILE == "default"
                                    else "%s [%s]" % (APP_NAME, PROFILE))

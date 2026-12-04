@@ -125,6 +125,17 @@ def perm_kinds(ptype):
             PT.LocalFontsAccess: ("fonts",)}.get(ptype, ())
 
 
+def blocked_kinds(config):
+    """The permission kinds refused to every site: the ones chosen in Settings
+    -> Permissions and, while fonts have names hidden behind this computer's
+    key (fontallow.py), the list of the local fonts, which would show the key."""
+    from . import fontallow
+    kinds = set(config["perm_block"] or ())
+    if fontallow.hiding():
+        kinds.add("fonts")
+    return kinds
+
+
 def enforce_blocks(profile, config):
     """A kind blocked for every site also for the sites that were allowed it
     before (1.1.34, Native Privacy Layer review: the engine answers a site
@@ -135,7 +146,7 @@ def enforce_blocks(profile, config):
     (the engine then keeps that refusal, as before). Checked once per
     profile for each set of blocked kinds (new pages, Settings). Returns how
     many were withdrawn."""
-    blocked = tuple(sorted(config["perm_block"] or ()))
+    blocked = tuple(sorted(blocked_kinds(config)))
     if getattr(profile, "_ike_blocks_checked", None) == blocked:
         return 0
     profile._ike_blocks_checked = blocked
@@ -760,7 +771,7 @@ class WebPage(QWebEnginePage):
             self.window_ref.show_exclusive_notice(origin_text(perm.origin()), "mouse")
             return
         PT = P.PermissionType
-        blocked = self.app.config["perm_block"]
+        blocked = blocked_kinds(self.app.config)
         origin = perm.origin().host() or perm.origin().toString()
         if (perm.permissionType() == PT.LocalFontsAccess and
                 rank(self.app.config.level_for(origin)) >= rank("strict")):

@@ -60,6 +60,29 @@ start at these levels, and again after the installed fonts change); the system
 folders are named again with a salt, so the system's caches, made without the
 rule, are not used.
 
+1.1.44 (docs/review/fp-resources-1.1.44/README.md): the Noto families of a single
+script get a name no page can ask for. Each was a name a page could ask for, so
+it had a mask in every document and frame, and the masks were most of what the
+protection cost at these levels (255 of them: about 9 ms and 1.3 MB for each
+document). The scan rule adds a key to their family, full and PostScript names
+(_hide_rule): 128 random bits made once on this computer and kept in the
+configuration file itself, so a page cannot guess the name, while Qt and the
+engine still tell each family from the others and choose a script's font by
+its characters, as before. A name nobody can ask for needs no mask
+(fontcheck.installed leaves it out): about 45 masks are left, for the families
+that keep their names because the system's own fontconfig rules or the
+desktop's interface font ask for them by name (NAMED: Noto Sans, Serif and
+Sans Mono, the emoji, the CJK and the "UI" families; DejaVu, Liberation and the
+others are not Noto). A family left named by mistake only keeps its mask. A
+style sheet's local() no longer loads the hidden ones by their full or
+PostScript name, and a worker without I.K.E.'s script cannot find them. The key
+never reaches a page: the hidden names are in no mask, and the list of the
+local fonts is refused to every site while they are hidden (webview.py).
+I.K.E.'s own interface still finds them by their plain names, through Qt's own
+substitutions (keep_for_interface), which the engine does not read. Not kept: a
+rule of the user's own fontconfig file that asks for one of them by name (the
+script is then drawn by the font fontconfig chooses by its characters).
+
 What it changes:
 - Read at start, like the engine's language at Maximum: a change of level
   applies after a restart.
@@ -77,6 +100,9 @@ What it changes:
 """
 
 import os
+import re
+import secrets
+import shutil
 from pathlib import Path
 
 ON_LEVELS = ("strict", "maximum")
@@ -95,6 +121,10 @@ CORE_FILES = ("DejaVu", "Liberation", "Cantarell", "SourceHan", "wqy-", "NotoSan
               "NotoColorEmoji", "NotoSansCJK", "NotoSerifCJK", "NotoSansMonoCJK")
 # the scan rule's salt: a change of the rule needs a new one (the cache is made again)
 SALT = "ike-first-name-1"
+# 1.1.44: the Noto families that keep their names (the rest are hidden, _hide_rule): by their
+# whole name, or by a part of it
+NAMED = ("Noto Sans", "Noto Serif", "Noto Sans Mono")
+NAMED_PARTS = (" CJK ", " UI", "Emoji")
 ENV = "FONTCONFIG_FILE"
 FROM = "IKE_FONTCONFIG_FROM"      # the user's own FONTCONFIG_FILE ("" none) while I.K.E.'s is set
 
@@ -125,7 +155,17 @@ def any_allowed(dirs=SYSTEM_FONTS):
     return False
 
 
-def config_text(include, cache_dir):
+def _hide_rule(key):
+    """The scan rule that hides the Noto families of a single script behind `key`."""
+    tests = ['<test name="family" compare="contains"><string>Noto </string></test>']
+    tests += ['<test name="family" compare="not_eq"><string>%s</string></test>' % _xml(n) for n in NAMED]
+    tests += ['<test name="family" compare="not_contains"><string>%s</string></test>' % _xml(n) for n in NAMED_PARTS]
+    edits = ['<edit name="%s" mode="assign_replace"><plus><name>%s</name><string> %s</string></plus></edit>'
+             % (n, n, key) for n in ("family", "fullname", "postscriptname")]
+    return ['  <match target="scan">'] + ["    " + line for line in tests + edits] + ["  </match>"]
+
+
+def config_text(include, cache_dir, key):
     lines = ['<?xml version="1.0"?>',
              '<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">',
              "<!-- Written by I.K.E. at every start at the levels Strict and Maximum",
@@ -147,10 +187,51 @@ def config_text(include, cache_dir):
     lines += ["    </acceptfont>", "  </selectfont>"]
     # 1.1.40: each font only under its first family name (FIRST_NAME_ONLY). The system's folders
     # again, with a salt: their caches made without the rule are not used, I.K.E.'s are
-    lines += ['  <dir salt="%s">%s</dir>' % (SALT, _xml(d)) for d in SYSTEM_FONTS]
-    lines += ['  <match target="scan"><edit name="family" mode="assign_replace"><name>family</name></edit></match>',
-              "</fontconfig>", ""]
+    # the key in the salt (1.1.44): the caches made with another key are not used
+    lines += ['  <dir salt="%s-%s">%s</dir>' % (SALT, key, _xml(d)) for d in SYSTEM_FONTS]
+    lines += ['  <match target="scan"><edit name="family" mode="assign_replace"><name>family</name></edit></match>']
+    lines += _hide_rule(key) + ["</fontconfig>", ""]
     return "\n".join(lines)
+
+
+_KEY_IN_FILE = re.compile(r'<dir salt="%s-([0-9a-f]{32})">' % re.escape(SALT))
+_key = ""                 # the key of the names hidden in this process ("" none)
+
+
+def _key_of(path):
+    """The key of the configuration already written at `path`, or a new one."""
+    try:
+        found = _KEY_IN_FILE.search(Path(path).read_text("utf-8"))
+    except (OSError, ValueError):
+        found = None
+    return found.group(1) if found else secrets.token_hex(16)
+
+
+def hiding():
+    """True while this process's fonts have hidden names."""
+    return bool(_key)
+
+
+def hidden(family):
+    """Is `family` one of the names no page can ask for?"""
+    return bool(_key) and str(family).endswith(" " + _key)
+
+
+def plain(family):
+    """A hidden family's name without the key (any other name as it is)."""
+    return family[:-len(_key) - 1] if hidden(family) else family
+
+
+def keep_for_interface():
+    """I.K.E.'s own interface still reaches a hidden family by its plain name
+    (the desktop's interface font, one chosen in "Customize the interface"):
+    a substitution inside Qt, which the engine and its pages never read."""
+    if not _key:
+        return
+    from PyQt6.QtGui import QFont, QFontDatabase
+    for family in QFontDatabase.families():
+        if hidden(family):
+            QFont.insertSubstitution(plain(family), family)
 
 
 def restore(environ=None):
@@ -177,8 +258,10 @@ def apply(level, config_dir, environ=None, dirs=SYSTEM_FONTS, cache_dir=None):
     configuration (before Qt or the engine reads it). Returns its path, or
     None when the fonts stay as they are. cache_dir: fontconfig's cache of
     these fonts (I.K.E.'s cache folder; config_dir/fontconfig-cache if not given)."""
+    global _key
     environ = os.environ if environ is None else environ
     restore(environ)
+    _key = ""
     if level not in ON_LEVELS:
         return None
     include = system_config(environ)
@@ -186,15 +269,18 @@ def apply(level, config_dir, environ=None, dirs=SYSTEM_FONTS, cache_dir=None):
         return None
     path = Path(config_dir) / "fonts-allowed.conf"
     cache = Path(cache_dir) if cache_dir is not None else Path(config_dir) / "fontconfig-cache"
-    text = config_text(include, cache)
+    key = _key_of(path)
+    text = config_text(include, cache, key)
     try:
-        cache.mkdir(parents=True, exist_ok=True)
         if not path.is_file() or path.read_text("utf-8") != text:
+            shutil.rmtree(cache, ignore_errors=True)      # the caches made under another rule or key
             tmp = path.with_suffix(".tmp")
             tmp.write_text(text, "utf-8")
             os.replace(tmp, path)
+        cache.mkdir(parents=True, exist_ok=True)
     except OSError:
         return None
     environ[FROM] = environ.get(ENV, "")
     environ[ENV] = str(path)
+    _key = key
     return path
