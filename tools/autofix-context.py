@@ -309,6 +309,31 @@ def _playbook_advice(failure):
         return "", []
 
 
+# a test's steps run inside I.K.E. from a file written for the run (tests/conftest.py: steps.py), so the traceback
+# names that file and the line of code, not the test's file
+_STEP = re.compile(r'File "[^"\n]*/steps\.py", line \d+, in \w+\n[ \t]+(\S[^\n]*)')
+_TEST_FILE = re.compile(r"\b(tests/[\w/-]+\.py)\b")
+
+
+def step_places(failure, repo):
+    """[(test file, line)] of the steps' lines a traceback names: the line's own text, found once in a test file
+    the failure names. 2026-12-04, the Qt drill: a test failed in its steps, the AIs were shown the harness that
+    runs them and not the steps around the line that failed."""
+    out = []
+    files = []
+    for path in _TEST_FILE.findall(failure):
+        if path not in files and (repo / path).is_file():
+            files.append(path)
+    for code in dict.fromkeys(m.group(1).strip() for m in _STEP.finditer(failure)):
+        for path in files:
+            lines = [n for n, text in enumerate((repo / path).read_text("utf-8", errors="replace").splitlines(), 1)
+                     if text.strip() == code]
+            if len(lines) == 1 and (path, lines[0]) not in out:
+                out.append((path, lines[0]))
+                break
+    return out
+
+
 WATCH_TITLE = "AUTOMAT: where the error happened"
 
 
@@ -344,6 +369,10 @@ def build(repo, failure, recent=True):
     # renamed method, was neither shown nor editable
     missing = set(places("\n".join(x for x in failure.splitlines() if _MISSING.search(x)), repo))
     found = [p for p in found if p in missing] + [p for p in found if p not in missing]
+    # the steps of a test around the line that failed in them, right after the places of I.K.E.'s own code
+    steps = [p for p in step_places(failure, repo) if p not in found]
+    own = [p for p in found if not p[0].startswith("tests/")]
+    found = own + steps + [p for p in found if p[0].startswith("tests/")]
     related = []
     for path, _line in found:
         if path not in related:
