@@ -2409,20 +2409,6 @@
    {
     "attempt": 0,
     "date": "2026-12-04",
-    "detail": "tests-new: AttributeError: cannot reassign member 'Discarded'; FAILED tests/test_resources.py: :test_memory_limit - AssertionError: the browser ended without results (exit 1)",
-    "files": [
-     "ike/tabmemory.py"
-    ],
-    "model": "gemini-4-hydrogen",
-    "outcome": "tests-failed",
-    "ph": "1302489c44ad0056",
-    "provider": "Antigravity",
-    "sig": "37382119253a6f9b",
-    "summary": "In PyQt6 7.0 / Qt 7.0, QWebEnginePage.recentlyAudible \u00e8 stato rinominato in isRecentlyAudible e QWebEnginePage.LifecycleState.Discarded in Evicted. Ho aggiunto in ike/tabmemory.py dei fallback a livello di modulo che mappano i vecchi nomi ai nuovi quando assenti, mantenendo la co"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
     "detail": "tests-new: FAILED tests/test_polish.py: :test_touches_of_117 - AssertionError: assert ['', None] == ['0 of 0', True]; FAILED tests/test_tab_memory.py: :test_suspension_asks_the_engine - AssertionError: {'typed_before': 'half a message', 'popup': True, 'recommended': {'plain': 'Frozen', 'form': 'Frozen",
     "files": [
      "ike/tabmemory.py",
@@ -2449,6 +2435,66 @@
     "provider": "Kilo",
     "sig": "37382119253a6f9b",
     "summary": "Qt 7 ha rinominato alcune API usate da I.K.E. (recentlyAudible - isRecentlyAudible, findText con callback rimosso, Discarded - Evicted). Ho aggiunto fallback compatibili con Qt 6 e Qt 7 in tabmemory.py e window.py, e gestito il caso None in shields.py (weather_lat) e l'assenza di"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "its tests failed after it (error 37382119253a6f9b)",
+    "files": [
+     "ike/tabmemory.py"
+    ],
+    "model": "gemini-4-hydrogen",
+    "outcome": "tests-failed",
+    "ph": "8ed0a41c3394cadd",
+    "provider": "Antigravity",
+    "sig": "37382119253a6f9b",
+    "summary": "I test sulla gestione della memoria delle schede fallivano con PyQt6 7.0 / Qt 7.0 perch\u00e9 QWebEnginePage.recentlyAudible \u00e8 stato rinominato in isRecentlyAudible e QWebEnginePage.LifecycleState.Discarded in Evicted. Ho aggiornato ike/tabmemory.py per usare i nuovi nomi con fallback"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: FAILED tests/test_polish.py: :test_touches_of_117 - AssertionError: assert ['', None] == ['0 of 0', True]; FAILED tests/test_tab_memory.py: :test_suspension_asks_the_engine - AssertionError: {'typed_before': 'half a message', 'popup': True, 'recommended': {'plain': 'Frozen', 'form': 'Frozen",
+    "files": [
+     "ike/tabmemory.py",
+     "ike/window.py"
+    ],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "tests-failed",
+    "ph": "fbd672b540255049",
+    "provider": "Groq",
+    "sig": "37382119253a6f9b",
+    "summary": "Qt 7 ha rinominato due API usate da I.K.E.: recentlyAudible \u00e8 diventato isRecentlyAudible e findText non accetta pi\u00f9 il callback (il risultato arriva dal segnale findTextFinished). Ho corretto ike/tabmemory.py per usare il nuovo nome con un fallback per Qt 6, e ike/window.py per "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: FAILED tests/test_polish.py: :test_touches_of_117 - AssertionError: assert (True and True is False); FAILED tests/test_tab_memory.py: :test_suspension_asks_the_engine - AssertionError: {'typed_before': 'half a message', 'popup': True, 'recommended': {'plain': 'Frozen', 'form': 'Frozen', 'op",
+    "files": [
+     "ike/tabmemory.py",
+     "ike/window.py"
+    ],
+    "model": "glm-4.5-flash",
+    "outcome": "tests-failed",
+    "ph": "b1f38e16215a6b56",
+    "provider": "Z.AI",
+    "sig": "37382119253a6f9b",
+    "summary": "I test sono falliti perch\u00e9 PyQt6 7.0 ha rinominato alcune API: 'recentlyAudible' in 'isRecentlyAudible', 'Discarded' in 'Evicted', e 'findText' non accetta pi\u00f9 il callback. Ho aggiornato i riferimenti alle API in ike/tabmemory.py e ike/window.py con fallback per mantenere la comp"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: FAILED tests/test_polish.py: :test_touches_of_117 - AssertionError: assert (True and True is False); FAILED tests/test_tab_memory.py: :test_suspension_asks_the_engine - AssertionError: {'typed_before': 'half a message', 'popup': True, 'recommended': {'plain': 'Frozen', 'form': 'Frozen', 'op",
+    "files": [
+     "ike/shields.py",
+     "ike/tabmemory.py",
+     "ike/window.py"
+    ],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "tests-failed",
+    "ph": "9b280ab0074384ed",
+    "provider": "Kilo",
+    "sig": "37382119253a6f9b",
+    "summary": "Qt 7 ha rinominato alcune API usate da I.K.E.: recentlyAudible \u00e8 ora isRecentlyAudible, Discarded \u00e8 ora Evicted, findText non accetta pi\u00f9 il callback e setDnsMode non esiste pi\u00f9. Ho aggiunto fallback compatibili con Qt 6 e Qt 7 in ike/tabmemory.py, ike/window.py e ike/shields.py,"
    }
   ],
   "automation/update/drill-qt@39b90afd81ee0e05": [
@@ -4062,9 +4108,9 @@
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
-   "at": "2026-12-04T14:37:00Z",
+   "at": "2026-12-04T15:20:26Z",
    "date": "2026-12-04",
-   "n": 3,
+   "n": 7,
    "sig": "37382119253a6f9b",
    "since": "2026-12-04"
   },
