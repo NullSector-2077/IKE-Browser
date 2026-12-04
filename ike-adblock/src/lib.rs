@@ -19,6 +19,21 @@ use adblock::lists::{
 use adblock::request::Request as ARequest;
 use adblock::resources::{MimeType, PermissionMask, Resource, ResourceType};
 use adblock::Engine as AEngine;
+/// The engine name changed in 0.14.0: try the new one first, so both the
+/// version Arch Linux ships today (0.13.6) and the new one work.
+fn build_engine(set: AFilterSet, optimize: bool) -> AEngine {
+    if optimize {
+        AEngine::from_filter_set(set)
+    } else {
+        AEngine::from_filter_set_unoptimized(set)
+    }
+}
+
+/// The permission mask name changed in 0.14.0: try the new one first, so
+/// both the version Arch Linux ships today (0.13.6) and the new one work.
+fn trusted_permissions() -> PermissionMask {
+    PermissionMask::with_bits(1)
+}
 use pyo3::exceptions::{PyIOError, PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyDict};
@@ -205,13 +220,7 @@ impl Engine {
         // building the engine takes a tenth of a second or more: without the
         // GIL, so the interface keeps running when it is built in a thread
         let inner = py.detach(move || {
-            guarded_py("Engine", move || {
-                if optimize {
-                    AEngine::new_with_filter_set(set)
-                } else {
-                    AEngine::new_with_filter_set_no_optimize(set)
-                }
-            })
+            guarded_py("Engine", move || build_engine(set, optimize))
         })?;
         Ok(Engine { inner, resources: Vec::new() })
     }
@@ -376,8 +385,8 @@ fn parse_report<'py>(
     trusted: bool,
     examples: usize,
 ) -> PyResult<Bound<'py, PyDict>> {
-    let permissions = if trusted { PermissionMask::from_bits(1) } else { PermissionMask::default() };
-    let opts = ParseOptions { format: FilterFormat::Standard, rule_types: RuleTypes::All, permissions };
+    let permissions = if trusted { trusted_permissions() } else { PermissionMask::default() };
+    let opts = ParseOptions { format: FilterFormat::Standard, rule_types: RuleTypes::All, permission_mask: permissions };
     let counted = py.detach(move || {
         guarded_py("parse_report", move || {
             let (mut lines, mut comments, mut network, mut cosmetic) = (0usize, 0usize, 0usize, 0usize);

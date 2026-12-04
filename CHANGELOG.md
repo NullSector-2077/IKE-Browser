@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.43
+
+- Automatic fix after a failure of "Tests" on automation/update/drill-rust (AUTOMAT, Kilo / baidu/ernie-5.5-flash-preview:free).
+
 ## 1.1.42
 
 ### The I.K.E. Translation Engine: fast or quality models
