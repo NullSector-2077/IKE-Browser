@@ -12,10 +12,17 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  test:
+  arch:
+    name: Arch / ${{ matrix.suite }}
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [functional, sandbox-security]
     if: github.event.head_commit.message == 'Test latest signed I.K.E. with Qt 146'
     runs-on: ubuntu-24.04
-    container: archlinux:base-devel
+    container:
+      image: archlinux:base-devel
+      options: ${{ matrix.suite == 'sandbox-security' && '--security-opt seccomp=unconfined --security-opt apparmor=unconfined' || '' }}
     timeout-minutes: 100
     defaults:
       run:
@@ -39,7 +46,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          tag=v1.1.42
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           signed=$(mktemp -d)
           gh release download "$tag" --repo "$GITHUB_REPOSITORY" \
@@ -82,7 +89,7 @@ jobs:
           cd "$IKE_TEST_CHECKOUT"
           cargo build --release --locked --manifest-path ike-adblock/Cargo.toml
           install -m755 ike-adblock/target/release/libike_adblock.so vendor/adblock/ike_adblock.abi3.so
-      - name: Check Chromium and run I.K.E. tests with the downloaded engine
+      - name: Verify the downloaded engine
         run: |
           runtime="$GITHUB_WORKSPACE/$RUNTIME_DIR/$RUNTIME_NAME"
           export LD_LIBRARY_PATH="$runtime/lib"
@@ -104,12 +111,91 @@ jobs:
           loaded = [line.split()[-1] for line in maps.splitlines() if "/libQt6WebEngineCore.so" in line]
           assert loaded and all(Path(name).is_relative_to(runtime) for name in loaded), loaded
           PY
+          for name in LD_LIBRARY_PATH QTWEBENGINEPROCESS_PATH QTWEBENGINE_RESOURCES_PATH QTWEBENGINE_LOCALES_PATH; do
+            printf '%s=%s\n' "$name" "${!name}" >> "$GITHUB_ENV"
+          done
+      - name: Run existing functional tests
+        if: matrix.suite == 'functional'
+        run: |
           cd "$IKE_TEST_CHECKOUT"
           python -m pytest -ra --tb=short --junitxml="$RUNNER_TEMP/qt146-tests.xml"
+      - name: Run the existing sandbox and security suites
+        if: matrix.suite == 'sandbox-security'
+        run: |
+          useradd --create-home ike-test
+          chown -R ike-test:ike-test "$IKE_TEST_CHECKOUT"
+          cd "$IKE_TEST_CHECKOUT"
+          unset QTWEBENGINE_DISABLE_SANDBOX QTWEBENGINE_CHROMIUM_FLAGS
+          export IKE_TEST_SANDBOX=1
+          runuser --preserve-environment -u ike-test -- python -m pytest -o addopts= -q -rs \
+            -p no:cacheprovider --junitxml="$IKE_TEST_CHECKOUT/qt146-sandbox.xml" tests/test_sandbox.py \
+            2>&1 | tee "$RUNNER_TEMP/sandbox.log"
+          if grep -q SKIPPED "$RUNNER_TEMP/sandbox.log"; then
+            echo "::error::Chromium sandbox checks were skipped"
+            exit 1
+          fi
+          runuser --preserve-environment -u ike-test -- python -m pytest -o addopts= -q -rs \
+            -p no:cacheprovider --junitxml="$IKE_TEST_CHECKOUT/qt146-security.xml" \
+            tests/test_site_isolation.py tests/test_home_network.py tests/test_media_secret.py \
+            tests/test_engine_switches.py tests/test_userscript_bridge.py tests/test_frame_guard.py \
+            tests/test_frame_guard_review.py tests/test_referrer.py
       - name: Save functional test results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: qt146-functional-tests
-          path: ${{ runner.temp }}/qt146-tests.xml
+          name: qt146-${{ matrix.suite }}
+          path: |
+            ${{ runner.temp }}/qt146-tests.xml
+            ${{ runner.temp }}/ike-stable/qt146-*.xml
+            ${{ runner.temp }}/sandbox.log
           if-no-files-found: ignore
+
+  ubuntu:
+    name: Ubuntu / native runtime compatibility
+    if: github.event.head_commit.message == 'Test latest signed I.K.E. with Qt 146'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          lfs: true
+          persist-credentials: false
+      - name: Check whether Ubuntu can load the exact published runtime
+        working-directory: experiments/qtwebengine-146
+        run: |
+          archive=qtwebengine-6.146.0-alpha1-linux-x86_64
+          sha256sum -c "$archive.tar.gz.sha256"
+          tar -xzf "$archive.tar.gz"
+          getconf GNU_LIBC_VERSION
+          core=$(find "$archive/lib" -name libQt6WebEngineCore.so.6.146.0 -print -quit)
+          test -n "$core"
+          ldd "$core" > "$RUNNER_TEMP/qt146-ubuntu-loader.log" 2>&1 || true
+          cat "$RUNNER_TEMP/qt146-ubuntu-loader.log"
+          if grep -E "GLIBC_[0-9.]+.*not found" "$RUNNER_TEMP/qt146-ubuntu-loader.log"; then
+            echo "::error::Ubuntu's glibc cannot load the published Arch runtime. Native Ubuntu tests are blocked."
+            exit 1
+          fi
+          echo "::error::Native Ubuntu runtime has not been validated; no fallback to another Chromium is allowed."
+          exit 1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: ${{ !cancelled() }}
+        with:
+          name: qt146-ubuntu-loader
+          path: ${{ runner.temp }}/qt146-ubuntu-loader.log
+
+  rust-advisories:
+    name: Security / RustSec advisories
+    if: github.event.head_commit.message == 'Test latest signed I.K.E. with Qt 146'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 96ad9f639a010d5c70cbe5fefd4dec4434343405
+          persist-credentials: false
+      - name: Check advisory exceptions
+        run: python3 -I tools/security-fix.py check-ignores ike-adblock/deny.toml
+      - name: Run the locked RustSec advisory check
+        run: |
+          cargo install --locked cargo-deny@0.22.2
+          cargo deny --manifest-path ike-adblock/Cargo.toml --locked --config ike-adblock/deny.toml check advisories
