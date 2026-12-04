@@ -1773,6 +1773,7 @@
 "Tier": "Kiwango",
 "Translate into %s": "Tafsiri kwa %s",
 "Translation models": "Miundo ya kutafsiri",
-"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Ubora: miundo mikubwa zaidi inayotafsiri vizuri zaidi lakini polepole, pale lugha ina muundo huo; nyingine hutumia muundo wa haraka."
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Ubora: miundo mikubwa zaidi inayotafsiri vizuri zaidi lakini polepole, pale lugha ina muundo huo; nyingine hutumia muundo wa haraka.",
+"Preview": "Hakiki"
 }
 }

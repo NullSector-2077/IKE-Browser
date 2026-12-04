@@ -1773,6 +1773,7 @@
 "Tier": "Деңгей",
 "Translate into %s": "Мына тілге аудару: %s",
 "Translation models": "Аударма модельдері",
-"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Сапалы: жақсырақ, бірақ баяуырақ аударатын үлкенірек модельдер, тілде ондай болса; қалғандары жылдам модельді пайдаланады."
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Сапалы: жақсырақ, бірақ баяуырақ аударатын үлкенірек модельдер, тілде ондай болса; қалғандары жылдам модельді пайдаланады.",
+"Preview": "Алдын ала қарау"
 }
 }

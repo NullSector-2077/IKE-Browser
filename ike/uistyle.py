@@ -370,6 +370,14 @@ class Switch(QCheckBox):
             self._slide.jump(not on)
         self.slides += 1
         self._slide.to(on)
+        if on:
+            from PyQt6.QtWidgets import QStyleOptionButton
+
+            from .cybereffects import play
+            option = QStyleOptionButton()
+            self.initStyleOption(option)
+            area = self.style().subElementRect(QStyle.SubElement.SE_CheckBoxIndicator, option, self)
+            play(self, config, "J", area=area)
 
     def slide_at(self):
         g = self._slide

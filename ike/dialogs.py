@@ -1,5 +1,6 @@
 """Settings, history, bookmarks, downloads and clear-data dialogs."""
 
+import sqlite3
 import time
 from pathlib import Path
 
@@ -1411,6 +1412,9 @@ class SettingsDialog(QDialog):
                "A different icon choice is fully applied when I.K.E. is restarted."))
         _row(f, T("Icons"), self.icon_theme, T("The icons of the toolbar and of the menus."))
         _row(f, "", _wrapping(self.effects), T("They are also off when the desktop is set to show no animations"))
+        trial = QPushButton("I.K.E. Cyber Effects…")
+        trial.clicked.connect(self._cyber_effects)
+        _row(f, "", trial)
         _row(f, "", _wrapping(self.site_tint), T("A light tint of the site's own colour around the address bar."))
         _row(f, "", _wrapping(self.search_theme), T(
             "The ten default search engines as clean KDE pages, light or dark like the page: KDE's shapes, "
@@ -1708,6 +1712,12 @@ class SettingsDialog(QDialog):
             self._city_form.setRowVisible(self.city_found, on)     # Qt 6.4: no empty gap
         except AttributeError:
             self.city_found.setVisible(on)
+
+    def _cyber_effects(self):
+        from .cybereffects import TrialOptions
+        dialog = TrialOptions(self, self.cfg, getattr(self, "_cyber_choices", {}))
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            self._cyber_choices = dialog.choices()
 
     def _find_city(self):
         from . import i18n
@@ -2422,7 +2432,20 @@ class SettingsDialog(QDialog):
         cfg["system_titlebar"] = self.titlebar.isChecked()
         cfg["vtabs_autohide"] = self.vauto.isChecked()
         cfg["start_maximized"] = self.maximized.isChecked()
+        previous_effects = cfg["ui_effects"]
         cfg["ui_effects"] = self.effects.isChecked()
+        changed_trials = set()
+        for key, on in getattr(self, "_cyber_choices", {}).items():
+            name = "cyber_" + key
+            if on != bool(cfg.get(name)):
+                cfg[name] = on
+                changed_trials.add(key)
+        if changed_trials or previous_effects != cfg["ui_effects"]:
+            from .cybereffects import cancel, stop_internal
+            for win in self.app.windows:
+                cancel(win)
+                if changed_trials.intersection("HNR") or not cfg["ui_effects"]:
+                    stop_internal(win)
         cfg["site_tint"] = self.site_tint.isChecked()
         cfg["toolbar_hidden"] = [k for k, c in self.tb_btns.items() if not c.isChecked()]
         cfg["default_zoom"] = round(self.zoom.value(), 2)
@@ -3037,6 +3060,8 @@ class BookmarksDialog(QDialog):
                                                "HTML (*.html)")
         if path:
             Path(path).write_text(self.app.storage.export_bookmarks_html(), "utf-8")
+            from .cybereffects import play
+            play(self, self.app.config, "M")
 
 
 class DownloadsDialog(QDialog):
@@ -3207,9 +3232,24 @@ class ClearDataDialog(QDialog):
         lay.addWidget(bb)
 
     def _clear(self):
-        self.app.clear_data(self.history.isChecked(), self.cookies.isChecked(),
-                            self.cache.isChecked(), self.perms.isChecked())
+        from .cybereffects import play
+        history, cookies, cache, permissions = (box.isChecked() for box in
+                                                (self.history, self.cookies, self.cache, self.perms))
+        parent = self.parentWidget()
+        try:
+            self.app.clear_data(history, cookies, cache, permissions)
+        except (OSError, RuntimeError, sqlite3.Error):
+            box = QMessageBox(QMessageBox.Icon.Warning, T("Clear browsing data"),
+                              T("Failed"), parent=self)
+            box.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+            box.open()
+            play(box, self.app.config, "A", state=2)
+            return
         self.accept()
+        if history or cookies or cache or permissions:
+            awaiting = cookies or cache or permissions
+            state = (1 if history else 3) if awaiting else 0
+            play(parent, self.app.config, "A", state=state)
 
 
 class ClearHistoryDialog(QDialog):
@@ -3241,8 +3281,11 @@ class ClearHistoryDialog(QDialog):
         lay.addWidget(bb)
 
     def _clear(self):
+        from .cybereffects import play
+        parent = self.parentWidget()
         self.app.clear_recent_history(self.span.currentData())
         self.accept()
+        play(parent, self.app.config, "A")
 
 
 class AboutDialog(QDialog):

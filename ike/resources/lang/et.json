@@ -1773,6 +1773,7 @@
 "Tier": "Tase",
 "Translate into %s": "Tõlgi keelde %s",
 "Translation models": "Tõlkemudelid",
-"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kvaliteet: suuremad mudelid, mis tõlgivad paremini, kuid aeglasemalt, kui keelel selline on; teised kasutavad kiiret mudelit."
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kvaliteet: suuremad mudelid, mis tõlgivad paremini, kuid aeglasemalt, kui keelel selline on; teised kasutavad kiiret mudelit.",
+"Preview": "Eelvaade"
 }
 }

@@ -1335,10 +1335,17 @@ class Shields(QObject):
                           % data.replace("<", "\\u003c"))
         html = html.replace("{{background}}", photo)
         app = self.parent()
+        from .cybereffects import enabled
+        network = (enabled(self.config, "H") and newtabbg.is_default(self.config)
+                   and self.config.get("newtab_bg_fit") in (None, "fill"))
+        rest = enabled(self.config, "R") and self.config["newtab_logo_fx"] != "off"
         for k, v in {
             "{{placeholder}}": _html.escape(T("Search with %s or enter address") % e["name"], quote=True),
             # tiles lift on hover, only with the interface effects on (polish.py)
             "{{fx}}": "fx" if effects.on(self.config) else "",
+            "{{cyber_rest}}": "1" if rest else "0",
+            "{{cyber_delay}}": str(effects.duration(1250) + 60) if network else "0",
+            "{{cyber_speed}}": str(effects.speed()) if rest else "1",
             "{{logofx}}": self.config["newtab_logo_fx"] if self.config["newtab_logo_fx"] in ("full", "circuits", "off") else "full",
             "{{logocalm}}": "1" if self.config["newtab_logo_calm"] else "0",
             "{{photo}}": " photo glass" if photo else "",
@@ -1362,6 +1369,7 @@ class Shields(QObject):
         from PyQt6.QtGui import QGuiApplication, QPalette
 
         from . import cyberfont, effects, newtab
+        from .cybereffects import enabled
         from .i18n import T
         from .uistyle import readable
         page = (RES_DIR / "kontrol.html").read_text("utf-8")
@@ -1379,8 +1387,12 @@ class Shields(QObject):
         page = page.replace("{{cyberfont}}", '@font-face{font-family:"IKE Cyber";src:url(%s) format("truetype");'
                             'font-weight:400 900;font-display:block}' % face if face else "")
         parts = newtab.kontrol_parts(self.config, self.stats, self.private_hosts)
+        hud = enabled(self.config, "N")
         for k, v in {
-            "{{fx}}": "fx" if effects.on(self.config) else "",
+            "{{cyber_hud}}": "1" if hud else "0",
+            "{{hud_ms}}": str(effects.duration(320)),
+            "{{hud_delay}}": str(effects.duration(90)),
+            "{{fx}}": "fx" if effects.on(self.config) and not hud else "",
             "{{logofx}}": self.config["newtab_logo_fx"] if self.config["newtab_logo_fx"] in ("full", "circuits", "off") else "full",
             "{{logocalm}}": "1" if self.config["newtab_logo_calm"] else "0",
             "{{sub}}": _html.escape(T("What I.K.E. stopped for you, counted on this computer only.")),

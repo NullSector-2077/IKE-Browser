@@ -127,6 +127,7 @@ class IkeApp(QObject):
         self.bounce = BounceGuard(self)      # bounce tracking (1.1.24)
         from .battery import Battery
         self.battery = Battery(self)         # battery saver (1.1.24): connects only when chosen
+        self.battery.changed.connect(self._stop_cyber_for_battery)
         self.battery.start()
         self.blocker.updated.connect(self._lists_updated)
         self._timer = QTimer(self)
@@ -262,6 +263,9 @@ class IkeApp(QObject):
             win.showMaximized()
         else:
             win.show()
+        if private and not popup:
+            from .cybereffects import play
+            play(win.nav, self.config, "D")
         return win
 
     def active_window(self):
@@ -802,6 +806,7 @@ class IkeApp(QObject):
             return
         if self.updater.run(install=self.config["app_updates"] == "auto", manual=manual) and manual:
             self._notify(T("Checking for updates…"))
+            self._cyber_update("app")
 
     def _app_update_done(self, kind, data):
         from PyQt6.QtWidgets import QMessageBox
@@ -809,6 +814,8 @@ class IkeApp(QObject):
         from .i18n import T
         manual = getattr(self, "_manual_app", False)
         self._manual_app = False
+        if manual:
+            self._cyber_update_finished("app")
         win = self.active_window()
         if kind == "error":
             self._desktop_notify(T("I.K.E. update check failed: %s") % data)
@@ -866,11 +873,40 @@ class IkeApp(QObject):
 
     def update_now(self):
         self._manual_update = True
+        previous = getattr(self.blocker, "_thread", None)
         self.blocker.update()
         self._notify(self._t("Updating filter lists…"))
+        if getattr(self.blocker, "_thread", None) is not previous:
+            self._cyber_update("lists")
+
+    def _stop_cyber_for_battery(self, saving):
+        if saving:
+            from .cybereffects import cancel, stop_internal
+            for win in self.windows:
+                cancel(win)
+                if self.config.get("cyber_N") or self.config.get("cyber_R"):
+                    stop_internal(win)
+
+    def _cyber_update(self, operation):
+        from weakref import ref
+
+        from .cybereffects import play
+        win = self.active_window()
+        if win is not None and play(getattr(win, "nav", None), self.config, "B"):
+            win._cyber_pulse.operation = operation
+            self._cyber_update_owner = ref(win)
+
+    def _cyber_update_finished(self, operation):
+        owner = getattr(self, "_cyber_update_owner", None)
+        win = owner() if owner else None
+        pulse = getattr(win, "_cyber_pulse", None)
+        if pulse is not None and pulse.key == "B" and getattr(pulse, "operation", None) == operation:
+            pulse.finish()
 
     def _lists_updated(self, ok, failed):
         from .i18n import T
+        if getattr(self, "_manual_update", False):
+            self._cyber_update_finished("lists")
         if getattr(self, "_manual_update", False) or failed:
             self._manual_update = False
             if failed and not ok:
@@ -1427,10 +1463,15 @@ class IkeApp(QObject):
         return self._show("downloads", lambda: DownloadsDialog(self, self.active_window()))
 
     def show_passwords(self):
+        from .cybereffects import play
         from .passwords import PasswordsDialog
+        was_locked = not self.passwords.vault.unlocked
         if not self.passwords.ensure_unlocked(self.active_window()):
             return None
-        return self._show("passwords", lambda: PasswordsDialog(self, self.active_window()))
+        dialog = self._show("passwords", lambda: PasswordsDialog(self, self.active_window()))
+        if was_locked and self.passwords.vault.unlocked:
+            play(dialog, self.config, "F")
+        return dialog
 
     def show_import(self):
         from .importer import ImportDialog

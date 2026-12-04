@@ -1773,6 +1773,7 @@
 "Tier": "المستوى",
 "Translate into %s": "الترجمة إلى %s",
 "Translation models": "نماذج الترجمة",
-"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "الجودة: نماذج أكبر تترجم بشكل أفضل ولكن أبطأ، للغات التي يتوفر لها نموذج منها؛ وتستخدم اللغات الأخرى النموذج السريع."
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "الجودة: نماذج أكبر تترجم بشكل أفضل ولكن أبطأ، للغات التي يتوفر لها نموذج منها؛ وتستخدم اللغات الأخرى النموذج السريع.",
+"Preview": "معاينة"
 }
 }

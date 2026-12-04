@@ -1773,6 +1773,7 @@
 "Tier": "Daraja",
 "Translate into %s": "%s tiliga tarjima qilish",
 "Translation models": "Tarjima modellari",
-"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Sifat: yaxshiroq, lekin sekinroq tarjima qiladigan kattaroq modellar, agar til uchun shunday model bo‘lsa; qolganlari tezkor modeldan foydalanadi."
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Sifat: yaxshiroq, lekin sekinroq tarjima qiladigan kattaroq modellar, agar til uchun shunday model bo‘lsa; qolganlari tezkor modeldan foydalanadi.",
+"Preview": "Oldindan ko‘rish"
 }
 }

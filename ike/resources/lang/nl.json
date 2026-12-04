@@ -1773,6 +1773,7 @@
 "Tier": "Niveau",
 "Translate into %s": "Vertalen naar %s",
 "Translation models": "Vertaalmodellen",
-"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kwaliteit: grotere modellen die beter maar trager vertalen, als een taal er een heeft; de andere gebruiken het snelle model."
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kwaliteit: grotere modellen die beter maar trager vertalen, als een taal er een heeft; de andere gebruiken het snelle model.",
+"Preview": "Voorbeeld"
 }
 }
