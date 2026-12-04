@@ -11,7 +11,8 @@ on their own already (Reload and Stop, the Dark Engine's sun and moon, Downloads
 Only the icon moves, drawn by the toolbar's own style (polish.RoundHoverStyle, `paint`): the
 button and its frame stay. At most effects.FRAME_CAP pictures a second, only the button painted
 again, its length at the desktop's animation speed (effects.duration), nothing left running at
-its end; none with "Interface effects" off, with reduced motion, in battery saver (effects.on) or
+its end; as long as chosen in the toolbar's menu (half a second, one, two, or none: SPEEDS); none
+with "Interface effects" off, with reduced motion, in battery saver (effects.on) or
 while the toolbar is being arranged.
 """
 
@@ -22,16 +23,46 @@ from PyQt6.QtGui import QColor, QIcon, QPainter, QPalette
 
 from . import effects
 
-# the movement of each kind and its length in ms (at the desktop's usual speed): about a second, so
-# that the eye follows it (the owner: half a second showed nothing; of 2 s, 1 s and 0.5 s, 1 s)
+# the movement of each kind and its length in ms at the usual choice, one second (at the desktop's usual
+# speed), so that the eye follows it (the owner: half a second showed nothing; of 2 s, 1 s and 0.5 s, 1 s)
 MS = {"left": 1000, "right": 1000, "hop": 1000, "page": 1000, "shutter": 1000, "corner": 1000, "split": 1000,
       "hide": 1100, "sweep": 1300, "pulse": 1000, "tilt": 1000, "feed": 1000, "fly": 1200}
 # the toolbar's buttons (config.TOOLBAR_ITEMS, and the fixed Back, Forward and Home) -> their movement
 KINDS = {"back": "left", "forward": "right", "home": "hop", "reader": "page", "screenshot": "shutter",
          "pip": "corner", "split": "split", "private": "hide", "cleansite": "sweep", "zoom": "pulse",
          "bookmarks": "tilt", "print": "feed", "send": "fly", "resources": "pulse"}
+# the lengths the user chooses in the toolbar's menu (the owner: "0.5, 1, 2" and off), in seconds;
+# MS is the movements at 1 s, the others are as much shorter or longer
+SPEEDS = (0, 0.5, 1.0, 2.0)
 KIND = "ike_press"          # a button's property while it moves: its kind
 AT = "ike_press_t"          # and how far it is, 0..1
+
+
+def seconds(config):
+    """The length chosen for the movements (config "button_press_s"; 0: none)."""
+    s = config.get("button_press_s", 1.0)
+    return s if s in SPEEDS else 1.0
+
+
+def fill_speed_menu(menu, config):
+    """Fill menu (in the toolbar's own menu, or on the strip shown while it is arranged) with the
+    choices of how long the buttons move: none, half a second, one, two (the owner)."""
+    from PyQt6.QtGui import QActionGroup
+
+    from .i18n import T
+    menu.clear()
+    group = QActionGroup(menu)
+    for value, name in zip(SPEEDS, (T("No animation"), T("Half a second"), T("One second"), T("Two seconds"))):
+        a = menu.addAction(name)
+        a.setCheckable(True)
+        a.setChecked(value == seconds(config))
+        group.addAction(a)
+        a.triggered.connect(lambda _c=False, v=value: _choose(config, v))
+
+
+def _choose(config, value):
+    config["button_press_s"] = value
+    config.save()
 
 
 def mark(action, key):
@@ -56,14 +87,14 @@ class Presses(QObject):
         mover = getattr(self.bar.window(), "toolbar_mover", None)
         from .polish import moving
         if (not kind or not button.isEnabled() or not button.isVisible() or not moving(self.config, "button_press")
-                or getattr(mover, "customising", False)):
+                or not seconds(self.config) or getattr(mover, "customising", False)):
             return
         old = self.anims.pop(button, None)
         if old is not None:
             old.stop()
             old.deleteLater()
         anim = QVariantAnimation(self)
-        anim.setDuration(effects.duration(MS[kind]))
+        anim.setDuration(effects.duration(round(MS[kind] * seconds(self.config))))
         anim.setStartValue(0.0)
         anim.setEndValue(1.0)
         anim.setEasingCurve(QEasingCurve.Type.Linear)

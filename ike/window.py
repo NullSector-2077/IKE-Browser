@@ -31,7 +31,7 @@ from PyQt6.QtWidgets import (
     QWidgetAction,
 )
 
-from . import APP_LONG_NAME, APP_NAME, __version__, effects, polish, tabmemory
+from . import APP_LONG_NAME, APP_NAME, __version__, effects, polish, tabmemory, toolpress
 from .config import LEVEL_NAMES, LEVELS, rank
 from .features import WindowFeatures, tab_icon
 from .i18n import T
@@ -936,7 +936,6 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                            ("resources", self.act_tb_resources, right)]
         # 1.1.44 (the owner): each button's icon moves once when it is clicked (toolpress.py); Reload,
         # the Dark Engine and Downloads move on their own already and keep theirs
-        from . import toolpress
         for key, act in [("back", self.act_back), ("forward", self.act_fwd), ("home", self.act_home)] + \
                 [(k, a) for k, a, _ in self._nav_items if k in toolpress.KINDS]:
             toolpress.mark(act, key)
@@ -989,6 +988,13 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         menu.triggered.connect(self._toolbar_button_toggled)
         choose.setMenu(menu)
         bar.addWidget(choose)
+        speed = QToolButton(bar)                     # how long the buttons move when clicked (the owner)
+        speed.setText(T("Button animations"))
+        speed.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        speed_menu = QMenu(speed)
+        speed_menu.aboutToShow.connect(lambda: toolpress.fill_speed_menu(speed_menu, self.app.config))
+        speed.setMenu(speed_menu)
+        bar.addWidget(speed)
         reset = QToolButton(bar)
         reset.setText(T("Reset to default layout"))
         reset.clicked.connect(self.reset_toolbar)
@@ -3642,6 +3648,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         m.addSeparator()
         m.addAction(self.act_customise)
         reset = m.addAction(icon(("edit-reset", "edit-undo")), T("Reset to default layout"))
+        m.addSeparator()
+        toolpress.fill_speed_menu(m.addMenu(T("Button animations")), self.app.config)
         chosen = m.exec(self.nav.mapToGlobal(pos))
         if chosen is reset:
             self.reset_toolbar()

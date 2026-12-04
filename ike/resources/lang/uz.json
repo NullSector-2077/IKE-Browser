@@ -1774,6 +1774,11 @@
 "Translate into %s": "%s tiliga tarjima qilish",
 "Translation models": "Tarjima modellari",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Sifat: yaxshiroq, lekin sekinroq tarjima qiladigan kattaroq modellar, agar til uchun shunday model bo‘lsa; qolganlari tezkor modeldan foydalanadi.",
-"Preview": "Oldindan ko‘rish"
+"Preview": "Oldindan ko‘rish",
+"Button animations": "Tugmalar animatsiyasi",
+"No animation": "Animatsiyasiz",
+"Half a second": "Yarim soniya",
+"One second": "Bir soniya",
+"Two seconds": "Ikki soniya"
 }
 }

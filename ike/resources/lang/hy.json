@@ -1774,6 +1774,11 @@
 "Translate into %s": "Թարգմանել %s լեզվով",
 "Translation models": "Թարգմանության մոդելներ",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Որակ՝ ավելի մեծ մոդելներ, որոնք թարգմանում են ավելի լավ, բայց ավելի դանդաղ, եթե լեզուն այդպիսին ունի․ մյուսներն օգտագործում են արագ մոդելը։",
-"Preview": "Նախադիտում"
+"Preview": "Նախադիտում",
+"Button animations": "Կոճակների անիմացիա",
+"No animation": "Առանց անիմացիայի",
+"Half a second": "Կես վայրկյան",
+"One second": "Մեկ վայրկյան",
+"Two seconds": "Երկու վայրկյան"
 }
 }

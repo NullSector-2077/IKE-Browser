@@ -1774,6 +1774,11 @@
 "Translate into %s": "%s மொழிக்கு மொழிபெயர்",
 "Translation models": "மொழிபெயர்ப்பு மாதிரிகள்",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "தரம்: சிறப்பாக ஆனால் மெதுவாக மொழிபெயர்க்கும் பெரிய மாதிரிகள், ஒரு மொழிக்கு அது இருந்தால்; மற்றவை வேகமான மாதிரியைப் பயன்படுத்தும்.",
-"Preview": "முன்னோட்டம்"
+"Preview": "முன்னோட்டம்",
+"Button animations": "பொத்தான் அசைவூட்டங்கள்",
+"No animation": "அசைவூட்டம் இல்லை",
+"Half a second": "அரை விநாடி",
+"One second": "ஒரு விநாடி",
+"Two seconds": "இரண்டு விநாடிகள்"
 }
 }

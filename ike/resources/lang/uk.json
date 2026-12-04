@@ -1774,6 +1774,11 @@
 "Translate into %s": "Перекласти на мову %s",
 "Translation models": "Моделі перекладу",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Якість: більші моделі, що перекладають краще, але повільніше, якщо для мови така є; решта використовує швидку модель.",
-"Preview": "Попередній перегляд"
+"Preview": "Попередній перегляд",
+"Button animations": "Анімація кнопок",
+"No animation": "Без анімації",
+"Half a second": "Пів секунди",
+"One second": "Одна секунда",
+"Two seconds": "Дві секунди"
 }
 }

@@ -1774,6 +1774,11 @@
 "Translate into %s": "%s भाषेत भाषांतर करा",
 "Translation models": "भाषांतर मॉडेल",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "गुणवत्ता: मोठी मॉडेल जी अधिक चांगले पण हळू भाषांतर करतात, जिथे भाषेसाठी असे मॉडेल आहे; इतर भाषा जलद मॉडेल वापरतात.",
-"Preview": "पूर्वदृश्य"
+"Preview": "पूर्वदृश्य",
+"Button animations": "बटणांचे ॲनिमेशन",
+"No animation": "ॲनिमेशन नाही",
+"Half a second": "अर्धा सेकंद",
+"One second": "एक सेकंद",
+"Two seconds": "दोन सेकंद"
 }
 }
