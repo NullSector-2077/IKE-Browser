@@ -140,6 +140,7 @@ jobs:
     outputs:
       providers: ${{ steps.who.outputs.providers }}
       behind: ${{ steps.behind.outputs.behind }}
+      moved: ${{ steps.moved.outputs.moved }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -181,10 +182,28 @@ jobs:
           else
             echo unknown > "$c/pending"
           fi
+      # the branch moved since the failure (a fix or a new candidate pushed, a drill started again from main): the
+      # failure is of a commit the branch no longer is, its own tests decide; no AI is asked for it (2026-12-04: a
+      # round on the Rust drill's old commit asked every AI after the drill was made again, with quotas spent)
+      - name: The branch still where the failure was
+        id: moved
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKOUT: ${{ github.event.inputs.checkout }}
+          PUSH_BRANCH: ${{ github.event.inputs.push_branch }}
+          PUSH_TIP: ${{ github.event.inputs.push_tip }}
+        run: |
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/branches/$PUSH_BRANCH" --jq '.commit.sha' 2> /dev/null || true)
+          if printf '%s' "$tip" | grep -Eq '^[0-9a-f]{40}$' && [ "$tip" != "$CHECKOUT" ] && [ "$tip" != "$PUSH_TIP" ]; then
+            echo "moved=yes" >> "$GITHUB_OUTPUT"
+            printf '%s has moved since this failure (now %s): its own tests decide, no AI is asked\n' \
+                "$PUSH_BRANCH" "${tip:0:10}" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
       # GitHub tested the branch merged with a newer main: when the failing tests are files the branch has not,
       # the AIs would work on an older tree; the branch is brought up to date first (job decide), no AI asked
       - name: The branch behind main
         id: behind
+        if: steps.moved.outputs.moved != 'yes'
         env:
           CHECKOUT: ${{ github.event.inputs.checkout }}
         run: |
@@ -197,7 +216,7 @@ jobs:
           fi
       - name: Who is asked
         id: who
-        if: steps.behind.outputs.behind != 'yes'
+        if: steps.behind.outputs.behind != 'yes' && steps.moved.outputs.moved != 'yes'
 
         env:
           GH_TOKEN: ${{ github.token }}
@@ -238,7 +257,7 @@ jobs:
 
   ask:
     needs: prep
-    if: needs.prep.outputs.providers != '[]' && needs.prep.outputs.behind != 'yes'
+    if: needs.prep.outputs.providers != '[]' && needs.prep.outputs.behind != 'yes' && needs.prep.outputs.moved != 'yes'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -326,7 +345,7 @@ jobs:
 
   check:
     needs: [prep, ask]
-    if: always() && needs.prep.outputs.providers != '[]' && needs.prep.outputs.behind != 'yes' && needs.prep.result == 'success'
+    if: always() && needs.prep.outputs.providers != '[]' && needs.prep.outputs.behind != 'yes' && needs.prep.outputs.moved != 'yes' && needs.prep.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -453,6 +472,7 @@ jobs:
           IKE_WORKFLOW_TOKEN: ${{ secrets.IKE_WORKFLOW_TOKEN }}
           NAMES: ${{ needs.prep.outputs.providers }}
           BEHIND: ${{ needs.prep.outputs.behind }}
+          MOVED: ${{ needs.prep.outputs.moved }}
           SOURCE: ${{ github.event.inputs.source_run }}
           FAILED: ${{ github.event.inputs.failed_run }}
           CHECKOUT: ${{ github.event.inputs.checkout }}
@@ -465,6 +485,11 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           retry() { n=1; until "$@"; do [ "$n" -ge 3 ] && return 1; sleep $((n * 15)); n=$((n + 1)); done; }
+          if [ "$MOVED" = "yes" ]; then
+            echo "the branch has moved since this failure: no fix and no next round (its own tests decide)" \
+                | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           if [ "$BEHIND" = "yes" ]; then
             # main merged into the branch as the verified merge's refresh makes it (tools/automerge.py, no AI): its
             # tests run again on the same tree GitHub tests, and a failure left comes back to this chain
