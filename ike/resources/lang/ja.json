@@ -1774,6 +1774,11 @@
 "Translate into %s": "%sに翻訳",
 "Translation models": "翻訳モデル",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "品質優先: より大きなモデルで、翻訳は正確になりますが遅くなります（対応する言語のみ）。その他の言語は高速なモデルを使います。",
-"Preview": "プレビュー"
+"Preview": "プレビュー",
+"Button animations": "ボタンのアニメーション",
+"No animation": "アニメーションなし",
+"Half a second": "0.5 秒",
+"One second": "1 秒",
+"Two seconds": "2 秒"
 }
 }

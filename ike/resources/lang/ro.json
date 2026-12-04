@@ -1774,6 +1774,11 @@
 "Translate into %s": "Tradu în limba %s",
 "Translation models": "Modele de traducere",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Calitate: modele mai mari care traduc mai bine, dar mai lent, acolo unde limba are unul; celelalte folosesc modelul rapid.",
-"Preview": "Previzualizare"
+"Preview": "Previzualizare",
+"Button animations": "Animațiile butoanelor",
+"No animation": "Fără animație",
+"Half a second": "O jumătate de secundă",
+"One second": "O secundă",
+"Two seconds": "Două secunde"
 }
 }

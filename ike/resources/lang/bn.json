@@ -1774,6 +1774,11 @@
 "Translate into %s": "%s ভাষায় অনুবাদ করুন",
 "Translation models": "অনুবাদ মডেল",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "গুণমান: বড় মডেল যা ভালো কিন্তু ধীরে অনুবাদ করে, যেখানে ভাষাটির এমন মডেল আছে; অন্যগুলো দ্রুত মডেল ব্যবহার করে।",
-"Preview": "পূর্বরূপ"
+"Preview": "পূর্বরূপ",
+"Button animations": "বোতামের অ্যানিমেশন",
+"No animation": "অ্যানিমেশন নেই",
+"Half a second": "আধা সেকেন্ড",
+"One second": "এক সেকেন্ড",
+"Two seconds": "দুই সেকেন্ড"
 }
 }

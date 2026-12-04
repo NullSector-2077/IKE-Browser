@@ -1774,6 +1774,11 @@
 "Translate into %s": "ترجمه به %s",
 "Translation models": "مدل‌های ترجمه",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "کیفیت: مدل‌های بزرگ‌تری که بهتر اما کندتر ترجمه می‌کنند، برای زبان‌هایی که چنین مدلی دارند؛ بقیه از مدل سریع استفاده می‌کنند.",
-"Preview": "پیش‌نمایش"
+"Preview": "پیش‌نمایش",
+"Button animations": "پویانمایی دکمه‌ها",
+"No animation": "بدون پویانمایی",
+"Half a second": "نیم ثانیه",
+"One second": "یک ثانیه",
+"Two seconds": "دو ثانیه"
 }
 }

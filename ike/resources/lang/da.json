@@ -1774,6 +1774,11 @@
 "Translate into %s": "Oversæt til %s",
 "Translation models": "Oversættelsesmodeller",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kvalitet: større modeller, der oversætter bedre, men langsommere, hvor et sprog har en; de øvrige bruger den hurtige model.",
-"Preview": "Forhåndsvisning"
+"Preview": "Forhåndsvisning",
+"Button animations": "Knapanimationer",
+"No animation": "Ingen animation",
+"Half a second": "Et halvt sekund",
+"One second": "Et sekund",
+"Two seconds": "To sekunder"
 }
 }

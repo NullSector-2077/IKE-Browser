@@ -62,6 +62,10 @@ button, whatever the icon theme:
 Reload (its fade into Stop), the Dark Engine (its sun turning into the moon)
 and Downloads (its arrow, ring and pop) keep their own.
 
+- **Their length is chosen** in the toolbar's menu (a right click on the
+  toolbar) and on the strip shown while it is arranged, under "Button
+  animations": no animation, half a second, one second (the first choice) or
+  two seconds (the owner).
 - **Light**: at most 30 pictures a second, only the button painted again, its
   length at the desktop's animation speed, nothing running at its end.
 - **Off** with "Interface effects" off, with reduced motion, in battery
