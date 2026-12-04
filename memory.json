@@ -2979,39 +2979,6 @@
    {
     "attempt": 0,
     "date": "2026-12-04",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Z.AI / glm-4.5-flash) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
-    "files": [],
-    "model": "glm-4.5-flash",
-    "outcome": "no-fix",
-    "provider": "Z.AI",
-    "sig": "7ab860f98c9ab70a",
-    "summary": "I test falliscono perch\u00e9 il wrapper Rust per adblock-rust (ike-adblock/src/lib.rs) non \u00e8 stato aggiornato per gestire le modifiche di breaking in adblock-rust 0.14.0. Il file non \u00e8 tra quelli mostrati e non pu\u00f2 essere modificato. Inoltre, lo strumento di inventario non riesce a c"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike/adblock/src/lib.rs is not one of the files shown",
-    "files": [],
-    "model": "baidu/ernie-5.5-flash-preview:free",
-    "outcome": "no-fix",
-    "provider": "OpenRouter",
-    "sig": "7ab860f98c9ab70a",
-    "summary": "La prova fallisce perch\u00e9 il componente aggiornato adblock-rust 0.14.0 ha rinominato alcune API e richiede di aggiornare ike-adblock/src/lib.rs. Quel file non \u00e8 tra quelli mostrati e non pu\u00f2 essere modificato con le regole date; non \u00e8 un problema di rete o di licenza. Nessuna modi"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Kilo / reflection/beam-contributor) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
-    "files": [],
-    "model": "reflection/beam-contributor",
-    "outcome": "no-fix",
-    "provider": "Kilo",
-    "sig": "7ab860f98c9ab70a",
-    "summary": "Il guasto riguarda il wrapper Rust ike-adblock/src/lib.rs, che usa API obsolete del crate adblock-rust 0.14.0 (metodi e campi rinominati) e la costante ENGINE_VERSION non aggiornata. Il file non \u00e8 tra quelli forniti/modificabili secondo le regole, quindi non posso applicare la co"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
     "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
     "files": [],
     "model": "gemini-3.5-flash-lite",
@@ -3041,6 +3008,39 @@
     "provider": "Kilo",
     "sig": "7ab860f98c9ab70a",
     "summary": "Il componente adblock-rust \u00e8 passato alla versione 0.14.0, che ha rinominato alcune API (Engine: :new_with_filter_set in Engine: :from_filter_set, il campo permissions in permission_mask e PermissionMask: :from_bits in PermissionMask: :with_bits). Il wrapper Rust di I.K.E. usa an"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "7ab860f98c9ab70a",
+    "summary": "Il componente adblock-rust \u00e8 stato aggiornato upstream alla versione 0.14.0 con modifiche breaking che richiedono la modifica del wrapper Rust in ike-adblock/src/lib.rs; tuttavia, tale file non \u00e8 presente tra quelli mostrati e modificabili in questa sessione. _(La riserva (Antigr"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 0 times in ike/resources.py (must be exactly once, copied without the line numbers); it began with 'components = {}'",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "7ab860f98c9ab70a",
+    "summary": "Il componente adblock-rust \u00e8 passato alla versione 0.14.0 con modifiche alle API (Engine: :new_with_filter_set rinominato in Engine: :from_filter_set, ecc.). Il wrapper Rust di I.K.E. (ike-adblock/src/lib.rs) usa ancora le vecchie API, quindi la build fallisce e il componente vie"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Kilo / nvidia/nemotron-3-ultra-550b-a55b:free) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "7ab860f98c9ab70a",
+    "summary": "I test falliscono perch\u00e9 il crate adblock-rust \u00e8 stato aggiornato alla versione 0.14.0 con breaking changes nelle API Rust (rinominati metodi e campi). Il wrapper Rust in ike-adblock/src/lib.rs deve essere aggiornato per usare le nuove API (Engine: :from_filter_set, permission_ma"
    }
   ],
   "automation/update/drill-rust@8c1ed673768357da": [
@@ -3473,9 +3473,9 @@
    "since": "2026-12-01"
   },
   "automation/update/drill-rust": {
-   "at": "2026-12-04T03:10:13Z",
+   "at": "2026-12-04T03:27:53Z",
    "date": "2026-12-04",
-   "n": 11,
+   "n": 14,
    "sig": "7ab860f98c9ab70a",
    "since": "2026-12-04"
   },
