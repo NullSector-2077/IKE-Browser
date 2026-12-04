@@ -1215,42 +1215,6 @@
    {
     "attempt": 0,
     "date": "2026-12-03",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 0 times in ike/resources/fingerprint.js (must be exactly once, copied without the line numbers); it began with 'const own = [];'",
-    "files": [],
-    "model": "qwen/qwen3.8-27b",
-    "outcome": "no-fix",
-    "provider": "Groq",
-    "sig": "8108270a2667a329",
-    "summary": "Il test test_workers_keep_the_protection_where_the_policy_is_allowed fallisce su tutti i livelli: r['own'] \u00e8 vuoto invece di contenere 'trusted-types:made-here'. La violazione generata dalla pagina non arriva al worker. Non ho abbastanza contesto sul codice di ike/resources/finge"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "no-patch: no usable fix (error): the answer could not be applied: Unterminated string starting at: line 7 column 15 (char 504)",
-    "files": [],
-    "model": "glm-4.5-flash",
-    "outcome": "no-fix",
-    "provider": "Z.AI",
-    "sig": "8108270a2667a329",
-    "summary": ""
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "tests-new: FAILED tests/test_trusted_types_workers.py: :test_workers_keep_the_protection_where_the_policy_is_allowed[maximum] - AssertionError: ('maximum', {'worker': 'pic:2d87e9e4', 'page': 'pic:2d87e9e4', 'violations': [], 'own': []}); FAILED tests/test_trusted_types_workers.py: :test_workers_keep_t",
-    "files": [
-     "ike/resources/fingerprint.js"
-    ],
-    "model": "nvidia/nemotron-3.5-lightning:free",
-    "outcome": "tests-failed",
-    "ph": "c0ecd4ca0a934396",
-    "provider": "OpenRouter",
-    "sig": "8108270a2667a329",
-    "summary": "Il test test_workers_keep_the_protection_where_the_policy_is_allowed fallisce perch\u00e9 r['own'] \u00e8 vuoto: il worker non riceve 'trusted-types:made-here' nelle propriet\u00e0 proprie. Il problema \u00e8 nella fingerprint.js che non registra correttamente l'evento di violazione della trusted-ty"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
     "detail": "no-patch: no usable fix: the checks refused it: Patch refused by AUTOMAT's rules: - ike/resources/fingerprint.js: the change adds a host name (e.istrusted)",
     "files": [],
     "model": "gemini-3.5-flash-lite",
@@ -1280,6 +1244,48 @@
     "provider": "Z.AI",
     "sig": "8108270a2667a329",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: FAILED tests/test_trusted_types_workers.py: :test_workers_keep_the_protection_where_the_policy_is_allowed[maximum] - AssertionError: ('maximum', {'worker': 'pic:af07730c', 'page': 'pic:af07730c', 'violations': [], 'own': ['trusted-types:made-here']}); FAILED tests/test_trusted_types_worker",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "tests-failed",
+    "ph": "43a7355b54a61fbb",
+    "provider": "Antigravity",
+    "sig": "8108270a2667a329",
+    "summary": "Corretto il blocco degli eventi di violazione Trusted Types in fingerprint.js: ora l'intercettazione degli eventi di tipo trusted-types verifica che il campione (sample) inizi con la lettera 'p' seguita da una cifra numerica, evitando di bloccare gli eventi di test personalizzati"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: FAILED tests/test_trusted_types_workers.py: :test_workers_keep_the_protection_where_the_policy_is_allowed[maximum] - AssertionError: ('maximum', {'worker': 'pic:dab5e2b2', 'page': 'pic:dab5e2b2', 'violations': [], 'own': ['trusted-types:made-here']}); FAILED tests/test_trusted_types_worker",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "tests-failed",
+    "ph": "1794f8edd7a39f3d",
+    "provider": "Z.AI",
+    "sig": "8108270a2667a329",
+    "summary": "Il test fallisce perch\u00e9 il worker non riceve l'evento 'trusted-types:made-here' nelle propriet\u00e0 proprie. Il problema \u00e8 che l'evento viene filtrato via codice, impedendo al test di vedere la violazione generata dalla pagina. La correzione rimuove il filtro per l'evento 'trusted-ty"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "merged into main",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "merged",
+    "ph": "4c88f41a3868673c",
+    "provider": "Kilo",
+    "sig": "8108270a2667a329",
+    "summary": "Il test falliva perch\u00e9 la protezione fermava anche eventi di violazione Trusted Types generati dalla pagina stessa quando avevano la stessa forma dei rifiuti interni (sourceFile \u201cuserscript\u201d). Cos\u00ec l\u2019evento sintetico \u201cmade-here\u201d e la violazione da innerHTML non arrivavano alla pa"
    }
   ],
   "automation/bench/real-trusted-types-workers@991b941f71a9545f": [
@@ -3450,13 +3456,6 @@
    "n": 1,
    "sig": "a41d478e3d6cd6cb",
    "since": "2026-12-03"
-  },
-  "automation/bench/real-trusted-types-filter": {
-   "at": "2026-12-03T10:00:14Z",
-   "date": "2026-12-03",
-   "n": 8,
-   "sig": "8108270a2667a329",
-   "since": "2026-12-02"
   },
   "automation/bench/real-trusted-types-workers": {
    "at": "2026-12-03T06:17:53Z",
