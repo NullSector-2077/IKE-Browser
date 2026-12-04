@@ -1,0 +1,80 @@
+{
+  "idle_before": {
+    "cpu_ms": 0.682,
+    "voluntary_switches": 1,
+    "involuntary_switches": 0,
+    "rss_process_hwm_kib": 25080
+  },
+  "active": [
+    {
+      "cpu_ms": 19.408,
+      "voluntary_switches": 23,
+      "involuntary_switches": 1,
+      "rss_process_hwm_kib": 35192,
+      "mode": "1/9",
+      "px": [
+        1920,
+        1080
+      ],
+      "damage_px": 230400,
+      "frames": 24,
+      "wall_ms": 1266.27,
+      "frame_cpu_peak_ms": 1.622,
+      "fps": 18.18
+    },
+    {
+      "cpu_ms": 29.958,
+      "voluntary_switches": 23,
+      "involuntary_switches": 0,
+      "rss_process_hwm_kib": 43256,
+      "mode": "full",
+      "px": [
+        1920,
+        1080
+      ],
+      "damage_px": 2073600,
+      "frames": 24,
+      "wall_ms": 1266.89,
+      "frame_cpu_peak_ms": 1.454,
+      "fps": 18.16
+    },
+    {
+      "cpu_ms": 27.289,
+      "voluntary_switches": 23,
+      "involuntary_switches": 0,
+      "rss_process_hwm_kib": 75768,
+      "mode": "1/9",
+      "px": [
+        3840,
+        2160
+      ],
+      "damage_px": 921600,
+      "frames": 24,
+      "wall_ms": 1266.16,
+      "frame_cpu_peak_ms": 1.358,
+      "fps": 18.17
+    },
+    {
+      "cpu_ms": 81.058,
+      "voluntary_switches": 23,
+      "involuntary_switches": 0,
+      "rss_process_hwm_kib": 108152,
+      "mode": "full",
+      "px": [
+        3840,
+        2160
+      ],
+      "damage_px": 8294400,
+      "frames": 24,
+      "wall_ms": 1268.23,
+      "frame_cpu_peak_ms": 4.998,
+      "fps": 18.17
+    }
+  ],
+  "idle_after": {
+    "cpu_ms": 0.179,
+    "voluntary_switches": 1,
+    "involuntary_switches": 0,
+    "rss_process_hwm_kib": 108152
+  }
+}
