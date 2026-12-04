@@ -70,11 +70,12 @@ RESERVES = (
     # asked only when the run's own reading of that list shows them free (CATALOGS: never by name alone; no list,
     # no Kilo). Its free models are rate-limited "by IP address", 200 requests an hour, keyed or not. Admitted
     # on the owner's order of 2026-12-03 ("put it in our chain with the others; if it does not do well we remove
-    # it"): the four candidates that fixed the real test task (docs/automat/KILO.md), the chain and the bench
-    # then judge them; the other candidates (KILO_CANDIDATES) are asked by a run started by hand only
+    # it"; "put them all in, we try them all and remove the ones that do not do well"): every candidate
+    # (KILO_CANDIDATES), the four that fixed the real test task first (docs/automat/KILO.md)
     ("Kilo", "https://ai-gateway.kilo.ai/api/v1/chat/completions", "KILO_API_KEY",
      "AUTOFIX_KILO_MODELS", ("reflection/beam-contributor", "nvidia/nemotron-3-ultra-550b-a55b:free",
-                             "nvidia/nemotron-3.5-super-vl:free", "recursive/flint-v1.1:free"), 120_000, 12_000),
+                             "nvidia/nemotron-3.5-super-vl:free", "recursive/flint-v1.1:free",
+                             "baidu/ernie-5.5-flash-preview:free"), 120_000, 12_000),
 )
 RESERVES_TIMEOUT = 12 * 60      # seconds for all reserves together
 

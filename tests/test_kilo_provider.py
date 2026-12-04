@@ -129,14 +129,15 @@ def test_routers_are_refused_by_name_even_from_the_variable(reg, reserve, capsys
 
 
 def test_a_candidate_is_not_asked_by_the_automatic_fix_until_admitted(reg, reserve):
-    # admitted on the owner's order of 2026-12-03: the four candidates that fixed the real test task; a candidate
-    # not admitted (ERNIE: its answer was cut off by its own reasoning) is not asked by the automatic fix
+    # admitted on the owner's order of 2026-12-03: every candidate, the four that fixed the real test task first;
+    # a model that is not admitted (one of Kilo's other free models) is not asked by the automatic fix
     admitted = [r for r in reg.RESERVES if r[0] == "Kilo"][0][4]
     assert list(admitted) == ["reflection/beam-contributor", "nvidia/nemotron-3-ultra-550b-a55b:free",
-                              "nvidia/nemotron-3.5-super-vl:free", "recursive/flint-v1.1:free"]
-    assert set(admitted) <= set(reg.KILO_CANDIDATES)
+                              "nvidia/nemotron-3.5-super-vl:free", "recursive/flint-v1.1:free",
+                              "baidu/ernie-5.5-flash-preview:free"]
+    assert set(admitted) == set(reg.KILO_CANDIDATES)
     asked = [p[3] for p in reserve.chain({"KILO_API_KEY": KEY}) if p[0] == "Kilo"]
-    assert asked == list(admitted) and "baidu/ernie-5.5-flash-preview:free" not in asked
+    assert asked == list(admitted) and "particle-ai/particle-1:free" not in asked
     # nor does the weekly discovery hand it models (AUTOFIX_DISCOVERED is for the providers without a list)
     assert reg.discovered({"AUTOFIX_DISCOVERED": "Kilo:reflection/beam-contributor"}) == {}
 
