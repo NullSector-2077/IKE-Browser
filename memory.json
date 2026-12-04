@@ -3003,6 +3003,52 @@
     "task": "multi-file"
    }
   ],
+  "automation/update/drill-rust@27033fb1dbc0a628": [
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "27033fb1dbc0a628",
+    "summary": "Il componente adblock-rust \u00e8 stato aggiornato alla versione 0.14.0 introducendo modifiche breaking nelle API Rust (richieste modifiche in ike-adblock/src/lib.rs che non \u00e8 incluso tra i file modificabili visibili). _(La riserva (Antigravity / gemini-3.5-flash-lite) dice che il pro"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "no-patch: no usable fix: the answer could not be applied: ike-adblock/src/lib.rs is not one of the files shown",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "27033fb1dbc0a628",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike-adblock/src/lib.rs is not one of the files shown",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "27033fb1dbc0a628",
+    "summary": "Il test fallisce perch\u00e9 la versione del motore AdBlock nel file Rust (ike-adblock/src/lib.rs) non corrisponde alla versione 0.14.0 attesa. Tuttavia, il file ike-adblock/src/lib.rs non \u00e8 tra quelli mostrati e non pu\u00f2 essere modificato. Il problema \u00e8 che il wrapper Rust non \u00e8 stato"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: ike-adblock/src/lib.rs is not one of the files shown",
+    "files": [],
+    "model": "recursive/flint-v1.1:free",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "27033fb1dbc0a628",
+    "summary": ""
+   }
+  ],
   "automation/update/drill-rust@7ab860f98c9ab70a": [
    {
     "attempt": 0,
@@ -3200,13 +3246,12 @@
    {
     "attempt": 0,
     "date": "2026-12-04",
-    "detail": "untested: no test named the error: the whole run on the branch judges it",
+    "detail": "its tests failed after it (error 27033fb1dbc0a628)",
     "files": [
      "ike-adblock/src/lib.rs"
     ],
     "model": "reflection/beam-contributor",
-    "outcome": "published",
-    "patch": "diff --git a/ike-adblock/src/lib.rs b/ike-adblock/src/lib.rs\nindex e69b9d6..f313170 100644\n--- a/ike-adblock/src/lib.rs\n+++ b/ike-adblock/src/lib.rs\n@@ -100,8 +100,8 @@ impl FilterSet {\n             \"cosmetic\" | \"cosmeticonly\" => RuleTypes::CosmeticOnly,\n             other => return Err(PyValueError::new_err(format!(\"unknown rule types: {other}\"))),\n         };\n-        let permissions = if trusted { PermissionMask::from_bits(1) } else { PermissionMask::default() };\n-        let opts = ParseOptions { format, rule_types, permissions };\n+        let permissions = if trusted { PermissionMask::with_bits(1) } else { PermissionMask::default() };\n+        let opts = ParseOptions { format, rule_types, permission_mask: permissions };\n         let inner = &mut self.inner;\n         // parsing a list takes milliseconds: other Python threads (the\n         // interface) go on meanwhile\n",
+    "outcome": "tests-failed",
     "ph": "96a47c27d6651b02",
     "provider": "Kilo",
     "sig": "966fe616fc403790",
@@ -3547,10 +3592,10 @@
    "since": "2026-12-01"
   },
   "automation/update/drill-rust": {
-   "at": "2026-12-04T04:38:28Z",
+   "at": "2026-12-04T05:26:10Z",
    "date": "2026-12-04",
-   "n": 3,
-   "sig": "966fe616fc403790",
+   "n": 4,
+   "sig": "27033fb1dbc0a628",
    "since": "2026-12-04"
   },
   "automation/update/lists-2026-11-22": {
