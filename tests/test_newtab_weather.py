@@ -332,8 +332,11 @@ def test_symbol_and_text_are_one_tidy_block(run_ike, tmp_path):
     shots.mkdir()
     script = (STEPS_LAYOUT.replace("MEASURE", repr(MEASURE)).replace("EVERY", repr(EVERY.replace("PACKS", json.dumps(packs))))
               .replace("DATA", repr(data)).replace("SHOTS", repr(str(shots))).replace("CASES", repr(CASES)).replace("NARROWEST", str(NARROWEST)))
-    # no tiles: nothing of the page under the corner when the pixels are counted
-    out = run_ike(script, settings={"ui_scheme": "theme:ike", "language": "it", "newtab_tiles": "none"},
+    # no tiles: nothing of the page under the corner when the pixels are counted; no greeting: its line is
+    # chosen at random, and a long one keeps its corner's room (1.1.44), which in the crowded window moves
+    # the column down and the clock and the weather under it, out of the picture now and then
+    out = run_ike(script, settings={"ui_scheme": "theme:ike", "language": "it", "newtab_tiles": "none",
+                                    "newtab_greeting": False},
                   env=NO_NETWORK, timeout=300)
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     app = QGuiApplication.instance() or QGuiApplication([])
