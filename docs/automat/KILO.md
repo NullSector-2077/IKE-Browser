@@ -64,10 +64,11 @@ which are not changed for it. Only a model that solves cases, or makes real prog
 into `RESERVES` (and the automatic fix then starts a runner for Kilo). The results are added below.
 
 **2026-12-03, the owner's order**: "put it in our chain with the others; if it does not do well we remove it".
-The four candidates that fixed the real test task (Beam, Nemotron Ultra, Nemotron Super VL, Flint, in this
-order) are admitted in `RESERVES` before the bench: the automatic fix, the reviewer and the bench ask them with
-the other providers, and their results there decide whether they stay. ERNIE, cut off by its own reasoning on
-a bench case, is not admitted.
+Then: "put them all in, we try them all and remove the ones that do not do
+well". Every candidate is admitted in `RESERVES` before the bench, the four that fixed the real test task first
+(Beam, Nemotron Ultra, Nemotron Super VL, Flint), then ERNIE (cut off once by its own reasoning on a bench
+case): the automatic fix, the reviewer and the bench ask them with the other providers, and their results there
+decide which ones stay.
 
 ## Results
 
