@@ -3649,7 +3649,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         m.addAction(self.act_customise)
         reset = m.addAction(icon(("edit-reset", "edit-undo")), T("Reset to default layout"))
         m.addSeparator()
-        toolpress.fill_speed_menu(m.addMenu(T("Button animations")), self.app.config)
+        toolpress.fill_speed_menu(m.addMenu(icon("media-playback-start"), T("Button animations")), self.app.config)
         chosen = m.exec(self.nav.mapToGlobal(pos))
         if chosen is reset:
             self.reset_toolbar()
