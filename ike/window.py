@@ -1563,7 +1563,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             setter(i)
             w.blockSignals(False)
         self._current_changed()
-        if before in (lifecycle.Frozen, lifecycle.Discarded) and view.page().lifecycleState() == lifecycle.Active:
+        _discarded = getattr(lifecycle, "Discarded", None) or getattr(lifecycle, "Evicted", None)
+        if before in (lifecycle.Frozen, _discarded) and view.page().lifecycleState() == lifecycle.Active:
             cybereffects.tab_restored(self, i)
 
     def _tabbar_changed(self, i):
