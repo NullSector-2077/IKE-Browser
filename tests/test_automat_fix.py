@@ -368,6 +368,27 @@ def test_a_branch_behind_main_is_brought_up_to_date_before_any_ai_is_asked(tmp_p
     assert "refresh_branch" in jobs["decide"] and "behind != 'yes'" in jobs["check"]
 
 
+def test_a_round_on_a_branch_that_moved_asks_no_ai():
+    """2026-12-04, the Rust drill: made again from main, its old commit's round went on (round 4) and asked every
+    AI about a failure of code the branch no longer had, with Z.AI's and OpenRouter's quotas spent already. When
+    the branch is no longer at the failure's commit (nor at the tip the plan saw), prep says so and nobody is
+    asked; decide starts no next round."""
+    jobs = _jobs(WORKFLOW.read_text())
+    prep = jobs["prep"]
+    assert "id: moved" in prep and 'branches/$PUSH_BRANCH' in prep and "moved=yes" in prep
+    assert '[ "$tip" != "$CHECKOUT" ] && [ "$tip" != "$PUSH_TIP" ]' in prep
+    # a tip that cannot be read (no branch yet, an error) never stops a round
+    assert "grep -Eq '^[0-9a-f]{40}$'" in prep
+    assert "moved != 'yes'" in jobs["ask"] and "moved != 'yes'" in jobs["check"]
+    decide = jobs["decide"]
+    assert decide.index('if [ "$MOVED" = "yes" ]') < decide.index("round $((ROUND + 1))")
+    # and again just before the next round starts: the branch may move while a round runs, and only one round of
+    # a branch waits, so a stale one would push the new failure's own round out (rounds 5 and 6 of 2026-12-04)
+    again = decide.index('if [ "$next" = "again" ]')
+    assert decide.rindex("now_tip=$(gh api", 0, again) > decide.index('if [ "$MOVED" = "yes" ]')
+    assert decide.index('the branch moved while this round ran', 0) < again
+
+
 def test_a_fix_that_ships_raises_the_version_after_a_signature():
     """2026-12-03: after 1.1.41 was signed the verified merge refused the drill's green fixes, "main's version is
     published already: the version must be raised"; the old fix raised it, the simple chain did not, and the
