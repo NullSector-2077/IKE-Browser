@@ -141,7 +141,7 @@ def render(payload, scale=4):
 def show(win, url):
     from PyQt6.QtCore import QRect
 
-    from .cybereffects import play
+    from .cybereffects import later
 
     if url.scheme() not in ("http", "https") or url.userInfo():
         return
@@ -164,6 +164,7 @@ def show(win, url):
     buttons.rejected.connect(dlg.close)
     layout.addWidget(buttons)
     dlg.show()
-    quiet = QRect((code.width() - image.width()) // 2, 0, image.width(), image.height())
-    play(code, win.app.config, "G", exclude=quiet)
+    # CE-G: four corners close round the code, outside it and its quiet zone
+    later(code, win.app.config, "G", 40,
+          area=QRect((code.width() - image.width()) // 2, 0, image.width(), image.height()))
     return dlg
