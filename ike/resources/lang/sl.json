@@ -1773,6 +1773,7 @@
 "Tier": "Raven",
 "Translate into %s": "Prevedi v jezik %s",
 "Translation models": "Prevajalski modeli",
-"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kakovost: večji modeli, ki prevajajo bolje, a počasneje, kjer jezik tak model ima; drugi uporabljajo hitri model."
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kakovost: večji modeli, ki prevajajo bolje, a počasneje, kjer jezik tak model ima; drugi uporabljajo hitri model.",
+"Preview": "Predogled"
 }
 }

@@ -1773,6 +1773,7 @@
 "Tier": "स्तर",
 "Translate into %s": "%s भाषामा अनुवाद गर्नुहोस्",
 "Translation models": "अनुवाद मोडेलहरू",
-"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "गुणस्तर: ठूला मोडेलहरू जसले राम्रो तर ढिलो अनुवाद गर्छन्, जहाँ भाषाका लागि यस्तो मोडेल छ; अरूले छिटो मोडेल प्रयोग गर्छन्।"
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "गुणस्तर: ठूला मोडेलहरू जसले राम्रो तर ढिलो अनुवाद गर्छन्, जहाँ भाषाका लागि यस्तो मोडेल छ; अरूले छिटो मोडेल प्रयोग गर्छन्।",
+"Preview": "पूर्वावलोकन"
 }
 }

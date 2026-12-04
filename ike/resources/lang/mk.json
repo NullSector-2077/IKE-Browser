@@ -1773,6 +1773,7 @@
 "Tier": "Ниво",
 "Translate into %s": "Преведи на %s",
 "Translation models": "Модели за превод",
-"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Квалитет: поголеми модели што преведуваат подобро, но побавно, каде што јазикот има таков; другите го користат брзиот модел."
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Квалитет: поголеми модели што преведуваат подобро, но побавно, каде што јазикот има таков; другите го користат брзиот модел.",
+"Preview": "Преглед"
 }
 }

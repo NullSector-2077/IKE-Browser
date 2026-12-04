@@ -1773,6 +1773,7 @@
 "Tier": "Tahap",
 "Translate into %s": "Terjemah ke bahasa %s",
 "Translation models": "Model terjemahan",
-"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kualiti: model lebih besar yang menterjemah dengan lebih baik tetapi lebih perlahan, jika bahasa itu mempunyainya; yang lain menggunakan model pantas."
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kualiti: model lebih besar yang menterjemah dengan lebih baik tetapi lebih perlahan, jika bahasa itu mempunyainya; yang lain menggunakan model pantas.",
+"Preview": "Pratonton"
 }
 }

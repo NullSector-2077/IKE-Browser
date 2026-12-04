@@ -1773,6 +1773,7 @@
 "Tier": "Razina",
 "Translate into %s": "Prevedi na jezik %s",
 "Translation models": "Modeli za prevođenje",
-"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kvaliteta: veći modeli koji prevode bolje, ali sporije, gdje jezik ima takav model; ostali koriste brzi model."
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kvaliteta: veći modeli koji prevode bolje, ali sporije, gdje jezik ima takav model; ostali koriste brzi model.",
+"Preview": "Pretpregled"
 }
 }

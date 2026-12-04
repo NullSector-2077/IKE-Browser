@@ -1773,6 +1773,7 @@
 "Tier": "Nivå",
 "Translate into %s": "Översätt till %s",
 "Translation models": "Översättningsmodeller",
-"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kvalitet: större modeller som översätter bättre men långsammare, där ett språk har en; de övriga använder den snabba modellen."
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kvalitet: större modeller som översätter bättre men långsammare, där ett språk har en; de övriga använder den snabba modellen.",
+"Preview": "Förhandsvisning"
 }
 }
