@@ -41,6 +41,30 @@ page (a little box in the middle of it after the history was cleared).
 - The previews of the eighteen switches play the real effect on a stand-in of
   its element, one at a time.
 
+### I.K.E.'s photo: its arcs light up and a grid crosses its planet
+
+On I.K.E.'s own photo, filling the page, the arcs of the photo light up with
+the logo's light, node to node from the middle of their network, and a
+scanner lights a grid of hexagons on the planet as the logo's I, K and E
+light (the owner: "a submenu to use them").
+
+- **Chosen** in the Background photo's menu, under "Photo effects", and in
+  Settings, on the new tab page's under the photo: the arcs off, light (15
+  pictures a second, the first choice) or smooth (30), and the grid on or off
+  (the owner: their level chosen in the menus, to pick the one wanted later).
+  The submenu is greyed out with another photo, with none, or with the photo
+  not filling the page: the shapes are drawn on that photo.
+- **Light**: their shapes are sent to the page only then; they run only while
+  the logo's light runs and rest and stop with it; an arc's pieces under a
+  pane of glass are never lit (the pane would be blurred again); none with
+  "Interface effects" off, with reduced motion or in battery saver.
+
+### A video leaving full screen leaves the window as it was
+
+A window in full screen (F11) stayed so no more when a video in it left its
+own full screen: the window followed the video out (the owner). It now goes
+back to what it was before the video: in full screen, maximized or not.
+
 ### The toolbar's buttons move when they are clicked
 
 The owner: "the broom could pretend to sweep, the others turn or move in some

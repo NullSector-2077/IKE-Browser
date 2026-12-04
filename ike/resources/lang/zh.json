@@ -1779,6 +1779,13 @@
 "No animation": "无动画",
 "Half a second": "半秒",
 "One second": "一秒",
-"Two seconds": "两秒"
+"Two seconds": "两秒",
+"Photo effects": "照片效果",
+"Arcs that light up": "发光的弧线",
+"No arcs": "无弧线",
+"Light (15 pictures a second)": "轻量（每秒 15 帧）",
+"Smooth (30 pictures a second)": "流畅（每秒 30 帧）",
+"Grid on the planet": "星球上的网格",
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "仅在铺满页面的 I.K.E. 自带照片上，随标志的光一起。"
 }
 }

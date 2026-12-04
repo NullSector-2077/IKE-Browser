@@ -993,6 +993,153 @@ function ikeIconLater(img) {
       }
     });
   }
+  // 1.1.44 (the owner): over I.K.E.'s own photo, filling the page, its arcs light up node to node with
+  // the logo's light and a scanner lights a grid on the planet, as chosen in the photo's menu ("Photo
+  // effects", newtabmenu.py; the shapes are in newtab-earth.json, sent only then: shields.py). They run
+  // only while the logo's light runs (they rest and sleep with it): "smooth" 30 pictures a second,
+  // "light" 15. An arc's pieces under a pane of glass are never lit (the pane would be blurred again)
+  var earth = (function () {
+    var src = document.getElementById("earth-data");
+    if (!src || !document.body.classList.contains("fx")) return null;
+    var D = JSON.parse(src.textContent), arcsOn = src.dataset.arcs !== "off", gridOn = src.dataset.grid === "1";
+    if (!arcsOn && !gridOn) return null;
+    var NS = "http://www.w3.org/2000/svg", PIECE = 36, STEP = src.dataset.arcs === "smooth" ? 33 : 66;
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 3840 2160");
+    svg.setAttribute("preserveAspectRatio", "xMidYMid slice");
+    svg.setAttribute("aria-hidden", "true");
+    svg.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1";
+    function el(name, attrs, parent) {
+      var e = document.createElementNS(NS, name);
+      for (var k in attrs) e.setAttribute(k, attrs[k]);
+      (parent || svg).appendChild(e);
+      return e;
+    }
+    function ramp(id, stops, parent) {
+      var g = el("linearGradient", {id: id, gradientUnits: "userSpaceOnUse", x1: 0, x2: 1, y1: 0, y2: 0}, parent);
+      stops.forEach(function (s) { el("stop", {offset: s[0], "stop-color": s[2], "stop-opacity": s[1]}, g); });
+      return g;
+    }
+    var items = [], dots = [], grid = null;
+    if (gridOn) grid = earthGrid();
+    if (arcsOn) earthArcs();
+    document.body.insertBefore(svg, document.body.firstChild);
+
+    // the grid: one outline of all the cells (in four strengths, fainter towards the planet's rim), seen
+    // through a mask that runs with the scanner: a cell lights as the scanner passes and fades in 1.1 s
+    function earthGrid() {
+      var defs = el("defs", {});
+      el("path", {d: D.rim}, el("clipPath", {id: "earth-rim"}, defs));
+      var tail = ramp("earth-tail", [[0, 0, "#fff"], [0.7, 0.42, "#fff"], [1, 0, "#fff"]], defs);
+      var band = ramp("earth-band", [[0, 0, "#4fd8ff"], [0.75, 0.1, "#4fd8ff"], [0.92, 0.2, "#4fd8ff"], [1, 0, "#4fd8ff"]], defs);
+      el("rect", {width: 3840, height: 2160, fill: "url(#earth-tail)"},
+         el("mask", {id: "earth-mask", maskUnits: "userSpaceOnUse", x: 0, y: 0, width: 3840, height: 2160}, defs));
+      var g = el("g", {"clip-path": "url(#earth-rim)", style: "display:none"});
+      var cells = el("g", {mask: "url(#earth-mask)", fill: "none", stroke: "#4fd8ff", "stroke-width": 2.4}, g);
+      D.cells.forEach(function (c) { el("path", {d: c[1], "stroke-opacity": c[0]}, cells); });
+      el("rect", {width: 3840, height: 2160, fill: "url(#earth-band)"}, g);
+      return {g: g, tail: tail, band: band, on: false};
+    }
+    function gridStep(t) {             // the scanner crosses the planet with the logo's I, K and E
+      var X0 = -300, X1 = 3500, T0 = 800, T1 = 1900, FADE = 1100, show = t >= T0 && t <= T1 + FADE;
+      if (show !== grid.on) { grid.on = show; grid.g.style.display = show ? "" : "none"; }
+      if (!show) return;
+      var bx = X0 + (X1 - X0) * (t - T0) / (T1 - T0), len = (X1 - X0) * FADE / (T1 - T0);
+      grid.tail.setAttribute("x1", bx - len); grid.tail.setAttribute("x2", bx);
+      grid.band.setAttribute("x1", bx - 260); grid.band.setAttribute("x2", bx + 60);
+    }
+
+    // the arcs: each cut into short pieces (only a comet's few pieces change in a step), its glow set
+    // once when it lights and once when it goes; a node flashes as its arc's light reaches it
+    function earthArcs() {
+      function pts(d) { return d.slice(1).split("L").map(function (p) { var v = p.split(" "); return [+v[0], +v[1]]; }); }
+      D.a.forEach(function (a) {
+        var P = pts(a[4]), pieces = [], acc = 0, cur = [P[0]], s0 = 0;
+        for (var i = 1; i < P.length; i++) {
+          var x0 = P[i - 1][0], y0 = P[i - 1][1], dx = P[i][0] - x0, dy = P[i][1] - y0, L = Math.hypot(dx, dy), u = 0;
+          while (acc + (L - u) >= PIECE) {
+            u += PIECE - acc;
+            var q = [x0 + dx * u / L, y0 + dy * u / L];
+            cur.push(q); pieces.push({p: cur, s: s0 + PIECE}); s0 += PIECE; cur = [q]; acc = 0;
+          }
+          acc += L - u; cur.push(P[i]);
+        }
+        if (cur.length > 1) pieces.push({p: cur, s: s0 + acc});
+        pieces.forEach(function (pc) {
+          var d = "M" + pc.p.map(function (q) { return q[0].toFixed(1) + " " + q[1].toFixed(1); }).join("L");
+          pc.g = el("path", {d: d, fill: "none", stroke: "#7fd0ff", "stroke-width": 4, "stroke-opacity": 0.22, style: "display:none"});
+          pc.e = el("path", {d: d, fill: "none", stroke: "#c8f1ff", "stroke-width": 5, "stroke-linecap": "round", style: "display:none"});
+          var xs = pc.p.map(function (q) { return q[0]; }), ys = pc.p.map(function (q) { return q[1]; });
+          pc.box = [Math.min.apply(0, xs), Math.min.apply(0, ys), Math.max.apply(0, xs), Math.max.apply(0, ys)];
+          pc.v = 0; pc.gon = false;
+        });
+        items.push({a: a, pieces: pieces, tail: Math.min(0.5 * a[2], 225), on: false});
+      });
+      dots = D.n.map(function (n) {
+        return {e: el("circle", {cx: n[0], cy: n[1], fill: "none", stroke: "#c8f1ff", "stroke-width": 3, style: "display:none"}), on: false};
+      });
+    }
+    function glass() {
+      var vw = innerWidth, vh = innerHeight, k = Math.max(vw / 3840, vh / 2160), ox = (vw - 3840 * k) / 2, oy = (vh - 2160 * k) / 2, M = 18;
+      var R = Array.prototype.map.call(document.querySelectorAll(".tile, .stats, .greet, .corner, h1, .nt-btn, .search, .logo-wrap"), function (e) {
+        var r = e.getBoundingClientRect(); return [r.left - M, r.top - M, r.right + M, r.bottom + M]; });
+      items.forEach(function (it) { it.pieces.forEach(function (pc) {
+        var b = pc.box, x0 = ox + b[0] * k, y0 = oy + b[1] * k, x1 = ox + b[2] * k, y1 = oy + b[3] * k;
+        pc.hid = R.some(function (r) { return x0 < r[2] && r[0] < x1 && y0 < r[3] && r[1] < y1; });
+      }); });
+    }
+    function set(pc, v) {
+      if (pc.hid) v = 0;
+      if (v === pc.v) return;
+      if (!v) pc.e.style.display = "none";
+      else { if (!pc.v) pc.e.style.display = ""; pc.e.setAttribute("stroke-opacity", (v / 5).toFixed(1)); }
+      pc.v = v;
+    }
+    function arcsStep(t) {             // t: ms of the pulse, or -1: all out
+      var flash = {};
+      items.forEach(function (it) {
+        var a = it.a, u = t < 0 ? -9 : (t - a[0]) / a[1], show = u >= 0 && u <= 1.6;
+        if (show !== it.on) {
+          it.on = show;
+          it.pieces.forEach(function (pc) { var o = show && !pc.hid; if (o !== pc.gon) { pc.gon = o; pc.g.style.display = o ? "" : "none"; } });
+        }
+        var head = Math.min(Math.max(u, 0), 1) * a[2], fade = u <= 1 ? 1 : Math.max(0, 1 - (u - 1) / 0.25);
+        it.pieces.forEach(function (pc) {
+          var v = 0;
+          if (show && fade > 0 && pc.s - PIECE <= head && pc.s >= head - it.tail)
+            v = Math.max(1, Math.round(5 * fade * (1 - Math.max(0, head - pc.s) / it.tail)));
+          set(pc, v);
+        });
+        if (a[3] >= 0 && u >= 0.95) flash[a[3]] = Math.max(flash[a[3]] || 0, 1 - (u - 0.95) / 0.65);
+      });
+      dots.forEach(function (d, i) {
+        var v = flash[i] || 0, show = v > 0;
+        if (show !== d.on) { d.on = show; d.e.style.display = show ? "" : "none"; }
+        if (show) { d.e.setAttribute("r", (6 + 30 * (1 - v)).toFixed(1)); d.e.setAttribute("stroke-opacity", v.toFixed(3)); }
+      });
+    }
+    var END = 3000, at = null, t0 = 0, odd = false;
+    items.forEach(function (it) { END = Math.max(END, it.a[0] + 1.6 * it.a[1]); });
+    function step() {
+      var t = performance.now() - t0;
+      // the grid's slow light at 15 pictures a second whatever the arcs' (measured: at 30 it cost as
+      // much again as the smooth arcs themselves, the planet drawn again at each step)
+      odd = !odd;
+      if (grid && (STEP > 40 || odd)) gridStep(t);
+      arcsStep(t);
+      at = t < END ? setTimeout(step, STEP) : null;
+    }
+    function stop() {
+      clearTimeout(at); at = null;
+      if (grid) gridStep(-1);
+      arcsStep(-1);
+    }
+    return {
+      start: function () { stop(); glass(); t0 = performance.now(); step(); },
+      stop: stop
+    };
+  })();
+  window.ikeEarth = earth;
   // 1.1.31: the logo's light (see the CSS). The pulse's own animations are held still and moved on
   // by the page 24 times a second (left to themselves they would draw the page 60 times a second:
   // half the work, the same light); one pulse of about 3 s, then nothing at all for 2 s;
@@ -1021,13 +1168,14 @@ function ikeIconLater(img) {
     // the new run) kept the second round's rim unseen; and the copies piled up, pulse after pulse
     var live = [];
     var drop = function () { live.forEach(function (a) { try { a[0].cancel(); } catch (e) { /* gone */ } }); live = []; };
-    var stop = function () { clearTimeout(pulseAt); clearTimeout(stepAt); pulseAt = stepAt = null; drop(); lit(false); };
+    var stop = function () { clearTimeout(pulseAt); clearTimeout(stepAt); pulseAt = stepAt = null; drop(); lit(false); if (earth) earth.stop(); };
     if (trialRest) addEventListener("ike-cyber-stop", function () { trialStarted = true; stop(); });
     var pulse = function () {
       stop();
       if (document.hidden || (trialRest && trialStarted)) return;
       trialStarted = true;
       lit(true);
+      if (earth) earth.start();
       // lighter on the computer (1.1.34): each step moves only the lights running at that moment (a
       // light not started yet, or over and set once to its end, is left alone: the logo has dozens),
       // at about 17 steps a second (the eye sees the same even run)

@@ -1779,6 +1779,13 @@
 "No animation": "Без анимација",
 "Half a second": "Половина секунда",
 "One second": "Една секунда",
-"Two seconds": "Две секунди"
+"Two seconds": "Две секунди",
+"Photo effects": "Ефекти на фотографијата",
+"Arcs that light up": "Лакови што светнуваат",
+"No arcs": "Без лакови",
+"Light (15 pictures a second)": "Лесно (15 слики во секунда)",
+"Smooth (30 pictures a second)": "Мазно (30 слики во секунда)",
+"Grid on the planet": "Мрежа на планетата",
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Само на сопствената фотографија на I.K.E. што ја пополнува страницата, со светлината на логото."
 }
 }

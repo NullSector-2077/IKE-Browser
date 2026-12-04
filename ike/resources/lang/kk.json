@@ -1779,6 +1779,13 @@
 "No animation": "Анимациясыз",
 "Half a second": "Жарты секунд",
 "One second": "Бір секунд",
-"Two seconds": "Екі секунд"
+"Two seconds": "Екі секунд",
+"Photo effects": "Фото әсерлері",
+"Arcs that light up": "Жанатын доғалар",
+"No arcs": "Доғасыз",
+"Light (15 pictures a second)": "Жеңіл (секундына 15 кадр)",
+"Smooth (30 pictures a second)": "Біркелкі (секундына 30 кадр)",
+"Grid on the planet": "Ғаламшардағы тор",
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Тек бетті толтыратын I.K.E. фотосында, логотип жарығымен бірге."
 }
 }
