@@ -668,56 +668,6 @@
   "automation/bench/real-bookmarks-bar@8e7684314e782db6": [
    {
     "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [2, True, True]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [2, True, True]",
-    "files": [
-     "ike/window.py"
-    ],
-    "model": "gemini-4-hydrogen",
-    "outcome": "tests-failed",
-    "ph": "e374cedbeeb7d913",
-    "provider": "Antigravity",
-    "sig": "8e7684314e782db6",
-    "summary": "Il test test_bookmarks_overflow_button falliva perch\u00e9 BookmarksBar.set_marks ricreava tutte le azioni anche quando i segnalibri erano identici, e non eliminava le vecchie azioni quando cambiavano, facendo crescere il numero di figli della barra. Ho aggiunto un controllo iniziale "
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 0 times in ike/window.py (must be exactly once, copied without the line numbers); it began with 'def set_marks(self, marks, callback):'",
-    "files": [],
-    "model": "qwen/qwen3.8-27b",
-    "outcome": "no-fix",
-    "provider": "Groq",
-    "sig": "8e7684314e782db6",
-    "summary": "Il test test_bookmarks_overflow_button fallisce perch\u00e9, dopo aver chiamato set_marks cinque volte con gli stessi segnalibri, la barra accumula 410 widget figli in pi\u00f9 e il primo segnalibro non \u00e8 pi\u00f9 lo stesso oggetto. Il metodo set_marks in ike/window.py non pulisce i vecchi widg"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "no-patch: no usable fix: the checks refused it: Patch refused by AUTOMAT's rules: - ike/window.py: the file does not parse",
-    "files": [],
-    "model": "glm-4.5-flash",
-    "outcome": "no-fix",
-    "provider": "Z.AI",
-    "sig": "8e7684314e782db6",
-    "summary": ""
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
-    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [42, True, True]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [42, True, True]",
-    "files": [
-     "ike/window.py"
-    ],
-    "model": "gemini-3.5-flash-lite",
-    "outcome": "tests-failed",
-    "ph": "fd78341afeebf7df",
-    "provider": "Antigravity",
-    "sig": "8e7684314e782db6",
-    "summary": "Si \u00e8 corretto il metodo set_marks nella barra dei segnalibri ( ike/window.py ) in modo che riutilizzi le azioni esistenti o pulisca correttamente i vecchi widget quando vengono aggiornati, impedendo l'accumulo di figli. _(Una riserva (Antigravity / gemini-3.5-flash-lite) ha prepa"
-   },
-   {
-    "attempt": 0,
     "date": "2026-12-04",
     "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [410, False]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [410, False]",
     "files": [
@@ -743,6 +693,62 @@
     "provider": "Kilo",
     "sig": "8e7684314e782db6",
     "summary": "Il test fallisce perch\u00e9 BookmarksBar.set_marks ricrea tutte le azioni a ogni chiamata, anche quando i segnalibri sono identici. Questo accumula widget figli (410 in pi\u00f9) e sostituisce gli oggetti azione (il primo non \u00e8 pi\u00f9 lo stesso). La correzione aggiunge un controllo iniziale:"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [42, True, True]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [42, True, True]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "gemini-3.6-flash",
+    "outcome": "tests-failed",
+    "ph": "e99ffbfa721ee560",
+    "provider": "Antigravity",
+    "sig": "8e7684314e782db6",
+    "summary": "Il test test_bookmarks_overflow_button falliva perch\u00e9 set_marks in ike/window.py cancellava sempre tutte le azioni e le ricreava da capo anche quando l'elenco dei segnalibri era identico, lasciando accumulare widget figli non riutilizzati. Ho modificato set_marks per verificare s"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [410, False]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [410, False]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "tests-failed",
+    "ph": "796b918f8aaa98c3",
+    "provider": "Groq",
+    "sig": "8e7684314e782db6",
+    "summary": "Il test falliva perch\u00e9 la barra dei segnalibri accumulava widget figli (410 in pi\u00f9) e perdeva il riferimento al primo segnalibro dopo aver chiamato set_marks pi\u00f9 volte. Il metodo set_marks in ike/window.py non eliminava le vecchie azioni prima di crearne di nuove, causando la cre"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [410, False]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [410, False]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "tests-failed",
+    "ph": "2df0f62ba48bd8d5",
+    "provider": "Z.AI",
+    "sig": "8e7684314e782db6",
+    "summary": "Il test fallisce perch\u00e9 BookmarksBar.set_marks() non pulisce correttamente le azioni dei segnalibri precedenti, causando un accumulo di widget (410 in pi\u00f9) e perdendo il riferimento al primo segnalibro. Ho modificato set_marks per rimuovere prima le azioni esistenti, poi crearne "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [3, True, True]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [3, True, True]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "tests-failed",
+    "ph": "1bd4b73b5f94d79e",
+    "provider": "Kilo",
+    "sig": "8e7684314e782db6",
+    "summary": "Il test dei segnalibri falliva perch\u00e9 ogni aggiornamento ricreava le azioni e lasciava nella barra i vecchi pulsanti, facendone crescere il numero. Ho cambiato set_marks in ike/window.py: se i segnalibri sono gli stessi non tocca nulla; altrimenti rimuove e cancella davvero le ve"
    }
   ],
   "automation/bench/real-cache-partition@7e1047899fcb8937": [
@@ -3547,9 +3553,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-bookmarks-bar": {
-   "at": "2026-12-04T04:39:49Z",
+   "at": "2026-12-04T06:52:05Z",
    "date": "2026-12-04",
-   "n": 11,
+   "n": 15,
    "sig": "8e7684314e782db6",
    "since": "2026-12-02"
   },
