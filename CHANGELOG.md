@@ -44,9 +44,9 @@ page (a little box in the middle of it after the history was cleared).
 ### The toolbar's buttons move when they are clicked
 
 The owner: "the broom could pretend to sweep, the others turn or move in some
-way"; then: "half a second shows nothing... at least 2 seconds"). Each
-toolbar button without a movement of its own now gets one on a click, of two
-seconds or more so that the eye follows it (the broom's sweep 2.6 s). Only the icon moves, inside its own
+way"; then, of half a second, one and two seconds shown side by side: one
+second). Each toolbar button without a movement of its own now gets one on a
+click, of about a second so that the eye follows it (the broom's sweep 1.3 s). Only the icon moves, inside its own
 button, whatever the icon theme:
 
 - Back and Forward take two steps their way, and Home hops.
