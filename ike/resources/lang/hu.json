@@ -1779,6 +1779,12 @@
 "No animation": "Nincs animáció",
 "Half a second": "Fél másodperc",
 "One second": "Egy másodperc",
-"Two seconds": "Két másodperc"
+"Two seconds": "Két másodperc",
+"Photo effects": "Fotóeffektusok",
+"Arcs that light up": "Felvillanó ívek",
+"No arcs": "Nincsenek ívek",
+"Light (15 pictures a second)": "Könnyű (másodpercenként 15 kép)",
+"Smooth (30 pictures a second)": "Sima (másodpercenként 30 kép)",
+"Grid on the planet": "Rács a bolygón"
 }
 }

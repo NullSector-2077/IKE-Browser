@@ -1779,6 +1779,12 @@
 "No animation": "অ্যানিমেশন নেই",
 "Half a second": "আধা সেকেন্ড",
 "One second": "এক সেকেন্ড",
-"Two seconds": "দুই সেকেন্ড"
+"Two seconds": "দুই সেকেন্ড",
+"Photo effects": "ছবির ইফেক্ট",
+"Arcs that light up": "আলো জ্বলা চাপ",
+"No arcs": "কোনো চাপ নেই",
+"Light (15 pictures a second)": "হালকা (প্রতি সেকেন্ডে ১৫টি ছবি)",
+"Smooth (30 pictures a second)": "মসৃণ (প্রতি সেকেন্ডে ৩০টি ছবি)",
+"Grid on the planet": "গ্রহের উপর গ্রিড"
 }
 }

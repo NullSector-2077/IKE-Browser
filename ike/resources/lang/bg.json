@@ -1779,6 +1779,12 @@
 "No animation": "Без анимация",
 "Half a second": "Половин секунда",
 "One second": "Една секунда",
-"Two seconds": "Две секунди"
+"Two seconds": "Две секунди",
+"Photo effects": "Ефекти на снимката",
+"Arcs that light up": "Светещи дъги",
+"No arcs": "Без дъги",
+"Light (15 pictures a second)": "Леки (15 кадъра в секунда)",
+"Smooth (30 pictures a second)": "Плавни (30 кадъра в секунда)",
+"Grid on the planet": "Мрежа върху планетата"
 }
 }

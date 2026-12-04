@@ -1334,6 +1334,7 @@ class Shields(QObject):
             if data:
                 photo += ('<script type="application/json" id="glass-data">%s</script>'
                           % data.replace("<", "\\u003c"))
+            photo += newtabbg.earth(self.config)
         html = html.replace("{{background}}", photo)
         app = self.parent()
         from .cybereffects import enabled

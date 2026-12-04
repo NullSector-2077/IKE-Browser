@@ -1779,6 +1779,12 @@
 "No animation": "Keine Animation",
 "Half a second": "Eine halbe Sekunde",
 "One second": "Eine Sekunde",
-"Two seconds": "Zwei Sekunden"
+"Two seconds": "Zwei Sekunden",
+"Photo effects": "Foto-Effekte",
+"Arcs that light up": "Aufleuchtende Bögen",
+"No arcs": "Keine Bögen",
+"Light (15 pictures a second)": "Leicht (15 Bilder pro Sekunde)",
+"Smooth (30 pictures a second)": "Flüssig (30 Bilder pro Sekunde)",
+"Grid on the planet": "Gitter auf dem Planeten"
 }
 }

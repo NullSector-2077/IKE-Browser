@@ -1779,6 +1779,12 @@
 "No animation": "Ingen animation",
 "Half a second": "En halv sekund",
 "One second": "En sekund",
-"Two seconds": "Två sekunder"
+"Two seconds": "Två sekunder",
+"Photo effects": "Fotoeffekter",
+"Arcs that light up": "Bågar som lyser upp",
+"No arcs": "Inga bågar",
+"Light (15 pictures a second)": "Lätt (15 bilder per sekund)",
+"Smooth (30 pictures a second)": "Mjuk (30 bilder per sekund)",
+"Grid on the planet": "Rutnät på planeten"
 }
 }

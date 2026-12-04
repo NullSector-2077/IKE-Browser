@@ -1779,6 +1779,12 @@
 "No animation": "Be animacijos",
 "Half a second": "Pusė sekundės",
 "One second": "Viena sekundė",
-"Two seconds": "Dvi sekundės"
+"Two seconds": "Dvi sekundės",
+"Photo effects": "Nuotraukos efektai",
+"Arcs that light up": "Užsidegantys lankai",
+"No arcs": "Be lankų",
+"Light (15 pictures a second)": "Lengva (15 kadrų per sekundę)",
+"Smooth (30 pictures a second)": "Sklandi (30 kadrų per sekundę)",
+"Grid on the planet": "Tinklelis ant planetos"
 }
 }

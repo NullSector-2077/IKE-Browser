@@ -1779,6 +1779,12 @@
 "No animation": "Sense animació",
 "Half a second": "Mig segon",
 "One second": "Un segon",
-"Two seconds": "Dos segons"
+"Two seconds": "Dos segons",
+"Photo effects": "Efectes de la foto",
+"Arcs that light up": "Arcs que s'il·luminen",
+"No arcs": "Sense arcs",
+"Light (15 pictures a second)": "Lleuger (15 imatges per segon)",
+"Smooth (30 pictures a second)": "Fluid (30 imatges per segon)",
+"Grid on the planet": "Graella sobre el planeta"
 }
 }
