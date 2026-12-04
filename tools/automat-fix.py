@@ -368,6 +368,9 @@ def choose(verdicts, names):
 
 
 WAIT_HOURS = 48             # a waiting round older than this is left to the daily check (tools/ai-work.py)
+# a round waits this long before it is started again: the resume is scheduled four times an hour, as GitHub drops
+# many scheduled runs (2026-12-03: three of the hourly resumes ran in the whole day), still about one round an hour
+MIN_WAIT_MINUTES = 50
 MAX_ROUND = 60
 
 
@@ -399,6 +402,8 @@ def resume(runs, waiting, tips, now):
         if run.get("conclusion") == "cancelled":
             continue                  # stopped by a person (2026-12-03: a loop stopped by hand came back): not waiting
         age = (_when(now) - _when(run.get("created_at"))).total_seconds() / 3600
+        if age * 60 < MIN_WAIT_MINUTES:
+            continue                  # waited too little yet: a later resume of the hour starts it
         if age > WAIT_HOURS or tips.get(branch, "") not in (inputs.get("checkout"), inputs.get("push_tip")) \
                 or not tips.get(branch):
             continue

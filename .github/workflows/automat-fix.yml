@@ -25,6 +25,11 @@ run-name: ${{ github.event_name == 'schedule' && 'AUTOMAT resume' || format('AUT
 on:
   schedule:
     - cron: "29 * * * *"       # the rounds that waited for the free quotas, started again
+    # GitHub drops many scheduled runs (2026-12-03: three of the hourly ones ran in the whole day): four chances an
+    # hour; a round is started again only after it waited MIN_WAIT_MINUTES (tools/automat-fix.py resume)
+    - cron: "44 * * * *"
+    - cron: "59 * * * *"
+    - cron: "14 * * * *"
   workflow_dispatch:
     inputs:
       source_run:
