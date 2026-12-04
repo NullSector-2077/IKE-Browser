@@ -22,8 +22,8 @@ them: try another way.
   reorganise menus, settings or the interface, and do not remove or change
   features.
 - Never write keys, tokens, passwords or environment variables into any file.
-- The summary is in Italian, plain and short, for an owner who is not a
-  programmer: what failed, why, what you changed.
+- The summary is in Italian, plain and short, in everyday words, no jargon:
+  what failed, why, what you changed.
 - If the failure cannot be fixed in the code (a server or upstream source that
   was down, a network error, a missing secret, a GitHub setting or permission,
   a quota), change nothing and say why.
