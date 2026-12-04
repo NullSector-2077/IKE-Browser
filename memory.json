@@ -2276,6 +2276,61 @@
     "task": "multi-file"
    }
   ],
+  "automation/update/drill-qt@1de98a0d96f6548b": [
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: FAILED tests/test_polish.py: :test_touches_of_117 - AssertionError: assert (True and True is False); FAILED tests/test_plasma.py: :test_krunner - assert (\"'Zebra crossing guide'\" in \"Error: GDBus.Error:org.freedesktop.DBus.Error.Failed: 'WebPage' object has no attribute 'recentlyAudible'\\n\"",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "tests-failed",
+    "ph": "d13f5dc9d5980746",
+    "provider": "Antigravity",
+    "sig": "1de98a0d96f6548b",
+    "summary": "In PyQt6 7.0 / Qt 7.0 l'overload con callback di QWebEnginePage.findText() \u00e8 stato rimosso (il risultato viene notificato tramite il segnale findTextFinished). In ike/window.py il blocco try/except TypeError connetteva findTextFinished e rieseguiva findText, ma alla chiamata del "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: FAILED tests/test_polish.py: :test_touches_of_117 - AssertionError: assert ['', None] == ['0 of 0', True]; FAILED tests/test_plasma.py: :test_krunner - assert (\"'Zebra crossing guide'\" in \"Error: GDBus.Error:org.freedesktop.DBus.Error.Failed: 'WebPage' object has no attribute 'recentlyAudib",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "tests-failed",
+    "ph": "55a760f6d4ff40e6",
+    "provider": "Groq",
+    "sig": "1de98a0d96f6548b",
+    "summary": "Il problema era che l\u2019API di PyQt6 7.0 aveva cambiato il metodo findText e l\u2019import del motore adblock. Ho aggiornato window.py per usare la nuova firma di findText, ho aggiunto il percorso del pacchetto adblock a sys.path in blocker.py e ho rimosso l\u2019uso di un callback non pi\u00f9 s"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "no-patch: no usable fix: the answer could not be applied: ike/resources.py is not one of the files shown",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "1de98a0d96f6548b",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: FAILED tests/test_polish.py: :test_touches_of_117 - AssertionError: assert (True and True is False); FAILED tests/test_plasma.py: :test_krunner - assert (\"'Zebra crossing guide'\" in \"Error: GDBus.Error:org.freedesktop.DBus.Error.Failed: 'WebPage' object has no attribute 'recentlyAudible'\\n\"",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "tests-failed",
+    "ph": "06f0ef08ad1327ba",
+    "provider": "Kilo",
+    "sig": "1de98a0d96f6548b",
+    "summary": "Qt 7 ha rimosso il callback di findText e rinominato recentlyAudible. Corretto il find bar per usare il segnale findTextFinished con fallback, compatibile con Qt 6 e Qt 7. _(Una riserva (Kilo / reflection/beam-contributor) ha preparato una correzione.)_"
+   }
+  ],
   "automation/update/drill-qt@20ebaccd1dea71f7": [
    {
     "attempt": 1,
@@ -4108,10 +4163,10 @@
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
-   "at": "2026-12-04T15:20:26Z",
+   "at": "2026-12-04T19:54:41Z",
    "date": "2026-12-04",
-   "n": 7,
-   "sig": "37382119253a6f9b",
+   "n": 4,
+   "sig": "1de98a0d96f6548b",
    "since": "2026-12-04"
   },
   "automation/update/drill-rust": {
