@@ -2300,6 +2300,43 @@
     "provider": "Kilo",
     "sig": "33c193c4b6604b0d",
     "summary": "Il browser si chiudeva all'avvio perch\u00e9 Qt 7 ha rinominato LifecycleState.Discarded in Evicted, e I.K.E. usava ancora il vecchio nome. Ho aggiunto una riga di compatibilit\u00e0 che usa Evicted quando Discarded non esiste, mantenendo il vecchio nome per le versioni precedenti. _(Una r"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "no-patch: no usable fix: the answer could not be applied: the text to replace appears 0 times in ike/fontcheck.py (must be exactly once, copied without the line numbers); it began with ' with open(cache_path, \"r\", encoding=\"utf-8\") as f:'",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "33c193c4b6604b0d",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "no-patch: no usable fix: the answer could not be applied: the text to replace appears 0 times in ike/closebutton.py (must be exactly once, copied without the line numbers); it began with 'if obj.isWidgetType() and obj.inherits(\"QTipLabel\"):'",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "33c193c4b6604b0d",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "progress: fixed: AttributeError: type object 'LifecycleState' has no attribute 'Discarded'; then reached: AttributeError: 'WebPage' object has no attribute 'recentlyAudible'. Did you mean: 'isRecentlyAudible'?",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "published",
+    "patch": "diff --git a/ike/window.py b/ike/window.py\nindex 65f9b41..e34b042 100644\n--- a/ike/window.py\n+++ b/ike/window.py\n@@ -1563,7 +1563,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):\n             setter(i)\n             w.blockSignals(False)\n         self._current_changed()\n-        if before in (lifecycle.Frozen, lifecycle.Discarded) and view.page().lifecycleState() == lifecycle.Active:\n+        _discarded = getattr(lifecycle, \"Discarded\", None) or getattr(lifecycle, \"Evicted\", None)\n+        if before in (lifecycle.Frozen, _discarded) and view.page().lifecycleState() == lifecycle.Active:\n             cybereffects.tab_restored(self, i)\n \n     def _tabbar_changed(self, i):\n",
+    "ph": "054cebbaba7d5739",
+    "provider": "Kilo",
+    "sig": "33c193c4b6604b0d",
+    "summary": "Il browser si chiudeva all'avvio perch\u00e9 Qt 7 ha rinominato LifecycleState.Discarded in Evicted, e I.K.E. usava ancora il vecchio nome. Ho aggiunto una riga di compatibilit\u00e0 che usa Evicted quando Discarded non esiste, mantenendo il vecchio nome per le versioni precedenti. _(Una r"
    }
   ],
   "automation/update/drill-qt@34bf8656703bebec": [
@@ -3685,9 +3722,9 @@
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
-   "at": "2026-12-04T08:28:50Z",
+   "at": "2026-12-04T09:05:32Z",
    "date": "2026-12-04",
-   "n": 1,
+   "n": 3,
    "sig": "33c193c4b6604b0d",
    "since": "2026-12-04"
   },
