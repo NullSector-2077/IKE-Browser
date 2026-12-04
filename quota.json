@@ -957,20 +957,20 @@
        "tokens": 10347056
       },
       "automation/update/drill-rust": {
-       "requests": 38,
-       "tokens": 1381464
+       "requests": 43,
+       "tokens": 1507583
       }
      },
      "classes": {
       "4": {
-       "requests": 213,
-       "tokens": 14964203
+       "requests": 218,
+       "tokens": 15090322
       }
      },
      "observed": {},
-     "requests": 213,
+     "requests": 218,
      "spent": "",
-     "tokens": 14964203
+     "tokens": 15090322
     },
     "Groq": {
      "by": {
@@ -1244,13 +1244,91 @@
    }
   },
   "2026-12-04": {
-   "answered": 1,
+   "answered": 2,
    "answered_for": {
-    "automation/bench/real-cache-partition": 1
+    "automation/bench/real-cache-partition": 1,
+    "automation/update/drill-rust": 1
    },
    "no_provider": 0,
-   "providers": {},
-   "runs": 1
+   "providers": {
+    "Groq": {
+     "by": {
+      "automation/update/drill-rust": {
+       "requests": 2,
+       "tokens": 12362
+      }
+     },
+     "classes": {
+      "4": {
+       "requests": 2,
+       "tokens": 12362
+      }
+     },
+     "observed": {
+      "requests": {
+       "at": 1796343477,
+       "limit": 1000,
+       "mark": 2,
+       "model": "openai/gpt-oss-120b",
+       "remaining": 999,
+       "reset": 87,
+       "window": "day"
+      },
+      "tokens": {
+       "at": 1796343477,
+       "limit": 8000,
+       "mark": 12362,
+       "model": "openai/gpt-oss-120b",
+       "remaining": 8000,
+       "reset": 1,
+       "window": "minute"
+      }
+     },
+     "requests": 2,
+     "spent": "",
+     "spent_low": "429: the quota of the day (it says so)",
+     "spent_low_at": 1796343477,
+     "tokens": 12362
+    },
+    "OpenRouter": {
+     "account": "free",
+     "by": {
+      "automation/update/drill-rust": {
+       "requests": 2,
+       "tokens": 42278
+      }
+     },
+     "classes": {
+      "4": {
+       "requests": 2,
+       "tokens": 42278
+      }
+     },
+     "observed": {},
+     "requests": 2,
+     "spent": "",
+     "tokens": 42278
+    },
+    "Z.AI": {
+     "by": {
+      "automation/update/drill-rust": {
+       "requests": 1,
+       "tokens": 18667
+      }
+     },
+     "classes": {
+      "4": {
+       "requests": 1,
+       "tokens": 18667
+      }
+     },
+     "observed": {},
+     "requests": 1,
+     "spent": "",
+     "tokens": 18667
+    }
+   },
+   "runs": 2
   }
  },
  "schema": 1
