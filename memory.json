@@ -1352,56 +1352,6 @@
    {
     "attempt": 0,
     "date": "2026-12-04",
-    "detail": "no-patch: no usable fix: the answer could not be applied: the text to replace appears 0 times in ike/resources/fingerprint.js (must be exactly once, copied without the line numbers); it began with 'function sameErrors(e) {'",
-    "files": [],
-    "model": "qwen/qwen3.8-27b",
-    "outcome": "no-fix",
-    "provider": "Groq",
-    "sig": "22f67dd611e2c3ff",
-    "summary": ""
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Z.AI / glm-4.5-flash) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
-    "files": [],
-    "model": "glm-4.5-flash",
-    "outcome": "no-fix",
-    "provider": "Z.AI",
-    "sig": "22f67dd611e2c3ff",
-    "summary": "Il test fallisce perch\u00e9 un indirizzo blob inesistente genera un errore di rete dettagliato (ErrorEvent) invece dell'evento semplice previsto (Event:-). Non \u00e8 possibile modificare il comportamento del browser dal codice disponibile senza introdurre dipendenze o cambiamenti non con"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
-    "detail": "",
-    "files": [
-     "ike/resources/fingerprint.js"
-    ],
-    "model": "baidu/ernie-5.5-flash-preview:free",
-    "outcome": "tests-failed",
-    "ph": "b663b325782a90f9",
-    "provider": "OpenRouter",
-    "sig": "22f67dd611e2c3ff",
-    "summary": "Il test falliva perch\u00e9 un indirizzo blob inesistente veniva trasformato in un blob vuoto e il worker protetto emetteva un errore dettagliato. Ho cambiato il codice cos\u00ec da creare il blob solo se la lettura restituisce testo: l'indirizzo morto resta al motore, che genera l'evento "
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
-    "detail": "tests-new: FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[maximum] - TypeError: string indices must be integers, not 'str'; FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[balanced] - TypeErr",
-    "files": [
-     "ike/resources/fingerprint.js"
-    ],
-    "model": "gemini-3.5-flash-lite",
-    "outcome": "tests-failed",
-    "ph": "87d56d5085303fe2",
-    "provider": "Antigravity",
-    "sig": "22f67dd611e2c3ff",
-    "summary": "Il test falliva perch\u00e9 un indirizzo blob morto generava un evento di errore di rete dettagliato anzich\u00e9 l'evento semplice atteso. Ho modificato la gestione del caricamento dei blob inesistenti per sollevare correttamente l'errore ed emettere l'evento semplice. _(Una riserva (Anti"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
     "detail": "",
     "files": [
      "ike/resources/fingerprint.js"
@@ -1426,6 +1376,62 @@
     "provider": "OpenRouter",
     "sig": "22f67dd611e2c3ff",
     "summary": "Il test falliva perch\u00e9 un indirizzo blob inesistente veniva caricato come copia protetta vuota e il worker emetteva un errore dettagliato. Ho cambiato il codice cos\u00ec che un blob morto resti al motore, mentre un blob valido ma non leggibile dalla pagina continui a essere protetto."
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "tests-failed",
+    "ph": "518f6e6262e7e66f",
+    "provider": "Antigravity",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test falliva perch\u00e9 la gestione dei worker con indirizzo blob morto o non trovato restituiva un evento di errore di rete dettagliato anzich\u00e9 l'evento semplice 'Event:-' atteso. Ho modificato il codice di gestione dell'errore nell'intercepting del worker per restituire l'evento"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "tests-failed",
+    "ph": "44139dd299071691",
+    "provider": "Z.AI",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test fallisce perch\u00e9 un indirizzo blob morto genera un errore di rete dettagliato (ErrorEvent) invece dell'evento semplice previsto (Event:-). Ho modificato la gestione degli errori nel codice che carica i blob per catturare l'errore e restituire un evento vuoto, come richiest"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "tests-failed",
+    "ph": "cd78753681dd0259",
+    "provider": "OpenRouter",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test fallisce perch\u00e9 un indirizzo blob inesistente genera un errore di rete dettagliato (ErrorEvent) invece dell'evento semplice previsto (Event:-). Nel codice che carica i blob per i worker (ike/resources/fingerprint.js), la fetch sincrona accetta status 0 come successo, crea"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "tests-failed",
+    "ph": "4214ca5f39255da1",
+    "provider": "Kilo",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test falliva perch\u00e9 un indirizzo blob inesistente produceva un errore di rete dettagliato (ErrorEvent) invece dell'evento semplice atteso (Event:-). Ho modificato la gestione del caricamento dei blob inesistenti in fingerprint.js per catturare l'errore e restituire un evento v"
    }
   ],
   "automation/update/crates@12c104ff9231a16b": [
@@ -3379,9 +3385,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-worker-addresses": {
-   "at": "2026-12-04T00:57:13Z",
+   "at": "2026-12-04T01:28:00Z",
    "date": "2026-12-04",
-   "n": 51,
+   "n": 55,
    "sig": "22f67dd611e2c3ff",
    "since": "2026-12-02"
   },
