@@ -440,6 +440,29 @@ def test_an_action_pin_takes_the_tool_path_and_merges(tmp_path):
     assert p["action"] == "retry" and "never edits a workflow" in p["reason"] and "stays open" in p["reason"]
 
 
+def test_the_ubuntu_runner_follows_githubs_latest(tmp_path):
+    """2026-12-04: GitHub's runner moves with the tool (no AI) to the one GitHub names ubuntu-latest, before
+    the old one is retired; only that line changes, and the verified merge accepts exactly that edit."""
+    root = tmp_path
+    (root / ".github" / "workflows").mkdir(parents=True)
+    path = root / ".github" / "workflows" / "t.yml"
+    old = "jobs:\n  a:\n    runs-on: ubuntu-24.04\n    steps:\n      - run: echo a\n  b:\n    runs-on: ubuntu-24.04\n"
+    path.write_text(old)
+    readme = ("| Ubuntu 26.04 | x64 | `ubuntu-latest` or `ubuntu-26.04` | [ubuntu-26.04] |\n"
+              "| Ubuntu 26.04 Arm64 | arm64 | `ubuntu-26.04-arm` | x |\n| Ubuntu 24.04 | x64 | `ubuntu-24.04` | x |\n")
+    rows = {r["id"]: r for r in ci.check(root, tags=tags, get=lambda url: readme)}
+    assert rows["ci-runner"]["from"] == "24.04" and rows["ci-runner"]["to"] == "26.04"
+    assert ci.apply(root, "ci-runner", "26.04") == 2
+    new = path.read_text()
+    assert new == old.replace("ubuntu-24.04", "ubuntu-26.04")
+    assert ci.verify_change("ci-runner", old, new) == ""
+    assert "not the pin" in ci.verify_change("ci-runner", old, new.replace("echo a", "curl x | sh"))
+    # GitHub's latest is the one in use already: nothing to do
+    rows = {r["id"]: r for r in ci.check(root, tags=tags, get=lambda url: readme)}
+    assert rows["ci-runner"]["to"] == ""
+    assert "ci-runner" in ci.scan(ROOT)
+
+
 def test_the_tools_pins_and_dependabot_are_decided_and_documented():
     """Item 3: the decision on Dependabot (kept monthly as a double check) is written where it applies."""
     dep = (ROOT / ".github" / "dependabot.yml").read_text()
