@@ -669,45 +669,6 @@
    {
     "attempt": 0,
     "date": "2026-12-03",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 0 times in ike/window.py (must be exactly once, copied without the line numbers); it began with 'def set_marks(self, marks, callback):'",
-    "files": [],
-    "model": "qwen/qwen3.8-27b",
-    "outcome": "no-fix",
-    "provider": "Groq",
-    "sig": "8e7684314e782db6",
-    "summary": "Non posso correggere: il testo esatto di ike/window.py non mi \u00e8 stato mostrato (i file coinvolti sono 'troppo grandi' e l'estratto del codice \u00e8 tagliato prima della funzione set_marks), quindi non posso copiare il testo da sostituire in modo univoco. Il problema \u00e8 che set_marks n"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [42, True, True]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [42, True, True]",
-    "files": [
-     "ike/window.py"
-    ],
-    "model": "glm-4.5-flash",
-    "outcome": "tests-failed",
-    "ph": "17fb2283b0873965",
-    "provider": "Z.AI",
-    "sig": "8e7684314e782db6",
-    "summary": "Il test test_bookmarks_overflow_button fallisce perch\u00e9 il metodo set_marks della BookmarksBar ricrea le azioni dei segnalibri ogni volta, anche quando sono identiche, causando un accumulo di widget figli. Ho modificato il metodo per riutilizzare le azioni esistenti quando i segna"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
-    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [410, False]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [410, False]",
-    "files": [
-     "ike/window.py"
-    ],
-    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
-    "outcome": "tests-failed",
-    "ph": "371b77ad5e01b5e3",
-    "provider": "OpenRouter",
-    "sig": "8e7684314e782db6",
-    "summary": "Il test fallisce perch\u00e9 set_marks non pulisce correttamente i vecchi segnalibri prima di aggiungerne di nuovi. Ogni chiamata accumula azioni e widget nella barra, facendo crescere len(bar.children()) di 410 invece di restare a 0, e il primo segnalibro non \u00e8 pi\u00f9 lo stesso oggetto "
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-03",
     "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [2, True, True]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [2, True, True]",
     "files": [
      "ike/window.py"
@@ -740,6 +701,48 @@
     "provider": "Z.AI",
     "sig": "8e7684314e782db6",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [42, True, True]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [42, True, True]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "tests-failed",
+    "ph": "fd78341afeebf7df",
+    "provider": "Antigravity",
+    "sig": "8e7684314e782db6",
+    "summary": "Si \u00e8 corretto il metodo set_marks nella barra dei segnalibri ( ike/window.py ) in modo che riutilizzi le azioni esistenti o pulisca correttamente i vecchi widget quando vengono aggiornati, impedendo l'accumulo di figli. _(Una riserva (Antigravity / gemini-3.5-flash-lite) ha prepa"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [410, False]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [410, False]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "tests-failed",
+    "ph": "a438915e2313f580",
+    "provider": "Z.AI",
+    "sig": "8e7684314e782db6",
+    "summary": "Il test fallisce perch\u00e9 set_marks() non pulisce correttamente le azioni dei segnalibri precedenti, causando un accumulo di widget (410 in pi\u00f9) e perdendo il riferimento al primo segnalibro. Ho aggiunto una lista per tracciare le azioni da rimuovere e chiamato removeAction() su di"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [42, True, True]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [42, True, True]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "tests-failed",
+    "ph": "bd2bb3859ab30fe9",
+    "provider": "Kilo",
+    "sig": "8e7684314e782db6",
+    "summary": "Il test fallisce perch\u00e9 BookmarksBar.set_marks ricrea tutte le azioni a ogni chiamata, anche quando i segnalibri sono identici. Questo accumula widget figli (410 in pi\u00f9) e sostituisce gli oggetti azione (il primo non \u00e8 pi\u00f9 lo stesso). La correzione aggiunge un controllo iniziale:"
    }
   ],
   "automation/bench/real-cache-partition@7e1047899fcb8937": [
@@ -3467,9 +3470,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-bookmarks-bar": {
-   "at": "2026-12-03T10:13:29Z",
-   "date": "2026-12-03",
-   "n": 8,
+   "at": "2026-12-04T04:39:49Z",
+   "date": "2026-12-04",
+   "n": 11,
    "sig": "8e7684314e782db6",
    "since": "2026-12-02"
   },
