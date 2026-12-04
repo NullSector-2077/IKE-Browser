@@ -1172,13 +1172,15 @@ def judge(repo, pr, commits, files, checks, review=None, **kw):
     """The verdict main() acts on: decide(), then what a commit of an AI needs (ai_requirements). A
     drill that would merge is "drill" instead: it never merges."""
     kind, why = decide(repo, pr, commits, files, checks, **kw)
+    if why.startswith(RAISE_WHY) and drill(pr, files):
+        # a drill held only by main's published version: a real fix raises it, a drill never merges, and the
+        # refusal never goes to the AIs, which may not change it (2026-12-03). Everything else is judged as for
+        # any fix, its checks first: decide() says the version before the checks, and after 1.1.43 was signed
+        # the Rust drill was called complete at 06:22 while its tests ran until 06:37 (2026-12-04)
+        kind, why = decide(repo, pr, commits, files, checks, **dict(kw, published=False))
     if kind == "merge":
         kind, why = ai_requirements(pr, commits, files, kw.get("evidence"), review)
     if kind == "merge" and drill(pr, files):
-        return "drill", DRILL_WHY
-    if why.startswith(RAISE_WHY) and drill(pr, files):
-        # a drill whose fixes passed everything, held only by main's published version: a real fix raises it, a
-        # drill never merges; it is complete (2026-12-03: the refusal went to the AIs, which may not change it)
         return "drill", DRILL_WHY
     return kind, why
 

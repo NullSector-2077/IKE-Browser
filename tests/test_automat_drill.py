@@ -353,6 +353,27 @@ def test_a_drill_is_judged_like_any_other_but_never_merged():
     assert "@NullSector-2077" in merge.person_text(7, merge.SECURITY_WHY + ": x", "NullSector-2077", "a" * 40)
 
 
+def test_a_drill_after_a_signature_is_complete_only_with_every_check_passed():
+    """2026-12-04: 1.1.43 was signed while the Rust drill's last fix was being tested; main's version was published,
+    decide() says so before it reads the checks, and the drill was called complete at 06:22 while its tests ran
+    until 06:37. The version alone never holds a drill, and never stands for its checks, reviews or "Nothing
+    gets worse"."""
+    def after_signature(checks=mm.FULL_CHECKS, review=mm.approved("a" * 40), evidence=None):
+        return merge.judge(REPO, drill_pr(), DRILL_COMMITS, DRILL_FILES, checks, review=review,
+                           evidence=evidence or mm.with_no_regression(mm.VERIFIED), main_version="1.1.24",
+                           published=True)
+    assert after_signature() == ("drill", merge.DRILL_WHY)
+    running = [dict(c, status="in_progress", conclusion=None) if c["name"] == "tests" else c
+               for c in mm.FULL_CHECKS]
+    assert after_signature(running) == ("wait", "a check is still running: tests")
+    missing = [c for c in mm.FULL_CHECKS if c["name"] != "Arch Linux"]
+    assert after_signature(missing) == ("wait", "the check Arch Linux has not run on this commit yet")
+    failed = [dict(c, conclusion="failure") if c["name"] == "tests" else c for c in mm.FULL_CHECKS]
+    assert after_signature(failed)[0] == "person"
+    assert after_signature(review=None) == ("wait", merge.NO_REVIEW)
+    assert after_signature(evidence=mm.with_no_regression(mm.VERIFIED, "failure"))[0] == "person"
+
+
 def test_merge_it_refuses_a_drill_before_any_call_that_writes(monkeypatch):
     calls = []
     monkeypatch.setattr(merge, "api", lambda path: DRILL_FILES if path.endswith("/files?per_page=100") else {})
