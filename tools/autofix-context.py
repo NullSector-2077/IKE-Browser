@@ -339,6 +339,11 @@ def build(repo, failure, recent=True):
     # the names their errors say are missing
     failure = _NORMAL_LINE.sub("", failure)
     found = first + [p for p in places(failure, repo) if p not in first]
+    # the places where a name is missing (what an update renames or removes) first: the Qt drill, 2026-12-04, where
+    # a missing file of the test's home filled the 8 excerpts and the budget, and ike/plasma.py, the place of the
+    # renamed method, was neither shown nor editable
+    missing = set(places("\n".join(x for x in failure.splitlines() if _MISSING.search(x)), repo))
+    found = [p for p in found if p in missing] + [p for p in found if p not in missing]
     related = []
     for path, _line in found:
         if path not in related:
