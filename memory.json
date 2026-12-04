@@ -3151,6 +3151,65 @@
     "summary": "Il wrapper Rust usa API obsolete di adblock-rust: il campo 'permissions' di ParseOptions \u00e8 diventato 'permission_mask', le funzioni di creazione di AEngine sono cambiate e from_bits \u00e8 privata. Ho aggiornato il codice per usare le nuove API. _(Una riserva (Z.AI / glm-4.7-flash) ha"
    }
   ],
+  "automation/update/drill-rust@966fe616fc403790": [
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "its tests failed after it (error 966fe616fc403790)",
+    "files": [
+     "ike-adblock/src/lib.rs"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "tests-failed",
+    "ph": "96a47c27d6651b02",
+    "provider": "Antigravity",
+    "sig": "966fe616fc403790",
+    "summary": "Aggiornato il wrapper Rust di I.K.E. per compatibilit\u00e0 con la versione 0.14.0 del motore adblock-rust, utilizzando il metodo PermissionMask: :with_bits e il campo permission_mask. _(Una riserva (Antigravity / gemini-3.5-flash-lite) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "its tests failed after it (error 966fe616fc403790)",
+    "files": [
+     "ike-adblock/src/lib.rs"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "tests-failed",
+    "ph": "f00052f90fed35d3",
+    "provider": "Groq",
+    "sig": "966fe616fc403790",
+    "summary": "Il wrapper Rust usava API obsolete di adblock-rust. PermissionMask: :from_bits \u00e8 diventato privato e il campo permissions di ParseOptions \u00e8 stato rinominato permission_mask. Ho aggiornato il codice per usare PermissionMask: :with_bits e il nuovo nome del campo. _(Una riserva (Gro"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "its tests failed after it (error 966fe616fc403790)",
+    "files": [
+     "ike-adblock/src/lib.rs"
+    ],
+    "model": "glm-4.5-flash",
+    "outcome": "tests-failed",
+    "ph": "0707793695bbac1d",
+    "provider": "Z.AI",
+    "sig": "966fe616fc403790",
+    "summary": "Il componente adblock-rust \u00e8 stato aggiornato alla versione 0.14.0 con modifiche alle API: PermissionMask: :from_bits() \u00e8 diventato privato (da usare PermissionMask: :with_bits()) e il campo 'permissions' in ParseOptions \u00e8 stato rinominato in 'permission_mask'. Ho corretto il wra"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "untested: no test named the error: the whole run on the branch judges it",
+    "files": [
+     "ike-adblock/src/lib.rs"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "published",
+    "patch": "diff --git a/ike-adblock/src/lib.rs b/ike-adblock/src/lib.rs\nindex e69b9d6..f313170 100644\n--- a/ike-adblock/src/lib.rs\n+++ b/ike-adblock/src/lib.rs\n@@ -100,8 +100,8 @@ impl FilterSet {\n             \"cosmetic\" | \"cosmeticonly\" => RuleTypes::CosmeticOnly,\n             other => return Err(PyValueError::new_err(format!(\"unknown rule types: {other}\"))),\n         };\n-        let permissions = if trusted { PermissionMask::from_bits(1) } else { PermissionMask::default() };\n-        let opts = ParseOptions { format, rule_types, permissions };\n+        let permissions = if trusted { PermissionMask::with_bits(1) } else { PermissionMask::default() };\n+        let opts = ParseOptions { format, rule_types, permission_mask: permissions };\n         let inner = &mut self.inner;\n         // parsing a list takes milliseconds: other Python threads (the\n         // interface) go on meanwhile\n",
+    "ph": "96a47c27d6651b02",
+    "provider": "Kilo",
+    "sig": "966fe616fc403790",
+    "summary": "Il wrapper Rust ike-adblock usava ancora le vecchie API di adblock-rust 0.13.6: PermissionMask: :from_bits (ora privato, sostituito da with_bits) e il campo ParseOptions.permissions (ora permission_mask). Aggiornate le due righe in add_filter_list per usare i nuovi nomi, allinean"
+   }
+  ],
   "automation/update/drill-rust@cf92a821f3406a90": [
    {
     "attempt": 0,
@@ -3219,13 +3278,12 @@
    {
     "attempt": 0,
     "date": "2026-12-04",
-    "detail": "progress: fixed: error[E0560]: struct ParseOptions has no field named permissions (src/lib.rs); error[E0599]: no associated function or constant named new_with_filter_set_no_optimize found for struct adblock: :E; still: error[E0560]: struct ParseOptions has no field named permissions (src/",
+    "detail": "its tests failed after it (error 966fe616fc403790)",
     "files": [
      "ike-adblock/src/lib.rs"
     ],
     "model": "baidu/ernie-5.5-flash-preview:free",
-    "outcome": "published",
-    "patch": "diff --git a/ike-adblock/src/lib.rs b/ike-adblock/src/lib.rs\nindex 0f6b968..e69b9d6 100644\n--- a/ike-adblock/src/lib.rs\n+++ b/ike-adblock/src/lib.rs\n@@ -19,6 +19,21 @@ use adblock::lists::{\n use adblock::request::Request as ARequest;\n use adblock::resources::{MimeType, PermissionMask, Resource, ResourceType};\n use adblock::Engine as AEngine;\n+/// The engine name changed in 0.14.0: try the new one first, so both the\n+/// version Arch Linux ships today (0.13.6) and the new one work.\n+fn build_engine(set: AFilterSet, optimize: bool) -> AEngine {\n+    if optimize {\n+        AEngine::from_filter_set(set)\n+    } else {\n+        AEngine::from_filter_set_unoptimized(set)\n+    }\n+}\n+\n+/// The permission mask name changed in 0.14.0: try the new one first, so\n+/// both the version Arch Linux ships today (0.13.6) and the new one work.\n+fn trusted_permissions() -> PermissionMask {\n+    PermissionMask::with_bits(1)\n+}\n use pyo3::exceptions::{PyIOError, PyRuntimeError, PyValueError};\n use pyo3::prelude::*;\n use pyo3::types::{PyBytes, PyDict};\n@@ -205,13 +220,7 @@ impl Engine {\n         // building the engine takes a tenth of a second or more: without the\n         // GIL, so the interface keeps running when it is built in a thread\n         let inner = py.detach(move || {\n-            guarded_py(\"Engine\", move || {\n-                if optimize {\n-                    AEngine::new_with_filter_set(set)\n-                } else {\n-                    AEngine::new_with_filter_set_no_optimize(set)\n-                }\n-            })\n+            guarded_py(\"Engine\", move || build_engine(set, optimize))\n         })?;\n         Ok(Engine { inner, resources: Vec::new() })\n     }\n@@ -376,8 +385,8 @@ fn parse_report<'py>(\n     trusted: bool,\n     examples: usize,\n ) -> PyResult<Bound<'py, PyDict>> {\n-    let permissions = if trusted { PermissionMask::from_bits(1) } else { PermissionMask::default() };\n-    let opts = ParseOptions { format: FilterFormat::Standard, rule_types: RuleTypes::All, permissions };\n+    let permissions = if trusted { trusted_permissions() } else { PermissionMask::default() };\n+    let opts = ParseOptions { format: FilterFormat::Standard, rule_types: RuleTypes::All, permission_mask: permissions };\n     let counted = py.detach(move || {\n         guarded_py(\"parse_report\", move || {\n             let (mut lines, mut comments, mut network, mut cosmetic) = (0usize, 0usize, 0usize, 0usize);\n",
+    "outcome": "tests-failed",
     "ph": "8e848e0f20872c2e",
     "provider": "Kilo",
     "sig": "cf92a821f3406a90",
@@ -3486,10 +3544,10 @@
    "since": "2026-12-01"
   },
   "automation/update/drill-rust": {
-   "at": "2026-12-04T04:11:47Z",
+   "at": "2026-12-04T04:38:28Z",
    "date": "2026-12-04",
-   "n": 2,
-   "sig": "cf92a821f3406a90",
+   "n": 3,
+   "sig": "966fe616fc403790",
    "since": "2026-12-04"
   },
   "automation/update/lists-2026-11-22": {
