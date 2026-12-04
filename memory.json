@@ -2326,13 +2326,12 @@
    {
     "attempt": 0,
     "date": "2026-12-04",
-    "detail": "progress: fixed: AttributeError: type object 'LifecycleState' has no attribute 'Discarded'; then reached: AttributeError: 'WebPage' object has no attribute 'recentlyAudible'. Did you mean: 'isRecentlyAudible'?",
+    "detail": "its tests failed after it (error 825db62ef16e9f4c)",
     "files": [
      "ike/window.py"
     ],
     "model": "nvidia/nemotron-3.5-super-vl:free",
-    "outcome": "published",
-    "patch": "diff --git a/ike/window.py b/ike/window.py\nindex 65f9b41..e34b042 100644\n--- a/ike/window.py\n+++ b/ike/window.py\n@@ -1563,7 +1563,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):\n             setter(i)\n             w.blockSignals(False)\n         self._current_changed()\n-        if before in (lifecycle.Frozen, lifecycle.Discarded) and view.page().lifecycleState() == lifecycle.Active:\n+        _discarded = getattr(lifecycle, \"Discarded\", None) or getattr(lifecycle, \"Evicted\", None)\n+        if before in (lifecycle.Frozen, _discarded) and view.page().lifecycleState() == lifecycle.Active:\n             cybereffects.tab_restored(self, i)\n \n     def _tabbar_changed(self, i):\n",
+    "outcome": "tests-failed",
     "ph": "054cebbaba7d5739",
     "provider": "Kilo",
     "sig": "33c193c4b6604b0d",
@@ -2678,6 +2677,50 @@
     "sig": "7c4824f7ab4449e9",
     "summary": "Il componente aggiornato ha cambiato nome a recentlyAudible (ora isRecentlyAudible): un programma ha sostituito il vecchio nome con il nuovo nei file di I.K.E. coinvolti, senza chiedere a nessuna AI. _(ricetta automatica \"renamed-symbol\", nessuna AI)_",
     "task": "multi-file"
+   }
+  ],
+  "automation/update/drill-qt@825db62ef16e9f4c": [
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "its tests failed after it (error 825db62ef16e9f4c)",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "tests-failed",
+    "ph": "e2768c58b9bd7397",
+    "provider": "Antigravity",
+    "sig": "825db62ef16e9f4c",
+    "summary": "Nelle nuove versioni di PyQt6 / Qt WebEngine (7.0+), il metodo recentlyAudible di QWebEnginePage \u00e8 stato rinominato in isRecentlyAudible . In ike/window.py la chiamata diretta a recentlyAudible() sollevava un AttributeError , impedendo l'avvio della finestra del browser. \u00c8 stato "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "its tests failed after it (error 825db62ef16e9f4c)",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "tests-failed",
+    "ph": "37c8b38cc9bc1772",
+    "provider": "Groq",
+    "sig": "825db62ef16e9f4c",
+    "summary": "I test falliti a causa del metodo recentlyAudible() rimosso in PyQt6 7.0. Il codice usava ancora quel nome, provocando AttributeError. Ho aggiunto un fallback che usa isRecentlyAudible() quando disponibile, mantenendo la compatibilit\u00e0 con le versioni precedenti. _(Una riserva (Gr"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: + where ['Traceback (most recent call last):\\n File \"/home/runner/work/_temp/copy/ike/window.py\", line 1471, in lambda \\n ...ttributeError: \\'QWebEnginePage\\' object has no attribute \\'recentlyAudible\\'. Did you mean: \\'isRecentlyAudible\\'?\\n'] = built-in method get of dict object a",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "tests-failed",
+    "ph": "e657e646eb547e2d",
+    "provider": "Kilo",
+    "sig": "825db62ef16e9f4c",
+    "summary": "All'avvio il browser si chiudeva perche' Qt 7 ha rinominato la funzione che controlla se una scheda ha emesso suono di recente. Ho aggiunto una riga di compatibilita' quando la pagina viene creata: usa il nuovo nome se c'e', altrimenti lascia il vecchio. Cosi' funziona sia con Qt"
    }
   ],
   "automation/update/drill-qt@82c44fd3281679ef": [
@@ -3722,10 +3765,10 @@
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
-   "at": "2026-12-04T09:05:32Z",
+   "at": "2026-12-04T09:49:35Z",
    "date": "2026-12-04",
    "n": 3,
-   "sig": "33c193c4b6604b0d",
+   "sig": "825db62ef16e9f4c",
    "since": "2026-12-04"
   },
   "automation/update/drill-rust": {
