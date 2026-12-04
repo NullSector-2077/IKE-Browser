@@ -1156,6 +1156,21 @@ def test_a_file_the_failure_names_in_quotes_is_shown(repo):
     assert "`ike-adblock/src/lib.rs`" in text.split("Files involved")[1]
 
 
+def test_the_place_of_a_missing_name_comes_before_the_others(repo):
+    """The Qt drill, 2026-12-04: a missing file of the test's home was named first, eight such places filled the
+    excerpts and the budget, and ike/plasma.py, where the renamed method was called, was neither shown nor
+    editable. The places of a missing name (what an update renames) come first; the others keep their order."""
+    ctx = load("autofix-context")
+    (repo / "ike").mkdir(exist_ok=True)
+    for name in ("a", "b", "c", "d", "e", "f", "g", "h", "plasma"):
+        (repo / ("ike/%s.py" % name)).write_text("x = 1\n" * 30)
+    failure = "".join('  File "ike/%s.py", line 5, in f: FileNotFoundError: no such file\n' % n for n in "abcdefgh")
+    failure += "  File \"ike/plasma.py\", line 9, in m: AttributeError: 'WebPage' object has no attribute 'audible'\n"
+    text, related = ctx.build(repo, failure, recent=False)
+    assert related[0] == "ike/plasma.py" and related[1:3] == ["ike/a.py", "ike/b.py"], related
+    assert "### `ike/plasma.py`, lines" in text
+
+
 def test_job_logs_are_read_with_their_colour_codes(monkeypatch):
     """2026-11-19: newer gh refuses to print a job log with escape sequences
     unless asked, and no assistant got the error. Older gh lacks the flag."""
