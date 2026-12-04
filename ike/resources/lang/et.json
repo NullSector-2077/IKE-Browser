@@ -1774,6 +1774,18 @@
 "Translate into %s": "Tõlgi keelde %s",
 "Translation models": "Tõlkemudelid",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kvaliteet: suuremad mudelid, mis tõlgivad paremini, kuid aeglasemalt, kui keelel selline on; teised kasutavad kiiret mudelit.",
-"Preview": "Eelvaade"
+"Preview": "Eelvaade",
+"Button animations": "Nuppude animatsioonid",
+"No animation": "Animatsioonita",
+"Half a second": "Pool sekundit",
+"One second": "Üks sekund",
+"Two seconds": "Kaks sekundit",
+"Photo effects": "Foto efektid",
+"Arcs that light up": "Süttivad kaared",
+"No arcs": "Kaarteta",
+"Light (15 pictures a second)": "Kerge (15 kaadrit sekundis)",
+"Smooth (30 pictures a second)": "Sujuv (30 kaadrit sekundis)",
+"Grid on the planet": "Võrgustik planeedil",
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Ainult I.K.E. enda fotol, mis täidab lehe, koos logo valgusega."
 }
 }

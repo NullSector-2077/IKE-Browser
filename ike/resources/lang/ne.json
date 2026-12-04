@@ -1774,6 +1774,18 @@
 "Translate into %s": "%s भाषामा अनुवाद गर्नुहोस्",
 "Translation models": "अनुवाद मोडेलहरू",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "गुणस्तर: ठूला मोडेलहरू जसले राम्रो तर ढिलो अनुवाद गर्छन्, जहाँ भाषाका लागि यस्तो मोडेल छ; अरूले छिटो मोडेल प्रयोग गर्छन्।",
-"Preview": "पूर्वावलोकन"
+"Preview": "पूर्वावलोकन",
+"Button animations": "बटन एनिमेसन",
+"No animation": "एनिमेसन छैन",
+"Half a second": "आधा सेकेन्ड",
+"One second": "एक सेकेन्ड",
+"Two seconds": "दुई सेकेन्ड",
+"Photo effects": "फोटो प्रभाव",
+"Arcs that light up": "बल्ने चापहरू",
+"No arcs": "चाप छैन",
+"Light (15 pictures a second)": "हल्का (प्रति सेकेन्ड १५ चित्र)",
+"Smooth (30 pictures a second)": "सहज (प्रति सेकेन्ड ३० चित्र)",
+"Grid on the planet": "ग्रहमा ग्रिड",
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "पृष्ठ भरिएको I.K.E.को आफ्नै फोटोमा मात्र, लोगोको उज्यालोसँगै।"
 }
 }

@@ -1774,6 +1774,18 @@
 "Translate into %s": "Çevir: %s",
 "Translation models": "Çeviri modelleri",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kalite: dilin böyle bir modeli varsa daha iyi ama daha yavaş çeviren daha büyük modeller; diğerleri hızlı modeli kullanır.",
-"Preview": "Önizleme"
+"Preview": "Önizleme",
+"Button animations": "Düğme animasyonları",
+"No animation": "Animasyon yok",
+"Half a second": "Yarım saniye",
+"One second": "Bir saniye",
+"Two seconds": "İki saniye",
+"Photo effects": "Fotoğraf efektleri",
+"Arcs that light up": "Yanan yaylar",
+"No arcs": "Yay yok",
+"Light (15 pictures a second)": "Hafif (saniyede 15 kare)",
+"Smooth (30 pictures a second)": "Akıcı (saniyede 30 kare)",
+"Grid on the planet": "Gezegen üzerinde ızgara",
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Yalnızca sayfayı dolduran I.K.E.'nin kendi fotoğrafında, logonun ışığıyla birlikte."
 }
 }

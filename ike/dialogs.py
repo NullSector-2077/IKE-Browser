@@ -1575,6 +1575,26 @@ class SettingsDialog(QDialog):
         self.pressure_unit.setCurrentIndex(max(0, self.pressure_unit.findData(self.cfg["weather_pressure_unit"])))
         _row(f, T("Pressure"), self.pressure_unit, T("Automatic goes with the temperature unit."))
         self._background_rows(f)
+        self._earth_rows(f)
+
+    def _earth_rows(self, f):
+        """New tab page: the arcs and the planet's grid of I.K.E.'s own photo, as in its menu
+        (newtabmenu.ARCS, newtabbg.earth; 1.1.44, the owner: their level chosen in the menus)."""
+        from . import newtabbg
+        from .newtabmenu import ARCS
+        self.bg_arcs = QComboBox()
+        for key, label in ARCS:
+            self.bg_arcs.addItem(T(label), key)
+        arcs = self.cfg.get("newtab_arcs")
+        self.bg_arcs.setCurrentIndex(max(0, self.bg_arcs.findData(arcs if arcs in newtabbg.ARCS else "light")))
+        # as wide as its longest entry and a letter more: some styles draw the field a little narrower
+        # than the size they ask for (Arch's, Chinese's full-width brackets: 2 px short)
+        self.bg_arcs.setMinimumWidth(self.bg_arcs.sizeHint().width() + self.bg_arcs.fontMetrics().horizontalAdvance("M"))
+        self.bg_grid = Switch(T("Grid on the planet"))
+        self.bg_grid.setChecked(bool(self.cfg.get("newtab_earth_grid", True)))
+        hint = T("Only on I.K.E.'s own photo filling the page, with the logo's light.")
+        _row(f, T("Arcs that light up"), self.bg_arcs, hint)
+        _row(f, "", self.bg_grid, hint)
 
     def _holiday_rows(self, f):
         """New tab page: the holidays to remember, one switch per tradition, all off at first (greeting.py)."""
@@ -2403,7 +2423,8 @@ class SettingsDialog(QDialog):
             return [cfg[k] for k in ("icon_theme", "ui_scheme")]
 
         def newtab_look():
-            return [cfg[k] for k in ("newtab_tiles", "blocked_counter", "ui_scheme")] + [list(cfg["newtab_tiles_hidden"])]
+            return [cfg[k] for k in ("newtab_tiles", "blocked_counter", "ui_scheme", "newtab_arcs", "newtab_earth_grid")] \
+                + [list(cfg["newtab_tiles_hidden"])]
         look, page_look = looks(), newtab_look()
         cfg["icon_theme"] = self.icon_theme.currentData()
         cfg["ui_scheme"] = self.ui_scheme.currentData()
@@ -2546,6 +2567,8 @@ class SettingsDialog(QDialog):
             self.bg_info.setText(T(problem))
         cfg["newtab_bg_fit"] = self.bg_fit.currentData()
         cfg["newtab_bg_veil"] = self.bg_veil.value()
+        cfg["newtab_arcs"] = self.bg_arcs.currentData()
+        cfg["newtab_earth_grid"] = self.bg_grid.isChecked()
         cfg.save()
         self.app.settings_changed()
         if theme_was != cfg["search_theme"]:

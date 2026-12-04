@@ -248,6 +248,30 @@ def style(config, folder=None):
             '</style>' % (veil_colour, veil_colour, address, size))
 
 
+# --- the arcs and the planet's grid of I.K.E.'s own photo (1.1.44, the owner) --------------------
+EARTH_FILE = RES_DIR / "newtab-earth.json"
+ARCS = ("off", "light", "smooth")            # the arcs: none, 15 or 30 pictures a second
+
+
+@lru_cache(maxsize=1)
+def _earth_shapes():
+    return EARTH_FILE.read_text("utf-8").replace("<", "\\u003c")
+
+
+def earth(config):
+    """The <script> that gives the new tab page the shapes of the photo's arcs and of the grid on its
+    planet, as chosen in the photo's menu (newtabmenu.py, "Photo effects"; newtab.html "earth"), or "":
+    they are drawn on I.K.E.'s own photo filling the page, so another photo, none, another placement or
+    both off show none."""
+    arcs = config.get("newtab_arcs") if config.get("newtab_arcs") in ARCS else "light"
+    grid = bool(config.get("newtab_earth_grid"))
+    if (not is_default(config) or current(config) is None or config.get("newtab_bg_fit") != "fill"
+            or (arcs == "off" and not grid)):
+        return ""
+    return ('<script type="application/json" id="earth-data" data-arcs="%s" data-grid="%d">%s</script>'
+            % (arcs, grid, _earth_shapes()))
+
+
 # --- readable text over any photo (1.1.24) -------------------------------------------------
 # Over a photo each group of text on the page (the wordmark, the greeting, the clock, the tile
 # names, the counter, the buttons) sits on a soft pane in the page's own background colour. How

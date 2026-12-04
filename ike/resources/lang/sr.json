@@ -1774,6 +1774,18 @@
 "Translate into %s": "Преведи на језик %s",
 "Translation models": "Модели за превођење",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Квалитет: већи модели који преводе боље, али спорије, где језик има такав модел; остали користе брзи модел.",
-"Preview": "Преглед"
+"Preview": "Преглед",
+"Button animations": "Анимације дугмади",
+"No animation": "Без анимације",
+"Half a second": "Пола секунде",
+"One second": "Једна секунда",
+"Two seconds": "Две секунде",
+"Photo effects": "Ефекти фотографије",
+"Arcs that light up": "Лукови који светле",
+"No arcs": "Без лукова",
+"Light (15 pictures a second)": "Лагано (15 слика у секунди)",
+"Smooth (30 pictures a second)": "Глатко (30 слика у секунди)",
+"Grid on the planet": "Мрежа на планети",
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Само на сопственој фотографији I.K.E.-а која испуњава страницу, уз светло логотипа."
 }
 }

@@ -1774,6 +1774,18 @@
 "Translate into %s": "თარგმნა ენაზე: %s",
 "Translation models": "თარგმნის მოდელები",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "ხარისხიანი: უფრო დიდი მოდელები, რომლებიც უკეთ, მაგრამ უფრო ნელა თარგმნიან, თუ ენას ასეთი აქვს; დანარჩენები სწრაფ მოდელს იყენებენ.",
-"Preview": "წინასწარი ნახვა"
+"Preview": "წინასწარი ნახვა",
+"Button animations": "ღილაკების ანიმაცია",
+"No animation": "ანიმაციის გარეშე",
+"Half a second": "ნახევარი წამი",
+"One second": "ერთი წამი",
+"Two seconds": "ორი წამი",
+"Photo effects": "ფოტოს ეფექტები",
+"Arcs that light up": "მანათობელი რკალები",
+"No arcs": "რკალების გარეშე",
+"Light (15 pictures a second)": "მსუბუქი (15 კადრი წამში)",
+"Smooth (30 pictures a second)": "გლუვი (30 კადრი წამში)",
+"Grid on the planet": "ბადე პლანეტაზე",
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "მხოლოდ I.K.E.-ის საკუთარ ფოტოზე, რომელიც გვერდს ავსებს, ლოგოს სინათლესთან ერთად."
 }
 }
