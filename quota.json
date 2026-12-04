@@ -957,20 +957,20 @@
        "tokens": 12611516
       },
       "automation/update/drill-rust": {
-       "requests": 43,
-       "tokens": 1507583
+       "requests": 48,
+       "tokens": 1633948
       }
      },
      "classes": {
       "4": {
-       "requests": 243,
-       "tokens": 17354782
+       "requests": 248,
+       "tokens": 17481147
       }
      },
      "observed": {},
-     "requests": 243,
+     "requests": 248,
      "spent": "",
-     "tokens": 17354782
+     "tokens": 17481147
     },
     "Groq": {
      "by": {
@@ -1244,11 +1244,11 @@
    }
   },
   "2026-12-04": {
-   "answered": 6,
+   "answered": 7,
    "answered_for": {
     "automation/bench/real-cache-partition": 1,
     "automation/bench/real-worker-addresses": 4,
-    "automation/update/drill-rust": 1
+    "automation/update/drill-rust": 2
    },
    "no_provider": 0,
    "providers": {
@@ -1300,18 +1300,22 @@
       "automation/bench/real-worker-addresses": {
        "requests": 4,
        "tokens": 58232
+      },
+      "automation/update/drill-rust": {
+       "requests": 2,
+       "tokens": 43505
       }
      },
      "classes": {
       "4": {
-       "requests": 4,
-       "tokens": 58232
+       "requests": 6,
+       "tokens": 101737
       }
      },
      "observed": {},
-     "requests": 4,
+     "requests": 6,
      "spent": "",
-     "tokens": 58232
+     "tokens": 101737
     },
     "OpenRouter": {
      "account": "free",
@@ -1321,20 +1325,20 @@
        "tokens": 340140
       },
       "automation/update/drill-rust": {
-       "requests": 2,
-       "tokens": 42278
+       "requests": 10,
+       "tokens": 205824
       }
      },
      "classes": {
       "4": {
-       "requests": 24,
-       "tokens": 382418
+       "requests": 32,
+       "tokens": 545964
       }
      },
      "observed": {},
-     "requests": 24,
+     "requests": 32,
      "spent": "",
-     "tokens": 382418
+     "tokens": 545964
     },
     "Z.AI": {
      "by": {
@@ -1343,23 +1347,23 @@
        "tokens": 273178
       },
       "automation/update/drill-rust": {
-       "requests": 1,
-       "tokens": 18667
+       "requests": 4,
+       "tokens": 79382
       }
      },
      "classes": {
       "4": {
-       "requests": 19,
-       "tokens": 291845
+       "requests": 22,
+       "tokens": 352560
       }
      },
      "observed": {},
-     "requests": 19,
+     "requests": 22,
      "spent": "",
-     "tokens": 291845
+     "tokens": 352560
     }
    },
-   "runs": 6
+   "runs": 7
   }
  },
  "schema": 1
