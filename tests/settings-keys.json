@@ -16,6 +16,7 @@
  "bounce_protect",
  "bounce_seeded",
  "bounce_used",
+ "button_press_s",
  "chrome_checked",
  "chrome_major",
  "clear_on_exit",

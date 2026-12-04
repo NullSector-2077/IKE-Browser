@@ -41,6 +41,12 @@ page (a little box in the middle of it after the history was cleared).
 - The previews of the eighteen switches play the real effect on a stand-in of
   its element, one at a time.
 
+### A video leaving full screen leaves the window as it was
+
+A window in full screen (F11) stayed so no more when a video in it left its
+own full screen: the window followed the video out (the owner). It now goes
+back to what it was before the video: in full screen, maximized or not.
+
 ### The toolbar's buttons move when they are clicked
 
 The owner: "the broom could pretend to sweep, the others turn or move in some
