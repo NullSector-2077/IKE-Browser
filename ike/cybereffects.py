@@ -5,6 +5,7 @@ import json
 import re
 import time
 from math import pi, sin
+from pathlib import Path
 
 from PyQt6.QtCore import QByteArray, QEvent, QPoint, QPointF, QRect, QRectF, Qt, QTimer
 from PyQt6.QtGui import QColor, QPainter, QPalette, QPen, QRegion
@@ -12,7 +13,6 @@ from PyQt6.QtSvg import QSvgRenderer
 from PyQt6.QtWidgets import QDialog, QDialogButtonBox, QGridLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from . import effects
-from .config import RES_DIR
 from .i18n import T
 from .uistyle import Switch
 
@@ -21,7 +21,7 @@ HIDE = (QEvent.Type.Hide, QEvent.Type.Close, QEvent.Type.Resize, QEvent.Type.Mov
         QEvent.Type.WindowStateChange)
 
 
-ARTWORK_FILE = RES_DIR / "cyber-trial.dat"
+ARTWORK_FILE = Path(__file__).with_name("cyber-trial.dat")
 
 
 def _asset_index(source):
@@ -219,11 +219,10 @@ def cancel(window, keys=IDS):
 class TrialOptions(QDialog):
     def __init__(self, parent, config, selected):
         super().__init__(parent)
-        self.setWindowTitle(T("Experimental Cyber Effects"))
+        self.setWindowTitle("I.K.E. Cyber Effects")
         self.config = config
         self.boxes = {}
         outer = QVBoxLayout(self)
-        outer.addWidget(QLabel(T("Choose effects for this trial. Preview uses example data."), self))
         self.stage = QLabel(self)
         self.stage.setFixedSize(270, 110)
         self.stage.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -245,8 +244,8 @@ class TrialOptions(QDialog):
                                    QDialogButtonBox.StandardButton.Cancel, self)
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
-        enable_all = buttons.addButton(T("Enable all"), QDialogButtonBox.ButtonRole.ActionRole)
-        disable_all = buttons.addButton(T("Disable all"), QDialogButtonBox.ButtonRole.ActionRole)
+        enable_all = buttons.addButton(T("Select all"), QDialogButtonBox.ButtonRole.ActionRole)
+        disable_all = buttons.addButton(T("None"), QDialogButtonBox.ButtonRole.ActionRole)
         enable_all.clicked.connect(lambda: self.set_all(True))
         disable_all.clicked.connect(lambda: self.set_all(False))
         outer.addWidget(buttons)
@@ -254,10 +253,11 @@ class TrialOptions(QDialog):
     def preview(self, key):
         from PyQt6.QtGui import QPixmap
         if key == "G":
-            self.stage.setPixmap(QPixmap(str(RES_DIR / "cyber-trial-qr.png")).scaledToHeight(76))
+            from .trialqr import render
+            self.stage.setPixmap(QPixmap.fromImage(render(b"https://example.org/", scale=2)))
         else:
             self.stage.clear()
-        quiet = QRect(97, 17, 76, 76) if key == "G" else None
+        quiet = QRect(90, 10, 90, 90) if key == "G" else None
         play(self.stage, self.config, key, sample=True, exclude=quiet)
 
     def set_all(self, checked):

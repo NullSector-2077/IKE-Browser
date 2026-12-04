@@ -1774,18 +1774,6 @@
 "Translate into %s": "Traduci in %s",
 "Translation models": "Modelli di traduzione",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Qualità: modelli più grandi che traducono meglio ma più lentamente, per le lingue che ne hanno uno; le altre usano il modello veloce.",
-"Experimental Cyber Effects…": "Effetti cyber sperimentali…",
-"Experimental Cyber Effects": "Effetti cyber sperimentali",
-"Preview or enable each effect for this trial.": "Visualizza o attiva ogni effetto in prova.",
-"Choose effects for this trial. Preview uses example data.": "Scegli gli effetti da provare. Le anteprime usano dati di esempio.",
-"Preview": "Anteprima",
-"Enable all": "Attiva tutti",
-"Disable all": "Disattiva tutti",
-"Show page QR code…": "Mostra il codice QR della pagina…",
-"Page QR code": "Codice QR della pagina",
-"The address is too long for the experimental QR code.": "L’indirizzo è troppo lungo per il codice QR sperimentale.",
-"QR code for the current page address": "Codice QR per l’indirizzo della pagina corrente",
-"Some browsing data could not be cleared.": "Impossibile cancellare alcuni dati di navigazione.",
-"Site data cleaning requested for %s.": "Richiesta la pulizia dei dati del sito %s."
+"Preview": "Anteprima"
 }
 }

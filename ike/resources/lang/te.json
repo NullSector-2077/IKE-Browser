@@ -1773,6 +1773,7 @@
 "Tier": "స్థాయి",
 "Translate into %s": "%s భాషలోకి అనువదించు",
 "Translation models": "అనువాద నమూనాలు",
-"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "నాణ్యత: మెరుగ్గా కానీ నెమ్మదిగా అనువదించే పెద్ద నమూనాలు, ఒక భాషకు అలాంటిది ఉన్న చోట; మిగిలినవి వేగవంతమైన నమూనాను ఉపయోగిస్తాయి."
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "నాణ్యత: మెరుగ్గా కానీ నెమ్మదిగా అనువదించే పెద్ద నమూనాలు, ఒక భాషకు అలాంటిది ఉన్న చోట; మిగిలినవి వేగవంతమైన నమూనాను ఉపయోగిస్తాయి.",
+"Preview": "మునుజూపు"
 }
 }

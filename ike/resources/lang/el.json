@@ -1773,6 +1773,7 @@
 "Tier": "Επίπεδο",
 "Translate into %s": "Μετάφραση σε %s",
 "Translation models": "Μοντέλα μετάφρασης",
-"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Ποιότητα: μεγαλύτερα μοντέλα που μεταφράζουν καλύτερα αλλά πιο αργά, όπου μια γλώσσα διαθέτει τέτοιο· οι υπόλοιπες χρησιμοποιούν το γρήγορο μοντέλο."
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Ποιότητα: μεγαλύτερα μοντέλα που μεταφράζουν καλύτερα αλλά πιο αργά, όπου μια γλώσσα διαθέτει τέτοιο· οι υπόλοιπες χρησιμοποιούν το γρήγορο μοντέλο.",
+"Preview": "Προεπισκόπηση"
 }
 }

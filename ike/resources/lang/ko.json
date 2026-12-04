@@ -1773,6 +1773,7 @@
 "Tier": "모델 유형",
 "Translate into %s": "%s(으)로 번역",
 "Translation models": "번역 모델",
-"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "품질 우선: 더 정확하지만 더 느리게 번역하는 큰 모델로, 해당 모델이 있는 언어에만 쓰입니다. 나머지 언어는 빠른 모델을 사용합니다."
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "품질 우선: 더 정확하지만 더 느리게 번역하는 큰 모델로, 해당 모델이 있는 언어에만 쓰입니다. 나머지 언어는 빠른 모델을 사용합니다.",
+"Preview": "미리보기"
 }
 }

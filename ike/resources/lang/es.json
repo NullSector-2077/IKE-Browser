@@ -1773,6 +1773,7 @@
 "Tier": "Nivel",
 "Translate into %s": "Traducir a %s",
 "Translation models": "Modelos de traducción",
-"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Calidad: modelos más grandes que traducen mejor pero más despacio, cuando el idioma tiene uno; los demás usan el modelo rápido."
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Calidad: modelos más grandes que traducen mejor pero más despacio, cuando el idioma tiene uno; los demás usan el modelo rápido.",
+"Preview": "Vista previa"
 }
 }

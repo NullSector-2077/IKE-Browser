@@ -1773,6 +1773,7 @@
 "Tier": "Vlak",
 "Translate into %s": "Vertaal na %s",
 "Translation models": "Vertaalmodelle",
-"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Gehalte: groter modelle wat beter maar stadiger vertaal, waar 'n taal een het; die ander gebruik die vinnige model."
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Gehalte: groter modelle wat beter maar stadiger vertaal, waar 'n taal een het; die ander gebruik die vinnige model.",
+"Preview": "Voorskou"
 }
 }

@@ -34,5 +34,5 @@ const chunks = Object.entries(frames).map(([id,[name,ms,variants]])=>{
 const index = Buffer.from(JSON.stringify(manifest));
 const size = Buffer.alloc(4);
 size.writeUInt32BE(index.length);
-const dest = path.resolve(__dirname,"../../ike/resources/cyber-trial.dat");
+const dest = path.resolve(__dirname,"../../ike/cyber-trial.dat");
 writeFileSync(dest,Buffer.concat([size,index,...chunks]));

@@ -1773,6 +1773,7 @@
 "Tier": "Antas",
 "Translate into %s": "Isalin sa %s",
 "Translation models": "Mga modelo ng pagsasalin",
-"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kalidad: mas malalaking modelo na mas mahusay ngunit mas mabagal magsalin, kung mayroon nito ang wika; ang iba ay gumagamit ng mabilis na modelo."
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kalidad: mas malalaking modelo na mas mahusay ngunit mas mabagal magsalin, kung mayroon nito ang wika; ang iba ay gumagamit ng mabilis na modelo.",
+"Preview": "Silipin"
 }
 }

@@ -1773,6 +1773,7 @@
 "Tier": "Nivel",
 "Translate into %s": "Përktheni në gjuhën %s",
 "Translation models": "Modelet e përkthimit",
-"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Cilësi: modele më të mëdha që përkthejnë më mirë, por më ngadalë, kur gjuha ka një të tillë; të tjerat përdorin modelin e shpejtë."
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Cilësi: modele më të mëdha që përkthejnë më mirë, por më ngadalë, kur gjuha ka një të tillë; të tjerat përdorin modelin e shpejtë.",
+"Preview": "Parapamje"
 }
 }

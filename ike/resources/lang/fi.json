@@ -1773,6 +1773,7 @@
 "Tier": "Taso",
 "Translate into %s": "Käännä kielelle %s",
 "Translation models": "Käännösmallit",
-"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Laatu: suuremmat mallit, jotka kääntävät paremmin mutta hitaammin, jos kielelle on sellainen; muut käyttävät nopeaa mallia."
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Laatu: suuremmat mallit, jotka kääntävät paremmin mutta hitaammin, jos kielelle on sellainen; muut käyttävät nopeaa mallia.",
+"Preview": "Esikatselu"
 }
 }

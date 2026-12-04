@@ -1412,9 +1412,9 @@ class SettingsDialog(QDialog):
                "A different icon choice is fully applied when I.K.E. is restarted."))
         _row(f, T("Icons"), self.icon_theme, T("The icons of the toolbar and of the menus."))
         _row(f, "", _wrapping(self.effects), T("They are also off when the desktop is set to show no animations"))
-        trial = QPushButton(T("Experimental Cyber Effects…"))
+        trial = QPushButton("I.K.E. Cyber Effects…")
         trial.clicked.connect(self._cyber_effects)
-        _row(f, "", trial, T("Preview or enable each effect for this trial."))
+        _row(f, "", trial)
         _row(f, "", _wrapping(self.site_tint), T("A light tint of the site's own colour around the address bar."))
         _row(f, "", _wrapping(self.search_theme), T(
             "The ten default search engines as clean KDE pages, light or dark like the page: KDE's shapes, "
@@ -3240,7 +3240,7 @@ class ClearDataDialog(QDialog):
             self.app.clear_data(history, cookies, cache, permissions)
         except (OSError, RuntimeError, sqlite3.Error):
             box = QMessageBox(QMessageBox.Icon.Warning, T("Clear browsing data"),
-                              T("Some browsing data could not be cleared."), parent=self)
+                              T("Failed"), parent=self)
             box.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
             box.open()
             play(box, self.app.config, "A", state=2)

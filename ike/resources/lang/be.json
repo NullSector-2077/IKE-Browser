@@ -1773,6 +1773,7 @@
 "Tier": "Узровень",
 "Translate into %s": "Перакласці на мову %s",
 "Translation models": "Мадэлі перакладу",
-"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Якасць: большыя мадэлі, якія перакладаюць лепш, але павольней, калі для мовы такая ёсць; астатнія мовы выкарыстоўваюць хуткую мадэль."
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Якасць: большыя мадэлі, якія перакладаюць лепш, але павольней, калі для мовы такая ёсць; астатнія мовы выкарыстоўваюць хуткую мадэль.",
+"Preview": "Папярэдні прагляд"
 }
 }

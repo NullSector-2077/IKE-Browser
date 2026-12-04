@@ -217,7 +217,7 @@ def build(view, req):
         page_url = view.url()
         if selected(app.config, "G") and page_url.scheme() in ("http", "https") and not page_url.userInfo():
             from .trialqr import show
-            add(T("Show page QR code…"), lambda: show(win, page_url))
+            add(f"QR · {T('Address')}…", lambda: show(win, page_url))
         if not win.private:
             app.desktop.add_send_menu(menu, view.url().toString())
         add(T("Save page as…"), engine(WA.SavePage), "document-save")

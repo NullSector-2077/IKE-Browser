@@ -3806,8 +3806,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             lines.append(T("Permissions kept: %s") % ", ".join(kept))
         from .cybereffects import enabled, play
         trial = enabled(self.app.config, "A")
-        heading = T("Site data cleaning requested for %s.") if trial else T("Data of %s deleted.")
-        box = QMessageBox(QMessageBox.Icon.Information, APP_NAME, heading % site, parent=self)
+        heading = T("Clear this site's data") + " · " + site if trial else T("Data of %s deleted.") % site
+        box = QMessageBox(QMessageBox.Icon.Information, APP_NAME, heading, parent=self)
         box.setInformativeText("\n".join(lines))
         box.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self._cleaned_box = box
