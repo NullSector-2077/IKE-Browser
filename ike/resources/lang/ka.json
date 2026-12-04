@@ -1774,6 +1774,11 @@
 "Translate into %s": "თარგმნა ენაზე: %s",
 "Translation models": "თარგმნის მოდელები",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "ხარისხიანი: უფრო დიდი მოდელები, რომლებიც უკეთ, მაგრამ უფრო ნელა თარგმნიან, თუ ენას ასეთი აქვს; დანარჩენები სწრაფ მოდელს იყენებენ.",
-"Preview": "წინასწარი ნახვა"
+"Preview": "წინასწარი ნახვა",
+"Button animations": "ღილაკების ანიმაცია",
+"No animation": "ანიმაციის გარეშე",
+"Half a second": "ნახევარი წამი",
+"One second": "ერთი წამი",
+"Two seconds": "ორი წამი"
 }
 }

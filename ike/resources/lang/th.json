@@ -1774,6 +1774,11 @@
 "Translate into %s": "แปลเป็น %s",
 "Translation models": "โมเดลการแปล",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "คุณภาพ: โมเดลขนาดใหญ่ที่แปลได้ดีกว่าแต่ช้ากว่า สำหรับภาษาที่มีโมเดลนี้ ภาษาอื่นใช้โมเดลแบบเร็ว",
-"Preview": "ตัวอย่าง"
+"Preview": "ตัวอย่าง",
+"Button animations": "ภาพเคลื่อนไหวของปุ่ม",
+"No animation": "ไม่มีภาพเคลื่อนไหว",
+"Half a second": "ครึ่งวินาที",
+"One second": "หนึ่งวินาที",
+"Two seconds": "สองวินาที"
 }
 }

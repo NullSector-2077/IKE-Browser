@@ -105,6 +105,49 @@ def test_each_icon_moves_once_and_comes_back(run_ike):
     assert out["not"] == 0
 
 
+SPEED = r'''
+def steps(ike, qapp, out):
+    from PyQt6.QtWidgets import QToolButton
+    from ike import toolpress
+    from ike.i18n import T
+    win = ike.windows[0]
+    win.showNormal()
+    yield 1500
+    # the strip shown while the toolbar is arranged has the choice, as the toolbar's own menu
+    button = [b for b in win.custom_bar.findChildren(QToolButton) if b.text() == T("Button animations")][0]
+    menu = button.menu()
+    menu.aboutToShow.emit()
+    out["names"] = [a.text() for a in menu.actions()]
+    out["ticked"] = [a.text() for a in menu.actions() if a.isChecked()]
+    b = win.nav.widgetForAction(win.act_home)
+    presses = win._hover.presses
+    out["lengths"] = {}
+    for a in menu.actions():
+        a.trigger()
+        before = presses.played
+        presses.pressed(b)
+        anim = presses.anims.get(b)
+        out["lengths"][a.text()] = [ike.config["button_press_s"], presses.played - before,
+                                    anim.duration() if anim else None]
+        yield 100
+    out["saved"] = __import__("json").loads(ike.config.path.read_text())["button_press_s"]
+'''
+
+
+def test_its_length_is_chosen_in_the_toolbar_menu(run_ike):
+    # the owner: half a second, one, two, and off
+    from ike import effects, toolpress
+    out = run_ike(SPEED, settings={"ui_effects": True, "welcome_done": True, "language": "en"}, timeout=200)
+    assert out["names"] == ["No animation", "Half a second", "One second", "Two seconds"]
+    assert out["ticked"] == ["One second"]                                  # one second at first
+    hop = toolpress.MS["hop"]
+    assert out["lengths"] == {"No animation": [0, 0, None],
+                              "Half a second": [0.5, 1, effects.duration(hop // 2)],
+                              "One second": [1.0, 1, effects.duration(hop)],
+                              "Two seconds": [2.0, 1, effects.duration(hop * 2)]}
+    assert out["saved"] == 2.0                                              # kept for the next start
+
+
 def test_none_with_the_interface_effects_off(run_ike):
     out = run_ike(OFF, settings={"ui_effects": False, "welcome_done": True}, timeout=200)
     assert out["off"] == [0, None]

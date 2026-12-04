@@ -1774,6 +1774,11 @@
 "Translate into %s": "Vertalen naar %s",
 "Translation models": "Vertaalmodellen",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kwaliteit: grotere modellen die beter maar trager vertalen, als een taal er een heeft; de andere gebruiken het snelle model.",
-"Preview": "Voorbeeld"
+"Preview": "Voorbeeld",
+"Button animations": "Knopanimaties",
+"No animation": "Geen animatie",
+"Half a second": "Een halve seconde",
+"One second": "Eén seconde",
+"Two seconds": "Twee seconden"
 }
 }

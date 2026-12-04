@@ -1774,6 +1774,11 @@
 "Translate into %s": "Dịch sang %s",
 "Translation models": "Mô hình dịch",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Chất lượng: mô hình lớn hơn, dịch tốt hơn nhưng chậm hơn, cho ngôn ngữ có mô hình này; các ngôn ngữ khác dùng mô hình nhanh.",
-"Preview": "Xem trước"
+"Preview": "Xem trước",
+"Button animations": "Hiệu ứng nút",
+"No animation": "Không có hiệu ứng",
+"Half a second": "Nửa giây",
+"One second": "Một giây",
+"Two seconds": "Hai giây"
 }
 }

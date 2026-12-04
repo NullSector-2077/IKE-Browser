@@ -1774,6 +1774,11 @@
 "Translate into %s": "Itzuli hizkuntza honetara: %s",
 "Translation models": "Itzulpen-ereduak",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kalitatea: eredu handiagoak, hobeto baina motelago itzultzen dutenak, hizkuntzak halakorik badu; besteek eredu azkarra erabiltzen dute.",
-"Preview": "Aurrebista"
+"Preview": "Aurrebista",
+"Button animations": "Botoien animazioak",
+"No animation": "Animaziorik ez",
+"Half a second": "Segundo erdi",
+"One second": "Segundo bat",
+"Two seconds": "Bi segundo"
 }
 }
