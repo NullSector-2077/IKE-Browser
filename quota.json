@@ -1250,7 +1250,7 @@
     "automation/bench/real-worker-addresses": 8,
     "automation/update/drill-rust": 7
    },
-   "no_provider": 0,
+   "no_provider": 1,
    "providers": {
     "Groq": {
      "by": {
@@ -1375,7 +1375,10 @@
      "tokens": 1133744
     }
    },
-   "runs": 16
+   "runs": 17,
+   "unasked": {
+    "automation/update/drill-rust": 1
+   }
   }
  },
  "schema": 1
