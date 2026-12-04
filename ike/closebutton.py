@@ -70,14 +70,6 @@ class CloseButtonStyle:
                         self.svg = renderer
                         return
 
-    def lit_red(self):
-        """The close button under the mouse: Breeze's redColor.lighter()."""
-        return QColor(self.negative).lighter()
-
-    def pressed_red(self):
-        """The close button pressed: Breeze's redColor.darker()."""
-        return QColor(self.negative).darker()
-
     def colours(self, palette, hovered, pressed, level=None, active=True):
         """(disc, cross) as Breeze's window decoration paints its close button
         (kdecoration/breezebutton.cpp, backgroundColor() and foregroundColor()):

@@ -2743,9 +2743,6 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             self.dark_menu, self.dark_panel, self.dark_scroll, self.dark_wa = menu, panel, scroll, wa
         return self.dark_menu
 
-    def fit_dark_menu(self, place=True):
-        self.fit_panel("dark", place)
-
     def show_dark_panel(self, *_):
         """The dark mode panel under its button."""
         self.dark_popup()

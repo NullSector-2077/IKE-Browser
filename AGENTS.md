@@ -12,6 +12,14 @@ describes the owner as a person. This holds for files, code comments, tests,
 commit messages, pull requests, issues and measured results alike. When
 unsure, leave it out.
 
+## Clean code
+
+The owner's rule of 2026-12-04, strict, for every change (the full text is in
+CLAUDE.md, "Clean code"): one thing in one place, nothing dead left behind,
+functions short enough to follow, every module saying what it is for, no
+larger rewrite without the owner's word. `tests/test_code_order.py` checks it
+on every pull request.
+
 ## Your git identity
 
 Git writes a name and an e-mail address into every commit, as author and as
