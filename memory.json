@@ -2482,6 +2482,52 @@
     "task": "multi-file"
    }
   ],
+  "automation/update/drill-qt@36dd94183c894cfb": [
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "its tests failed after it (error 36dd94183c894cfb)",
+    "files": [
+     "ike/plasma.py"
+    ],
+    "model": "gemini-3.6-flash",
+    "outcome": "tests-failed",
+    "ph": "33bb1e885746aea0",
+    "provider": "Antigravity",
+    "sig": "36dd94183c894cfb",
+    "summary": "Nei test con Qt 7 / PyQt6 7.0, l'attributo recentlyAudible di QWebEnginePage \u00e8 stato rinominato in isRecentlyAudible. Ho aggiunto il supporto a isRecentlyAudible con fallback al vecchio recentlyAudible in ike/plasma.py. _(Una riserva (Antigravity / gemini-3.6-flash) ha preparato "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "its tests failed after it (error 36dd94183c894cfb)",
+    "files": [
+     "ike/desktopbus.py",
+     "ike/plasma.py"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "tests-failed",
+    "ph": "41edd011e6250dfb",
+    "provider": "Groq",
+    "sig": "36dd94183c894cfb",
+    "summary": "I test fallivano perch\u00e9 Qt 7 ha rinominato il metodo recentlyAudible e il callback di findText non esiste pi\u00f9. Ho aggiornato il nome del metodo in plasma.py e ho aggiunto un controllo per chiamare on_reply anche quando il messaggio non ha body in desktopbus.py. _(Una riserva (Gro"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "progress: now passing: tests/test_newtab_weather.py: :test_symbol_and_text_are_one_tidy_block; tests/test_plasma.py: :test_krunner; still failing: tests/test_polish.py: :test_horizontal_tabs; tests/test_polish.py: :test_touches_of_117",
+    "files": [
+     "ike/plasma.py"
+    ],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "published",
+    "patch": "diff --git a/ike/plasma.py b/ike/plasma.py\nindex cbdfa1b..6a49659 100644\n--- a/ike/plasma.py\n+++ b/ike/plasma.py\n@@ -512,7 +512,7 @@ class DesktopIntegration(QObject):\n                     acts = [\"close\"]\n                     if page.isAudioMuted():\n                         acts.insert(0, \"unmute\")\n-                    elif page.recentlyAudible():\n+                    elif getattr(page, 'isRecentlyAudible', page.recentlyAudible)():\n                         acts.insert(0, \"mute\")\n                     out.append((\"tab:%d:%d\" % (wi, id(v)), title, \"ike-browser\", 70, rel,\n                                 {\"subtext\": (\"s\", url), \"actions\": (\"as\", acts)}))\n@@ -608,7 +608,10 @@ class DesktopIntegration(QObject):\n \n     def _ask_device_type(self, device_id):\n         \"\"\"A device's kind, for its icon in \"Send to device\" (1.1.25).\"\"\"\n-        def got(value):\n+        def got(*args):\n+            if not args:\n+                return\n+            value = args[0]\n             if isinstance(value, (tuple, list)) and len(value) == 2 and isinstance(value[0], str):\n                 value = value[1]                  # a variant: (signature, value)\n             if isinstance(value, str):\n",
+    "ph": "d8cdc2fac7cef768",
+    "provider": "Kilo",
+    "sig": "36dd94183c894cfb",
+    "summary": "I test falliscono per due motivi: 1) Qt 7 ha rinominato QWebEnginePage.recentlyAudible() in isRecentlyAudible(), causando TypeError in plasma.py. 2) Il callback got() in _ask_device_type viene chiamato senza argomenti (msg.body vuoto) per una risposta D-Bus Properties.Get, forse "
+   }
+  ],
   "automation/update/drill-qt@37382119253a6f9b": [
    {
     "attempt": 0,
@@ -4185,10 +4231,10 @@
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
-   "at": "2026-12-04T20:51:05Z",
+   "at": "2026-12-04T21:47:16Z",
    "date": "2026-12-04",
-   "n": 16,
-   "sig": "1de98a0d96f6548b",
+   "n": 2,
+   "sig": "36dd94183c894cfb",
    "since": "2026-12-04"
   },
   "automation/update/drill-rust": {
