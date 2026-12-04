@@ -8,6 +8,9 @@ from math import ceil
 from PyQt6.QtCore import QCoreApplication, QEvent, QPoint, QPointF, QSize, Qt, QTimer, QUrl
 from PyQt6.QtGui import QAction, QActionGroup, QCursor, QGuiApplication, QIcon, QKeySequence, QPainter, QPixmap, QRegion
 from PyQt6.QtWebEngineCore import QWebEnginePage
+
+if not hasattr(QWebEnginePage, "recentlyAudible") and hasattr(QWebEnginePage, "isRecentlyAudible"):
+    QWebEnginePage.recentlyAudible = QWebEnginePage.isRecentlyAudible
 from PyQt6.QtWidgets import (
     QAbstractItemView,
     QFileDialog,
@@ -198,12 +201,13 @@ class FindBar(QWidget):
         try:
             v.page().findText(self.edit.text(), flags, result)
         except TypeError:
-            def _on_found(res, cb=result, p=v.page()):
+            def _on_found(res, cb=result, p=v.page(), req=requested):
                 try:
                     p.findTextFinished.disconnect(_on_found)
                 except (TypeError, RuntimeError):
                     pass
-                cb(res)
+                if req == self.edit.text():
+                    cb(res)
             v.page().findTextFinished.connect(_on_found)
             v.page().findText(self.edit.text(), flags)
 
@@ -530,6 +534,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self._fullscreen_page = False
         self._was_maximized = False
         self._devtools = []
+        self._audio_timer = None
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setWindowIcon(app.icon)
         from .uistyle import screen_area
