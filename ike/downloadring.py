@@ -9,13 +9,15 @@ The icon is drawn when it is shown, so it follows theme changes at once.
 
 import time
 
-from PyQt6.QtCore import QPointF, QRect, QRectF, QSize, Qt
-from PyQt6.QtGui import QColor, QGuiApplication, QIcon, QIconEngine, QPainter, QPalette, QPen, QPixmap, QPolygonF
+from PyQt6.QtCore import QPointF, QRect, QRectF, Qt
+from PyQt6.QtGui import QColor, QGuiApplication, QIcon, QPainter, QPalette, QPen, QPolygonF
+
+from .icons import PaintedEngine
 
 DONE_COLOUR = "#27ae60"          # Breeze "positive" green
 
 
-class RingIconEngine(QIconEngine):
+class RingIconEngine(PaintedEngine):
     def __init__(self, base, fraction=None, done=False, phase=0.0, pop=None, bob=None):
         super().__init__()
         self.base = base
@@ -86,17 +88,6 @@ class RingIconEngine(QIconEngine):
                 start, span = 90, -360 * max(0.02, min(1.0, self.fraction))
             painter.drawArc(ring, int(start * 16), int(span * 16))
         painter.restore()
-
-    def pixmap(self, size, mode, state):
-        pm = QPixmap(size)
-        pm.fill(Qt.GlobalColor.transparent)
-        p = QPainter(pm)
-        self.paint(p, QRect(0, 0, size.width(), size.height()), mode, state)
-        p.end()
-        return pm
-
-    def actualSize(self, size, mode, state):
-        return QSize(size)
 
 
 def ring_icon(base, fraction=None, done=False, pop=None, bob=None):

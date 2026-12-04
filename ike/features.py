@@ -60,6 +60,35 @@ def group_colours(palette=None):
 _PERM_LABELS = None
 
 
+_sources = {}                    # the answer of translation_sources() and what it was read from
+
+
+def translation_sources():
+    """The languages the translation catalogue has a model from: what the language of a page is
+    looked for among. The catalogue (122 models) was read and checked whole after every page
+    load to learn them, about 8 ms of the interface's thread each time (1.1.44); the answer is
+    kept while the catalogue's file, and the function that reads it, stay the same. A catalogue
+    that cannot be read gives none, and is read again the next time, as before."""
+    import os
+
+    from . import translatehw
+    try:
+        st = os.stat(translatehw.CATALOG)
+        key = (translatehw.load_catalog, st.st_mtime_ns, st.st_size)
+    except OSError:
+        key = None
+    if key is None or _sources.get("key") != key:
+        _sources.clear()
+        try:
+            found = frozenset(model["source"] for model in translatehw.load_catalog()["models"])
+        except (OSError, ValueError):
+            return frozenset()
+        if key is None:
+            return found
+        _sources.update(key=key, found=found)
+    return _sources["found"]
+
+
 def tab_icon(base, group_color=None, container_color=None):
     """Favicon with a coloured bar (tab group) and/or dot (container)."""
     if not group_color and not container_color:
@@ -695,13 +724,19 @@ class WindowFeatures:
             return w.mapTo(self.nav, w.rect().topLeft()).x() - 2
         return self.nav.width() - 4
 
+    _toolbar_hint = None        # the hint's text while a button is ready to be moved
+
     def toolbar_hint(self, on):
-        """Tell in the status bar that a button is ready to be moved."""
+        """Tell in the status bar that a button is ready to be moved. The bar goes with the
+        hint whatever it says by then (1.1.44: a menu's status tip had taken the hint's
+        place, and the bar stayed, empty, until I.K.E. was closed)."""
         bar = self.statusBar()
         if on:
-            bar.showMessage(T("Move button to a new position"))
+            self._toolbar_hint = T("Move button to a new position")
+            bar.showMessage(self._toolbar_hint)
             bar.show()
-        elif bar.currentMessage() == T("Move button to a new position"):
+        elif self._toolbar_hint:
+            self._toolbar_hint = None
             self._hide_status()
 
     def customise_toolbar(self, on=True):
@@ -1628,7 +1663,6 @@ class WindowFeatures:
 
             from .config import SENSITIVE_HOSTS
             from .langdetect import detect_language
-            from .translatehw import load_catalog
 
             if (sip.isdeleted(view) or view.page() is not page or view.url() != url
                     or getattr(view, "_ike_loads", 0) != loads):
@@ -1636,12 +1670,7 @@ class WindowFeatures:
             if not isinstance(result, list) or len(result) != 3:
                 self._stop_local_translation(view, restore=False)
                 return
-            try:
-                catalog = load_catalog()
-            except (OSError, ValueError):
-                catalog = {"models": []}
-            sources = {model["source"] for model in catalog["models"]}
-            view._ike_translation_language = detect_language(result[0], result[1], sources)
+            view._ike_translation_language = detect_language(result[0], result[1], translation_sources())
             view._ike_translation_sensitive = bool(result[2] or url.host().lower() in SENSITIVE_HOSTS)
             self._refresh_translation_offer(view)
             if not self.apply_automatic_translation(view) and self.translate_local_active(view):
@@ -1680,13 +1709,8 @@ class WindowFeatures:
 
     def translate_local_selection(self, view, text, position):
         from .langdetect import detect_language
-        from .translatehw import load_catalog
 
-        try:
-            languages = {model["source"] for model in load_catalog()["models"]}
-        except (OSError, ValueError):
-            languages = ()
-        source = detect_language(getattr(view, "_ike_translation_language", ""), text, languages)
+        source = detect_language(getattr(view, "_ike_translation_language", ""), text, translation_sources())
         route = self._local_translation_route(source, self.translate_target())
         if not route:
             self.app._notify(T("Local translation is unavailable for this language pair."))
@@ -1807,8 +1831,36 @@ class WindowFeatures:
             out.append({"name": name, "tabs": tabs, "current": cur})
         return {"workspaces": out, "active": self.workspace, "groups": self.groups}
 
+    @staticmethod
+    def session_shown(data, config):
+        """(workspace's place, tab's place, address) of the tab a window restored from `data`
+        shows first, or None: the page asked for while the window is built (1.1.44; a tab of a
+        container has another profile and is asked for as before)."""
+        try:
+            if "workspaces" not in data:        # an older format
+                data = {"workspaces": [{"current": data.get("current", 0),
+                                        "tabs": [{"url": u} for u in data.get("urls", []) if u]}]}
+            kept = [(ws, [t for t in ws.get("tabs", []) if t.get("url")]) for ws in data["workspaces"]]
+            kept = [(ws, tabs) for ws, tabs in kept if tabs]
+            if not kept:
+                return None
+            names = [ws.get("name") or T("Main") for ws, _tabs in kept]
+            # the workspace in front: the one named, the last one of the list otherwise (as restore_session)
+            w = names.index(data["active"]) if data.get("active") in names else len(names) - 1
+            if names.count(names[w]) > 1:
+                return None
+            ws, tabs = kept[w]
+            i = min(max(ws.get("current", 0), 0), len(tabs) - 1)
+            tab = tabs[i]
+            if tab.get("container") in {c["name"] for c in config["containers"]} or not isinstance(tab["url"], str):
+                return None
+            return w, i, tab["url"]
+        except (AttributeError, KeyError, TypeError, ValueError):
+            return None
+
     def restore_session(self, data):
         """Fill a new, empty window from session_data() output."""
+        shown = self.session_shown(data, self.app.config) if getattr(self, "_early", None) is not None else None
         if "workspaces" not in data:            # an older format
             data = {"workspaces": [{"name": self.workspace, "current": data.get("current", 0),
                                     "tabs": [{"url": u} for u in data.get("urls", []) if u]}]}
@@ -1818,10 +1870,12 @@ class WindowFeatures:
         self._restoring = True
         first = True
         currents = {}
+        place = -1
         for ws in data["workspaces"]:
             tabs = [t for t in ws.get("tabs", []) if t.get("url")]
             if not tabs:
                 continue
+            place += 1
             name = ws.get("name") or T("Main")
             if first:
                 self.workspaces = {name: self.views}
@@ -1830,12 +1884,15 @@ class WindowFeatures:
             else:
                 self.workspaces[name] = []
                 self._activate_ws(name)
-            for t in tabs:
+            for i, t in enumerate(tabs):
                 cont = t.get("container") if t.get("container") in containers else None
+                # the page asked for while the window was built goes to the tab shown first, only
                 self.add_tab(t["url"], background=True, lazy=True, title=t.get("title"),
-                             group=t.get("group"), container=cont)
+                             group=t.get("group"), container=cont,
+                             early=shown is not None and shown[:2] == (place, i))
             currents[name] = min(max(ws.get("current", 0), 0), len(self.views) - 1)
         self._restoring = False
+        self._drop_early()                      # asked for, and no tab took it
         if first:
             return False
         for name, views in self.workspaces.items():

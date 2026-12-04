@@ -49,6 +49,11 @@ are agreed with the project owner; do not reopen them without asking.
   the session stops, and write in "Status" below where the work stopped. Even
   then: never sign or publish, and no destructive Git operations.
 - Never report a check that was not actually run.
+- **Clean code** (owner's rule, 2026-12-04, strict; the full rule is in
+  CLAUDE.md): one thing in one place, nothing dead left behind, short
+  functions with one job, every module saying what it is for;
+  `tests/test_code_order.py` checks it, docs/review/code-order.md is the
+  review and lists the restructurings that wait for the owner.
 - **Every release reaches every user by itself** (owner's rule, 2026-11-18,
   for Arch and for every future platform: other Linux, Windows...): each
   version merged into `main` and signed by the owner is installed

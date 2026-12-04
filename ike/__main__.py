@@ -1,3 +1,5 @@
+"""`python -m ike`: the profile's name is read before any module works out its folders, then the browser starts."""
+
 import sys
 
 from . import early_args
