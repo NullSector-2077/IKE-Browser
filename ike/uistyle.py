@@ -356,9 +356,16 @@ class Switch(QCheckBox):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self._slide = None
         self.slides = 0                  # slides started (for the tests)
+        self._by_hand = False
         self.toggled.connect(self._slid)
 
+    def nextCheckState(self):
+        # a click or Space (never the program, "Select all" or a page being filled): CE-J may play
+        self._by_hand = True
+        super().nextCheckState()
+
     def _slid(self, on):
+        by_hand, self._by_hand = self._by_hand, False
         from . import effects, polish
         config = effects.app_config()
         if not self.isVisible() or not polish.moving(config, "switch_slide"):
@@ -370,7 +377,7 @@ class Switch(QCheckBox):
             self._slide.jump(not on)
         self.slides += 1
         self._slide.to(on)
-        if on:
+        if on and by_hand:
             from PyQt6.QtWidgets import QStyleOptionButton
 
             from .cybereffects import play

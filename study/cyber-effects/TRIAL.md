@@ -1,3 +1,9 @@
+> **1.1.44:** the effects were redrawn natively in `ike/cybereffects.py` (a stroke of I.K.E.'s
+> circuit on each effect's own element; see CHANGELOG.md, 1.1.44). The SVG frames of this study,
+> `ike/cyber-trial.dat` and `build-trial-assets.cjs`, are no longer used by the browser. The events
+> listed below still start the effects, except locking the password manager (no effect) and the
+> new tab (H now goes round the search field, whatever the background).
+
 # Ramo di prova Cyber Effects
 
 Apri **Impostazioni → Aspetto → I.K.E. Cyber Effects…**.

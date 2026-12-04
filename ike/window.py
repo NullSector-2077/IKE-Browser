@@ -3006,11 +3006,10 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             st.remove_bookmark(url)
         self.app.refresh_windows()
         self.sync_urlbar()
-        if added:
+        if added:          # the star fills with a small pop (1.1.9); CE-L: a circuit closes round it
+            polish.pop_in(self, "star", self.act_tb_bookmark.icon(), self.app.config, self.act_tb_bookmark.setIcon)
             from .cybereffects import play
-            button = self.nav.widgetForAction(self.act_tb_bookmark)
-            if not play(button, self.app.config, "L"):
-                polish.pop_in(self, "star", self.act_tb_bookmark.icon(), self.app.config, self.act_tb_bookmark.setIcon)
+            play(self.nav.widgetForAction(self.act_tb_bookmark), self.app.config, "L")
             self.osd(T("Bookmark added"), "bookmark-new")
 
     def site_icon(self, url, fetch=False):
@@ -3804,16 +3803,13 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         lines = [T("Cookies: %d") % cookies, T("Site storage: %d") % storage, T("Cache: %d") % cache]
         if kept:
             lines.append(T("Permissions kept: %s") % ", ".join(kept))
-        from .cybereffects import enabled, play
-        trial = enabled(self.app.config, "A")
-        heading = T("Clear this site's data") + " · " + site if trial else T("Data of %s deleted.") % site
-        box = QMessageBox(QMessageBox.Icon.Information, APP_NAME, heading, parent=self)
+        box = QMessageBox(QMessageBox.Icon.Information, APP_NAME, T("Data of %s deleted.") % site, parent=self)
         box.setInformativeText("\n".join(lines))
         box.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self._cleaned_box = box
         box.open()
-        if trial:
-            play(box, self.app.config, "A", state=1 if cookies else 3)
+        from .cybereffects import play
+        play(self.current_view(), self.app.config, "A")      # CE-A: a line wipes the page
 
     def show_download_progress(self, state, fraction=None):
         """state: "idle", "active" (fraction 0..1 or None) or "done"."""
@@ -4012,8 +4008,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                 return
             self.repair_bar.start(view, host, f.keys if f is not None and f.host == host else ())
             if f is not None and f.host == host:
-                from .cybereffects import play
-                play(self.repair_bar, self.app.config, "C")
+                from .cybereffects import later
+                later(self.repair_bar, self.app.config, "C", 60)
 
     def closeEvent(self, event):
         self.repair_bar.cancel()           # nothing half-done is saved
