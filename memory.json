@@ -2530,6 +2530,58 @@
     "task": "python"
    }
   ],
+  "automation/update/drill-qt@47fc2982b3723dc7": [
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: FAILED tests/test_handoff.py: :test_an_older_portal_and_no_portal - AssertionError: []; FAILED tests/test_handoff.py: :test_the_portal_gets_the_file_itself - AssertionError: []",
+    "files": [
+     "ike/battery.py",
+     "ike/resources.py",
+     "ike/tabmemory.py",
+     "ike/webview.py",
+     "ike/window.py"
+    ],
+    "model": "gemini-4-hydrogen",
+    "outcome": "tests-failed",
+    "ph": "c32a2a97f9c5c8de",
+    "provider": "Antigravity",
+    "sig": "47fc2982b3723dc7",
+    "summary": "PyQt6 7.0 (Qt 7.0) ha rinominato alcune API di Qt WebEngine e rimosso il callback da findText(). Ho aggiornato ike/webview.py (toggleOn - isToggleOn), ike/battery.py, ike/resources.py e ike/tabmemory.py (recentlyAudible - isRecentlyAudible, Discarded - Evicted) e ike/window.py (f"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "its tests failed after it (error 47fc2982b3723dc7)",
+    "files": [
+     "ike/battery.py",
+     "ike/webview.py"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "tests-failed",
+    "ph": "1e67aee414465b5a",
+    "provider": "Groq",
+    "sig": "47fc2982b3723dc7",
+    "summary": "I test falliti perch\u00e9 Qt 7 ha rinominato alcuni metodi. Il codice usava ancora i vecchi nomi (toggleOn, recentlyAudible). Ho aggiunto un fallback che usa i nuovi nomi (isToggleOn, isRecentlyAudible) mantenendo la compatibilit\u00e0 con Qt 6. _(Una riserva (Groq / openai/gpt-oss-120b) "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "progress: fixed: AttributeError: 'QWebEngineFullScreenRequest' object has no attribute 'toggleOn'; AttributeError: 'WebPage' object has no attribute 'recentlyAudible'. Did you mean: 'isRecentlyAudible'?; still: AttributeError: 'FindBar' object has no attribute 'tint_level'",
+    "files": [
+     "ike/battery.py",
+     "ike/webview.py",
+     "ike/window.py"
+    ],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "published",
+    "patch": "diff --git a/ike/battery.py b/ike/battery.py\nindex 8350948..1424ac4 100644\n--- a/ike/battery.py\n+++ b/ike/battery.py\n@@ -135,7 +135,7 @@ class Battery(QObject):\n                     continue\n                 page = v.page()\n                 try:\n-                    if (page.recentlyAudible()\n+                    if (page.isRecentlyAudible() if hasattr(page, \"isRecentlyAudible\") else page.recentlyAudible()\n                             or page.recommendedState() == QWebEnginePage.LifecycleState.Active):\n                         continue        # sound, a capture, its devices: left running\n                 except RuntimeError:\ndiff --git a/ike/webview.py b/ike/webview.py\nindex 6d081e8..96fc2af 100644\n--- a/ike/webview.py\n+++ b/ike/webview.py\n@@ -924,7 +924,7 @@ class WebPage(QWebEnginePage):\n                 and not win.isMinimized())\n \n     def _fullscreen(self, request):\n-        on = request.toggleOn()\n+        on = request.isToggleOn() if hasattr(request, \"isToggleOn\") else request.toggleOn()\n         if on and not self.visible_tab():\n             request.reject()             # a tab in the background cannot take the screen\n             return\ndiff --git a/ike/window.py b/ike/window.py\nindex fccf2a8..632ba86 100644\n--- a/ike/window.py\n+++ b/ike/window.py\n@@ -194,7 +194,7 @@ class FindBar(QWidget):\n                     play(self.info, self.win.app.config, \"Q\")\n             else:\n                 self.info.setText(\"%d / %d\" % (res.activeMatch(), n) if text else \"\")\n-        v.page().findText(self.edit.text(), flags, result)\n+        v.page().findText(self.edit.text(), flags)\n \n     def _nothing(self, nothing):\n         \"\"\"No match: the field is tinted red, softly, as in other browsers.\"\"\"\n",
+    "ph": "98711891f9a7367a",
+    "provider": "Kilo",
+    "sig": "47fc2982b3723dc7",
+    "summary": "PyQt6 7 ha rinominato alcune API usate da I.K.E.: toggleOn in isToggleOn per lo schermo intero, recentlyAudible in isRecentlyAudible per l'audio, e findText non accetta pi\u00f9 il callback. Ho aggiunto fallback compatibili con entrambe le versioni di Qt, senza toccare i test. _(Una r"
+   }
+  ],
   "automation/update/drill-qt@51b222bcb0dc5843": [
    {
     "attempt": 8,
@@ -3818,10 +3870,10 @@
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
-   "at": "2026-12-04T10:31:18Z",
+   "at": "2026-12-04T11:17:31Z",
    "date": "2026-12-04",
-   "n": 4,
-   "sig": "18aced7d90b3f18c",
+   "n": 2,
+   "sig": "47fc2982b3723dc7",
    "since": "2026-12-04"
   },
   "automation/update/drill-rust": {
