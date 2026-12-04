@@ -445,6 +445,53 @@ def _build_errors(*items):
         + "error: could not compile `ike-adblock` (lib) due to %d previous errors\n" % len(items)
 
 
+def test_an_answer_that_makes_failing_tests_pass_and_breaks_none_is_progress(tmp_path, monkeypatch):
+    """The Qt drill (2026-12-04): Antigravity fixed the handoff's break and its two tests passed, but the error was
+    named only in the lines of AUTOMAT's watch; the errors counted were the same before and after and the answer
+    was "tests-new", round after round. Failing tests that pass now, none newly failing and no new error, with
+    I.K.E. starting, is progress."""
+    work = tmp_path / "work"
+    (work / ".autofix").mkdir(parents=True)
+    tests = ["tests/test_handoff.py::test_a", "tests/test_handoff.py::test_b", "tests/test_tab_memory.py::test_c"]
+    (work / ".autofix" / "tests.txt").write_text("\n".join(tests) + "\n")
+    (work / ".autofix" / "errors.txt").write_text("AttributeError: 'FindBar' object has no attribute 'tint_level'\n")
+    patch = tmp_path / "fix.patch"
+    patch.write_text("diff --git a/ike/desktopbus.py b/ike/desktopbus.py\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b\n")
+    out = {"tests": "", "start": True}
+
+    class Bench:
+        OUTPUT_TAIL = 4000
+        def _run(self, cmd, cwd):
+            return 0, ""
+        def youtube_error(self, workdir):
+            return False
+        def _last(self, text):
+            return text[-80:]
+        def _failed(self, text):
+            return text[-80:]
+        def run_tests(self, workdir, names, full=False):
+            if names == [fix.STARTUP]:
+                return out["start"], ""
+            return False, out["tests"]
+    monkeypatch.setattr(fix, "_bench", lambda root=None: Bench())
+    still = ("E   AttributeError: 'FindBar' object has no attribute 'tint_level'\n"
+             "FAILED tests/test_tab_memory.py::test_c - AssertionError: {'advice': 1}\n")
+    out["tests"] = still
+    verdict, detail, files = fix.judge(work, patch)
+    assert verdict == "progress" and "test_handoff.py::test_a" in detail and files == ["ike/desktopbus.py"]
+    assert fix.tests_failed(still + "ERROR tests/test_x.py::test_d\n") == {"tests/test_tab_memory.py::test_c",
+                                                                          "tests/test_x.py::test_d"}
+    # a test failing that passed before, a new error, nothing passing now, or I.K.E. not starting: never
+    out["tests"] = still + "FAILED tests/test_other.py::test_e - assert 0\n"
+    assert fix.judge(work, patch)[0] == "tests-new"
+    out["tests"] = still + "E   TypeError: new\n"
+    assert fix.judge(work, patch)[0] == "tests-new"
+    out["tests"] = "".join("FAILED %s - x\n" % t for t in tests)
+    assert fix.judge(work, patch)[0] == "tests-new"
+    out["tests"], out["start"] = still, False
+    assert fix.judge(work, patch)[0] == "tests-new"
+
+
 def test_an_answer_that_takes_build_errors_away_and_adds_none_is_progress(tmp_path, monkeypatch):
     six = _build_errors(("E0624", "associated function `from_bits` is private", 88),
                         ("E0560", "struct `ParseOptions` has no field named `permissions`", 89),
