@@ -518,10 +518,6 @@ jobs:
     runs-on: ubuntu-24.04
     # "Nothing gets worse" has 45 minutes of its own (three runs for an AI's change of the fingerprinting)
     timeout-minutes: 90
-    permissions:
-      contents: read
-      # the list of a pull request's commits, for "No personal identity" (read only)
-      pull-requests: read
     outputs:
       fp-unchanged: ${{ steps.fp-unchanged.outcome }}
       rust: ${{ steps.rust.outcome }}
@@ -574,11 +570,12 @@ jobs:
         id: identities
         if: github.event_name == 'pull_request'
         env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        # git alone, from the public repository: no token and no right for this job
         run: |
-          set -o pipefail
-          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/commits?per_page=100" | python3 tools/check-identities.py
+          git fetch -q --no-tags --filter=tree:0 --unshallow origin "$BASE" "$HEAD"
+          python3 tools/check-identities.py "$BASE..$HEAD"
       # review 2 of 1.1.19, H4: code under ike/ could make the test run report
       # success (by finding pytest or the runner). A test that must fail, kept
       # out of the tree, is run with every module of ike/ imported first: if

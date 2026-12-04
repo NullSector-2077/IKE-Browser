@@ -1,5 +1,5 @@
 """tools/check-identities.py: no personal identity in a pull request's commits."""
-import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -7,43 +7,66 @@ from pathlib import Path
 TOOL = Path(__file__).resolve().parent.parent / "tools" / "check-identities.py"
 
 
-def commit(sha, author, committer=None):
-    def who(email):
-        return {"name": "Someone", "email": email, "date": "2026-12-04T00:00:00Z"}
-    return {"sha": sha, "commit": {"author": who(author), "committer": who(committer or author)}}
+def git(repo, *args, name="Someone", email="noreply@anthropic.com", committer=None):
+    env = dict(os.environ, GIT_AUTHOR_NAME=name, GIT_AUTHOR_EMAIL=email,
+               GIT_COMMITTER_NAME=name, GIT_COMMITTER_EMAIL=committer or email,
+               GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+    return subprocess.run(["git", *args], cwd=repo, env=env, check=True,
+                          capture_output=True, text=True).stdout.strip()
 
 
-def run(commits):
-    done = subprocess.run([sys.executable, str(TOOL)], input=json.dumps(commits),
-                          capture_output=True, text=True, timeout=30)
+def commit(repo, **who):
+    git(repo, "commit", "-q", "--allow-empty", "-m", "change", **who)
+    return git(repo, "rev-parse", "HEAD")
+
+
+def repo_with(tmp_path, *identities):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    git(repo, "init", "-q", "-b", "main")
+    base = commit(repo, email="a.person@example.org")  # before the range: never read
+    for who in identities:
+        commit(repo, **who)
+    return repo, base
+
+
+def run(repo, span):
+    done = subprocess.run([sys.executable, str(TOOL), span], cwd=repo,
+                          capture_output=True, text=True, timeout=60)
     return done.returncode, done.stdout
 
 
-def test_the_anonymous_identities_pass():
-    code, out = run([
-        commit("a" * 40, "noreply@anthropic.com"),
-        commit("b" * 40, "codex@openai.com"),
-        commit("c" * 40, "356352232+NullSector-2077@users.noreply.github.com", "noreply@github.com"),
-        commit("d" * 40, "41898282+github-actions[bot]@users.noreply.github.com"),
-    ])
+def test_the_anonymous_identities_pass(tmp_path):
+    repo, base = repo_with(tmp_path,
+                           {"email": "noreply@anthropic.com"},
+                           {"email": "codex@openai.com"},
+                           {"email": "356352232+NullSector-2077@users.noreply.github.com",
+                            "committer": "noreply@github.com"},
+                           {"email": "41898282+github-actions[bot]@users.noreply.github.com"})
+    code, out = run(repo, base + "..HEAD")
     assert code == 0, out
     assert "4 commit(s)" in out
 
 
-def test_a_personal_address_stops_the_check_without_being_printed():
-    code, out = run([commit("e" * 40, "codex@openai.com", "a.person@example.org")])
+def test_a_personal_address_stops_the_check_without_being_printed(tmp_path):
+    repo, base = repo_with(tmp_path, {"email": "codex@openai.com", "committer": "a.person@example.org"})
+    sha = git(repo, "rev-parse", "HEAD")
+    code, out = run(repo, base + "..HEAD")
     assert code == 1
-    assert "eeeeeeee: the committer's e-mail address is not an anonymous one" in out
+    assert "%s: the committer's e-mail address is not an anonymous one" % sha[:8] in out
+    assert "the author's" not in out
     assert "a.person" not in out and "example.org" not in out
 
 
-def test_a_look_alike_address_is_not_anonymous():
-    for email in ("codex@openai.com.example.org", "x@users.noreply.github.com.evil", "", None):
-        code, _ = run([commit("f" * 40, email)])
-        assert code == 1, email
+def test_a_look_alike_address_is_not_anonymous(tmp_path):
+    repo, base = repo_with(tmp_path, {"email": "codex@openai.com.example.org"},
+                           {"email": "x@users.noreply.github.com.example.org"})
+    code, out = run(repo, base + "..HEAD")
+    assert code == 1 and out.count("not an anonymous one") == 4
 
 
-def test_a_list_that_cannot_be_read_fails():
-    done = subprocess.run([sys.executable, str(TOOL)], input="{", capture_output=True, text=True, timeout=30)
-    assert done.returncode == 1
-    assert run({"message": "Not Found"})[0] == 1
+def test_a_range_that_cannot_be_read_fails(tmp_path):
+    repo, _ = repo_with(tmp_path)
+    assert run(repo, "0000000..HEAD")[0] == 1
+    assert run(repo, "HEAD")[0] == 1
+    assert run(repo, "--all..HEAD")[0] == 1
