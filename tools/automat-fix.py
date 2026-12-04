@@ -187,6 +187,8 @@ def prepare(workdir, failure_path, component, memory, root=ROOT):
     # the errors these tests show now: an answer that removes one of them and adds none is progress (several errors
     # at once: one a round, each judged by what it takes away)
     (auto / "errors.txt").write_text("".join(e + "\n" for e in sorted(errors_in(whole))), "utf-8")
+    # the tests that fail here again: a test that passes again without any answer is no answer's merit
+    (auto / "failed.txt").write_text("".join(t + "\n" for t in sorted(tests_failed(whole))), "utf-8")
     return _context(workdir, auto, root, {"ok": True, "flaky": False, "tests": tests, "signature": sig, "why": ""})
 
 
@@ -317,12 +319,18 @@ def judge(workdir, patch, root=ROOT, status=None):
             # failing tests that pass now, none failing that passed and no new error: the Qt drill (2026-12-04), where
             # Antigravity fixed the handoff's break and its two tests passed, but its error was named only in the
             # lines of AUTOMAT's watch, the errors counted were the same before and after, and it was "tests-new"
+            # compared with the tests that failed again before any answer (2026-12-04: a test of the weather that
+            # passed again by itself counted as "now passing" for every answer, one that changed nothing included)
             failed = tests_failed(whole)
-            if failed and failed < set(tests) and not after - before:
+            try:
+                was = set((workdir / ".autofix" / "failed.txt").read_text("utf-8").split()) or set(tests)
+            except OSError:
+                was = set(tests)
+            if failed and failed < was and not after - before:
                 ok, start = bench.run_tests(workdir, [STARTUP])
                 if ok:
                     return "progress", "now passing: %s; still failing: %s" % (
-                        "; ".join(sorted(set(tests) - failed))[:200], "; ".join(sorted(failed))[:200]), files
+                        "; ".join(sorted(was - failed))[:200], "; ".join(sorted(failed))[:200]), files
             if unmasked(before, after, text):              # an error gone, the next one it hid now reached
                 return "progress", "fixed: %s; then reached: %s" % ("; ".join(sorted(before - after))[:200],
                                                                     "; ".join(sorted(after - before))[:200]), files
