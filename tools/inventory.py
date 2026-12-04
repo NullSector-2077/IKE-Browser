@@ -184,6 +184,9 @@ OWN_RESOURCES = (
     # the I.K.E. Translation Engine: the page script, and the catalog of the runtime and models that
     # I.K.E. publishes itself on its own GitHub releases (their upstreams are in components.json)
     "ike/resources/translate.js", "ike/resources/translate-catalog.json",
+    # 1.1.44: the arcs and the planet's grid of the new tab page's own photo, traced on that photo for
+    # I.K.E. (newtabbg.earth): nobody else's data
+    "ike/resources/newtab-earth.json",
 )
 # folders of I.K.E.'s own resources: its language packs, the icon sets (Lucide, Phosphor) and the
 # Orbitron font (ike/resources/fonts/, 1.1.30): fixed copies with their licences in licenses/, chosen
