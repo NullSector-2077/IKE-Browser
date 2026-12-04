@@ -1352,62 +1352,6 @@
    {
     "attempt": 0,
     "date": "2026-12-04",
-    "detail": "tests-new: FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[maximum] - AssertionError: ('maximum', 'noconnect', {'page': 'pic:a6d37e69', 'space': 'pic:a6d37e69', 'upper': 'pic:a6d37e69', 'dataSpace': 'pic:74d258b5', ...}); FAILED tests/test_worker",
-    "files": [
-     "ike/resources/fingerprint.js"
-    ],
-    "model": "reflection/beam-contributor",
-    "outcome": "tests-failed",
-    "ph": "8be21c9d1d3d4ab3",
-    "provider": "Kilo",
-    "sig": "22f67dd611e2c3ff",
-    "summary": "Il problema \u00e8 che per un blob morto il wrapper tenta comunque di avviare il worker con l'indirizzo originale dopo il fallimento del fetch, generando l'ErrorEvent dettagliato. La correzione \u00e8 di non creare il worker quando il blob non pu\u00f2 essere caricato, lasciando che il motore g"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
-    "detail": "",
-    "files": [
-     "ike/resources/fingerprint.js"
-    ],
-    "model": "gemini-3.6-flash",
-    "outcome": "tests-failed",
-    "ph": "1963c1417af69590",
-    "provider": "Antigravity",
-    "sig": "22f67dd611e2c3ff",
-    "summary": "Fixato l'errore nei test sui worker con URL blob inesistenti. Quando l'engine restituisce un messaggio di NetworkError caricando uno script blob da importScripts/import, il codice di gestione degli errori lo trasforma correttamente nell'errore standard atteso. _(Una riserva (Anti"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
-    "detail": "",
-    "files": [
-     "ike/resources/fingerprint.js"
-    ],
-    "model": "glm-4.7-flash",
-    "outcome": "tests-failed",
-    "ph": "374acf6a8cf02e28",
-    "provider": "Z.AI",
-    "sig": "22f67dd611e2c3ff",
-    "summary": "Il test fallisce perch\u00e9 un indirizzo blob morto (non esistente) genera un ErrorEvent dettagliato invece dell'evento semplice 'Event:-' atteso. Il problema \u00e8 nel codice che gestisce i worker: quando un blob non viene trovato, viene generato un errore di rete che non viene normaliz"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
-    "detail": "",
-    "files": [
-     "ike/resources/fingerprint.js"
-    ],
-    "model": "reflection/beam-contributor",
-    "outcome": "tests-failed",
-    "ph": "1d06d13d135af371",
-    "provider": "Kilo",
-    "sig": "22f67dd611e2c3ff",
-    "summary": "Il test falliva perch\u00e9 un indirizzo blob inesistente veniva comunque caricato dal wrapper della protezione, generando un ErrorEvent dettagliato invece dell'evento semplice del motore (Event:-). Ho modificato ike/resources/fingerprint.js per non tentare il caricamento del blob mor"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
     "detail": "no-patch: no usable fix (error): the answer could not be applied: Invalid control character at: line 4 column 56 (char 340)",
     "files": [],
     "model": "gemini-3.5-flash-lite",
@@ -1426,6 +1370,62 @@
     "provider": "Kilo",
     "sig": "22f67dd611e2c3ff",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "tests-failed",
+    "ph": "3ce4c797e66b5b11",
+    "provider": "Antigravity",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "I test sui worker fallivano perch\u00e9 gli indirizzi blob inesistenti venivano intercettati dal caricatore di fallback anzich\u00e9 lasciare che il motore generasse l'evento di errore nativo. Ho modificato ike/resources/fingerprint.js per attivare il fallback solo quando la richiesta XHR "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[maximum] - TypeError: string indices must be integers, not 'str'; FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[balanced] - TypeErr",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "tests-failed",
+    "ph": "fb5a58167fc724ca",
+    "provider": "Groq",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test falliva perch\u00e9 un indirizzo blob inesistente generava un errore di rete dettagliato (ErrorEvent) invece dell'evento semplice atteso (Event:-). Il problema era nel codice che gestiva i worker: quando un blob non poteva essere caricato, il wrapper tentava comunque di avviar"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "tests-failed",
+    "ph": "d99ce8af20cf6b3a",
+    "provider": "Z.AI",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test fallisce perch\u00e9 un indirizzo blob morto (non esistente) genera un ErrorEvent dettagliato invece dell'evento semplice 'Event:-' atteso. Il problema \u00e8 nel codice che gestisce i worker: quando un blob non viene trovato, viene generato un errore di rete che non viene normaliz"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-04",
+    "detail": "tests-new: FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[maximum] - TypeError: string indices must be integers, not 'str'; FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[balanced] - TypeErr",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "tests-failed",
+    "ph": "059bef6b2bf7296a",
+    "provider": "Kilo",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il controllo sui worker con indirizzo blob non valido falliva: invece di un errore semplice del motore veniva mostrato un messaggio dettagliato. \u00c8 successo perch\u00e9 la copia protetta provava a caricare il blob mancante. Ho cambiato il codice della protezione: per un blob che non si"
    }
   ],
   "automation/update/crates@12c104ff9231a16b": [
@@ -3452,9 +3452,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-worker-addresses": {
-   "at": "2026-12-04T03:14:00Z",
+   "at": "2026-12-04T03:50:49Z",
    "date": "2026-12-04",
-   "n": 67,
+   "n": 71,
    "sig": "22f67dd611e2c3ff",
    "since": "2026-12-02"
   },
