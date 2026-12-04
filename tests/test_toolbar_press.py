@@ -23,7 +23,9 @@ def test_every_button_without_a_movement_of_its_own_gets_one():
     assert "reload" not in toolpress.KINDS
     assert toolpress.KINDS["cleansite"] == "sweep"                    # the broom sweeps (the owner)
     assert set(toolpress.KINDS.values()) == set(toolpress.MS) == set(toolpress.MOVES)
-    assert all(200 <= ms <= 650 for ms in toolpress.MS.values())      # short: well under a second
+    # long enough for the eye to follow (the owner: half a second showed nothing; "at least 2
+    # seconds"), never more than 3 s
+    assert all(2000 <= ms <= 3000 for ms in toolpress.MS.values())
 
 
 STEPS = r'''
@@ -51,7 +53,7 @@ def steps(ike, qapp, out):
         rest = b.grab().toImage()
         presses.pressed(b)
         t0, changed, seen = time.monotonic(), False, 0
-        while b.property(toolpress.KIND) and time.monotonic() - t0 < 3:
+        while b.property(toolpress.KIND) and time.monotonic() - t0 < 5:
             yield 40
             seen += 1
             changed = changed or b.grab().toImage() != rest
@@ -65,7 +67,7 @@ def steps(ike, qapp, out):
     before = presses.played
     QTest.mouseClick(b, Qt.MouseButton.LeftButton)
     out["click"] = [presses.played - before, b.property(toolpress.KIND)]
-    yield 800
+    yield 2800
     # a right click does not; nor while the toolbar is being arranged
     before = presses.played
     QTest.mouseClick(b, Qt.MouseButton.RightButton)
