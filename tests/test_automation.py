@@ -1132,6 +1132,30 @@ def test_cargo_errors_point_at_the_wrapper_never_at_the_engine(repo):
     assert "engine.rs" not in text
 
 
+def test_a_file_the_failure_names_in_quotes_is_shown(repo):
+    """The Rust drill, 2026-12-04: a test compared the wrapper's version with the engine's and named
+    ike-adblock/src/lib.rs only as the file it reads; it was not among the files shown, and every AI
+    answered that it could not change it. A path in quotes is shown now; never a test list of the
+    job's commands, a protected file or a file that does not exist."""
+    ctx = load("autofix-context")
+    (repo / "ike-adblock/src").mkdir(parents=True, exist_ok=True)
+    (repo / "ike-adblock/src/lib.rs").write_text('const ENGINE_VERSION: &str = "1";\n')
+    (repo / "tests").mkdir(exist_ok=True)
+    (repo / "tests/test_v.py").write_text("def test_v():\n    assert 0\n")
+    (repo / "tests/test_other.py").write_text("def test_o():\n    pass\n")
+    (repo / "tools").mkdir(exist_ok=True)
+    (repo / "tools/fix-guard.py").write_text("x = 1\n")
+    failure = ("$ python tools/shard-tests.py run tests/test_other.py\n"
+               "tests/test_v.py:2: AssertionError\n"
+               "E   where read_text = (PosixPath('/w') / 'ike-adblock/src/lib.rs').read_text\n"
+               "    (ROOT / \"tools/fix-guard.py\").read_text() and 'ike/missing.py'\n")
+    text, related = ctx.build(repo, failure, recent=False)
+    assert related[:2] == ["tests/test_v.py", "ike-adblock/src/lib.rs"], related
+    assert "tests/test_other.py" not in related and "tools/fix-guard.py" not in related
+    assert "ike/missing.py" not in related
+    assert "`ike-adblock/src/lib.rs`" in text.split("Files involved")[1]
+
+
 def test_job_logs_are_read_with_their_colour_codes(monkeypatch):
     """2026-11-19: newer gh refuses to print a job log with escape sequences
     unless asked, and no assistant got the error. Older gh lacks the flag."""

@@ -977,6 +977,9 @@ class WindowFeatures:
         else:
             cur = self._ws_current.get(name)
             self.set_current(cur if cur in self.views else self.views[0])
+        from .cybereffects import play
+        button = self.ws_btn_v if self.ws_btn_v.isVisible() else self.ws_btn_h
+        play(button, self.app.config, "O")
 
     def new_workspace(self, name=None):
         if not name:
@@ -1264,6 +1267,12 @@ class WindowFeatures:
         self.content.setSizes([w, w])
         self.split_title.setText(view.title())
         self.act_split.setChecked(True)
+        from .cybereffects import play
+        handle = self.content.handle(1)
+        if handle is not None:
+            center = handle.geometry().center()
+            play(self.content, self.app.config, "P",
+                 area=QRect(center.x() - 47, center.y() - 25, 94, 50))
 
     def unsplit(self):
         view = self.split
@@ -1536,11 +1545,19 @@ class WindowFeatures:
     def _translation_reply(self, view, reply):
         # The bridge emits its own validated response envelope for this document.
         rows = json.loads(reply).get("out", ())
+        first = not view._ike_translation_blocks
         view._ike_translation_blocks += len(rows)
         if rows and view is self.current_view():
             _, panel = self.panel_of("translate")
             if panel is not None:
                 panel.translation_activity_changed(view)
+                if first:
+                    from .cybereffects import play
+                    mode = getattr(view, "_ike_translation_mode", None)
+                    if mode:
+                        play(panel, self.app.config, "E",
+                             area=QRect(panel.width() // 3, 5, panel.width() * 2 // 3, 36),
+                             language=mode[2])
 
     def translation_progress(self, view):
         """Completed blocks and the total currently discovered by the bridge."""

@@ -1773,6 +1773,7 @@
 "Tier": "Veids",
 "Translate into %s": "Tulkot %s valodā",
 "Translation models": "Tulkošanas modeļi",
-"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kvalitāte: lielāki modeļi, kas tulko labāk, bet lēnāk, ja valodai tāds ir; pārējās izmanto ātro modeli."
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kvalitāte: lielāki modeļi, kas tulko labāk, bet lēnāk, ja valodai tāds ir; pārējās izmanto ātro modeli.",
+"Preview": "Priekšskatījums"
 }
 }

@@ -1773,6 +1773,7 @@
 "Tier": "স্তর",
 "Translate into %s": "%s ভাষায় অনুবাদ করুন",
 "Translation models": "অনুবাদ মডেল",
-"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "গুণমান: বড় মডেল যা ভালো কিন্তু ধীরে অনুবাদ করে, যেখানে ভাষাটির এমন মডেল আছে; অন্যগুলো দ্রুত মডেল ব্যবহার করে।"
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "গুণমান: বড় মডেল যা ভালো কিন্তু ধীরে অনুবাদ করে, যেখানে ভাষাটির এমন মডেল আছে; অন্যগুলো দ্রুত মডেল ব্যবহার করে।",
+"Preview": "পূর্বরূপ"
 }
 }

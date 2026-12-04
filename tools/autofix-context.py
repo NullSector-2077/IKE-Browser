@@ -98,6 +98,27 @@ def places(text, repo):
     return out
 
 
+# a file the failure names by its path without a line ("ike-adblock/src/lib.rs" read by a test that compares a
+# version): the Rust drill, 2026-12-04, where every AI answered that the file to change was not shown. Only a
+# path in quotes, as code names a file it reads: the test lists of the job's commands are not the error's
+_NAMED = re.compile(r"""(["'])((?:ike|ike-adblock/src|tools|docs|vendor/adblock)/[\w./-]*[\w-]"""
+                    r"""\.(?:py|js|rs|json|md|txt))\1""")
+
+
+def files_named(text, repo):
+    """Files of I.K.E. (not tests) the failure names in quotes by their path, with no line: in order, never a
+    file a fix may not change (NOT_RECENT), never a link."""
+    out = []
+    for m in _NAMED.finditer(text):
+        path = m.group(2)
+        if ".." in Path(path).parts or path in NOT_RECENT or path in out or not path.startswith(ROOTS):
+            continue
+        p = repo / path
+        if p.is_file() and not p.is_symlink():
+            out.append(path)
+    return out
+
+
 def modules_named(test_text, repo):
     """I.K.E. modules a test file names: ike/<name>.py files that exist."""
     found = []
@@ -320,6 +341,11 @@ def build(repo, failure, recent=True):
     found = first + [p for p in places(failure, repo) if p not in first]
     related = []
     for path, _line in found:
+        if path not in related:
+            related.append(path)
+    # the files the failure names by their path alone (a test reading a file it compares): shown and editable,
+    # right after the places, before the modules the tests import
+    for path in files_named(failure, repo):
         if path not in related:
             related.append(path)
     for path in list(related):

@@ -44,3 +44,16 @@ def test_the_excerpted_file_is_editable_and_nothing_else(tmp_path):
     # an excerpt heading of a file that is not among the files involved gives nothing
     assert "ike/other.py" not in reserve.editable_files({}, "### `ike/other.py`, lines 1-1 (the failure points at "
                                                          "line 1)\n", related)
+
+
+def test_a_line_break_written_inside_a_string_is_read_as_meant():
+    # 2026-12-04, the bench: Antigravity's answer copied code across lines inside a JSON string (a real line break,
+    # not "\n") and was thrown away ("Invalid control character"); it is read as the model meant it
+    reserve = load("autofix-reserve")
+    answer = '{\n  "edits": [{"file": "a.js", "old": "var a = 1;\n  var b = 2;", "new": "var a = 1;\tvar b = 3;"}]\n}'
+    edit = reserve.parse(answer)["edits"][0]
+    assert edit["old"] == "var a = 1;\n  var b = 2;" and edit["new"] == "var a = 1;\tvar b = 3;"
+    # what is not JSON stays refused
+    import pytest
+    with pytest.raises(ValueError):
+        reserve.parse('{"edits": [{"file": "a.js", "old": "x}')

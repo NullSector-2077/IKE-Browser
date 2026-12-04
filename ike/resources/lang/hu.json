@@ -1773,6 +1773,7 @@
 "Tier": "Szint",
 "Translate into %s": "Fordítás erre a nyelvre: %s",
 "Translation models": "Fordítási modellek",
-"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Minőség: nagyobb modellek, amelyek jobban, de lassabban fordítanak, ha a nyelvhez van ilyen; a többi a gyors modellt használja."
+"Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Minőség: nagyobb modellek, amelyek jobban, de lassabban fordítanak, ha a nyelvhez van ilyen; a többi a gyors modellt használja.",
+"Preview": "Előnézet"
 }
 }
