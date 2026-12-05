@@ -102,6 +102,13 @@ def loading(win, out, name):
     seen["head"] = max(img.pixelColor(at.x() + x, at.y()).lightness() for x in range(int(end) - 12, int(end) + 12))
     seen["past"] = img.pixelColor(at.x() + int(end) + 60, at.y()).lightness()
     seen["glow"] = lit(sheet) - lit(sheet, left=0)
+    # its clock rests while the window is minimised
+    win.showMinimized()
+    yield 300
+    seen["minimised"] = sheet._clock.isActive()
+    win.showNormal()
+    yield 300
+    seen["back"] = sheet._clock.isActive()
 
 
 def steps(ike, qapp, out):
@@ -187,6 +194,7 @@ def test_a_card_draws_the_bars_lights(run_ike, slow_page):
     assert line["shown"] and line["sheet"] and line["height"] == 14 and line["painted"] == 0, out
     assert line["pictures"] > 5, out
     assert line["bar"] < 60 and line["head"] > 215 and line["past"] < 120 and line["glow"] > 200, out
+    assert line["minimised"] is False and line["back"] is True, out
     assert out["rest"] == [False, False], out
     shield = out["shield"]
     assert shield["sheet"] and shield["rhythm"] == 16 and shield["rails rhythm"] == 16, out

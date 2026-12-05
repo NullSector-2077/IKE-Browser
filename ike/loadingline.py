@@ -49,6 +49,9 @@ class LoadingLine(QWidget):
         self._due.timeout.connect(self._appear)
         anchor.installEventFilter(self)
         self.hide()
+        # what draws the windows is asked once (some tens of ms where the processor stands in for a
+        # card): here, with the window on screen and at rest, not at the first page's loading
+        QTimer.singleShot(3000, cardlight.real_card)
 
     def _quiet(self):
         try:
@@ -92,12 +95,18 @@ class LoadingLine(QWidget):
         if not self._loading or self._quiet():
             return
         # with the interface's effects off the line is the flat bar, and nothing is asked of the card
-        card = cardlight.sheet(self, "line", self._light) if self._moves() else cardlight.drawn(self)
+        if self._moves():
+            cardlight.sheet(self, "line", self._light)
         self._place()
         self.show()
         self.raise_()
+
+    def showEvent(self, event):
+        # the card's light runs while the line is seen (a minimised window hides it, and shows it again)
+        card = cardlight.drawn(self)
         if card is not None:
             card.run(self._moves())
+        super().showEvent(event)
 
     def _moves(self):
         from . import effects
