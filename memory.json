@@ -3942,6 +3942,50 @@
     "provider": "OpenCode",
     "sig": "4ad7e0bda0fb5221",
     "summary": "Non \u00e8 possibile correggere con certezza: i file completi non sono visibili nel contesto fornito, quindi non posso ricavare testi esatti da sostituire. La richiesta di modifica riguarda rinomine API di PyQt6/QtWebEngine e alcune correzioni gi\u00e0 rifiutate (incluso monkey patching in"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": "Il browser non \u00e8 riuscito a gestire l'aggiornamento a PyQt6 7.0 a causa di modifiche nelle API di QtWebEngine. Poich\u00e9 non sono disponibili file completi modificabili nel contesto, si restituisce una correzione vuota. _(La riserva (Antigravity / gemini-3.5-flash-lite) dice che il "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: ike/window.py is not one of the files shown",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike/window.py is not one of the files shown",
+    "files": [],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": "Impossibile applicare la correzione: i file necessari (ike/window.py, ike/repair.py, ike/shieldpanel.py, ike/battery.py, ike/webview.py, ike/desktopbus.py) non sono forniti integralmente nel contesto. Sono presenti solo i diff dei tentativi precedenti falliti, non il codice attua"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (OpenCode / subq-savant-1.4-free) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "subq-savant-1.4-free",
+    "outcome": "no-fix",
+    "provider": "OpenCode",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": "Il controllo non \u00e8 riparabile con le informazioni disponibili: l'aggiornamento a PyQt6 7 ha rinominato alcune funzioni (per esempio recentlyAudible in isRecentlyAudible e Discarded in Evicted), ma la correzione precedente \u00e8 stata rifiutata perch\u00e9 troppo grande (10 file, 66 righe)"
    }
   ],
   "automation/update/drill-qt@51b222bcb0dc5843": [
@@ -5740,9 +5784,9 @@
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
-   "at": "2026-12-05T21:12:06Z",
+   "at": "2026-12-05T21:26:32Z",
    "date": "2026-12-05",
-   "n": 39,
+   "n": 43,
    "sig": "4ad7e0bda0fb5221",
    "since": "2026-12-05"
   },
