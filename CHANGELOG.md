@@ -81,7 +81,11 @@ a card of "I.K.E. extensions", and the filter lists were on two pages:
   photo and its lights) are each in a box with its name. On "Privacy" the
   containers have their box, between the encrypted DNS and the browsing data.
 
-The menus (☰ and the Extensions menu) are as they were, with all the switches.
+The menus keep all the switches. Two entries moved, on the owner's word: in
+the Extensions menu and in ☰ → I.K.E. extensions "Weather on the new tab page"
+is under "Browsing and appearance" (it was under "System and resources"), and
+in the ☰ menu "Search engines…" is beside "Settings…" (it was in "Performance
+and tools", whose explanation no longer names it, in the 59 languages).
 Three texts no longer shown left the 59 language packs
 (`tests/test_menus_extensions.py`, `tests/test_menus_reorg.py`).
 

@@ -126,15 +126,14 @@ BURGER = (
          ("extensions",), "-",
          "act_manage_ext", "act_store")),
     ("category", "tools", _t("Performance and tools"), ("tools", "applications-utilities", "utilities-system-monitor"),
-     _t("Command bar, site resources, sleeping tabs, watched pages and search engines"), (
+     _t("Command bar, site resources, sleeping tabs and watched pages"), (
          "act_command_bar", "-",
-         "act_resources", "act_suspend", "act_watches", "-",
-         "act_engines")),
+         "act_resources", "act_suspend", "act_watches")),
     ("category", "backup", _t("Backup and restore"), ("document-save-as", "document-export", "document-save"),
      _t("Import from another browser, back up I.K.E.'s data or restore it"), (
          "act_import", "act_backup", "act_restore")),
     "-",
-    "act_settings",
+    "act_settings", "act_engines",                    # (1.1.45, the owner: the search engines beside the Settings)
     ("category", "help", _t("Help"), ("help-contents", "help-about", "system-help"),
      _t("Keyboard shortcuts, updates and the versions of Qt"), (
          "act_shortcuts", "act_check_updates", "act_about_qt")),

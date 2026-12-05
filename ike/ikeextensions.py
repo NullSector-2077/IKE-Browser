@@ -47,10 +47,11 @@ CATEGORIES = (
 _CATEGORY_OF = {
     "passwords": "privacy", "consent": "privacy", "containers": "privacy",
     "dark": "browsing", "split": "browsing", "autoscroll": "browsing", "middleclick": "browsing",
+    "weather": "browsing",                # (1.1.45, the owner: it was under "System and resources")
     "videoads": "media", "pip": "media",
     "watcher": "productivity", "translate": "productivity", "commandbar": "productivity",
     "userscripts": "productivity",
-    "resources": "system", "weather": "system", "plasma": "system",
+    "resources": "system", "plasma": "system",
 }
 
 
