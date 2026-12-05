@@ -6,6 +6,8 @@ for real offscreen; nothing reaches the network."""
 
 import sys
 
+import pytest
+
 from conftest import APP
 from test_security import JS
 
@@ -33,13 +35,16 @@ def steps(ike, qapp, out):
     view = win.current_view()
     view.load(QUrl("ike:newtab"))
     yield 1500
-    yield from js(view, "ikeEarth && ikeEarth.start(), 1")
+    # the test's own pulse alone: the logo's next pulse (about 5 s after the first) would start the effect
+    # again and light the grid at the moment the test expects it out (seen once on a slow runner)
+    yield from js(view, "window.own = {start: ikeEarth.start, stop: ikeEarth.stop};"
+                        "ikeEarth.start = ikeEarth.stop = function () {}; own.start(), 1")
     seen = []
     for wait in (300, 900, 600, 600, 2200):
         yield wait
         seen.append((yield from js(view, SEEN)))
     out["seen"] = seen
-    yield from js(view, "ikeEarth && ikeEarth.stop(), 1")
+    yield from js(view, "own.stop(), 1")
     out["stopped"] = yield from js(view, SEEN)
 '''
 
@@ -49,10 +54,11 @@ def _run(run_ike, **settings):
     return run_ike(STEPS.replace("SEEN", repr(SEEN)), settings=dict(base, **settings), env=NO_NETWORK, timeout=200)
 
 
-def test_the_arcs_and_the_grid_light_with_the_logo_and_go_out(run_ike):
-    out = _run(run_ike)
+@pytest.mark.parametrize("arcs", ["light", "smooth"])
+def test_the_arcs_and_the_grid_light_with_the_logo_and_go_out(run_ike, arcs):
+    out = _run(run_ike, newtab_arcs=arcs, newtab_earth_grid=True)
     seen = out["seen"]
-    assert seen[0]["arcs"] == "light" and seen[0]["grid"] == "1"           # both, at first, the light arcs
+    assert seen[0]["arcs"] == arcs and seen[0]["grid"] == "1"
     assert max(s["pieces"] for s in seen) > 0 and max(s["dots"] for s in seen) > 0
     grid = [s for s in seen if s["gridShown"]]
     assert len(grid) >= 2 and grid[0]["scan"] < grid[1]["scan"]             # the scanner runs left to right
