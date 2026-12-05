@@ -477,6 +477,45 @@ def test_the_review_is_published_and_read_back():
     assert rv.publish("o/r", review_of("reject"), api=lambda *a, **k: None) == "failure"
 
 
+def test_the_reviewers_read_the_failure_the_simple_chains_run_kept(tmp_path):
+    """2026-12-05, the Qt drill: the failure was looked for in the old chain's artifact, which the simple chain's
+    run does not have; the reviewers saw no failure and rejected a green fix as larger than it."""
+    import io
+    import zipfile
+    log = "# Failure to fix\n" + "x\n" * 4_000 + "FAILED tests/test_tabs.py::test_audio - AttributeError\n"
+    packed = io.BytesIO()
+    with zipfile.ZipFile(packed, "w") as z:
+        z.writestr("failure.md", log + "\n## Previous automatic fix (the tests above failed after it)\n\nOLD FIX\n")
+    message = "autofix: attempt %d after a failure of \"Tests\"\n\n" + rv.SIMPLE_CHAIN + " (round 1)\n" \
+        "Run: https://github.com/o/r/actions/runs/%d\nAuthor: Groq / m\n"
+    asked = []
+
+    def api(path, raw=False):
+        asked.append(path)
+        if "/pulls?" in path:
+            return [{"number": 7, "head": {"sha": SHA, "ref": "automation/update/x", "repo": {"full_name": "o/r"}}}]
+        if path.endswith("/pulls/7/commits?per_page=100"):
+            return [{"sha": "c" * 40, "commit": {"message": message % (1, 11)}},
+                    {"sha": "d" * 40, "commit": {"message": message % (2, 22)}}]
+        if "/artifacts?name=" in path:
+            return {"artifacts": [{"id": 5}] if path.endswith("/runs/22/artifacts?name=fix-context") else []}
+        if path.endswith("/artifacts/5/zip"):
+            return packed.getvalue()
+        if "/commits/" in path:
+            return {"files": [{"filename": "ike/tabs.py"}]}
+        return {}
+    request = rv.prepare("o/r", SHA, tmp_path, api=api, diff=lambda sha, files: "DIFF")
+    assert request["simple"] is True and request["files"] == ["ike/tabs.py"]
+    shown = (tmp_path / "failure.md").read_text()
+    assert shown.startswith("The change below holds 2 attempts") and "# Failure to fix" in shown
+    assert "FAILED tests/test_tabs.py::test_audio" in shown             # the end of the log says what failed
+    assert "OLD FIX" not in shown and len(shown) < rv.FAILURE_SHOWN + 300   # never the plan's notes, within the room
+    assert shown in rv.request_text("DIFF", shown, "n" * 24)
+    assert rv.failure_shown("", 1, "") == "(not available)"
+    # the run keeps its context as long as its answers, for a review asked again days later
+    assert "name: fix-context\n          path: ${{ runner.temp }}/context/\n" in (WORKFLOWS / "automat-fix.yml").read_text()
+
+
 def test_the_review_workflow_keeps_keys_and_token_apart():
     text = (WORKFLOWS / "ai-review.yml").read_text()
     parts = re.split(r"^  ([a-z-]+):\n", text.split("\njobs:\n", 1)[1], flags=re.M)

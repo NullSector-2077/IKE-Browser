@@ -254,7 +254,8 @@ jobs:
         with:
           name: fix-context
           path: ${{ runner.temp }}/context/
-          retention-days: 3
+          # the review of the fix reads its failure from here (tools/ai-review.py failure_of), also when asked again
+          retention-days: 14
 
   ask:
     needs: prep
