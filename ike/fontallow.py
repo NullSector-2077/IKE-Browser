@@ -60,28 +60,40 @@ start at these levels, and again after the installed fonts change); the system
 folders are named again with a salt, so the system's caches, made without the
 rule, are not used.
 
-1.1.44 (docs/review/fp-resources-1.1.44/README.md): the Noto families of a single
-script get a name no page can ask for. Each was a name a page could ask for, so
-it had a mask in every document and frame, and the masks were most of what the
+1.1.44 (docs/review/fp-resources-1.1.44/README.md): no page can ask for an
+installed family by its name. Each was a name a page could ask for, so it had
+a mask in every document and frame, and the masks were most of what the
 protection cost at these levels (255 of them: about 9 ms and 1.3 MB for each
-document). The scan rule adds a key to their family, full and PostScript names
-(_hide_rule): 128 random bits made once on this computer and kept in the
-configuration file itself, so a page cannot guess the name, while Qt and the
-engine still tell each family from the others and choose a script's font by
-its characters, as before. A name nobody can ask for needs no mask
-(fontcheck.installed leaves it out): about 45 masks are left, for the families
-that keep their names because the system's own fontconfig rules or the
-desktop's interface font ask for them by name (NAMED: Noto Sans, Serif and
-Sans Mono, the emoji, the CJK and the "UI" families; DejaVu, Liberation and the
-others are not Noto). A family left named by mistake only keeps its mask. A
-style sheet's local() no longer loads the hidden ones by their full or
-PostScript name, and a worker without I.K.E.'s script cannot find them. The key
-never reaches a page: the hidden names are in no mask, and the list of the
-local fonts is refused to every site while they are hidden (webview.py).
-I.K.E.'s own interface still finds them by their plain names, through Qt's own
-substitutions (keep_for_interface), which the engine does not read. Not kept: a
-rule of the user's own fontconfig file that asks for one of them by name (the
-script is then drawn by the font fontconfig chooses by its characters).
+document); and a mask never hid a family asked for in bold or italic, nor from
+a style sheet's local() or a worker without I.K.E.'s script. Two rules:
+- Hidden names (_hide_rules): the scan rule adds a key to the family name of
+  the Noto families of a single script, and to the full and PostScript names of
+  every font: 128 random bits made once on this computer and kept in the
+  configuration file itself, so a page cannot guess the name, while Qt and the
+  engine still tell each family from the others and choose a script's font by
+  its characters, as before. The families the system's own fontconfig rules
+  ask for by name keep theirs (NAMED: Noto Sans, Serif and Sans Mono, the
+  emoji, the CJK and the "UI" families; DejaVu, Liberation and the others are
+  not Noto).
+- Refused requests (_refuse_rules): a page's request for any allowed family
+  by its name (a word of REFUSED in it) is turned into one for a name no font
+  has, before the system's rules are read. The engine's generic families
+  (Arial, Times New Roman, Courier New, Monospace) and its choice of a font by
+  the characters of a text do not name a family and work as before; so do Qt's
+  requests and the PDF viewer's.
+A name nobody can ask for needs no mask: fontcheck.py leaves out the hidden
+names, and masks a refused one only if its own measure finds it (2 masks are
+left on Arch, the system's alias names "Serif" and "Sans Serif"). A style
+sheet's local() loads none of these fonts, and a worker finds none. The key
+never reaches a page: it is in no mask, and the list of the local fonts is
+refused to every site while names are hidden (webview.py). I.K.E.'s own
+interface still finds the hidden families by their plain names, through Qt's
+own substitutions (keep_for_interface), which the engine does not read. Not
+kept: a rule of the user's own fontconfig file that asks for a hidden family
+by name (the script is then drawn by the font fontconfig chooses by its
+characters). Without one of the LANDING families installed (no noto-fonts) a
+refused request can still be answered by the system's default font when that
+is the family asked for: the measure finds it and it keeps its mask.
 
 What it changes:
 - Read at start, like the engine's language at Maximum: a change of level
@@ -120,11 +132,19 @@ EXTENSIONS = ("ttf", "otf", "ttc", "otc", "pfa", "pfb", "pcf", "pcf.gz", "pcf.Z"
 CORE_FILES = ("DejaVu", "Liberation", "Cantarell", "SourceHan", "wqy-", "NotoSans-", "NotoSerif-", "NotoSansMono-",
               "NotoColorEmoji", "NotoSansCJK", "NotoSerifCJK", "NotoSansMonoCJK")
 # the scan rule's salt: a change of the rule needs a new one (the cache is made again)
-SALT = "ike-first-name-1"
-# 1.1.44: the Noto families that keep their names (the rest are hidden, _hide_rule): by their
+SALT = "ike-first-name-2"
+# 1.1.44: the Noto families that keep their names (the rest are hidden, _hide_rules): by their
 # whole name, or by a part of it
 NAMED = ("Noto Sans", "Noto Serif", "Noto Sans Mono")
 NAMED_PARTS = (" CJK ", " UI", "Emoji")
+# 1.1.44: a page's request that holds one of these words is refused (_refuse_rules): a word of
+# the name of every allowed family (ALLOWED is the start of their files' names), and the other
+# names the engine takes for Liberation (its own list of fonts of the same measures; Arial,
+# Times New Roman and Courier New, the engine's generic families, stay)
+REFUSED = ("DejaVu", "Liberation", "Noto", "Cantarell", "Source Han", "WenQuanYi", "Arimo", "Cousine", "Tinos")
+NO_FONT = "ike-no-such-font"
+# the hidden families a refused request goes on to (the first that is installed answers)
+LANDING = ("Noto Sans Ethiopic", "Noto Sans Thai", "Noto Sans Devanagari", "Noto Sans Arabic")
 ENV = "FONTCONFIG_FILE"
 FROM = "IKE_FONTCONFIG_FROM"      # the user's own FONTCONFIG_FILE ("" none) while I.K.E.'s is set
 
@@ -155,14 +175,37 @@ def any_allowed(dirs=SYSTEM_FONTS):
     return False
 
 
-def _hide_rule(key):
-    """The scan rule that hides the Noto families of a single script behind `key`."""
+def _add_key(name, key):
+    return ('<edit name="%s" mode="assign_replace"><plus><name>%s</name><string> %s</string></plus></edit>'
+            % (name, name, key))
+
+
+def _hide_rules(key):
+    """The scan rules that put `key` in every font's full and PostScript names, and in the
+    family name of the Noto families of a single script."""
     tests = ['<test name="family" compare="contains"><string>Noto </string></test>']
     tests += ['<test name="family" compare="not_eq"><string>%s</string></test>' % _xml(n) for n in NAMED]
     tests += ['<test name="family" compare="not_contains"><string>%s</string></test>' % _xml(n) for n in NAMED_PARTS]
-    edits = ['<edit name="%s" mode="assign_replace"><plus><name>%s</name><string> %s</string></plus></edit>'
-             % (n, n, key) for n in ("family", "fullname", "postscriptname")]
-    return ['  <match target="scan">'] + ["    " + line for line in tests + edits] + ["  </match>"]
+    return (['  <match target="scan">%s%s</match>' % (_add_key("fullname", key), _add_key("postscriptname", key)),
+             '  <match target="scan">'] + ["    " + line for line in tests + [_add_key("family", key)]] + ["  </match>"])
+
+
+def _refuse_rules(key):
+    """The rules, read before the system's own, that turn a page's request for an allowed family
+    by its name into one for a name no font has. The engine takes a font for a name only when
+    the font carries that name (or is the first the configuration asks for): the refused request
+    goes on to a hidden family, whose name nobody can ask, so fontconfig never answers with the
+    family asked for. Only the engine's requests for a page's text are touched, which always say
+    "scalable" and a width: Qt's (the interface and its fallback fonts) say neither, and the PDF
+    viewer's, which takes whatever font answers for a font a document names without carrying
+    it, no width. The system's rules come after and still name these families."""
+    landing = "".join("<string>%s</string>" % _xml(name)
+                      for name in (NO_FONT,) + tuple("%s %s" % (family, key) for family in LANDING))
+    return ['  <match target="pattern"><test name="scalable"><bool>true</bool></test>'
+            '<test name="width" compare="more_eq"><int>0</int></test>'
+            '<test qual="any" name="family" compare="contains"><string>%s</string></test>'
+            '<edit name="family" mode="assign" binding="same">%s</edit></match>' % (_xml(word), landing)
+            for word in REFUSED]
 
 
 def config_text(include, cache_dir, key):
@@ -173,10 +216,11 @@ def config_text(include, cache_dir, key):
              "     font families for the engine. Not read at the other levels. -->",
              "<fontconfig>",
              # I.K.E.'s own cache first (1.1.40): the scan rule below changes what is cached
-             "  <cachedir>%s</cachedir>" % _xml(str(cache_dir)),
-             '  <include ignore_missing="no">%s</include>' % _xml(str(include)),
-             "  <selectfont>",
-             "    <rejectfont>"]
+             "  <cachedir>%s</cachedir>" % _xml(str(cache_dir))]
+    lines += _refuse_rules(key)
+    lines += ['  <include ignore_missing="no">%s</include>' % _xml(str(include)),
+              "  <selectfont>",
+              "    <rejectfont>"]
     lines += ["      <glob>/*.%s</glob>" % e for e in EXTENSIONS]
     lines += ["    </rejectfont>", "    <acceptfont>"]
     # only from the system's folders (1.1.34): "*" crosses "/" in fontconfig. The families pages
@@ -190,7 +234,7 @@ def config_text(include, cache_dir, key):
     # the key in the salt (1.1.44): the caches made with another key are not used
     lines += ['  <dir salt="%s-%s">%s</dir>' % (SALT, key, _xml(d)) for d in SYSTEM_FONTS]
     lines += ['  <match target="scan"><edit name="family" mode="assign_replace"><name>family</name></edit></match>']
-    lines += _hide_rule(key) + ["</fontconfig>", ""]
+    lines += _hide_rules(key) + ["</fontconfig>", ""]
     return "\n".join(lines)
 
 
@@ -213,8 +257,14 @@ def hiding():
 
 
 def hidden(family):
-    """Is `family` one of the names no page can ask for?"""
+    """Is `family` a name with the key, which no page can ask for?"""
     return bool(_key) and str(family).endswith(" " + _key)
+
+
+def refused(family):
+    """Do the rules refuse a page's request for `family` (_refuse_rules)?"""
+    name = str(family).lower()
+    return bool(_key) and any(word.lower() in name for word in REFUSED)
 
 
 def plain(family):

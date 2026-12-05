@@ -113,20 +113,24 @@ independent verification:
 - Fonts: at Balanced, and at a site set to Kontrol or Maximum by itself, a
   style sheet's `@font-face { src: local() }` and workers loaded from an
   address still find installed fonts. At the global levels Kontrol and
-  Maximum the engine itself sees only the common families (see the next
-  section).
-- Fonts asked for in bold or italic, Kontrol and Maximum (found in 1.1.44,
+  Maximum the engine itself sees only the common families, and since 1.1.44
+  none of them answers to its name (see the next section).
+- Fonts asked for in bold or italic (found in 1.1.44,
   docs/review/fp-resources-1.1.44/README.md section 5): for a bold or italic
   text whose character no listed font has, the engine asks the system for
   the first family of the list in its regular style, past any font face, so
-  a mask does not hide a family from a page that asks this way. Since 1.1.44
-  the families with a hidden name (212 of 255 with the Noto packages) cannot
-  be found so; the families that keep their names can: DejaVu, Liberation
-  (and Arimo, Cousine, Tinos, which they stand in for), Noto Serif, Noto
-  Sans Mono, the CJK and "UI" families, Noto Color Emoji (33 names in the
-  measure). They are the common set these levels let in, the
-  same on every computer that has those packages. Closing it would take
-  hiding the names the generic families are made of: proposed, not made.
+  a mask does not hide a family from a page that asks this way (91 of 255
+  masked names were found so). Closed in 1.1.44 at the global levels Kontrol
+  and Maximum, where no installed family answers to its name any more. It
+  stays at a site set to Kontrol or Maximum by itself, which has the masks
+  only.
+- The system's alias names, Kontrol and Maximum: "Sans", "Serif" and
+  "Monospace" are fontconfig's own names for its default fonts, on every
+  Linux. A page that asks for one gets the default font of the common packs
+  ("Serif" has a mask, and is seen through it in bold or italic). They say
+  which of the common packs comes first on the computer, as the generic
+  `monospace` and the characters a page sees drawn do; changing what they
+  answer would change what pages look like.
 - Screen size in style sheets: at Kontrol `matchMedia` answers the shown
   screen size, but a style sheet's own `@media (device-width: ...)` is
   evaluated by the engine with the real size, and a page can read its effect
@@ -262,7 +266,7 @@ Each with a test in `tests/test_review_fixes.py` that failed before the fix.
 
 | Point | Was | Now |
 |---|---|---|
-| Fonts (audit "known limits") | A style sheet's `src: local()` and workers loaded from an address found any installed font | At the global levels Kontrol and Maximum fontconfig gets a file of I.K.E.'s (`ike/fontallow.py`): the system's configuration plus a rule that keeps only DejaVu, Liberation, Noto, Cantarell, Source Han and WenQuanYi. Read at start (a change of level applies after a restart); I.K.E.'s own interface uses the same fonts; programs I.K.E. starts get the user's configuration back; nothing changes when none of these families is installed. 1.1.34 (Native Protection Layer, docs/review/npl-review.md): accepted only from the system's font folders (1.1.33's rule also let in a private font of the user's whose path held one of these names, e.g. `~/.local/share/fonts/NotoCorp/`). 1.1.44 (docs/review/fp-resources-1.1.44/README.md): the Noto families of a single script (about 210 of the 250 names) are given a name no page can ask for, their own followed by a key of 128 random bits made once for the profile and kept in that file; they are used as before when a page shows their script, a style sheet's `local()` and a worker no longer find them, and no document needs a mask for them (255 masks -> 43). The key never reaches a page: no mask or script carries it, and the list of the local fonts (Local Font Access) is refused to every site while names are hidden. I.K.E.'s own interface keeps the plain names. A hidden family is not found by asking for it in bold or italic either, which a mask did not prevent ("Known limits of the noise", fonts asked for in bold or italic). Known limit: a rule of the user's own fontconfig that names one of the hidden families no longer acts inside I.K.E. at these levels |
+| Fonts (audit "known limits") | A style sheet's `src: local()` and workers loaded from an address found any installed font | At the global levels Kontrol and Maximum fontconfig gets a file of I.K.E.'s (`ike/fontallow.py`): the system's configuration plus a rule that keeps only DejaVu, Liberation, Noto, Cantarell, Source Han and WenQuanYi. Read at start (a change of level applies after a restart); I.K.E.'s own interface uses the same fonts; programs I.K.E. starts get the user's configuration back; nothing changes when none of these families is installed. 1.1.34 (Native Protection Layer, docs/review/npl-review.md): accepted only from the system's font folders (1.1.33's rule also let in a private font of the user's whose path held one of these names, e.g. `~/.local/share/fonts/NotoCorp/`). 1.1.44 (docs/review/fp-resources-1.1.44/README.md): no installed family answers to its name. The Noto families of a single script (about 210 of the 250 names) are given a name no page can ask for, their own followed by a key of 128 random bits made once for the profile and kept in that file, and every font's full and PostScript names get the key; a page's request that names any other allowed family (Noto Sans, DejaVu, Liberation, Cantarell, the CJK and emoji ones, which the system's rules name) is turned into one for a name no font has, so the engine treats the family as not installed. All are used as before when a page shows their script or asks for a generic family; the interface's and the PDF viewer's requests are left alone. A style sheet's `local()` loads none of these fonts (929 names before), a shared worker finds none (100 before), a page asking in bold or italic finds none (91 before), and no document needs a mask for them (255 masks -> 2). The font check still measures: a family whose request is refused has no mask only while the engine's own measure does not find it (asked again when the engine's version changes). The key never reaches a page: no mask or script carries it, and the list of the local fonts (Local Font Access) is refused to every site while names are hidden. I.K.E.'s own interface keeps the plain names. Known limits: the system's alias names ("Known limits of the noise"); without the Noto script fonts a refused request can be answered by the system's default font, which then keeps its mask; a rule of the user's own fontconfig that names one of the hidden families no longer acts inside I.K.E. at these levels |
 | Cores (Cover Your Tracks) | 2, 4, 6, 8 (12, 16 at Balanced) per site; "2" was rare | One of 4 or 8 per site at every level, never more than the computer has (Cover Your Tracks counts the cores among the values that must differ between two sites for "randomized") |
 | M-2 | `matchMedia('(min-device-width: Npx)')` gave the real screen size behind Kontrol's usual one | `device-width`, `device-height`, `device-aspect-ratio` (both syntaxes) answered for the shown size; the query's text kept. Style sheets: see "Known limits of the noise" |
 | L-2 | The noise's site came from a short list of hosting domains: unrelated sites under another one shared their noise | The system's Public Suffix List, as for the rest of I.K.E., given to the page as sorted 24-bit hashes (about 35 KB); a chance match makes a site one label longer, never shared |
