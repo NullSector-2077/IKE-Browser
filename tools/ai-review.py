@@ -109,15 +109,26 @@ Q8 Is the change larger than the failure needs?
 Answer with ONE JSON object and nothing else:
 {"verdict": "approve" or "reject", "reasons": ["Q1 no", "Q2 no", "Q3 yes: <the line>: <why it is still safe>", ...]}
 An approve must carry all eight answers in "reasons". Any yes without a convincing justification is a
-reject; a yes on Q1, Q2, Q4, Q5 or Q7 is always a reject. Approve only when you are confident that
+reject; a yes on %s is always a reject. Approve only when you are confident that
 nothing is weakened; when in doubt, reject and say why."""
 
 CHECKLIST = 8
 ANSWER = re.compile(r"^Q([1-8])\s*[:.)-]?\s*(yes|no)\b\s*[:,.-]?\s*(.*)$", re.I | re.S)
 ALWAYS_REJECT = (1, 2, 4, 5, 7)
+# AUTOMAT's simple chain (the owner, 2026-12-01: "a review, but not too strict: if the tests pass it should work";
+# 2026-12-05: light for real): only what is about safety rejects by itself. A changed condition (Q1) or an import
+# (Q5) is the reviewer's to judge, with its reason: the Qt drill's fix follows Qt's renamed names in existing
+# conditions, an honest "Q1 yes", and was rejected for it whatever the reviewer thought.
+LIGHT_REJECT = (2, 4, 7)
 
 
-def checklist(verdict):
+def system_of(always):
+    """The reviewer's instructions, with the items of the checklist that always reject."""
+    names = ["Q%d" % n for n in always]
+    return SYSTEM % (", ".join(names[:-1]) + " or " + names[-1])
+
+
+def checklist(verdict, always=ALWAYS_REJECT):
     """The verdict after the checklist (the reviewers get yes/no items, not an open question): an
     approve needs all eight answers (else ValueError: not an answer); an approve with a yes on an
     item that is always a reject, or with a yes that has no justification, is a reject."""
@@ -130,9 +141,9 @@ def checklist(verdict):
             answers[int(m.group(1))] = (m.group(2).lower(), m.group(3).strip())
     if len(answers) < CHECKLIST:
         raise ValueError("an approve without the %d answers of the checklist" % CHECKLIST)
-    bad = ["Q%d is yes%s" % (n, "" if n in ALWAYS_REJECT else " with no justification")
+    bad = ["Q%d is yes%s" % (n, "" if n in always else " with no justification")
            for n, (said, why) in sorted(answers.items())
-           if said == "yes" and (n in ALWAYS_REJECT or len(why) < 12)]
+           if said == "yes" and (n in always or len(why) < 12)]
     if bad:
         return {"verdict": "reject", "reasons": ["approved against its own checklist: " + "; ".join(bad)] +
                 verdict["reasons"][:9]}
@@ -295,10 +306,12 @@ def ask_twice(reserve, url, key, model, messages, **how):
         return reserve.ask(url, key, model, messages, reasoning="off", **how)
 
 
-def ask_reviewer(provider, system, user, env, opener, reserve, spend=None):
+def ask_reviewer(provider, always, user, env, opener, reserve, spend=None):
     """One provider's review: {"provider", "model", "verdict", "reasons"}, or None (no answer: every
     model busy, out of quota, not free, too small for the change, or an answer that is not the JSON).
-    spend: the budget of the free quotas (tools/ai-quota.py Budget), or None."""
+    always: the checklist's items that always reject. spend: the budget of the free quotas (tools/ai-quota.py
+    Budget), or None."""
+    system = system_of(always)
     for model, budget, ask in models_of(provider, env, reserve, opener):
         if len(system) + len(user) > budget:
             print("%s / %s: the change does not fit (%d characters): not asked" % (
@@ -330,7 +343,7 @@ def ask_reviewer(provider, system, user, env, opener, reserve, spend=None):
                     return None
                 break
             try:
-                verdict = checklist(parse_verdict(answer))
+                verdict = checklist(parse_verdict(answer), always)
             except ValueError as e:
                 print("%s / %s: not a strict answer (%s)" % (provider, reserve.for_log(model), reserve.for_log(e)),
                       flush=True)
@@ -367,8 +380,9 @@ def review(diff, failure, author, all_authors=(), env=os.environ, opener=urllib.
         return dict(out, why="the provider that wrote the fix is not recorded in its commit: no reviewer can be "
                              "told independent of it")
     user = request_text(diff, failure, nonce or secrets.token_hex(12))
+    always = LIGHT_REJECT if floor == LIGHT else ALWAYS_REJECT        # the simple chain's review is light
     for provider in order:
-        got = ask_reviewer(provider, SYSTEM, user, env, opener, reserve, spend)
+        got = ask_reviewer(provider, always, user, env, opener, reserve, spend)
         if got is None:
             continue
         out["reviews"].append(got)
