@@ -56,7 +56,7 @@ light (the owner: "a submenu to use them").
   the page: the shapes are drawn on that photo.
 - **Drawn by the graphics card where there is one** (the owner: "elaborati
   dalla GPU invece che la CPU"; a processor's own card counts): at its first
-  light the page asks its engine whether it draws with a real card; then the
+  light the page asks its engine for a card to draw with; then the
   card draws the arcs, their nodes and the grid (WebGL) and the page only
   tells it the time: its own work for one picture is 0.04 ms against 0.40 in
   the test environment. Nothing is forced in the engine: the page takes what
@@ -164,6 +164,33 @@ piu' dettagliata possibile con effetto scia").
 - **Not measured on a card**: the test environment has none (the tests' card
   is drawn by the processor), so there is no figure of the processor time
   saved.
+
+### A real card or not: the browser says it, the protection is untouched
+
+The owner: "la GPU deve andare ... e che non comprometta il fingerprinting".
+The new tab page's lights (the photo's, the logo's) are the card's only where
+a real card draws; where the processor would draw them in a card's place, the
+page's SVG costs less.
+
+- **What was wrong**: the page asked the card's name to tell the two apart.
+  It cannot: the protection against fingerprinting gives every page, I.K.E.'s
+  own too, another card's name, so that check let every card through. With a
+  real card nothing changed (the card drew, as wanted). Without one, the
+  engine's own refusal to draw WebGL with the processor was the only thing
+  that kept the page's lights off it (it does refuse, measured on a display
+  whose OpenGL is the processor's: no WebGL at all for the page).
+- **Now**: the browser itself reads what draws its windows, as it does for
+  the address bar's lights (the name never leaves the browser's own code),
+  and the page is told one thing, on I.K.E.'s own page only: "no real card"
+  or nothing. The page no longer asks for a name. The protection against
+  fingerprinting is not touched and no site sees anything new.
+- **Tested**: where the browser knows the processor draws, the page's SVG
+  draws the logo's light even with an engine that would hand the page a
+  WebGL drawn by the processor; where the tests' card counts as real, the
+  card draws it. The address bar's lights were also run on a Wayland display
+  (not only X): the sheets are made and draw there too.
+- Before the browser has asked (the first three seconds after the window is
+  built), the engine's own refusal still decides for the page.
 
 ### A video leaving full screen leaves the window as it was
 

@@ -3,7 +3,8 @@ passino per la gpu", "la barra che scorre quando carichi un sito la voglio diseg
 effetto scia"): the loading line, the pulses round the shield's octagon and the light on its number's
 rails are drawn by the card on a see-through sheet (ike/cardlight.py), 60 times a second, where a card
 draws the windows; anywhere else, and when the card cannot run a program, the bars paint them
-themselves as before. The card here is Mesa's, drawn by the processor on an X display
+themselves as before. And the new tab page, which cannot ask what draws, is told by the browser
+where no real card does. The card here is Mesa's, drawn by the processor on an X display
 (IKE_TEST_SOFT_CARD); nothing reaches the network."""
 
 import http.server
@@ -49,14 +50,17 @@ def slow_page():
     httpd.shutdown()
 
 
-def card_screen():
-    """The environment of a screen whose windows the tests' card draws, or the test is skipped."""
+def card_screen(counts=True):
+    """The environment of a screen whose windows the tests' card draws, or the test is skipped.
+    counts: the tests' card, drawn by the processor, is taken for a real one."""
     import desktops
     env = {"DISPLAY": desktops.display() or "", "QT_QPA_PLATFORM": "xcb", "IKE_TEST_SOFT_CARD": "1"}
     probe = env["DISPLAY"] and subprocess.run([sys.executable, "-c", PROBE, str(APP)], env={**os.environ, **env},
                                               capture_output=True, text=True, timeout=60)
     if not probe or "card" not in probe.stdout:
         pytest.skip("no OpenGL on an X display here (Xvfb and Mesa)")
+    if not counts:
+        del env["IKE_TEST_SOFT_CARD"]
     return env
 
 
@@ -203,3 +207,34 @@ def test_a_card_draws_the_bars_lights(run_ike, slow_page):
     assert shield["dark"] == 0, out                       # no pulse and no run: nothing left on the sheet
     refused = out["refused"]
     assert refused["shown"] and not refused["sheet"] and refused["painted"] > 0, out
+
+
+
+# who draws the logo's light on the new tab page, what the page was told, and whether the engine would
+# give the page a WebGL to draw with
+TOLD = """
+def steps(ike, qapp, out):
+    from ike import cardlight
+    out["card"] = [cardlight.real_card(), cardlight.known_soft()]      # asked, as three seconds after the start
+    view = ike.windows[0].current_view()
+    yield from load(view, "ike:newtab")
+    yield 1500
+    out["page"] = yield from js(view, "[document.body.dataset.gl, ikeLogo.kind(),"
+                                      " !!document.createElement('canvas').getContext('webgl')]")
+"""
+
+
+def test_the_page_is_told_where_the_processor_would_draw(run_ike):
+    """The new tab page's lights (the logo's, the photo's) are the card's only where there is a real
+    one. The page cannot tell by itself: the protection against fingerprinting gives it another card's
+    name, as it gives every page. The browser reads what draws its own windows and tells the page; so
+    even where the engine would hand the page a WebGL drawn by the processor (here: asked for by
+    name), the page's SVG draws the light. And where the tests' card counts as real, the card does."""
+    from test_newtab_earth import CARD, NO_NETWORK
+    from test_security import JS
+    settings = {"ui_effects": True, "welcome_done": True, "newtab_weather": False}
+    flags = {"QTWEBENGINE_CHROMIUM_FLAGS": CARD["QTWEBENGINE_CHROMIUM_FLAGS"]}
+    out = run_ike(JS + TOLD, settings=settings, env=dict(NO_NETWORK, **flags, **card_screen(counts=False)), timeout=120)
+    assert out["card"] == [False, True] and out["page"] == ["none", "svg", True], out
+    out = run_ike(JS + TOLD, settings=settings, env=dict(NO_NETWORK, **flags, **card_screen()), timeout=120)
+    assert out["card"] == [True, False] and out["page"] == ["", "gl", True], out

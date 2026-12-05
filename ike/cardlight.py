@@ -149,15 +149,24 @@ void main() {
 """,
 }
 
-_card = None
+_name = None                     # what draws OpenGL here, in its own words ("": it cannot be asked); asked once
 
 
 def real_card():
     """Is there a graphics card to draw with (and not the processor in its place)? Asked once."""
-    global _card
-    if _card is None:
-        _card = _ask()
-    return _card
+    global _name
+    if _name is None:
+        _name = _ask()
+    # IKE_TEST_SOFT_CARD: the tests' card is drawn by the processor
+    return bool(_name) and (not SOFT.search(_name) or bool(os.environ.get("IKE_TEST_SOFT_CARD")))
+
+
+def known_soft():
+    """Asked already, and it is the processor that draws OpenGL here. For the new tab page, which cannot
+    ask by itself (the protection against fingerprinting gives every page, I.K.E.'s own too, another
+    card's name): where this is not known yet, the engine's own refusal to draw WebGL with the
+    processor is what keeps the page's lights off it."""
+    return bool(_name) and not real_card()
 
 
 def _functions(context):
@@ -172,16 +181,15 @@ def _ask():
     from PyQt6.QtGui import QOffscreenSurface, QOpenGLContext
     context, surface = QOpenGLContext(), QOffscreenSurface()
     if not context.create():
-        return False
+        return ""
     surface.setFormat(context.format())
     surface.create()
     if not context.makeCurrent(surface):
-        return False
+        return ""
     gl = _functions(context)
     name = gl.glGetString(GL_RENDERER) if gl is not None else ""
     context.doneCurrent()
-    # IKE_TEST_SOFT_CARD: the tests' card is drawn by the processor
-    return bool(name) and (not SOFT.search(name) or bool(os.environ.get("IKE_TEST_SOFT_CARD")))
+    return name or ""
 
 
 def _opengl_window(widget):
