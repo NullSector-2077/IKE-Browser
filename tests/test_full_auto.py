@@ -764,11 +764,36 @@ def test_the_prompt_quotes_the_failures_and_leaves_out_what_looks_like_instructi
     assert len(memory.prompt_section(mem, comp, sig, budget=12).split("```text\n")[1].split()) <= 13
     # the simple chain adds it to the failure; the merge writes it
     assert "mem.prompt_section(memory, component, sig)" in (ROOT / "tools/automat-fix.py").read_text()
+
+
+def test_a_failed_attempt_is_one_short_line_with_what_it_added():
+    """The owner, 2026-12-05: shorter lines, so that the AIs see eight rounds of failed attempts where they saw
+    four. What an attempt did is read in its patch: its summary began with the error again."""
+    mem, comp, sig = memory.empty(), "automation/update/qt", "q" * 16
+    patch = ("--- a/ike/window.py\n+++ b/ike/window.py\n@@ -1 +1,3 @@\n-old = page.recentlyAudible()\n"
+             "+# the new name first\n+heard = getattr(page, 'isRecentlyAudible')()\n")
+    for n in range(60):
+        memory.note(mem, comp, sig, "tests-failed", "Kilo", "a-model:free", ["ike/window.py"],
+                    "Il test fallisce perché il nome è cambiato. " * 3, attempt=n, patch=patch + "+n = %d\n" % n,
+                    detail="tests-new: AttributeError: 'NoneType' object has no attribute 'isActive'; " + "more " * 30)
+    memory.note(mem, comp, sig, "no-fix", "Groq", "m", [], "", detail="no-patch: " + "why " * 40)
+    memory.note(mem, comp, sig, "guard-refused", "Z.AI", "m", ["ike/window.py"], "x", detail="the rule: " + "why " * 40)
+    lines = memory.prompt_section(mem, comp, sig).split("```text\n")[1].split("\n```")[0].splitlines()
+    assert len(lines) >= 40 and all(len(ln.split()) <= 2 * memory.LINE_WORDS + 9 for ln in lines[1:])
+    assert lines[0].startswith("REFUSED BY A RULE (Z.AI)") and lines[0].count("why") == 40      # its reason, whole
+    assert lines[1].startswith("FAILED (Groq): changed nothing; ended: no-patch: why")
+    assert lines[2] == ("FAILED (Kilo): changed ike/window.py; added: heard = getattr(page, 'isRecentlyAudible')(); "
+                        "n = 59; ended: tests-new: AttributeError: 'NoneType' object has no attribute 'isActive'; "
+                        + "more " * 6 + "...")
+    assert "a-model" not in "".join(lines) and "the new name first" not in "".join(lines)
+    old = dict(mem["attempts"][comp + "@" + sig][0], change="")                 # a record of before: its words
+    assert "; approach: Il test fallisce" in memory._line(old)
     assert memory.BRANCH == "automat/memory" and "automat-memory.py\" merged" in (WORKFLOWS / "automerge.yml").read_text()
 
 
 def test_the_size_cap_of_the_memory_holds():
     mem = memory.empty()
+    assert memory.PER_KEY >= 5 * 5          # several rounds of every free AI: what failed is not tried again
     for n in range(memory.PER_KEY + 5):
         memory.note(mem, "automation/update/crates", "s" * 16, "no-fix", "Groq", "m", ["a.py"], "try %d" % n, attempt=n)
     records = mem["attempts"]["automation/update/crates@" + "s" * 16]

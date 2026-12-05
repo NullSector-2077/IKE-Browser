@@ -453,7 +453,8 @@ that is not merged is informational and asks nothing.
 **AUTOMAT's memory of attempts** (`tools/automat-memory.py`). One record per
 attempt, written only by the workflow's own code (job `remember` of
 `autofix.yml`, no AI, no secret), never by an AI: the provider and model, the
-files touched, a short summary of the approach, how it ended (its tests
+files touched, what its patch adds and a short summary of the approach, how
+it ended (its tests
 failed with which error, the guard refused with which rule, the reviewers or
 the merge refused with which reasons, merged), the date and the attempt. The
 key is the component (its branch) and the **error signature**: a hash of the
@@ -462,11 +463,17 @@ commits taken out, so the same error has the same signature in another run. A
 merged fix is recorded as what solved that signature. Stored as
 `memory.json` on the data branch `automat/memory` (never merged into `main`;
 chosen over a section of the ledger issue, whose body is near GitHub's limit
-and rewritten daily); bounded: 6 records per key, 3 solved hints per
-signature, 300 keys, 256 KB, the oldest dropped. Before each attempt the plan
+and rewritten daily); bounded: 100 records per key, 3 solved hints per
+signature, 300 keys, 512 KB, the oldest dropped. Before each attempt the plan
 adds to the failure description, in a fence marked as data that may hold
 text from untrusted sources, at most 1,500 words: what was already tried for
-this error and failed (not to be repeated) and what solved a similar one;
+this error and failed (not to be repeated) and what solved a similar one.
+A failed attempt is one short line, the newest first, about forty of them in
+those words (since 2026-12-05; twenty before): who answered, the files, the
+first words of what the patch added (the approach in its own code: the
+summaries said the error again first) and of how it ended; a rule's reason
+stays whole. An answer equal to any of the hundred is refused before its
+tests;
 lines that look like instructions are left out. The reviewers get it with the
 failure, and the rotation prefers a provider that has not failed that error.
 Since part 2 each record also keeps the kind of task and the fingerprint of
@@ -712,8 +719,9 @@ judge; a review, not too strict."
 
 1. **Find and isolate.** A failure of the tests goes to the plan (`tools/autofix-plan.py`: which branch, the
    failure). On a branch of the simple chain (`tools/automat-chain.json`) the plan hands it to
-   `automat-fix.yml`. There the failing tests run again on the branch: when they pass now the failure was not
-   the code's (the failed run starts again, no AI); otherwise AUTOMAT's watch names where each error happened,
+   `automat-fix.yml`. There the failing tests run again on the branch's copy, with its built AdBlock engine
+   (`tools/automat-bench.py engine`: without it the tests that need it are skipped, and a skipped test counts
+   as passed): when they pass now the failure was not the code's (the failed run starts again, no AI); otherwise AUTOMAT's watch names where each error happened,
    and `tools/autofix-context.py` gives the code there with the lines around it. When the failure names no line
    outside the tests (a page script's error: 2026-12-02, the AIs got the test alone and answered that the code
    was not there), the test's own distinctive words (names, strings, events found in few of I.K.E.'s files)
@@ -724,9 +732,16 @@ judge; a review, not too strict."
    makes it; no AI asked), and its tests run again on the tree GitHub tests, so the AIs never work on older code
    or older tests than main's (2026-12-03, the drill: 1.1.41's tests among the failing ones; 2026-12-04: the
    branch's older `tests/conftest.py` did not read what main's tools wrote for it). A main in conflict with the
-   branch is the merge's matter: the AIs go on with the branch as it is. A failure that names no test (a
+   branch is the merge's matter: the AIs go on with the branch as it is. So they do on a commit that is itself
+   the refresh, so that a main that keeps moving is not followed for ever with no AI asked. A failure that names no test (a
    build, a compiler, a builder that refused a new upstream version) is given as its log says it, with the code
    the log points at.
+   When earlier rounds already left fixes on the branch (an answer that took an error away is kept, and the next
+   round starts from it), what those fixes changed in the files involved follows the code, as it was committed,
+   the newest first (`kept_fixes`): the AIs are shown a file as it is now and could not tell I.K.E.'s code from
+   an earlier answer, which the fix may have to correct or take away (2026-12-05, the Qt drill: a line a kept
+   answer had put at the top of `ike/window.py` made the later answers fail, and no AI took it away). It says
+   what was changed, never which change is right.
 2. **Every free AI at once.** One job per provider (`tools/autofix-reserve.py --simple`), each with the failure,
    the code and AUTOMAT's memory of what was already tried and failed (never to be repeated).
 3. **The quick check.** Each answer on its own copy, with no key: AUTOMAT's simple rules
@@ -2713,8 +2728,12 @@ only when ALL of this holds:
   the desktops, widget styles and KDE's theme as Arch packages them and the
   optional dependencies (`arch.yml`), the installed package's own tests, the
   real network sources (the daily check), pictures for a person, a split
-  run, root (the Arch container), and an AUR package no check can install
-  (said as not verified); any other skip still blocks (the IPv6 case of the
+  run, root (the Arch container), the Translation Engine's native runtime
+  (`translate-engine.yml` builds the published one and runs the real worker
+  with it; the same worker with a runtime installed in the system is run by
+  no workflow), a
+  drill's branch without main's Rust scenario (main runs it), and an AUR
+  package no check can install (said as not verified); any other skip still blocks (the IPv6 case of the
   home-network test, for one, runs on GitHub's runners and must not skip). Since the full chain a new AdBlock
   engine can be fully verified: the filter lists are checked on its own
   commit. A kind that needs a real desktop is never fully verified here: it

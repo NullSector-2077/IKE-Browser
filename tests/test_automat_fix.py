@@ -295,6 +295,41 @@ def test_a_failure_that_names_only_its_test_brings_the_code_its_words_point_at(t
     assert "### `ike/resources/guard.js`, lines 51-111" in text and "ike/resources/guard.js" in related
 
 
+def test_the_tests_of_a_copy_run_with_its_adblock_engine(tmp_path, monkeypatch):
+    """2026-12-05, found before it happened: the branch's copy is made by git and had no built AdBlock engine, so
+    the tests that need it were skipped there, and a skipped test counts as passed. A real failure of ad blocking
+    would have been called chance, with no AI asked. The copy gets root's engine when the sources are the same,
+    its own build when they differ; an engine that does not build fails the tests instead of skipping them."""
+    bench = load("automat-bench")
+    root, copy = tmp_path / "root", tmp_path / "copy"
+    for d in (root, copy):
+        (d / "ike-adblock" / "src").mkdir(parents=True)
+        (d / "ike-adblock" / "Cargo.toml").write_text("[package]\n")
+        (d / "ike-adblock" / "src" / "lib.rs").write_text("pub fn f() {}\n")
+        (d / "vendor" / "adblock").mkdir(parents=True)
+    assert bench.engine(copy, root) == (0, "") and not (copy / bench.ENGINE_BUILT).exists()      # root has none
+    (root / bench.ENGINE_BUILT).write_bytes(b"main's engine")
+    assert bench.engine(tmp_path, root) == (0, "")                           # a folder with no engine to build
+    (root / "ike-adblock" / "target").mkdir()                                # what a build leaves is no source
+    assert bench.engine(copy, root) == (0, "") and (copy / bench.ENGINE_BUILT).read_bytes() == b"main's engine"
+    (copy / "ike-adblock" / "src" / "lib.rs").write_text("pub fn f() { broken }\n")
+    real, built = bench._run, []
+
+    def run(cmd, cwd, env=None, timeout=0):
+        if cmd[0] != "cargo":
+            return real(cmd, cwd, env)
+        built.append(cmd)
+        return 101, "error[E0425]: cannot find value `broken` in this scope"
+    monkeypatch.setattr(bench, "_run", run)
+    code, out = bench.engine(copy, root)
+    assert code == 101 and out.startswith("the AdBlock engine does not build:") and "E0425" in out
+    assert str(copy / "ike-adblock" / "Cargo.toml") in built[0] and "--locked" in built[0]
+    monkeypatch.setattr(bench, "engine", lambda workdir: (code, out))
+    (copy / "test_ok.py").write_text("def test_a():\n    assert True\n")
+    passed, text = bench.run_tests(copy, ["test_ok.py"], full=True)
+    assert not passed and "does not build" in text
+
+
 def test_the_errors_are_counted_on_the_whole_output_not_its_tail(tmp_path):
     """2026-12-02, the Python drill: with many failing tests one error was out of the output's tail, and a fix that
     took it away was judged as having changed nothing ("tests-new" instead of "progress")."""
@@ -439,6 +474,9 @@ def test_a_branch_behind_main_is_brought_up_to_date_before_any_ai_is_asked(tmp_p
     assert fix.behind_main(branch, tmp_path)                                 # main merges in: brought up to date
     assert not fix.behind_main(commit(main, {"fix.txt": "the fix\n"}, "on main"), tmp_path)       # it has main
     assert not fix.behind_main(commit(base, {"b.txt": "another\n"}, "in conflict"), tmp_path)     # the AIs go on
+    # a commit that is itself the refresh is not refreshed again when main moves on: the AIs are asked first
+    again = "refresh: main %s into automation/update/x (tools/automerge.py, no AI)" % base
+    assert not fix.behind_main(commit(branch, {"c.txt": "main, merged in\n"}, again), tmp_path)
     jobs = _jobs(WORKFLOW.read_text())
     assert "automat-fix.py behind" in jobs["prep"] and "behind != 'yes'" in jobs["ask"]
     assert "fetch-depth: 0" in jobs["prep"]                                  # the history the merge needs

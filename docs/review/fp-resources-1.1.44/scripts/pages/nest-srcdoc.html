@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset=utf-8><title>wait</title></head><body><p>top</p><script>
+function pic(w) {
+  var c = w.document.createElement('canvas'); c.width = 220; c.height = 60;
+  var x = c.getContext('2d'); var g = x.createLinearGradient(0, 0, 220, 60);
+  g.addColorStop(0, '#f60'); g.addColorStop(1, '#06f'); x.fillStyle = g; x.fillRect(0, 0, 220, 60);
+  x.font = '18px serif'; x.fillStyle = '#123'; x.fillText('Cwm fjordbank glyphs vext quiz', 4, 30);
+  return w.HTMLCanvasElement.prototype.toDataURL.call(c);
+}
+var res = {}, mine = pic(window);
+window.addEventListener('message', function (e) { res.fromInside = e.data === mine; done(); });
+function done() { document.title = 'R' + JSON.stringify(res); }
+var f = document.createElement('iframe');
+f.srcdoc = '<iframe></iframe><script>(' + function () {
+  var w = window[0], c = w.document.createElement('canvas'); c.width = 220; c.height = 60;
+  var x = c.getContext('2d'); var g = x.createLinearGradient(0, 0, 220, 60);
+  g.addColorStop(0, '#f60'); g.addColorStop(1, '#06f'); x.fillStyle = g; x.fillRect(0, 0, 220, 60);
+  x.font = '18px serif'; x.fillStyle = '#123'; x.fillText('Cwm fjordbank glyphs vext quiz', 4, 30);
+  parent.postMessage(w.HTMLCanvasElement.prototype.toDataURL.call(c), '*');
+} + ')()<\/script>';
+f.onload = function () {
+  try { res.fromTop = pic(f.contentWindow[0]) === mine; res.srcdocItself = pic(f.contentWindow) === mine; } catch (e) { res.err = '' + e; }
+  done();
+};
+document.body.appendChild(f);
+</script></body></html>

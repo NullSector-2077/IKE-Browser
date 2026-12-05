@@ -26,11 +26,16 @@ is drawn over its rim with its own geometry (shieldpanel.octagon) and never
 over the letter. A change of style (yellow to orange, orange to red) blends
 the two in 0.6 s; the end, when the site works again, fades out in 0.4 s.
 
-Cost: nothing while nothing is shown (no timer). With a style, about 24
+Cost: nothing while nothing is shown (no timer). With a style, about 15
 pictures a second of the button alone, and only while the button is shown
 (another tab without a finding, a hidden or minimised window: no timer; the
 phase is kept). With the interface's effects off, or reduced motion asked by
 the desktop, a still rim in the style's colour, drawn once.
+
+1.1.44 (the owner: the graphic effects on the graphics card): where a card
+draws the windows, the pulses are its work (light() hands cardlight.py's
+"shield" program their numbers, 60 times a second) and paint() is left to the
+still rim; without a card paint() draws them as before.
 """
 
 import math
@@ -39,7 +44,7 @@ import time
 from PyQt6.QtCore import QEvent, QObject, QPointF, QRectF, Qt, QTimer, QVariantAnimation, pyqtSignal
 from PyQt6.QtGui import QColor, QPainter, QPainterPath, QPen, QRadialGradient
 
-from . import effects
+from . import cardlight, effects
 
 FRAME_MS = 66                    # about 15 pictures a second (1.1.37, the owner: 24 before; light on the computer)
 SEGMENTS = 12                    # pieces of each trail
@@ -136,6 +141,7 @@ class Interference(QObject):
         self._anim = None            # the blend or the fade
         self._path_key = None
         self._path = None
+        self._corners = []           # the rim's corners, from the middle of the top edge round to it
         self._pens = (None, None)    # (key, trail pens) for the style and strength drawn
         self.frames = 0              # pictures drawn (the tests measure the cost)
         self._confirm_at = None      # when the green confirmation started (monotonic), or None
@@ -181,7 +187,7 @@ class Interference(QObject):
             self._animate(1.0, 0.0, FADE_MS, self._faded, self._fade_done)
         else:
             self._fade_done()
-        self.button.update()
+        self._show()
 
     # --- the green confirmation (one run, no state) ---------------------------
     def confirm(self):
@@ -260,7 +266,7 @@ class Interference(QObject):
             self.style = self._from.blend(target, self._blend)
             if self._blend >= 1:
                 self._from = None
-        self.button.update()
+        self._show()
 
     def _faded(self, v):
         self.strength = float(v)
@@ -272,7 +278,7 @@ class Interference(QObject):
         self.style = None
         self._from = None
         self._stop()
-        self.button.update()
+        self._show()
 
     def _running(self):
         return self.state is not None or self._anim is not None or self._confirm_at is not None
@@ -284,6 +290,8 @@ class Interference(QObject):
             self._stop()
             return
         if not self._timer.isActive():
+            card = getattr(self.button, "card", None)
+            self._timer.setInterval(cardlight.FRAME_MS if card is not None and card() else FRAME_MS)
             self._last = time.monotonic()
             self._timer.start()
 
@@ -327,19 +335,31 @@ class Interference(QObject):
         self._last = now
         self._update()
 
+    def _show(self):
+        """The whole button again, and the card's sheet over it where there is one."""
+        self.button.update()
+        card = cardlight.drawn(self.button)
+        if card is not None:
+            card.update()
+
     def _update(self):
-        """Only the octagon and its glow are painted again (not the count beside it)."""
+        """A step of the pulses: the card's sheet again where it draws them, else the octagon and its
+        glow are painted again (not the count beside it)."""
         b = self.button
         r = b.icon_rect() if hasattr(b, "icon_rect") else None
         if r is None:
             b.update()
             return
-        # everything the painter can reach: the glow of a head on the rim
-        from .shieldpanel import TOOLBAR_SHIELD_GROW, octagon
-        poly, side, stroke = octagon(r, TOOLBAR_SHIELD_GROW)
-        glow = stroke * (max(st.glow for st in STYLES.values()) + 0.6)
-        m = max(1.0, glow - (r.width() - side) / 2 - stroke / 2 + 1)
-        b.update(r.adjusted(-m, -m, m, m).toAlignedRect())
+        card = cardlight.drawn(b)
+        if card is not None:
+            card.update()
+        if card is None or not self.moving():
+            # everything the painter can reach: the glow of a head on the rim
+            from .shieldpanel import TOOLBAR_SHIELD_GROW, octagon
+            poly, side, stroke = octagon(r, TOOLBAR_SHIELD_GROW)
+            glow = stroke * (max(st.glow for st in STYLES.values()) + 0.6)
+            m = max(1.0, glow - (r.width() - side) / 2 - stroke / 2 + 1)
+            b.update(r.adjusted(-m, -m, m, m).toAlignedRect())
         if hasattr(b, "_fx_advance"):
             # the number's turning wheels and the rails' light, moved on and in the same repaint (1.1.37)
             area = b._fx_advance(time.monotonic())
@@ -354,12 +374,12 @@ class Interference(QObject):
     def _rim(self, polygon):
         key = tuple((round(p.x(), 2), round(p.y(), 2)) for p in polygon)
         if key != self._path_key:
-            path = QPainterPath()
             # from the middle of the top edge, round the octagon, back to it
-            path.moveTo((polygon[0] + polygon[1]) / 2)
-            for i in list(range(1, len(polygon))) + [0]:
-                path.lineTo(polygon[i])
-            path.closeSubpath()
+            top = (polygon[0] + polygon[1]) / 2
+            self._corners = [top, *(QPointF(polygon[i]) for i in range(1, len(polygon))), QPointF(polygon[0]), top]
+            path = QPainterPath(top)
+            for corner in self._corners[1:]:
+                path.lineTo(corner)
             self._path_key, self._path = key, path
             # the points along it, worked out once (1.1.37: pointAtPercent at every piece of every trail,
             # every picture, was most of the pulses' cost)
@@ -394,9 +414,7 @@ class Interference(QObject):
             return
         path = self._rim(polygon)
         t = self.phase
-        bump = _bump(t)
-        if self._confirm_at is not None and self.state is None and t < 0.25:
-            bump = 0.0                # the green starts quietly: its one meeting is at the bottom
+        bump = self._meeting()
         centre = polygon.boundingRect().center()
         # the rim keeps the level's own colour; it lights up only where the
         # pulses meet (the red keeps a very faint tint all the time)
@@ -430,6 +448,39 @@ class Interference(QObject):
             self._pulse(p, path, (t * direction) % 1.0, direction, stroke, k, bump, s)
         p.restore()
 
+    def _meeting(self):
+        """How near a meeting of the two pulses the cycle is: 1 at it, 0 away from it."""
+        if self._confirm_at is not None and self.state is None and self.phase < 0.25:
+            return 0.0                # the green starts quietly: its one meeting is at the bottom
+        return _bump(self.phase)
+
+    def _room(self, pos):
+        """How far a head's glow may reach at pos: never cut flat by the button's edge (the review),
+        smaller where the rim runs close to it."""
+        b = self.button
+        return min(pos.x(), pos.y(), b.width() - pos.x(), b.height() - pos.y()) + 0.75
+
+    def light(self, polygon, stroke):
+        """The pulses as numbers for the card's "shield" program (cardlight.py): what paint() draws."""
+        s, k = self.style, self.strength
+        if s is None or k <= 0 or len(polygon) != 8 or not self.moving():
+            return {"uPulse": (0.0, 0.0, 0.0, stroke)}
+        self.frames += 1
+        self._rim(polygon)
+        heads = [self._at((self.phase * way) % 1.0) for way in (1, -1)]
+        box = polygon.boundingRect()
+        return {
+            "uRim": [(q.x(), q.y()) for q in self._corners],
+            "uOct": (box.center().x(), box.center().y(), box.width() / 2, s.head),
+            "uPulse": (self.phase, k, self._meeting(), stroke),
+            "uHeads": (heads[0].x(), heads[0].y(), heads[1].x(), heads[1].y()),
+            "uRooms": (self._room(heads[0]), self._room(heads[1])),
+            "uGlow": (s.glow, s.glow_alpha, s.trail, s.trail_alpha),
+            "uMeet": (s.rim, s.meet, s.inner, s.wave),
+            "uColour": s.colour.getRgbF()[:3],
+            "uCore": s.core.getRgbF()[:3],
+        }
+
     def _trail_pens(self, s, k, stroke):
         """The trail's pens, fainter and thinner behind the head: made once
         per style, strength and size, not at every picture."""
@@ -455,11 +506,8 @@ class Interference(QObject):
             p.drawLine(prev, pt)
             prev = pt
         pos = self._at(head)
-        # the glow, then the bright core; never cut flat by the button's edge
-        # (the review): smaller where the rim runs close to it
-        b = self.button
-        room = min(pos.x(), pos.y(), b.width() - pos.x(), b.height() - pos.y()) + 0.75
-        r = max(stroke, min(stroke * (s.glow + 0.6 * bump), room))
+        # the glow, then the bright core
+        r = max(stroke, min(stroke * (s.glow + 0.6 * bump), self._room(pos)))
         g = QRadialGradient(pos, r)
         g.setColorAt(0.0, self._alpha(s.colour, k * (s.glow_alpha + 0.2 * bump)))
         g.setColorAt(1.0, self._alpha(s.colour, 0))
