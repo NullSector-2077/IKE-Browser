@@ -94,9 +94,10 @@ decisions, status) and CHANGELOG.md.
   an analysis and a fix on an isolated branch; with no safe fix the candidate
   is blocked and the owner is told. Only free AI providers (the owner
   confirmed no billing on Gemini, Groq, Z.AI, OpenRouter, Antigravity; Kilo
-  Gateway's free models since 2026-12-03), with periodic checks, `:free`
-  models on OpenRouter, on Kilo only what its own list shows free at each run,
-  no local inference.
+  Gateway's free models since 2026-12-03; OpenCode's free models since
+  2026-12-05, through OpenCode's own program with every action refused), with
+  periodic checks, `:free` models on OpenRouter, on Kilo and OpenCode only what
+  their own lists show free at each run, no local inference.
 - The private signing key never goes in the repository, in a package or on
   GitHub Actions. The repository is public: no personal data, keys or secrets.
 - Open pull requests with the REST API (`gh api
