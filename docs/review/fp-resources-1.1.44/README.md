@@ -20,12 +20,21 @@ R-EPL1; [npl-review.md](../npl-review.md) 2.5; [fontmask-names](../fontmask-name
   names are given a name no page can ask for, so they need no mask (section
   3). 255 masks become 43. On a page of 30 frames at Kontrol: the load from
   695 to 441 ms, the processor from 1.45 to 1.04 s, 19 MB less in the page and
-  74 MB less in all of I.K.E.'s processes; the same at Maximum. A page finds
-  exactly what it found before (nothing); a style sheet's `local()` and a
-  shared worker find less than before.
+  74 MB less in all of I.K.E.'s processes; the same at Maximum. A page that
+  measures text in the regular style finds what it found before (nothing); a
+  style sheet's `local()` and a shared worker find less than before.
 - **A gap in the protection was found on the way, at every level, and is
   closed** (section 4): an empty frame written in the HTML of a frame's own
   document answered with the engine's real values.
+
+- **Every language is drawn as before** (section 5, the owner's second
+  question, 2026-12-05): every character of Unicode 16 in pages and in the
+  interface, the real text of 348 Wikipedia languages and 62 live sites in
+  about 50 languages, before against after. One piece of text in all of it
+  is drawn with another font, and it uncovered a **second gap, older than
+  this change**: a page that asks for a family in bold or italic found 91 of
+  the masked names. The hidden names close it for the families they hide (33
+  names are left, a known limit now written down).
 
 Nothing here changes what a user sees: no setting, no menu, the same fonts
 on pages and in the interface.
@@ -169,6 +178,8 @@ the same commit without the change.
 |---|---|---|
 | a page, 714 names of I.K.E.'s list | 0 | 0 |
 | a page, the 586 family names of the system | 0 | 0 |
+| a page asking in bold, a text of many scripts (section 5; `hooks/boldfind.py`) | 91 names | 33 names, none of the hidden |
+| the same in italic | 85 names | 27 names, none of the hidden |
 | a page, the hidden names with the key (which no page has) | - | 208 of 212 |
 | a page, the hidden names with a wrong key or none | - | 0 |
 | a dedicated worker | 0 | 0 |
@@ -243,7 +254,112 @@ they are not put a second time.
   found: a frame written in the HTML can be reached through `window[0]` by
   the very next script, and nothing but the observer runs in between.
 
-## 5. What was not changed
+## 5. The complete check of the languages
+
+The owner's second question (2026-12-05): are all languages still drawn
+well after the change, on real sites too? The earlier attempts had hurt
+scripts: one common name for every fallback family made I.K.E.'s own
+interface lose scripts ([npl-review.md](../npl-review.md) 2.5), and a name
+for each script changed the width of ten scripts
+([fontmask-names](../fontmask-names/README.md), variant C). Here every
+family keeps a name of its own (its own plus the key), so fontconfig still
+tells them apart; the check below is the proof. "Before" is the same commit without the
+two changes, in the same system, one run after the other.
+
+| what | how much | drawn differently |
+|---|---|---|
+| every character of Unicode 16.0 in a page, four generic families, Kontrol and Maximum (`hooks/chars.py`, `cmpchars.py`) | 154 998 characters x 4, in 1270 ranges | 0 |
+| the same in I.K.E.'s interface: the font and glyph Qt takes for each character, four fonts (`hooks/qtchars.py`) | 154 998 x 4 | 0 |
+| each installed family asked for by its plain name in the interface | 253 families | 0 (Qt's own three aliases answer as before) |
+| a window with tab titles of many scripts, a label and a page of 50 scripts, as pictures (`hooks/uilook.py`) | 3 pictures, Kontrol | 0 pixels |
+| the real text of every Wikipedia language, saved copies of the main pages (`fetchwikis.py`, `hooks/sites.py`, `cmpsites.py`) | 348 languages, 134 787 pieces of text, 133 625 single characters, Kontrol and Maximum | 0 |
+| live sites in about 50 languages, news services mostly, Kontrol (`sites-live.txt`) | 62 sites, 8115 pieces, 8932 characters | 1 piece (below) |
+| the same at Maximum | 62 sites, 8241 pieces, 8966 characters | the same piece (and one that was not measured with its own font, see below) |
+| the same at Balanced (the frame guard's change only), three runs | 62 sites; 8168, 8163 and 8231 pieces; 8948, 8981 and 8969 characters | 0 |
+
+- On 11 of the live sites the computed `font` of some or most elements is
+  empty (a stretch given in per cent), and the first runs drew those pieces
+  with the font of the piece before; `hooks/sites.py` now builds the font
+  from its parts, and those sites and the Odia one were measured again at
+  Kontrol and Maximum (12 sites, 1510 and 1513 pieces): the same single
+  piece differs.
+- The characters no installed font has are the same before and after (73 632
+  of 154 998 in the test system, 74 058 for serif), and Kontrol and Maximum
+  draw every range alike.
+- The characters counted as boxes on the sites are invisible ones (no-break,
+  zero-width and ideographic spaces, direction marks) and a few that no
+  installed font has (rare Han, a script newer than the fonts, a private-use
+  character): 310 on the Wikipedia pages, before and after; 20 to 22 on the
+  live sites, the same seven characters in every run (a page that shows one
+  of them on one visit and not on the next makes the count move).
+- The pictures of the live sites were looked at one by one for the scripts
+  most at risk: Odia, Kannada, Malayalam, Sinhala, Tamil, Telugu, Thai,
+  Tibetan, Khmer, Lao, Thaana, Georgian, Armenian, Urdu, Pashto, Tigrinya,
+  Amharic, Bengali, Burmese, Gujarati, Hindi. All are drawn as text.
+- Console errors on the live sites change from one visit to the next (ads
+  and counters of third parties) and by as much between two runs of the same
+  code; none names I.K.E.'s scripts.
+- A printed PDF does not hold the key (the names in it are the font files'
+  own); it has the same size as before.
+- **Found, and older than the change**: I.K.E.'s interface shows Thaana (the
+  script of Dhivehi) as boxes in a tab's title, at every level and before
+  the change alike, while pages draw it. Qt's own choice of fonts; not
+  touched here.
+
+### The one difference, and the gap behind it
+
+A button of an Odia news site asks for `600 18px "Noto Serif Oriya"`: 101.95
+pixels wide before, 113.27 after. After the change it is drawn exactly as a
+font that is not installed is (the script's default font, as the same family
+in the regular style was drawn before too). Before the change it was drawn
+with the **real** Noto Serif Oriya, although that name was masked.
+
+The cause is the engine's: for a bold or italic text whose character no
+listed font has, Blink first asks the system for the first family of the
+list in its regular style and makes it bold or slanted itself
+(`FallbackOnStandardFontStyle`), past any font face declared with that name.
+A mask is a font face, so a mask never hid a family from this question:
+with a text of many scripts in bold, a page found **91 of the 255 masked
+names** (85 in italic), none in the regular style, which is the style the
+font check and the earlier tests asked with (`hooks/boldfind.py`,
+`raw/bold-*.json`, in the page's own script world, by the size of a span).
+
+A hidden family has no plain name in the system, so the question finds
+nothing: 0 of the 212 hidden families, bold or italic, at Kontrol and at
+Maximum; `tests/test_font_hidden_names.py` now asks it. **33 names are left**
+(27 in italic), the families that keep their names because the system's
+rules ask for them: DejaVu, Liberation and the names they stand in for
+(Arimo, Cousine, Tinos), Noto Serif, Noto Sans Mono, the CJK families, four
+"UI" families, Noto Color Emoji. They are the set the font
+file of these levels lets in on every computer that has them, so they say
+little about one computer; closing this too would mean hiding the names the
+generic families are made of, a larger change that is proposed, not made
+(docs/SECURITY.md, the limits of the fonts).
+
+### Resources on the real pages
+
+The same runs, all of I.K.E.'s processes. Live sites change between two
+visits (other advertisements, other news), so these show the direction; the
+measure is section 3's. The memory at the end of a run of live sites moved
+by more between two runs of the same code (931 to 1091 MB) than between
+before and after, and is left out.
+
+| | Kontrol before | after | Maximum before | after |
+|---|---|---|---|---|
+| 348 saved Wikipedia pages, processor | 262 s | 256 s | 241 s | 234 s |
+| memory at the end | 640 MB | 588 MB | 650 MB | 620 MB |
+| 62 live sites, time of the loads | 186 s | 176 s | 159 s | 154 s |
+| processor | 135 s | 123 s | 111 s | 100 s |
+
+Balanced, where only the frame guard changed, three runs each way in turn:
+the loads 159, 158, 153 s before and 159, 152, 154 s after; the processor
+115.7, 119.9, 118.6 s before and 121.2, 119.1, 126.4 s after. The loads are
+the same; the processor's means are 3 % apart (118 and 122 s) with runs of
+the two that cross, so the cost of the frame guard on real sites is
+somewhere between nothing and a few per cent of processor, and no time one
+can see.
+
+## 6. What was not changed
 
 YouTube's ad blocking, menus, settings, the levels' meaning, what Balanced
 does. No new dependency, no build step, no option.
@@ -256,4 +372,8 @@ does. No new dependency, no build step, no option.
   `sumprof.py`, `cmplook.py` (the tables above), `mklocal.py` (the page of
   `local()` names), `pages/` (the pages made for
   this study; the others come from the performance audit's `make_pages.py`).
+  For section 5: `hooks/chars.py`, `qtchars.py`, `uilook.py`, `sites.py`,
+  `boldfind.py`; `cmpchars.py`, `cmpsites.py`; `fetchwikis.py` and
+  `sites-wiki.txt` (the Wikipedia languages), `sites-live.txt`; `run.sh`
+  takes `NET` and `NET_CA` to reach real sites through a proxy.
 - `raw/`: what each run wrote.
