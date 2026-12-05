@@ -27,6 +27,16 @@ logo's pass and ended with it. They are not that effect's matter: the logo and
 the name still light once, and the photo's lights keep their rhythm (and their
 calm) after it (`tests/test_newtab_earth.py`).
 
+### The grid's tail no longer stays lit after a pulse
+
+A test of the photo's lights failed once on GitHub: the grid still lit long
+after the pulse. The scanner's last moment was the pulse's end itself, so a
+last step that fell on that moment to the millisecond drew the grid lit and
+asked for no other step; the tail stayed on the planet until the next pulse
+(about one pulse in several hundred). The step that ends a pulse now draws
+all out, as a stop does (`tests/test_newtab_earth.py`, with the page's clock
+held on that moment).
+
 ### Passwords in Settings
 
 The owner: "tutte le voci relative alla password ... nella sua parte di
