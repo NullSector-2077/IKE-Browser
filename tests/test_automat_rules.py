@@ -231,11 +231,88 @@ def test_one_new_test_of_the_ais_may_be_added_never_a_changed_one(tmp_path):
     (repo / "tests" / "test_ai_colours.py").unlink()
     assert rules.check(repo, added) == []
     assert rules.check(repo, added.replace("tests/test_ai_colours.py", "tests/test_other.py"))   # another name
-    assert rules.check(repo, added.replace("tests/test_ai_colours.py", "ike/new.py"))            # another file
+    assert rules.check(repo, added.replace("tests/test_ai_colours.py", "tests/helper.py"))       # no test of its
     two = added + added.replace("test_ai_colours", "test_ai_other")
     assert any("more than one new test" in r for r in rules.check(repo, two))
     assert rules.allowed_path("tests/test_ai_colours.py")                       # once there: a test like any
     assert rules.allowed_path("tests/test_ai_colours.py", new=True) == ""
+
+
+def _added(repo, path, text, keep=False):
+    """The patch that adds this file (keep: it stays in the work tree, as the AI's own change being judged)."""
+    (repo / path).parent.mkdir(parents=True, exist_ok=True)
+    (repo / path).write_text(text)
+    subprocess.run(["git", "-C", str(repo), "add", "-N", path], check=True)
+    out = subprocess.run(["git", "-C", str(repo), "diff", "--", path], capture_output=True, text=True).stdout
+    if not keep:
+        subprocess.run(["git", "-C", str(repo), "rm", "-q", "--cached", "-f", path], check=True)
+        (repo / path).unlink()
+    return out
+
+
+def test_a_new_file_of_ikes_own_code_may_be_added_and_is_judged_whole(tmp_path):
+    """The owner, 2026-12-05: a fix may add files inside the browser's code. Next to the modules, page scripts and
+    engine sources that are there, of a kind the danger checks read; every line of it is a new line for them."""
+    for ok in ("ike/titles.py", "ike/resources/titles.js", "ike-adblock/src/titles.rs"):
+        assert rules.allowed_path(ok, new=True) == "", ok
+    for never in ("ike/updater/__init__.py", "ike/new/a.py", "ike/resources/icons/a.js", "ike/a.json", "ike/a.so",
+                  "launcher/a.py", "a.py", "tools/a.py", ".github/workflows/a.yml", "tests/helper.py",
+                  "vendor/adblock/a.py", "ike/resources/darkreader/a.js"):
+        assert rules.allowed_path(never, new=True), never       # no new folder: nothing that is there is hidden
+    repo = _repo(tmp_path)
+    quiet = '"""The title a window shows."""\n\n\ndef title(page):\n    return page.title() or "I.K.E."\n'
+    assert rules.check(repo, _added(repo, "ike/titles.py", quiet)) == []
+    assert rules.check(repo, _added(repo, "ike/titles.py", quiet, keep=True)) == []          # in the work tree
+    loud = _added(repo, "ike/reach.py", "import socket\n\n\ndef reach():\n    return socket.socket()\n", keep=True)
+    assert any("import socket" in r for r in rules.check(repo, loud))
+    script = _added(repo, "ike/resources/reach.js", "fetch('https://tracker.example/x');\n", keep=True)
+    assert any("reaches out" in r for r in rules.check(repo, script))
+    assert rules.check(repo, _added(repo, "ike/new/a.py", quiet))                             # a new folder
+    link = _added(repo, "ike/titles2.py", quiet).replace("new file mode 100644", "new file mode 100755")
+    assert any("anything but a plain file" in r for r in rules.check(repo, link))
+
+
+def test_a_failing_test_may_be_adapted_to_a_real_update_never_weakened(tmp_path):
+    """The owner, 2026-12-05: when a component's new version really changed what a test checks, the AIs may adapt
+    that test: only on the branch of an update, only the tests that fail, never weakened; the reviewing AI and
+    the signing notice then judge that very change (tests/test_automat_fix.py)."""
+    failing = ["tests/test_a.py::test_a", "tests/test_b.py::test_b[1]", "tests/../x.py::t", "ike/a.py::t"]
+    assert rules.adaptable("automation/update/qt", failing) == ["tests/test_a.py", "tests/test_b.py"]
+    assert rules.adaptable("automation/daily-maintenance", failing) == ["tests/test_a.py", "tests/test_b.py"]
+    for never in ("automation/autofix-main", "main", "automation/bench/real-x", "chatgpt/x"):
+        assert rules.adaptable(never, failing) == [], never             # no component changes there
+    assert rules.allowed_path("tests/test_a.py", adapt=["tests/test_a.py"]) == ""
+    assert rules.allowed_path("tests/test_b.py", adapt=["tests/test_a.py"])           # only the one that fails
+    assert rules.allowed_path("tests/test_a.py", adapt=["tests/test_a.py"], new=True)
+    repo = _repo(tmp_path)
+    follows = _patch(repo, "tests/test_a.py", "def test_a():\n    assert 1 + 1 == 2\n")
+    assert rules.check(repo, follows)                                    # a test: never, without the list
+    assert rules.check(repo, follows, adapt=["tests/test_a.py"]) == []
+    for weaker in ("def test_a():\n    pass\n", "def test_a():\n    assert True\n    assert True\n",
+                   "import pytest\n\n\n@pytest.mark.skip\ndef test_a():\n    assert True\n",
+                   "def test_other():\n    assert True\n"):
+        assert rules.check(repo, _patch(repo, "tests/test_a.py", weaker), adapt=["tests/test_a.py"]), weaker
+    listed = tmp_path / "adapt.txt"
+    listed.write_text("tests/test_a.py\n")
+    patch = tmp_path / "fix.patch"
+    patch.write_text(follows)
+    args = ["--repo", str(repo), "--patch", str(patch), "--check-only"]
+    assert rules.main(args) == 1 and rules.main(args + ["--adapt", str(listed)]) == 0
+    assert rules.main(args + ["--adapt", str(tmp_path / "none.txt")]) == 1           # no list: no test may change
+    message = "autofix: attempt 1\n\n%stests/test_a.py,tests/test_b.py\nAuthor: Groq\n" % rules.ADAPTED
+    assert rules.adapted_in(message) == {"tests/test_a.py", "tests/test_b.py"} and rules.adapted_in("x") == set()
+    spec2 = importlib.util.spec_from_file_location("reserve_adapt", ROOT / "tools" / "autofix-reserve.py")
+    reserve = importlib.util.module_from_spec(spec2)
+    spec2.loader.exec_module(reserve)
+    reserve.SIMPLE.update(youtube=False, adapt="")
+    assert "you may adapt that test" not in reserve.simple_rules()
+    reserve.SIMPLE.update(adapt=str(listed))
+    assert "you may adapt that test (only tests/test_a.py)" in reserve.simple_rules()
+    done = reserve.apply_edits(repo, [{"file": "tests/test_a.py", "find": "assert True", "replace": "assert 1 + 1 == 2"}],
+                               ["tests/test_a.py"])
+    assert done == ["tests/test_a.py"] and reserve.checked(repo, str(ROOT / "tools" / "automat-rules.py"))[0] == 0
+    reserve.undo(repo, done)
+    reserve.SIMPLE.update(adapt="")
 
 
 def test_the_ai_caller_creates_only_that_one_new_test(tmp_path):
@@ -250,9 +327,18 @@ def test_the_ai_caller_creates_only_that_one_new_test(tmp_path):
     assert "tests/test_ai_a.py" in reserve.diff_of(repo)                  # in the patch that is judged
     reserve.undo(repo, done)
     assert not (repo / "tests" / "test_ai_a.py").exists() and "test_ai_a" not in reserve.diff_of(repo)
-    for bad in ("tests/test_a.py", "ike/a.py", "tests/conftest.py"):
-        with pytest.raises(ValueError):
+    for bad in ("tests/test_a.py", "ike/a.py", "tests/conftest.py", "ike/updater/__init__.py", "tools/a.py"):
+        with pytest.raises(ValueError):                                   # a file that is there, or not I.K.E.'s code
             reserve.apply_edits(repo, [{"file": bad, "create": "x = 1\n"}], [])
+    with pytest.raises(ValueError, match="only one new test"):
+        reserve.apply_edits(repo, [{"file": "tests/test_ai_a.py", "create": "x = 1\n"},
+                                   {"file": "tests/test_ai_b.py", "create": "x = 1\n"}], [])
+    done = reserve.apply_edits(repo, [{"file": "ike/titles.py", "create": "X = 1\n"},
+                                      {"file": "ike/a.py", "find": "x = 1", "replace": "x = 2"}], ["ike/a.py"])
+    assert done == ["ike/a.py", "ike/titles.py"] and "ike/titles.py" in reserve.diff_of(repo)   # rule 5
+    reserve.undo(repo, done)
+    assert not (repo / "ike" / "titles.py").exists() and reserve.diff_of(repo) == ""
+    assert "A new file of I.K.E.'s own code may be added" in reserve.simple_rules()
 
 
 def test_the_last_provider_with_room_writes_instead_of_waiting_as_a_reviewer():

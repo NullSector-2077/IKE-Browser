@@ -369,6 +369,36 @@ def step_places(failure, repo):
     return out
 
 
+# a fix that was refused (tools/autofix-plan.py plan_refused): its failure names no line, only the fix itself, as
+# the diff of its commits
+_DIFF_FILE = re.compile(r"^\+\+\+ b/(\S+)$")
+DIFF_PLACES = 3             # places of one file the diff gives, at least an excerpt apart
+
+
+def diff_places(failure, repo):
+    """[(file, line)] of I.K.E.'s code the diff in a failure changed: each added line of the diff that is once in
+    the file as it is now (the diff's own numbers are of its commit, not of the branch today), a few of a file
+    and apart. 2026-12-05, the Qt drill: eleven rounds on a refused fix, the AIs shown no file at all, and 82
+    answers discarded as "ike/window.py is not one of the files shown"."""
+    out, path, lines = [], None, {}
+    for row in failure.splitlines():
+        m = _DIFF_FILE.match(row)
+        if m:
+            path = m.group(1)
+            p = repo / path
+            if ".." in Path(path).parts or not path.startswith(ROOTS) or path.startswith("tests/") \
+                    or path in NOT_RECENT or not p.is_file() or p.is_symlink():
+                path = None
+            elif path not in lines:
+                lines[path] = [t.strip() for t in p.read_text("utf-8", errors="replace").splitlines()]
+        elif path and row.startswith("+") and len(row[1:].strip()) > 8 and lines[path].count(row[1:].strip()) == 1:
+            line = lines[path].index(row[1:].strip()) + 1
+            near = [n for f, n in out if f == path]
+            if len(near) < DIFF_PLACES and all(abs(line - n) > 2 * AROUND for n in near):
+                out.append((path, line))
+    return out
+
+
 WATCH_TITLE = "AUTOMAT: where the error happened"
 
 
@@ -411,6 +441,8 @@ def build(repo, failure, recent=True):
     # an attribute of the window that was None, and ike/window.py, where it is set, was neither shown nor editable)
     named = [p for p in words_places(repo, set(_NAME.findall("\n".join(step_lines(failure))))) if p not in own]
     found = own + named + steps + [p for p in found if p[0].startswith("tests/")]
+    # a failure that names no place at all but carries a diff (a refused fix): the code that fix changed
+    found = found or diff_places(failure, repo)
     related = []
     for path, _line in found:
         if path not in related:

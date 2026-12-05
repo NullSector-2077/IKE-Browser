@@ -55,6 +55,7 @@ WATCH_LINE = re.compile(r'^[ \t]*File "[^"\n]*", line \d+, in [^\n]*$', re.M)
 # build: its code and message, and the file without the line (an answer moves the lines)
 RUST_ERROR = re.compile(r"^\s*error(\[E\d{4}\])?: ([^\n]{1,200})\n\s*--> (src/[\w/.-]+\.rs):\d+", re.M)
 ENGINE = "ike-adblock/Cargo.toml"
+ADAPT_LIST = "adapt.txt"     # in .autofix/: the tests an answer may adapt (tools/automat-rules.py rule 6)
 
 
 def rust_errors(output):
@@ -186,6 +187,8 @@ def prepare(workdir, failure_path, component, memory, root=ROOT):
                                      + mem.prompt_section(memory, component, sig), "utf-8")
     (auto / "tried.txt").write_text("\n".join(mem.tried_hashes(memory, component, sig)) + "\n", "utf-8")
     (auto / "tests.txt").write_text("\n".join(tests) + "\n", "utf-8")
+    # rule 6: the tests an answer may adapt, on the branch of a real update only
+    (auto / ADAPT_LIST).write_text("".join(t + "\n" for t in _rules(root).adaptable(component, tests)), "utf-8")
     # the errors these tests show now: an answer that removes one of them and adds none is progress (several errors
     # at once: one a round, each judged by what it takes away)
     (auto / "errors.txt").write_text("".join(e + "\n" for e in sorted(errors_in(whole))), "utf-8")
@@ -265,6 +268,7 @@ def judge(workdir, patch, root=ROOT, status=None):
              str(patch)]
     if bench.youtube_error(workdir):
         rules.append("--youtube")
+    rules += ["--adapt", str(workdir / ".autofix" / ADAPT_LIST)]
     code, out = bench._run(rules, workdir)
     if code != 0:
         return "patch-refused", bench._last(out), files
@@ -506,8 +510,9 @@ def main(argv=None):
                 status = None
         verdict, detail, files = judge(a.workdir, a.patch, root, status)
         outcome = _bench(root).OUTCOME[verdict]
-        Path(a.out).write_text(json.dumps({"verdict": verdict, "outcome": outcome, "detail": detail,
-                                           "files": files}, indent=1) + "\n", "utf-8")
+        may = _rules(root).listed(Path(a.workdir) / ".autofix" / ADAPT_LIST)
+        Path(a.out).write_text(json.dumps({"verdict": verdict, "outcome": outcome, "detail": detail, "files": files,
+                                           "adapted": sorted(set(files) & set(may))}, indent=1) + "\n", "utf-8")
         print("%s%s" % (verdict, (" (%s)" % detail) if detail else ""))
         return 0
     if a.cmd == "choose":

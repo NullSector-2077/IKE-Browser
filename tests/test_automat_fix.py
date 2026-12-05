@@ -85,6 +85,15 @@ def test_the_merge_judges_a_simple_chain_fix_by_the_simple_rules_and_one_review(
     bad = [{"filename": "tests/test_a.py", "status": "modified", "changes": 2}]
     got = merge.ai_requirements(pr, [_commit(SIMPLE, ["tests/test_a.py"])], bad, evidence, None)
     assert got[0] == "person" and "simple rules" in got[1]
+    new = [{"filename": "ike/titles.py", "status": "added", "changes": 3, "new_source": "X = 1\n"}]    # rule 5
+    got = merge.ai_requirements(pr, [_commit(SIMPLE, ["ike/titles.py"])], new, evidence, None)
+    assert "simple rules" not in got[1]
+    got = merge.ai_requirements(pr, [_commit(SIMPLE, ["ike/titles.py"])],
+                                [dict(new[0], new_source="import socket\n")], evidence, None)
+    assert got[0] == "person" and "import socket" in got[1]                      # the whole new file is judged
+    got = merge.ai_requirements(pr, [_commit(SIMPLE, ["ike/new/a.py"])],
+                                [dict(new[0], filename="ike/new/a.py")], evidence, None)
+    assert got[0] == "person" and "a new file may only be" in got[1]
     assert merge.SIMPLE_CHAIN in SIMPLE and review.SIMPLE_CHAIN == merge.SIMPLE_CHAIN
 
 
@@ -295,6 +304,43 @@ def test_the_merge_takes_an_ais_new_test_only_from_the_simple_chain():
     assert not merge.ai_added_test(f, [_commit("autofix: attempt 1\n\nAuthor: Groq\n", ["tests/test_ai_x.py"])])
     assert not merge.ai_added_test(dict(f, status="modified"), [_commit(SIMPLE, ["tests/test_ai_x.py"])])
     assert not merge.ai_added_test(dict(f, filename="tests/test_x.py"), [_commit(SIMPLE, ["tests/test_x.py"])])
+    code = {"filename": "ike/titles.py", "status": "added", "changes": 5}      # rule 5: a new file of the code
+    assert merge.ai_added(code, [_commit(SIMPLE, ["ike/titles.py"])]) and not merge.ai_added_test(code, [])
+    assert not merge.ai_added(code, [_commit("a person's commit\n", ["ike/titles.py"])])
+    assert not merge.ai_added(dict(code, status="renamed", previous_filename="ike/a.py"),
+                              [_commit(SIMPLE, ["ike/titles.py"])])
+
+
+def test_the_merge_takes_a_test_adapted_to_an_update_only_from_the_simple_chain_on_its_branch():
+    """tools/automat-rules.py rule 6 (the owner, 2026-12-05): only on the branch of an update, only when every
+    commit that touches the test is the simple chain's and names it (the workflow's line, never an AI's)."""
+    f = {"filename": "tests/test_a.py", "status": "modified", "changes": 4}
+    said = SIMPLE + "Tests adapted to the update: tests/test_a.py,tests/test_b.py\n"
+    update = "automation/update/qt"
+    assert merge.ai_adapted_test(f, [_commit(said, ["tests/test_a.py", "ike/a.py"])], update)
+    assert merge.ai_test(f, [_commit(said, ["tests/test_a.py"])], "automation/daily-maintenance")
+    assert not merge.ai_adapted_test(f, [_commit(said, ["tests/test_a.py"])], "automation/autofix-main")
+    assert not merge.ai_adapted_test(f, [_commit(SIMPLE, ["tests/test_a.py"])], update)          # not named
+    assert not merge.ai_adapted_test(f, [_commit(said, ["tests/test_a.py"]),
+                                         _commit("a person's commit\n", ["tests/test_a.py"])], update)
+    assert not merge.ai_adapted_test(dict(f, status="removed"), [_commit(said, ["tests/test_a.py"])], update)
+    assert not merge.ai_adapted_test(dict(f, filename="tests/conftest.py"),
+                                     [_commit(said.replace("test_a.py", "conftest.py"), ["tests/conftest.py"])], update)
+    pr = {"head": {"ref": update, "sha": "a" * 40}}
+    got = merge.ai_requirements(pr, [_commit(said, ["tests/test_a.py"])], [f], {"checks": {}}, None)
+    assert "simple rules" not in got[1]                                   # the review and the tests decide
+    got = merge.ai_requirements(pr, [_commit(SIMPLE, ["tests/test_a.py"])], [f], {"checks": {}}, None)
+    assert got[0] == "person" and "simple rules" in got[1]
+
+
+def test_the_round_lists_the_tests_an_answer_may_adapt(tmp_path):
+    (tmp_path / ".autofix").mkdir()
+    (tmp_path / ".autofix" / fix.ADAPT_LIST).write_text("tests/test_a.py\n")
+    assert fix._rules().listed(tmp_path / ".autofix" / fix.ADAPT_LIST) == ["tests/test_a.py"]
+    jobs = _jobs(WORKFLOW.read_text())
+    assert '--adapt "$copy/.autofix/adapt.txt"' in jobs["ask"]            # the AIs' own checks read the same list
+    assert '--adapt "$RUNNER_TEMP/adapted"' in jobs["decide"] and "check-autofix-patch.py" in jobs["decide"]
+    assert "'Tests adapted to the update: %s\\n'" in jobs["decide"]
 
 
 def test_a_failure_that_names_only_its_test_brings_the_code_its_words_point_at(tmp_path):
@@ -314,6 +360,33 @@ def test_a_failure_that_names_only_its_test_brings_the_code_its_words_point_at(t
     text, related = ctx.build(tmp_path, "FAILED tests/test_guard.py::test_it\ntests/test_guard.py:2: AssertionError\n",
                               recent=False)
     assert "### `ike/resources/guard.js`, lines 51-111" in text and "ike/resources/guard.js" in related
+
+
+def test_a_refused_fix_brings_the_code_it_changed(tmp_path):
+    """2026-12-05, the Qt drill: a fix that passed the tests was refused, and the next eleven rounds asked every AI
+    with no file shown at all (the failure names no line, only the fix's diff): 82 answers were discarded as
+    "ike/window.py is not one of the files shown". The diff's added lines, found in the file as it is now, are
+    the places (tools/autofix-context.py diff_places)."""
+    ctx = load("autofix-context")
+    (tmp_path / "ike").mkdir()
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "ike" / "window.py").write_text("x = 0\n" * 300 + "self.bar.setMovable(False)\n" + "y = 0\n" * 300
+                                                + "self.bar.setFloatable(False)\n" + "z = 0\n" * 20)
+    (tmp_path / "ike" / "updater.py").write_text("key = b'the signing key of the release'\n")
+    (tmp_path / "tests" / "test_w.py").write_text("def test_w():\n    assert the_window_is_there\n")
+    failure = ("# A fix that passed the tests was refused\n\n- Branch: automation/update/qt\n\n"
+               "## Previous automatic fix\n\n```diff\ncommit abc autofix: attempt 1\n"
+               "diff --git a/ike/window.py b/ike/window.py\n--- a/ike/window.py\n+++ b/ike/window.py\n"
+               "@@ -10,3 +10,3 @@\n x = 0\n-self.bar.setMovable(True)\n+self.bar.setMovable(False)\n+x = 0\n"
+               "@@ -500,2 +500,2 @@\n+self.bar.setFloatable(False)\n"
+               "+++ b/ike/updater.py\n@@ -1 +1 @@\n+key = b'the signing key of the release'\n"
+               "+++ b/tests/test_w.py\n@@ -1 +1 @@\n+    assert the_window_is_there\n```\n")
+    assert ctx.diff_places(failure, tmp_path) == [("ike/window.py", 301), ("ike/window.py", 602)]
+    text, related = ctx.build(tmp_path, failure, recent=False)
+    assert related == ["ike/window.py"] and "### `ike/window.py`, lines 271-331" in text
+    # a failure that names its places is read as before: the diff is not looked at
+    named = failure + "\nike/window.py:5: in main\n"
+    assert "lines 271-331" not in ctx.build(tmp_path, named, recent=False)[0]
 
 
 def test_the_tests_of_a_copy_run_with_its_adblock_engine(tmp_path, monkeypatch):
@@ -502,6 +575,34 @@ def test_a_branch_behind_main_is_brought_up_to_date_before_any_ai_is_asked(tmp_p
     assert "automat-fix.py behind" in jobs["prep"] and "behind != 'yes'" in jobs["ask"]
     assert "fetch-depth: 0" in jobs["prep"]                                  # the history the merge needs
     assert "refresh_branch" in jobs["decide"] and "behind != 'yes'" in jobs["check"]
+
+
+def test_a_round_on_a_branch_whose_pull_request_was_closed_asks_no_ai(tmp_path):
+    """2026-12-05, the Qt drill: complete, its pull request closed, and its rounds went on for hours, every free
+    AI asked each time (nothing ends a branch's rounds but a fix or a newer failure: and work that ended). The
+    step's own script, with GitHub's answers replaced."""
+    import os
+    import subprocess
+    text = WORKFLOW.read_text()
+    step = text[text.index("      - name: The branch still where the failure was"):]
+    script = "\n".join(line[10:] for line in step[:step.index("      - name: The branch behind main")]
+                       .split("        run: |\n", 1)[1].splitlines() if not line.lstrip().startswith("#"))
+    (tmp_path / "gh").write_text('#!/bin/bash\ncase "$*" in *state=open*) echo "$OPEN";; *state=closed*) echo "$CLOSED";; '
+                                 '*branches/*) echo "$CHECKOUT";; esac\n')
+    (tmp_path / "gh").chmod(0o755)
+
+    def moved(open_pulls, closed_at, push_tip=""):
+        out = tmp_path / "out"
+        out.write_text("")
+        env = dict(os.environ, PATH="%s:%s" % (tmp_path, os.environ["PATH"]), OPEN=open_pulls, CLOSED=closed_at,
+                   CHECKOUT="a" * 40, PUSH_TIP=push_tip, PUSH_BRANCH="automation/update/x", GITHUB_REPOSITORY="o/r",
+                   GITHUB_REPOSITORY_OWNER="o", GITHUB_OUTPUT=str(out), GITHUB_STEP_SUMMARY=str(tmp_path / "summary"))
+        subprocess.run(["bash", "-e", "-c", script], env=env, check=True, timeout=60)
+        return out.read_text().strip()
+    assert moved("0", "a" * 40) == "moved=yes" and moved("0", "c" * 40 + " " + "b" * 40, "b" * 40) == "moved=yes"
+    assert moved("1", "a" * 40) == ""                       # opened again: the work goes on
+    assert moved("0", "c" * 40) == "" and moved("0", "") == ""          # closed at another commit, or never
+    assert moved("", "a" * 40) == ""                        # not read: the round goes on
 
 
 def test_a_round_on_a_branch_that_moved_asks_no_ai():
