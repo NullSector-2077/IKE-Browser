@@ -17,14 +17,12 @@ import time
 from PyQt6.QtCore import QFile, QIODevice, QObject, Qt, QTimer, pyqtSignal, pyqtSlot
 from PyQt6.QtGui import QGuiApplication
 from PyQt6.QtWidgets import (
-    QComboBox,
     QDialog,
     QDialogButtonBox,
     QFileDialog,
     QFormLayout,
     QHBoxLayout,
     QInputDialog,
-    QLabel,
     QLineEdit,
     QMessageBox,
     QPushButton,
@@ -821,56 +819,8 @@ class PasswordsDialog(QDialog):
             row2.addWidget(b)
         row2.addStretch(1)
         lay.addLayout(row2)
-        self.offer = Switch(T("Offer to save passwords when I sign in"))
-        self.offer.setChecked(bool(app.config["passwords_offer_save"]))
-        self.offer.toggled.connect(self._offer_changed)
-        lay.addWidget(self.offer)
-        # Have I Been Pwned, with only 5 characters of the fingerprint sent (breach.py, 1.1.24)
-        self.breach = Switch(T("Check passwords against known data breaches (Have I Been Pwned)"))
-        self.breach.setChecked(bool(app.config.get("pw_breach_check")))
-        self.breach.toggled.connect(self._breach_changed)
-        lay.addWidget(self.breach)
-        why = QLabel(T("When a password is saved or filled in, only the first 5 characters of its "
-                       "SHA-1 fingerprint are sent to api.pwnedpasswords.com; the password never "
-                       "leaves this computer. Off by default."))
-        why.setWordWrap(True)
-        lay.addWidget(why)
-        # the vault locks itself (vaultlock.py)
-        from .vaultlock import CHOICES, minutes_of
-        row3 = QHBoxLayout()
-        row3.addWidget(QLabel(T("Lock the vault when I.K.E. is not used for")))
-        self.lock_after = QComboBox()
-        for m in CHOICES:
-            self.lock_after.addItem(T("Never") if not m else T("%d minutes") % m, m)
-        self.lock_after.setCurrentIndex(CHOICES.index(minutes_of(app.config)))
-        self.lock_after.currentIndexChanged.connect(self._lock_after_changed)
-        row3.addWidget(self.lock_after)
-        row3.addStretch(1)
-        lay.addLayout(row3)
-        self.lock_screen = Switch(T("Lock the vault when the screen is locked or the computer sleeps"))
-        self.lock_screen.setChecked(bool(app.config.get("pw_lock_screen", True)))
-        self.lock_screen.toggled.connect(self._lock_screen_changed)
-        lay.addWidget(self.lock_screen)
-        lay.addWidget(QLabel(T("The vault is encrypted with AES-256; the key comes from your "
-                               "master password (scrypt). Without it the data cannot be read.")))
+        # its options are in Settings → Passwords (1.1.45)
         self.fill()
-
-    def _lock_after_changed(self, _index):
-        self.app.config["pw_lock_minutes"] = int(self.lock_after.currentData())
-        self.app.config.save()
-        self.manager.locker.changed()
-
-    def _lock_screen_changed(self, on):
-        self.app.config["pw_lock_screen"] = bool(on)
-        self.app.config.save()
-
-    def _breach_changed(self, on):
-        self.app.config["pw_breach_check"] = bool(on)
-        self.app.config.save()
-
-    def _offer_changed(self, on):
-        self.app.config["passwords_offer_save"] = on
-        self.app.config.save()
 
     def _entries(self):
         q = self.search.text().lower()

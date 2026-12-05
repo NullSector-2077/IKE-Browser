@@ -104,13 +104,9 @@ def test_every_name_the_interface_asks_for_is_in_the_set():
     assert len(requests) > 50
     missing = ["%s: %s" % (f, " / ".join(names)) for f, names in requests if not set(names) & have]
     assert not missing, "requests with no Breeze icon:\n" + "\n".join(missing)
-    # I.K.E.'s own key (1.1.45, Settings' Passwords page): Breeze draws a key only in colour, so the
-    # set has none and shows I.K.E.'s, as the other shipped sets do
-    own = {"application-pgp-keys"}
-    assert own <= set(rec["not_in_breeze"])
     for folder in builder.OTHER_SETS:
         names = {p.stem for p in (ROOT / folder).glob("*.svg")}
-        assert names and names - own <= have, (folder, sorted(names - have))
+        assert names and names <= have, (folder, sorted(names - have))
     # the reading of the code finds what the interface really asks for
     flat = {n for _f, names in requests for n in names}
     assert {"configure", "go-home", "tab-new", "view-refresh", "audio-volume-muted", "kdeconnect"} <= flat

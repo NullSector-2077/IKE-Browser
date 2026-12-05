@@ -70,7 +70,7 @@ EXTENSIONS = (
          "comp_consent", hook="settings"),
     _ext("passwords", "Password manager", ("password-copy", "dialog-password", "object-locked"),
          "Keeps your logins in an encrypted vault on this computer and fills them in for you.",
-         "ext_passwords", options="dialog:show_passwords", actions=("act_passwords", "act_fill_login"),
+         "ext_passwords", actions=("act_passwords", "act_fill_login"),
          hook="scripts"),
     _ext("watcher", "Notify me when a page changes",
          ("view-visible", "view-history", "view-reveal-symbolic", "document-open-recent-symbolic"),

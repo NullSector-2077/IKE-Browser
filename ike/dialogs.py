@@ -733,46 +733,7 @@ class SettingsDialog(QDialog):
         body.addWidget(self.stack, 1)
         self._marks = {}
         names = self.page_names()
-        from .ikeextensions import BY_ID
-        # page: (builder, icon names, what the page holds in one sentence)
-        sections = {
-            # a key (the owner: "con la sua chiave"): the theme's where it draws one under this name
-            # (KDE's Breeze does; its "password" icons are padlocks), else I.K.E.'s own
-            "passwords": (self._passwords, ("application-pgp-keys", "dialog-password", "object-locked"),
-                          T(BY_ID["passwords"].description)),
-            "general": (self._general, ("configure", "preferences-system"),
-                        T("What I.K.E. opens when it starts, your home page, and how links of other "
-                          "programs open.")),
-            "language": (self._language, ("preferences-desktop-locale", "globe"),
-                         T("The language of I.K.E., the languages websites are asked for, and the "
-                           "translation of pages.")),
-            "appearance": (self._appearance, ("preferences-desktop-theme", "preferences-desktop"),
-                           T("Colours and icons of I.K.E., the window's bars and the toolbar's buttons.")),
-            "sites": (self._sites, ("internet-web-browser", "applications-internet", "text-html", "view-readermode"),
-                      T("How pages are shown: their size, dark mode, sound and protected videos.")),
-            "newtab": (self._newtab_page, ("tab-new", "document-new"),
-                       T("What the page of a new tab shows: tiles, clock, weather and a photo.")),
-            "search": (self._search, ("edit-find", "system-search"),
-                       T("The search engines of the address bar and of the new tab page.")),
-            "protection": (self._protection, ("security-high", "preferences-security"),
-                           T("How much I.K.E. protects you: the level, the connections and the warnings.")),
-            "blocker": (self._blocker, ("preferences-web-browser-adblock", "edit-delete-shred", "process-stop",
-                                     "security-medium"),
-                        T("The ad and tracker blocker, its filter lists and your own rules.")),
-            "privacy": (self._privacy, ("preferences-web-browser-cookies", "view-private", "preferences-system-privacy"),
-                        T("Encrypted DNS, containers and the data kept on this computer.")),
-            "permissions": (self._permissions, ("preferences-desktop-user-password", "object-locked",
-                                                "preferences-security", "changes-prevent-symbolic"),
-                            T("What sites may use: camera, microphone, location, notifications and more.")),
-            "extensions": (self._extensions, ("preferences-plugin", "application-x-addon"),
-                           T("Features that come with I.K.E. Switch on only the ones you want.")),
-            "downloads": (self._downloads, ("download", "folder-download"),
-                          T("Where downloaded files are saved.")),
-            "updates": (self._updates, ("system-software-update", "view-refresh"),
-                        T("New versions of I.K.E. and of the blocking lists, checked by themselves.")),
-            "system": (self._system, ("computer", "preferences-system", "window-new"),
-                       T("How I.K.E. works with your computer: the desktop, speed and memory.")),
-        }
+        sections = self._sections()
         widest = 0
         areas = self.area_names()
         for key in self.PAGES:
@@ -820,6 +781,47 @@ class SettingsDialog(QDialog):
         bb.rejected.connect(self.reject)
         bb.button(QDialogButtonBox.StandardButton.Apply).clicked.connect(self.apply)
         lay.addWidget(bb)
+
+    def _sections(self):
+        """{page: (its builder, icon names, what the page holds in one sentence)}."""
+        from .ikeextensions import BY_ID
+        return {
+            "general": (self._general, ("configure", "preferences-system"),
+                        T("What I.K.E. opens when it starts, your home page, and how links of other "
+                          "programs open.")),
+            "language": (self._language, ("preferences-desktop-locale", "globe"),
+                         T("The language of I.K.E., the languages websites are asked for, and the "
+                           "translation of pages.")),
+            "appearance": (self._appearance, ("preferences-desktop-theme", "preferences-desktop"),
+                           T("Colours and icons of I.K.E., the window's bars and the toolbar's buttons.")),
+            "sites": (self._sites, ("internet-web-browser", "applications-internet", "text-html", "view-readermode"),
+                      T("How pages are shown: their size, dark mode, sound and protected videos.")),
+            "newtab": (self._newtab_page, ("tab-new", "document-new"),
+                       T("What the page of a new tab shows: tiles, clock, weather and a photo.")),
+            "search": (self._search, ("edit-find", "system-search"),
+                       T("The search engines of the address bar and of the new tab page.")),
+            "protection": (self._protection, ("security-high", "preferences-security"),
+                           T("How much I.K.E. protects you: the level, the connections and the warnings.")),
+            "blocker": (self._blocker, ("preferences-web-browser-adblock", "edit-delete-shred", "process-stop",
+                                     "security-medium"),
+                        T("The ad and tracker blocker, its filter lists and your own rules.")),
+            "privacy": (self._privacy, ("preferences-web-browser-cookies", "view-private", "preferences-system-privacy"),
+                        T("Encrypted DNS, containers and the data kept on this computer.")),
+            # the icon theme's own picture of a password (the owner: "non uscire dal tema")
+            "passwords": (self._passwords, ("dialog-password", "password-copy", "object-locked"),
+                          T(BY_ID["passwords"].description)),
+            # a camera, the first thing a site asks for (1.1.45, the owner: not the padlock of Passwords)
+            "permissions": (self._permissions, ("camera-web", "camera-photo"),
+                            T("What sites may use: camera, microphone, location, notifications and more.")),
+            "extensions": (self._extensions, ("preferences-plugin", "application-x-addon"),
+                           T("Features that come with I.K.E. Switch on only the ones you want.")),
+            "downloads": (self._downloads, ("download", "folder-download"),
+                          T("Where downloaded files are saved.")),
+            "updates": (self._updates, ("system-software-update", "view-refresh"),
+                        T("New versions of I.K.E. and of the blocking lists, checked by themselves.")),
+            "system": (self._system, ("computer", "preferences-system", "window-new"),
+                       T("How I.K.E. works with your computer: the desktop, speed and memory.")),
+        }
 
     def show_page(self, page):
         """Go to a page by its name (an earlier version's name too); unknown: the first."""
@@ -2113,20 +2115,56 @@ class SettingsDialog(QDialog):
         return w
 
     def _passwords(self):
-        """Passwords (1.1.45, the owner: "voglio anche che compaia in impostazioni. Con la sua chiave"):
-        the way to the password manager's own window, which holds all of it."""
+        """Passwords (1.1.45, the owner: "tutte le voci relative alla password ... nella sua parte di
+        impostazioni"): the password manager's switch (it was a card of I.K.E. extensions), the way
+        to its window and to the generator, and every option of it (they were in that window)."""
+        from . import ikeextensions
+        from .passwords import GeneratorDialog
+        from .vaultlock import CHOICES, minutes_of
         w = QWidget()
         lay = QVBoxLayout(w)
-        box, g = self._group(T("Password manager"))
-        manager = QPushButton(T("Passwords…"))
-        manager.clicked.connect(self.app.show_passwords)
+        f = QFormLayout()
+        self.pw_on = Switch()            # the extension's own switch (_extensions takes it as that)
+        self.pw_on.setChecked(ikeextensions.on(self.cfg, "passwords"))
+        self.pw_on.setAccessibleName(T("Password manager"))
+        _row(f, T("Password manager"), self.pw_on, T("On or off"))
         row = QHBoxLayout()
-        row.addWidget(manager)
+        for label, slot in ((T("Passwords…"), self.app.show_passwords),
+                            (T("Generator…"), lambda: GeneratorDialog(self).exec())):
+            button = QPushButton(label)
+            button.clicked.connect(slot)
+            row.addWidget(button)
         row.addStretch(1)
-        _row(g, "", row, T("Saved logins, password generator, import and export"))
+        _row(f, "", row, T("Saved logins, password generator, import and export"))
+        self._check(f, "passwords_offer_save", T("Offer to save passwords when I sign in"))
+        lay.addLayout(f)
+        box, g = self._group(T("Protection"))
+        self._check(g, "pw_breach_check", T("Check passwords against known data breaches (Have I Been Pwned)"),
+                    T("When a password is saved or filled in, only the first 5 characters of its "
+                      "SHA-1 fingerprint are sent to api.pwnedpasswords.com; the password never "
+                      "leaves this computer. Off by default."))
+        self.lock_after = QComboBox()
+        for m in CHOICES:
+            self.lock_after.addItem(T("Never") if not m else T("%d minutes") % m, m)
+        self.lock_after.setCurrentIndex(CHOICES.index(minutes_of(self.cfg)))
+        after = QHBoxLayout()            # its long name beside it: as a form's label it narrowed every row
+        after.addWidget(QLabel(T("Lock the vault when I.K.E. is not used for")))
+        after.addWidget(self.lock_after)
+        after.addStretch(1)
+        _row(g, "", after)
+        self._check(g, "pw_lock_screen", T("Lock the vault when the screen is locked or the computer sleeps"),
+                    T("The vault is encrypted with AES-256; the key comes from your "
+                      "master password (scrypt). Without it the data cannot be read."))
         lay.addWidget(box)
         lay.addStretch(1)
         return w
+
+    def _check(self, form, key, text, hint=None):
+        """A switch of a setting that is on or off, in a row of form; saved with the others (apply)."""
+        c = Switch(text)
+        c.setChecked(bool(self.cfg[key]))
+        self.checks[key] = c
+        _row(form, "", _wrapping(c), hint)
 
     def _extensions(self):
         """I.K.E. extensions: one card each (ikeextensions.py), then the experimental Chrome ones."""
@@ -2134,12 +2172,15 @@ class SettingsDialog(QDialog):
         w = QWidget()
         lay = QVBoxLayout(w)
         lay.setSpacing(6)
-        self.ext_switch = {}
+        # the password manager's switch is on its own page, with everything of it (1.1.45, the owner:
+        # no option twice): no card here
+        self.ext_switch = {"passwords": self.pw_on}
         # 1.1.30: under the owner's five headings, as in the menus
         for key, name, icons, exts in ikeextensions.by_category():
             lay.addWidget(self._ext_heading(T(name), icons, key))
             for e in exts:
-                lay.addWidget(self._ext_card(e))
+                if e.id not in self.ext_switch:
+                    lay.addWidget(self._ext_card(e))
         # the weather switch is also on the new tab page's own page: the two move together
         sw = self.ext_switch["weather"]
         sw.toggled.connect(lambda on: self.nt_weather.setChecked(on) if hasattr(self, "nt_weather") else None)
@@ -2517,12 +2558,11 @@ class SettingsDialog(QDialog):
         theme_was = cfg["search_theme"]
         cfg["search_theme"] = self.search_theme.isChecked()
         cfg["shield_level"] = self.level.currentData()
-        for key, c in self.checks.items():
+        for key, c in {**self.checks, **self.comp}.items():
             cfg[key] = c.isChecked()
+        cfg["pw_lock_minutes"] = int(self.lock_after.currentData())
         idx = self.doh.findText(self.doh.currentText())
         cfg["doh"] = self.doh.itemData(idx) if idx >= 0 else self.doh.currentText().strip()
-        for key, c in self.comp.items():
-            cfg[key] = c.isChecked()
         lists = []
         for i in range(self.lists.count()):
             it = self.lists.item(i)

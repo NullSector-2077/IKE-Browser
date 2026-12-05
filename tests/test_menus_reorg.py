@@ -273,7 +273,8 @@ def test_links_search_extensions_and_settings_kept(run_ike, tmp_path):
     assert f["Background depth"] == ["sites"] and f["Battery saver"] == ["system"]
     assert set(f["Privacy and security"]) >= {"protection", "blocker", "privacy", "permissions"}
     assert out["ext_heads"] == ["privacy", "browsing", "media", "productivity", "system"]
-    assert out["ext_cards"] == [i for c in out["by_category"].values() for i in c]
+    # (1.1.45: the password manager's switch is on Settings → Passwords, with everything of it)
+    assert out["ext_cards"] == [i for c in out["by_category"].values() for i in c if i != "passwords"]
     assert max(out["ext_aligned"].values()) <= 2, out["ext_aligned"]
     assert out["kept"], out.get("changed")
     assert out["spec_titles"] == ["&File", "&Edit", "T&abs", "&Page", "&View", "Hi&story", "&Bookmarks",
