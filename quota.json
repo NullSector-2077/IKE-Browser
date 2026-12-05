@@ -1341,12 +1341,12 @@
    }
   },
   "2026-12-05": {
-   "answered": 27,
+   "answered": 28,
    "answered_for": {
     "automation/bench/real-bookmarks-bar": 2,
     "automation/bench/real-dark-gradient": 2,
     "automation/bench/real-worker-addresses": 1,
-    "automation/update/drill-qt": 22
+    "automation/update/drill-qt": 23
    },
    "no_provider": 3,
    "providers": {
@@ -1365,20 +1365,20 @@
        "tokens": 81378
       },
       "automation/update/drill-qt": {
-       "requests": 2,
-       "tokens": 145279
+       "requests": 11,
+       "tokens": 230259
       }
      },
      "classes": {
       "4": {
-       "requests": 7,
-       "tokens": 391126
+       "requests": 16,
+       "tokens": 476106
       }
      },
      "observed": {},
-     "requests": 7,
+     "requests": 16,
      "spent": "",
-     "tokens": 391126
+     "tokens": 476106
     },
     "Groq": {
      "by": {
@@ -1395,21 +1395,21 @@
        "tokens": 5482
       },
       "automation/update/drill-qt": {
-       "requests": 49,
-       "tokens": 256655
+       "requests": 54,
+       "tokens": 271251
       }
      },
      "classes": {
       "4": {
-       "requests": 64,
-       "tokens": 338188
+       "requests": 69,
+       "tokens": 352784
       }
      },
      "observed": {
       "requests": {
        "at": 1796429325,
        "limit": 1000,
-       "mark": 64,
+       "mark": 69,
        "model": "openai/gpt-oss-20b",
        "remaining": 998,
        "reset": 173,
@@ -1418,18 +1418,18 @@
       "tokens": {
        "at": 1796429325,
        "limit": 8000,
-       "mark": 338188,
+       "mark": 352784,
        "model": "openai/gpt-oss-20b",
        "remaining": 3147,
        "reset": 37,
        "window": "minute"
       }
      },
-     "requests": 64,
+     "requests": 69,
      "spent": "",
      "spent_low": "429: the quota of the day (it says so)",
      "spent_low_at": 1796429904,
-     "tokens": 338188
+     "tokens": 352784
     },
     "Kilo": {
      "by": {
@@ -1446,20 +1446,20 @@
        "tokens": 32000
       },
       "automation/update/drill-qt": {
-       "requests": 102,
-       "tokens": 2771625
+       "requests": 108,
+       "tokens": 2823287
       }
      },
      "classes": {
       "4": {
-       "requests": 121,
-       "tokens": 3041606
+       "requests": 127,
+       "tokens": 3093268
       }
      },
      "observed": {},
-     "requests": 121,
+     "requests": 127,
      "spent": "",
-     "tokens": 3041606
+     "tokens": 3093268
     },
     "OpenRouter": {
      "account": "free",
@@ -1489,19 +1489,19 @@
      },
      "observed": {
       "requests": {
-       "at": 1796442991,
+       "at": 1796493869,
        "limit": 50,
        "mark": 65,
        "model": "particle-ai/particle-1:free",
        "remaining": 0,
-       "reset": 72208,
+       "reset": 21330,
        "window": "minute"
       }
      },
      "requests": 65,
      "spent": "",
      "spent_low": "429: the quota of the day (it says so)",
-     "spent_low_at": 1796442991,
+     "spent_low_at": 1796493869,
      "tokens": 2391791
     },
     "Z.AI": {
@@ -1519,23 +1519,23 @@
        "tokens": 72608
       },
       "automation/update/drill-qt": {
-       "requests": 109,
-       "tokens": 2180974
+       "requests": 116,
+       "tokens": 2235442
       }
      },
      "classes": {
       "4": {
-       "requests": 143,
-       "tokens": 2605434
+       "requests": 150,
+       "tokens": 2659902
       }
      },
      "observed": {},
-     "requests": 143,
+     "requests": 150,
      "spent": "",
-     "tokens": 2605434
+     "tokens": 2659902
     }
    },
-   "runs": 30,
+   "runs": 31,
    "unasked": {
     "automation/update/drill-qt": 3
    }
