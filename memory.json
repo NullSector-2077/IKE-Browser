@@ -3410,53 +3410,6 @@
    {
     "attempt": 0,
     "date": "2026-12-05",
-    "detail": "tests-new: AttributeError: 'NoneType' object has no attribute 'isActive'; FAILED tests/test_polish.py: :test_horizontal_tabs - AssertionError: Traceback (most recent call last)",
-    "files": [
-     "ike/shields.py"
-    ],
-    "model": "particle-ai/particle-1:free",
-    "outcome": "tests-failed",
-    "ph": "6dc0f1fc110d0618",
-    "provider": "OpenRouter",
-    "sig": "d4f83961616b7839",
-    "summary": "Il test delle schede orizzontali si fermava perch\u00e9 il timer che fa pulsare l'altoparlante della scheda che suona non veniva mai creato: il codice guarda la propriet\u00e0 'recentlyAudible' della pagina, che in Qt 7 si chiama 'isRecentlyAudible'. Non posso correggere ike/polish.py perc"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-05",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: the checks refused it: Patch refused by AUTOMAT's rules: - ike/shields.py: the change adds a call of __import__() (nothing new may reach the network, the system, files or other code) - ike/shields.py: the change adds a host name (pyqt6.qtwe",
-    "files": [],
-    "model": "reflection/beam-contributor",
-    "outcome": "no-fix",
-    "provider": "Kilo",
-    "sig": "d4f83961616b7839",
-    "summary": "Il test fallisce perch\u00e9 in Qt 7 la propriet\u00e0 'recentlyAudible' di QWebEnginePage \u00e8 stata rinominata in 'isRecentlyAudible', e il codice che crea il timer audio (in ike/polish.py / ike/window.py) non \u00e8 tra i file modificabili mostrati. Non \u00e8 quindi possibile correggerlo nel codice"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-05",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
-    "files": [],
-    "model": "gemini-3.5-flash-lite",
-    "outcome": "no-fix",
-    "provider": "Antigravity",
-    "sig": "d4f83961616b7839",
-    "summary": "In Qt 7 (PyQt6 7.0), la propriet\u00e0 'recentlyAudible' della pagina QWebEnginePage \u00e8 stata rinominata in 'isRecentlyAudible', e alcuni file non modificabili facevano affidamento sul nome vecchio. Poich\u00e9 non possiamo modificare i file non consentiti, il test fallisce in modo coerente"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-05",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: the lint refused it: F821 Undefined name QWebEnginePage -- ike/shields.py:2094:40 | 2092 | mode.secureMode = G.SecureDnsMode.SystemOnly 2093 | # Qt 7 renamed recentlyAudible to isRecentlyAudible 2094 | _recentlyAudible = getattr(QWebEngi",
-    "files": [],
-    "model": "glm-4.5-flash",
-    "outcome": "no-fix",
-    "provider": "Z.AI",
-    "sig": "d4f83961616b7839",
-    "summary": "Il test test_horizontal_tabs fallisce perch\u00e9 win._audio_timer \u00e8 None. La causa \u00e8 che in Qt 7 la propriet\u00e0 'recentlyAudible' di QWebEnginePage \u00e8 stata rinominata in 'isRecentlyAudible', ma il codice che crea il timer audio \u00e8 in ike/polish.py, che non \u00e8 tra i file forniti. Inoltre,"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-05",
     "detail": "no-patch: it answered that it cannot be fixed in the code: the checks refused it: Patch refused by AUTOMAT's rules: - ike/shields.py: the file does not parse (unexpected indent, line 2095)",
     "files": [],
     "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
@@ -3475,6 +3428,56 @@
     "provider": "Kilo",
     "sig": "d4f83961616b7839",
     "summary": "Il test fallisce perch\u00e9 il timer audio della scheda non viene creato: il codice usa la propriet\u00e0 'recentlyAudible' di QWebEnginePage, rinominata in 'isRecentlyAudible' in Qt 7, quindi win._audio_timer resta None. Il file che crea il timer non \u00e8 tra quelli mostrati, quindi non pos"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the checks refused it: Patch refused by AUTOMAT's rules: - ike/shields.py: the change adds from PyQt6.QtWebEngineCore import QWebEnginePage (nothing new may reach the network, the system, files or other code)",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "d4f83961616b7839",
+    "summary": "Il codice che gestisce il timer audio e usa la propriet\u00e0 recentemente rinominata in Qt 7 si trova in un file non incluso tra quelli modificabili, quindi la correzione non pu\u00f2 essere applicata. _(La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Z.AI / glm-4.5-flash) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "d4f83961616b7839",
+    "summary": "Il test fallisce perch\u00e9 il timer audio della scheda non viene creato: il codice che lo crea usa la propriet\u00e0 'recentlyAudible' di QWebEnginePage, rinominata in 'isRecentlyAudible' in Qt 7, ma il file che contiene quel codice (ike/window.py o ike/polish.py) non pu\u00f2 essere modifica"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "tests-new: AttributeError: 'NoneType' object has no attribute 'isActive'; FAILED tests/test_polish.py: :test_horizontal_tabs - AssertionError: Traceback (most recent call last)",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "tests-failed",
+    "ph": "263b3ad015554b95",
+    "provider": "OpenRouter",
+    "sig": "d4f83961616b7839",
+    "summary": "Il test fallisce perch\u00e9 win._audio_timer \u00e8 None . La causa \u00e8 che in Qt 7 la propriet\u00e0 recentlyAudible di QWebEnginePage \u00e8 stata rinominata in isRecentlyAudible , ma il codice che crea il timer audio si trova in ike/polish.py o ike/window.py , file non forniti nel contesto. Tra i "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "tests-new: AttributeError: 'NoneType' object has no attribute 'isActive'; FAILED tests/test_polish.py: :test_horizontal_tabs - AssertionError: Traceback (most recent call last)",
+    "files": [
+     "ike/closebutton.py"
+    ],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "tests-failed",
+    "ph": "ce37e2362594f1f5",
+    "provider": "Kilo",
+    "sig": "d4f83961616b7839",
+    "summary": "Il browser si fermava nel test delle schede: l'altoparlante della scheda che suona non pulsava pi\u00f9. Con Qt 7 la propriet\u00e0 della pagina che dice se una scheda suona si chiama isRecentlyAudible, non pi\u00f9 recentlyAudible, e il codice che accendeva il timer non la trovava. Ho aggiunto"
    }
   ],
   "automation/update/drill-qt@d5f11ae23364cda0": [
@@ -4361,9 +4364,9 @@
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
-   "at": "2026-12-05T00:48:46Z",
+   "at": "2026-12-05T01:06:17Z",
    "date": "2026-12-05",
-   "n": 26,
+   "n": 30,
    "sig": "d4f83961616b7839",
    "since": "2026-12-04"
   },
