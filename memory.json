@@ -3708,6 +3708,63 @@
     "provider": "Kilo",
     "sig": "d4f83961616b7839",
     "summary": "Il browser si fermava sulla nota del suono di una scheda: il timer che fa pulsare l'altoparlante era vuoto e il programma lo usava come se esistesse. L'ho creato all'avvio della finestra, cos\u00ec parte quando una scheda suona e si ferma quando il suono finisce. Funziona sia con la v"
+   },
+   {
+    "attempt": 0,
+    "change": "if hasattr(QWebEnginePage, \"isRecentlyAudible\") and not hasattr(QWebEnginePage, \"recentlyAudible\"):; setattr(QWebEnginePage, \"recentlyAudible\", lambda self: sel",
+    "date": "2026-12-05",
+    "detail": "its tests failed after it (error d4f83961616b7839)",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "tests-failed",
+    "ph": "bfacc4f4c0d51183",
+    "provider": "Antigravity",
+    "sig": "d4f83961616b7839",
+    "summary": "In PyQt6 7.0, recentlyAudible \u00e8 stato rinominato in isRecentlyAudible. All'inizio di ike/window.py era stato impostato un alias sulla classe QWebEnginePage, ma quando in Qt 7 QWebEnginePage.isRecentlyAudible viene chiamato tramite il metodo unbound della classe su una lambda o qu"
+   },
+   {
+    "attempt": 0,
+    "change": "self._audio_timer = QTimer(self); timer = self._audio_timer",
+    "date": "2026-12-05",
+    "detail": "tests-new: AttributeError: 'NoneType' object has no attribute 'isActive'; FAILED tests/test_polish.py: :test_horizontal_tabs - AssertionError: Traceback (most recent call last)",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "tests-failed",
+    "ph": "06197e239c1cc585",
+    "provider": "Groq",
+    "sig": "d4f83961616b7839",
+    "summary": "Il test falliva perch\u00e9 _audio_timer era None quando veniva usato. Ho modificato _tab_changed per creare il timer se non esiste, collegando il segnale timeout al metodo _audio_tick, cos\u00ec l'attributo \u00e8 sempre valido. _(Una riserva (Groq / openai/gpt-oss-20b) ha preparato una correz"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: no usable fix: the answer could not be applied: the text to replace appears 0 times in ike/window.py (must be exactly once, copied without the line numbers); it began with ' if hasattr(view, \"audible\"):'",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "d4f83961616b7839",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "def _recently_audible(self):; value = self.isRecentlyAudible; return value() if callable(value) else value; QWebEnginePage.recentlyAudible = _recently_audible; ",
+    "date": "2026-12-05",
+    "detail": "solved",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "published",
+    "patch": "diff --git a/ike/window.py b/ike/window.py\nindex fbe54e3..cf55bb1 100644\n--- a/ike/window.py\n+++ b/ike/window.py\n@@ -10,7 +10,10 @@ from PyQt6.QtGui import QAction, QActionGroup, QCursor, QGuiApplication, QIcon,\n from PyQt6.QtWebEngineCore import QWebEnginePage\n \n if not hasattr(QWebEnginePage, \"recentlyAudible\") and hasattr(QWebEnginePage, \"isRecentlyAudible\"):\n-    QWebEnginePage.recentlyAudible = QWebEnginePage.isRecentlyAudible\n+    def _recently_audible(self):\n+        value = self.isRecentlyAudible\n+        return value() if callable(value) else value\n+    QWebEnginePage.recentlyAudible = _recently_audible\n from PyQt6.QtWidgets import (\n     QAbstractItemView,\n     QFileDialog,\n@@ -1668,7 +1671,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):\n             prefix = \"\ud83d\udca4 \"\n         elif view.page().isAudioMuted():\n             prefix = \"\ud83d\udd07 \"\n-        elif getattr(view.page(), \"isRecentlyAudible\", getattr(view.page(), \"recentlyAudible\", None))():\n+        elif self._audible_of(view):\n             prefix = \"\ud83d\udd0a \"\n         tip = title\n         g = self.groups.get(view.group) if view.group else None\n@@ -1724,6 +1727,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):\n     def _audio_check(self):\n         \"\"\"The speaker of a tab playing sound pulses gently, only while some tab plays.\"\"\"\n         timer = getattr(self, \"_audio_timer\", None)\n+        for v in self.views:\n+            v.audible = self._audible_of(v)\n         wanted = (any(getattr(v, \"audible\", False) for v in self.views)\n                   and polish.moving(self.app.config, \"audio_pulse\"))\n         if wanted:\n@@ -1741,6 +1746,19 @@ class BrowserWindow(WindowFeatures, QMainWindow):\n             self.tabbar.update()\n             self.vtabs.viewport().update()\n \n+    def _audible_of(self, view):\n+        \"\"\"Whether the page of view is playing sound (PyQt6 and PyQt6 7).\"\"\"\n+        page = getattr(view, \"page\", lambda: None)()\n+        if page is None:\n+            return False\n+        fn = getattr(page, \"recentlyAudible\", None)\n+        if fn is None:\n+            fn = getattr(page, \"isRecentlyAudible\", None)\n+        try:\n+            return bool(fn() if callable(fn) else fn)\n+        except Exception:\n+            return False\n+\n     def _audio_tick(self):\n         if not self.isVisible() or not polish.moving(self.app.config, \"audio_pulse\"):\n             self._audio_check()\n",
+    "ph": "f2617fb6a189f4b6",
+    "provider": "Kilo",
+    "sig": "d4f83961616b7839",
+    "summary": "Il test falliva perch\u00e9 _audio_timer restava None: il controllo audio non aggiornava lo stato \"audible\" delle schede e la compatibilit\u00e0 con PyQt6 7 chiamava il metodo rinominato in modo non legato. Ho corretto il wrapper di recentlyAudible/isRecentlyAudible e fatto aggiornare audi"
    }
   ],
   "automation/update/drill-qt@d5f11ae23364cda0": [
@@ -4594,9 +4651,9 @@
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
-   "at": "2026-12-05T07:28:05Z",
+   "at": "2026-12-05T10:11:58Z",
    "date": "2026-12-05",
-   "n": 85,
+   "n": 88,
    "sig": "d4f83961616b7839",
    "since": "2026-12-04"
   },
