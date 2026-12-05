@@ -39,6 +39,7 @@ def test_a_failure_that_names_no_test_is_given_as_its_log_says_it(tmp_path):
                                    "  --> ike-adblock/src/lib.rs:12:5\n")
     out = fix.prepare(tmp_path, tmp_path / "f.md", "automation/update/x", {"attempts": {}, "solved": {}})
     assert out["untested"] and not out["flaky"] and out["tests"] == []
+    assert out["files"] == [] and out["places"] == 0          # nothing found here, and the summary says so
     auto = tmp_path / ".autofix"
     assert "cannot find value" in (auto / "failure.md").read_text()
     assert (auto / "tests.txt").read_text() == ""
@@ -527,13 +528,15 @@ def test_what_is_normal_is_learnt_from_the_start_up_too(tmp_path, monkeypatch):
 
     def run_tests(where, tests, env=None, full=False):
         runs.append((Path(where), list(tests), sorted(k for k in env or {} if k.startswith("AUTOMAT_RAISED_NORMAL"))))
-        return False, "FAILED tests/test_here.py::test_a\nE   ValueError: x\n"
+        return False, "tests/test_here.py:2: ValueError\nFAILED tests/test_here.py::test_a\nE   ValueError: x\n"
     monkeypatch.setattr(bench, "run_tests", run_tests)
     monkeypatch.setattr(fix, "_bench", lambda root=ROOT: bench)
     (tmp_path / "tests").mkdir()
     (tmp_path / "tests" / "test_here.py").write_text("def test_a():\n    raise ValueError('x')\n")
     (tmp_path / "f.md").write_text("FAILED tests/test_here.py::test_a\n")
-    fix.prepare(tmp_path, tmp_path / "f.md", "automation/autofix-main", {"attempts": {}, "solved": {}})
+    out = fix.prepare(tmp_path, tmp_path / "f.md", "automation/autofix-main", {"attempts": {}, "solved": {}})
+    # the round's summary says what the AIs are shown (2026-12-05: a round that found no place was read in no log)
+    assert out["files"] == ["tests/test_here.py"] and out["places"] >= 1
     assert runs[0] == (ROOT, ["tests/test_here.py::test_a", fix.STARTUP], ["AUTOMAT_RAISED_NORMAL_OUT"])
     assert runs[1] == (tmp_path, ["tests/test_here.py::test_a"], ["AUTOMAT_RAISED_NORMAL"])
 
@@ -610,6 +613,18 @@ def test_a_round_on_a_branch_whose_pull_request_was_closed_asks_no_ai(tmp_path):
     assert moved("1", "a" * 40) == ""                       # opened again: the work goes on
     assert moved("0", "c" * 40) == "" and moved("0", "") == ""          # closed at another commit, or never
     assert moved("", "a" * 40) == ""                        # not read: the round goes on
+
+
+def test_a_cancelled_run_starts_nothing_more():
+    """2026-12-05, the Qt drill's round 15: cancelled by hand, its check and decide jobs still ran ("always()"),
+    and decide could have started round 16; only a forced cancel stopped the chain. A job that judges or starts
+    the next round runs after a failed job, never after a cancel (the resume leaves a cancelled round alone)."""
+    for path, later in ((WORKFLOW, ("check", "decide")),
+                        (ROOT / ".github" / "workflows" / "automat-bench.yml", ("check", "record"))):
+        jobs = _jobs(path.read_text())
+        for name in later:
+            condition = re.search(r"^    if: (.+)$", jobs[name], re.M).group(1)
+            assert condition.startswith("(!cancelled()) && ") and "always()" not in condition, (path.name, name)
 
 
 def test_a_round_on_a_branch_that_moved_asks_no_ai():

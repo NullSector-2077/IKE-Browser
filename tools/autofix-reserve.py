@@ -779,7 +779,10 @@ def apply_edits(workdir, edits, shown):
         if path.startswith("./"):
             path = path[2:]
         if ".." in Path(path).parts or path not in shown:
-            raise ValueError("%s is not one of the files shown" % path)
+            # which ones may be: the Qt drill, 2026-12-05, where answer after answer named a file that was not
+            # among them and heard only that
+            raise ValueError("%s is not one of the files shown; the files that may be changed here: %s" % (
+                path, ", ".join(sorted(shown)) or "none (a new file may still be created)"))
         why = _simple().allowed_path(path, youtube=SIMPLE["youtube"], adapt=_simple().listed(SIMPLE["adapt"]))
         if why:                             # AUTOMAT's simple rules say why, as the next answer must hear it
             raise ValueError("%s may not be changed: %s; fix I.K.E.'s own code instead" % (path, why))
