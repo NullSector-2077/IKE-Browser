@@ -238,7 +238,7 @@ def who_draws(widget):
     return True, "", ""
 
 
-def _real(name):
+def is_card(name):
     """Is name a graphics card's (and not the processor's in its place)?"""
     # IKE_TEST_SOFT_CARD: the tests' card is drawn by the processor
     return bool(name) and (not SOFT.search(name) or bool(os.environ.get("IKE_TEST_SOFT_CARD")))
@@ -249,7 +249,7 @@ def real_card():
     global _name
     if _name is None:
         _name = _ask()
-    return _real(_name)
+    return is_card(_name)
 
 
 def known_soft():
@@ -395,7 +395,7 @@ class Sheet(QOpenGLWidget):
         if self._gl is None:
             return NO_CALLS
         _name = self._gl.glRenderer()
-        if not _real(_name):
+        if not is_card(_name):
             return SOFT_GL
         kinds = QOpenGLShader.ShaderTypeBit
         vertex, fragment = VERTEX, HEAD + SHADERS[self._shader]

@@ -29,7 +29,11 @@ decisions, status) and CHANGELOG.md.
   archive: never delete them.
 - Priorities: simplicity, speed, protection, privacy. I.K.E. must run on old
   PCs (about 10-15 years old, processors without AVX2) and on any graphics card (NVIDIA, AMD,
-  Intel, old and new); the web engine chooses the GPU path, no forced flags.
+  Intel, old and new). By default the web engine chooses the GPU path, no
+  forced flags. Only the user's own switch "Use the graphics card for
+  everything possible" (Settings, Appearance; off by default; the owner,
+  2026-12-05) asks the engine for the card where it would not choose it by
+  itself, and it turns itself off when I.K.E. then does not close normally.
 - Do not change YouTube ad blocking and do not reorganize menus or settings
   without asking.
 - GitHub: Claude does everything on GitHub by itself (branches, pull requests,

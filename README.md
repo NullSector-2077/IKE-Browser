@@ -130,8 +130,10 @@ the owner signs and publishes each release. See [docs/MAINTENANCE.md](docs/MAINT
 ### Light enough for old computers, any graphics card
 
 I.K.E. is made to run on old PCs, about 10 to 15 years old, and on
-any graphics card, NVIDIA, AMD or Intel, old or new. The web engine chooses
-how to use the graphics card; I.K.E. forces no settings on it. Inactive tabs
+any graphics card, NVIDIA, AMD or Intel, old or new. By default the web engine
+chooses how to use the graphics card and I.K.E. forces nothing on it; one
+switch, off by default, asks for the card wherever it can help (see
+[The graphics card](#the-graphics-card-switch-it-on-and-check-it)). Inactive tabs
 can be suspended, a battery saver pauses background tabs, and the Site
 resources window shows what each open site costs.
 
@@ -168,6 +170,53 @@ To remove it: `sudo pacman -R ike-browser`. Your personal data lives in
 `~/.cache/ike-browser`, and is kept when the package is removed.
 
 Extra profiles, each with its own data: `ike-browser --profile NAME`.
+
+### The graphics card: switch it on and check it
+
+Settings → Appearance → "Use the graphics card for everything possible",
+then restart I.K.E. It asks the web engine to use the card where it would not
+by itself: with a driver its own list does not trust, to draw the pages, to
+decode videos, for the new tab page's lights; and the bars' lights are put on
+the card in every window. On a computer that shows no graphics card nothing
+is asked. If I.K.E. then does not close normally (a crash, a freeze), the
+switch turns itself off at the next start and a notice says so.
+
+Under the switch, a line for the bars' lights, the new tab page (logo, name
+and planet), videos and web pages says "Graphics card" or "Processor" and why.
+To check them yourself:
+
+```bash
+lspci -k | grep -EA3 'VGA|3D|Display'
+```
+
+names the card and its driver. The packages for the checks below:
+
+```bash
+sudo pacman -S --needed libva-utils mesa-utils nvtop
+```
+
+and the card's video driver (VA-API), one of: Intel from about 2014 on
+`intel-media-driver`, older Intel `libva-intel-driver`, AMD and nouveau
+`libva-mesa-driver` (part of Mesa), NVIDIA's own driver `libva-nvidia-driver`;
+for example, for a recent Intel:
+
+```bash
+sudo pacman -S --needed intel-media-driver
+```
+
+- `ike-browser 2>&1 | grep 'I.K.E.:'` started from a terminal prints what was
+  asked of the engine and who draws the bars' lights.
+- `eglinfo -B` (or `glxinfo -B`) names what draws OpenGL: the card's name, or
+  `llvmpipe` when the processor does.
+- `vainfo` lists the video formats the card decodes (`VAEntrypointVLD`); with
+  NVIDIA's driver: `LIBVA_DRIVER_NAME=nvidia vainfo`.
+- In I.K.E., the address `chrome://gpu` is the web engine's own report:
+  "Compositing", "Rasterization", "WebGL" and "Video Decode" say "Hardware
+  accelerated" when the card does them, and its `GL_RENDERER` must name the
+  card, not `llvmpipe` or `SwiftShader`.
+- While a video plays, `chrome://media-internals` shows its decoder:
+  `kIsPlatformVideoDecoder: true` means the card; and `nvtop` in a terminal
+  shows the card's decoder at work (DEC).
 
 ## Features
 

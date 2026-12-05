@@ -1337,8 +1337,8 @@ class SettingsDialog(QDialog):
         _row(f, "", _wrapping(self.gpu_all), T(
             "Off: the web engine chooses by itself when to use the graphics card. On: I.K.E. asks it to use "
             "the card where it would not by itself (a driver it does not trust, the drawing of pages, "
-            "videos, the new tab page's lights) and puts the bars' lights on it in every window. If I.K.E. "
-            "then does not close normally, this turns itself off. The lines below say who draws now and "
+            "videos, the new tab page's lights) and puts the bars' lights on it in every window; on a computer "
+            "without a graphics card nothing changes. If I.K.E. then does not close normally, this turns itself off. The lines below say who draws now and "
             "why; the address chrome://gpu shows the web engine's own report."))
         card, why, name = cardlight.who_draws(self.app.active_window())
         lines = {"bars": QLabel(_who(card, T(why) % name if name else T(why)))}

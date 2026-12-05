@@ -49,6 +49,9 @@ GONE_OPTIONS = {"Translation service"}
 GONE_TWICE = {"Weather on the new tab page", '["group", "Filter lists"]'}
 # the page's own name beside its clock's switch (1.1.45: the new tab page's options are in named boxes)
 GONE_LABELS = {"New tab page"}
+# 1.1.46 (the owner: one switch, "Use the graphics card for everything possible", with video decoding in it)
+GONE_MERGED = {"Video decoding with the graphics card",
+               json.dumps(["choice", ["Automatic (recommended)", "Off", "On (experimental)"]])}
 
 
 def _rows(rows, out, depth=0, path=""):
@@ -120,7 +123,7 @@ def test_nothing_reachable_was_lost(run_ike):
         return i
     items = [{json.dumps(choices_kept(i)) for p in inv["settings"] for i in p["items"]} for inv in (BEFORE, after)]
     lost = {json.loads(i)[1] if json.loads(i)[0] == "label" else i for i in items[0] - items[1]}
-    lost -= ENGINE_ONLY | GONE_ABOUTS | GONE_OPTIONS | GONE_TWICE | GONE_LABELS
+    lost -= ENGINE_ONLY | GONE_ABOUTS | GONE_OPTIONS | GONE_TWICE | GONE_LABELS | GONE_MERGED
     assert not lost, sorted(lost)
     assert after["extensions"] == BEFORE["extensions"]
     assert after["settings_icon"] == [28, 28]

@@ -1645,6 +1645,10 @@ VIDEO_ON = ("AcceleratedVideoDecodeLinux", "AcceleratedVideoDecodeLinuxGL",
 # for video decoding "on", kept: a bad start with it, before this version, is still seen
 GPU_TRIAL = "video-gpu-trial"
 GPU_TRIAL_OK_MS = 30 * 60 * 1000
+# where the kernel shows the graphics cards one can draw with (their render nodes). With none there is
+# no card: the engine's way round its list would put its drawing on OpenGL done by the processor, slower
+# than its own way without a card, so nothing is asked then (IKE_TEST_DRI: the tests' folder)
+DRI = os.environ.get("IKE_TEST_DRI", "/dev/dri")
 
 
 def _feature_flags(flags, enable=(), disable=()):
@@ -1685,6 +1689,11 @@ def _gpu_flags(flags, config, folder):
                          "normally while it was on\n")
     if not config["gpu_all"]:
         trial.unlink(missing_ok=True)
+        return flags
+    if not any(Path(DRI).glob("renderD*")):
+        trial.unlink(missing_ok=True)
+        sys.stderr.write("I.K.E.: the graphics card for everything is on, but this computer shows no graphics "
+                         "card (%s): nothing is asked of the engine\n" % DRI)
         return flags
     try:
         trial.write_text("on\n", "utf-8")

@@ -12,6 +12,8 @@ import re
 
 from PyQt6.QtCore import QTimer, QUrl
 
+from . import cardlight
+
 REPORT = "chrome://gpu"
 WAIT_MS = 15000                 # the report not read by then: said so
 
@@ -39,8 +41,9 @@ CODECS = (("h264", "H.264"), ("hevc", "HEVC"), ("vp8", "VP8"), ("vp9", "VP9"), (
 
 
 def parse(lines):
-    """The report as {"features": {name: status}, "problems": [text], "decode": [codec words]}."""
-    out, part = {"features": {}, "problems": [], "decode": []}, ""
+    """The report as {"features": {name: status}, "problems": [text], "decode": [codec words], "renderer":
+    what draws OpenGL for the engine, in its own words}."""
+    out, part = {"features": {}, "problems": [], "decode": [], "renderer": ""}, ""
     for line in lines or ():
         kind, _, text = line.partition("|")
         text = text.lstrip("* ").strip()
@@ -51,8 +54,10 @@ def parse(lines):
             out["features"][name.strip()] = status.strip()
         elif kind == "LI" and part == "Problems Detected":
             out["problems"].append(text)
-        elif kind == "TR" and part == "Video Acceleration Information" and text.lower().startswith("decode"):
+        elif kind == "TR" and text.lower().startswith("decode "):        # a video format the card decodes
             out["decode"].append(text.split("\t")[0].lower())
+        elif kind == "TR" and text.startswith("GL_RENDERER"):
+            out["renderer"] = text.partition("\t")[2]
     return out
 
 
@@ -70,15 +75,16 @@ def verdict(report, item, forced):
     statuses = [report["features"].get(f, "") for f in features]
     if not any(statuses):
         return False, "unread", ""
-    if all(_on_card(s) for s in statuses):
+    problems = [p.lower() for p in report["problems"]]
+    off = any("disabled features:" in p and re.search(r"\b(%s)\b" % "|".join(names), p) for p in problems)
+    # the processor in a card's place: the engine counts it as a card once its list is set aside
+    if any("software rendered" in p for p in problems) or not cardlight.is_card(report["renderer"]):
+        return False, "soft", ""
+    if all(_on_card(s) for s in statuses) and (item != "video" or report["decode"]):
         if item == "video":
             seen = " ".join(report["decode"])
             return True, "codecs", ", ".join(shown for word, shown in CODECS if word in seen)
         return True, "", ""
-    problems = [p.lower() for p in report["problems"]]
-    off = any("disabled features:" in p and re.search(r"\b(%s)\b" % "|".join(names), p) for p in problems)
-    if any("software rendered" in p for p in problems):
-        return False, "soft", ""
     if item == "video" and not report["decode"] and (forced or not off):
         return False, "no_driver", ""
     if off:
