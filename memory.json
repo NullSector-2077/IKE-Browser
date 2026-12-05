@@ -3321,6 +3321,50 @@
     "provider": "Kilo",
     "sig": "4ad7e0bda0fb5221",
     "summary": "Il guasto nasce dal passaggio alla nuova versione di PyQt6, che ha cambiato il nome ad alcune funzioni (per esempio recentlyAudible, toggleOn, Discarded). Quei nomi stanno in file come window.py, repair.py, battery.py, webview.py: per\u00f2 questi non sono tra i file che mi hanno dato"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": "Il browser non \u00e8 riuscito a gestire l'aggiornamento a PyQt6 7.0 a causa di modifiche e rinomie nelle API di Qt WebEngine, causando fallimenti nei test. Nessuna modifica applicata poich\u00e9 le precedenti correzioni superavano i limiti consentiti. _(La riserva (Antigravity / gemini-3."
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike/window.py is not one of the files shown",
+    "files": [],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": "Non \u00e8 stato possibile individuare un errore specifico da correggere con le informazioni fornite. _(La riserva (Groq / openai/gpt-oss-20b) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike/window.py is not one of the files shown",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": "Il guasto \u00e8 causato da cambiamenti API in PyQt6 7.0.0 (Discarded- Evicted, recentlyAudible- isRecentlyAudible, ReloadAndBypassCache- ReloadBypassingCache) ma i file necessari (ike/window.py, ike/repair.py, ike/shieldpanel.py) non sono forniti. Non \u00e8 possibile correggere il codice"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Kilo / reflection/beam-contributor) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "reflection/beam-contributor",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": "Non riesco a individuare con certezza il punto esatto dell'errore dai frammenti disponibili; evito una modifica rischiosa o troppo ampia. _(La riserva (Kilo / reflection/beam-contributor) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.)_"
    }
   ],
   "automation/update/drill-qt@51b222bcb0dc5843": [
@@ -5119,9 +5163,9 @@
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
-   "at": "2026-12-05T19:15:06Z",
+   "at": "2026-12-05T19:34:50Z",
    "date": "2026-12-05",
-   "n": 11,
+   "n": 15,
    "sig": "4ad7e0bda0fb5221",
    "since": "2026-12-05"
   },
