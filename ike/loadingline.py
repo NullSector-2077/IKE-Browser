@@ -49,9 +49,6 @@ class LoadingLine(QWidget):
         self._due.timeout.connect(self._appear)
         anchor.installEventFilter(self)
         self.hide()
-        # what draws the windows is asked once (some tens of ms where the processor stands in for a
-        # card): here, with the window on screen and at rest, not at the first page's loading
-        QTimer.singleShot(3000, cardlight.real_card)
 
     def _quiet(self):
         try:
@@ -158,6 +155,10 @@ class LoadingLine(QWidget):
     def eventFilter(self, obj, event):
         if obj is self.anchor and event.type() in (QEvent.Type.Resize, QEvent.Type.Move):
             self._place()
+        elif event.type() == QEvent.Type.Show:
+            # what draws the windows is asked once, as soon as the window is on screen (the owner: no
+            # wait): the answer is there before any light, and the window's appearing waits for nothing
+            QTimer.singleShot(0, cardlight.real_card)
         return False
 
     def _pictures(self, accent):
