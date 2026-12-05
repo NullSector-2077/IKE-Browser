@@ -67,7 +67,7 @@ def _fmt_size(n):
 
 
 class _WrapLabel(QLabel):
-    """The text of a check box that wraps when the room is short, and asks
+    """The text of a check box (or a line of Settings) that wraps when the room is short, and asks
     for the width of its text on one line when there is room for it (a
     wrapped QLabel would ask for about 80 characters, whatever its text)."""
 
@@ -1341,12 +1341,14 @@ class SettingsDialog(QDialog):
             "without a graphics card nothing changes. If I.K.E. then does not close normally, this turns itself off. The lines below say who draws now and "
             "why; the address chrome://gpu shows the web engine's own report."))
         card, why, name = cardlight.who_draws(self.app.active_window())
-        lines = {"bars": QLabel(_who(card, T(why) % name if name else T(why)))}
-        lines.update((key, QLabel(T("Asking the web engine…"))) for key in gpustatus.ITEMS)
+        lines = {"bars": _WrapLabel(_who(card, T(why) % name if name else T(why)))}
+        lines.update((key, _WrapLabel(T("Asking the web engine…"))) for key in gpustatus.ITEMS)
         for key, label in (("bars", T("Bars' lights")), ("newtab", T("New tab page: logo, name and planet")),
                            ("video", T("Videos")), ("pages", T("Web pages"))):
             lines[key].setWordWrap(True)
-            _row(f, label, lines[key])
+            row = QHBoxLayout()           # in a row of its own: Breeze's form, whose fields grow only
+            row.addWidget(lines[key], 1)  # when they ask to, gave a lone wrapped text one line's height
+            _row(f, label, row)
         gpustatus.ask(self, lambda report: self._engine_said(lines, report))
 
     def _engine_said(self, lines, report):
