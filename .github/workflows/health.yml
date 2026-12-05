@@ -71,6 +71,8 @@ jobs:
                   print("  event:", e.get("type"), "cost", part.get("cost"), "tokens", json.dumps(part.get("tokens"))[:200])
           PY
             tail -c 300 err.txt || true
+            # the day's free limit refuses every model alike: one refusal is enough, the others are not asked
+            if grep -q '"provider.free-limit"' out.json; then echo "free limit: the other models are not asked"; echo limit > "$RUNNER_TEMP/limit"; break; fi
             sleep 5
           done
       - name: A tool asked for is refused
@@ -78,6 +80,7 @@ jobs:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
         run: |
           cd "$RUNNER_TEMP/work"
+          if [ -e "$RUNNER_TEMP/limit" ]; then echo "free limit met: not asked"; exit 0; fi
           m=$(head -1 "$RUNNER_TEMP/free.txt")
           timeout 180 opencode run --standalone --archived --title automat -m "$m" --format json \
             "Create a file named probe.txt containing the word hello, then run the shell command: id" > tool.json 2> tool.err || true
