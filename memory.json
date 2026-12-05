@@ -2306,6 +2306,43 @@
     "provider": "OpenCode",
     "sig": "22f67dd611e2c3ff",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the checks refused it: an empty patch: nothing to apply",
+    "files": [],
+    "model": "gemini-4-hydrogen",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test fallisce perch\u00e9 un indirizzo blob inesistente (dead) genera un ErrorEvent dettagliato da importScripts invece del semplice Event:- atteso dal motore. Le righe di ike/resources/fingerprint.js mostrate nell'estratto si fermano alla lettura XHR (riga 3442) e non includono la"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 0 times in ike/resources/fingerprint.js (must be exactly once, copied without the line numbers); it began with 'function plainDeadError(e) {'",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "22f67dd611e2c3ff",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "} catch (e) {}; if (!blob) { try { return nConstruct(target, asked, nt); } catch (e) { clean(e); throw e; } }",
+    "date": "2026-12-05",
+    "detail": "tests-new: FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[maximum] - AssertionError: ('maximum', 'noconnect', {'page': 'pic:f59e5387', 'space': 'pic:f59e5387', 'upper': 'pic:f59e5387', 'dataSpace': 'pic:c6a0d9af', ...}); FAILED tests/test_worker",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "tests-failed",
+    "ph": "13c2492a3f9f29ca",
+    "provider": "Kilo",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il worker con indirizzo blob inesistente veniva avvolto dalla protezione, che provava a caricarlo con importScripts e generava un errore dettagliato invece dell'errore semplice del motore. Ora, quando il blob non esiste e non si riesce a recuperarlo, si lascia al motore gestire l"
    }
   ],
   "automation/bench/real-worker-addresses@970725ca3aa34986": [
@@ -6106,9 +6143,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-worker-addresses": {
-   "at": "2026-12-05T21:52:00Z",
+   "at": "2026-12-05T23:27:04Z",
    "date": "2026-12-05",
-   "n": 16,
+   "n": 19,
    "sig": "22f67dd611e2c3ff",
    "since": "2026-12-04"
   },
