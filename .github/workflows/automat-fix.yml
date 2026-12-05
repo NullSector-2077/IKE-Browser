@@ -226,6 +226,7 @@ jobs:
           HAS_OPENROUTER: ${{ secrets.OPENROUTER_API_KEY != '' }}
           HAS_KILO: ${{ secrets.KILO_API_KEY != '' }}
           KILO_MODELS: ${{ vars.AUTOFIX_KILO_MODELS }}
+          HAS_OPENCODE: ${{ secrets.OPENCODE_API_KEY != '' }}
           HAS_GEMINI: ${{ secrets.GEMINI_API_KEY != '' }}
         run: |
           # the weekly check of the providers (tools/provider-check.py, health.yml): the ones found not free are
@@ -244,6 +245,7 @@ jobs:
           # candidates are tried by the bench alone (KILO_CANDIDATES), never a runner for nothing
           kilo=$(python3 -I -c 'import importlib.util as u; s = u.spec_from_file_location("p", "tools/ai-providers.py"); m = u.module_from_spec(s); s.loader.exec_module(m); print("yes" if any(r[0] == "Kilo" and r[4] for r in m.RESERVES) else "")')
           if [ "$HAS_KILO" = "true" ] && { [ -n "$KILO_MODELS" ] || [ -n "$kilo" ]; }; then names="$names,Kilo"; fi
+          if [ "$HAS_OPENCODE" = "true" ]; then names="$names,OpenCode"; fi
           list=$(printf '%s' "${names#,}" | python3 -c 'import json,sys
           gone = set(sys.argv[1].split(","))
           print(json.dumps([n for n in sys.stdin.read().split(",") if n and n not in gone]))' "$gone")
@@ -275,6 +277,10 @@ jobs:
           persist-credentials: false
       - name: Test environment
         uses: ./.github/actions/ike-test-env
+      # OpenCode's free models answer its own program only (tools/opencode-cli.py): installed on its machine alone
+      - name: OpenCode's program
+        if: matrix.provider == 'OpenCode'
+        uses: ./.github/actions/opencode-cli
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: fix-context
@@ -312,10 +318,12 @@ jobs:
           ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           KILO_API_KEY: ${{ secrets.KILO_API_KEY }}
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           AUTOFIX_GROQ_MODELS: ${{ vars.AUTOFIX_GROQ_MODELS }}
           AUTOFIX_ZAI_MODELS: ${{ vars.AUTOFIX_ZAI_MODELS }}
           AUTOFIX_OPENROUTER_MODELS: ${{ vars.AUTOFIX_OPENROUTER_MODELS }}
           AUTOFIX_KILO_MODELS: ${{ vars.AUTOFIX_KILO_MODELS }}
+          AUTOFIX_OPENCODE_MODELS: ${{ vars.AUTOFIX_OPENCODE_MODELS }}
         run: |
           b="$RUNNER_TEMP/answer"
           c="$RUNNER_TEMP/context"

@@ -1246,12 +1246,16 @@ that a person verifies a number.
   alone and asked again after `SPENT_RECHECK`. 402 "Insufficient balance" asks for money (never again);
   503 is one model's provider unavailable (also an upstream 402): the next model. See
   `docs/automat/KILO.md`.
+- **OpenCode** (`opencode.ai/docs`, read on 2026-12-05, the sixth provider): no number is published; the
+  limit of the free use answers 429 "Free usage limit reached" with a wait of hours, so OpenCode is left
+  alone and asked again after `SPENT_RECHECK`. See `docs/automat/OPENCODE.md`.
 - **The default models** (`tools/ai-providers.py`): Antigravity and the Gemini API `Gemini 4 Hydrogen`,
   then 3.8 Flash, 3.6 Flash, 3.5 Flash Lite (Antigravity's free plan keeps only Gemini 4 Hydrogen after
   2026-11-30; a model that is no longer offered, `MODEL_GONE`, makes way for the next one instead of
   stopping the agent); Groq `openai/gpt-oss-120b`, `qwen/qwen3.8-27b`, `openai/gpt-oss-20b`; Z.AI
   `glm-4.7-flash`, `glm-4.5-flash`; OpenRouter rebuilt from its own list each run (see "Reserves" below);
-  Kilo none until the bench admits one (`KILO_CANDIDATES` are tried there).
+  Kilo none until the bench admits one (`KILO_CANDIDATES` are tried there); OpenCode every free chat model
+  of its public list, the listed ones first.
 
 ### PyQt's API compared from its wheels (2026-11-27)
 
@@ -2003,11 +2007,12 @@ provider's change of its free plan that keeps the model listed (the answers' bil
 
 **One place** for the providers: `tools/ai-providers.py` (protected, read by
 the agent, the reserves, the weekly check and the queue). It holds the order
-(Antigravity first, then `RESERVES` in order: Groq, Z.AI, OpenRouter, Kilo),
+(Antigravity first, then `RESERVES` in order: Groq, Z.AI, OpenRouter, Kilo,
+OpenCode),
 the default models, the time limits, the free-model rule and the retry cap.
 The models can still be chosen in the repository variables (`AUTOFIX_MODEL`,
 `AUTOFIX_GROQ_MODELS`, `AUTOFIX_ZAI_MODELS`, `AUTOFIX_OPENROUTER_MODELS`,
-`AUTOFIX_KILO_MODELS`).
+`AUTOFIX_KILO_MODELS`, `AUTOFIX_OPENCODE_MODELS`).
 `MAX_ATTEMPTS` of a fix (`tools/autofix-plan.py`) and the guard's size limits
 stay where they were.
 
@@ -2033,6 +2038,22 @@ asked, by name; the reviewer reads the same list. A model is admitted to
 `KILO_CANDIDATES`, tried by a bench run started by hand (input `kilo_models`),
 and the automatic fix starts no runner for Kilo.
 
+**OpenCode: its own program, held still.** OpenCode's free models answer
+OpenCode's official program only, so the reserves run it once for each question
+instead of sending a request (`tools/opencode-cli.py`; in place of an endpoint
+`RESERVES` holds `OPENCODE_CLI`). A model is asked only while OpenCode's public
+list of the run shows it as a chat model at price zero (`is_free`; no list, no
+OpenCode, `CLOSED`), and every free model the list gains is asked too
+(`ALL_FREE`). The program is an agent, and here it may do nothing: every action
+is set to "ask", which a run that is not interactive refuses by itself (never
+"deny": the service refuses a request without tools as if the free limit were
+reached; never no configuration: the actions would run); it starts in an empty
+directory with a home of its own and sees its own key only; `--title` keeps it
+to one request, to the chosen model. It is installed by
+`.github/actions/opencode-cli` at one version with every checksum fixed, on
+OpenCode's machine alone in the fix and the bench. `docs/automat/OPENCODE.md`
+tells how each of these was verified.
+
 **The weekly check** (`health.yml`, step "The AI providers answer and are
 free", `tools/provider-check.py`, with the four keys in that step only):
 
@@ -2050,6 +2071,8 @@ free", `tools/provider-check.py`, with the four keys in that step only):
 - Kilo: its own list is read; each configured model (none yet: the
   candidates) must be free there, and the first free one is asked; no list,
   "failing";
+- OpenCode: the same with its public list, and the tiny request goes through
+  its own program;
 - a refused key or an unknown model is reported as before; a busy provider
   (429, 5xx) is not a fault.
 

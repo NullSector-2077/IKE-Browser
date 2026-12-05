@@ -12,8 +12,8 @@ what would otherwise break in silence:
 - the GEMINI_API_KEY secret missing (HAS_KEY=false), without which the
   automatic fix cannot start;
 - (1.1.18) runs of the automatic fix that failed in the last WAITING days; the
-  reserves' secrets GROQ_API_KEY, ZAI_API_KEY (1.1.19), OPENROUTER_API_KEY and KILO_API_KEY
-  missing (HAS_GROQ_KEY, HAS_ZAI_KEY, HAS_OPENROUTER_KEY: the workflow passes only whether they are
+  reserves' secrets GROQ_API_KEY, ZAI_API_KEY (1.1.19), OPENROUTER_API_KEY, KILO_API_KEY and
+  OPENCODE_API_KEY missing (HAS_GROQ_KEY, HAS_ZAI_KEY...: the workflow passes only whether they are
   set, never their values); issues of the automatic fix and maintenance pull
   requests waiting for more than WAITING days; main without branch protection;
 - (WP9) an AI provider marked unavailable (not free: a billing error, a paid
@@ -223,7 +223,8 @@ def main(argv=None):
     keys = {"GROQ_API_KEY": os.environ.get("HAS_GROQ_KEY", "true") == "true",
             "ZAI_API_KEY": os.environ.get("HAS_ZAI_KEY", "true") == "true",
             "OPENROUTER_API_KEY": os.environ.get("HAS_OPENROUTER_KEY", "true") == "true",
-            "KILO_API_KEY": os.environ.get("HAS_KILO_KEY", "true") == "true"}
+            "KILO_API_KEY": os.environ.get("HAS_KILO_KEY", "true") == "true",
+            "OPENCODE_API_KEY": os.environ.get("HAS_OPENCODE_KEY", "true") == "true"}
     pings = []
     if os.environ.get("RESERVE_PING"):          # written by the workflow's step before (1.1.19)
         try:

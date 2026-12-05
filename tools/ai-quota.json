@@ -289,6 +289,39 @@
     "https://kilo.ai/docs/gateway/api-reference",
     "https://ai-gateway.kilo.ai/api/v1/models"
    ]
+  },
+  "OpenCode": {
+   "what": "OpenCode's free models (price zero in its public list of the run), asked through OpenCode's own program (tools/opencode-cli.py)",
+   "requests_per_minute": 3,
+   "tokens_per_minute": null,
+   "verified": false,
+   "source": "opencode.ai/docs, read on 2026-12-05: the free models are offered 'for a limited time' and 'Free-tier chat models require OpenCode'; no number of requests or tokens is published (a conservative 3 requests a minute here, as for Kilo). Only models its public list shows at price zero are asked (tools/ai-providers.py CATALOGS)",
+   "headers": {},
+   "day_words": [
+    "free usage limit",
+    "free-limit",
+    "per day",
+    "daily"
+   ],
+   "minute_words": [
+    "per minute",
+    "concurrency"
+   ],
+   "model_words": [],
+   "words_source": "seen on 2026-12-05: the limit of the free use answers HTTP 429 {\"type\": \"FreeUsageLimitError\", \"message\": \"Free usage limit reached...\"}, the program's error 'provider.free-limit', with a wait of hours (retryAfterMs): longer than a run, so the provider is left alone (spent) and asked again with one request after tools/ai-quota.py SPENT_RECHECK, never sooner. The same answer is given to a request that declares no tools (anomalyco/opencode issue 59387), which AUTOMAT never sends (tools/opencode-cli.py PERMISSIONS). Whether the limit is one for every free model or each model's own is not published: taken as the provider's",
+   "reset": {
+    "time": "00:00",
+    "zone": "UTC",
+    "verified": false,
+    "source": "no reset is published, not checked by a person: the repository's own day (UTC), the mark checked again after SPENT_RECHECK"
+   },
+   "shared_free_models": true,
+   "source_verified_on": "2026-12-05",
+   "source_urls": [
+    "https://opencode.ai/docs",
+    "https://opencode.ai/zen/v1/models",
+    "https://github.com/anomalyco/opencode/issues/59387"
+   ]
   }
  }
 }
