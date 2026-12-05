@@ -325,6 +325,19 @@ document it replaced. Three lines of script on any page were enough.
 - Test: `tests/test_frame_guard.py` (four new cases, read from inside the
   frame and from the page; they fail without the fix).
 
+### Fixed: the error page in languages written from right to left
+
+Found while checking I.K.E.'s 60 languages: the page shown when a site cannot
+be reached stayed from left to right in Arabic, Hebrew, Persian, Urdu and the
+other languages written from right to left: the text started from the left
+and its full stop ended on the wrong side.
+
+- The page now follows the language: the title, the text, the warning sign
+  and the "Try again" button start from the right; the address and the
+  engine's own error words stay from left to right. Nothing changes in the
+  other languages.
+- Test: `tests/test_error_page_direction.py` (Arabic, Hebrew, Italian).
+
 ### Fixed: a bar left at the bottom of the window
 
 The owner: now and then a bar in the window's colour appeared at the bottom
