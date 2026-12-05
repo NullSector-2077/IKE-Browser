@@ -163,10 +163,11 @@ def engine(workdir, root=ROOT):
     there, and a skipped test counts as passed: a real failure of ad blocking would be called chance and no AI
     asked, and an answer that broke it would pass (found 2026-12-05, before it happened). Root's own engine when
     the sources are the same, else built from the copy's as the test environment builds it; nothing where root
-    has none."""
+    has none, or the folder holds no engine to build."""
     workdir, root = Path(workdir), Path(root)
     built = root / ENGINE_BUILT
-    if not built.is_file() or workdir.resolve() == root.resolve():
+    if not built.is_file() or workdir.resolve() == root.resolve() \
+            or not (workdir / ENGINE_SOURCE / "Cargo.toml").is_file():
         return 0, ""
     code, out = _run(["diff", "-rq", "-x", "target", str(root / ENGINE_SOURCE), str(workdir / ENGINE_SOURCE)],
                      workdir)

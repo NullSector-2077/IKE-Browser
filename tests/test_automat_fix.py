@@ -304,10 +304,12 @@ def test_the_tests_of_a_copy_run_with_its_adblock_engine(tmp_path, monkeypatch):
     root, copy = tmp_path / "root", tmp_path / "copy"
     for d in (root, copy):
         (d / "ike-adblock" / "src").mkdir(parents=True)
+        (d / "ike-adblock" / "Cargo.toml").write_text("[package]\n")
         (d / "ike-adblock" / "src" / "lib.rs").write_text("pub fn f() {}\n")
         (d / "vendor" / "adblock").mkdir(parents=True)
     assert bench.engine(copy, root) == (0, "") and not (copy / bench.ENGINE_BUILT).exists()      # root has none
     (root / bench.ENGINE_BUILT).write_bytes(b"main's engine")
+    assert bench.engine(tmp_path, root) == (0, "")                           # a folder with no engine to build
     (root / "ike-adblock" / "target").mkdir()                                # what a build leaves is no source
     assert bench.engine(copy, root) == (0, "") and (copy / bench.ENGINE_BUILT).read_bytes() == b"main's engine"
     (copy / "ike-adblock" / "src" / "lib.rs").write_text("pub fn f() { broken }\n")
