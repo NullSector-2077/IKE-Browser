@@ -1170,6 +1170,66 @@
     "provider": "Kilo",
     "sig": "ca69606d0bbf0b3e",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "if (source.indexOf('gradient(') = 0 && source.indexOf('url(') 0) {; imageSources.delete(st);; var gm = mapColors(source, clipsText(st) ? 'fg' : 'bg');; return g",
+    "date": "2026-12-05",
+    "detail": "tests-new: FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255, 255)), none'}; FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255",
+    "files": [
+     "ike/darkengine.js"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "tests-failed",
+    "ph": "c9731ed403a3261f",
+    "provider": "Antigravity",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Nel test dark_engine_hard sul caso 'layers', uno sfondo combinato con gradiente e colore (ad es. 'linear-gradient(0deg,#fff,#fff),rgba(0,0,0,.03)') non veniva mappato correttamente. In ike/darkengine.js la funzione background scartava i valori non gestiti prima di mappare i gradi"
+   },
+   {
+    "attempt": 0,
+    "change": "v = v.replace(ALPHA_VAR, function (m, fn, chans, alpha) {; var c = parse(fn.replace(/a$/i, '') + '(' + chans + ')');; if (!c) return m;; return 'rgb(' + rgbTrip",
+    "date": "2026-12-05",
+    "detail": "tests-new: FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'bg': 'rgb(255, 255, 255)', 'color': 'rgb(17, 24, 39)'}; FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'bg': 'rgb(255, 255, 255)', 'color': 'rgb(17, 24, 39)'}",
+    "files": [
+     "ike/darkengine.js"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "tests-failed",
+    "ph": "382e0ae4cbe28ee5",
+    "provider": "Groq",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Il test falliva perch\u00e9 un background con gradient contenente solo bianco non veniva scurito; il codice non mappava i colori dentro i linear\u2011gradient. Ho aggiunto una funzione che individua i gradienti e converte i rgb al valore scuro usando la mappatura esistente, integrandola ne"
+   },
+   {
+    "attempt": 0,
+    "change": "if (v.indexOf('none') = 0) return mapColors(v, kind);",
+    "date": "2026-12-05",
+    "detail": "tests-new: FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255, 255)), none'}; FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255",
+    "files": [
+     "ike/darkengine.js"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "tests-failed",
+    "ph": "b0170ea59be58d44",
+    "provider": "Z.AI",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Il test fallisce perch\u00e9 il gradiente 'layers' non viene mappato correttamente. Il codice ignora i valori 'none' all'interno di 'background-image', lasciando il colore bianco originale. Ho modificato la funzione 'useVars' per gestire correttamente i valori 'none' e passare il rest"
+   },
+   {
+    "attempt": 0,
+    "change": "if (r === v && /gradient/i.test(v)) r = mapColors(v, kind);",
+    "date": "2026-12-05",
+    "detail": "tests-new: FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'p1': 'linear-gradient(0deg, rgb(24, 26, 27), rgb(24, 26, 27)), none', 'p2': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255, 255)), none'}; FAILED tests/test_dark_engine_hard.py: :test_hard_cases - Assertion",
+    "files": [
+     "ike/darkengine.js"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "tests-failed",
+    "ph": "1db3ccc7132be8a3",
+    "provider": "Kilo",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Il caso 'layers' falliva perch\u00e9 il gradiente linear-gradient(0deg,#fff,#fff) non veniva scurito quando seguito da un colore rgba con alpha basso. Ho corretto il ramo di gestione dei background multi-strato in ike/darkengine.js in modo che anche i colori dentro i gradienti vengano"
    }
   ],
   "automation/bench/real-downloads-programs@b881e2dd9f28c38f": [
@@ -5107,9 +5167,9 @@
    "since": "2026-12-05"
   },
   "automation/bench/real-dark-gradient": {
-   "at": "2026-12-05T18:28:18Z",
+   "at": "2026-12-05T19:36:15Z",
    "date": "2026-12-05",
-   "n": 12,
+   "n": 16,
    "sig": "ca69606d0bbf0b3e",
    "since": "2026-12-02"
   },
