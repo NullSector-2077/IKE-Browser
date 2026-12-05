@@ -255,7 +255,7 @@ def test_links_search_extensions_and_settings_kept(run_ike, tmp_path):
     assert links["components"] == links["userscripts"] == "extensions"
     assert links["translation"] == "language" and links["dark"] == "sites" and links["desktop"] == "system"
     pages = ["general", "language", "downloads", "updates", "appearance", "newtab", "search", "sites",
-             "protection", "blocker", "privacy", "permissions", "system", "extensions"]
+             "protection", "blocker", "privacy", "passwords", "permissions", "system", "extensions"]
     assert [links[p] for p in pages] == pages
     assert out["act_protection_settings"] == "protection" and out["act_engines"] == "search"
     assert out["act_manage_ext"] == "extensions" and out["dark_link"] == "sites"
@@ -263,7 +263,7 @@ def test_links_search_extensions_and_settings_kept(run_ike, tmp_path):
                                 "weather": "newtab", "plasma": "system"}, out["ext_pages"]
     areas = out["areas"]
     assert areas == ["Basics", None, None, None, "Appearance and browsing", None, None, None,
-                     "Privacy and security", None, None, None, "System and extensions", None], areas
+                     "Privacy and security", None, None, None, None, "System and extensions", None], areas
     assert out["icon"] == [28, 28]
     assert out["nav_scroll"] == 0, out["nav_scroll"]               # on a 1366 x 768 screen
     assert min(out["rows"]) >= 28 + 6, out["rows"]          # the icon never clipped (3 px around it)

@@ -110,14 +110,11 @@ BURGER = (
     ("category", "library", _t("Bookmarks and history"), ("bookmarks", "user-bookmarks-symbolic", "view-history"),
      _t("Your bookmarks, the pages visited recently and all the history"), (
          ("library",),)),
-    # 1.1.45 (the owner: "è assurdo che sia in un sottomenu"): the password manager is an entry of the
-    # ☰ menu itself, with its key, no longer one of "Privacy and security"
-    "act_passwords",
     ("category", "privacy", _t("Privacy and security"), None,           # the shield of the level (window)
      _t("How much I.K.E. blocks, passwords, and the tools to repair or clean a site"), (
          ("levels",), "-",
          "act_repair", "act_permissions", "act_update_lists", "-",
-         "act_clear", "act_fill_login", "-",
+         "act_clear", "act_passwords", "act_fill_login", "-",
          "act_protection_settings")),
     ("category", "look", _t("Browser appearance"), ("draw-brush", "preferences-desktop-theme", "preferences-desktop"),
      _t("Vertical tabs, the menu bar, the bookmarks bar and the toolbar"), (

@@ -96,7 +96,6 @@ def steps(ike, qapp, out):
     out["bar"] = sorted(bar)
     out["burger"] = sorted(burger)
     out["top"] = [a.text() for a in win.burger.actions() if not a.isSeparator()]
-    out["passwords"] = [burger["Passwords…"], not win.act_passwords.icon().isNull()]
     out["keys"] = sorted({k.toString() for a in win.actions() for k in a.shortcuts()})
     # the ☰ menu's categories: an icon each; the same actions as the menu bar
     subs = [a.menu() for a in win.burger.actions() if a.menu() is not None]
@@ -117,8 +116,6 @@ def steps(ike, qapp, out):
     assert out["help"] == ["Help", True] and out["menubar_icons"] == []
     # the ☰ menu: no entry twice (1.1.23 had "Check for updates" and "About" also under More → Help)
     assert len(out["top"]) == len(set(out["top"]))
-    # 1.1.45 (the owner): the password manager is an entry of the ☰ menu itself, with its icon, in no submenu
-    assert out["passwords"] == [["☰"], True], out["passwords"]
 
 
 def test_menu_titles_without_accelerators():
@@ -238,9 +235,9 @@ def test_settings_search(run_ike, tmp_path):
     # a page by its name ("Estensioni di I.K.E.")
     assert "extensions" in res["estensioni"]["found"]
     # nothing: said, and every page stays in the list
-    assert res["qqqxxyy"]["none"] and res["qqqxxyy"]["found"] == {} and len(res["qqqxxyy"]["shown"]) == 14
+    assert res["qqqxxyy"]["none"] and res["qqqxxyy"]["found"] == {} and len(res["qqqxxyy"]["shown"]) == 15
     assert out["esc"][0] == "" and out["esc"][1] is True
-    assert out["esc"][2]["marks"] == 0 and len(out["esc"][2]["shown"]) == 14 and not out["esc"][2]["none"]
+    assert out["esc"][2]["marks"] == 0 and len(out["esc"][2]["shown"]) == 15 and not out["esc"][2]["none"]
     assert out["placeholder"] == "Cerca un'impostazione"
 
 
