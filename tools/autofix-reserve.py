@@ -557,7 +557,8 @@ JSON_MODE = ("generativelanguage.googleapis.com/", "api.groq.com/", "api.z.ai/",
 
 def ask(url, key, model, messages, timeout=REQUEST_TIMEOUT, opener=urllib.request.urlopen,
         max_tokens=MAX_TOKENS, temperature=0.1, meter=None, reasoning="less", json_mode=True):
-    """The model's answer text, or raises (kind, detail). meter(status, headers, usage, body): what
+    """The model's answer text, or raises (kind, detail; a kind the caller does not know, as OpenCode's "timeout",
+    is an error of that model: the next one is asked). meter(status, headers, usage, body): what
     the answer says about the quota (tools/ai-quota.py), also for an error."""
     if url == REGISTRY.OPENCODE_CLI:
         # served to OpenCode's own program only: asked through it, with its own key and nothing else
