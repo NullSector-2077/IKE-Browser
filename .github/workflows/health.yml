@@ -5,6 +5,10 @@ name: Automation health
 
 on:
   workflow_dispatch:
+    inputs:
+      count:
+        description: "how many free models are asked one question (the first ones of the list)"
+        default: "1"
 
 permissions: {}
 
@@ -33,20 +37,22 @@ jobs:
           PY
           cat "$RUNNER_TEMP/free.txt"
           test -s "$RUNNER_TEMP/free.txt"
-      - name: With the key, every tool denied
+      - name: With the key, every action asked (rejected by a non-interactive run)
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          COUNT: ${{ github.event.inputs.count }}
         run: |
           set -u
           if [ -z "$OPENCODE_API_KEY" ]; then echo "::error::the secret OPENCODE_API_KEY is not set"; exit 1; fi
+          case "$COUNT" in ''|*[!0-9]*) COUNT=1 ;; esac
           mkdir -p "$HOME/.config/opencode" "$RUNNER_TEMP/work"
           echo '{"update": "disable"}' > "$HOME/.config/opencode/opencode.json"
           cd "$RUNNER_TEMP/work"
-          echo '{"permissions": [{"action": "*", "resource": "*", "effect": "deny"}]}' > opencode.json
+          echo '{"permissions": [{"action": "*", "resource": "*", "effect": "ask"}]}' > opencode.json
           echo "== models the CLI shows with the key"
           opencode models 2>&1 | tee "$RUNNER_TEMP/models.txt" | grep -c '^opencode/' || true
           echo "== one question to each free model"
-          for m in $(cat "$RUNNER_TEMP/free.txt"); do
+          for m in $(head -n "$COUNT" "$RUNNER_TEMP/free.txt"); do
             echo "--- $m"
             grep -qxF "$m" "$RUNNER_TEMP/models.txt" || { echo "  not in the CLI's list: not asked"; continue; }
             start=$(date +%s)
@@ -74,13 +80,6 @@ jobs:
             # the day's free limit refuses every model alike: one refusal is enough, the others are not asked
             if grep -q '"provider.free-limit"' out.json; then
               echo "free limit: the other models are not asked"; echo limit > "$RUNNER_TEMP/limit"
-              # one diagnostic question more: the refused request reserves 32,000 tokens of answer, the accepted
-              # request of the title none; the same model asked for a small answer (the documented limit.output)
-              id="${m#opencode/}"
-              printf '{"permissions": [{"action": "*", "resource": "*", "effect": "deny"}], "providers": {"opencode": {"models": {"%s": {"limit": {"context": 200000, "output": 2000}}}}}}' "$id" > opencode.json
-              timeout 180 opencode run --standalone --archived --title automat -m "$m" --format json \
-                "Answer with the single word OK and nothing else." > small.json 2> small.err || true
-              echo "--- $m, a small answer reserved"; cut -c1-420 small.json | head -4
               break
             fi
             sleep 5
