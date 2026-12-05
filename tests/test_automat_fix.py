@@ -288,7 +288,11 @@ def test_a_failure_that_names_only_its_test_brings_the_code_its_words_point_at(t
     (tmp_path / "ike" / "other.py").write_text("x = 'nothing of the test here'\n")
     (tmp_path / "tests" / "test_guard.py").write_text(
         "def test_it():\n    assert 'securitypolicyviolation' in seen and onViolation\n")
-    assert ctx.words_places(tmp_path, ["tests/test_guard.py"]) == [("ike/resources/guard.js", 81)]
+    words = {"securitypolicyviolation", "onViolation", "test_it"}
+    assert ctx.words_places(tmp_path, words) == [("ike/resources/guard.js", 81)]
+    text, related = ctx.build(tmp_path, "FAILED tests/test_guard.py::test_it\ntests/test_guard.py:2: AssertionError\n",
+                              recent=False)
+    assert "### `ike/resources/guard.js`, lines 51-111" in text and "ike/resources/guard.js" in related
 
 
 def test_the_errors_are_counted_on_the_whole_output_not_its_tail(tmp_path):
