@@ -982,6 +982,47 @@
     "provider": "Groq",
     "sig": "ca69606d0bbf0b3e",
     "summary": "Il test dark_engine_hard falliva sul caso 'layers': un background con un gradiente e un colore insieme non veniva scurito (restava bianco). La correzione proposta in precedenza non poteva essere applicata perch\u00e9 il testo da sostituire non corrispondeva al file reale. Non ho potut"
+   },
+   {
+    "attempt": 0,
+    "change": "if (v.indexOf('gradient') 0) return { value: null, pending: false };; var mappedG = mapGradients(v, gradKind);; return { value: mappedG !== v ? mappedG : null, ",
+    "date": "2026-12-05",
+    "detail": "tests-new: FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255, 255)), none'}; FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255",
+    "files": [
+     "ike/darkengine.js"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "tests-failed",
+    "ph": "425fb1b8720fb6e5",
+    "provider": "Antigravity",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Nel test dark_engine_hard sul caso layers, una propriet\u00e0 background con gradienti e colori multipli non convertiva i gradienti perch\u00e9 mapImage controllava solo se c'erano url. Ho aggiornato mapImage per convertire i gradienti anche quando url non \u00e8 presente e corretto la regex di"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 0 times in ike/darkengine.js (must be exactly once, copied without the line numbers); it began with 'function rgbTriple(c) {'",
+    "files": [],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Non \u00e8 stato possibile individuare un blocco di codice da sostituire in modo univoco per correggere il problema dei gradienti bianchi. Non \u00e8 stato quindi possibile applicare una correzione. _(La riserva (Groq / openai/gpt-oss-20b) dice che il problema non si corregge nel codice, e"
+   },
+   {
+    "attempt": 0,
+    "change": "var m = listMapped[kind], r = m.get(v);; if (r !== undefined) return r;; r = v.replace(COLRE, function (x) { var c = parse(x); return c ? mapColor(c, kind) : x;",
+    "date": "2026-12-05",
+    "detail": "tests-new: FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'bg': 'rgb(255, 255, 255)', 'color': 'rgb(17, 24, 39)'}; FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'bg': 'rgb(255, 255, 255)', 'color': 'rgb(17, 24, 39)'}",
+    "files": [
+     "ike/darkengine.js"
+    ],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "tests-failed",
+    "ph": "5078db2980df2e6e",
+    "provider": "Kilo",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Il caso 'layers' del test del motore scuro fallisce: uno sfondo con un gradiente bianco seguito da un colore viene mappato male e il gradiente resta bianco invece di essere scurito. Il motore tratta il valore come un gradiente e non ne mappa i colori. Ho corretto la funzione che "
    }
   ],
   "automation/bench/real-downloads-programs@b881e2dd9f28c38f": [
@@ -4640,9 +4681,9 @@
    "since": "2026-12-04"
   },
   "automation/bench/real-dark-gradient": {
-   "at": "2026-12-03T09:11:26Z",
-   "date": "2026-12-03",
-   "n": 6,
+   "at": "2026-12-05T17:17:56Z",
+   "date": "2026-12-05",
+   "n": 9,
    "sig": "ca69606d0bbf0b3e",
    "since": "2026-12-02"
   },
