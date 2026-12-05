@@ -1452,14 +1452,14 @@
      },
      "classes": {
       "4": {
-       "requests": 111,
-       "tokens": 2966338
+       "requests": 115,
+       "tokens": 2986992
       }
      },
      "observed": {},
-     "requests": 111,
+     "requests": 115,
      "spent": "",
-     "tokens": 2966338
+     "tokens": 2986992
     },
     "OpenRouter": {
      "account": "free",
@@ -1483,26 +1483,26 @@
      },
      "classes": {
       "4": {
-       "requests": 63,
-       "tokens": 2366283
+       "requests": 64,
+       "tokens": 2372301
       }
      },
      "observed": {
       "requests": {
-       "at": 1796442991,
+       "at": 1796493869,
        "limit": 50,
-       "mark": 63,
+       "mark": 64,
        "model": "particle-ai/particle-1:free",
        "remaining": 0,
-       "reset": 72208,
+       "reset": 21330,
        "window": "minute"
       }
      },
-     "requests": 63,
+     "requests": 64,
      "spent": "",
      "spent_low": "429: the quota of the day (it says so)",
-     "spent_low_at": 1796442991,
-     "tokens": 2366283
+     "spent_low_at": 1796493869,
+     "tokens": 2372301
     },
     "Z.AI": {
      "by": {
@@ -1525,14 +1525,14 @@
      },
      "classes": {
       "4": {
-       "requests": 134,
-       "tokens": 2525528
+       "requests": 138,
+       "tokens": 2546964
       }
      },
      "observed": {},
-     "requests": 134,
+     "requests": 138,
      "spent": "",
-     "tokens": 2525528
+     "tokens": 2546964
     }
    },
    "runs": 29,
