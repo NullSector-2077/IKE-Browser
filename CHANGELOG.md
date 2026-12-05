@@ -280,9 +280,22 @@ masks, 255 blank fonts made again in every document and frame (about 9 ms and
   shared worker 58 where it found 100 (the limits left open in 1.1.33). The
   key never reaches a page: no mask and no script carries it, and the list of
   the local fonts is refused to every site while names are hidden.
+- **An older gap is narrower**: a page that asked for a family in bold or
+  italic, with a text of many scripts, found 91 of the 255 masked names (the
+  engine then asks the system for the family's regular style, past any font
+  face: a mask never hid a family from that question). A hidden family has
+  no plain name to ask for: 33 names are left, none of the hidden, the
+  common families that keep their names (a known limit, docs/SECURITY.md).
 - **Nothing looks different**: 465 samples of 78 scripts in pages and 936 in
   I.K.E.'s interface are drawn with the same fonts and widths; the interface
   and its font chooser keep the plain names.
+- **Every language checked** (the owner's order, 2026-12-05): every character
+  of Unicode 16 in pages and in the interface (154 998, four fonts each), the
+  real text of 348 Wikipedia languages (134 787 pieces) and 62 live sites in
+  about 50 languages, before against after, at Kontrol and Maximum: all drawn
+  the same but one bold button of one site, which got the real font through
+  the gap above and now gets the script's default font, like every masked
+  family.
 - Limits: the global levels Kontrol and Maximum only; a rule of the user's own
   fontconfig file that names one of the hidden families no longer acts inside
   I.K.E. at these levels; a site allowed the list of the local fonts at a

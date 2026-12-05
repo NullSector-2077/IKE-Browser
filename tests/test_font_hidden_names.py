@@ -7,8 +7,9 @@ The scan rule adds a key (128 random bits of this computer, kept in the
 configuration file) to their family, full and PostScript names. Checked here:
 the key stays from one start to the next; the families the system's rules ask
 for by name keep theirs; no mask and no script given to a page carries the key;
-a page finds none of them, by their plain name or through a style sheet's
-local(), and does find them with the key (so the key is what hides them); the
+a page finds none of them, by their plain name (regular, bold or italic) or
+through a style sheet's local(), and does find them with the key (so the key
+is what hides them); the
 list of the local fonts is refused while they are hidden; I.K.E.'s interface
 still finds them by their plain names, and its font chooser shows those.
 
@@ -141,6 +142,26 @@ def site():
     srv.shutdown()
 
 
+# Bold or italic: for a character no listed font has, the engine first asks the system for the
+# first family of the list in its regular style, past any font face declared with that name
+# (Blink's FallbackOnStandardFontStyle), so a mask never hid a family from this question.
+STYLED = r"""(function (names, text) {
+  var box = document.createElement('div'); document.body.appendChild(box);
+  function size(family, style) {
+    var e = document.createElement('span');
+    e.style.cssText = 'font-size:40px;position:absolute;white-space:nowrap;' + style + ';font-family:"' + family + '",serif';
+    e.textContent = text; box.appendChild(e);
+    var r = e.offsetWidth + 'x' + e.offsetHeight; box.removeChild(e); return r;
+  }
+  var found = [];
+  ['font-weight:700', 'font-style:italic'].forEach(function (style) {
+    var none = size('No Such Font', style);
+    names.forEach(function (n) { if (found.indexOf(n) < 0 && size(n, style) !== none) found.push(n); });
+  });
+  box.remove();
+  return found;
+})(%s, %s)"""
+
 STEPS = r'''
 import json
 
@@ -182,6 +203,9 @@ def steps(ike, qapp, out):
     plain = [h[:-len(key) - 1] for h in hidden]
     out["found_plain"] = yield from ask(view, fontcheck.DETECT %% json.dumps(plain))
     out["found_with_key"] = len((yield from ask(view, fontcheck.DETECT %% json.dumps(hidden))))
+    scripts = "".join(chr(cp) for cp in range(0x370, 0xD800, 0x20))     # a character of every 32
+    out["found_styled"] = yield from ask(view, STYLED %% (json.dumps(plain), json.dumps(scripts)))
+    out["found_styled_with_key"] = len((yield from ask(view, STYLED %% (json.dumps(hidden), json.dumps(scripts)))))
     yield from ask(view, """(async function () {
       var ok = [];
       for (var i = 0; i < %(count)d; i++) {
@@ -208,12 +232,14 @@ def test_a_page_cannot_find_a_hidden_family_and_never_sees_the_key(run_ike, site
         if family.startswith("Noto Sans ") and not any(p in family + " " for p in (" CJK ", " UI ", " Mono ")):
             site.names += [n for part in line.split(":")[1:] for n in part.split("=", 1)[1].split(",")][:2]
     del site.names[120:]
-    out = run_ike(STEPS % {"port": site.server_address[1], "count": len(site.names)},
+    out = run_ike("STYLED = %r\n" % STYLED + STEPS % {"port": site.server_address[1], "count": len(site.names)},
                   settings={"shield_level": level}, timeout=180)
     assert out["hidden"] > 50, out["hidden"]
     assert out["key_in_masks"] == [] and out["key_in_scripts"] == []
     assert out["found_plain"] == [], out["found_plain"][:5]
     assert out["found_with_key"] > 0            # the fonts are there: only the key hides them
+    assert out["found_styled"] == [], out["found_styled"][:5]
+    assert out["found_styled_with_key"] > 50, out["found_styled_with_key"]
     assert out["local"] == [], [site.names[i] for i in out["local"]][:5]
     assert "fonts" in out["blocked"]
     # the interface: the family by its plain name, in the font chooser too
