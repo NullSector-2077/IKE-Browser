@@ -341,6 +341,7 @@ jobs:
           python3 -I tools/autofix-reserve.py --workdir "$copy" --prompt .github/autofix/prompt.md \
               --status "$b/reserve.json" --simple $youtube --lint --checker tools/automat-rules.py --total-timeout 600 \
               --related "$copy/.autofix/related.txt" --tried "$copy/.autofix/tried.txt" \
+              --adapt "$copy/.autofix/adapt.txt" \
               --quota-limits tools/ai-quota.json $state --quota-usage "$b/usage.json" \
               --quota-memory "$c/memory.json" --quota-pending "$c/pending" \
               --candidate "$PUSH_BRANCH" || true
@@ -567,11 +568,17 @@ jobs:
           # main's own tools, before the branch's commit is checked out (its tools may be older)
           t="$RUNNER_TEMP/trusted"
           mkdir -p "$t"
-          for f in automat-rules.py fix-guard.py builder-anchor.py prepare-maintenance.py; do cp "tools/$f" "$t/"; done
+          for f in automat-rules.py fix-guard.py builder-anchor.py check-autofix-patch.py prepare-maintenance.py; do
+            cp "tools/$f" "$t/"
+          done
           git checkout -q --detach "$CHECKOUT"
           # the same rules once more, on the very change that is committed (the check job already judged where
           # the error was for YouTube's ad blocking: here only the rest); no AI runs here
-          if ! python3 -I "$t/automat-rules.py" --repo . --patch "$a/fix.patch" --youtube; then
+          # the tests the check job let this answer adapt (rule 6: a real update's failing tests, never weakened)
+          python3 -I -c 'import json,sys; print("\n".join(json.load(open(sys.argv[1])).get("adapted") or []))' \
+              "$RUNNER_TEMP/verdicts/verdict-$winner/verdict.json" > "$RUNNER_TEMP/adapted" 2> /dev/null || true
+          if ! python3 -I "$t/automat-rules.py" --repo . --patch "$a/fix.patch" --youtube \
+              --adapt "$RUNNER_TEMP/adapted"; then
             echo "::error::the chosen answer does not keep to AUTOMAT's rules: nothing is pushed"
             exit 1
           fi
@@ -601,6 +608,8 @@ jobs:
             printf 'autofix: attempt %s after a failure of "%s"\n\n' "$ATTEMPT" "$WORKFLOW"
             printf 'Chain: AUTOMAT'"'"'s simple chain (round %s; every free AI at once, the first answer that passed)\n' "$ROUND"
             [ -n "$youtube" ] && printf '%s\n' "$youtube"
+            # written here, never by an AI: the reviewer and the signing notice read it (tools/automat-rules.py ADAPTED)
+            [ -s "$RUNNER_TEMP/adapted" ] && printf 'Tests adapted to the update: %s\n' "$(paste -sd, "$RUNNER_TEMP/adapted")"
             printf 'Run: %s\n' "$RUN_URL"
             printf 'Author: %s\n' "$used"
           } > "$RUNNER_TEMP/message"

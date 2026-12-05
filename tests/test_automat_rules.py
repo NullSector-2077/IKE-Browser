@@ -272,6 +272,49 @@ def test_a_new_file_of_ikes_own_code_may_be_added_and_is_judged_whole(tmp_path):
     assert any("anything but a plain file" in r for r in rules.check(repo, link))
 
 
+def test_a_failing_test_may_be_adapted_to_a_real_update_never_weakened(tmp_path):
+    """The owner, 2026-12-05: when a component's new version really changed what a test checks, the AIs may adapt
+    that test: only on the branch of an update, only the tests that fail, never weakened; the reviewing AI and
+    the signing notice then judge that very change (tests/test_automat_fix.py)."""
+    failing = ["tests/test_a.py::test_a", "tests/test_b.py::test_b[1]", "tests/../x.py::t", "ike/a.py::t"]
+    assert rules.adaptable("automation/update/qt", failing) == ["tests/test_a.py", "tests/test_b.py"]
+    assert rules.adaptable("automation/daily-maintenance", failing) == ["tests/test_a.py", "tests/test_b.py"]
+    for never in ("automation/autofix-main", "main", "automation/bench/real-x", "chatgpt/x"):
+        assert rules.adaptable(never, failing) == [], never             # no component changes there
+    assert rules.allowed_path("tests/test_a.py", adapt=["tests/test_a.py"]) == ""
+    assert rules.allowed_path("tests/test_b.py", adapt=["tests/test_a.py"])           # only the one that fails
+    assert rules.allowed_path("tests/test_a.py", adapt=["tests/test_a.py"], new=True)
+    repo = _repo(tmp_path)
+    follows = _patch(repo, "tests/test_a.py", "def test_a():\n    assert 1 + 1 == 2\n")
+    assert rules.check(repo, follows)                                    # a test: never, without the list
+    assert rules.check(repo, follows, adapt=["tests/test_a.py"]) == []
+    for weaker in ("def test_a():\n    pass\n", "def test_a():\n    assert True\n    assert True\n",
+                   "import pytest\n\n\n@pytest.mark.skip\ndef test_a():\n    assert True\n",
+                   "def test_other():\n    assert True\n"):
+        assert rules.check(repo, _patch(repo, "tests/test_a.py", weaker), adapt=["tests/test_a.py"]), weaker
+    listed = tmp_path / "adapt.txt"
+    listed.write_text("tests/test_a.py\n")
+    patch = tmp_path / "fix.patch"
+    patch.write_text(follows)
+    args = ["--repo", str(repo), "--patch", str(patch), "--check-only"]
+    assert rules.main(args) == 1 and rules.main(args + ["--adapt", str(listed)]) == 0
+    assert rules.main(args + ["--adapt", str(tmp_path / "none.txt")]) == 1           # no list: no test may change
+    message = "autofix: attempt 1\n\n%stests/test_a.py,tests/test_b.py\nAuthor: Groq\n" % rules.ADAPTED
+    assert rules.adapted_in(message) == {"tests/test_a.py", "tests/test_b.py"} and rules.adapted_in("x") == set()
+    spec2 = importlib.util.spec_from_file_location("reserve_adapt", ROOT / "tools" / "autofix-reserve.py")
+    reserve = importlib.util.module_from_spec(spec2)
+    spec2.loader.exec_module(reserve)
+    reserve.SIMPLE.update(youtube=False, adapt="")
+    assert "you may adapt that test" not in reserve.simple_rules()
+    reserve.SIMPLE.update(adapt=str(listed))
+    assert "you may adapt that test (only tests/test_a.py)" in reserve.simple_rules()
+    done = reserve.apply_edits(repo, [{"file": "tests/test_a.py", "find": "assert True", "replace": "assert 1 + 1 == 2"}],
+                               ["tests/test_a.py"])
+    assert done == ["tests/test_a.py"] and reserve.checked(repo, str(ROOT / "tools" / "automat-rules.py"))[0] == 0
+    reserve.undo(repo, done)
+    reserve.SIMPLE.update(adapt="")
+
+
 def test_the_ai_caller_creates_only_that_one_new_test(tmp_path):
     import pytest
     spec2 = importlib.util.spec_from_file_location("reserve_create", ROOT / "tools" / "autofix-reserve.py")

@@ -22,7 +22,8 @@ Only the automation's own pull requests, and only when FULLY VERIFIED:
   verified", the licences included (the "Licences" step: cargo-deny and the
   licence files), and no skipped test that no other check of the commit runs
   (unexpected_skips);
-- no test file changed or removed, no protected file (the guard's
+- no test file changed or removed (but the simple chain's one new test and a test it adapted to an update:
+  ai_test), no protected file (the guard's
   FORBIDDEN_FILES) and no workflow; the update's commits change only what an
   update may change (UPDATE_COMMITS, as daily-maintenance.yml checks), the
   version files only by the version; the automatic fix's files follow the
@@ -944,7 +945,7 @@ def decide(repo, pr, commits, files, checks, published=False, evidence=None,
             SIMPLE_YOUTUBE in ((c.get("commit") or {}).get("message") or "") for c in touching))
     for f in files:
         for n in (f.get("filename", ""), f.get("previous_filename") or ""):
-            if n and TEST_FILE.search(n) and not recorded_evidence(f) and not ai_added_test(f, commits):
+            if n and TEST_FILE.search(n) and not recorded_evidence(f) and not ai_test(f, commits, ref):
                 return "person", "%s: a test file changed or removed" % n
             if n.startswith(".github/") and not ci_branch:
                 return "person", "%s: a workflow" % n
@@ -1111,6 +1112,23 @@ def ai_added_test(f, commits):
     return bool(_tool("automat-rules").ADDED_TEST.match(f.get("filename", ""))) and ai_added(f, commits)
 
 
+def ai_adapted_test(f, commits, ref):
+    """A test an AI adapted to a real update in AUTOMAT's simple chain (tools/automat-rules.py rule 6): changed,
+    never renamed, on the branch of an update, and every commit of the branch that touches it is the simple
+    chain's and names it (ADAPTED, written by the workflow). The review of that commit and the signing notice
+    then judge the change itself."""
+    rules, name = _tool("automat-rules"), f.get("filename", "")
+    if f.get("status") != "modified" or f.get("previous_filename") or not rules.adaptable(ref, [name]):
+        return False
+    touching = [(c.get("commit") or {}).get("message") or "" for c in commits if name in (c.get("files") or ())]
+    return bool(touching) and all(SIMPLE_CHAIN in m and name in rules.adapted_in(m) for m in touching)
+
+
+def ai_test(f, commits, ref):
+    """A test file the simple chain's AI may have touched: its one new test, or a test adapted to an update."""
+    return ai_added_test(f, commits) or ai_adapted_test(f, commits, ref)
+
+
 def simple_requirements(ref, sha, commits, files, evidence, review):
     """The simple chain's gate: AUTOMAT's simple rules on the AI's files (tools/automat-rules.py), "Nothing gets
     worse" passed (a test like the others), one approving review of this commit by another provider than the
@@ -1124,7 +1142,8 @@ def simple_requirements(ref, sha, commits, files, evidence, review):
     for f in mine:
         name = f.get("filename", "")
         added = ai_added(f, commits)
-        why = rules.allowed_path(name, youtube=youtube, new=added)
+        why = rules.allowed_path(name, youtube=youtube, new=added,
+                                 adapt=(name,) if ai_adapted_test(f, commits, ref) else ())
         if why:
             bad.append("%s: %s" % (name, why))
         elif f.get("status") not in (None, "", "modified") and not added:

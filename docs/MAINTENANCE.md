@@ -803,6 +803,18 @@ files directly in `ike/`, `ike/resources/` or `ike-adblock/src/` (`NEW_IN`, `NEW
 package can never hide a module that is there, the update channel's included); the same rules hold for it and
 the danger checks judge every line of it as new, at the quick check and at the merge (`ai_added`).
 
+**A failing test adapted to a real update** (the owner, 2026-12-05; rule 6). When a component's new version
+really changed what a test checks, no fix of I.K.E.'s code can make it pass, and the update waited for a person.
+Now, under four conditions: (1) only on the branch of an update (`ADAPT_ON`: the daily candidate, one
+component's update), never on a fix of `main`; (2) only the tests that fail there (`adaptable`; the round writes
+their list, `.autofix/adapt.txt`), never weakened (`tools/check-autofix-patch.py weakened`: no skip, no
+assertion or test taken away, no assertion that cannot fail); (3) the workflow writes "Tests adapted to the
+update: ..." in the commit, the reviewing AI is told so and must approve that very change (`tools/ai-review.py
+ADAPTED_NOTE`; only then a touched test is not a reject by itself), and the verified merge accepts the changed
+test only with that line on every commit that touches it (`tools/automerge.py ai_adapted_test`); (4) the signing
+notice lists it before everything else (`tools/release-notice.py`), and the traffic light is yellow as for any
+reserved file.
+
 **Nothing dangerous, and the same rules at the quick check and at the merge** (the owner, 2026-12-02). In the
 Python drill a working fix of the password generator passed the quick check, the whole tests and the review,
 and was refused at the very end by the old fix's static guard: "import random" was taken for a reach-out, and

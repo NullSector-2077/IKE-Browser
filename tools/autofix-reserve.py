@@ -100,7 +100,7 @@ SHOWN_ROOTS = ("ike/", "ike-adblock/src/", "vendor/adblock/__init__.py", "ike_bo
 # tools/automat-rules.py): only I.K.E.'s own code, never the tests, the workflows and tools, the signing and
 # update channel or what comes from others; YouTube's ad blocking only when AUTOMAT found the error there
 # (--youtube)
-SIMPLE = {"youtube": False}
+SIMPLE = {"youtube": False, "adapt": ""}        # adapt: the file that lists the tests this fix may adapt (rule 6)
 
 
 def simple_rules():
@@ -125,8 +125,22 @@ def simple_rules():
         "must work with both.\n"
         "- You may add ONE new test, never change an existing one: an edit {\"file\": \"tests/test_ai_<name>.py\", "
         "\"create\": \"the whole new file\"}, a pytest test that fails without your fix and passes with it.\n"
+        "%s"
         % (", ".join(r.EDITABLE), ", ".join(r.BUILDERS), ", ".join(r.NEVER + r.TRANSLATION),
-           ", ".join(r.FROM_OTHERS), yt, " or ".join(r.NEW_CODE), ", ".join(n + "/" for n in r.NEW_IN)))
+           ", ".join(r.FROM_OTHERS), yt, " or ".join(r.NEW_CODE), ", ".join(n + "/" for n in r.NEW_IN),
+           _adapt_rule(r.listed(SIMPLE["adapt"]))))
+
+
+def _adapt_rule(tests):
+    """The rule of a test adapted to an update, as the AI reads it ("" where no test may change)."""
+    if not tests:
+        return ""
+    return ("- A component was updated on this branch. Fix I.K.E.'s own code whenever that can make the failing "
+            "tests pass. Only when the component's new version really changed what a failing test checks, so that "
+            "no fix of the code can be right, you may adapt that test (only %s): it must check the same thing as "
+            "before, with no skip, no assertion or test taken away and no assertion that cannot fail. Say in the "
+            "summary what changed in the component and why the test had to follow; another AI and the owner read "
+            "it.\n" % ", ".join(tests))
 
 
 @functools.lru_cache(maxsize=1)
@@ -765,7 +779,7 @@ def apply_edits(workdir, edits, shown):
             path = path[2:]
         if ".." in Path(path).parts or path not in shown:
             raise ValueError("%s is not one of the files shown" % path)
-        why = _simple().allowed_path(path, youtube=SIMPLE["youtube"])
+        why = _simple().allowed_path(path, youtube=SIMPLE["youtube"], adapt=_simple().listed(SIMPLE["adapt"]))
         if why:                             # AUTOMAT's simple rules say why, as the next answer must hear it
             raise ValueError("%s may not be changed: %s; fix I.K.E.'s own code instead" % (path, why))
         current = new.get(path)
@@ -1038,6 +1052,8 @@ def checked(workdir, checker):
     cmd = [sys.executable, "-I", checker, "--repo", str(workdir), "--patch", patch, "--check-only"]
     if SIMPLE["youtube"]:
         cmd.append("--youtube")
+    if SIMPLE["adapt"]:
+        cmd += ["--adapt", SIMPLE["adapt"]]
     run = subprocess.run(cmd, capture_output=True, text=True, check=False)
     os.unlink(patch)
     return run.returncode, run.stdout.strip()[-2000:]
@@ -1310,8 +1326,9 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
     ap.add_argument("--tried", help="the fingerprints of the patches that already failed for this error")
     ap.add_argument("--simple", action="store_true", help="accepted: AUTOMAT's simple rules are the only ones")
     ap.add_argument("--youtube", action="store_true", help="AUTOMAT found the error in YouTube's ad blocking")
+    ap.add_argument("--adapt", help="a file that lists the tests this fix may adapt (tools/automat-rules.py rule 6)")
     a = ap.parse_args(argv)
-    SIMPLE["youtube"] = bool(a.youtube)
+    SIMPLE.update(youtube=bool(a.youtube), adapt=a.adapt or "")
     workdir = Path(a.workdir)
     auto = workdir / ".autofix"
 

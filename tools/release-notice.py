@@ -6,6 +6,8 @@ Since 2026-11-22 the only human step of the maintenance is the owner's signature
 mails it) must let the owner judge before signing. For the version in main that is not published
 yet it lists every change merged since the last published version:
 
+0. before everything else, the **tests an AI adapted to an update** (tools/automat-rules.py rule 6; the owner,
+   2026-12-05): the tests the simple chain's commits name, with the reviewer's verdict and the diff link;
 1. first, clearly marked, the changes merged by themselves that touch **reserved files** (tier B of
    tools/fix-guard.py: the workflows, the tools, the sandbox and start, the signing and update
    channel, the package): today only the automation's own deterministic tools change them (a pin of
@@ -80,7 +82,7 @@ def change_of(repo, number, api, tools):
     "reviews", "no_regression", "summary"}; unread parts are None."""
     fg, rv, am = tools
     out = {"n": number, "title": "", "ai": False, "tier_a": [], "tier_b": [], "files": None, "reviews": None,
-           "no_regression": None, "summary": "", "author": "", "evidence": [], "opened_by": "",
+           "no_regression": None, "summary": "", "author": "", "evidence": [], "opened_by": "", "adapted": [],
            "merged_at": "", "asked": ""}
     try:
         pr = api("repos/%s/pulls/%d" % (repo, number))
@@ -105,6 +107,8 @@ def change_of(repo, number, api, tools):
                            and n not in ("docs/THIRD-PARTY.md",) and not n.startswith("ike/resources/")
                            and not n.startswith(("ike-adblock/", "vendor/")))
     out["tier_a"] = sorted(n for n in names if fg.tier(n) == "A") if ai else []
+    said = set().union(*(_tool("automat-rules").adapted_in((c.get("commit") or {}).get("message")) for c in ai))
+    out["adapted"] = sorted(said & set(names))
     out["author"] = rv.authors(commits)[0]
     out["evidence"] = evidence_of(repo, sha, api)
     for line in "\n".join(f.get("patch") or "" for f in files if f.get("filename") == "CHANGELOG.md").split("\n"):
@@ -237,6 +241,22 @@ def _regression(change):
         change.get("no_regression"), "**non letto**")
 
 
+def _adapted(changes, link):
+    """The notice's first section: the tests an AI adapted to an update (none: no lines)."""
+    found = [c for c in changes if c.get("self") and c.get("adapted")]
+    if not found:
+        return []
+    out = ["### ⚠ Prove adattate da un'AI a un aggiornamento", "",
+           "Guardale per prime. Un componente aggiornato ha cambiato quello che queste prove controllavano, e "
+           "un'AI ha adattato la prova. Le regole vietano di indebolirla (nessun salto, nessun controllo tolto) e "
+           "un'altra AI ha approvato proprio questa modifica; l'ultima parola è la tua firma.", ""]
+    for c in found[:MAX_LISTED]:
+        out.append("- **#%d** %s. Prove adattate: %s. %s. [Vedi le differenze](%s)" % (
+            c["n"], c.get("summary") or c["title"], ", ".join("`%s`" % f for f in c["adapted"][:8]), _verdicts(c),
+            link % c["n"]))
+    return out + [""]
+
+
 def body(version, repo, owner, info, light=None):
     """The notice's text; light: the findings of tools/sign-light.py (its traffic light first)."""
     link = "https://github.com/%s/pull/%%d/files" % repo
@@ -254,13 +274,15 @@ def body(version, repo, owner, info, light=None):
            "modifica entrata in `main` dall'ultima versione pubblicata%s." % (
                " (%s)" % info["last"] if info.get("last") else ""), ""]
     changes = info.get("changes") or []
+    out += _adapted(changes, link)
     reserved = [c for c in changes if c.get("self") and c.get("tier_b")]
     protected = [c for c in changes if c.get("self") and c.get("tier_a")]
     rest = [c for c in changes if c not in reserved and c not in protected]
     if reserved:
         out += ["### ⚠ Modifiche a file riservati (workflow, strumenti, sandbox, firma e aggiornamenti)", "",
-                "Guardale per prime. Nessuna AI può cambiare questi file: qui arrivano solo dagli strumenti "
-                "automatici senza AI (i pin dei workflow) o dal riancoraggio controllato di un costruttore.", ""]
+                "Guardale per prime. Nessuna AI può cambiare questi file (tranne una prova adattata a un "
+                "aggiornamento, elencata sopra): qui arrivano solo dagli strumenti automatici senza AI (i pin dei "
+                "workflow) o dal riancoraggio controllato di un costruttore.", ""]
         for c in reserved[:MAX_LISTED]:
             out.append("- **#%d** %s. File riservati: %s. [Vedi le differenze](%s)" % (
                 c["n"], c["title"], ", ".join("`%s`" % f for f in c["tier_b"][:8]), link % c["n"]))

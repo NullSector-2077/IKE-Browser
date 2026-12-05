@@ -509,7 +509,6 @@ def check(repo, patch_text, allow_adblock=False, security=False, lists=False, bu
         reasons.append("%s: the patch names a file in a way git reads differently" % (path or "?"))
 
     # the content of the changes
-    asserts = {}
     for current, sign, code in patch_lines(patch_text):
         if sign == "+":
             if SECRET.search(code):
@@ -517,20 +516,30 @@ def check(repo, patch_text, allow_adblock=False, security=False, lists=False, bu
             if current.startswith("ike/") and PRODUCT_TAMPERING.search(code):
                 reasons.append("%s: code that behaves differently under the tests or rebinds the updater: %s"
                                % (current, code.strip()[:120]))
-            if current.startswith("tests/"):
-                if WEAKENING.search(code):
-                    reasons.append("%s: adds a skip or xfail: %s" % (current, code.strip()[:120]))
-                if TEST_TAMPERING.search(code):
-                    reasons.append("%s: removes or stops tests by code: %s" % (current, code.strip()[:120]))
-                if code.lstrip().startswith("assert"):
-                    asserts[current] = asserts.get(current, 0) + 1
-        elif sign == "-" and current.startswith("tests/") and code.lstrip().startswith("assert"):
+    return reasons + weakened(repo, patch_text) + touched_protections(repo, patch_text, security)
+
+
+def weakened(repo, patch_text):
+    """Why the patch's changes of tests weaken them (empty: they do not): a skip or xfail added, tests removed or
+    stopped by code, more assertions removed than added, and what weakened_tests and emptied_parameters find. One
+    place for every checker (tools/automat-rules.py reads it for a test adapted to an update)."""
+    reasons, asserts = [], {}
+    for current, sign, code in patch_lines(patch_text):
+        if not current.startswith("tests/"):
+            continue
+        if sign == "+":
+            if WEAKENING.search(code):
+                reasons.append("%s: adds a skip or xfail: %s" % (current, code.strip()[:120]))
+            if TEST_TAMPERING.search(code):
+                reasons.append("%s: removes or stops tests by code: %s" % (current, code.strip()[:120]))
+            if code.lstrip().startswith("assert"):
+                asserts[current] = asserts.get(current, 0) + 1
+        elif sign == "-" and code.lstrip().startswith("assert"):
             asserts[current] = asserts.get(current, 0) - 1
     for path, balance in sorted(asserts.items()):
         if balance < 0:
             reasons.append("%s: %d assertion(s) removed" % (path, -balance))
-    return (reasons + weakened_tests(patch_text) + emptied_parameters(repo, patch_text) +
-            touched_protections(repo, patch_text, security))
+    return reasons + weakened_tests(patch_text) + emptied_parameters(repo, patch_text)
 
 
 _HUNK = re.compile(r"^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@")
