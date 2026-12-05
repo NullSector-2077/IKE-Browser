@@ -1,0 +1,169 @@
+"""Use the graphics card for everything possible (1.1.46, the owner; it takes in 1.1.16's video decoding
+with the graphics card). Off, the default, the engine chooses its own way and nothing is asked of it;
+on, it is asked to use the card where it would not by itself, and the switch turns itself off when
+I.K.E. did not close normally while it was on. Settings says, for each thing it concerns, who draws
+it and why, from the web engine's own report (chrome://gpu) read here for real: this computer has no
+graphics card the engine can use."""
+
+import json
+
+import pytest
+
+from ike import app, gpustatus
+from ike.config import Config
+
+ASKED = ["--ignore-gpu-blocklist", "--enable-gpu-rasterization", "--enable-features=" + ",".join(app.VIDEO_ON)]
+
+
+class Cfg(dict):
+    saved = 0
+
+    def save(self):
+        self.saved += 1
+
+
+def test_features_join_the_switches_the_engine_reads():
+    flags = ["--enable-smooth-scrolling", "--enable-features=A,B", "--disable-features=C,AcceleratedVideoDecodeLinux"]
+    out = app._feature_flags(flags, enable=app.VIDEO_ON)
+    assert out[0] == "--enable-smooth-scrolling"
+    assert [f for f in out if f.startswith("--enable-features=")] == [
+        "--enable-features=A,B," + ",".join(app.VIDEO_ON)]
+    assert [f for f in out if f.startswith("--disable-features=")] == ["--disable-features=C"]
+    out = app._feature_flags(["--enable-features=AcceleratedVideoDecodeLinux"],
+                             disable=("AcceleratedVideoDecodeLinux",))
+    assert out == ["--disable-features=AcceleratedVideoDecodeLinux"]
+    assert app._feature_flags(["--x"]) == ["--x"]
+
+
+@pytest.fixture
+def a_card(tmp_path, monkeypatch):
+    """A computer that shows a graphics card (its render node), as the kernel shows one."""
+    dri = tmp_path / "dri"
+    dri.mkdir()
+    (dri / "renderD128").touch()
+    monkeypatch.setattr(app, "DRI", str(dri))
+    return dri
+
+
+def test_off_asks_nothing_on_asks_and_the_safety_net(tmp_path, a_card):
+    trial = tmp_path / app.GPU_TRIAL
+    cfg = Cfg(gpu_all=False, gpu_all_fell_back=False)
+    assert app._gpu_flags(["--x"], cfg, tmp_path) == ["--x"] and not trial.exists()
+    cfg["gpu_all"] = True
+    assert app._gpu_flags(["--x"], cfg, tmp_path) == ["--x"] + ASKED and trial.exists()
+    app._gpu_trial_done(tmp_path)                       # a normal exit
+    assert not trial.exists()
+    # on again at the next start; the user's own word wins: a switch turned off in the environment stays off
+    assert app._gpu_flags(["--disable-gpu-rasterization"], cfg, tmp_path) == [
+        "--disable-gpu-rasterization", "--ignore-gpu-blocklist", ASKED[2]]
+    # ... and this time I.K.E. did not close normally: off, said once
+    assert app._gpu_flags([], cfg, tmp_path) == []
+    assert cfg["gpu_all"] is False and cfg["gpu_all_fell_back"] is True and cfg.saved == 1
+    assert not trial.exists()
+
+
+def test_nothing_is_forced_without_a_card(tmp_path, monkeypatch, capsys):
+    # the engine's way round its list would put its drawing on OpenGL done by the processor: slower
+    monkeypatch.setattr(app, "DRI", str(tmp_path / "none"))
+    cfg = Cfg(gpu_all=True, gpu_all_fell_back=False)
+    assert app._gpu_flags(["--x"], cfg, tmp_path) == ["--x"] and not (tmp_path / app.GPU_TRIAL).exists()
+    assert cfg["gpu_all"] is True and "shows no graphics card" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("video, on", [("on", True), ("auto", False), ("off", False), (None, False)])
+def test_video_decoding_on_becomes_the_switch(tmp_path, video, on):
+    path = tmp_path / "settings.json"
+    path.write_text(json.dumps({} if video is None else {"video_hw": video}), "utf-8")
+    cfg = Config(path)
+    assert cfg["gpu_all"] is on and "video_hw" not in cfg.data and "video_hw_fell_back" not in cfg.data
+    cfg["gpu_all"] = not on                             # the user's later choice stays
+    cfg.save()
+    assert Config(path)["gpu_all"] is (not on)
+
+
+# the web engine's report on a computer with a card (its words as chrome://gpu writes them)
+RENDERER = ["H3|Driver Information ==================", "TR|GL_RENDERER :\tANGLE (AMD, AMD Radeon Graphics, OpenGL 4.6)"]
+CARD = RENDERER + ["H3|Graphics Feature Status =======================",
+        "LI|* Compositing: Hardware accelerated", "LI|* Rasterization: Hardware accelerated on all pages",
+        "LI|* Video Decode: Hardware accelerated", "LI|* WebGL: Hardware accelerated",
+        "H3|Video Acceleration Information ==============================",
+        "TR|Decode h264 baseline\t16x16 to 4096x2304 pixels", "TR|Decode vp9 profile0\t16x16 to 4096x2304 pixels",
+        "TR|Encode h264 baseline\t16x16 to 4096x2304 pixels"]
+# ... and one whose driver the engine turned off, with no video driver
+OFF = RENDERER + ["H3|Graphics Feature Status =======================",
+       "LI|* Compositing: Software only. Hardware acceleration disabled", "LI|* Rasterization: Software only",
+       "LI|* Video Decode: Software only. Hardware acceleration disabled", "LI|* WebGL: Unavailable",
+       "H3|Problems Detected =================",
+       "LI|* Gpu compositing has been disabled, either via blocklist, about:flags or the command line. "
+       "Disabled Features: gpu_compositing",
+       "LI|* WebGL has been disabled via blocklist or the command line. Disabled Features: webgl",
+       "LI|* Accelerated video decode has been disabled. Disabled Features: video_decode"]
+
+
+def test_the_engines_report_read():
+    card = gpustatus.parse(CARD)
+    assert [gpustatus.verdict(card, item, False) for item in ("pages", "newtab", "video")] == [
+        (True, "", ""), (True, "", ""), (True, "codecs", "H.264, VP9")]
+    off = gpustatus.parse(OFF)
+    assert [gpustatus.verdict(off, item, False)[:2] for item in ("pages", "newtab", "video")] == [
+        (False, "turned_off"), (False, "turned_off"), (False, "turned_off")]
+    assert [gpustatus.verdict(off, item, True)[:2] for item in ("pages", "newtab", "video")] == [
+        (False, "refused"), (False, "refused"), (False, "no_driver")]
+    assert gpustatus.verdict(gpustatus.parse(None), "pages", False) == (False, "unread", "")
+    # the processor in a card's place, which the engine calls a card once its list is set aside
+    soft = gpustatus.parse(CARD + ["H3|Driver Information =", "TR|GL_RENDERER :\tANGLE (Mesa, llvmpipe (LLVM 20))"])
+    assert {gpustatus.verdict(soft, item, True) for item in ("pages", "newtab", "video")} == {(False, "soft", "")}
+    # a card the engine would decode videos with, with no video driver for it
+    assert gpustatus.verdict(gpustatus.parse(CARD[:-3]), "video", True) == (False, "no_driver", "")
+
+
+def test_in_the_browser(run_ike, tmp_path, a_card):
+    marker = tmp_path / "home" / ".config" / "ike-browser" / app.GPU_TRIAL
+    out = run_ike("""
+        import os
+        from PyQt6.QtWidgets import QLabel
+        def steps(ike, qapp, out):
+            yield 300
+            out["flags"] = os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", "")
+            out["trial"] = os.path.exists(os.path.join(os.environ["XDG_CONFIG_HOME"], "ike-browser", "video-gpu-trial"))
+            dlg = ike.windows[0].open_settings("appearance")
+            out["shown"] = dlg.gpu_all.isChecked()
+            for _ in range(100):                # the web engine's report, read in a hidden page
+                yield 200
+                texts = [w.text() for w in dlg.findChildren(QLabel)]
+                if "Asking the web engine…" not in texts:
+                    break
+            out["texts"] = texts
+            dlg.gpu_all.setChecked(False)
+            dlg.apply()
+            out["saved"] = ike.config["gpu_all"]
+            dlg.close()
+    """, settings={"gpu_all": True}, env={"IKE_TEST_DRI": str(a_card)})
+    assert all(flag in out["flags"] for flag in ASKED[:2]) and "AcceleratedVideoDecodeLinuxGL" in out["flags"]
+    assert out["trial"] is True and out["shown"] is True and out["saved"] is False
+    assert "I.K.E.: the graphics card for everything is on: asked of the engine: " in out["_stderr"]
+    # the lines, in this computer's truth: no card for the engine (Mesa draws OpenGL with the processor)
+    texts = out["texts"]
+    i = texts.index("Bars' lights")
+    assert texts[i:i + 8:2] == ["Bars' lights", "New tab page: logo, name and planet", "Videos", "Web pages"], texts
+    assert texts[i + 1].startswith("Processor: ") and all(
+        text == "Processor: the web engine has no graphics card it can use" for text in texts[i + 3:i + 8:2]), texts
+    assert not marker.exists()                          # closed normally
+
+    # a start after one that ended badly while it was on
+    marker.write_text("on\n")
+    out = run_ike("""
+        import os
+        def steps(ike, qapp, out):
+            yield 300
+            out["flags"] = os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", "")
+            out["on"] = ike.config["gpu_all"]
+            told = []
+            ike._desktop_notify = lambda text: told.append(text)
+            ike._healthy()
+            out["told"] = told
+            out["once"] = ike.config["gpu_all_fell_back"]
+    """, settings={"gpu_all": True}, env={"IKE_TEST_DRI": str(a_card)})
+    assert "ignore-gpu-blocklist" not in out["flags"] and "AcceleratedVideoDecodeLinux" not in out["flags"]
+    assert out["on"] is False and len(out["told"]) == 1 and "turned off" in out["told"][0] and out["once"] is False
+    assert "the graphics card for everything is off again" in out["_stderr"]

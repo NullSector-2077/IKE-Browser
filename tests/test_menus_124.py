@@ -216,7 +216,7 @@ def steps(ike, qapp, out):
 
 
 def test_settings_search(run_ike, tmp_path):
-    words = ["zoom", "modalita lettura", "va-api", "scura automatica", "DOWNLOAD", "qqqxxyy", "vertic", "estensioni"]
+    words = ["zoom", "modalita lettura", "chrome://gpu", "scura automatica", "DOWNLOAD", "qqqxxyy", "vertic", "estensioni"]
     out = run_ike(SEARCH.replace("WORDS", repr(words)), env=screen(tmp_path, 1366, 768),
                   settings={"language": "it"})
     res = out["res"]
@@ -224,8 +224,9 @@ def test_settings_search(run_ike, tmp_path):
     assert "sites" in res["zoom"]["found"] and res["zoom"]["page"] == res["zoom"]["shown"][0]
     assert res["zoom"]["marks"] >= 1 and res["zoom"]["rects"] == res["zoom"]["marks"]
     assert "general" not in res["zoom"]["shown"]
-    # by an explanation only (the ⓘ of the video decoding, page System)
-    assert res["va-api"]["found"].get("system", 0) >= 1, res["va-api"]
+    # by an explanation only (the ⓘ of "Use the graphics card for everything possible", page
+    # Appearance, which took in the video decoding of page System in 1.1.46)
+    assert res["chrome://gpu"]["found"].get("appearance", 0) >= 1, res["chrome://gpu"]
     # by a choice of a combo box (Chromium's own dark mode, Web pages since 1.1.30;
     # Dark Reader left in 1.1.30)
     assert res["scura automatica"]["found"].get("sites", 0) >= 1

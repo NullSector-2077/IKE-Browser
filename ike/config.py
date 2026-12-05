@@ -287,8 +287,8 @@ DEFAULTS = {
     "login_compat": True,               # gentle handling of Google/Microsoft/Apple sign-in
     "lookalike_warn": True,             # warn about sites imitating well-known ones (1.1.14, lookalike.py)
     "lookalike_ok": [],                 # sites the user marked as fine
-    "video_hw": "auto",                 # video decoding with the graphics card: auto | on | off (1.1.16, app.py)
-    "video_hw_fell_back": False,        # "on" was turned back to "auto" after a bad exit: say so once
+    "gpu_all": False,                   # "Use the graphics card for everything possible" (1.1.46, app.py)
+    "gpu_all_fell_back": False,         # it was turned off after a bad exit: say so once
     "mail_handler": "ask",              # email links: ask | system | gmail | outlook | proton | yahoo (1.1.16, mailto.py)
     "site_tint": True,                  # the toolbar takes a light tint of the site's colour (1.1.14)
     "https_only": True,
@@ -449,7 +449,8 @@ TOOLBAR_ITEMS = (("back", False), ("forward", False),
 
 
 # settings of the Cyber theme, removed in 1.1.2: dropped from settings.json when it is read
-_REMOVED = ("cyber_accent", "cyber_shape", "cyber_glow", "cyber_corners", "cyber_hint", "newtab_grid")
+_REMOVED = ("cyber_accent", "cyber_shape", "cyber_glow", "cyber_corners", "cyber_hint", "newtab_grid",
+            "video_hw", "video_hw_fell_back")
 _LISTS_OF_DICTS = ("search_engines", "filter_lists", "containers", "page_watches")
 
 
@@ -584,6 +585,10 @@ class Config:
         # the Cyber theme is gone (1.1.2): whoever used it follows the system again
         if d.get("ui_scheme") == "theme:cyber":
             d["ui_scheme"] = "system"
+        # 1.1.46: video decoding "on" (1.1.16) is part of "Use the graphics card for everything possible";
+        # "auto" and "off" leave it to the engine, as the switch off does
+        if isinstance(stored, dict) and stored.get("video_hw") == "on" and "gpu_all" not in stored:
+            d["gpu_all"] = True
         for key in _REMOVED:
             d.pop(key, None)
         if isinstance(stored, dict) and "bookmarks_bar" not in stored \

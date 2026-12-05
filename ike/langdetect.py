@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import re
+import zlib
 from collections import Counter
 from functools import lru_cache
 from pathlib import Path
@@ -140,6 +141,13 @@ _TOP = 400
 _UI_MARKS = re.compile(r"%[sd]|&(?=\w)|https?://\S+|I\.K\.E\.")
 
 
+def _in_half(key):
+    """Half of a pack's texts, each chosen by its own English words, not by its place (1.1.46): every
+    other one, as before, changed with each text added or taken out, and eight taken out made Hindi
+    too like Marathi."""
+    return zlib.crc32(key.encode("utf-8")) & 1
+
+
 def _top_trigrams(lang):
     """A language's 400 most frequent trigrams, the most frequent first: from its sample and from
     I.K.E.'s own language pack (the interface's words, thousands of them: the short samples alone
@@ -148,8 +156,9 @@ def _top_trigrams(lang):
     text = SAMPLES.get(lang, "")
     try:
         strings = json.loads(_pack(lang).read_text("utf-8"))["strings"]
-        pieces = list(strings) if lang == "en" else [value for value in strings.values() if isinstance(value, str)]
-        text += " " + _UI_MARKS.sub(" ", " ".join(pieces[::2]))
+        pieces = [key if lang == "en" else value for key, value in strings.items()
+                  if isinstance(value, str) and _in_half(key)]
+        text += " " + _UI_MARKS.sub(" ", " ".join(pieces))
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         pass
     return [gram for gram, _ in _trigrams(text).most_common(_TOP)]
@@ -182,7 +191,7 @@ def _source(lang):
     except OSError:
         stamp = None
     sample = hashlib.sha256(SAMPLES.get(lang, "").encode("utf-8")).hexdigest()[:16]
-    return [str(pack), stamp, sample, _TOP]
+    return [str(pack), stamp, sample, _TOP, "half by text"]
 
 
 def _kept_langs():

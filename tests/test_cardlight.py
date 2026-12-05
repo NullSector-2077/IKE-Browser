@@ -233,7 +233,8 @@ def steps(ike, qapp, out):
     dlg = win.open_settings("appearance")
     yield 400
     texts = [w.text() for w in dlg.findChildren(QLabel)]
-    out["settings"] = ["Graphic effects" in texts, "Drawn by the graphics card" in texts, "Drawn by the processor" in texts]
+    line = texts[texts.index("Bars' lights") + 1]
+    out["settings"] = [True, line == "Graphics card", line.startswith("Processor: ")]
     dlg.close()
 '''.replace("PAGE", "%r")
 
@@ -278,3 +279,51 @@ def test_the_page_is_told_where_the_processor_would_draw(run_ike):
     assert out["card"] == [False, True] and out["page"] == ["none", "svg", True], out
     out = run_ike(JS + TOLD, settings=settings, env=dict(NO_NETWORK, **flags, **card_screen()), timeout=120)
     assert out["card"] == [True, False] and out["page"] == ["", "gl", True], out
+
+
+KINDS = """
+import json, sys
+sys.path.insert(0, sys.argv[1])
+from PyQt6.QtCore import QTimer
+from PyQt6.QtGui import QSurfaceFormat
+from PyQt6.QtWidgets import QApplication, QWidget
+from ike import cardlight
+if sys.argv[2] == "core":
+    wanted = QSurfaceFormat()
+    wanted.setVersion(3, 3)
+    wanted.setProfile(QSurfaceFormat.OpenGLContextProfile.CoreProfile)
+    QSurfaceFormat.setDefaultFormat(wanted)
+if sys.argv[2] == "es":
+    wanted = QSurfaceFormat()
+    wanted.setRenderableType(QSurfaceFormat.RenderableType.OpenGLES)
+    QSurfaceFormat.setDefaultFormat(wanted)
+app = QApplication([])
+host = QWidget()
+host.resize(300, 8)
+host.show()
+sheets = {name: cardlight.Sheet(host, name, dict) for name in cardlight.SHADERS}
+def look():
+    line = sheets["line"]
+    line._values = lambda: {"uLine": (1., 1., 1.), "uColour": (0., 1., 1.)}
+    img = line.grabFramebuffer()
+    lit = sum(img.pixelColor(x, y).lightness() > 8 for y in range(img.height()) for x in range(img.width()))
+    print(json.dumps({"core": cardlight._modern(line.context()), "es": line.context().isOpenGLES(), "lit": lit,
+                      "ok": {name: sheet.ok and sheet.pictures > 0 for name, sheet in sheets.items()}}))
+    app.quit()
+QTimer.singleShot(1500, look)
+app.exec()
+"""
+
+
+@pytest.mark.parametrize("kind", ["old", "core", "es"])
+def test_the_card_draws_in_every_kind_of_opengl_window(kind):
+    # 1.1.46 (1.1.45 said "OpenGL's calls are not to be had in this window" on a computer with a card): a
+    # window put together with the "core" kind of OpenGL, or with OpenGL ES, had its lights painted by the
+    # processor
+    import json
+    env = {**os.environ, **card_screen()}
+    done = subprocess.run([sys.executable, "-c", KINDS, str(APP), kind], env=env, capture_output=True, text=True, timeout=60)
+    out = json.loads(done.stdout.strip().splitlines()[-1])
+    assert out["core"] is (kind == "core") and out["es"] is (kind == "es"), (out, done.stderr)
+    assert all(out["ok"].values()) and out["lit"] > 100, (out, done.stderr)
+    assert "the bars' lights are drawn by the graphics card" in done.stderr, done.stderr

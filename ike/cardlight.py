@@ -11,15 +11,19 @@ second, and the processor only hands it a few numbers. Where no card draws the
 window (real_card, _opengl_window), or a program does not start on it, there is
 no sheet and the widgets paint their lights themselves, as before. Who draws
 them, and why not the card, is said once on the standard error (_say).
+1.1.46: with "Use the graphics card for everything possible" on (everything), a
+sheet is also tried in a window the web engine did not put together with
+OpenGL: the sheet makes it so.
 """
 
+import ctypes
 import os
 import re
 import sys
 import time
 
-from PyQt6.QtCore import QEvent, Qt, QTimer
-from PyQt6.QtGui import QSurface, QVector2D, QVector3D, QVector4D
+from PyQt6.QtCore import QByteArray, QEvent, Qt, QTimer
+from PyQt6.QtGui import QSurface, QSurfaceFormat, QVector2D, QVector3D, QVector4D
 from PyQt6.QtOpenGLWidgets import QOpenGLWidget
 
 FRAME_MS = 16                    # 60 pictures a second: the card's rhythm
@@ -193,27 +197,48 @@ void main() {
 
 _name = None                     # what draws OpenGL here, in its own words ("": it cannot be asked); asked once
 _said = []                       # what _say has said already, the last answer last
+everything = False               # "Use the graphics card for everything possible", as this run started (app.py)
 
 
-def _say(who, why=""):
+def _t(text):
+    """text, marked for the language packs: said in English on the standard error, in the user's
+    language in Settings (who_draws)."""
+    return text
+
+
+NOT_OPENGL = _t("the window is not put together with OpenGL")
+SOFT_GL = _t("OpenGL is drawn by the processor here")
+NO_CALLS = _t("OpenGL's calls are not to be had in this window")
+REFUSED = _t('the card refused the program "%s"')
+
+
+def _say(who, why="", name=""):
     """Once for each answer, on the standard error: who draws the bars' lights, and why not the card
-    (never the card's name). For a computer where the lights look painted and nobody can look."""
-    if (who, why) not in _said:
-        sys.stderr.write("I.K.E.: the bars' lights are drawn by the %s%s\n" % (who, why and ": " + why))
+    (why: one of the texts above, name in its %s; never the card's name). For a computer where the
+    lights look painted and nobody can look."""
+    said = (who, why, name)
+    if said not in _said:
+        text = why % name if name else why
+        sys.stderr.write("I.K.E.: the bars' lights are drawn by the %s%s\n" % (who, text and ": " + text))
     else:
-        _said.remove((who, why))
-    _said.append((who, why))
+        _said.remove(said)
+    _said.append(said)
 
 
-def by_card(widget):
-    """Are the lights of widget's window the graphics card's (for Settings' line)? As the last sheet
-    found it; before any sheet, as one would be tried there."""
+def who_draws(widget):
+    """(the card draws the lights of widget's window, why not, the name in why's %s), for Settings' line:
+    as the last sheet found it; before any sheet, as one would be tried there."""
     if _said:
-        return _said[-1][0] == "graphics card"
-    return real_card() and _opengl_window(widget)
+        who, why, name = _said[-1]
+        return who == "graphics card", why, name
+    if known_soft() or not real_card():
+        return False, SOFT_GL, ""
+    if not _opengl_window(widget) and not everything:
+        return False, NOT_OPENGL, ""
+    return True, "", ""
 
 
-def _real(name):
+def is_card(name):
     """Is name a graphics card's (and not the processor's in its place)?"""
     # IKE_TEST_SOFT_CARD: the tests' card is drawn by the processor
     return bool(name) and (not SOFT.search(name) or bool(os.environ.get("IKE_TEST_SOFT_CARD")))
@@ -224,7 +249,7 @@ def real_card():
     global _name
     if _name is None:
         _name = _ask()
-    return _real(_name)
+    return is_card(_name)
 
 
 def known_soft():
@@ -235,12 +260,42 @@ def known_soft():
     return bool(_name) and not real_card()
 
 
+# The few OpenGL calls used here: (what it gives back, what it takes).
+_CALLS = {"glGetString": (ctypes.c_char_p, ctypes.c_uint), "glClear": (None, ctypes.c_uint),
+          "glClearColor": (None,) + (ctypes.c_float,) * 4,
+          "glDrawArrays": (None, ctypes.c_uint, ctypes.c_int, ctypes.c_int)}
+
+
+class _Calls:
+    """OpenGL's calls for a context, asked of the context itself. 1.1.46: Qt's ready-made sets are for
+    some kinds of context only, and a window put together with another kind (the "core" one) had none:
+    its lights were painted by the processor on a computer with a card."""
+
+    def __init__(self, context):
+        for name, (back, *takes) in _CALLS.items():
+            at = context.getProcAddress(QByteArray(name.encode()))
+            setattr(self, name, ctypes.CFUNCTYPE(back, *takes)(int(at)) if at else None)
+
+    def glRenderer(self):
+        return (self.glGetString(GL_RENDERER) or b"").decode("utf-8", "replace")
+
+
 def _functions(context):
     """OpenGL's own calls for context, or None."""
-    from PyQt6.QtOpenGL import QOpenGLVersionFunctionsFactory, QOpenGLVersionProfile
-    profile = QOpenGLVersionProfile()
-    profile.setVersion(2, 0)
-    return QOpenGLVersionFunctionsFactory.get(profile, context)
+    calls = _Calls(context)
+    return calls if all(getattr(calls, name) for name in _CALLS) else None
+
+
+def _today(vertex, fragment):
+    """The two programs in the words a context that takes only today's (_modern) wants: the old words
+    replaced in the text itself, not by the driver's preprocessor (whose rules differ from card to card)."""
+    return ("#version 150\n" + vertex.replace("attribute ", "in "),
+            "#version 150\nout vec4 ikeColour;\n" + fragment.replace("gl_FragColor", "ikeColour"))
+
+
+def _modern(context):
+    """Does context take only today's way of writing a program (no old words, an array's name kept)?"""
+    return context.format().profile() == QSurfaceFormat.OpenGLContextProfile.CoreProfile
 
 
 def _ask():
@@ -253,7 +308,7 @@ def _ask():
     if not context.makeCurrent(surface):
         return ""
     gl = _functions(context)
-    name = gl.glGetString(GL_RENDERER) if gl is not None else ""
+    name = gl.glRenderer() if gl is not None else ""
     context.doneCurrent()
     return name or ""
 
@@ -266,15 +321,16 @@ def _opengl_window(widget):
 
 
 def _may_try(host):
-    """May a sheet be tried over host? Not where its window is not put together with OpenGL, nor where
-    the processor is known to draw OpenGL. 1.1.45: where what draws could not be asked apart from a
-    window (real_card), a sheet is tried all the same and asks in its own window (1.1.44 gave up
-    there, and the lights were painted on a computer that may have a card)."""
+    """May a sheet be tried over host? Not where its window is not put together with OpenGL (unless the
+    user asked for the card everywhere: everything), nor where the processor is known to draw OpenGL.
+    1.1.45: where what draws could not be asked apart from a window (real_card), a sheet is tried all
+    the same and asks in its own window (1.1.44 gave up there, and the lights were painted on a
+    computer that may have a card)."""
     real_card()
-    if not _opengl_window(host):
-        _say("processor", "the window is not put together with OpenGL")
+    if not _opengl_window(host) and not everything:
+        _say("processor", NOT_OPENGL)
     elif known_soft():
-        _say("processor", "OpenGL is drawn by the processor here")
+        _say("processor", SOFT_GL)
     else:
         return True
     return False
@@ -331,33 +387,38 @@ class Sheet(QOpenGLWidget):
         return False
 
     def _refused(self, program):
-        """Why the card cannot draw this sheet, or "": what draws this window is asked here (it may
-        not have been told apart from a window), then the program is given to it."""
+        """Why the card cannot draw this sheet (one of the texts above), or "": what draws this window is
+        asked here (it may not have been told apart from a window), then the program is given to it."""
         global _name
         from PyQt6.QtOpenGL import QOpenGLShader
         self._gl = _functions(self.context())
         if self._gl is None:
-            return "OpenGL's calls are not to be had in this window"
-        _name = self._gl.glGetString(GL_RENDERER) or ""
-        if not _real(_name):
-            return "OpenGL is drawn by the processor here"
+            return NO_CALLS
+        _name = self._gl.glRenderer()
+        if not is_card(_name):
+            return SOFT_GL
         kinds = QOpenGLShader.ShaderTypeBit
-        if (not program.addShaderFromSourceCode(kinds.Vertex, VERTEX)
-                or not program.addShaderFromSourceCode(kinds.Fragment, HEAD + SHADERS[self._shader])
+        vertex, fragment = VERTEX, HEAD + SHADERS[self._shader]
+        if _modern(self.context()):
+            vertex, fragment = _today(vertex, fragment)
+        if (not program.addShaderFromSourceCode(kinds.Vertex, vertex)
+                or not program.addShaderFromSourceCode(kinds.Fragment, fragment)
                 or not program.link()):
-            return 'the card refused the program "%s"' % self._shader
+            return REFUSED
         return ""
 
     def initializeGL(self):
-        from PyQt6.QtOpenGL import QOpenGLBuffer, QOpenGLShaderProgram
+        from PyQt6.QtOpenGL import QOpenGLBuffer, QOpenGLShaderProgram, QOpenGLVertexArrayObject
         program = QOpenGLShaderProgram(self)
         why = self._refused(program)
         if why:
-            _say("processor", why)
+            _say("processor", why, self._shader if why == REFUSED else "")
             self._failed()
             return
         _say("graphics card")
         import array
+        self._array = QOpenGLVertexArrayObject(self)       # a modern context draws nothing without one
+        self._array.create()
         corners = array.array("f", (-1, -1, 1, -1, -1, 1, 1, 1)).tobytes()
         self._corners = QOpenGLBuffer()
         self._corners.create()
@@ -385,12 +446,14 @@ class Sheet(QOpenGLWidget):
         program.setUniformValue("uT", float((time.monotonic() - self._since) % 1000))
         for name, value in self._values().items():
             _hand(program, name, value)
+        self._array.bind()
         self._corners.bind()
         at = program.attributeLocation("aAt")
         program.enableAttributeArray(at)
         program.setAttributeBuffer(at, GL_FLOAT, 0, 2)
         gl.glDrawArrays(GL_TRIANGLE_STRIP, 0, 4)
         self._corners.release()
+        self._array.release()
         program.release()
         self.pictures += 1
 
