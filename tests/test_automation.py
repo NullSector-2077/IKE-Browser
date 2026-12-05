@@ -1218,6 +1218,36 @@ def test_the_code_a_failed_step_names_is_shown_before_the_step(repo):
     assert related[:2] == ["ike/window.py", "tests/test_tabs.py"]
 
 
+def test_the_fixes_earlier_rounds_left_on_the_branch_are_shown_with_the_code(repo):
+    """The Qt drill, 2026-12-05: an answer kept as progress had put a line at the top of ike/window.py that made
+    the later answers fail. The AIs were shown the file as it was by then and could not tell that line from
+    I.K.E.'s own code: none took it away. What the earlier rounds changed in the files involved is shown, as it
+    was committed: no word on which change is right."""
+    ctx = load("autofix-context")
+
+    def commit(message, path, text):
+        (repo / path).write_text(text)
+        git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", message)
+    assert ctx.kept_fixes(repo, ["ike/window.py"]) == ""                        # no main to compare with
+    git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+    assert ctx.kept_fixes(repo, ["ike/window.py"]) == ""                        # nothing kept yet
+    commit("the update itself", "ike/blocker.py", "BLOCK = False\n")
+    commit('autofix: attempt 1 after a failure of "Tests"', "ike/window.py", "ALIAS = 1\ndef width():\n    return 10\n")
+    commit("a person's change", "ike/window.py", "ALIAS = 1\ndef width():\n    return 11\n")
+    commit('autofix: attempt 2 after a failure of "Tests"', "ike/blocker.py", "BLOCK = None  # ``` a fence\n")
+    text = ctx.kept_fixes(repo, ["ike/window.py", "tests/test_window.py"])
+    assert "+ALIAS = 1" in text and "return 11" not in text and "BLOCK" not in text
+    assert "An earlier round's fix (" in text and "correct them or take them away" in text
+    assert "diff --git" not in text and text.count("```") == 2
+    both = ctx.kept_fixes(repo, ["ike/window.py", "ike/blocker.py"])
+    assert both.index("BLOCK = None") < both.index("+ALIAS = 1") and both.count("```") == 2      # the newest first
+    assert "-BLOCK = True" not in both                                           # the update is not an AI's fix
+    assert ctx.kept_fixes(repo, ["tests/test_window.py"]) == ""
+    failure = 'File "%s/ike/window.py", line 2, in width\nValueError: no\n' % repo
+    whole = ctx.build(repo, failure, recent=False)[0]
+    assert whole.index("### `ike/window.py`, lines") < whole.index("## What the fixes of earlier rounds changed")
+
+
 def test_job_logs_are_read_with_their_colour_codes(monkeypatch):
     """2026-11-19: newer gh refuses to print a job log with escape sequences
     unless asked, and no assistant got the error. Older gh lacks the flag."""
