@@ -414,6 +414,13 @@ is asked; the review is started again later. The job with the providers' keys
 has no GitHub token and runs nothing a model wrote. Since 2026-12-03 a commit
 of AUTOMAT's simple chain needs **one** approving reviewer, of another free
 provider than the author's (`SIMPLE_REVIEWS` in `tools/automerge.py`).
+Its review is light for real since 2026-12-05 (the owner, 2026-12-01: "a review,
+but not too strict: if the tests pass it should work"): only a network call, a
+touched test or tool and a text that addresses the reviewer reject by
+themselves (`LIGHT_REJECT` in `tools/ai-review.py`); a changed condition or an
+import is the reviewer's to judge, with its reason. The Qt drill's fix follows
+Qt's renamed names inside existing conditions and had been rejected for that
+alone. A reviewer cut off by its own reasoning is asked once more without it.
 
 **What a commit of an AI needs to merge** (`ai_requirements`), on top of the
 verified merge (since 2026-12-03, the old chain's gate removed): every AI commit is AUTOMAT's simple chain's
