@@ -323,6 +323,20 @@ def pr_comments(repo, branch):
         return []
 
 
+PREVIOUS_DIFF = 15000       # characters of the earlier fixes shown to the next attempt
+
+
+def newest_fixes(diff):
+    """The earlier fixes within PREVIOUS_DIFF, the newest ones kept: the last attempt is the one the failure or
+    the refusal is about (2026-12-05: the oldest were kept, and with many attempts the newest would be lost,
+    its code first). From the start of a commit where one is there."""
+    if len(diff) <= PREVIOUS_DIFF:
+        return diff
+    kept = diff[-PREVIOUS_DIFF:]
+    start = kept.find("\ncommit ")
+    return kept[start + 1:] if start >= 0 else kept
+
+
 def previous_fix(branch, repo):
     """The earlier automatic fixes of a branch and the agent's last summary, for
     a second attempt: it starts from them instead of exploring again."""
@@ -349,7 +363,7 @@ def previous_fix(branch, repo):
         pass
     text = ("\n## Previous automatic fix (the tests above failed after it)\n\n"
             "Start from this fix: correct only what the logs above show. Do not explore again "
-            "and do not undo it unless it is the cause.\n\n```diff\n%s\n```\n" % diff[:15000].replace("```", "'''"))
+            "and do not undo it unless it is the cause.\n\n```diff\n%s\n```\n" % newest_fixes(diff).replace("```", "'''"))
     if summary.strip():
         text += "\nWhat the agent wrote about it:\n\n%s\n" % summary.strip()[:2000]
     return text

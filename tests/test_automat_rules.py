@@ -390,6 +390,33 @@ def test_a_common_method_is_a_danger_only_on_what_reaches_out():
         assert fg.danger_problems("ike/z.py", old, new), new
 
 
+def test_ikes_own_code_and_the_interface_may_be_imported_never_what_reaches_out():
+    """The owner, 2026-12-05: the danger checks "must have a rule, but not too strict; no new connection to the
+    network, the update channel stays untouchable". Every import but a few computing ones was refused: a button,
+    a timer, another module of I.K.E. (2026-12-05, the Qt drill: "from .cybereffects import play"), and a new
+    file could do next to nothing."""
+    spec2 = importlib.util.spec_from_file_location("guard_imports", ROOT / "tools" / "fix-guard.py")
+    fg = importlib.util.module_from_spec(spec2)
+    spec2.loader.exec_module(fg)
+    plain = ("from PyQt6.QtCore import QObject, QTimer, Qt\nfrom PyQt6.QtWidgets import QPushButton\n"
+             "from PyQt6.QtGui import QColor, QIcon\nfrom . import config, palette, __version__\n"
+             "from .cybereffects import play\nfrom ike.palette import colours\nfrom . import a_new_module\n")
+    assert fg.danger_problems("ike/new.py", "", plain) == []
+    for reach in ("from PyQt6.QtCore import QProcess", "from PyQt6.QtCore import QFile, QTimer",
+                  "from PyQt6.QtGui import QDesktopServices", "from PyQt6.QtGui import QPixmap",     # it saves files
+                  "from PyQt6.QtWidgets import QFileDialog", "from PyQt6.QtWidgets import *",
+                  "from PyQt6 import QtCore", "import PyQt6.QtWidgets",
+                  "from PyQt6.QtNetwork import QNetworkAccessManager", "from PyQt6.QtDBus import QDBusConnection",
+                  "from PyQt6.QtWebEngineCore import QWebEngineProfile",
+                  "from . import updater", "from .updater import check", "from ike.updater import check",
+                  "from .extensions import install", "from .translateworker import run", "from .app import main",
+                  "from .doh import resolve", "from . import shields", "from .weather import fetch",   # the network
+                  "from .. import x", "from .a.b import c", "from . import *"):
+        assert fg.danger_problems("ike/new.py", "", reach + "\n"), reach
+    still = "from PyQt6.QtCore import QTimer\nfrom . import config\nurl = 'https://new.example/x'\nopen(url)\n"
+    assert len(fg.danger_problems("ike/new.py", "", still)) == 2          # what is done with them is judged as before
+
+
 def test_sys_only_telling_is_no_danger():
     """2026-12-02, the Python drill: a fix was refused for using sys at all. What sys only tells (its version, its
     platform) reaches nothing; any other use of it (exit, modules, argv, passing it on) is still refused."""

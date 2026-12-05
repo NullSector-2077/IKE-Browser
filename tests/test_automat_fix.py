@@ -384,6 +384,13 @@ def test_a_refused_fix_brings_the_code_it_changed(tmp_path):
     assert ctx.diff_places(failure, tmp_path) == [("ike/window.py", 301), ("ike/window.py", 602)]
     text, related = ctx.build(tmp_path, failure, recent=False)
     assert related == ["ike/window.py"] and "### `ike/window.py`, lines 271-331" in text
+    # many attempts: the newest fixes are the ones kept for the next attempt, and their code is the place
+    plan = load("autofix-plan")
+    old_fix = "commit aaa autofix: attempt 1\n+++ b/ike/updater.py\n" + "+filler of an old attempt\n" * 800
+    new_fix = "commit bbb autofix: attempt 9\n+++ b/ike/window.py\n+self.bar.setFloatable(False)\n"
+    kept = plan.newest_fixes(old_fix + new_fix)
+    assert len(kept) <= plan.PREVIOUS_DIFF and kept.endswith(new_fix) and kept.startswith("commit ")
+    assert ctx.diff_places(kept, tmp_path) == [("ike/window.py", 602)] and plan.newest_fixes(new_fix) == new_fix
     # a failure that names its places is read as before: the diff is not looked at
     named = failure + "\nike/window.py:5: in main\n"
     assert "lines 271-331" not in ctx.build(tmp_path, named, recent=False)[0]
