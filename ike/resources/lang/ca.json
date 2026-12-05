@@ -511,7 +511,6 @@
 "New tab in container": "Pestanya nova en un contenidor",
 "New tab page": "Pàgina de pestanya nova",
 "New versions": "Versions noves",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "Versions noves d'I.K.E. i de les llistes de bloqueig, comprovades automàticament.",
 "New window": "Finestra nova",
 "New windows fill the screen.": "Les finestres noves omplen la pantalla.",
 "New workspace": "Espai de treball nou",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "Envia només l'origen del lloc web com a referent als altres llocs web",
 "Send the “Global Privacy Control” signal": "Envia el senyal «Global Privacy Control»",
 "Send to device": "Envia al dispositiu",
-"Sends the page to a translation service, only when you ask for it.": "Envia la pàgina a un servei de traducció, només quan ho demanes.",
+"Translates the page on this computer, only when you ask for it.": "Tradueix la pàgina en aquest ordinador, només quan ho demanes.",
 "Sent to %s.": "Enviat a %s.",
 "Sepia": "Sèpia",
 "September": "setembre",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "El fitxer exportat NO està xifrat: qualsevol persona que l'obri podrà llegir les teves contrasenyes. Vols continuar?",
 "The file was not found.": "No s'ha trobat el fitxer.",
 "The icons of the toolbar and of the menus.": "Les icones de la barra d'eines i dels menús.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "Les llistes de regles que fa servir el bloquejador. Desmarca una llista per deixar d'usar-la; s'actualitzen soles (vegeu Actualitzacions).",
 "The master password must have at least 8 characters.": "La contrasenya mestra ha de tenir almenys 8 caràcters.",
 "The most visited sites are worked out from the history kept on this computer": "Els llocs web més visitats es calculen a partir de l'historial conservat en aquest ordinador",
 "The options of “%s”": "Les opcions de «%s»",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "No s'ha pogut desar la imatge.",
 "The protections are not the cause: everything is back as it was.": "Les proteccions no són la causa: tot ha tornat a ser com abans.",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "Les regles del bloquejador canvien cada dia. Els teus scripts d'usuari es comproven per si hi ha versions noves al mateix temps.",
-"The same switch as the “Weather on the new tab page” extension.": "El mateix interruptor que l'extensió «El temps a la pàgina de pestanya nova».",
 "The search engines of the address bar and of the new tab page.": "Els cercadors de la barra d'adreces i de la pàgina de pestanya nova.",
 "The site does not answer": "El lloc web no respon",
 "The site refused the connection. It may be down for a while.": "El lloc web ha rebutjat la connexió. Pot ser que estigui fora de servei durant una estona.",
@@ -1789,6 +1786,7 @@
 "Only on I.K.E.'s own photo filling the page, with the logo's light.": "Només sobre la foto pròpia d'I.K.E. omplint la pàgina, amb la llum del logotip.",
 "Graphic effects": "Efectes gràfics",
 "Drawn by the graphics card": "Dibuixats per la targeta gràfica",
-"Drawn by the processor": "Dibuixats pel processador"
+"Drawn by the processor": "Dibuixats pel processador",
+"Translate page": "Tradueix la pàgina"
 }
 }

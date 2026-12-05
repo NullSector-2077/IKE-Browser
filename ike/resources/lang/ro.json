@@ -511,7 +511,6 @@
 "New tab in container": "Filă nouă în container",
 "New tab page": "Pagina filei noi",
 "New versions": "Versiuni noi",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "Versiuni noi ale I.K.E. și ale listelor de blocare, verificate automat.",
 "New window": "Fereastră nouă",
 "New windows fill the screen.": "Ferestrele noi ocupă tot ecranul.",
 "New workspace": "Spațiu de lucru nou",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "Trimite doar originea site-ului ca referrer către alte site-uri",
 "Send the “Global Privacy Control” signal": "Trimite semnalul „Global Privacy Control”",
 "Send to device": "Trimite către dispozitiv",
-"Sends the page to a translation service, only when you ask for it.": "Trimite pagina unui serviciu de traducere, doar când cereți dumneavoastră.",
+"Translates the page on this computer, only when you ask for it.": "Traduce pagina pe acest computer, doar când cereți dumneavoastră.",
 "Sent to %s.": "Trimis către %s.",
 "Sepia": "Sepia",
 "September": "septembrie",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "Fișierul exportat NU este criptat: oricine îl deschide poate citi parolele dvs. Continuați?",
 "The file was not found.": "Fișierul nu a fost găsit.",
 "The icons of the toolbar and of the menus.": "Pictogramele barei de instrumente și ale meniurilor.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "Listele de reguli folosite de blocant. Debifați o listă ca să nu o mai folosiți; se actualizează automat (vezi Actualizări).",
 "The master password must have at least 8 characters.": "Parola principală trebuie să aibă cel puțin 8 caractere.",
 "The most visited sites are worked out from the history kept on this computer": "Cele mai vizitate site-uri sunt calculate din istoricul păstrat pe acest calculator",
 "The options of “%s”": "Opțiunile „%s”",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "Imaginea nu a putut fi salvată.",
 "The protections are not the cause: everything is back as it was.": "Protecțiile nu sunt cauza: totul a revenit cum era.",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "Regulile blocantului se schimbă în fiecare zi. În același timp se caută versiuni noi ale scripturilor dumneavoastră de utilizator.",
-"The same switch as the “Weather on the new tab page” extension.": "Același comutator ca extensia „Vremea în fila nouă”.",
 "The search engines of the address bar and of the new tab page.": "Motoarele de căutare ale barei de adrese și ale paginii filei noi.",
 "The site does not answer": "Site-ul nu răspunde",
 "The site refused the connection. It may be down for a while.": "Site-ul a refuzat conexiunea. Poate fi indisponibil o vreme.",
@@ -1789,6 +1786,7 @@
 "Only on I.K.E.'s own photo filling the page, with the logo's light.": "Doar pe fotografia proprie a I.K.E. care umple pagina, odată cu lumina siglei.",
 "Graphic effects": "Efecte grafice",
 "Drawn by the graphics card": "Desenate de placa grafică",
-"Drawn by the processor": "Desenate de procesor"
+"Drawn by the processor": "Desenate de procesor",
+"Translate page": "Traduce pagina"
 }
 }

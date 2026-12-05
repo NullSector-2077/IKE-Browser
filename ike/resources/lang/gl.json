@@ -511,7 +511,6 @@
 "New tab in container": "Lapela nova nun contedor",
 "New tab page": "Páxina de lapela nova",
 "New versions": "Versións novas",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "Versións novas de I.K.E. e das listas de bloqueo, comprobadas automaticamente.",
 "New window": "Xanela nova",
 "New windows fill the screen.": "As xanelas novas ocupan toda a pantalla.",
 "New workspace": "Espazo de traballo novo",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "Enviar só a orixe do sitio web como referente a outros sitios web",
 "Send the “Global Privacy Control” signal": "Enviar o sinal “Global Privacy Control”",
 "Send to device": "Enviar ao dispositivo",
-"Sends the page to a translation service, only when you ask for it.": "Envía a páxina a un servizo de tradución, só cando llo pides.",
+"Translates the page on this computer, only when you ask for it.": "Traduce a páxina neste ordenador, só cando llo pides.",
 "Sent to %s.": "Enviado a %s.",
 "Sepia": "Sepia",
 "September": "setembro",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "O ficheiro exportado NON está cifrado: calquera persoa que o abra poderá ler os teus contrasinais. Queres continuar?",
 "The file was not found.": "Non se atopou o ficheiro.",
 "The icons of the toolbar and of the menus.": "As iconas da barra de ferramentas e dos menús.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "As listas de regras que usa o bloqueador. Desmarca unha lista para deixar de usala; actualízanse soas (consulta Actualizacións).",
 "The master password must have at least 8 characters.": "O contrasinal mestre debe ter polo menos 8 caracteres.",
 "The most visited sites are worked out from the history kept on this computer": "Os sitios web máis visitados calcúlanse a partir do historial gardado neste ordenador",
 "The options of “%s”": "As opcións de «%s»",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "Non se puido gardar a imaxe.",
 "The protections are not the cause: everything is back as it was.": "As proteccións non son a causa: todo volveu estar como antes.",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "As regras do bloqueador cambian cada día. Os teus scripts de usuario compróbanse á vez por se hai versións novas.",
-"The same switch as the “Weather on the new tab page” extension.": "O mesmo interruptor que a extensión «O tempo na páxina da lapela nova».",
 "The search engines of the address bar and of the new tab page.": "Os motores de busca da barra de enderezos e da páxina da lapela nova.",
 "The site does not answer": "O sitio web non responde",
 "The site refused the connection. It may be down for a while.": "O sitio web rexeitou a conexión. Pode estar fóra de servizo durante un tempo.",
@@ -1789,6 +1786,7 @@
 "Only on I.K.E.'s own photo filling the page, with the logo's light.": "Só sobre a foto propia de I.K.E. enchendo a páxina, coa luz do logotipo.",
 "Graphic effects": "Efectos gráficos",
 "Drawn by the graphics card": "Debuxados pola tarxeta gráfica",
-"Drawn by the processor": "Debuxados polo procesador"
+"Drawn by the processor": "Debuxados polo procesador",
+"Translate page": "Traducir a páxina"
 }
 }

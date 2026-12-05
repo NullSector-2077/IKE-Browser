@@ -511,7 +511,6 @@
 "New tab in container": "Nieuw tabblad in container",
 "New tab page": "Pagina Nieuw tabblad",
 "New versions": "Nieuwe versies",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "Nieuwe versies van I.K.E. en van de blokkeerlijsten, vanzelf gecontroleerd.",
 "New window": "Nieuw venster",
 "New windows fill the screen.": "Nieuwe vensters vullen het scherm.",
 "New workspace": "Nieuwe werkruimte",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "Alleen de oorsprong van de site als verwijzer naar andere sites sturen",
 "Send the “Global Privacy Control” signal": "Het signaal “Global Privacy Control” verzenden",
 "Send to device": "Naar apparaat sturen",
-"Sends the page to a translation service, only when you ask for it.": "Stuurt de pagina naar een vertaaldienst, alleen als je erom vraagt.",
+"Translates the page on this computer, only when you ask for it.": "Vertaalt de pagina op deze computer, alleen als je erom vraagt.",
 "Sent to %s.": "Verzonden naar %s.",
 "Sepia": "Sepia",
 "September": "september",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "Het geëxporteerde bestand is NIET versleuteld: iedereen die het opent, kan je wachtwoorden lezen. Doorgaan?",
 "The file was not found.": "Het bestand is niet gevonden.",
 "The icons of the toolbar and of the menus.": "De pictogrammen van de werkbalk en van de menu’s.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "De lijsten met regels die de blocker gebruikt. Haal het vinkje bij een lijst weg om haar niet meer te gebruiken; ze worden vanzelf bijgewerkt (zie Updates).",
 "The master password must have at least 8 characters.": "Het hoofdwachtwoord moet minstens 8 tekens bevatten.",
 "The most visited sites are worked out from the history kept on this computer": "De meest bezochte sites worden berekend uit de geschiedenis die op deze computer wordt bewaard",
 "The options of “%s”": "De opties van “%s”",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "De afbeelding kon niet worden opgeslagen.",
 "The protections are not the cause: everything is back as it was.": "De beschermingen zijn niet de oorzaak: alles is weer zoals het was.",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "De regels van de blocker veranderen elke dag. Je gebruikersscripts worden tegelijk op nieuwe versies gecontroleerd.",
-"The same switch as the “Weather on the new tab page” extension.": "Dezelfde schakelaar als de extensie “Weer op de pagina voor nieuwe tabbladen”.",
 "The search engines of the address bar and of the new tab page.": "De zoekmachines van de adresbalk en van de pagina voor nieuwe tabbladen.",
 "The site does not answer": "De site antwoordt niet",
 "The site refused the connection. It may be down for a while.": "De site heeft de verbinding geweigerd. Mogelijk is hij een tijdje onbereikbaar.",
@@ -1789,6 +1786,7 @@
 "Only on I.K.E.'s own photo filling the page, with the logo's light.": "Alleen op I.K.E.'s eigen foto die de pagina vult, met het licht van het logo.",
 "Graphic effects": "Grafische effecten",
 "Drawn by the graphics card": "Getekend door de videokaart",
-"Drawn by the processor": "Getekend door de processor"
+"Drawn by the processor": "Getekend door de processor",
+"Translate page": "Pagina vertalen"
 }
 }

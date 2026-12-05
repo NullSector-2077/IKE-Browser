@@ -932,7 +932,6 @@
 "Which buttons the toolbar shows. To move them, right-click the toolbar.": "Кои бутони показва лентата с инструменти. За да ги преместите, щракнете с десния бутон върху лентата.",
 "The size of the pages you have not zoomed yourself. 1.0 is the normal size.": "Размерът на страниците, които не сте увеличавали сами. 1.0 е нормалният размер.",
 "The time and the date at the bottom of the page.": "Часът и датата най-долу на страницата.",
-"The same switch as the “Weather on the new tab page” extension.": "Същият превключвател като при разширението „Времето в новия раздел“.",
 "Degrees Celsius or Fahrenheit.": "Градуси по Целзий или по Фаренхайт.",
 "How the photo covers the page.": "Как снимката покрива страницата.",
 "How many ads and trackers I.K.E. blocked, shown on the new tab page.": "Колко реклами и тракера е блокирал I.K.E.; показва се в новия раздел.",
@@ -954,7 +953,6 @@
 "The search engines of the address bar and of the new tab page.": "Търсачките на адресната лента и на страницата на нов раздел.",
 "Features that come with I.K.E. Switch on only the ones you want.": "Функции, които идват с I.K.E. Включете само тези, които искате.",
 "Where downloaded files are saved.": "Къде се запазват изтеглените файлове.",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "Нови версии на I.K.E. и на списъците за блокиране, проверявани автоматично.",
 "For KDE Plasma. All of it is off while the “Plasma integration” extension is off.": "За KDE Plasma. Всичко това е изключено, докато разширението „Интеграция с Plasma“ е изключено.",
 "Last check: %s": "Последна проверка: %s",
 "Used for searches from the address bar and from the new tab page.": "Ползва се за търсене от адресната лента и от страницата на нов раздел.",
@@ -1003,7 +1001,6 @@
 "A warning when an address imitates a known site, for example paypa1.com.": "Предупреждение, когато един адрес имитира известен сайт, например paypa1.com.",
 "It finds the protection that breaks a page and turns off only that one, only there.": "Намира защитата, която чупи страницата, и изключва само нея, само там.",
 "Turn it off only to see whether it is what breaks a page.": "Изключвайте го само за да проверите дали той чупи страницата.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "Списъците с правила, които ползва блокерът. Махнете отметката на списък, за да не се ползва; те се обновяват автоматично (вижте Обновления).",
 "One rule per line. Your own rules are added to those of the lists.": "Едно правило на ред. Вашите правила се добавят към тези от списъците.",
 "Options…": "Опции…",
 "Whether they run at all: the “User scripts” switch in Settings → I.K.E. extensions.": "Дали работят изобщо: превключвателят „Потребителски скриптове“ в Настройки → Разширения на I.K.E.",
@@ -1035,7 +1032,7 @@
 "Shows two tabs side by side in the same window.": "Показва два раздела един до друг в един и същ прозорец.",
 "Video in a floating window": "Видео в плаващ прозорец",
 "Keeps a video on top of the other windows while you do something else.": "Държи видео над другите прозорци, докато правите нещо друго.",
-"Sends the page to a translation service, only when you ask for it.": "Изпраща страницата на услуга за превод, само когато поискате.",
+"Translates the page on this computer, only when you ask for it.": "Превежда страницата на този компютър, само когато поискате.",
 "Containers": "Контейнери",
 "Tabs with their own cookies and logins, to keep accounts apart.": "Раздели със собствени бисквитки и входове, за да държат профилите отделно.",
 "Shows the memory and processor each site uses, with limits if you want them.": "Показва паметта и процесора, които ползва всеки сайт, с ограничения, ако желаете.",
@@ -1789,6 +1786,7 @@
 "Only on I.K.E.'s own photo filling the page, with the logo's light.": "Само върху собствената снимка на I.K.E., запълваща страницата, със светлината на логото.",
 "Graphic effects": "Графични ефекти",
 "Drawn by the graphics card": "Рисува ги видеокартата",
-"Drawn by the processor": "Рисува ги процесорът"
+"Drawn by the processor": "Рисува ги процесорът",
+"Translate page": "Превод на страницата"
 }
 }

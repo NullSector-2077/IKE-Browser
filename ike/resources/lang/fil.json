@@ -511,7 +511,6 @@
 "New tab in container": "Bagong tab sa container",
 "New tab page": "Pahina ng bagong tab",
 "New versions": "Mga bagong bersyon",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "Mga bagong bersyon ng I.K.E. at ng mga listahan ng pag-block, awtomatikong sinusuri.",
 "New window": "Bagong window",
 "New windows fill the screen.": "Pupunuin ng mga bagong window ang screen.",
 "New workspace": "Bagong workspace",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "Ipadala lang ang pinagmulan ng site bilang referrer sa ibang mga site",
 "Send the “Global Privacy Control” signal": "Ipadala ang signal na “Global Privacy Control”",
 "Send to device": "Ipadala sa device",
-"Sends the page to a translation service, only when you ask for it.": "Ipinapadala ang page sa serbisyo ng pagsasalin, kapag hiniling mo lang.",
+"Translates the page on this computer, only when you ask for it.": "Isinasalin ang page sa computer na ito, kapag hiniling mo lang.",
 "Sent to %s.": "Naipadala sa %s.",
 "Sepia": "Sepia",
 "September": "Setyembre",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "HINDI naka-encrypt ang na-export na file: mababasa ng sinumang magbukas nito ang mga password mo. Magpatuloy?",
 "The file was not found.": "Hindi nakita ang file.",
 "The icons of the toolbar and of the menus.": "Ang mga icon ng toolbar at ng mga menu.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "Ang mga listahan ng patakaran na ginagamit ng blocker. I-untick ang isang listahan para hindi na ito gamitin; awtomatiko silang ina-update (tingnan ang Mga update).",
 "The master password must have at least 8 characters.": "Dapat may hindi bababa sa 8 character ang master password.",
 "The most visited sites are worked out from the history kept on this computer": "Kinukuwenta ang mga pinakamadalas na binibisitang site mula sa history na nasa computer na ito",
 "The options of “%s”": "Ang mga opsyon ng “%s”",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "Hindi na-save ang larawan.",
 "The protections are not the cause: everything is back as it was.": "Hindi ang mga proteksyon ang sanhi: bumalik na sa dati ang lahat.",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "Nagbabago araw-araw ang mga patakaran ng blocker. Sinusuri rin sa parehong oras ang mga bagong bersyon ng iyong mga user script.",
-"The same switch as the “Weather on the new tab page” extension.": "Parehong switch ng extension na “Lagay ng panahon sa page ng bagong tab”.",
 "The search engines of the address bar and of the new tab page.": "Ang mga search engine ng address bar at ng page ng bagong tab.",
 "The site does not answer": "Hindi sumasagot ang site",
 "The site refused the connection. It may be down for a while.": "Tinanggihan ng site ang koneksyon. Maaaring down ito nang ilang sandali.",
@@ -1789,6 +1786,7 @@
 "Only on I.K.E.'s own photo filling the page, with the logo's light.": "Sa sariling larawan lang ng I.K.E. na pumupuno sa pahina, kasabay ng ilaw ng logo.",
 "Graphic effects": "Mga graphic effect",
 "Drawn by the graphics card": "Iginuguhit ng graphics card",
-"Drawn by the processor": "Iginuguhit ng processor"
+"Drawn by the processor": "Iginuguhit ng processor",
+"Translate page": "Isalin ang page"
 }
 }

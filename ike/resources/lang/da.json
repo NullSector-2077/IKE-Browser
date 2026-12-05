@@ -511,7 +511,6 @@
 "New tab in container": "Ny fane i container",
 "New tab page": "Siden Ny fane",
 "New versions": "Nye versioner",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "Nye versioner af I.K.E. og af blokeringslisterne, tjekkes automatisk.",
 "New window": "Nyt vindue",
 "New windows fill the screen.": "Nye vinduer fylder skærmen.",
 "New workspace": "Nyt arbejdsområde",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "Send kun webstedets oprindelse som henviser til andre websteder",
 "Send the “Global Privacy Control” signal": "Send signalet “Global Privacy Control”",
 "Send to device": "Send til enhed",
-"Sends the page to a translation service, only when you ask for it.": "Sender siden til en oversættelsestjeneste, kun når du beder om det.",
+"Translates the page on this computer, only when you ask for it.": "Oversætter siden på denne computer, kun når du beder om det.",
 "Sent to %s.": "Sendt til %s.",
 "Sepia": "Sepia",
 "September": "september",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "Den eksporterede fil er IKKE krypteret: alle, der åbner den, kan læse dine adgangskoder. Fortsæt?",
 "The file was not found.": "Filen blev ikke fundet.",
 "The icons of the toolbar and of the menus.": "Ikonerne i værktøjslinjen og i menuerne.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "De lister med regler, som blokeringen bruger. Fjern fluebenet ved en liste for at holde op med at bruge den; de opdateres automatisk (se Opdateringer).",
 "The master password must have at least 8 characters.": "Hovedadgangskoden skal være på mindst 8 tegn.",
 "The most visited sites are worked out from the history kept on this computer": "De mest besøgte websteder beregnes ud fra den historik, der opbevares på denne computer",
 "The options of “%s”": "Indstillinger for “%s”",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "Billedet kunne ikke gemmes.",
 "The protections are not the cause: everything is back as it was.": "Beskyttelserne er ikke årsagen: alt er som før.",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "Blokeringens regler ændrer sig hver dag. Dine brugerscripts tjekkes samtidig for nye versioner.",
-"The same switch as the “Weather on the new tab page” extension.": "Den samme kontakt som udvidelsen “Vejret på siden for en ny fane”.",
 "The search engines of the address bar and of the new tab page.": "Søgemaskinerne i adresselinjen og på siden for en ny fane.",
 "The site does not answer": "Webstedet svarer ikke",
 "The site refused the connection. It may be down for a while.": "Webstedet afviste forbindelsen. Det kan være nede i et stykke tid.",
@@ -1789,6 +1786,7 @@
 "Only on I.K.E.'s own photo filling the page, with the logo's light.": "Kun på I.K.E.'s eget foto, der fylder siden, sammen med logoets lys.",
 "Graphic effects": "Grafiske effekter",
 "Drawn by the graphics card": "Tegnes af grafikkortet",
-"Drawn by the processor": "Tegnes af processoren"
+"Drawn by the processor": "Tegnes af processoren",
+"Translate page": "Oversæt side"
 }
 }

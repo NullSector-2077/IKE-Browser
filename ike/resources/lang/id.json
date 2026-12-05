@@ -511,7 +511,6 @@
 "New tab in container": "Tab baru di kontainer",
 "New tab page": "Halaman tab baru",
 "New versions": "Versi baru",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "Versi baru I.K.E. dan daftar pemblokiran, diperiksa otomatis.",
 "New window": "Jendela baru",
 "New windows fill the screen.": "Jendela baru memenuhi layar.",
 "New workspace": "Ruang kerja baru",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "Kirim hanya asal situs sebagai referrer ke situs lain",
 "Send the “Global Privacy Control” signal": "Kirim sinyal “Global Privacy Control”",
 "Send to device": "Kirim ke perangkat",
-"Sends the page to a translation service, only when you ask for it.": "Mengirim halaman ke layanan terjemahan, hanya saat Anda memintanya.",
+"Translates the page on this computer, only when you ask for it.": "Menerjemahkan halaman di komputer ini, hanya saat Anda memintanya.",
 "Sent to %s.": "Dikirim ke %s.",
 "Sepia": "Sepia",
 "September": "September",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "Berkas yang diekspor TIDAK terenkripsi: siapa pun yang membukanya dapat membaca kata sandi Anda. Lanjutkan?",
 "The file was not found.": "Berkas tidak ditemukan.",
 "The icons of the toolbar and of the menus.": "Ikon bilah alat dan menu.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "Daftar aturan yang dipakai pemblokir. Hapus centang daftar untuk berhenti memakainya; daftar diperbarui otomatis (lihat Pembaruan).",
 "The master password must have at least 8 characters.": "Kata sandi utama minimal harus 8 karakter.",
 "The most visited sites are worked out from the history kept on this computer": "Situs yang paling sering dikunjungi dihitung dari riwayat yang disimpan di komputer ini",
 "The options of “%s”": "Opsi “%s”",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "Gambar tidak dapat disimpan.",
 "The protections are not the cause: everything is back as it was.": "Penyebabnya bukan perlindungan: semuanya dikembalikan seperti semula.",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "Aturan pemblokir berubah setiap hari. Skrip pengguna Anda diperiksa versi barunya pada saat yang sama.",
-"The same switch as the “Weather on the new tab page” extension.": "Sakelar yang sama dengan ekstensi “Cuaca di halaman tab baru”.",
 "The search engines of the address bar and of the new tab page.": "Mesin pencari untuk bilah alamat dan halaman tab baru.",
 "The site does not answer": "Situs tidak menjawab",
 "The site refused the connection. It may be down for a while.": "Situs menolak koneksi. Mungkin sedang tidak aktif untuk sementara.",
@@ -1789,6 +1786,7 @@
 "Only on I.K.E.'s own photo filling the page, with the logo's light.": "Hanya pada foto milik I.K.E. yang memenuhi halaman, bersama cahaya logo.",
 "Graphic effects": "Efek grafis",
 "Drawn by the graphics card": "Digambar oleh kartu grafis",
-"Drawn by the processor": "Digambar oleh prosesor"
+"Drawn by the processor": "Digambar oleh prosesor",
+"Translate page": "Terjemahkan halaman"
 }
 }

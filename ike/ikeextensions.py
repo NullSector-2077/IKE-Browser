@@ -3,7 +3,10 @@ switched on and off one by one.
 
 They are part of I.K.E. itself, not third-party code. The list below is read
 by the menus (☰ → I.K.E. extensions, and the menu bar's Extensions menu) and
-by Settings → I.K.E. extensions, so both always show the same thing.
+by Settings, so both always show the same thing. In Settings (1.1.45, the
+owner: each feature on its own page, no option twice) an extension with a
+page that holds its options has its switch there, the others a card of
+I.K.E. extensions.
 
 Each switch is one setting. Where a feature already had its own setting, that
 setting is the switch (its saved value keeps its meaning); a feature that had
@@ -16,7 +19,8 @@ text with the middle button) are off until the user turns them on.
 from collections import namedtuple
 
 # name, description: English, translated with T() where shown.
-# options: "page:<settings page>", "dialog:<method of the app>" or "".
+# options: the method of the app that opens the extension's own window, or "" (the options of
+# the others are on a page of Settings, with their switch: dialogs.SettingsDialog._ext_row).
 # actions: attributes of the window (QAction or QMenu) hidden while the
 # extension is off; toolbar: keys of toolbar buttons hidden while it is off.
 # hook: what has to be done again when it is switched (see changed()).
@@ -58,10 +62,10 @@ def _ext(id, name, icon, description, key, default=True, options="", actions=(),
 EXTENSIONS = (
     _ext("userscripts", "User scripts", ("dialog-scripts", "text-x-script", "application-x-javascript"),
          "Runs the small scripts you install to change how some sites look or work.",
-         "userscripts_enabled", options="dialog:show_userscripts", hook="userscripts"),
+         "userscripts_enabled", options="show_userscripts", hook="userscripts"),
     _ext("dark", "Dark mode for pages", ("contrast", "weather-clear-night-symbolic", "weather-clear-night"),
          "Makes bright pages dark with the I.K.E. Dark Engine, everywhere or only on the sites you choose.",
-         "comp_dark", options="page:sites", actions=("m_dark",), toolbar=("dark",), hook="dark"),
+         "comp_dark", actions=("m_dark",), toolbar=("dark",), hook="dark"),
     _ext("videoads", "Skip ads in videos", ("media-skip-forward", "media-playback-start"),
          "Mutes, fast-forwards and skips the ads inside YouTube videos.",
          "video_ad_skip", hook="scripts"),
@@ -75,7 +79,7 @@ EXTENSIONS = (
     _ext("watcher", "Notify me when a page changes",
          ("view-visible", "view-history", "view-reveal-symbolic", "document-open-recent-symbolic"),
          "Checks the pages you choose from time to time and tells you when they change.",
-         "page_watch_on", options="dialog:show_watches", actions=("act_watches",), hook="watcher"),
+         "page_watch_on", options="show_watches", actions=("act_watches",), hook="watcher"),
     _ext("split", "Split view", ("view-split-left-right", "view-dual-symbolic"),
          "Shows two tabs side by side in the same window.",
          "ext_split", actions=("act_split",), toolbar=("split",), hook="split"),
@@ -83,24 +87,24 @@ EXTENSIONS = (
          "Keeps a video on top of the other windows while you do something else.",
          "ext_pip", actions=("act_float",), toolbar=("pip",)),
     _ext("translate", "Translate page", ("translate", "preferences-desktop-locale"),
-         "Sends the page to a translation service, only when you ask for it.",
-         "ext_translate", options="page:language", actions=("act_translate",)),
+         "Translates the page on this computer, only when you ask for it.",
+         "ext_translate", actions=("act_translate",)),
     _ext("containers", "Containers", ("folder-locked", "folder-lock", "channel-secure-symbolic", "tab-duplicate"),
          "Tabs with their own cookies and logins, to keep accounts apart.",
-         "ext_containers", options="page:privacy", actions=("m_containers",)),
+         "ext_containers", actions=("m_containers",)),
     _ext("resources", "Site resources", ("view-statistics", "utilities-system-monitor", "configure"),
          "Shows the memory and processor each site uses, with limits if you want them.",
-         "ext_resources", options="dialog:show_resources", actions=("act_resources",), toolbar=("resources",),
+         "ext_resources", options="show_resources", actions=("act_resources",), toolbar=("resources",),
          hook="resources"),
     _ext("weather", "Weather on the new tab page", ("weather-few-clouds-symbolic", "weather-few-clouds", "globe"),
          "Shows the weather of the city you choose on the new tab page.",
-         "newtab_weather", options="page:newtab", hook="newtab"),
+         "newtab_weather", hook="newtab"),
     _ext("commandbar", "Command bar", ("system-search", "edit-find"),
          "F2 opens a box that finds commands, tabs, bookmarks and settings as you type.",
          "ext_command_bar", actions=("act_command_bar",)),
     _ext("plasma", "Plasma integration", ("start-here-kde-plasma-symbolic", "plasma", "start-here-kde", "preferences-desktop-theme"),
          "Media keys, downloads in the notifications, KRunner and KDE Connect.",
-         "ext_plasma", options="page:system", toolbar=("send",), hook="plasma"),
+         "ext_plasma", toolbar=("send",), hook="plasma"),
     _ext("autoscroll", "Automatic scrolling", ("transform-move-vertical", "go-down"),
          "Middle-click on an empty part of a page, then move the mouse to scroll. "
          "Any click or Esc stops it.",

@@ -511,7 +511,6 @@
 "New tab in container": "کنٹینر میں نیا ٹیب",
 "New tab page": "نئے ٹیب کا صفحہ",
 "New versions": "نئے ورژن",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "I.K.E. اور بلاکنگ فہرستوں کے نئے ورژن، جو خود بخود چیک ہوتے ہیں۔",
 "New window": "نئی ونڈو",
 "New windows fill the screen.": "نئی ونڈوز پوری اسکرین بھر دیتی ہیں۔",
 "New workspace": "نیا ورک اسپیس",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "دوسری سائٹس کو ریفرر کے طور پر صرف سائٹ کا اوریجن بھیجیں",
 "Send the “Global Privacy Control” signal": "“Global Privacy Control” سگنل بھیجیں",
 "Send to device": "ڈیوائس کو بھیجیں",
-"Sends the page to a translation service, only when you ask for it.": "صفحے کو ترجمے کی سروس کو بھیجتی ہے، صرف جب آپ کہیں۔",
+"Translates the page on this computer, only when you ask for it.": "صفحے کا ترجمہ اسی کمپیوٹر پر کرتی ہے، صرف جب آپ کہیں۔",
 "Sent to %s.": "%s کو بھیج دیا گیا۔",
 "Sepia": "سیپیا",
 "September": "ستمبر",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "برآمد شدہ فائل انکرپٹڈ نہیں ہے: جو بھی اسے کھولے گا آپ کے پاس ورڈز پڑھ سکے گا۔ جاری رکھیں؟",
 "The file was not found.": "فائل نہیں ملی۔",
 "The icons of the toolbar and of the menus.": "ٹول بار اور مینیوز کے آئیکنز۔",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "بلاکر جو اصولوں کی فہرستیں استعمال کرتا ہے۔ کسی فہرست کا نشان ہٹائیں تو وہ استعمال نہیں ہوگی؛ یہ خود بخود اپ ڈیٹ ہوتی ہیں (اپ ڈیٹس دیکھیں)۔",
 "The master password must have at least 8 characters.": "ماسٹر پاس ورڈ کم از کم 8 حروف کا ہونا چاہیے۔",
 "The most visited sites are worked out from the history kept on this computer": "سب سے زیادہ دیکھی گئی سائٹس اس کمپیوٹر پر رکھی گئی ہسٹری سے نکالی جاتی ہیں",
 "The options of “%s”": "“%s” کے اختیارات",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "تصویر محفوظ نہیں ہو سکی۔",
 "The protections are not the cause: everything is back as it was.": "تحفظات وجہ نہیں ہیں: سب کچھ پہلے جیسا ہو گیا ہے۔",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "بلاکر کے اصول ہر روز بدلتے ہیں۔ آپ کے صارف اسکرپٹس بھی اسی وقت نئے ورژن کے لیے چیک ہوتے ہیں۔",
-"The same switch as the “Weather on the new tab page” extension.": "وہی سوئچ جو “نئے ٹیب کے صفحے پر موسم” ایکسٹینشن کا ہے۔",
 "The search engines of the address bar and of the new tab page.": "ایڈریس بار اور نئے ٹیب کے صفحے کے سرچ انجن۔",
 "The site does not answer": "سائٹ جواب نہیں دیتی",
 "The site refused the connection. It may be down for a while.": "سائٹ نے کنکشن مسترد کر دیا۔ ہو سکتا ہے وہ کچھ دیر کے لیے بند ہو۔",
@@ -1789,6 +1786,7 @@
 "Only on I.K.E.'s own photo filling the page, with the logo's light.": "صرف صفحہ بھرنے والی I.K.E. کی اپنی تصویر پر، لوگو کی روشنی کے ساتھ۔",
 "Graphic effects": "گرافک اثرات",
 "Drawn by the graphics card": "گرافکس کارڈ بناتا ہے",
-"Drawn by the processor": "پروسیسر بناتا ہے"
+"Drawn by the processor": "پروسیسر بناتا ہے",
+"Translate page": "صفحے کا ترجمہ کریں"
 }
 }

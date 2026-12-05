@@ -281,7 +281,10 @@ Extra profiles, each with its own data: `ike-browser --profile NAME`.
 - I.K.E. extensions (☰ → I.K.E. extensions): the features that come with
   I.K.E., each with its own on/off switch, grouped under Privacy and
   security, Browsing and appearance, Audio and video, Productivity, and
-  System and resources.
+  System and resources. In Settings each switch is in one place: on the page
+  that holds the feature's options (passwords, dark mode, translation,
+  containers, weather, Plasma integration), or in "I.K.E. extensions" for the
+  features with no page of their own.
 
 ### Interface
 

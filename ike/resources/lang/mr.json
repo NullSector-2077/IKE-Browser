@@ -511,7 +511,6 @@
 "New tab in container": "कंटेनरमध्ये नवीन टॅब",
 "New tab page": "नवीन टॅब पेज",
 "New versions": "नवीन आवृत्त्या",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "I.K.E. आणि ब्लॉक यादीच्या नवीन आवृत्त्या, आपोआप तपासल्या जातात.",
 "New window": "नवीन विंडो",
 "New windows fill the screen.": "नवीन विंडो पूर्ण स्क्रीन भरतात.",
 "New workspace": "नवीन वर्कस्पेस",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "इतर साइट्सना रेफरर म्हणून फक्त साइटचा मूळ पत्ता पाठवा",
 "Send the “Global Privacy Control” signal": "“Global Privacy Control” संकेत पाठवा",
 "Send to device": "डिव्हाइसवर पाठवा",
-"Sends the page to a translation service, only when you ask for it.": "पेज भाषांतर सेवेला पाठवते, फक्त तुम्ही सांगितल्यावरच.",
+"Translates the page on this computer, only when you ask for it.": "पेजचे भाषांतर याच संगणकावर करते, फक्त तुम्ही सांगितल्यावरच.",
 "Sent to %s.": "%s ला पाठवले.",
 "Sepia": "सेपिया",
 "September": "सप्टेंबर",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "निर्यात केलेली फाइल एन्क्रिप्टेड नाही: जो कोणी ती उघडेल तो तुमचे पासवर्ड वाचू शकतो. सुरू ठेवायचे का?",
 "The file was not found.": "फाइल सापडली नाही.",
 "The icons of the toolbar and of the menus.": "टूलबार आणि मेनूचे आयकॉन.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "ब्लॉकर वापरत असलेल्या नियमांच्या याद्या. एखादी यादी वापरणे थांबवण्यासाठी तिची खूण काढा; त्या आपोआप अपडेट होतात (अपडेट पहा).",
 "The master password must have at least 8 characters.": "मास्टर पासवर्डमध्ये किमान ८ अक्षरे असावीत.",
 "The most visited sites are worked out from the history kept on this computer": "सर्वाधिक भेट दिलेल्या साइट्स या संगणकावर ठेवलेल्या इतिहासावरून काढल्या जातात",
 "The options of “%s”": "“%s” चे पर्याय",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "चित्र सेव्ह करता आले नाही.",
 "The protections are not the cause: everything is back as it was.": "संरक्षणे कारण नाहीत: सर्व काही पूर्वीसारखे केले आहे.",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "ब्लॉकरचे नियम रोज बदलतात. तुमच्या युजर स्क्रिप्टच्या नवीन आवृत्त्याही त्याच वेळी तपासल्या जातात.",
-"The same switch as the “Weather on the new tab page” extension.": "“नवीन टॅब पेजवरील हवामान” एक्सटेंशनचाच तो स्विच आहे.",
 "The search engines of the address bar and of the new tab page.": "अॅड्रेस बार आणि नवीन टॅब पेजची सर्च इंजिने.",
 "The site does not answer": "साइट उत्तर देत नाही",
 "The site refused the connection. It may be down for a while.": "साइटने कनेक्शन नाकारले. ती काही काळ बंद असू शकते.",
@@ -1789,6 +1786,7 @@
 "Only on I.K.E.'s own photo filling the page, with the logo's light.": "फक्त पान भरणाऱ्या I.K.E.च्या स्वतःच्या फोटोवर, लोगोच्या प्रकाशासोबत.",
 "Graphic effects": "ग्राफिक परिणाम",
 "Drawn by the graphics card": "ग्राफिक्स कार्डद्वारे काढले जातात",
-"Drawn by the processor": "प्रोसेसरद्वारे काढले जातात"
+"Drawn by the processor": "प्रोसेसरद्वारे काढले जातात",
+"Translate page": "पेजचे भाषांतर करा"
 }
 }
