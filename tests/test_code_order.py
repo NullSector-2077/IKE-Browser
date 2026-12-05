@@ -63,10 +63,12 @@ def _qt_names():
     import PyQt6.QtCore
     import PyQt6.QtGui
     import PyQt6.QtNetwork
+    import PyQt6.QtOpenGLWidgets
     import PyQt6.QtWebEngineCore
     import PyQt6.QtWidgets
     names = set()
-    for module in (PyQt6.QtCore, PyQt6.QtGui, PyQt6.QtNetwork, PyQt6.QtWidgets, PyQt6.QtWebEngineCore):
+    for module in (PyQt6.QtCore, PyQt6.QtGui, PyQt6.QtNetwork, PyQt6.QtWidgets, PyQt6.QtWebEngineCore,
+                   PyQt6.QtOpenGLWidgets):
         for cls in vars(module).values():
             if isinstance(cls, type):
                 names.update(dir(cls))

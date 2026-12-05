@@ -3,7 +3,7 @@ Over that photo filling the page, its arcs light up node to node with the logo's
 lights a grid on its planet, as chosen in the photo's menu ("Photo effects": no arcs, light, smooth;
 the grid on or off); with another photo, none or another placement, nothing is sent to the page.
 The owner, later: "elaborati dalla GPU", "tutto il giro completo". A graphics card draws them where
-there is one (here one drawn by the processor stands in for it, IKE_TEST_EARTH_GL), the SVG anywhere
+there is one (here one drawn by the processor stands in for it, IKE_TEST_SOFT_CARD), the SVG anywhere
 else and when the card is lost; either way the lights pass behind the panes of glass. Drawn for real
 offscreen; nothing reaches the network."""
 
@@ -42,9 +42,15 @@ def steps(ike, qapp, out):
     yield from js(view, "window.own = {start: ikeEarth.start, stop: ikeEarth.stop};"
                         "ikeEarth.start = ikeEarth.stop = function () {}; own.start(), 1")
     seen = []
-    for wait in (300, 900, 600, 600, 2200):
+    for wait in (300, 900, 600, 600):
         yield wait
         seen.append((yield from js(view, SEEN)))
+    for _ in range(40):                 # the pulse over: all out (a slow computer draws its last pictures late:
+        yield 500                       # at a fixed moment the grid was still lit, once, on GitHub's Arch run)
+        end = yield from js(view, SEEN)
+        if not (end["pieces"] or end["dots"] or end["gridShown"]):
+            break
+    seen.append(end)
     out["seen"] = seen
     out["kind"] = yield from js(view, "ikeEarth.kind()")
     yield from js(view, "own.stop(), 1")
@@ -81,7 +87,7 @@ def test_each_can_be_chosen(run_ike):
 
 
 # the engine's switches that give the tests a WebGL drawn by the processor (never I.K.E.'s own: it forces none)
-CARD = {"IKE_TEST_EARTH_GL": "1",
+CARD = {"IKE_TEST_SOFT_CARD": "1",
         "QTWEBENGINE_CHROMIUM_FLAGS": "--no-sandbox --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader"}
 
 # a place where an arc passes behind a pane of glass (one that blurs what is behind it and never changes

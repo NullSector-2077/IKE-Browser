@@ -180,6 +180,10 @@ EXPECTED_SKIPS = (
     # hunspell dictionaries (tests/test_spelling.py); arch.yml installs hunspell-en_us and hunspell-it and runs it
     (r"^no [a-z]{2}_[A-Z]{2}\.bdic in ",
      "arch.yml installs hunspell-en_us and hunspell-it and runs it in its Tests of the installed package (Arch)"),
+    # 1.1.44 (tests/test_cardlight.py): the address bar's lights drawn by a graphics card need a screen whose
+    # windows OpenGL draws; Arch's container has Xvfb and Mesa
+    (r"^no OpenGL on an X display here \(Xvfb and Mesa\)$",
+     "arch.yml installs xorg-server-xvfb (and Mesa with it) and runs it in its Tests of the installed package (Arch)"),
     (r"^optional dependency [a-z0-9+._-]+ is not installed here \(an AUR package: no check of GitHub installs it",
      "never: an AUR package no check can install; said as not verified (the owner's own system)"),
 )
