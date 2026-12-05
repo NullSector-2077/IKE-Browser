@@ -357,20 +357,18 @@ def judge(workdir, patch, root=ROOT, status=None):
     return "solved", "", files
 
 
-def behind_main(failure_text, checkout, root=ROOT):
-    """The failing tests' files that main has and the branch's commit has not: GitHub tested the branch merged with
-    a newer main (2026-12-03, the drill: 1.1.41's tests). The AIs would work on an older tree; the branch is
-    brought up to date with main first (tools/automerge.py refresh_branch), then its tests run again."""
-    import subprocess
-    out = []
-    for test in failing(failure_text, root):
-        path = test.split("::", 1)[0]
-        if path in out or not (Path(root) / path).is_file():
-            continue
-        if subprocess.run(["git", "-C", str(root), "cat-file", "-e", "%s:%s" % (checkout, path)],
-                          capture_output=True).returncode:
-            out.append(path)
-    return out
+def behind_main(checkout, root=ROOT):
+    """Whether main has commits the branch's commit has not, and merges into it as the verified merge's refresh
+    makes it (tools/automerge.py refreshed_tree). GitHub tests the branch merged with main and the merge takes it
+    up to date, while the AIs would work on older code and older tests (2026-12-03, the drill: a test only main
+    had was among the failing ones; 2026-12-04: the branch's older tests/conftest.py did not read what main's
+    tools wrote for it). The branch is brought up to date first, then its tests run again. A main that does not
+    merge in is the merge's matter: the AIs go on with the branch as it is."""
+    merge = _tool("automerge", root)
+    main = merge._out(root, "rev-parse", "origin/main^{commit}")
+    if merge._git(root, "merge-base", "--is-ancestor", main, checkout, check=False).returncode == 0:
+        return False
+    return not merge.refreshed_tree(checkout, main, root)[1]
 
 
 REFUSED_HEADING = "## Why earlier fixes were refused"
@@ -513,7 +511,7 @@ def main(argv=None):
         print(choose(a.verdicts, names))
         return 0
     if a.cmd == "behind":
-        print("\n".join(behind_main(Path(a.failure).read_text("utf-8", "replace"), a.checkout, root)))
+        print("yes" if behind_main(a.checkout, root) else "")
         return 0
     if a.cmd == "resume":
         from datetime import datetime, timezone
