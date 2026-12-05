@@ -383,6 +383,25 @@ def test_only_the_failing_tests_that_exist_in_the_copy_are_run(tmp_path):
     assert out["tests"] == ["tests/test_here.py::test_a"]                    # (it passes here: flaky, no AI)
 
 
+def test_what_is_normal_is_learnt_from_the_start_up_too(tmp_path, monkeypatch):
+    """2026-12-04 (the owner: AUTOMAT must see main's own errors as well as a drill's): what is normal was learnt
+    from the failing tests run on main's code, where they pass; when the fault is main's own they fail there too
+    and every normal exception looked new. The start-up test runs with them: it passes, and teaches them."""
+    bench, runs = fix._bench(), []
+
+    def run_tests(where, tests, env=None, full=False):
+        runs.append((Path(where), list(tests), sorted(k for k in env or {} if k.startswith("AUTOMAT_RAISED_NORMAL"))))
+        return False, "FAILED tests/test_here.py::test_a\nE   ValueError: x\n"
+    monkeypatch.setattr(bench, "run_tests", run_tests)
+    monkeypatch.setattr(fix, "_bench", lambda root=ROOT: bench)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_here.py").write_text("def test_a():\n    raise ValueError('x')\n")
+    (tmp_path / "f.md").write_text("FAILED tests/test_here.py::test_a\n")
+    fix.prepare(tmp_path, tmp_path / "f.md", "automation/autofix-main", {"attempts": {}, "solved": {}})
+    assert runs[0] == (ROOT, ["tests/test_here.py::test_a", fix.STARTUP], ["AUTOMAT_RAISED_NORMAL_OUT"])
+    assert runs[1] == (tmp_path, ["tests/test_here.py::test_a"], ["AUTOMAT_RAISED_NORMAL"])
+
+
 def test_a_branch_behind_main_is_brought_up_to_date_before_any_ai_is_asked(tmp_path):
     """2026-12-03, the drill: GitHub tested the branch merged with a newer main, whose test was among the failing
     ones; the AIs would work on an older tree. When the failing tests are files only main has, no AI is asked:
