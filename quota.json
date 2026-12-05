@@ -1506,19 +1506,19 @@
      },
      "observed": {
       "requests": {
-       "at": 1796442991,
+       "at": 1796493869,
        "limit": 50,
        "mark": 66,
        "model": "particle-ai/particle-1:free",
        "remaining": 0,
-       "reset": 72208,
+       "reset": 21330,
        "window": "minute"
       }
      },
      "requests": 66,
      "spent": "",
      "spent_low": "429: the quota of the day (it says so)",
-     "spent_low_at": 1796442991,
+     "spent_low_at": 1796493869,
      "tokens": 2425229
     },
     "Z.AI": {
@@ -1546,14 +1546,14 @@
      },
      "classes": {
       "4": {
-       "requests": 155,
-       "tokens": 2744070
+       "requests": 159,
+       "tokens": 2764656
       }
      },
      "observed": {},
-     "requests": 155,
+     "requests": 159,
      "spent": "",
-     "tokens": 2744070
+     "tokens": 2764656
     }
    },
    "runs": 32,
