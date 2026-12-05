@@ -300,12 +300,12 @@ masks, 255 blank fonts made again in every document and frame (about 9 ms and
 - **Every language checked** (the owner's order, 2026-12-05): every character
   of Unicode 16 in pages and in the interface (154 998, four fonts each in
   pages and eight in the interface), the real text of 348 Wikipedia languages
-  (134 787 pieces), 62 live sites in about 50 languages at Kontrol (8145
-  pieces), and I.K.E.'s own interface in each of its 60 languages (every
-  text, 106 284 of them, and 26 pictures of the Settings, the menus and the
-  error page for each language), before against after, at Kontrol and
-  Maximum: all drawn the same, but for one bold button of one live site,
-  which names an installed family (the limits below).
+  (134 787 pieces), 62 live sites in about 50 languages (8145 pieces at
+  Kontrol, 8100 at Maximum), and I.K.E.'s own interface in each of its 60
+  languages (every text, 106 284 of them, and 26 pictures of the Settings,
+  the menus and the error page for each language), before against after, at
+  Kontrol and Maximum: all drawn the same, but for one bold button of one
+  live site, which names an installed family (the limits below).
 - Limits: the global levels Kontrol and Maximum only; the system's alias
   names "Sans", "Serif" and "Monospace" answer as on every Linux, with the
   default font of the common packs, as before; a bold or italic text for

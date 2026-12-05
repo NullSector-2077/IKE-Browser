@@ -360,7 +360,7 @@ the numbers are the final ones.
 | a desktop that names its interface font (KDE's settings, simulated; `named-desktop.sh`): every character in pages and in the interface, Kontrol | 154 998 x 4 and x 8, twice | 0 (and 255 masks -> 2, 91 names in bold -> 0, there too) |
 | the real text of every Wikipedia language, saved copies of the main pages (`fetchwikis.py`, `hooks/sites.py`, `cmpsites.py`) | 348 languages, 134 787 pieces of text, 133 625 single characters, Kontrol and Maximum | 0 |
 | live sites in about 50 languages, news services mostly, Kontrol (`sites-live.txt`) | 62 sites, 8145 pieces, 8940 characters | 1 piece (below) |
-| the same at Maximum | 62 sites | not finished when this was written: the run for the final rules was still going (the first step's run: the same single piece) |
+| the same at Maximum | 62 sites, 8100 pieces, 8988 characters | the same piece |
 | the same at Balanced (the frame guard's change only; the first step's runs, three) | 62 sites; 8168, 8163 and 8231 pieces; 8948, 8981 and 8969 characters | 0 |
 
 - The one piece is the bold button of an Odia news site that names "Noto
@@ -381,8 +381,9 @@ the numbers are the final ones.
   Tibetan, Khmer, Lao, Thaana, Georgian, Armenian, Urdu, Pashto, Tigrinya,
   Amharic, Bengali, Burmese, Gujarati, Hindi. All are drawn as text.
 - Console errors on the live sites change from one visit to the next (ads,
-  counters and embedded players of third parties: 51 before, 54 after, on
-  different sites each way); none names I.K.E.'s scripts.
+  counters and embedded players of third parties: 51 before and 54 after at
+  Kontrol, 93 and 86 at Maximum, on different sites each way); none names
+  I.K.E.'s scripts.
 - A printed PDF does not hold the key (the names in it are the font files'
   own); it has the same size as before.
 - **Found, and older than the change**: I.K.E.'s interface shows Thaana (the
@@ -478,8 +479,8 @@ advertisements, other news), so their line shows the direction only.
 | 348 saved Wikipedia pages, time of the loads | 65 s | 61 s | 67 s | 61 s |
 | processor | 296 s | 295 s | 307 s | 288 s |
 | memory at the end | 758 MB | 754 MB | 758 MB | 749 MB |
-| 62 live sites, time of the loads | 182 s | 157 s | not finished | |
-| processor | 131 s | 128 s | not finished | |
+| 62 live sites, time of the loads | 182 s | 157 s | 169 s | 159 s |
+| processor | 131 s | 128 s | 127 s | 124 s |
 
 The first step's runs of the same pages, made in other sessions of the test
 system, are not comparable with these and are not shown.
