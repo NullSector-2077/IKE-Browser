@@ -1,0 +1,140 @@
+The language check (README section 5), for the final rules: what the comparison scripts printed.
+
+== cmpchars.py chars-base-strict.json chars-new-strict.json
+characters: 154998 before, 154998 after
+sans-serif  1270 ranges, 0 differ ; without a font: 73632 before, 73632 after
+serif       1270 ranges, 0 differ ; without a font: 74058 before, 74058 after
+monospace   1270 ranges, 0 differ ; without a font: 73632 before, 73632 after
+system-ui   1270 ranges, 0 differ ; without a font: 73632 before, 73632 after
+
+== cmpchars.py chars-base-maximum.json chars-new-maximum.json
+characters: 154998 before, 154998 after
+sans-serif  1270 ranges, 0 differ ; without a font: 73632 before, 73632 after
+serif       1270 ranges, 0 differ ; without a font: 74058 before, 74058 after
+monospace   1270 ranges, 0 differ ; without a font: 73632 before, 73632 after
+system-ui   1270 ranges, 0 differ ; without a font: 73632 before, 73632 after
+
+== cmpchars.py qt2-base-strict.json qt2-new-strict.json
+characters: 154998 before, 154998 after
+ui          1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+ui-bold     1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+monospace   1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+serif       1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+Noto Sans   1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+DejaVu Sans 1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+Cantarell   1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+Liberation Sans 1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+families asked for by name: 253 before, 253 after; not answering themselves: [['Monospace', 'Noto Sans Mono'], ['Sans Serif', 'Noto Sans'], ['Serif', 'Noto Serif']] before, [['Monospace', 'Noto Sans Mono'], ['Sans Serif', 'Noto Sans'], ['Serif', 'Noto Serif']] after
+
+== cmpchars.py qt2-base-maximum.json qt2-new-maximum.json
+characters: 154998 before, 154998 after
+ui          1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+ui-bold     1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+monospace   1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+serif       1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+Noto Sans   1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+DejaVu Sans 1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+Cantarell   1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+Liberation Sans 1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+families asked for by name: 253 before, 253 after; not answering themselves: [['Monospace', 'Noto Sans Mono'], ['Sans Serif', 'Noto Sans'], ['Serif', 'Noto Serif']] before, [['Monospace', 'Noto Sans Mono'], ['Sans Serif', 'Noto Sans'], ['Serif', 'Noto Serif']] after
+
+== cmpchars.py kde-NotoSans-base-chars.json kde-NotoSans-new-chars.json
+characters: 154998 before, 154998 after
+sans-serif  1270 ranges, 0 differ ; without a font: 73632 before, 73632 after
+serif       1270 ranges, 0 differ ; without a font: 74058 before, 74058 after
+monospace   1270 ranges, 0 differ ; without a font: 73632 before, 73632 after
+system-ui   1270 ranges, 0 differ ; without a font: 73632 before, 73632 after
+
+== cmpchars.py kde-NotoSans-base-qtchars.json kde-NotoSans-new-qtchars.json
+characters: 154998 before, 154998 after
+ui          1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+ui-bold     1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+monospace   1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+serif       1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+Noto Sans   1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+DejaVu Sans 1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+Cantarell   1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+Liberation Sans 1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+families asked for by name: 253 before, 253 after; not answering themselves: [['Monospace', 'Noto Sans Mono'], ['Sans Serif', 'Noto Sans'], ['Serif', 'Noto Serif']] before, [['Monospace', 'Noto Sans Mono'], ['Sans Serif', 'Noto Sans'], ['Serif', 'Noto Serif']] after
+
+== cmpchars.py kde-DejaVuSans-base-chars.json kde-DejaVuSans-new-chars.json
+characters: 154998 before, 154998 after
+sans-serif  1270 ranges, 0 differ ; without a font: 73632 before, 73632 after
+serif       1270 ranges, 0 differ ; without a font: 74058 before, 74058 after
+monospace   1270 ranges, 0 differ ; without a font: 73632 before, 73632 after
+system-ui   1270 ranges, 0 differ ; without a font: 73632 before, 73632 after
+
+== cmpchars.py kde-DejaVuSans-base-qtchars.json kde-DejaVuSans-new-qtchars.json
+characters: 154998 before, 154998 after
+ui          1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+ui-bold     1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+monospace   1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+serif       1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+Noto Sans   1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+DejaVu Sans 1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+Cantarell   1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+Liberation Sans 1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+families asked for by name: 253 before, 253 after; not answering themselves: [['Monospace', 'Noto Sans Mono'], ['Sans Serif', 'Noto Sans'], ['Serif', 'Noto Serif']] before, [['Monospace', 'Noto Sans Mono'], ['Sans Serif', 'Noto Sans'], ['Serif', 'Noto Serif']] after
+
+== cmpchars.py named-NotoSans-base-chars.json named-NotoSans-new-chars.json
+characters: 154998 before, 154998 after
+sans-serif  1270 ranges, 0 differ ; without a font: 73632 before, 73632 after
+serif       1270 ranges, 0 differ ; without a font: 74058 before, 74058 after
+monospace   1270 ranges, 0 differ ; without a font: 73632 before, 73632 after
+system-ui   1270 ranges, 0 differ ; without a font: 73632 before, 73632 after
+
+== cmpchars.py named-NotoSans-base-qt.json named-NotoSans-new-qt.json
+characters: 154998 before, 154998 after
+ui          1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+ui-bold     1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+monospace   1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+serif       1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+Noto Sans   1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+DejaVu Sans 1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+Cantarell   1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+Liberation Sans 1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+families asked for by name: 253 before, 253 after; not answering themselves: [['Monospace', 'Noto Sans Mono'], ['Sans Serif', 'Noto Sans'], ['Serif', 'Noto Serif']] before, [['Monospace', 'Noto Sans Mono'], ['Sans Serif', 'Noto Sans'], ['Serif', 'Noto Serif']] after
+
+== cmpchars.py named-DejaVuSans-base-chars.json named-DejaVuSans-new-chars.json
+characters: 154998 before, 154998 after
+sans-serif  1270 ranges, 0 differ ; without a font: 73632 before, 73632 after
+serif       1270 ranges, 0 differ ; without a font: 74058 before, 74058 after
+monospace   1270 ranges, 0 differ ; without a font: 73632 before, 73632 after
+system-ui   1270 ranges, 0 differ ; without a font: 73632 before, 73632 after
+
+== cmpchars.py named-DejaVuSans-base-qt.json named-DejaVuSans-new-qt.json
+characters: 154998 before, 154998 after
+ui          1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+ui-bold     1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+monospace   1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+serif       1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+Noto Sans   1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+DejaVu Sans 1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+Cantarell   1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+Liberation Sans 1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+families asked for by name: 253 before, 253 after; not answering themselves: [['Monospace', 'Noto Sans Mono'], ['Sans Serif', 'Noto Sans'], ['Serif', 'Noto Serif']] before, [['Monospace', 'Noto Sans Mono'], ['Sans Serif', 'Noto Sans'], ['Serif', 'Noto Serif']] after
+
+== cmpsites.py wikiq-base-strict.json wikiq-new-strict.json
+{'sites': 348, 'pieces': 134787, 'pieces_differ': 0, 'chars': 133625, 'chars_differ': 0, 'boxes_base': 310, 'boxes_new': 310, 'errors_base': 0, 'errors_new': 0}
+loads: base 65 s, new 61 s; processor base {'all': 296.38, 'renderers': 227.97}, new {'all': 294.97, 'renderers': 224.16}; memory base 758, new 754
+
+== cmpsites.py wikiq-base-maximum.json wikiq-new-maximum.json
+{'sites': 348, 'pieces': 134787, 'pieces_differ': 0, 'chars': 133625, 'chars_differ': 0, 'boxes_base': 310, 'boxes_new': 310, 'errors_base': 0, 'errors_new': 0}
+loads: base 67 s, new 61 s; processor base {'all': 307.18, 'renderers': 233.0}, new {'all': 288.36, 'renderers': 220.86}; memory base 758, new 749
+
+== cmpsites.py live3-base-strict.json live3-new-strict.json
+  aljazeera-arabic: 0 of 149 pieces differ, 0 of 47 characters; boxes 0 -> 0; errors 0 -> 2
+      characters: 
+  archlinux: 0 of 150 pieces differ, 0 of 5 characters; boxes 0 -> 0; errors 0 -> 1
+      characters: 
+  malayalam-mathrubhumi: 0 of 133 pieces differ, 0 of 69 characters; boxes 0 -> 0; errors 10 -> 9
+      characters: 
+  mongolian-montsame: 0 of 150 pieces differ, 0 of 84 characters; boxes 0 -> 0; errors 0 -> 1
+      characters: 
+  odia-sambad: 1 of 145 pieces differ, 0 of 76 characters; boxes 0 -> 0; errors 4 -> 5
+      ('ସବସ୍କ୍ରାଇବ କରନ୍ତୁ', '600 18px / 21.6px "Noto Serif Oriya"', 'or') [101.95, '2b06e3e5'] -> [113.27, '8d05033b']
+      characters: 
+  rfa-khmer: 0 of 86 pieces differ, 0 of 107 characters; boxes 1 -> 1; errors 1 -> 0
+      characters: 
+{'sites': 62, 'pieces': 8145, 'pieces_differ': 1, 'chars': 8940, 'chars_differ': 0, 'boxes_base': 20, 'boxes_new': 20, 'errors_base': 51, 'errors_new': 54}
+loads: base 182 s, new 157 s; processor base {'all': 131.24, 'renderers': 4.52}, new {'all': 128.0, 'renderers': 4.44}; memory base 1004, new 992

@@ -2720,9 +2720,15 @@
     });
     // a realm another instance protected (REUSED): its wrappers are there;
     // the new document's fonts are masked here (review round 3: a frame of
-    // the site found every installed font by measuring text)
+    // the site found every installed font by measuring text), and the new
+    // document's own guard is set here (1.1.44; the hooks of the realm are the
+    // other instance's): that instance watches the empty document this one
+    // replaced, so an empty frame written in this document's own HTML (a
+    // frame of the site, a srcdoc frame) was left with the engine's own
+    // values, for this frame's scripts and for the page around it
     if (reusedHere) {
       if (strict) maskFonts(w);
+      guard(w, true);
       return;
     }
     passkeys(w, false);
@@ -4081,7 +4087,7 @@
       for (var i = 0, n = framesOf(win); i < n; i++) adopt(win[i]);
     } catch (e) {}
   }
-  function guard(w) {
+  function guard(w, watchOnly) {
     // Looking into every frame is not free, so it is done only when the number
     // of frames changed, or after an operation that can swap one frame for another.
     var known = 0, watching = false;
@@ -4253,63 +4259,68 @@
     }
     function hooked(obj, name) { hook(obj, name, false); }
     function swapped(obj, name) { hook(obj, name, true); }
-    [w.HTMLIFrameElement, w.HTMLFrameElement, w.HTMLObjectElement, w.HTMLEmbedElement].forEach(function (E) {
-      if (!E) return;
-      getter(E.prototype, 'contentWindow', function (orig) {
-        var cw = RAPPLY(orig, this, []);
-        adopt(cw);
-        return cw;
+    // the hooks, once for a realm: in one another instance guards already (watchOnly: a
+    // frame's first document after its empty one), that instance's are there, and a second
+    // set would be one more call for every node the frame's scripts insert
+    if (!watchOnly) {
+      [w.HTMLIFrameElement, w.HTMLFrameElement, w.HTMLObjectElement, w.HTMLEmbedElement].forEach(function (E) {
+        if (!E) return;
+        getter(E.prototype, 'contentWindow', function (orig) {
+          var cw = RAPPLY(orig, this, []);
+          adopt(cw);
+          return cw;
+        });
+        getter(E.prototype, 'contentDocument', function (orig) {
+          var d = RAPPLY(orig, this, []);
+          if (d) adopt(d.defaultView);
+          return d;
+        });
       });
-      getter(E.prototype, 'contentDocument', function (orig) {
-        var d = RAPPLY(orig, this, []);
-        if (d) adopt(d.defaultView);
-        return d;
+      var N = w.Node && w.Node.prototype, E = w.Element && w.Element.prototype;
+      ['appendChild', 'insertBefore'].forEach(function (n) { hooked(N, n); });
+      swapped(N, 'replaceChild');
+      [E, w.Document && w.Document.prototype, w.DocumentFragment && w.DocumentFragment.prototype]
+        .forEach(function (p) {
+          ['append', 'prepend'].forEach(function (n) { hooked(p, n); });
+          swapped(p, 'replaceChildren');
+        });
+      [E, w.CharacterData && w.CharacterData.prototype].forEach(function (p) {
+        ['before', 'after'].forEach(function (n) { hooked(p, n); });
+        swapped(p, 'replaceWith');
       });
-    });
-    var N = w.Node && w.Node.prototype, E = w.Element && w.Element.prototype;
-    ['appendChild', 'insertBefore'].forEach(function (n) { hooked(N, n); });
-    swapped(N, 'replaceChild');
-    [E, w.Document && w.Document.prototype, w.DocumentFragment && w.DocumentFragment.prototype]
-      .forEach(function (p) {
-        ['append', 'prepend'].forEach(function (n) { hooked(p, n); });
-        swapped(p, 'replaceChildren');
-      });
-    [E, w.CharacterData && w.CharacterData.prototype].forEach(function (p) {
-      ['before', 'after'].forEach(function (n) { hooked(p, n); });
-      swapped(p, 'replaceWith');
-    });
-    ['insertAdjacentElement', 'insertAdjacentHTML'].forEach(function (n) { hooked(E, n); });
-    swapped(E, 'setHTMLUnsafe');
-    ['innerHTML', 'outerHTML'].forEach(function (n) { setter(E, n, after); });
-    var opener = function (orig) {
-      return function () {
-        var r = RAPPLY(orig, this, arguments);
-        adopt(r);
-        return r;
+      ['insertAdjacentElement', 'insertAdjacentHTML'].forEach(function (n) { hooked(E, n); });
+      swapped(E, 'setHTMLUnsafe');
+      ['innerHTML', 'outerHTML'].forEach(function (n) { setter(E, n, after); });
+      var opener = function (orig) {
+        return function () {
+          var r = RAPPLY(orig, this, arguments);
+          adopt(r);
+          return r;
+        };
       };
-    };
-    wrap(w, 'open', opener);
-    wrap(w.Window && w.Window.prototype, 'open', opener);
-    // the ways left that can put a frame into a page without the methods above
-    var R = w.Range && w.Range.prototype;
-    hooked(R, 'insertNode');
-    // surroundContents takes the nodes it surrounds out and puts them back:
-    // a frame among them gets a new window (independent review)
-    swapped(R, 'surroundContents');
-    hooked(E, 'moveBefore');
-    var SR = w.ShadowRoot && w.ShadowRoot.prototype;
-    setter(SR, 'innerHTML', after);
-    swapped(SR, 'setHTMLUnsafe');
-    swapped(w.Document && w.Document.prototype, 'execCommand');
-    // and (1.1.18, independent review) a new body, a table's caption, head
-    // or foot, and nodes put next to the doctype
-    setter(w.Document && w.Document.prototype, 'body', function (node) { check(node, true); });
-    var TB = w.HTMLTableElement && w.HTMLTableElement.prototype;
-    ['caption', 'tHead', 'tFoot'].forEach(function (n) { setter(TB, n, function (node) { check(node, true); }); });
-    var DT = w.DocumentType && w.DocumentType.prototype;
-    ['before', 'after'].forEach(function (n) { hooked(DT, n); });
-    swapped(DT, 'replaceWith');
-    swapped(E, 'setHTML');
+      wrap(w, 'open', opener);
+      wrap(w.Window && w.Window.prototype, 'open', opener);
+      // the ways left that can put a frame into a page without the methods above
+      var R = w.Range && w.Range.prototype;
+      hooked(R, 'insertNode');
+      // surroundContents takes the nodes it surrounds out and puts them back:
+      // a frame among them gets a new window (independent review)
+      swapped(R, 'surroundContents');
+      hooked(E, 'moveBefore');
+      var SR = w.ShadowRoot && w.ShadowRoot.prototype;
+      setter(SR, 'innerHTML', after);
+      swapped(SR, 'setHTMLUnsafe');
+      swapped(w.Document && w.Document.prototype, 'execCommand');
+      // and (1.1.18, independent review) a new body, a table's caption, head
+      // or foot, and nodes put next to the doctype
+      setter(w.Document && w.Document.prototype, 'body', function (node) { check(node, true); });
+      var TB = w.HTMLTableElement && w.HTMLTableElement.prototype;
+      ['caption', 'tHead', 'tFoot'].forEach(function (n) { setter(TB, n, function (node) { check(node, true); }); });
+      var DT = w.DocumentType && w.DocumentType.prototype;
+      ['before', 'after'].forEach(function (n) { hooked(DT, n); });
+      swapped(DT, 'replaceWith');
+      swapped(E, 'setHTML');
+    }
     // frames written in the page's own HTML: watched while the page is being
     // built (the parser inserts them, before the page's next script runs);
     // once it is built, every way in is one of the methods above, and
