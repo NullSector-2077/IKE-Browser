@@ -86,6 +86,7 @@ the wrapper of a candidate of the engine, and AUTOMAT's simple chain asks danger
 
 import ast
 import collections
+import functools
 import json
 import re
 from pathlib import Path
@@ -572,6 +573,17 @@ SAFE_IMPORTS = {"re", "json", "typing", "functools", "itertools", "collections",
                 "time", "calendar", "array", "struct",
                 # sys only for what it tells (SYS_INFO); any other use of it still counts (the name sys)
                 "sys"}
+# what an interface is made of (the owner, 2026-12-05: the checks "must have a rule, but not too strict; no new
+# connection to the network, the update channel stays untouchable"; until then every import but SAFE_IMPORTS was
+# refused, a button or a timer too, and a new file could do next to nothing): a name of these Qt modules may be
+# imported, but those that reach files, programs, the desktop or other code
+QT_INTERFACE = {"PyQt6.QtWidgets", "PyQt6.QtGui", "PyQt6.QtCore"}
+QT_REACHING = {"QProcess", "QProcessEnvironment", "QFile", "QSaveFile", "QDir", "QDirIterator", "QFileInfo",
+               "QTemporaryFile", "QTemporaryDir", "QSettings", "QLibrary", "QPluginLoader", "QFileSystemWatcher",
+               "QLockFile", "QSocketNotifier", "QStandardPaths", "QSharedMemory", "QStorageInfo", "QResource",
+               "QTranslator", "QMimeDatabase", "QMetaObject", "QCoreApplication", "QDesktopServices",
+               "QFileSystemModel", "QFileDialog", "QClipboard", "QDrag", "QImage", "QPixmap", "QBitmap", "QPicture",
+               "QImageReader", "QImageWriter", "QPdfWriter", "QMovie", "QFontDatabase", "QTextDocumentWriter"}
 # what sys only tells, reaching nothing (2026-12-02: sys.version_info was taken for a reach-out)
 SYS_INFO = {"version_info", "version", "hexversion", "platform", "maxsize", "byteorder", "float_info", "int_info",
             "implementation", "getsizeof", "getdefaultencoding", "getfilesystemencoding"}
@@ -667,6 +679,37 @@ def _plain_attribute(call):
         and name not in ("environ", "modules", "argv")
 
 
+# a module that itself reaches the network or the system's bus: importing it where it was not is a new way there
+NETWORK_IMPORT = re.compile(r"^\s*(?:import|from)\s+(?:socket|ssl|http|urllib\.request|requests|PyQt6\.QtNetwork"
+                            r"|PyQt6\.QtWebSockets|PyQt6\.QtDBus)\b", re.M)
+
+
+@functools.lru_cache(maxsize=None)
+def _reaches_network(module):
+    """True when this module of I.K.E., as this tool's own checkout has it, imports what reaches the network. A
+    module that is not there (a name of the package, a file the same fix adds: judged whole itself) does not."""
+    try:
+        text = (Path(__file__).resolve().parent.parent / "ike" / (module + ".py")).read_text("utf-8", "replace")
+    except OSError:
+        return False
+    return bool(NETWORK_IMPORT.search(text))
+
+
+def _plain_import(mod, name):
+    """True for a "from mod import name" that brings no reach of its own (the owner, 2026-12-05): a name of Qt's
+    interface modules that touches no file, program or other code, or I.K.E.'s own code an AI may change
+    (from . import x, from .x import y, from ike.x import y): never the update channel, the start or the
+    translation engine's sandbox (tier B), never a module that reaches the network itself. What is then called
+    is judged by the other rules, as before."""
+    if name == "*":
+        return False
+    if mod in QT_INTERFACE:
+        return name not in QT_REACHING and name not in RISKY_MODULES
+    own = re.fullmatch(r"\.(\w*)|ike(?:\.(\w+))?", mod)
+    module = own and (own.group(1) or own.group(2) or name)
+    return bool(own) and tier("ike/%s.py" % module) != "B" and not _reaches_network(module)
+
+
 def capabilities(source):
     """A Counter of what a Python source can reach, or None when it does not parse (rule 4). A common method name
     (COMMON_METHODS) counts only on what comes from a module that reaches out (_reaching)."""
@@ -686,6 +729,8 @@ def capabilities(source):
         elif isinstance(node, ast.ImportFrom):
             mod = "." * node.level + (node.module or "")
             for a in node.names:
+                if _plain_import(mod, a.name):
+                    continue
                 if mod not in SAFE_IMPORTS or (mod == "sys" and a.name not in SYS_INFO):
                     out["from %s import %s" % (mod, a.name)] += 1
                 elif mod == "random" and a.name not in STRONG_RANDOM:

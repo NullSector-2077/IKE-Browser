@@ -33,7 +33,9 @@ No AI here. A patch from an AI is accepted when it keeps to three rules, and the
 
 And whatever it changes, **nothing dangerous** (the owner, 2026-12-02: lines of protected code may change too, "with
 the checks of danger"; tools/fix-guard.py danger_problems): nothing new that reaches the network, the system,
-files or other code, no new address or host, no weak randomness, a protection table only grows. It is judged on
+files or other code, no new address or host, no weak randomness, a protection table only grows (since 2026-12-05
+an import of I.K.E.'s own code that does not reach the network itself, or of Qt's interface classes, is no danger
+by itself: fix-guard _plain_import). It is judged on
 the AI's whole change on the branch (from the commit before its first fix there: ai_base), the same as the
 verified merge judges it, so that a refusal comes at the quick check, never after the whole tests.
 
