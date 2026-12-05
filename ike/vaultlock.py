@@ -1,4 +1,4 @@
-"""The password vault locks itself (Unreleased; Passwords window).
+"""The password vault locks itself (Unreleased; chosen in Settings → Passwords).
 
 The vault opened with the master password stays open while it is used. It
 locks itself, and asks for the master password at its next use:
@@ -30,7 +30,7 @@ except ImportError:                     # PyQt6 built without QtDBus
     QDBusMessage = object
     DBUS = False
 
-CHOICES = (0, 5, 15, 30, 60)            # minutes offered in the Passwords window (0 = never)
+CHOICES = (0, 5, 15, 30, 60)            # minutes offered in Settings → Passwords (0 = never)
 DEFAULT_MINUTES = 15
 CHECK_MS = 60_000
 
@@ -92,7 +92,7 @@ class VaultLock(QObject):
         self._timer.stop()
 
     def changed(self):
-        """The time limit was changed in the Passwords window."""
+        """The time limit may have changed (Settings → Passwords)."""
         if self.manager.vault.unlocked:
             self.closed()
             self.opened()

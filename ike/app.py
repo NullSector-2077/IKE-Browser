@@ -722,6 +722,7 @@ class IkeApp(QObject):
         self.desktop.settings_changed()
         self.expire_history()
         self.battery.start()
+        self.passwords.locker.changed()       # the vault's time limit is one of the Settings (1.1.45)
         self.shields.apply_settings()
         self._apply_dns()
         self.blocker.load()

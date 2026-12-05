@@ -1,4 +1,4 @@
-"""Password breach check (1.1.24, opt-in, off by default; Passwords window).
+"""Password breach check (1.1.24, opt-in, off by default; Settings → Passwords).
 
 When the user saves a password in the vault or fills one in from it, I.K.E.
 asks the Have I Been Pwned "range" service whether the password appears in

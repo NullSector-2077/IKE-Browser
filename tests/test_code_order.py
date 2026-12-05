@@ -176,7 +176,6 @@ LONG_KNOWN = {
     "ike.config:Config.load": 132,
     "ike.contextmenu:build": 231,
     "ike.darkenginepanel:EnginePanel.__init__": 119,
-    "ike.dialogs:SettingsDialog.__init__": 126,
     "ike.dialogs:SettingsDialog.apply": 164,
     "ike.printpreview:PrintPreview.__init__": 205,
     "ike.shieldpanel:ShieldPanel.__init__": 153,

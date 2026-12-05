@@ -183,17 +183,18 @@ def test_every_page_name_still_opens(run_ike):
             # a card's Options… opens its page
             dlg._ext_options("page:newtab")
             out["options_page"] = dlg.PAGES[dlg.stack.currentIndex()]
-            # 1.1.45 (the owner): Passwords is a page of its own, with a key (the icon theme's, else
-            # I.K.E.'s own, which every shipped set shows too) and the way to the manager's window
+            # 1.1.45 (the owner): Passwords is a page of its own with the icon theme's picture of a
+            # password and every option of the password manager
             from PyQt6.QtWidgets import QPushButton
-            from ike import icons
-            key = ("application-pgp-keys", "dialog-password", "object-locked")
-            out["key"] = [list(icons.seen.get(key, ())),
-                          [not icons.bundled(key[0], s).isNull() for s, _n in icons.SETS]]
             row = dlg.PAGES.index("passwords")
             item = dlg.nav.item(row)
             out["passwords"] = [item.text(), not item.icon().isNull(), dlg.area_of("passwords"),
-                                [b.text() for b in dlg.stack.widget(row).findChildren(QPushButton)]]
+                                [b.text() for b in dlg.stack.widget(row).findChildren(QPushButton)],
+                                sorted(k for k in dlg.checks if k.startswith("pw")), dlg.lock_after.count()]
+            # its switch is the extension's own, here and nowhere else (no card in I.K.E. extensions)
+            from PyQt6.QtWidgets import QFrame
+            cards = [c.property("ext") for c in dlg.findChildren(QFrame, "ike_ext_card")]
+            out["one_switch"] = [dlg.ext_switch["passwords"] is dlg.pw_on, "passwords" in cards, len(cards)]
             dlg._ext_options("dialog:show_userscripts")
             yield 200
             us = ike._dialogs.get("userscripts")
@@ -210,9 +211,9 @@ def test_every_page_name_still_opens(run_ike):
     for name, page in expected.items():
         assert out["pages"][name][:2] == [True, page], (name, out["pages"][name])
     assert all(out["abouts"]) and len(out["abouts"]) == 15
-    assert out["passwords"] == ["Passwords", True, "privacy", ["Passwords…"]], out["passwords"]
-    seen, shipped = out["key"]
-    assert all(shipped) and (seen[0] == "theme" or seen == ["own", "application-pgp-keys"]), out["key"]
+    assert out["passwords"] == ["Passwords", True, "privacy", ["Passwords…", "Generator…"],
+                                ["pw_breach_check", "pw_lock_screen"], 5], out["passwords"]
+    assert out["one_switch"] == [True, False, 15], out["one_switch"]
     assert out["hints"] > 60 and out["hint_lines"] == 0 and out["infos_named"]
     assert out["options_page"] == "newtab" and out["userscripts_window"]
 
@@ -243,6 +244,8 @@ NOT_DEFAULT = {
     "ext_autoscroll": True, "ext_middleclick": True,
     # 1.1.24 (privacy package)
     "bounce_protect": False, "quiet_permissions": False, "battery_saver": True,
+    # 1.1.45: the password manager's options, now in Settings → Passwords
+    "passwords_offer_save": False, "pw_breach_check": True, "pw_lock_screen": False, "pw_lock_minutes": 30,
 }
 
 

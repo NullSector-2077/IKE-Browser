@@ -29,13 +29,18 @@ calm) after it (`tests/test_newtab_earth.py`).
 
 ### Passwords in Settings
 
-The owner: "voglio anche che compaia in impostazioni. Con la sua chiave". The
-Settings have a page "Passwords" in their list, under "Privacy and security",
-with a key as its icon and the way to the manager's window. The key is the
-icon theme's where it draws one under the name asked for (KDE's Breeze does;
-its "password" icons are padlocks), else I.K.E.'s own drawing, new among its
-own glyphs, which the shipped icon sets show too. The menus are as they were
-(`tests/test_menus_extensions.py`, `tests/test_menus_reorg.py`).
+The owner: "tutte le voci relative alla password ... nella sua parte di
+impostazioni", and no option twice. The Settings have a page "Passwords" in
+their list, under "Privacy and security", with the icon theme's own picture
+of a password. It holds everything of the password manager: its switch (it
+was a card of "I.K.E. extensions", which no longer shows it), the way to its
+window and to the generator, the offer to save a login, the check against
+known data breaches, and when the vault locks itself. These four options were
+in the manager's own window, where a change was saved at once; they are now
+saved with the other Settings. "Site permissions" has a camera as its icon,
+no longer a padlock like Passwords'. The menus are as they were, and there is
+no new text to translate (`tests/test_menus_extensions.py`,
+`tests/test_menus_reorg.py`, `tests/test_vault_lock.py`).
 
 ### A card that could not be asked is tried all the same, and I.K.E. says who draws
 
