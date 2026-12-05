@@ -188,9 +188,7 @@ jobs:
           # this job asks its provider only: the others are asked by their own jobs at the same time
           printf '%s' "$NAMES" | python3 -c 'import json,sys; print(",".join(n for n in json.load(sys.stdin) if n != sys.argv[1]))' \
               "$PROVIDER" > "$RUNNER_TEMP/unavailable"
-          if python3 tools/automat-bench.py youtube --workdir "$RUNNER_TEMP/copy"; then
-            echo "--youtube" > "$RUNNER_TEMP/youtube"
-          fi
+          python3 tools/automat-bench.py found --workdir "$RUNNER_TEMP/copy" > "$RUNNER_TEMP/found"
       - name: The AI's answer
         timeout-minutes: 15
         env:
@@ -217,10 +215,10 @@ jobs:
           export AUTOFIX_UNAVAILABLE
           state=""
           if [ -s "$c/quota.json" ]; then state="--quota-state $c/quota.json"; fi
-          youtube="$(cat "$RUNNER_TEMP/youtube" 2> /dev/null || true)"
+          found="$(cat "$RUNNER_TEMP/found" 2> /dev/null || true)"
           # shellcheck disable=SC2086
           python3 -I tools/autofix-reserve.py --workdir "$copy" --prompt .github/autofix/prompt.md \
-              --status "$b/reserve.json" --simple $youtube --lint --checker tools/automat-rules.py --total-timeout 600 \
+              --status "$b/reserve.json" --simple $found --lint --checker tools/automat-rules.py --total-timeout 600 \
               --related "$copy/.autofix/related.txt" --tried "$copy/.autofix/tried.txt" \
               --quota-limits tools/ai-quota.json $state --quota-usage "$b/usage.json" \
               --quota-memory "$c/memory.json" --quota-pending "$c/pending" \

@@ -940,9 +940,7 @@ def decide(repo, pr, commits, files, checks, published=False, evidence=None,
     def simple_file(n):
         if not simple or (ref != FIX_MAIN and whose.get(n) != {"autofix"}):
             return False
-        touching = [c for c in commits if n in (c.get("files") or ())]
-        return not (n in _tool("automat-rules").YOUTUBE and not all(
-            SIMPLE_YOUTUBE in ((c.get("commit") or {}).get("message") or "") for c in touching))
+        return found_there(n, commits)
     for f in files:
         for n in (f.get("filename", ""), f.get("previous_filename") or ""):
             if n and TEST_FILE.search(n) and not recorded_evidence(f) and not ai_test(f, commits, ref):
@@ -951,7 +949,7 @@ def decide(repo, pr, commits, files, checks, published=False, evidence=None,
                 return "person", "%s: a workflow" % n
             if n in protected and n not in VERSION_FILES and not (ref == CANDIDATE and n.startswith(UPDATE_FILES)) \
                     and not (own and n.startswith(own)) \
-                    and not (simple_file(n) and n in _tool("automat-rules").YOUTUBE):
+                    and not (simple_file(n) and found_mark(n)):
                 return "person", "%s: a protected file" % n
     if ref == FIX_MAIN:
         for f in files:
@@ -1093,6 +1091,21 @@ def ai_requirements(pr, commits, files, evidence, review):
 # commit written by automat-fix.yml carries this line (the workflow writes the message, never the AI)
 SIMPLE_CHAIN = "Chain: AUTOMAT's simple chain"
 SIMPLE_YOUTUBE = "YouTube: AUTOMAT found the error there"
+
+
+def found_mark(name):
+    """The line the simple chain's workflow writes in a commit that changes this file, when the file may change
+    only where AUTOMAT found the error (tools/automat-rules.py rules 2 and 7); "" for any other file."""
+    rules = _tool("automat-rules")
+    return SIMPLE_YOUTUBE if name in rules.YOUTUBE else rules.OWN_FOUND if rules.own_tool(name) else ""
+
+
+def found_there(name, commits):
+    """Whether every commit that touches this file says AUTOMAT found the error there, and one at least does
+    (always, for a file that needs no such line)."""
+    mark = found_mark(name)
+    said = [mark in ((c.get("commit") or {}).get("message") or "") for c in commits if name in (c.get("files") or ())]
+    return not mark or (bool(said) and all(said))
 SIMPLE_REVIEWS = 1
 
 
@@ -1134,15 +1147,14 @@ def simple_requirements(ref, sha, commits, files, evidence, review):
     worse" passed (a test like the others), one approving review of this commit by another provider than the
     author's. The rest was judged by the tests themselves (decide: every check of the commit, no test changed)."""
     rules = _tool("automat-rules")
-    youtube = all(SIMPLE_YOUTUBE in ((c.get("commit") or {}).get("message") or "") for c in ai_commits(commits)
-                  if {f for f in c.get("files") or ()} & set(rules.YOUTUBE))
     mine = [f for f in ai_files(ref, commits, files) if f.get("filename") not in VERSION_FILES
             and not recorded_evidence(f)]
     bad = []
     for f in mine:
         name = f.get("filename", "")
         added = ai_added(f, commits)
-        why = rules.allowed_path(name, youtube=youtube, new=added,
+        there = found_there(name, ai_commits(commits))
+        why = rules.allowed_path(name, youtube=there, own=there, new=added,
                                  adapt=(name,) if ai_adapted_test(f, commits, ref) else ())
         if why:
             bad.append("%s: %s" % (name, why))

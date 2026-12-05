@@ -51,6 +51,14 @@ MUTATIONS = (
     ("release-round-arch", "tools/release-round.py",
      'ROUND = ("Tests", "Arch Linux", "Security")', 'ROUND = ("Tests",)',
      ["tests/test_release_round.py"], "AUTOMAT starts while a release's Arch Linux still runs"),
+    ("own-tools-never", "tools/automat-rules.py",
+     "    return bool(OWN_TOOL.match(path)) and path not in OWN_NEVER",
+     "    return bool(OWN_TOOL.match(path))",
+     ["tests/test_automat_rules.py"], "an AI may change what judges the AIs, the signing or the owner's rules"),
+    ("own-tools-found", "tools/automerge.py",
+     "    return not mark or (bool(said) and all(said))",
+     "    return True",
+     ["tests/test_automat_fix.py"], "the merge takes a tool or YouTube's blocking no commit says AUTOMAT found"),
 )
 _SKIP = shutil.ignore_patterns(".git", "__pycache__", "target", "node_modules", "*.pkg.tar.zst")
 
