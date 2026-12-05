@@ -1153,20 +1153,20 @@
     "Antigravity": {
      "by": {
       "automation/update/drill-qt": {
-       "requests": 89,
-       "tokens": 6949982
+       "requests": 95,
+       "tokens": 7419987
       }
      },
      "classes": {
       "4": {
-       "requests": 89,
-       "tokens": 6949982
+       "requests": 95,
+       "tokens": 7419987
       }
      },
      "observed": {},
-     "requests": 89,
+     "requests": 95,
      "spent": "",
-     "tokens": 6949982
+     "tokens": 7419987
     },
     "Groq": {
      "by": {
@@ -1341,9 +1341,9 @@
    }
   },
   "2026-12-05": {
-   "answered": 4,
+   "answered": 5,
    "answered_for": {
-    "automation/update/drill-qt": 4
+    "automation/update/drill-qt": 5
    },
    "no_provider": 0,
    "providers": {
@@ -1389,60 +1389,60 @@
     "Kilo": {
      "by": {
       "automation/update/drill-qt": {
-       "requests": 25,
-       "tokens": 641326
+       "requests": 32,
+       "tokens": 829251
       }
      },
      "classes": {
       "4": {
-       "requests": 25,
-       "tokens": 641326
+       "requests": 32,
+       "tokens": 829251
       }
      },
      "observed": {},
-     "requests": 25,
+     "requests": 32,
      "spent": "",
-     "tokens": 641326
+     "tokens": 829251
     },
     "OpenRouter": {
      "account": "free",
      "by": {
       "automation/update/drill-qt": {
-       "requests": 28,
-       "tokens": 1037849
+       "requests": 32,
+       "tokens": 1182919
       }
      },
      "classes": {
       "4": {
-       "requests": 28,
-       "tokens": 1037849
+       "requests": 32,
+       "tokens": 1182919
       }
      },
      "observed": {},
-     "requests": 28,
+     "requests": 32,
      "spent": "",
-     "tokens": 1037849
+     "tokens": 1182919
     },
     "Z.AI": {
      "by": {
       "automation/update/drill-qt": {
-       "requests": 14,
-       "tokens": 313835
+       "requests": 19,
+       "tokens": 391718
       }
      },
      "classes": {
       "4": {
-       "requests": 14,
-       "tokens": 313835
+       "requests": 19,
+       "tokens": 391718
       }
      },
      "observed": {},
-     "requests": 14,
+     "requests": 19,
      "spent": "",
-     "tokens": 313835
+     "tokens": 391718
     }
    },
-   "runs": 4
+   "runs": 5
   }
  },
  "schema": 1
