@@ -160,10 +160,9 @@ def test_keys_binaries_links_and_size_are_refused(repo, tmp_path):
     assert "binary" in run_guard(repo, patch, tmp_path)[1]
     patch = make_patch(repo, lambda r: (r / "ike/link.py").symlink_to("/etc/passwd"))
     assert "link" in run_guard(repo, patch, tmp_path)[1]
-    patch = make_patch(repo, lambda r: [edit("ike/m%d.py" % i, "x = 1\n")(r) for i in range(guard.MAX_FILES + 1)])
-    assert "too many files" in run_guard(repo, patch, tmp_path)[1]
-    patch = make_patch(repo, edit("ike/big.py", "x = 1\n" * (guard.MAX_LINES + 1)))
-    assert "too many changed lines" in run_guard(repo, patch, tmp_path)[1]
+    # no limit of size (the owner, 2026-12-05): many files and many lines pass like a few
+    patch = make_patch(repo, lambda r: [edit("ike/m%d.py" % i, "x = 1\n" * 100)(r) for i in range(12)])
+    assert run_guard(repo, patch, tmp_path, "--check-only")[0] == 0
 
 
 def test_paths_outside_the_repository_are_refused(repo, tmp_path):
@@ -882,12 +881,10 @@ def test_only_the_wrappers_of_the_ad_blocker_with_an_engine_update(repo, tmp_pat
     assert code == 3 and "only I.K.E.'s wrapper" in report
 
 
-def test_check_only_applies_nothing_and_size_is_not_a_safety_matter(repo, tmp_path):
+def test_check_only_applies_nothing(repo, tmp_path):
     patch = make_patch(repo, edit("ike/window.py", "def width():\n    return 11\n"))
     assert run_guard(repo, patch, tmp_path, "--check-only")[0] == 0
     assert git(repo, "status", "--porcelain") == ""
-    big = make_patch(repo, edit("ike/big.py", "x = 1\n" * (guard.MAX_LINES + 1)))
-    assert run_guard(repo, big, tmp_path)[0] == 1          # a better fix may pass: the next assistant tries
 
 
 def test_check_only_verifies_that_the_patch_applies(repo, tmp_path):

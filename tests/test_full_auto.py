@@ -852,20 +852,20 @@ def test_the_signing_notice_says_what_the_signature_covers():
     assert "contents: write" not in rr and "the short one is used" in rr
 
 
-def test_the_size_limits_are_the_owners_policy():
-    """The audit of 2026-11-29 (L, tools/mutation-check.py): the tests that use the guard's limits read them from
-    the guard itself, so a raised limit passed them. The limits are policy: at most 5 files and 150 changed lines
-    for a person's (ChatGPT's) patch; AUTOMAT's simple chain has none (the owner, 2026-12-05: its tests judge a
-    large fix like a small one). Changing them is a person's decision, made here too."""
-    assert (guard.MAX_FILES, guard.MAX_LINES) == (5, 150)
-    assert not hasattr(rules, "MAX_FILES") and not hasattr(rules, "MAX_LINES")
+def test_no_correction_has_a_limit_of_size():
+    """The owner's decision of 2026-12-05 ("non mettere limiti, se risolvono va bene"): the Qt drill's fix, ten
+    files and green on every check, was refused as too large. Neither AUTOMAT's simple chain nor the guard of a
+    person's (ChatGPT's) patch counts files or lines; bringing a limit back is a person's decision, made here."""
+    for checker in (guard, rules):
+        for limit in ("MAX_FILES", "MAX_LINES", "YOUTUBE_LINES", "ADDED_TEST_LINES"):
+            assert not hasattr(checker, limit), (checker.__name__, limit)
 
 
 def test_every_weakening_of_the_mutation_check_still_finds_its_text():
     """tools/mutation-check.py weakens each protection by an exact text: when the code moves, the table must
     follow, or the weekly proof says "not measured" (and fails)."""
     mc = load("mutation-check")
-    assert len(mc.MUTATIONS) >= 9 and len({m[0] for m in mc.MUTATIONS}) == len(mc.MUTATIONS)
+    assert len(mc.MUTATIONS) >= 8 and len({m[0] for m in mc.MUTATIONS}) == len(mc.MUTATIONS)
     for mid, rel, old, new, tests, _what in mc.MUTATIONS:
         assert (ROOT / rel).read_text("utf-8").count(old) == 1, mid
         assert old != new and tests and all((ROOT / t).is_file() for t in tests), mid

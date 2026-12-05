@@ -1124,8 +1124,6 @@ def simple_requirements(ref, sha, commits, files, evidence, review):
             bad.append("%s: %s" % (name, why))
         elif f.get("status") not in (None, "", "modified") and not added:
             bad.append("%s: a file %s (only changes of existing files)" % (name, f.get("status")))
-        elif name in rules.YOUTUBE and int(f.get("changes") or 0) > rules.YOUTUBE_LINES:
-            bad.append("%s: too large a change of YouTube's ad blocking" % name)
         elif not name.startswith("tests/") and name not in rules.BUILDERS:
             # nothing dangerous in the AI's whole change (fix-guard danger_problems, as the quick check judged it)
             if "new_source" not in f or ("old_source" not in f and f.get("status") != "added"):

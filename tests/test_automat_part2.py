@@ -882,9 +882,9 @@ def test_the_notice_says_exactly_the_owners_words_with_a_ready_message():
     assert "Open a pull request from chatgpt/fix-d into main, titled \"ChatGPT fix: Tests failed on main\"" in main_text
     assert helper.base_of("automation/autofix-main") == "main" and helper.base_of("main") == "main"
     assert helper.base_of(COMPONENT) == COMPONENT and helper.base_of("automation/builder/darkreader") == "automation/builder/darkreader"
-    # the rules are written from the very lists the checks use: the size, every tier-B place, the protected files
+    # the rules are written from the very lists the checks use: every tier-B place, the protected files
     rules = helper.rules()
-    assert "at most %d files and %d changed lines" % (guard.MAX_FILES, guard.MAX_LINES) in rules
+    assert "at most" not in rules                             # no limit of size (the owner, 2026-12-05)
     for prefix in fg.TIER_B_PREFIXES:
         assert prefix in rules, prefix
     for name in tuple(fg.TIER_B_FILES) + fg.YOUTUBE_FILES + fg.PROTECTED_JS + fg.PROTECTED_JSON:
