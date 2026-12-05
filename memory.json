@@ -1505,6 +1505,47 @@
     "provider": "Kilo",
     "sig": "ca69606d0bbf0b3e",
     "summary": "Il caso 'layers' falliva perch\u00e9 il motore non mappava i colori dentro un gradiente quando nella stessa propriet\u00e0 background c'era anche un colore separato da virgola. Ho corretto mapColors in ike/darkengine.js per applicare il mapping anche ai colori contenuti nei gradienti in va"
+   },
+   {
+    "attempt": 0,
+    "change": "if (v && (!mine || mine[sn] !== v)) {; if (sn === 'background') {; var nb = background(st, v, mine, base, again,; fix.ignoreImage.length ? skipRuleImage(typeof ",
+    "date": "2026-12-05",
+    "detail": "tests-new: FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255, 255)), none'}; FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255",
+    "files": [
+     "ike/darkengine.js"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "tests-failed",
+    "ph": "8518a2d72d4e25b0",
+    "provider": "Antigravity",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Corretto il trattamento delle propriet\u00e0 shorthand come background in ike/darkengine.js in modo che vengano elaborate e mappate correttamente anche quando non contengono variabili CSS, risolvendo il problema dei gradienti nei livelli multipli. _(Una riserva (Antigravity / gemini-3"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: no usable fix: the answer could not be applied: the text to replace appears 0 times in ike/darkengine.js (must be exactly once, copied without the line numbers); it began with ' function mapValues(v, kind, st) {'",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "r = v.replace(GRADRE, function (g) {; return g.replace(/\\b(linear|radial|conic)-gradient\\b/i, '$&').replace(COLRE, function (x) { var c = parse(x); return c ? m",
+    "date": "2026-12-05",
+    "detail": "tests-new: FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'bg': 'rgb(255, 255, 255)', 'color': 'rgb(17, 24, 39)'}; FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'bg': 'rgb(255, 255, 255)', 'color': 'rgb(17, 24, 39)'}",
+    "files": [
+     "ike/darkengine.js"
+    ],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "tests-failed",
+    "ph": "3659c56e1d383f38",
+    "provider": "Kilo",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Il test 'layers' fallisce: uno sfondo con un gradiente bianco e un colore scuro non viene mappato, quindi il gradiente resta bianco. Il motore oscura i colori ma non i gradienti di sfondo. Ho aggiunto in ike/darkengine.js la mappatura dei gradienti lineari, radiali e conici: ogni"
    }
   ],
   "automation/bench/real-downloads-programs@b881e2dd9f28c38f": [
@@ -5979,9 +6020,9 @@
    "since": "2026-12-05"
   },
   "automation/bench/real-dark-gradient": {
-   "at": "2026-12-05T20:47:37Z",
+   "at": "2026-12-05T22:50:05Z",
    "date": "2026-12-05",
-   "n": 19,
+   "n": 22,
    "sig": "ca69606d0bbf0b3e",
    "since": "2026-12-02"
   },
