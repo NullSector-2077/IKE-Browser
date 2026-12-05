@@ -1356,10 +1356,13 @@ function ikeIconLater(img) {
     // who draws is made at the first pulse, not while the page opens (the card compiles its shaders, the SVG has thousands of pieces)
     var eng = null, at = null, t0 = 0;
     function engine() { return eng || (eng = cardEngine(function () { eng = svgEngine(); }) || svgEngine()); }
+    // the pulse over: all out, the picture a stop draws. (1.1.45: the scanner's last moment is the
+    // pulse's end itself; a last step that fell on it to the millisecond drew the grid lit and asked for
+    // no other step, and the tail stayed on the planet until the next pulse: seen once on GitHub)
     function step() {
-      var t = performance.now() - t0;
-      eng.draw(t);
-      at = t < END ? eng.wait(step) : null;
+      var t = performance.now() - t0, on = t < END;
+      eng.draw(on ? t : -1);
+      at = on ? eng.wait(step) : null;
     }
     function stop() {
       if (at) at();
