@@ -10,8 +10,10 @@ yet it lists every change merged since the last published version:
    2026-12-05): the tests the simple chain's commits name, with the reviewer's verdict and the diff link;
 1. first, clearly marked, the changes merged by themselves that touch **reserved files** (tier B of
    tools/fix-guard.py: the workflows, the tools, the sandbox and start, the signing and update
-   channel, the package): today only the automation's own deterministic tools change them (a pin of
-   the workflows, a builder re-anchored under tools/builder-anchor.py), each with its diff link;
+   channel, the package): the automation's own deterministic tools change them (a pin of the
+   workflows, a builder re-anchored under tools/builder-anchor.py) and, since 2026-12-05, an AI that
+   repaired one of AUTOMAT's own tools (tools/automat-rules.py rule 7: marked, with its reviewer),
+   each with its diff link;
 2. each **change an AI wrote on protected code** (tier A): its files, a one-line summary, the AI
    reviewer with its verdict, and the result of "Nothing gets worse" (no-regression) on the merged commit;
 3. the other changes merged by themselves (updates, fixes of ordinary code) and the pull requests
@@ -280,12 +282,14 @@ def body(version, repo, owner, info, light=None):
     rest = [c for c in changes if c not in reserved and c not in protected]
     if reserved:
         out += ["### ⚠ Modifiche a file riservati (workflow, strumenti, sandbox, firma e aggiornamenti)", "",
-                "Guardale per prime. Nessuna AI può cambiare questi file (tranne una prova adattata a un "
-                "aggiornamento, elencata sopra): qui arrivano solo dagli strumenti automatici senza AI (i pin dei "
-                "workflow) o dal riancoraggio controllato di un costruttore.", ""]
+                "Guardale per prime. Qui arrivano dagli strumenti automatici senza AI (i pin dei workflow), dal "
+                "riancoraggio controllato di un costruttore e, dal 5 dicembre 2026, da un'AI che ha riparato uno "
+                "strumento di AUTOMAT dove AUTOMAT aveva trovato l'errore (segnata \"riparazione di un'AI\", con il "
+                "suo revisore). Nessuna AI può cambiare le regole che giudicano le AI, la firma o i workflow.", ""]
         for c in reserved[:MAX_LISTED]:
-            out.append("- **#%d** %s. File riservati: %s. [Vedi le differenze](%s)" % (
-                c["n"], c["title"], ", ".join("`%s`" % f for f in c["tier_b"][:8]), link % c["n"]))
+            ai = " **Riparazione di un'AI**: %s." % _verdicts(c) if c.get("ai") else ""
+            out.append("- **#%d** %s. File riservati: %s.%s [Vedi le differenze](%s)" % (
+                c["n"], c["title"], ", ".join("`%s`" % f for f in c["tier_b"][:8]), ai, link % c["n"]))
         out.append("")
     if protected:
         out += ["### Correzioni scritte da un'AI su codice protetto", "",

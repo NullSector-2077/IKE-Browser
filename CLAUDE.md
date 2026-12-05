@@ -74,11 +74,18 @@ decisions, status) and CHANGELOG.md.
   lines of protected code too) and one AI reviewer of another free provider
   than the author's approved that commit (`tools/ai-review.py`). Tier B (workflows,
   tests, tools, the signing and update channel, the package, what comes
-  from others) is never changed by an AI; the one exception (the owner,
+  from others) is never changed by an AI; the two exceptions (the owner,
   2026-12-05): on the branch of a component's update an AI may adapt a
   failing test when the new version really changed what it checks: only
   that test, never weakened, the reviewing AI must approve that very change
-  and the signing notice shows it first (`tools/automat-rules.py` rule 6).
+  and the signing notice shows it first (`tools/automat-rules.py` rule 6);
+  and an AI may repair one of AUTOMAT's own tools when AUTOMAT found the
+  error there (rule 7; the owner: "stiamo costruendo automat per essere
+  indipendente", and: "non possono cambiare le regole di firma e le
+  regole"): never the rules that judge the AIs, what decides the tests,
+  the signing and the release, the owner's own rules (`OWN_NEVER`), never
+  a workflow; the reviewing AI must approve that very change and the
+  signing notice marks it among the reserved files.
   The AIs repair everything else
   (the owner, 2026-12-03: "devono riparare tutto"; the reviewer checks):
   the sandbox and start (ike/app.py, ike_boot.py, launcher/) included, and
