@@ -105,6 +105,10 @@ def fonts_key():
     h.update(hashlib.sha1(json.dumps(masked_names()).encode()).digest())
     h.update(b"installed families always")       # answers of 1.1.19 and before: asked again
     h.update(b"monospace kept")                   # answers of 1.1.24 and before: asked again
+    # 1.1.44: asked again by a new engine (a family whose requests fontconfig refuses,
+    # fontallow.py, has a mask only if this engine's own measure finds it)
+    from PyQt6.QtWebEngineCore import qWebEngineChromiumVersion
+    h.update(qWebEngineChromiumVersion().encode("utf-8"))
     return h.hexdigest()
 
 
@@ -164,9 +168,12 @@ class Checker(QObject):
             return                              # the whole list stays in use
         # every family installed here is masked too, whatever the measure said:
         # a font whose letters a script font shares measured the same once in
-        # a while, and was left findable (seen on a computer with 900 fonts)
+        # a while, and was left findable (seen on a computer with 900 fonts).
+        # Not a family whose requests fontconfig refuses (fontallow.py, 1.1.44):
+        # it has no font to measure, and is masked only if the measure found it
+        from . import fontallow
         seen, _found = set(), []
-        for n in [str(x) for x in found] + installed():
+        for n in [str(x) for x in found] + [f for f in installed() if not fontallow.refused(f)]:
             if n.lower() not in seen:
                 seen.add(n.lower())
                 _found.append(n)

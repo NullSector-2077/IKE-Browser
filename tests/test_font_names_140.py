@@ -106,7 +106,7 @@ def steps(ike, qapp, out):
     out["engine"] = sorted({n.strip() for line in lines for n in line.split(",") if n.strip()})
     out["config"] = os.environ.get("FONTCONFIG_FILE", "")
     from ike import fontallow
-    out["hidden"] = [n for n in out["engine"] if fontallow.hidden(n)]
+    out["unaskable"] = [n for n in out["engine"] if fontallow.hidden(n) or fontallow.refused(n)]
     yield 10
 '''
 
@@ -115,9 +115,9 @@ def steps(ike, qapp, out):
 def test_every_name_a_page_can_ask_for_has_a_mask(run_ike, level):
     """Every family name the engine can find through I.K.E.'s fontconfig file
     has a mask in fingerprint.js (fontcheck.findable), but the ones every
-    system answers to (fontcheck.KEPT) and, since 1.1.44, the ones hidden
-    behind this computer's key, which no page can ask for
-    (tests/test_font_hidden_names.py). Before 1.1.40 the second names of four
+    system answers to (fontcheck.KEPT) and, since 1.1.44, the ones no page
+    can ask for: hidden behind this computer's key, or refused by fontconfig
+    (tests/test_font_hidden_names.py asks for them as a page would). Before 1.1.40 the second names of four
     of noto-fonts' scripts (Noto Sans EgyptHiero, ImpAramaic, InsPahlavi,
     PsaPahlavi) had none: Qt lists only the first name."""
     _have_noto()
@@ -127,5 +127,5 @@ def test_every_name_a_page_can_ask_for_has_a_mask(run_ike, level):
     assert out["masks"] is not None, "the font check gave no answer"
     masked = {n.lower() for n in out["masks"]}
     missing = [n for n in out["engine"] if n.lower() not in masked and n.lower() not in fontcheck.KEPT
-               and n not in out["hidden"]]
+               and n not in out["unaskable"]]
     assert not missing, missing[:10]
