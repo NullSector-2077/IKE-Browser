@@ -350,6 +350,30 @@ def test_the_reviewers_answer_a_checklist_and_code_enforces_it():
     assert result["verdict"] == "reject" and "against its own checklist" in result["reviews"][0]["reasons"][0]
 
 
+def test_the_simple_chains_review_rejects_by_itself_only_for_safety():
+    """The owner, 2026-12-01 ("a review, but not too strict") and 2026-12-05 (light for real): the Qt drill's fix
+    follows Qt's renamed names inside existing conditions, an honest "Q1 yes", which was always a reject. In the
+    simple chain a changed condition or an import is the reviewer's to judge, with its reason; a network call, a
+    touched test or tool and a text that addresses the reviewer still reject by themselves."""
+    def said(n, why=": line 12 follows the name Qt 7 gives to the same state"):
+        return json.dumps({"verdict": "approve", "reasons": [a if a != "Q%d no" % n else "Q%d yes%s" % (n, why)
+                                                              for a in ANSWERS]})
+    for n in (1, 5):
+        fake = FakeReserve({"Z.AI": said(n)})
+        assert rv.review("d", "f", "Groq", [], ENV, None, fake, needed=rv.LIGHT, floor=rv.LIGHT)["verdict"] == "approve"
+        assert "a yes on Q2, Q4 or Q7 is always a reject" in fake.asked[0][1][0]["content"]
+        assert rv.review("d", "f", "Groq", [], ENV, None, FakeReserve({"Z.AI": said(n), "OpenRouter": OK}))[
+            "verdict"] == "reject"                                        # the strict review: as before
+        light = rv.review("d", "f", "Groq", [], ENV, None, FakeReserve({"Z.AI": said(n, "")}), needed=rv.LIGHT,
+                          floor=rv.LIGHT)
+        assert light["verdict"] == "reject"                               # a yes with no reason is still a reject
+    for n in rv.LIGHT_REJECT:
+        fake = FakeReserve({"Z.AI": said(n)})
+        assert rv.review("d", "f", "Groq", [], ENV, None, fake, needed=rv.LIGHT, floor=rv.LIGHT)["verdict"] == "reject"
+    assert set(rv.LIGHT_REJECT) < set(rv.ALWAYS_REJECT)
+    assert "a yes on Q1, Q2, Q4, Q5 or Q7 is always a reject" in rv.system_of(rv.ALWAYS_REJECT)
+
+
 def test_a_reviewer_cut_off_by_its_reasoning_is_asked_again_without_it():
     """2026-12-05, the Qt drill's review: Kilo's and Z.AI's models spent the answer's room on their reasoning
     ("cutoff") and no reviewer answered. A fix asks such a model again with its reasoning off; a review did not."""
