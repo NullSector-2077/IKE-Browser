@@ -8,8 +8,8 @@ move at every picture. Painted by the processor, each picture is a repaint of
 their widget; here each is one small program the card runs for every pixel
 (SHADERS) on a see-through sheet laid over its widget (Sheet), 60 times a
 second, and the processor only hands it a few numbers. Where no card draws the
-windows (real_card), or a program does not start on it, there is no sheet and
-the widgets paint their lights themselves, as before.
+window (real_card, _opengl_window), or a program does not start on it, there is
+no sheet and the widgets paint their lights themselves, as before.
 """
 
 import os
@@ -17,7 +17,7 @@ import re
 import time
 
 from PyQt6.QtCore import QEvent, Qt, QTimer
-from PyQt6.QtGui import QVector2D, QVector3D, QVector4D
+from PyQt6.QtGui import QSurface, QVector2D, QVector3D, QVector4D
 from PyQt6.QtOpenGLWidgets import QOpenGLWidget
 
 FRAME_MS = 16                    # 60 pictures a second: the card's rhythm
@@ -153,7 +153,7 @@ _card = None
 
 
 def real_card():
-    """Does a graphics card draw the windows (and not the processor in its place)? Asked once."""
+    """Is there a graphics card to draw with (and not the processor in its place)? Asked once."""
     global _card
     if _card is None:
         _card = _ask()
@@ -170,12 +170,6 @@ def _functions(context):
 
 def _ask():
     from PyQt6.QtGui import QOffscreenSurface, QOpenGLContext
-    try:
-        from PyQt6.QtQuick import QQuickWindow, QSGRendererInterface
-    except ImportError:
-        return False
-    if QQuickWindow.graphicsApi() != QSGRendererInterface.GraphicsApi.OpenGL:
-        return False                      # the windows are put together another way: a sheet would not show
     context, surface = QOpenGLContext(), QOffscreenSurface()
     if not context.create():
         return False
@@ -190,10 +184,17 @@ def _ask():
     return bool(name) and (not SOFT.search(name) or bool(os.environ.get("IKE_TEST_SOFT_CARD")))
 
 
+def _opengl_window(widget):
+    """Is widget's window already put together with OpenGL (the web engine's pages make it so where it
+    draws them with a card)? A sheet shows only there, and nothing is changed in a window that is not."""
+    handle = widget.window().windowHandle()
+    return handle is not None and handle.surfaceType() == QSurface.SurfaceType.OpenGLSurface
+
+
 def sheet(host, shader, values):
     """The card's sheet over host, running shader with the numbers values() gives; made the first time it
-    is asked for. None where no card draws: host then paints its lights itself."""
-    if getattr(host, "_card_sheet", None) is None and real_card():
+    is asked for. None where no card draws host's window: host then paints its lights itself."""
+    if getattr(host, "_card_sheet", None) is None and _opengl_window(host) and real_card():
         host._card_sheet = Sheet(host, shader, values)
     return drawn(host)
 
