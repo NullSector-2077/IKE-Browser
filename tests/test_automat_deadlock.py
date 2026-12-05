@@ -427,7 +427,8 @@ def test_the_values_read_on_the_providers_pages_are_in_the_data_with_their_sourc
     assert "Midnight Pacific".lower() in data["providers"]["Antigravity"]["reset"]["source"].lower()
     # read on the provider's page that day, but not a person's check: "verified" stays the person's
     for name, conf in data["providers"].items():
-        assert conf["source_verified_on"] == ("2026-12-03" if name == "Kilo" else "2026-11-25"), name
+        read_on = {"Kilo": "2026-12-03", "OpenCode": "2026-12-05"}.get(name, "2026-11-25")
+        assert conf["source_verified_on"] == read_on, name
         assert conf["verified"] is False, name
         assert conf["source_urls"] and all(u.startswith("https://") for u in conf["source_urls"]), name
     assert len(LIMITS["providers"]["Z.AI"]["day_words"]) == len(zai["day_words"])        # none cut off
