@@ -3425,6 +3425,50 @@
     "provider": "Kilo",
     "sig": "4ad7e0bda0fb5221",
     "summary": "Non riesco a individuare con certezza il punto esatto dell'errore dai frammenti disponibili; evito una modifica rischiosa o troppo ampia. _(La riserva (Kilo / reflection/beam-contributor) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike/window.py is not one of the files shown",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": "Si \u00e8 verificato un errore di compatibilit\u00e0 con la nuova versione di PyQt6 in cui alcuni attributi e metodi sono stati rinominati o rimossi. Non potendo modificare i file bloccati dalle regole o superare i limiti di dimensione, si restituisce un JSON vuoto per segnalare l'impossib"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike/app.py is not one of the files shown",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": "Il fix precedente era troppo grande (10 file, 66 righe) e non \u00e8 stato accettato. Il problema \u00e8 che in PyQt6 7.0.0 alcuni nomi sono cambiati (ReloadAndBypassCache - ReloadBypassingCache, Discarded - Evicted, ecc.). Non posso vedere il codice completo di ike/window.py per fare il f"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: no usable fix: the answer could not be applied: ike/window.py is not one of the files shown",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: ike/window.py is not one of the files shown",
+    "files": [],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": ""
    }
   ],
   "automation/update/drill-qt@51b222bcb0dc5843": [
@@ -5223,9 +5267,9 @@
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
-   "at": "2026-12-05T19:34:50Z",
+   "at": "2026-12-05T19:47:22Z",
    "date": "2026-12-05",
-   "n": 15,
+   "n": 19,
    "sig": "4ad7e0bda0fb5221",
    "since": "2026-12-05"
   },
