@@ -1124,8 +1124,9 @@ function ikeIconLater(img) {
       var t = performance.now() - t0;
       // the grid's slow light at 15 pictures a second whatever the arcs' (measured: at 30 it cost as
       // much again as the smooth arcs themselves, the planet drawn again at each step)
+      // (and always at the last step: with the smooth arcs, skipping it left the grid's tail lit until the next pulse)
       odd = !odd;
-      if (grid && (STEP > 40 || odd)) gridStep(t);
+      if (grid && (STEP > 40 || odd || t >= END)) gridStep(t);
       arcsStep(t);
       at = t < END ? setTimeout(step, STEP) : null;
     }
