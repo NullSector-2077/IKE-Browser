@@ -718,10 +718,13 @@ judge; a review, not too strict."
    outside the tests (a page script's error: 2026-12-02, the AIs got the test alone and answered that the code
    was not there), the test's own distinctive words (names, strings, events found in few of I.K.E.'s files)
    point at the code: the file holding most of them, at up to three places apart (`words_places`; on the
-   bench's ten real faults it found the file of the fault each time). GitHub tests a pull request merged with main: when the
-   failing tests are files only a newer main has, the branch is brought up to date first (`automat-fix.py
-   behind`, then tools/automerge.py's refresh, as the verified merge makes it; no AI asked), and its tests run
-   again on the tree GitHub tests (2026-12-03, the drill: 1.1.41's tests). A failure that names no test (a
+   bench's ten real faults it found the file of the fault each time). GitHub tests a pull request merged with main, and
+   the merge takes it up to date: when main has commits the branch has not and merges into it, the branch is
+   brought up to date first (`automat-fix.py behind`, then tools/automerge.py's refresh, as the verified merge
+   makes it; no AI asked), and its tests run again on the tree GitHub tests, so the AIs never work on older code
+   or older tests than main's (2026-12-03, the drill: 1.1.41's tests among the failing ones; 2026-12-04: the
+   branch's older `tests/conftest.py` did not read what main's tools wrote for it). A main in conflict with the
+   branch is the merge's matter: the AIs go on with the branch as it is. A failure that names no test (a
    build, a compiler, a builder that refused a new upstream version) is given as its log says it, with the code
    the log points at.
 2. **Every free AI at once.** One job per provider (`tools/autofix-reserve.py --simple`), each with the failure,
