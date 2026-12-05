@@ -2149,11 +2149,18 @@ class SettingsDialog(QDialog):
         for m in CHOICES:
             self.lock_after.addItem(T("Never") if not m else T("%d minutes") % m, m)
         self.lock_after.setCurrentIndex(CHOICES.index(minutes_of(self.cfg)))
-        after = QHBoxLayout()            # its long name beside it: as a form's label it narrowed every row
-        after.addWidget(QLabel(T("Lock the vault when I.K.E. is not used for")))
-        after.addWidget(self.lock_after)
+        # its long name beside it (as a form's label it narrowed every row), wrapping where a language
+        # makes it longer than the page (Tamil, on GitHub's Arch run)
+        name = _WrapLabel(T("Lock the vault when I.K.E. is not used for"))
+        name.setWordWrap(True)
+        name.setBuddy(self.lock_after)
+        row = QWidget()                  # a widget: the form gives a layout no taller row for a wrapped text
+        after = QHBoxLayout(row)
+        after.setContentsMargins(0, 0, 0, 0)
+        after.addWidget(name)
+        after.addWidget(self.lock_after, 0, Qt.AlignmentFlag.AlignTop)
         after.addStretch(1)
-        _row(g, "", after)
+        _row(g, "", row)
         self._check(g, "pw_lock_screen", T("Lock the vault when the screen is locked or the computer sleeps"),
                     T("The vault is encrypted with AES-256; the key comes from your "
                       "master password (scrypt). Without it the data cannot be read."))
