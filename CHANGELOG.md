@@ -84,6 +84,35 @@ light (the owner: "a submenu to use them").
   the logo's light runs and rest and stop with it; none with "Interface
   effects" off, with reduced motion or in battery saver.
 
+### The address bar's lights are drawn by the graphics card
+
+The loading line, the pulses round the shield's octagon and the light on its
+number's rails (the owner: "tutti gli effetti grafici di ike passino per la
+gpu ... la cpu deve fare l'essenziale per il funzionamento del browser"; "la
+barra che scorre quando carichi un sito la voglio disegnata dalla gpu ... il
+piu' dettagliata possibile con effetto scia").
+
+- **The loading line**: light runs along the bar to a white-hot head, with a
+  halo round the head, a glow that fades behind it and the sparks it leaves
+  on its way; it goes out softly when the page has come.
+- **The shield**: the two pulses round the octagon are comets with a tail
+  that thins out, a halo and a hot head, and the rim's light, the inner pulse
+  and the wave where they meet; the light on the rails has a white head too.
+  60 pictures a second (15 before).
+- **How**: a see-through sheet over each, where the card runs a small program
+  for every pixel; the processor hands it a few numbers for each picture and
+  repaints nothing (the page's frames under the loading line repainted it
+  before). What does not move (the octagon, the rails, the number) and the
+  number's turning wheels are painted as before.
+- **Without a card**: where no card draws the windows, where the processor
+  stands in for one, or when the card refuses a program, all three are
+  painted as before (the flat line; the pulses and the rails' light 15 times
+  a second). Nothing is forced, in the engine or in the windows: I.K.E. asks
+  once, at the first light, what draws them.
+- **Not measured on a card**: the test environment has none (the tests' card
+  is drawn by the processor), so there is no figure of the processor time
+  saved.
+
 ### A video leaving full screen leaves the window as it was
 
 A window in full screen (F11) stayed so no more when a video in it left its

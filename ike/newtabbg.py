@@ -269,7 +269,7 @@ def earth(config):
             or (arcs == "off" and not grid)):
         return ""
     # the tests have no graphics card: for them one drawn by the processor counts (newtab.html, "card")
-    soft = ' data-gl="soft"' if os.environ.get("IKE_TEST_EARTH_GL") else ""
+    soft = ' data-gl="soft"' if os.environ.get("IKE_TEST_SOFT_CARD") else ""
     return ('<script type="application/json" id="earth-data" data-arcs="%s" data-grid="%d"%s>%s</script>'
             % (arcs, grid, soft, _earth_shapes()))
 
