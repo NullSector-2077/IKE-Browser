@@ -32,9 +32,10 @@ jobs:
           for m in $(grep '^opencode/' "$RUNNER_TEMP/models.txt"); do
             echo "--- $m"
             start=$(date +%s)
+            rc=0
             timeout 180 opencode run --standalone --archived -m "$m" --format json \
-              "Answer with the single word OK and nothing else." > out.json 2> err.txt
-            echo "exit $? in $(( $(date +%s) - start )) s"
+              "Answer with the single word OK and nothing else." > out.json 2> err.txt || rc=$?
+            echo "exit $rc in $(( $(date +%s) - start )) s"
             python3 - <<'PY'
           import json
           for line in open("out.json", encoding="utf-8", errors="replace"):
@@ -50,7 +51,7 @@ jobs:
               else:
                   print("  event:", e.get("type"))
           PY
-            tail -c 300 err.txt
+            tail -c 300 err.txt || true
             sleep 5
           done
       - name: A tool asked for is refused
