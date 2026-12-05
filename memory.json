@@ -4038,6 +4038,61 @@
     "provider": "OpenCode",
     "sig": "4ad7e0bda0fb5221",
     "summary": "Il controllo non \u00e8 riparabile con le informazioni disponibili: l'aggiornamento a PyQt6 7 ha rinominato alcune funzioni (per esempio recentlyAudible in isRecentlyAudible e Discarded in Evicted), ma la correzione precedente \u00e8 stata rifiutata perch\u00e9 troppo grande (10 file, 66 righe)"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": "Impossibile applicare una correzione poich\u00e9 i file sorgente completi non sono disponibili nel contesto corrente per individuare il punto esatto dell'errore. _(La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha cor"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: no usable fix: the answer could not be applied: ike/window.py is not one of the files shown",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: ike/repair.py is not one of the files shown",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike/window.py is not one of the files shown",
+    "files": [],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": "I file che richiedono modifiche (ike/window.py, ike/repair.py, ike/shieldpanel.py, ike/battery.py, ike/webview.py, ike/desktopbus.py) non sono inclusi nella sezione 'Files involved' del contesto fornito. Solo ike/app.py, ike/bounce.py e ike/cardlight.py sono mostrati, ma non cont"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: ike/window.py is not one of the files shown",
+    "files": [],
+    "model": "nemotron-3.5-lightning-free",
+    "outcome": "no-fix",
+    "provider": "OpenCode",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": ""
    }
   ],
   "automation/update/drill-qt@51b222bcb0dc5843": [
@@ -5836,9 +5891,9 @@
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
-   "at": "2026-12-05T21:26:32Z",
+   "at": "2026-12-05T21:52:20Z",
    "date": "2026-12-05",
-   "n": 43,
+   "n": 48,
    "sig": "4ad7e0bda0fb5221",
    "since": "2026-12-05"
   },
