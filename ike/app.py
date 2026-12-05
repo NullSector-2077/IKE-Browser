@@ -396,16 +396,16 @@ class IkeApp(QObject):
         QTimer.singleShot(4000, self.fetch_engine_icons)   # the engine's own icon, once (1.1.10)
         QTimer.singleShot(5000, self._sync_launcher_icons)  # the menu's icon follows this version (1.1.27)
         QTimer.singleShot(20000, self._healthy)
-        if cfg["video_hw"] == "on":
-            QTimer.singleShot(VIDEO_TRIAL_OK_MS, lambda: _video_trial_done(CONFIG_DIR))
+        if cfg["gpu_all"]:
+            QTimer.singleShot(GPU_TRIAL_OK_MS, lambda: _gpu_trial_done(CONFIG_DIR))
 
     def _healthy(self):
         from . import updater
         updater.confirm_healthy()
-        if self.config["video_hw_fell_back"]:
-            self.config["video_hw_fell_back"] = False
+        if self.config["gpu_all_fell_back"]:
+            self.config["gpu_all_fell_back"] = False
             self.config.save()
-            self._desktop_notify(self._t("Video decoding with the graphics card is back on Automatic: "
+            self._desktop_notify(self._t("“Use the graphics card for everything possible” was turned off: "
                                          "I.K.E. did not close normally while it was on."))
         self._engine_security_notice()
         notice = updater.take_rollback_notice()
@@ -1631,14 +1631,24 @@ def _strip_dark_flags(flags):
     return out, forced
 
 
-# Video decoding with the graphics card (1.1.16). Qt WebEngine already uses it
-# by itself where it can (Intel, AMD, with the VA-API driver installed); where
-# it cannot share the frames (NVIDIA's own driver, no GBM) it switches it off,
-# and "on" asks for it anyway: experimental, hence the safety net below.
+# "Use the graphics card for everything possible" (1.1.46, the owner; off by default). Off, the engine
+# chooses the graphics card's way by itself and nothing is asked of it. On, it is asked to use the card
+# where it would not by itself: with a driver its own list refuses (the pages, WebGL, so the new tab
+# page's lights too), to draw the pages' pictures on it, and to decode videos with it (1.1.16's
+# "On": where the engine cannot share the frames, NVIDIA's own driver, no GBM, it switches that off).
+# Forced, it can go wrong on a card: hence the safety net below.
+GPU_SWITCHES = ("--ignore-gpu-blocklist", "--enable-gpu-rasterization")
 VIDEO_ON = ("AcceleratedVideoDecodeLinux", "AcceleratedVideoDecodeLinuxGL",
             "VaapiIgnoreDriverChecks", "VaapiOnNvidiaGPUs")
-VIDEO_TRIAL = "video-gpu-trial"         # in the profile's folder while "on" runs (removed at a good exit)
-VIDEO_TRIAL_OK_MS = 30 * 60 * 1000      # ... or after half an hour without trouble
+# in the profile's folder while the switch is on (removed at a good exit, or after half an hour without
+# trouble): still there at a start, the last one went badly and the switch is turned off. 1.1.16's name
+# for video decoding "on", kept: a bad start with it, before this version, is still seen
+GPU_TRIAL = "video-gpu-trial"
+GPU_TRIAL_OK_MS = 30 * 60 * 1000
+# where the kernel shows the graphics cards one can draw with (their render nodes). With none there is
+# no card: the engine's way round its list would put its drawing on OpenGL done by the processor, slower
+# than its own way without a card, so nothing is asked then (IKE_TEST_DRI: the tests' folder)
+DRI = os.environ.get("IKE_TEST_DRI", "/dev/dri")
 
 
 def _feature_flags(flags, enable=(), disable=()):
@@ -1667,30 +1677,38 @@ def _feature_flags(flags, enable=(), disable=()):
     return out
 
 
-def _video_flags(flags, config, folder):
-    """Flags for the user's choice of video decoding; "on" falls back to
-    "auto" when the previous start with it on did not end well."""
-    mode = config["video_hw"]
-    trial = Path(folder) / VIDEO_TRIAL
-    if mode == "on" and trial.exists():
-        config["video_hw"] = mode = "auto"
-        config["video_hw_fell_back"] = True
+def _gpu_flags(flags, config, folder):
+    """Flags for "Use the graphics card for everything possible": nothing more while it is off; on,
+    turned off by itself when the previous start with it on did not end well."""
+    trial = Path(folder) / GPU_TRIAL
+    if config["gpu_all"] and trial.exists():
+        config["gpu_all"] = False
+        config["gpu_all_fell_back"] = True
         config.save()
-    if mode != "on":
+        sys.stderr.write("I.K.E.: the graphics card for everything is off again: I.K.E. did not close "
+                         "normally while it was on\n")
+    if not config["gpu_all"]:
         trial.unlink(missing_ok=True)
-    if mode == "on":
-        try:
-            trial.write_text("on\n", "utf-8")
-        except OSError:
-            pass
-        return _feature_flags(flags, enable=VIDEO_ON)
-    if mode == "off":
-        return _feature_flags(flags, disable=("AcceleratedVideoDecodeLinux",))
-    return flags
+        return flags
+    if not any(Path(DRI).glob("renderD*")):
+        trial.unlink(missing_ok=True)
+        sys.stderr.write("I.K.E.: the graphics card for everything is on, but this computer shows no graphics "
+                         "card (%s): nothing is asked of the engine\n" % DRI)
+        return flags
+    try:
+        trial.write_text("on\n", "utf-8")
+    except OSError:
+        pass
+    names = {switch_name(f) for f in flags}
+    asked = [f for f in GPU_SWITCHES if f not in names and "--disable" + f[len("--enable"):] not in names]
+    out = _feature_flags(flags + asked, enable=VIDEO_ON)
+    sys.stderr.write("I.K.E.: the graphics card for everything is on: asked of the engine: %s\n"
+                     % " ".join(asked + ["--enable-features=" + ",".join(VIDEO_ON)]))
+    return out
 
 
-def _video_trial_done(folder):
-    (Path(folder) / VIDEO_TRIAL).unlink(missing_ok=True)
+def _gpu_trial_done(folder):
+    (Path(folder) / GPU_TRIAL).unlink(missing_ok=True)
 
 
 # Engine switches that take away a protection of the engine (1.1.18, security
@@ -1930,7 +1948,7 @@ def _chromium_flags(config):
           for x in f.split("=", 1)[1].split(",")}
     flags = _feature_flags(flags, disable=[x for x in PRIVACY_OFF_FEATURES if x.lower() not in on])
     flags = _blink_off(flags, PRIVACY_OFF_BLINK)
-    flags = _video_flags(flags, config, CONFIG_DIR)
+    flags = _gpu_flags(flags, config, CONFIG_DIR)
     os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = join_flags(flags)
 
 
@@ -2144,6 +2162,8 @@ def main(argv=None):
         return 1
     config = Config()
     _chromium_flags(config)
+    from . import cardlight
+    cardlight.everything = config["gpu_all"]          # as this run starts: it holds until a restart
     # at Strict and Maximum the engine sees only the most common font
     # families (1.1.21): before Qt or the engine reads fontconfig
     from . import fontallow
@@ -2257,7 +2277,7 @@ def main(argv=None):
         runpy.run_path(hook, init_globals={"ike": ike, "qapp": qapp})
     code = qapp.exec()
     ike.blocker.close()                  # a filter engine still being built finishes first
-    _video_trial_done(CONFIG_DIR)          # a normal exit: video decoding "on" did no harm
+    _gpu_trial_done(CONFIG_DIR)            # a normal exit: the graphics card for everything did no harm
     background.let_go()          # a download still waiting for its server must not be destroyed
     if config["clear_on_exit"] and sitedata.asked() and not getattr(ike, "_restart", False):
         sitedata.remove()        # "clear when closed": now, and once more at the next start

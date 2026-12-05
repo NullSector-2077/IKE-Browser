@@ -122,7 +122,7 @@ AREAS = (
                               "test_passwords.py", "test_media_secret.py", "test_page_traces.py",
                               "test_accept_language.py", "test_switches.py", "test_safe_downloads.py",
                               "test_clean_site.py", "test_privacy_124.py", "test_npl_134.py")),
-    ("desktop integration", ("test_plasma.py", "test_platform.py", "test_mailto.py", "test_videogpu.py",
+    ("desktop integration", ("test_plasma.py", "test_platform.py", "test_mailto.py", "test_gpu_all.py",
                              "test_mediacheck.py", "test_handoff.py")),
     ("updates", ("test_updater.py", "test_update_safety.py", "test_versions.py", "test_engine_age.py",
                  "test_repair.py")),

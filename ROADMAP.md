@@ -349,7 +349,10 @@ are agreed with the project owner; do not reopen them without asking.
   and navigation are not reorganised, and YouTube ad blocking is not changed,
   without asking.
 - I.K.E. runs on old computers (about 10-15 years old, processors without AVX2) and any graphics
-  card; the web engine chooses the GPU path, no forced flags.
+  card; by default the web engine chooses the GPU path, no forced flags. Forced flags only when the
+  user turns on "Use the graphics card for everything possible" (2026-12-05, the owner; off by
+  default, it turns itself off after a start that did not end well; it takes in 1.1.16's video
+  decoding choice).
 - The update check runs once every 24 hours; every signed release reaches
   every user by itself (rule above).
 - At Kontrol and Maximum Chrome's version is the reduced one (140.0.0.0) in
@@ -377,10 +380,13 @@ are agreed with the project owner; do not reopen them without asking.
 
 ## Status
 
-- **1.1.44** is the last published release (2026-12-05): the Cyber Effects
-  redrawn, I.K.E.'s photo and the address bar's lights drawn by the graphics
-  card (CHANGELOG.md, "1.1.44"). **1.1.45** is being prepared: a maximized
-  window kept maximized after a video's full screen. 1.1.43 brought the
+- **1.1.45** is the last published release (2026-12-05): Settings with each
+  thing in one place, richer lights round the shield on the graphics card
+  (CHANGELOG.md, "1.1.45"). **1.1.46** is being prepared: the card draws the
+  bars' lights in every kind of OpenGL window, and the switch "Use the graphics
+  card for everything possible" with a line for each thing it concerns. 1.1.44 redrew the Cyber
+  Effects and gave I.K.E.'s photo and the address bar's lights to the card,
+  1.1.43 brought the
   experimental Cyber Effects, off until the user turns them on, 1.1.41 the
   I.K.E. Translation Engine (51 languages), 1.1.42 its "Fast" and "Quality"
   models.
