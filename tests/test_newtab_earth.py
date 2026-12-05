@@ -7,7 +7,6 @@ for real offscreen; nothing reaches the network."""
 import sys
 
 import pytest
-
 from conftest import APP
 from test_security import JS
 
