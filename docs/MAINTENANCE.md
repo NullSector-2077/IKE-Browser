@@ -787,7 +787,7 @@ the bundled scriptlets and icons, the engine's Cargo files): those are updated w
 One tool is I.K.E.'s own code adapting to others' code, the builder of uBlock Origin's scriptlets
 (`tools/build-ubo-scriptlets.mjs`): only the path of the library it imports may change
 (`tools/builder-anchor.py`), never another line. YouTube's ad blocking only when AUTOMAT's watch found the error there. A plain
-patch: it applies, no file added, removed or renamed, nothing binary, no key; of any size (the owner,
+patch: it applies, no file removed or renamed, nothing binary, no key; of any size (the owner,
 2026-12-05: "non mettere limiti, se risolvono va bene", for every correction; the Qt drill's fix, ten files and
 66 lines over eleven rounds and green on every check, had been refused as too large). One
 new test, never a changed one (the owner, 2026-12-01): an answer may add one new file `tests/test_ai_<name>.py`;
@@ -798,7 +798,10 @@ The AIs read these rules once, written from `tools/automat-rules.py`'s own lists
 files (2026-12-03: the old prompt still said "at most 5 files, never the ad blocker, a test may change").
 The verified merge accepts that one added file only when the simple chain's commits alone added it
 (`tools/automerge.py ai_added_test`); every other test file is still a person's, an AI's own test included once
-it is in.
+it is in. A new file of I.K.E.'s own code (the owner, 2026-12-05): an answer may add Python, script or Rust
+files directly in `ike/`, `ike/resources/` or `ike-adblock/src/` (`NEW_IN`, `NEW_CODE`; no new folder, so a
+package can never hide a module that is there, the update channel's included); the same rules hold for it and
+the danger checks judge every line of it as new, at the quick check and at the merge (`ai_added`).
 
 **Nothing dangerous, and the same rules at the quick check and at the merge** (the owner, 2026-12-02). In the
 Python drill a working fix of the password generator passed the quick check, the whole tests and the review,

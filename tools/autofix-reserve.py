@@ -115,7 +115,9 @@ def simple_rules():
         "- Only I.K.E.'s own code may change: %s. Never a test, a workflow or a tool under tools/ (of %s only the "
         "path of the library it imports); never %s; never what comes from others or is generated (%s, the filter "
         "lists, the engine's Cargo.toml and Cargo.lock): adapt I.K.E.'s own code to it; %s.\n"
-        "- No file added, removed or renamed, nothing binary.\n"
+        "- No file removed or renamed, nothing binary. A new file of I.K.E.'s own code may be added (%s, directly "
+        "in %s) with an edit {\"file\": \"<path>\", \"create\": \"the whole new file\"}: the rules above and "
+        "below hold for the whole of it.\n"
         "- Nothing dangerous, whatever the file: nothing new that reaches the network, the system, files or other "
         "code, no new address or host, no weak randomness, no entry taken out of a protection table, no code cut "
         "off by a new return.\n"
@@ -124,7 +126,7 @@ def simple_rules():
         "- You may add ONE new test, never change an existing one: an edit {\"file\": \"tests/test_ai_<name>.py\", "
         "\"create\": \"the whole new file\"}, a pytest test that fails without your fix and passes with it.\n"
         % (", ".join(r.EDITABLE), ", ".join(r.BUILDERS), ", ".join(r.NEVER + r.TRANSLATION),
-           ", ".join(r.FROM_OTHERS), yt))
+           ", ".join(r.FROM_OTHERS), yt, " or ".join(r.NEW_CODE), ", ".join(n + "/" for n in r.NEW_IN)))
 
 
 @functools.lru_cache(maxsize=1)
@@ -737,18 +739,23 @@ def apply_edits(workdir, edits, shown):
     """Apply the edits (all or none). Returns the changed files; raises ValueError."""
     if not isinstance(edits, list):
         raise ValueError("the edits are not a list")
-    new = {}
+    new, created = {}, set()
     for e in edits:
         if not isinstance(e, dict):
             raise ValueError("an edit is not an object")
         path, find, repl = e.get("file"), e.get("find"), e.get("replace")
         if isinstance(path, str) and isinstance(e.get("create"), str):
-            # AUTOMAT's rule 4: one new test of the AI's (tools/automat-rules.py ADDED_TEST), never a changed one
+            # AUTOMAT's rules 4 and 5 (tools/automat-rules.py): one new test of the AI's, new files of I.K.E.'s own
+            # code; never a file that is there
             path = path.strip()
-            if not _simple().ADDED_TEST.match(path) or (workdir / path).exists() or path in new \
-                    or any(_simple().ADDED_TEST.match(x) for x in new):
-                raise ValueError("%s: only one new test tests/test_ai_<name>.py may be created, never an existing "
-                                 "file" % path)
+            why = _simple().allowed_path(path, youtube=SIMPLE["youtube"], new=True)
+            if why:
+                raise ValueError("%s may not be created: %s" % (path, why))
+            if (workdir / path).exists() or (workdir / path).is_symlink() or path in new:
+                raise ValueError("%s is there already: a file that exists is changed with find and replace" % path)
+            if _simple().ADDED_TEST.match(path) and any(_simple().ADDED_TEST.match(x) for x in new):
+                raise ValueError("%s: only one new test tests/test_ai_<name>.py may be created" % path)
+            created.add(path)
             new[path] = e["create"] if e["create"].endswith("\n") else e["create"] + "\n"
             continue
         if not all(isinstance(x, str) for x in (path, find, repl)) or not find:
@@ -782,7 +789,7 @@ def apply_edits(workdir, edits, shown):
         new[path] = current[:start] + repl + current[end:]
     for path, text in new.items():
         (workdir / path).write_text(text, "utf-8")
-        if _simple().ADDED_TEST.match(path):
+        if path in created:
             _git(workdir, "add", "-N", "--", path)        # a new file: in the diff the checks and the patch read
     return sorted(new)
 

@@ -231,11 +231,45 @@ def test_one_new_test_of_the_ais_may_be_added_never_a_changed_one(tmp_path):
     (repo / "tests" / "test_ai_colours.py").unlink()
     assert rules.check(repo, added) == []
     assert rules.check(repo, added.replace("tests/test_ai_colours.py", "tests/test_other.py"))   # another name
-    assert rules.check(repo, added.replace("tests/test_ai_colours.py", "ike/new.py"))            # another file
+    assert rules.check(repo, added.replace("tests/test_ai_colours.py", "tests/helper.py"))       # no test of its
     two = added + added.replace("test_ai_colours", "test_ai_other")
     assert any("more than one new test" in r for r in rules.check(repo, two))
     assert rules.allowed_path("tests/test_ai_colours.py")                       # once there: a test like any
     assert rules.allowed_path("tests/test_ai_colours.py", new=True) == ""
+
+
+def _added(repo, path, text, keep=False):
+    """The patch that adds this file (keep: it stays in the work tree, as the AI's own change being judged)."""
+    (repo / path).parent.mkdir(parents=True, exist_ok=True)
+    (repo / path).write_text(text)
+    subprocess.run(["git", "-C", str(repo), "add", "-N", path], check=True)
+    out = subprocess.run(["git", "-C", str(repo), "diff", "--", path], capture_output=True, text=True).stdout
+    if not keep:
+        subprocess.run(["git", "-C", str(repo), "rm", "-q", "--cached", "-f", path], check=True)
+        (repo / path).unlink()
+    return out
+
+
+def test_a_new_file_of_ikes_own_code_may_be_added_and_is_judged_whole(tmp_path):
+    """The owner, 2026-12-05: a fix may add files inside the browser's code. Next to the modules, page scripts and
+    engine sources that are there, of a kind the danger checks read; every line of it is a new line for them."""
+    for ok in ("ike/titles.py", "ike/resources/titles.js", "ike-adblock/src/titles.rs"):
+        assert rules.allowed_path(ok, new=True) == "", ok
+    for never in ("ike/updater/__init__.py", "ike/new/a.py", "ike/resources/icons/a.js", "ike/a.json", "ike/a.so",
+                  "launcher/a.py", "a.py", "tools/a.py", ".github/workflows/a.yml", "tests/helper.py",
+                  "vendor/adblock/a.py", "ike/resources/darkreader/a.js"):
+        assert rules.allowed_path(never, new=True), never       # no new folder: nothing that is there is hidden
+    repo = _repo(tmp_path)
+    quiet = '"""The title a window shows."""\n\n\ndef title(page):\n    return page.title() or "I.K.E."\n'
+    assert rules.check(repo, _added(repo, "ike/titles.py", quiet)) == []
+    assert rules.check(repo, _added(repo, "ike/titles.py", quiet, keep=True)) == []          # in the work tree
+    loud = _added(repo, "ike/reach.py", "import socket\n\n\ndef reach():\n    return socket.socket()\n", keep=True)
+    assert any("import socket" in r for r in rules.check(repo, loud))
+    script = _added(repo, "ike/resources/reach.js", "fetch('https://tracker.example/x');\n", keep=True)
+    assert any("reaches out" in r for r in rules.check(repo, script))
+    assert rules.check(repo, _added(repo, "ike/new/a.py", quiet))                             # a new folder
+    link = _added(repo, "ike/titles2.py", quiet).replace("new file mode 100644", "new file mode 100755")
+    assert any("anything but a plain file" in r for r in rules.check(repo, link))
 
 
 def test_the_ai_caller_creates_only_that_one_new_test(tmp_path):
@@ -250,9 +284,18 @@ def test_the_ai_caller_creates_only_that_one_new_test(tmp_path):
     assert "tests/test_ai_a.py" in reserve.diff_of(repo)                  # in the patch that is judged
     reserve.undo(repo, done)
     assert not (repo / "tests" / "test_ai_a.py").exists() and "test_ai_a" not in reserve.diff_of(repo)
-    for bad in ("tests/test_a.py", "ike/a.py", "tests/conftest.py"):
-        with pytest.raises(ValueError):
+    for bad in ("tests/test_a.py", "ike/a.py", "tests/conftest.py", "ike/updater/__init__.py", "tools/a.py"):
+        with pytest.raises(ValueError):                                   # a file that is there, or not I.K.E.'s code
             reserve.apply_edits(repo, [{"file": bad, "create": "x = 1\n"}], [])
+    with pytest.raises(ValueError, match="only one new test"):
+        reserve.apply_edits(repo, [{"file": "tests/test_ai_a.py", "create": "x = 1\n"},
+                                   {"file": "tests/test_ai_b.py", "create": "x = 1\n"}], [])
+    done = reserve.apply_edits(repo, [{"file": "ike/titles.py", "create": "X = 1\n"},
+                                      {"file": "ike/a.py", "find": "x = 1", "replace": "x = 2"}], ["ike/a.py"])
+    assert done == ["ike/a.py", "ike/titles.py"] and "ike/titles.py" in reserve.diff_of(repo)   # rule 5
+    reserve.undo(repo, done)
+    assert not (repo / "ike" / "titles.py").exists() and reserve.diff_of(repo) == ""
+    assert "A new file of I.K.E.'s own code may be added" in reserve.simple_rules()
 
 
 def test_the_last_provider_with_room_writes_instead_of_waiting_as_a_reviewer():

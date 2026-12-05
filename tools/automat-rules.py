@@ -13,13 +13,17 @@ No AI here. A patch from an AI is accepted when it keeps to three rules, and the
    it imports, nothing else.
 2. **YouTube's ad blocking** (ike/resources/videoads.js, videorelay.js, mediahook.js) only when AUTOMAT found the
    error there (--youtube: a place of its watch is in one of those files).
-3. **A plain patch**: it applies; no file added, removed, renamed or made a link; nothing binary; no key or
-   token. Of any size, like every correction (the owner, 2026-12-05: "non mettere limiti, se risolvono va bene"):
+3. **A plain patch**: it applies; no file removed, renamed or made a link (a new one only as rules 4 and 5 say);
+   nothing binary; no key or token. Of any size, like every correction (the owner, 2026-12-05: "non mettere limiti, se risolvono va bene"):
    the Qt drill's fix, ten files and 66 lines over eleven rounds, green on every check, was refused as too large
    for its eight files.
 4. **One new test, never a changed one** (the owner, 2026-12-01): a patch may add one new file
    tests/test_ai_<name>.py (ADDED_TEST), which must fail without the rest of the fix and pass with it
    (tools/automat-fix.py judge proves it); an existing test, an AI's own included, is never changed.
+5. **A new file of I.K.E.'s own code** (the owner, 2026-12-05): a patch may add files next to I.K.E.'s own modules,
+   page scripts and engine sources (NEW_IN: no new folder, so no module that is there can be hidden by a package
+   of its name), of a kind the danger checks read (NEW_CODE). Rule 1 holds for it, and the whole file is judged as
+   new lines by the danger checks below.
 
 And whatever it changes, **nothing dangerous** (the owner, 2026-12-02: lines of protected code may change too, "with
 the checks of danger"; tools/fix-guard.py danger_problems): nothing new that reaches the network, the system,
@@ -50,16 +54,21 @@ BUILDERS = {"tools/build-ubo-scriptlets.mjs": "ubo-scriptlets"}   # tools/builde
 YOUTUBE = ("ike/resources/videoads.js", "ike/resources/videorelay.js", "ike/resources/mediahook.js")
 BINARY = (".so", ".dll", ".exe", ".key", ".pem", ".zst", ".tar", ".gz", ".zip", ".png", ".jpg", ".ico", ".woff2")
 ADDED_TEST = re.compile(r"^tests/test_ai_[a-z0-9_]{1,60}\.py$")
+NEW_IN = ("ike", "ike/resources", "ike-adblock/src")      # the folders a new file of I.K.E.'s own code may sit in
+NEW_CODE = (".py", ".js", ".rs")                          # what tools/fix-guard.py danger_problems reads
 
 
 def allowed_path(path, allow_adblock=False, security=False, youtube=False, new=False):
     """Why this file may not be changed by an AI ("" when it may). allow_adblock and security are accepted for the
-    callers of the old checker and change nothing: the tests judge. new: the file is added by the patch (only a
-    new test of ADDED_TEST may be)."""
+    callers of the old checker and change nothing: the tests judge. new: the file is added by the patch (a new
+    test of ADDED_TEST, or code of NEW_CODE in a folder of NEW_IN: rules 4 and 5)."""
     if path.startswith("/") or ".." in Path(path).parts or path.startswith(".git"):
         return "outside the repository"
-    if new:
-        return "" if ADDED_TEST.match(path) else "a new file (only one new test tests/test_ai_<name>.py may be added)"
+    if new and ADDED_TEST.match(path):
+        return ""
+    if new and not path.startswith("tests/") and (str(Path(path).parent) not in NEW_IN or not path.endswith(NEW_CODE)):
+        return "a new file may only be %s directly in %s (or one new test tests/test_ai_<name>.py)" % (
+            " or ".join(NEW_CODE), ", ".join(n + "/" for n in NEW_IN))
     if path.startswith("tests/"):
         return "a test (the tests are the judge: never changed by an AI)"
     if path in BUILDERS:
@@ -180,12 +189,13 @@ def check(repo, patch_text, youtube=False, base=None):
                 reasons.append("binary file: %s" % path)
                 continue
             files[path] = int(added) + int(removed)
-        elif row.startswith("create mode 100644 ") and ADDED_TEST.match(row.split(" ", 3)[-1]):
+        elif row.startswith("create mode 100644 "):
             created.add(row.split(" ", 3)[-1])
         elif row.startswith(("create mode", "delete mode", "rename ", "copy ", "mode change")):
-            reasons.append("a file added, removed, renamed or changed in mode: %s" % row)
-    if len(created) > 1:
-        reasons.append("more than one new test: %s" % ", ".join(sorted(created)))
+            reasons.append("a file removed, renamed, changed in mode or added as anything but a plain file: %s" % row)
+    tests = sorted(path for path in created if ADDED_TEST.match(path))
+    if len(tests) > 1:
+        reasons.append("more than one new test: %s" % ", ".join(tests))
     for path in sorted(files):
         why = allowed_path(path, youtube=youtube, new=path in created)
         if why:
