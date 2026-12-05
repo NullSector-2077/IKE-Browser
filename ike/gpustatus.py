@@ -10,6 +10,7 @@ words of I.K.E.'s own about what the engine does. Never the card's name: only wh
 
 import re
 
+from PyQt6 import sip
 from PyQt6.QtCore import QTimer, QUrl
 
 from . import cardlight
@@ -103,10 +104,12 @@ def ask(parent, done):
     answered = []
 
     def answer(lines):
-        if not answered:
-            answered.append(True)
-            done(lines if isinstance(lines, list) else None)
-            page.deleteLater()
+        # Settings closed before the report came: the page went with it, and nothing is left to tell
+        if answered or sip.isdeleted(page):
+            return
+        answered.append(True)
+        done(lines if isinstance(lines, list) else None)
+        page.deleteLater()
 
     late, soon = QTimer(page), QTimer(page)
     for clock in (late, soon):
