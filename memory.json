@@ -940,6 +940,73 @@
     "provider": "Kilo",
     "sig": "8e7684314e782db6",
     "summary": "La barra dei segnalibri accumulava azioni e figli a ogni aggiornamento: set_marks svuotava la barra ma non il menu di overflow, quindi le vecchie azioni restavano nel menu e venivano ricollegate, mentre le nuove azioni si aggiungevano ai figli della barra. Ora set_marks svuota an"
+   },
+   {
+    "attempt": 0,
+    "change": "entries_data = [(t, u) for _, t, u in entries]; if getattr(self, \"_entries_data\", None) == entries_data and getattr(self, \"_hint_text\", None) == hint:; self._op",
+    "date": "2026-12-05",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [3, True, True]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [3, True, True]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "tests-failed",
+    "ph": "9c15dc0e60742f75",
+    "provider": "Antigravity",
+    "sig": "8e7684314e782db6",
+    "summary": "Corretto il riutilizzo dei segnalibri in BookmarksBar: se la lista dei segnalibri non \u00e8 cambiata, set_marks non ricrea le azioni ed evita di accumulare elementi grafici o rimuovere il pulsante. _(Una riserva (Antigravity / gemini-3.8-flash) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "change": "self._same = [0, True] if overflow else [0, False]",
+    "date": "2026-12-05",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [410, False]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [410, False]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "tests-failed",
+    "ph": "b8d68ca9be6667ff",
+    "provider": "Groq",
+    "sig": "8e7684314e782db6",
+    "summary": "Il test falliva perch\u00e9 il valore \"same\" non veniva impostato correttamente quando i segnalibri superavano lo spazio disponibile. Ho aggiunto il calcolo di \"same\" subito dopo il ciclo che distribuisce i segnalibri, impostando [0, True] se c'\u00e8 overflow, altrimenti [0, False]. _(Una"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it wrote again a patch that had already failed",
+    "files": [],
+    "model": "glm-4.7-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "8e7684314e782db6",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "if self._marks and len(entries) == len(self._marks):; same = True; for (icon, title, url), a in zip(entries, self._marks):; if a.data() != title or a.toolTip() ",
+    "date": "2026-12-05",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [42, True, True]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [42, True, True]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "tests-failed",
+    "ph": "95fd8c2bb6919368",
+    "provider": "Kilo",
+    "sig": "8e7684314e782db6",
+    "summary": "Il test fallisce perch\u00e9 BookmarksBar.set_marks() ricrea tutte le azioni a ogni chiamata, anche quando i segnalibri sono identici. Questo accumula widget figli (410 in pi\u00f9) e sostituisce gli oggetti QAction (il primo non \u00e8 pi\u00f9 lo stesso). La correzione aggiunge un controllo inizia"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: no usable fix (error): Le riserve non sono riuscite a preparare una correzione applicabile.",
+    "files": [],
+    "model": "mimo-v2.6-flash-free",
+    "outcome": "no-fix",
+    "provider": "OpenCode",
+    "sig": "8e7684314e782db6",
+    "summary": ""
    }
   ],
   "automation/bench/real-cache-partition@7e1047899fcb8937": [
@@ -5854,9 +5921,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-bookmarks-bar": {
-   "at": "2026-12-05T21:00:22Z",
+   "at": "2026-12-05T22:14:55Z",
    "date": "2026-12-05",
-   "n": 28,
+   "n": 33,
    "sig": "8e7684314e782db6",
    "since": "2026-12-02"
   },
