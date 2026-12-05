@@ -3221,6 +3221,50 @@
     "provider": "Z.AI",
     "sig": "4ad7e0bda0fb5221",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": "Aggiornato I.K.E. per gestire la compatibilit\u00e0 con le modifiche di PyQt6 7.0, correggendo l'uso dei metodi e degli attributi rinominati senza violare le regole del progetto. _(La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e ness"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike/window.py is not one of the files shown",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": "La correzione automatica precedente era troppo grande (10 file, 66 righe) e non \u00e8 stata accettata. Non ho potuto vedere il testo completo dei file coinvolti n\u00e9 il log esatto dell'errore, quindi non posso applicare una modifica corretta e minima. Non ho cambiato nulla. _(La riserv"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: ike/window.py is not one of the files shown",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike/window.py is not one of the files shown",
+    "files": [],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": "Il guasto nasce dal passaggio alla nuova versione di PyQt6, che ha cambiato il nome ad alcune funzioni (per esempio recentlyAudible, toggleOn, Discarded). Quei nomi stanno in file come window.py, repair.py, battery.py, webview.py: per\u00f2 questi non sono tra i file che mi hanno dato"
    }
   ],
   "automation/update/drill-qt@51b222bcb0dc5843": [
@@ -5019,9 +5063,9 @@
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
-   "at": "2026-12-05T18:58:36Z",
+   "at": "2026-12-05T19:15:06Z",
    "date": "2026-12-05",
-   "n": 7,
+   "n": 11,
    "sig": "4ad7e0bda0fb5221",
    "since": "2026-12-05"
   },
