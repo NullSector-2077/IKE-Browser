@@ -15,8 +15,9 @@ them: try another way.
 
 ## How to fix
 
-- Fix the code, not the tests: the tests are the judge. A test is never
-  changed, and never made to pass by deleting or loosening what it checks.
+- Fix the code, not the tests: the tests are the judge. A test is changed
+  only where the rules below say so, and never made to pass by deleting or
+  loosening what it checks.
 - Make the smallest correct change at the point of the error. Arch Linux only.
   Do not add dependencies, libraries or downloads: lightness comes first. Do not
   reorganise menus, settings or the interface, and do not remove or change

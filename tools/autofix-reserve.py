@@ -100,7 +100,7 @@ SHOWN_ROOTS = ("ike/", "ike-adblock/src/", "vendor/adblock/__init__.py", "ike_bo
 # tools/automat-rules.py): only I.K.E.'s own code, never the tests, the workflows and tools, the signing and
 # update channel or what comes from others; YouTube's ad blocking only when AUTOMAT found the error there
 # (--youtube)
-SIMPLE = {"youtube": False}
+SIMPLE = {"youtube": False, "adapt": ""}        # adapt: the file that lists the tests this fix may adapt (rule 6)
 
 
 def simple_rules():
@@ -115,7 +115,9 @@ def simple_rules():
         "- Only I.K.E.'s own code may change: %s. Never a test, a workflow or a tool under tools/ (of %s only the "
         "path of the library it imports); never %s; never what comes from others or is generated (%s, the filter "
         "lists, the engine's Cargo.toml and Cargo.lock): adapt I.K.E.'s own code to it; %s.\n"
-        "- No file added, removed or renamed, nothing binary.\n"
+        "- No file removed or renamed, nothing binary. A new file of I.K.E.'s own code may be added (%s, directly "
+        "in %s) with an edit {\"file\": \"<path>\", \"create\": \"the whole new file\"}: the rules above and "
+        "below hold for the whole of it.\n"
         "- Nothing dangerous, whatever the file: nothing new that reaches the network, the system, files or other "
         "code, no new address or host, no weak randomness, no entry taken out of a protection table, no code cut "
         "off by a new return.\n"
@@ -123,8 +125,22 @@ def simple_rules():
         "must work with both.\n"
         "- You may add ONE new test, never change an existing one: an edit {\"file\": \"tests/test_ai_<name>.py\", "
         "\"create\": \"the whole new file\"}, a pytest test that fails without your fix and passes with it.\n"
+        "%s"
         % (", ".join(r.EDITABLE), ", ".join(r.BUILDERS), ", ".join(r.NEVER + r.TRANSLATION),
-           ", ".join(r.FROM_OTHERS), yt))
+           ", ".join(r.FROM_OTHERS), yt, " or ".join(r.NEW_CODE), ", ".join(n + "/" for n in r.NEW_IN),
+           _adapt_rule(r.listed(SIMPLE["adapt"]))))
+
+
+def _adapt_rule(tests):
+    """The rule of a test adapted to an update, as the AI reads it ("" where no test may change)."""
+    if not tests:
+        return ""
+    return ("- A component was updated on this branch. Fix I.K.E.'s own code whenever that can make the failing "
+            "tests pass. Only when the component's new version really changed what a failing test checks, so that "
+            "no fix of the code can be right, you may adapt that test (only %s): it must check the same thing as "
+            "before, with no skip, no assertion or test taken away and no assertion that cannot fail. Say in the "
+            "summary what changed in the component and why the test had to follow; another AI and the owner read "
+            "it.\n" % ", ".join(tests))
 
 
 @functools.lru_cache(maxsize=1)
@@ -737,18 +753,23 @@ def apply_edits(workdir, edits, shown):
     """Apply the edits (all or none). Returns the changed files; raises ValueError."""
     if not isinstance(edits, list):
         raise ValueError("the edits are not a list")
-    new = {}
+    new, created = {}, set()
     for e in edits:
         if not isinstance(e, dict):
             raise ValueError("an edit is not an object")
         path, find, repl = e.get("file"), e.get("find"), e.get("replace")
         if isinstance(path, str) and isinstance(e.get("create"), str):
-            # AUTOMAT's rule 4: one new test of the AI's (tools/automat-rules.py ADDED_TEST), never a changed one
+            # AUTOMAT's rules 4 and 5 (tools/automat-rules.py): one new test of the AI's, new files of I.K.E.'s own
+            # code; never a file that is there
             path = path.strip()
-            if not _simple().ADDED_TEST.match(path) or (workdir / path).exists() or path in new \
-                    or any(_simple().ADDED_TEST.match(x) for x in new):
-                raise ValueError("%s: only one new test tests/test_ai_<name>.py may be created, never an existing "
-                                 "file" % path)
+            why = _simple().allowed_path(path, youtube=SIMPLE["youtube"], new=True)
+            if why:
+                raise ValueError("%s may not be created: %s" % (path, why))
+            if (workdir / path).exists() or (workdir / path).is_symlink() or path in new:
+                raise ValueError("%s is there already: a file that exists is changed with find and replace" % path)
+            if _simple().ADDED_TEST.match(path) and any(_simple().ADDED_TEST.match(x) for x in new):
+                raise ValueError("%s: only one new test tests/test_ai_<name>.py may be created" % path)
+            created.add(path)
             new[path] = e["create"] if e["create"].endswith("\n") else e["create"] + "\n"
             continue
         if not all(isinstance(x, str) for x in (path, find, repl)) or not find:
@@ -758,7 +779,7 @@ def apply_edits(workdir, edits, shown):
             path = path[2:]
         if ".." in Path(path).parts or path not in shown:
             raise ValueError("%s is not one of the files shown" % path)
-        why = _simple().allowed_path(path, youtube=SIMPLE["youtube"])
+        why = _simple().allowed_path(path, youtube=SIMPLE["youtube"], adapt=_simple().listed(SIMPLE["adapt"]))
         if why:                             # AUTOMAT's simple rules say why, as the next answer must hear it
             raise ValueError("%s may not be changed: %s; fix I.K.E.'s own code instead" % (path, why))
         current = new.get(path)
@@ -782,7 +803,7 @@ def apply_edits(workdir, edits, shown):
         new[path] = current[:start] + repl + current[end:]
     for path, text in new.items():
         (workdir / path).write_text(text, "utf-8")
-        if _simple().ADDED_TEST.match(path):
+        if path in created:
             _git(workdir, "add", "-N", "--", path)        # a new file: in the diff the checks and the patch read
     return sorted(new)
 
@@ -1031,6 +1052,8 @@ def checked(workdir, checker):
     cmd = [sys.executable, "-I", checker, "--repo", str(workdir), "--patch", patch, "--check-only"]
     if SIMPLE["youtube"]:
         cmd.append("--youtube")
+    if SIMPLE["adapt"]:
+        cmd += ["--adapt", SIMPLE["adapt"]]
     run = subprocess.run(cmd, capture_output=True, text=True, check=False)
     os.unlink(patch)
     return run.returncode, run.stdout.strip()[-2000:]
@@ -1303,8 +1326,9 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
     ap.add_argument("--tried", help="the fingerprints of the patches that already failed for this error")
     ap.add_argument("--simple", action="store_true", help="accepted: AUTOMAT's simple rules are the only ones")
     ap.add_argument("--youtube", action="store_true", help="AUTOMAT found the error in YouTube's ad blocking")
+    ap.add_argument("--adapt", help="a file that lists the tests this fix may adapt (tools/automat-rules.py rule 6)")
     a = ap.parse_args(argv)
-    SIMPLE["youtube"] = bool(a.youtube)
+    SIMPLE.update(youtube=bool(a.youtube), adapt=a.adapt or "")
     workdir = Path(a.workdir)
     auto = workdir / ".autofix"
 

@@ -70,7 +70,12 @@ decisions, status) and CHANGELOG.md.
   lines of protected code too) and one AI reviewer of another free provider
   than the author's approved that commit (`tools/ai-review.py`). Tier B (workflows,
   tests, tools, the signing and update channel, the package, what comes
-  from others) is never changed by an AI. The AIs repair everything else
+  from others) is never changed by an AI; the one exception (the owner,
+  2026-12-05): on the branch of a component's update an AI may adapt a
+  failing test when the new version really changed what it checks: only
+  that test, never weakened, the reviewing AI must approve that very change
+  and the signing notice shows it first (`tools/automat-rules.py` rule 6).
+  The AIs repair everything else
   (the owner, 2026-12-03: "devono riparare tutto"; the reviewer checks):
   the sandbox and start (ike/app.py, ike_boot.py, launcher/) included, and
   YouTube's ad blocking where AUTOMAT found the error (tools/automat-rules.py). Nothing waits for a person and nothing is closed or given up:

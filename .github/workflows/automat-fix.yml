@@ -203,6 +203,18 @@ jobs:
             printf '%s has moved since this failure (now %s): its own tests decide, no AI is asked\n' \
                 "$PUSH_BRANCH" "${tip:0:10}" | tee -a "$GITHUB_STEP_SUMMARY"
           fi
+          # the work ended: the branch's pull request was closed at this very commit, not merged, and none is open
+          # (2026-12-05: the Qt drill's rounds went on for hours after the drill was complete and its pull request
+          # closed, every free AI asked each time). Only what is read counts: unread, the round goes on
+          pulls="repos/$GITHUB_REPOSITORY/pulls?head=$GITHUB_REPOSITORY_OWNER:$PUSH_BRANCH&per_page=30"
+          open=$(gh api "$pulls&state=open" --jq 'length' 2> /dev/null || echo unread)
+          closed=$(gh api "$pulls&state=closed" --jq '[.[] | select(.merged_at == null) | .head.sha] | join(" ")' \
+              2> /dev/null || true)
+          if [ "$open" = "0" ] && printf ' %s ' "$closed" | grep -Eq " ($CHECKOUT|${PUSH_TIP:-$CHECKOUT}) "; then
+            echo "moved=yes" >> "$GITHUB_OUTPUT"
+            printf 'the pull request of %s was closed at this commit: that work ended, no AI is asked\n' \
+                "$PUSH_BRANCH" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
       # GitHub tests the branch merged with main, and the merge takes it up to date: on a branch that main's
       # commits merge into, the AIs would work on older code and tests; it is brought up to date first (job
       # decide), no AI asked
@@ -341,6 +353,7 @@ jobs:
           python3 -I tools/autofix-reserve.py --workdir "$copy" --prompt .github/autofix/prompt.md \
               --status "$b/reserve.json" --simple $youtube --lint --checker tools/automat-rules.py --total-timeout 600 \
               --related "$copy/.autofix/related.txt" --tried "$copy/.autofix/tried.txt" \
+              --adapt "$copy/.autofix/adapt.txt" \
               --quota-limits tools/ai-quota.json $state --quota-usage "$b/usage.json" \
               --quota-memory "$c/memory.json" --quota-pending "$c/pending" \
               --candidate "$PUSH_BRANCH" || true
@@ -567,17 +580,24 @@ jobs:
           # main's own tools, before the branch's commit is checked out (its tools may be older)
           t="$RUNNER_TEMP/trusted"
           mkdir -p "$t"
-          for f in automat-rules.py fix-guard.py builder-anchor.py prepare-maintenance.py; do cp "tools/$f" "$t/"; done
+          for f in automat-rules.py fix-guard.py builder-anchor.py check-autofix-patch.py prepare-maintenance.py; do
+            cp "tools/$f" "$t/"
+          done
           git checkout -q --detach "$CHECKOUT"
           # the same rules once more, on the very change that is committed (the check job already judged where
           # the error was for YouTube's ad blocking: here only the rest); no AI runs here
-          if ! python3 -I "$t/automat-rules.py" --repo . --patch "$a/fix.patch" --youtube; then
+          # the tests the check job let this answer adapt (rule 6: a real update's failing tests, never weakened)
+          python3 -I -c 'import json,sys; print("\n".join(json.load(open(sys.argv[1])).get("adapted") or []))' \
+              "$RUNNER_TEMP/verdicts/verdict-$winner/verdict.json" > "$RUNNER_TEMP/adapted" 2> /dev/null || true
+          if ! python3 -I "$t/automat-rules.py" --repo . --patch "$a/fix.patch" --youtube \
+              --adapt "$RUNNER_TEMP/adapted"; then
             echo "::error::the chosen answer does not keep to AUTOMAT's rules: nothing is pushed"
             exit 1
           fi
           git diff --name-only -z | xargs -0 -r git add --
-          # an AI's one new test (AUTOMAT's rule 4, tools/automat-rules.py ADDED_TEST): a file the patch created
-          git ls-files -o --exclude-standard -z -- 'tests/test_ai_*.py' | xargs -0 -r git add --
+          # the files the patch created (AUTOMAT's rules 4 and 5: one new test, new files of I.K.E.'s own code;
+          # tools/automat-rules.py accepted each of them just above)
+          git apply --summary "$a/fix.patch" | sed -n 's/^ create mode 100644 //p' | xargs -r -d '\n' git add --
           # a fix that changes what ships gets the next version when main's is published, with a CHANGELOG line,
           # unless its branch raised it already (as the old fix did; 2026-12-03: without it the verified merge
           # refused the fix, "main's version is published already", and the refusal went back to the AIs, which
@@ -600,6 +620,8 @@ jobs:
             printf 'autofix: attempt %s after a failure of "%s"\n\n' "$ATTEMPT" "$WORKFLOW"
             printf 'Chain: AUTOMAT'"'"'s simple chain (round %s; every free AI at once, the first answer that passed)\n' "$ROUND"
             [ -n "$youtube" ] && printf '%s\n' "$youtube"
+            # written here, never by an AI: the reviewer and the signing notice read it (tools/automat-rules.py ADAPTED)
+            [ -s "$RUNNER_TEMP/adapted" ] && printf 'Tests adapted to the update: %s\n' "$(paste -sd, "$RUNNER_TEMP/adapted")"
             printf 'Run: %s\n' "$RUN_URL"
             printf 'Author: %s\n' "$used"
           } > "$RUNNER_TEMP/message"

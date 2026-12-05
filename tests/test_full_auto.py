@@ -284,6 +284,33 @@ NO = '{"verdict": "reject", "reasons": ["it returns before the trust check"]}'
 ENV = {"Groq": "1", "Z.AI": "1", "OpenRouter": "1"}
 
 
+def test_a_test_adapted_to_an_update_is_judged_by_the_reviewer_and_shown_first_at_the_signature():
+    """The owner, 2026-12-05 (tools/automat-rules.py rule 6): the other AI must approve that very change, and the
+    signing notice shows it before everything else."""
+    rules = load("automat-rules")
+    touched = json.dumps({"verdict": "approve", "reasons": [
+        "Q4 yes: tests/test_a.py: Qt 6.140 renamed the signal the test waited for; it checks the same thing"
+        if n == 4 else "Q%d no" % n for n in range(1, 9)]})
+    how = dict(needed=rv.LIGHT, floor=rv.LIGHT)
+    plain = rv.review("d", "f", "Groq", [], ENV, None, FakeReserve({"Z.AI": touched}), **how)
+    assert plain["verdict"] == "reject"                                   # a test touched: always, without the line
+    fake = FakeReserve({"Z.AI": touched})
+    told = rv.review("d", "f", "Groq", [], ENV, None, fake, adapted=["tests/test_a.py"], **how)
+    assert told["verdict"] == "approve"                                   # the reviewer's to judge, with its reason
+    user = fake.asked[0][1][1]["content"]
+    assert "adapts these tests to a component's\nnew version: tests/test_a.py" in user
+    assert "A test made\nweaker" in user and user.index("# Tests adapted") > user.rindex("DATA")   # not in the data
+    assert rv.review("d", "f", "Groq", [], ENV, None, FakeReserve({"Z.AI": touched}),
+                     adapted=["tests/test_a.py"])["verdict"] != "approve"                # the old chain: never
+    change = {"n": 9, "title": "Qt 6.140", "self": True, "adapted": ["tests/test_a.py"], "author": "Groq",
+              "reviews": {"reviews": [{"provider": "Z.AI", "verdict": "approve"}]}, "files": [], "evidence": []}
+    text = notice.body("1.1.50", "o/r", "owner", {"changes": [change]})
+    assert "Prove adattate da un'AI a un aggiornamento" in text and "`tests/test_a.py`" in text
+    assert "Z.AI approva" in text and "Prove adattate" not in notice.body("1.1.50", "o/r", "owner", {
+        "changes": [dict(change, adapted=[])]})
+    assert rules.ADAPTED in (ROOT / ".github" / "workflows" / "automat-fix.yml").read_text()   # the workflow's line
+
+
 def test_the_reviewers_are_never_the_author_and_two_different_providers():
     assert rv.authors([commit("Groq"), commit("Z.AI", 2)]) == ("Z.AI", ["Groq", "Z.AI"])
     assert rv.reviewers_for("Z.AI", ["Groq", "Z.AI"]) == ["Antigravity", "OpenRouter", "Kilo", "OpenCode",

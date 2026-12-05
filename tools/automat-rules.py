@@ -13,13 +13,23 @@ No AI here. A patch from an AI is accepted when it keeps to three rules, and the
    it imports, nothing else.
 2. **YouTube's ad blocking** (ike/resources/videoads.js, videorelay.js, mediahook.js) only when AUTOMAT found the
    error there (--youtube: a place of its watch is in one of those files).
-3. **A plain patch**: it applies; no file added, removed, renamed or made a link; nothing binary; no key or
-   token. Of any size, like every correction (the owner, 2026-12-05: "non mettere limiti, se risolvono va bene"):
+3. **A plain patch**: it applies; no file removed, renamed or made a link (a new one only as rules 4 and 5 say);
+   nothing binary; no key or token. Of any size, like every correction (the owner, 2026-12-05: "non mettere limiti, se risolvono va bene"):
    the Qt drill's fix, ten files and 66 lines over eleven rounds, green on every check, was refused as too large
    for its eight files.
 4. **One new test, never a changed one** (the owner, 2026-12-01): a patch may add one new file
    tests/test_ai_<name>.py (ADDED_TEST), which must fail without the rest of the fix and pass with it
    (tools/automat-fix.py judge proves it); an existing test, an AI's own included, is never changed.
+5. **A new file of I.K.E.'s own code** (the owner, 2026-12-05): a patch may add files next to I.K.E.'s own modules,
+   page scripts and engine sources (NEW_IN: no new folder, so no module that is there can be hidden by a package
+   of its name), of a kind the danger checks read (NEW_CODE). Rule 1 holds for it, and the whole file is judged as
+   new lines by the danger checks below.
+6. **A failing test adapted to a real update** (the owner, 2026-12-05): when a component's new version really
+   changed what a test checks, no fix of I.K.E.'s code can make that test pass. On the branch of an update
+   (ADAPT_ON) the tests the failure names may change (adaptable; --adapt FILE lists them), and only those; never
+   weakened (tools/check-autofix-patch.py weakened: no skip, no assertion or test taken away, no assertion that
+   cannot fail). The workflow writes it in the commit (ADAPTED), the reviewing AI must approve that very change
+   (tools/ai-review.py) and the signing notice shows it first (tools/release-notice.py).
 
 And whatever it changes, **nothing dangerous** (the owner, 2026-12-02: lines of protected code may change too, "with
 the checks of danger"; tools/fix-guard.py danger_problems): nothing new that reaches the network, the system,
@@ -30,7 +40,7 @@ verified merge judges it, so that a refusal comes at the quick check, never afte
 Then the failing tests, I.K.E.'s start and the whole suite judge it, one light review looks for a protection taken
 away or data sent out, and the owner's signature comes before any user gets it.
 
-    automat-rules.py --repo DIR --patch FILE [--check-only] [--youtube] [--base REF]
+    automat-rules.py --repo DIR --patch FILE [--check-only] [--youtube] [--base REF] [--adapt FILE]
         exit 0: accepted (applied unless --check-only); 1: refused, the reasons on stdout
 """
 
@@ -50,16 +60,42 @@ BUILDERS = {"tools/build-ubo-scriptlets.mjs": "ubo-scriptlets"}   # tools/builde
 YOUTUBE = ("ike/resources/videoads.js", "ike/resources/videorelay.js", "ike/resources/mediahook.js")
 BINARY = (".so", ".dll", ".exe", ".key", ".pem", ".zst", ".tar", ".gz", ".zip", ".png", ".jpg", ".ico", ".woff2")
 ADDED_TEST = re.compile(r"^tests/test_ai_[a-z0-9_]{1,60}\.py$")
+# rule 6: the branches where a component really changes (the daily candidate and one component's update), and the
+# line of the commit that names the tests adapted there (written by automat-fix.yml, never by an AI)
+ADAPT_ON = ("automation/daily-maintenance", "automation/update/")
+ADAPTED = "Tests adapted to the update: "
+NEW_IN = ("ike", "ike/resources", "ike-adblock/src")      # the folders a new file of I.K.E.'s own code may sit in
+NEW_CODE = (".py", ".js", ".rs")                          # what tools/fix-guard.py danger_problems reads
 
 
-def allowed_path(path, allow_adblock=False, security=False, youtube=False, new=False):
+def adaptable(branch, failing):
+    """The test files a fix of this branch may adapt (rule 6): the files of its failing tests when a component
+    really changes there, else none."""
+    if not str(branch).startswith(ADAPT_ON):
+        return []
+    return sorted({t.split("::", 1)[0] for t in failing if re.fullmatch(r"tests/test_\w+\.py", t.split("::", 1)[0])})
+
+
+def adapted_in(message):
+    """The tests a commit of the simple chain says it adapted (ADAPTED), as a set."""
+    found = re.findall(r"^%s(.+)$" % re.escape(ADAPTED), message or "", re.M)
+    return {name.strip() for line in found for name in line.split(",") if name.strip()}
+
+
+def allowed_path(path, allow_adblock=False, security=False, youtube=False, new=False, adapt=()):
     """Why this file may not be changed by an AI ("" when it may). allow_adblock and security are accepted for the
-    callers of the old checker and change nothing: the tests judge. new: the file is added by the patch (only a
-    new test of ADDED_TEST may be)."""
+    callers of the old checker and change nothing: the tests judge. new: the file is added by the patch (a new
+    test of ADDED_TEST, or code of NEW_CODE in a folder of NEW_IN: rules 4 and 5). adapt: the failing tests' files
+    of an update's branch (rule 6)."""
     if path.startswith("/") or ".." in Path(path).parts or path.startswith(".git"):
         return "outside the repository"
-    if new:
-        return "" if ADDED_TEST.match(path) else "a new file (only one new test tests/test_ai_<name>.py may be added)"
+    if new and ADDED_TEST.match(path):
+        return ""
+    if new and not path.startswith("tests/") and (str(Path(path).parent) not in NEW_IN or not path.endswith(NEW_CODE)):
+        return "a new file may only be %s directly in %s (or one new test tests/test_ai_<name>.py)" % (
+            " or ".join(NEW_CODE), ", ".join(n + "/" for n in NEW_IN))
+    if path in adapt and not new:
+        return ""
     if path.startswith("tests/"):
         return "a test (the tests are the judge: never changed by an AI)"
     if path in BUILDERS:
@@ -152,9 +188,18 @@ def changed_lines(patch_text):
     return out
 
 
-def check(repo, patch_text, youtube=False, base=None):
+def _old_checker():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("rules_weakened", Path(__file__).resolve().parent /
+                                                  "check-autofix-patch.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def check(repo, patch_text, youtube=False, base=None, adapt=()):
     """The reasons the patch is refused (empty: accepted). When the patch is already in the work tree, its danger
-    too (from base: the AI's whole change on the branch)."""
+    too (from base: the AI's whole change on the branch). adapt: the tests it may adapt (rule 6)."""
     reasons = []
     if re.search(r"\r(?!\n)", patch_text):
         reasons.append("a carriage return inside a line (it hides lines from the checks)")
@@ -180,16 +225,19 @@ def check(repo, patch_text, youtube=False, base=None):
                 reasons.append("binary file: %s" % path)
                 continue
             files[path] = int(added) + int(removed)
-        elif row.startswith("create mode 100644 ") and ADDED_TEST.match(row.split(" ", 3)[-1]):
+        elif row.startswith("create mode 100644 "):
             created.add(row.split(" ", 3)[-1])
         elif row.startswith(("create mode", "delete mode", "rename ", "copy ", "mode change")):
-            reasons.append("a file added, removed, renamed or changed in mode: %s" % row)
-    if len(created) > 1:
-        reasons.append("more than one new test: %s" % ", ".join(sorted(created)))
+            reasons.append("a file removed, renamed, changed in mode or added as anything but a plain file: %s" % row)
+    tests = sorted(path for path in created if ADDED_TEST.match(path))
+    if len(tests) > 1:
+        reasons.append("more than one new test: %s" % ", ".join(tests))
     for path in sorted(files):
-        why = allowed_path(path, youtube=youtube, new=path in created)
+        why = allowed_path(path, youtube=youtube, new=path in created, adapt=adapt)
         if why:
             reasons.append("%s: %s" % (path, why))
+    if set(files) & set(adapt):
+        reasons += _old_checker().weakened(repo, patch_text)
     named = set(changed_lines(patch_text))
     for path in sorted(named - set(files) - {"/dev/null"}):
         reasons.append("%s: the patch names a file in a way git reads differently" % path)
@@ -206,6 +254,14 @@ def check(repo, patch_text, youtube=False, base=None):
     return reasons
 
 
+def listed(path):
+    """The lines of a list file (--adapt), or none when there is no such file."""
+    try:
+        return [line.strip() for line in Path(path or "").read_text("utf-8").splitlines() if line.strip()]
+    except OSError:
+        return []
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--repo", required=True)
@@ -213,13 +269,14 @@ def main(argv=None):
     ap.add_argument("--check-only", action="store_true")
     ap.add_argument("--youtube", action="store_true", help="AUTOMAT found the error in YouTube's ad blocking")
     ap.add_argument("--base", help="the commit the AI's whole change is judged from (default: ai_base)")
+    ap.add_argument("--adapt", help="a file that lists the tests this fix may adapt (rule 6), one a line")
     a, _rest = ap.parse_known_args(argv)        # the old checker's options (--related, --auto...) change nothing
     text = Path(a.patch).read_text("utf-8", errors="replace")
     if not text.strip():
         print("an empty patch: nothing to apply")
         return 1
-    base = a.base or ai_base(a.repo)
-    reasons = check(a.repo, text, a.youtube, base)
+    base, adapt = a.base or ai_base(a.repo), listed(a.adapt)
+    reasons = check(a.repo, text, a.youtube, base, adapt)
     if reasons:
         print("Patch refused by AUTOMAT's rules:\n" + "\n".join("- " + r for r in reasons))
         return 1
@@ -228,7 +285,7 @@ def main(argv=None):
         if done.returncode:
             print("the patch could not be applied: " + done.stderr.strip()[:300])
             return 1
-        reasons = check(a.repo, text, a.youtube, base)          # now in the tree: its danger too
+        reasons = check(a.repo, text, a.youtube, base, adapt)   # now in the tree: its danger too
         if reasons:
             git(a.repo, "apply", "--reverse", "-", stdin=text)
             print("Patch refused by AUTOMAT's rules:\n" + "\n".join("- " + r for r in reasons))
