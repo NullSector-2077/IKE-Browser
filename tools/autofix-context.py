@@ -22,7 +22,8 @@ outside the tests, the code its own distinctive words point at (words_places,
 2026-12-02: a page script's error); and so do the files of
 I.K.E. the latest commits changed (autofix trial 4: the reserves, which cannot
 open files, were given only the failing tests and could not see the code that
-broke them).
+broke them). On a branch earlier rounds already changed, what their fixes
+changed in the files involved follows the code (kept_fixes).
 
     autofix-context.py --repo DIR [--failure FILE] [--out-dir DIR]
 """
@@ -68,6 +69,7 @@ NOT_RECENT = {
     "tests/test_full_chain.py", "tools/automat-playbook.py", "tests/test_automat_playbook.py",
 }
 MAX_EXAMPLES = 3            # other places that use a missing name (1.1.16)
+KEPT_CHARS = 6000           # the fixes earlier rounds left on the branch, the newest first
 EXAMPLE_AROUND = 4
 _MISSING = re.compile(r"has no attribute '(\w+)'|name '(\w+)' is not defined|cannot import name '(\w+)'")
 
@@ -242,22 +244,50 @@ def words_places(repo, words):
     return out
 
 
-def recent_changes(repo, commits=RECENT_COMMITS):
-    """Files of I.K.E. (ike/, tests/, tools/) the latest commits changed, the
-    newest first; a merge counts as its changes to the first parent. Read
-    only, with no configuration, hook or attribute of the tree; [] when git
-    cannot tell."""
+def _git_log(repo, *args):
+    """git log's output on the repository: read only, with no configuration, hook or attribute of the tree; ""
+    when git cannot tell."""
     env = dict(os.environ, GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_ATTR_NOSYSTEM="1",
                GIT_TERMINAL_PROMPT="0")
     try:
         out = subprocess.run(["git", "-C", str(repo), "-c", "safe.directory=*", "-c", "core.hooksPath=" + os.devnull,
-                              "-c", "core.fsmonitor=false", "log", "-n", str(commits), "--first-parent", "-m",
-                              "--format=", "--name-only", "--no-renames", "HEAD"],
+                              "-c", "core.fsmonitor=false", "log", "--no-renames", "--no-color", *args],
                              capture_output=True, text=True, timeout=30, env=env)
     except (OSError, subprocess.SubprocessError):
-        return []
+        return ""
+    return out.stdout if out.returncode == 0 else ""
+
+
+def kept_fixes(repo, shown):
+    """What the fixes of earlier rounds, committed on this branch and not in main, changed in the files shown or
+    involved, the newest first; "" when there is none. An AI is shown a file as it is now: it cannot tell I.K.E.'s code from
+    an earlier round's answer, which the fix may have to correct or take away (2026-12-05, the Qt drill: a line a
+    kept answer had put at the top of ike/window.py made the later answers fail, and no AI took it away)."""
+    files = [p for p in shown if not p.startswith("tests/")]
+    log = _git_log(repo, "--no-merges", "--grep=^autofix: attempt [0-9]* after a failure of ", "-p",
+                   "--format=%x00An earlier round's fix (%ad):", "--date=short", "origin/main..HEAD", "--", *files)
+    fixes, used = [], 0
+    for fix in filter(None, (f.strip() for f in log.split("\0"))) if files else ():
+        fix = "\n".join(ln for ln in fix.splitlines() if not ln.startswith(("diff --git ", "index ")))
+        if fixes and used + len(fix) > KEPT_CHARS:
+            break
+        fixes.append(fix[:KEPT_CHARS])
+        used += len(fix)
+    if not fixes:
+        return ""
+    return ("\n## What the fixes of earlier rounds changed in these files (kept on this branch, the newest first)\n\n"
+            "The code above already holds these changes. They are earlier answers to this same work, not I.K.E.'s "
+            "code as it was before it: a fix may build on them, correct them or take them away.\n\n```diff\n%s\n```\n"
+            % "\n\n".join(fixes).replace("```", "` ` `"))
+
+
+def recent_changes(repo, commits=RECENT_COMMITS):
+    """Files of I.K.E. (ike/, tests/, tools/) the latest commits changed, the
+    newest first; a merge counts as its changes to the first parent; [] when
+    git cannot tell."""
     found = []
-    for line in out.stdout.splitlines():
+    for line in _git_log(repo, "-n", str(commits), "--first-parent", "-m", "--format=", "--name-only",
+                         "HEAD").splitlines():
         p = line.strip()
         if (p.startswith(("ike/", "tests/", "tools/")) and p not in found and p not in NOT_RECENT
                 and not p.startswith(("tests/data/", "tools/build-")) and (repo / p).is_file()
@@ -429,6 +459,7 @@ def build(repo, failure, recent=True):
         text = ("# Code at the failure\n\nPrepared by GitHub from the places the failure names "
                 "(line numbers on the left; they are not part of the files).\n\n" + "\n".join(parts))
     text += examples(repo, failure, found)
+    text += kept_fixes(repo, list(dict.fromkeys([path for path, _line in found[:MAX_PLACES]] + related)))
     text += purposes(repo, [path for path, _line in found])
     recent = [p for p in recent if p in related]
     if recent:
