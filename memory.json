@@ -3562,6 +3562,36 @@
     "provider": "Kilo",
     "sig": "d4f83961616b7839",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "if timer is not None and not timer.isActive():",
+    "date": "2026-12-05",
+    "detail": "tests-new: AttributeError: 'NoneType' object has no attribute 'isActive'; FAILED tests/test_polish.py: :test_horizontal_tabs - AssertionError: Traceback (most recent call last)",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "tests-failed",
+    "ph": "b6e6bdd15a10b220",
+    "provider": "Antigravity",
+    "sig": "d4f83961616b7839",
+    "summary": "Nei test di polishing, il controllo audio falliva perch\u00e9 il timer associato (_audio_timer) era None o non attivo, oppure perch\u00e9 in Qt 7 la gestione dei segnali audio della pagina richiede una verifica difensiva di isRecentlyAudible/recentlyAudible. Ho corretto la verifica in ike/"
+   },
+   {
+    "attempt": 0,
+    "change": "self._audio_timer = QTimer(self) # the speaker's pulse, started only while a tab plays; self._audio_timer.timeout.connect(self._audio_tick); if timer is None:; ",
+    "date": "2026-12-05",
+    "detail": "tests-new: FAILED tests/test_polish.py: :test_horizontal_tabs - assert [False, False, False] == [True, True, True]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "tests-failed",
+    "ph": "02d36eab7fdcdbce",
+    "provider": "Kilo",
+    "sig": "d4f83961616b7839",
+    "summary": "Nel browser una scheda che suona non accendeva pi\u00f9 il piccolo altoparlante pulsante: il controllo del suono lasciava il timer spento e lo buttava via, cos\u00ec dopo il primo passaggio non c'era pi\u00f9 nulla da avviare. Ora il timer si crea sempre e si avvia o si ferma a seconda che qual"
    }
   ],
   "automation/update/drill-qt@d5f11ae23364cda0": [
@@ -4448,9 +4478,9 @@
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
-   "at": "2026-12-05T05:56:51Z",
+   "at": "2026-12-05T06:12:16Z",
    "date": "2026-12-05",
-   "n": 75,
+   "n": 77,
    "sig": "d4f83961616b7839",
    "since": "2026-12-04"
   },
