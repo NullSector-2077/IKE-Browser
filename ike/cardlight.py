@@ -9,11 +9,13 @@ their widget; here each is one small program the card runs for every pixel
 (SHADERS) on a see-through sheet laid over its widget (Sheet), 60 times a
 second, and the processor only hands it a few numbers. Where no card draws the
 window (real_card, _opengl_window), or a program does not start on it, there is
-no sheet and the widgets paint their lights themselves, as before.
+no sheet and the widgets paint their lights themselves, as before. Who draws
+them, and why not the card, is said once on the standard error (_say).
 """
 
 import os
 import re
+import sys
 import time
 
 from PyQt6.QtCore import QEvent, Qt, QTimer
@@ -190,6 +192,21 @@ void main() {
 }
 
 _name = None                     # what draws OpenGL here, in its own words ("": it cannot be asked); asked once
+_said = set()                    # what _say has said already
+
+
+def _say(who, why=""):
+    """Once for each answer, on the standard error: who draws the bars' lights, and why not the card
+    (never the card's name). For a computer where the lights look painted and nobody can look."""
+    if (who, why) not in _said:
+        _said.add((who, why))
+        sys.stderr.write("I.K.E.: the bars' lights are drawn by the %s%s\n" % (who, why and ": " + why))
+
+
+def _real(name):
+    """Is name a graphics card's (and not the processor's in its place)?"""
+    # IKE_TEST_SOFT_CARD: the tests' card is drawn by the processor
+    return bool(name) and (not SOFT.search(name) or bool(os.environ.get("IKE_TEST_SOFT_CARD")))
 
 
 def real_card():
@@ -197,8 +214,7 @@ def real_card():
     global _name
     if _name is None:
         _name = _ask()
-    # IKE_TEST_SOFT_CARD: the tests' card is drawn by the processor
-    return bool(_name) and (not SOFT.search(_name) or bool(os.environ.get("IKE_TEST_SOFT_CARD")))
+    return _real(_name)
 
 
 def known_soft():
@@ -239,10 +255,25 @@ def _opengl_window(widget):
     return handle is not None and handle.surfaceType() == QSurface.SurfaceType.OpenGLSurface
 
 
+def _may_try(host):
+    """May a sheet be tried over host? Not where its window is not put together with OpenGL, nor where
+    the processor is known to draw OpenGL. 1.1.45: where what draws could not be asked apart from a
+    window (real_card), a sheet is tried all the same and asks in its own window (1.1.44 gave up
+    there, and the lights were painted on a computer that may have a card)."""
+    real_card()
+    if not _opengl_window(host):
+        _say("processor", "the window is not put together with OpenGL")
+    elif known_soft():
+        _say("processor", "OpenGL is drawn by the processor here")
+    else:
+        return True
+    return False
+
+
 def sheet(host, shader, values):
     """The card's sheet over host, running shader with the numbers values() gives; made the first time it
     is asked for. None where no card draws host's window: host then paints its lights itself."""
-    if getattr(host, "_card_sheet", None) is None and _opengl_window(host) and real_card():
+    if getattr(host, "_card_sheet", None) is None and _may_try(host):
         host._card_sheet = Sheet(host, shader, values)
     return drawn(host)
 
@@ -289,16 +320,33 @@ class Sheet(QOpenGLWidget):
             self.setGeometry(obj.rect())
         return False
 
-    def initializeGL(self):
-        from PyQt6.QtOpenGL import QOpenGLBuffer, QOpenGLShader, QOpenGLShaderProgram
+    def _refused(self, program):
+        """Why the card cannot draw this sheet, or "": what draws this window is asked here (it may
+        not have been told apart from a window), then the program is given to it."""
+        global _name
+        from PyQt6.QtOpenGL import QOpenGLShader
         self._gl = _functions(self.context())
-        program = QOpenGLShaderProgram(self)
+        if self._gl is None:
+            return "OpenGL's calls are not to be had in this window"
+        _name = self._gl.glGetString(GL_RENDERER) or ""
+        if not _real(_name):
+            return "OpenGL is drawn by the processor here"
         kinds = QOpenGLShader.ShaderTypeBit
-        if (self._gl is None or not program.addShaderFromSourceCode(kinds.Vertex, VERTEX)
+        if (not program.addShaderFromSourceCode(kinds.Vertex, VERTEX)
                 or not program.addShaderFromSourceCode(kinds.Fragment, HEAD + SHADERS[self._shader])
                 or not program.link()):
+            return 'the card refused the program "%s"' % self._shader
+        return ""
+
+    def initializeGL(self):
+        from PyQt6.QtOpenGL import QOpenGLBuffer, QOpenGLShaderProgram
+        program = QOpenGLShaderProgram(self)
+        why = self._refused(program)
+        if why:
+            _say("processor", why)
             self._failed()
             return
+        _say("graphics card")
         import array
         corners = array.array("f", (-1, -1, 1, -1, -1, 1, 1, 1)).tobytes()
         self._corners = QOpenGLBuffer()

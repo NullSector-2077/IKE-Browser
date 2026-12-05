@@ -220,6 +220,30 @@ def test_a_card_draws_the_bars_lights(run_ike, slow_page):
 
 # who draws the logo's light on the new tab page, what the page was told, and whether the engine would
 # give the page a WebGL to draw with
+UNASKED = STEPS[:STEPS.index("def steps(ike, qapp, out):")] + r'''
+def steps(ike, qapp, out):
+    cardlight._name = ""                       # what draws could not be asked apart from a window
+    yield 1500
+    win = ike.windows[0]
+    win.add_tab(PAGE)
+    yield from loading(win, out, "line")
+    out["known"] = [bool(cardlight._name), cardlight.real_card(), cardlight.known_soft()]
+'''.replace("PAGE", "%r")
+
+
+@pytest.mark.parametrize("counts", [True, False])
+def test_a_sheet_asks_in_its_own_window_what_could_not_be_asked(run_ike, slow_page, counts):
+    # 1.1.45: 1.1.44 gave up there, and painted the lights on a computer that may have a card
+    out = run_ike(UNASKED % slow_page, settings=SETTINGS, env=card_screen(counts), timeout=150)
+    line = out["line"]
+    assert out["known"] == [True, counts, not counts], out
+    assert line["shown"] and line["sheet"] is counts, out
+    assert (line["painted"] == 0) is counts, out
+    said = [text for text in out["_stderr"].splitlines() if text.startswith("I.K.E.: the bars' lights")]
+    assert said == ["I.K.E.: the bars' lights are drawn by the " + (
+        "graphics card" if counts else "processor: OpenGL is drawn by the processor here")], out
+
+
 TOLD = """
 def steps(ike, qapp, out):
     from ike import cardlight
