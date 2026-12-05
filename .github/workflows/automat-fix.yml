@@ -203,6 +203,18 @@ jobs:
             printf '%s has moved since this failure (now %s): its own tests decide, no AI is asked\n' \
                 "$PUSH_BRANCH" "${tip:0:10}" | tee -a "$GITHUB_STEP_SUMMARY"
           fi
+          # the work ended: the branch's pull request was closed at this very commit, not merged, and none is open
+          # (2026-12-05: the Qt drill's rounds went on for hours after the drill was complete and its pull request
+          # closed, every free AI asked each time). Only what is read counts: unread, the round goes on
+          pulls="repos/$GITHUB_REPOSITORY/pulls?head=$GITHUB_REPOSITORY_OWNER:$PUSH_BRANCH&per_page=30"
+          open=$(gh api "$pulls&state=open" --jq 'length' 2> /dev/null || echo unread)
+          closed=$(gh api "$pulls&state=closed" --jq '[.[] | select(.merged_at == null) | .head.sha] | join(" ")' \
+              2> /dev/null || true)
+          if [ "$open" = "0" ] && printf ' %s ' "$closed" | grep -Eq " ($CHECKOUT|${PUSH_TIP:-$CHECKOUT}) "; then
+            echo "moved=yes" >> "$GITHUB_OUTPUT"
+            printf 'the pull request of %s was closed at this commit: that work ended, no AI is asked\n' \
+                "$PUSH_BRANCH" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
       # GitHub tests the branch merged with main, and the merge takes it up to date: on a branch that main's
       # commits merge into, the AIs would work on older code and tests; it is brought up to date first (job
       # decide), no AI asked

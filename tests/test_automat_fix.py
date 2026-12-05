@@ -550,6 +550,34 @@ def test_a_branch_behind_main_is_brought_up_to_date_before_any_ai_is_asked(tmp_p
     assert "refresh_branch" in jobs["decide"] and "behind != 'yes'" in jobs["check"]
 
 
+def test_a_round_on_a_branch_whose_pull_request_was_closed_asks_no_ai(tmp_path):
+    """2026-12-05, the Qt drill: complete, its pull request closed, and its rounds went on for hours, every free
+    AI asked each time (nothing ends a branch's rounds but a fix or a newer failure: and work that ended). The
+    step's own script, with GitHub's answers replaced."""
+    import os
+    import subprocess
+    text = WORKFLOW.read_text()
+    step = text[text.index("      - name: The branch still where the failure was"):]
+    script = "\n".join(line[10:] for line in step[:step.index("      - name: The branch behind main")]
+                       .split("        run: |\n", 1)[1].splitlines() if not line.lstrip().startswith("#"))
+    (tmp_path / "gh").write_text('#!/bin/bash\ncase "$*" in *state=open*) echo "$OPEN";; *state=closed*) echo "$CLOSED";; '
+                                 '*branches/*) echo "$CHECKOUT";; esac\n')
+    (tmp_path / "gh").chmod(0o755)
+
+    def moved(open_pulls, closed_at, push_tip=""):
+        out = tmp_path / "out"
+        out.write_text("")
+        env = dict(os.environ, PATH="%s:%s" % (tmp_path, os.environ["PATH"]), OPEN=open_pulls, CLOSED=closed_at,
+                   CHECKOUT="a" * 40, PUSH_TIP=push_tip, PUSH_BRANCH="automation/update/x", GITHUB_REPOSITORY="o/r",
+                   GITHUB_REPOSITORY_OWNER="o", GITHUB_OUTPUT=str(out), GITHUB_STEP_SUMMARY=str(tmp_path / "summary"))
+        subprocess.run(["bash", "-e", "-c", script], env=env, check=True, timeout=60)
+        return out.read_text().strip()
+    assert moved("0", "a" * 40) == "moved=yes" and moved("0", "c" * 40 + " " + "b" * 40, "b" * 40) == "moved=yes"
+    assert moved("1", "a" * 40) == ""                       # opened again: the work goes on
+    assert moved("0", "c" * 40) == "" and moved("0", "") == ""          # closed at another commit, or never
+    assert moved("", "a" * 40) == ""                        # not read: the round goes on
+
+
 def test_a_round_on_a_branch_that_moved_asks_no_ai():
     """2026-12-04, the Rust drill: made again from main, its old commit's round went on (round 4) and asked every
     AI about a failure of code the branch no longer had, with Z.AI's and OpenRouter's quotas spent already. When
