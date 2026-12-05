@@ -267,12 +267,19 @@ def _rows(path):
     return out
 
 
+def _usual(row):
+    """What tells a normal exception from the others: its file, function and kind. Not its line: the code that is
+    compared (main's, a branch before its fault) is not the code that fails, and a few lines more above it made
+    every normal exception look new (the Qt drill, 2026-12-04: they filled what the AIs were shown)."""
+    return row[0], row[2], row[3].split(":", 1)[0]
+
+
 def _read_normal():
     try:
         for text in Path(os.environ.get("AUTOMAT_RAISED_NORMAL") or "").read_text("utf-8").splitlines():
-            where, _, line = text.strip().rpartition(":")
-            if where and line.isdigit():
-                _NORMAL.add((where, int(line)))
+            key = tuple(text.split("\t"))
+            if len(key) == 3:
+                _NORMAL.add(key)
     except OSError:
         pass
 
@@ -285,12 +292,10 @@ def watch_report(rows, normal=(), limit=WATCH_SHOWN):
     that never came while tests passed first, the code's own errors before its surroundings', then in order."""
     seen, picked = set(), []
     for n, row in enumerate(rows):
-        key = row[:2]
-        if key in seen:
+        if row[:2] in seen:
             continue
-        seen.add(key)
-        kind = row[3].split(":", 1)[0]
-        picked.append((key in normal, kind in _SURROUNDINGS, n, row))
+        seen.add(row[:2])
+        picked.append((_usual(row) in normal, _usual(row)[2] in _SURROUNDINGS, n, row))
     if not picked:
         return ""
     picked.sort(key=lambda x: x[:3])
@@ -338,7 +343,7 @@ def pytest_runtest_makereport(item, call):
         if rows:
             _FAILED.append((report, rows))
     elif report.passed and report.when == "call":
-        _NORMAL.update(r[:2] for r in _rows(path))
+        _NORMAL.update(_usual(r) for r in _rows(path))
 
 
 def pytest_sessionfinish(session, exitstatus):
@@ -351,6 +356,6 @@ def pytest_sessionfinish(session, exitstatus):
     out = os.environ.get("AUTOMAT_RAISED_NORMAL_OUT")
     if out and _WATCH_ON:
         try:
-            Path(out).write_text("".join("%s:%d\n" % k for k in sorted(_NORMAL)), "utf-8")
+            Path(out).write_text("".join("\t".join(k) + "\n" for k in sorted(_NORMAL)), "utf-8")
         except OSError:
             pass

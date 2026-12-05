@@ -1198,6 +1198,26 @@ def test_the_steps_of_a_test_are_shown_around_the_line_that_failed(repo):
     assert ctx.step_places(failure.replace("tests/test_tabs.py", "tests/test_none.py"), repo) == []
 
 
+def test_the_code_a_failed_step_names_is_shown_before_the_step(repo):
+    """The Qt drill, 2026-12-04: a step read an attribute of the window that was None; the traceback ended in the
+    step, no line of I.K.E. was named, and the AIs were refused the file where the attribute is set ("not one of
+    the files shown"). The names of the failed line lead to I.K.E.'s code that holds them, shown and editable."""
+    ctx = load("autofix-context")
+    (repo / "tests").mkdir(exist_ok=True)
+    (repo / "ike").mkdir(exist_ok=True)
+    (repo / "ike/window.py").write_text("x = 1\n" * 50 + "        self._audio_timer = None\n" + "y = 2\n" * 50)
+    (repo / "ike/other.py").write_text("z = 3\n")
+    (repo / "tests/test_tabs.py").write_text("STEPS = '''\n    out = [win._audio_timer.isActive()]\n'''\n")
+    failure = ("FAILED tests/test_tabs.py::test_t - AssertionError: Traceback (most recent call last):\n"
+               '    File "/tmp/pytest-of-x/pytest-1/test_t0/steps.py", line 66, in steps\n'
+               "      out = [win._audio_timer.isActive()]\n"
+               "  AttributeError: 'NoneType' object has no attribute 'isActive'\n")
+    text, related = ctx.build(repo, failure, recent=False)
+    assert "### `ike/window.py`, lines 21-81 (the failure points at line 51)" in text
+    assert text.index("`ike/window.py`, lines") < text.index("`tests/test_tabs.py`, lines")
+    assert related[:2] == ["ike/window.py", "tests/test_tabs.py"]
+
+
 def test_job_logs_are_read_with_their_colour_codes(monkeypatch):
     """2026-11-19: newer gh refuses to print a job log with escape sequences
     unless asked, and no assistant got the error. Older gh lacks the flag."""
