@@ -520,9 +520,10 @@ def test_an_ai_fix_of_protected_code_merges_only_with_everything():
         "person", "an AI commit that AUTOMAT's simple chain did not write")
     # a pull request with no AI commit needs no review
     assert merge.ai_requirements(mm.pr(mm.CAND), [mm.MAINT], mm.CAND_FILES, EVIDENCE, None) == ("merge", "")
-    too_big = [dict(f, changes=rules.MAX_LINES + 1) for f in lists_pr()[2]]
+    # a large fix that holds merges like a small one (the owner, 2026-12-05: no limit of size)
+    large = [dict(f, changes=5000) for f in lists_pr()[2]]
     pr, commits, _files = lists_pr()
-    assert "too large" in merge.ai_requirements(pr, commits, too_big, EVIDENCE, approved)[1]
+    assert merge.ai_requirements(pr, commits, large, EVIDENCE, approved) == ("merge", "")
 
 
 @pytest.mark.parametrize("why, ref, has_ai, step", [
@@ -854,17 +855,17 @@ def test_the_signing_notice_says_what_the_signature_covers():
 def test_the_size_limits_are_the_owners_policy():
     """The audit of 2026-11-29 (L, tools/mutation-check.py): the tests that use the guard's limits read them from
     the guard itself, so a raised limit passed them. The limits are policy: at most 5 files and 150 changed lines
-    for a person's (ChatGPT's) patch; AUTOMAT's simple chain has its own (tests/test_automat_rules.py). Changing
-    them is a person's decision, made here too."""
+    for a person's (ChatGPT's) patch; AUTOMAT's simple chain has none (the owner, 2026-12-05: its tests judge a
+    large fix like a small one). Changing them is a person's decision, made here too."""
     assert (guard.MAX_FILES, guard.MAX_LINES) == (5, 150)
-    assert (rules.MAX_FILES, rules.MAX_LINES) == (8, 300)
+    assert not hasattr(rules, "MAX_FILES") and not hasattr(rules, "MAX_LINES")
 
 
 def test_every_weakening_of_the_mutation_check_still_finds_its_text():
     """tools/mutation-check.py weakens each protection by an exact text: when the code moves, the table must
     follow, or the weekly proof says "not measured" (and fails)."""
     mc = load("mutation-check")
-    assert len(mc.MUTATIONS) >= 10 and len({m[0] for m in mc.MUTATIONS}) == len(mc.MUTATIONS)
+    assert len(mc.MUTATIONS) >= 9 and len({m[0] for m in mc.MUTATIONS}) == len(mc.MUTATIONS)
     for mid, rel, old, new, tests, _what in mc.MUTATIONS:
         assert (ROOT / rel).read_text("utf-8").count(old) == 1, mid
         assert old != new and tests and all((ROOT / t).is_file() for t in tests), mid

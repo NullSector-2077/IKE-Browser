@@ -578,7 +578,7 @@ def test_the_same_patch_twice_stops_the_attempt():
 def test_the_reserves_stop_and_record_when_a_model_repeats_its_patch(tmp_path):
     # the same patch twice (the second one after a refusal of the checks): the attempt stops
     big = json.dumps({"summary": "x", "fixable": True, "edits": [
-        {"file": "ike/window.py", "find": "    return 10\n", "replace": "    return 11\n" + "# pad\n" * 400}]})
+        {"file": "ike/window.py", "find": "    return 10\n", "replace": "    return 11\n# gsk_" + "a" * 24 + "\n"}]})
     none = tmp_path / "none"
     none.write_text("")
     out, seen, repo = reserves(tmp_path / "a", [big, big, GOOD],
