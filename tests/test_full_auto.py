@@ -311,6 +311,30 @@ def test_a_test_adapted_to_an_update_is_judged_by_the_reviewer_and_shown_first_a
     assert rules.ADAPTED in (ROOT / ".github" / "workflows" / "automat-fix.yml").read_text()   # the workflow's line
 
 
+def test_a_repaired_tool_is_judged_by_the_reviewer_and_marked_at_the_signature():
+    """tools/automat-rules.py rule 7 (the owner, 2026-12-05): the reviewer of another provider judges that very
+    change, and the signing notice marks it among the reserved files, which come first."""
+    touched = json.dumps({"verdict": "approve", "reasons": [
+        "Q4 yes: tools/autofix-context.py: the place of the error was read with the wrong pattern; no check changes"
+        if n == 4 else "Q%d no" % n for n in range(1, 9)]})
+    how = dict(needed=rv.LIGHT, floor=rv.LIGHT)
+    assert rv.review("d", "f", "Groq", [], ENV, None, FakeReserve({"Z.AI": touched}), **how)["verdict"] == "reject"
+    fake = FakeReserve({"Z.AI": touched})
+    told = rv.review("d", "f", "Groq", [], ENV, None, fake, own=["tools/autofix-context.py"], **how)
+    assert told["verdict"] == "approve"                                   # the reviewer's to judge, with its reason
+    user = fake.asked[0][1][1]["content"]
+    assert "found the error in its own tools, and that this\nchange repairs them: tools/autofix-context.py" in user
+    assert "A check, a limit or a refusal taken away" in user and user.index("# AUTOMAT's own tools") > user.rindex("DATA")
+    assert rv.review("d", "f", "Groq", [], ENV, None, FakeReserve({"Z.AI": touched}),
+                     own=["tools/autofix-context.py"])["verdict"] != "approve"           # the old chain: never
+    change = {"n": 9, "title": "autofix", "self": True, "ai": True, "tier_b": ["tools/autofix-context.py"],
+              "author": "Groq", "reviews": {"reviews": [{"provider": "Z.AI", "verdict": "approve"}]}, "files": [],
+              "evidence": [], "adapted": []}
+    text = notice.body("1.1.50", "o/r", "owner", {"changes": [change]})
+    assert "**Riparazione di un'AI**: revisione di un'AI indipendente (scritta da Groq): Z.AI approva." in text
+    assert "Riparazione di un'AI**:" not in notice.body("1.1.50", "o/r", "owner", {"changes": [dict(change, ai=False)]})
+
+
 def test_the_reviewers_are_never_the_author_and_two_different_providers():
     assert rv.authors([commit("Groq"), commit("Z.AI", 2)]) == ("Z.AI", ["Groq", "Z.AI"])
     assert rv.reviewers_for("Z.AI", ["Groq", "Z.AI"]) == ["Antigravity", "OpenRouter", "Kilo", "OpenCode",

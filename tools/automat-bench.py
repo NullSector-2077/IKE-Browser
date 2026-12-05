@@ -38,7 +38,7 @@ automat-bench.yml takes the next case not solved yet:
     automat-bench.py check --case ID --workdir DIR --patch FILE --out FILE [--repo DIR]
     automat-bench.py report --memory FILE --out FILE [--repo DIR]
     automat-bench.py verify --case ID --workdir DIR [--repo DIR]     (a real fault, before it is listed)
-    automat-bench.py youtube --workdir DIR                           (exit 0: the error is in YouTube's blocking)
+    automat-bench.py found --workdir DIR          (prints --youtube, --own: where AUTOMAT found the error)
     automat-bench.py record --memory FILE --quota FILE --case ID --answers DIR --verdicts DIR --names JSON --out FILE
 """
 
@@ -322,8 +322,7 @@ def check(case, workdir, patch, root=ROOT, status=None):
     # blocking only when the watch found the error there; then the tests judge
     rules = [sys.executable, str(Path(root) / "tools" / "automat-rules.py"), "--repo", str(workdir), "--patch",
              str(patch)]
-    if youtube_error(workdir):
-        rules.append("--youtube")
+    rules += found_in(workdir)
     code, out = _run(rules, workdir)
     if code != 0:
         return "patch-refused", _last(out), files
@@ -369,14 +368,17 @@ def verify(case, workdir, root=ROOT):
     return verdict == "solved", "%s%s" % (verdict, (": " + detail) if detail else "")
 
 
-def youtube_error(workdir):
-    """True when AUTOMAT's watch found the error in YouTube's ad blocking (its places in .autofix/context.md)."""
+def found_in(workdir):
+    """Where AUTOMAT's watch found the error, as the options of tools/automat-rules.py: --youtube (YouTube's ad
+    blocking, rule 2) and --own (one of AUTOMAT's own tools an AI may repair, rule 7), when one of them is among
+    the first files involved (.autofix/related.txt)."""
     try:
-        text = (Path(workdir) / ".autofix" / "related.txt").read_text("utf-8")
+        first = (Path(workdir) / ".autofix" / "related.txt").read_text("utf-8").split()[:3]
     except OSError:
-        return False
+        return []
     rules = _tool("automat-rules")
-    return any(line.strip() in rules.YOUTUBE for line in text.splitlines()[:3])
+    return [option for option, there in (("--youtube", rules.YOUTUBE.__contains__), ("--own", rules.own_tool))
+            if any(there(path) for path in first)]
 
 
 def record_round(memory_path, quota_path, case_id, answers, verdicts, names, root=ROOT, component_=""):
@@ -504,7 +506,7 @@ def report(memory, all_cases):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("cmd", choices=("cases", "pick", "prepare", "provider", "check", "report", "verify", "youtube",
+    ap.add_argument("cmd", choices=("cases", "pick", "prepare", "provider", "check", "report", "verify", "found",
                                      "record"))
     ap.add_argument("--repo", default=str(ROOT))
     ap.add_argument("--memory")
@@ -520,8 +522,9 @@ def main(argv=None):
     ap.add_argument("--verdicts", help="record: the checks' verdicts, one folder verdict-<provider> each")
     a = ap.parse_args(argv)
     root = Path(a.repo)
-    if a.cmd == "youtube":                      # exit 0: AUTOMAT found the error in YouTube's ad blocking
-        return 0 if youtube_error(a.workdir) else 1
+    if a.cmd == "found":                        # where AUTOMAT found the error, for the reserves and the rules
+        print(" ".join(found_in(a.workdir)))
+        return 0
     all_cases = cases(root)
     if a.cmd == "record":
         names = json.loads(a.names) if a.names.startswith("[") else [n for n in a.names.split(",") if n]

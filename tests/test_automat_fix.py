@@ -334,6 +334,38 @@ def test_the_merge_takes_a_test_adapted_to_an_update_only_from_the_simple_chain_
     assert got[0] == "person" and "simple rules" in got[1]
 
 
+def test_the_merge_takes_a_repaired_tool_only_with_the_workflows_line_and_never_what_judges():
+    """tools/automat-rules.py rule 7 (the owner, 2026-12-05): one of AUTOMAT's own tools repaired by the simple
+    chain merges like its other fixes when every commit that touches it carries the workflow's line (never an
+    AI's); what judges the AIs stays a protected file whatever a commit says."""
+    rules = load("automat-rules")
+    tool = {"filename": "tools/autofix-context.py", "status": "modified", "changes": 2, "old_source": "x = 1\n",
+            "new_source": "x = 2\n"}
+    said = SIMPLE + rules.OWN_FOUND + "\n"
+    pr = {"head": {"ref": "automation/autofix-main", "sha": "a" * 40}}
+    got = merge.ai_requirements(pr, [_commit(said, [tool["filename"]])], [tool], {"checks": {}}, None)
+    assert "simple rules" not in got[1]                                   # the review and the tests decide
+    got = merge.ai_requirements(pr, [_commit(SIMPLE, [tool["filename"]])], [tool], {"checks": {}}, None)
+    assert got[0] == "person" and "only when AUTOMAT found the error there" in got[1]
+    got = merge.ai_requirements(pr, [_commit(said, [tool["filename"]])],
+                                [dict(tool, new_source="import socket\nx = 2\n")], {"checks": {}}, None)
+    assert got[0] == "person" and "import socket" in got[1]               # the danger checks, as for the browser
+    judge = dict(tool, filename="tools/automerge.py")
+    got = merge.ai_requirements(pr, [_commit(said, [judge["filename"]])], [judge], {"checks": {}}, None)
+    assert got[0] == "person" and "never changed by an AI" in got[1]
+    assert merge.found_mark(tool["filename"]) == rules.OWN_FOUND and merge.found_mark("tools/automerge.py") == ""
+    assert merge.found_mark("ike/resources/videoads.js") == merge.SIMPLE_YOUTUBE and merge.found_mark("ike/a.py") == ""
+    assert merge.found_there(tool["filename"], [_commit(said, [tool["filename"]])])
+    assert not merge.found_there(tool["filename"], [])                    # no commit says so: not found there
+    assert not merge.found_there(tool["filename"], [_commit(said, [tool["filename"]]),
+                                                    _commit("a person's commit\n", [tool["filename"]])])
+    # the workflow writes the line from what is committed, and passes where the error was found to the reserves
+    text = WORKFLOW.read_text()
+    assert 'own="%s"' % rules.OWN_FOUND in text and "grep -Eq '^tools/[a-z0-9-]+\\.py$'" in text
+    assert 'automat-bench.py found --workdir "$RUNNER_TEMP/copy" > "$RUNNER_TEMP/found"' in text
+    assert "--simple $found --lint" in text and "--youtube --own \\\n" in text
+
+
 def test_the_round_lists_the_tests_an_answer_may_adapt(tmp_path):
     (tmp_path / ".autofix").mkdir()
     (tmp_path / ".autofix" / fix.ADAPT_LIST).write_text("tests/test_a.py\n")
@@ -694,8 +726,8 @@ def test_an_answer_that_makes_failing_tests_pass_and_breaks_none_is_progress(tmp
         OUTPUT_TAIL = 4000
         def _run(self, cmd, cwd):
             return 0, ""
-        def youtube_error(self, workdir):
-            return False
+        def found_in(self, workdir):
+            return []
         def _last(self, text):
             return text[-80:]
         def _failed(self, text):
@@ -746,8 +778,8 @@ def test_an_answer_that_takes_build_errors_away_and_adds_none_is_progress(tmp_pa
     class Bench:
         def _run(self, cmd, cwd):
             return 0, ""
-        def youtube_error(self, workdir):
-            return False
+        def found_in(self, workdir):
+            return []
         def _last(self, out):
             return out[-80:]
     monkeypatch.setattr(fix, "_bench", lambda root=None: Bench())

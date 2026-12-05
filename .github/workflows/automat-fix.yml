@@ -321,7 +321,7 @@ jobs:
           printf '%s' "$NAMES" | python3 -c 'import json,sys; print(",".join(n for n in json.load(sys.stdin) if n != sys.argv[1]))' \
               "$PROVIDER" > "$RUNNER_TEMP/unavailable"
           echo "$PROVIDER" > "$b/provider.txt"
-          if python3 tools/automat-bench.py youtube --workdir "$RUNNER_TEMP/copy"; then echo "--youtube" > "$RUNNER_TEMP/youtube"; fi
+          python3 tools/automat-bench.py found --workdir "$RUNNER_TEMP/copy" > "$RUNNER_TEMP/found"
       - name: The AI's answer
         if: steps.prep.outputs.ready == 'yes'
         timeout-minutes: 15
@@ -348,10 +348,10 @@ jobs:
           export AUTOFIX_UNAVAILABLE AUTOFIX_DISCOVERED
           state=""
           if [ -s "$c/quota.json" ]; then state="--quota-state $c/quota.json"; fi
-          youtube="$(cat "$RUNNER_TEMP/youtube" 2> /dev/null || true)"
+          found="$(cat "$RUNNER_TEMP/found" 2> /dev/null || true)"
           # shellcheck disable=SC2086
           python3 -I tools/autofix-reserve.py --workdir "$copy" --prompt .github/autofix/prompt.md \
-              --status "$b/reserve.json" --simple $youtube --lint --checker tools/automat-rules.py --total-timeout 600 \
+              --status "$b/reserve.json" --simple $found --lint --checker tools/automat-rules.py --total-timeout 600 \
               --related "$copy/.autofix/related.txt" --tried "$copy/.autofix/tried.txt" \
               --adapt "$copy/.autofix/adapt.txt" \
               --quota-limits tools/ai-quota.json $state --quota-usage "$b/usage.json" \
@@ -587,11 +587,11 @@ jobs:
           done
           git checkout -q --detach "$CHECKOUT"
           # the same rules once more, on the very change that is committed (the check job already judged where
-          # the error was for YouTube's ad blocking: here only the rest); no AI runs here
+          # the error was, for YouTube's ad blocking and for AUTOMAT's own tools: here only the rest); no AI runs here
           # the tests the check job let this answer adapt (rule 6: a real update's failing tests, never weakened)
           python3 -I -c 'import json,sys; print("\n".join(json.load(open(sys.argv[1])).get("adapted") or []))' \
               "$RUNNER_TEMP/verdicts/verdict-$winner/verdict.json" > "$RUNNER_TEMP/adapted" 2> /dev/null || true
-          if ! python3 -I "$t/automat-rules.py" --repo . --patch "$a/fix.patch" --youtube \
+          if ! python3 -I "$t/automat-rules.py" --repo . --patch "$a/fix.patch" --youtube --own \
               --adapt "$RUNNER_TEMP/adapted"; then
             echo "::error::the chosen answer does not keep to AUTOMAT's rules: nothing is pushed"
             exit 1
@@ -618,10 +618,17 @@ jobs:
           if git diff --cached --name-only | grep -Eq '^ike/resources/(videoads|videorelay|mediahook)\.js$'; then
             youtube="YouTube: AUTOMAT found the error there"
           fi
+          # rule 7: one of AUTOMAT's own tools repaired (tools/automat-rules.py OWN_FOUND: the merge and the review
+          # read the line)
+          own=""
+          if git diff --cached --name-only | grep -Eq '^tools/[a-z0-9-]+\.py$'; then
+            own="AUTOMAT's own tools: AUTOMAT found the error there"
+          fi
           {
             printf 'autofix: attempt %s after a failure of "%s"\n\n' "$ATTEMPT" "$WORKFLOW"
             printf 'Chain: AUTOMAT'"'"'s simple chain (round %s; every free AI at once, the first answer that passed)\n' "$ROUND"
             [ -n "$youtube" ] && printf '%s\n' "$youtube"
+            [ -n "$own" ] && printf '%s\n' "$own"
             # written here, never by an AI: the reviewer and the signing notice read it (tools/automat-rules.py ADAPTED)
             [ -s "$RUNNER_TEMP/adapted" ] && printf 'Tests adapted to the update: %s\n' "$(paste -sd, "$RUNNER_TEMP/adapted")"
             printf 'Run: %s\n' "$RUN_URL"
