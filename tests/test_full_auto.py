@@ -350,6 +350,31 @@ def test_the_reviewers_answer_a_checklist_and_code_enforces_it():
     assert result["verdict"] == "reject" and "against its own checklist" in result["reviews"][0]["reasons"][0]
 
 
+def test_a_reviewer_cut_off_by_its_reasoning_is_asked_again_without_it():
+    """2026-12-05, the Qt drill's review: Kilo's and Z.AI's models spent the answer's room on their reasoning
+    ("cutoff") and no reviewer answered. A fix asks such a model again with its reasoning off; a review did not."""
+    class Thinking(FakeReserve):
+        switch = {"reasoning": "off"}
+
+        def ask(self, url, key, model, messages, opener=None, max_tokens=0, reasoning="less"):
+            self.asked.append((model, reasoning))
+            if reasoning != "off":
+                raise self.Stop("cutoff", "its reasoning took all the room")
+            return OK
+
+        def reasoning_params(self, url, model, level):
+            return self.switch
+    fake = Thinking({})
+    result = rv.review("d", "f", "Groq", [], ENV, None, fake)
+    assert result["verdict"] == "approve" and [r["provider"] for r in result["reviews"]] == ["Z.AI", "OpenRouter"]
+    assert fake.asked[:2] == [("model-Z.AI", "less"), ("model-Z.AI", "off")]
+    # a model with no switch for its reasoning: not asked again, the next one as before
+    fake = Thinking({})
+    fake.switch = {}
+    assert rv.review("d", "f", "Groq", [], ENV, None, fake)["verdict"] == "no-answer"
+    assert "off" not in [how for _model, how in fake.asked]
+
+
 def test_one_problem_per_attempt():
     """Several tests failing for different errors: the attempt is asked for the first group only."""
     failure = ("FAILED tests/test_adblock.py::test_a - AssertionError: rule 17 dropped\n"
