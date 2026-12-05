@@ -4093,6 +4093,39 @@
     "provider": "OpenCode",
     "sig": "4ad7e0bda0fb5221",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": "Non \u00e8 possibile applicare le modifiche poich\u00e9 i file sorgente completi non sono disponibili nel contesto corrente per la correzione. _(La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: ike/window.py is not one of the files shown",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike/window.py is not one of the files shown",
+    "files": [],
+    "model": "reflection/beam-contributor",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": "I file sorgente necessari non sono disponibili nel contesto, quindi non \u00e8 possibile applicare una correzione mirata e conforme alle regole. _(La riserva (Kilo / reflection/beam-contributor) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.)_"
    }
   ],
   "automation/update/drill-qt@51b222bcb0dc5843": [
@@ -5891,9 +5924,9 @@
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
-   "at": "2026-12-05T21:52:20Z",
+   "at": "2026-12-05T22:12:52Z",
    "date": "2026-12-05",
-   "n": 48,
+   "n": 51,
    "sig": "4ad7e0bda0fb5221",
    "since": "2026-12-05"
   },
