@@ -1,0 +1,308 @@
+"""The address bar's moving lights, drawn by the graphics card.
+
+1.1.44 (the owner: "tutti gli effetti grafici di ike passino per la gpu ... la
+cpu deve fare l'essenziale per il funzionamento del browser", "belli
+dettagliati senza risparmiare"): the loading line, the pulses round the
+shield's octagon and the light on its number's rails are a few shapes that
+move at every picture. Painted by the processor, each picture is a repaint of
+their widget; here each is one small program the card runs for every pixel
+(SHADERS) on a see-through sheet laid over its widget (Sheet), 60 times a
+second, and the processor only hands it a few numbers. Where no card draws the
+window (real_card, _opengl_window), or a program does not start on it, there is
+no sheet and the widgets paint their lights themselves, as before.
+"""
+
+import os
+import re
+import time
+
+from PyQt6.QtCore import QEvent, Qt, QTimer
+from PyQt6.QtGui import QSurface, QVector2D, QVector3D, QVector4D
+from PyQt6.QtOpenGLWidgets import QOpenGLWidget
+
+FRAME_MS = 16                    # 60 pictures a second: the card's rhythm
+SOFT = re.compile("swiftshader|llvmpipe|softpipe|software", re.I)     # the processor in a card's place
+GL_RENDERER, GL_COLOR_BUFFER_BIT, GL_TRIANGLE_STRIP, GL_FLOAT = 0x1F01, 0x4000, 5, 0x1406
+
+VERTEX = "attribute vec2 aAt; void main() { gl_Position = vec4(aAt, 0., 1.); }"
+
+# What every program starts with: where the pixel is on the sheet (px from its top left corner) and the
+# lights laid one over the other. The windows' compositor wants the colour not yet multiplied by its
+# alpha, so shown() divides it back.
+HEAD = """
+#ifdef GL_ES
+precision highp float;
+#endif
+uniform vec3 uSize;              // the sheet's width and height, and the screen's pixels in one of its own
+uniform float uT;                // seconds
+vec4 lit;
+vec2 here() { return vec2(gl_FragCoord.x, uSize.y * uSize.z - gl_FragCoord.y) / uSize.z; }
+void light(vec3 c, float a) { a = clamp(a, 0., 1.); lit = vec4(lit.rgb * (1. - a) + c * a, lit.a * (1. - a) + a); }
+void shown() { gl_FragColor = vec4(lit.rgb / max(lit.a, .0001), lit.a); }
+float edge(float d, float w) { return smoothstep(w + .6, w - .6, d); }
+"""
+
+SHADERS = {
+    # The loading line: a faint track, the bar as far as the page has got, light running along it to a
+    # white-hot head, the head's halo, a glow that fades behind it and sparks it leaves on its way.
+    "line": """
+uniform vec3 uLine;              // where the page has got (0..1), how much is seen (0..1), 1 while it moves
+uniform vec3 uColour;
+float bar(vec2 p, float x0, float x1) { return length(vec2(p.x - clamp(p.x, x0, x1), p.y - 3.)) - 2.; }
+float chance(float n) { return fract(sin(n * 91.345) * 47453.5453); }
+void main() {
+    lit = vec4(0.);
+    vec2 p = here();
+    float seen = uLine.y, moves = uLine.z, x0 = 3., x1 = uSize.x - 3.;
+    float end = max(x0 + 2., mix(x0, x1, uLine.x)), back = max(end - p.x, 0.);
+    float near = exp(-back / 16.), far = exp(-back / 150.), d = bar(p, x0, end);
+    light(uColour, .11 * seen * edge(bar(p, x0, x1), 0.));
+    light(mix(uColour, vec3(1.), .3 * near), moves * seen * .45 * far * exp(-max(d, 0.) / 2.6) * step(p.x, end + 9.));
+    // the sparks: born at the head, they drift back and down and go out
+    float u = back / 13. - uT * 2.6, n = floor(u);
+    vec2 s = vec2((fract(u) - .5) * 13., p.y - 3. - (1. + 8. * chance(n)) * (1. - exp(-back / 40.)));
+    light(mix(uColour, vec3(1.), .6), moves * seen * step(.35, chance(n + .5)) * step(.5, back) * exp(-back / 60.)
+          * (.6 + .4 * sin(uT * 20. + n * 7.)) * exp(-dot(s, s) / 1.1));
+    float flow = pow(.5 + .5 * sin((p.x - uT * 260.) / 22.), 6.) * far;
+    light(mix(uColour, vec3(1.), moves * (.75 * near + .25 * flow)), seen * edge(d, 0.));
+    vec2 h = p - vec2(end, 3.);
+    float r = dot(h, h) / (1. + .15 * sin(uT * 9.));
+    light(mix(uColour, vec3(1.), .5), moves * seen * .7 * exp(-r / 30.));
+    light(vec3(1.), moves * seen * exp(-r / 3.));
+    shown();
+}
+""",
+    # The shield (interference.py's two pulses round the octagon's rim and shieldpanel.py's light on the
+    # number's rails): comets with a tail that thins out, a halo, a hot head, and the rim's light, the
+    # inner pulse and the wave where the pulses meet.
+    "shield": """
+uniform vec2 uRim[10];           // the octagon's rim from the middle of its top edge, clockwise, back to it
+uniform vec4 uOct;               // its centre, its half side, the heads' size (of the rim's width)
+uniform vec4 uPulse;             // the cycle's phase, the strength, how near a meeting, the rim's width
+uniform vec4 uHeads;             // where the two heads are
+uniform vec2 uRooms;             // how far each head's glow may reach
+uniform vec4 uGlow;              // the style's glow and its alpha, its trail (of the rim) and its alpha
+uniform vec4 uMeet;              // the style's faint rim, its light at a meeting, inner pulse and wave
+uniform vec3 uColour;
+uniform vec3 uCore;
+uniform vec2 uRail[6];           // the two rails, three points each, from the octagon's end
+uniform vec4 uTrail;             // the rails' light: its head and tail (of the rail), the rail's width, 1 while it runs
+uniform vec3 uTrailColour;
+void pulse(float dir, vec2 head, float room, float s, float d, float run) {
+    float k = uPulse.y, bump = uPulse.z, stroke = uPulse.w;
+    float fade = 1. - fract((fract(uPulse.x * dir) - s) * dir) / uGlow.z;
+    if (fade > 0.) {
+        float w = stroke * (.55 + .75 * fade) * .65, a = k * uGlow.w * fade * fade;
+        float shimmer = .85 + .15 * sin((1. - fade) * uGlow.z * run * 1.3 - uT * 18.);
+        light(uColour, .35 * a * exp(-d * d / (w * w * 6.)));
+        light(mix(uColour, uCore, pow(fade, 8.) * smoothstep(w, 0., d)), a * shimmer * edge(d, w));
+    }
+    float far = length(here() - head), r = max(stroke, min(stroke * (uGlow.x + .6 * bump), room)), h = stroke * uOct.w;
+    light(uColour, k * (uGlow.y + .2 * bump) * pow(max(0., 1. - far / r), 1.5));
+    light(uCore, k * .95 * edge(far, h));
+    light(vec3(1.), k * .8 * exp(-far * far / (h * h * .35)));
+}
+void rail(vec2 a, vec2 b, vec2 c, vec2 p) {
+    vec2 ab = b - a, bc = c - b;
+    float l1 = length(ab), l2 = length(bc), t1 = dot(p - a, ab) / (l1 * l1), t2 = dot(p - b, bc) / (l2 * l2);
+    float h1 = clamp(t1, 0., 1.), h2 = clamp(t2, 0., 1.);
+    float d1 = length(p - a - ab * h1), d2 = length(p - b - bc * h2);
+    float d = min(d1, d2), along = (d1 < d2 ? h1 * l1 : l1 + h2 * l2) / (l1 + l2);
+    float lo = min(uTrail.x, uTrail.y), hi = max(uTrail.x, uTrail.y), w = uTrail.z * .65;
+    // the rail ends flat: no light past its two ends
+    float on = smoothstep(-.5, .5, t1 * l1) * smoothstep(.5, -.5, (t2 - 1.) * l2);
+    float f = on * clamp((along - uTrail.y) / (uTrail.x - uTrail.y), 0., 1.) * step(lo, along) * step(along, hi);
+    float head = exp(-pow((along - uTrail.x) * (l1 + l2), 2.) / 8.) * step(0., uTrail.x) * step(uTrail.x, 1.);
+    light(uTrailColour, .38 * f * edge(d, w + 1.4) + .3 * f * exp(-d * d / 9.));
+    light(mix(uTrailColour, vec3(1.), .7 * pow(f, 6.)), f * edge(d, w + .2));
+    light(vec3(1.), on * head * exp(-d * d / 2.5));
+}
+void main() {
+    lit = vec4(0.);
+    vec2 p = here();
+    float k = uPulse.y, bump = uPulse.z, stroke = uPulse.w;
+    if (k > 0.) {
+        // the nearest point of the rim: how far it is, and how far round the rim
+        float d = 1e9, s = 0., run = 0.;
+        for (int i = 0; i < 9; i++) {
+            vec2 a = uRim[i], ab = uRim[i + 1] - a;
+            float l = length(ab), h = clamp(dot(p - a, ab) / (l * l), 0., 1.), e = length(p - a - ab * h);
+            if (e < d) { d = e; s = run + h * l; }
+            run += l;
+        }
+        // the octagon as a ring round its centre: 1 on the rim, less inside
+        vec2 q = abs(p - uOct.xy);
+        float m = max(max(q.x, q.y), (q.x + q.y) * .7071068), side = uOct.z;
+        light(uColour, k * (uMeet.x + uMeet.y * bump) * edge(abs(m - side), stroke * .475));
+        light(uColour, k * uMeet.z * bump * clamp((m / side - .62) / .38, 0., 1.) * step(m, side));
+        float grown = side * (1.16 - .16 * bump);
+        light(uColour, k * uMeet.w * bump * edge(abs(m - grown), max(.4, stroke * .225)));
+        pulse(1., uHeads.xy, uRooms.x, s / run, d, run);
+        pulse(-1., uHeads.zw, uRooms.y, s / run, d, run);
+    }
+    if (uTrail.w > 0.) {
+        rail(uRail[0], uRail[1], uRail[2], p);
+        rail(uRail[3], uRail[4], uRail[5], p);
+    }
+    shown();
+}
+""",
+}
+
+_name = None                     # what draws OpenGL here, in its own words ("": it cannot be asked); asked once
+
+
+def real_card():
+    """Is there a graphics card to draw with (and not the processor in its place)? Asked once."""
+    global _name
+    if _name is None:
+        _name = _ask()
+    # IKE_TEST_SOFT_CARD: the tests' card is drawn by the processor
+    return bool(_name) and (not SOFT.search(_name) or bool(os.environ.get("IKE_TEST_SOFT_CARD")))
+
+
+def known_soft():
+    """Asked already, and it is the processor that draws OpenGL here. For the new tab page, which cannot
+    ask by itself (the protection against fingerprinting gives every page, I.K.E.'s own too, another
+    card's name): where this is not known yet, the engine's own refusal to draw WebGL with the
+    processor is what keeps the page's lights off it."""
+    return bool(_name) and not real_card()
+
+
+def _functions(context):
+    """OpenGL's own calls for context, or None."""
+    from PyQt6.QtOpenGL import QOpenGLVersionFunctionsFactory, QOpenGLVersionProfile
+    profile = QOpenGLVersionProfile()
+    profile.setVersion(2, 0)
+    return QOpenGLVersionFunctionsFactory.get(profile, context)
+
+
+def _ask():
+    from PyQt6.QtGui import QOffscreenSurface, QOpenGLContext
+    context, surface = QOpenGLContext(), QOffscreenSurface()
+    if not context.create():
+        return ""
+    surface.setFormat(context.format())
+    surface.create()
+    if not context.makeCurrent(surface):
+        return ""
+    gl = _functions(context)
+    name = gl.glGetString(GL_RENDERER) if gl is not None else ""
+    context.doneCurrent()
+    return name or ""
+
+
+def _opengl_window(widget):
+    """Is widget's window already put together with OpenGL (the web engine's pages make it so where it
+    draws them with a card)? A sheet shows only there, and nothing is changed in a window that is not."""
+    handle = widget.window().windowHandle()
+    return handle is not None and handle.surfaceType() == QSurface.SurfaceType.OpenGLSurface
+
+
+def sheet(host, shader, values):
+    """The card's sheet over host, running shader with the numbers values() gives; made the first time it
+    is asked for. None where no card draws host's window: host then paints its lights itself."""
+    if getattr(host, "_card_sheet", None) is None and _opengl_window(host) and real_card():
+        host._card_sheet = Sheet(host, shader, values)
+    return drawn(host)
+
+
+def drawn(host):
+    """host's sheet when the card draws its lights now, or None (nothing is made here)."""
+    made = getattr(host, "_card_sheet", None)
+    return made if made is not None and made.ok else None
+
+
+class Sheet(QOpenGLWidget):
+    """A see-through sheet over host, of its size: at every picture the card runs one of SHADERS for each
+    of its pixels, with the numbers values() gives then (a number, or 2 to 4 of them, or a list of points
+    for each name of the program)."""
+
+    def __init__(self, host, shader, values):
+        super().__init__(host)
+        self.ok = True                    # False once the card could not run the program
+        self.pictures = 0                 # (for the tests)
+        self._shader, self._values = shader, values
+        self._program = self._gl = None
+        self._since = time.monotonic()    # the program's seconds start here
+        self.setAttribute(Qt.WidgetAttribute.WA_AlwaysStackOnTop)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self._clock = QTimer(self)
+        self._clock.setInterval(FRAME_MS)
+        self._clock.timeout.connect(self.update)
+        host.installEventFilter(self)
+        self.setGeometry(host.rect())
+        self.show()
+
+    def run(self, on):
+        """on: a picture at every FRAME_MS by itself (a light that never rests while it shows)."""
+        if on and self.ok:
+            if not self._clock.isActive():
+                self._since = time.monotonic()
+                self._clock.start()
+        else:
+            self._clock.stop()
+
+    def eventFilter(self, obj, event):
+        if event.type() == QEvent.Type.Resize:
+            self.setGeometry(obj.rect())
+        return False
+
+    def initializeGL(self):
+        from PyQt6.QtOpenGL import QOpenGLBuffer, QOpenGLShader, QOpenGLShaderProgram
+        self._gl = _functions(self.context())
+        program = QOpenGLShaderProgram(self)
+        kinds = QOpenGLShader.ShaderTypeBit
+        if (self._gl is None or not program.addShaderFromSourceCode(kinds.Vertex, VERTEX)
+                or not program.addShaderFromSourceCode(kinds.Fragment, HEAD + SHADERS[self._shader])
+                or not program.link()):
+            self._failed()
+            return
+        import array
+        corners = array.array("f", (-1, -1, 1, -1, -1, 1, 1, 1)).tobytes()
+        self._corners = QOpenGLBuffer()
+        self._corners.create()
+        self._corners.bind()
+        self._corners.allocate(corners, len(corners))
+        self._corners.release()
+        self._program = program
+
+    def _failed(self):
+        """The card cannot run the program: no sheet from now on, the host paints its lights itself."""
+        self.ok = False
+        self.run(False)
+        QTimer.singleShot(0, self.hide)
+        QTimer.singleShot(0, self.parentWidget().update)
+
+    def paintGL(self):
+        gl, program = self._gl, self._program
+        if program is None:
+            return
+        gl.glClearColor(0, 0, 0, 0)
+        gl.glClear(GL_COLOR_BUFFER_BIT)
+        program.bind()
+        program.setUniformValue("uSize", QVector3D(self.width(), self.height(), self.devicePixelRatioF()))
+        # small (the card's numbers are short): from the light's start, and round again after 1000 s
+        program.setUniformValue("uT", float((time.monotonic() - self._since) % 1000))
+        for name, value in self._values().items():
+            _hand(program, name, value)
+        self._corners.bind()
+        at = program.attributeLocation("aAt")
+        program.enableAttributeArray(at)
+        program.setAttributeBuffer(at, GL_FLOAT, 0, 2)
+        gl.glDrawArrays(GL_TRIANGLE_STRIP, 0, 4)
+        self._corners.release()
+        program.release()
+        self.pictures += 1
+
+
+def _hand(program, name, value):
+    """One of values()'s numbers to the card's program."""
+    vector = {2: QVector2D, 3: QVector3D, 4: QVector4D}
+    if isinstance(value, list):
+        program.setUniformValueArray(name, [QVector2D(*point) for point in value])
+    elif isinstance(value, tuple):
+        program.setUniformValue(name, vector[len(value)](*value))
+    else:
+        program.setUniformValue(name, float(value))

@@ -250,7 +250,7 @@ def style(config, folder=None):
 
 # --- the arcs and the planet's grid of I.K.E.'s own photo (1.1.44, the owner) --------------------
 EARTH_FILE = RES_DIR / "newtab-earth.json"
-ARCS = ("off", "light", "smooth")            # the arcs: none, 15 or 30 pictures a second
+ARCS = ("off", "light", "smooth")            # the arcs: none, or drawn at half or all of their rhythm
 
 
 @lru_cache(maxsize=1)
