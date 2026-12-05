@@ -215,6 +215,7 @@ class Sheet(QOpenGLWidget):
         self.pictures = 0                 # (for the tests)
         self._shader, self._values = shader, values
         self._program = self._gl = None
+        self._since = time.monotonic()    # the program's seconds start here
         self.setAttribute(Qt.WidgetAttribute.WA_AlwaysStackOnTop)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
@@ -228,7 +229,9 @@ class Sheet(QOpenGLWidget):
     def run(self, on):
         """on: a picture at every FRAME_MS by itself (a light that never rests while it shows)."""
         if on and self.ok:
-            self._clock.start()
+            if not self._clock.isActive():
+                self._since = time.monotonic()
+                self._clock.start()
         else:
             self._clock.stop()
 
@@ -259,7 +262,7 @@ class Sheet(QOpenGLWidget):
     def _failed(self):
         """The card cannot run the program: no sheet from now on, the host paints its lights itself."""
         self.ok = False
-        self._clock.stop()
+        self.run(False)
         QTimer.singleShot(0, self.hide)
         QTimer.singleShot(0, self.parentWidget().update)
 
@@ -271,7 +274,8 @@ class Sheet(QOpenGLWidget):
         gl.glClear(GL_COLOR_BUFFER_BIT)
         program.bind()
         program.setUniformValue("uSize", QVector3D(self.width(), self.height(), self.devicePixelRatioF()))
-        program.setUniformValue("uT", float(time.monotonic() % 1000))      # small: the card's numbers are short
+        # small (the card's numbers are short): from the light's start, and round again after 1000 s
+        program.setUniformValue("uT", float((time.monotonic() - self._since) % 1000))
         for name, value in self._values().items():
             _hand(program, name, value)
         self._corners.bind()
