@@ -76,7 +76,7 @@ MOST = 3                        # never more reviewers than this
 RUN = re.compile(r"^Run: https://github\.com/[\w.-]+/[\w.-]+/actions/runs/(\d{1,20})$", re.M)
 NOT_REVIEWED = ("ike/__init__.py", "PKGBUILD", "README.md", "CHANGELOG.md")     # the automation's own version raise
 RECORDED = "tests/data/lists-recorded/"                                         # written by the workflow
-MAX_DIFF = 110_000              # characters: a larger change is not read whole by any free model
+MAX_DIFF = 110_000              # characters: a larger change is not read whole by any free model, and is refused
 FAILURE_SHOWN = 4_000
 ANSWER_TOKENS = 1_200
 GEMINI_BUDGET = 200_000
@@ -372,7 +372,10 @@ def review(diff, failure, author, all_authors=(), env=os.environ, opener=urllib.
     if not diff.strip():
         return dict(out, why="the AI's change could not be read (no diff)")
     if len(diff) > MAX_DIFF:
-        return dict(out, why="the AI's change is too large to be read whole (%d characters)" % len(diff))
+        # refused, so that the AIs try again with a smaller fix (2026-12-05: as "no answer" it waited for ever,
+        # asked again every few hours for nothing)
+        return dict(out, verdict="reject", why="the change is too large to be reviewed (%d characters, at most %d): "
+                                               "a fix changes only what the failure needs" % (len(diff), MAX_DIFF))
     marks = measurement_marks(diff)
     if marks:
         return dict(out, verdict="reject", why="the change names what measures it (%s): code must not tell a test "

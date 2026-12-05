@@ -308,7 +308,9 @@ def test_the_reviewers_are_never_the_author_and_two_different_providers():
         result = rv.review("d", "f", "Groq", [], ENV, None, FakeReserve(answers))
         assert result["verdict"] == "no-answer" and "asked again later" in result["why"]
     assert rv.review("d", "f", "", [], ENV, None, FakeReserve({}))["verdict"] == "no-answer"       # author unknown
-    assert rv.review("x" * (rv.MAX_DIFF + 1), "f", "Groq", [], ENV, None, FakeReserve({}))["verdict"] == "no-answer"
+    # too large to be reviewed: refused, so that the AIs try a smaller fix (it used to wait for ever)
+    large = rv.review("x" * (rv.MAX_DIFF + 1), "f", "Groq", [], ENV, None, FakeReserve({}))
+    assert large["verdict"] == "reject" and "too large" in large["why"]
 
 
 @pytest.mark.parametrize("text, good", [
