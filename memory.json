@@ -907,6 +907,30 @@
     "provider": "Kilo",
     "sig": "7e1047899fcb8937",
     "summary": "Non si pu\u00f2 correggere nel codice di I.K.E. Il test chiede che Chromium partizioni la cache HTTP per sito, ma Qt WebEngine 6.140 lascia spente quelle funzioni (SplitCacheByNetworkIsolationKey, SplitCodeCacheByNetworkIsolationKey) e le attiva solo con flag di avvio. Quei flag sono "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the answer has no edits: give the exact edits of the fix, or \"fixable\": false if it cannot be fixed in the code",
+    "files": [],
+    "model": "reflection/beam-contributor",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "7e1047899fcb8937",
+    "summary": "Non posso individuare nel codice mostrato il punto in cui vengono abilitate le feature SplitCacheByNetworkIsolationKey e SplitCodeCacheByNetworkIsolationKey: il file che le imposta (ike_boot.py) non \u00e8 tra quelli forniti, quindi non posso fare una modifica verificabile. _(La riser"
+   }
+  ],
+  "automation/bench/real-cache-partition@8f1f0420e4b1c2da": [
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Z.AI / glm-4.5-flash) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "8f1f0420e4b1c2da",
+    "summary": "Il test di partizionaggio della cache HTTP fallisce perch\u00e9 la cache non \u00e8 partizionata correttamente per sito. I.K.E. non imposta i flag di partizionamento necessari in Chromium, ma non abbiamo il codice che imposta questi flag. Non \u00e8 possibile correggere nel codice di I.K.E. _(L"
    }
   ],
   "automation/bench/real-cache-partition@b0024f5cb75ad1ee": [
@@ -967,6 +991,32 @@
     "provider": "Z.AI",
     "sig": "b0024f5cb75ad1ee",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "b0024f5cb75ad1ee",
+    "summary": "Il test fallisce a causa del partizionamento della cache di Chromium gestito da Qt WebEngine, il cui comportamento non \u00e8 modificabile nei file di codice disponibili. Nessuna modifica possibile. _(La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregg"
+   },
+   {
+    "attempt": 0,
+    "change": "threading.Thread(target=work, daemon=True).start()",
+    "date": "2026-12-05",
+    "detail": "tests-new: FAILED tests/test_storage_partitioning.py: :test_http_cache_is_kept_apart_for_each_site[balanced] - AssertionError: {'titles': {'a': 'sent 1', 'b': 'sent 1', 'a2': 'sent 1'}, '_exit': 0, '_stderr': 'Sandboxing disabled by user.; FAILED tests/test_engine_privacy_129.py: :test_http3_and_parti",
+    "files": [
+     "ike/doh.py"
+    ],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "tests-failed",
+    "ph": "209bf18bb03bf0c2",
+    "provider": "Groq",
+    "sig": "b0024f5cb75ad1ee",
+    "summary": "Il test fallisce perch\u00e9 la cache HTTP di Chromium non \u00e8 separata per sito: la pagina b.test riceve la copia in cache di a.test (SENT=1 invece di SENT=2). Qt WebEngine 6.140 non abilita il partizionamento della cache di Chromium di default (Chrome lo attiva via configurazione serv"
    }
   ],
   "automation/bench/real-dark-gradient@ca69606d0bbf0b3e": [
@@ -4873,11 +4923,11 @@
    "since": "2026-12-02"
   },
   "automation/bench/real-cache-partition": {
-   "at": "2026-12-04T00:05:48Z",
-   "date": "2026-12-04",
+   "at": "2026-12-05T18:47:22Z",
+   "date": "2026-12-05",
    "n": 1,
    "sig": "7e1047899fcb8937",
-   "since": "2026-12-04"
+   "since": "2026-12-05"
   },
   "automation/bench/real-dark-gradient": {
    "at": "2026-12-05T18:28:18Z",
