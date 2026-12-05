@@ -3410,50 +3410,6 @@
    {
     "attempt": 0,
     "date": "2026-12-05",
-    "detail": "no-patch: no usable fix: the answer could not be applied: the text to replace appears 0 times in ike/window.py (must be exactly once, copied without the line numbers); it began with ' a.page().recentlyAudible = lambda: True'",
-    "files": [],
-    "model": "glm-4.5-flash",
-    "outcome": "no-fix",
-    "provider": "Z.AI",
-    "sig": "d4f83961616b7839",
-    "summary": ""
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-05",
-    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 4 times in ike/window.py (must be exactly once, copied without the line numbers); it began with 'recentlyAudible'",
-    "files": [],
-    "model": "nvidia/nemotron-3.5-super-vl:free",
-    "outcome": "no-fix",
-    "provider": "Kilo",
-    "sig": "d4f83961616b7839",
-    "summary": ""
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-05",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: the checks refused it: Patch refused by AUTOMAT's rules: - ike/window.py: the change adds a call of getattr() (nothing new may reach the network, the system, files or other code)",
-    "files": [],
-    "model": "gemini-3.5-flash-lite",
-    "outcome": "no-fix",
-    "provider": "Antigravity",
-    "sig": "d4f83961616b7839",
-    "summary": "In PyQt7 la propriet\u00e0 recentlyAudible \u00e8 stata rinominata in isRecentlyAudible, ma il codice sorgente del modulo view non \u00e8 interamente visibile per applicare la modifica in modo sicuro. _(La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel co"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-05",
-    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 2 times in ike/blocker.py (must be exactly once, copied without the line numbers); it began with ' import adblock as mod'",
-    "files": [],
-    "model": "openai/gpt-oss-20b",
-    "outcome": "no-fix",
-    "provider": "Groq",
-    "sig": "d4f83961616b7839",
-    "summary": ""
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-05",
     "detail": "tests-new: AttributeError: 'NoneType' object has no attribute 'isActive'; FAILED tests/test_polish.py: :test_horizontal_tabs - AssertionError: Traceback (most recent call last)",
     "files": [
      "ike/window.py"
@@ -3478,6 +3434,62 @@
     "provider": "Kilo",
     "sig": "d4f83961616b7839",
     "summary": "Il test fallisce perch\u00e9 in Qt 7 / PyQt6 7.0 la propriet\u00e0 recentlyAudible di QWebEnginePage \u00e8 stata rinominata in isRecentlyAudible() . Il codice di I.K.E. in ike/window.py non aggiorna l'attributo view.audible quando cambia lo stato audio della pagina, quindi _audio_check() non t"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "tests-new: AttributeError: 'NoneType' object has no attribute 'isActive'; FAILED tests/test_polish.py: :test_horizontal_tabs - AssertionError: Traceback (most recent call last)",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "tests-failed",
+    "ph": "bb5e7bf1c7d37e13",
+    "provider": "Antigravity",
+    "sig": "d4f83961616b7839",
+    "summary": "In PyQt7 la proprieta recentlyAudible di QWebEnginePage \u00e8 stata rinominata in isRecentlyAudible, causando un errore di attributo. Ho aggiornato il controllo audio in ike/window.py per usare isRecentlyAudible. _(Una riserva (Antigravity / gemini-3.5-flash-lite) ha preparato una co"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "tests-new: FAILED tests/test_polish.py: :test_horizontal_tabs - assert [False, False, False] == [True, True, True]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "tests-failed",
+    "ph": "6f48064fb24df0b9",
+    "provider": "Groq",
+    "sig": "d4f83961616b7839",
+    "summary": "Il test falliva perch\u00e9 il timer audio era impostato a None; il codice non lo creava. Ho sostituito l\u2019inizializzazione con un QTimer reale, cos\u00ec il timer \u00e8 sempre presente e i controlli di attivazione non sollevano eccezioni. _(Una riserva (Groq / openai/gpt-oss-20b) ha preparato "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "tests-new: AttributeError: 'NoneType' object has no attribute 'isActive'; FAILED tests/test_polish.py: :test_horizontal_tabs - AssertionError: Traceback (most recent call last)",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "glm-4.5-flash",
+    "outcome": "tests-failed",
+    "ph": "adef1368c69ef0fd",
+    "provider": "Z.AI",
+    "sig": "d4f83961616b7839",
+    "summary": "Il test test_horizontal_tabs fallisce perch\u00e9 win._audio_timer \u00e8 None quando si chiama isActive(). Causa: la propriet\u00e0 'audible' della vista non \u00e8 impostata a True quando si imposta la propriet\u00e0 'recentlyAudible' della pagina. Modifica: in ike/window.py, nel metodo _tab_changed, p"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "tests-new: AttributeError: 'NoneType' object has no attribute 'isActive'; FAILED tests/test_polish.py: :test_horizontal_tabs - AssertionError: Traceback (most recent call last)",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "tests-failed",
+    "ph": "4726a54c248e2682",
+    "provider": "Kilo",
+    "sig": "d4f83961616b7839",
+    "summary": "Il test fallisce perch\u00e9 in PyQt6 7 la propriet\u00e0 recentlyAudible di QWebEnginePage \u00e8 stata rinominata in isRecentlyAudible. Il test impone la vecchia propriet\u00e0, quindi win._audio_timer resta None e il controllo del timer audio si interrompe. Ho corretto ike/window.py leggendo l'at"
    }
   ],
   "automation/update/drill-qt@d5f11ae23364cda0": [
@@ -4364,9 +4376,9 @@
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
-   "at": "2026-12-05T04:29:12Z",
+   "at": "2026-12-05T04:41:49Z",
    "date": "2026-12-05",
-   "n": 59,
+   "n": 63,
    "sig": "d4f83961616b7839",
    "since": "2026-12-04"
   },
