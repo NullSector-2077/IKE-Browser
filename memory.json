@@ -3484,6 +3484,48 @@
     "provider": "Kilo",
     "sig": "d4f83961616b7839",
     "summary": "Il test fallisce perch\u00e9 in PyQt6 7 la propriet\u00e0 recentlyAudible di QWebEnginePage \u00e8 stata rinominata in isRecentlyAudible. Il test impone la vecchia propriet\u00e0, quindi win._audio_timer resta None e il controllo del timer audio si interrompe. Ho corretto ike/window.py leggendo l'at"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "tests-new: TypeError: recentlyAudible(self, /): first argument of unbound method must have type 'QWebEnginePage'; FAILED tests/test_polish.py: :test_horizontal_tabs - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "gemini-3.6-flash",
+    "outcome": "tests-failed",
+    "ph": "c3626bb4eae6bba4",
+    "provider": "Antigravity",
+    "sig": "d4f83961616b7839",
+    "summary": "Nei test con PyQt6 7.0 / Qt 7, il metodo recentlyAudible di QWebEnginePage \u00e8 stato rinominato in isRecentlyAudible . Durante l'inizializzazione del modulo ike/window.py veniva aggiunto un alias per la classe, ma se il test sostiuisce recentlyAudible sull'istanza della pagina page"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "tests-new: FAILED tests/test_polish.py: :test_horizontal_tabs - assert [False, False, False] == [True, True, True]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "tests-failed",
+    "ph": "6f48064fb24df0b9",
+    "provider": "Groq",
+    "sig": "d4f83961616b7839",
+    "summary": "Il test falliva perch\u00e9 _audio_timer era None e il codice provava a chiamare isActive(). In PyQt6 7 la propriet\u00e0 recentlyAudible \u00e8 cambiata, ma il timer deve comunque esistere. Ho inizializzato _audio_timer a un QTimer nel costruttore, cos\u00ec \u00e8 sempre disponibile. _(Una riserva (Gro"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "tests-new: TypeError: recentlyAudible(self, /): first argument of unbound method must have type 'QWebEnginePage'; FAILED tests/test_polish.py: :test_horizontal_tabs - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "tests-failed",
+    "ph": "2279143bca3c2bc4",
+    "provider": "Kilo",
+    "sig": "d4f83961616b7839",
+    "summary": "Il test impone il suono di una scheda con la vecchia propriet\u00e0 recentlyAudible, che in PyQt6 7 \u00e8 diventata isRecentlyAudible. Di conseguenza il timer audio non si crea e il test fallisce. Ho aggiunto in ike/window.py un controllo che accetta entrambi i nomi, cos\u00ec il timer si atti"
    }
   ],
   "automation/update/drill-qt@d5f11ae23364cda0": [
@@ -4370,9 +4412,9 @@
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
-   "at": "2026-12-05T05:18:38Z",
+   "at": "2026-12-05T05:37:14Z",
    "date": "2026-12-05",
-   "n": 69,
+   "n": 72,
    "sig": "d4f83961616b7839",
    "since": "2026-12-04"
   },
