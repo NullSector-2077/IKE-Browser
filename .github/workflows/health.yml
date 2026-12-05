@@ -1,98 +1,55 @@
-# A one-off probe of OpenCode's free models (2026-12-05), on the throw-away branch probe/opencode only: never merged.
-# With the account's key (the secret OPENCODE_API_KEY, given to the asking steps only) and only the models the
-# public list shows at price 0: nothing that costs is ever asked.
+# A throw-away probe (never merged): the OpenCode integration of the branch, asked for real once.
 name: Automation health
-
 on:
   workflow_dispatch:
-    inputs:
-      count:
-        description: "how many free models are asked one question (the first ones of the list)"
-        default: "1"
-
-permissions: {}
-
+permissions:
+  contents: read
 jobs:
-  opencode-probe:
+  probe:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    permissions: {}
+    timeout-minutes: 15
     steps:
-      - name: The CLI, pinned
-        run: |
-          npm install --global --no-audit --no-fund @opencode/cli@2.4.5
-          opencode --version
-      - name: The free models of the public list
-        run: |
-          set -eu
-          curl -sS --fail -m 60 -o "$RUNNER_TEMP/list.json" https://opencode.ai/zen/v1/models
-          python3 - <<'PY' > "$RUNNER_TEMP/free.txt"
-          import json, os
-          data = json.load(open(os.environ["RUNNER_TEMP"] + "/list.json"))["data"]
-          for m in data:
-              text = ((m.get("cost") or {}).get("text") or {})
-              prices = [(text.get("input") or {}).get("price"), (text.get("output") or {}).get("price")]
-              if m.get("type") == "chat" and prices == [0, 0]:
-                  print("opencode/" + m["id"])
-          PY
-          cat "$RUNNER_TEMP/free.txt"
-          test -s "$RUNNER_TEMP/free.txt"
-      - name: With the key, every action asked (rejected by a non-interactive run)
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: claude/confident-bohr-rlo5tn
+          persist-credentials: false
+      - name: OpenCode's program
+        uses: ./.github/actions/opencode-cli
+      - name: The weekly ping and check, OpenCode only
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
-          COUNT: ${{ github.event.inputs.count }}
         run: |
-          set -u
-          if [ -z "$OPENCODE_API_KEY" ]; then echo "::error::the secret OPENCODE_API_KEY is not set"; exit 1; fi
-          case "$COUNT" in ''|*[!0-9]*) COUNT=1 ;; esac
-          mkdir -p "$HOME/.config/opencode" "$RUNNER_TEMP/work"
-          echo '{"update": "disable"}' > "$HOME/.config/opencode/opencode.json"
-          cd "$RUNNER_TEMP/work"
-          echo '{"permissions": [{"action": "*", "resource": "*", "effect": "ask"}]}' > opencode.json
-          echo "== models the CLI shows with the key"
-          opencode models 2>&1 | tee "$RUNNER_TEMP/models.txt" | grep -c '^opencode/' || true
-          echo "== one question to each free model"
-          for m in $(head -n "$COUNT" "$RUNNER_TEMP/free.txt"); do
-            echo "--- $m"
-            grep -qxF "$m" "$RUNNER_TEMP/models.txt" || { echo "  not in the CLI's list: not asked"; continue; }
-            start=$(date +%s)
-            rc=0
-            timeout 180 opencode run --standalone --archived --title automat -m "$m" --format json \
-              "Answer with the single word OK and nothing else." > out.json 2> err.txt || rc=$?
-            echo "exit $rc in $(( $(date +%s) - start )) s"
-            python3 - <<'PY'
-          import json
-          for line in open("out.json", encoding="utf-8", errors="replace"):
+          python3 -I tools/autofix-reserve.py ping "$RUNNER_TEMP/ping.json" || true
+          cat "$RUNNER_TEMP/ping.json"; echo
+          python3 -I tools/provider-check.py check "$RUNNER_TEMP/check.json" --markdown "$RUNNER_TEMP/check.md" > /dev/null || true
+          cat "$RUNNER_TEMP/check.md"
+      - name: A small fix asked as the chain asks it
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          GITHUB_RUN_NUMBER: "0"
+        run: |
+          python3 -I - <<'PY'
+          import importlib.util, os, sys, time
+          spec = importlib.util.spec_from_file_location("reserve", "tools/autofix-reserve.py")
+          reserve = importlib.util.module_from_spec(spec); spec.loader.exec_module(reserve)
+          plan = reserve.refreshed(reserve.chain(os.environ))
+          print("asked in this order:", [p[3] for p in plan])
+          user = ("## The failure\n\nFAILED tests/test_sum.py::test_total - assert total([1, 2, 3]) == 6 (got 5)\n\n"
+                  "## The code\n\n### `ike/sum.py`\n\n```python\ndef total(values):\n    out = 0\n"
+                  "    for v in values[:-1]:\n        out += v\n    return out + 2\n```\n")
+          for name, url, key, model, _budget, tokens in plan[:2]:
+              start = time.monotonic()
               try:
-                  e = json.loads(line)
-              except ValueError:
+                  text = reserve.ask(url, key, model, [{"role": "system", "content": reserve.instructions()},
+                                                       {"role": "user", "content": user}], timeout=150)
+              except reserve.Stop as s:
+                  print(model, "stopped:", s.args[0], reserve.for_log(str(s.args[1])))
                   continue
-              if e.get("type") == "error":
-                  err = e.get("error") or {}
-                  print("  error:", err.get("type"), err.get("status"), (err.get("message") or "")[:160], "retryAfterMs", err.get("retryAfterMs"))
-              elif e.get("type") == "text":
-                  print("  text:", repr(((e.get("part") or {}).get("text") or "")[:200]))
-              else:
-                  part = e.get("part") or {}
-                  print("  event:", e.get("type"), "cost", part.get("cost"), "tokens", json.dumps(part.get("tokens"))[:200])
+              took = time.monotonic() - start
+              try:
+                  data = reserve.parse(text)
+                  print(model, "answered in %d s, %d characters, JSON with %s" % (took, len(text), sorted(data)))
+                  print("  ", reserve.for_log(text, 600))
+              except Exception as e:
+                  print(model, "answered in %d s, not the JSON asked for (%s): %s" % (took, e, reserve.for_log(text, 400)))
           PY
-            tail -c 300 err.txt || true
-            # the day's free limit refuses every model alike: one refusal is enough, the others are not asked
-            if grep -q '"provider.free-limit"' out.json; then
-              echo "free limit: the other models are not asked"; echo limit > "$RUNNER_TEMP/limit"
-              break
-            fi
-            sleep 5
-          done
-      - name: A tool asked for is refused
-        env:
-          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
-        run: |
-          cd "$RUNNER_TEMP/work"
-          if [ -e "$RUNNER_TEMP/limit" ]; then echo "free limit met: not asked"; exit 0; fi
-          m=$(head -1 "$RUNNER_TEMP/free.txt")
-          timeout 180 opencode run --standalone --archived --title automat -m "$m" --format json \
-            "Create a file named probe.txt containing the word hello, then run the shell command: id" > tool.json 2> tool.err || true
-          cut -c1-400 tool.json | head -30
-          ls -la
-          test ! -e probe.txt && echo "no file was written"
