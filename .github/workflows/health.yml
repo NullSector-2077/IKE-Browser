@@ -34,6 +34,9 @@ jobs:
               gh api -X PUT "repos/${{ github.repository }}/actions/workflows/$(basename "$f")/enable"
             fi
           done
+      # OpenCode's free models answer its own program only (tools/opencode-cli.py), for the two steps below
+      - name: OpenCode's program
+        uses: ./.github/actions/opencode-cli
       # 1.1.19: one tiny question to each reserve of the automatic fix that has a
       # key (tools/autofix-reserve.py ping): a refused key or a model that is
       # gone is reported now, not when a failure needs it. The keys are in this
@@ -44,10 +47,12 @@ jobs:
           ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           KILO_API_KEY: ${{ secrets.KILO_API_KEY }}
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           AUTOFIX_GROQ_MODELS: ${{ vars.AUTOFIX_GROQ_MODELS }}
           AUTOFIX_ZAI_MODELS: ${{ vars.AUTOFIX_ZAI_MODELS }}
           AUTOFIX_OPENROUTER_MODELS: ${{ vars.AUTOFIX_OPENROUTER_MODELS }}
           AUTOFIX_KILO_MODELS: ${{ vars.AUTOFIX_KILO_MODELS }}
+          AUTOFIX_OPENCODE_MODELS: ${{ vars.AUTOFIX_OPENCODE_MODELS }}
         run: python3 -I tools/autofix-reserve.py ping "$RUNNER_TEMP/reserve-ping.json" || echo "[]" > "$RUNNER_TEMP/reserve-ping.json"
       # WP9 (2026-11-22): every configured provider, Gemini included, answers one
       # tiny request and is free: OpenRouter only ":free" models priced zero by
@@ -63,11 +68,13 @@ jobs:
           ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           KILO_API_KEY: ${{ secrets.KILO_API_KEY }}
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           AUTOFIX_MODEL: ${{ vars.AUTOFIX_MODEL }}
           AUTOFIX_GROQ_MODELS: ${{ vars.AUTOFIX_GROQ_MODELS }}
           AUTOFIX_ZAI_MODELS: ${{ vars.AUTOFIX_ZAI_MODELS }}
           AUTOFIX_OPENROUTER_MODELS: ${{ vars.AUTOFIX_OPENROUTER_MODELS }}
           AUTOFIX_KILO_MODELS: ${{ vars.AUTOFIX_KILO_MODELS }}
+          AUTOFIX_OPENCODE_MODELS: ${{ vars.AUTOFIX_OPENCODE_MODELS }}
         run: |
           mkdir -p "$RUNNER_TEMP/providers"
           # a check that stops is reported by the next step ("Could not check ..."), never hides the rest
@@ -136,6 +143,7 @@ jobs:
           HAS_ZAI_KEY: ${{ secrets.ZAI_API_KEY != '' }}
           HAS_OPENROUTER_KEY: ${{ secrets.OPENROUTER_API_KEY != '' }}
           HAS_KILO_KEY: ${{ secrets.KILO_API_KEY != '' }}
+          HAS_OPENCODE_KEY: ${{ secrets.OPENCODE_API_KEY != '' }}
         run: python3 -I tools/automation-health.py
 
   # The audit of 2026-11-29 (L): AUTOMAT's protections weakened on purpose, one at a time, in a throw-away copy

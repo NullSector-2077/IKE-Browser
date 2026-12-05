@@ -98,7 +98,7 @@ def kilo(seen, catalog=CATALOG, chat=None):
 
 
 def test_kilo_is_the_fifth_provider_and_reuses_the_common_registry(reg):
-    assert reg.all_names() == ("Antigravity", "Groq", "Z.AI", "OpenRouter", "Kilo")
+    assert reg.all_names()[:5] == ("Antigravity", "Groq", "Z.AI", "OpenRouter", "Kilo")
     name, url, key_var, models_var, default, budget, tokens = [r for r in reg.RESERVES if r[0] == "Kilo"][0]
     assert (url, key_var, models_var) == (CHAT, "KILO_API_KEY", "AUTOFIX_KILO_MODELS")
     assert reg.CATALOGS["Kilo"] == "https://ai-gateway.kilo.ai/api/v1/models" and "Kilo" in reg.CLOSED
