@@ -1153,20 +1153,20 @@
     "Antigravity": {
      "by": {
       "automation/update/drill-qt": {
-       "requests": 101,
-       "tokens": 7913365
+       "requests": 104,
+       "tokens": 8160717
       }
      },
      "classes": {
       "4": {
-       "requests": 101,
-       "tokens": 7913365
+       "requests": 104,
+       "tokens": 8160717
       }
      },
      "observed": {},
-     "requests": 101,
+     "requests": 104,
      "spent": "",
-     "tokens": 7913365
+     "tokens": 8160717
     },
     "Groq": {
      "by": {
@@ -1341,9 +1341,9 @@
    }
   },
   "2026-12-05": {
-   "answered": 6,
+   "answered": 7,
    "answered_for": {
-    "automation/update/drill-qt": 6
+    "automation/update/drill-qt": 7
    },
    "no_provider": 2,
    "providers": {
@@ -1389,60 +1389,60 @@
     "Kilo": {
      "by": {
       "automation/update/drill-qt": {
-       "requests": 35,
-       "tokens": 961407
+       "requests": 37,
+       "tokens": 1043636
       }
      },
      "classes": {
       "4": {
-       "requests": 35,
-       "tokens": 961407
+       "requests": 37,
+       "tokens": 1043636
       }
      },
      "observed": {},
-     "requests": 35,
+     "requests": 37,
      "spent": "",
-     "tokens": 961407
+     "tokens": 1043636
     },
     "OpenRouter": {
      "account": "free",
      "by": {
       "automation/update/drill-qt": {
-       "requests": 36,
-       "tokens": 1347002
+       "requests": 43,
+       "tokens": 1619290
       }
      },
      "classes": {
       "4": {
-       "requests": 36,
-       "tokens": 1347002
+       "requests": 43,
+       "tokens": 1619290
       }
      },
      "observed": {},
-     "requests": 36,
+     "requests": 43,
      "spent": "",
-     "tokens": 1347002
+     "tokens": 1619290
     },
     "Z.AI": {
      "by": {
       "automation/update/drill-qt": {
-       "requests": 23,
-       "tokens": 490376
+       "requests": 30,
+       "tokens": 627862
       }
      },
      "classes": {
       "4": {
-       "requests": 23,
-       "tokens": 490376
+       "requests": 30,
+       "tokens": 627862
       }
      },
      "observed": {},
-     "requests": 23,
+     "requests": 30,
      "spent": "",
-     "tokens": 490376
+     "tokens": 627862
     }
    },
-   "runs": 8,
+   "runs": 9,
    "unasked": {
     "automation/update/drill-qt": 2
    }
