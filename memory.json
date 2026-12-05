@@ -1323,6 +1323,47 @@
     "provider": "Kilo",
     "sig": "ca69606d0bbf0b3e",
     "summary": "Il caso 'layers' falliva perch\u00e9 il gradiente linear-gradient(0deg,#fff,#fff) non veniva scurito quando seguito da un colore rgba con alpha basso. Ho corretto il ramo di gestione dei background multi-strato in ike/darkengine.js in modo che anche i colori dentro i gradienti vengano"
+   },
+   {
+    "attempt": 0,
+    "change": "if (!mapped.value && source.indexOf('gradient(') = 0) {; var g2 = mapGradients(source, clipsText(st) ? 'fg' : 'bg');; if (g2 !== value) mapped.value = g2;; }",
+    "date": "2026-12-05",
+    "detail": "tests-new: FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255, 255)), none'}; FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255",
+    "files": [
+     "ike/darkengine.js"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "tests-failed",
+    "ph": "10f46a7712bf4fa1",
+    "provider": "Antigravity",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Il test sul caso 'layers' falliva perch\u00e9 background() ignorava le propriet\u00e0 con pi\u00f9 layer (gradiente combinato a colore o altro) se non contenevano 'var(') o 'url('. Mappando i gradienti tramite mapGradients quando il valore include gradienti senza var, il gradiente viene convert"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: no usable fix: the answer could not be applied: the text to replace appears 0 times in ike/darkengine.js (must be exactly once, copied without the line numbers); it began with ' function mapGradients(v, kind) {'",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "if (/gradient/i.test(v) && r === v) r = v.replace(/(linear|radial|conic)-gradient\\(([^)]*)\\)/gi, function (m, fn, inner) {; return fn + '-gradient(' + inner.rep",
+    "date": "2026-12-05",
+    "detail": "tests-new: FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255, 255)), none'}; FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255",
+    "files": [
+     "ike/darkengine.js"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "tests-failed",
+    "ph": "7393a6ca80c113d6",
+    "provider": "Kilo",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Il caso 'layers' falliva perch\u00e9 il motore non mappava i colori dentro un gradiente quando nella stessa propriet\u00e0 background c'era anche un colore separato da virgola. Ho corretto mapColors in ike/darkengine.js per applicare il mapping anche ai colori contenuti nei gradienti in va"
    }
   ],
   "automation/bench/real-downloads-programs@b881e2dd9f28c38f": [
@@ -5481,9 +5522,9 @@
    "since": "2026-12-05"
   },
   "automation/bench/real-dark-gradient": {
-   "at": "2026-12-05T19:36:15Z",
+   "at": "2026-12-05T20:47:37Z",
    "date": "2026-12-05",
-   "n": 16,
+   "n": 19,
    "sig": "ca69606d0bbf0b3e",
    "since": "2026-12-02"
   },
