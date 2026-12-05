@@ -85,7 +85,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-
 ALLOWED_PREFIXES = ("ike/", "tests/", "tools/", "docs/")
 ADBLOCK_PATHS = ("ike-adblock/src/", "vendor/adblock/__init__.py", "ike/blocker.py", "ike/scriptlets.py")
 # from others or generated: never by an automatic fix (their own update tools make them)
