@@ -130,7 +130,8 @@ def failing(failure_text, root=ROOT):
 
 
 def prepare(workdir, failure_path, component, memory, root=ROOT):
-    """{"ok", "flaky", "why", "tests"}: the failing tests run again on the branch, and .autofix/ for the AIs."""
+    """{"ok", "flaky", "why", "tests", and what the AIs are shown: "places", "files"}: the failing tests run again
+    on the branch, and .autofix/ for the AIs."""
     workdir = Path(workdir)
     bench = _bench(root)
     original = Path(failure_path).read_text("utf-8", "replace")
@@ -250,6 +251,11 @@ def _context(workdir, auto, root, info):
                                    "--no-recent"], workdir)
     if code:
         info.update(ok=False, why="the context could not be made: " + out[-300:])
+        return info
+    # what the AIs are shown, in the round's own summary: a round that found no place, or no file an answer may
+    # change, is seen at once (2026-12-05, the Qt drill: fifteen rounds before anyone read it in the logs)
+    related = (auto / "related.txt").read_text("utf-8").split()
+    info.update(places=(auto / "context.md").read_text("utf-8", "replace").count("### `"), files=related)
     return info
 
 
