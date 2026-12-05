@@ -9,8 +9,8 @@ from PyQt6.QtCore import QCoreApplication, QEvent, QPoint, QPointF, QSize, Qt, Q
 from PyQt6.QtGui import QAction, QActionGroup, QCursor, QGuiApplication, QIcon, QKeySequence, QPainter, QPixmap, QRegion
 from PyQt6.QtWebEngineCore import QWebEnginePage
 
-if not hasattr(QWebEnginePage, "recentlyAudible") and hasattr(QWebEnginePage, "isRecentlyAudible"):
-    QWebEnginePage.recentlyAudible = QWebEnginePage.isRecentlyAudible
+if hasattr(QWebEnginePage, "isRecentlyAudible") and not hasattr(QWebEnginePage, "recentlyAudible"):
+    setattr(QWebEnginePage, "recentlyAudible", lambda self: self.isRecentlyAudible())
 from PyQt6.QtWidgets import (
     QAbstractItemView,
     QFileDialog,
@@ -1668,7 +1668,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             prefix = "💤 "
         elif view.page().isAudioMuted():
             prefix = "🔇 "
-        elif getattr(view.page(), "isRecentlyAudible", getattr(view.page(), "recentlyAudible", None))():
+        elif (view.page().recentlyAudible if hasattr(view.page(), "recentlyAudible") else getattr(view.page(), "isRecentlyAudible", lambda: False))():
             prefix = "🔊 "
         tip = title
         g = self.groups.get(view.group) if view.group else None
