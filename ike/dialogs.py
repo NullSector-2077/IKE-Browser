@@ -327,6 +327,11 @@ def _with_hint(field, text, grow=None):
     return box
 
 
+def _who(card, why):
+    """Settings' line of who draws a thing (1.1.46): the graphics card, or the processor and why."""
+    return T("Graphics card") if card else T("Processor: %s") % why
+
+
 def _row(form, label, field, hint=None):
     """A row of a form: label, the option, and the ⓘ of its explanation.
     (An empty label is an empty QLabel: with "" Qt's form gives a wrapped
@@ -1225,16 +1230,6 @@ class SettingsDialog(QDialog):
         f.addRow(Note(T("For KDE Plasma. All of it is off while the “Plasma integration” extension is off.")))
         lay.addWidget(box)
         box, f = self._group(T("Speed and memory"))
-        self.video_hw = QComboBox()
-        for key, label in (("auto", T("Automatic (recommended)")), ("on", T("On (experimental)")),
-                           ("off", T("Off"))):
-            self.video_hw.addItem(label, key)
-        self.video_hw.setCurrentIndex(max(0, self.video_hw.findData(self.cfg["video_hw"])))
-        _row(f, T("Video decoding with the graphics card"), self.video_hw,
-             T("After a restart. It lightens the processor while videos play and needs the "
-               "graphics card's VA-API driver (NVIDIA: libva-nvidia-driver, Intel: "
-               "intel-media-driver, AMD: already there). If videos look wrong or I.K.E. "
-               "closes, choose Automatic."))
         self.smooth = Switch(T("Smooth scrolling of pages (after a restart)"))
         self.smooth.setChecked(bool(self.cfg["smooth_scrolling"]))
         _row(f, "", self.smooth, T("Pages glide when you scroll with the wheel or the keys."))
@@ -1332,6 +1327,52 @@ class SettingsDialog(QDialog):
             QMessageBox.warning(self, "I.K.E.", T(
                 "Could not change the default browser. Set it in System Settings → Default Applications."))
 
+    def _graphics_card(self, f):
+        """1.1.46 (the owner): "Use the graphics card for everything possible", and under it a line for
+        each thing it concerns saying who draws it now and why: the bars' lights as I.K.E. found them
+        (cardlight.py), the rest as the web engine reports it on chrome://gpu (gpustatus.py)."""
+        from . import cardlight, gpustatus
+        self.gpu_all = Switch(T("Use the graphics card for everything possible (after a restart)"))
+        self.gpu_all.setChecked(bool(self.cfg["gpu_all"]))
+        _row(f, "", _wrapping(self.gpu_all), T(
+            "Off: the web engine chooses by itself when to use the graphics card. On: I.K.E. asks it to use "
+            "the card where it would not by itself (a driver it does not trust, the drawing of pages, "
+            "videos, the new tab page's lights) and puts the bars' lights on it in every window. If I.K.E. "
+            "then does not close normally, this turns itself off. The lines below say who draws now and "
+            "why; the address chrome://gpu shows the web engine's own report."))
+        card, why, name = cardlight.who_draws(self.app.active_window())
+        lines = {"bars": QLabel(_who(card, T(why) % name if name else T(why)))}
+        lines.update((key, QLabel(T("Asking the web engine…"))) for key in gpustatus.ITEMS)
+        for key, label in (("bars", T("Bars' lights")), ("newtab", T("New tab page: logo, name and planet")),
+                           ("video", T("Videos")), ("pages", T("Web pages"))):
+            lines[key].setWordWrap(True)
+            _row(f, label, lines[key])
+        gpustatus.ask(self, lambda report: self._engine_said(lines, report))
+
+    def _engine_said(self, lines, report):
+        """The web engine's report (gpustatus.ask) in the lines left to it."""
+        from . import cardlight, gpustatus
+        WHY = {"soft": T("the web engine has no graphics card it can use"),
+               "no_driver": T("no video driver (VA-API) for this graphics card"),
+               "turned_off": T("the web engine turned it off for this card; the switch above asks for it"),
+               "refused": T("the web engine turned it off for this card even when asked"),
+               "other": T("the web engine says: %s")}
+        parsed = gpustatus.parse(report)
+        for key in gpustatus.ITEMS:
+            card, why, words = gpustatus.verdict(parsed, key, cardlight.everything)
+            if why == "unread":
+                text = T("Not known: the web engine's report could not be read")
+            elif card and key == "newtab" and not cardlight.everything:
+                text = T("Graphics card; the name's light only with the switch above")
+            elif card:
+                text = T("Graphics card: %s") % words if words else T("Graphics card")
+            else:
+                text = _who(False, WHY[why] % words if why == "other" else WHY[why])
+            try:
+                lines[key].setText(text)
+            except RuntimeError:            # the window closed meanwhile
+                return
+
     def _appearance(self):
         """1.1.24: grouped as one looks for it: the interface's colours, the
         window and its tabs, the toolbar's buttons, then the pages."""
@@ -1404,10 +1445,7 @@ class SettingsDialog(QDialog):
                "A different icon choice is fully applied when I.K.E. is restarted."))
         _row(f, T("Icons"), self.icon_theme, T("The icons of the toolbar and of the menus."))
         _row(f, "", _wrapping(self.effects), T("They are also off when the desktop is set to show no animations"))
-        # 1.1.45 (the owner: a line that says the graphic effects go to the graphics card)
-        from . import cardlight
-        card = cardlight.by_card(self.app.active_window())
-        _row(f, T("Graphic effects"), QLabel(T("Drawn by the graphics card") if card else T("Drawn by the processor")))
+        self._graphics_card(f)
         trial = QPushButton("I.K.E. Cyber Effects…")
         trial.clicked.connect(self._cyber_effects)
         _row(f, "", trial)
@@ -2504,7 +2542,7 @@ class SettingsDialog(QDialog):
         cfg["accept_language"] = self.accept_lang.text().strip()          # empty: the system's languages
         cfg["startup"] = self.startup.currentData()
         cfg["mail_handler"] = self.mail.currentData()
-        cfg["video_hw"] = self.video_hw.currentData()
+        cfg["gpu_all"] = self.gpu_all.isChecked()
         cfg["homepage"] = self.homepage.text().strip() or "ike:newtab"
         cfg["tabs_position"] = self.tabs_pos.currentData()
         def looks():

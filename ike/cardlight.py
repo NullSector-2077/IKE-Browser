@@ -11,6 +11,9 @@ second, and the processor only hands it a few numbers. Where no card draws the
 window (real_card, _opengl_window), or a program does not start on it, there is
 no sheet and the widgets paint their lights themselves, as before. Who draws
 them, and why not the card, is said once on the standard error (_say).
+1.1.46: with "Use the graphics card for everything possible" on (everything), a
+sheet is also tried in a window the web engine did not put together with
+OpenGL: the sheet makes it so.
 """
 
 import ctypes
@@ -194,24 +197,45 @@ void main() {
 
 _name = None                     # what draws OpenGL here, in its own words ("": it cannot be asked); asked once
 _said = []                       # what _say has said already, the last answer last
+everything = False               # "Use the graphics card for everything possible", as this run started (app.py)
 
 
-def _say(who, why=""):
+def _t(text):
+    """text, marked for the language packs: said in English on the standard error, in the user's
+    language in Settings (who_draws)."""
+    return text
+
+
+NOT_OPENGL = _t("the window is not put together with OpenGL")
+SOFT_GL = _t("OpenGL is drawn by the processor here")
+NO_CALLS = _t("OpenGL's calls are not to be had in this window")
+REFUSED = _t('the card refused the program "%s"')
+
+
+def _say(who, why="", name=""):
     """Once for each answer, on the standard error: who draws the bars' lights, and why not the card
-    (never the card's name). For a computer where the lights look painted and nobody can look."""
-    if (who, why) not in _said:
-        sys.stderr.write("I.K.E.: the bars' lights are drawn by the %s%s\n" % (who, why and ": " + why))
+    (why: one of the texts above, name in its %s; never the card's name). For a computer where the
+    lights look painted and nobody can look."""
+    said = (who, why, name)
+    if said not in _said:
+        text = why % name if name else why
+        sys.stderr.write("I.K.E.: the bars' lights are drawn by the %s%s\n" % (who, text and ": " + text))
     else:
-        _said.remove((who, why))
-    _said.append((who, why))
+        _said.remove(said)
+    _said.append(said)
 
 
-def by_card(widget):
-    """Are the lights of widget's window the graphics card's (for Settings' line)? As the last sheet
-    found it; before any sheet, as one would be tried there."""
+def who_draws(widget):
+    """(the card draws the lights of widget's window, why not, the name in why's %s), for Settings' line:
+    as the last sheet found it; before any sheet, as one would be tried there."""
     if _said:
-        return _said[-1][0] == "graphics card"
-    return real_card() and _opengl_window(widget)
+        who, why, name = _said[-1]
+        return who == "graphics card", why, name
+    if known_soft() or not real_card():
+        return False, SOFT_GL, ""
+    if not _opengl_window(widget) and not everything:
+        return False, NOT_OPENGL, ""
+    return True, "", ""
 
 
 def _real(name):
@@ -297,15 +321,16 @@ def _opengl_window(widget):
 
 
 def _may_try(host):
-    """May a sheet be tried over host? Not where its window is not put together with OpenGL, nor where
-    the processor is known to draw OpenGL. 1.1.45: where what draws could not be asked apart from a
-    window (real_card), a sheet is tried all the same and asks in its own window (1.1.44 gave up
-    there, and the lights were painted on a computer that may have a card)."""
+    """May a sheet be tried over host? Not where its window is not put together with OpenGL (unless the
+    user asked for the card everywhere: everything), nor where the processor is known to draw OpenGL.
+    1.1.45: where what draws could not be asked apart from a window (real_card), a sheet is tried all
+    the same and asks in its own window (1.1.44 gave up there, and the lights were painted on a
+    computer that may have a card)."""
     real_card()
-    if not _opengl_window(host):
-        _say("processor", "the window is not put together with OpenGL")
+    if not _opengl_window(host) and not everything:
+        _say("processor", NOT_OPENGL)
     elif known_soft():
-        _say("processor", "OpenGL is drawn by the processor here")
+        _say("processor", SOFT_GL)
     else:
         return True
     return False
@@ -362,16 +387,16 @@ class Sheet(QOpenGLWidget):
         return False
 
     def _refused(self, program):
-        """Why the card cannot draw this sheet, or "": what draws this window is asked here (it may
-        not have been told apart from a window), then the program is given to it."""
+        """Why the card cannot draw this sheet (one of the texts above), or "": what draws this window is
+        asked here (it may not have been told apart from a window), then the program is given to it."""
         global _name
         from PyQt6.QtOpenGL import QOpenGLShader
         self._gl = _functions(self.context())
         if self._gl is None:
-            return "OpenGL's calls are not to be had in this window"
+            return NO_CALLS
         _name = self._gl.glRenderer()
         if not _real(_name):
-            return "OpenGL is drawn by the processor here"
+            return SOFT_GL
         kinds = QOpenGLShader.ShaderTypeBit
         vertex, fragment = VERTEX, HEAD + SHADERS[self._shader]
         if _modern(self.context()):
@@ -379,7 +404,7 @@ class Sheet(QOpenGLWidget):
         if (not program.addShaderFromSourceCode(kinds.Vertex, vertex)
                 or not program.addShaderFromSourceCode(kinds.Fragment, fragment)
                 or not program.link()):
-            return 'the card refused the program "%s"' % self._shader
+            return REFUSED
         return ""
 
     def initializeGL(self):
@@ -387,7 +412,7 @@ class Sheet(QOpenGLWidget):
         program = QOpenGLShaderProgram(self)
         why = self._refused(program)
         if why:
-            _say("processor", why)
+            _say("processor", why, self._shader if why == REFUSED else "")
             self._failed()
             return
         _say("graphics card")
