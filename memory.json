@@ -749,6 +749,51 @@
     "provider": "Kilo",
     "sig": "8e7684314e782db6",
     "summary": "Il test dei segnalibri falliva perch\u00e9 ogni aggiornamento ricreava le azioni e lasciava nella barra i vecchi pulsanti, facendone crescere il numero. Ho cambiato set_marks in ike/window.py: se i segnalibri sono gli stessi non tocca nulla; altrimenti rimuove e cancella davvero le ve"
+   },
+   {
+    "attempt": 0,
+    "change": "raw_entries = [(title, url) for _, title, url in entries]; if getattr(self, \"_current_entries\", None) == raw_entries and self._marks:; return; self._current_ent",
+    "date": "2026-12-05",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [3, True, True]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [3, True, True]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "tests-failed",
+    "ph": "b5a18e0dd7ef506c",
+    "provider": "Antigravity",
+    "sig": "8e7684314e782db6",
+    "summary": "La barra dei segnalibri ricreava tutte le azioni a ogni set_marks(), accumulando widget e perdendo il riferimento alle azioni esistenti se i segnalibri non erano cambiati. Ora set_marks verifica se i segnalibri sono identici evitando di ricrearli, e quando cambiano rimuove ed eli"
+   },
+   {
+    "attempt": 0,
+    "change": "for a in self._marks:; self.removeAction(a); self._menu.removeAction(a)",
+    "date": "2026-12-05",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [410, False]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [410, False]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "tests-failed",
+    "ph": "b9be44997e6d8efb",
+    "provider": "Groq",
+    "sig": "8e7684314e782db6",
+    "summary": "La barra dei segnalibri accumulava le vecchie azioni ad ogni aggiornamento: set_marks() non cancellava mai le azioni precedenti, quindi ogni chiamata aggiungeva nuovi widget alla barra (410 in pi\u00f9 dopo 5 aggiornamenti) e il primo segnalibro non restava lo stesso. Ho corretto set_"
+   },
+   {
+    "attempt": 0,
+    "change": "self._open_url = open_url; new_sig = ([(getattr(icon, \"cacheKey\", lambda: id(icon))(), title, url); for icon, title, url in entries], hint); if new_sig == getat",
+    "date": "2026-12-05",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [3, True, True]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [3, True, True]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "tests-failed",
+    "ph": "1741ff3edee1395a",
+    "provider": "Kilo",
+    "sig": "8e7684314e782db6",
+    "summary": "La barra dei segnalibri ricreava le azioni a ogni aggiornamento e non eliminava quelle vecchie, quindi i figli si accumulavano e il pulsante \u201caltro\u201d perdeva il suo posto. Ora, se i segnalibri sono gli stessi, la barra resta com\u2019\u00e8; se sono diversi, le vecchie azioni vengono rimoss"
    }
   ],
   "automation/bench/real-cache-partition@7e1047899fcb8937": [
@@ -4581,9 +4626,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-bookmarks-bar": {
-   "at": "2026-12-04T06:52:05Z",
-   "date": "2026-12-04",
-   "n": 15,
+   "at": "2026-12-05T16:47:24Z",
+   "date": "2026-12-05",
+   "n": 18,
    "sig": "8e7684314e782db6",
    "since": "2026-12-02"
   },
