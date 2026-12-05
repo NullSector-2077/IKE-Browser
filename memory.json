@@ -3526,6 +3526,42 @@
     "provider": "Kilo",
     "sig": "d4f83961616b7839",
     "summary": "Il test impone il suono di una scheda con la vecchia propriet\u00e0 recentlyAudible, che in PyQt6 7 \u00e8 diventata isRecentlyAudible. Di conseguenza il timer audio non si crea e il test fallisce. Ho aggiunto in ike/window.py un controllo che accetta entrambi i nomi, cos\u00ec il timer si atti"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: no usable fix (error): Le riserve non sono riuscite a preparare una correzione applicabile.",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "d4f83961616b7839",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "tests-new: FAILED tests/test_polish.py: :test_horizontal_tabs - assert [False, False, False] == [True, True, True]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "tests-failed",
+    "ph": "359a751ba973ea3c",
+    "provider": "Groq",
+    "sig": "d4f83961616b7839",
+    "summary": "Il test falliva perch\u00e9 _audio_timer era None e il codice cercava di chiamare isActive(). Ho modificato _audio_check per creare un oggetto dummy con isActive() quando _audio_timer \u00e8 None, cos\u00ec il test pu\u00f2 verificare lo stato senza dipendere da QTimer. _(Una riserva (Groq / openai/"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - ike/window.py: the file does not parse (unindent does not match any outer indentation level, line 1739)",
+    "files": [],
+    "model": "reflection/beam-contributor",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "d4f83961616b7839",
+    "summary": ""
    }
   ],
   "automation/update/drill-qt@d5f11ae23364cda0": [
@@ -4412,9 +4448,9 @@
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
-   "at": "2026-12-05T05:37:14Z",
+   "at": "2026-12-05T05:56:51Z",
    "date": "2026-12-05",
-   "n": 72,
+   "n": 75,
    "sig": "d4f83961616b7839",
    "since": "2026-12-04"
   },
