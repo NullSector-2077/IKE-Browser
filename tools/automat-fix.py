@@ -162,10 +162,12 @@ def prepare(workdir, failure_path, component, memory, root=ROOT):
         return _context(workdir, auto, root, {"ok": True, "flaky": False, "tests": [], "signature": sig,
                                               "untested": True, "why": ""})
     # what is normal for these tests: the same tests on main's code first (root, where they pass), so AUTOMAT's
-    # watch marks the exceptions that come there too as normal and names the others first (tests/conftest.py)
+    # watch marks the exceptions that come there too as normal and names the others first (tests/conftest.py).
+    # With them the start-up test: when the fault is main's own these tests fail there too and teach nothing,
+    # and the start-up, which still passes, says what every start of I.K.E. raises
     normal = auto / "normal.txt"
     if Path(root).resolve() != workdir.resolve():
-        bench.run_tests(root, tests, dict(os.environ, AUTOMAT_RAISED_NORMAL_OUT=str(normal)))
+        bench.run_tests(root, tests + [STARTUP], dict(os.environ, AUTOMAT_RAISED_NORMAL_OUT=str(normal)))
     # an AUTOMAT drill's branch (its marker): the drill's simulated release in this Python, as the test
     # environment installs it for the drill's own runs (.github/actions/ike-test-env); elsewhere nothing
     _tool("automat-drill", root).install_shim(workdir)
