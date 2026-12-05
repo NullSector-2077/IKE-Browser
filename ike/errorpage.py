@@ -3,14 +3,16 @@ not found, no connection, connection refused, too slow, interrupted).
 
 The engine still makes its error page, so the address, the history and
 Reload stay what they are; I.K.E. only puts its own text on it, in the
-colours of the theme in use, with a "Try again" link to the same address.
+colours of the theme in use, with a "Try again" link to the same address,
+turned for a language written from right to left (the address and the
+engine's own words stay from left to right).
 Certificate errors keep the engine's own warning: there safety comes first.
 """
 
 import html
 import json
 
-from .i18n import T
+from .i18n import T, right_to_left
 
 # Chromium's network error codes (net/base/net_error_list.h)
 KINDS = {
@@ -58,7 +60,7 @@ def page_html(info, palette):
                                                     ("card", R.Base), ("line", R.Mid), ("acctext", R.HighlightedText))}
     esc = html.escape
     return (
-        "<!doctype html><html><head><meta charset='utf-8'><title>%(title)s</title><style>"
+        "<!doctype html><html dir='%(dir)s'><head><meta charset='utf-8'><title>%(title)s</title><style>"
         "html{background:%(bg)s;color:%(fg)s}"
         "body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;"
         "font-family:system-ui,'Noto Sans',sans-serif}"
@@ -68,6 +70,7 @@ def page_html(info, palette):
         "p{font-size:15px;line-height:1.5;margin:0 0 18px;opacity:.85}"
         ".url{font-size:13px;padding:8px 12px;border-radius:5px;background:%(card)s;border:1px solid %(line)s;"
         "word-break:break-all;margin-bottom:22px}"
+        "[dir=rtl] .url,[dir=rtl] .code{text-align:right}"
         # Breeze's default button (kstyle renderButtonFrame): the ground 20 % blue, the edge half
         # blue half frame, all blue under the mouse, the ground 30 % blue pressed; 5-px corners
         "a.go{display:inline-block;padding:7px 18px;border-radius:5px;"
@@ -85,12 +88,12 @@ def page_html(info, palette):
         "<rect x='25.5' y='16' width='5' height='17' rx='1' fill='#232629'/>"
         "<rect x='25.5' y='37' width='5' height='5' rx='1' fill='#232629'/></svg>"
         "<h1>%(title)s</h1><p>%(text)s</p>"
-        "<div class='url'>%(url)s</div>"
+        "<div class='url' dir='ltr'>%(url)s</div>"
         "<a class='go' href='%(href)s'>%(retry)s</a>"
-        "<div class='code'>%(code)s</div>"
+        "<div class='code' dir='ltr'>%(code)s</div>"
         "</main></body></html>"
-    ) % dict(c, title=esc(title), text=esc(text), url=esc(url), href=esc(url, quote=True),
-             retry=esc(T("Try again")), code=esc("%s (%d)" % (info.errorString() or "", info.errorCode())))
+    ) % dict(c, dir="rtl" if right_to_left() else "ltr", title=esc(title), text=esc(text), url=esc(url),
+             href=esc(url, quote=True), retry=esc(T("Try again")), code=esc("%s (%d)" % (info.errorString() or "", info.errorCode())))
 
 
 def script(info, palette):

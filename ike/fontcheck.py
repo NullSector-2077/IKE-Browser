@@ -80,15 +80,18 @@ def candidates(families=None):
 
 
 def installed(families=None):
-    """Every family installed here, Qt's " [foundry]" removed, but never the
-    six every system answers to."""
+    """Every family installed here that a page could ask for, Qt's
+    " [foundry]" removed: never the six every system answers to, nor a name
+    hidden behind this computer's key (fontallow.py: nobody can ask for it,
+    and a mask would show the key to the page)."""
+    from . import fontallow
     if families is None:
         from PyQt6.QtGui import QFontDatabase
         families = QFontDatabase.families()
     out, seen = [], set(KEPT)
     for f in families:
         f = re.sub(r"\s*\[[^\]]*\]$", "", str(f)).strip()
-        if f and f.lower() not in seen:
+        if f and f.lower() not in seen and not fontallow.hidden(f):
             seen.add(f.lower())
             out.append(f)
     return out
@@ -102,6 +105,10 @@ def fonts_key():
     h.update(hashlib.sha1(json.dumps(masked_names()).encode()).digest())
     h.update(b"installed families always")       # answers of 1.1.19 and before: asked again
     h.update(b"monospace kept")                   # answers of 1.1.24 and before: asked again
+    # 1.1.44: asked again by a new engine (a family whose requests fontconfig refuses,
+    # fontallow.py, has a mask only if this engine's own measure finds it)
+    from PyQt6.QtWebEngineCore import qWebEngineChromiumVersion
+    h.update(qWebEngineChromiumVersion().encode("utf-8"))
     return h.hexdigest()
 
 
@@ -161,9 +168,12 @@ class Checker(QObject):
             return                              # the whole list stays in use
         # every family installed here is masked too, whatever the measure said:
         # a font whose letters a script font shares measured the same once in
-        # a while, and was left findable (seen on a computer with 900 fonts)
+        # a while, and was left findable (seen on a computer with 900 fonts).
+        # Not a family whose requests fontconfig refuses (fontallow.py, 1.1.44):
+        # it has no font to measure, and is masked only if the measure found it
+        from . import fontallow
         seen, _found = set(), []
-        for n in [str(x) for x in found] + installed():
+        for n in [str(x) for x in found] + [f for f in installed() if not fontallow.refused(f)]:
             if n.lower() not in seen:
                 seen.add(n.lower())
                 _found.append(n)

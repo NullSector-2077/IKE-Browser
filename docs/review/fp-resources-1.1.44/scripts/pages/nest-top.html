@@ -1,0 +1,12 @@
+<!doctype html><html><head><meta charset=utf-8><title>wait</title></head><body><p>top</p><iframe id=x></iframe><script>
+function pic(w) {
+  var c = w.document.createElement('canvas'); c.width = 220; c.height = 60;
+  var x = c.getContext('2d'); var g = x.createLinearGradient(0, 0, 220, 60);
+  g.addColorStop(0, '#f60'); g.addColorStop(1, '#06f'); x.fillStyle = g; x.fillRect(0, 0, 220, 60);
+  x.font = '18px serif'; x.fillStyle = '#123'; x.fillText('Cwm fjordbank glyphs vext quiz', 4, 30);
+  return w.HTMLCanvasElement.prototype.toDataURL.call(c);
+}
+var inner = window[0];
+var r = { mine: pic(window), inner: pic(inner) };
+document.title = 'R' + JSON.stringify({ same: r.mine === r.inner, again: pic(window) === r.mine });
+</script></body></html>

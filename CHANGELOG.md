@@ -252,6 +252,106 @@ three of its rules hold about 1,870 colour variables each
   page changes a large rule between one late picture and the next, and wants
   the same rules and colours; an engine that skips too much is found out.
 
+### Lighter at Kontrol and Maximum: fonts no page can ask for
+
+The owner asked whether the fingerprinting protection can use less memory and
+processor without giving up any function or any protection. Measured part by
+part (docs/review/fp-resources-1.1.44/README.md): Balanced costs about 3 ms and
+0.3 MB for each document and nothing in it can be put off without a page
+seeing it; at Kontrol and Maximum three quarters of the cost was the font
+masks, 255 blank fonts made again in every document and frame (about 9 ms and
+1.3 MB each time).
+
+- **The masks are no longer needed**: a mask is there because a page could
+  ask for an installed family by its name. I.K.E.'s own fontconfig file now
+  makes those names useless to a page, with two rules. The Noto families of a
+  single script ("Noto Sans Thai"...: 212 of the 255 names) get a name no page
+  can ask for: their own followed by a key of 128 random bits, made once for
+  the profile and kept in that file; every font's full and PostScript names
+  get the key too. For the families that must keep their names (Noto Sans,
+  DejaVu, Liberation, Cantarell, the CJK and emoji ones: the system's own
+  rules name them), a page's request by name is turned into one for a name no
+  font has, so the engine treats the family as not installed. All are used as
+  before when a page shows their script (chosen by its characters) or asks
+  for a generic family. 2 masks are left (the system's alias names).
+- **Measured** on a page of 30 frames, the same commit before and after, at
+  Kontrol: load 782 -> 453 ms, processor 1.52 -> 1.04 s, 29 MB less in the
+  page and 79 MB less in all of I.K.E.'s processes; the protection's script
+  in a document 15.1 -> 4.9 ms, in a frame 10.0 -> 1.3 ms. Maximum the same.
+  The start and Balanced are unchanged.
+- **The protection is better**: a page finds none of the 714 names of the
+  list and none of the system's 586 families, before and after; and three
+  ways round the masks are closed. A style sheet's `local()` loaded 929 font
+  names and loads none; a shared worker found 100 families and finds none
+  (the limits left open in 1.1.33); a page that asked for a family in bold
+  or italic, with a text of many scripts, found 91 of the 255 masked names
+  and finds none (the engine then asks the system for the family's regular
+  style, past any font face: a mask never hid a family from that question;
+  found during this work). The key never reaches a page: no mask and no
+  script carries it, and the list of the local fonts is refused to every site
+  while names are hidden.
+- **The measure still decides**: the font check asks the engine itself, as
+  before, and a family whose request is refused has no mask only while the
+  check does not find it. It asks again when the engine's version changes.
+- **Nothing looks different**: the interface and its font chooser keep the
+  plain names; a PDF that names a font without carrying it is drawn as
+  before (the viewer's requests are left alone); a desktop that names its
+  interface font (KDE with Noto Sans) sees no change.
+- **Every language checked** (the owner's order, 2026-12-05): every character
+  of Unicode 16 in pages and in the interface (154 998, four fonts each in
+  pages and eight in the interface), the real text of 348 Wikipedia languages
+  (134 787 pieces), 62 live sites in about 50 languages at Kontrol (8145
+  pieces), and I.K.E.'s own interface in each of its 60 languages (every
+  text, 106 284 of them, and 26 pictures of the Settings, the menus and the
+  error page for each language), before against after, at Kontrol and
+  Maximum: all drawn the same, but for one bold button of one live site,
+  which names an installed family (the limits below).
+- Limits: the global levels Kontrol and Maximum only; the system's alias
+  names "Sans", "Serif" and "Monospace" answer as on every Linux, with the
+  default font of the common packs, as before; a bold or italic text for
+  which a site names an installed family, in a script its other fonts lack,
+  is now drawn with the script's default font, as the regular style always
+  was at these levels; a style sheet that offers an installed font with
+  `local()` before a download now downloads; a rule of the user's own
+  fontconfig file that names one of the hidden families no longer acts
+  inside I.K.E. at these levels; a site allowed the list of the local fonts
+  at a lower level loses that permission at these levels.
+- Tests: `tests/test_font_hidden_names.py` (new), `tests/test_font_names_140.py`.
+
+### Fixed: an empty frame written in a frame's own HTML was not protected
+
+Found while measuring frames, at Balanced, Kontrol and Maximum: an empty
+`<iframe>` written in the HTML of a frame of the site, or of a `srcdoc` frame,
+answered with the engine's own values (canvas without noise, the real number
+of cores, the real graphics card), to that document's script and to the page
+around it. Such a document keeps the window the page around had protected;
+its own protection found the work done and stopped without setting a guard
+for the new document, and the guard of the page around watched the empty
+document it replaced. Three lines of script on any page were enough.
+
+- The protection of such a document now sets its guard too (the watch of the
+  parser while it is built, `document.open`, the load of a frame); the
+  window's DOM hooks are already there and are not put twice.
+- Cost: 0.15 ms for each document of a frame; a script in such a frame that
+  inserts very many nodes now pays what the same script always paid in a page
+  (about half a microsecond for each node: the engine's own cost in a
+  document that was watched while it was built).
+- Test: `tests/test_frame_guard.py` (four new cases, read from inside the
+  frame and from the page; they fail without the fix).
+
+### Fixed: the error page in languages written from right to left
+
+Found while checking I.K.E.'s 60 languages: the page shown when a site cannot
+be reached stayed from left to right in Arabic, Hebrew, Persian, Urdu and the
+other languages written from right to left: the text started from the left
+and its full stop ended on the wrong side.
+
+- The page now follows the language: the title, the text, the warning sign
+  and the "Try again" button start from the right; the address and the
+  engine's own error words stay from left to right. Nothing changes in the
+  other languages.
+- Test: `tests/test_error_page_direction.py` (Arabic, Hebrew, Italian).
+
 ### Fixed: a bar left at the bottom of the window
 
 The owner: now and then a bar in the window's colour appeared at the bottom

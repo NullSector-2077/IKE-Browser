@@ -2725,6 +2725,9 @@ class ThemeEditor(QDialog):
         self.sys_font = Switch(T("Use the system font"))
         self.sys_font.setChecked(not self.theme["font_family"])
         self.family = QFontComboBox()
+        from . import fontallow
+        for i in range(self.family.count()):       # a family hidden from pages, by its plain name
+            self.family.setItemText(i, fontallow.plain(self.family.itemText(i)))
         if self.theme["font_family"]:
             from PyQt6.QtGui import QFont
             self.family.setCurrentFont(QFont(self.theme["font_family"]))
