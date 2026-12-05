@@ -2102,6 +2102,58 @@
     "provider": "Kilo",
     "sig": "22f67dd611e2c3ff",
     "summary": "Il test falliva perch\u00e9 un indirizzo blob inesistente, invece di produrre l'errore semplice del motore, generava un ErrorEvent dettagliato: il codice di protezione tentava di caricare il blob morto via XHR e l'errore di rete risultante diventava l'errore del worker. Ho avvolto il "
+   },
+   {
+    "attempt": 0,
+    "change": "if (!blob && st === 404) { try { return nConstruct(target, asked, nt); } catch (e) { clean(e); throw e; } }",
+    "date": "2026-12-05",
+    "detail": "",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "tests-failed",
+    "ph": "b8b94b131af630b3",
+    "provider": "Antigravity",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Quando un indirizzo blob non esiste o fallisce la lettura con XMLHttpRequest, l'esecuzione deve passare l'indirizzo originale (asked) al costruttore originale del Worker invece di avviare il loader interno che esegue importScripts e genera un ErrorEvent invece di un semplice Even"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: no usable fix: the answer could not be applied: the text to replace appears 0 times in ike/resources/fingerprint.js (must be exactly once, copied without the line numbers); it began with 'function plainDeadError(e) {'",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "22f67dd611e2c3ff",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "try { var cleanUrl = RAPPLY(uHref, nConstruct(U, [url]), []); if (cleanUrl) url = cleanUrl; } catch (e) {}",
+    "date": "2026-12-05",
+    "detail": "",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "tests-failed",
+    "ph": "a4e0f4087c2e6ab9",
+    "provider": "Kilo",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il controllo sui worker con un indirizzo blob inesistente falliva: invece di un errore semplice senza testo, ne arrivava uno lungo che conteneva l'indirizzo della pagina. Cos\u00ec il rumore dei pixel poteva essere calcolato su quel testo. Ho cambiato la lettura dell'indirizzo: ora vi"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: no usable fix (error): Le riserve non sono riuscite a preparare una correzione applicabile.",
+    "files": [],
+    "model": "iceman-free",
+    "outcome": "no-fix",
+    "provider": "OpenCode",
+    "sig": "22f67dd611e2c3ff",
+    "summary": ""
    }
   ],
   "automation/bench/real-worker-addresses@970725ca3aa34986": [
@@ -5770,9 +5822,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-worker-addresses": {
-   "at": "2026-12-05T20:25:39Z",
+   "at": "2026-12-05T21:52:00Z",
    "date": "2026-12-05",
-   "n": 12,
+   "n": 16,
    "sig": "22f67dd611e2c3ff",
    "since": "2026-12-04"
   },
