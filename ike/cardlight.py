@@ -28,9 +28,6 @@ SOFT = re.compile("swiftshader|llvmpipe|softpipe|software", re.I)     # the proc
 GL_RENDERER, GL_COLOR_BUFFER_BIT, GL_TRIANGLE_STRIP, GL_FLOAT = 0x1F01, 0x4000, 5, 0x1406
 
 VERTEX = "attribute vec2 aAt; void main() { gl_Position = vec4(aAt, 0., 1.); }"
-# The same programs for a context that takes only today's words (_modern): the old ones renamed.
-MODERN = {"vertex": "#version 150\n#define attribute in\n",
-          "fragment": "#version 150\n#define gl_FragColor ikeColour\nout vec4 ikeColour;\n"}
 
 # What every program starts with: where the pixel is on the sheet (px from its top left corner) and the
 # lights laid one over the other. The windows' compositor wants the colour not yet multiplied by its
@@ -265,6 +262,13 @@ def _functions(context):
     return calls if all(getattr(calls, name) for name in _CALLS) else None
 
 
+def _today(vertex, fragment):
+    """The two programs in the words a context that takes only today's (_modern) wants: the old words
+    replaced in the text itself, not by the driver's preprocessor (whose rules differ from card to card)."""
+    return ("#version 150\n" + vertex.replace("attribute ", "in "),
+            "#version 150\nout vec4 ikeColour;\n" + fragment.replace("gl_FragColor", "ikeColour"))
+
+
 def _modern(context):
     """Does context take only today's way of writing a program (no old words, an array's name kept)?"""
     return context.format().profile() == QSurfaceFormat.OpenGLContextProfile.CoreProfile
@@ -369,9 +373,11 @@ class Sheet(QOpenGLWidget):
         if not _real(_name):
             return "OpenGL is drawn by the processor here"
         kinds = QOpenGLShader.ShaderTypeBit
-        first = MODERN if _modern(self.context()) else {"vertex": "", "fragment": ""}
-        if (not program.addShaderFromSourceCode(kinds.Vertex, first["vertex"] + VERTEX)
-                or not program.addShaderFromSourceCode(kinds.Fragment, first["fragment"] + HEAD + SHADERS[self._shader])
+        vertex, fragment = VERTEX, HEAD + SHADERS[self._shader]
+        if _modern(self.context()):
+            vertex, fragment = _today(vertex, fragment)
+        if (not program.addShaderFromSourceCode(kinds.Vertex, vertex)
+                or not program.addShaderFromSourceCode(kinds.Fragment, fragment)
                 or not program.link()):
             return 'the card refused the program "%s"' % self._shader
         return ""
