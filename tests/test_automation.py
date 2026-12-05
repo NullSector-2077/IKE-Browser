@@ -828,9 +828,9 @@ def test_a_refused_reserve_fix_goes_to_the_next_model_with_the_reason(repo, tmp_
     args = ["--workdir", str(repo), "--prompt", str(prompt), "--status", str(status),
             "--checker", checker, "--related", str(repo / ".autofix/related.txt")]
     env = {"GROQ_API_KEY": "k", "AUTOFIX_GROQ_MODELS": "g1, g2"}
-    # too big for the checks: undone, the next model is told why and fixes it small
+    # refused by the checks (a key in the added lines): undone, the next model is told why and fixes it
     huge = json.dumps({"summary": "x", "edits": [{"file": "ike/window.py", "find": "    return 10\n",
-                                                 "replace": "    return 11\n" + "# pad\n" * 400}]})
+                                                 "replace": "    return 11\n# gsk_" + "a" * 24 + "\n"}]})
     good = json.dumps({"summary": "ok", "edits": [{"file": "ike/window.py", "find": "    return 10\n",
                                                   "replace": "    return 11\n"}]})
     seen, asked = [], []
@@ -841,7 +841,7 @@ def test_a_refused_reserve_fix_goes_to_the_next_model_with_the_reason(repo, tmp_
         return opener(req, timeout)
     reserve.main(args, env=env, opener=spy)
     assert json.loads(status.read_text())["result"] == "ok"
-    assert "too many changed lines" in asked[1] and "too many changed lines" not in asked[0]
+    assert "a key or token in the added lines" in asked[1] and "a key or token" not in asked[0]
     assert (repo / "ike/window.py").read_text() == "def width():\n    return 11\n"
     git(repo, "checkout", "-q", "--", ".")
     # a test is never changed (the tests are the judge): nothing written, the model is told why

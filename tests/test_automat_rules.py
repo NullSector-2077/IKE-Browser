@@ -372,8 +372,8 @@ def test_the_ai_reads_the_very_rules_the_checks_apply():
     spec.loader.exec_module(reserve)
     prompt = (ROOT / ".github/autofix/prompt.md").read_text("utf-8")
     text = prompt + reserve.simple_rules() + reserve.instructions()
-    assert reserve.max_files() == rules.MAX_FILES
-    assert "at most %d files and %d changed lines" % (rules.MAX_FILES, rules.MAX_LINES) in text.lower()
+    # 2026-12-05, the owner: no limit of size ("se risolvono va bene"); the Qt drill's fix was ten files
+    assert "at most" not in reserve.simple_rules().replace("at most %d lines" % rules.ADDED_TEST_LINES, "")
     for path in rules.EDITABLE + rules.NEVER + rules.TRANSLATION + rules.FROM_OTHERS + rules.YOUTUBE:
         assert path in text, path
     for old in ("at most 5 files", "only under ike/, tests/", "not the ad blocker", "Change only `ike/`",
