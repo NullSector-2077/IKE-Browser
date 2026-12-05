@@ -57,10 +57,7 @@ def test_a_patch_is_judged_by_the_three_rules(tmp_path):
     assert rules.check(repo, _patch(repo, "tests/test_a.py", "def test_a():\n    pass\n"))       # the judge
     big = _patch(repo, "ike/resources/videoads.js", "".join("var b%d = 2;\n" % i for i in range(40)))
     assert rules.check(repo, big)                                                                # not YouTube
-    assert any("YouTube" in r for r in rules.check(repo, big, youtube=True))                    # nor that much
-    small = _patch(repo, "ike/resources/videoads.js",
-                   "var b0 = 2;\n" + "".join("var a%d = 1;\n" % i for i in range(1, 40)))
-    assert rules.check(repo, small, youtube=True) == []
+    assert rules.check(repo, big, youtube=True) == []        # where the error is: of any size (2026-12-05)
     assert any("key or token" in r for r in rules.check(repo, _patch(repo, "ike/a.py",
                                                                       "k = 'ghp_" + "a" * 30 + "'\n")))
 
@@ -373,7 +370,7 @@ def test_the_ai_reads_the_very_rules_the_checks_apply():
     prompt = (ROOT / ".github/autofix/prompt.md").read_text("utf-8")
     text = prompt + reserve.simple_rules() + reserve.instructions()
     # 2026-12-05, the owner: no limit of size ("se risolvono va bene"); the Qt drill's fix was ten files
-    assert "at most" not in reserve.simple_rules().replace("at most %d lines" % rules.ADDED_TEST_LINES, "")
+    assert "at most" not in reserve.simple_rules()
     for path in rules.EDITABLE + rules.NEVER + rules.TRANSLATION + rules.FROM_OTHERS + rules.YOUTUBE:
         assert path in text, path
     for old in ("at most 5 files", "only under ike/, tests/", "not the ad blocker", "Change only `ike/`",

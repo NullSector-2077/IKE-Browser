@@ -283,7 +283,8 @@ next to the code it guards.
   (what is done is left as it is). `autofix.yml` keeps an `upstream-renames` fix like the other recipes' fixes.
 - **Later** (2026-12-05): a release that changed names used in ten modules did stop at the limit of eight files
   for all the AI commits of a pull request: the Qt drill, solved and green, was refused as too large. The owner
-  decided: AUTOMAT's simple chain has no limit of size, the tests judge a large fix like a small one.
+  decided: no correction has a limit of size (AUTOMAT's simple chain, YouTube's lines, a new test, a person's
+  patch), the tests judge a large fix like a small one.
 - **Guard**: `tests/test_recipe_compatible_rename.py`.
 - **Rule**: a recipe obeys every limit an AI's fix obeys; when its work is bigger, it is split over attempts.
 

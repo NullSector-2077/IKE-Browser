@@ -108,8 +108,7 @@ def simple_rules():
     and limits (one place: the text and the checks cannot drift apart; 2026-12-03, the old prompt said "at most 5
     files, never the ad blocker, a test may change" while the checks said 8 files, the wrapper may, never a test)."""
     r = _simple()
-    yt = ("YouTube's ad blocking (%s) may change in this run, at most %d lines" % (", ".join(r.YOUTUBE),
-                                                                                  r.YOUTUBE_LINES)
+    yt = ("YouTube's ad blocking (%s) may change in this run" % ", ".join(r.YOUTUBE)
           if SIMPLE["youtube"] else "never YouTube's ad blocking (%s): the error is not there" % ", ".join(r.YOUTUBE))
     return (
         "\n\n## The rules (tools/automat-rules.py checks each of them)\n\n"
@@ -123,10 +122,9 @@ def simple_rules():
         "- A fix of an update is tested twice, with the new version and with the one Arch Linux ships today: it "
         "must work with both.\n"
         "- You may add ONE new test, never change an existing one: an edit {\"file\": \"tests/test_ai_<name>.py\", "
-        "\"create\": \"the whole new file\"}, a pytest test that fails without your fix and passes with it (at "
-        "most %d lines).\n"
+        "\"create\": \"the whole new file\"}, a pytest test that fails without your fix and passes with it.\n"
         % (", ".join(r.EDITABLE), ", ".join(r.BUILDERS), ", ".join(r.NEVER + r.TRANSLATION),
-           ", ".join(r.FROM_OTHERS), yt, r.ADDED_TEST_LINES))
+           ", ".join(r.FROM_OTHERS), yt))
 
 
 @functools.lru_cache(maxsize=1)

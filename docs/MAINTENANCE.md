@@ -385,9 +385,8 @@ covers. Where an older paragraph below still says "waits for a person" or
    So the automatic fix can add a new disguise with conditions on the users'
    configurations and the level, a helper, a new wrap, or follow a rename of
    the engine's. Changing what the old script protects stays a person's.
-6. *Small*: 5 files and 150 lines for a patch `tools/check-autofix-patch.py`
-   judges (AUTOMAT's simple chain has no limit of size since 2026-12-05); no
-   file added, removed or renamed.
+6. *Plain*: no file added, removed or renamed. No limit of size, for any
+   correction (the owner, 2026-12-05).
 7. *The component manifest*: only a new entry, a plain download of a file
    that is already there with the sha256 it declares.
 
@@ -773,12 +772,12 @@ it. Never the tests (the judge), the workflows and AUTOMAT's tools (the referee)
 the bundled scriptlets and icons, the engine's Cargo files): those are updated whole and I.K.E.'s code adapts.
 One tool is I.K.E.'s own code adapting to others' code, the builder of uBlock Origin's scriptlets
 (`tools/build-ubo-scriptlets.mjs`): only the path of the library it imports may change
-(`tools/builder-anchor.py`), never another line. YouTube's ad blocking only when AUTOMAT's watch found the error there, and a small change (30 lines). A plain
+(`tools/builder-anchor.py`), never another line. YouTube's ad blocking only when AUTOMAT's watch found the error there. A plain
 patch: it applies, no file added, removed or renamed, nothing binary, no key; of any size (the owner,
-2026-12-05: "non mettere limiti, se risolvono va bene"; the Qt drill's fix, ten files and 66 lines over eleven
-rounds and green on every check, had been refused as too large). One
-new test, never a changed one (the owner, 2026-12-01): an answer may add one new file `tests/test_ai_<name>.py` (at
-most 120 lines); the quick check takes the rest of the fix away and the new test must fail, then puts it back and
+2026-12-05: "non mettere limiti, se risolvono va bene", for every correction; the Qt drill's fix, ten files and
+66 lines over eleven rounds and green on every check, had been refused as too large). One
+new test, never a changed one (the owner, 2026-12-01): an answer may add one new file `tests/test_ai_<name>.py`;
+the quick check takes the rest of the fix away and the new test must fail, then puts it back and
 the new test must pass, with the failing tests (`tools/automat-fix.py judge`, the verdict "test-useless" otherwise).
 The AIs read these rules once, written from `tools/automat-rules.py`'s own lists and limits
 (`tools/autofix-reserve.py simple_rules`), after `.github/autofix/prompt.md`, which says how to fix and never which
@@ -2410,7 +2409,7 @@ never touched.
    `vendor/adblock/__init__.py`, `ike/blocker.py`, `ike/scriptlets.py`), and
    only on a candidate that updates its engine (the engine itself,
    adblock-rust, is a crate: a problem there is for the maintenance); no test removed or weakened; no keys, binaries or links;
-   at most 5 files and 150 lines; and at least one of the files involved in
+   no limit of size (the owner, 2026-12-05); and at least one of the files involved in
    the failure must change (`--related`), so a fix stays on the problem. Then lint. A fix of `main` that changes the
    browser gets the next version and a CHANGELOG line.
    Since 1.1.18 also never YouTube's ad blocking (`ike/resources/videoads.js`,
