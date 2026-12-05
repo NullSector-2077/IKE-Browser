@@ -403,19 +403,45 @@ def test_what_is_normal_is_learnt_from_the_start_up_too(tmp_path, monkeypatch):
 
 
 def test_a_branch_behind_main_is_brought_up_to_date_before_any_ai_is_asked(tmp_path):
-    """2026-12-03, the drill: GitHub tested the branch merged with a newer main, whose test was among the failing
-    ones; the AIs would work on an older tree. When the failing tests are files only main has, no AI is asked:
-    the branch is brought up to date with main (tools/automerge.py refresh_branch, as the verified merge does) and
-    its tests run again."""
-    head = __import__("subprocess").run(["git", "-C", str(ROOT), "rev-parse", "HEAD~0"], capture_output=True,
-                                        text=True).stdout.strip()
-    (tmp_path / "f.md").write_text("FAILED tests/test_automat_fix.py::test_x\nFAILED tests/test_not_anywhere.py::t\n")
-    assert fix.behind_main((tmp_path / "f.md").read_text(), head) == []           # the commit has it: not behind
-    empty = __import__("subprocess").run(["git", "-C", str(ROOT), "hash-object", "-t", "tree", "/dev/null"],
-                                         capture_output=True, text=True).stdout.strip()
-    assert fix.behind_main((tmp_path / "f.md").read_text(), empty) == ["tests/test_automat_fix.py"]
+    """GitHub tests a branch merged with main, and the merge takes it up to date; the AIs would work on older code
+    and older tests (2026-12-03, the drill: a test only main had was among the failing ones; 2026-12-04: the
+    branch's older tests/conftest.py did not read what main's tools wrote for it). When main has commits the
+    branch has not and merges into it, no AI is asked: the branch is brought up to date (tools/automerge.py
+    refresh_branch, as the verified merge does) and its tests run again. A main in conflict changes nothing:
+    the AIs go on."""
+    import shutil
+    import subprocess
+
+    def git(*args):
+        out = subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t.invalid",
+                              "-c", "commit.gpgsign=false", *args], capture_output=True, text=True, check=True)
+        return out.stdout.strip()
+
+    def commit(parent, files, message):
+        git("checkout", "-q", "--detach", parent)
+        for name, text in files.items():
+            (tmp_path / name).write_text(text)
+        git("add", "-A")
+        git("commit", "-q", "-m", message)
+        return git("rev-parse", "HEAD")
+    git("init", "-q")
+    (tmp_path / "tools").mkdir()
+    (tmp_path / "ike").mkdir()
+    shutil.copy(ROOT / "tools" / "automerge.py", tmp_path / "tools" / "automerge.py")
+    (tmp_path / "ike" / "__init__.py").write_text('__version__ = "1.0.0"\n')
+    (tmp_path / "a.txt").write_text("one\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "base")
+    base = git("rev-parse", "HEAD")
+    branch = commit(base, {"fix.txt": "the fix\n"}, "autofix: attempt 1")
+    main = commit(base, {"b.txt": "main went on\n"}, "main")
+    git("update-ref", "refs/remotes/origin/main", main)
+    assert fix.behind_main(branch, tmp_path)                                 # main merges in: brought up to date
+    assert not fix.behind_main(commit(main, {"fix.txt": "the fix\n"}, "on main"), tmp_path)       # it has main
+    assert not fix.behind_main(commit(base, {"b.txt": "another\n"}, "in conflict"), tmp_path)     # the AIs go on
     jobs = _jobs(WORKFLOW.read_text())
     assert "automat-fix.py behind" in jobs["prep"] and "behind != 'yes'" in jobs["ask"]
+    assert "fetch-depth: 0" in jobs["prep"]                                  # the history the merge needs
     assert "refresh_branch" in jobs["decide"] and "behind != 'yes'" in jobs["check"]
 
 

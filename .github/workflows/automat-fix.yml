@@ -145,6 +145,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
+          fetch-depth: 0             # the whole history: whether main merges into the branch
           persist-credentials: false
       - name: The inputs
         env:
@@ -199,20 +200,20 @@ jobs:
             printf '%s has moved since this failure (now %s): its own tests decide, no AI is asked\n' \
                 "$PUSH_BRANCH" "${tip:0:10}" | tee -a "$GITHUB_STEP_SUMMARY"
           fi
-      # GitHub tested the branch merged with a newer main: when the failing tests are files the branch has not,
-      # the AIs would work on an older tree; the branch is brought up to date first (job decide), no AI asked
+      # GitHub tests the branch merged with main, and the merge takes it up to date: on a branch that main's
+      # commits merge into, the AIs would work on older code and tests; it is brought up to date first (job
+      # decide), no AI asked
       - name: The branch behind main
         id: behind
         if: steps.moved.outputs.moved != 'yes'
         env:
           CHECKOUT: ${{ github.event.inputs.checkout }}
         run: |
-          git fetch -q --depth 1 origin "$CHECKOUT"
-          only=$(python3 tools/automat-fix.py behind --failure "$RUNNER_TEMP/context/failure.md" --checkout "$CHECKOUT")
-          if [ -n "$only" ]; then
+          git fetch -q origin "$CHECKOUT"
+          if [ -n "$(python3 tools/automat-fix.py behind --checkout "$CHECKOUT")" ]; then
             echo "behind=yes" >> "$GITHUB_OUTPUT"
-            printf 'the failing tests name files only main has (%s): the branch is brought up to date first\n' \
-                "$(echo $only)" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "main has commits the branch has not: the branch is brought up to date first" \
+                | tee -a "$GITHUB_STEP_SUMMARY"
           fi
       - name: Who is asked
         id: who
