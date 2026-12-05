@@ -3414,34 +3414,6 @@
     "files": [
      "ike/window.py"
     ],
-    "model": "glm-4.5-flash",
-    "outcome": "tests-failed",
-    "ph": "adef1368c69ef0fd",
-    "provider": "Z.AI",
-    "sig": "d4f83961616b7839",
-    "summary": "Il test test_horizontal_tabs fallisce perch\u00e9 win._audio_timer \u00e8 None quando si chiama isActive(). Causa: la propriet\u00e0 'audible' della vista non \u00e8 impostata a True quando si imposta la propriet\u00e0 'recentlyAudible' della pagina. Modifica: in ike/window.py, nel metodo _tab_changed, p"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-05",
-    "detail": "tests-new: AttributeError: 'NoneType' object has no attribute 'isActive'; FAILED tests/test_polish.py: :test_horizontal_tabs - AssertionError: Traceback (most recent call last)",
-    "files": [
-     "ike/window.py"
-    ],
-    "model": "nvidia/nemotron-3.5-super-vl:free",
-    "outcome": "tests-failed",
-    "ph": "4726a54c248e2682",
-    "provider": "Kilo",
-    "sig": "d4f83961616b7839",
-    "summary": "Il test fallisce perch\u00e9 in PyQt6 7 la propriet\u00e0 recentlyAudible di QWebEnginePage \u00e8 stata rinominata in isRecentlyAudible. Il test impone la vecchia propriet\u00e0, quindi win._audio_timer resta None e il controllo del timer audio si interrompe. Ho corretto ike/window.py leggendo l'at"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-05",
-    "detail": "tests-new: AttributeError: 'NoneType' object has no attribute 'isActive'; FAILED tests/test_polish.py: :test_horizontal_tabs - AssertionError: Traceback (most recent call last)",
-    "files": [
-     "ike/window.py"
-    ],
     "model": "gemini-3.6-flash",
     "outcome": "tests-failed",
     "ph": "de33f73d58274b51",
@@ -3484,6 +3456,34 @@
     "provider": "Kilo",
     "sig": "d4f83961616b7839",
     "summary": "Il test fallisce perch\u00e9 in PyQt6 7.0 la propriet\u00e0 recentlyAudible di QWebEnginePage \u00e8 stata rinominata in isRecentlyAudible() (metodo). Il codice non aggiorna view.audible quando cambia lo stato audio, quindi _audio_check() non crea il timer. Il test simula l'audio con page().rec"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "tests-new: TypeError: recentlyAudible(self, /): first argument of unbound method must have type 'QWebEnginePage'; FAILED tests/test_polish.py: :test_horizontal_tabs - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "gemini-3.6-flash",
+    "outcome": "tests-failed",
+    "ph": "d85a288fe4d5b859",
+    "provider": "Antigravity",
+    "sig": "d4f83961616b7839",
+    "summary": "Fallimento in test_horizontal_tabs: la verifica dell'audio cercava prima isRecentlyAudible, ignorando l'attributo mockato recentlyAudible della pagina. Modificato l'ordine di controllo in ike/window.py per verificare prima recentlyAudible. _(Una riserva (Antigravity / gemini-3.6-"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "tests-new: AttributeError: 'NoneType' object has no attribute 'isActive'; FAILED tests/test_polish.py: :test_horizontal_tabs - AssertionError: Traceback (most recent call last)",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "tests-failed",
+    "ph": "66b1aa1dd86fb76a",
+    "provider": "Kilo",
+    "sig": "d4f83961616b7839",
+    "summary": "Il test fallisce perch\u00e9 in PyQt6 7 la propriet\u00e0 recentlyAudible di QWebEnginePage \u00e8 stata rinominata in isRecentlyAudible. Il test impone la vecchia propriet\u00e0, quindi win._audio_timer resta None e il controllo del timer audio si interrompe. Ho corretto ike/window.py leggendo l'at"
    }
   ],
   "automation/update/drill-qt@d5f11ae23364cda0": [
@@ -4370,9 +4370,9 @@
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
-   "at": "2026-12-05T04:58:50Z",
+   "at": "2026-12-05T05:18:38Z",
    "date": "2026-12-05",
-   "n": 67,
+   "n": 69,
    "sig": "d4f83961616b7839",
    "since": "2026-12-04"
   },
