@@ -765,10 +765,13 @@ judge; a review, not too strict."
    tests then run. Nobody solved it: the next round starts at once, and the AIs read what the others got wrong.
    Nobody could be asked (the free quotas, real work first): the next round waits (`automat-waiting`), and every
    hour the job `resume` starts it again when nothing newer happened on its branch (2026-12-02: at the quotas'
-   reset nobody had started the drill's rounds again).
+   reset nobody had started the drill's rounds again). Nothing ends a branch's rounds but a fix or a newer
+   failure (2026-12-05): a waiting round is started again whatever its age, and after 60 rounds in a row the
+   next one waits like the others and goes on as round 1 (it used to stop there, and after 48 hours of waiting).
 5. **Merge.** The verified merge (`tools/automerge.py simple_requirements`) takes it when every check of the
    commit passed (no test changed), "Nothing gets worse" passed, AUTOMAT's simple rules hold on the AI's files,
-   and one AI of another provider approved the commit (`tools/ai-review.py`, one reviewer). Then the owner's
+   and one AI of another provider approved the commit (`tools/ai-review.py`, one reviewer). A change too large
+   to be reviewed is refused, so the AIs try a smaller one (it used to wait for ever). Then the owner's
    signature, with every AI change listed.
 
    The filter lists' branch (`automation/update/lists-<date>`) goes to the simple chain like every other

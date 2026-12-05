@@ -89,8 +89,10 @@ jobs:
         run: |
           w="$RUNNER_TEMP/waiting"
           mkdir -p "$w"
-          since=$(date -u -d '-2 days' +%Y-%m-%dT%H:%M:%SZ)
-          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/automat-fix.yml/runs?per_page=100&created=>=$since" \
+          # the rounds only (started by a dispatch), as far back as their waiting inputs are kept (automat-waiting,
+          # 14 days): the resume's own runs, four an hour, would fill the list in a day
+          since=$(date -u -d '-14 days' +%Y-%m-%dT%H:%M:%SZ)
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/automat-fix.yml/runs?per_page=100&event=workflow_dispatch&created=>=$since" \
               --jq '[.workflow_runs[] | {id, display_title, status, conclusion, created_at}]' > "$RUNNER_TEMP/runs.json"
           # the newest run of each branch: its waiting round, and where the branch is now
           python3 -I - "$RUNNER_TEMP/runs.json" > "$RUNNER_TEMP/newest.txt" <<'PY'
@@ -159,7 +161,8 @@ jobs:
           printf '%s' "$CHECKOUT" | grep -Eq '^[0-9a-f]{40}$' || { echo "::error::not a commit"; exit 1; }
           case "$PUSH_BRANCH" in automation/*) ;; *) echo "::error::not a branch of the automation"; exit 1 ;; esac
           case "$PUSH_BRANCH" in *..*|*[!A-Za-z0-9._/-]*) echo "::error::not a branch name"; exit 1 ;; esac
-          if [ "$ROUND" -gt 60 ]; then echo "::error::60 rounds today: the next run of the plan goes on"; exit 1; fi
+          # never reached by the chain itself: after round 60 the next one waits (decide) and starts again as round 1
+          if [ "$ROUND" -gt 60 ]; then echo "::error::not a round (tools/automat-fix.py MAX_ROUND)"; exit 1; fi
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: autofix-failure
@@ -535,7 +538,10 @@ jobs:
               echo "the branch moved while this round ran: no next round (its own tests decide)" | tee -a "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
-            if [ "$next" = "again" ]; then
+            # 60 rounds in a row (tools/automat-fix.py MAX_ROUND): a pause, never the end. The next round waits like
+            # one that could ask nobody, and the resume starts it again as round 1 (2026-12-05: round 61 stopped at
+            # its inputs, left nothing waiting, and the branch stood still until a new failure)
+            if [ "$next" = "again" ] && [ "$ROUND" -lt 60 ]; then
               retry gh workflow run automat-fix.yml --ref main -f source_run="$SOURCE" -f failed_run="$FAILED" \
                   -f checkout="$CHECKOUT" -f push_branch="$PUSH_BRANCH" -f push_tip="$PUSH_TIP" -f workflow="$WORKFLOW" \
                   -f kind="$KIND" -f attempt="$ATTEMPT" -f round="$((ROUND + 1))"
@@ -549,7 +555,7 @@ jobs:
           row = {n: os.environ.get(k, "") for k, n in zip(keys, names)}
           row["round"] = str(int(os.environ["ROUND"]) + 1)
           json.dump(row, open(sys.argv[1], "w"))' "$RUNNER_TEMP/waiting/automat-waiting.json"
-              echo "nobody could be asked now (quotas, real work first): the next round waits and starts again within the hour" | tee -a "$GITHUB_STEP_SUMMARY"
+              echo "nobody could be asked now (quotas, real work first), or 60 rounds in a row: the next round waits and starts again within the hour" | tee -a "$GITHUB_STEP_SUMMARY"
             fi
             exit 0
           fi
@@ -657,4 +663,5 @@ jobs:
           name: automat-waiting
           path: ${{ runner.temp }}/waiting/automat-waiting.json
           if-no-files-found: ignore
-          retention-days: 3
+          # as far back as the resume looks: a round that waits is never given up for its age
+          retention-days: 14

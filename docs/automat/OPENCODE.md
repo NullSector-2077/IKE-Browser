@@ -91,6 +91,28 @@ tried, and AUTOMAT's memory keeps what each one solves.
 
 `jev-1.13-free` is in the list at price zero but is no chat model: never asked.
 
+## Questions of a real size (2026-12-05)
+
+The first round of the bench with OpenCode: one model answered ("cannot be fixed"), two gave no answer in
+150 s, each was asked twice, and the round's time was gone before the other eight were asked. A question as
+the chain asks it (its instructions and 100,000 characters of code) was then put to three models on GitHub's
+machines, with 240 s each:
+
+| Model | What happened |
+|---|---|
+| `hy4-flash-free` | an answer in the right format in 133 s, after 6 actions asked for and refused |
+| `big-pickle` | an answer in the right format in 186 s, in one step |
+| `mimo-v2.6-flash-free` | nothing in 240 s |
+
+All at cost zero. What changed after it:
+
+- the chain's instructions are the program's system message (`agents.build.system`), in place of the
+  program's own, which tells the model to work with its tools; one true line is added: no action can be run
+  here (`NO_ACTIONS`);
+- one request to OpenCode may take 300 s (`SLOW_TIMEOUT`, as Gemini's), never past the round's own time: a
+  round asks two to four of its models, and the turns (`TAKE_TURNS`) bring the others in the next rounds;
+- a model that gives no answer in time is not asked again at once (the stop "timeout"): the next one is.
+
 ## What is not known yet
 
 - How large the free limit is, and whether it is one for every free model or each model's own (taken as the

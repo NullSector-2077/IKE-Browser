@@ -199,12 +199,33 @@ def test_a_round_that_waited_for_the_quotas_starts_again_by_itself():
     assert fix.resume(later, {"10": inputs}, {b: "c" * 40}, now) == []                     # something newer
     busy = runs + [_run(12, b, "2026-12-02T04:00:00Z", status="in_progress")]
     assert fix.resume(busy, {"10": inputs}, {b: "c" * 40}, now) == []                      # still running
-    assert fix.resume(runs, {"10": inputs}, {b: "c" * 40}, "2026-12-05T08:29:00") == []    # left to the daily check
     tomorrow = fix.resume(runs, {"10": inputs}, {b: "c" * 40}, "2026-12-03T01:29:00")
     assert tomorrow[0]["round"] == "1"                                                     # a new day's rounds
     text = WORKFLOW.read_text()
     assert "automat-waiting" in _jobs(text)["decide"] and "automat-fix.py resume" in _jobs(text)["resume"]
     assert 'cron: "29 * * * *"' in text and "github.event_name == 'workflow_dispatch'" in _jobs(text)["prep"]
+
+
+def test_nothing_ends_a_branchs_rounds_but_a_fix_or_a_newer_failure():
+    """2026-12-05, the owner: "nessun tetto", "niente deve rimanere indietro". A round that waited more than 48 hours
+    was left to a daily check that never took it, and round 61 of a day stopped at its inputs and left nothing
+    waiting: the branch stood still until a new failure. Now a waiting round is started again whatever its age, as
+    far back as its inputs are kept, and after 60 rounds in a row the next one waits and goes on as round 1."""
+    b = "automation/update/drill-qt"
+    inputs = {"source_run": "1", "failed_run": "2", "checkout": "c" * 40, "push_branch": b, "push_tip": "",
+              "workflow": "Tests", "kind": "update", "attempt": "1", "round": "4"}
+    runs = [_run(10, b, "2026-12-02T05:37:00Z")]
+    days_later = fix.resume(runs, {"10": inputs}, {b: "c" * 40}, "2026-12-12T08:29:00")
+    assert [r["push_branch"] for r in days_later] == [b] and days_later[0]["round"] == "1"
+    after_sixty = dict(inputs, round=str(fix.MAX_ROUND + 1))
+    assert fix.resume(runs, {"10": after_sixty}, {b: "c" * 40}, "2026-12-02T08:29:00")[0]["round"] == "1"
+    jobs = _jobs(WORKFLOW.read_text())
+    # the next round at once only below the cap; at the cap it waits (the same artifact the resume reads)
+    assert '[ "$next" = "again" ] && [ "$ROUND" -lt %d ]' % fix.MAX_ROUND in jobs["decide"]
+    assert '"$ROUND" -gt %d' % fix.MAX_ROUND in jobs["prep"]
+    # the resume sees the rounds only, as far back as their waiting inputs are kept
+    assert "event=workflow_dispatch" in jobs["resume"] and "-14 days" in jobs["resume"]
+    assert re.search(r"name: automat-waiting\n(?:.*\n){1,5}?\s+retention-days: 14\n", jobs["decide"])
 
 
 def test_the_resume_has_four_chances_an_hour_and_waits_its_hour():
