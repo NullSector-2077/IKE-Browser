@@ -17,11 +17,16 @@ The program is an agent that can run commands and change files; here it only ans
   its own key only: no other provider's key, which the program would take as one more provider of its own;
 - --title: without it the program asks for the conversation's title too, with credit on the account from a paid
   model; with it one request leaves, to the chosen model only (seen on 2026-12-05);
+- the reserves' system message takes the place of the program's own ("You are an AI agent... using the tools you
+  have available"), with one true line added: no action can be run here (NO_ACTIONS). On the bench of 2026-12-05
+  two models of three gave no answer in 150 s under the program's own words; with whole files an answer takes
+  two to three minutes (the reserves give one request to OpenCode their longer time);
 - an answer that reports a cost is refused, like every other provider's (the account holds no credit).
 
 docs/automat/OPENCODE.md tells how each of these was verified.
 """
 
+import collections
 import json
 import os
 import re
@@ -35,6 +40,9 @@ PROGRAM = "opencode"
 MODEL_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{2,100}$")
 PERMISSIONS = {"permissions": [{"action": "*", "resource": "*", "effect": "ask"}], "compaction": {"auto": False}}
 NO_UPDATE = {"update": "disable"}
+# said to the model after the reserves' own system message: the truth about this run, nothing about the task
+NO_ACTIONS = ("This run can run no action and read no file: every tool call is refused. Everything there is to "
+              "read is in the message. Answer directly with the text asked for.")
 # what a price list holds besides prices: when a price applies, its unit, and discounts of a price (zero stays zero)
 NOT_PRICES = ("when", "unit", "multipliers")
 # OpenCode's own names of its errors (the program's --format json), as the reserves' kinds of a stop
@@ -92,38 +100,46 @@ def free_models(url, opener=urllib.request.urlopen, min_out=0):
     return [(mid, ctx) for ctx, mid in sorted(found, key=lambda t: (-t[0], t[1]))]
 
 
-def as_prompt(messages):
-    """The conversation as the one text the program takes: the rules, the question and, after a refused answer,
-    that answer (marked as the model's own) and what was said of it."""
-    return "\n\n".join(("Your earlier answer:\n" if m.get("role") == "assistant" else "") + (m.get("content") or "")
-                       for m in messages)
+def as_parts(messages):
+    """The conversation as the program takes it: (the system text, for the agent's own; the one text of the rest:
+    the question and, after a refused answer, that answer, marked as the model's own, and what was said of it)."""
+    system = "\n\n".join(m.get("content") or "" for m in messages if m.get("role") == "system")
+    rest = "\n\n".join(("Your earlier answer:\n" if m.get("role") == "assistant" else "") + (m.get("content") or "")
+                       for m in messages if m.get("role") != "system")
+    return system, rest
 
 
-def _run(command, prompt, key, timeout):
-    """The program's output for one question (None: it did not end in time, and everything it started is stopped).
+def _run(command, system, prompt, key, timeout):
+    """(the program's output for one question, whether it ended in time); what it started is stopped either way.
     An empty directory, a home of its own and its own key only: see the top of this file."""
     with tempfile.TemporaryDirectory(prefix="ike-opencode-") as room:
         work, home = Path(room, "work"), Path(room, "home")
         Path(home, ".config", "opencode").mkdir(parents=True)
         work.mkdir()
-        Path(work, "opencode.json").write_text(json.dumps(PERMISSIONS), "utf-8")
+        config = dict(PERMISSIONS, agents={"build": {"system": (system + "\n\n" + NO_ACTIONS).strip()}})
+        Path(work, "opencode.json").write_text(json.dumps(config), "utf-8")
         Path(home, ".config", "opencode", "opencode.json").write_text(json.dumps(NO_UPDATE), "utf-8")
         env = {"PATH": os.environ.get("PATH", ""), "HOME": str(home), "OPENCODE_API_KEY": key}
         with subprocess.Popen(command, cwd=work, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                               stderr=subprocess.DEVNULL, start_new_session=True) as process:
+            ended = True
             try:
-                return process.communicate(prompt.encode("utf-8"), timeout=timeout)[0].decode("utf-8", "replace")
+                output = process.communicate(prompt.encode("utf-8"), timeout=timeout)[0]
             except subprocess.TimeoutExpired:
-                return None
-            finally:
-                if process.poll() is None:
-                    os.killpg(process.pid, signal.SIGKILL)
+                ended = False
+                os.killpg(process.pid, signal.SIGKILL)
+                output = process.communicate()[0]         # what it wrote before it was stopped
+            return output.decode("utf-8", "replace"), ended
+
+
+# what one run of the program said: the text of the last step that wrote any, the first error (None: none), the
+# highest cost a step reports, the tokens used, the steps ended (one request each) and the actions asked for
+Seen = collections.namedtuple("Seen", "text error cost tokens steps actions")
 
 
 def read_events(output):
-    """What the program's --format json says, line by line: (text of the last step that wrote any, the first
-    error or None, the highest cost a step reports, the tokens used)."""
-    text, step, error, cost, tokens = "", [], None, 0.0, 0
+    """What the program's --format json says, line by line (Seen)."""
+    text, step, error, cost, tokens, steps, actions = "", [], None, 0.0, 0, 0, 0
     for line in output.splitlines():
         try:
             event = json.loads(line)
@@ -135,13 +151,16 @@ def read_events(output):
         elif kind == "text" and isinstance(part.get("text"), str):
             step.append(part["text"])
             text = "".join(step)
+        elif kind == "tool_use":
+            actions += 1
         elif kind == "step_finish":
+            steps += 1
             used = part.get("tokens") if isinstance(part.get("tokens"), dict) else {}
             tokens += sum(int(used.get(k) or 0) for k in ("input", "output", "reasoning") if _is_number(used.get(k)))
             cost = max(cost, float(part["cost"]) if _is_number(part.get("cost")) else 0.0)
         elif kind == "error" and error is None:
             error = _at(event, "error") or {}
-    return text, error, cost, tokens
+    return Seen(text, error, cost, tokens, steps, actions)
 
 
 def _stopped(error, key):
@@ -162,21 +181,24 @@ def ask(key, model, messages, timeout, meter=None):
     command = [PROGRAM, "run", "--standalone", "--archived", "--title", "automat", "-m", "opencode/" + model,
                "--format", "json"]
     try:
-        output = _run(command, as_prompt(messages), key, timeout)
+        output, ended = _run(command, *as_parts(messages), key, timeout)
     except OSError as e:                     # the program is not installed in this job
         return "", ("config", "OpenCode's program did not start (%s)" % type(e).__name__, 0, 0)
-    if output is None:
-        return "", ("temporary", "no answer in %d s" % timeout, 0, 0)
-    text, error, cost, tokens = read_events(output)
-    if error is not None:
-        stop = _stopped(error, key)
+    seen = read_events(output)
+    if seen.error is not None:
+        stop = _stopped(seen.error, key)
         if meter:
             meter(stop[3] or 500, {"Retry-After": str(stop[2])} if stop[2] else None, None, stop[1])
         return "", stop
-    if meter:
-        meter(402 if cost > 0 else 200, None, {"total_tokens": tokens}, "")
-    if cost > 0:
+    if meter and seen.steps:
+        meter(402 if seen.cost > 0 else 200, None, {"total_tokens": seen.tokens}, "")
+    if seen.cost > 0:
         return "", ("unavailable", "the answer reports a cost", 0, 0)
-    if not text:
+    if not ended:
+        # not "temporary": the same model is not asked again at once, the next one is (2026-12-05: two models
+        # that gave no answer in time, each asked twice, took the whole time of the round)
+        return "", ("timeout", "no answer in %d s (%d steps ended, %d actions asked for and refused)" % (
+            timeout, seen.steps, seen.actions), 0, 0)
+    if not seen.text:
         return "", ("temporary", "no answer", 0, 0)
-    return text, None
+    return seen.text, None
