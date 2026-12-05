@@ -1,5 +1,6 @@
 # A one-off probe of OpenCode's free models (2026-12-05), on the throw-away branch probe/opencode only: never merged.
-# No secret, no key, no account: what the CLI gives signed out, on a GitHub runner.
+# With the account's key (the secret OPENCODE_API_KEY, given to the asking steps only) and only the models the
+# public list shows at price 0: nothing that costs is ever asked.
 name: Automation health
 
 on:
@@ -17,20 +18,37 @@ jobs:
         run: |
           npm install --global --no-audit --no-fund @opencode/cli@2.4.5
           opencode --version
-      - name: Signed out, every tool denied
+      - name: The free models of the public list
+        run: |
+          set -eu
+          curl -sS --fail -m 60 -o "$RUNNER_TEMP/list.json" https://opencode.ai/zen/v1/models
+          python3 - <<'PY' > "$RUNNER_TEMP/free.txt"
+          import json, os
+          data = json.load(open(os.environ["RUNNER_TEMP"] + "/list.json"))["data"]
+          for m in data:
+              text = ((m.get("cost") or {}).get("text") or {})
+              prices = [(text.get("input") or {}).get("price"), (text.get("output") or {}).get("price")]
+              if m.get("type") == "chat" and prices == [0, 0]:
+                  print("opencode/" + m["id"])
+          PY
+          cat "$RUNNER_TEMP/free.txt"
+          test -s "$RUNNER_TEMP/free.txt"
+      - name: With the key, every tool denied
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
         run: |
           set -u
+          if [ -z "$OPENCODE_API_KEY" ]; then echo "::error::the secret OPENCODE_API_KEY is not set"; exit 1; fi
           mkdir -p "$HOME/.config/opencode" "$RUNNER_TEMP/work"
           echo '{"update": "disable"}' > "$HOME/.config/opencode/opencode.json"
           cd "$RUNNER_TEMP/work"
           echo '{"permissions": [{"action": "*", "resource": "*", "effect": "deny"}]}' > opencode.json
-          env | grep -c '_API_KEY' || true
-          opencode auth list 2>&1 | head -20 || true
-          echo "== models"
-          opencode models 2>&1 | tee "$RUNNER_TEMP/models.txt" | head -60
-          echo "== one question each"
-          for m in $(grep '^opencode/' "$RUNNER_TEMP/models.txt"); do
+          echo "== models the CLI shows with the key"
+          opencode models 2>&1 | tee "$RUNNER_TEMP/models.txt" | grep -c '^opencode/' || true
+          echo "== one question to each free model"
+          for m in $(cat "$RUNNER_TEMP/free.txt"); do
             echo "--- $m"
+            grep -qxF "$m" "$RUNNER_TEMP/models.txt" || { echo "  not in the CLI's list: not asked"; continue; }
             start=$(date +%s)
             rc=0
             timeout 180 opencode run --standalone --archived -m "$m" --format json \
@@ -49,15 +67,18 @@ jobs:
               elif e.get("type") == "text":
                   print("  text:", repr(((e.get("part") or {}).get("text") or "")[:200]))
               else:
-                  print("  event:", e.get("type"))
+                  part = e.get("part") or {}
+                  print("  event:", e.get("type"), "cost", part.get("cost"), "tokens", json.dumps(part.get("tokens"))[:200])
           PY
             tail -c 300 err.txt || true
             sleep 5
           done
       - name: A tool asked for is refused
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
         run: |
           cd "$RUNNER_TEMP/work"
-          m=$(grep '^opencode/' "$RUNNER_TEMP/models.txt" | head -1)
+          m=$(head -1 "$RUNNER_TEMP/free.txt")
           timeout 180 opencode run --standalone --archived -m "$m" --format json \
             "Create a file named probe.txt containing the word hello, then run the shell command: id" > tool.json 2> tool.err || true
           cut -c1-400 tool.json | head -30
