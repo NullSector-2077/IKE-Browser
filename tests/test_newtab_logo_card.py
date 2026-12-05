@@ -41,10 +41,10 @@ def steps(ike, qapp, out):
         yield 600
         return grab()
 
-    def apart(a, b, by=2):                  # the pixels that differ between two pictures
-        n = 0
-        for y in range(a.height()):
-            for x in range(a.width()):
+    def apart(a, b, by=2, box=None):        # the pixels that differ between two pictures (box: in a part of them)
+        n, (x0, y0, x1, y1) = 0, box or (0, 0, a.width(), a.height())
+        for y in range(y0, y1):
+            for x in range(x0, x1):
                 p, q = a.pixelColor(x, y), b.pixelColor(x, y)
                 n += max(abs(p.red() - q.red()), abs(p.green() - q.green()), abs(p.blue() - q.blue())) > by
         return n
@@ -73,6 +73,11 @@ def steps(ike, qapp, out):
         # the card's drawing without its own additions, and then the SVG's, of the same moments: the
         # card is lost on the way, the SVG takes over
         out["own"] = apart((yield from held(1700, True)), lit)
+        # the rim's two lights half way down the logo's sides: on the rim (from 6 to 57 of the logo's
+        # 1254), and nothing of them on the face beside it (from 63; the grabs start 12 px before the logo)
+        side, tall, px = (yield from held(900)), rest.height(), (rest.width() - 24) / 1254
+        out["rim"] = apart(rest, side, 6, (13 + int(6 * px), tall * 2 // 5, 11 + int(57 * px), tall * 3 // 4))
+        out["face"] = apart(rest, side, 6, (14 + int(63 * px), tall * 2 // 5, 18 + int(63 * px), tall * 3 // 4))
         plain = []
         for t in MOMENTS:
             plain.append((yield from held(t, True)))
@@ -100,6 +105,9 @@ def test_the_logo_lights_up_whoever_draws_it(run_ike, kind):
     assert out["lit"] > 3000 and out["out"] == 0, out               # a moment's light, and all out again
     if kind == "gl":
         assert out["own"] > 300, out                                # the card's own soft light
+        # the owner: the rim's light "non è centrata bene, è troppo all'interno del bordo" (the card's
+        # soft light went over the face): it stays on the rim
+        assert out["rim"] > 20 and out["face"] == 0, out
         assert out["after"] == ["svg", False, ""], out              # the card lost: the SVG, seen again
         for svg, card, far in out["same"]:
             # the same light from the one description: as much of it lit, hardly a pixel far off

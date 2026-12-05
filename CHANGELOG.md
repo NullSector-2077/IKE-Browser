@@ -113,7 +113,28 @@ pagina iniziale, voglio il massimo dettaglio ma tutto sulla gpu").
   refuses, or where the engine would draw WebGL with the processor, the SVG's
   own animations draw the light; and if the card is lost, the SVG is seen
   again and takes over at once, a pulse on its way starting again with it.
+- **The rim's light stays on the rim** (the owner: "la luce che c'è nel bordo
+  del logo non è centrata bene, è troppo all'interno del bordo"): the card's
+  soft light round the rim's strokes went past the rim's inner side, over the
+  dark face, where it shows, and past the outer one over the page, where on a
+  pale page it does not, so the light looked moved inwards (measured on an
+  enlarged picture: its middle 2 px inside the rim's, of a rim 11 px wide).
+  Where the card draws, nothing of the rim's light now goes past the rim's
+  own sides (its middle within a third of a pixel of the rim's).
 - The light of the name under the logo is still the page's own.
+
+### Fixed: a thin line beside the K of the name while it turns
+
+On the new tab page, while the K of "Internet Kontrol Experience" turned, a
+thin vertical line showed before it and a fainter one after it (the owner:
+"perchè c'è quella linea verticale prima della K nella scritta sotto?"). It
+was the K's own shadow, left in the name: the name's shadow was made on the
+picture the K's hole is cut in, and a shadow is made before a hole, so it was
+the shadow of the whole name, K included, and the hole then took the K and
+left the part of its shadow that fell outside. It was there since the K
+turns (1.1.34), with or without a graphics card. The shadow is now made
+around the picture, of what the hole leaves: the same shadow at rest, and
+nothing at the K's sides while it turns.
 
 ### The address bar's lights are drawn by the graphics card
 
