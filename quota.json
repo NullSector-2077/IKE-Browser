@@ -1341,13 +1341,13 @@
    }
   },
   "2026-12-05": {
-   "answered": 44,
+   "answered": 45,
    "answered_for": {
     "automation/bench/real-bookmarks-bar": 4,
     "automation/bench/real-cache-partition": 2,
     "automation/bench/real-dark-gradient": 4,
     "automation/bench/real-worker-addresses": 3,
-    "automation/update/drill-qt": 31
+    "automation/update/drill-qt": 32
    },
    "no_provider": 3,
    "providers": {
@@ -1370,20 +1370,20 @@
        "tokens": 244962
       },
       "automation/update/drill-qt": {
-       "requests": 49,
-       "tokens": 556720
+       "requests": 54,
+       "tokens": 604110
       }
      },
      "classes": {
       "4": {
-       "requests": 71,
-       "tokens": 1411944
+       "requests": 76,
+       "tokens": 1459334
       }
      },
      "observed": {},
-     "requests": 71,
+     "requests": 76,
      "spent": "",
-     "tokens": 1411944
+     "tokens": 1459334
     },
     "Groq": {
      "by": {
@@ -1404,21 +1404,21 @@
        "tokens": 15141
       },
       "automation/update/drill-qt": {
-       "requests": 87,
-       "tokens": 369412
+       "requests": 89,
+       "tokens": 377387
       }
      },
      "classes": {
       "4": {
-       "requests": 115,
-       "tokens": 518149
+       "requests": 117,
+       "tokens": 526124
       }
      },
      "observed": {
       "requests": {
        "at": 1796429325,
        "limit": 1000,
-       "mark": 115,
+       "mark": 117,
        "model": "openai/gpt-oss-20b",
        "remaining": 998,
        "reset": 173,
@@ -1427,18 +1427,18 @@
       "tokens": {
        "at": 1796429325,
        "limit": 8000,
-       "mark": 518149,
+       "mark": 526124,
        "model": "openai/gpt-oss-20b",
        "remaining": 3147,
        "reset": 37,
        "window": "minute"
       }
      },
-     "requests": 115,
+     "requests": 117,
      "spent": "",
      "spent_low": "429: the quota of the day (it says so)",
      "spent_low_at": 1796429904,
-     "tokens": 518149
+     "tokens": 526124
     },
     "Kilo": {
      "by": {
@@ -1459,20 +1459,38 @@
        "tokens": 180312
       },
       "automation/update/drill-qt": {
-       "requests": 170,
-       "tokens": 3338376
+       "requests": 180,
+       "tokens": 3414470
       }
      },
      "classes": {
       "4": {
-       "requests": 220,
-       "tokens": 4193392
+       "requests": 230,
+       "tokens": 4269486
       }
      },
      "observed": {},
-     "requests": 220,
+     "requests": 230,
      "spent": "",
-     "tokens": 4193392
+     "tokens": 4269486
+    },
+    "OpenCode": {
+     "by": {
+      "automation/update/drill-qt": {
+       "requests": 5,
+       "tokens": 78446
+      }
+     },
+     "classes": {
+      "4": {
+       "requests": 5,
+       "tokens": 78446
+      }
+     },
+     "observed": {},
+     "requests": 5,
+     "spent": "",
+     "tokens": 78446
     },
     "OpenRouter": {
      "account": "free",
@@ -1506,19 +1524,19 @@
      },
      "observed": {
       "requests": {
-       "at": 1796442991,
+       "at": 1796493869,
        "limit": 50,
        "mark": 73,
        "model": "particle-ai/particle-1:free",
        "remaining": 0,
-       "reset": 72208,
+       "reset": 21330,
        "window": "minute"
       }
      },
      "requests": 73,
      "spent": "",
      "spent_low": "429: the quota of the day (it says so)",
-     "spent_low_at": 1796442991,
+     "spent_low_at": 1796493869,
      "tokens": 2624019
     },
     "Z.AI": {
@@ -1540,23 +1558,23 @@
        "tokens": 217969
       },
       "automation/update/drill-qt": {
-       "requests": 163,
-       "tokens": 2542564
+       "requests": 171,
+       "tokens": 2614344
       }
      },
      "classes": {
       "4": {
-       "requests": 245,
-       "tokens": 3652153
+       "requests": 253,
+       "tokens": 3723933
       }
      },
      "observed": {},
-     "requests": 245,
+     "requests": 253,
      "spent": "",
-     "tokens": 3652153
+     "tokens": 3723933
     }
    },
-   "runs": 47,
+   "runs": 48,
    "unasked": {
     "automation/update/drill-qt": 3
    }

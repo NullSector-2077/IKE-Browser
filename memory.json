@@ -3843,6 +3843,61 @@
     "provider": "Kilo",
     "sig": "4ad7e0bda0fb5221",
     "summary": "I file da modificare (ike/window.py, ike/repair.py, ike/shieldpanel.py, ike/battery.py, ike/webview.py, ike/desktopbus.py) non sono stati forniti nel contesto. Il sistema permette di modificare solo i file mostrati per intero o in estratti nel messaggio, ma la sezione 'Files invo"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike/repair.py is not one of the files shown",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": "Il controllo non pu\u00f2 essere corretto direttamente poich\u00e9 i file completi non sono disponibili o le modifiche violano le regole di dimensione e struttura. _(La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corret"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: no usable fix: the answer could not be applied: ike/window.py is not one of the files shown",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: ike/window.py is not one of the files shown",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike/window.py is not one of the files shown",
+    "files": [],
+    "model": "reflection/beam-contributor",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": "Non \u00e8 possibile applicare una correzione: i file sorgente coinvolti non sono disponibili nel contesto, quindi non si pu\u00f2 individuare il punto esatto dell'errore. _(La riserva (Kilo / reflection/beam-contributor) dice che il problema non si corregge nel codice, e nessun'altra l'ha"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike/window.py is not one of the files shown",
+    "files": [],
+    "model": "iceman-free",
+    "outcome": "no-fix",
+    "provider": "OpenCode",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": "Non \u00e8 possibile correggere con certezza: i file completi non sono visibili nel contesto fornito, quindi non posso ricavare testi esatti da sostituire. La richiesta di modifica riguarda rinomine API di PyQt6/QtWebEngine e alcune correzioni gi\u00e0 rifiutate (incluso monkey patching in"
    }
   ],
   "automation/update/drill-qt@51b222bcb0dc5843": [
@@ -5641,9 +5696,9 @@
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
-   "at": "2026-12-05T20:59:02Z",
+   "at": "2026-12-05T21:12:06Z",
    "date": "2026-12-05",
-   "n": 34,
+   "n": 39,
    "sig": "4ad7e0bda0fb5221",
    "since": "2026-12-05"
   },
