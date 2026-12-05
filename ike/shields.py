@@ -1348,6 +1348,8 @@ class Shields(QObject):
             "{{cyber_speed}}": str(effects.speed()) if rest else "1",
             "{{logofx}}": self.config["newtab_logo_fx"] if self.config["newtab_logo_fx"] in ("full", "circuits", "off") else "full",
             "{{logocalm}}": "1" if self.config["newtab_logo_calm"] else "0",
+            # the tests have no graphics card: for them one drawn by the processor counts (newtab.html, "card")
+            "{{softcard}}": "soft" if os.environ.get("IKE_TEST_SOFT_CARD") else "",
             "{{photo}}": " photo glass" if photo else "",
             "{{again}}": self._panel_open_again(),
             "{{buttons}}": self._newtab_buttons(),

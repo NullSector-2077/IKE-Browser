@@ -268,10 +268,8 @@ def earth(config):
     if (not is_default(config) or current(config) is None or config.get("newtab_bg_fit") != "fill"
             or (arcs == "off" and not grid)):
         return ""
-    # the tests have no graphics card: for them one drawn by the processor counts (newtab.html, "card")
-    soft = ' data-gl="soft"' if os.environ.get("IKE_TEST_SOFT_CARD") else ""
-    return ('<script type="application/json" id="earth-data" data-arcs="%s" data-grid="%d"%s>%s</script>'
-            % (arcs, grid, soft, _earth_shapes()))
+    return ('<script type="application/json" id="earth-data" data-arcs="%s" data-grid="%d">%s</script>'
+            % (arcs, grid, _earth_shapes()))
 
 
 # --- readable text over any photo (1.1.24) -------------------------------------------------

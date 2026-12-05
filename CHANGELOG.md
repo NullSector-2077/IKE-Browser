@@ -84,6 +84,37 @@ light (the owner: "a submenu to use them").
   the logo's light runs and rest and stop with it; none with "Interface
   effects" off, with reduced motion or in battery saver.
 
+### The logo's light is drawn by the graphics card
+
+On the new tab page the light that runs over the logo (its circuit, its rim,
+the flow under the letters, the letters and the grid behind them) is drawn
+by the graphics card where there is one (the owner: "stessa cosa per la
+pagina iniziale, voglio il massimo dettaglio ma tutto sulla gpu").
+
+- **One description of the light**: it is still written once, in the page's
+  CSS. At the first pulse the page reads from itself what a pulse lights (131
+  shapes and their 160 animations, as the engine resolved them), and from
+  then on the card draws every picture of it (WebGL) at the screen's own
+  rhythm, where the page moved the SVG on 17 times a second; the SVG stays
+  unseen and still. The timing and the look are the CSS's: at four moments of
+  a pulse the card's drawing, without its own additions, lights as many
+  pixels as the SVG's within a tenth, and fewer than 4 in 100 of them are far
+  off.
+- **In full detail** (the owner: "belli dettagliati senza risparmiare"): a
+  soft light round every running light, on the circuit's traces a tail that
+  fades and a head that goes white, and a soft light round the pads, the
+  letters, the rings and the grid's cells.
+- **Its cost**: the page's own work for one picture is 0.4 ms in the test
+  environment, and the card does the drawing (one step of the SVG took the
+  page 0.2 ms, and the engine then drew its 131 shapes again); nothing at
+  all between two pulses, as before, and the light still rests and sleeps
+  as it did.
+- **Without a card, as before**: with no card, with a driver the engine
+  refuses, or where the engine would draw WebGL with the processor, the SVG's
+  own animations draw the light; and if the card is lost, the SVG is seen
+  again and takes over at once, a pulse on its way starting again with it.
+- The light of the name under the logo is still the page's own.
+
 ### The address bar's lights are drawn by the graphics card
 
 The loading line, the pulses round the shield's octagon and the light on its
