@@ -421,7 +421,6 @@ def choose(verdicts, names):
     return found.get("solved") or found.get("progress") or found.get("untested") or ""
 
 
-WAIT_HOURS = 48             # a waiting round older than this is left to the daily check (tools/ai-work.py)
 # a round waits this long before it is started again: the resume is scheduled four times an hour, as GitHub drops
 # many scheduled runs (2026-12-03: three of the hourly resumes ran in the whole day), still about one round an hour
 MIN_WAIT_MINUTES = 50
@@ -435,8 +434,9 @@ def _when(text):
 
 def resume(runs, waiting, tips, now):
     """The inputs of the rounds to start again: per branch its newest waiting round, when no run of that branch
-    came after it or is still running, the branch is where the round left it and it is not too old. A round of
-    another day starts again at round 1 (the cap of MAX_ROUND rounds is a day's)."""
+    came after it or is still running and the branch is where the round left it. Never given up for its age
+    (2026-12-05: after 48 hours a round was left to a daily check that never took it). A round of another day, or
+    after MAX_ROUND rounds in a row, starts again at round 1."""
     title = re.compile(r"^AUTOMAT fix (automation/[A-Za-z0-9._/-]+)(?: round \d+)?$")
     newest, busy = {}, set()
     for run in sorted(runs, key=lambda r: str(r.get("created_at") or ""), reverse=True):
@@ -458,8 +458,7 @@ def resume(runs, waiting, tips, now):
         age = (_when(now) - _when(run.get("created_at"))).total_seconds() / 3600
         if age * 60 < MIN_WAIT_MINUTES:
             continue                  # waited too little yet: a later resume of the hour starts it
-        if age > WAIT_HOURS or tips.get(branch, "") not in (inputs.get("checkout"), inputs.get("push_tip")) \
-                or not tips.get(branch):
+        if tips.get(branch, "") not in (inputs.get("checkout"), inputs.get("push_tip")) or not tips.get(branch):
             continue
         again = dict(inputs)
         if str(run.get("created_at"))[:10] != str(now)[:10] or int(again.get("round") or 1) > MAX_ROUND:
