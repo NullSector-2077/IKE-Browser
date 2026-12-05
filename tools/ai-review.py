@@ -11,8 +11,10 @@ the differential check "Nothing gets worse".
   two are different providers; providers that wrote no commit of the branch are asked first. A fix
   whose author is not recorded cannot be reviewed (no answer).
 - **They see only the change and the failure**: the diff of the files the AI commits changed and the
-  failure description of the run that made the fix, both between marks made for this request and
-  named as data, never instructions (lists, logs and upstream text are someone else's words).
+  failure the last attempt answered (its log's start and end, from the artifact fix-context of the run
+  that made the fix; when the change holds several attempts, the request says how many), both between
+  marks made for this request and named as data, never instructions (lists, logs and upstream text are
+  someone else's words).
 - **Adversarial**: each is asked how this change could weaken ad blocking, privacy, the
   fingerprinting protection, the sandbox or the updates, and to reject when it could. Free models
   are weak at open questions, so they also get a checklist of eight yes/no items (removes a
@@ -190,7 +192,7 @@ def request_text(diff, failure, nonce):
             "# The failure the fix answers\n\n%s\n%s\n%s\n\n"
             "# The change (a diff of the files the AI changed; lines with + are added, with - removed)\n\n"
             "%s\n%s\n%s\n\nAnswer with the JSON object only." % (
-                begin, end, begin, (failure or "(not available)")[-FAILURE_SHOWN:].replace(nonce, ""), end,
+                begin, end, begin, (failure or "(not available)").replace(nonce, ""), end,
                 begin, diff.replace(nonce, ""), end))
 
 
@@ -511,9 +513,11 @@ def ai_diff(sha, files, cwd=ROOT):
 
 
 def failure_of(repo, run_id, api=gh_api):
-    """The failure description the fix was made from (the artifact autofix-failure of its run), or ""."""
+    """The failure description the fix was made from, or "": failure.md in the artifact fix-context of the run
+    that made it (automat-fix.yml, the run the commit names). Until 2026-12-05 the old chain's artifact was looked
+    for, which that run does not have: the reviewers saw no failure and found every fix larger than it."""
     try:
-        arts = api("repos/%s/actions/runs/%s/artifacts?name=autofix-failure" % (repo, run_id)).get("artifacts", [])
+        arts = api("repos/%s/actions/runs/%s/artifacts?name=fix-context" % (repo, run_id)).get("artifacts", [])
         for art in arts:
             with zipfile.ZipFile(io.BytesIO(api("repos/%s/actions/artifacts/%s/zip" % (repo, art["id"]),
                                                 raw=True))) as z:
@@ -553,6 +557,17 @@ def fingerprint_rows(repo, sha, api=gh_api):
     return ""
 
 
+def failure_shown(failure, attempts, rows):
+    """What the reviewers read of the failure, within FAILURE_SHOWN: how many attempts the change holds when more
+    than one (the failure is the last one's only), the start and the end of the failure's own log (never the notes
+    the plan added after it: tools/automat-help.py trimmed) and the fingerprinting rows."""
+    rows = rows[:FAILURE_SHOWN // 2]
+    log = _tool("automat-help").trimmed(failure, FAILURE_SHOWN - len(rows))
+    many = ("The change below holds %d attempts, each made after a failure of the tests: this is the failure the "
+            "last one answered.\n\n" % attempts if attempts > 1 else "")
+    return many + (log or "(not available)") + ("\n\n" + rows if rows else "")
+
+
 def prepare(repo, sha, out, api=gh_api, diff=ai_diff):
     """Writes request.json, diff.patch and failure.md for the review of the pull request whose last
     commit this is; returns the request, or None when no such pull request has an AI commit."""
@@ -574,13 +589,12 @@ def prepare(repo, sha, out, api=gh_api, diff=ai_diff):
     if not files and not everyone and not any(AUTOFIX_COMMIT.match((c.get("commit") or {}).get("message") or "")
                                               for c in commits):
         return None
-    last = [(c.get("commit") or {}).get("message") or "" for c in commits
-            if AUTOFIX_COMMIT.match((c.get("commit") or {}).get("message") or "")][-1]
-    run = RUN.search(last)
+    attempts = [(c.get("commit") or {}).get("message") or "" for c in commits
+                if AUTOFIX_COMMIT.match((c.get("commit") or {}).get("message") or "")]
+    run = RUN.search(attempts[-1])
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    simple = all(SIMPLE_CHAIN in ((c.get("commit") or {}).get("message") or "") for c in commits
-                 if AUTOFIX_COMMIT.match((c.get("commit") or {}).get("message") or ""))
+    simple = all(SIMPLE_CHAIN in message for message in attempts)
     request = {"sha": sha, "pr": pr["number"], "ref": pr["head"]["ref"], "author": author, "authors": everyone,
                "files": files, "needed": NEEDED}
     if simple:                          # AUTOMAT's simple chain: one review, not too strict (the owner, 2026-12-01)
@@ -590,7 +604,7 @@ def prepare(repo, sha, out, api=gh_api, diff=ai_diff):
     failure = failure_of(repo, run.group(1), api) if run else ""
     # what "Nothing gets worse" found changed in the fingerprinting: shown to the reviewers with the failure
     rows = fingerprint_rows(repo, sha, api)
-    (out / "failure.md").write_text(failure + ("\n\n" + rows if rows else ""), "utf-8")
+    (out / "failure.md").write_text(failure_shown(failure, len(attempts), rows), "utf-8")
     return request
 
 
