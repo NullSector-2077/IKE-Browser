@@ -15,41 +15,28 @@ jobs:
           persist-credentials: false
       - name: OpenCode's program
         uses: ./.github/actions/opencode-cli
-      - name: The weekly ping and check, OpenCode only
+      - name: A question of a real size, as the chain asks it
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
-        run: |
-          python3 -I tools/autofix-reserve.py ping "$RUNNER_TEMP/ping.json" || true
-          cat "$RUNNER_TEMP/ping.json"; echo
-          python3 -I tools/provider-check.py check "$RUNNER_TEMP/check.json" --markdown "$RUNNER_TEMP/check.md" > /dev/null || true
-          cat "$RUNNER_TEMP/check.md"
-      - name: A small fix asked as the chain asks it
-        env:
-          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
-          GITHUB_RUN_NUMBER: "0"
         run: |
           python3 -I - <<'PY'
-          import importlib.util, os, sys, time
+          import importlib.util, os, time
+          from pathlib import Path
           spec = importlib.util.spec_from_file_location("reserve", "tools/autofix-reserve.py")
           reserve = importlib.util.module_from_spec(spec); spec.loader.exec_module(reserve)
-          plan = reserve.refreshed(reserve.chain(os.environ))
-          print("asked in this order:", [p[3] for p in plan])
-          user = ("## The failure\n\nFAILED tests/test_sum.py::test_total - assert total([1, 2, 3]) == 6 (got 5)\n\n"
-                  "## The code\n\n### `ike/sum.py`\n\n```python\ndef total(values):\n    out = 0\n"
-                  "    for v in values[:-1]:\n        out += v\n    return out + 2\n```\n")
-          for name, url, key, model, _budget, tokens in plan[:2]:
+          cli = reserve._tool("opencode-cli")
+          code = Path("ike/window.py").read_text("utf-8")[:100000]
+          system = Path(".github/autofix/prompt.md").read_text("utf-8") + "\n" + reserve.instructions()
+          user = ("## The failure\n\nFAILED tests/test_window.py::test_title - AssertionError: the window's title is "
+                  "empty after a page finished loading\n\n## The code\n\n### `ike/window.py`\n\n```python\n" + code + "\n```\n")
+          print("the question: %d characters of system, %d of the rest" % (len(system), len(user)))
+          for model in ("hy4-flash-free", "mimo-v2.6-flash-free", "big-pickle"):
               start = time.monotonic()
-              try:
-                  text = reserve.ask(url, key, model, [{"role": "system", "content": reserve.instructions()},
-                                                       {"role": "user", "content": user}], timeout=150)
-              except reserve.Stop as s:
-                  print(model, "stopped:", s.args[0], reserve.for_log(str(s.args[1])))
-                  continue
-              took = time.monotonic() - start
-              try:
-                  data = reserve.parse(text)
-                  print(model, "answered in %d s, %d characters, JSON with %s" % (took, len(text), sorted(data)))
-                  print("  ", reserve.for_log(text, 600))
-              except Exception as e:
-                  print(model, "answered in %d s, not the JSON asked for (%s): %s" % (took, e, reserve.for_log(text, 400)))
+              command = [cli.PROGRAM, "run", "--standalone", "--archived", "--title", "automat", "-m",
+                         "opencode/" + model, "--format", "json"]
+              output, ended = cli._run(command, system, user, os.environ["OPENCODE_API_KEY"], 240)
+              seen = cli.read_events(output)
+              print("%s: %s in %d s, %d steps, %d actions asked for, %d tokens, cost %s, error %s, text of %d characters: %s" % (
+                  model, "ended" if ended else "STOPPED", time.monotonic() - start, seen.steps, seen.actions,
+                  seen.tokens, seen.cost, (seen.error or {}).get("type"), len(seen.text), reserve.for_log(seen.text, 200)))
           PY
