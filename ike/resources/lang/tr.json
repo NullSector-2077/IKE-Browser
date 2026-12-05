@@ -1786,6 +1786,9 @@
 "Light arcs": "Hafif",
 "Smooth arcs": "Akıcı",
 "Grid on the planet": "Gezegen üzerinde ızgara",
-"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Yalnızca sayfayı dolduran I.K.E.'nin kendi fotoğrafında, logonun ışığıyla birlikte."
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Yalnızca sayfayı dolduran I.K.E.'nin kendi fotoğrafında, logonun ışığıyla birlikte.",
+"Graphic effects": "Grafik efektleri",
+"Drawn by the graphics card": "Ekran kartı çiziyor",
+"Drawn by the processor": "İşlemci çiziyor"
 }
 }

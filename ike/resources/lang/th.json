@@ -1786,6 +1786,9 @@
 "Light arcs": "เบา",
 "Smooth arcs": "ลื่นไหล",
 "Grid on the planet": "ตารางบนดาวเคราะห์",
-"Only on I.K.E.'s own photo filling the page, with the logo's light.": "เฉพาะบนภาพของ I.K.E. เองที่เต็มหน้า พร้อมกับแสงของโลโก้"
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "เฉพาะบนภาพของ I.K.E. เองที่เต็มหน้า พร้อมกับแสงของโลโก้",
+"Graphic effects": "เอฟเฟกต์กราฟิก",
+"Drawn by the graphics card": "วาดโดยการ์ดจอ",
+"Drawn by the processor": "วาดโดยตัวประมวลผล"
 }
 }

@@ -27,6 +27,15 @@ logo's pass and ended with it. They are not that effect's matter: the logo and
 the name still light once, and the photo's lights keep their rhythm (and their
 calm) after it (`tests/test_newtab_earth.py`).
 
+### The password manager in the ☰ menu itself
+
+The owner: "è assurdo che sia in un sottomenu". "Passwords…" is now an entry
+of the ☰ menu's own list, with its key, between "Bookmarks and history" and
+"Privacy and security", and no longer one of that category's entries ("Fill
+login on this page" stays there). The menu bar's Privacy menu, the shortcut
+(Ctrl+Shift+K) and the extension's switch are as before
+(`tests/test_menus_124.py`).
+
 ### A card that could not be asked is tried all the same, and I.K.E. says who draws
 
 The owner could not tell whether the graphics card draws the bars' lights, and
@@ -40,6 +49,10 @@ nobody else can look. Two things, with no new switch:
   drawn by the graphics card`, or `... by the processor: ` and why (the window
   is not put together with OpenGL, OpenGL is drawn by the processor, the
   card refused a program). Never the card's name.
+
+- In Settings, Appearance, under the interface's effects: "Graphic effects:
+  Drawn by the graphics card", or "Drawn by the processor" (the owner asked
+  for the line; 59 languages).
 
 `tests/test_cardlight.py`.
 

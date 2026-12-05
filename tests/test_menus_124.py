@@ -96,6 +96,7 @@ def steps(ike, qapp, out):
     out["bar"] = sorted(bar)
     out["burger"] = sorted(burger)
     out["top"] = [a.text() for a in win.burger.actions() if not a.isSeparator()]
+    out["passwords"] = [burger["Passwords…"], not win.act_passwords.icon().isNull()]
     out["keys"] = sorted({k.toString() for a in win.actions() for k in a.shortcuts()})
     # the ☰ menu's categories: an icon each; the same actions as the menu bar
     subs = [a.menu() for a in win.burger.actions() if a.menu() is not None]
@@ -116,6 +117,8 @@ def steps(ike, qapp, out):
     assert out["help"] == ["Help", True] and out["menubar_icons"] == []
     # the ☰ menu: no entry twice (1.1.23 had "Check for updates" and "About" also under More → Help)
     assert len(out["top"]) == len(set(out["top"]))
+    # 1.1.45 (the owner): the password manager is an entry of the ☰ menu itself, with its icon, in no submenu
+    assert out["passwords"] == [["☰"], True], out["passwords"]
 
 
 def test_menu_titles_without_accelerators():

@@ -1786,6 +1786,9 @@
 "Light arcs": "軽量",
 "Smooth arcs": "なめらか",
 "Grid on the planet": "惑星のグリッド",
-"Only on I.K.E.'s own photo filling the page, with the logo's light.": "ページ全体に表示した I.K.E. の写真でのみ、ロゴの光と一緒に。"
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "ページ全体に表示した I.K.E. の写真でのみ、ロゴの光と一緒に。",
+"Graphic effects": "グラフィック効果",
+"Drawn by the graphics card": "グラフィックカードが描画",
+"Drawn by the processor": "プロセッサーが描画"
 }
 }
