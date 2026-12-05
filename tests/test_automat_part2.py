@@ -578,7 +578,7 @@ def test_the_same_patch_twice_stops_the_attempt():
 def test_the_reserves_stop_and_record_when_a_model_repeats_its_patch(tmp_path):
     # the same patch twice (the second one after a refusal of the checks): the attempt stops
     big = json.dumps({"summary": "x", "fixable": True, "edits": [
-        {"file": "ike/window.py", "find": "    return 10\n", "replace": "    return 11\n" + "# pad\n" * 400}]})
+        {"file": "ike/window.py", "find": "    return 10\n", "replace": "    return 11\n# gsk_" + "a" * 24 + "\n"}]})
     none = tmp_path / "none"
     none.write_text("")
     out, seen, repo = reserves(tmp_path / "a", [big, big, GOOD],
@@ -882,9 +882,9 @@ def test_the_notice_says_exactly_the_owners_words_with_a_ready_message():
     assert "Open a pull request from chatgpt/fix-d into main, titled \"ChatGPT fix: Tests failed on main\"" in main_text
     assert helper.base_of("automation/autofix-main") == "main" and helper.base_of("main") == "main"
     assert helper.base_of(COMPONENT) == COMPONENT and helper.base_of("automation/builder/darkreader") == "automation/builder/darkreader"
-    # the rules are written from the very lists the checks use: the size, every tier-B place, the protected files
+    # the rules are written from the very lists the checks use: every tier-B place, the protected files
     rules = helper.rules()
-    assert "at most %d files and %d changed lines" % (guard.MAX_FILES, guard.MAX_LINES) in rules
+    assert "at most" not in rules                             # no limit of size (the owner, 2026-12-05)
     for prefix in fg.TIER_B_PREFIXES:
         assert prefix in rules, prefix
     for name in tuple(fg.TIER_B_FILES) + fg.YOUTUBE_FILES + fg.PROTECTED_JS + fg.PROTECTED_JSON:

@@ -24,7 +24,6 @@ whether the patch stays inside what an automatic fix may change:
   mediahook.js), the test packages, the builders of what comes from others
   (tools/build-*), the weekly health check or the workflows (1.1.18);
 - no binary files, links or paths outside the repository; no keys or tokens;
-- a small patch: at most MAX_FILES files and MAX_LINES changed lines;
 - a pertinent patch (--related, 1.1.15): when the failure names files of the
   repository (tools/autofix-context.py), at least one of them must change;
 - never the engine's protections (WP6, 2026-11-22): no added or removed line of
@@ -85,9 +84,6 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-
-MAX_FILES = 5
-MAX_LINES = 150
 
 ALLOWED_PREFIXES = ("ike/", "tests/", "tools/", "docs/")
 ADBLOCK_PATHS = ("ike-adblock/src/", "vendor/adblock/__init__.py", "ike/blocker.py", "ike/scriptlets.py")
@@ -447,7 +443,7 @@ def check(repo, patch_text, allow_adblock=False, security=False, lists=False, bu
     stat = git(repo, "apply", "--numstat", "--summary", "-", stdin=patch_text)
     if stat.returncode:
         return ["the patch does not apply: " + stat.stderr.strip()[:300]]
-    files, lines = {}, 0
+    files = {}
     for row in stat.stdout.splitlines():
         row = row.strip()
         m = re.match(r"^(\d+|-)\t(\d+|-)\t(.+)$", row)
@@ -461,7 +457,6 @@ def check(repo, patch_text, allow_adblock=False, security=False, lists=False, bu
                 reasons.append("binary file: %s" % path)
                 continue
             files[path] = (int(added), int(removed))
-            lines += int(added) + int(removed)
         elif row.startswith(("create mode 120000", "create mode 160000", "mode change")) or \
                 " 120000 " in row or " 160000 " in row:          # links, repositories inside (gitlinks)
             reasons.append("link or file mode change: %s" % row)
@@ -491,10 +486,6 @@ def check(repo, patch_text, allow_adblock=False, security=False, lists=False, bu
             reasons.append("%s: %s" % (path, why))
     if lists:
         reasons += lists_reasons(files, patch_text, repo)
-    if len(files) > MAX_FILES:
-        reasons.append("too many files: %d (at most %d)" % (len(files), MAX_FILES))
-    if lines > MAX_LINES:
-        reasons.append("too many changed lines: %d (at most %d)" % (lines, MAX_LINES))
 
     # 1.1.18: a new file in tests/ that is not a test module (a helper, a
     # conftest.py, a plugin...) could change what pytest collects

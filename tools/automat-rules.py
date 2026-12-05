@@ -12,9 +12,11 @@ No AI here. A patch from an AI is accepted when it keeps to three rules, and the
    (tools/build-ubo-scriptlets.mjs), may change only as tools/builder-anchor.py allows: the path of the library
    it imports, nothing else.
 2. **YouTube's ad blocking** (ike/resources/videoads.js, videorelay.js, mediahook.js) only when AUTOMAT found the
-   error there (--youtube: a place of its watch is in one of those files), and a small change (YOUTUBE_LINES).
-3. **A plain, small patch**: it applies; no file added, removed, renamed or made a link; nothing binary; no key or
-   token; at most MAX_FILES files and MAX_LINES changed lines.
+   error there (--youtube: a place of its watch is in one of those files).
+3. **A plain patch**: it applies; no file added, removed, renamed or made a link; nothing binary; no key or
+   token. Of any size, like every correction (the owner, 2026-12-05: "non mettere limiti, se risolvono va bene"):
+   the Qt drill's fix, ten files and 66 lines over eleven rounds, green on every check, was refused as too large
+   for its eight files.
 4. **One new test, never a changed one** (the owner, 2026-12-01): a patch may add one new file
    tests/test_ai_<name>.py (ADDED_TEST), which must fail without the rest of the fix and pass with it
    (tools/automat-fix.py judge proves it); an existing test, an AI's own included, is never changed.
@@ -48,10 +50,6 @@ BUILDERS = {"tools/build-ubo-scriptlets.mjs": "ubo-scriptlets"}   # tools/builde
 YOUTUBE = ("ike/resources/videoads.js", "ike/resources/videorelay.js", "ike/resources/mediahook.js")
 BINARY = (".so", ".dll", ".exe", ".key", ".pem", ".zst", ".tar", ".gz", ".zip", ".png", ".jpg", ".ico", ".woff2")
 ADDED_TEST = re.compile(r"^tests/test_ai_[a-z0-9_]{1,60}\.py$")
-ADDED_TEST_LINES = 120
-MAX_FILES = 8
-MAX_LINES = 300
-YOUTUBE_LINES = 30
 
 
 def allowed_path(path, allow_adblock=False, security=False, youtube=False, new=False):
@@ -169,7 +167,7 @@ def check(repo, patch_text, youtube=False, base=None):
     if applied and git(repo, "apply", "--check", "--reverse", "-", stdin=patch_text).returncode:
         fail = git(repo, "apply", "--check", "-", stdin=patch_text)
         return reasons + ["the patch does not apply: " + fail.stderr.strip()[:300]]
-    files, lines, created = {}, 0, set()
+    files, created = {}, set()
     for row in stat.stdout.splitlines():
         row = row.strip()
         m = re.match(r"^(\d+|-)\t(\d+|-)\t(.+)$", row)
@@ -182,23 +180,16 @@ def check(repo, patch_text, youtube=False, base=None):
                 reasons.append("binary file: %s" % path)
                 continue
             files[path] = int(added) + int(removed)
-            lines += files[path]
         elif row.startswith("create mode 100644 ") and ADDED_TEST.match(row.split(" ", 3)[-1]):
             created.add(row.split(" ", 3)[-1])
         elif row.startswith(("create mode", "delete mode", "rename ", "copy ", "mode change")):
             reasons.append("a file added, removed, renamed or changed in mode: %s" % row)
     if len(created) > 1:
         reasons.append("more than one new test: %s" % ", ".join(sorted(created)))
-    for path in sorted(created):
-        if files.get(path, 0) > ADDED_TEST_LINES:
-            reasons.append("%s: a new test of %d lines (at most %d)" % (path, files[path], ADDED_TEST_LINES))
     for path in sorted(files):
         why = allowed_path(path, youtube=youtube, new=path in created)
         if why:
             reasons.append("%s: %s" % (path, why))
-        elif path in YOUTUBE and files[path] > YOUTUBE_LINES:
-            reasons.append("%s: %d changed lines in YouTube's ad blocking (at most %d)" % (path, files[path],
-                                                                                         YOUTUBE_LINES))
     named = set(changed_lines(patch_text))
     for path in sorted(named - set(files) - {"/dev/null"}):
         reasons.append("%s: the patch names a file in a way git reads differently" % path)
@@ -212,10 +203,6 @@ def check(repo, patch_text, youtube=False, base=None):
             reasons.append("%s: a key or token in the added lines" % path)
     if applied and not reasons:
         reasons += danger(repo, files, base or ai_base(repo))
-    if len(files) > MAX_FILES:
-        reasons.append("too many files: %d (at most %d)" % (len(files), MAX_FILES))
-    if lines > MAX_LINES:
-        reasons.append("too many changed lines: %d (at most %d)" % (lines, MAX_LINES))
     return reasons
 
 
