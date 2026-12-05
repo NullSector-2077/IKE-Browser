@@ -500,7 +500,7 @@ def _is_menu(widget):
     wider or narrower than it (1.1.30's test round, once in a while, after
     windows had been closed)."""
     try:
-        return widget is not None and widget.inherits("QMenu")
+        return widget is not None and (getattr(widget, "inherits", lambda _n: False)("QMenu") if not hasattr(widget, "inherits") else widget.inherits("QMenu"))
     except (AttributeError, RuntimeError, TypeError):
         return False
 

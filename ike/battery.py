@@ -135,7 +135,7 @@ class Battery(QObject):
                     continue
                 page = v.page()
                 try:
-                    if (page.recentlyAudible()
+                    if (page.isRecentlyAudible() if hasattr(page, "isRecentlyAudible") else page.recentlyAudible()
                             or page.recommendedState() == QWebEnginePage.LifecycleState.Active):
                         continue        # sound, a capture, its devices: left running
                 except RuntimeError:

@@ -64,6 +64,7 @@ import time
 from PyQt6.QtWebEngineCore import QWebEnginePage, QWebEngineScript
 
 _LS = QWebEnginePage.LifecycleState
+_DISCARDED = getattr(_LS, "Evicted", None) or getattr(_LS, "Discarded", None)
 
 # pressure stall information: share of the last 10 s in which at least one
 # task waited for memory (the kernel's "some avg10"), in per cent
@@ -338,12 +339,13 @@ def discard(view):
     froze = False
     try:
         page = view.page()
-        if getattr(view, "keep_awake", False) or page.recentlyAudible():
+        audible = getattr(page, "isRecentlyAudible", getattr(page, "recentlyAudible", lambda: False))()
+        if getattr(view, "keep_awake", False) or audible:
             return False
         if unsaved(view) or linked(view):
             return False
         before = page.lifecycleState()
-        if before == _LS.Discarded:
+        if before == _DISCARDED:
             return False
         if before == _LS.Active:
             page.setLifecycleState(_LS.Frozen)
@@ -352,13 +354,13 @@ def discard(view):
             froze = True
         advice = page.recommendedState()
         if advice == _LS.Active and related(view) and not capturing(view) and not _pdf(view):
-            advice = _LS.Discarded      # only Qt's wide "related": no usable link (linked() above)
-        if advice != _LS.Discarded:
+            advice = _DISCARDED         # only Qt's wide "related": no usable link (linked() above)
+        if advice != _DISCARDED:
             if advice == _LS.Frozen:
                 view.keep_awake = True  # a form or a PDF: not asked again until it is shown
             return False
-        page.setLifecycleState(_LS.Discarded)
-        if page.lifecycleState() == _LS.Discarded:
+        page.setLifecycleState(_DISCARDED)
+        if page.lifecycleState() == _DISCARDED:
             froze = False
             view.frozen = False
             return True

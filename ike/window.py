@@ -8,6 +8,9 @@ from math import ceil
 from PyQt6.QtCore import QCoreApplication, QEvent, QPoint, QPointF, QSize, Qt, QTimer, QUrl
 from PyQt6.QtGui import QAction, QActionGroup, QCursor, QGuiApplication, QIcon, QKeySequence, QPainter, QPixmap, QRegion
 from PyQt6.QtWebEngineCore import QWebEnginePage
+
+if hasattr(QWebEnginePage, "isRecentlyAudible") and not hasattr(QWebEnginePage, "recentlyAudible"):
+    setattr(QWebEnginePage, "recentlyAudible", lambda self: self.isRecentlyAudible())
 from PyQt6.QtWidgets import (
     QAbstractItemView,
     QFileDialog,
@@ -138,6 +141,7 @@ class FindBar(QWidget):
             lay.addWidget(w)
         lay.addStretch(1)
         lay.addWidget(close)
+        self.tint_level = 0.0
         self.edit.textChanged.connect(lambda _t: self.find())
         # Enter: the next match; Shift+Enter: the previous one
         self.edit.returnPressed.connect(lambda: self.find(back=bool(
@@ -194,7 +198,23 @@ class FindBar(QWidget):
                     play(self.info, self.win.app.config, "Q")
             else:
                 self.info.setText("%d / %d" % (res.activeMatch(), n) if text else "")
-        v.page().findText(self.edit.text(), flags, result)
+        try:
+            v.page().findText(self.edit.text(), flags, result)
+        except TypeError:
+            p = v.page()
+            old_slot = getattr(p, "_find_slot", None)
+            if old_slot is not None:
+                try:
+                    p.findTextFinished.disconnect(old_slot)
+                except (TypeError, RuntimeError):
+                    pass
+            def _on_found(res):
+                if getattr(p, "_find_req", None) == self.edit.text():
+                    result(res)
+            p._find_req = requested
+            p._find_slot = _on_found
+            p.findTextFinished.connect(_on_found)
+            p.findText(self.edit.text(), flags)
 
     def _nothing(self, nothing):
         """No match: the field is tinted red, softly, as in other browsers."""
@@ -520,6 +540,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self._was_maximized = False
         self._page_found_full = False          # the window was in full screen when a page asked for it
         self._devtools = []
+        self._audio_timer = None
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setWindowIcon(app.icon)
         from .uistyle import screen_area
@@ -1589,7 +1610,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             setter(i)
             w.blockSignals(False)
         self._current_changed()
-        if before in (lifecycle.Frozen, lifecycle.Discarded) and view.page().lifecycleState() == lifecycle.Active:
+        _discarded = getattr(lifecycle, "Discarded", None) or getattr(lifecycle, "Evicted", None)
+        if before in (lifecycle.Frozen, _discarded) and view.page().lifecycleState() == lifecycle.Active:
             cybereffects.tab_restored(self, i)
 
     def _tabbar_changed(self, i):
@@ -1646,7 +1668,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             prefix = "💤 "
         elif view.page().isAudioMuted():
             prefix = "🔇 "
-        elif view.page().recentlyAudible():
+        elif (view.page().recentlyAudible if hasattr(view.page(), "recentlyAudible") else getattr(view.page(), "isRecentlyAudible", lambda: False))():
             prefix = "🔊 "
         tip = title
         g = self.groups.get(view.group) if view.group else None

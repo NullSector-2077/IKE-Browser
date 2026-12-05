@@ -190,7 +190,9 @@ class Monitor(QObject):
         if getattr(view, "sleeping", False) or getattr(view, "pending_url", None):
             return False
         try:
-            return not view.page().recentlyAudible()
+            page = view.page()
+            audible = getattr(page, "isRecentlyAudible", getattr(page, "recentlyAudible", lambda: False))()
+            return not audible
         except Exception:
             return False
 

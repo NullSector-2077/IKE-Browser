@@ -913,7 +913,7 @@ class WebPage(QWebEnginePage):
                 and not win.isMinimized())
 
     def _fullscreen(self, request):
-        on = request.toggleOn()
+        on = request.isToggleOn() if hasattr(request, "isToggleOn") else request.toggleOn()
         if on and not self.visible_tab():
             request.reject()             # a tab in the background cannot take the screen
             return

@@ -1233,7 +1233,8 @@ class ShieldPanel(QWidget):
         if reload:
             v = self.win.current_view()
             if v:   # skip the cache so already-loaded trackers are checked again
-                v.page().triggerAction(QWebEnginePage.WebAction.ReloadAndBypassCache)
+                action = getattr(QWebEnginePage.WebAction, "ReloadBypassingCache", None) or getattr(QWebEnginePage.WebAction, "ReloadAndBypassCache")
+                v.page().triggerAction(action)
 
     def _master_clicked(self, on):
         cfg = self.win.app.config
