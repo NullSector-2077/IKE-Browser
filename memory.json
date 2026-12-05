@@ -1030,6 +1030,28 @@
     "provider": "Kilo",
     "sig": "7e1047899fcb8937",
     "summary": "Il partizionamento della cache HTTP e delle connessioni dipende dalle funzionalit\u00e0 di Chromium/Qt WebEngine, non dal codice di I.K.E. mostrato. Non c'\u00e8 un punto modificabile nei file disponibili che abiliti in modo affidabile SplitCache/SplitConnections per entrambe le versioni d"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - ike/doh.py: the change adds the attribute .environ (nothing new may reach the network, the system, files or other code) - ike/doh.py: the change adds the name os (nothing new may re",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "7e1047899fcb8937",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (OpenCode / iceman-free) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "iceman-free",
+    "outcome": "no-fix",
+    "provider": "OpenCode",
+    "sig": "7e1047899fcb8937",
+    "summary": "Il test controlla che il motore del browser tenga separata la memoria temporanea (cache) per ogni sito, e anche che tra le opzioni di avvio del motore ci siano le due opzioni che attivano questa separazione. I due controlli falliscono perch\u00e9 quelle due opzioni non sono pi\u00f9 presen"
    }
   ],
   "automation/bench/real-cache-partition@8f1f0420e4b1c2da": [
@@ -1043,6 +1065,28 @@
     "provider": "Z.AI",
     "sig": "8f1f0420e4b1c2da",
     "summary": "Il test di partizionaggio della cache HTTP fallisce perch\u00e9 la cache non \u00e8 partizionata correttamente per sito. I.K.E. non imposta i flag di partizionamento necessari in Chromium, ma non abbiamo il codice che imposta questi flag. Non \u00e8 possibile correggere nel codice di I.K.E. _(L"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "8f1f0420e4b1c2da",
+    "summary": "Il test fallisce perch\u00e9 il partizionamento della cache HTTP di Chromium non \u00e8 attivo nell'avvio del browser, ma il codice di configurazione iniziale non \u00e8 modificabile in questo contesto. _(La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Kilo / reflection/beam-contributor) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "reflection/beam-contributor",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "8f1f0420e4b1c2da",
+    "summary": "Non riesco a individuare nel codice mostrato il punto in cui vengono impostate le funzionalit\u00e0 di Chromium (SplitCacheByNetworkIsolationKey ecc.); senza quel file non posso applicare una correzione sicura. _(La riserva (Kilo / reflection/beam-contributor) dice che il problema non"
    }
   ],
   "automation/bench/real-cache-partition@b0024f5cb75ad1ee": [
@@ -5633,7 +5677,7 @@
    "since": "2026-12-02"
   },
   "automation/bench/real-cache-partition": {
-   "at": "2026-12-05T20:03:30Z",
+   "at": "2026-12-05T21:25:20Z",
    "date": "2026-12-05",
    "n": 1,
    "sig": "7e1047899fcb8937",
