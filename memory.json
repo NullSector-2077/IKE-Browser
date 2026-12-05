@@ -3633,6 +3633,51 @@
     "provider": "Kilo",
     "sig": "d4f83961616b7839",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "elif view.page().recentlyAudible():",
+    "date": "2026-12-05",
+    "detail": "tests-new: TypeError: recentlyAudible(self, /): first argument of unbound method must have type 'QWebEnginePage'; FAILED tests/test_polish.py: :test_horizontal_tabs - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "gemini-4-hydrogen",
+    "outcome": "tests-failed",
+    "ph": "2cd820c463beb463",
+    "provider": "Antigravity",
+    "sig": "d4f83961616b7839",
+    "summary": "Il test falliva perch\u00e9 in PyQt6 7.0 il metodo recentlyAudible \u00e8 stato rinominato in isRecentlyAudible, ma il codice controllava prima isRecentlyAudible ignorando il metodo recentlyAudible impostato dal test sulla scheda. Poich\u00e9 all'inizio del file recentlyAudible \u00e8 gi\u00e0 collegato "
+   },
+   {
+    "attempt": 0,
+    "change": "page = view.page(); if hasattr(page, \"isRecentlyAudible\"):; view.audible = page.isRecentlyAudible(); elif hasattr(page, \"recentlyAudible\"):; view.audible = page",
+    "date": "2026-12-05",
+    "detail": "tests-new: AttributeError: 'NoneType' object has no attribute 'isActive'; FAILED tests/test_polish.py: :test_horizontal_tabs - AssertionError: Traceback (most recent call last)",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "glm-4.5-flash",
+    "outcome": "tests-failed",
+    "ph": "8621ed753dc0b194",
+    "provider": "Z.AI",
+    "sig": "d4f83961616b7839",
+    "summary": "Il test test_horizontal_tabs falliva perch\u00e9 win._audio_timer era None e il codice cercava di chiamare isActive(). Il problema \u00e8 che _tab_changed non aggiornava l'attributo 'audible' della vista quando la pagina aveva la propriet\u00e0 'recentlyAudible' (o 'isRecentlyAudible' in PyQt6 "
+   },
+   {
+    "attempt": 0,
+    "change": "self._audible = None; def _audible_of(self, view):; \"\"\"Whether the page of view is playing sound (Qt 7 renamed recentlyAudible).\"\"\"; page = view.page(); fn = ge",
+    "date": "2026-12-05",
+    "detail": "tests-new: AttributeError: 'NoneType' object has no attribute 'isActive'; FAILED tests/test_polish.py: :test_horizontal_tabs - AssertionError: Traceback (most recent call last)",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "tests-failed",
+    "ph": "f6e156424c94dc38",
+    "provider": "Kilo",
+    "sig": "d4f83961616b7839",
+    "summary": "Il test impone il suono di una scheda con la vecchia propriet\u00e0 recentlyAudible, che in PyQt6 7 \u00e8 diventata isRecentlyAudible. Il timer audio non parte perch\u00e9 il controllo non trova la propriet\u00e0. Ho fatto usare a I.K.E. il nuovo nome, con il vecchio come riserva, e ho iniziato il "
    }
   ],
   "automation/update/drill-qt@d5f11ae23364cda0": [
@@ -4519,9 +4564,9 @@
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
-   "at": "2026-12-05T06:33:10Z",
+   "at": "2026-12-05T06:55:46Z",
    "date": "2026-12-05",
-   "n": 80,
+   "n": 83,
    "sig": "d4f83961616b7839",
    "since": "2026-12-04"
   },
