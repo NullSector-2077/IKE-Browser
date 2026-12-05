@@ -3188,6 +3188,39 @@
     "provider": "Kilo",
     "sig": "4ad7e0bda0fb5221",
     "summary": "I file necessari per la correzione (ike/window.py, ike/repair.py, ike/shieldpanel.py, ike/battery.py, ike/desktopbus.py) non sono presenti nella sezione \"Files involved (full text)\" del contesto fornito. Il sistema rifiuta le modifiche a ike/window.py perch\u00e9 non risulta tra i fil"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: Invalid \\uXXXX escape: line 1 column 52 (char 51)",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": "Aggiornato I.K.E. per la compatibilita con le modifiche di PyQt6 7.0. _(La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike/window.py is not one of the files shown",
+    "files": [],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": "Non \u00e8 stato possibile individuare un errore specifico da correggere nel codice fornito. _(La riserva (Groq / openai/gpt-oss-20b) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: no usable fix: the answer could not be applied: ike/window.py is not one of the files shown",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": ""
    }
   ],
   "automation/update/drill-qt@51b222bcb0dc5843": [
@@ -4986,9 +5019,9 @@
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
-   "at": "2026-12-05T18:43:08Z",
+   "at": "2026-12-05T18:58:36Z",
    "date": "2026-12-05",
-   "n": 4,
+   "n": 7,
    "sig": "4ad7e0bda0fb5221",
    "since": "2026-12-05"
   },
