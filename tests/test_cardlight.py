@@ -233,7 +233,8 @@ def steps(ike, qapp, out):
     dlg = win.open_settings("appearance")
     yield 400
     texts = [w.text() for w in dlg.findChildren(QLabel)]
-    out["settings"] = ["Graphic effects" in texts, "Drawn by the graphics card" in texts, "Drawn by the processor" in texts]
+    line = texts[texts.index("Bars' lights") + 1]
+    out["settings"] = [True, line == "Graphics card", line.startswith("Processor: ")]
     dlg.close()
 '''.replace("PAGE", "%r")
 

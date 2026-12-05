@@ -2,18 +2,66 @@
 
 ## 1.1.46
 
+### Use the graphics card for everything possible
+
+The owner: one option, near the graphic effects, "Usa la scheda grafica per
+tutto il possibile", off by default (everything as before), and beside it a
+line for each thing that says the truth, "graphics card" or "processor", and
+why, that the owner can check. Settings → Appearance:
+
+- **The switch** (`gpu_all`, after a restart). On, I.K.E. asks the web engine
+  for the card where it would not choose it by itself: its list of drivers it
+  does not trust set aside (`--ignore-gpu-blocklist`: the pages, WebGL, so the
+  new tab page's logo and planet too), the pages' pictures drawn on the card
+  (`--enable-gpu-rasterization`) and videos decoded with it (1.1.16's
+  "On", `app.VIDEO_ON`). The bars' lights are put on the card in any window,
+  even one the engine did not put together with OpenGL, and the light of the
+  name under the new tab page's logo is drawn by the card as the logo's is
+  (`nameCard`, from the same CSS; the name's band and its turning K). A switch
+  the user turned off in the environment stays off. On a computer that shows
+  no graphics card (no render node in /dev/dri) nothing is asked: the engine
+  would then draw with OpenGL done by the processor, slower than its own way.
+  The standard error says what was asked.
+- **One choice for videos.** "Video decoding with the graphics card"
+  (Automatic, On, Off) is no longer in "Speed and memory": the switch holds it.
+  A profile with it "On" has the switch on; "Automatic" and "Off" have it off,
+  the engine's own choice (the owner: "fai come vuoi").
+- **The safety net**, 1.1.16's for videos, now for the whole switch: if
+  I.K.E. does not close normally in its first half hour with the switch on, it
+  is off at the next start and a notice says so (the same file as before, so a
+  bad start with 1.1.45's video decoding "On" is seen too).
+- **The lines** (`ike/gpustatus.py`): the bars' lights as I.K.E.'s own sheets
+  found them; the new tab page (logo, name and planet), videos and web pages
+  as the web engine reports them on chrome://gpu, the page anyone can open to
+  check, read in a hidden page of a profile that keeps nothing. "Graphics
+  card" (for videos, with the formats the card decodes), or "Processor" and
+  why: no card the engine can use, the engine turned it off for this card
+  (the switch asks for it) or even when asked, no video driver (VA-API). The
+  engine counts OpenGL done by the processor as a card once its list is set
+  aside (seen here: every line "Hardware accelerated" on Mesa's llvmpipe), so
+  what draws its OpenGL is read too, never shown. They replace 1.1.45's line
+  "Graphic effects".
+- The rule "the web engine chooses the GPU path, no forced flags" stays for
+  whoever does not touch the switch (CLAUDE.md, ROADMAP.md). The README says
+  how to switch it on and check each line with commands (`eglinfo`, `vainfo`,
+  `nvtop`, chrome://gpu, chrome://media-internals) and which video driver to
+  install for each card.
+
+`tests/test_gpu_all.py`, `tests/test_newtab_name_card.py`.
+
 ### The card draws the bars' lights in every kind of OpenGL window
 
 The owner, on 1.1.45: the shield's new lights did not show, and the standard
 error said "the bars' lights are drawn by the processor: OpenGL's calls are
 not to be had in this window". The sheets (`ike/cardlight.py`) took OpenGL's
 calls from Qt's ready-made sets, which exist for some kinds of context only:
-a window put together with the "core" kind had none, and its lights were
-painted by the processor on a computer with a graphics card. The few calls
-used are now asked of the window's own context (`_Calls`), whatever its kind,
-and in a core context the programs are written with its words (`MODERN`) and
-drawn with the array it requires. Nothing is forced on the web engine: the
-window stays as it puts it together.
+a window put together with the "core" kind, or with OpenGL ES, had none, and
+its lights were painted by the processor on a computer with a graphics card.
+The few calls used are now asked of the window's own context (`_Calls`),
+whatever its kind; in a core context the programs are written in its words
+(`_today`, the text itself changed, not left to the driver's preprocessor)
+and drawn with the array it requires. Checked with Mesa in the three kinds,
+not on a real card.
 
 ## 1.1.45
 
