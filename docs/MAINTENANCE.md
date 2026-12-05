@@ -453,7 +453,8 @@ that is not merged is informational and asks nothing.
 **AUTOMAT's memory of attempts** (`tools/automat-memory.py`). One record per
 attempt, written only by the workflow's own code (job `remember` of
 `autofix.yml`, no AI, no secret), never by an AI: the provider and model, the
-files touched, a short summary of the approach, how it ended (its tests
+files touched, what its patch adds and a short summary of the approach, how
+it ended (its tests
 failed with which error, the guard refused with which rule, the reviewers or
 the merge refused with which reasons, merged), the date and the attempt. The
 key is the component (its branch) and the **error signature**: a hash of the
@@ -462,11 +463,17 @@ commits taken out, so the same error has the same signature in another run. A
 merged fix is recorded as what solved that signature. Stored as
 `memory.json` on the data branch `automat/memory` (never merged into `main`;
 chosen over a section of the ledger issue, whose body is near GitHub's limit
-and rewritten daily); bounded: 6 records per key, 3 solved hints per
-signature, 300 keys, 256 KB, the oldest dropped. Before each attempt the plan
+and rewritten daily); bounded: 100 records per key, 3 solved hints per
+signature, 300 keys, 512 KB, the oldest dropped. Before each attempt the plan
 adds to the failure description, in a fence marked as data that may hold
 text from untrusted sources, at most 1,500 words: what was already tried for
-this error and failed (not to be repeated) and what solved a similar one;
+this error and failed (not to be repeated) and what solved a similar one.
+A failed attempt is one short line, the newest first, about forty of them in
+those words (since 2026-12-05; twenty before): who answered, the files, the
+first words of what the patch added (the approach in its own code: the
+summaries said the error again first) and of how it ended; a rule's reason
+stays whole. An answer equal to any of the hundred is refused before its
+tests;
 lines that look like instructions are left out. The reviewers get it with the
 failure, and the rotation prefers a provider that has not failed that error.
 Since part 2 each record also keeps the kind of task and the fingerprint of
