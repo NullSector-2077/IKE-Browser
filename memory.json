@@ -1079,6 +1079,47 @@
     "provider": "Kilo",
     "sig": "ca69606d0bbf0b3e",
     "summary": "Il caso 'layers' del test del motore scuro fallisce: uno sfondo con un gradiente bianco seguito da un colore viene mappato male e il gradiente resta bianco invece di essere scurito. Il motore tratta il valore come un gradiente e non ne mappa i colori. Ho corretto la funzione che "
+   },
+   {
+    "attempt": 0,
+    "change": "var m = keepLight(n, v, st) ? null : (v.indexOf('gradient') = 0 ? mapColors(v, k) : mapValue(v, k));",
+    "date": "2026-12-05",
+    "detail": "tests-new: FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255, 255)), none'}; FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255",
+    "files": [
+     "ike/darkengine.js"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "tests-failed",
+    "ph": "683efeeb36ae8ca4",
+    "provider": "Antigravity",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Nei test sui casi complessi del dark engine, una regola shorthand 'background' contenente sia un gradiente che un colore (es. linear-gradient(0deg,#fff,#fff),rgba(0,0,0,.03)) non mappava il gradiente perch\u00e9 non contiene var() e non veniva riconosciuta propriamente in items(), rim"
+   },
+   {
+    "attempt": 0,
+    "change": "v = v.replace(/linear-gradient\\(([^)]+)\\)/gi, function(_, inner) {; var parts = inner.split(',');; var mapped = parts.map(function(p) {; var m = p.match(/rgba?\\",
+    "date": "2026-12-05",
+    "detail": "tests-new: FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255, 255)), none'}; FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255",
+    "files": [
+     "ike/darkengine.js"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "tests-failed",
+    "ph": "2d3a0cdf28ad409f",
+    "provider": "Groq",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Il test falliva perch\u00e9 il colore bianco di un gradiente non veniva scurito. Il codice non mappava i colori dentro i gradienti, quindi la prima occorrenza era ancora rgb(255,255,255) e la luminosit\u00e0 era alta. Ho aggiunto una funzione mapGradients che individua i gradienti lineari,"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 0 times in ike/darkengine.js (must be exactly once, copied without the line numbers); it began with ' // a colour whose alpha is a variable (Tailwind: rgb(255 255 255 / var(--tw-b",
+    "files": [],
+    "model": "recursive/flint-v1.1:free",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": ""
    }
   ],
   "automation/bench/real-downloads-programs@b881e2dd9f28c38f": [
@@ -4793,9 +4834,9 @@
    "since": "2026-12-04"
   },
   "automation/bench/real-dark-gradient": {
-   "at": "2026-12-05T17:17:56Z",
+   "at": "2026-12-05T18:28:18Z",
    "date": "2026-12-05",
-   "n": 9,
+   "n": 12,
    "sig": "ca69606d0bbf0b3e",
    "since": "2026-12-02"
   },
