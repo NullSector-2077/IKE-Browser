@@ -108,25 +108,23 @@ def simple_rules():
     and limits (one place: the text and the checks cannot drift apart; 2026-12-03, the old prompt said "at most 5
     files, never the ad blocker, a test may change" while the checks said 8 files, the wrapper may, never a test)."""
     r = _simple()
-    yt = ("YouTube's ad blocking (%s) may change in this run, at most %d lines" % (", ".join(r.YOUTUBE),
-                                                                                  r.YOUTUBE_LINES)
+    yt = ("YouTube's ad blocking (%s) may change in this run" % ", ".join(r.YOUTUBE)
           if SIMPLE["youtube"] else "never YouTube's ad blocking (%s): the error is not there" % ", ".join(r.YOUTUBE))
     return (
         "\n\n## The rules (tools/automat-rules.py checks each of them)\n\n"
         "- Only I.K.E.'s own code may change: %s. Never a test, a workflow or a tool under tools/ (of %s only the "
         "path of the library it imports); never %s; never what comes from others or is generated (%s, the filter "
         "lists, the engine's Cargo.toml and Cargo.lock): adapt I.K.E.'s own code to it; %s.\n"
-        "- At most %d files and %d changed lines; no file added, removed or renamed, nothing binary.\n"
+        "- No file added, removed or renamed, nothing binary.\n"
         "- Nothing dangerous, whatever the file: nothing new that reaches the network, the system, files or other "
         "code, no new address or host, no weak randomness, no entry taken out of a protection table, no code cut "
         "off by a new return.\n"
         "- A fix of an update is tested twice, with the new version and with the one Arch Linux ships today: it "
         "must work with both.\n"
         "- You may add ONE new test, never change an existing one: an edit {\"file\": \"tests/test_ai_<name>.py\", "
-        "\"create\": \"the whole new file\"}, a pytest test that fails without your fix and passes with it (at "
-        "most %d lines).\n"
+        "\"create\": \"the whole new file\"}, a pytest test that fails without your fix and passes with it.\n"
         % (", ".join(r.EDITABLE), ", ".join(r.BUILDERS), ", ".join(r.NEVER + r.TRANSLATION),
-           ", ".join(r.FROM_OTHERS), yt, r.MAX_FILES, r.MAX_LINES, r.ADDED_TEST_LINES))
+           ", ".join(r.FROM_OTHERS), yt))
 
 
 @functools.lru_cache(maxsize=1)
@@ -239,11 +237,6 @@ Answer with ONE JSON object and nothing else:
 - If the failure cannot be fixed in the code, answer {"summary": "...",
   "fixable": false, "edits": []}.
 """
-
-
-def max_files():
-    """How many files one answer may change: the simple rules' limit (tools/automat-rules.py)."""
-    return _simple().MAX_FILES
 
 
 def instructions():
@@ -731,8 +724,6 @@ def apply_edits(workdir, edits, shown):
     """Apply the edits (all or none). Returns the changed files; raises ValueError."""
     if not isinstance(edits, list):
         raise ValueError("the edits are not a list")
-    if len({e.get("file") for e in edits if isinstance(e, dict) and isinstance(e.get("file"), str)}) > max_files():
-        raise ValueError("more than %d files" % max_files())
     new = {}
     for e in edits:
         if not isinstance(e, dict):

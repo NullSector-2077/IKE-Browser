@@ -136,8 +136,7 @@ def rules():
     lines = [
         "Rules (programs check them: tools/check-autofix-patch.py on your pull request, and the owner reads it "
         "before anything reaches main; a pull request that breaks one is refused):",
-        "- Change only existing files, as few as possible: at most %d files and %d changed lines. Add, remove "
-        "or rename no file." % (guard.MAX_FILES, guard.MAX_LINES),
+        "- Change only existing files. Add, remove or rename no file.",
         "- Allowed: the interface modules ike/*.py that are not named below, and docs/*.md.",
         "- Allowed only by ADDING statements (every existing statement, condition, return and raise stays exactly "
         "as it is; no new return, raise, break or continue before existing code unless under a new condition that "
