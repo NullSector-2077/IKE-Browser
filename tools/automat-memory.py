@@ -70,7 +70,9 @@ from pathlib import Path
 BRANCH = "automat/memory"
 FILE = "memory.json"
 SCHEMA = 1
-PER_KEY = 6
+# a round of the simple chain is up to five answers at once (2026-12-05, the Qt drill: with six kept the AIs
+# were told only the round before, and an approach that had failed came back two rounds later)
+PER_KEY = 30
 SOLVED_PER_SIG = 3
 MAX_KEYS = 300
 MAX_BYTES = 256 * 1024

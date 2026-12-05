@@ -769,6 +769,7 @@ def test_the_prompt_quotes_the_failures_and_leaves_out_what_looks_like_instructi
 
 def test_the_size_cap_of_the_memory_holds():
     mem = memory.empty()
+    assert memory.PER_KEY >= 5 * 5          # several rounds of every free AI: what failed is not tried again
     for n in range(memory.PER_KEY + 5):
         memory.note(mem, "automation/update/crates", "s" * 16, "no-fix", "Groq", "m", ["a.py"], "try %d" % n, attempt=n)
     records = mem["attempts"]["automation/update/crates@" + "s" * 16]
