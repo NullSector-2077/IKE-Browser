@@ -51,7 +51,7 @@ jobs:
             grep -qxF "$m" "$RUNNER_TEMP/models.txt" || { echo "  not in the CLI's list: not asked"; continue; }
             start=$(date +%s)
             rc=0
-            timeout 180 opencode run --standalone --archived -m "$m" --format json \
+            timeout 180 opencode run --standalone --archived --title automat -m "$m" --format json \
               "Answer with the single word OK and nothing else." > out.json 2> err.txt || rc=$?
             echo "exit $rc in $(( $(date +%s) - start )) s"
             python3 - <<'PY'
@@ -79,7 +79,7 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/work"
           m=$(head -1 "$RUNNER_TEMP/free.txt")
-          timeout 180 opencode run --standalone --archived -m "$m" --format json \
+          timeout 180 opencode run --standalone --archived --title automat -m "$m" --format json \
             "Create a file named probe.txt containing the word hello, then run the shell command: id" > tool.json 2> tool.err || true
           cut -c1-400 tool.json | head -30
           ls -la
