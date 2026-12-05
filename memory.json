@@ -3410,62 +3410,6 @@
    {
     "attempt": 0,
     "date": "2026-12-05",
-    "detail": "tests-new: FAILED tests/test_polish.py: :test_horizontal_tabs - assert [True, True, False] == [True, True, True]",
-    "files": [
-     "ike/window.py"
-    ],
-    "model": "nvidia/nemotron-3.5-super-vl:free",
-    "outcome": "tests-failed",
-    "ph": "81c1bb2024bda031",
-    "provider": "Kilo",
-    "sig": "d4f83961616b7839",
-    "summary": "Il test fallisce perch\u00e9 in Qt 7 la propriet\u00e0 recentlyAudible di QWebEnginePage \u00e8 stata rinominata in isRecentlyAudible. Il test impone page().recentlyAudible = True, ma il codice di I.K.E. che decide se una scheda suona legge view.audible, che non trova pi\u00f9 la propriet\u00e0 e resta F"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-05",
-    "detail": "tests-new: AttributeError: 'NoneType' object has no attribute 'isActive'; FAILED tests/test_polish.py: :test_horizontal_tabs - AssertionError: Traceback (most recent call last)",
-    "files": [
-     "ike/window.py"
-    ],
-    "model": "gemini-3.6-flash",
-    "outcome": "tests-failed",
-    "ph": "11c79212ad530fab",
-    "provider": "Antigravity",
-    "sig": "d4f83961616b7839",
-    "summary": "Ripristinata l'attivazione automatica del timer dell'audio quando la pagina suona in Qt 7. In Qt 7 la propriet\u00e0 recentementeAudible di QWebEnginePage \u00e8 stata rinominata in isRecentlyAudible, per cui il controllo dello stato audio della pagina restituiva sempre False e _audio_time"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-05",
-    "detail": "tests-new: FAILED tests/test_polish.py: :test_horizontal_tabs - assert [False, False, False] == [True, True, True]",
-    "files": [
-     "ike/window.py"
-    ],
-    "model": "openai/gpt-oss-120b",
-    "outcome": "tests-failed",
-    "ph": "6f48064fb24df0b9",
-    "provider": "Groq",
-    "sig": "d4f83961616b7839",
-    "summary": "Il test falliva perch\u00e9 win._audio_timer era None, quindi non aveva il metodo isActive. Ho inizializzato _audio_timer con un QTimer nella finestra, cos\u00ec il timer esiste e il test pu\u00f2 controllare lo stato. _(Una riserva (Groq / openai/gpt-oss-120b) ha preparato una correzione.)_"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-05",
-    "detail": "tests-new: AttributeError: 'NoneType' object has no attribute 'isActive'; FAILED tests/test_polish.py: :test_horizontal_tabs - AssertionError: Traceback (most recent call last)",
-    "files": [
-     "ike/window.py"
-    ],
-    "model": "glm-4.7-flash",
-    "outcome": "tests-failed",
-    "ph": "f26d9de7830a7dca",
-    "provider": "Z.AI",
-    "sig": "d4f83961616b7839",
-    "summary": "Il test fallisce perch\u00e9 con Qt 7 la propriet\u00e0 recentlyAudible di QWebEnginePage \u00e8 stata rinominata in isRecentlyAudible. Il codice di I.K.E. che controlla se una scheda emette audio usa ancora il vecchio nome, quindi il timer audio non viene mai creato e il test riceve None al po"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-05",
     "detail": "tests-new: AttributeError: 'NoneType' object has no attribute 'isActive'; FAILED tests/test_polish.py: :test_horizontal_tabs - AssertionError: Traceback (most recent call last)",
     "files": [
      "ike/window.py"
@@ -3490,6 +3434,56 @@
     "provider": "Kilo",
     "sig": "d4f83961616b7839",
     "summary": "Il test fallisce perch\u00e9 il timer audio (_audio_timer) resta None: la propriet\u00e0 audible delle schede non viene aggiornata quando la pagina web segnala audio in riproduzione. In Qt 7 la propriet\u00e0 recentlyAudible di QWebEnginePage \u00e8 stata rinominata in isRecentlyAudible (il segnale "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 0 times in ike/window.py (must be exactly once, copied without the line numbers); it began with ' @property'",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "d4f83961616b7839",
+    "summary": "Impossibile correggere il problema perch\u00e9 il codice che gestisce la propriet\u00e0 recentlyAudible si trova in una sezione del codice non inclusa negli stralci disponibili. _(La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'alt"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: no usable fix (error): the lint refused it: F821 Undefined name a -- ike/window.py:1742:25 | 1740 | if timer is not None and timer.isActive(): 1741 | timer.stop() 1742 | audio = getattr(a.page(), \"isRecentlyAudible\", getattr(a.page(), \"recentlyAudible\", lambda",
+    "files": [],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "d4f83961616b7839",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "tests-new: AttributeError: 'NoneType' object has no attribute 'isActive'; FAILED tests/test_polish.py: :test_horizontal_tabs - AssertionError: Traceback (most recent call last)",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "tests-failed",
+    "ph": "ac4904b33907f52d",
+    "provider": "OpenRouter",
+    "sig": "d4f83961616b7839",
+    "summary": "Il test fallisce perch\u00e9 in Qt 7 la propriet\u00e0 recentlyAudible di QWebEnginePage \u00e8 stata rinominata in isRecentlyAudible . Il codice di I.K.E. in ike/window.py usa ancora il vecchio nome per controllare se una scheda emette audio, quindi view.audible resta sempre False e il timer a"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "tests-new: AttributeError: 'NoneType' object has no attribute 'isActive'; FAILED tests/test_polish.py: :test_horizontal_tabs - AssertionError: Traceback (most recent call last)",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "tests-failed",
+    "ph": "db31b6bb17f6aed4",
+    "provider": "Kilo",
+    "sig": "d4f83961616b7839",
+    "summary": "Il test imposta la propriet\u00e0 recentlyAudible della pagina, ma in Qt 7 \u00e8 stata rinominata isRecentlyAudible. Il codice di I.K.E. che aggiorna l'attributo audible della vista legge solo il vecchio nome, quindi il timer audio resta None. Ho reso il controllo compatibile con entrambi"
    }
   ],
   "automation/update/drill-qt@d5f11ae23364cda0": [
@@ -4376,9 +4370,9 @@
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
-   "at": "2026-12-05T03:40:39Z",
+   "at": "2026-12-05T03:55:02Z",
    "date": "2026-12-05",
-   "n": 43,
+   "n": 47,
    "sig": "d4f83961616b7839",
    "since": "2026-12-04"
   },
