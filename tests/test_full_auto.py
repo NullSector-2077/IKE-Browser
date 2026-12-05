@@ -907,6 +907,11 @@ def test_a_failed_attempt_is_one_short_line_with_what_it_added():
     assert "a-model" not in "".join(lines) and "the new name first" not in "".join(lines)
     old = dict(mem["attempts"][comp + "@" + sig][0], change="")                 # a record of before: its words
     assert "; approach: Il test fallisce" in memory._line(old)
+    # an answer that was never applied (2026-12-05, the Qt drill: the right idea, discarded for a file that was not
+    # shown, read by the next rounds as an approach that had failed) says that its approach was not tested
+    unused = dict(old, files=[], detail="answer not usable: ike/window.py is not one of the files shown")
+    assert memory._line(unused).startswith("NOT APPLIED (Kilo): changed nothing; approach: Il test fallisce")
+    assert "An answer NOT APPLIED changed nothing" in memory.prompt_section(mem, comp, sig)
     assert memory.BRANCH == "automat/memory" and "automat-memory.py\" merged" in (WORKFLOWS / "automerge.yml").read_text()
 
 

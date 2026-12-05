@@ -39,7 +39,9 @@ def test_the_excerpted_file_is_editable_and_nothing_else(tmp_path):
             "replace": "page.isRecentlyAudible()"}
     assert reserve.apply_edits(tmp_path, [edit], editable) == ["ike/window.py"]
     assert (tmp_path / "ike" / "window.py").read_text().endswith("page.isRecentlyAudible()\n")
-    with pytest.raises(ValueError, match="not one of the files shown"):
+    # and the answer hears which files may be changed (2026-12-05: it used to hear only which one may not)
+    with pytest.raises(ValueError, match="ike/other.py is not one of the files shown; the files that may be "
+                                         "changed here: ike/window.py$"):
         reserve.apply_edits(tmp_path, [{"file": "ike/other.py", "find": "y = 1", "replace": "y = 2"}], editable)
     # an excerpt heading of a file that is not among the files involved gives nothing
     assert "ike/other.py" not in reserve.editable_files({}, "### `ike/other.py`, lines 1-1 (the failure points at "
