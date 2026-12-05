@@ -19,7 +19,8 @@ The program is an agent that can run commands and change files; here it only ans
   model; with it one request leaves, to the chosen model only (seen on 2026-12-05);
 - the reserves' system message takes the place of the program's own ("You are an AI agent... using the tools you
   have available"), with one true line added: no action can be run here (NO_ACTIONS). On the bench of 2026-12-05
-  two models of three gave no answer in 150 s under the program's own words;
+  two models of three gave no answer in 150 s under the program's own words; with whole files an answer takes
+  two to three minutes (the reserves give one request to OpenCode their longer time);
 - an answer that reports a cost is refused, like every other provider's (the account holds no credit).
 
 docs/automat/OPENCODE.md tells how each of these was verified.

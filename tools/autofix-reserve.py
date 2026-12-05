@@ -168,7 +168,7 @@ TOTAL_TIMEOUT = REGISTRY.RESERVES_TIMEOUT
 # held only "no usable fix", and the next AIs never learnt what the others got wrong)
 LAST = {"why": ""}
 REQUEST_TIMEOUT = 150
-GEMINI_TIMEOUT = 300           # seconds for one request to Gemini (whole large files)
+SLOW_TIMEOUT = 300             # seconds for one request to Gemini and to OpenCode's program (whole large files)
 FILES_BUDGET = 400_000         # characters of whole files at most (each provider gets those that fit its own budget)
 MAX_TOKENS = 6000
 # fitting a request to a provider's limit of tokens per minute (fitted, 2026-11-25)
@@ -576,7 +576,7 @@ def ask(url, key, model, messages, timeout=REQUEST_TIMEOUT, opener=urllib.reques
     body = json.dumps(request).encode()
     if "generativelanguage.googleapis.com/" in url:
         # a request with whole large files takes Gemini longer than the others' 150 s (run 46178015817: TimeoutError)
-        timeout = max(timeout, GEMINI_TIMEOUT)
+        timeout = max(timeout, SLOW_TIMEOUT)
     req = urllib.request.Request(url, data=body, method="POST", headers={
         "Authorization": "Bearer " + key, "Content-Type": "application/json",
         "User-Agent": "IKE-autofix", "X-Title": "I.K.E. automatic fix"})
@@ -1115,8 +1115,10 @@ def one_model(url, key, model, base, tokens, deadline, opener, workdir, shown, a
         if left < 20:
             print("  out of the reserves' time: the next one", flush=True)
             return "error", "", refused
+        # OpenCode's program is slow with whole files (2026-12-05, 100,000 characters: answers in 133 s and 186 s)
+        limit = SLOW_TIMEOUT if url == REGISTRY.OPENCODE_CLI else REQUEST_TIMEOUT
         try:
-            answer = ask(url, key, model, messages, timeout=min(REQUEST_TIMEOUT, int(left)), opener=opener,
+            answer = ask(url, key, model, messages, timeout=min(limit, int(left)), opener=opener,
                          max_tokens=tokens, temperature=run.get("temperature", 0.1), meter=meter, reasoning=reasoning)
         except Stop as s:
             if budget is not None and not seen:

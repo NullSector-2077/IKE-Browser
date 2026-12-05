@@ -301,6 +301,11 @@ def test_a_model_that_gives_no_answer_in_time_is_not_asked_twice(reserve, cli, m
     outcome = reserve.one_model(reserve.REGISTRY.OPENCODE_CLI, KEY, "hy4-flash-free", base, 1000,
                                 time.monotonic() + 600, opencode([]), Path("."), {}, None, "", [])
     assert outcome[0] == "error" and len(asked) == 1                        # the next model's turn, at once
+    assert asked[0][4] == reserve.SLOW_TIMEOUT > reserve.REQUEST_TIMEOUT    # whole files take its models longer
+    asked.clear()
+    reserve.one_model(reserve.REGISTRY.OPENCODE_CLI, KEY, "hy4-flash-free", base, 1000,
+                      time.monotonic() + 100, opencode([]), Path("."), {}, None, "", [])
+    assert 90 <= asked[0][4] <= 100                                         # never past the round's own time
 
 
 def test_the_weekly_check_proves_opencode_free_from_its_public_list(monkeypatch):
