@@ -1410,6 +1410,10 @@ class SettingsDialog(QDialog):
                "A different icon choice is fully applied when I.K.E. is restarted."))
         _row(f, T("Icons"), self.icon_theme, T("The icons of the toolbar and of the menus."))
         _row(f, "", _wrapping(self.effects), T("They are also off when the desktop is set to show no animations"))
+        # 1.1.45 (the owner: a line that says the graphic effects go to the graphics card)
+        from . import cardlight
+        card = cardlight.by_card(self.app.active_window())
+        _row(f, T("Graphic effects"), QLabel(T("Drawn by the graphics card") if card else T("Drawn by the processor")))
         trial = QPushButton("I.K.E. Cyber Effects…")
         trial.clicked.connect(self._cyber_effects)
         _row(f, "", trial)

@@ -184,7 +184,7 @@ def steps(ike, qapp, out):
         yield from loading(other, out, "refused")
 '''.replace("PAGE", "%r")
 
-SETTINGS = {"https_only": False}
+SETTINGS = {"https_only": False, "language": "en"}
 
 
 def test_without_a_card_the_bars_paint_their_lights(run_ike, slow_page):
@@ -228,6 +228,13 @@ def steps(ike, qapp, out):
     win.add_tab(PAGE)
     yield from loading(win, out, "line")
     out["known"] = [bool(cardlight._name), cardlight.real_card(), cardlight.known_soft()]
+    # Settings' line says who draws them
+    from PyQt6.QtWidgets import QLabel
+    dlg = win.open_settings("appearance")
+    yield 400
+    texts = [w.text() for w in dlg.findChildren(QLabel)]
+    out["settings"] = ["Graphic effects" in texts, "Drawn by the graphics card" in texts, "Drawn by the processor" in texts]
+    dlg.close()
 '''.replace("PAGE", "%r")
 
 
@@ -237,6 +244,7 @@ def test_a_sheet_asks_in_its_own_window_what_could_not_be_asked(run_ike, slow_pa
     out = run_ike(UNASKED % slow_page, settings=SETTINGS, env=card_screen(counts), timeout=150)
     line = out["line"]
     assert out["known"] == [True, counts, not counts], out
+    assert out["settings"] == [True, counts, not counts], out
     assert line["shown"] and line["sheet"] is counts, out
     assert (line["painted"] == 0) is counts, out
     said = [text for text in out["_stderr"].splitlines() if text.startswith("I.K.E.: the bars' lights")]

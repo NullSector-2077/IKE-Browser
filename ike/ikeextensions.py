@@ -68,7 +68,7 @@ EXTENSIONS = (
     _ext("consent", "Cookie banners", ("dialog-messages", "preferences-web-browser-cookies", "edit-delete"),
          "Says no to cookie consent requests and hides their banners.",
          "comp_consent", hook="settings"),
-    _ext("passwords", "Password manager", ("password-copy", "dialog-password", "object-locked"),
+    _ext("passwords", "Password manager", ("dialog-password", "password-copy", "object-locked"),
          "Keeps your logins in an encrypted vault on this computer and fills them in for you.",
          "ext_passwords", options="dialog:show_passwords", actions=("act_passwords", "act_fill_login"),
          hook="scripts"),

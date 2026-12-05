@@ -1786,6 +1786,9 @@
 "Light arcs": "خفيفة",
 "Smooth arcs": "سلسة",
 "Grid on the planet": "شبكة على الكوكب",
-"Only on I.K.E.'s own photo filling the page, with the logo's light.": "فقط على صورة I.K.E. نفسها عندما تملأ الصفحة، مع ضوء الشعار."
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "فقط على صورة I.K.E. نفسها عندما تملأ الصفحة، مع ضوء الشعار.",
+"Graphic effects": "التأثيرات الرسومية",
+"Drawn by the graphics card": "ترسمها بطاقة الرسوميات",
+"Drawn by the processor": "يرسمها المعالج"
 }
 }

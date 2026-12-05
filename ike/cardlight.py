@@ -192,15 +192,25 @@ void main() {
 }
 
 _name = None                     # what draws OpenGL here, in its own words ("": it cannot be asked); asked once
-_said = set()                    # what _say has said already
+_said = []                       # what _say has said already, the last answer last
 
 
 def _say(who, why=""):
     """Once for each answer, on the standard error: who draws the bars' lights, and why not the card
     (never the card's name). For a computer where the lights look painted and nobody can look."""
     if (who, why) not in _said:
-        _said.add((who, why))
         sys.stderr.write("I.K.E.: the bars' lights are drawn by the %s%s\n" % (who, why and ": " + why))
+    else:
+        _said.remove((who, why))
+    _said.append((who, why))
+
+
+def by_card(widget):
+    """Are the lights of widget's window the graphics card's (for Settings' line)? As the last sheet
+    found it; before any sheet, as one would be tried there."""
+    if _said:
+        return _said[-1][0] == "graphics card"
+    return real_card() and _opengl_window(widget)
 
 
 def _real(name):
