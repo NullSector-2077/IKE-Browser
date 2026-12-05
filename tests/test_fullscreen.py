@@ -197,20 +197,25 @@ def steps(ike, qapp, out):
 
 
 def test_the_window_goes_back_to_what_it_was_after_a_video(run_ike, site):
-    # the owner: with I.K.E. in full screen, a video's full screen left, the window followed it out
+    # the owner: with I.K.E. in full screen, a video's full screen left, the window followed it out;
+    # and, maximized, it came back from the video small (on Wayland: full screen was asked in a way
+    # that dropped "maximized", and asking for it again while in full screen is not kept there). So
+    # "maximized" stays under the video's full screen, for the window system to put back
     steps = HELPERS + r'''
 def steps(ike, qapp, out):
     w = ike.windows[0]
     v = w.current_view()
     yield from load(v, URL)
     v.page().runJavaScript("want = 'video'", 0)
+    w.showNormal()                             # F11 from a window that is not maximized
+    yield 300
     for name, before in (("full", w.toggle_fullscreen), ("maximized", w.showMaximized), ("normal", w.showNormal)):
         before()
         yield 600
         v.setFocus()
         click(v)
         yield 900
-        during = [w._fullscreen_page, w.isFullScreen()]
+        during = [w._fullscreen_page, w.isFullScreen(), w.isMaximized()]
         escape(v)
         yield 900
         out[name] = during + [w._fullscreen_page, w.isFullScreen(), w.isMaximized()]
@@ -219,6 +224,6 @@ def steps(ike, qapp, out):
             yield 600
 '''
     out = run_ike(steps.replace("URL", repr("http://127.0.0.1:%d/" % site)), timeout=200)
-    assert out["full"] == [True, True, False, True, False]           # F11's full screen stays
-    assert out["maximized"] == [True, True, False, False, True]      # maximized again
-    assert out["normal"] == [True, True, False, False, False]
+    assert out["full"] == [True, True, False, False, True, False]           # F11's full screen stays
+    assert out["maximized"] == [True, True, True, False, False, True]       # maximized under it, and again after
+    assert out["normal"] == [True, True, False, False, False, False]
