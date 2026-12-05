@@ -794,6 +794,62 @@
     "provider": "Kilo",
     "sig": "8e7684314e782db6",
     "summary": "La barra dei segnalibri ricreava le azioni a ogni aggiornamento e non eliminava quelle vecchie, quindi i figli si accumulavano e il pulsante \u201caltro\u201d perdeva il suo posto. Ora, se i segnalibri sono gli stessi, la barra resta com\u2019\u00e8; se sono diversi, le vecchie azioni vengono rimoss"
+   },
+   {
+    "attempt": 0,
+    "change": "data_sig = [(t, u) for _, t, u in entries]; if getattr(self, \"_marks_sig\", None) == data_sig and getattr(self, \"_marks_hint\", None) == hint:; return; self._mark",
+    "date": "2026-12-05",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [42, True, True]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [42, True, True]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "tests-failed",
+    "ph": "e11446ce9cb323c7",
+    "provider": "Antigravity",
+    "sig": "8e7684314e782db6",
+    "summary": "Nella barra dei segnalibri (BookmarksBar), il metodo set_marks() cancellava e ricreava sempre tutti gli elementi ad ogni chiamata. Se la lista di segnalibri non \u00e8 cambiata, ora la funzione esce subito senza toccare i widget e le azioni esistenti, evitando l'accumulo di figli. _(U"
+   },
+   {
+    "attempt": 0,
+    "change": "else:; overflow = True; self.removeAction(a)",
+    "date": "2026-12-05",
+    "detail": "",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "tests-failed",
+    "ph": "d93a8e93ffc11c87",
+    "provider": "Groq",
+    "sig": "8e7684314e782db6",
+    "summary": "Il test dei segnalibri falliva perch\u00e9, quando la barra non aveva abbastanza spazio, i pulsanti in eccesso venivano spostati nel menu ma non rimossi dalla barra: restavano nascosti come figli del widget, cos\u00ec il conteggio dei figli saliva a 410 e la barra non risultava 'pulita'. H"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: no usable fix (error): Le riserve non sono riuscite a preparare una correzione applicabile.",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "8e7684314e782db6",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "sig = tuple((getattr(icon, \"cacheKey\", lambda: id(icon))(), title, url, hint); for icon, title, url in entries); if getattr(self, \"_marks_sig\", None) == sig:; s",
+    "date": "2026-12-05",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [2, True, True]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [2, True, True]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "tests-failed",
+    "ph": "e35f5ced76172704",
+    "provider": "Kilo",
+    "sig": "8e7684314e782db6",
+    "summary": "La barra dei segnalibri ricreava ogni azione a ogni aggiornamento e non liberava le vecchie, quindi i figli si accumulavano e il pulsante \u201caltro\u201d veniva tolto e rimesso. Ora, se i segnalibri sono gli stessi, non fa nulla; se sono diversi, rimuove e libera subito le vecchie azioni"
    }
   ],
   "automation/bench/real-cache-partition@7e1047899fcb8937": [
@@ -4723,9 +4779,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-bookmarks-bar": {
-   "at": "2026-12-05T16:47:24Z",
+   "at": "2026-12-05T18:01:52Z",
    "date": "2026-12-05",
-   "n": 18,
+   "n": 22,
    "sig": "8e7684314e782db6",
    "since": "2026-12-02"
   },
