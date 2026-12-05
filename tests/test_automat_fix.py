@@ -311,6 +311,38 @@ def test_the_merge_takes_an_ais_new_test_only_from_the_simple_chain():
                               [_commit(SIMPLE, ["ike/titles.py"])])
 
 
+def test_the_merge_takes_a_test_adapted_to_an_update_only_from_the_simple_chain_on_its_branch():
+    """tools/automat-rules.py rule 6 (the owner, 2026-12-05): only on the branch of an update, only when every
+    commit that touches the test is the simple chain's and names it (the workflow's line, never an AI's)."""
+    f = {"filename": "tests/test_a.py", "status": "modified", "changes": 4}
+    said = SIMPLE + "Tests adapted to the update: tests/test_a.py,tests/test_b.py\n"
+    update = "automation/update/qt"
+    assert merge.ai_adapted_test(f, [_commit(said, ["tests/test_a.py", "ike/a.py"])], update)
+    assert merge.ai_test(f, [_commit(said, ["tests/test_a.py"])], "automation/daily-maintenance")
+    assert not merge.ai_adapted_test(f, [_commit(said, ["tests/test_a.py"])], "automation/autofix-main")
+    assert not merge.ai_adapted_test(f, [_commit(SIMPLE, ["tests/test_a.py"])], update)          # not named
+    assert not merge.ai_adapted_test(f, [_commit(said, ["tests/test_a.py"]),
+                                         _commit("a person's commit\n", ["tests/test_a.py"])], update)
+    assert not merge.ai_adapted_test(dict(f, status="removed"), [_commit(said, ["tests/test_a.py"])], update)
+    assert not merge.ai_adapted_test(dict(f, filename="tests/conftest.py"),
+                                     [_commit(said.replace("test_a.py", "conftest.py"), ["tests/conftest.py"])], update)
+    pr = {"head": {"ref": update, "sha": "a" * 40}}
+    got = merge.ai_requirements(pr, [_commit(said, ["tests/test_a.py"])], [f], {"checks": {}}, None)
+    assert "simple rules" not in got[1]                                   # the review and the tests decide
+    got = merge.ai_requirements(pr, [_commit(SIMPLE, ["tests/test_a.py"])], [f], {"checks": {}}, None)
+    assert got[0] == "person" and "simple rules" in got[1]
+
+
+def test_the_round_lists_the_tests_an_answer_may_adapt(tmp_path):
+    (tmp_path / ".autofix").mkdir()
+    (tmp_path / ".autofix" / fix.ADAPT_LIST).write_text("tests/test_a.py\n")
+    assert fix._rules().listed(tmp_path / ".autofix" / fix.ADAPT_LIST) == ["tests/test_a.py"]
+    jobs = _jobs(WORKFLOW.read_text())
+    assert '--adapt "$copy/.autofix/adapt.txt"' in jobs["ask"]            # the AIs' own checks read the same list
+    assert '--adapt "$RUNNER_TEMP/adapted"' in jobs["decide"] and "check-autofix-patch.py" in jobs["decide"]
+    assert "'Tests adapted to the update: %s\\n'" in jobs["decide"]
+
+
 def test_a_failure_that_names_only_its_test_brings_the_code_its_words_point_at(tmp_path):
     """2026-12-02, the bench: a page script's error named no line of I.K.E.'s code, only the test; the AIs got the
     test alone and answered that the code was not there. The test's own distinctive words lead to the code
