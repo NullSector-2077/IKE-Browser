@@ -265,7 +265,9 @@ def steps(ike, qapp, out):
             break
         yield 50
     out["found_plain"] = yield from ask(view, fontcheck.DETECT %% json.dumps(asked))
-    # the fonts are there: the family a refused request goes on to answers to its name with the key
+    # the measure does work on this page: the engine's own family for monospace answers everywhere
+    out["found_always"] = yield from ask(view, fontcheck.DETECT %% json.dumps(["Monospace"]))
+    # with the key, which no page has: only the family a refused request goes on to can answer
     landing = ["%%s %%s" %% (name, key) for name in fontallow.LANDING]
     out["found_with_key"] = yield from ask(view, fontcheck.DETECT %% json.dumps(landing))
     scripts = "".join(chr(cp) for cp in range(0x370, 0xD800, 0x20))     # a character of every 32
@@ -325,7 +327,8 @@ def test_a_page_cannot_find_a_family_by_its_name_and_never_sees_the_key(run_ike,
     assert out["key_in_masks"] == [] and out["key_in_scripts"] == []
     assert out["asked_in_masks"] == [] and len(out["masks"]) < 10, out["masks"]
     assert out["found_plain"] == [], out["found_plain"][:5]
-    assert out["found_with_key"]                # the fonts are there: only their names are out of reach
+    assert out["found_always"] == ["Monospace"]
+    assert len(out["found_with_key"]) < 2, out["found_with_key"]
     assert out["found_styled"] == [], out["found_styled"][:5]
     assert out["local"] == [], [site.names[i] for i in out["local"]][:5]
     # a shared worker from an address finds none (Maximum does not start one)
