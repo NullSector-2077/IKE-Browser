@@ -831,6 +831,18 @@ the branch (from the commit before its first fix there) and the verified merge j
 same rules (`tools/automerge.py`: the simple chain's AI files skip the old fix's rules), so a refusal comes
 before the whole tests and the review, never after them.
 
+**A rule, but not too strict** (the owner, 2026-12-05: "niente nuovi collegamenti in rete", the update channel
+untouchable, only free providers). AUTOMAT's memory held 416 attempts and about ten refusals by the danger
+checks: they were not what held the fixes back, but one of them refused too much. Every import outside a short
+list of computing modules counted as a reach-out: a button, a timer, another module of I.K.E. (the Qt drill:
+`from .cybereffects import play`), so a new file (rule 5) could do next to nothing. Now an import is no danger
+by itself (`tools/fix-guard.py _plain_import`) when it names a class of Qt's interface modules (`QT_INTERFACE`)
+that touches no file, program, desktop service or other code (`QT_REACHING`, `RISKY_MODULES`), or a module of
+I.K.E.'s own code that an AI may change and that does not reach the network or the system's bus itself
+(`NETWORK_IMPORT`, read in main's code; never tier B: the update channel, the start, the translation engine's
+sandbox). Everything else stays as it was: a module import of Qt, a star import, the network's and the system's
+modules, a new call that reaches out, a new address or host.
+
 **The last provider with room writes** (the owner, 2026-12-02: "use everything we have"). Since the same day
 no provider is kept back as a reviewer at all (the reviewers' reserve was removed with the prediction: "The
 free quotas", above): a provider that did not say its quota is over is asked; the fix never reaches `main`
