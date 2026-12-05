@@ -511,7 +511,6 @@
 "New tab in container": "कन्टेनरमा नयाँ ट्याब",
 "New tab page": "नयाँ ट्याब पृष्ठ",
 "New versions": "नयाँ संस्करणहरू",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "I.K.E. र ब्लक सूचीका नयाँ संस्करण, आफैं जाँचिन्छन्।",
 "New window": "नयाँ विन्डो",
 "New windows fill the screen.": "नयाँ विन्डोहरूले पूरै स्क्रिन भर्छन्।",
 "New workspace": "नयाँ कार्यक्षेत्र",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "अन्य साइटलाई रेफररका रूपमा साइटको स्रोत मात्र पठाउनुहोस्",
 "Send the “Global Privacy Control” signal": "“Global Privacy Control” सङ्केत पठाउनुहोस्",
 "Send to device": "उपकरणमा पठाउनुहोस्",
-"Sends the page to a translation service, only when you ask for it.": "पृष्ठलाई अनुवाद सेवामा पठाउँछ, तपाईंले भनेको बेला मात्र।",
+"Translates the page on this computer, only when you ask for it.": "पृष्ठलाई यही कम्प्युटरमा अनुवाद गर्छ, तपाईंले भनेको बेला मात्र।",
 "Sent to %s.": "%s मा पठाइयो।",
 "Sepia": "सेपिया",
 "September": "सेप्टेम्बर",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "निर्यात गरिएको फाइल इन्क्रिप्टेड छैन: जसले खोले पनि तपाईंका पासवर्ड पढ्न सक्छ। जारी राख्ने?",
 "The file was not found.": "फाइल भेटिएन।",
 "The icons of the toolbar and of the menus.": "टुलबार र मेनुका आइकन।",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "ब्लकरले प्रयोग गर्ने नियमका सूची। कुनै सूची प्रयोग रोक्न त्यसको चिन्ह हटाउनुहोस्; ती आफैं अपडेट हुन्छन् (अपडेट हेर्नुहोस्)।",
 "The master password must have at least 8 characters.": "मास्टर पासवर्डमा कम्तीमा ८ अक्षर हुनुपर्छ।",
 "The most visited sites are worked out from the history kept on this computer": "सबैभन्दा बढी हेरिएका साइट यो कम्प्युटरमा राखिएको इतिहासबाट निकालिन्छन्",
 "The options of “%s”": "“%s” का विकल्प",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "तस्बिर सेभ गर्न सकिएन।",
 "The protections are not the cause: everything is back as it was.": "सुरक्षा कारण होइनन्: सबै कुरा पहिलेकै अवस्थामा फर्काइयो।",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "ब्लकरका नियमहरू हरेक दिन बदलिन्छन्। तपाईंका प्रयोगकर्ता स्क्रिप्टका नयाँ संस्करण पनि सँगै जाँचिन्छन्।",
-"The same switch as the “Weather on the new tab page” extension.": "“नयाँ ट्याब पृष्ठमा मौसम” एक्सटेन्सनकै उही स्विच।",
 "The search engines of the address bar and of the new tab page.": "ठेगाना पट्टी र नयाँ ट्याब पृष्ठका खोज इन्जिन।",
 "The site does not answer": "साइटले जवाफ दिँदैन",
 "The site refused the connection. It may be down for a while.": "साइटले जडान अस्वीकार गर्‍यो। यो केही समय बन्द हुन सक्छ।",
@@ -1611,7 +1608,7 @@
 "Browser appearance": "ब्राउजरको स्वरूप",
 "Vertical tabs, the menu bar, the bookmarks bar and the toolbar": "ठाडो ट्याबहरू, मेनु पट्टी, बुकमार्क पट्टी र उपकरणपट्टी",
 "Performance and tools": "कार्यसम्पादन र उपकरणहरू",
-"Command bar, site resources, sleeping tabs, watched pages and search engines": "कमाण्ड पट्टी, साइट स्रोत, निष्क्रिय ट्याबहरू, निगरानीका पृष्ठ र खोज इन्जिनहरू",
+"Command bar, site resources, sleeping tabs and watched pages": "कमाण्ड पट्टी, साइट स्रोत, निष्क्रिय ट्याबहरू र निगरानीका पृष्ठ",
 "Backup and restore": "ब्याकअप र पुनर्स्थापना",
 "Import from another browser, back up I.K.E.'s data or restore it": "अर्को ब्राउजरबाट आयात गर्नुहोस्, I.K.E. को डेटाको ब्याकअप लिनुहोस् वा पुनर्स्थापना गर्नुहोस्",
 "Help": "मद्दत",
@@ -1786,6 +1783,10 @@
 "Light arcs": "हल्का",
 "Smooth arcs": "सहज",
 "Grid on the planet": "ग्रहमा ग्रिड",
-"Only on I.K.E.'s own photo filling the page, with the logo's light.": "पृष्ठ भरिएको I.K.E.को आफ्नै फोटोमा मात्र, लोगोको उज्यालोसँगै।"
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "पृष्ठ भरिएको I.K.E.को आफ्नै फोटोमा मात्र, लोगोको उज्यालोसँगै।",
+"Graphic effects": "ग्राफिक प्रभाव",
+"Drawn by the graphics card": "ग्राफिक्स कार्डले कोर्छ",
+"Drawn by the processor": "प्रोसेसरले कोर्छ",
+"Translate page": "पृष्ठ अनुवाद गर्नुहोस्"
 }
 }

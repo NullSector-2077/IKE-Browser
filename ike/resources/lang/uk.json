@@ -932,7 +932,6 @@
 "Which buttons the toolbar shows. To move them, right-click the toolbar.": "Які кнопки показує панель інструментів. Щоб їх перемістити, клацніть панель правою кнопкою.",
 "The size of the pages you have not zoomed yourself. 1.0 is the normal size.": "Розмір сторінок, які ви не масштабували самі. 1.0 — звичайний розмір.",
 "The time and the date at the bottom of the page.": "Час і дата внизу сторінки.",
-"The same switch as the “Weather on the new tab page” extension.": "Той самий перемикач, що й у розширення «Погода на сторінці нової вкладки».",
 "Degrees Celsius or Fahrenheit.": "Градуси Цельсія або Фаренгейта.",
 "How the photo covers the page.": "Як фото покриває сторінку.",
 "How many ads and trackers I.K.E. blocked, shown on the new tab page.": "Скільки реклами й трекерів заблокував I.K.E.; показується на сторінці нової вкладки.",
@@ -954,7 +953,6 @@
 "The search engines of the address bar and of the new tab page.": "Пошукові системи для адресного рядка і сторінки нової вкладки.",
 "Features that come with I.K.E. Switch on only the ones you want.": "Функції, що входять до I.K.E. Вмикайте лише потрібні.",
 "Where downloaded files are saved.": "Куди зберігаються завантажені файли.",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "Нові версії I.K.E. і списків блокування перевіряються автоматично.",
 "For KDE Plasma. All of it is off while the “Plasma integration” extension is off.": "Для KDE Plasma. Усе це вимкнено, поки вимкнено розширення «Інтеграція з Plasma».",
 "Last check: %s": "Остання перевірка: %s",
 "Used for searches from the address bar and from the new tab page.": "Використовується для пошуку з адресного рядка і зі сторінки нової вкладки.",
@@ -1003,7 +1001,6 @@
 "A warning when an address imitates a known site, for example paypa1.com.": "Попередження, коли адреса підробляє відомий сайт, наприклад paypa1.com.",
 "It finds the protection that breaks a page and turns off only that one, only there.": "Знаходить захист, який ламає сторінку, і вимикає лише його і лише там.",
 "Turn it off only to see whether it is what breaks a page.": "Вимикайте, лише щоб перевірити, чи не через це ламається сторінка.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "Списки правил для блокувальника. Зніміть позначку зі списку, щоб не використовувати його; списки оновлюються автоматично (див. «Оновлення»).",
 "One rule per line. Your own rules are added to those of the lists.": "Одне правило на рядок. Ваші правила додаються до правил зі списків.",
 "Options…": "Параметри…",
 "Whether they run at all: the “User scripts” switch in Settings → I.K.E. extensions.": "Чи працюють вони взагалі: перемикач «Користувацькі скрипти» в розділі Налаштування → Розширення I.K.E.",
@@ -1035,7 +1032,7 @@
 "Shows two tabs side by side in the same window.": "Показує дві вкладки поруч в одному вікні.",
 "Video in a floating window": "Відео в плаваючому вікні",
 "Keeps a video on top of the other windows while you do something else.": "Тримає відео поверх інших вікон, поки ви займаєтеся іншим.",
-"Sends the page to a translation service, only when you ask for it.": "Надсилає сторінку до сервісу перекладу, лише коли ви попросите.",
+"Translates the page on this computer, only when you ask for it.": "Перекладає сторінку на цьому комп'ютері, лише коли ви попросите.",
 "Containers": "Контейнери",
 "Tabs with their own cookies and logins, to keep accounts apart.": "Вкладки з власними куки та логінами, щоб тримати облікові записи окремо.",
 "Shows the memory and processor each site uses, with limits if you want them.": "Показує, скільки пам'яті й процесора використовує кожен сайт, з обмеженнями, якщо потрібно.",
@@ -1611,7 +1608,7 @@
 "Browser appearance": "Вигляд браузера",
 "Vertical tabs, the menu bar, the bookmarks bar and the toolbar": "Вертикальні вкладки, рядок меню, панель закладок і панель інструментів",
 "Performance and tools": "Швидкодія та інструменти",
-"Command bar, site resources, sleeping tabs, watched pages and search engines": "Командний рядок, ресурси сайтів, приспані вкладки, відстежувані сторінки та пошукові системи",
+"Command bar, site resources, sleeping tabs and watched pages": "Командний рядок, ресурси сайтів, приспані вкладки та відстежувані сторінки",
 "Backup and restore": "Резервне копіювання та відновлення",
 "Import from another browser, back up I.K.E.'s data or restore it": "Імпортувати з іншого браузера, створити резервну копію даних I.K.E. або відновити їх",
 "Help": "Довідка",
@@ -1786,6 +1783,10 @@
 "Light arcs": "Легкі",
 "Smooth arcs": "Плавні",
 "Grid on the planet": "Сітка на планеті",
-"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Лише на власному фото I.K.E., що заповнює сторінку, разом зі світлом логотипа."
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Лише на власному фото I.K.E., що заповнює сторінку, разом зі світлом логотипа.",
+"Graphic effects": "Графічні ефекти",
+"Drawn by the graphics card": "Малює відеокарта",
+"Drawn by the processor": "Малює процесор",
+"Translate page": "Перекласти сторінку"
 }
 }

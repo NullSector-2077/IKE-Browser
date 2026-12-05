@@ -12,7 +12,7 @@ The interface, the protections, the password manager and the updater are
 I.K.E.'s own code (Python and Qt). Pages are drawn by Qt WebEngine, the
 Chromium engine, which Arch Linux provides and keeps up to date.
 
-**Version 1.1.44** - see [CHANGELOG.md](CHANGELOG.md).
+**Version 1.1.45** - see [CHANGELOG.md](CHANGELOG.md).
 
 ## What makes I.K.E. special
 
@@ -148,7 +148,7 @@ Install a ready-made package from the
 [releases page](https://github.com/NullSector-2077/IKE-Browser/releases):
 
 ```bash
-sudo pacman -U ike-browser-1.1.44-1-x86_64.pkg.tar.zst
+sudo pacman -U ike-browser-1.1.45-1-x86_64.pkg.tar.zst
 ```
 
 or build it from a clone of this repository:
@@ -281,7 +281,10 @@ Extra profiles, each with its own data: `ike-browser --profile NAME`.
 - I.K.E. extensions (☰ → I.K.E. extensions): the features that come with
   I.K.E., each with its own on/off switch, grouped under Privacy and
   security, Browsing and appearance, Audio and video, Productivity, and
-  System and resources.
+  System and resources. In Settings each switch is in one place: on the page
+  that holds the feature's options (passwords, dark mode, translation,
+  containers, weather, Plasma integration), or in "I.K.E. extensions" for the
+  features with no page of their own.
 
 ### Interface
 
@@ -301,7 +304,7 @@ Extra profiles, each with its own data: `ike-browser --profile NAME`.
 - A toolbar you can arrange: buttons shown, hidden and moved to either side
   of the address bar; the buttons that do not fit a narrow window are listed
   under a double-arrow button.
-- The ☰ menu, the menu bar and Settings (14 pages in four areas, with a
+- The ☰ menu, the menu bar and Settings (15 pages in four areas, with a
   search field that finds an option by its name or its explanation).
 - A modern finish in the theme's colours: a gliding line under the current
   tab, tab previews, a light tint of the site's colour on the toolbar, no
@@ -382,7 +385,7 @@ I.K.E. has no servers of its own and sends no telemetry. It contacts only:
 | The sites of your user scripts | once a day, if automatic updates are on | a plain download of each script |
 | GitHub (github.com and its download servers) | once a day, unless I.K.E. updates are off | a plain download of the latest release's signed manifest, and of the update when you install it |
 | Chrome Web Store (chromewebstore.google.com, clients2.google.com) | only if you install an experimental Chrome extension | the extension's id; the package is downloaded |
-| Have I Been Pwned's password range service (api.pwnedpasswords.com), free, no account | only if you turn the breach check on (Passwords window), when a password is saved or filled in, once per password and session | the first 5 hexadecimal characters of the password's SHA-1 fingerprint, with the padding header (every answer about the same size); the comparison is made on your computer |
+| Have I Been Pwned's password range service (api.pwnedpasswords.com), free, no account | only if you turn the breach check on (Settings → Passwords), when a password is saved or filled in, once per password and session | the first 5 hexadecimal characters of the password's SHA-1 fingerprint, with the padding header (every answer about the same size); the comparison is made on your computer |
 
 The project's own checks run in GitHub Actions only, never in the browser
 and never with anything about its users ([docs/MAINTENANCE.md](docs/MAINTENANCE.md)):

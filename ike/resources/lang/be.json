@@ -932,7 +932,6 @@
 "Which buttons the toolbar shows. To move them, right-click the toolbar.": "Якія кнопкі паказвае панэль інструментаў. Каб перасунуць іх, пстрыкніце панэль правай кнопкай.",
 "The size of the pages you have not zoomed yourself. 1.0 is the normal size.": "Памер старонак, якія вы не маштабавалі самі. 1.0 — звычайны памер.",
 "The time and the date at the bottom of the page.": "Час і дата ўнізе старонкі.",
-"The same switch as the “Weather on the new tab page” extension.": "Той самы пераключальнік, што і ў пашырэння «Надвор'е на старонцы новай укладкі».",
 "Degrees Celsius or Fahrenheit.": "Градусы Цэльсія або Фарэнгейта.",
 "How the photo covers the page.": "Як фота пакрывае старонку.",
 "How many ads and trackers I.K.E. blocked, shown on the new tab page.": "Колькі рэкламы і трэкераў заблакіраваў I.K.E.; паказваецца на старонцы новай укладкі.",
@@ -954,7 +953,6 @@
 "The search engines of the address bar and of the new tab page.": "Пашукавікі для адраснага радка і старонкі новай укладкі.",
 "Features that come with I.K.E. Switch on only the ones you want.": "Функцыі, якія ўваходзяць у I.K.E. Уключайце толькі патрэбныя.",
 "Where downloaded files are saved.": "Куды захоўваюцца спампаваныя файлы.",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "Новыя версіі I.K.E. і спісаў блакіравання правяраюцца аўтаматычна.",
 "For KDE Plasma. All of it is off while the “Plasma integration” extension is off.": "Для KDE Plasma. Усё гэта выключана, пакуль выключана пашырэнне «Інтэграцыя з Plasma».",
 "Last check: %s": "Апошняя праверка: %s",
 "Used for searches from the address bar and from the new tab page.": "Выкарыстоўваецца для пошуку з адраснага радка і са старонкі новай укладкі.",
@@ -1003,7 +1001,6 @@
 "A warning when an address imitates a known site, for example paypa1.com.": "Папярэджанне, калі адрас падрабляе вядомы сайт, напрыклад paypa1.com.",
 "It finds the protection that breaks a page and turns off only that one, only there.": "Знаходзіць абарону, якая ламае старонку, і выключае толькі яе і толькі там.",
 "Turn it off only to see whether it is what breaks a page.": "Выключайце, толькі каб праверыць, ці не праз гэта ламаецца старонка.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "Спісы правіл для блакіроўшчыка. Здыміце птушку са спіса, каб не выкарыстоўваць яго; спісы абнаўляюцца аўтаматычна (гл. «Абнаўленні»).",
 "One rule per line. Your own rules are added to those of the lists.": "Адно правіла на радок. Вашы правілы дадаюцца да правіл са спісаў.",
 "Options…": "Параметры…",
 "Whether they run at all: the “User scripts” switch in Settings → I.K.E. extensions.": "Ці працуюць яны наогул: пераключальнік «Карыстальніцкія скрыпты» ў раздзеле Налады → Пашырэнні I.K.E.",
@@ -1035,7 +1032,7 @@
 "Shows two tabs side by side in the same window.": "Паказвае дзве ўкладкі побач у адным акне.",
 "Video in a floating window": "Відэа ў плаваючым акне",
 "Keeps a video on top of the other windows while you do something else.": "Трымае відэа паверх іншых вокнаў, пакуль вы займаецеся іншым.",
-"Sends the page to a translation service, only when you ask for it.": "Адпраўляе старонку ў сервіс перакладу, толькі калі вы папросіце.",
+"Translates the page on this computer, only when you ask for it.": "Перакладае старонку на гэтым камп'ютары, толькі калі вы папросіце.",
 "Containers": "Кантэйнеры",
 "Tabs with their own cookies and logins, to keep accounts apart.": "Укладкі са ўласнымі кукі і лагінамі, каб трымаць уліковыя запісы асобна.",
 "Shows the memory and processor each site uses, with limits if you want them.": "Паказвае, колькі памяці і працэсара выкарыстоўвае кожны сайт, з абмежаваннямі, калі трэба.",
@@ -1611,7 +1608,7 @@
 "Browser appearance": "Знешні выгляд браўзера",
 "Vertical tabs, the menu bar, the bookmarks bar and the toolbar": "Вертыкальныя ўкладкі, радок меню, панэль закладак і панэль інструментаў",
 "Performance and tools": "Хуткадзеянне і інструменты",
-"Command bar, site resources, sleeping tabs, watched pages and search engines": "Радок каманд, рэсурсы сайтаў, усыпленыя ўкладкі, адсочваемыя старонкі і пошукавыя сістэмы",
+"Command bar, site resources, sleeping tabs and watched pages": "Радок каманд, рэсурсы сайтаў, усыпленыя ўкладкі і адсочваемыя старонкі",
 "Backup and restore": "Рэзервовае капіраванне і аднаўленне",
 "Import from another browser, back up I.K.E.'s data or restore it": "Імпарт з іншага браўзера, рэзервовая копія даных I.K.E. або іх аднаўленне",
 "Help": "Даведка",
@@ -1786,6 +1783,10 @@
 "Light arcs": "Лёгкія",
 "Smooth arcs": "Плаўныя",
 "Grid on the planet": "Сетка на планеце",
-"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Толькі на ўласным фота I.K.E., што запаўняе старонку, разам са святлом лагатыпа."
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Толькі на ўласным фота I.K.E., што запаўняе старонку, разам са святлом лагатыпа.",
+"Graphic effects": "Графічныя эфекты",
+"Drawn by the graphics card": "Малюе відэакарта",
+"Drawn by the processor": "Малюе працэсар",
+"Translate page": "Перакласці старонку"
 }
 }

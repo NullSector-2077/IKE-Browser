@@ -511,7 +511,6 @@
 "New tab in container": "Fitxa berria edukiontzian",
 "New tab page": "Fitxa berriaren orria",
 "New versions": "Bertsio berriak",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "I.K.E.-ren eta blokeo-zerrenden bertsio berriak, automatikoki egiaztatuak.",
 "New window": "Leiho berria",
 "New windows fill the screen.": "Leiho berriek pantaila osoa betetzen dute.",
 "New workspace": "Laneko eremu berria",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "Bidali webgunearen jatorria soilik erreferente gisa beste webguneei",
 "Send the “Global Privacy Control” signal": "Bidali “Global Privacy Control” seinalea",
 "Send to device": "Bidali gailura",
-"Sends the page to a translation service, only when you ask for it.": "Orria itzulpen-zerbitzu batera bidaltzen du, zuk eskatzen duzunean soilik.",
+"Translates the page on this computer, only when you ask for it.": "Orria ordenagailu honetan itzultzen du, zuk eskatzen duzunean soilik.",
 "Sent to %s.": "%s helburura bidali da.",
 "Sepia": "Sepia",
 "September": "iraila",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "Esportatutako fitxategia EZ dago zifratuta: irekitzen duen edonork irakur ditzake zure pasahitzak. Jarraitu?",
 "The file was not found.": "Ez da fitxategia aurkitu.",
 "The icons of the toolbar and of the menus.": "Tresna-barrako eta menuetako ikonoak.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "Blokeatzaileak erabiltzen dituen arau-zerrendak. Kendu markatzea zerrenda bati erabiltzeari uzteko; automatikoki eguneratzen dira (ikus Eguneratzeak).",
 "The master password must have at least 8 characters.": "Pasahitz nagusiak gutxienez 8 karaktere izan behar ditu.",
 "The most visited sites are worked out from the history kept on this computer": "Gehien bisitatutako webguneak ordenagailu honetan gordetako historiatik kalkulatzen dira",
 "The options of “%s”": "“%s”-ren aukerak",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "Ezin izan da irudia gorde.",
 "The protections are not the cause: everything is back as it was.": "Babesak ez dira kausa: dena lehen bezala dago berriro.",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "Blokeatzailearen arauak egunero aldatzen dira. Zure erabiltzaile-scriptak ere une berean egiaztatzen dira bertsio berrien bila.",
-"The same switch as the “Weather on the new tab page” extension.": "“Eguraldia fitxa berriaren orrian” hedapenaren etengailu bera.",
 "The search engines of the address bar and of the new tab page.": "Helbide-barrako eta fitxa berriaren orriko bilatzaileak.",
 "The site does not answer": "Webgunea ez da erantzuten ari",
 "The site refused the connection. It may be down for a while.": "Webguneak konexioa ukatu du. Baliteke denbora batez erabilgarri ez egotea.",
@@ -1611,7 +1608,7 @@
 "Browser appearance": "Nabigatzailearen itxura",
 "Vertical tabs, the menu bar, the bookmarks bar and the toolbar": "Fitxa bertikalak, menu-barra, laster-marken barra eta tresna-barra",
 "Performance and tools": "Errendimendua eta tresnak",
-"Command bar, site resources, sleeping tabs, watched pages and search engines": "Komando-barra, webguneen baliabideak, lo dauden fitxak, zaindutako orriak eta bilatzaileak",
+"Command bar, site resources, sleeping tabs and watched pages": "Komando-barra, webguneen baliabideak, lo dauden fitxak eta zaindutako orriak",
 "Backup and restore": "Babeskopia eta leheneratzea",
 "Import from another browser, back up I.K.E.'s data or restore it": "Inportatu beste nabigatzaile batetik, egin I.K.E.-ren datuen babeskopia edo leheneratu",
 "Help": "Laguntza",
@@ -1786,6 +1783,10 @@
 "Light arcs": "Arina",
 "Smooth arcs": "Leuna",
 "Grid on the planet": "Sareta planetaren gainean",
-"Only on I.K.E.'s own photo filling the page, with the logo's light.": "I.K.E.-ren argazki propioan bakarrik, orria betetzen duenean, logoaren argiarekin."
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "I.K.E.-ren argazki propioan bakarrik, orria betetzen duenean, logoaren argiarekin.",
+"Graphic effects": "Efektu grafikoak",
+"Drawn by the graphics card": "Txartel grafikoak marrazten ditu",
+"Drawn by the processor": "Prozesadoreak marrazten ditu",
+"Translate page": "Itzuli orria"
 }
 }

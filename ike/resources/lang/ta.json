@@ -511,7 +511,6 @@
 "New tab in container": "கொள்கலனில் புதிய தாவல்",
 "New tab page": "புதிய தாவல் பக்கம்",
 "New versions": "புதிய பதிப்புகள்",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "I.K.E. மற்றும் தடுப்புப் பட்டியல்களின் புதிய பதிப்புகள், தானாகவே சரிபார்க்கப்படும்.",
 "New window": "புதிய சாளரம்",
 "New windows fill the screen.": "புதிய சாளரங்கள் திரையை நிரப்பும்.",
 "New workspace": "புதிய பணியிடம்",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "பிற தளங்களுக்கு மேற்கோளாகத் தளத்தின் மூலத்தை மட்டும் அனுப்பு",
 "Send the “Global Privacy Control” signal": "“Global Privacy Control” சமிக்ஞையை அனுப்பு",
 "Send to device": "சாதனத்திற்கு அனுப்பு",
-"Sends the page to a translation service, only when you ask for it.": "நீங்கள் கேட்கும்போது மட்டும் பக்கத்தை மொழிபெயர்ப்புச் சேவைக்கு அனுப்புகிறது.",
+"Translates the page on this computer, only when you ask for it.": "நீங்கள் கேட்கும்போது மட்டும் பக்கத்தை இந்தக் கணினியிலேயே மொழிபெயர்க்கிறது.",
 "Sent to %s.": "%s க்கு அனுப்பப்பட்டது.",
 "Sepia": "செப்பியா",
 "September": "செப்டம்பர்",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "ஏற்றுமதி செய்த கோப்பு மறையாக்கம் செய்யப்படவில்லை: திறக்கும் எவரும் உங்கள் கடவுச்சொற்களைப் படிக்கலாம். தொடரவா?",
 "The file was not found.": "கோப்பு கிடைக்கவில்லை.",
 "The icons of the toolbar and of the menus.": "கருவிப் பட்டை மற்றும் பட்டிகளின் சின்னங்கள்.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "தடுப்பான் பயன்படுத்தும் விதிகளின் பட்டியல்கள். ஒரு பட்டியலைப் பயன்படுத்துவதை நிறுத்த அதன் தேர்வை நீக்குங்கள்; அவை தானாகவே புதுப்பிக்கப்படும் (புதுப்பிப்புகளைப் பார்க்கவும்).",
 "The master password must have at least 8 characters.": "முதன்மைக் கடவுச்சொல்லில் குறைந்தது 8 எழுத்துகள் இருக்க வேண்டும்.",
 "The most visited sites are worked out from the history kept on this computer": "அதிகம் பார்த்த தளங்கள் இந்தக் கணினியில் வைத்திருக்கும் வரலாற்றிலிருந்து கணக்கிடப்படுகின்றன",
 "The options of “%s”": "“%s” இன் விருப்பங்கள்",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "படத்தைச் சேமிக்க முடியவில்லை.",
 "The protections are not the cause: everything is back as it was.": "பாதுகாப்புகள் காரணம் அல்ல: அனைத்தும் முன்பிருந்தபடியே மாற்றப்பட்டுவிட்டன.",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "தடுப்பானின் விதிகள் தினமும் மாறும். உங்கள் பயனர் நிரல்களின் புதிய பதிப்புகளும் அதே நேரத்தில் சரிபார்க்கப்படும்.",
-"The same switch as the “Weather on the new tab page” extension.": "“புதிய தாவல் பக்கத்தில் வானிலை” நீட்சியின் அதே சுவிட்ச் இதுதான்.",
 "The search engines of the address bar and of the new tab page.": "முகவரிப் பட்டை மற்றும் புதிய தாவல் பக்கத்தின் தேடு பொறிகள்.",
 "The site does not answer": "தளம் பதிலளிக்கவில்லை",
 "The site refused the connection. It may be down for a while.": "தளம் இணைப்பை மறுத்தது. அது சிறிது நேரம் செயலிழந்திருக்கலாம்.",
@@ -1611,7 +1608,7 @@
 "Browser appearance": "உலாவியின் தோற்றம்",
 "Vertical tabs, the menu bar, the bookmarks bar and the toolbar": "செங்குத்துத் தாவல்கள், மெனு பட்டை, புத்தகக்குறிப் பட்டை மற்றும் கருவிப்பட்டை",
 "Performance and tools": "செயல்திறனும் கருவிகளும்",
-"Command bar, site resources, sleeping tabs, watched pages and search engines": "கட்டளைப் பட்டை, தள வளங்கள், உறங்கும் தாவல்கள், கண்காணிக்கப்படும் பக்கங்கள் மற்றும் தேடுபொறிகள்",
+"Command bar, site resources, sleeping tabs and watched pages": "கட்டளைப் பட்டை, தள வளங்கள், உறங்கும் தாவல்கள் மற்றும் கண்காணிக்கப்படும் பக்கங்கள்",
 "Backup and restore": "காப்புப்பிரதியும் மீட்டமைப்பும்",
 "Import from another browser, back up I.K.E.'s data or restore it": "வேறொரு உலாவியிலிருந்து இறக்குமதி செய், I.K.E. தரவைக் காப்புப்பிரதி எடு அல்லது மீட்டமை",
 "Help": "உதவி",
@@ -1786,6 +1783,10 @@
 "Light arcs": "இலகு",
 "Smooth arcs": "மென்மை",
 "Grid on the planet": "கோளின் மேல் கட்டம்",
-"Only on I.K.E.'s own photo filling the page, with the logo's light.": "பக்கத்தை நிரப்பும் I.K.E.-இன் சொந்தப் படத்தில் மட்டும், சின்னத்தின் ஒளியுடன்."
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "பக்கத்தை நிரப்பும் I.K.E.-இன் சொந்தப் படத்தில் மட்டும், சின்னத்தின் ஒளியுடன்.",
+"Graphic effects": "வரைகலை விளைவுகள்",
+"Drawn by the graphics card": "வரைகலை அட்டை வரைகிறது",
+"Drawn by the processor": "செயலி வரைகிறது",
+"Translate page": "பக்கத்தை மொழிபெயர்"
 }
 }

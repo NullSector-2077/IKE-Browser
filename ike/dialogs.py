@@ -659,7 +659,7 @@ class SettingsDialog(QDialog):
     # extensions (their names: area_names). (key, its pages)
     AREAS = (("basics", ("general", "language", "downloads", "updates")),
              ("browsing", ("appearance", "newtab", "search", "sites")),
-             ("privacy", ("protection", "blocker", "privacy", "permissions")),
+             ("privacy", ("protection", "blocker", "privacy", "passwords", "permissions")),
              ("system", ("system", "extensions")))
     PAGES = [p for _k, pages in AREAS for p in pages]
     # the names of earlier versions, and other words for a page, still open it
@@ -675,7 +675,7 @@ class SettingsDialog(QDialog):
                 "appearance": T("Appearance"), "newtab": T("New tab page"), "search": T("Search"),
                 "sites": T("Web pages"),
                 "protection": T("Protection"), "blocker": T("Ads and trackers"), "privacy": T("Privacy"),
-                "permissions": T("Site permissions"),
+                "passwords": T("Passwords"), "permissions": T("Site permissions"),
                 "system": T("System"), "extensions": T("I.K.E. extensions")}
 
     @classmethod
@@ -732,42 +732,9 @@ class SettingsDialog(QDialog):
         body.addLayout(side)
         body.addWidget(self.stack, 1)
         self._marks = {}
+        self.ext_switch = {}             # extension: its switch, on the page that holds its options (_ext_row)
         names = self.page_names()
-        # page: (builder, icon names, what the page holds in one sentence)
-        sections = {
-            "general": (self._general, ("configure", "preferences-system"),
-                        T("What I.K.E. opens when it starts, your home page, and how links of other "
-                          "programs open.")),
-            "language": (self._language, ("preferences-desktop-locale", "globe"),
-                         T("The language of I.K.E., the languages websites are asked for, and the "
-                           "translation of pages.")),
-            "appearance": (self._appearance, ("preferences-desktop-theme", "preferences-desktop"),
-                           T("Colours and icons of I.K.E., the window's bars and the toolbar's buttons.")),
-            "sites": (self._sites, ("internet-web-browser", "applications-internet", "text-html", "view-readermode"),
-                      T("How pages are shown: their size, dark mode, sound and protected videos.")),
-            "newtab": (self._newtab_page, ("tab-new", "document-new"),
-                       T("What the page of a new tab shows: tiles, clock, weather and a photo.")),
-            "search": (self._search, ("edit-find", "system-search"),
-                       T("The search engines of the address bar and of the new tab page.")),
-            "protection": (self._protection, ("security-high", "preferences-security"),
-                           T("How much I.K.E. protects you: the level, the connections and the warnings.")),
-            "blocker": (self._blocker, ("preferences-web-browser-adblock", "edit-delete-shred", "process-stop",
-                                     "security-medium"),
-                        T("The ad and tracker blocker, its filter lists and your own rules.")),
-            "privacy": (self._privacy, ("preferences-web-browser-cookies", "view-private", "preferences-system-privacy"),
-                        T("Encrypted DNS, containers and the data kept on this computer.")),
-            "permissions": (self._permissions, ("preferences-desktop-user-password", "object-locked",
-                                                "preferences-security", "changes-prevent-symbolic"),
-                            T("What sites may use: camera, microphone, location, notifications and more.")),
-            "extensions": (self._extensions, ("preferences-plugin", "application-x-addon"),
-                           T("Features that come with I.K.E. Switch on only the ones you want.")),
-            "downloads": (self._downloads, ("download", "folder-download"),
-                          T("Where downloaded files are saved.")),
-            "updates": (self._updates, ("system-software-update", "view-refresh"),
-                        T("New versions of I.K.E. and of the blocking lists, checked by themselves.")),
-            "system": (self._system, ("computer", "preferences-system", "window-new"),
-                       T("How I.K.E. works with your computer: the desktop, speed and memory.")),
-        }
+        sections = self._sections()
         widest = 0
         areas = self.area_names()
         for key in self.PAGES:
@@ -815,6 +782,48 @@ class SettingsDialog(QDialog):
         bb.rejected.connect(self.reject)
         bb.button(QDialogButtonBox.StandardButton.Apply).clicked.connect(self.apply)
         lay.addWidget(bb)
+
+    def _sections(self):
+        """{page: (its builder, icon names, what the page holds in one sentence)}."""
+        from .ikeextensions import BY_ID
+        return {
+            "general": (self._general, ("configure", "preferences-system"),
+                        T("What I.K.E. opens when it starts, your home page, and how links of other "
+                          "programs open.")),
+            "language": (self._language, ("preferences-desktop-locale", "globe"),
+                         T("The language of I.K.E., the languages websites are asked for, and the "
+                           "translation of pages.")),
+            "appearance": (self._appearance, ("preferences-desktop-theme", "preferences-desktop"),
+                           T("Colours and icons of I.K.E., the window's bars and the toolbar's buttons.")),
+            "sites": (self._sites, ("internet-web-browser", "applications-internet", "text-html", "view-readermode"),
+                      T("How pages are shown: their size, dark mode, sound and protected videos.")),
+            "newtab": (self._newtab_page, ("tab-new", "document-new"),
+                       T("What the page of a new tab shows: tiles, clock, weather and a photo.")),
+            "search": (self._search, ("edit-find", "system-search"),
+                       T("The search engines of the address bar and of the new tab page.")),
+            "protection": (self._protection, ("security-high", "preferences-security"),
+                           T("How much I.K.E. protects you: the level, the connections and the warnings.")),
+            "blocker": (self._blocker, ("preferences-web-browser-adblock", "edit-delete-shred", "process-stop",
+                                     "security-medium"),
+                        T("The ad and tracker blocker, its filter lists and your own rules.")),
+            "privacy": (self._privacy, ("preferences-web-browser-cookies", "view-private", "preferences-system-privacy"),
+                        T("Encrypted DNS, containers and the data kept on this computer.")),
+            # the icon theme's own picture of a password (the owner: "non uscire dal tema")
+            "passwords": (self._passwords, ("dialog-password", "password-copy", "object-locked"),
+                          T(BY_ID["passwords"].description)),
+            # a camera, the first thing a site asks for (1.1.45, the owner: not the padlock of Passwords)
+            "permissions": (self._permissions, ("camera-web", "camera-photo"),
+                            T("What sites may use: camera, microphone, location, notifications and more.")),
+            "extensions": (self._extensions, ("preferences-plugin", "application-x-addon"),
+                           T("Features that come with I.K.E. Switch on only the ones you want.")),
+            "downloads": (self._downloads, ("download", "folder-download"),
+                          T("Where downloaded files are saved.")),
+            "updates": (self._updates, ("system-software-update", "view-refresh"),
+                        T("Checked once a day. Every update is verified with a digital signature before "
+                          "it is installed.")),
+            "system": (self._system, ("computer", "preferences-system", "window-new"),
+                       T("How I.K.E. works with your computer: the desktop, speed and memory.")),
+        }
 
     def show_page(self, page):
         """Go to a page by its name (an earlier version's name too); unknown: the first."""
@@ -1019,6 +1028,7 @@ class SettingsDialog(QDialog):
         f.addRow(box)
         # (1.1.30: the translation of pages, here from System)
         box, g = self._group(T("Translation"))
+        self._ext_row(g, "translate")
         self._translation_models(g)
         self._translation_exclusions(g)
         f.addRow(box)
@@ -1196,6 +1206,7 @@ class SettingsDialog(QDialog):
         lay = QVBoxLayout(w)
         lay.setContentsMargins(0, 0, 0, 0)
         box, f = self._group(T("Desktop integration"))
+        self._ext_row(f, "plasma")
         self.di = {}
         desktop = (
             ("di_media", T("Media controls: the media widget, the lock screen and the media keys "
@@ -1257,8 +1268,7 @@ class SettingsDialog(QDialog):
         self.channel.addItem(T("Stable"), "stable")
         self.channel.addItem(T("Experimental (beta)"), "beta")
         self.channel.setCurrentIndex(max(0, self.channel.findData(self.cfg["update_channel"])))
-        _row(f, T("New versions"), self.upd,
-             T("Checked once a day. Every update is verified with a digital signature before it is installed."))
+        f.addRow(T("New versions"), self.upd)
         _row(f, T("Update channel"), self.channel,
              T("Experimental: new versions sooner, with a higher chance of problems."))
         check = QPushButton(T("Check now"))
@@ -1270,22 +1280,6 @@ class SettingsDialog(QDialog):
         row = QHBoxLayout()
         row.addWidget(check)
         row.addWidget(self.app_last, 1)
-        _row(f, "", row)
-        lay.addWidget(box)
-        box, f = self._group(T("Filter lists"))
-        self.auto_update = Switch(T("Update the lists automatically every day"))
-        self.auto_update.setChecked(self.cfg["auto_update"])
-        _row(f, "", self.auto_update,
-             T("The rules of the blocker change every day. Your user scripts are checked for new "
-               "versions at the same time."))
-        upd = QPushButton(T("Update now"))
-        upd.setIcon(QIcon.fromTheme("view-refresh"))
-        upd.clicked.connect(lambda: (self.apply(), self.app.update_now()))
-        last = self.cfg["last_lists_update"]
-        row = QHBoxLayout()
-        row.addWidget(upd)
-        row.addWidget(Note(T("Last update: %s") % (
-            time.strftime("%d/%m/%Y %H:%M", time.localtime(last)) if last else T("never"))), 1)
         _row(f, "", row)
         lay.addWidget(box)
         lay.addStretch(1)
@@ -1410,6 +1404,10 @@ class SettingsDialog(QDialog):
                "A different icon choice is fully applied when I.K.E. is restarted."))
         _row(f, T("Icons"), self.icon_theme, T("The icons of the toolbar and of the menus."))
         _row(f, "", _wrapping(self.effects), T("They are also off when the desktop is set to show no animations"))
+        # 1.1.45 (the owner: a line that says the graphic effects go to the graphics card)
+        from . import cardlight
+        card = cardlight.by_card(self.app.active_window())
+        _row(f, T("Graphic effects"), QLabel(T("Drawn by the graphics card") if card else T("Drawn by the processor")))
         trial = QPushButton("I.K.E. Cyber Effects…")
         trial.clicked.connect(self._cyber_effects)
         _row(f, "", trial)
@@ -1483,7 +1481,8 @@ class SettingsDialog(QDialog):
         box, g = self._group(T("Web pages"))
         _row(g, T("Default zoom"), self.zoom,
              T("The size of the pages you have not zoomed yourself. 1.0 is the normal size."))
-        _row(g, T("Dark mode for pages"), self.dark,
+        self._ext_row(g, "dark")
+        _row(g, T("Default for all sites"), self.dark,
              T("Makes bright pages dark. Single sites: ☰ → Web page → Dark mode for pages. Part of the "
                "“Dark mode for pages” extension."))
         _row(g, T("Dark mode method"), self.dark_engine,
@@ -1513,14 +1512,23 @@ class SettingsDialog(QDialog):
         lay.addStretch(1)
         return w
 
-    def _newtab_rows(self, f):
-        """New tab page: clock and weather (see weather.py)."""
-        self.nt_clock = Switch(T("Show the clock and the date"))
-        self.nt_clock.setChecked(bool(self.cfg["newtab_clock"]))
+    def _greeting_rows(self, f):
+        """New tab page: the greeting and its tone, in a box of their own (greeting.py)."""
+        box, g = self._group(T("Greeting"))
         self.nt_greeting = Switch(T("Greeting on the new tab page"))
         self.nt_greeting.setChecked(bool(self.cfg["newtab_greeting"]))
-        self.nt_weather = Switch(T("Show the weather"))
-        self.nt_weather.setChecked(bool(self.cfg["newtab_weather"]))
+        _row(g, "", self.nt_greeting, T("A short hello at the top left, from the time of day; nothing leaves your computer."))
+        self.nt_tone = QComboBox()
+        self.nt_tone.addItem(T("Greetings only"), "greetings")
+        self.nt_tone.addItem(T("Also friendly messages"), "friendly")
+        self.nt_tone.setCurrentIndex(max(0, self.nt_tone.findData(self.cfg["newtab_greeting_tone"])))
+        _row(g, T("Tone"), self.nt_tone,
+             T("Friendly messages are short lines under the greeting: weather, small tips and curiosities."))
+        f.addRow(box)
+
+    def _weather_rows(self, f):
+        """New tab page: the weather's switch, city and units, in a box of their own (weather.py)."""
+        box, g = self._group(T("Weather on the new tab page"))
         self.city = QLineEdit(self.cfg["weather_city"])
         self.city.setPlaceholderText(T("City name"))
         self.city.setClearButtonEnabled(True)
@@ -1540,42 +1548,32 @@ class SettingsDialog(QDialog):
         row = QHBoxLayout()
         row.addWidget(self.city, 1)
         row.addWidget(find)
+        self.nt_weather = self._ext_row(g, "weather", T("Show the weather"))
+        _row(g, T("City for the weather"), row,
+             T("The weather comes from Open-Meteo (free, no account). Finding the city sends "
+               "its name; after that only the coordinates of the city are sent, at most every "
+               "30 minutes and only when a new tab is open. Your location is never asked."))
+        g.addRow("", self.city_found)
+        self._city_form = g
+        self._show_found(False)
         self.unit = QComboBox()
         self.unit.addItem("°C", "celsius")
         self.unit.addItem("°F", "fahrenheit")
         self.unit.setCurrentIndex(max(0, self.unit.findData(self.cfg["weather_unit"])))
-        _row(f, T("New tab page"), self.nt_clock, T("The time and the date at the bottom of the page."))
-        _row(f, "", self.nt_greeting, T("A short hello at the top left, from the time of day; nothing leaves your computer."))
-        self.nt_tone = QComboBox()
-        self.nt_tone.addItem(T("Greetings only"), "greetings")
-        self.nt_tone.addItem(T("Also friendly messages"), "friendly")
-        self.nt_tone.setCurrentIndex(max(0, self.nt_tone.findData(self.cfg["newtab_greeting_tone"])))
-        _row(f, T("Tone"), self.nt_tone,
-             T("Friendly messages are short lines under the greeting: weather, small tips and curiosities."))
-        self._holiday_rows(f)
-        _row(f, "", self.nt_weather, T("The same switch as the “Weather on the new tab page” extension."))
-        _row(f, T("City for the weather"), row,
-             T("The weather comes from Open-Meteo (free, no account). Finding the city sends "
-               "its name; after that only the coordinates of the city are sent, at most every "
-               "30 minutes and only when a new tab is open. Your location is never asked."))
-        f.addRow("", self.city_found)
-        self._city_form = f
-        self._show_found(False)
-        _row(f, T("Temperature"), self.unit, T("Degrees Celsius or Fahrenheit."))
+        _row(g, T("Temperature"), self.unit, T("Degrees Celsius or Fahrenheit."))
         self.wind_unit = QComboBox()
         self.wind_unit.addItem(T("Automatic"), "auto")
         for key, label in (("kmh", "km/h"), ("mph", "mph"), ("ms", "m/s"), ("kn", "kn")):
             self.wind_unit.addItem(label, key)
         self.wind_unit.setCurrentIndex(max(0, self.wind_unit.findData(self.cfg["weather_wind_unit"])))
-        _row(f, T("Wind"), self.wind_unit, T("Automatic goes with the temperature unit."))
+        _row(g, T("Wind"), self.wind_unit, T("Automatic goes with the temperature unit."))
         self.pressure_unit = QComboBox()
         self.pressure_unit.addItem(T("Automatic"), "auto")
         for key, label in (("hpa", "hPa"), ("mbar", "mbar"), ("inhg", "inHg"), ("mmhg", "mmHg")):
             self.pressure_unit.addItem(label, key)
         self.pressure_unit.setCurrentIndex(max(0, self.pressure_unit.findData(self.cfg["weather_pressure_unit"])))
-        _row(f, T("Pressure"), self.pressure_unit, T("Automatic goes with the temperature unit."))
-        self._background_rows(f)
-        self._earth_rows(f)
+        _row(g, T("Pressure"), self.pressure_unit, T("Automatic goes with the temperature unit."))
+        f.addRow(box)
 
     def _earth_rows(self, f):
         """New tab page: the arcs and the planet's grid of I.K.E.'s own photo, as in its menu
@@ -1781,7 +1779,8 @@ class SettingsDialog(QDialog):
         combo.setProperty("ike_elides", True)      # its entry may be cut short; its list shows it whole
 
     def _newtab_page(self):
-        """Everything about the new tab page in one place."""
+        """Everything about the new tab page in one place: tiles, counter and clock, then the
+        greeting, the holidays, the weather and the background, each in its box."""
         w = QWidget()
         f = QFormLayout(w)
         self.nt_tiles = QComboBox()
@@ -1807,7 +1806,17 @@ class SettingsDialog(QDialog):
              T("The most visited sites are worked out from the history kept on this computer"))
         _row(f, T("Blocked counter"), self.nt_counter,
              T("How many ads and trackers I.K.E. blocked, shown on the new tab page."))
-        self._newtab_rows(f)
+        self.nt_clock = Switch(T("Show the clock and the date"))
+        self.nt_clock.setChecked(bool(self.cfg["newtab_clock"]))
+        _row(f, "", self.nt_clock, T("The time and the date at the bottom of the page."))
+        # 1.1.45 (the owner: everything in a logical order): each thing of the page in a box with its name
+        self._greeting_rows(f)
+        self._holiday_rows(f)
+        self._weather_rows(f)
+        box, g = self._group(T("Background"))
+        self._background_rows(g)
+        self._earth_rows(g)
+        f.addRow(box)
         return w
 
     def _fill_schemes(self, selected):
@@ -1982,9 +1991,7 @@ class SettingsDialog(QDialog):
             warn.setStyleSheet("color:#c0392b")
             warn.setWordWrap(True)
             fl.addWidget(warn)
-        fl.addLayout(_info_row(QLabel(T("Filter lists")), T(
-            "The lists of rules the blocker uses. Untick a list to stop using it; "
-            "they are updated by themselves (see Updates).")))
+        fl.addWidget(QLabel(T("Filter lists")))
         self.lists = QListWidget()
         self.lists.setItemDelegate(SwitchDelegate(self.lists))       # a switch in place of the tick (1.1.21)
         self.lists.setMinimumHeight(120)
@@ -2002,6 +2009,7 @@ class SettingsDialog(QDialog):
             row.addWidget(b)
         row.addStretch(1)
         fl.addLayout(row)
+        fl.addLayout(self._lists_update())
         fl.addLayout(_info_row(QLabel(T("Your own filters (uBlock Origin / Adblock Plus syntax)")),
                                T("One rule per line. Your own rules are added to those of the lists.")))
         self.custom = QPlainTextEdit(self.cfg["custom_filters"])
@@ -2010,6 +2018,26 @@ class SettingsDialog(QDialog):
         lay.addWidget(fbox)
         lay.addStretch(1)
         return w
+
+    def _lists_update(self):
+        """When the filter lists are updated, under the lists themselves (1.1.45, the owner: each
+        thing in one place; it was a box of the Updates page)."""
+        col = QVBoxLayout()
+        self.auto_update = Switch(T("Update the lists automatically every day"))
+        self.auto_update.setChecked(self.cfg["auto_update"])
+        col.addWidget(_with_hint(self.auto_update, T(
+            "The rules of the blocker change every day. Your user scripts are checked for new "
+            "versions at the same time.")))
+        upd = QPushButton(T("Update now"))
+        upd.setIcon(QIcon.fromTheme("view-refresh"))
+        upd.clicked.connect(lambda: (self.apply(), self.app.update_now()))
+        last = self.cfg["last_lists_update"]
+        row = QHBoxLayout()
+        row.addWidget(upd)
+        row.addWidget(Note(T("Last update: %s") % (
+            time.strftime("%d/%m/%Y %H:%M", time.localtime(last)) if last else T("never"))), 1)
+        col.addLayout(row)
+        return col
 
     def _privacy(self):
         w = QWidget()
@@ -2028,10 +2056,13 @@ class SettingsDialog(QDialog):
             self.doh.setEditText(cur)
         _row(f2, T("Encrypted DNS"), self.doh,
              T("Encrypted DNS (DNS over HTTPS). Pick a provider or type a custom URL."))
-        self.containers = QLineEdit(", ".join(c["name"] for c in self.cfg["containers"]))
-        _row(f2, T("Containers (comma separated)"), self.containers,
-             T("Each container keeps its own cookies and logins"))
         lay.addLayout(f2)
+        box, g = self._group(T("Containers"))
+        self._ext_row(g, "containers")
+        self.containers = QLineEdit(", ".join(c["name"] for c in self.cfg["containers"]))
+        _row(g, T("Containers (comma separated)"), self.containers,
+             T("Each container keeps its own cookies and logins"))
+        lay.addWidget(box)
         box, g = self._group(T("Browsing data"))
         c = Switch(T("Clear cookies, cache and history when I.K.E. is closed"))
         c.setChecked(bool(self.cfg["clear_on_exit"]))
@@ -2103,23 +2134,87 @@ class SettingsDialog(QDialog):
         lay.addStretch(1)
         return w
 
+    def _passwords(self):
+        """Passwords (1.1.45, the owner: "tutte le voci relative alla password ... nella sua parte di
+        impostazioni"): the password manager's switch (it was a card of I.K.E. extensions), the way
+        to its window and to the generator, and every option of it (they were in that window)."""
+        from .passwords import GeneratorDialog
+        from .vaultlock import CHOICES, minutes_of
+        w = QWidget()
+        lay = QVBoxLayout(w)
+        f = QFormLayout()
+        self._ext_row(f, "passwords")
+        row = QHBoxLayout()
+        for label, slot in ((T("Passwords…"), self.app.show_passwords),
+                            (T("Generator…"), lambda: GeneratorDialog(self).exec())):
+            button = QPushButton(label)
+            button.clicked.connect(slot)
+            row.addWidget(button)
+        row.addStretch(1)
+        _row(f, "", row, T("Saved logins, password generator, import and export"))
+        self._check(f, "passwords_offer_save", T("Offer to save passwords when I sign in"))
+        lay.addLayout(f)
+        box, g = self._group(T("Protection"))
+        self._check(g, "pw_breach_check", T("Check passwords against known data breaches (Have I Been Pwned)"),
+                    T("When a password is saved or filled in, only the first 5 characters of its "
+                      "SHA-1 fingerprint are sent to api.pwnedpasswords.com; the password never "
+                      "leaves this computer. Off by default."))
+        self.lock_after = QComboBox()
+        for m in CHOICES:
+            self.lock_after.addItem(T("Never") if not m else T("%d minutes") % m, m)
+        self.lock_after.setCurrentIndex(CHOICES.index(minutes_of(self.cfg)))
+        # its long name beside it (as a form's label it narrowed every row), wrapping where a language
+        # makes it longer than the page (Tamil, on GitHub's Arch run)
+        name = _WrapLabel(T("Lock the vault when I.K.E. is not used for"))
+        name.setWordWrap(True)
+        name.setBuddy(self.lock_after)
+        row = QWidget()                  # a widget: the form gives a layout no taller row for a wrapped text
+        after = QHBoxLayout(row)
+        after.setContentsMargins(0, 0, 0, 0)
+        after.addWidget(name)
+        after.addWidget(self.lock_after, 0, Qt.AlignmentFlag.AlignTop)
+        after.addStretch(1)
+        _row(g, "", row)
+        self._check(g, "pw_lock_screen", T("Lock the vault when the screen is locked or the computer sleeps"),
+                    T("The vault is encrypted with AES-256; the key comes from your "
+                      "master password (scrypt). Without it the data cannot be read."))
+        lay.addWidget(box)
+        lay.addStretch(1)
+        return w
+
+    def _ext_row(self, form, ext_id, text=""):
+        """The switch of an I.K.E. extension in a row of form, on the page that holds its options
+        (1.1.45, the owner: each feature on its own page, no option twice); text: its name there."""
+        from . import ikeextensions
+        e = ikeextensions.BY_ID[ext_id]
+        sw = Switch(text or T(e.name))
+        sw.setChecked(ikeextensions.on(self.cfg, ext_id))
+        self.ext_switch[ext_id] = sw
+        _row(form, "", _wrapping(sw), T(e.description))
+        return sw
+
+    def _check(self, form, key, text, hint=None):
+        """A switch of a setting that is on or off, in a row of form; saved with the others (apply)."""
+        c = Switch(text)
+        c.setChecked(bool(self.cfg[key]))
+        self.checks[key] = c
+        _row(form, "", _wrapping(c), hint)
+
     def _extensions(self):
-        """I.K.E. extensions: one card each (ikeextensions.py), then the experimental Chrome ones."""
+        """I.K.E. extensions: a card for each that has no page of its own (ikeextensions.py), then the
+        experimental Chrome ones."""
         from . import ikeextensions
         w = QWidget()
         lay = QVBoxLayout(w)
         lay.setSpacing(6)
-        self.ext_switch = {}
-        # 1.1.30: under the owner's five headings, as in the menus
+        # 1.1.30: under the owner's five headings, as in the menus. 1.1.45 (the owner: no option
+        # twice): an extension with a page that holds its options has its switch there (_ext_row)
+        elsewhere = set(self.ext_switch)
         for key, name, icons, exts in ikeextensions.by_category():
             lay.addWidget(self._ext_heading(T(name), icons, key))
             for e in exts:
-                lay.addWidget(self._ext_card(e))
-        # the weather switch is also on the new tab page's own page: the two move together
-        sw = self.ext_switch["weather"]
-        sw.toggled.connect(lambda on: self.nt_weather.setChecked(on) if hasattr(self, "nt_weather") else None)
-        if hasattr(self, "nt_weather"):
-            self.nt_weather.toggled.connect(sw.setChecked)
+                if e.id not in elsewhere:
+                    lay.addWidget(self._ext_card(e))
         lay.addSpacing(8)
         lay.addWidget(self._chrome_box())
         lay.addStretch(1)
@@ -2173,7 +2268,7 @@ class SettingsDialog(QDialog):
         if e.options:
             b = QPushButton(T("Options…"))
             b.setToolTip(T("The options of “%s”") % T(e.name))
-            b.clicked.connect(lambda _c=False, o=e.options: self._ext_options(o))
+            b.clicked.connect(lambda _c=False, o=e.options: getattr(self.app, o)())
             row.addWidget(b, 0, Qt.AlignmentFlag.AlignVCenter)
         sw = Switch()
         sw.setChecked(ikeextensions.on(self.cfg, e.id))
@@ -2183,13 +2278,6 @@ class SettingsDialog(QDialog):
         name.setBuddy(sw)
         self.ext_switch[e.id] = sw
         return card
-
-    def _ext_options(self, where):
-        kind, _sep, what = where.partition(":")
-        if kind == "page":
-            self.show_page(what)
-        elif kind == "dialog":
-            getattr(self.app, what)()
 
     def _chrome_box(self):
         ebox = QGroupBox(T("Extensions (experimental, Chrome format)"))
@@ -2492,12 +2580,11 @@ class SettingsDialog(QDialog):
         theme_was = cfg["search_theme"]
         cfg["search_theme"] = self.search_theme.isChecked()
         cfg["shield_level"] = self.level.currentData()
-        for key, c in self.checks.items():
+        for key, c in {**self.checks, **self.comp}.items():
             cfg[key] = c.isChecked()
+        cfg["pw_lock_minutes"] = int(self.lock_after.currentData())
         idx = self.doh.findText(self.doh.currentText())
         cfg["doh"] = self.doh.itemData(idx) if idx >= 0 else self.doh.currentText().strip()
-        for key, c in self.comp.items():
-            cfg[key] = c.isChecked()
         lists = []
         for i in range(self.lists.count()):
             it = self.lists.item(i)

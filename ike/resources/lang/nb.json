@@ -511,7 +511,6 @@
 "New tab in container": "Ny fane i container",
 "New tab page": "Siden Ny fane",
 "New versions": "Nye versjoner",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "Nye versjoner av I.K.E. og av blokkeringslistene, sjekkes automatisk.",
 "New window": "Nytt vindu",
 "New windows fill the screen.": "Nye vinduer fyller skjermen.",
 "New workspace": "Nytt arbeidsområde",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "Send bare nettstedets opprinnelse som henviser til andre nettsteder",
 "Send the “Global Privacy Control” signal": "Send signalet «Global Privacy Control»",
 "Send to device": "Send til enhet",
-"Sends the page to a translation service, only when you ask for it.": "Sender siden til en oversettelsestjeneste, bare når du ber om det.",
+"Translates the page on this computer, only when you ask for it.": "Oversetter siden på denne datamaskinen, bare når du ber om det.",
 "Sent to %s.": "Sendt til %s.",
 "Sepia": "Sepia",
 "September": "september",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "Den eksporterte filen er IKKE kryptert: alle som åpner den, kan lese passordene dine. Fortsette?",
 "The file was not found.": "Filen ble ikke funnet.",
 "The icons of the toolbar and of the menus.": "Ikonene i verktøylinjen og i menyene.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "Listene med regler som blokkeringen bruker. Fjern haken ved en liste for å slutte å bruke den; de oppdateres automatisk (se Oppdateringer).",
 "The master password must have at least 8 characters.": "Hovedpassordet må ha minst 8 tegn.",
 "The most visited sites are worked out from the history kept on this computer": "De mest besøkte nettstedene beregnes ut fra historikken som lagres på denne datamaskinen",
 "The options of “%s”": "Alternativene for «%s»",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "Bildet kunne ikke lagres.",
 "The protections are not the cause: everything is back as it was.": "Beskyttelsene er ikke årsaken: alt er som før.",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "Reglene til blokkeringen endrer seg hver dag. Brukerskriptene dine sjekkes samtidig for nye versjoner.",
-"The same switch as the “Weather on the new tab page” extension.": "Den samme bryteren som utvidelsen «Været på siden for ny fane».",
 "The search engines of the address bar and of the new tab page.": "Søkemotorene i adressefeltet og på siden for ny fane.",
 "The site does not answer": "Nettstedet svarer ikke",
 "The site refused the connection. It may be down for a while.": "Nettstedet avviste tilkoblingen. Det kan være nede en stund.",
@@ -1611,7 +1608,7 @@
 "Browser appearance": "Nettleserens utseende",
 "Vertical tabs, the menu bar, the bookmarks bar and the toolbar": "Loddrette faner, menylinjen, bokmerkelinjen og verktøylinjen",
 "Performance and tools": "Ytelse og verktøy",
-"Command bar, site resources, sleeping tabs, watched pages and search engines": "Kommandolinje, nettstedsressurser, sovende faner, overvåkede sider og søkemotorer",
+"Command bar, site resources, sleeping tabs and watched pages": "Kommandolinje, nettstedsressurser, sovende faner og overvåkede sider",
 "Backup and restore": "Sikkerhetskopi og gjenoppretting",
 "Import from another browser, back up I.K.E.'s data or restore it": "Importer fra en annen nettleser, sikkerhetskopier dataene i I.K.E. eller gjenopprett dem",
 "Help": "Hjelp",
@@ -1786,6 +1783,10 @@
 "Light arcs": "Lett",
 "Smooth arcs": "Jevn",
 "Grid on the planet": "Rutenett på planeten",
-"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Bare på I.K.E.s eget bilde som fyller siden, sammen med logoens lys."
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Bare på I.K.E.s eget bilde som fyller siden, sammen med logoens lys.",
+"Graphic effects": "Grafiske effekter",
+"Drawn by the graphics card": "Tegnes av grafikkortet",
+"Drawn by the processor": "Tegnes av prosessoren",
+"Translate page": "Oversett siden"
 }
 }

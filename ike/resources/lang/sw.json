@@ -511,7 +511,6 @@
 "New tab in container": "Kichupo kipya kwenye kontena",
 "New tab page": "Ukurasa wa kichupo kipya",
 "New versions": "Matoleo mapya",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "Matoleo mapya ya I.K.E. na ya orodha za kuzuia, hukaguliwa yenyewe.",
 "New window": "Dirisha jipya",
 "New windows fill the screen.": "Madirisha mapya hujaza skrini.",
 "New workspace": "Eneo jipya la kazi",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "Tuma asili ya tovuti tu kama rejeleo kwa tovuti nyingine",
 "Send the “Global Privacy Control” signal": "Tuma ishara ya “Global Privacy Control”",
 "Send to device": "Tuma kwa kifaa",
-"Sends the page to a translation service, only when you ask for it.": "Hutuma ukurasa kwa huduma ya tafsiri, unapoomba tu.",
+"Translates the page on this computer, only when you ask for it.": "Hutafsiri ukurasa kwenye kompyuta hii, unapoomba tu.",
 "Sent to %s.": "Imetumwa kwa %s.",
 "Sepia": "Sepia",
 "September": "Septemba",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "Faili iliyohamishwa HAIJASIMBWA kwa njia fiche: yeyote anayeifungua anaweza kusoma nenosiri zako. Endelea?",
 "The file was not found.": "Faili haikupatikana.",
 "The icons of the toolbar and of the menus.": "Aikoni za upau wa zana na za menyu.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "Orodha za kanuni zinazotumiwa na kizuizi. Ondoa tiki kwenye orodha ili uache kuitumia; husasishwa zenyewe (tazama Masasisho).",
 "The master password must have at least 8 characters.": "Nenosiri kuu lazima liwe na angalau herufi 8.",
 "The most visited sites are worked out from the history kept on this computer": "Tovuti zinazotembelewa zaidi hukokotolewa kutoka kwenye historia iliyohifadhiwa kwenye kompyuta hii",
 "The options of “%s”": "Chaguo za “%s”",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "Picha haikuweza kuhifadhiwa.",
 "The protections are not the cause: everything is back as it was.": "Ulinzi si chanzo cha tatizo: kila kitu kimerudi kama kilivyokuwa.",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "Kanuni za kizuizi hubadilika kila siku. Hati zako za mtumiaji hukaguliwa kwa matoleo mapya wakati huohuo.",
-"The same switch as the “Weather on the new tab page” extension.": "Swichi ileile ya kiendelezi cha “Hali ya hewa kwenye ukurasa wa kichupo kipya”.",
 "The search engines of the address bar and of the new tab page.": "Injini za utafutaji za upau wa anwani na za ukurasa wa kichupo kipya.",
 "The site does not answer": "Tovuti haijibu",
 "The site refused the connection. It may be down for a while.": "Tovuti imekataa muunganisho. Huenda imezimika kwa muda.",
@@ -1611,7 +1608,7 @@
 "Browser appearance": "Mwonekano wa kivinjari",
 "Vertical tabs, the menu bar, the bookmarks bar and the toolbar": "Vichupo wima, upau wa menyu, upau wa alamisho na upau wa zana",
 "Performance and tools": "Utendaji na zana",
-"Command bar, site resources, sleeping tabs, watched pages and search engines": "Upau wa amri, rasilimali za tovuti, vichupo vilivyolala, kurasa zinazofuatiliwa na injini za utafutaji",
+"Command bar, site resources, sleeping tabs and watched pages": "Upau wa amri, rasilimali za tovuti, vichupo vilivyolala na kurasa zinazofuatiliwa",
 "Backup and restore": "Nakala rudufu na urejeshaji",
 "Import from another browser, back up I.K.E.'s data or restore it": "Leta kutoka kivinjari kingine, hifadhi nakala ya data ya I.K.E. au uirejeshe",
 "Help": "Msaada",
@@ -1786,6 +1783,10 @@
 "Light arcs": "Nyepesi",
 "Smooth arcs": "Laini",
 "Grid on the planet": "Gridi kwenye sayari",
-"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Kwenye picha ya I.K.E. yenyewe inayojaza ukurasa tu, pamoja na mwanga wa nembo."
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Kwenye picha ya I.K.E. yenyewe inayojaza ukurasa tu, pamoja na mwanga wa nembo.",
+"Graphic effects": "Athari za michoro",
+"Drawn by the graphics card": "Huchorwa na kadi ya michoro",
+"Drawn by the processor": "Huchorwa na kichakataji",
+"Translate page": "Tafsiri ukurasa"
 }
 }

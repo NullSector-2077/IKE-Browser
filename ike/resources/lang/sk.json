@@ -932,7 +932,6 @@
 "Which buttons the toolbar shows. To move them, right-click the toolbar.": "Ktoré tlačidlá panel nástrojov zobrazuje. Ak ich chcete presunúť, kliknite na panel nástrojov pravým tlačidlom.",
 "The size of the pages you have not zoomed yourself. 1.0 is the normal size.": "Veľkosť stránok, ktoré ste sami nezväčšili ani nezmenšili. 1.0 je bežná veľkosť.",
 "The time and the date at the bottom of the page.": "Čas a dátum dole na stránke.",
-"The same switch as the “Weather on the new tab page” extension.": "Rovnaký prepínač ako rozšírenie „Počasie na stránke novej karty“.",
 "Degrees Celsius or Fahrenheit.": "Stupne Celzia alebo Fahrenheita.",
 "How the photo covers the page.": "Ako fotografia zakrýva stránku.",
 "How many ads and trackers I.K.E. blocked, shown on the new tab page.": "Koľko reklám a sledovacích prvkov I.K.E. zablokoval, zobrazené na stránke novej karty.",
@@ -954,7 +953,6 @@
 "The search engines of the address bar and of the new tab page.": "Vyhľadávače panela s adresou a stránky novej karty.",
 "Features that come with I.K.E. Switch on only the ones you want.": "Funkcie, ktoré sú súčasťou I.K.E. Zapnite len tie, ktoré chcete.",
 "Where downloaded files are saved.": "Kam sa ukladajú stiahnuté súbory.",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "Nové verzie I.K.E. a blokovacích zoznamov, kontrolované automaticky.",
 "For KDE Plasma. All of it is off while the “Plasma integration” extension is off.": "Pre KDE Plasma. Všetko je vypnuté, kým je vypnuté rozšírenie „Integrácia s Plasmou“.",
 "Last check: %s": "Posledná kontrola: %s",
 "Used for searches from the address bar and from the new tab page.": "Používa sa na vyhľadávanie z panela s adresou a zo stránky novej karty.",
@@ -1003,7 +1001,6 @@
 "A warning when an address imitates a known site, for example paypa1.com.": "Varovanie, keď adresa napodobňuje známy web, napríklad paypa1.com.",
 "It finds the protection that breaks a page and turns off only that one, only there.": "Nájde ochranu, ktorá rozbíja stránku, a vypne iba tú, iba tam.",
 "Turn it off only to see whether it is what breaks a page.": "Vypnite to iba preto, aby ste zistili, či práve to rozbíja stránku.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "Zoznamy pravidiel, ktoré blokovač používa. Zrušte zaškrtnutie zoznamu, aby sa prestal používať; aktualizujú sa samy (pozrite Aktualizácie).",
 "One rule per line. Your own rules are added to those of the lists.": "Jedno pravidlo na riadok. Vaše vlastné pravidlá sa pridajú k pravidlám zo zoznamov.",
 "Options…": "Možnosti…",
 "Whether they run at all: the “User scripts” switch in Settings → I.K.E. extensions.": "Či vôbec bežia: prepínač „Používateľské skripty“ v Nastavenia → Rozšírenia I.K.E.",
@@ -1035,7 +1032,7 @@
 "Shows two tabs side by side in the same window.": "Zobrazí dve karty vedľa seba v rovnakom okne.",
 "Video in a floating window": "Video v plávajúcom okne",
 "Keeps a video on top of the other windows while you do something else.": "Drží video nad ostatnými oknami, kým robíte niečo iné.",
-"Sends the page to a translation service, only when you ask for it.": "Odošle stránku prekladovej službe, len keď o to požiadate.",
+"Translates the page on this computer, only when you ask for it.": "Preloží stránku na tomto počítači, len keď o to požiadate.",
 "Containers": "Kontajnery",
 "Tabs with their own cookies and logins, to keep accounts apart.": "Karty s vlastnými súbormi cookie a prihláseniami, aby účty zostali oddelené.",
 "Shows the memory and processor each site uses, with limits if you want them.": "Ukazuje pamäť a procesor, ktoré každý web používa, na želanie s obmedzeniami.",
@@ -1611,7 +1608,7 @@
 "Browser appearance": "Vzhľad prehliadača",
 "Vertical tabs, the menu bar, the bookmarks bar and the toolbar": "Zvislé karty, panel ponúk, panel záložiek a panel s nástrojmi",
 "Performance and tools": "Výkon a nástroje",
-"Command bar, site resources, sleeping tabs, watched pages and search engines": "Panel príkazov, prostriedky webov, uspané karty, sledované stránky a vyhľadávače",
+"Command bar, site resources, sleeping tabs and watched pages": "Panel príkazov, prostriedky webov, uspané karty a sledované stránky",
 "Backup and restore": "Zálohovanie a obnovenie",
 "Import from another browser, back up I.K.E.'s data or restore it": "Importovať z iného prehliadača, zálohovať údaje I.K.E. alebo ich obnoviť",
 "Help": "Pomocník",
@@ -1786,6 +1783,10 @@
 "Light arcs": "Ľahké",
 "Smooth arcs": "Plynulé",
 "Grid on the planet": "Mriežka na planéte",
-"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Len na vlastnej fotografii I.K.E., ktorá vypĺňa stránku, so svetlom loga."
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Len na vlastnej fotografii I.K.E., ktorá vypĺňa stránku, so svetlom loga.",
+"Graphic effects": "Grafické efekty",
+"Drawn by the graphics card": "Kreslí ich grafická karta",
+"Drawn by the processor": "Kreslí ich procesor",
+"Translate page": "Preložiť stránku"
 }
 }

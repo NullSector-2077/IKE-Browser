@@ -511,7 +511,6 @@
 "New tab in container": "Kapsayıcıda yeni sekme",
 "New tab page": "Yeni sekme sayfası",
 "New versions": "Yeni sürümler",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "I.K.E.'nin ve engelleme listelerinin yeni sürümleri kendiliğinden denetlenir.",
 "New window": "Yeni pencere",
 "New windows fill the screen.": "Yeni pencereler ekranı kaplar.",
 "New workspace": "Yeni çalışma alanı",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "Diğer sitelere yalnızca sitenin kaynağını yönlendiren olarak gönder",
 "Send the “Global Privacy Control” signal": "“Global Privacy Control” sinyalini gönder",
 "Send to device": "Cihaza gönder",
-"Sends the page to a translation service, only when you ask for it.": "Sayfayı yalnızca siz isteyince bir çeviri hizmetine gönderir.",
+"Translates the page on this computer, only when you ask for it.": "Sayfayı yalnızca siz isteyince bu bilgisayarda çevirir.",
 "Sent to %s.": "%s hedefine gönderildi.",
 "Sepia": "Sepya",
 "September": "Eylül",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "Dışa aktarılan dosya şifrelenMEMİŞTİR: açan herkes parolalarınızı okuyabilir. Devam edilsin mi?",
 "The file was not found.": "Dosya bulunamadı.",
 "The icons of the toolbar and of the menus.": "Araç çubuğunun ve menülerin simgeleri.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "Engelleyicinin kullandığı kural listeleri. Kullanmamak için bir listenin işaretini kaldırın; kendiliğinden güncellenir (bkz. Güncellemeler).",
 "The master password must have at least 8 characters.": "Ana parola en az 8 karakter olmalıdır.",
 "The most visited sites are worked out from the history kept on this computer": "En çok ziyaret edilen siteler bu bilgisayarda tutulan geçmişten hesaplanır",
 "The options of “%s”": "“%s” seçenekleri",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "Resim kaydedilemedi.",
 "The protections are not the cause: everything is back as it was.": "Nedeni korumalar değil: her şey eskisi gibi geri döndü.",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "Engelleyicinin kuralları her gün değişir. Aynı anda kullanıcı betiklerinizin yeni sürümleri de denetlenir.",
-"The same switch as the “Weather on the new tab page” extension.": "“Yeni sekmede hava durumu” uzantısıyla aynı anahtar.",
 "The search engines of the address bar and of the new tab page.": "Adres çubuğunun ve yeni sekme sayfasının arama motorları.",
 "The site does not answer": "Site yanıt vermiyor",
 "The site refused the connection. It may be down for a while.": "Site bağlantıyı reddetti. Bir süre kapalı olabilir.",
@@ -1611,7 +1608,7 @@
 "Browser appearance": "Tarayıcı görünümü",
 "Vertical tabs, the menu bar, the bookmarks bar and the toolbar": "Dikey sekmeler, menü çubuğu, yer imleri çubuğu ve araç çubuğu",
 "Performance and tools": "Performans ve araçlar",
-"Command bar, site resources, sleeping tabs, watched pages and search engines": "Komut çubuğu, site kaynakları, uyuyan sekmeler, izlenen sayfalar ve arama motorları",
+"Command bar, site resources, sleeping tabs and watched pages": "Komut çubuğu, site kaynakları, uyuyan sekmeler ve izlenen sayfalar",
 "Backup and restore": "Yedekleme ve geri yükleme",
 "Import from another browser, back up I.K.E.'s data or restore it": "Başka bir tarayıcıdan içe aktar, I.K.E. verilerini yedekle veya geri yükle",
 "Help": "Yardım",
@@ -1786,6 +1783,10 @@
 "Light arcs": "Hafif",
 "Smooth arcs": "Akıcı",
 "Grid on the planet": "Gezegen üzerinde ızgara",
-"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Yalnızca sayfayı dolduran I.K.E.'nin kendi fotoğrafında, logonun ışığıyla birlikte."
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Yalnızca sayfayı dolduran I.K.E.'nin kendi fotoğrafında, logonun ışığıyla birlikte.",
+"Graphic effects": "Grafik efektleri",
+"Drawn by the graphics card": "Ekran kartı çiziyor",
+"Drawn by the processor": "İşlemci çiziyor",
+"Translate page": "Sayfayı çevir"
 }
 }

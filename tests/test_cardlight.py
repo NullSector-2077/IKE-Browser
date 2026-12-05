@@ -159,14 +159,21 @@ def steps(ike, qapp, out):
         shield["lit"] = lit(sheet)
     state[0] = None
     win.sync_interference()
-    for _ in range(40):                        # the rails' run ends too
-        yield 100
-        if getattr(b, "_trail_at", None) is None:
-            break
-    yield 100
+    for running in (True, False, True):        # the pulses end, then a run of the rails' light starts and ends
+        for _ in range(60):
+            yield 50
+            if (getattr(b, "_trail_at", None) is not None) != running and not b.interference._running():
+                break
     shield["trail"] = getattr(b, "trail_frames", 0)
     if sheet is not None:
+        # 1.1.45: the octagon takes the light in, on its rim and not on the rails; then nothing is left
+        yield 150
+        top = b.rails()[0][0]
+        rails = lit(sheet, left=(top[0].x() + top[-1].x()) / 2)       # the rails' far half: out of the rim's glow
+        shield["taken in"] = [lit(sheet) - rails, rails]
+        yield b.CHARGE_MS + 200
         shield["dark"] = lit(sheet)
+        shield["at rest"] = not b._fx_timer.isActive()
 
     if out["card"]:
         # a program the card cannot run: no sheet, the line paints itself
@@ -177,7 +184,7 @@ def steps(ike, qapp, out):
         yield from loading(other, out, "refused")
 '''.replace("PAGE", "%r")
 
-SETTINGS = {"https_only": False}
+SETTINGS = {"https_only": False, "language": "en"}
 
 
 def test_without_a_card_the_bars_paint_their_lights(run_ike, slow_page):
@@ -204,7 +211,8 @@ def test_a_card_draws_the_bars_lights(run_ike, slow_page):
     assert shield["sheet"] and shield["rhythm"] == 16 and shield["rails rhythm"] == 16, out
     assert shield["pulses"] > 10 and shield["trail"] > 10, out
     assert shield["lit"] > 40 and shield["rails lit"] > 5, out
-    assert shield["dark"] == 0, out                       # no pulse and no run: nothing left on the sheet
+    assert shield["taken in"][0] > 20 and shield["taken in"][1] == 0, out
+    assert shield["dark"] == 0 and shield["at rest"], out  # no pulse and no run: nothing left on the sheet
     refused = out["refused"]
     assert refused["shown"] and not refused["sheet"] and refused["painted"] > 0, out
 
@@ -212,6 +220,38 @@ def test_a_card_draws_the_bars_lights(run_ike, slow_page):
 
 # who draws the logo's light on the new tab page, what the page was told, and whether the engine would
 # give the page a WebGL to draw with
+UNASKED = STEPS[:STEPS.index("def steps(ike, qapp, out):")] + r'''
+def steps(ike, qapp, out):
+    cardlight._name = ""                       # what draws could not be asked apart from a window
+    yield 1500
+    win = ike.windows[0]
+    win.add_tab(PAGE)
+    yield from loading(win, out, "line")
+    out["known"] = [bool(cardlight._name), cardlight.real_card(), cardlight.known_soft()]
+    # Settings' line says who draws them
+    from PyQt6.QtWidgets import QLabel
+    dlg = win.open_settings("appearance")
+    yield 400
+    texts = [w.text() for w in dlg.findChildren(QLabel)]
+    out["settings"] = ["Graphic effects" in texts, "Drawn by the graphics card" in texts, "Drawn by the processor" in texts]
+    dlg.close()
+'''.replace("PAGE", "%r")
+
+
+@pytest.mark.parametrize("counts", [True, False])
+def test_a_sheet_asks_in_its_own_window_what_could_not_be_asked(run_ike, slow_page, counts):
+    # 1.1.45: 1.1.44 gave up there, and painted the lights on a computer that may have a card
+    out = run_ike(UNASKED % slow_page, settings=SETTINGS, env=card_screen(counts), timeout=150)
+    line = out["line"]
+    assert out["known"] == [True, counts, not counts], out
+    assert out["settings"] == [True, counts, not counts], out
+    assert line["shown"] and line["sheet"] is counts, out
+    assert (line["painted"] == 0) is counts, out
+    said = [text for text in out["_stderr"].splitlines() if text.startswith("I.K.E.: the bars' lights")]
+    assert said == ["I.K.E.: the bars' lights are drawn by the " + (
+        "graphics card" if counts else "processor: OpenGL is drawn by the processor here")], out
+
+
 TOLD = """
 def steps(ike, qapp, out):
     from ike import cardlight

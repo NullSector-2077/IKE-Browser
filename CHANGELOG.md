@@ -1,5 +1,133 @@
 # Changelog
 
+## 1.1.45
+
+### The shield's lights on the graphics card: richer, and the octagon takes them in
+
+The owner, on 1.1.44: nothing looked new round the octagon and on the rails
+above and below its number. It was so: the card drew the same lights as the
+painter, only more often. Where the card draws them (`ike/cardlight.py`,
+"shield"), the rails' light is now a comet with a halo and a white-hot head,
+the rail wakes under it, it leaves sparks that drift towards the number, and
+the node at the rail's far end lights up while the light turns there. Back at
+the octagon the light is taken in: from where each rail meets the rim it runs
+round it, the two lights meet on the far side in a flash, and a wave leaves
+the rim (0.7 s, `ShieldButton.CHARGE_MS`; not while the pulses of I.K.E.
+Interference have the rim). Without a card the painter draws them as before,
+and the processor's part is the same few numbers for each picture.
+`tests/test_cardlight.py` looks at the octagon taking the light in, and at
+the sheet dark and at rest after it.
+
+### The photo's lights no longer stop with "Circuit Rest"
+
+The owner, on 1.1.44: the new tab page's effects made one round and did not
+come again. With the Cyber Effect "Circuit Rest" on (the logo's circuits light
+once, then rest) the photo's arcs and grid, new in 1.1.44, were started by the
+logo's pass and ended with it. They are not that effect's matter: the logo and
+the name still light once, and the photo's lights keep their rhythm (and their
+calm) after it (`tests/test_newtab_earth.py`).
+
+### The grid's tail no longer stays lit after a pulse
+
+A test of the photo's lights failed once on GitHub: the grid still lit long
+after the pulse. The scanner's last moment was the pulse's end itself, so a
+last step that fell on that moment to the millisecond drew the grid lit and
+asked for no other step; the tail stayed on the planet until the next pulse
+(about one pulse in several hundred). The step that ends a pulse now draws
+all out, as a stop does (`tests/test_newtab_earth.py`, with the page's clock
+held on that moment).
+
+### Passwords in Settings
+
+The owner: "tutte le voci relative alla password ... nella sua parte di
+impostazioni", and no option twice. The Settings have a page "Passwords" in
+their list, under "Privacy and security", with the icon theme's own picture
+of a password. It holds everything of the password manager: its switch (it
+was a card of "I.K.E. extensions", which no longer shows it), the way to its
+window and to the generator, the offer to save a login, the check against
+known data breaches, and when the vault locks itself. These four options were
+in the manager's own window, where a change was saved at once; they are now
+saved with the other Settings. "Site permissions" has a camera as its icon,
+no longer a padlock like Passwords'. The menus are as they were
+(`tests/test_menus_extensions.py`, `tests/test_menus_reorg.py`,
+`tests/test_vault_lock.py`).
+
+### Settings: each thing in one place
+
+The owner: "controlla che nei menu' impostazioni non ci siano doppioni delle
+stesse funzioni, organizza tutto meglio", and chose "each feature on its own
+page". Five features had their switch twice, on their page of Settings and as
+a card of "I.K.E. extensions", and the filter lists were on two pages:
+
+- The switch of an I.K.E. extension is now on the page that holds its options,
+  and only there: dark mode on "Web pages", the translation of pages on
+  "Language and translation", containers on "Privacy", the weather on "New tab
+  page", Plasma integration on "System", the password manager on "Passwords".
+  "I.K.E. extensions" keeps the ten features that have no page (cookie
+  banners, split view, automatic scrolling, the middle click, ads in videos,
+  the floating video, page watching, the command bar, user scripts, site
+  resources); a card's "Options…" opens that feature's own window and no
+  longer sends to another page.
+- The filter lists are all on "Ads and trackers": their daily update and
+  "Update now" are under the lists, no longer a box of "Updates", which is
+  now about new versions of I.K.E. only.
+- The translation extension said "Sends the page to a translation service";
+  pages are translated on this computer since the I.K.E. Translation Engine,
+  and its description now says so, in every language. Its name on its switch
+  was shown in English in every language: translated.
+
+- "New tab page" was one long list: after the tiles, the counter and the
+  clock, the greeting, the holidays, the weather and the background (the
+  photo and its lights) are each in a box with its name. On "Privacy" the
+  containers have their box, between the encrypted DNS and the browsing data.
+
+The menus keep all the switches. Two entries moved, on the owner's word: in
+the Extensions menu and in ☰ → I.K.E. extensions "Weather on the new tab page"
+is under "Browsing and appearance" (it was under "System and resources"), and
+in the ☰ menu "Search engines…" is beside "Settings…" (it was in "Performance
+and tools", whose explanation no longer names it, in the 59 languages).
+Three texts no longer shown left the 59 language packs
+(`tests/test_menus_extensions.py`, `tests/test_menus_reorg.py`).
+
+### A card that could not be asked is tried all the same, and I.K.E. says who draws
+
+The owner could not tell whether the graphics card draws the bars' lights, and
+nobody else can look. Two things, with no new switch:
+
+- What draws OpenGL is asked apart from any window, three seconds after the
+  start. Where that question got no answer, 1.1.44 gave up and painted the
+  lights. Now a sheet is tried all the same and asks in its own window, the
+  one that would draw it; it steps back only if the processor answers.
+- Once for each answer, on the standard error: `I.K.E.: the bars' lights are
+  drawn by the graphics card`, or `... by the processor: ` and why (the window
+  is not put together with OpenGL, OpenGL is drawn by the processor, the
+  card refused a program). Never the card's name.
+
+- In Settings, Appearance, under the interface's effects: "Graphic effects:
+  Drawn by the graphics card", or "Drawn by the processor" (the owner asked
+  for the line; 59 languages).
+
+`tests/test_cardlight.py`.
+
+### Fixed: a maximized window came back small from a video's full screen
+
+The owner, on 1.1.44: a video put in full screen and then taken out of it left
+I.K.E.'s window small, when the window was maximized before. 1.1.44's fix
+("A video leaving full screen leaves the window as it was") covered a window
+that F11 had put in full screen, and asked for "maximized" again after the
+video; on Wayland that request, made while the window is still in full
+screen, is not kept, and the full screen itself had been asked in a way that
+dropped "maximized".
+
+- Full screen is now put on and taken off as one part of the window's state,
+  the rest left under it (`MainWindow._full_screen`): a maximized window is
+  maximized under the video, and the window system puts it back by itself.
+  The same for F11.
+- Checked in the real browser on Wayland and on X: maximized, normal and F11's
+  full screen each come back as they were
+  (`tests/test_fullscreen.py::test_the_window_goes_back_to_what_it_was_after_a_video`,
+  which now looks at "maximized" during the video too).
+
 ## 1.1.44
 
 ### Cyber Effects redrawn: on the element, in I.K.E.'s circuit

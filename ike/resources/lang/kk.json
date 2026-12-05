@@ -511,7 +511,6 @@
 "New tab in container": "Контейнерде жаңа қойынды",
 "New tab page": "Жаңа қойынды беті",
 "New versions": "Жаңа нұсқалар",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "I.K.E. және бұғаттау тізімдерінің жаңа нұсқалары өздігінен тексеріледі.",
 "New window": "Жаңа терезе",
 "New windows fill the screen.": "Жаңа терезелер экранды толтырады.",
 "New workspace": "Жаңа жұмыс кеңістігі",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "Басқа сайттарға референт ретінде тек сайт көзін жіберу",
 "Send the “Global Privacy Control” signal": "“Global Privacy Control” сигналын жіберу",
 "Send to device": "Құрылғыға жіберу",
-"Sends the page to a translation service, only when you ask for it.": "Бетті тек сіз сұрағанда аудару қызметіне жібереді.",
+"Translates the page on this computer, only when you ask for it.": "Бетті тек сіз сұрағанда осы компьютерде аударады.",
 "Sent to %s.": "%s мекенжайына жіберілді.",
 "Sepia": "Сепия",
 "September": "Қыркүйек",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "Экспортталған файл шифрЛАНБАҒАН: оны ашқан кез келген адам құпиясөздеріңізді оқи алады. Жалғастыру керек пе?",
 "The file was not found.": "Файл табылмады.",
 "The icons of the toolbar and of the menus.": "Құралдар тақтасы мен мәзірлердің белгішелері.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "Бұғаттаушы қолданатын ереже тізімдері. Қолданбау үшін тізімнің белгісін алыңыз; олар өздігінен жаңартылады («Жаңартулар» бөлімін қараңыз).",
 "The master password must have at least 8 characters.": "Басты құпиясөз кемінде 8 таңбадан тұруы керек.",
 "The most visited sites are worked out from the history kept on this computer": "Ең жиі кіретін сайттар осы компьютерде сақталған тарихтан есептеледі",
 "The options of “%s”": "«%s» параметрлері",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "Суретті сақтау мүмкін болмады.",
 "The protections are not the cause: everything is back as it was.": "Қорғаулар себеп емес: бәрі бұрынғы күйіне қайтты.",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "Бұғаттаушы ережелері күн сайын өзгереді. Сонымен бірге пайдаланушы сценарийлеріңіздің жаңа нұсқалары да тексеріледі.",
-"The same switch as the “Weather on the new tab page” extension.": "«Жаңа қойындыдағы ауа райы» кеңейтімімен бірдей қосқыш.",
 "The search engines of the address bar and of the new tab page.": "Мекенжай жолының және жаңа қойынды бетінің іздеу жүйелері.",
 "The site does not answer": "Сайт жауап бермейді",
 "The site refused the connection. It may be down for a while.": "Сайт байланысты қабылдамады. Ол біраз уақытқа қолжетімсіз болуы мүмкін.",
@@ -1611,7 +1608,7 @@
 "Browser appearance": "Браузердің сыртқы түрі",
 "Vertical tabs, the menu bar, the bookmarks bar and the toolbar": "Тік қойындылар, мәзір жолағы, бетбелгілер жолағы және құралдар тақтасы",
 "Performance and tools": "Жұмыс жылдамдығы және құралдар",
-"Command bar, site resources, sleeping tabs, watched pages and search engines": "Командалар тақтасы, сайт ресурстары, ұйықтап тұрған қойындылар, бақыланатын беттер және іздеу жүйелері",
+"Command bar, site resources, sleeping tabs and watched pages": "Командалар тақтасы, сайт ресурстары, ұйықтап тұрған қойындылар және бақыланатын беттер",
 "Backup and restore": "Сақтық көшірме және қалпына келтіру",
 "Import from another browser, back up I.K.E.'s data or restore it": "Басқа браузерден импорттау, I.K.E. деректерінің сақтық көшірмесін жасау не оларды қалпына келтіру",
 "Help": "Анықтама",
@@ -1786,6 +1783,10 @@
 "Light arcs": "Жеңіл",
 "Smooth arcs": "Біркелкі",
 "Grid on the planet": "Ғаламшардағы тор",
-"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Тек бетті толтыратын I.K.E. фотосында, логотип жарығымен бірге."
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Тек бетті толтыратын I.K.E. фотосында, логотип жарығымен бірге.",
+"Graphic effects": "Графикалық әсерлер",
+"Drawn by the graphics card": "Бейнекарта салады",
+"Drawn by the processor": "Процессор салады",
+"Translate page": "Бетті аудару"
 }
 }

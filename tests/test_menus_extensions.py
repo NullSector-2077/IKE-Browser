@@ -93,12 +93,13 @@ def test_menu_bar_and_burger_menu(run_ike):
     # 1.1.30 (the owner's reorganisation, ike/menus.py)
     assert out["bar"] == ["&File", "&Edit", "T&abs", "&Page", "&View", "Hi&story", "&Bookmarks", "P&rivacy",
                           "E&xtensions", "&Tools", "&Help"]
-    # new tabs and windows; the owner's categories; Settings and Help; About; Quit
+    # new tabs and windows; the owner's categories; Settings, the search engines beside them (1.1.45)
+    # and Help; About; Quit
     assert out["burger"] == ["New tab", "New window", "New private window",
                              "Tabs and windows", "Web page", "Edit", "File and downloads", "Audio and video",
                              "Bookmarks and history", "Privacy and security", "Browser appearance",
                              "I.K.E. extensions", "Performance and tools", "Backup and restore",
-                             "Settings…", "Help", "About I.K.E.", "Quit"]
+                             "Settings…", "Search engines…", "Help", "About I.K.E.", "Quit"]
     assert out["no_icon"] == [] and out["no_tip"] == [], out
     assert out["settings_in_tools"] and out["settings_keys"] == "Ctrl+,"
     assert out["help"] == ["Keyboard shortcuts", "Check for I.K.E. updates", "", "About I.K.E.", "About Qt"]
@@ -157,7 +158,7 @@ def test_every_page_name_still_opens(run_ike):
             pages = {}
             for name in ("general", "appearance", "newtab", "search", "privacy", "components",
                          "userscripts", "downloads", "language", "protection", "extensions", "updates",
-                         "system", "sites", "blocker", "permissions", "nonsense", None):
+                         "system", "sites", "blocker", "permissions", "passwords", "nonsense", None):
                 dlg = win.open_settings(name)
                 yield 150
                 pages[str(name)] = [dlg.isVisible(), dlg.PAGES[dlg.stack.currentIndex()],
@@ -180,10 +181,25 @@ def test_every_page_name_still_opens(run_ike):
             out["hints"] = len(infos)
             out["hint_lines"] = len(dlg.findChildren(QLabel, "ike_hint"))
             out["infos_named"] = all(b.accessibleName() and b.accessibleName() == b.whatsThis() for b in infos)
-            # a card's Options… opens its page
-            dlg._ext_options("page:newtab")
-            out["options_page"] = dlg.PAGES[dlg.stack.currentIndex()]
-            dlg._ext_options("dialog:show_userscripts")
+            # 1.1.45 (the owner): Passwords is a page of its own with the icon theme's picture of a
+            # password and every option of the password manager
+            from PyQt6.QtWidgets import QPushButton
+            row = dlg.PAGES.index("passwords")
+            item = dlg.nav.item(row)
+            out["passwords"] = [item.text(), not item.icon().isNull(), dlg.area_of("passwords"),
+                                [b.text() for b in dlg.stack.widget(row).findChildren(QPushButton)],
+                                sorted(k for k in dlg.checks if k.startswith("pw")), dlg.lock_after.count()]
+            # 1.1.45 (the owner: each feature on its own page, no option twice): an extension with a
+            # page has its switch there and no card in I.K.E. extensions
+            from PyQt6.QtWidgets import QFrame
+            cards = {c.property("ext"): c for c in dlg.findChildren(QFrame, "ike_ext_card")}
+            own = {"passwords": "passwords", "dark": "sites", "translate": "language",
+                   "containers": "privacy", "weather": "newtab", "plasma": "system"}
+            out["own_page"] = {i: dlg.stack.widget(dlg.PAGES.index(p)).isAncestorOf(dlg.ext_switch[i])
+                               for i, p in own.items()}
+            out["cards"] = [sorted(set(own) & set(cards)), len(cards)]
+            # a card's Options… opens the extension's own window
+            cards["userscripts"].findChild(QPushButton).click()
             yield 200
             us = ike._dialogs.get("userscripts")
             out["userscripts_window"] = bool(us is not None and us.isVisible())
@@ -194,13 +210,17 @@ def test_every_page_name_still_opens(run_ike):
                 "privacy": "privacy", "components": "extensions", "userscripts": "extensions",
                 "downloads": "downloads", "language": "language", "protection": "protection",
                 "extensions": "extensions", "updates": "updates", "system": "system",
-                "sites": "sites", "blocker": "blocker", "permissions": "permissions",
+                "sites": "sites", "blocker": "blocker", "permissions": "permissions", "passwords": "passwords",
                 "nonsense": "general", "None": "general"}
     for name, page in expected.items():
         assert out["pages"][name][:2] == [True, page], (name, out["pages"][name])
-    assert all(out["abouts"]) and len(out["abouts"]) == 14
+    assert all(out["abouts"]) and len(out["abouts"]) == 15
+    assert out["passwords"] == ["Passwords", True, "privacy", ["Passwords…", "Generator…"],
+                                ["pw_breach_check", "pw_lock_screen"], 5], out["passwords"]
+    assert all(out["own_page"].values()) and len(out["own_page"]) == 6, out["own_page"]
+    assert out["cards"] == [[], 10], out["cards"]
     assert out["hints"] > 60 and out["hint_lines"] == 0 and out["infos_named"]
-    assert out["options_page"] == "newtab" and out["userscripts_window"]
+    assert out["userscripts_window"]
 
 
 # every setting the Settings window saves, with a value that is not its default
@@ -229,6 +249,8 @@ NOT_DEFAULT = {
     "ext_autoscroll": True, "ext_middleclick": True,
     # 1.1.24 (privacy package)
     "bounce_protect": False, "quiet_permissions": False, "battery_saver": True,
+    # 1.1.45: the password manager's options, now in Settings → Passwords
+    "passwords_offer_save": False, "pw_breach_check": True, "pw_lock_screen": False, "pw_lock_minutes": 30,
 }
 
 
@@ -267,7 +289,6 @@ def test_apply_keeps_every_setting(run_ike):
             yield 300
             saved = json.loads((CONFIG_DIR / "settings.json").read_text("utf-8"))
             out["turned"] = {k: saved.get(k) for k in boxes}
-            out["weather_page"] = dlg.nt_weather.isChecked()
             dlg.close()
             yield 200
     """ % NOT_DEFAULT, settings=dict(NOT_DEFAULT, last_app_check=4102444800))
@@ -275,7 +296,6 @@ def test_apply_keeps_every_setting(run_ike):
         assert out["kept"][key] == value, (key, out["kept"][key], value)
     for key, value in out["turned"].items():
         assert value is (not NOT_DEFAULT[key]), (key, value)
-    assert out["weather_page"] is True            # the extension's switch and the page's box move together
 
 
 # ----------------------------------------------------------------------

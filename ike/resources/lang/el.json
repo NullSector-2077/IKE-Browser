@@ -511,7 +511,6 @@
 "New tab in container": "Νέα καρτέλα σε κοντέινερ",
 "New tab page": "Σελίδα νέας καρτέλας",
 "New versions": "Νέες εκδόσεις",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "Νέες εκδόσεις του I.K.E. και των λιστών αποκλεισμού, που ελέγχονται αυτόματα.",
 "New window": "Νέο παράθυρο",
 "New windows fill the screen.": "Τα νέα παράθυρα γεμίζουν την οθόνη.",
 "New workspace": "Νέος χώρος εργασίας",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "Αποστολή μόνο της προέλευσης του ιστότοπου ως αναφέροντα σε άλλους ιστοτόπους",
 "Send the “Global Privacy Control” signal": "Αποστολή του σήματος «Global Privacy Control»",
 "Send to device": "Αποστολή σε συσκευή",
-"Sends the page to a translation service, only when you ask for it.": "Στέλνει τη σελίδα σε μια υπηρεσία μετάφρασης, μόνο όταν το ζητήσετε.",
+"Translates the page on this computer, only when you ask for it.": "Μεταφράζει τη σελίδα σε αυτόν τον υπολογιστή, μόνο όταν το ζητήσετε.",
 "Sent to %s.": "Στάλθηκε στο %s.",
 "Sepia": "Σέπια",
 "September": "Σεπτέμβριος",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "Το εξαγόμενο αρχείο ΔΕΝ είναι κρυπτογραφημένο: όποιος το ανοίξει μπορεί να διαβάσει τους κωδικούς πρόσβασής σας. Συνέχεια;",
 "The file was not found.": "Το αρχείο δεν βρέθηκε.",
 "The icons of the toolbar and of the menus.": "Τα εικονίδια της γραμμής εργαλείων και των μενού.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "Οι λίστες κανόνων που χρησιμοποιεί ο αποκλεισμός. Καταργήστε την επιλογή μιας λίστας για να μην χρησιμοποιείται· ενημερώνονται αυτόματα (δείτε Ενημερώσεις).",
 "The master password must have at least 8 characters.": "Ο κύριος κωδικός πρόσβασης πρέπει να έχει τουλάχιστον 8 χαρακτήρες.",
 "The most visited sites are worked out from the history kept on this computer": "Οι πιο δημοφιλείς ιστότοποι υπολογίζονται από το ιστορικό που φυλάσσεται σε αυτόν τον υπολογιστή",
 "The options of “%s”": "Οι επιλογές του «%s»",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "Η εικόνα δεν ήταν δυνατό να αποθηκευτεί.",
 "The protections are not the cause: everything is back as it was.": "Οι προστασίες δεν είναι η αιτία: όλα επανήλθαν όπως ήταν.",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "Οι κανόνες του αποκλεισμού αλλάζουν κάθε μέρα. Την ίδια στιγμή ελέγχονται για νέες εκδόσεις και τα σενάρια χρήστη σας.",
-"The same switch as the “Weather on the new tab page” extension.": "Ο ίδιος διακόπτης με την επέκταση «Καιρός στη νέα καρτέλα».",
 "The search engines of the address bar and of the new tab page.": "Οι μηχανές αναζήτησης της γραμμής διευθύνσεων και της σελίδας νέας καρτέλας.",
 "The site does not answer": "Ο ιστότοπος δεν απαντά",
 "The site refused the connection. It may be down for a while.": "Ο ιστότοπος απέρριψε τη σύνδεση. Μπορεί να είναι εκτός λειτουργίας για λίγο.",
@@ -1611,7 +1608,7 @@
 "Browser appearance": "Εμφάνιση του προγράμματος περιήγησης",
 "Vertical tabs, the menu bar, the bookmarks bar and the toolbar": "Κάθετες καρτέλες, η γραμμή μενού, η γραμμή σελιδοδεικτών και η γραμμή εργαλείων",
 "Performance and tools": "Επιδόσεις και εργαλεία",
-"Command bar, site resources, sleeping tabs, watched pages and search engines": "Γραμμή εντολών, πόροι ιστοτόπων, καρτέλες σε αδράνεια, σελίδες υπό παρακολούθηση και μηχανές αναζήτησης",
+"Command bar, site resources, sleeping tabs and watched pages": "Γραμμή εντολών, πόροι ιστοτόπων, καρτέλες σε αδράνεια και σελίδες υπό παρακολούθηση",
 "Backup and restore": "Αντίγραφα ασφαλείας και επαναφορά",
 "Import from another browser, back up I.K.E.'s data or restore it": "Εισαγωγή από άλλο πρόγραμμα περιήγησης, αντίγραφο ασφαλείας των δεδομένων του I.K.E. ή επαναφορά τους",
 "Help": "Βοήθεια",
@@ -1786,6 +1783,10 @@
 "Light arcs": "Ελαφριά",
 "Smooth arcs": "Ομαλή",
 "Grid on the planet": "Πλέγμα στον πλανήτη",
-"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Μόνο στη φωτογραφία του I.K.E. όταν γεμίζει τη σελίδα, με το φως του λογότυπου."
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Μόνο στη φωτογραφία του I.K.E. όταν γεμίζει τη σελίδα, με το φως του λογότυπου.",
+"Graphic effects": "Γραφικά εφέ",
+"Drawn by the graphics card": "Σχεδιάζονται από την κάρτα γραφικών",
+"Drawn by the processor": "Σχεδιάζονται από τον επεξεργαστή",
+"Translate page": "Μετάφραση σελίδας"
 }
 }

@@ -511,7 +511,6 @@
 "New tab in container": "زبانهٔ جدید در محفظه",
 "New tab page": "صفحهٔ زبانهٔ جدید",
 "New versions": "نسخه‌های جدید",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "نسخه‌های جدید I.K.E. و فهرست‌های مسدودسازی، که خودکار بررسی می‌شوند.",
 "New window": "پنجرهٔ جدید",
 "New windows fill the screen.": "پنجره‌های جدید تمام صفحه را پر می‌کنند.",
 "New workspace": "فضای کاری جدید",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "فقط مبدأ سایت به‌عنوان ارجاع‌دهنده به سایت‌های دیگر فرستاده شود",
 "Send the “Global Privacy Control” signal": "ارسال سیگنال «Global Privacy Control»",
 "Send to device": "ارسال به دستگاه",
-"Sends the page to a translation service, only when you ask for it.": "صفحه را فقط وقتی بخواهید به یک سرویس ترجمه می‌فرستد.",
+"Translates the page on this computer, only when you ask for it.": "صفحه را فقط وقتی بخواهید روی همین رایانه ترجمه می‌کند.",
 "Sent to %s.": "به %s ارسال شد.",
 "Sepia": "قهوه‌ای سپیا",
 "September": "سپتامبر",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "پروندهٔ برون‌بری‌شده رمزگذاری نشده است: هر کسی که آن را باز کند می‌تواند گذرواژه‌های شما را بخواند. ادامه می‌دهید؟",
 "The file was not found.": "پرونده پیدا نشد.",
 "The icons of the toolbar and of the menus.": "شمایل‌های نوار ابزار و منوها.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "فهرست‌های قوانینی که مسدودکننده استفاده می‌کند. علامت یک فهرست را بردارید تا دیگر استفاده نشود؛ خودکار به‌روز می‌شوند (به به‌روزرسانی‌ها نگاه کنید).",
 "The master password must have at least 8 characters.": "گذرواژهٔ اصلی باید دست‌کم ۸ نویسه باشد.",
 "The most visited sites are worked out from the history kept on this computer": "پربازدیدترین سایت‌ها از روی تاریخچه‌ای که در این رایانه نگه داشته می‌شود محاسبه می‌شوند",
 "The options of “%s”": "گزینه‌های «%s»",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "ذخیرهٔ تصویر ممکن نشد.",
 "The protections are not the cause: everything is back as it was.": "محافظت‌ها علت نیستند: همه‌چیز به حالت قبل برگشت.",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "قوانین مسدودکننده هر روز تغییر می‌کنند. اسکریپت‌های کاربر شما هم همان زمان برای نسخهٔ جدید بررسی می‌شوند.",
-"The same switch as the “Weather on the new tab page” extension.": "همان کلید افزونهٔ «آب‌وهوا در صفحهٔ زبانهٔ جدید».",
 "The search engines of the address bar and of the new tab page.": "موتورهای جست‌وجوی نوار نشانی و صفحهٔ زبانهٔ جدید.",
 "The site does not answer": "سایت پاسخ نمی‌دهد",
 "The site refused the connection. It may be down for a while.": "سایت اتصال را رد کرد. ممکن است مدتی از دسترس خارج باشد.",
@@ -1611,7 +1608,7 @@
 "Browser appearance": "ظاهر مرورگر",
 "Vertical tabs, the menu bar, the bookmarks bar and the toolbar": "زبانه‌های عمودی، نوار منو، نوار نشانک‌ها و نوار ابزار",
 "Performance and tools": "کارایی و ابزارها",
-"Command bar, site resources, sleeping tabs, watched pages and search engines": "نوار فرمان، منابع سایت، زبانه‌های خوابیده، صفحه‌های زیرنظر و موتورهای جست‌وجو",
+"Command bar, site resources, sleeping tabs and watched pages": "نوار فرمان، منابع سایت، زبانه‌های خوابیده و صفحه‌های زیرنظر",
 "Backup and restore": "پشتیبان‌گیری و بازیابی",
 "Import from another browser, back up I.K.E.'s data or restore it": "درون‌ریزی از مرورگری دیگر، پشتیبان‌گیری از داده‌های I.K.E. یا بازیابی آن‌ها",
 "Help": "راهنما",
@@ -1786,6 +1783,10 @@
 "Light arcs": "سبک",
 "Smooth arcs": "روان",
 "Grid on the planet": "شبکه روی سیاره",
-"Only on I.K.E.'s own photo filling the page, with the logo's light.": "فقط روی عکس خود I.K.E. که صفحه را پر کرده، همراه با نور نشان."
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "فقط روی عکس خود I.K.E. که صفحه را پر کرده، همراه با نور نشان.",
+"Graphic effects": "جلوه‌های گرافیکی",
+"Drawn by the graphics card": "کارت گرافیک آن‌ها را رسم می‌کند",
+"Drawn by the processor": "پردازنده آن‌ها را رسم می‌کند",
+"Translate page": "ترجمهٔ صفحه"
 }
 }
