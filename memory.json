@@ -910,6 +910,36 @@
     "provider": "Kilo",
     "sig": "8e7684314e782db6",
     "summary": "Il test dei segnalibri fallisce perch\u00e9 ogni aggiornamento della barra ricrea tutte le azioni e i widget, accumulando 410 figli e perdendo il primo segnalibro. Ora set_marks riutilizza le azioni esistenti quando i segnalibri sono uguali, senza accumulare nulla, e li sostituisce so"
+   },
+   {
+    "attempt": 0,
+    "change": "if getattr(self, \"_marks\", None) is not None and len(self._marks) == len(entries):; if all(a.data() == title and a.toolTip() == url for a, (_, title, url) in zi",
+    "date": "2026-12-05",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [43, True, True]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [43, True, True]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "tests-failed",
+    "ph": "ee20186cb3bc5876",
+    "provider": "Antigravity",
+    "sig": "8e7684314e782db6",
+    "summary": "Nella barra dei segnalibri le azioni venivano ricreate a ogni chiamata di set_marks(), accumulando widget nella barra e cambiando le azioni. Ora se i segnalibri non sono cambiati non si fa nulla, e quando cambiano si eliminano le vecchie azioni e i loro widget associati mantenend"
+   },
+   {
+    "attempt": 0,
+    "change": "self._menu.clear() # old actions must not pile up in the overflow menu; for a in self._marks:; try:; a.triggered.disconnect(); except TypeError:; pass",
+    "date": "2026-12-05",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [410, False]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [410, False]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "tests-failed",
+    "ph": "b3ef9ce97b1cf6bd",
+    "provider": "Kilo",
+    "sig": "8e7684314e782db6",
+    "summary": "La barra dei segnalibri accumulava azioni e figli a ogni aggiornamento: set_marks svuotava la barra ma non il menu di overflow, quindi le vecchie azioni restavano nel menu e venivano ricollegate, mentre le nuove azioni si aggiungevano ai figli della barra. Ora set_marks svuota an"
    }
   ],
   "automation/bench/real-cache-partition@7e1047899fcb8937": [
@@ -5541,9 +5571,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-bookmarks-bar": {
-   "at": "2026-12-05T19:48:42Z",
+   "at": "2026-12-05T21:00:22Z",
    "date": "2026-12-05",
-   "n": 26,
+   "n": 28,
    "sig": "8e7684314e782db6",
    "since": "2026-12-02"
   },
