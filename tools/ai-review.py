@@ -277,10 +277,22 @@ def models_of(provider, env, reserve, opener=None):
         plan = reserve.refreshed(plan, opener or reserve.urllib.request.urlopen)
     for name, url, key, model, budget, _tokens in plan:
         if name == provider:
-            out.append((model, budget, (lambda s, u, o, meter=None, url=url, key=key, model=model: reserve.ask(
-                url, key, model, [{"role": "system", "content": s}, {"role": "user", "content": u}],
+            out.append((model, budget, (lambda s, u, o, meter=None, url=url, key=key, model=model: ask_twice(
+                reserve, url, key, model, [{"role": "system", "content": s}, {"role": "user", "content": u}],
                 opener=o, max_tokens=ANSWER_TOKENS, **({"meter": meter} if meter else {})))))
     return out
+
+
+def ask_twice(reserve, url, key, model, messages, **how):
+    """A reserve model's answer; after a cutoff (its reasoning took all the room of the answer) the same model once
+    more with its reasoning off, as a fix asks it (tools/autofix-reserve.py one_model). 2026-12-05, the Qt drill's
+    review: Kilo's and Z.AI's models were cut off and no reviewer answered."""
+    try:
+        return reserve.ask(url, key, model, messages, **how)
+    except reserve.Stop as s:
+        if s.args[0] != "cutoff" or not reserve.reasoning_params(url, model, "off"):
+            raise
+        return reserve.ask(url, key, model, messages, reasoning="off", **how)
 
 
 def ask_reviewer(provider, system, user, env, opener, reserve, spend=None):
