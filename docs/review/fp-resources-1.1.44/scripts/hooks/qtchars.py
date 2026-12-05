@@ -22,7 +22,8 @@ def drawn(text, font, plain):
     layout.beginLayout()
     layout.createLine()
     layout.endLayout()
-    runs = layout.glyphRuns()
+    # Qt lists the runs of a line in no fixed order (it changes from one start to the next): by place
+    runs = sorted(layout.glyphRuns(), key=lambda r: r.positions()[0].x() if r.positions() else 0)
     return ";".join("%s:%s" % (plain(r.rawFont().familyName()), ",".join(map(str, r.glyphIndexes()))) for r in runs)
 
 

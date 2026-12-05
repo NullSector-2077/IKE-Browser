@@ -291,9 +291,11 @@ masks, 255 blank fonts made again in every document and frame (about 9 ms and
   and its font chooser keep the plain names.
 - **Every language checked** (the owner's order, 2026-12-05): every character
   of Unicode 16 in pages and in the interface (154 998, four fonts each), the
-  real text of 348 Wikipedia languages (134 787 pieces) and 62 live sites in
-  about 50 languages, before against after, at Kontrol and Maximum: all drawn
-  the same but one bold button of one site, which got the real font through
+  real text of 348 Wikipedia languages (134 787 pieces), 62 live sites in
+  about 50 languages, and I.K.E.'s own interface in each of its 60 languages
+  (every text, 106 284 of them, and 26 pictures of the Settings, the menus
+  and the error page for each language), before against after, at Kontrol
+  and Maximum: all drawn the same but one bold button of one site, which got the real font through
   the gap above and now gets the script's default font, like every masked
   family.
 - Limits: the global levels Kontrol and Maximum only; a rule of the user's own

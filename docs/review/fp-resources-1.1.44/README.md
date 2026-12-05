@@ -30,7 +30,8 @@ R-EPL1; [npl-review.md](../npl-review.md) 2.5; [fontmask-names](../fontmask-name
 - **Every language is drawn as before** (section 5, the owner's second
   question, 2026-12-05): every character of Unicode 16 in pages and in the
   interface, the real text of 348 Wikipedia languages and 62 live sites in
-  about 50 languages, before against after. One piece of text in all of it
+  about 50 languages, and I.K.E.'s own interface in each of its 60
+  languages, before against after. One piece of text in all of it
   is drawn with another font, and it uncovered a **second gap, older than
   this change**: a page that asks for a family in bold or italic found 91 of
   the masked names. The hidden names close it for the families they hide (33
@@ -306,6 +307,37 @@ two changes, in the same system, one run after the other.
   the change alike, while pages draw it. Qt's own choice of fonts; not
   touched here.
 
+### I.K.E.'s own 60 languages
+
+The owner's third question (2026-12-05): does it work with every language
+I.K.E. itself comes in? The interface has 60: English and the 59 packs of
+`ike/resources/lang`, each complete (the 1785 texts of the reference, the
+same placeholders, none empty). The 54 languages of the page translator are
+all among them. Before against after, at Kontrol and at Maximum:
+
+| what | how much | drawn differently |
+|---|---|---|
+| every text of every language as Qt lays it out, in the interface's font and its bold (`hooks/uitexts.py`) | 60 languages, 106 284 different texts | 0 |
+| the same texts as the web engine draws them (I.K.E.'s own pages), with the language set, two fonts | 106 284 | 0 |
+| texts with a character no font has, interface and pages | | 0 before, 0 after |
+| I.K.E. started in each language, as pictures: the 14 pages of the Settings (but Downloads), the 11 menus of the menu bar, the ☰ menu and the window on I.K.E.'s error page (`hooks/uilang.py`, `cmplangs.py`) | 60 languages x 26 pictures = 1560, at each level | 0 pixels |
+
+- Every run did start in its language (the result says which).
+- Two pictures are left out of the count because they change between two
+  runs of the same code: the new tab page (its greeting and clock) and the
+  Downloads page (it shows the folder of the run's fresh profile).
+- Looked at one by one at Kontrol: Arabic, Persian, Hebrew and Urdu (the
+  interface turned from right to left), Hindi, Marathi, Nepali, Bengali,
+  Tamil, Telugu, Thai, Georgian, Armenian, Japanese, Korean, Chinese. All are
+  drawn as text.
+- A first run of `uitexts.py` reported differences in the interface for the
+  languages that mix two scripts in one text: Qt lists the runs of a line in
+  an order that changes from one start to the next. `drawn()` now puts them
+  in the order of their place; the families and glyphs were the same.
+- **Seen, older than the change and not touched**: I.K.E.'s error page is not
+  turned for the languages written from right to left (its text stays on the
+  left, the full stop on the wrong side); the same pixels before and after.
+
 ### The one difference, and the gap behind it
 
 A button of an Odia news site asks for `600 18px "Noto Serif Oriya"`: 101.95
@@ -373,7 +405,8 @@ does. No new dependency, no build step, no option.
   `local()` names), `pages/` (the pages made for
   this study; the others come from the performance audit's `make_pages.py`).
   For section 5: `hooks/chars.py`, `qtchars.py`, `uilook.py`, `sites.py`,
-  `boldfind.py`; `cmpchars.py`, `cmpsites.py`; `fetchwikis.py` and
+  `boldfind.py`, `uitexts.py`, `uilang.py`; `cmpchars.py`, `cmpsites.py`,
+  `cmplangs.py`; `fetchwikis.py` and
   `sites-wiki.txt` (the Wikipedia languages), `sites-live.txt`; `run.sh`
   takes `NET` and `NET_CA` to reach real sites through a proxy.
 - `raw/`: what each run wrote.
