@@ -10,10 +10,10 @@ program, no key, no network.
 
 import importlib.util
 import json
-import os
 import re
 import stat
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -227,11 +227,19 @@ def test_a_program_that_does_not_end_is_stopped_with_all_it_started(cli, monkeyp
     monkeypatch.setattr(cli, "PROGRAM", str(fake))
     text, stop = cli.ask(KEY, "big-pickle", [{"role": "user", "content": "q"}], 2)
     assert text == "" and stop[0] == "temporary"
-    child = int(mark.read_text())
-    with pytest.raises(ProcessLookupError):                                 # the child it left behind too
-        for _ in range(50):
-            os.kill(child, 0)
-            __import__("time").sleep(0.1)
+    child = int(mark.read_text())                                           # the child it left behind too
+
+    def stopped():
+        # killed: gone, or dead and not collected yet (where no init process collects orphans: a container)
+        try:
+            return Path("/proc/%d/stat" % child).read_text("utf-8").rsplit(") ", 1)[1][0] == "Z"
+        except OSError:
+            return True
+    for _ in range(50):
+        if stopped():
+            break
+        time.sleep(0.1)
+    assert stopped()
 
 
 def test_the_free_limit_leaves_opencode_alone_until_its_recheck(reserve, cli, monkeypatch):
