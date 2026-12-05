@@ -362,6 +362,33 @@ def test_a_failure_that_names_only_its_test_brings_the_code_its_words_point_at(t
     assert "### `ike/resources/guard.js`, lines 51-111" in text and "ike/resources/guard.js" in related
 
 
+def test_a_refused_fix_brings_the_code_it_changed(tmp_path):
+    """2026-12-05, the Qt drill: a fix that passed the tests was refused, and the next eleven rounds asked every AI
+    with no file shown at all (the failure names no line, only the fix's diff): 82 answers were discarded as
+    "ike/window.py is not one of the files shown". The diff's added lines, found in the file as it is now, are
+    the places (tools/autofix-context.py diff_places)."""
+    ctx = load("autofix-context")
+    (tmp_path / "ike").mkdir()
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "ike" / "window.py").write_text("x = 0\n" * 300 + "self.bar.setMovable(False)\n" + "y = 0\n" * 300
+                                                + "self.bar.setFloatable(False)\n" + "z = 0\n" * 20)
+    (tmp_path / "ike" / "updater.py").write_text("key = b'the signing key of the release'\n")
+    (tmp_path / "tests" / "test_w.py").write_text("def test_w():\n    assert the_window_is_there\n")
+    failure = ("# A fix that passed the tests was refused\n\n- Branch: automation/update/qt\n\n"
+               "## Previous automatic fix\n\n```diff\ncommit abc autofix: attempt 1\n"
+               "diff --git a/ike/window.py b/ike/window.py\n--- a/ike/window.py\n+++ b/ike/window.py\n"
+               "@@ -10,3 +10,3 @@\n x = 0\n-self.bar.setMovable(True)\n+self.bar.setMovable(False)\n+x = 0\n"
+               "@@ -500,2 +500,2 @@\n+self.bar.setFloatable(False)\n"
+               "+++ b/ike/updater.py\n@@ -1 +1 @@\n+key = b'the signing key of the release'\n"
+               "+++ b/tests/test_w.py\n@@ -1 +1 @@\n+    assert the_window_is_there\n```\n")
+    assert ctx.diff_places(failure, tmp_path) == [("ike/window.py", 301), ("ike/window.py", 602)]
+    text, related = ctx.build(tmp_path, failure, recent=False)
+    assert related == ["ike/window.py"] and "### `ike/window.py`, lines 271-331" in text
+    # a failure that names its places is read as before: the diff is not looked at
+    named = failure + "\nike/window.py:5: in main\n"
+    assert "lines 271-331" not in ctx.build(tmp_path, named, recent=False)[0]
+
+
 def test_the_tests_of_a_copy_run_with_its_adblock_engine(tmp_path, monkeypatch):
     """2026-12-05, found before it happened: the branch's copy is made by git and had no built AdBlock engine, so
     the tests that need it were skipped there, and a skipped test counts as passed. A real failure of ad blocking
