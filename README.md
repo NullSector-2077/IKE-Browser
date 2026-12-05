@@ -398,7 +398,7 @@ and never with anything about its users ([docs/MAINTENANCE.md](docs/MAINTENANCE.
 | RustSec's advisory database (github.com/rustsec) | every day and on every pull request (cargo-deny) | a plain download of the database |
 | Arch Linux's package mirror (geo.mirror.pkgbuild.com) | the daily component check | a plain download of the core and extra package databases, to compare every package of I.K.E.'s Arch dependency closure with what arch.yml tested |
 | The release lists of the tools the workflows pin (github.com tags, raw.githubusercontent.com/actions/python-versions, nodejs.org/dist, static.rust-lang.org) | the daily maintenance (tools/ci-pins.py) | plain requests for the newest release of each pinned action and tool (no account, no key) |
-| The automatic fix's free AI providers (Google Gemini and Antigravity, Groq, Z.AI, OpenRouter, Kilo Gateway; free models only) | only when a check fails | the failure and the code around it (the repository is public) |
+| The automatic fix's free AI providers (Google Gemini and Antigravity, Groq, Z.AI, OpenRouter, Kilo Gateway, OpenCode; free models only) | only when a check fails | the failure and the code around it (the repository is public) |
 
 ## How it is built
 
