@@ -262,46 +262,60 @@ seeing it; at Kontrol and Maximum three quarters of the cost was the font
 masks, 255 blank fonts made again in every document and frame (about 9 ms and
 1.3 MB each time).
 
-- **Most masks are no longer needed**: a mask is there because a page could
-  ask for an installed family by its name. The Noto families of a single
-  script ("Noto Sans Thai"...: 212 of the 255 names) now get, in I.K.E.'s own
-  fontconfig file, a name no page can ask for: their own followed by a key of
-  128 random bits, made once for the profile and kept in that file. They are
-  used as before when a page shows their script (chosen by its characters);
-  43 masks are left, for the families the system asks for by name.
+- **The masks are no longer needed**: a mask is there because a page could
+  ask for an installed family by its name. I.K.E.'s own fontconfig file now
+  makes those names useless to a page, with two rules. The Noto families of a
+  single script ("Noto Sans Thai"...: 212 of the 255 names) get a name no page
+  can ask for: their own followed by a key of 128 random bits, made once for
+  the profile and kept in that file; every font's full and PostScript names
+  get the key too. For the families that must keep their names (Noto Sans,
+  DejaVu, Liberation, Cantarell, the CJK and emoji ones: the system's own
+  rules name them), a page's request by name is turned into one for a name no
+  font has, so the engine treats the family as not installed. All are used as
+  before when a page shows their script (chosen by its characters) or asks
+  for a generic family. 2 masks are left (the system's alias names).
 - **Measured** on a page of 30 frames, the same commit before and after, at
-  Kontrol: load 695 -> 441 ms, processor 1.45 -> 1.04 s, 19 MB less in the
-  page and 74 MB less in all of I.K.E.'s processes; the protection's script
-  in a document 14.7 -> 6.2 ms, in a frame 8.0 -> 2.5 ms. Maximum the same.
+  Kontrol: load 782 -> 453 ms, processor 1.52 -> 1.04 s, 29 MB less in the
+  page and 79 MB less in all of I.K.E.'s processes; the protection's script
+  in a document 15.1 -> 4.9 ms, in a frame 10.0 -> 1.3 ms. Maximum the same.
   The start and Balanced are unchanged.
-- **The protection is the same or better**: a page finds none of the 714
-  names of the list and none of the system's 586 families, before and after;
-  a style sheet's `local()` finds 343 font names where it found 929, and a
-  shared worker 58 where it found 100 (the limits left open in 1.1.33). The
-  key never reaches a page: no mask and no script carries it, and the list of
-  the local fonts is refused to every site while names are hidden.
-- **An older gap is narrower**: a page that asked for a family in bold or
-  italic, with a text of many scripts, found 91 of the 255 masked names (the
-  engine then asks the system for the family's regular style, past any font
-  face: a mask never hid a family from that question). A hidden family has
-  no plain name to ask for: 33 names are left, none of the hidden, the
-  common families that keep their names (a known limit, docs/SECURITY.md).
-- **Nothing looks different**: 465 samples of 78 scripts in pages and 936 in
-  I.K.E.'s interface are drawn with the same fonts and widths; the interface
-  and its font chooser keep the plain names.
+- **The protection is better**: a page finds none of the 714 names of the
+  list and none of the system's 586 families, before and after; and three
+  ways round the masks are closed. A style sheet's `local()` loaded 929 font
+  names and loads none; a shared worker found 100 families and finds none
+  (the limits left open in 1.1.33); a page that asked for a family in bold
+  or italic, with a text of many scripts, found 91 of the 255 masked names
+  and finds none (the engine then asks the system for the family's regular
+  style, past any font face: a mask never hid a family from that question;
+  found during this work). The key never reaches a page: no mask and no
+  script carries it, and the list of the local fonts is refused to every site
+  while names are hidden.
+- **The measure still decides**: the font check asks the engine itself, as
+  before, and a family whose request is refused has no mask only while the
+  check does not find it. It asks again when the engine's version changes.
+- **Nothing looks different**: the interface and its font chooser keep the
+  plain names; a PDF that names a font without carrying it is drawn as
+  before (the viewer's requests are left alone); a desktop that names its
+  interface font (KDE with Noto Sans) sees no change.
 - **Every language checked** (the owner's order, 2026-12-05): every character
-  of Unicode 16 in pages and in the interface (154 998, four fonts each), the
-  real text of 348 Wikipedia languages (134 787 pieces), 62 live sites in
-  about 50 languages, and I.K.E.'s own interface in each of its 60 languages
-  (every text, 106 284 of them, and 26 pictures of the Settings, the menus
-  and the error page for each language), before against after, at Kontrol
-  and Maximum: all drawn the same but one bold button of one site, which got the real font through
-  the gap above and now gets the script's default font, like every masked
-  family.
-- Limits: the global levels Kontrol and Maximum only; a rule of the user's own
-  fontconfig file that names one of the hidden families no longer acts inside
-  I.K.E. at these levels; a site allowed the list of the local fonts at a
-  lower level loses that permission at these levels.
+  of Unicode 16 in pages and in the interface (154 998, four fonts each in
+  pages and eight in the interface), the real text of 348 Wikipedia languages
+  (134 787 pieces), 62 live sites in about 50 languages at Kontrol (8145
+  pieces), and I.K.E.'s own interface in each of its 60 languages (every
+  text, 106 284 of them, and 26 pictures of the Settings, the menus and the
+  error page for each language), before against after, at Kontrol and
+  Maximum: all drawn the same, but for one bold button of one live site,
+  which names an installed family (the limits below).
+- Limits: the global levels Kontrol and Maximum only; the system's alias
+  names "Sans", "Serif" and "Monospace" answer as on every Linux, with the
+  default font of the common packs, as before; a bold or italic text for
+  which a site names an installed family, in a script its other fonts lack,
+  is now drawn with the script's default font, as the regular style always
+  was at these levels; a style sheet that offers an installed font with
+  `local()` before a download now downloads; a rule of the user's own
+  fontconfig file that names one of the hidden families no longer acts
+  inside I.K.E. at these levels; a site allowed the list of the local fonts
+  at a lower level loses that permission at these levels.
 - Tests: `tests/test_font_hidden_names.py` (new), `tests/test_font_names_140.py`.
 
 ### Fixed: an empty frame written in a frame's own HTML was not protected

@@ -1,8 +1,8 @@
-I.K.E.'s own 60 interface languages (README section 5): what cmplangs.py printed.
+I.K.E.'s own 60 interface languages (README section 5), for the final rules: what cmplangs.py printed.
 
 == cmplangs.py OUT strict
 af   Afrikaans              1780 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
-ar   العربية                1762 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
+ar   العربية                1762 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 1 error
 az   Azərbaycan dili        1778 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
 be   Беларуская             1774 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
 bg   Български              1773 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
@@ -17,12 +17,12 @@ en   English                1785 texts the same; no font: interface 0 -> 0 texts
 es   Español                1778 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
 et   Eesti                  1774 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
 eu   Euskara                1778 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
-fa   فارسی                  1760 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
+fa   فارسی                  1760 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 1 error
 fi   Suomi                  1770 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
 fil  Filipino               1780 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
 fr   Français               1776 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
 gl   Galego                 1775 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
-he   עברית                  1764 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
+he   עברית                  1764 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 1 error
 hi   हिन्दी                 1762 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
 hr   Hrvatski               1777 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
 hu   Magyar                 1764 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
@@ -57,15 +57,15 @@ te   తెలుగు                 1769 texts the same; no font: interface 
 th   ไทย                    1753 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
 tr   Türkçe                 1775 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
 uk   Українська             1776 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
-ur   اردو                   1770 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
+ur   اردو                   1770 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 1 error
 uz   Oʻzbek                 1774 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
 vi   Tiếng Việt             1765 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
 zh   简体中文                   1757 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
-{'languages': 60, 'texts': 106284, 'texts_differ': 0, 'pictures': 1560, 'pictures_differ': 0, 'not_run': 0}
+{'languages': 60, 'texts': 106284, 'texts_differ': 0, 'pictures': 1560, 'pictures_differ': 4, 'not_run': 0}
 
 == cmplangs.py OUT maximum
 af   Afrikaans              1780 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
-ar   العربية                1762 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
+ar   العربية                1762 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 1 error
 az   Azərbaycan dili        1778 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
 be   Беларуская             1774 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
 bg   Български              1773 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
@@ -80,12 +80,12 @@ en   English                1785 texts the same; no font: interface 0 -> 0 texts
 es   Español                1778 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
 et   Eesti                  1774 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
 eu   Euskara                1778 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
-fa   فارسی                  1760 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
+fa   فارسی                  1760 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 1 error
 fi   Suomi                  1770 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
 fil  Filipino               1780 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
 fr   Français               1776 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
 gl   Galego                 1775 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
-he   עברית                  1764 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
+he   עברית                  1764 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 1 error
 hi   हिन्दी                 1762 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
 hr   Hrvatski               1777 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
 hu   Magyar                 1764 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
@@ -120,8 +120,8 @@ te   తెలుగు                 1769 texts the same; no font: interface 
 th   ไทย                    1753 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
 tr   Türkçe                 1775 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
 uk   Українська             1776 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
-ur   اردو                   1770 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
+ur   اردو                   1770 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 1 error
 uz   Oʻzbek                 1774 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
 vi   Tiếng Việt             1765 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
 zh   简体中文                   1757 texts the same; no font: interface 0 -> 0 texts, pages [] -> []; pictures 26, differ 0 
-{'languages': 60, 'texts': 106284, 'texts_differ': 0, 'pictures': 1560, 'pictures_differ': 0, 'not_run': 0}
+{'languages': 60, 'texts': 106284, 'texts_differ': 0, 'pictures': 1560, 'pictures_differ': 4, 'not_run': 0}

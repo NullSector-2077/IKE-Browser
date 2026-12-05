@@ -1,0 +1,146 @@
+The language check (README section 5): what the comparison scripts printed.
+
+== cmpchars.py chars-base-strict.json chars-new-strict.json
+characters: 154998 before, 154998 after
+sans-serif  1270 ranges, 0 differ ; without a font: 73632 before, 73632 after
+serif       1270 ranges, 0 differ ; without a font: 74058 before, 74058 after
+monospace   1270 ranges, 0 differ ; without a font: 73632 before, 73632 after
+system-ui   1270 ranges, 0 differ ; without a font: 73632 before, 73632 after
+
+== cmpchars.py chars-base-maximum.json chars-new-maximum.json
+characters: 154998 before, 154998 after
+sans-serif  1270 ranges, 0 differ ; without a font: 73632 before, 73632 after
+serif       1270 ranges, 0 differ ; without a font: 74058 before, 74058 after
+monospace   1270 ranges, 0 differ ; without a font: 73632 before, 73632 after
+system-ui   1270 ranges, 0 differ ; without a font: 73632 before, 73632 after
+
+== cmpchars.py qtchars-base-strict.json qtchars-new-strict.json
+characters: 154998 before, 154998 after
+ui          1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+ui-bold     1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+monospace   1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+serif       1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+families asked for by name: 253 before, 253 after; not answering themselves: [['Monospace', 'Noto Sans Mono'], ['Sans Serif', 'Noto Sans'], ['Serif', 'Noto Serif']] before, [['Monospace', 'Noto Sans Mono'], ['Sans Serif', 'Noto Sans'], ['Serif', 'Noto Serif']] after
+
+== cmpchars.py qtchars-base-maximum.json qtchars-new-maximum.json
+characters: 154998 before, 154998 after
+ui          1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+ui-bold     1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+monospace   1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+serif       1270 ranges, 0 differ ; without a font: 73634 before, 73634 after
+families asked for by name: 253 before, 253 after; not answering themselves: [['Monospace', 'Noto Sans Mono'], ['Sans Serif', 'Noto Sans'], ['Serif', 'Noto Serif']] before, [['Monospace', 'Noto Sans Mono'], ['Sans Serif', 'Noto Sans'], ['Serif', 'Noto Serif']] after
+
+== cmpchars.py chars-new-strict.json chars-new-maximum.json (Kontrol against Maximum)
+characters: 154998 before, 154998 after
+sans-serif  1270 ranges, 0 differ ; without a font: 73632 before, 73632 after
+serif       1270 ranges, 0 differ ; without a font: 74058 before, 74058 after
+monospace   1270 ranges, 0 differ ; without a font: 73632 before, 73632 after
+system-ui   1270 ranges, 0 differ ; without a font: 73632 before, 73632 after
+
+== the pictures of hooks/uilook.py at Kontrol, sha256 (before, after)
+window 0ec4bf8ab7afe3b6 0ec4bf8ab7afe3b6
+label 0f0eed22ba2f1186 0f0eed22ba2f1186
+page be0aff70c9a8d159 be0aff70c9a8d159
+
+== cmpsites.py wiki-base-strict.json wiki-new-strict.json
+{'sites': 348, 'pieces': 134787, 'pieces_differ': 0, 'chars': 133625, 'chars_differ': 0, 'boxes_base': 310, 'boxes_new': 310, 'errors_base': 0, 'errors_new': 0}
+loads: base 54 s, new 53 s; processor base {'all': 262.18, 'renderers': 200.48}, new {'all': 256.47, 'renderers': 194.6}; memory base 640, new 588
+
+== cmpsites.py wiki-base-maximum.json wiki-new-maximum.json
+{'sites': 348, 'pieces': 134787, 'pieces_differ': 0, 'chars': 133625, 'chars_differ': 0, 'boxes_base': 310, 'boxes_new': 310, 'errors_base': 0, 'errors_new': 0}
+loads: base 50 s, new 48 s; processor base {'all': 241.24, 'renderers': 186.46}, new {'all': 233.55, 'renderers': 181.64}; memory base 650, new 620
+
+== cmpsites.py live-base-strict.json live-new-strict.json
+  bbc-arabic: 0 of 149 pieces differ, 0 of 48 characters; boxes 0 -> 0; errors 1 -> 3
+      characters: 
+  bbc-chinese-simp: 0 of 146 pieces differ, 0 of 861 characters; boxes 1 -> 0; errors 1 -> 1
+      characters: 
+  bbc-chinese-trad: 0 of 146 pieces differ, 0 of 816 characters; boxes 1 -> 0; errors 1 -> 1
+      characters: 
+  dw-hebrew-ynet: 0 of 145 pieces differ, 0 of 33 characters; boxes 0 -> 0; errors 67 -> 2
+      characters: 
+  malayalam-mathrubhumi: 0 of 150 pieces differ, 0 of 71 characters; boxes 0 -> 0; errors 11 -> 13
+      characters: 
+  mongolian-montsame: 0 of 150 pieces differ, 0 of 84 characters; boxes 0 -> 0; errors 0 -> 1
+      characters: 
+  odia-sambad: 1 of 145 pieces differ, 0 of 77 characters; boxes 0 -> 0; errors 5 -> 3
+      ('ସବସ୍କ୍ରାଇବ କରନ୍ତୁ', '600 18px / 21.6px "Noto Serif Oriya"', 'or') [101.95, '2b06e3e5'] -> [113.27, '8d05033b']
+      characters: 
+  openstreetmap: 0 of 35 pieces differ, 0 of 3 characters; boxes 0 -> 0; errors 1 -> 0
+      characters: 
+{'sites': 62, 'pieces': 8115, 'pieces_differ': 1, 'chars': 8932, 'chars_differ': 0, 'boxes_base': 22, 'boxes_new': 20, 'errors_base': 118, 'errors_new': 55}
+loads: base 186 s, new 176 s; processor base {'all': 135.36, 'renderers': 3.97}, new {'all': 123.03, 'renderers': 4.29}; memory base 1072, new 965
+
+== cmpsites.py live-base-maximum.json live-new-maximum.json
+  bbc-chinese-trad: 0 of 146 pieces differ, 0 of 816 characters; boxes 1 -> 0; errors 2 -> 2
+      characters: 
+  dw-hindi: 1 of 149 pieces differ, 0 of 68 characters; boxes 0 -> 0; errors 1 -> 1
+      ('13 घंटे पहले', '', 'hi') [54.48, '12f00b0'] -> [45.4, '2726bd9e']
+      characters: 
+  mongolian-montsame: 0 of 147 pieces differ, 0 of 84 characters; boxes 0 -> 0; errors 0 -> 1
+      characters: 
+  odia-sambad: 1 of 147 pieces differ, 0 of 77 characters; boxes 0 -> 0; errors 4 -> 3
+      ('ସବସ୍କ୍ରାଇବ କରନ୍ତୁ', '600 18px / 21.6px "Noto Serif Oriya"', 'or') [101.95, '2b06e3e5'] -> [113.27, '8d05033b']
+      characters: 
+  rfe-armenian: 0 of 145 pieces differ, 0 of 80 characters; boxes 0 -> 0; errors 1 -> 0
+      characters: 
+{'sites': 62, 'pieces': 8241, 'pieces_differ': 2, 'chars': 8966, 'chars_differ': 0, 'boxes_base': 21, 'boxes_new': 20, 'errors_base': 89, 'errors_new': 88}
+loads: base 159 s, new 154 s; processor base {'all': 111.29, 'renderers': 2.24}, new {'all': 100.21, 'renderers': 2.36}; memory base 688, new 679
+
+== cmpsites.py live-base-balanced.json live-new-balanced.json
+  bbc-arabic: 0 of 149 pieces differ, 0 of 48 characters; boxes 0 -> 0; errors 3 -> 5
+      characters: 
+  dw-hebrew-ynet: 0 of 148 pieces differ, 0 of 33 characters; boxes 0 -> 0; errors 59 -> 68
+      characters: 
+  malayalam-mathrubhumi: 0 of 149 pieces differ, 0 of 71 characters; boxes 0 -> 0; errors 14 -> 12
+      characters: 
+  reddit: 0 of 36 pieces differ, 0 of 10 characters; boxes 1 -> 1; errors 4 -> 3
+      characters: 
+{'sites': 62, 'pieces': 8168, 'pieces_differ': 0, 'chars': 8948, 'chars_differ': 0, 'boxes_base': 20, 'boxes_new': 20, 'errors_base': 171, 'errors_new': 179}
+loads: base 159 s, new 159 s; processor base {'all': 115.65, 'renderers': 3.79}, new {'all': 121.21, 'renderers': 4.0}; memory base 932, new 992
+
+== cmpsites.py font-base-strict.json font-new-strict.json
+  aljazeera-arabic: 0 of 149 pieces differ, 0 of 46 characters; boxes 0 -> 0; errors 0 -> 3
+      characters: 
+  dw-amharic: 0 of 149 pieces differ, 0 of 186 characters; boxes 0 -> 0; errors 0 -> 1
+      characters: 
+  odia-sambad: 1 of 150 pieces differ, 0 of 77 characters; boxes 0 -> 0; errors 4 -> 3
+      ('ସବସ୍କ୍ରାଇବ କରନ୍ତୁ', '600 18px / 21.6px "Noto Serif Oriya"', 'or') [101.95, '2b06e3e5'] -> [113.27, '8d05033b']
+      characters: 
+{'sites': 12, 'pieces': 1510, 'pieces_differ': 1, 'chars': 1423, 'chars_differ': 0, 'boxes_base': 0, 'boxes_new': 0, 'errors_base': 13, 'errors_new': 16}
+loads: base 34 s, new 27 s; processor base {'all': 33.79, 'renderers': 4.0}, new {'all': 33.94, 'renderers': 4.04}; memory base 850, new 946
+
+== cmpsites.py font-base-maximum.json font-new-maximum.json
+  odia-sambad: 1 of 150 pieces differ, 0 of 77 characters; boxes 0 -> 0; errors 5 -> 3
+      ('ସବସ୍କ୍ରାଇବ କରନ୍ତୁ', '600 18px / 21.6px "Noto Serif Oriya"', 'or') [101.95, '2b06e3e5'] -> [113.27, '8d05033b']
+      characters: 
+{'sites': 12, 'pieces': 1513, 'pieces_differ': 1, 'chars': 1424, 'chars_differ': 0, 'boxes_base': 0, 'boxes_new': 0, 'errors_base': 21, 'errors_new': 19}
+loads: base 29 s, new 27 s; processor base {'all': 31.56, 'renderers': 2.77}, new {'all': 28.59, 'renderers': 2.54}; memory base 734, new 711
+
+== cmpsites.py live-base-balanced-2.json live-new-balanced-2.json
+  odia-sambad: 0 of 147 pieces differ, 0 of 76 characters; boxes 0 -> 0; errors 3 -> 4
+      characters: 
+  reddit: 0 of 21 pieces differ, 0 of 7 characters; boxes 1 -> 1; errors 3 -> 4
+      characters: 
+  rfa-khmer: 0 of 86 pieces differ, 0 of 107 characters; boxes 1 -> 1; errors 1 -> 0
+      characters: 
+  xinhua-chinese: 0 of 140 pieces differ, 0 of 1079 characters; boxes 1 -> 0; errors 0 -> 0
+      characters: 
+{'sites': 62, 'pieces': 8163, 'pieces_differ': 0, 'chars': 8981, 'chars_differ': 0, 'boxes_base': 20, 'boxes_new': 19, 'errors_base': 178, 'errors_new': 179}
+loads: base 158 s, new 152 s; processor base {'all': 119.94, 'renderers': 7.51}, new {'all': 119.11, 'renderers': 6.77}; memory base 1092, new 1105
+
+== cmpsites.py live-base-balanced-3.json live-new-balanced-3.json
+  dw-hebrew-ynet: 0 of 148 pieces differ, 0 of 31 characters; boxes 0 -> 0; errors 68 -> 67
+      characters: 
+  kannada-prajavani: 0 of 150 pieces differ, 0 of 61 characters; boxes 0 -> 0; errors 3 -> 4
+      characters: 
+  malayalam-mathrubhumi: 0 of 148 pieces differ, 0 of 71 characters; boxes 0 -> 0; errors 11 -> 12
+      characters: 
+  naver-korean: 0 of 67 pieces differ, 0 of 311 characters; boxes 0 -> 0; errors 1 -> 0
+      characters: 
+  reddit: 0 of 108 pieces differ, 0 of 11 characters; boxes 1 -> 1; errors 3 -> 4
+      characters: 
+  w3schools-tryit: 0 of 24 pieces differ, 0 of 2 characters; boxes 0 -> 0; errors 0 -> 1
+      characters: 
+{'sites': 62, 'pieces': 8231, 'pieces_differ': 0, 'chars': 8969, 'chars_differ': 0, 'boxes_base': 19, 'boxes_new': 19, 'errors_base': 177, 'errors_new': 179}
+loads: base 153 s, new 154 s; processor base {'all': 118.59, 'renderers': 5.3}, new {'all': 126.36, 'renderers': 4.14}; memory base 1078, new 1075
