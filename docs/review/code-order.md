@@ -67,7 +67,7 @@ every AI agent. `tests/test_code_order.py` refuses, on every pull request:
 - a function, class, method or constant of `ike/` whose name is written
   nowhere else in the code, the tests, the tools or the pages;
 - two functions with the same body (four statements or more);
-- a new function longer than 100 lines, and one of the 17 long ones of today
+- a new function longer than 100 lines, and one of the 18 long ones of today
   growing by more than 10 lines: it must be split instead, and leaves the
   list when it is.
 

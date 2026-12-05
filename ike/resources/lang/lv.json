@@ -511,7 +511,6 @@
 "New tab in container": "Jauna cilne konteinerā",
 "New tab page": "Jaunas cilnes lapa",
 "New versions": "Jaunas versijas",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "Jaunas I.K.E. un bloķēšanas sarakstu versijas, tiek pārbaudītas automātiski.",
 "New window": "Jauns logs",
 "New windows fill the screen.": "Jaunie logi aizpilda visu ekrānu.",
 "New workspace": "Jauna darbvieta",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "Citām vietnēm sūtīt tikai vietnes izcelsmi kā norādītāju",
 "Send the “Global Privacy Control” signal": "Sūtīt signālu „Global Privacy Control“",
 "Send to device": "Sūtīt uz ierīci",
-"Sends the page to a translation service, only when you ask for it.": "Nosūta lapu tulkošanas pakalpojumam tikai tad, kad to pieprasāt.",
+"Translates the page on this computer, only when you ask for it.": "Tulko lapu šajā datorā tikai tad, kad to pieprasāt.",
 "Sent to %s.": "Nosūtīts uz %s.",
 "Sepia": "Sēpija",
 "September": "septembris",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "Eksportētais fails NAV šifrēts: ikviens, kas to atver, var izlasīt jūsu paroles. Turpināt?",
 "The file was not found.": "Fails netika atrasts.",
 "The icons of the toolbar and of the menus.": "Rīkjoslas un izvēlņu ikonas.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "Noteikumu saraksti, ko izmanto bloķētājs. Noņemiet atzīmi sarakstam, lai to vairs neizmantotu; tie tiek atjaunināti automātiski (skatiet Atjauninājumi).",
 "The master password must have at least 8 characters.": "Galvenajai parolei jābūt vismaz 8 rakstzīmēm.",
 "The most visited sites are worked out from the history kept on this computer": "Visbiežāk apmeklētās vietnes tiek noteiktas pēc šajā datorā glabātās vēstures",
 "The options of “%s”": "“%s” opcijas",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "Attēlu neizdevās saglabāt.",
 "The protections are not the cause: everything is back as it was.": "Aizsardzības nav cēlonis: viss atgriezts, kā bija.",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "Bloķētāja noteikumi mainās katru dienu. Tajā pašā laikā tiek pārbaudītas arī jūsu lietotāja skriptu jaunās versijas.",
-"The same switch as the “Weather on the new tab page” extension.": "Tas pats slēdzis, kas paplašinājumam “Laika prognoze jaunajā cilnē”.",
 "The search engines of the address bar and of the new tab page.": "Adreses joslas un jaunās cilnes lapas meklētāji.",
 "The site does not answer": "Vietne neatbild",
 "The site refused the connection. It may be down for a while.": "Vietne noraidīja savienojumu. Iespējams, tā kādu laiku nedarbojas.",
@@ -1789,6 +1786,7 @@
 "Only on I.K.E.'s own photo filling the page, with the logo's light.": "Tikai uz I.K.E. paša fotoattēla, kas aizpilda lapu, kopā ar logotipa gaismu.",
 "Graphic effects": "Grafiskie efekti",
 "Drawn by the graphics card": "Zīmē grafikas karte",
-"Drawn by the processor": "Zīmē procesors"
+"Drawn by the processor": "Zīmē procesors",
+"Translate page": "Tulkot lapu"
 }
 }

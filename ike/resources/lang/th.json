@@ -511,7 +511,6 @@
 "New tab in container": "แท็บใหม่ในคอนเทนเนอร์",
 "New tab page": "หน้าแท็บใหม่",
 "New versions": "เวอร์ชันใหม่",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "เวอร์ชันใหม่ของ I.K.E. และของรายการบล็อก ตรวจสอบโดยอัตโนมัติ",
 "New window": "หน้าต่างใหม่",
 "New windows fill the screen.": "หน้าต่างใหม่เต็มหน้าจอ",
 "New workspace": "พื้นที่ทำงานใหม่",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "ส่งเฉพาะต้นทางของไซต์เป็น referrer ไปยังไซต์อื่น",
 "Send the “Global Privacy Control” signal": "ส่งสัญญาณ “Global Privacy Control”",
 "Send to device": "ส่งไปยังอุปกรณ์",
-"Sends the page to a translation service, only when you ask for it.": "ส่งหน้าไปยังบริการแปล เฉพาะเมื่อคุณสั่งเท่านั้น",
+"Translates the page on this computer, only when you ask for it.": "แปลหน้าบนคอมพิวเตอร์เครื่องนี้ เฉพาะเมื่อคุณสั่งเท่านั้น",
 "Sent to %s.": "ส่งไปยัง %s แล้ว",
 "Sepia": "ซีเปีย",
 "September": "กันยายน",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "ไฟล์ที่ส่งออกไม่ได้เข้ารหัส: ใครเปิดก็อ่านรหัสผ่านของคุณได้ ดำเนินการต่อหรือไม่",
 "The file was not found.": "ไม่พบไฟล์",
 "The icons of the toolbar and of the menus.": "ไอคอนของแถบเครื่องมือและของเมนู",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "รายการกฎที่ตัวบล็อกใช้ เอาเครื่องหมายออกจากรายการเพื่อเลิกใช้ รายการจะอัปเดตเอง (ดูการอัปเดต)",
 "The master password must have at least 8 characters.": "รหัสผ่านหลักต้องมีอย่างน้อย 8 ตัวอักษร",
 "The most visited sites are worked out from the history kept on this computer": "ไซต์ที่เข้าชมบ่อยที่สุดคำนวณจากประวัติที่เก็บไว้ในคอมพิวเตอร์เครื่องนี้",
 "The options of “%s”": "ตัวเลือกของ “%s”",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "บันทึกภาพไม่ได้",
 "The protections are not the cause: everything is back as it was.": "สาเหตุไม่ได้มาจากการป้องกัน: ทุกอย่างกลับไปเหมือนเดิมแล้ว",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "กฎของตัวบล็อกเปลี่ยนทุกวัน สคริปต์ผู้ใช้ของคุณจะถูกตรวจหาเวอร์ชันใหม่ในเวลาเดียวกัน",
-"The same switch as the “Weather on the new tab page” extension.": "เป็นสวิตช์เดียวกับส่วนขยาย “สภาพอากาศบนหน้าแท็บใหม่”",
 "The search engines of the address bar and of the new tab page.": "เสิร์ชเอนจินของแถบที่อยู่และของหน้าแท็บใหม่",
 "The site does not answer": "ไซต์ไม่ตอบสนอง",
 "The site refused the connection. It may be down for a while.": "ไซต์ปฏิเสธการเชื่อมต่อ อาจใช้งานไม่ได้ชั่วคราว",
@@ -1789,6 +1786,7 @@
 "Only on I.K.E.'s own photo filling the page, with the logo's light.": "เฉพาะบนภาพของ I.K.E. เองที่เต็มหน้า พร้อมกับแสงของโลโก้",
 "Graphic effects": "เอฟเฟกต์กราฟิก",
 "Drawn by the graphics card": "วาดโดยการ์ดจอ",
-"Drawn by the processor": "วาดโดยตัวประมวลผล"
+"Drawn by the processor": "วาดโดยตัวประมวลผล",
+"Translate page": "แปลหน้า"
 }
 }

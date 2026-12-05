@@ -511,7 +511,6 @@
 "New tab in container": "ახალი ჩანართი კონტეინერში",
 "New tab page": "ახალი ჩანართის გვერდი",
 "New versions": "ახალი ვერსიები",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "I.K.E.-ისა და დაბლოკვის სიების ახალი ვერსიები, რომლებიც თავისით მოწმდება.",
 "New window": "ახალი ფანჯარა",
 "New windows fill the screen.": "ახალი ფანჯრები მთელ ეკრანს იკავებს.",
 "New workspace": "ახალი სამუშაო სივრცე",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "სხვა საიტებზე რეფერერად მხოლოდ საიტის წარმოშობის გაგზავნა",
 "Send the “Global Privacy Control” signal": "სიგნალის „Global Privacy Control“ გაგზავნა",
 "Send to device": "მოწყობილობაზე გაგზავნა",
-"Sends the page to a translation service, only when you ask for it.": "გვერდს უგზავნის თარგმნის სერვისს, მხოლოდ მაშინ, როცა ითხოვთ.",
+"Translates the page on this computer, only when you ask for it.": "გვერდს თარგმნის ამ კომპიუტერზე, მხოლოდ მაშინ, როცა ითხოვთ.",
 "Sent to %s.": "გაიგზავნა %s-ზე.",
 "Sepia": "სეპია",
 "September": "სექტემბერი",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "გატანილი ფაილი დაშიფრული არ არის: ნებისმიერს, ვინც მას გახსნის, შეუძლია თქვენი პაროლების წაკითხვა. გაგრძელდეს?",
 "The file was not found.": "ფაილი ვერ მოიძებნა.",
 "The icons of the toolbar and of the menus.": "ხელსაწყოთა ზოლისა და მენიუების ხატულები.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "წესების სიები, რომლებსაც ბლოკერი იყენებს. მოხსენით ნიშანი სიას, რომ აღარ გამოიყენოს; ისინი თავისით განახლდება (იხ. განახლებები).",
 "The master password must have at least 8 characters.": "მთავარი პაროლი უნდა შეიცავდეს მინიმუმ 8 სიმბოლოს.",
 "The most visited sites are worked out from the history kept on this computer": "ყველაზე ხშირად მონახულებული საიტები გამოითვლება ამ კომპიუტერზე შენახული ისტორიიდან",
 "The options of “%s”": "“%s”-ის პარამეტრები",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "სურათის შენახვა ვერ მოხერხდა.",
 "The protections are not the cause: everything is back as it was.": "დაცვები მიზეზი არ არის: ყველაფერი ისევ ისეა, როგორც იყო.",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "ბლოკერის წესები ყოველდღე იცვლება. თქვენი მომხმარებლის სკრიპტებიც იმავე დროს მოწმდება ახალი ვერსიებისთვის.",
-"The same switch as the “Weather on the new tab page” extension.": "იგივე გადამრთველი, რაც “ამინდი ახალი ჩანართის გვერდზე” გაფართოებას აქვს.",
 "The search engines of the address bar and of the new tab page.": "მისამართის ზოლისა და ახალი ჩანართის გვერდის საძიებო სისტემები.",
 "The site does not answer": "საიტი არ პასუხობს",
 "The site refused the connection. It may be down for a while.": "საიტმა კავშირი უარყო. შესაძლოა, ცოტა ხნით მიუწვდომელია.",
@@ -1789,6 +1786,7 @@
 "Only on I.K.E.'s own photo filling the page, with the logo's light.": "მხოლოდ I.K.E.-ის საკუთარ ფოტოზე, რომელიც გვერდს ავსებს, ლოგოს სინათლესთან ერთად.",
 "Graphic effects": "გრაფიკული ეფექტები",
 "Drawn by the graphics card": "ხატავს ვიდეობარათი",
-"Drawn by the processor": "ხატავს პროცესორი"
+"Drawn by the processor": "ხატავს პროცესორი",
+"Translate page": "გვერდის თარგმნა"
 }
 }

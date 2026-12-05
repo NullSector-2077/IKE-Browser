@@ -932,7 +932,6 @@
 "Which buttons the toolbar shows. To move them, right-click the toolbar.": "Která tlačítka panel nástrojů ukazuje. Chcete-li je přesunout, klikněte na panel nástrojů pravým tlačítkem.",
 "The size of the pages you have not zoomed yourself. 1.0 is the normal size.": "Velikost stránek, které jste sami nezvětšili ani nezmenšili. 1.0 je normální velikost.",
 "The time and the date at the bottom of the page.": "Čas a datum dole na stránce.",
-"The same switch as the “Weather on the new tab page” extension.": "Stejný přepínač jako rozšíření „Počasí na stránce nového panelu“.",
 "Degrees Celsius or Fahrenheit.": "Stupně Celsia nebo Fahrenheita.",
 "How the photo covers the page.": "Jak fotografie zakrývá stránku.",
 "How many ads and trackers I.K.E. blocked, shown on the new tab page.": "Kolik reklam a sledovacích prvků I.K.E. zablokoval, zobrazeno na stránce nového panelu.",
@@ -954,7 +953,6 @@
 "The search engines of the address bar and of the new tab page.": "Vyhledávače adresního řádku a stránky nového panelu.",
 "Features that come with I.K.E. Switch on only the ones you want.": "Funkce, které jsou součástí I.K.E. Zapněte jen ty, které chcete.",
 "Where downloaded files are saved.": "Kam se ukládají stažené soubory.",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "Nové verze I.K.E. a blokovacích seznamů, kontrolované automaticky.",
 "For KDE Plasma. All of it is off while the “Plasma integration” extension is off.": "Pro KDE Plasma. Vše je vypnuto, dokud je vypnuto rozšíření „Integrace s Plasmou“.",
 "Last check: %s": "Poslední kontrola: %s",
 "Used for searches from the address bar and from the new tab page.": "Používá se pro hledání z adresního řádku a ze stránky nového panelu.",
@@ -1003,7 +1001,6 @@
 "A warning when an address imitates a known site, for example paypa1.com.": "Varování, když adresa napodobuje známý web, například paypa1.com.",
 "It finds the protection that breaks a page and turns off only that one, only there.": "Najde ochranu, která rozbíjí stránku, a vypne jen tu, jen tam.",
 "Turn it off only to see whether it is what breaks a page.": "Vypněte to jen proto, abyste zjistili, jestli právě to rozbíjí stránku.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "Seznamy pravidel, které blokovač používá. Zrušte zaškrtnutí seznamu, aby se přestal používat; aktualizují se samy (viz Aktualizace).",
 "One rule per line. Your own rules are added to those of the lists.": "Jedno pravidlo na řádek. Vaše vlastní pravidla se přidají k pravidlům ze seznamů.",
 "Options…": "Možnosti…",
 "Whether they run at all: the “User scripts” switch in Settings → I.K.E. extensions.": "Zda vůbec běží: přepínač „Uživatelské skripty“ v Nastavení → Rozšíření I.K.E.",
@@ -1035,7 +1032,7 @@
 "Shows two tabs side by side in the same window.": "Zobrazí dva panely vedle sebe ve stejném okně.",
 "Video in a floating window": "Video v plovoucím okně",
 "Keeps a video on top of the other windows while you do something else.": "Udržuje video nad ostatními okny, zatímco děláte něco jiného.",
-"Sends the page to a translation service, only when you ask for it.": "Odešle stránku překladové službě, jen když o to požádáte.",
+"Translates the page on this computer, only when you ask for it.": "Přeloží stránku na tomto počítači, jen když o to požádáte.",
 "Containers": "Kontejnery",
 "Tabs with their own cookies and logins, to keep accounts apart.": "Panely s vlastními cookies a přihlášeními, aby účty zůstaly oddělené.",
 "Shows the memory and processor each site uses, with limits if you want them.": "Ukazuje paměť a procesor, které každý web používá, na přání s omezením.",
@@ -1789,6 +1786,7 @@
 "Only on I.K.E.'s own photo filling the page, with the logo's light.": "Jen na vlastní fotografii I.K.E., která vyplňuje stránku, se světlem loga.",
 "Graphic effects": "Grafické efekty",
 "Drawn by the graphics card": "Kreslí je grafická karta",
-"Drawn by the processor": "Kreslí je procesor"
+"Drawn by the processor": "Kreslí je procesor",
+"Translate page": "Přeložit stránku"
 }
 }

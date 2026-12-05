@@ -511,7 +511,6 @@
 "New tab in container": "Uus kaart konteineris",
 "New tab page": "Uue kaardi leht",
 "New versions": "Uued versioonid",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "I.K.E. ja blokeerimisloendite uued versioonid, kontrollitakse automaatselt.",
 "New window": "Uus aken",
 "New windows fill the screen.": "Uued aknad täidavad kogu ekraani.",
 "New workspace": "Uus tööruum",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "Saada teistele saitidele viitajana ainult saidi päritolu",
 "Send the “Global Privacy Control” signal": "Saada signaal „Global Privacy Control“",
 "Send to device": "Saada seadmesse",
-"Sends the page to a translation service, only when you ask for it.": "Saadab lehe tõlketeenusele, ainult kui sa seda palud.",
+"Translates the page on this computer, only when you ask for it.": "Tõlgib lehe selles arvutis, ainult kui sa seda palud.",
 "Sent to %s.": "Saadetud: %s.",
 "Sepia": "Seepia",
 "September": "september",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "Eksporditud fail EI OLE krüptitud: igaüks, kes selle avab, saab sinu paroole lugeda. Kas jätkata?",
 "The file was not found.": "Faili ei leitud.",
 "The icons of the toolbar and of the menus.": "Tööriistariba ja menüüde ikoonid.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "Blokeerija kasutatavad reeglite loendid. Eemalda loendilt linnuke, et seda mitte kasutada; need uuenevad automaatselt (vt Uuendused).",
 "The master password must have at least 8 characters.": "Ülemparool peab olema vähemalt 8 märki pikk.",
 "The most visited sites are worked out from the history kept on this computer": "Enim külastatud saidid arvutatakse sellesse arvutisse salvestatud ajaloost",
 "The options of “%s”": "„%s” valikud",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "Pilti ei õnnestunud salvestada.",
 "The protections are not the cause: everything is back as it was.": "Põhjus pole kaitsetes: kõik on tagasi nagu enne.",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "Blokeerija reeglid muutuvad iga päev. Samal ajal kontrollitakse ka sinu kasutajaskriptide uusi versioone.",
-"The same switch as the “Weather on the new tab page” extension.": "Sama lüliti mis laiendusel „Ilm uuel kaardil”.",
 "The search engines of the address bar and of the new tab page.": "Aadressiriba ja uue kaardi lehe otsingumootorid.",
 "The site does not answer": "Sait ei vasta",
 "The site refused the connection. It may be down for a while.": "Sait lükkas ühenduse tagasi. See võib mõnda aega maas olla.",
@@ -1789,6 +1786,7 @@
 "Only on I.K.E.'s own photo filling the page, with the logo's light.": "Ainult I.K.E. enda fotol, mis täidab lehe, koos logo valgusega.",
 "Graphic effects": "Graafilised efektid",
 "Drawn by the graphics card": "Joonistab graafikakaart",
-"Drawn by the processor": "Joonistab protsessor"
+"Drawn by the processor": "Joonistab protsessor",
+"Translate page": "Tõlgi leht"
 }
 }

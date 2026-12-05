@@ -511,7 +511,6 @@
 "New tab in container": "לשונית חדשה במכל",
 "New tab page": "דף לשונית חדשה",
 "New versions": "גרסאות חדשות",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "גרסאות חדשות של I.K.E. ושל רשימות החסימה, נבדקות מעצמן.",
 "New window": "חלון חדש",
 "New windows fill the screen.": "חלונות חדשים ממלאים את המסך.",
 "New workspace": "סביבת עבודה חדשה",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "שליחת מקור האתר בלבד כמפנה לאתרים אחרים",
 "Send the “Global Privacy Control” signal": "שליחת האות “Global Privacy Control”",
 "Send to device": "שליחה למכשיר",
-"Sends the page to a translation service, only when you ask for it.": "שולח את הדף לשירות תרגום, רק כשאתם מבקשים.",
+"Translates the page on this computer, only when you ask for it.": "מתרגם את הדף במחשב הזה, רק כשאתם מבקשים.",
 "Sent to %s.": "נשלח אל %s.",
 "Sepia": "ספיה",
 "September": "ספטמבר",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "הקובץ המיוצא אינו מוצפן: כל מי שיפתח אותו יוכל לקרוא את הסיסמאות שלכם. להמשיך?",
 "The file was not found.": "הקובץ לא נמצא.",
 "The icons of the toolbar and of the menus.": "הסמלים של סרגל הכלים ושל התפריטים.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "רשימות הכללים שהחוסם משתמש בהן. בטלו את הסימון ברשימה כדי להפסיק להשתמש בה; הן מתעדכנות מעצמן (ראו עדכונים).",
 "The master password must have at least 8 characters.": "הסיסמה הראשית חייבת להכיל לפחות 8 תווים.",
 "The most visited sites are worked out from the history kept on this computer": "האתרים הנצפים ביותר מחושבים מההיסטוריה השמורה במחשב הזה",
 "The options of “%s”": "האפשרויות של “%s”",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "לא ניתן היה לשמור את התמונה.",
 "The protections are not the cause: everything is back as it was.": "ההגנות אינן הגורם: הכול חזר למצבו הקודם.",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "הכללים של החוסם משתנים כל יום. סקריפטי המשתמש שלכם נבדקים לגרסאות חדשות באותו זמן.",
-"The same switch as the “Weather on the new tab page” extension.": "אותו מתג של התוספת “מזג אוויר בדף הלשונית החדשה”.",
 "The search engines of the address bar and of the new tab page.": "מנועי החיפוש של סרגל הכתובות ושל דף הלשונית החדשה.",
 "The site does not answer": "האתר אינו מגיב",
 "The site refused the connection. It may be down for a while.": "האתר סירב לחיבור. ייתכן שהוא מושבת לזמן מה.",
@@ -1789,6 +1786,7 @@
 "Only on I.K.E.'s own photo filling the page, with the logo's light.": "רק על התמונה של I.K.E. הממלאת את הדף, עם האור של הסמל.",
 "Graphic effects": "אפקטים גרפיים",
 "Drawn by the graphics card": "מצוירים על ידי כרטיס המסך",
-"Drawn by the processor": "מצוירים על ידי המעבד"
+"Drawn by the processor": "מצוירים על ידי המעבד",
+"Translate page": "תרגום הדף"
 }
 }

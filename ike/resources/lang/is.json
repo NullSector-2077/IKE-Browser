@@ -511,7 +511,6 @@
 "New tab in container": "Nýr flipi í hólfi",
 "New tab page": "Síða nýs flips",
 "New versions": "Nýjar útgáfur",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "Nýjar útgáfur af I.K.E. og lokunarlistunum, athugaðar sjálfkrafa.",
 "New window": "Nýr gluggi",
 "New windows fill the screen.": "Nýir gluggar fylla skjáinn.",
 "New workspace": "Nýtt vinnusvæði",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "Senda aðeins uppruna vefsvæðisins sem tilvísun til annarra vefsvæða",
 "Send the “Global Privacy Control” signal": "Senda merkið „Global Privacy Control“",
 "Send to device": "Senda í tæki",
-"Sends the page to a translation service, only when you ask for it.": "Sendir síðuna til þýðingarþjónustu, aðeins þegar þú biður um það.",
+"Translates the page on this computer, only when you ask for it.": "Þýðir síðuna á þessari tölvu, aðeins þegar þú biður um það.",
 "Sent to %s.": "Sent til %s.",
 "Sepia": "Sepía",
 "September": "september",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "Útflutta skráin er EKKI dulrituð: hver sem opnar hana getur lesið lykilorðin þín. Halda áfram?",
 "The file was not found.": "Skráin fannst ekki.",
 "The icons of the toolbar and of the menus.": "Táknin á tækjastikunni og í valmyndunum.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "Reglulistarnir sem blokkarinn notar. Taktu hakið af lista til að hætta að nota hann; þeir uppfærast sjálfir (sjá Uppfærslur).",
 "The master password must have at least 8 characters.": "Aðallykilorðið verður að vera að minnsta kosti 8 stafir.",
 "The most visited sites are worked out from the history kept on this computer": "Mest heimsóttu vefsvæðin eru reiknuð út frá sögunni sem er geymd á þessari tölvu",
 "The options of “%s”": "Valkostir „%s“",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "Ekki tókst að vista myndina.",
 "The protections are not the cause: everything is back as it was.": "Varnirnar eru ekki orsökin: allt er aftur eins og það var.",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "Reglur blokkarans breytast á hverjum degi. Notendaskriftur þínar eru athugaðar með tilliti til nýrra útgáfa á sama tíma.",
-"The same switch as the “Weather on the new tab page” extension.": "Sami rofi og í viðbótinni „Veðrið á síðu nýs flipa“.",
 "The search engines of the address bar and of the new tab page.": "Leitarvélar veffangastikunnar og síðu nýs flips.",
 "The site does not answer": "Vefsvæðið svarar ekki",
 "The site refused the connection. It may be down for a while.": "Vefsvæðið hafnaði tengingunni. Það gæti verið niðri um stund.",
@@ -1789,6 +1786,7 @@
 "Only on I.K.E.'s own photo filling the page, with the logo's light.": "Aðeins á mynd I.K.E. sem fyllir síðuna, með ljósi merkisins.",
 "Graphic effects": "Myndræn áhrif",
 "Drawn by the graphics card": "Teiknuð af skjákortinu",
-"Drawn by the processor": "Teiknuð af örgjörvanum"
+"Drawn by the processor": "Teiknuð af örgjörvanum",
+"Translate page": "Þýða síðu"
 }
 }

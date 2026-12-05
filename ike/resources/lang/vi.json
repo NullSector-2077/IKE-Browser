@@ -511,7 +511,6 @@
 "New tab in container": "Thẻ mới trong vùng chứa",
 "New tab page": "Trang thẻ mới",
 "New versions": "Phiên bản mới",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "Phiên bản mới của I.K.E. và của danh sách chặn, được tự động kiểm tra.",
 "New window": "Cửa sổ mới",
 "New windows fill the screen.": "Cửa sổ mới chiếm toàn màn hình.",
 "New workspace": "Không gian làm việc mới",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "Chỉ gửi nguồn gốc trang làm referrer cho các trang khác",
 "Send the “Global Privacy Control” signal": "Gửi tín hiệu “Global Privacy Control”",
 "Send to device": "Gửi tới thiết bị",
-"Sends the page to a translation service, only when you ask for it.": "Gửi trang đến dịch vụ dịch, chỉ khi bạn yêu cầu.",
+"Translates the page on this computer, only when you ask for it.": "Dịch trang ngay trên máy tính này, chỉ khi bạn yêu cầu.",
 "Sent to %s.": "Đã gửi tới %s.",
 "Sepia": "Nâu đỏ",
 "September": "Tháng 9",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "Tệp đã xuất KHÔNG được mã hóa: ai mở nó cũng đọc được mật khẩu của bạn. Tiếp tục?",
 "The file was not found.": "Không tìm thấy tệp.",
 "The icons of the toolbar and of the menus.": "Biểu tượng của thanh công cụ và của các menu.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "Các danh sách quy tắc mà trình chặn dùng. Bỏ chọn một danh sách để ngừng dùng; chúng được tự động cập nhật (xem Cập nhật).",
 "The master password must have at least 8 characters.": "Mật khẩu chính phải có ít nhất 8 ký tự.",
 "The most visited sites are worked out from the history kept on this computer": "Các trang truy cập nhiều nhất được tính từ lịch sử lưu trên máy tính này",
 "The options of “%s”": "Tùy chọn của “%s”",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "Không thể lưu ảnh.",
 "The protections are not the cause: everything is back as it was.": "Nguyên nhân không phải do các biện pháp bảo vệ: mọi thứ đã trở lại như cũ.",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "Quy tắc của trình chặn thay đổi mỗi ngày. Tập lệnh người dùng của bạn cũng được kiểm tra phiên bản mới cùng lúc.",
-"The same switch as the “Weather on the new tab page” extension.": "Cùng một công tắc với tiện ích “Thời tiết trên trang thẻ mới”.",
 "The search engines of the address bar and of the new tab page.": "Các công cụ tìm kiếm của thanh địa chỉ và của trang thẻ mới.",
 "The site does not answer": "Trang web không phản hồi",
 "The site refused the connection. It may be down for a while.": "Trang web đã từ chối kết nối. Có thể nó đang ngừng hoạt động một lúc.",
@@ -1789,6 +1786,7 @@
 "Only on I.K.E.'s own photo filling the page, with the logo's light.": "Chỉ trên ảnh riêng của I.K.E. phủ kín trang, cùng với ánh sáng của logo.",
 "Graphic effects": "Hiệu ứng đồ họa",
 "Drawn by the graphics card": "Do card đồ họa vẽ",
-"Drawn by the processor": "Do bộ xử lý vẽ"
+"Drawn by the processor": "Do bộ xử lý vẽ",
+"Translate page": "Dịch trang"
 }
 }

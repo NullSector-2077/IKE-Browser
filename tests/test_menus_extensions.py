@@ -180,9 +180,6 @@ def test_every_page_name_still_opens(run_ike):
             out["hints"] = len(infos)
             out["hint_lines"] = len(dlg.findChildren(QLabel, "ike_hint"))
             out["infos_named"] = all(b.accessibleName() and b.accessibleName() == b.whatsThis() for b in infos)
-            # a card's Options… opens its page
-            dlg._ext_options("page:newtab")
-            out["options_page"] = dlg.PAGES[dlg.stack.currentIndex()]
             # 1.1.45 (the owner): Passwords is a page of its own with the icon theme's picture of a
             # password and every option of the password manager
             from PyQt6.QtWidgets import QPushButton
@@ -191,11 +188,17 @@ def test_every_page_name_still_opens(run_ike):
             out["passwords"] = [item.text(), not item.icon().isNull(), dlg.area_of("passwords"),
                                 [b.text() for b in dlg.stack.widget(row).findChildren(QPushButton)],
                                 sorted(k for k in dlg.checks if k.startswith("pw")), dlg.lock_after.count()]
-            # its switch is the extension's own, here and nowhere else (no card in I.K.E. extensions)
+            # 1.1.45 (the owner: each feature on its own page, no option twice): an extension with a
+            # page has its switch there and no card in I.K.E. extensions
             from PyQt6.QtWidgets import QFrame
-            cards = [c.property("ext") for c in dlg.findChildren(QFrame, "ike_ext_card")]
-            out["one_switch"] = [dlg.ext_switch["passwords"] is dlg.pw_on, "passwords" in cards, len(cards)]
-            dlg._ext_options("dialog:show_userscripts")
+            cards = {c.property("ext"): c for c in dlg.findChildren(QFrame, "ike_ext_card")}
+            own = {"passwords": "passwords", "dark": "sites", "translate": "language",
+                   "containers": "privacy", "weather": "newtab", "plasma": "system"}
+            out["own_page"] = {i: dlg.stack.widget(dlg.PAGES.index(p)).isAncestorOf(dlg.ext_switch[i])
+                               for i, p in own.items()}
+            out["cards"] = [sorted(set(own) & set(cards)), len(cards)]
+            # a card's Options… opens the extension's own window
+            cards["userscripts"].findChild(QPushButton).click()
             yield 200
             us = ike._dialogs.get("userscripts")
             out["userscripts_window"] = bool(us is not None and us.isVisible())
@@ -213,9 +216,10 @@ def test_every_page_name_still_opens(run_ike):
     assert all(out["abouts"]) and len(out["abouts"]) == 15
     assert out["passwords"] == ["Passwords", True, "privacy", ["Passwords…", "Generator…"],
                                 ["pw_breach_check", "pw_lock_screen"], 5], out["passwords"]
-    assert out["one_switch"] == [True, False, 15], out["one_switch"]
+    assert all(out["own_page"].values()) and len(out["own_page"]) == 6, out["own_page"]
+    assert out["cards"] == [[], 10], out["cards"]
     assert out["hints"] > 60 and out["hint_lines"] == 0 and out["infos_named"]
-    assert out["options_page"] == "newtab" and out["userscripts_window"]
+    assert out["userscripts_window"]
 
 
 # every setting the Settings window saves, with a value that is not its default
@@ -284,7 +288,6 @@ def test_apply_keeps_every_setting(run_ike):
             yield 300
             saved = json.loads((CONFIG_DIR / "settings.json").read_text("utf-8"))
             out["turned"] = {k: saved.get(k) for k in boxes}
-            out["weather_page"] = dlg.nt_weather.isChecked()
             dlg.close()
             yield 200
     """ % NOT_DEFAULT, settings=dict(NOT_DEFAULT, last_app_check=4102444800))
@@ -292,7 +295,6 @@ def test_apply_keeps_every_setting(run_ike):
         assert out["kept"][key] == value, (key, out["kept"][key], value)
     for key, value in out["turned"].items():
         assert value is (not NOT_DEFAULT[key]), (key, value)
-    assert out["weather_page"] is True            # the extension's switch and the page's box move together
 
 
 # ----------------------------------------------------------------------

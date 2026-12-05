@@ -511,7 +511,6 @@
 "New tab in container": "Nuwe oortjie in houer",
 "New tab page": "Nuwe-oortjie-bladsy",
 "New versions": "Nuwe weergawes",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "Nuwe weergawes van I.K.E. en van die blokkeerlyste, vanself nagegaan.",
 "New window": "Nuwe venster",
 "New windows fill the screen.": "Nuwe vensters vul die skerm.",
 "New workspace": "Nuwe werkruimte",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "Stuur slegs die werf se oorsprong as verwyser na ander werwe",
 "Send the “Global Privacy Control” signal": "Stuur die “Global Privacy Control”-sein",
 "Send to device": "Stuur na toestel",
-"Sends the page to a translation service, only when you ask for it.": "Stuur die bladsy na 'n vertaaldiens, net wanneer jy dit vra.",
+"Translates the page on this computer, only when you ask for it.": "Vertaal die bladsy op hierdie rekenaar, net wanneer jy dit vra.",
 "Sent to %s.": "Gestuur na %s.",
 "Sepia": "Sepia",
 "September": "September",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "Die uitgevoerde lêer is NIE geënkripteer nie: enigiemand wat dit oopmaak, kan jou wagwoorde lees. Gaan voort?",
 "The file was not found.": "Die lêer is nie gevind nie.",
 "The icons of the toolbar and of the menus.": "Die ikone van die nutsbalk en van die kieslyste.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "Die lyste reëls wat die blokkeerder gebruik. Haal die regmerkie van 'n lys af om dit nie meer te gebruik nie; hulle word vanself opgedateer (sien Opdaterings).",
 "The master password must have at least 8 characters.": "Die hoofwagwoord moet minstens 8 karakters hê.",
 "The most visited sites are worked out from the history kept on this computer": "Die meest besoekte werwe word uit die geskiedenis uitgewerk wat op hierdie rekenaar gehou word",
 "The options of “%s”": "Die opsies van “%s”",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "Die prent kon nie gestoor word nie.",
 "The protections are not the cause: everything is back as it was.": "Die beskermings is nie die oorsaak nie: alles is terug soos dit was.",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "Die reëls van die blokkeerder verander elke dag. Jou gebruikerskrifte word terselfdertyd vir nuwe weergawes nagegaan.",
-"The same switch as the “Weather on the new tab page” extension.": "Dieselfde skakelaar as die “Weer op die nuwe-oortjie-bladsy”-uitbreiding.",
 "The search engines of the address bar and of the new tab page.": "Die soekenjins van die adresbalk en van die nuwe-oortjie-bladsy.",
 "The site does not answer": "Die werf antwoord nie",
 "The site refused the connection. It may be down for a while.": "Die werf het die verbinding geweier. Dit mag vir 'n rukkie af wees.",
@@ -1789,6 +1786,7 @@
 "Only on I.K.E.'s own photo filling the page, with the logo's light.": "Net op I.K.E. se eie foto wat die bladsy vul, saam met die logo se lig.",
 "Graphic effects": "Grafiese effekte",
 "Drawn by the graphics card": "Geteken deur die grafiese kaart",
-"Drawn by the processor": "Geteken deur die verwerker"
+"Drawn by the processor": "Geteken deur die verwerker",
+"Translate page": "Vertaal bladsy"
 }
 }

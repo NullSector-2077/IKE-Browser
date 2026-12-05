@@ -932,7 +932,6 @@
 "Which buttons the toolbar shows. To move them, right-click the toolbar.": "Katere gumbe prikazuje orodna vrstica. Za premik jih z desnim klikom na orodno vrstico.",
 "The size of the pages you have not zoomed yourself. 1.0 is the normal size.": "Velikost strani, ki jih nisi sam povečal ali pomanjšal. 1.0 je običajna velikost.",
 "The time and the date at the bottom of the page.": "Ura in datum na dnu strani.",
-"The same switch as the “Weather on the new tab page” extension.": "Isto stikalo kot pri razširitvi »Vreme na strani novega zavihka«.",
 "Degrees Celsius or Fahrenheit.": "Stopinje Celzija ali Fahrenheita.",
 "How the photo covers the page.": "Kako fotografija prekriva stran.",
 "How many ads and trackers I.K.E. blocked, shown on the new tab page.": "Koliko oglasov in sledilcev je I.K.E. blokiral, prikazano na strani novega zavihka.",
@@ -954,7 +953,6 @@
 "The search engines of the address bar and of the new tab page.": "Iskalniki naslovne vrstice in strani novega zavihka.",
 "Features that come with I.K.E. Switch on only the ones you want.": "Funkcije, ki so del I.K.E. Vklopi samo tiste, ki jih želiš.",
 "Where downloaded files are saved.": "Kam se shranjujejo prenesene datoteke.",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "Nove različice I.K.E. in blokirnih seznamov, preverjene samodejno.",
 "For KDE Plasma. All of it is off while the “Plasma integration” extension is off.": "Za KDE Plasma. Vse je izklopljeno, dokler je izklopljena razširitev »Integracija s Plasmo«.",
 "Last check: %s": "Zadnje preverjanje: %s",
 "Used for searches from the address bar and from the new tab page.": "Uporabljen za iskanje iz naslovne vrstice in s strani novega zavihka.",
@@ -1003,7 +1001,6 @@
 "A warning when an address imitates a known site, for example paypa1.com.": "Opozorilo, ko naslov posnema znano spletno mesto, na primer paypa1.com.",
 "It finds the protection that breaks a page and turns off only that one, only there.": "Najde zaščito, ki pokvari stran, in izklopi samo njo, samo tam.",
 "Turn it off only to see whether it is what breaks a page.": "Izklopi ga samo, da vidiš, ali ravno on pokvari stran.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "Seznami pravil, ki jih uporablja blokator. Odznači seznam, da ga nehaš uporabljati; posodabljajo se sami (glej Posodobitve).",
 "One rule per line. Your own rules are added to those of the lists.": "Eno pravilo na vrstico. Tvoja pravila se dodajo pravilom s seznamov.",
 "Options…": "Možnosti…",
 "Whether they run at all: the “User scripts” switch in Settings → I.K.E. extensions.": "Ali sploh delujejo: stikalo »Uporabniški skripti« v Nastavitve → Razširitve I.K.E.",
@@ -1035,7 +1032,7 @@
 "Shows two tabs side by side in the same window.": "Prikaže dva zavihka drug ob drugem v istem oknu.",
 "Video in a floating window": "Video v plavajočem oknu",
 "Keeps a video on top of the other windows while you do something else.": "Drži video nad drugimi okni, medtem ko delaš kaj drugega.",
-"Sends the page to a translation service, only when you ask for it.": "Pošlje stran prevajalski storitvi, samo kadar to zahtevaš.",
+"Translates the page on this computer, only when you ask for it.": "Prevede stran v tem računalniku, samo kadar to zahtevaš.",
 "Containers": "Vsebniki",
 "Tabs with their own cookies and logins, to keep accounts apart.": "Zavihki z lastnimi piškotki in prijavami, da računi ostanejo ločeni.",
 "Shows the memory and processor each site uses, with limits if you want them.": "Prikaže pomnilnik in procesor, ki ju porablja posamezno spletno mesto, po želji z omejitvami.",
@@ -1789,6 +1786,7 @@
 "Only on I.K.E.'s own photo filling the page, with the logo's light.": "Samo na lastni fotografiji I.K.E., ki zapolni stran, s svetlobo logotipa.",
 "Graphic effects": "Grafični učinki",
 "Drawn by the graphics card": "Riše jih grafična kartica",
-"Drawn by the processor": "Riše jih procesor"
+"Drawn by the processor": "Riše jih procesor",
+"Translate page": "Prevedi stran"
 }
 }

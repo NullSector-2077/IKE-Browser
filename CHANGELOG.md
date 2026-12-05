@@ -38,9 +38,37 @@ window and to the generator, the offer to save a login, the check against
 known data breaches, and when the vault locks itself. These four options were
 in the manager's own window, where a change was saved at once; they are now
 saved with the other Settings. "Site permissions" has a camera as its icon,
-no longer a padlock like Passwords'. The menus are as they were, and there is
-no new text to translate (`tests/test_menus_extensions.py`,
-`tests/test_menus_reorg.py`, `tests/test_vault_lock.py`).
+no longer a padlock like Passwords'. The menus are as they were
+(`tests/test_menus_extensions.py`, `tests/test_menus_reorg.py`,
+`tests/test_vault_lock.py`).
+
+### Settings: each thing in one place
+
+The owner: "controlla che nei menu' impostazioni non ci siano doppioni delle
+stesse funzioni, organizza tutto meglio", and chose "each feature on its own
+page". Five features had their switch twice, on their page of Settings and as
+a card of "I.K.E. extensions", and the filter lists were on two pages:
+
+- The switch of an I.K.E. extension is now on the page that holds its options,
+  and only there: dark mode on "Web pages", the translation of pages on
+  "Language and translation", containers on "Privacy", the weather on "New tab
+  page", Plasma integration on "System", the password manager on "Passwords".
+  "I.K.E. extensions" keeps the ten features that have no page (cookie
+  banners, split view, automatic scrolling, the middle click, ads in videos,
+  the floating video, page watching, the command bar, user scripts, site
+  resources); a card's "Options…" opens that feature's own window and no
+  longer sends to another page.
+- The filter lists are all on "Ads and trackers": their daily update and
+  "Update now" are under the lists, no longer a box of "Updates", which is
+  now about new versions of I.K.E. only.
+- The translation extension said "Sends the page to a translation service";
+  pages are translated on this computer since the I.K.E. Translation Engine,
+  and its description now says so, in every language. Its name on its switch
+  was shown in English in every language: translated.
+
+The menus (☰ and the Extensions menu) are as they were, with all the switches.
+Three texts no longer shown left the 59 language packs
+(`tests/test_menus_extensions.py`, `tests/test_menus_reorg.py`).
 
 ### A card that could not be asked is tried all the same, and I.K.E. says who draws
 

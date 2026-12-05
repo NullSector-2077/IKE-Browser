@@ -511,7 +511,6 @@
 "New tab in container": "علامة تبويب جديدة في حاوية",
 "New tab page": "صفحة علامة التبويب الجديدة",
 "New versions": "الإصدارات الجديدة",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "إصدارات جديدة من I.K.E. ومن قوائم الحظر، تُفحص تلقائيًا.",
 "New window": "نافذة جديدة",
 "New windows fill the screen.": "تملأ النوافذ الجديدة الشاشة.",
 "New workspace": "مساحة عمل جديدة",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "إرسال أصل الموقع فقط كمرجع إلى المواقع الأخرى",
 "Send the “Global Privacy Control” signal": "إرسال إشارة “Global Privacy Control”",
 "Send to device": "إرسال إلى جهاز",
-"Sends the page to a translation service, only when you ask for it.": "يرسل الصفحة إلى خدمة ترجمة، فقط عندما تطلب ذلك.",
+"Translates the page on this computer, only when you ask for it.": "يترجم الصفحة على هذا الجهاز، فقط عندما تطلب ذلك.",
 "Sent to %s.": "تم الإرسال إلى %s.",
 "Sepia": "بني داكن",
 "September": "سبتمبر",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "الملف المصدَّر غير مشفّر: يمكن لأي شخص يفتحه قراءة كلمات مرورك. هل تريد المتابعة؟",
 "The file was not found.": "لم يُعثر على الملف.",
 "The icons of the toolbar and of the menus.": "أيقونات شريط الأدوات والقوائم.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "قوائم القواعد التي يستخدمها المانع. ألغِ تحديد قائمة لتتوقف عن استخدامها؛ وتُحدَّث تلقائيًا (انظر التحديثات).",
 "The master password must have at least 8 characters.": "يجب أن تتكون كلمة المرور الرئيسية من 8 أحرف على الأقل.",
 "The most visited sites are worked out from the history kept on this computer": "تُحسب المواقع الأكثر زيارة من السجل المحفوظ على هذا الحاسوب",
 "The options of “%s”": "خيارات “%s”",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "تعذّر حفظ الصورة.",
 "The protections are not the cause: everything is back as it was.": "الحمايات ليست السبب: عاد كل شيء كما كان.",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "تتغير قواعد المانع كل يوم. وتُفحص النصوص البرمجية للمستخدم بحثًا عن إصدارات جديدة في الوقت نفسه.",
-"The same switch as the “Weather on the new tab page” extension.": "هو المفتاح نفسه الخاص بإضافة “الطقس في صفحة علامة التبويب الجديدة”.",
 "The search engines of the address bar and of the new tab page.": "محركات البحث لشريط العناوين ولصفحة علامة التبويب الجديدة.",
 "The site does not answer": "الموقع لا يستجيب",
 "The site refused the connection. It may be down for a while.": "رفض الموقع الاتصال. قد يكون متوقفًا لبعض الوقت.",
@@ -1789,6 +1786,7 @@
 "Only on I.K.E.'s own photo filling the page, with the logo's light.": "فقط على صورة I.K.E. نفسها عندما تملأ الصفحة، مع ضوء الشعار.",
 "Graphic effects": "التأثيرات الرسومية",
 "Drawn by the graphics card": "ترسمها بطاقة الرسوميات",
-"Drawn by the processor": "يرسمها المعالج"
+"Drawn by the processor": "يرسمها المعالج",
+"Translate page": "ترجمة الصفحة"
 }
 }

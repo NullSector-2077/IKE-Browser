@@ -511,7 +511,6 @@
 "New tab in container": "Naujas skirtukas konteineryje",
 "New tab page": "Naujo skirtuko puslapis",
 "New versions": "Naujos versijos",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "Naujos I.K.E. ir blokavimo sąrašų versijos, tikrinamos automatiškai.",
 "New window": "Naujas langas",
 "New windows fill the screen.": "Nauji langai užpildo visą ekraną.",
 "New workspace": "Nauja darbo sritis",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "Kitoms svetainėms siųsti tik svetainės kilmę kaip nukreipėją",
 "Send the “Global Privacy Control” signal": "Siųsti signalą „Global Privacy Control“",
 "Send to device": "Siųsti į įrenginį",
-"Sends the page to a translation service, only when you ask for it.": "Nusiunčia puslapį vertimo paslaugai, tik kai paprašote.",
+"Translates the page on this computer, only when you ask for it.": "Išverčia puslapį šiame kompiuteryje, tik kai paprašote.",
 "Sent to %s.": "Nusiųsta į %s.",
 "Sepia": "Sepija",
 "September": "rugsėjis",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "Eksportuotas failas NĖRA užšifruotas: kiekvienas, jį atidaręs, gali perskaityti jūsų slaptažodžius. Tęsti?",
 "The file was not found.": "Failas nerastas.",
 "The icons of the toolbar and of the menus.": "Įrankių juostos ir meniu piktogramos.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "Taisyklių sąrašai, kuriuos naudoja blokatorius. Nuimkite sąrašo pažymėjimą, kad jis nebūtų naudojamas; jie atnaujinami automatiškai (žr. Naujiniai).",
 "The master password must have at least 8 characters.": "Pagrindinį slaptažodį turi sudaryti bent 8 simboliai.",
 "The most visited sites are worked out from the history kept on this computer": "Dažniausiai lankomos svetainės nustatomos pagal šiame kompiuteryje laikomą istoriją",
 "The options of “%s”": "„%s“ parinktys",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "Paveikslėlio įrašyti nepavyko.",
 "The protections are not the cause: everything is back as it was.": "Apsaugos nėra priežastis: viskas grąžinta, kaip buvo.",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "Blokatoriaus taisyklės keičiasi kiekvieną dieną. Tuo pačiu metu tikrinamos ir naujos jūsų naudotojo scenarijų versijos.",
-"The same switch as the “Weather on the new tab page” extension.": "Tas pats jungiklis kaip plėtinio „Orai naujame skirtuke“.",
 "The search engines of the address bar and of the new tab page.": "Adreso juostos ir naujo skirtuko puslapio paieškos varikliai.",
 "The site does not answer": "Svetainė neatsako",
 "The site refused the connection. It may be down for a while.": "Svetainė atmetė ryšį. Ji gali kurį laiką neveikti.",
@@ -1789,6 +1786,7 @@
 "Only on I.K.E.'s own photo filling the page, with the logo's light.": "Tik ant I.K.E. nuotraukos, užpildančios puslapį, kartu su logotipo šviesa.",
 "Graphic effects": "Grafiniai efektai",
 "Drawn by the graphics card": "Piešia vaizdo plokštė",
-"Drawn by the processor": "Piešia procesorius"
+"Drawn by the processor": "Piešia procesorius",
+"Translate page": "Versti puslapį"
 }
 }

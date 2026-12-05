@@ -511,7 +511,6 @@
 "New tab in container": "Uusi välilehti säiliössä",
 "New tab page": "Uuden välilehden sivu",
 "New versions": "Uudet versiot",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "I.K.E.:n ja estolistojen uudet versiot, tarkistetaan automaattisesti.",
 "New window": "Uusi ikkuna",
 "New windows fill the screen.": "Uudet ikkunat täyttävät näytön.",
 "New workspace": "Uusi työtila",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "Lähetä muille sivustoille viittaajana vain sivuston alkuperä",
 "Send the “Global Privacy Control” signal": "Lähetä “Global Privacy Control” -signaali",
 "Send to device": "Lähetä laitteelle",
-"Sends the page to a translation service, only when you ask for it.": "Lähettää sivun käännöspalveluun vain, kun pyydät sitä.",
+"Translates the page on this computer, only when you ask for it.": "Kääntää sivun tällä tietokoneella vain, kun pyydät sitä.",
 "Sent to %s.": "Lähetetty kohteeseen %s.",
 "Sepia": "Seepia",
 "September": "syyskuu",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "Viety tiedosto EI ole salattu: kuka tahansa sen avaava voi lukea salasanasi. Jatketaanko?",
 "The file was not found.": "Tiedostoa ei löytynyt.",
 "The icons of the toolbar and of the menus.": "Työkalupalkin ja valikoiden kuvakkeet.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "Estäjän käyttämät sääntölistat. Poista listan valinta, jos et halua käyttää sitä; ne päivittyvät automaattisesti (katso Päivitykset).",
 "The master password must have at least 8 characters.": "Pääsalasanan on oltava vähintään 8 merkkiä pitkä.",
 "The most visited sites are worked out from the history kept on this computer": "Useimmin vierailtavat sivustot lasketaan tälle tietokoneelle tallennetusta historiasta",
 "The options of “%s”": "Kohteen “%s” asetukset",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "Kuvaa ei voitu tallentaa.",
 "The protections are not the cause: everything is back as it was.": "Suojaukset eivät ole syy: kaikki on taas ennallaan.",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "Estäjän säännöt muuttuvat joka päivä. Käyttäjäskriptiesi uudet versiot tarkistetaan samalla.",
-"The same switch as the “Weather on the new tab page” extension.": "Sama kytkin kuin laajennuksessa “Sää uuden välilehden sivulla”.",
 "The search engines of the address bar and of the new tab page.": "Osoitepalkin ja uuden välilehden sivun hakukoneet.",
 "The site does not answer": "Sivusto ei vastaa",
 "The site refused the connection. It may be down for a while.": "Sivusto kieltäytyi yhteydestä. Se voi olla pois käytöstä jonkin aikaa.",
@@ -1789,6 +1786,7 @@
 "Only on I.K.E.'s own photo filling the page, with the logo's light.": "Vain I.K.E.:n omassa kuvassa, joka täyttää sivun, logon valon kanssa.",
 "Graphic effects": "Graafiset tehosteet",
 "Drawn by the graphics card": "Näytönohjain piirtää ne",
-"Drawn by the processor": "Suoritin piirtää ne"
+"Drawn by the processor": "Suoritin piirtää ne",
+"Translate page": "Käännä sivu"
 }
 }

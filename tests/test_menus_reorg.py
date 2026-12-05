@@ -38,10 +38,15 @@ GONE_ABOUTS = {
     "The language of I.K.E. and the languages websites are asked for.",
     "What I.K.E. blocks: ads, trackers, fingerprinting and unsafe connections.",
     "What is kept on this computer, and what sites are allowed to use.",
+    "New versions of I.K.E. and of the blocking lists, checked by themselves.",       # (1.1.45, see below)
 }
 # options the owner took out on purpose later (2026-12-02: the online translation services, replaced by
 # the I.K.E. Translation Engine, whose own options are in the same page)
 GONE_OPTIONS = {"Translation service"}
+# what Settings showed twice (1.1.45, the owner: no duplicates): the weather's switch is "Show the
+# weather" on the new tab page's page, no longer a card of I.K.E. extensions too; the filter lists'
+# update is under the lists on "Ads and trackers", no longer a box of "Updates"
+GONE_TWICE = {"Weather on the new tab page", '["group", "Filter lists"]'}
 
 
 def _rows(rows, out, depth=0, path=""):
@@ -113,7 +118,8 @@ def test_nothing_reachable_was_lost(run_ike):
         return i
     items = [{json.dumps(choices_kept(i)) for p in inv["settings"] for i in p["items"]} for inv in (BEFORE, after)]
     lost = {json.loads(i)[1] if json.loads(i)[0] == "label" else i for i in items[0] - items[1]}
-    assert lost - ENGINE_ONLY <= GONE_ABOUTS | GONE_OPTIONS, sorted(lost - ENGINE_ONLY - GONE_ABOUTS - GONE_OPTIONS)
+    lost -= ENGINE_ONLY | GONE_ABOUTS | GONE_OPTIONS | GONE_TWICE
+    assert not lost, sorted(lost)
     assert after["extensions"] == BEFORE["extensions"]
     assert after["settings_icon"] == [28, 28]
     # the ☰ menu: no "More", at most two levels (a category, then its entries)
@@ -173,16 +179,6 @@ def steps(ike, qapp, out):
     yield 300
     out["dark_link"] = dlg.PAGES[dlg.stack.currentIndex()]
     dlg.close()
-    ext_pages = {}
-    for e in ikeextensions.EXTENSIONS:
-        if e.options.startswith("page:"):
-            dlg = win.open_settings("extensions")
-            yield 150
-            dlg._ext_options(e.options)
-            yield 150
-            ext_pages[e.id] = dlg.PAGES[dlg.stack.currentIndex()]
-            dlg.close()
-    out["ext_pages"] = ext_pages
     # Settings: areas, rows and icons; the search finds what moved
     dlg = win.open_settings()
     yield 600
@@ -259,8 +255,6 @@ def test_links_search_extensions_and_settings_kept(run_ike, tmp_path):
     assert [links[p] for p in pages] == pages
     assert out["act_protection_settings"] == "protection" and out["act_engines"] == "search"
     assert out["act_manage_ext"] == "extensions" and out["dark_link"] == "sites"
-    assert out["ext_pages"] == {"dark": "sites", "translate": "language", "containers": "privacy",
-                                "weather": "newtab", "plasma": "system"}, out["ext_pages"]
     areas = out["areas"]
     assert areas == ["Basics", None, None, None, "Appearance and browsing", None, None, None,
                      "Privacy and security", None, None, None, None, "System and extensions", None], areas
@@ -269,12 +263,14 @@ def test_links_search_extensions_and_settings_kept(run_ike, tmp_path):
     assert min(out["rows"]) >= 28 + 6, out["rows"]          # the icon never clipped (3 px around it)
     f = out["found"]
     assert "language" in f["Installed translation models"] and "blocker" in f["Filter lists"]
+    assert "updates" not in f["Filter lists"]          # 1.1.45: the lists' update is with the lists
     assert "permissions" in f["Camera"] and f["Do not let videos and sounds"] == ["sites"]
     assert f["Background depth"] == ["sites"] and f["Battery saver"] == ["system"]
     assert set(f["Privacy and security"]) >= {"protection", "blocker", "privacy", "permissions"}
     assert out["ext_heads"] == ["privacy", "browsing", "media", "productivity", "system"]
-    # (1.1.45: the password manager's switch is on Settings → Passwords, with everything of it)
-    assert out["ext_cards"] == [i for c in out["by_category"].values() for i in c if i != "passwords"]
+    # (1.1.45: an extension with a page of Settings has its switch there, with its options)
+    own_page = {"passwords", "dark", "translate", "containers", "weather", "plasma"}
+    assert out["ext_cards"] == [i for c in out["by_category"].values() for i in c if i not in own_page]
     assert max(out["ext_aligned"].values()) <= 2, out["ext_aligned"]
     assert out["kept"], out.get("changed")
     assert out["spec_titles"] == ["&File", "&Edit", "T&abs", "&Page", "&View", "Hi&story", "&Bookmarks",

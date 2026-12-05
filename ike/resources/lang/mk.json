@@ -932,7 +932,6 @@
 "Which buttons the toolbar shows. To move them, right-click the toolbar.": "Кои копчиња ги прикажува лентата со алатки. За да ги преместите, кликнете десно на лентата.",
 "The size of the pages you have not zoomed yourself. 1.0 is the normal size.": "Големината на страниците што сами не сте ги зголемиле. 1.0 е нормалната големина.",
 "The time and the date at the bottom of the page.": "Времето и датумот на дното од страницата.",
-"The same switch as the “Weather on the new tab page” extension.": "Истиот прекинувач како проширувањето „Времето на страницата за нова картичка“.",
 "Degrees Celsius or Fahrenheit.": "Степени Целзиусови или Фаренхајтови.",
 "How the photo covers the page.": "Како фотографијата ја покрива страницата.",
 "How many ads and trackers I.K.E. blocked, shown on the new tab page.": "Колку реклами и следачи блокирал I.K.E., прикажано на страницата за нова картичка.",
@@ -954,7 +953,6 @@
 "The search engines of the address bar and of the new tab page.": "Пребарувачите на лентата за адреса и на страницата за нова картичка.",
 "Features that come with I.K.E. Switch on only the ones you want.": "Функции што доаѓаат со I.K.E. Вклучете само оние што ги сакате.",
 "Where downloaded files are saved.": "Каде се зачувуваат преземените датотеки.",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "Нови верзии на I.K.E. и на списоците за блокирање, проверени автоматски.",
 "For KDE Plasma. All of it is off while the “Plasma integration” extension is off.": "За KDE Plasma. Сето тоа е исклучено додека е исклучено проширувањето „Интеграција со Plasma“.",
 "Last check: %s": "Последна проверка: %s",
 "Used for searches from the address bar and from the new tab page.": "Се користи за пребарување од лентата за адреса и од страницата за нова картичка.",
@@ -1003,7 +1001,6 @@
 "A warning when an address imitates a known site, for example paypa1.com.": "Предупредување кога некоја адреса имитира познат сајт, на пример paypa1.com.",
 "It finds the protection that breaks a page and turns off only that one, only there.": "Ја наоѓа заштитата што ја расипува страницата и ја исклучува само неа, само таму.",
 "Turn it off only to see whether it is what breaks a page.": "Исклучете го само за да видите дали тој ја расипува страницата.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "Списоците со правила што ги користи блокерот. Тргнете ја штиклата од списокот за да престане да се користи; се ажурираат автоматски (видете Ажурирања).",
 "One rule per line. Your own rules are added to those of the lists.": "Едно правило по ред. Вашите правила се додаваат на оние од списоците.",
 "Options…": "Опции…",
 "Whether they run at all: the “User scripts” switch in Settings → I.K.E. extensions.": "Дали воопшто работат: прекинувачот „Кориснички скрипти“ во Поставки → Проширувања на I.K.E.",
@@ -1035,7 +1032,7 @@
 "Shows two tabs side by side in the same window.": "Прикажува две картички една до друга во истиот прозорец.",
 "Video in a floating window": "Видео во лебдечки прозорец",
 "Keeps a video on top of the other windows while you do something else.": "Го држи видеото над другите прозорци додека правите нешто друго.",
-"Sends the page to a translation service, only when you ask for it.": "Ја испраќа страницата до услуга за превод, само кога ќе побарате.",
+"Translates the page on this computer, only when you ask for it.": "Ја преведува страницата на овој компјутер, само кога ќе побарате.",
 "Containers": "Контејнери",
 "Tabs with their own cookies and logins, to keep accounts apart.": "Картички со свои колачиња и најави, за да ги одделите сметките.",
 "Shows the memory and processor each site uses, with limits if you want them.": "Ја прикажува меморијата и процесорот што ги користи секој сајт, со ограничувања ако сакате.",
@@ -1789,6 +1786,7 @@
 "Only on I.K.E.'s own photo filling the page, with the logo's light.": "Само на сопствената фотографија на I.K.E. што ја пополнува страницата, со светлината на логото.",
 "Graphic effects": "Графички ефекти",
 "Drawn by the graphics card": "Ги црта графичката картичка",
-"Drawn by the processor": "Ги црта процесорот"
+"Drawn by the processor": "Ги црта процесорот",
+"Translate page": "Преведи ја страницата"
 }
 }
