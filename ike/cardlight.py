@@ -13,13 +13,14 @@ no sheet and the widgets paint their lights themselves, as before. Who draws
 them, and why not the card, is said once on the standard error (_say).
 """
 
+import ctypes
 import os
 import re
 import sys
 import time
 
-from PyQt6.QtCore import QEvent, Qt, QTimer
-from PyQt6.QtGui import QSurface, QVector2D, QVector3D, QVector4D
+from PyQt6.QtCore import QByteArray, QEvent, Qt, QTimer
+from PyQt6.QtGui import QSurface, QSurfaceFormat, QVector2D, QVector3D, QVector4D
 from PyQt6.QtOpenGLWidgets import QOpenGLWidget
 
 FRAME_MS = 16                    # 60 pictures a second: the card's rhythm
@@ -27,6 +28,9 @@ SOFT = re.compile("swiftshader|llvmpipe|softpipe|software", re.I)     # the proc
 GL_RENDERER, GL_COLOR_BUFFER_BIT, GL_TRIANGLE_STRIP, GL_FLOAT = 0x1F01, 0x4000, 5, 0x1406
 
 VERTEX = "attribute vec2 aAt; void main() { gl_Position = vec4(aAt, 0., 1.); }"
+# The same programs for a context that takes only today's words (_modern): the old ones renamed.
+MODERN = {"vertex": "#version 150\n#define attribute in\n",
+          "fragment": "#version 150\n#define gl_FragColor ikeColour\nout vec4 ikeColour;\n"}
 
 # What every program starts with: where the pixel is on the sheet (px from its top left corner) and the
 # lights laid one over the other. The windows' compositor wants the colour not yet multiplied by its
@@ -235,12 +239,35 @@ def known_soft():
     return bool(_name) and not real_card()
 
 
+# The few OpenGL calls used here: (what it gives back, what it takes).
+_CALLS = {"glGetString": (ctypes.c_char_p, ctypes.c_uint), "glClear": (None, ctypes.c_uint),
+          "glClearColor": (None,) + (ctypes.c_float,) * 4,
+          "glDrawArrays": (None, ctypes.c_uint, ctypes.c_int, ctypes.c_int)}
+
+
+class _Calls:
+    """OpenGL's calls for a context, asked of the context itself. 1.1.46: Qt's ready-made sets are for
+    some kinds of context only, and a window put together with another kind (the "core" one) had none:
+    its lights were painted by the processor on a computer with a card."""
+
+    def __init__(self, context):
+        for name, (back, *takes) in _CALLS.items():
+            at = context.getProcAddress(QByteArray(name.encode()))
+            setattr(self, name, ctypes.CFUNCTYPE(back, *takes)(int(at)) if at else None)
+
+    def glRenderer(self):
+        return (self.glGetString(GL_RENDERER) or b"").decode("utf-8", "replace")
+
+
 def _functions(context):
     """OpenGL's own calls for context, or None."""
-    from PyQt6.QtOpenGL import QOpenGLVersionFunctionsFactory, QOpenGLVersionProfile
-    profile = QOpenGLVersionProfile()
-    profile.setVersion(2, 0)
-    return QOpenGLVersionFunctionsFactory.get(profile, context)
+    calls = _Calls(context)
+    return calls if all(getattr(calls, name) for name in _CALLS) else None
+
+
+def _modern(context):
+    """Does context take only today's way of writing a program (no old words, an array's name kept)?"""
+    return context.format().profile() == QSurfaceFormat.OpenGLContextProfile.CoreProfile
 
 
 def _ask():
@@ -253,7 +280,7 @@ def _ask():
     if not context.makeCurrent(surface):
         return ""
     gl = _functions(context)
-    name = gl.glGetString(GL_RENDERER) if gl is not None else ""
+    name = gl.glRenderer() if gl is not None else ""
     context.doneCurrent()
     return name or ""
 
@@ -338,18 +365,19 @@ class Sheet(QOpenGLWidget):
         self._gl = _functions(self.context())
         if self._gl is None:
             return "OpenGL's calls are not to be had in this window"
-        _name = self._gl.glGetString(GL_RENDERER) or ""
+        _name = self._gl.glRenderer()
         if not _real(_name):
             return "OpenGL is drawn by the processor here"
         kinds = QOpenGLShader.ShaderTypeBit
-        if (not program.addShaderFromSourceCode(kinds.Vertex, VERTEX)
-                or not program.addShaderFromSourceCode(kinds.Fragment, HEAD + SHADERS[self._shader])
+        first = MODERN if _modern(self.context()) else {"vertex": "", "fragment": ""}
+        if (not program.addShaderFromSourceCode(kinds.Vertex, first["vertex"] + VERTEX)
+                or not program.addShaderFromSourceCode(kinds.Fragment, first["fragment"] + HEAD + SHADERS[self._shader])
                 or not program.link()):
             return 'the card refused the program "%s"' % self._shader
         return ""
 
     def initializeGL(self):
-        from PyQt6.QtOpenGL import QOpenGLBuffer, QOpenGLShaderProgram
+        from PyQt6.QtOpenGL import QOpenGLBuffer, QOpenGLShaderProgram, QOpenGLVertexArrayObject
         program = QOpenGLShaderProgram(self)
         why = self._refused(program)
         if why:
@@ -358,6 +386,8 @@ class Sheet(QOpenGLWidget):
             return
         _say("graphics card")
         import array
+        self._array = QOpenGLVertexArrayObject(self)       # a modern context draws nothing without one
+        self._array.create()
         corners = array.array("f", (-1, -1, 1, -1, -1, 1, 1, 1)).tobytes()
         self._corners = QOpenGLBuffer()
         self._corners.create()
@@ -385,12 +415,14 @@ class Sheet(QOpenGLWidget):
         program.setUniformValue("uT", float((time.monotonic() - self._since) % 1000))
         for name, value in self._values().items():
             _hand(program, name, value)
+        self._array.bind()
         self._corners.bind()
         at = program.attributeLocation("aAt")
         program.enableAttributeArray(at)
         program.setAttributeBuffer(at, GL_FLOAT, 0, 2)
         gl.glDrawArrays(GL_TRIANGLE_STRIP, 0, 4)
         self._corners.release()
+        self._array.release()
         program.release()
         self.pictures += 1
 

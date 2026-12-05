@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.46
+
+### The card draws the bars' lights in every kind of OpenGL window
+
+The owner, on 1.1.45: the shield's new lights did not show, and the standard
+error said "the bars' lights are drawn by the processor: OpenGL's calls are
+not to be had in this window". The sheets (`ike/cardlight.py`) took OpenGL's
+calls from Qt's ready-made sets, which exist for some kinds of context only:
+a window put together with the "core" kind had none, and its lights were
+painted by the processor on a computer with a graphics card. The few calls
+used are now asked of the window's own context (`_Calls`), whatever its kind,
+and in a core context the programs are written with its words (`MODERN`) and
+drawn with the array it requires. Nothing is forced on the web engine: the
+window stays as it puts it together.
+
 ## 1.1.45
 
 ### The shield's lights on the graphics card: richer, and the octagon takes them in
