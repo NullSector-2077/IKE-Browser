@@ -40,6 +40,7 @@ vec2 here() { return vec2(gl_FragCoord.x, uSize.y * uSize.z - gl_FragCoord.y) / 
 void light(vec3 c, float a) { a = clamp(a, 0., 1.); lit = vec4(lit.rgb * (1. - a) + c * a, lit.a * (1. - a) + a); }
 void shown() { gl_FragColor = vec4(lit.rgb / max(lit.a, .0001), lit.a); }
 float edge(float d, float w) { return smoothstep(w + .6, w - .6, d); }
+float chance(float n) { return fract(sin(n * 91.345) * 47453.5453); }
 """
 
 SHADERS = {
@@ -49,7 +50,6 @@ SHADERS = {
 uniform vec3 uLine;              // where the page has got (0..1), how much is seen (0..1), 1 while it moves
 uniform vec3 uColour;
 float bar(vec2 p, float x0, float x1) { return length(vec2(p.x - clamp(p.x, x0, x1), p.y - 3.)) - 2.; }
-float chance(float n) { return fract(sin(n * 91.345) * 47453.5453); }
 void main() {
     lit = vec4(0.);
     vec2 p = here();
@@ -74,7 +74,10 @@ void main() {
 """,
     # The shield (interference.py's two pulses round the octagon's rim and shieldpanel.py's light on the
     # number's rails): comets with a tail that thins out, a halo, a hot head, and the rim's light, the
-    # inner pulse and the wave where the pulses meet.
+    # inner pulse and the wave where the pulses meet. 1.1.45 (the owner, on 1.1.44: nothing looked new
+    # round the octagon and on the rails): the rails' light is a comet too, the rail wakes under it, it
+    # leaves sparks and lights the far end's node where it turns; back at the octagon it is taken in:
+    # from where each rail meets the rim, round it to a flash on the far side and a wave that leaves it.
     "shield": """
 uniform vec2 uRim[10];           // the octagon's rim from the middle of its top edge, clockwise, back to it
 uniform vec4 uOct;               // its centre, its half side, the heads' size (of the rim's width)
@@ -88,6 +91,7 @@ uniform vec3 uCore;
 uniform vec2 uRail[6];           // the two rails, three points each, from the octagon's end
 uniform vec4 uTrail;             // the rails' light: its head and tail (of the rail), the rail's width, 1 while it runs
 uniform vec3 uTrailColour;
+uniform float uCharge;           // the octagon taking the rails' light in: how far on (0..1; none below 0)
 void pulse(float dir, vec2 head, float room, float s, float d, float run) {
     float k = uPulse.y, bump = uPulse.z, stroke = uPulse.w;
     float fade = 1. - fract((fract(uPulse.x * dir) - s) * dir) / uGlow.z;
@@ -103,19 +107,54 @@ void pulse(float dir, vec2 head, float room, float s, float d, float run) {
     light(vec3(1.), k * .8 * exp(-far * far / (h * h * .35)));
 }
 void rail(vec2 a, vec2 b, vec2 c, vec2 p) {
-    vec2 ab = b - a, bc = c - b;
-    float l1 = length(ab), l2 = length(bc), t1 = dot(p - a, ab) / (l1 * l1), t2 = dot(p - b, bc) / (l2 * l2);
+    vec2 ab = b - a, bc = c - b, far = p - c;
+    float l1 = length(ab), l2 = length(bc), len = l1 + l2;
+    float t1 = dot(p - a, ab) / (l1 * l1), t2 = dot(p - b, bc) / (l2 * l2);
     float h1 = clamp(t1, 0., 1.), h2 = clamp(t2, 0., 1.);
     float d1 = length(p - a - ab * h1), d2 = length(p - b - bc * h2);
-    float d = min(d1, d2), along = (d1 < d2 ? h1 * l1 : l1 + h2 * l2) / (l1 + l2);
+    float d = min(d1, d2), along = (d1 < d2 ? h1 * l1 : l1 + h2 * l2) / len;
     float lo = min(uTrail.x, uTrail.y), hi = max(uTrail.x, uTrail.y), w = uTrail.z * .65;
     // the rail ends flat: no light past its two ends
     float on = smoothstep(-.5, .5, t1 * l1) * smoothstep(.5, -.5, (t2 - 1.) * l2);
     float f = on * clamp((along - uTrail.y) / (uTrail.x - uTrail.y), 0., 1.) * step(lo, along) * step(along, hi);
-    float head = exp(-pow((along - uTrail.x) * (l1 + l2), 2.) / 8.) * step(0., uTrail.x) * step(uTrail.x, 1.);
+    // how far behind the head (px), how much of the light is on the rail, how much past its far end
+    float back = (uTrail.x - along) * sign(uTrail.x - uTrail.y) * len;
+    float there = clamp((min(hi, 1.) - max(lo, 0.)) / (hi - lo), 0., 1.), gone = clamp((hi - 1.) / (hi - lo), 0., 1.);
+    // the rail wakes under the light, a wave along it
+    light(uTrailColour, .3 * there * on * (.6 + .4 * sin(along * len * .9 - uT * 12.)) * edge(d, w));
+    // the tail: its glow, and the light itself, shimmering, white towards the head
     light(uTrailColour, .38 * f * edge(d, w + 1.4) + .3 * f * exp(-d * d / 9.));
-    light(mix(uTrailColour, vec3(1.), .7 * pow(f, 6.)), f * edge(d, w + .2));
-    light(vec3(1.), on * head * exp(-d * d / 2.5));
+    light(mix(uTrailColour, vec3(1.), .7 * pow(f, 6.)), f * (.82 + .18 * sin(back * 1.7 - uT * 26.)) * edge(d, w + .2));
+    // sparks the head leaves behind: they drift towards the number and go out
+    float u = back / 5. - uT * 2.6, n = floor(u), inside = (p.y - a.y) * sign(uOct.y - a.y);
+    vec2 s = vec2((fract(u) - .5) * 5., inside - (1. + 3.5 * chance(n)) * (1. - exp(-back / 9.)));
+    light(mix(uTrailColour, vec3(1.), .6), on * there * step(.4, chance(n + .5)) * step(.5, back) * exp(-back / 16.)
+          * exp(-dot(s, s) / .9));
+    // the head: a halo and a white-hot core
+    float head = smoothstep(-.06, .02, uTrail.x) * smoothstep(1.06, .98, uTrail.x), r = d * d + back * back;
+    light(mix(uTrailColour, vec3(1.), .5), .7 * head * exp(-r / 14.));
+    light(vec3(1.), head * exp(-r / 2.8));
+    // the far end's node lights up while the light turns there
+    light(mix(uTrailColour, vec3(1.), .7 * gone), gone * exp(-dot(far, far) / (2.5 + 5. * gone)));
+}
+void charge(vec2 p) {
+    float c = uCharge, side = uOct.z, stroke = uPulse.w;
+    vec2 q = p - uOct.xy, in0 = uRail[0] - uOct.xy, towards = vec2(sign(in0.x), 0.), opposite = q + towards * side;
+    float m = max(max(abs(q.x), abs(q.y)), (abs(q.x) + abs(q.y)) * .7071068), off = m - side;
+    // how far round the rim from the rails' side (1: opposite them), where the rails meet it, and how
+    // far each pixel of the rim is from there (1: the far side)
+    float turn = acos(clamp(dot(q, towards) / max(length(q), .001), -1., 1.)) / 3.1415927;
+    float met0 = acos(clamp(dot(in0, towards) / length(in0), -1., 1.)) / 3.1415927;
+    float way = abs(turn - met0) / (1. - met0), front = c * 1.7, behind = front - way;
+    float along = behind * (1. - met0) * 3.1415927 * side, tail = clamp(1. - behind / .7, 0., 1.) * step(0., behind);
+    light(uTrailColour, .3 * tail * exp(-off * off / (stroke * stroke * 5.)));
+    light(mix(uTrailColour, vec3(1.), .8 * pow(tail, 5.)), tail * edge(abs(off), stroke * .55));
+    light(vec3(1.), step(front, 1.05) * exp(-(off * off + along * along) / 3.));
+    // the two lights meet on the far side: a flash there, a wave that leaves the rim, a breath inside it
+    float met = clamp((front - 1.) / .7, 0., 1.), left = 1. - met;
+    light(mix(uTrailColour, vec3(1.), .6 * left), step(1., front) * left * left * exp(-dot(opposite, opposite) / (5. + 30. * met)));
+    light(uTrailColour, step(1., front) * .55 * left * edge(abs(m - side * (1. + .2 * met)), max(.5, stroke * .3)));
+    light(uTrailColour, .14 * sin(3.1415927 * c) * clamp((m / side - .62) / .38, 0., 1.) * step(m, side));
 }
 void main() {
     lit = vec4(0.);
@@ -140,6 +179,7 @@ void main() {
         pulse(1., uHeads.xy, uRooms.x, s / run, d, run);
         pulse(-1., uHeads.zw, uRooms.y, s / run, d, run);
     }
+    if (uCharge >= 0.) charge(p);
     if (uTrail.w > 0.) {
         rail(uRail[0], uRail[1], uRail[2], p);
         rail(uRail[3], uRail[4], uRail[5], p);

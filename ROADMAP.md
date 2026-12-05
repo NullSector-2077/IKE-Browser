@@ -377,12 +377,14 @@ are agreed with the project owner; do not reopen them without asking.
 
 ## Status
 
-- **1.1.43** is the current version and the last published release
-  (2026-12-04): the experimental Cyber Effects, off until the user turns
-  them on (CHANGELOG.md, "1.1.43"). 1.1.41 brought the I.K.E. Translation
-  Engine (51 languages), 1.1.42 its "Fast" and "Quality" models.
-- **In progress** (branches kept, not merged yet): the Cyber Effects
-  redrawn for the next version (`ccr-4ed26637-6xw1vj`), Qt WebEngine 146 on
+- **1.1.44** is the last published release (2026-12-05): the Cyber Effects
+  redrawn, I.K.E.'s photo and the address bar's lights drawn by the graphics
+  card (CHANGELOG.md, "1.1.44"). **1.1.45** is being prepared: a maximized
+  window kept maximized after a video's full screen. 1.1.43 brought the
+  experimental Cyber Effects, off until the user turns them on, 1.1.41 the
+  I.K.E. Translation Engine (51 languages), 1.1.42 its "Fast" and "Quality"
+  models.
+- **In progress** (branches kept, not merged yet): Qt WebEngine 146 on
   its own branch (`experiment/qtwebengine-146`), the font names experiment
   of Kontrol and Maximum (`claude/font-names-*`, results in
   docs/review/fontmask-names/), and the AUTOMAT drills
