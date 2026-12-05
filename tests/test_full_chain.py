@@ -797,6 +797,13 @@ def test_the_expected_skips_are_environmental_and_an_unexpected_one_still_blocks
     assert tc.unexpected_skips([{"test": "t", "reason": reason}]) == []
     assert tc.unexpected_skips([{"test": "t", "reason": "no dictionary here"}])
     assert "hunspell-en_us hunspell-it" in (ROOT / ".github" / "workflows" / "arch.yml").read_text()
+    # 2026-12-05: the Qt drill, solved and green, was held back (#431) by the Translation Engine's two tests of
+    # the native runtime, which translate-engine.yml runs, and by the Rust scenario's, which main runs
+    for reason in ("CTranslate2 and SentencePiece are not installed",
+                   "IKE_TEST_CT2_RUNTIME (a runtime archive) and IKE_TEST_CT2_MODEL are not set",
+                   "main's Rust scenario is not in this checkout (a drill's branch without origin/main)"):
+        assert tc.unexpected_skips([{"test": "t", "reason": reason}]) == [], reason
+    assert "test_published_runtime_without_mkl" in (ROOT / ".github" / "workflows" / "translate-engine.yml").read_text()
     # strict: what GitHub's runners do run (the IPv6 loopback is there) still blocks when skipped
     for reason in ("ffmpeg not installed", "flaky", "", "not verified", "no IPv6 loopback on this machine",
                    "the desktops are tested elsewhere", "optional dependency x is not installed here"):
