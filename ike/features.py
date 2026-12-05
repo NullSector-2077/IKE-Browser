@@ -324,10 +324,8 @@ class WindowFeatures:
         ws.setIcon(_theme(("view-list-icons", "view-app-grid-symbolic", "view-grid-symbolic"),
                           QStyle.StandardPixmap.SP_FileDialogListView))
         ws.aboutToShow.connect(lambda: self._fill_ws_menu(ws))
-        # its key first (1.1.45, the owner: "con la sua chiave come simbolo"; the theme's icon of a
-        # password dialog is a key; a shipped set has only the padlock)
         self.act_passwords = A(T("Passwords…"), self.app.show_passwords, "Ctrl+Shift+K",
-                               ("dialog-password", "password-copy", "object-locked"),
+                               ("password-copy", "dialog-password", "object-locked"),
                                T("Saved logins, password generator, import and export"))
         self.act_fill_login = A(T("Fill login on this page"), self.fill_login, "Ctrl+Shift+L",
                                 ("password-show-on", "dialog-password-symbolic", "object-locked"),

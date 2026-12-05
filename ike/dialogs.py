@@ -659,7 +659,7 @@ class SettingsDialog(QDialog):
     # extensions (their names: area_names). (key, its pages)
     AREAS = (("basics", ("general", "language", "downloads", "updates")),
              ("browsing", ("appearance", "newtab", "search", "sites")),
-             ("privacy", ("protection", "blocker", "privacy", "permissions")),
+             ("privacy", ("protection", "blocker", "privacy", "passwords", "permissions")),
              ("system", ("system", "extensions")))
     PAGES = [p for _k, pages in AREAS for p in pages]
     # the names of earlier versions, and other words for a page, still open it
@@ -675,7 +675,7 @@ class SettingsDialog(QDialog):
                 "appearance": T("Appearance"), "newtab": T("New tab page"), "search": T("Search"),
                 "sites": T("Web pages"),
                 "protection": T("Protection"), "blocker": T("Ads and trackers"), "privacy": T("Privacy"),
-                "permissions": T("Site permissions"),
+                "passwords": T("Passwords"), "permissions": T("Site permissions"),
                 "system": T("System"), "extensions": T("I.K.E. extensions")}
 
     @classmethod
@@ -733,8 +733,13 @@ class SettingsDialog(QDialog):
         body.addWidget(self.stack, 1)
         self._marks = {}
         names = self.page_names()
+        from .ikeextensions import BY_ID
         # page: (builder, icon names, what the page holds in one sentence)
         sections = {
+            # a key (the owner: "con la sua chiave"): the theme's where it draws one under this name
+            # (KDE's Breeze does; its "password" icons are padlocks), else I.K.E.'s own
+            "passwords": (self._passwords, ("application-pgp-keys", "dialog-password", "object-locked"),
+                          T(BY_ID["passwords"].description)),
             "general": (self._general, ("configure", "preferences-system"),
                         T("What I.K.E. opens when it starts, your home page, and how links of other "
                           "programs open.")),
@@ -2103,6 +2108,22 @@ class SettingsDialog(QDialog):
         row.addStretch(1)
         _row(g, "", row, T("Forget the protection levels and blocked scripts chosen for single sites, "
                            "or see what each site may use."))
+        lay.addWidget(box)
+        lay.addStretch(1)
+        return w
+
+    def _passwords(self):
+        """Passwords (1.1.45, the owner: "voglio anche che compaia in impostazioni. Con la sua chiave"):
+        the way to the password manager's own window, which holds all of it."""
+        w = QWidget()
+        lay = QVBoxLayout(w)
+        box, g = self._group(T("Password manager"))
+        manager = QPushButton(T("Passwords…"))
+        manager.clicked.connect(self.app.show_passwords)
+        row = QHBoxLayout()
+        row.addWidget(manager)
+        row.addStretch(1)
+        _row(g, "", row, T("Saved logins, password generator, import and export"))
         lay.addWidget(box)
         lay.addStretch(1)
         return w

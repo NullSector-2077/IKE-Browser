@@ -27,14 +27,15 @@ logo's pass and ended with it. They are not that effect's matter: the logo and
 the name still light once, and the photo's lights keep their rhythm (and their
 calm) after it (`tests/test_newtab_earth.py`).
 
-### The password manager in the ☰ menu itself
+### Passwords in Settings
 
-The owner: "è assurdo che sia in un sottomenu". "Passwords…" is now an entry
-of the ☰ menu's own list, with its key, between "Bookmarks and history" and
-"Privacy and security", and no longer one of that category's entries ("Fill
-login on this page" stays there). The menu bar's Privacy menu, the shortcut
-(Ctrl+Shift+K) and the extension's switch are as before
-(`tests/test_menus_124.py`).
+The owner: "voglio anche che compaia in impostazioni. Con la sua chiave". The
+Settings have a page "Passwords" in their list, under "Privacy and security",
+with a key as its icon and the way to the manager's window. The key is the
+icon theme's where it draws one under the name asked for (KDE's Breeze does;
+its "password" icons are padlocks), else I.K.E.'s own drawing, new among its
+own glyphs, which the shipped icon sets show too. The menus are as they were
+(`tests/test_menus_extensions.py`, `tests/test_menus_reorg.py`).
 
 ### A card that could not be asked is tried all the same, and I.K.E. says who draws
 

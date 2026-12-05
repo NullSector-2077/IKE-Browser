@@ -301,7 +301,7 @@ Extra profiles, each with its own data: `ike-browser --profile NAME`.
 - A toolbar you can arrange: buttons shown, hidden and moved to either side
   of the address bar; the buttons that do not fit a narrow window are listed
   under a double-arrow button.
-- The ☰ menu, the menu bar and Settings (14 pages in four areas, with a
+- The ☰ menu, the menu bar and Settings (15 pages in four areas, with a
   search field that finds an option by its name or its explanation).
 - A modern finish in the theme's colours: a gliding line under the current
   tab, tab previews, a light tint of the site's colour on the toolbar, no

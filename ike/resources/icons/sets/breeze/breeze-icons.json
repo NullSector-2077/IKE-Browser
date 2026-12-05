@@ -149,6 +149,7 @@
   "zoom-out": "actions/22/zoom-out.svg"
  },
  "not_in_breeze": [
+  "application-pgp-keys",
   "dialog-information",
   "dialog-question",
   "focus-windows-symbolic",

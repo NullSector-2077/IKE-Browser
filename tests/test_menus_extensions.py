@@ -93,11 +93,10 @@ def test_menu_bar_and_burger_menu(run_ike):
     # 1.1.30 (the owner's reorganisation, ike/menus.py)
     assert out["bar"] == ["&File", "&Edit", "T&abs", "&Page", "&View", "Hi&story", "&Bookmarks", "P&rivacy",
                           "E&xtensions", "&Tools", "&Help"]
-    # new tabs and windows; the owner's categories, the password manager among them since 1.1.45;
-    # Settings and Help; About; Quit
+    # new tabs and windows; the owner's categories; Settings and Help; About; Quit
     assert out["burger"] == ["New tab", "New window", "New private window",
                              "Tabs and windows", "Web page", "Edit", "File and downloads", "Audio and video",
-                             "Bookmarks and history", "Passwords…", "Privacy and security", "Browser appearance",
+                             "Bookmarks and history", "Privacy and security", "Browser appearance",
                              "I.K.E. extensions", "Performance and tools", "Backup and restore",
                              "Settings…", "Help", "About I.K.E.", "Quit"]
     assert out["no_icon"] == [] and out["no_tip"] == [], out
@@ -158,7 +157,7 @@ def test_every_page_name_still_opens(run_ike):
             pages = {}
             for name in ("general", "appearance", "newtab", "search", "privacy", "components",
                          "userscripts", "downloads", "language", "protection", "extensions", "updates",
-                         "system", "sites", "blocker", "permissions", "nonsense", None):
+                         "system", "sites", "blocker", "permissions", "passwords", "nonsense", None):
                 dlg = win.open_settings(name)
                 yield 150
                 pages[str(name)] = [dlg.isVisible(), dlg.PAGES[dlg.stack.currentIndex()],
@@ -184,6 +183,17 @@ def test_every_page_name_still_opens(run_ike):
             # a card's Options… opens its page
             dlg._ext_options("page:newtab")
             out["options_page"] = dlg.PAGES[dlg.stack.currentIndex()]
+            # 1.1.45 (the owner): Passwords is a page of its own, with a key (the icon theme's, else
+            # I.K.E.'s own, which every shipped set shows too) and the way to the manager's window
+            from PyQt6.QtWidgets import QPushButton
+            from ike import icons
+            key = ("application-pgp-keys", "dialog-password", "object-locked")
+            out["key"] = [list(icons.seen.get(key, ())),
+                          [not icons.bundled(key[0], s).isNull() for s, _n in icons.SETS]]
+            row = dlg.PAGES.index("passwords")
+            item = dlg.nav.item(row)
+            out["passwords"] = [item.text(), not item.icon().isNull(), dlg.area_of("passwords"),
+                                [b.text() for b in dlg.stack.widget(row).findChildren(QPushButton)]]
             dlg._ext_options("dialog:show_userscripts")
             yield 200
             us = ike._dialogs.get("userscripts")
@@ -195,11 +205,14 @@ def test_every_page_name_still_opens(run_ike):
                 "privacy": "privacy", "components": "extensions", "userscripts": "extensions",
                 "downloads": "downloads", "language": "language", "protection": "protection",
                 "extensions": "extensions", "updates": "updates", "system": "system",
-                "sites": "sites", "blocker": "blocker", "permissions": "permissions",
+                "sites": "sites", "blocker": "blocker", "permissions": "permissions", "passwords": "passwords",
                 "nonsense": "general", "None": "general"}
     for name, page in expected.items():
         assert out["pages"][name][:2] == [True, page], (name, out["pages"][name])
-    assert all(out["abouts"]) and len(out["abouts"]) == 14
+    assert all(out["abouts"]) and len(out["abouts"]) == 15
+    assert out["passwords"] == ["Passwords", True, "privacy", ["Passwords…"]], out["passwords"]
+    seen, shipped = out["key"]
+    assert all(shipped) and (seen[0] == "theme" or seen == ["own", "application-pgp-keys"]), out["key"]
     assert out["hints"] > 60 and out["hint_lines"] == 0 and out["infos_named"]
     assert out["options_page"] == "newtab" and out["userscripts_window"]
 
