@@ -3,7 +3,7 @@
 
 Only free providers (the owner's decision of 2026-11-22: no billing on Gemini,
 Groq, Z.AI, OpenRouter or Antigravity; Kilo Gateway's free models since
-2026-12-03), no local inference. This file is read,
+2026-12-03, OpenCode's since 2026-12-05), no local inference. This file is read,
 never run, by:
 
 - tools/autofix-agent.py      the Antigravity agent (Gemini), always first: it
@@ -21,8 +21,8 @@ retry cap, change it here (a person's change: the automatic fix's guard
 refuses this file, tools/check-autofix-patch.py). The models can also be set
 without a change of code, in the repository variables named below
 (AUTOFIX_MODEL, AUTOFIX_GROQ_MODELS, AUTOFIX_ZAI_MODELS,
-AUTOFIX_OPENROUTER_MODELS, AUTOFIX_KILO_MODELS; names separated by commas, in
-order).
+AUTOFIX_OPENROUTER_MODELS, AUTOFIX_KILO_MODELS, AUTOFIX_OPENCODE_MODELS; names
+separated by commas, in order).
 """
 
 # Antigravity (the `agy` CLI with GEMINI_API_KEY): the first to work on a fix.
@@ -41,6 +41,9 @@ GEMINI_MODELS_VAR = "AUTOFIX_MODEL"
 GEMINI_API = "https://generativelanguage.googleapis.com/v1beta"
 MODEL_TIMEOUT = 8 * 60          # seconds for one Gemini model (wall clock)
 TOTAL_TIMEOUT = 25 * 60         # seconds for all Gemini models together
+
+# In place of an endpoint: a provider asked through its own program, never by an HTTP request of the reserves
+OPENCODE_CLI = "opencode-cli:"
 
 # The reserves, in the order they are asked (never together). Each: name,
 # endpoint (OpenAI-compatible), key secret, models variable, default models
@@ -76,6 +79,19 @@ RESERVES = (
      "AUTOFIX_KILO_MODELS", ("reflection/beam-contributor", "nvidia/nemotron-3-ultra-550b-a55b:free",
                              "nvidia/nemotron-3.5-super-vl:free", "recursive/flint-v1.1:free",
                              "baidu/ernie-5.5-flash-preview:free"), 120_000, 12_000),
+    # OpenCode's free models (the owner, 2026-12-05: a sixth free provider, "put in every free model fit for
+    # programming, the strongest first: the drills and AUTOMAT's own work will show which ones are worth keeping").
+    # They are served to OpenCode's own program only (opencode.ai/docs: "Free-tier chat models require OpenCode"):
+    # no HTTP endpoint here but OPENCODE_CLI, and tools/opencode-cli.py runs the program for each question. Asked
+    # only while OpenCode's public list of the run shows them at price zero (CATALOGS; no list, no OpenCode), and
+    # every free chat model that list gains is asked too, after these (ALL_FREE). The order is a first guess, the
+    # largest and the reasoning ones first; all eleven answered on GitHub at cost zero on 2026-12-05
+    # (docs/automat/OPENCODE.md)
+    ("OpenCode", OPENCODE_CLI, "OPENCODE_API_KEY",
+     "AUTOFIX_OPENCODE_MODELS", ("big-pickle", "deepseek-v4.1-flash-free", "nemotron-3.5-super-vl-free",
+                                 "flint-40b-free", "seaglass-alpha-free", "iceman-free", "hy4-flash-free",
+                                 "mimo-v2.6-flash-free", "subq-savant-1.4-free", "tinsel-alpha-free",
+                                 "nemotron-3.5-lightning-free"), 120_000, 12_000),
 )
 RESERVES_TIMEOUT = 12 * 60      # seconds for all reserves together
 
@@ -93,13 +109,18 @@ FREE_ROUTER = "openrouter/free"
 OPENROUTER_MODELS = "https://openrouter.ai/api/v1/models"
 OPENROUTER_KEY_INFO = "https://openrouter.ai/api/v1/key"
 KILO_MODELS = "https://ai-gateway.kilo.ai/api/v1/models"
+OPENCODE_MODELS = "https://opencode.ai/zen/v1/models"       # public: read without a key
 
 # The providers whose own price list is read at every run (tools/autofix-reserve.py refreshed) and every week
 # (tools/provider-check.py): a model is asked only while that list shows it free. Kilo fails closed: when its list
 # cannot be read, no Kilo model is asked (its free models carry no common suffix: "reflection/beam-contributor" is
-# free by its list, "recursive/flint-v1.1" is the paid twin of "recursive/flint-v1.1:free").
-CATALOGS = {"OpenRouter": OPENROUTER_MODELS, "Kilo": KILO_MODELS}
-CLOSED = ("Kilo",)
+# free by its list, "recursive/flint-v1.1" is the paid twin of "recursive/flint-v1.1:free"), and so does OpenCode
+# ("big-pickle" is free, most of its list is sold).
+CATALOGS = {"OpenRouter": OPENROUTER_MODELS, "Kilo": KILO_MODELS, "OpenCode": OPENCODE_MODELS}
+CLOSED = ("Kilo", "OpenCode")
+# The providers whose every free model is asked, the ones their list gains included (OpenRouter: two of them at
+# most; Kilo: none that was not admitted)
+ALL_FREE = ("OpenCode",)
 # Kilo's routers pick a model by themselves (kilo.ai/docs: "Auto Free may route your requests to providers that log
 # prompts"; kilo-auto/small and others may pick a paid model): never asked, so that no request can land on a paid one
 KILO_NEVER = ("kilo-auto/", "openrouter/")
