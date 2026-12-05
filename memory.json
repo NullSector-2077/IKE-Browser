@@ -3592,6 +3592,47 @@
     "provider": "Kilo",
     "sig": "d4f83961616b7839",
     "summary": "Nel browser una scheda che suona non accendeva pi\u00f9 il piccolo altoparlante pulsante: il controllo del suono lasciava il timer spento e lo buttava via, cos\u00ec dopo il primo passaggio non c'era pi\u00f9 nulla da avviare. Ora il timer si crea sempre e si avvia o si ferma a seconda che qual"
+   },
+   {
+    "attempt": 0,
+    "change": "else:; fn = getattr(view.page(), \"recentlyAudible\", None) or getattr(view.page(), \"isRecentlyAudible\", None); audible = fn(view.page()) if hasattr(fn, \"__self__",
+    "date": "2026-12-05",
+    "detail": "tests-new: TypeError: recentlyAudible(self, /): first argument of unbound method must have type 'QWebEnginePage'; FAILED tests/test_polish.py: :test_horizontal_tabs - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "gemini-3.6-flash",
+    "outcome": "tests-failed",
+    "ph": "0e2c9243555fbc48",
+    "provider": "Antigravity",
+    "sig": "d4f83961616b7839",
+    "summary": "Nei test con mock, recentlyAudible viene assegnato come istanza a page o alla sua classe come funzione unbound. Ho gestito l'invocazione di recentlyAudible / isRecentlyAudible verificando se l'attributo \u00e8 un callable legato o non legato, garantendo la compatibilit\u00e0 sia nei test c"
+   },
+   {
+    "attempt": 0,
+    "change": "self._audio_timer = QTimer(self); self._audio_timer.timeout.connect(self._audio_tick)",
+    "date": "2026-12-05",
+    "detail": "tests-new: FAILED tests/test_polish.py: :test_horizontal_tabs - assert [False, False, False] == [True, True, True]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "tests-failed",
+    "ph": "e50ef6658db1f1eb",
+    "provider": "Groq",
+    "sig": "d4f83961616b7839",
+    "summary": "Il test falliva perch\u00e9 _audio_timer era None e il codice lo usava. Ho inizializzato il timer nel costruttore della finestra, collegandolo al tick audio, cos\u00ec \u00e8 sempre disponibile. _(Una riserva (Groq / openai/gpt-oss-120b) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: no usable fix (error): the lint refused it: lse\")) | help: Remove assignment to unused variable timer | 1725 | \"\"\"The speaker of a tab playing sound pulses gently, only while some tab plays.\"\"\" - timer = getattr(self, \"_audio_timer\", None) 1726 + getattr(self,",
+    "files": [],
+    "model": "recursive/flint-v1.1:free",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "d4f83961616b7839",
+    "summary": ""
    }
   ],
   "automation/update/drill-qt@d5f11ae23364cda0": [
@@ -4478,9 +4519,9 @@
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
-   "at": "2026-12-05T06:12:16Z",
+   "at": "2026-12-05T06:33:10Z",
    "date": "2026-12-05",
-   "n": 77,
+   "n": 80,
    "sig": "d4f83961616b7839",
    "since": "2026-12-04"
   },
