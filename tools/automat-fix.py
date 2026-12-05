@@ -363,10 +363,14 @@ def behind_main(checkout, root=ROOT):
     up to date, while the AIs would work on older code and older tests (2026-12-03, the drill: a test only main
     had was among the failing ones; 2026-12-04: the branch's older tests/conftest.py did not read what main's
     tools wrote for it). The branch is brought up to date first, then its tests run again. A main that does not
-    merge in is the merge's matter: the AIs go on with the branch as it is."""
+    merge in is the merge's matter: the AIs go on with the branch as it is. So they do on a commit that is itself
+    the refresh: a main that moves again while its tests run would be followed for ever, and no AI ever asked
+    (2026-12-05, the drill: two refreshes one after the other, an hour of tests each)."""
     merge = _tool("automerge", root)
     main = merge._out(root, "rev-parse", "origin/main^{commit}")
     if merge._git(root, "merge-base", "--is-ancestor", main, checkout, check=False).returncode == 0:
+        return False
+    if merge.REFRESH.match(merge._out(root, "log", "-1", "--format=%s", checkout)):
         return False
     return not merge.refreshed_tree(checkout, main, root)[1]
 

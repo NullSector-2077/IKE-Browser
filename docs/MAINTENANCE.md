@@ -724,7 +724,8 @@ judge; a review, not too strict."
    makes it; no AI asked), and its tests run again on the tree GitHub tests, so the AIs never work on older code
    or older tests than main's (2026-12-03, the drill: 1.1.41's tests among the failing ones; 2026-12-04: the
    branch's older `tests/conftest.py` did not read what main's tools wrote for it). A main in conflict with the
-   branch is the merge's matter: the AIs go on with the branch as it is. A failure that names no test (a
+   branch is the merge's matter: the AIs go on with the branch as it is. So they do on a commit that is itself
+   the refresh, so that a main that keeps moving is not followed for ever with no AI asked. A failure that names no test (a
    build, a compiler, a builder that refused a new upstream version) is given as its log says it, with the code
    the log points at.
 2. **Every free AI at once.** One job per provider (`tools/autofix-reserve.py --simple`), each with the failure,

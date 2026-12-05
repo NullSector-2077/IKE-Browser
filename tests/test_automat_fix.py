@@ -439,6 +439,9 @@ def test_a_branch_behind_main_is_brought_up_to_date_before_any_ai_is_asked(tmp_p
     assert fix.behind_main(branch, tmp_path)                                 # main merges in: brought up to date
     assert not fix.behind_main(commit(main, {"fix.txt": "the fix\n"}, "on main"), tmp_path)       # it has main
     assert not fix.behind_main(commit(base, {"b.txt": "another\n"}, "in conflict"), tmp_path)     # the AIs go on
+    # a commit that is itself the refresh is not refreshed again when main moves on: the AIs are asked first
+    again = "refresh: main %s into automation/update/x (tools/automerge.py, no AI)" % base
+    assert not fix.behind_main(commit(branch, {"c.txt": "main, merged in\n"}, again), tmp_path)
     jobs = _jobs(WORKFLOW.read_text())
     assert "automat-fix.py behind" in jobs["prep"] and "behind != 'yes'" in jobs["ask"]
     assert "fetch-depth: 0" in jobs["prep"]                                  # the history the merge needs
