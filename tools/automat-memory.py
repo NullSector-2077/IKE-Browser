@@ -70,10 +70,14 @@ from pathlib import Path
 BRANCH = "automat/memory"
 FILE = "memory.json"
 SCHEMA = 1
-PER_KEY = 6
+# a round of the simple chain is up to five answers at once (2026-12-05, the Qt drill: with six kept the AIs
+# were told only the round before, and an approach that had failed came back two rounds later). A hundred, the
+# owner's number: about twenty rounds whose identical answers are refused; the AIs are shown the newest of them
+# within BUDGET_WORDS
+PER_KEY = 100
 SOLVED_PER_SIG = 3
 MAX_KEYS = 300
-MAX_BYTES = 256 * 1024
+MAX_BYTES = 512 * 1024
 BUDGET_WORDS = 1500
 SUMMARY_CHARS = 280
 PATCH_CHARS = 6000            # a merged fix's patch kept for the recipe that applies it again
