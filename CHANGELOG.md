@@ -76,6 +76,11 @@ a card of "I.K.E. extensions", and the filter lists were on two pages:
   and its description now says so, in every language. Its name on its switch
   was shown in English in every language: translated.
 
+- "New tab page" was one long list: after the tiles, the counter and the
+  clock, the greeting, the holidays, the weather and the background (the
+  photo and its lights) are each in a box with its name. On "Privacy" the
+  containers have their box, between the encrypted DNS and the browsing data.
+
 The menus (☰ and the Extensions menu) are as they were, with all the switches.
 Three texts no longer shown left the 59 language packs
 (`tests/test_menus_extensions.py`, `tests/test_menus_reorg.py`).

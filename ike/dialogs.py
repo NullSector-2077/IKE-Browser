@@ -1512,12 +1512,23 @@ class SettingsDialog(QDialog):
         lay.addStretch(1)
         return w
 
-    def _newtab_rows(self, f):
-        """New tab page: clock and weather (see weather.py)."""
-        self.nt_clock = Switch(T("Show the clock and the date"))
-        self.nt_clock.setChecked(bool(self.cfg["newtab_clock"]))
+    def _greeting_rows(self, f):
+        """New tab page: the greeting and its tone, in a box of their own (greeting.py)."""
+        box, g = self._group(T("Greeting"))
         self.nt_greeting = Switch(T("Greeting on the new tab page"))
         self.nt_greeting.setChecked(bool(self.cfg["newtab_greeting"]))
+        _row(g, "", self.nt_greeting, T("A short hello at the top left, from the time of day; nothing leaves your computer."))
+        self.nt_tone = QComboBox()
+        self.nt_tone.addItem(T("Greetings only"), "greetings")
+        self.nt_tone.addItem(T("Also friendly messages"), "friendly")
+        self.nt_tone.setCurrentIndex(max(0, self.nt_tone.findData(self.cfg["newtab_greeting_tone"])))
+        _row(g, T("Tone"), self.nt_tone,
+             T("Friendly messages are short lines under the greeting: weather, small tips and curiosities."))
+        f.addRow(box)
+
+    def _weather_rows(self, f):
+        """New tab page: the weather's switch, city and units, in a box of their own (weather.py)."""
+        box, g = self._group(T("Weather on the new tab page"))
         self.city = QLineEdit(self.cfg["weather_city"])
         self.city.setPlaceholderText(T("City name"))
         self.city.setClearButtonEnabled(True)
@@ -1537,42 +1548,32 @@ class SettingsDialog(QDialog):
         row = QHBoxLayout()
         row.addWidget(self.city, 1)
         row.addWidget(find)
+        self.nt_weather = self._ext_row(g, "weather", T("Show the weather"))
+        _row(g, T("City for the weather"), row,
+             T("The weather comes from Open-Meteo (free, no account). Finding the city sends "
+               "its name; after that only the coordinates of the city are sent, at most every "
+               "30 minutes and only when a new tab is open. Your location is never asked."))
+        g.addRow("", self.city_found)
+        self._city_form = g
+        self._show_found(False)
         self.unit = QComboBox()
         self.unit.addItem("°C", "celsius")
         self.unit.addItem("°F", "fahrenheit")
         self.unit.setCurrentIndex(max(0, self.unit.findData(self.cfg["weather_unit"])))
-        _row(f, T("New tab page"), self.nt_clock, T("The time and the date at the bottom of the page."))
-        _row(f, "", self.nt_greeting, T("A short hello at the top left, from the time of day; nothing leaves your computer."))
-        self.nt_tone = QComboBox()
-        self.nt_tone.addItem(T("Greetings only"), "greetings")
-        self.nt_tone.addItem(T("Also friendly messages"), "friendly")
-        self.nt_tone.setCurrentIndex(max(0, self.nt_tone.findData(self.cfg["newtab_greeting_tone"])))
-        _row(f, T("Tone"), self.nt_tone,
-             T("Friendly messages are short lines under the greeting: weather, small tips and curiosities."))
-        self._holiday_rows(f)
-        self.nt_weather = self._ext_row(f, "weather", T("Show the weather"))
-        _row(f, T("City for the weather"), row,
-             T("The weather comes from Open-Meteo (free, no account). Finding the city sends "
-               "its name; after that only the coordinates of the city are sent, at most every "
-               "30 minutes and only when a new tab is open. Your location is never asked."))
-        f.addRow("", self.city_found)
-        self._city_form = f
-        self._show_found(False)
-        _row(f, T("Temperature"), self.unit, T("Degrees Celsius or Fahrenheit."))
+        _row(g, T("Temperature"), self.unit, T("Degrees Celsius or Fahrenheit."))
         self.wind_unit = QComboBox()
         self.wind_unit.addItem(T("Automatic"), "auto")
         for key, label in (("kmh", "km/h"), ("mph", "mph"), ("ms", "m/s"), ("kn", "kn")):
             self.wind_unit.addItem(label, key)
         self.wind_unit.setCurrentIndex(max(0, self.wind_unit.findData(self.cfg["weather_wind_unit"])))
-        _row(f, T("Wind"), self.wind_unit, T("Automatic goes with the temperature unit."))
+        _row(g, T("Wind"), self.wind_unit, T("Automatic goes with the temperature unit."))
         self.pressure_unit = QComboBox()
         self.pressure_unit.addItem(T("Automatic"), "auto")
         for key, label in (("hpa", "hPa"), ("mbar", "mbar"), ("inhg", "inHg"), ("mmhg", "mmHg")):
             self.pressure_unit.addItem(label, key)
         self.pressure_unit.setCurrentIndex(max(0, self.pressure_unit.findData(self.cfg["weather_pressure_unit"])))
-        _row(f, T("Pressure"), self.pressure_unit, T("Automatic goes with the temperature unit."))
-        self._background_rows(f)
-        self._earth_rows(f)
+        _row(g, T("Pressure"), self.pressure_unit, T("Automatic goes with the temperature unit."))
+        f.addRow(box)
 
     def _earth_rows(self, f):
         """New tab page: the arcs and the planet's grid of I.K.E.'s own photo, as in its menu
@@ -1778,7 +1779,8 @@ class SettingsDialog(QDialog):
         combo.setProperty("ike_elides", True)      # its entry may be cut short; its list shows it whole
 
     def _newtab_page(self):
-        """Everything about the new tab page in one place."""
+        """Everything about the new tab page in one place: tiles, counter and clock, then the
+        greeting, the holidays, the weather and the background, each in its box."""
         w = QWidget()
         f = QFormLayout(w)
         self.nt_tiles = QComboBox()
@@ -1804,7 +1806,17 @@ class SettingsDialog(QDialog):
              T("The most visited sites are worked out from the history kept on this computer"))
         _row(f, T("Blocked counter"), self.nt_counter,
              T("How many ads and trackers I.K.E. blocked, shown on the new tab page."))
-        self._newtab_rows(f)
+        self.nt_clock = Switch(T("Show the clock and the date"))
+        self.nt_clock.setChecked(bool(self.cfg["newtab_clock"]))
+        _row(f, "", self.nt_clock, T("The time and the date at the bottom of the page."))
+        # 1.1.45 (the owner: everything in a logical order): each thing of the page in a box with its name
+        self._greeting_rows(f)
+        self._holiday_rows(f)
+        self._weather_rows(f)
+        box, g = self._group(T("Background"))
+        self._background_rows(g)
+        self._earth_rows(g)
+        f.addRow(box)
         return w
 
     def _fill_schemes(self, selected):
@@ -2044,11 +2056,13 @@ class SettingsDialog(QDialog):
             self.doh.setEditText(cur)
         _row(f2, T("Encrypted DNS"), self.doh,
              T("Encrypted DNS (DNS over HTTPS). Pick a provider or type a custom URL."))
-        self._ext_row(f2, "containers")
-        self.containers = QLineEdit(", ".join(c["name"] for c in self.cfg["containers"]))
-        _row(f2, T("Containers (comma separated)"), self.containers,
-             T("Each container keeps its own cookies and logins"))
         lay.addLayout(f2)
+        box, g = self._group(T("Containers"))
+        self._ext_row(g, "containers")
+        self.containers = QLineEdit(", ".join(c["name"] for c in self.cfg["containers"]))
+        _row(g, T("Containers (comma separated)"), self.containers,
+             T("Each container keeps its own cookies and logins"))
+        lay.addWidget(box)
         box, g = self._group(T("Browsing data"))
         c = Switch(T("Clear cookies, cache and history when I.K.E. is closed"))
         c.setChecked(bool(self.cfg["clear_on_exit"]))
