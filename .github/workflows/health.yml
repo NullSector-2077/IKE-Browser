@@ -72,7 +72,17 @@ jobs:
           PY
             tail -c 300 err.txt || true
             # the day's free limit refuses every model alike: one refusal is enough, the others are not asked
-            if grep -q '"provider.free-limit"' out.json; then echo "free limit: the other models are not asked"; echo limit > "$RUNNER_TEMP/limit"; break; fi
+            if grep -q '"provider.free-limit"' out.json; then
+              echo "free limit: the other models are not asked"; echo limit > "$RUNNER_TEMP/limit"
+              # one diagnostic question more: the refused request reserves 32,000 tokens of answer, the accepted
+              # request of the title none; the same model asked for a small answer (the documented limit.output)
+              id="${m#opencode/}"
+              printf '{"permissions": [{"action": "*", "resource": "*", "effect": "deny"}], "providers": {"opencode": {"models": {"%s": {"limit": {"context": 200000, "output": 2000}}}}}}' "$id" > opencode.json
+              timeout 180 opencode run --standalone --archived --title automat -m "$m" --format json \
+                "Answer with the single word OK and nothing else." > small.json 2> small.err || true
+              echo "--- $m, a small answer reserved"; cut -c1-420 small.json | head -4
+              break
+            fi
             sleep 5
           done
       - name: A tool asked for is refused
