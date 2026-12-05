@@ -450,6 +450,7 @@ class ShieldButton(QToolButton):
     TRAIL_REST = 2000        # after a run, before the next
     TRAIL_LENGTH = 0.45      # of the rail
     TRAIL_WEIGHT = 1.3       # how thick the light is, of its drawn width
+    CHARGE_MS = 700          # the octagon taking the light in after a run, where the card draws
     level = None             # the protection level shown (MainWindow.update_shield)
 
     def set_level(self, level):
@@ -497,14 +498,31 @@ class ShieldButton(QToolButton):
         anim = getattr(self, "interference", None)
         out = anim.light(polygon, stroke) if anim is not None else {"uPulse": (0.0, 0.0, 0.0, stroke)}
         span = self._trail_span() if self.text() else None
-        if span is None:
-            out["uTrail"] = (0.0, 0.0, 1.0, 0.0)
+        charge = self._charge() if out["uPulse"][1] <= 0 else None          # the pulses have the rim while they run
+        out["uTrail"], out["uCharge"] = (0.0, 0.0, 1.0, 0.0), -1.0 if charge is None else charge
+        if span is None and charge is None:
             return out
         lines, width = self.rails()
+        box = polygon.boundingRect()
+        out.setdefault("uOct", (box.center().x(), box.center().y(), box.width() / 2, 0.0))
         out["uRail"] = [(q.x(), q.y()) for pts in lines for q in pts]
-        out["uTrail"] = (*span, width, 1.0)
         out["uTrailColour"] = QColor(LEVEL_COLOUR[self.level]).getRgbF()[:3]
+        if span is not None:
+            out["uTrail"] = (*span, width, 1.0)
         return out
+
+    def _charge(self):
+        """How far on the octagon is in taking the rails' light in (0 to 1), after a run where the card
+        draws (1.1.45); None when it is not."""
+        import time
+        since = getattr(self, "_charge_t0", None)
+        if since is None or not self.text() or self.level not in LEVEL_COLOUR:
+            return None
+        at = (time.monotonic() - since) * 1000 / self.CHARGE_MS
+        if at >= 1.0:
+            self._charge_t0 = None
+            return None
+        return at
 
     def _trail_span(self):
         """Where the rails' light is now: its head and its tail, of the rail's length from the octagon's
@@ -584,11 +602,16 @@ class ShieldButton(QToolButton):
         card = cardlight.drawn(self)
         if card is not None:
             card.update()
-        if getattr(self, "_trail_at", None) is None and not self.rolling():
+        if getattr(self, "_trail_at", None) is None and not self.rolling() and self._charge() is None:
             self._fx_timer.stop()
 
     def _trail_done(self):
+        import time
+
+        from . import cardlight
         self._trail_at = None
+        if cardlight.drawn(self):
+            self._charge_t0 = time.monotonic()
         self._trail_timer.start(self.TRAIL_REST)            # the rest, then the next run
 
     def _trail_area(self):

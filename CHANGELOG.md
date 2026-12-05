@@ -2,6 +2,22 @@
 
 ## 1.1.45
 
+### The shield's lights on the graphics card: richer, and the octagon takes them in
+
+The owner, on 1.1.44: nothing looked new round the octagon and on the rails
+above and below its number. It was so: the card drew the same lights as the
+painter, only more often. Where the card draws them (`ike/cardlight.py`,
+"shield"), the rails' light is now a comet with a halo and a white-hot head,
+the rail wakes under it, it leaves sparks that drift towards the number, and
+the node at the rail's far end lights up while the light turns there. Back at
+the octagon the light is taken in: from where each rail meets the rim it runs
+round it, the two lights meet on the far side in a flash, and a wave leaves
+the rim (0.7 s, `ShieldButton.CHARGE_MS`; not while the pulses of I.K.E.
+Interference have the rim). Without a card the painter draws them as before,
+and the processor's part is the same few numbers for each picture.
+`tests/test_cardlight.py` looks at the octagon taking the light in, and at
+the sheet dark and at rest after it.
+
 ### Fixed: a maximized window came back small from a video's full screen
 
 The owner, on 1.1.44: a video put in full screen and then taken out of it left

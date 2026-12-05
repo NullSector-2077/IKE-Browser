@@ -159,14 +159,21 @@ def steps(ike, qapp, out):
         shield["lit"] = lit(sheet)
     state[0] = None
     win.sync_interference()
-    for _ in range(40):                        # the rails' run ends too
-        yield 100
-        if getattr(b, "_trail_at", None) is None:
-            break
-    yield 100
+    for running in (True, False, True):        # the pulses end, then a run of the rails' light starts and ends
+        for _ in range(60):
+            yield 50
+            if (getattr(b, "_trail_at", None) is not None) != running and not b.interference._running():
+                break
     shield["trail"] = getattr(b, "trail_frames", 0)
     if sheet is not None:
+        # 1.1.45: the octagon takes the light in, on its rim and not on the rails; then nothing is left
+        yield 150
+        top = b.rails()[0][0]
+        rails = lit(sheet, left=(top[0].x() + top[-1].x()) / 2)       # the rails' far half: out of the rim's glow
+        shield["taken in"] = [lit(sheet) - rails, rails]
+        yield b.CHARGE_MS + 200
         shield["dark"] = lit(sheet)
+        shield["at rest"] = not b._fx_timer.isActive()
 
     if out["card"]:
         # a program the card cannot run: no sheet, the line paints itself
@@ -204,7 +211,8 @@ def test_a_card_draws_the_bars_lights(run_ike, slow_page):
     assert shield["sheet"] and shield["rhythm"] == 16 and shield["rails rhythm"] == 16, out
     assert shield["pulses"] > 10 and shield["trail"] > 10, out
     assert shield["lit"] > 40 and shield["rails lit"] > 5, out
-    assert shield["dark"] == 0, out                       # no pulse and no run: nothing left on the sheet
+    assert shield["taken in"][0] > 20 and shield["taken in"][1] == 0, out
+    assert shield["dark"] == 0 and shield["at rest"], out  # no pulse and no run: nothing left on the sheet
     refused = out["refused"]
     assert refused["shown"] and not refused["sheet"] and refused["painted"] > 0, out
 
