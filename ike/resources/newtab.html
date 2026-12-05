@@ -465,7 +465,7 @@ function ikeIconLater(img) {
   setTimeout(function () { img.src = img.src + "&again=1"; }, 2500);
 }
 </script>{{background}}</head>
-<body class="{{fx}}{{photo}}{{again}}" data-logo="{{logofx}}" data-calm="{{logocalm}}" data-gl="{{softcard}}" data-cyber-rest="{{cyber_rest}}"
+<body class="{{fx}}{{photo}}{{again}}" data-logo="{{logofx}}" data-calm="{{logocalm}}" data-gl="{{nocard}}" data-cyber-rest="{{cyber_rest}}"
  data-cyber-delay="{{cyber_delay}}" data-cyber-speed="{{cyber_speed}}">
 <div class="corner" data-el="clock">{{corner}}</div>
 <svg class="wx-defs" aria-hidden="true" focusable="false">
@@ -1003,15 +1003,15 @@ function ikeIconLater(img) {
     });
   }
   // --- the graphics card's own tools (WebGL), for the photo's lights and the logo's ---
-  // a real card only: where the engine would draw WebGL with the processor (no card, a driver it
-  // refuses), an SVG costs less. (data-gl="soft" on the page: the tests' own, they have no card)
+  // a real card only: where WebGL would be drawn by the processor (no card, a driver the engine
+  // refuses), an SVG costs less. The engine says so itself (it gives no context then), and so does the
+  // browser, which reads what draws its own windows (data-gl="none" on the page, cardlight.py). The
+  // page does not ask the card's name: the protection against fingerprinting gives every page, this
+  // one too, another card's
   function card(cv) {
-    var gl = cv.getContext("webgl", {antialias: false, depth: false, stencil: false, powerPreference: "low-power",
-                                     failIfMajorPerformanceCaveat: true});
-    if (!gl) return null;
-    var info = gl.getExtension("WEBGL_debug_renderer_info");
-    var name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
-    return /swiftshader|llvmpipe|softpipe|software/i.test(name) && document.body.dataset.gl !== "soft" ? null : gl;
+    return document.body.dataset.gl === "none" ? null :
+      cv.getContext("webgl", {antialias: false, depth: false, stencil: false, powerPreference: "low-power",
+                              failIfMajorPerformanceCaveat: true});
   }
   // a see-through canvas the card draws on, with the one picture it may lay (css: its place on the page;
   // lost: told if the card goes away, the canvas then taken off the page), or null without a real card
