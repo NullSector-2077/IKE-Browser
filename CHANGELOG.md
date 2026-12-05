@@ -18,6 +18,31 @@ and the processor's part is the same few numbers for each picture.
 `tests/test_cardlight.py` looks at the octagon taking the light in, and at
 the sheet dark and at rest after it.
 
+### The photo's lights no longer stop with "Circuit Rest"
+
+The owner, on 1.1.44: the new tab page's effects made one round and did not
+come again. With the Cyber Effect "Circuit Rest" on (the logo's circuits light
+once, then rest) the photo's arcs and grid, new in 1.1.44, were started by the
+logo's pass and ended with it. They are not that effect's matter: the logo and
+the name still light once, and the photo's lights keep their rhythm (and their
+calm) after it (`tests/test_newtab_earth.py`).
+
+### A card that could not be asked is tried all the same, and I.K.E. says who draws
+
+The owner could not tell whether the graphics card draws the bars' lights, and
+nobody else can look. Two things, with no new switch:
+
+- What draws OpenGL is asked apart from any window, three seconds after the
+  start. Where that question got no answer, 1.1.44 gave up and painted the
+  lights. Now a sheet is tried all the same and asks in its own window, the
+  one that would draw it; it steps back only if the processor answers.
+- Once for each answer, on the standard error: `I.K.E.: the bars' lights are
+  drawn by the graphics card`, or `... by the processor: ` and why (the window
+  is not put together with OpenGL, OpenGL is drawn by the processor, the
+  card refused a program). Never the card's name.
+
+`tests/test_cardlight.py`.
+
 ### Fixed: a maximized window came back small from a video's full screen
 
 The owner, on 1.1.44: a video put in full screen and then taken out of it left
