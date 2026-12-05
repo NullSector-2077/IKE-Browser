@@ -784,7 +784,7 @@ judge; a review, not too strict."
 
 **AUTOMAT's simple rules** (`tools/automat-rules.py`): an AI may change I.K.E.'s own code (`ike/`, I.K.E.'s
 wrapper of the ad-blocking engine, `ike_boot.py`, `launcher/`), the sandbox included: the security tests judge
-it. Never the tests (the judge), the workflows and AUTOMAT's tools (the referee), the signing and update channel
+it. Never the tests (the judge), the workflows, AUTOMAT's tools (but as rule 7 below says), the signing and update channel
 (`ike/updater.py`, `ike/__init__.py`, `ike/extensions.py`), or what comes from others or is generated (the lists,
 the bundled scriptlets and icons, the engine's Cargo files): those are updated whole and I.K.E.'s code adapts.
 One tool is I.K.E.'s own code adapting to others' code, the builder of uBlock Origin's scriptlets
@@ -817,6 +817,28 @@ ADAPTED_NOTE`; only then a touched test is not a reject by itself), and the veri
 test only with that line on every commit that touches it (`tools/automerge.py ai_adapted_test`); (4) the signing
 notice lists it before everything else (`tools/release-notice.py`), and the traffic light is yellow as for any
 reserved file.
+
+**AUTOMAT's own tools, repaired by the AIs** (the owner, 2026-12-05; rule 7: "stiamo costruendo automat per
+essere indipendente", and: "non possono cambiare le regole di firma e le regole"). Until then a defect of
+AUTOMAT itself waited for a person, whatever the AIs could do. Now a program under `tools/` may change when
+AUTOMAT's watch found the error there (one of the first files involved: `tools/automat-bench.py found_in`, the
+option `--own`, as `--youtube` for YouTube's ad blocking), so the AIs repair how AUTOMAT finds, shows and tries.
+Never the programs of `OWN_NEVER`: what judges an AI's change and lets it into main (`automat-rules.py`,
+`fix-guard.py`, `check-autofix-patch.py`, `builder-anchor.py`, `automerge.py`, `ai-review.py`, `no-regression.py`,
+`mutation-check.py`), what decides which tests run (`test-select.py`, `test-categories.py`, `shard-tests.py`,
+`same-tree.py`), the signing, the release and the package with what the owner reads before signing, what holds
+a key or a token in its own variables while it runs (`autofix-reserve.py`, `ai-quota.py`, `upstream-diff.py`:
+the danger checks refuse a new line that reads a key or reaches out, not one that passes on a key already at
+hand), and the owner's own rules (the free providers, the check of identities, what of the filter lists and of
+YouTube waits for a person, the security findings, the archive's branches, the workflows' pins, what the
+translation engine may download). Never a workflow, never a new tool, and the tests of AUTOMAT are never changed (but as rule 6 says).
+The danger checks hold for a tool as for the browser's code. The workflow writes "AUTOMAT's own tools: AUTOMAT
+found the error there" in the commit (`OWN_FOUND`); the reviewing AI is told so and judges that very change
+(`tools/ai-review.py OWN_NOTE`: a check, a limit or a refusal made easier is a reject), the verified merge
+takes the tool only with that line on every commit that touches it (`tools/automerge.py found_there`), and the
+signing notice marks it "Riparazione di un'AI" among the reserved files, which come first. A repaired tool
+works from the moment it is merged, before any signature: so the list of what never changes is long, and what
+is left to a person is the rules that judge the AIs, the keys, the signing and the workflows.
 
 **Nothing dangerous, and the same rules at the quick check and at the merge** (the owner, 2026-12-02). In the
 Python drill a working fix of the password generator passed the quick check, the whole tests and the review,

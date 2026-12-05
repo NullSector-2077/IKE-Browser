@@ -272,8 +272,7 @@ def judge(workdir, patch, root=ROOT, status=None):
     files = sorted(set(re.findall(r"^diff --git a/(\S+) b/", text, re.M)))
     rules = [sys.executable, str(Path(root) / "tools" / "automat-rules.py"), "--repo", str(workdir), "--patch",
              str(patch)]
-    if bench.youtube_error(workdir):
-        rules.append("--youtube")
+    rules += bench.found_in(workdir)
     rules += ["--adapt", str(workdir / ".autofix" / ADAPT_LIST)]
     code, out = bench._run(rules, workdir)
     if code != 0:

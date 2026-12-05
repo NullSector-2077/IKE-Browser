@@ -473,6 +473,56 @@ def test_one_place_for_the_secret_and_git_rules():
             assert const not in text, (name, const)
 
 
+def test_automats_own_tools_only_where_automat_found_the_error_and_never_what_judges(tmp_path):
+    """Rule 7 (the owner, 2026-12-05: AUTOMAT must not wait for a person when the defect is its own): a program
+    under tools/ may be repaired when the error was found there; never what judges an AI's change, decides the
+    tests, signs or pays, never a workflow, never a new tool."""
+    tool = "tools/autofix-context.py"
+    assert rules.allowed_path(tool) and rules.allowed_path(tool, own=True) == ""
+    assert rules.allowed_path(tool, own=True, new=True)                           # never a new one
+    for never in sorted(rules.OWN_NEVER) + [".github/workflows/tests.yml", "tools/automat-bench.json",
+                                            "tools/build-translate-runtime.sh", "tests/test_x.py"]:
+        assert rules.allowed_path(never, own=True), never
+    for path in rules.OWN_NEVER:                 # a tool renamed or removed must not leave its place open
+        assert (ROOT / path).is_file(), path
+    for judge in ("automat-rules", "fix-guard", "automerge", "ai-review", "publish", "ai-providers", "test-select",
+                  "autofix-reserve", "check-identities", "filter-lists", "branch-sweep"):
+        assert "tools/%s.py" % judge in rules.OWN_NEVER, judge
+    repo = _repo(tmp_path)
+    (repo / "tools").mkdir()
+    (repo / "tools" / "autofix-context.py").write_text("x = 1\n")
+    subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "t"],
+                   check=True)
+    patch = _patch(repo, tool, "x = 2\n")
+    assert any("only when AUTOMAT found the error there" in r for r in rules.check(repo, patch))
+    assert rules.check(repo, patch, own=True) == []
+    # the danger checks hold for a tool as for the browser's code: nothing new that reaches out
+    (repo / tool).write_text("import socket\nx = 2\n")
+    out = subprocess.run(["git", "-C", str(repo), "diff"], capture_output=True, text=True).stdout
+    assert any("socket" in r for r in rules.check(repo, out, own=True))
+    subprocess.run(["git", "-C", str(repo), "checkout", "-q", "--", tool], check=True)
+    # the AIs read it, and the round says where the error was found (tools/automat-bench.py found_in)
+    spec = importlib.util.spec_from_file_location("reserve_own", ROOT / "tools" / "autofix-reserve.py")
+    reserve = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(reserve)
+    assert "never a tool under tools/" in reserve.simple_rules()
+    reserve.SIMPLE.update(own=True)
+    told = reserve.simple_rules()
+    assert "a program under tools/ that is there may change in this run" in told and "automerge.py" in told
+    assert reserve.editable(tool) and not reserve.editable("tools/automerge.py")
+    reserve.SIMPLE.update(own=False)
+    spec = importlib.util.spec_from_file_location("bench_own", ROOT / "tools" / "automat-bench.py")
+    bench = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bench)
+    (repo / ".autofix").mkdir()
+    for first, found in ((tool, ["--own"]), ("tools/automerge.py", []), ("ike/a.py", []),
+                         ("ike/resources/videoads.js\n" + tool, ["--youtube", "--own"])):
+        (repo / ".autofix" / "related.txt").write_text(first + "\ntests/test_a.py\n")
+        assert bench.found_in(repo) == found, first
+    assert bench.found_in(tmp_path / "nowhere") == []
+
+
 def test_the_ai_reads_the_very_rules_the_checks_apply():
     """2026-12-03, the cleanup: the simple chain's AIs read the old prompt ("at most 5 files", "never the ad
     blocker", "change a test when it is wrong") beside the new rules (8 files, I.K.E.'s wrapper may change, never a
