@@ -377,10 +377,12 @@ are agreed with the project owner; do not reopen them without asking.
 
 ## Status
 
-- **1.1.44** is the last published release (2026-12-05): the Cyber Effects
-  redrawn, I.K.E.'s photo and the address bar's lights drawn by the graphics
-  card (CHANGELOG.md, "1.1.44"). **1.1.45** is being prepared: a maximized
-  window kept maximized after a video's full screen. 1.1.43 brought the
+- **1.1.45** is the last published release (2026-12-05): Settings with each
+  thing in one place, richer lights round the shield on the graphics card
+  (CHANGELOG.md, "1.1.45"). **1.1.46** is being prepared: the card draws the
+  bars' lights in every kind of OpenGL window. 1.1.44 redrew the Cyber
+  Effects and gave I.K.E.'s photo and the address bar's lights to the card,
+  1.1.43 brought the
   experimental Cyber Effects, off until the user turns them on, 1.1.41 the
   I.K.E. Translation Engine (51 languages), 1.1.42 its "Fast" and "Quality"
   models.
