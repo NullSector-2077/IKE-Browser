@@ -1,8 +1,11 @@
 """The arcs and the planet's grid of I.K.E.'s own photo (1.1.44, the owner: "a submenu to use them").
 Over that photo filling the page, its arcs light up node to node with the logo's light and a scanner
 lights a grid on its planet, as chosen in the photo's menu ("Photo effects": no arcs, light, smooth;
-the grid on or off); with another photo, none or another placement, nothing is sent to the page. Drawn
-for real offscreen; nothing reaches the network."""
+the grid on or off); with another photo, none or another placement, nothing is sent to the page.
+The owner, later: "elaborati dalla GPU", "tutto il giro completo". A graphics card draws them where
+there is one (here one drawn by the processor stands in for it, IKE_TEST_EARTH_GL), the SVG anywhere
+else and when the card is lost; either way the lights pass behind the panes of glass. Drawn for real
+offscreen; nothing reaches the network."""
 
 import sys
 
@@ -43,20 +46,24 @@ def steps(ike, qapp, out):
         yield wait
         seen.append((yield from js(view, SEEN)))
     out["seen"] = seen
+    out["kind"] = yield from js(view, "ikeEarth.kind()")
     yield from js(view, "own.stop(), 1")
     out["stopped"] = yield from js(view, SEEN)
 '''
 
 
+BASE = {"ui_effects": True, "welcome_done": True, "newtab_bg": "default", "newtab_weather": False}
+
+
 def _run(run_ike, **settings):
-    base = {"ui_effects": True, "welcome_done": True, "newtab_bg": "default", "newtab_weather": False}
-    return run_ike(STEPS.replace("SEEN", repr(SEEN)), settings=dict(base, **settings), env=NO_NETWORK, timeout=200)
+    return run_ike(STEPS.replace("SEEN", repr(SEEN)), settings=dict(BASE, **settings), env=NO_NETWORK, timeout=200)
 
 
 @pytest.mark.parametrize("arcs", ["light", "smooth"])
 def test_the_arcs_and_the_grid_light_with_the_logo_and_go_out(run_ike, arcs):
     out = _run(run_ike, newtab_arcs=arcs, newtab_earth_grid=True)
     seen = out["seen"]
+    assert out["kind"] == "svg"                                             # no graphics card here: the SVG
     assert seen[0]["arcs"] == arcs and seen[0]["grid"] == "1"
     assert max(s["pieces"] for s in seen) > 0 and max(s["dots"] for s in seen) > 0
     grid = [s for s in seen if s["gridShown"]]
@@ -71,6 +78,93 @@ def test_each_can_be_chosen(run_ike):
     assert out["seen"][0]["arcs"] == "smooth" and out["seen"][0]["grid"] == "0"
     assert not any(s["gridShown"] for s in out["seen"])
     assert max(s["pieces"] for s in out["seen"]) > 0
+
+
+# the engine's switches that give the tests a WebGL drawn by the processor (never I.K.E.'s own: it forces none)
+CARD = {"IKE_TEST_EARTH_GL": "1",
+        "QTWEBENGINE_CHROMIUM_FLAGS": "--no-sandbox --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader"}
+
+# a place where an arc passes behind a pane of glass (one that blurs what is behind it and never changes
+# by itself: a tile, the counter, the greeting), 16 px inside it, and the moment its light is there
+BEHIND = """(function () {
+  var D = JSON.parse(document.getElementById('earth-data').textContent), W = innerWidth, H = innerHeight;
+  var k = Math.max(W / 3840, H / 2160), ox = (W - 3840 * k) / 2, oy = (H - 2160 * k) / 2;
+  var panes = Array.prototype.filter.call(document.querySelectorAll('.tile, .stats, .greet'), function (e) {
+    return getComputedStyle(e).backdropFilter !== 'none'; }).map(function (e) { return e.getBoundingClientRect(); });
+  for (var i = 0; i < D.a.length; i++) {
+    var a = D.a[i], P = a[4].slice(1).split('L').map(function (p) { return p.split(' ').map(Number); }), s = 0;
+    for (var j = 1; j < P.length; j++) {
+      s += Math.hypot(P[j][0] - P[j - 1][0], P[j][1] - P[j - 1][1]);
+      var x = ox + P[j][0] * k, y = oy + P[j][1] * k;
+      if (panes.some(function (r) { return x > r.left + 16 && x < r.right - 16 && y > r.top + 16 && y < r.bottom - 16; }))
+        return {x: Math.round(x), y: Math.round(y), t: Math.round(a[0] + a[1] * Math.min(1, (s + 20) / a[2]))};
+    }
+  }
+  return null;
+})()"""
+
+PICTURES = JS + r"""
+def steps(ike, qapp, out):
+    from PyQt6.QtCore import QUrl
+    win = ike.windows[0]
+    win.showNormal()
+    win.resize(1400, 860)
+    view = win.current_view()
+    view.load(QUrl("ike:newtab"))
+    yield 1500
+    # the logo's own pulse held back: the test shows the lights of the moments it wants
+    out["kind"] = yield from js(view, "window.own = ikeEarth.start, ikeEarth.start = ikeEarth.stop = function () {},"
+                                      "ikeEarth.kind()")
+    out["behind"] = spot = yield from js(view, BEHIND)
+
+    def picture(t):
+        yield from js(view, "ikeEarth.show(%d), 1" % t)
+        yield 700
+        return view.grab().toImage()
+
+    def changed(a, b, x0, y0, x1, y1):          # the pixels of that part that differ between two pictures
+        n = 0
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                p, q = a.pixelColor(x, y), b.pixelColor(x, y)
+                n += max(abs(p.red() - q.red()), abs(p.green() - q.green()), abs(p.blue() - q.blue())) > 2
+        return n
+
+    planet = (150, 320, 350, 600)               # a part of the planet with no pane, the scanner past it at 1.7 s
+    glass = (spot["x"] - 14, spot["y"] - 14, spot["x"] + 14, spot["y"] + 14) if spot else None
+    rest = yield from picture(-1)
+    out["grid"] = changed(rest, (yield from picture(1700)), *planet)
+    if glass:
+        out["glass"] = changed(rest, (yield from picture(spot["t"])), *glass)
+    again = yield from picture(-1)
+    out["out"] = changed(rest, again, *planet) + (changed(rest, again, *glass) if glass else 0)
+    yield from js(view, "own(), 1")             # a pulse left to itself, at its drawing's own rhythm
+    yield 1500
+    out["running"] = changed(rest, view.grab().toImage(), *planet)
+    yield 3500
+    out["over"] = changed(rest, view.grab().toImage(), *planet)
+    if out["kind"] == "gl":                     # the card lost on the way: the SVG takes over, lights and all
+        yield from js(view, "document.querySelector('body > canvas').getContext('webgl')"
+                            ".getExtension('WEBGL_lose_context').loseContext(), 1")
+        yield 500
+        out["after"] = yield from js(view, "[ikeEarth.kind(), !!document.querySelector('body > canvas')]")
+        out["grid_after"] = changed(rest, (yield from picture(1700)), *planet)
+"""
+
+
+@pytest.mark.parametrize("kind", ["svg", "gl"])
+def test_the_lights_are_seen_and_pass_behind_the_glass(run_ike, kind):
+    # the owner, later: drawn by the graphics card where there is one, and "tutto il giro completo",
+    # behind the panes of glass too (1.1.44 never lit an arc's pieces under a pane)
+    env = dict(NO_NETWORK, **(CARD if kind == "gl" else {}))
+    out = run_ike(PICTURES.replace("BEHIND", repr(BEHIND)), settings=dict(BASE, newtab_arcs="smooth"), env=env, timeout=200)
+    assert out["kind"] == kind
+    assert out["grid"] > 500, out                                           # the grid, lit on the planet
+    assert out["behind"] and out["glass"] > 20, out                         # an arc's light, seen through a pane
+    assert out["out"] == 0, out                                             # and all out again
+    assert out["running"] > 500 and out["over"] == 0, out                   # a pulse runs by itself, and ends
+    if kind == "gl":
+        assert out["after"] == ["svg", False] and out["grid_after"] > 500, out
 
 
 def test_nothing_without_the_photo_filling_the_page():
@@ -96,7 +190,7 @@ def steps(ike, qapp, out):
     sub = menu()
     out["enabled"] = sub.isEnabled()
     out["entries"] = [[a.text(), a.isChecked()] for a in sub.actions() if a.text()]
-    [a for a in sub.actions() if a.text() == T("Smooth (30 pictures a second)")][0].trigger()
+    [a for a in sub.actions() if a.text() == T("Smooth arcs")][0].trigger()
     [a for a in sub.actions() if a.text() == T("Grid on the planet")][0].trigger()
     yield 200
     out["chosen"] = [ike.config["newtab_arcs"], ike.config["newtab_earth_grid"]]
@@ -108,8 +202,8 @@ def steps(ike, qapp, out):
 def test_the_photo_menu_chooses_them(run_ike):
     out = run_ike(MENU, settings={"welcome_done": True, "newtab_bg": "default", "language": "en"}, timeout=120)
     assert out["enabled"] is True
-    assert out["entries"] == [["Arcs that light up", False], ["No arcs", False], ["Light (15 pictures a second)", True],
-                              ["Smooth (30 pictures a second)", False], ["Grid on the planet", True]]
+    assert out["entries"] == [["Arcs that light up", False], ["No arcs", False], ["Light arcs", True],
+                              ["Smooth arcs", False], ["Grid on the planet", True]]
     assert out["chosen"] == ["smooth", False]
     assert out["other_place"] is False                     # only on I.K.E.'s photo filling the page
 

@@ -49,15 +49,40 @@ scanner lights a grid of hexagons on the planet as the logo's I, K and E
 light (the owner: "a submenu to use them").
 
 - **Chosen** in the Background photo's menu, under "Photo effects", and in
-  Settings, on the new tab page's under the photo: the arcs off, light (15
-  pictures a second, the first choice) or smooth (30), and the grid on or off
-  (the owner: their level chosen in the menus, to pick the one wanted later).
-  The submenu is greyed out with another photo, with none, or with the photo
-  not filling the page: the shapes are drawn on that photo.
-- **Light**: their shapes are sent to the page only then; they run only while
-  the logo's light runs and rest and stop with it; an arc's pieces under a
-  pane of glass are never lit (the pane would be blurred again); none with
-  "Interface effects" off, with reduced motion or in battery saver.
+  Settings, on the new tab page's under the photo: no arcs, light arcs (the
+  first choice) or smooth arcs, and the grid on or off (the owner: their
+  level chosen in the menus, to pick the one wanted later). The submenu is
+  greyed out with another photo, with none, or with the photo not filling
+  the page: the shapes are drawn on that photo.
+- **Drawn by the graphics card where there is one** (the owner: "elaborati
+  dalla GPU invece che la CPU"; a processor's own card counts): at its first
+  light the page asks its engine whether it draws with a real card; then the
+  card draws the arcs, their nodes and the grid (WebGL) and the page only
+  tells it the time: its own work for one picture is 0.04 ms against 0.40 in
+  the test environment. Nothing is forced in the engine: the page takes what
+  the engine already offers.
+- **In full detail there** (the owner: "belli dettagliati senza
+  risparmiare"): at the screen's own rhythm (every picture of it with the
+  smooth arcs, one in two with the light ones); a soft light round each lit
+  arc, a running light with a glow round it, a tail that thins out and a
+  head that goes white; a glow in each node's flash and a second ring; the
+  grid's lines with their own glow, brightest right behind the scanner, and
+  the scanner's thin line of light on the planet.
+- **Without a card, light on the processor**: with no card, with a driver
+  the engine refuses, or where the engine would draw WebGL with the processor
+  (measured: that costs as much as the SVG, 16.2 s of processor against 15.3
+  in 25 s, so it is never used), an SVG draws them, the arcs at 30 pictures a
+  second (smooth) or 15 (light) and the grid at 15; and if the card is lost
+  on the way, the SVG takes over at once.
+- **Behind the glass** (the owner: "tutto il giro completo"): the lights pass
+  behind the page's panes (the search field, the tiles, the counter, the
+  greeting, the clock), blurred by them. Without a card this costs the
+  processor about a sixth more (13.5 to 15.6 s in 25 s with the light arcs
+  and the grid).
+- **Light**: their shapes are sent to the page only then, and who draws them
+  is made at the first light, not while the page opens; they run only while
+  the logo's light runs and rest and stop with it; none with "Interface
+  effects" off, with reduced motion or in battery saver.
 
 ### A video leaving full screen leaves the window as it was
 
