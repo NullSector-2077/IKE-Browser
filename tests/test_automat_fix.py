@@ -85,6 +85,15 @@ def test_the_merge_judges_a_simple_chain_fix_by_the_simple_rules_and_one_review(
     bad = [{"filename": "tests/test_a.py", "status": "modified", "changes": 2}]
     got = merge.ai_requirements(pr, [_commit(SIMPLE, ["tests/test_a.py"])], bad, evidence, None)
     assert got[0] == "person" and "simple rules" in got[1]
+    new = [{"filename": "ike/titles.py", "status": "added", "changes": 3, "new_source": "X = 1\n"}]    # rule 5
+    got = merge.ai_requirements(pr, [_commit(SIMPLE, ["ike/titles.py"])], new, evidence, None)
+    assert "simple rules" not in got[1]
+    got = merge.ai_requirements(pr, [_commit(SIMPLE, ["ike/titles.py"])],
+                                [dict(new[0], new_source="import socket\n")], evidence, None)
+    assert got[0] == "person" and "import socket" in got[1]                      # the whole new file is judged
+    got = merge.ai_requirements(pr, [_commit(SIMPLE, ["ike/new/a.py"])],
+                                [dict(new[0], filename="ike/new/a.py")], evidence, None)
+    assert got[0] == "person" and "a new file may only be" in got[1]
     assert merge.SIMPLE_CHAIN in SIMPLE and review.SIMPLE_CHAIN == merge.SIMPLE_CHAIN
 
 
@@ -295,6 +304,11 @@ def test_the_merge_takes_an_ais_new_test_only_from_the_simple_chain():
     assert not merge.ai_added_test(f, [_commit("autofix: attempt 1\n\nAuthor: Groq\n", ["tests/test_ai_x.py"])])
     assert not merge.ai_added_test(dict(f, status="modified"), [_commit(SIMPLE, ["tests/test_ai_x.py"])])
     assert not merge.ai_added_test(dict(f, filename="tests/test_x.py"), [_commit(SIMPLE, ["tests/test_x.py"])])
+    code = {"filename": "ike/titles.py", "status": "added", "changes": 5}      # rule 5: a new file of the code
+    assert merge.ai_added(code, [_commit(SIMPLE, ["ike/titles.py"])]) and not merge.ai_added_test(code, [])
+    assert not merge.ai_added(code, [_commit("a person's commit\n", ["ike/titles.py"])])
+    assert not merge.ai_added(dict(code, status="renamed", previous_filename="ike/a.py"),
+                              [_commit(SIMPLE, ["ike/titles.py"])])
 
 
 def test_a_failure_that_names_only_its_test_brings_the_code_its_words_point_at(tmp_path):

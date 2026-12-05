@@ -576,8 +576,9 @@ jobs:
             exit 1
           fi
           git diff --name-only -z | xargs -0 -r git add --
-          # an AI's one new test (AUTOMAT's rule 4, tools/automat-rules.py ADDED_TEST): a file the patch created
-          git ls-files -o --exclude-standard -z -- 'tests/test_ai_*.py' | xargs -0 -r git add --
+          # the files the patch created (AUTOMAT's rules 4 and 5: one new test, new files of I.K.E.'s own code;
+          # tools/automat-rules.py accepted each of them just above)
+          git apply --summary "$a/fix.patch" | sed -n 's/^ create mode 100644 //p' | xargs -r -d '\n' git add --
           # a fix that changes what ships gets the next version when main's is published, with a CHANGELOG line,
           # unless its branch raised it already (as the old fix did; 2026-12-03: without it the verified merge
           # refused the fix, "main's version is published already", and the refusal went back to the AIs, which

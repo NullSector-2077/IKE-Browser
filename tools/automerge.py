@@ -1095,15 +1095,20 @@ SIMPLE_YOUTUBE = "YouTube: AUTOMAT found the error there"
 SIMPLE_REVIEWS = 1
 
 
-def ai_added_test(f, commits):
-    """A new test an AI added in AUTOMAT's simple chain (tools/automat-rules.py rule 4: one new file
-    tests/test_ai_<name>.py, proved there to fail without the fix and pass with it): added, never changed or
-    renamed, and only the simple chain's commits touch it. Every other test file is still a person's."""
+def ai_added(f, commits):
+    """A file an AI added in AUTOMAT's simple chain (tools/automat-rules.py rules 4 and 5): added, never renamed,
+    and only the simple chain's commits touch it."""
     name = f.get("filename", "")
-    if f.get("status") != "added" or f.get("previous_filename") or not _tool("automat-rules").ADDED_TEST.match(name):
+    if f.get("status") != "added" or f.get("previous_filename"):
         return False
     touching = [c for c in commits if name in (c.get("files") or ())]
     return bool(touching) and all(SIMPLE_CHAIN in ((c.get("commit") or {}).get("message") or "") for c in touching)
+
+
+def ai_added_test(f, commits):
+    """A new test an AI added in AUTOMAT's simple chain (rule 4: one new file tests/test_ai_<name>.py, proved
+    there to fail without the fix and pass with it). Every other test file is still a person's."""
+    return bool(_tool("automat-rules").ADDED_TEST.match(f.get("filename", ""))) and ai_added(f, commits)
 
 
 def simple_requirements(ref, sha, commits, files, evidence, review):
@@ -1118,12 +1123,13 @@ def simple_requirements(ref, sha, commits, files, evidence, review):
     bad = []
     for f in mine:
         name = f.get("filename", "")
-        added = ai_added_test(f, commits)
+        added = ai_added(f, commits)
         why = rules.allowed_path(name, youtube=youtube, new=added)
         if why:
             bad.append("%s: %s" % (name, why))
         elif f.get("status") not in (None, "", "modified") and not added:
-            bad.append("%s: a file %s (only changes of existing files)" % (name, f.get("status")))
+            bad.append("%s: a file %s (only changes of existing files, and new files of the AI's own)" % (
+                name, f.get("status")))
         elif not name.startswith("tests/") and name not in rules.BUILDERS:
             # nothing dangerous in the AI's whole change (fix-guard danger_problems, as the quick check judged it)
             if "new_source" not in f or ("old_source" not in f and f.get("status") != "added"):
