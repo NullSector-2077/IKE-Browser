@@ -3094,6 +3094,52 @@
     "summary": "PyQt6 7 ha rinominato alcune API usate da I.K.E.: toggleOn in isToggleOn per lo schermo intero, recentlyAudible in isRecentlyAudible per l'audio, e findText non accetta pi\u00f9 il callback. Ho aggiunto fallback compatibili con entrambe le versioni di Qt, senza toccare i test. _(Una r"
    }
   ],
+  "automation/update/drill-qt@4ad7e0bda0fb5221": [
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the answer has no edits: give the exact edits of the fix, or \"fixable\": false if it cannot be fixed in the code",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": "Impossibile applicare la modifica senza una lista di correzioni specifica; l'adattamento richiede interventi puntuali sui nomi delle API aggiornate. _(La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike/bounce.py is not one of the files shown",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": "Il fix precedente era troppo grande (10 file, 66 righe) e non \u00e8 stato accettato. Il problema \u00e8 che PyQt6 7.0.0 ha rinominato alcuni metodi e costanti (ReloadAndBypassCache - ReloadBypassingCache, Discarded - Evicted, ecc.). Per rispettare le regole di AUTOMAT, il fix deve essere "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: ike/repair.py is not one of the files shown",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike/window.py is not one of the files shown",
+    "files": [],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": "I file necessari per la correzione (ike/window.py, ike/repair.py, ike/shieldpanel.py, ike/battery.py, ike/desktopbus.py) non sono presenti nella sezione \"Files involved (full text)\" del contesto fornito. Il sistema rifiuta le modifiche a ike/window.py perch\u00e9 non risulta tra i fil"
+   }
+  ],
   "automation/update/drill-qt@51b222bcb0dc5843": [
    {
     "attempt": 8,
@@ -3993,12 +4039,12 @@
     "attempt": 0,
     "change": "def _recently_audible(self):; value = self.isRecentlyAudible; return value() if callable(value) else value; QWebEnginePage.recentlyAudible = _recently_audible; ",
     "date": "2026-12-05",
-    "detail": "solved",
+    "detail": "The verified merge did not take it: AUTOMAT's simple rules refuse the AI's change: the AI's change is too large: 10 files, 66 lines An independent AI reviewer rejected it: Kilo (commit 34e42f860b): Q1 yes: window.py - if before in (lifecycle.Frozen, lifecycle.Discarded) and ... replaced with a getattr-derived _discarded that can be None, and tabmemory.py - if before == _LS.Disca",
     "files": [
      "ike/window.py"
     ],
     "model": "reflection/beam-contributor",
-    "outcome": "published",
+    "outcome": "merge-refused",
     "patch": "diff --git a/ike/window.py b/ike/window.py\nindex fbe54e3..cf55bb1 100644\n--- a/ike/window.py\n+++ b/ike/window.py\n@@ -10,7 +10,10 @@ from PyQt6.QtGui import QAction, QActionGroup, QCursor, QGuiApplication, QIcon,\n from PyQt6.QtWebEngineCore import QWebEnginePage\n \n if not hasattr(QWebEnginePage, \"recentlyAudible\") and hasattr(QWebEnginePage, \"isRecentlyAudible\"):\n-    QWebEnginePage.recentlyAudible = QWebEnginePage.isRecentlyAudible\n+    def _recently_audible(self):\n+        value = self.isRecentlyAudible\n+        return value() if callable(value) else value\n+    QWebEnginePage.recentlyAudible = _recently_audible\n from PyQt6.QtWidgets import (\n     QAbstractItemView,\n     QFileDialog,\n@@ -1668,7 +1671,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):\n             prefix = \"\ud83d\udca4 \"\n         elif view.page().isAudioMuted():\n             prefix = \"\ud83d\udd07 \"\n-        elif getattr(view.page(), \"isRecentlyAudible\", getattr(view.page(), \"recentlyAudible\", None))():\n+        elif self._audible_of(view):\n             prefix = \"\ud83d\udd0a \"\n         tip = title\n         g = self.groups.get(view.group) if view.group else None\n@@ -1724,6 +1727,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):\n     def _audio_check(self):\n         \"\"\"The speaker of a tab playing sound pulses gently, only while some tab plays.\"\"\"\n         timer = getattr(self, \"_audio_timer\", None)\n+        for v in self.views:\n+            v.audible = self._audible_of(v)\n         wanted = (any(getattr(v, \"audible\", False) for v in self.views)\n                   and polish.moving(self.app.config, \"audio_pulse\"))\n         if wanted:\n@@ -1741,6 +1746,19 @@ class BrowserWindow(WindowFeatures, QMainWindow):\n             self.tabbar.update()\n             self.vtabs.viewport().update()\n \n+    def _audible_of(self, view):\n+        \"\"\"Whether the page of view is playing sound (PyQt6 and PyQt6 7).\"\"\"\n+        page = getattr(view, \"page\", lambda: None)()\n+        if page is None:\n+            return False\n+        fn = getattr(page, \"recentlyAudible\", None)\n+        if fn is None:\n+            fn = getattr(page, \"isRecentlyAudible\", None)\n+        try:\n+            return bool(fn() if callable(fn) else fn)\n+        except Exception:\n+            return False\n+\n     def _audio_tick(self):\n         if not self.isVisible() or not polish.moving(self.app.config, \"audio_pulse\"):\n             self._audio_check()\n",
     "ph": "f2617fb6a189f4b6",
     "provider": "Kilo",
@@ -4890,11 +4936,11 @@
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
-   "at": "2026-12-05T10:11:58Z",
+   "at": "2026-12-05T18:43:08Z",
    "date": "2026-12-05",
-   "n": 88,
-   "sig": "d4f83961616b7839",
-   "since": "2026-12-04"
+   "n": 4,
+   "sig": "4ad7e0bda0fb5221",
+   "since": "2026-12-05"
   },
   "automation/update/drill-rust": {
    "at": "2026-12-04T06:05:36Z",
