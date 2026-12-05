@@ -93,12 +93,13 @@ def test_menu_bar_and_burger_menu(run_ike):
     # 1.1.30 (the owner's reorganisation, ike/menus.py)
     assert out["bar"] == ["&File", "&Edit", "T&abs", "&Page", "&View", "Hi&story", "&Bookmarks", "P&rivacy",
                           "E&xtensions", "&Tools", "&Help"]
-    # new tabs and windows; the owner's categories; Settings and Help; About; Quit
+    # new tabs and windows; the owner's categories; Settings, the search engines beside them (1.1.45)
+    # and Help; About; Quit
     assert out["burger"] == ["New tab", "New window", "New private window",
                              "Tabs and windows", "Web page", "Edit", "File and downloads", "Audio and video",
                              "Bookmarks and history", "Privacy and security", "Browser appearance",
                              "I.K.E. extensions", "Performance and tools", "Backup and restore",
-                             "Settings…", "Help", "About I.K.E.", "Quit"]
+                             "Settings…", "Search engines…", "Help", "About I.K.E.", "Quit"]
     assert out["no_icon"] == [] and out["no_tip"] == [], out
     assert out["settings_in_tools"] and out["settings_keys"] == "Ctrl+,"
     assert out["help"] == ["Keyboard shortcuts", "Check for I.K.E. updates", "", "About I.K.E.", "About Qt"]

@@ -242,10 +242,10 @@ def test_links_search_extensions_and_settings_kept(run_ike, tmp_path):
                     "System and resources"]
     assert out["by_category"] == {
         "Privacy and security": ["passwords", "consent", "containers"],
-        "Browsing and appearance": ["dark", "split", "autoscroll", "middleclick"],
+        "Browsing and appearance": ["dark", "split", "autoscroll", "middleclick", "weather"],     # (1.1.45)
         "Audio and video": ["videoads", "pip"],
         "Productivity": ["watcher", "translate", "commandbar", "userscripts"],
-        "System and resources": ["resources", "weather", "plasma"]}
+        "System and resources": ["resources", "plasma"]}
     assert out["ext_bar"] == out["by_category"] and out["ext_burger"] == out["by_category"]
     assert out["deep"] == [], out["deep"]
     links = out["links"]
