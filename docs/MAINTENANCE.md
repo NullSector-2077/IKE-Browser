@@ -712,8 +712,9 @@ judge; a review, not too strict."
 
 1. **Find and isolate.** A failure of the tests goes to the plan (`tools/autofix-plan.py`: which branch, the
    failure). On a branch of the simple chain (`tools/automat-chain.json`) the plan hands it to
-   `automat-fix.yml`. There the failing tests run again on the branch: when they pass now the failure was not
-   the code's (the failed run starts again, no AI); otherwise AUTOMAT's watch names where each error happened,
+   `automat-fix.yml`. There the failing tests run again on the branch's copy, with its built AdBlock engine
+   (`tools/automat-bench.py engine`: without it the tests that need it are skipped, and a skipped test counts
+   as passed): when they pass now the failure was not the code's (the failed run starts again, no AI); otherwise AUTOMAT's watch names where each error happened,
    and `tools/autofix-context.py` gives the code there with the lines around it. When the failure names no line
    outside the tests (a page script's error: 2026-12-02, the AIs got the test alone and answered that the code
    was not there), the test's own distinctive words (names, strings, events found in few of I.K.E.'s files)
