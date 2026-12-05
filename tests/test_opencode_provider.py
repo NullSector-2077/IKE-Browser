@@ -121,14 +121,14 @@ LIMIT = {"type": "error", "error": {
                "models."}}
 
 
-def program(cli, monkeypatch, output, seen=None):
-    """The program replaced by its output (None: it did not end in time; an exception: it did not start)."""
-    def run(command, prompt, key, timeout):
+def program(cli, monkeypatch, output, seen=None, ended=True):
+    """The program replaced by its output (ended False: stopped at its time; an exception: it did not start)."""
+    def run(command, system, prompt, key, timeout):
         if seen is not None:
-            seen.append((command, prompt, key, timeout))
+            seen.append((command, system, prompt, key, timeout))
         if isinstance(output, Exception):
             raise output
-        return output
+        return output, ended
     monkeypatch.setattr(cli, "_run", run)
 
 
@@ -182,12 +182,13 @@ def test_one_question_is_one_run_of_the_program_that_may_do_nothing(reserve, cli
         {"role": "assistant", "content": "OLD"}, {"role": "user", "content": "REFUSED BECAUSE"}],
         timeout=90, opener=opencode([]), meter=lambda *a: metered.append(a))
     assert answer == '{"fixable": true}'                                    # the last step's text, not its musings
-    (command, prompt, key, timeout), = seen
+    (command, system, prompt, key, timeout), = seen
     assert command == ["opencode", "run", "--standalone", "--archived", "--title", "automat", "-m",
                        "opencode/big-pickle", "--format", "json"]
     assert "--auto" not in command and key == KEY and timeout == 90
-    assert prompt == "RULES\n\nQUESTION\n\nYour earlier answer:\nOLD\n\nREFUSED BECAUSE"
-    assert KEY not in " ".join(command) + prompt
+    # the chain's system message is the agent's own, the rest is the one text the program takes
+    assert system == "RULES" and prompt == "QUESTION\n\nYour earlier answer:\nOLD\n\nREFUSED BECAUSE"
+    assert KEY not in " ".join(command) + system + prompt
     assert metered == [(200, None, {"total_tokens": 250}, "")]
     # every action is asked for, which a run that is not interactive refuses; never allowed, never denied (a
     # request without tools is answered "Free usage limit reached")
@@ -206,12 +207,18 @@ def test_the_program_sees_an_empty_directory_and_its_own_key_only(cli, monkeypat
     monkeypatch.setattr(cli, "PROGRAM", str(fake))
     for name in ("GROQ_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY", "GITHUB_TOKEN", "AWS_SECRET_ACCESS_KEY"):
         monkeypatch.setenv(name, "another-secret")
-    text, stop = cli.ask(KEY, "big-pickle", [{"role": "user", "content": "the question"}], 30)
+    text, stop = cli.ask(KEY, "big-pickle", [{"role": "system", "content": "THE RULES"},
+                                             {"role": "user", "content": "the question"}], 30)
     assert stop is None
     told = json.loads(text)
     # no other provider's key, no token (LC_CTYPE is the fake program's own: Python sets it for itself)
     assert set(told["env"]) - {"LC_CTYPE"} == {"HOME", "OPENCODE_API_KEY", "PATH"}
-    assert told["files"] == ["opencode.json"] and told["project"] == cli.PERMISSIONS
+    assert told["files"] == ["opencode.json"]
+    # every action asked for (so refused), and the chain's own system message in the place of the program's
+    # "you are an agent, use your tools", with the one true line that no action can be run here
+    agents = told["project"].pop("agents")
+    assert told["project"] == cli.PERMISSIONS and list(agents) == ["build"]
+    assert agents["build"] == {"system": "THE RULES\n\n" + cli.NO_ACTIONS}
     assert told["global"] == {"update": "disable"} and told["stdin"] == "the question"
     assert told["argv"][-4:] == ["-m", "opencode/big-pickle", "--format", "json"]
     assert Path(told["cwd"]).parent == Path(told["home"]).parent           # a room of its own, thrown away
@@ -226,7 +233,7 @@ def test_a_program_that_does_not_end_is_stopped_with_all_it_started(cli, monkeyp
     fake.chmod(fake.stat().st_mode | stat.S_IXUSR)
     monkeypatch.setattr(cli, "PROGRAM", str(fake))
     text, stop = cli.ask(KEY, "big-pickle", [{"role": "user", "content": "q"}], 2)
-    assert text == "" and stop[0] == "temporary"
+    assert text == "" and stop[0] == "timeout"
     child = int(mark.read_text())                                           # the child it left behind too
 
     def stopped():
@@ -271,12 +278,34 @@ def test_a_refused_key_a_cost_and_no_answer_are_never_taken(reserve, cli, monkey
     assert args[0] == "unavailable" and metered[0][0] == 402
     assert stopped(events(*step(text="")))[0][0] == "temporary"
     assert stopped("not json at all\n")[0][0] == "temporary"
-    assert stopped(None)[0][0] == "temporary"                               # it did not end in time
+    assert stopped("")[0][0] == "temporary"
     assert stopped(FileNotFoundError("opencode"))[0][0] == "config"         # the program is not installed
     program(cli, monkeypatch, AssertionError("never run"))
     with pytest.raises(reserve.Stop) as stop:                               # an id that is no id is never run
         reserve.ask(reserve.REGISTRY.OPENCODE_CLI, KEY, "x --auto", [{"role": "user", "content": "q"}])
     assert stop.value.args[0] == "config"
+
+
+def test_a_model_that_gives_no_answer_in_time_is_not_asked_twice(reserve, cli, monkeypatch):
+    """2026-12-05, the first round of the bench with OpenCode: two models gave no answer in 150 s, each was asked
+    again as after a passing fault, and the round's time was gone before eight others were asked."""
+    asked = []
+    program(cli, monkeypatch, events(*step(reason="tool-calls", tool="read"), *step(reason="tool-calls", tool="grep")),
+            asked, ended=False)
+    with pytest.raises(reserve.Stop) as stop:
+        reserve.ask(reserve.REGISTRY.OPENCODE_CLI, KEY, "hy4-flash-free", [{"role": "user", "content": "q"}])
+    kind, detail = stop.value.args[:2]
+    assert kind == "timeout" and "2 steps ended, 2 actions asked for and refused" in detail
+    asked.clear()
+    base = [{"role": "system", "content": "s"}, {"role": "user", "content": "u"}]
+    outcome = reserve.one_model(reserve.REGISTRY.OPENCODE_CLI, KEY, "hy4-flash-free", base, 1000,
+                                time.monotonic() + 600, opencode([]), Path("."), {}, None, "", [])
+    assert outcome[0] == "error" and len(asked) == 1                        # the next model's turn, at once
+    assert asked[0][4] == reserve.SLOW_TIMEOUT > reserve.REQUEST_TIMEOUT    # whole files take its models longer
+    asked.clear()
+    reserve.one_model(reserve.REGISTRY.OPENCODE_CLI, KEY, "hy4-flash-free", base, 1000,
+                      time.monotonic() + 100, opencode([]), Path("."), {}, None, "", [])
+    assert 90 <= asked[0][4] <= 100                                         # never past the round's own time
 
 
 def test_the_weekly_check_proves_opencode_free_from_its_public_list(monkeypatch):
