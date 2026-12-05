@@ -3,11 +3,17 @@
 # script, and the start, before (APP=/work/base, the commit without the change) and after,
 # interleaved. Run from outside the chroot; fprun is: chroot ... su tester -c "/opt/fp/run.sh $*".
 H=/opt/fp/hooks; O=/opt/fp/out
-for i in 1 2; do
-  for level in strict maximum balanced; do
-    fprun $H/mem.py $O/fin-$level-base-$i.json APP=/work/base LEVEL=$level REPS=5
-    fprun $H/mem.py $O/fin-$level-new-$i.json LEVEL=$level REPS=5
+for i in 1 2 3; do
+  for level in strict maximum; do
+    fprun $H/mem.py $O/res-$level-base-$i.json APP=/work/base LEVEL=$level REPS=5
+    fprun $H/mem.py $O/res-$level-new-$i.json LEVEL=$level REPS=5
   done
+done
+fprun $H/mem.py $O/res-balanced-base-1.json APP=/work/base LEVEL=balanced REPS=5
+fprun $H/mem.py $O/res-balanced-new-1.json LEVEL=balanced REPS=5
+for level in strict maximum; do
+  fprun $H/prof.py $O/prof2-base-$level.json APP=/work/base LEVEL=$level REPS=4
+  fprun $H/prof.py $O/prof2-new-$level.json LEVEL=$level REPS=4
 done
 for i in 1 2 3 4 5; do
   fprun $H/dom.py $O/dom-base-$i.json APP=/work/base LEVEL=balanced

@@ -3,8 +3,8 @@ The engine, for a bold or italic text whose character no listed font has, first 
 system for the first family of the list in its regular style (Blink's
 FallbackOnStandardFontStyle), past any font face a page or I.K.E. declared with that name.
 Here, as a page would (its own script world, the size of a span in the document): every
-masked name, and every hidden family by its plain name, is asked for with a text of many
-scripts, regular, bold and italic, and compared with a name no system has."""
+masked name, and every hidden or refused family by its plain name, is asked for with a text of
+many scripts, regular, bold and italic, and compared with a name no system has."""
 import json
 import os
 import sys
@@ -37,7 +37,9 @@ def steps(ike, qapp, out):
     from PyQt6.QtGui import QFontDatabase
 
     from ike import fontallow, fontcheck
-    is_hidden = getattr(fontallow, "hidden", lambda family: False)      # the base has no hidden names
+    no = lambda family: False                               # the base has no hidden or refused names
+    hides, refuses = getattr(fontallow, "hidden", no), getattr(fontallow, "refused", no)
+    is_hidden = lambda family: hides(family) or refuses(family)
     plain = getattr(fontallow, "plain", lambda family: family)
     view = ike.windows[0].current_view()
     yield 3000

@@ -1,6 +1,6 @@
 """Every character of Unicode as I.K.E.'s own interface (Qt) draws it: the family and glyph
-Qt chooses for each character, in the interface's font, its bold, monospace and serif. A
-hidden family counts under its plain name. The result: a digest for each run of 128 code
+Qt chooses for each character, in the interface's font, its bold, monospace and serif, and in
+four fonts asked for by name. A hidden family counts under its plain name. The result: a digest for each run of 128 code
 points, how many characters have no glyph, the seconds taken; OUT.hashes holds every
 character's family and glyph. Then every installed family asked for by its plain name."""
 import hashlib
@@ -38,6 +38,8 @@ def steps(ike, qapp, out):
     bold = QFont(win.font())
     bold.setBold(True)
     fonts = {"ui": win.font(), "ui-bold": bold, "monospace": QFont("monospace", 10), "serif": QFont("serif", 10)}
+    # an interface font set by its name, as a desktop does
+    fonts.update({name: QFont(name, 10) for name in ("Noto Sans", "DejaVu Sans", "Cantarell", "Liberation Sans")})
     cps = [cp for cp in range(0x20, 0x110000) if unicodedata.category(chr(cp)) not in SKIP]
     out["characters"] = len(cps)
     side = open(os.environ["IKE_TEST_OUT"] + ".hashes", "w")
