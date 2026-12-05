@@ -80,7 +80,7 @@ GATHER = """(function () {
   }
   return {rows: out, body: document.body.className, bg: getComputedStyle(document.documentElement).getPropertyValue("--bg").trim(),
           label: document.querySelector("h1 img").alt, mark: glass("h1"), weather: glass(".corner"),
-          markShadow: getComputedStyle(document.querySelector("h1 img")).filter,
+          markShadow: getComputedStyle(document.querySelector("h1 .wm-shadow")).filter,
           glass: !!document.getElementById("glass-data")};
 })()"""
 

@@ -482,7 +482,44 @@ class ShieldButton(QToolButton):
             return                        # asleep until the number, the level or the window wakes it
         self._trail_at = 0.0
         self._trail_t0 = time.monotonic()
+        self.card()
         self._fx_start()
+
+    def card(self):
+        """The graphics card's sheet for the octagon's pulses and the rails' light (1.1.44, the owner: the
+        graphic effects on the card; cardlight.py); None where the button paints them itself."""
+        from . import cardlight
+        return cardlight.sheet(self, "shield", self._light)
+
+    def _light(self):
+        """The lights that move now, as numbers for the card's "shield" program."""
+        polygon, _side, stroke = octagon(self.icon_rect(), TOOLBAR_SHIELD_GROW)
+        anim = getattr(self, "interference", None)
+        out = anim.light(polygon, stroke) if anim is not None else {"uPulse": (0.0, 0.0, 0.0, stroke)}
+        span = self._trail_span() if self.text() else None
+        if span is None:
+            out["uTrail"] = (0.0, 0.0, 1.0, 0.0)
+            return out
+        lines, width = self.rails()
+        out["uRail"] = [(q.x(), q.y()) for pts in lines for q in pts]
+        out["uTrail"] = (*span, width, 1.0)
+        out["uTrailColour"] = QColor(LEVEL_COLOUR[self.level]).getRgbF()[:3]
+        return out
+
+    def _trail_span(self):
+        """Where the rails' light is now: its head and its tail, of the rail's length from the octagon's
+        end; None while none runs. 1.1.35 (the owner: the light did not end the same way each time): it
+        comes out of the octagon, runs off the far end whole, comes back in and goes into the octagon
+        whole, so each way starts from nothing and ends in nothing (it stopped half seen at the octagon
+        and went out at once): either may be before the rail's start or past its end."""
+        from PyQt6.QtCore import QEasingCurve
+        at = getattr(self, "_trail_at", None)
+        if at is None or self.level not in LEVEL_COLOUR:
+            return None
+        back = at >= 0.5                                       # the second half of the run: on its way back
+        go = QEasingCurve(QEasingCurve.Type.InOutSine).valueForProgress(2 - at * 2 if back else at * 2)
+        head = go * (1 + self.TRAIL_LENGTH) - (self.TRAIL_LENGTH if back else 0.0)   # 0 at the octagon, 1 at the far end
+        return head, head + (self.TRAIL_LENGTH if back else -self.TRAIL_LENGTH)
 
     def _effects_area(self):
         """What the number's moving effects need painted again now: the wheels' part while they turn, the
@@ -492,7 +529,8 @@ class ShieldButton(QToolButton):
         if getattr(self, "_roll_from", None):
             side = min(self.width(), self.height(), self.iconSize().height())
             area = area.united(self._count_area(self.icon_rect().x(), side, self.isRightToLeft()))
-        if getattr(self, "_trail_at", None) is not None:
+        from . import cardlight
+        if getattr(self, "_trail_at", None) is not None and not cardlight.drawn(self):
             area = area.united(self._trail_area())
         return area
 
@@ -504,13 +542,14 @@ class ShieldButton(QToolButton):
         of the screen (60 a second) and asked for its own repaint of the address field."""
         from PyQt6.QtCore import QTimer
 
-        from . import interference
+        from . import cardlight, interference
         if getattr(self, "_fx_timer", None) is None:
             self._fx_timer = QTimer(self)
-            self._fx_timer.setInterval(interference.FRAME_MS)
             self._fx_timer.timeout.connect(self._fx_tick)
-        if not self._fx_timer.isActive():
-            self._fx_timer.start()
+        # where the card draws the rails' light, at its rhythm (60 a second)
+        ms = cardlight.FRAME_MS if cardlight.drawn(self) else interference.FRAME_MS
+        if not self._fx_timer.isActive() or self._fx_timer.interval() != ms:
+            self._fx_timer.start(ms)
 
     def _fx_advance(self, now):
         """Moves the effects on to now; ends those that are over. Returns the part to paint again."""
@@ -538,9 +577,13 @@ class ShieldButton(QToolButton):
         anim = getattr(self, "interference", None)
         if anim is not None and anim.drives_frames():
             return                                    # the pulses' own pictures move and paint them
+        from . import cardlight
         area = self._fx_advance(time.monotonic())
         if not area.isEmpty():
             self.update(area)
+        card = cardlight.drawn(self)
+        if card is not None:
+            card.update()
         if getattr(self, "_trail_at", None) is None and not self.rolling():
             self._fx_timer.stop()
 
@@ -583,15 +626,11 @@ class ShieldButton(QToolButton):
     def _paint_trail(self, p):
         """The light on the rails: a short bright stretch in the level's colour, fading behind it."""
         from PyQt6.QtGui import QLinearGradient, QPen
-        at = getattr(self, "_trail_at", None)
-        if at is None or self.level not in LEVEL_COLOUR:
+        span = self._trail_span()
+        if span is None:
             return
         lines, width = self.rails()
         colour = QColor(LEVEL_COLOUR[self.level])
-        from PyQt6.QtCore import QEasingCurve
-        curve = QEasingCurve(QEasingCurve.Type.InOutSine)
-        back = at >= 0.5                                       # the second half of the run: on its way back
-        go = curve.valueForProgress(at * 2 if not back else 2 - at * 2)     # 0 at the octagon, 1 at the far end
         p.save()
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         from PyQt6.QtGui import QPainterPath
@@ -613,16 +652,7 @@ class ShieldButton(QToolButton):
             # the whole rail, the 45-degree cut at its end included (the owner)
             lens = [math.hypot(q1.x() - q0.x(), q1.y() - q0.y()) for q0, q1 in zip(pts, pts[1:])]
             total = sum(lens)
-            # 1.1.35 (the owner: the light did not end the same way each time): it comes out of the octagon,
-            # runs off the far end whole, comes back in and goes into the octagon whole, so each way starts
-            # from nothing and ends in nothing (it stopped half seen at the octagon and went out at once)
-            length = total * self.TRAIL_LENGTH
-            if not back:
-                head = go * (total + length)
-                tail = head - length
-            else:
-                head = go * (total + length) - length
-                tail = head + length
+            head, tail = span[0] * total, span[1] * total
             lo, hi = max(0.0, min(head, tail)), min(total, max(head, tail))
             if hi - lo < 0.5:
                 continue
@@ -674,19 +704,22 @@ class ShieldButton(QToolButton):
         # 1.1.37 (the owner: at most 2 % of a processor with every effect on): only the parts the repaint
         # reaches are drawn (a step of the rails' light leaves the octagon alone, a step of the pulses
         # the number), and the number at rest is one picture made once
+        from . import cardlight
+        card = cardlight.drawn(self)           # the moving lights are the graphics card's, where it draws them
         dirty = event.rect()
         icon_r = self.icon_rect().toAlignedRect().adjusted(-side // 2, -side // 2, side // 2, side // 2)
         if dirty.intersects(icon_r):
             pm = self.icon().pixmap(QSize(side, side), self.devicePixelRatioF())
             p.drawPixmap(QPointF(x, (self.height() - pm.deviceIndependentSize().height()) / 2), pm)
             anim = getattr(self, "interference", None)
-            if anim is not None and anim.style is not None:
+            if anim is not None and anim.style is not None and not (card and anim.moving()):
                 # I.K.E. Interference (1.1.32): over the octagon's own rim, never over its letter
                 polygon, _side, stroke = octagon(self.icon_rect(), TOOLBAR_SHIELD_GROW)
                 anim.paint(p, polygon, stroke)
         if self.text() and dirty.intersects(self._trail_area()):
             self._paint_rails(p)
-            self._paint_trail(p)
+            if not card:
+                self._paint_trail(p)
 
         text = self.shown_text() if self.text() else ""
         if text and not event.rect().intersects(self._count_area(x, side, rtl)):

@@ -82,6 +82,56 @@ def steps(ike, qapp, out):
     assert out["r"][0] == "none" and out["r"][1] is False, out["r"]
 
 
+# the name's picture on the page, and what is drawn in two strips of it (a moment of the K's turn held):
+# the gap between the "t" and the K, over the K's whole height, and the gap after the K above the "o"
+K_TURN = JS + r"""
+def steps(ike, qapp, out):
+    from PyQt6.QtCore import QUrl
+    win = ike.windows[0]
+    win.showNormal()
+    win.resize(1400, 860)
+    view = win.current_view()
+    view.setZoomFactor(3.0)                 # a shadow is a pixel wide: looked at enlarged
+    view.load(QUrl("ike:newtab"))
+    yield 1500
+    yield from js(view, "document.querySelector('h1').scrollIntoView({block: 'center'}), 1")
+    yield 300
+    x, y, w, h = yield from js(view, "(function () { var r = document.querySelector('h1 img').getBoundingClientRect();"
+                                     " return [r.left * 3, r.top * 3, r.width * 3, r.height * 3]; })()")
+    strips = [(.317, .323, .12, .75), (.4015, .406, .10, .24)]
+
+    def held(unseen):
+        yield from js(view, "ikeLogo.show(1750), document.querySelectorAll('h1 img').forEach(function (n) {"
+                            " n.style.visibility = n.matches(%r) ? 'hidden' : ''; }), 1" % unseen)
+        yield 500
+        return view.grab().toImage()
+
+    page = yield from held("img")
+    name = yield from held(".wm-glow, .wm-k")
+    out["gaps"] = []
+    for l, r, t, b in strips:
+        n = 0
+        for py in range(int(y + t * h), int(y + b * h)):
+            for px in range(int(x + l * w), int(x + r * w) + 1):
+                p, q = page.pixelColor(px, py), name.pixelColor(px, py)
+                n += max(abs(p.red() - q.red()), abs(p.green() - q.green()), abs(p.blue() - q.blue())) > 3
+        out["gaps"].append(n)
+    out["name"] = sum(page.pixelColor(int(x + f * w), int(y + .5 * h)) != name.pixelColor(int(x + f * w), int(y + .5 * h))
+                      for f in (.1, .15, .2, .25, .5, .6, .7, .8))
+"""
+
+
+def test_the_turning_k_takes_its_shadow_with_it(run_ike):
+    """The owner saw a thin vertical line before the K while it turned: the K's shadow, left in the name.
+    The name's shadow was a filter on the picture the K's hole is cut in, and a filter comes before a
+    mask: the shadow was made of the whole name, K included, and only then cut. Now it is made around
+    the picture, of what the hole leaves: nothing of the K stays at the hole's sides."""
+    out = run_ike(K_TURN, settings={"ui_effects": True, "welcome_done": True, "newtab_weather": False},
+                  env={"IKE_REDUCED_MOTION": "0", "IKE_TEST_WEATHER": "http://127.0.0.1:9"}, timeout=120)
+    assert out["name"] >= 3, out                 # the name is there, with its shadow
+    assert out["gaps"] == [0, 0], out            # and nothing in the gaps at the K's sides
+
+
 def test_the_pulse_runs_the_rim_the_circuit_and_the_letters_in_order():
     """1.1.34 (the owner): in the same pulse, the circuit's light as before, two lights on the logo's
     rim meeting at the bottom as the circuit's meet in the middle, then I, K and E lighting in turn."""

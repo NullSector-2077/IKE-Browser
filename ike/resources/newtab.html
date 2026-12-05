@@ -9,8 +9,11 @@ body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:ce
  background:var(--bg);color:var(--fg);font-family:system-ui,"Noto Sans",sans-serif}
 img.logo{display:block;width:clamp(94px,22vh,164px);height:auto;aspect-ratio:1;object-fit:contain}
 h1{line-height:0;margin:8px 0 26px;padding:9px 16px}
-h1 img{display:block;width:min(400px,calc(88vw - 32px));height:auto;aspect-ratio:1834 / 160;
- filter:drop-shadow(0 0 1px #111820) drop-shadow(0 1px 1px #111820)}
+h1 img{display:block;width:min(400px,calc(88vw - 32px));height:auto;aspect-ratio:1834 / 160}
+/* the name's shadow is made around the name, not on its picture: a filter comes before a mask on the same
+   element, so while the K turned (its hole cut in the picture) the K's shadow stayed behind, a thin line
+   at each side of the hole; made outside the picture, the shadow is of what the hole leaves */
+.wm-shadow{display:block;filter:drop-shadow(0 0 1px #111820) drop-shadow(0 1px 1px #111820)}
 .search{width:min(620px,88vw)}
 form{width:100%}
 .tile.add{width:92px}
@@ -247,6 +250,12 @@ input:focus{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(-
    and fades evenly towards the tail; a soft blurred halo around it and a white head */
 .lg-rim path{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:calc(var(--dl) * 1px) 5000px;
  stroke-dashoffset:calc(var(--dl) * 1px);opacity:0}
+/* 1.1.44 (the owner: the light "non è centrata bene, è troppo all'interno del bordo"): the rim is 51 wide
+   (ike.svg: from 6 to 57 of the logo's 1254) and these paths run along its middle. The card's soft light
+   round each stroke went past the rim's inner side, over the dark face, where it shows, and past the outer
+   one over the page, where on a pale page it does not: the light looked moved inwards. Where the card
+   draws, the rim's light stays on the rim (--rim: its width) */
+.lg-rim{--rim:51}
 /* 1.1.34 (the owner: light on the computer, the look kept): the trail in two strokes per half, a short
    brighter one and a longer fainter one with their heads at the same place, and no halo. The 18 faint
    dashes and the 6 wide halo strokes of before, all moving at once, took so much of the engine's shared
@@ -456,7 +465,7 @@ function ikeIconLater(img) {
   setTimeout(function () { img.src = img.src + "&again=1"; }, 2500);
 }
 </script>{{background}}</head>
-<body class="{{fx}}{{photo}}{{again}}" data-logo="{{logofx}}" data-calm="{{logocalm}}" data-cyber-rest="{{cyber_rest}}"
+<body class="{{fx}}{{photo}}{{again}}" data-logo="{{logofx}}" data-calm="{{logocalm}}" data-gl="{{nocard}}" data-cyber-rest="{{cyber_rest}}"
  data-cyber-delay="{{cyber_delay}}" data-cyber-speed="{{cyber_speed}}">
 <div class="corner" data-el="clock">{{corner}}</div>
 <svg class="wx-defs" aria-hidden="true" focusable="false">
@@ -469,7 +478,7 @@ function ikeIconLater(img) {
 {{buttons}}
 {{greeting}}
 <div class="logo-wrap" data-el="logo"><img class="logo" src="ike:logo" alt="I.K.E."><svg class="logo-glow" viewBox="0 0 1254 1254" aria-hidden="true" focusable="false"><defs><clipPath id="lg-face"><path d="M390.555124,65.828427 Q393.383551,63.000000 397.383551,63.000000 L856.616449,63.000000 Q860.616449,63.000000 863.444876,65.828427 L1188.171573,390.555124 Q1191.000000,393.383551 1191.000000,397.383551 L1191.000000,856.616449 Q1191.000000,860.616449 1188.171573,863.444876 L863.444876,1188.171573 Q860.616449,1191.000000 856.616449,1191.000000 L397.383551,1191.000000 Q393.383551,1191.000000 390.555124,1188.171573 L65.828427,863.444876 Q63.000000,860.616449 63.000000,856.616449 L63.000000,397.383551 Q63.000000,393.383551 65.828427,390.555124 L390.555124,65.828427 Z"/></clipPath></defs><g class="lg-grid" clip-path="url(#lg-face)"><path class="lg-gc" d="M113.0 -23.6 L88.0 19.7 L38.0 19.7 L13.0 -23.6 L38.0 -66.9 L88.0 -66.9 Z M113.0 63.0 L88.0 106.3 L38.0 106.3 L13.0 63.0 L38.0 19.7 L88.0 19.7 Z M113.0 149.6 L88.0 192.9 L38.0 192.9 L13.0 149.6 L38.0 106.3 L88.0 106.3 Z M113.0 236.2 L88.0 279.5 L38.0 279.5 L13.0 236.2 L38.0 192.9 L88.0 192.9 Z M113.0 322.8 L88.0 366.1 L38.0 366.1 L13.0 322.8 L38.0 279.5 L88.0 279.5 Z M113.0 409.4 L88.0 452.7 L38.0 452.7 L13.0 409.4 L38.0 366.1 L88.0 366.1 Z M113.0 496.0 L88.0 539.3 L38.0 539.3 L13.0 496.0 L38.0 452.7 L88.0 452.7 Z M113.0 582.6 L88.0 625.9 L38.0 625.9 L13.0 582.6 L38.0 539.3 L88.0 539.3 Z M113.0 669.2 L88.0 712.5 L38.0 712.5 L13.0 669.2 L38.0 625.9 L88.0 625.9 Z M113.0 755.8 L88.0 799.1 L38.0 799.1 L13.0 755.8 L38.0 712.5 L88.0 712.5 Z M113.0 842.4 L88.0 885.7 L38.0 885.7 L13.0 842.4 L38.0 799.1 L88.0 799.1 Z M113.0 929.0 L88.0 972.3 L38.0 972.3 L13.0 929.0 L38.0 885.7 L88.0 885.7 Z M113.0 1015.6 L88.0 1058.9 L38.0 1058.9 L13.0 1015.6 L38.0 972.3 L88.0 972.3 Z M113.0 1102.2 L88.0 1145.5 L38.0 1145.5 L13.0 1102.2 L38.0 1058.9 L88.0 1058.9 Z M113.0 1188.8 L88.0 1232.1 L38.0 1232.1 L13.0 1188.8 L38.0 1145.5 L88.0 1145.5 Z M113.0 1275.4 L88.0 1318.7 L38.0 1318.7 L13.0 1275.4 L38.0 1232.1 L88.0 1232.1 Z" style="animation-delay:1.180s"/><path class="lg-gc" d="M188.0 19.7 L163.0 63.0 L113.0 63.0 L88.0 19.7 L113.0 -23.6 L163.0 -23.6 Z M188.0 106.3 L163.0 149.6 L113.0 149.6 L88.0 106.3 L113.0 63.0 L163.0 63.0 Z M188.0 192.9 L163.0 236.2 L113.0 236.2 L88.0 192.9 L113.0 149.6 L163.0 149.6 Z M188.0 279.5 L163.0 322.8 L113.0 322.8 L88.0 279.5 L113.0 236.2 L163.0 236.2 Z M188.0 366.1 L163.0 409.4 L113.0 409.4 L88.0 366.1 L113.0 322.8 L163.0 322.8 Z M188.0 885.7 L163.0 929.0 L113.0 929.0 L88.0 885.7 L113.0 842.4 L163.0 842.4 Z M188.0 972.3 L163.0 1015.6 L113.0 1015.6 L88.0 972.3 L113.0 929.0 L163.0 929.0 Z M188.0 1058.9 L163.0 1102.2 L113.0 1102.2 L88.0 1058.9 L113.0 1015.6 L163.0 1015.6 Z M188.0 1145.5 L163.0 1188.8 L113.0 1188.8 L88.0 1145.5 L113.0 1102.2 L163.0 1102.2 Z M188.0 1232.1 L163.0 1275.4 L113.0 1275.4 L88.0 1232.1 L113.0 1188.8 L163.0 1188.8 Z" style="animation-delay:1.220s"/><path class="lg-gc" d="M263.0 -23.6 L238.0 19.7 L188.0 19.7 L163.0 -23.6 L188.0 -66.9 L238.0 -66.9 Z M263.0 63.0 L238.0 106.3 L188.0 106.3 L163.0 63.0 L188.0 19.7 L238.0 19.7 Z M263.0 149.6 L238.0 192.9 L188.0 192.9 L163.0 149.6 L188.0 106.3 L238.0 106.3 Z M263.0 236.2 L238.0 279.5 L188.0 279.5 L163.0 236.2 L188.0 192.9 L238.0 192.9 Z M263.0 322.8 L238.0 366.1 L188.0 366.1 L163.0 322.8 L188.0 279.5 L238.0 279.5 Z M263.0 409.4 L238.0 452.7 L188.0 452.7 L163.0 409.4 L188.0 366.1 L238.0 366.1 Z M263.0 842.4 L238.0 885.7 L188.0 885.7 L163.0 842.4 L188.0 799.1 L238.0 799.1 Z M263.0 929.0 L238.0 972.3 L188.0 972.3 L163.0 929.0 L188.0 885.7 L238.0 885.7 Z M263.0 1015.6 L238.0 1058.9 L188.0 1058.9 L163.0 1015.6 L188.0 972.3 L238.0 972.3 Z M263.0 1102.2 L238.0 1145.5 L188.0 1145.5 L163.0 1102.2 L188.0 1058.9 L238.0 1058.9 Z M263.0 1188.8 L238.0 1232.1 L188.0 1232.1 L163.0 1188.8 L188.0 1145.5 L238.0 1145.5 Z M263.0 1275.4 L238.0 1318.7 L188.0 1318.7 L163.0 1275.4 L188.0 1232.1 L238.0 1232.1 Z" style="animation-delay:1.260s"/><path class="lg-gc" d="M338.0 19.7 L313.0 63.0 L263.0 63.0 L238.0 19.7 L263.0 -23.6 L313.0 -23.6 Z M338.0 106.3 L313.0 149.6 L263.0 149.6 L238.0 106.3 L263.0 63.0 L313.0 63.0 Z M338.0 192.9 L313.0 236.2 L263.0 236.2 L238.0 192.9 L263.0 149.6 L313.0 149.6 Z M338.0 279.5 L313.0 322.8 L263.0 322.8 L238.0 279.5 L263.0 236.2 L313.0 236.2 Z M338.0 366.1 L313.0 409.4 L263.0 409.4 L238.0 366.1 L263.0 322.8 L313.0 322.8 Z M338.0 885.7 L313.0 929.0 L263.0 929.0 L238.0 885.7 L263.0 842.4 L313.0 842.4 Z M338.0 972.3 L313.0 1015.6 L263.0 1015.6 L238.0 972.3 L263.0 929.0 L313.0 929.0 Z M338.0 1058.9 L313.0 1102.2 L263.0 1102.2 L238.0 1058.9 L263.0 1015.6 L313.0 1015.6 Z M338.0 1145.5 L313.0 1188.8 L263.0 1188.8 L238.0 1145.5 L263.0 1102.2 L313.0 1102.2 Z M338.0 1232.1 L313.0 1275.4 L263.0 1275.4 L238.0 1232.1 L263.0 1188.8 L313.0 1188.8 Z" style="animation-delay:1.300s"/><path class="lg-gc" d="M413.0 -23.6 L388.0 19.7 L338.0 19.7 L313.0 -23.6 L338.0 -66.9 L388.0 -66.9 Z M413.0 63.0 L388.0 106.3 L338.0 106.3 L313.0 63.0 L338.0 19.7 L388.0 19.7 Z M413.0 149.6 L388.0 192.9 L338.0 192.9 L313.0 149.6 L338.0 106.3 L388.0 106.3 Z M413.0 236.2 L388.0 279.5 L338.0 279.5 L313.0 236.2 L338.0 192.9 L388.0 192.9 Z M413.0 322.8 L388.0 366.1 L338.0 366.1 L313.0 322.8 L338.0 279.5 L388.0 279.5 Z M413.0 409.4 L388.0 452.7 L338.0 452.7 L313.0 409.4 L338.0 366.1 L388.0 366.1 Z M413.0 842.4 L388.0 885.7 L338.0 885.7 L313.0 842.4 L338.0 799.1 L388.0 799.1 Z M413.0 929.0 L388.0 972.3 L338.0 972.3 L313.0 929.0 L338.0 885.7 L388.0 885.7 Z M413.0 1015.6 L388.0 1058.9 L338.0 1058.9 L313.0 1015.6 L338.0 972.3 L388.0 972.3 Z M413.0 1102.2 L388.0 1145.5 L338.0 1145.5 L313.0 1102.2 L338.0 1058.9 L388.0 1058.9 Z M413.0 1188.8 L388.0 1232.1 L338.0 1232.1 L313.0 1188.8 L338.0 1145.5 L388.0 1145.5 Z M413.0 1275.4 L388.0 1318.7 L338.0 1318.7 L313.0 1275.4 L338.0 1232.1 L388.0 1232.1 Z" style="animation-delay:1.340s"/><path class="lg-gc" d="M488.0 19.7 L463.0 63.0 L413.0 63.0 L388.0 19.7 L413.0 -23.6 L463.0 -23.6 Z M488.0 106.3 L463.0 149.6 L413.0 149.6 L388.0 106.3 L413.0 63.0 L463.0 63.0 Z M488.0 192.9 L463.0 236.2 L413.0 236.2 L388.0 192.9 L413.0 149.6 L463.0 149.6 Z M488.0 279.5 L463.0 322.8 L413.0 322.8 L388.0 279.5 L413.0 236.2 L463.0 236.2 Z M488.0 366.1 L463.0 409.4 L413.0 409.4 L388.0 366.1 L413.0 322.8 L463.0 322.8 Z M488.0 885.7 L463.0 929.0 L413.0 929.0 L388.0 885.7 L413.0 842.4 L463.0 842.4 Z M488.0 972.3 L463.0 1015.6 L413.0 1015.6 L388.0 972.3 L413.0 929.0 L463.0 929.0 Z M488.0 1058.9 L463.0 1102.2 L413.0 1102.2 L388.0 1058.9 L413.0 1015.6 L463.0 1015.6 Z M488.0 1145.5 L463.0 1188.8 L413.0 1188.8 L388.0 1145.5 L413.0 1102.2 L463.0 1102.2 Z M488.0 1232.1 L463.0 1275.4 L413.0 1275.4 L388.0 1232.1 L413.0 1188.8 L463.0 1188.8 Z" style="animation-delay:1.379s"/><path class="lg-gc" d="M563.0 -23.6 L538.0 19.7 L488.0 19.7 L463.0 -23.6 L488.0 -66.9 L538.0 -66.9 Z M563.0 63.0 L538.0 106.3 L488.0 106.3 L463.0 63.0 L488.0 19.7 L538.0 19.7 Z M563.0 149.6 L538.0 192.9 L488.0 192.9 L463.0 149.6 L488.0 106.3 L538.0 106.3 Z M563.0 236.2 L538.0 279.5 L488.0 279.5 L463.0 236.2 L488.0 192.9 L538.0 192.9 Z M563.0 322.8 L538.0 366.1 L488.0 366.1 L463.0 322.8 L488.0 279.5 L538.0 279.5 Z M563.0 409.4 L538.0 452.7 L488.0 452.7 L463.0 409.4 L488.0 366.1 L538.0 366.1 Z M563.0 842.4 L538.0 885.7 L488.0 885.7 L463.0 842.4 L488.0 799.1 L538.0 799.1 Z M563.0 929.0 L538.0 972.3 L488.0 972.3 L463.0 929.0 L488.0 885.7 L538.0 885.7 Z M563.0 1015.6 L538.0 1058.9 L488.0 1058.9 L463.0 1015.6 L488.0 972.3 L538.0 972.3 Z M563.0 1102.2 L538.0 1145.5 L488.0 1145.5 L463.0 1102.2 L488.0 1058.9 L538.0 1058.9 Z M563.0 1188.8 L538.0 1232.1 L488.0 1232.1 L463.0 1188.8 L488.0 1145.5 L538.0 1145.5 Z M563.0 1275.4 L538.0 1318.7 L488.0 1318.7 L463.0 1275.4 L488.0 1232.1 L538.0 1232.1 Z" style="animation-delay:1.419s"/><path class="lg-gc" d="M638.0 19.7 L613.0 63.0 L563.0 63.0 L538.0 19.7 L563.0 -23.6 L613.0 -23.6 Z M638.0 106.3 L613.0 149.6 L563.0 149.6 L538.0 106.3 L563.0 63.0 L613.0 63.0 Z M638.0 192.9 L613.0 236.2 L563.0 236.2 L538.0 192.9 L563.0 149.6 L613.0 149.6 Z M638.0 279.5 L613.0 322.8 L563.0 322.8 L538.0 279.5 L563.0 236.2 L613.0 236.2 Z M638.0 366.1 L613.0 409.4 L563.0 409.4 L538.0 366.1 L563.0 322.8 L613.0 322.8 Z M638.0 885.7 L613.0 929.0 L563.0 929.0 L538.0 885.7 L563.0 842.4 L613.0 842.4 Z M638.0 972.3 L613.0 1015.6 L563.0 1015.6 L538.0 972.3 L563.0 929.0 L613.0 929.0 Z M638.0 1058.9 L613.0 1102.2 L563.0 1102.2 L538.0 1058.9 L563.0 1015.6 L613.0 1015.6 Z M638.0 1145.5 L613.0 1188.8 L563.0 1188.8 L538.0 1145.5 L563.0 1102.2 L613.0 1102.2 Z M638.0 1232.1 L613.0 1275.4 L563.0 1275.4 L538.0 1232.1 L563.0 1188.8 L613.0 1188.8 Z" style="animation-delay:1.459s"/><path class="lg-gc" d="M713.0 -23.6 L688.0 19.7 L638.0 19.7 L613.0 -23.6 L638.0 -66.9 L688.0 -66.9 Z M713.0 63.0 L688.0 106.3 L638.0 106.3 L613.0 63.0 L638.0 19.7 L688.0 19.7 Z M713.0 149.6 L688.0 192.9 L638.0 192.9 L613.0 149.6 L638.0 106.3 L688.0 106.3 Z M713.0 236.2 L688.0 279.5 L638.0 279.5 L613.0 236.2 L638.0 192.9 L688.0 192.9 Z M713.0 322.8 L688.0 366.1 L638.0 366.1 L613.0 322.8 L638.0 279.5 L688.0 279.5 Z M713.0 409.4 L688.0 452.7 L638.0 452.7 L613.0 409.4 L638.0 366.1 L688.0 366.1 Z M713.0 842.4 L688.0 885.7 L638.0 885.7 L613.0 842.4 L638.0 799.1 L688.0 799.1 Z M713.0 929.0 L688.0 972.3 L638.0 972.3 L613.0 929.0 L638.0 885.7 L688.0 885.7 Z M713.0 1015.6 L688.0 1058.9 L638.0 1058.9 L613.0 1015.6 L638.0 972.3 L688.0 972.3 Z M713.0 1102.2 L688.0 1145.5 L638.0 1145.5 L613.0 1102.2 L638.0 1058.9 L688.0 1058.9 Z M713.0 1188.8 L688.0 1232.1 L638.0 1232.1 L613.0 1188.8 L638.0 1145.5 L688.0 1145.5 Z M713.0 1275.4 L688.0 1318.7 L638.0 1318.7 L613.0 1275.4 L638.0 1232.1 L688.0 1232.1 Z" style="animation-delay:1.499s"/><path class="lg-gc" d="M788.0 19.7 L763.0 63.0 L713.0 63.0 L688.0 19.7 L713.0 -23.6 L763.0 -23.6 Z M788.0 106.3 L763.0 149.6 L713.0 149.6 L688.0 106.3 L713.0 63.0 L763.0 63.0 Z M788.0 192.9 L763.0 236.2 L713.0 236.2 L688.0 192.9 L713.0 149.6 L763.0 149.6 Z M788.0 279.5 L763.0 322.8 L713.0 322.8 L688.0 279.5 L713.0 236.2 L763.0 236.2 Z M788.0 366.1 L763.0 409.4 L713.0 409.4 L688.0 366.1 L713.0 322.8 L763.0 322.8 Z M788.0 885.7 L763.0 929.0 L713.0 929.0 L688.0 885.7 L713.0 842.4 L763.0 842.4 Z M788.0 972.3 L763.0 1015.6 L713.0 1015.6 L688.0 972.3 L713.0 929.0 L763.0 929.0 Z M788.0 1058.9 L763.0 1102.2 L713.0 1102.2 L688.0 1058.9 L713.0 1015.6 L763.0 1015.6 Z M788.0 1145.5 L763.0 1188.8 L713.0 1188.8 L688.0 1145.5 L713.0 1102.2 L763.0 1102.2 Z M788.0 1232.1 L763.0 1275.4 L713.0 1275.4 L688.0 1232.1 L713.0 1188.8 L763.0 1188.8 Z" style="animation-delay:1.539s"/><path class="lg-gc" d="M863.0 -23.6 L838.0 19.7 L788.0 19.7 L763.0 -23.6 L788.0 -66.9 L838.0 -66.9 Z M863.0 63.0 L838.0 106.3 L788.0 106.3 L763.0 63.0 L788.0 19.7 L838.0 19.7 Z M863.0 149.6 L838.0 192.9 L788.0 192.9 L763.0 149.6 L788.0 106.3 L838.0 106.3 Z M863.0 236.2 L838.0 279.5 L788.0 279.5 L763.0 236.2 L788.0 192.9 L838.0 192.9 Z M863.0 322.8 L838.0 366.1 L788.0 366.1 L763.0 322.8 L788.0 279.5 L838.0 279.5 Z M863.0 409.4 L838.0 452.7 L788.0 452.7 L763.0 409.4 L788.0 366.1 L838.0 366.1 Z M863.0 842.4 L838.0 885.7 L788.0 885.7 L763.0 842.4 L788.0 799.1 L838.0 799.1 Z M863.0 929.0 L838.0 972.3 L788.0 972.3 L763.0 929.0 L788.0 885.7 L838.0 885.7 Z M863.0 1015.6 L838.0 1058.9 L788.0 1058.9 L763.0 1015.6 L788.0 972.3 L838.0 972.3 Z M863.0 1102.2 L838.0 1145.5 L788.0 1145.5 L763.0 1102.2 L788.0 1058.9 L838.0 1058.9 Z M863.0 1188.8 L838.0 1232.1 L788.0 1232.1 L763.0 1188.8 L788.0 1145.5 L838.0 1145.5 Z M863.0 1275.4 L838.0 1318.7 L788.0 1318.7 L763.0 1275.4 L788.0 1232.1 L838.0 1232.1 Z" style="animation-delay:1.579s"/><path class="lg-gc" d="M938.0 19.7 L913.0 63.0 L863.0 63.0 L838.0 19.7 L863.0 -23.6 L913.0 -23.6 Z M938.0 106.3 L913.0 149.6 L863.0 149.6 L838.0 106.3 L863.0 63.0 L913.0 63.0 Z M938.0 192.9 L913.0 236.2 L863.0 236.2 L838.0 192.9 L863.0 149.6 L913.0 149.6 Z M938.0 279.5 L913.0 322.8 L863.0 322.8 L838.0 279.5 L863.0 236.2 L913.0 236.2 Z M938.0 366.1 L913.0 409.4 L863.0 409.4 L838.0 366.1 L863.0 322.8 L913.0 322.8 Z M938.0 885.7 L913.0 929.0 L863.0 929.0 L838.0 885.7 L863.0 842.4 L913.0 842.4 Z M938.0 972.3 L913.0 1015.6 L863.0 1015.6 L838.0 972.3 L863.0 929.0 L913.0 929.0 Z M938.0 1058.9 L913.0 1102.2 L863.0 1102.2 L838.0 1058.9 L863.0 1015.6 L913.0 1015.6 Z M938.0 1145.5 L913.0 1188.8 L863.0 1188.8 L838.0 1145.5 L863.0 1102.2 L913.0 1102.2 Z M938.0 1232.1 L913.0 1275.4 L863.0 1275.4 L838.0 1232.1 L863.0 1188.8 L913.0 1188.8 Z" style="animation-delay:1.619s"/><path class="lg-gc" d="M1013.0 -23.6 L988.0 19.7 L938.0 19.7 L913.0 -23.6 L938.0 -66.9 L988.0 -66.9 Z M1013.0 63.0 L988.0 106.3 L938.0 106.3 L913.0 63.0 L938.0 19.7 L988.0 19.7 Z M1013.0 149.6 L988.0 192.9 L938.0 192.9 L913.0 149.6 L938.0 106.3 L988.0 106.3 Z M1013.0 236.2 L988.0 279.5 L938.0 279.5 L913.0 236.2 L938.0 192.9 L988.0 192.9 Z M1013.0 322.8 L988.0 366.1 L938.0 366.1 L913.0 322.8 L938.0 279.5 L988.0 279.5 Z M1013.0 409.4 L988.0 452.7 L938.0 452.7 L913.0 409.4 L938.0 366.1 L988.0 366.1 Z M1013.0 842.4 L988.0 885.7 L938.0 885.7 L913.0 842.4 L938.0 799.1 L988.0 799.1 Z M1013.0 929.0 L988.0 972.3 L938.0 972.3 L913.0 929.0 L938.0 885.7 L988.0 885.7 Z M1013.0 1015.6 L988.0 1058.9 L938.0 1058.9 L913.0 1015.6 L938.0 972.3 L988.0 972.3 Z M1013.0 1102.2 L988.0 1145.5 L938.0 1145.5 L913.0 1102.2 L938.0 1058.9 L988.0 1058.9 Z M1013.0 1188.8 L988.0 1232.1 L938.0 1232.1 L913.0 1188.8 L938.0 1145.5 L988.0 1145.5 Z M1013.0 1275.4 L988.0 1318.7 L938.0 1318.7 L913.0 1275.4 L938.0 1232.1 L988.0 1232.1 Z" style="animation-delay:1.659s"/><path class="lg-gc" d="M1088.0 19.7 L1063.0 63.0 L1013.0 63.0 L988.0 19.7 L1013.0 -23.6 L1063.0 -23.6 Z M1088.0 106.3 L1063.0 149.6 L1013.0 149.6 L988.0 106.3 L1013.0 63.0 L1063.0 63.0 Z M1088.0 192.9 L1063.0 236.2 L1013.0 236.2 L988.0 192.9 L1013.0 149.6 L1063.0 149.6 Z M1088.0 279.5 L1063.0 322.8 L1013.0 322.8 L988.0 279.5 L1013.0 236.2 L1063.0 236.2 Z M1088.0 366.1 L1063.0 409.4 L1013.0 409.4 L988.0 366.1 L1013.0 322.8 L1063.0 322.8 Z M1088.0 885.7 L1063.0 929.0 L1013.0 929.0 L988.0 885.7 L1013.0 842.4 L1063.0 842.4 Z M1088.0 972.3 L1063.0 1015.6 L1013.0 1015.6 L988.0 972.3 L1013.0 929.0 L1063.0 929.0 Z M1088.0 1058.9 L1063.0 1102.2 L1013.0 1102.2 L988.0 1058.9 L1013.0 1015.6 L1063.0 1015.6 Z M1088.0 1145.5 L1063.0 1188.8 L1013.0 1188.8 L988.0 1145.5 L1013.0 1102.2 L1063.0 1102.2 Z M1088.0 1232.1 L1063.0 1275.4 L1013.0 1275.4 L988.0 1232.1 L1013.0 1188.8 L1063.0 1188.8 Z" style="animation-delay:1.699s"/><path class="lg-gc" d="M1163.0 -23.6 L1138.0 19.7 L1088.0 19.7 L1063.0 -23.6 L1088.0 -66.9 L1138.0 -66.9 Z M1163.0 63.0 L1138.0 106.3 L1088.0 106.3 L1063.0 63.0 L1088.0 19.7 L1138.0 19.7 Z M1163.0 149.6 L1138.0 192.9 L1088.0 192.9 L1063.0 149.6 L1088.0 106.3 L1138.0 106.3 Z M1163.0 236.2 L1138.0 279.5 L1088.0 279.5 L1063.0 236.2 L1088.0 192.9 L1138.0 192.9 Z M1163.0 322.8 L1138.0 366.1 L1088.0 366.1 L1063.0 322.8 L1088.0 279.5 L1138.0 279.5 Z M1163.0 409.4 L1138.0 452.7 L1088.0 452.7 L1063.0 409.4 L1088.0 366.1 L1138.0 366.1 Z M1163.0 842.4 L1138.0 885.7 L1088.0 885.7 L1063.0 842.4 L1088.0 799.1 L1138.0 799.1 Z M1163.0 929.0 L1138.0 972.3 L1088.0 972.3 L1063.0 929.0 L1088.0 885.7 L1138.0 885.7 Z M1163.0 1015.6 L1138.0 1058.9 L1088.0 1058.9 L1063.0 1015.6 L1088.0 972.3 L1138.0 972.3 Z M1163.0 1102.2 L1138.0 1145.5 L1088.0 1145.5 L1063.0 1102.2 L1088.0 1058.9 L1138.0 1058.9 Z M1163.0 1188.8 L1138.0 1232.1 L1088.0 1232.1 L1063.0 1188.8 L1088.0 1145.5 L1138.0 1145.5 Z M1163.0 1275.4 L1138.0 1318.7 L1088.0 1318.7 L1063.0 1275.4 L1088.0 1232.1 L1138.0 1232.1 Z" style="animation-delay:1.739s"/><path class="lg-gc" d="M1238.0 19.7 L1213.0 63.0 L1163.0 63.0 L1138.0 19.7 L1163.0 -23.6 L1213.0 -23.6 Z M1238.0 106.3 L1213.0 149.6 L1163.0 149.6 L1138.0 106.3 L1163.0 63.0 L1213.0 63.0 Z M1238.0 192.9 L1213.0 236.2 L1163.0 236.2 L1138.0 192.9 L1163.0 149.6 L1213.0 149.6 Z M1238.0 279.5 L1213.0 322.8 L1163.0 322.8 L1138.0 279.5 L1163.0 236.2 L1213.0 236.2 Z M1238.0 366.1 L1213.0 409.4 L1163.0 409.4 L1138.0 366.1 L1163.0 322.8 L1213.0 322.8 Z M1238.0 452.7 L1213.0 496.0 L1163.0 496.0 L1138.0 452.7 L1163.0 409.4 L1213.0 409.4 Z M1238.0 539.3 L1213.0 582.6 L1163.0 582.6 L1138.0 539.3 L1163.0 496.0 L1213.0 496.0 Z M1238.0 625.9 L1213.0 669.2 L1163.0 669.2 L1138.0 625.9 L1163.0 582.6 L1213.0 582.6 Z M1238.0 712.5 L1213.0 755.8 L1163.0 755.8 L1138.0 712.5 L1163.0 669.2 L1213.0 669.2 Z M1238.0 799.1 L1213.0 842.4 L1163.0 842.4 L1138.0 799.1 L1163.0 755.8 L1213.0 755.8 Z M1238.0 885.7 L1213.0 929.0 L1163.0 929.0 L1138.0 885.7 L1163.0 842.4 L1213.0 842.4 Z M1238.0 972.3 L1213.0 1015.6 L1163.0 1015.6 L1138.0 972.3 L1163.0 929.0 L1213.0 929.0 Z M1238.0 1058.9 L1213.0 1102.2 L1163.0 1102.2 L1138.0 1058.9 L1163.0 1015.6 L1213.0 1015.6 Z M1238.0 1145.5 L1213.0 1188.8 L1163.0 1188.8 L1138.0 1145.5 L1163.0 1102.2 L1213.0 1102.2 Z M1238.0 1232.1 L1213.0 1275.4 L1163.0 1275.4 L1138.0 1232.1 L1163.0 1188.8 L1213.0 1188.8 Z" style="animation-delay:1.778s"/></g><g class="lg-rim" style="--len:3933.4"><g class="lg-r-trail"><path style="--dl:200" d="M627 31.5 H868 L1222.5 386 V868 L868 1222.5 H627 H386 L31.5 868 V386 L386 31.5 H627"/><path style="--dl:200" d="M627 31.5 H386 L31.5 386 V868 L386 1222.5 H627 H868 L1222.5 868 V386 L868 31.5 H627"/><path class="lg-r-long" style="--dl:620" d="M627 31.5 H868 L1222.5 386 V868 L868 1222.5 H627 H386 L31.5 868 V386 L386 31.5 H627"/><path class="lg-r-long" style="--dl:620" d="M627 31.5 H386 L31.5 386 V868 L386 1222.5 H627 H868 L1222.5 868 V386 L868 31.5 H627"/></g><g class="lg-r-head"><path class="lg-r-glow" style="--dl:70" d="M627 31.5 H868 L1222.5 386 V868 L868 1222.5 H627 H386 L31.5 868 V386 L386 31.5 H627"/><path class="lg-r-glow" style="--dl:70" d="M627 31.5 H386 L31.5 386 V868 L386 1222.5 H627 H868 L1222.5 868 V386 L868 31.5 H627"/><path style="--dl:46" d="M627 31.5 H868 L1222.5 386 V868 L868 1222.5 H627 H386 L31.5 868 V386 L386 31.5 H627"/><path style="--dl:46" d="M627 31.5 H386 L31.5 386 V868 L386 1222.5 H627 H868 L1222.5 868 V386 L868 31.5 H627"/></g><circle class="lg-r-meet" cx="627" cy="1222.5" r="22"/><circle class="lg-r-meet lg-r-top" cx="627" cy="31.5" r="22"/></g><g class="lg-t lg-far"><path d="M132 384 H230 L263 352 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M1122 384 H1014 L981 352 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M132 869 H230 L263 901 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M1122 869 H1014 L981 901 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M505 352 V309 L456 264 H365" style="--len:200.5;animation-duration:0.817s;animation-delay:1.016s"/><path d="M643 352 V259 L624 235 V175" style="--len:183.6;animation-duration:0.773s;animation-delay:1.295s"/><path d="M777 352 V310 L826 263 H886" style="--len:169.9;animation-duration:0.737s;animation-delay:0.942s"/><path d="M465 901 V936 L390 1008" style="--len:139.0;animation-duration:0.655s;animation-delay:0.910s"/><path d="M625 901 V1007 L643 1032 V1086" style="--len:190.8;animation-duration:0.792s;animation-delay:1.331s"/><path d="M783 901 V936 L852 1003" style="--len:131.2;animation-duration:0.635s;animation-delay:0.926s"/></g><g class="lg-t lg-near"><path d="M132 384 H230 L263 352 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M1122 384 H1014 L981 352 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M132 869 H230 L263 901 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M1122 869 H1014 L981 901 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M505 352 V309 L456 264 H365" style="--len:200.5;animation-duration:0.817s;animation-delay:1.016s"/><path d="M643 352 V259 L624 235 V175" style="--len:183.6;animation-duration:0.773s;animation-delay:1.295s"/><path d="M777 352 V310 L826 263 H886" style="--len:169.9;animation-duration:0.737s;animation-delay:0.942s"/><path d="M465 901 V936 L390 1008" style="--len:139.0;animation-duration:0.655s;animation-delay:0.910s"/><path d="M625 901 V1007 L643 1032 V1086" style="--len:190.8;animation-duration:0.792s;animation-delay:1.331s"/><path d="M783 901 V936 L852 1003" style="--len:131.2;animation-duration:0.635s;animation-delay:0.926s"/></g><g class="lg-t lg-core"><path d="M132 384 H230 L263 352 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M1122 384 H1014 L981 352 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M132 869 H230 L263 901 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M1122 869 H1014 L981 901 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M505 352 V309 L456 264 H365" style="--len:200.5;animation-duration:0.817s;animation-delay:1.016s"/><path d="M643 352 V259 L624 235 V175" style="--len:183.6;animation-duration:0.773s;animation-delay:1.295s"/><path d="M777 352 V310 L826 263 H886" style="--len:169.9;animation-duration:0.737s;animation-delay:0.942s"/><path d="M465 901 V936 L390 1008" style="--len:139.0;animation-duration:0.655s;animation-delay:0.910s"/><path d="M625 901 V1007 L643 1032 V1086" style="--len:190.8;animation-duration:0.792s;animation-delay:1.331s"/><path d="M783 901 V936 L852 1003" style="--len:131.2;animation-duration:0.635s;animation-delay:0.926s"/></g><g class="lg-t lg-hot"><path d="M132 384 H230 L263 352 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M1122 384 H1014 L981 352 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M132 869 H230 L263 901 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M1122 869 H1014 L981 901 H627" style="--len:508.0;animation-duration:1.626s;animation-delay:0.000s"/><path d="M505 352 V309 L456 264 H365" style="--len:200.5;animation-duration:0.817s;animation-delay:1.016s"/><path d="M643 352 V259 L624 235 V175" style="--len:183.6;animation-duration:0.773s;animation-delay:1.295s"/><path d="M777 352 V310 L826 263 H886" style="--len:169.9;animation-duration:0.737s;animation-delay:0.942s"/><path d="M465 901 V936 L390 1008" style="--len:139.0;animation-duration:0.655s;animation-delay:0.910s"/><path d="M625 901 V1007 L643 1032 V1086" style="--len:190.8;animation-duration:0.792s;animation-delay:1.331s"/><path d="M783 901 V936 L852 1003" style="--len:131.2;animation-duration:0.635s;animation-delay:0.926s"/></g><g class="lg-meet lg-far"><circle cx="627" cy="352" r="30"/><circle cx="627" cy="901" r="30"/></g><g class="lg-meet lg-core"><circle cx="627" cy="352" r="13"/><circle cx="627" cy="901" r="13"/></g><g class="lg-pads lg-far"><path d="M330.745166,232.000000 L357.254834,232.000000 L376.000000,250.745166 L376.000000,277.254834 L357.254834,296.000000 L330.745166,296.000000 L312.000000,277.254834 L312.000000,250.745166 Z" style="animation-delay:1.543s"/><path d="M610.745166,121.000000 L637.254834,121.000000 L656.000000,139.745166 L656.000000,166.254834 L637.254834,185.000000 L610.745166,185.000000 L592.000000,166.254834 L592.000000,139.745166 Z" style="animation-delay:1.778s"/><path d="M894.745166,231.000000 L921.254834,231.000000 L940.000000,249.745166 L940.000000,276.254834 L921.254834,295.000000 L894.745166,295.000000 L876.000000,276.254834 L876.000000,249.745166 Z" style="animation-delay:1.389s"/><path d="M364.745166,988.000000 L391.254834,988.000000 L410.000000,1006.745166 L410.000000,1033.254834 L391.254834,1052.000000 L364.745166,1052.000000 L346.000000,1033.254834 L346.000000,1006.745166 Z" style="animation-delay:1.276s"/><path d="M629.745166,1068.000000 L656.254834,1068.000000 L675.000000,1086.745166 L675.000000,1113.254834 L656.254834,1132.000000 L629.745166,1132.000000 L611.000000,1113.254834 L611.000000,1086.745166 Z" style="animation-delay:1.834s"/><path d="M851.745166,984.000000 L878.254834,984.000000 L897.000000,1002.745166 L897.000000,1029.254834 L878.254834,1048.000000 L851.745166,1048.000000 L833.000000,1029.254834 L833.000000,1002.745166 Z" style="animation-delay:1.271s"/></g><g class="lg-pads lg-near"><path d="M330.745166,232.000000 L357.254834,232.000000 L376.000000,250.745166 L376.000000,277.254834 L357.254834,296.000000 L330.745166,296.000000 L312.000000,277.254834 L312.000000,250.745166 Z" style="animation-delay:1.543s"/><path d="M610.745166,121.000000 L637.254834,121.000000 L656.000000,139.745166 L656.000000,166.254834 L637.254834,185.000000 L610.745166,185.000000 L592.000000,166.254834 L592.000000,139.745166 Z" style="animation-delay:1.778s"/><path d="M894.745166,231.000000 L921.254834,231.000000 L940.000000,249.745166 L940.000000,276.254834 L921.254834,295.000000 L894.745166,295.000000 L876.000000,276.254834 L876.000000,249.745166 Z" style="animation-delay:1.389s"/><path d="M364.745166,988.000000 L391.254834,988.000000 L410.000000,1006.745166 L410.000000,1033.254834 L391.254834,1052.000000 L364.745166,1052.000000 L346.000000,1033.254834 L346.000000,1006.745166 Z" style="animation-delay:1.276s"/><path d="M629.745166,1068.000000 L656.254834,1068.000000 L675.000000,1086.745166 L675.000000,1113.254834 L656.254834,1132.000000 L629.745166,1132.000000 L611.000000,1113.254834 L611.000000,1086.745166 Z" style="animation-delay:1.834s"/><path d="M851.745166,984.000000 L878.254834,984.000000 L897.000000,1002.745166 L897.000000,1029.254834 L878.254834,1048.000000 L851.745166,1048.000000 L833.000000,1029.254834 L833.000000,1002.745166 Z" style="animation-delay:1.271s"/></g><g class="lg-pads lg-core"><path d="M330.745166,232.000000 L357.254834,232.000000 L376.000000,250.745166 L376.000000,277.254834 L357.254834,296.000000 L330.745166,296.000000 L312.000000,277.254834 L312.000000,250.745166 Z" style="animation-delay:1.543s"/><path d="M610.745166,121.000000 L637.254834,121.000000 L656.000000,139.745166 L656.000000,166.254834 L637.254834,185.000000 L610.745166,185.000000 L592.000000,166.254834 L592.000000,139.745166 Z" style="animation-delay:1.778s"/><path d="M894.745166,231.000000 L921.254834,231.000000 L940.000000,249.745166 L940.000000,276.254834 L921.254834,295.000000 L894.745166,295.000000 L876.000000,276.254834 L876.000000,249.745166 Z" style="animation-delay:1.389s"/><path d="M364.745166,988.000000 L391.254834,988.000000 L410.000000,1006.745166 L410.000000,1033.254834 L391.254834,1052.000000 L364.745166,1052.000000 L346.000000,1033.254834 L346.000000,1006.745166 Z" style="animation-delay:1.276s"/><path d="M629.745166,1068.000000 L656.254834,1068.000000 L675.000000,1086.745166 L675.000000,1113.254834 L656.254834,1132.000000 L629.745166,1132.000000 L611.000000,1113.254834 L611.000000,1086.745166 Z" style="animation-delay:1.834s"/><path d="M851.745166,984.000000 L878.254834,984.000000 L897.000000,1002.745166 L897.000000,1029.254834 L878.254834,1048.000000 L851.745166,1048.000000 L833.000000,1029.254834 L833.000000,1002.745166 Z" style="animation-delay:1.271s"/></g><g class="lg-flow"><path class="lg-f-base" d="M150 400 L330 400 L350 380 L560 380 L580 400 L700 400 L720 420 L900 420 L920 400 L1104 400"/><g class="lg-f-trail" style="--len:987.1"><path style="--dl:24" d="M150 400 L330 400 L350 380 L560 380 L580 400 L700 400 L720 420 L900 420 L920 400 L1104 400"/><path style="--dl:50" d="M150 400 L330 400 L350 380 L560 380 L580 400 L700 400 L720 420 L900 420 L920 400 L1104 400"/><path style="--dl:76" d="M150 400 L330 400 L350 380 L560 380 L580 400 L700 400 L720 420 L900 420 L920 400 L1104 400"/><path style="--dl:102" d="M150 400 L330 400 L350 380 L560 380 L580 400 L700 400 L720 420 L900 420 L920 400 L1104 400"/><path style="--dl:128" d="M150 400 L330 400 L350 380 L560 380 L580 400 L700 400 L720 420 L900 420 L920 400 L1104 400"/><path style="--dl:154" d="M150 400 L330 400 L350 380 L560 380 L580 400 L700 400 L720 420 L900 420 L920 400 L1104 400"/><path style="--dl:180" d="M150 400 L330 400 L350 380 L560 380 L580 400 L700 400 L720 420 L900 420 L920 400 L1104 400"/><path style="--dl:206" d="M150 400 L330 400 L350 380 L560 380 L580 400 L700 400 L720 420 L900 420 L920 400 L1104 400"/><path style="--dl:232" d="M150 400 L330 400 L350 380 L560 380 L580 400 L700 400 L720 420 L900 420 L920 400 L1104 400"/><path style="--dl:258" d="M150 400 L330 400 L350 380 L560 380 L580 400 L700 400 L720 420 L900 420 L920 400 L1104 400"/><path class="lg-f-head" style="--dl:20" d="M150 400 L330 400 L350 380 L560 380 L580 400 L700 400 L720 420 L900 420 L920 400 L1104 400"/></g><circle class="lg-f-via" cx="350" cy="380" r="14" style="animation-delay:1.336s"/><circle class="lg-f-via" cx="580" cy="400" r="14" style="animation-delay:1.469s"/><circle class="lg-f-via" cx="720" cy="420" r="14" style="animation-delay:1.551s"/><circle class="lg-f-via" cx="920" cy="400" r="14" style="animation-delay:1.667s"/><path class="lg-f-base" d="M150 850 L300 850 L320 870 L520 870 L540 850 L760 850 L780 830 L930 830 L950 850 L1104 850"/><g class="lg-f-trail" style="--len:987.1"><path style="--dl:24" d="M150 850 L300 850 L320 870 L520 870 L540 850 L760 850 L780 830 L930 830 L950 850 L1104 850"/><path style="--dl:50" d="M150 850 L300 850 L320 870 L520 870 L540 850 L760 850 L780 830 L930 830 L950 850 L1104 850"/><path style="--dl:76" d="M150 850 L300 850 L320 870 L520 870 L540 850 L760 850 L780 830 L930 830 L950 850 L1104 850"/><path style="--dl:102" d="M150 850 L300 850 L320 870 L520 870 L540 850 L760 850 L780 830 L930 830 L950 850 L1104 850"/><path style="--dl:128" d="M150 850 L300 850 L320 870 L520 870 L540 850 L760 850 L780 830 L930 830 L950 850 L1104 850"/><path style="--dl:154" d="M150 850 L300 850 L320 870 L520 870 L540 850 L760 850 L780 830 L930 830 L950 850 L1104 850"/><path style="--dl:180" d="M150 850 L300 850 L320 870 L520 870 L540 850 L760 850 L780 830 L930 830 L950 850 L1104 850"/><path style="--dl:206" d="M150 850 L300 850 L320 870 L520 870 L540 850 L760 850 L780 830 L930 830 L950 850 L1104 850"/><path style="--dl:232" d="M150 850 L300 850 L320 870 L520 870 L540 850 L760 850 L780 830 L930 830 L950 850 L1104 850"/><path style="--dl:258" d="M150 850 L300 850 L320 870 L520 870 L540 850 L760 850 L780 830 L930 830 L950 850 L1104 850"/><path class="lg-f-head" style="--dl:20" d="M150 850 L300 850 L320 870 L520 870 L540 850 L760 850 L780 830 L930 830 L950 850 L1104 850"/></g><circle class="lg-f-via" cx="320" cy="870" r="14" style="animation-delay:1.319s"/><circle class="lg-f-via" cx="540" cy="850" r="14" style="animation-delay:1.447s"/><circle class="lg-f-via" cx="780" cy="830" r="14" style="animation-delay:1.585s"/><circle class="lg-f-via" cx="950" cy="850" r="14" style="animation-delay:1.684s"/></g><g class="lg-letters" transform="translate(627 624) scale(.96 1.035) translate(-627 -624)"><g class="lg-l lg-far"><path class="lg-i" d="M84 450 L161 450 L219 513 L274 513 L338 450 L413 450 L350 522 L317 522 L294 544 L294 718 L307 729 L344 729 L397 798 L326 798 L272 742 L219 742 L171 798 L98 798 L156 729 L195 729 L208 718 L208 545 L195 522 L147 522 Z M182 450 L318 450 L273 499 L227 499 Z M228 755 L274 755 L310 798 L191 798 Z" style="animation-delay:1.300s"/><path class="lg-k" d="M453 485 L488 450 L545 450 L545 587 L641 487 L700 548 L623 627 L754 798 L661 798 L563 670 L540 693 L540 771 L514 798 L453 798 Z M651 477 L676 450 L799 450 L711 537 Z" style="animation-delay:1.480s"/><path class="lg-e" d="M807 531 L886 450 L1167 450 L1104 521 L935 521 L807 650 Z M807 674 L903 574 L1159 574 L1090 655 L933 655 L881 718 L1170 718 L1104 798 L831 798 L807 776 Z" style="animation-delay:1.660s"/><path class="lg-i" d="M418.615224,772.000000 L429.384776,772.000000 L437.000000,779.615224 L437.000000,790.384776 L429.384776,798.000000 L418.615224,798.000000 L411.000000,790.384776 L411.000000,779.615224 Z" style="animation-delay:1.300s"/><path class="lg-k" d="M774.615224,772.000000 L785.384776,772.000000 L793.000000,779.615224 L793.000000,790.384776 L785.384776,798.000000 L774.615224,798.000000 L767.000000,790.384776 L767.000000,779.615224 Z" style="animation-delay:1.480s"/></g><g class="lg-l lg-core"><path class="lg-i" d="M84 450 L161 450 L219 513 L274 513 L338 450 L413 450 L350 522 L317 522 L294 544 L294 718 L307 729 L344 729 L397 798 L326 798 L272 742 L219 742 L171 798 L98 798 L156 729 L195 729 L208 718 L208 545 L195 522 L147 522 Z M182 450 L318 450 L273 499 L227 499 Z M228 755 L274 755 L310 798 L191 798 Z" style="animation-delay:1.300s"/><path class="lg-k" d="M453 485 L488 450 L545 450 L545 587 L641 487 L700 548 L623 627 L754 798 L661 798 L563 670 L540 693 L540 771 L514 798 L453 798 Z M651 477 L676 450 L799 450 L711 537 Z" style="animation-delay:1.480s"/><path class="lg-e" d="M807 531 L886 450 L1167 450 L1104 521 L935 521 L807 650 Z M807 674 L903 574 L1159 574 L1090 655 L933 655 L881 718 L1170 718 L1104 798 L831 798 L807 776 Z" style="animation-delay:1.660s"/><path class="lg-i" d="M418.615224,772.000000 L429.384776,772.000000 L437.000000,779.615224 L437.000000,790.384776 L429.384776,798.000000 L418.615224,798.000000 L411.000000,790.384776 L411.000000,779.615224 Z" style="animation-delay:1.300s"/><path class="lg-k" d="M774.615224,772.000000 L785.384776,772.000000 L793.000000,779.615224 L793.000000,790.384776 L785.384776,798.000000 L774.615224,798.000000 L767.000000,790.384776 L767.000000,779.615224 Z" style="animation-delay:1.480s"/></g></g></svg></div>
-<h1 data-el="name"><img class="wm-base" src="ike:wordmark" alt="Internet Kontrol Experience"><img class="wm-glow" src="ike:wordmark" alt="" aria-hidden="true"><img class="wm-k" src="ike:wordmark" alt="" aria-hidden="true"></h1>
+<h1 data-el="name"><span class="wm-shadow"><img class="wm-base" src="ike:wordmark" alt="Internet Kontrol Experience"></span><img class="wm-glow" src="ike:wordmark" alt="" aria-hidden="true"><img class="wm-k" src="ike:wordmark" alt="" aria-hidden="true"></h1>
 <div class="search" data-el="search"><form action="ike:search" method="get"><input name="q" autofocus autocomplete="off" placeholder="{{placeholder}}"></form>{{engines}}</div>
 {{tiles}}
 <div class="stats" data-el="stats">{{stats}}</div>
@@ -993,158 +1002,590 @@ function ikeIconLater(img) {
       }
     });
   }
+  // --- the graphics card's own tools (WebGL), for the photo's lights and the logo's ---
+  // a real card only: where WebGL would be drawn by the processor (no card, a driver the engine
+  // refuses), an SVG costs less. The engine says so itself (it gives no context then), and so does the
+  // browser, which reads what draws its own windows (data-gl="none" on the page, cardlight.py). The
+  // page does not ask the card's name: the protection against fingerprinting gives every page, this
+  // one too, another card's
+  function card(cv) {
+    return document.body.dataset.gl === "none" ? null :
+      cv.getContext("webgl", {antialias: false, depth: false, stencil: false, powerPreference: "low-power",
+                              failIfMajorPerformanceCaveat: true});
+  }
+  // a see-through canvas the card draws on, with the one picture it may lay (css: its place on the page;
+  // lost: told if the card goes away, the canvas then taken off the page), or null without a real card
+  function cardCanvas(css, lost) {
+    var cv = document.createElement("canvas"), gl = card(cv);
+    if (!gl) return null;
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);          // colours already times their strength
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(function (f) { gl.texParameteri(gl.TEXTURE_2D, f, gl.LINEAR); });
+    [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(function (w) { gl.texParameteri(gl.TEXTURE_2D, w, gl.CLAMP_TO_EDGE); });
+    cv.setAttribute("aria-hidden", "true");
+    cv.style.cssText = css;
+    cv.addEventListener("webglcontextlost", function () { cv.remove(); lost(); });
+    return {cv: cv, gl: gl};
+  }
+  // the canvas made as large as its place on the screen: "new" when its size changed (what was made
+  // for the old size is to be made again), "none" while it has no place
+  function cardFit(cv, gl) {
+    var w = Math.round(cv.clientWidth * devicePixelRatio), h = Math.round(cv.clientHeight * devicePixelRatio);
+    if (!w || !h) return "none";
+    if (cv.width === w && cv.height === h) return "same";
+    cv.width = w; cv.height = h; gl.viewport(0, 0, w, h);
+    return "new";
+  }
+  // one of the card's drawings: its two shaders, its corners (sizes: its attributes and how many
+  // values each takes) and its uniforms by name; null where the card refuses the shaders
+  function part(gl, vs, fs, sizes, data) {
+    var prog = gl.createProgram(), names = Object.keys(sizes), stride = 0, buf = gl.createBuffer(), at = {};
+    [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, "precision mediump float;" + fs]].forEach(function (s) {
+      var sh = gl.createShader(s[0]);
+      gl.shaderSource(sh, s[1]); gl.compileShader(sh); gl.attachShader(prog, sh);
+    });
+    names.forEach(function (n, i) { gl.bindAttribLocation(prog, i, n); stride += sizes[n]; });
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+    return {count: data.length / stride,
+      u: function (name) { return at[name] || (at[name] = gl.getUniformLocation(prog, name)); },
+      use: function () {
+        var off = 0;
+        gl.useProgram(prog);
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        names.forEach(function (n, i) {
+          gl.enableVertexAttribArray(i);
+          gl.vertexAttribPointer(i, sizes[n], gl.FLOAT, false, stride * 4, off * 4);
+          off += sizes[n];
+        });
+        for (var i = names.length; i < 4; i++) gl.disableVertexAttribArray(i);
+      }};
+  }
+  // a place of the drawing (in its own units: the photo's 3840x2160, the logo's 1254) on the canvas;
+  // uPx: those units in one of the canvas's pixels, uH half of it
+  var PLACE = "uniform vec4 uMap;uniform float uPx;vec4 place(vec2 p){return vec4(p.x*uMap.x+uMap.y,p.y*uMap.z+uMap.w,0.,1.);}";
+  // a line's ribbon: at each of its points the way across it (a mitre where it bends, twice the
+  // width at most) and the length run so far; two triangles for each of its segments, corner(v, side)
+  // called for each of their corners (v: the point, the way across, the length; side: -1 or 1).
+  // Returns the line's length
+  function strip(P, corner) {
+    var n = P.length, s = 0, V = [];
+    function across(i, j) {
+      var dx = P[j][0] - P[i][0], dy = P[j][1] - P[i][1], L = Math.hypot(dx, dy) || 1;
+      return [-dy / L, dx / L];
+    }
+    for (var i = 0; i < n; i++) {
+      if (i) s += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
+      var before = across(Math.max(i - 1, 0), Math.max(i, 1)), after = across(Math.min(i, n - 2), Math.min(i + 1, n - 1));
+      var mx = before[0] + after[0], my = before[1] + after[1], L = Math.hypot(mx, my) || 1;
+      var k = 1 / Math.max((mx * before[0] + my * before[1]) / L, 0.5);
+      V.push([P[i][0], P[i][1], mx / L * k, my / L * k, s]);
+    }
+    for (i = 1; i < n; i++) [[i - 1, -1], [i - 1, 1], [i, -1], [i, -1], [i - 1, 1], [i, 1]].forEach(function (c) {
+      corner(V[c[0]], c[1]);
+    });
+    return s;
+  }
   // 1.1.44 (the owner): over I.K.E.'s own photo, filling the page, its arcs light up node to node with
   // the logo's light and a scanner lights a grid on the planet, as chosen in the photo's menu ("Photo
   // effects", newtabmenu.py; the shapes are in newtab-earth.json, sent only then: shields.py). They run
-  // only while the logo's light runs (they rest and sleep with it): "smooth" 30 pictures a second,
-  // "light" 15. An arc's pieces under a pane of glass are never lit (the pane would be blurred again)
+  // only while the logo's light runs (they rest and sleep with it). The owner, later: "elaborati dalla
+  // GPU invece che la CPU", "belli dettagliati senza risparmiare", "tutto il giro completo". So where
+  // the engine draws with a real graphics card (a processor's own one counts), the card draws them, in
+  // full detail and at the screen's own rhythm, and the page only tells it the time (WebGL: "card",
+  // "cardEngine"); anywhere else, and if the card is lost on the way, the processor draws a lighter SVG
+  // ("svgEngine": "smooth" 30 pictures a second, "light" 15). Either way the lights pass behind the
+  // panes of glass, blurred by them
   var earth = (function () {
     var src = document.getElementById("earth-data");
     if (!src || !document.body.classList.contains("fx")) return null;
     var D = JSON.parse(src.textContent), arcsOn = src.dataset.arcs !== "off", gridOn = src.dataset.grid === "1";
     if (!arcsOn && !gridOn) return null;
-    var NS = "http://www.w3.org/2000/svg", PIECE = 36, STEP = src.dataset.arcs === "smooth" ? 33 : 66;
-    var svg = document.createElementNS(NS, "svg");
-    svg.setAttribute("viewBox", "0 0 3840 2160");
-    svg.setAttribute("preserveAspectRatio", "xMidYMid slice");
-    svg.setAttribute("aria-hidden", "true");
-    svg.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1";
-    function el(name, attrs, parent) {
-      var e = document.createElementNS(NS, name);
-      for (var k in attrs) e.setAttribute(k, attrs[k]);
-      (parent || svg).appendChild(e);
-      return e;
-    }
-    function ramp(id, stops, parent) {
-      var g = el("linearGradient", {id: id, gradientUnits: "userSpaceOnUse", x1: 0, x2: 1, y1: 0, y2: 0}, parent);
-      stops.forEach(function (s) { el("stop", {offset: s[0], "stop-color": s[2], "stop-opacity": s[1]}, g); });
-      return g;
-    }
-    var items = [], dots = [], grid = null;
-    if (gridOn) grid = earthGrid();
-    if (arcsOn) earthArcs();
-    document.body.insertBefore(svg, document.body.firstChild);
+    var STEP = src.dataset.arcs === "smooth" ? 33 : 66, END = 3000;
+    var LAYER = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1";
+    if (arcsOn) D.a.forEach(function (a) { END = Math.max(END, a[0] + 1.6 * a[1]); });
 
-    // the grid: one outline of all the cells (in four strengths, fainter towards the planet's rim), seen
-    // through a mask that runs with the scanner: a cell lights as the scanner passes and fades in 1.1 s
-    function earthGrid() {
-      var defs = el("defs", {});
-      el("path", {d: D.rim}, el("clipPath", {id: "earth-rim"}, defs));
-      var tail = ramp("earth-tail", [[0, 0, "#fff"], [0.7, 0.42, "#fff"], [1, 0, "#fff"]], defs);
-      var band = ramp("earth-band", [[0, 0, "#4fd8ff"], [0.75, 0.1, "#4fd8ff"], [0.92, 0.2, "#4fd8ff"], [1, 0, "#4fd8ff"]], defs);
-      el("rect", {width: 3840, height: 2160, fill: "url(#earth-tail)"},
-         el("mask", {id: "earth-mask", maskUnits: "userSpaceOnUse", x: 0, y: 0, width: 3840, height: 2160}, defs));
-      var g = el("g", {"clip-path": "url(#earth-rim)", style: "display:none"});
-      var cells = el("g", {mask: "url(#earth-mask)", fill: "none", stroke: "#4fd8ff", "stroke-width": 2.4}, g);
-      D.cells.forEach(function (c) { el("path", {d: c[1], "stroke-opacity": c[0]}, cells); });
-      el("rect", {width: 3840, height: 2160, fill: "url(#earth-band)"}, g);
-      return {g: g, tail: tail, band: band, on: false};
+    // --- what is lit at t ms of the pulse, whoever draws it ---
+    // the scanner crosses the planet with the logo's I, K and E; a cell it passed fades in 1.1 s
+    function scan(t) {
+      var X0 = -300, X1 = 3500, T0 = 800, T1 = 1900, FADE = 1100, run = (X1 - X0) / (T1 - T0);
+      return t >= T0 && t <= T1 + FADE ? {x: X0 + run * (t - T0), tail: run * FADE} : null;
     }
-    function gridStep(t) {             // the scanner crosses the planet with the logo's I, K and E
-      var X0 = -300, X1 = 3500, T0 = 800, T1 = 1900, FADE = 1100, show = t >= T0 && t <= T1 + FADE;
-      if (show !== grid.on) { grid.on = show; grid.g.style.display = show ? "" : "none"; }
-      if (!show) return;
-      var bx = X0 + (X1 - X0) * (t - T0) / (T1 - T0), len = (X1 - X0) * FADE / (T1 - T0);
-      grid.tail.setAttribute("x1", bx - len); grid.tail.setAttribute("x2", bx);
-      grid.band.setAttribute("x1", bx - 260); grid.band.setAttribute("x2", bx + 60);
-    }
-
-    // the arcs: each cut into short pieces (only a comet's few pieces change in a step), its glow set
-    // once when it lights and once when it goes; a node flashes as its arc's light reaches it
-    function earthArcs() {
-      function pts(d) { return d.slice(1).split("L").map(function (p) { var v = p.split(" "); return [+v[0], +v[1]]; }); }
+    // a node flashes as its arc's light reaches it: each node's strength (0: none)
+    function flashes(t) {
+      var f = D.n.map(function () { return 0; });
       D.a.forEach(function (a) {
-        var P = pts(a[4]), pieces = [], acc = 0, cur = [P[0]], s0 = 0;
-        for (var i = 1; i < P.length; i++) {
-          var x0 = P[i - 1][0], y0 = P[i - 1][1], dx = P[i][0] - x0, dy = P[i][1] - y0, L = Math.hypot(dx, dy), u = 0;
-          while (acc + (L - u) >= PIECE) {
-            u += PIECE - acc;
-            var q = [x0 + dx * u / L, y0 + dy * u / L];
-            cur.push(q); pieces.push({p: cur, s: s0 + PIECE}); s0 += PIECE; cur = [q]; acc = 0;
+        var u = (t - a[0]) / a[1];
+        if (t >= 0 && a[3] >= 0 && u >= 0.95) f[a[3]] = Math.max(f[a[3]], 1 - (u - 0.95) / 0.65);
+      });
+      return f;
+    }
+    function points(d) {
+      return d.slice(1).replace("Z", "").split("L").map(function (p) { var v = p.split(" "); return [+v[0], +v[1]]; });
+    }
+    function comet(a) { return Math.min(0.5 * a[2], 225); }       // the length of an arc's running light
+
+    // --- drawn by the processor: an SVG over the photo ---
+    function svgEngine() {
+      var NS = "http://www.w3.org/2000/svg", PIECE = 36, items = [], dots = [], grid = null, gridAt = -1;
+      var svg = document.createElementNS(NS, "svg");
+      svg.setAttribute("viewBox", "0 0 3840 2160");
+      svg.setAttribute("preserveAspectRatio", "xMidYMid slice");
+      svg.setAttribute("aria-hidden", "true");
+      svg.style.cssText = LAYER;
+      function el(name, attrs, parent) {
+        var e = document.createElementNS(NS, name);
+        for (var k in attrs) e.setAttribute(k, attrs[k]);
+        (parent || svg).appendChild(e);
+        return e;
+      }
+      function ramp(id, stops, parent) {
+        var g = el("linearGradient", {id: id, gradientUnits: "userSpaceOnUse", x1: 0, x2: 1, y1: 0, y2: 0}, parent);
+        stops.forEach(function (s) { el("stop", {offset: s[0], "stop-color": s[2], "stop-opacity": s[1]}, g); });
+        return g;
+      }
+      if (gridOn) grid = earthGrid();
+      if (arcsOn) earthArcs();
+      document.body.insertBefore(svg, document.body.firstChild);
+
+      // the grid: one outline of all the cells (in four strengths, fainter towards the planet's rim), seen
+      // through a mask that runs with the scanner: a cell lights as the scanner passes and fades after it
+      function earthGrid() {
+        var defs = el("defs", {});
+        el("path", {d: D.rim}, el("clipPath", {id: "earth-rim"}, defs));
+        var tail = ramp("earth-tail", [[0, 0, "#fff"], [0.7, 0.42, "#fff"], [1, 0, "#fff"]], defs);
+        var band = ramp("earth-band", [[0, 0, "#4fd8ff"], [0.75, 0.1, "#4fd8ff"], [0.92, 0.2, "#4fd8ff"], [1, 0, "#4fd8ff"]], defs);
+        el("rect", {width: 3840, height: 2160, fill: "url(#earth-tail)"},
+           el("mask", {id: "earth-mask", maskUnits: "userSpaceOnUse", x: 0, y: 0, width: 3840, height: 2160}, defs));
+        var g = el("g", {"clip-path": "url(#earth-rim)", style: "display:none"});
+        var cells = el("g", {mask: "url(#earth-mask)", fill: "none", stroke: "#4fd8ff", "stroke-width": 2.4}, g);
+        D.cells.forEach(function (c) { el("path", {d: c[1], "stroke-opacity": c[0]}, cells); });
+        el("rect", {width: 3840, height: 2160, fill: "url(#earth-band)"}, g);
+        return {g: g, tail: tail, band: band, on: false};
+      }
+      function gridStep(t) {
+        var s = scan(t), show = !!s;
+        if (show !== grid.on) { grid.on = show; grid.g.style.display = show ? "" : "none"; }
+        if (!show) return;
+        grid.tail.setAttribute("x1", s.x - s.tail); grid.tail.setAttribute("x2", s.x);
+        grid.band.setAttribute("x1", s.x - 260); grid.band.setAttribute("x2", s.x + 60);
+      }
+
+      // the arcs: each cut into short pieces (only a comet's few pieces change in a step), its glow set
+      // once when it lights and once when it goes
+      function earthArcs() {
+        D.a.forEach(function (a) {
+          var P = points(a[4]), pieces = [], acc = 0, cur = [P[0]], s0 = 0;
+          for (var i = 1; i < P.length; i++) {
+            var x0 = P[i - 1][0], y0 = P[i - 1][1], dx = P[i][0] - x0, dy = P[i][1] - y0, L = Math.hypot(dx, dy), u = 0;
+            while (acc + (L - u) >= PIECE) {
+              u += PIECE - acc;
+              var q = [x0 + dx * u / L, y0 + dy * u / L];
+              cur.push(q); pieces.push({p: cur, s: s0 + PIECE}); s0 += PIECE; cur = [q]; acc = 0;
+            }
+            acc += L - u; cur.push(P[i]);
           }
-          acc += L - u; cur.push(P[i]);
-        }
-        if (cur.length > 1) pieces.push({p: cur, s: s0 + acc});
-        pieces.forEach(function (pc) {
-          var d = "M" + pc.p.map(function (q) { return q[0].toFixed(1) + " " + q[1].toFixed(1); }).join("L");
-          pc.g = el("path", {d: d, fill: "none", stroke: "#7fd0ff", "stroke-width": 4, "stroke-opacity": 0.22, style: "display:none"});
-          pc.e = el("path", {d: d, fill: "none", stroke: "#c8f1ff", "stroke-width": 5, "stroke-linecap": "round", style: "display:none"});
-          var xs = pc.p.map(function (q) { return q[0]; }), ys = pc.p.map(function (q) { return q[1]; });
-          pc.box = [Math.min.apply(0, xs), Math.min.apply(0, ys), Math.max.apply(0, xs), Math.max.apply(0, ys)];
-          pc.v = 0; pc.gon = false;
+          if (cur.length > 1) pieces.push({p: cur, s: s0 + acc});
+          pieces.forEach(function (pc) {
+            var d = "M" + pc.p.map(function (q) { return q[0].toFixed(1) + " " + q[1].toFixed(1); }).join("L");
+            pc.g = el("path", {d: d, fill: "none", stroke: "#7fd0ff", "stroke-width": 4, "stroke-opacity": 0.22, style: "display:none"});
+            pc.e = el("path", {d: d, fill: "none", stroke: "#c8f1ff", "stroke-width": 5, "stroke-linecap": "round", style: "display:none"});
+            pc.v = 0;
+          });
+          items.push({a: a, pieces: pieces, tail: comet(a), on: false});
         });
-        items.push({a: a, pieces: pieces, tail: Math.min(0.5 * a[2], 225), on: false});
-      });
-      dots = D.n.map(function (n) {
-        return {e: el("circle", {cx: n[0], cy: n[1], fill: "none", stroke: "#c8f1ff", "stroke-width": 3, style: "display:none"}), on: false};
-      });
-    }
-    function glass() {
-      var vw = innerWidth, vh = innerHeight, k = Math.max(vw / 3840, vh / 2160), ox = (vw - 3840 * k) / 2, oy = (vh - 2160 * k) / 2, M = 18;
-      var R = Array.prototype.map.call(document.querySelectorAll(".tile, .stats, .greet, .corner, h1, .nt-btn, .search, .logo-wrap"), function (e) {
-        var r = e.getBoundingClientRect(); return [r.left - M, r.top - M, r.right + M, r.bottom + M]; });
-      items.forEach(function (it) { it.pieces.forEach(function (pc) {
-        var b = pc.box, x0 = ox + b[0] * k, y0 = oy + b[1] * k, x1 = ox + b[2] * k, y1 = oy + b[3] * k;
-        pc.hid = R.some(function (r) { return x0 < r[2] && r[0] < x1 && y0 < r[3] && r[1] < y1; });
-      }); });
-    }
-    function set(pc, v) {
-      if (pc.hid) v = 0;
-      if (v === pc.v) return;
-      if (!v) pc.e.style.display = "none";
-      else { if (!pc.v) pc.e.style.display = ""; pc.e.setAttribute("stroke-opacity", (v / 5).toFixed(1)); }
-      pc.v = v;
-    }
-    function arcsStep(t) {             // t: ms of the pulse, or -1: all out
-      var flash = {};
-      items.forEach(function (it) {
-        var a = it.a, u = t < 0 ? -9 : (t - a[0]) / a[1], show = u >= 0 && u <= 1.6;
-        if (show !== it.on) {
-          it.on = show;
-          it.pieces.forEach(function (pc) { var o = show && !pc.hid; if (o !== pc.gon) { pc.gon = o; pc.g.style.display = o ? "" : "none"; } });
-        }
-        var head = Math.min(Math.max(u, 0), 1) * a[2], fade = u <= 1 ? 1 : Math.max(0, 1 - (u - 1) / 0.25);
-        it.pieces.forEach(function (pc) {
-          var v = 0;
-          if (show && fade > 0 && pc.s - PIECE <= head && pc.s >= head - it.tail)
-            v = Math.max(1, Math.round(5 * fade * (1 - Math.max(0, head - pc.s) / it.tail)));
-          set(pc, v);
+        dots = D.n.map(function (n) {
+          return {e: el("circle", {cx: n[0], cy: n[1], fill: "none", stroke: "#c8f1ff", "stroke-width": 3, style: "display:none"}), on: false};
         });
-        if (a[3] >= 0 && u >= 0.95) flash[a[3]] = Math.max(flash[a[3]] || 0, 1 - (u - 0.95) / 0.65);
-      });
-      dots.forEach(function (d, i) {
-        var v = flash[i] || 0, show = v > 0;
-        if (show !== d.on) { d.on = show; d.e.style.display = show ? "" : "none"; }
-        if (show) { d.e.setAttribute("r", (6 + 30 * (1 - v)).toFixed(1)); d.e.setAttribute("stroke-opacity", v.toFixed(3)); }
-      });
+      }
+      function set(pc, v) {
+        if (v === pc.v) return;
+        if (!v) pc.e.style.display = "none";
+        else { if (!pc.v) pc.e.style.display = ""; pc.e.setAttribute("stroke-opacity", (v / 5).toFixed(1)); }
+        pc.v = v;
+      }
+      function arcsStep(t) {
+        var flash = flashes(t);
+        items.forEach(function (it) {
+          var a = it.a, u = t < 0 ? -9 : (t - a[0]) / a[1], show = u >= 0 && u <= 1.6;
+          if (show !== it.on) {
+            it.on = show;
+            it.pieces.forEach(function (pc) { pc.g.style.display = show ? "" : "none"; });
+          }
+          var head = Math.min(Math.max(u, 0), 1) * a[2], fade = u <= 1 ? 1 : Math.max(0, 1 - (u - 1) / 0.25);
+          it.pieces.forEach(function (pc) {
+            var v = 0;
+            if (show && fade > 0 && pc.s - PIECE <= head && pc.s >= head - it.tail)
+              v = Math.max(1, Math.round(5 * fade * (1 - Math.max(0, head - pc.s) / it.tail)));
+            set(pc, v);
+          });
+        });
+        dots.forEach(function (d, i) {
+          var v = flash[i], show = v > 0;
+          if (show !== d.on) { d.on = show; d.e.style.display = show ? "" : "none"; }
+          if (show) { d.e.setAttribute("r", (6 + 30 * (1 - v)).toFixed(1)); d.e.setAttribute("stroke-opacity", v.toFixed(3)); }
+        });
+      }
+      return {kind: "svg", wait: function (next) {
+        var id = setTimeout(next, STEP);
+        return function () { clearTimeout(id); };
+      }, draw: function (t) {
+        // the grid's slow light at 15 pictures a second whatever the arcs' (measured: at 30 it cost as
+        // much again as the smooth arcs themselves, the planet drawn again at each step), and always
+        // when all goes out (skipping that step left the grid's tail lit until the next pulse)
+        if (grid && (t < 0 || t >= END || Math.abs(t - gridAt) >= 60)) { gridAt = t; gridStep(t); }
+        arcsStep(t);
+      }};
     }
-    var END = 3000, at = null, t0 = 0, odd = false;
-    items.forEach(function (it) { END = Math.max(END, it.a[0] + 1.6 * it.a[1]); });
+
+    // --- drawn by the graphics card: a canvas over the photo ("cardCanvas" and its tools, above) ---
+    // the arcs: a wide ribbon each (vL: the place along the arc, across it, the head's place, the
+    // comet's length). The card spares nothing (the owner: "belli dettagliati senza risparmiare"): the
+    // lit arc's line has a soft light around it, the comet a soft front, a tail that thins out, a wide
+    // glow and a head that goes white
+    function cardArcs(gl) {
+      var data = [];
+      D.a.forEach(function (a) {
+        strip(points(a[4]), function (v, side) { data.push(v[0], v[1], v[2], v[3], v[4], side, a[0], a[1], a[2], comet(a)); });
+      });
+      return part(gl, PLACE + "attribute vec2 aP,aN,aS;attribute vec4 aA;uniform float uT;varying vec4 vL;varying float vF;" +
+        "void main(){float u=(uT-aA.x)/aA.y,w=18.+uPx;vL=vec4(aS.x,aS.y*w,clamp(u,0.,1.)*aA.z,aA.w);" +
+        "vF=u<=1.?1.:max(0.,1.-(u-1.)/.25);gl_Position=u<0.||u>1.6?vec4(2.,2.,0.,1.):place(aP+aN*aS.y*w);}",
+        "uniform float uH;varying vec4 vL;varying float vF;" +
+        "void main(){float d=abs(vL.y),back=vL.z+18.-vL.x,c=0.,hot=0.;" +
+        "float g=.22*(1.-smoothstep(2.-uH,2.+uH,d))+.1*exp(-d*d/40.);" +
+        "if(back>-8.&&back<vL.w){float run=back<0.?1.+back/8.:pow(1.-back/vL.w,1.5);" +
+        "c=min(1.,vF*run*(1.-smoothstep(2.5-uH,2.5+uH,d)+.55*exp(-d*d/90.)));" +
+        "hot=vF*exp(-max(back,0.)/30.)*exp(-d*d/20.);}" +
+        "gl_FragColor=vec4(mix(vec3(.784,.945,1.),vec3(1.),.8*hot)*c+vec3(.498,.816,1.)*g*(1.-c),c+g*(1.-c));}",
+        {aP: 2, aN: 2, aS: 2, aA: 4}, data);
+    }
+    // the nodes: a square each, its flash (uF) drawn inside it: the ring that widens as it fades, a
+    // second fainter one beyond it and a glow in the middle
+    function cardNodes(gl) {
+      var data = [];
+      D.n.forEach(function (n, i) {
+        [[-1, -1], [1, -1], [-1, 1], [-1, 1], [1, -1], [1, 1]].forEach(function (q) { data.push(n[0], n[1], q[0], q[1], i); });
+      });
+      return part(gl, PLACE + "attribute vec2 aP,aQ;attribute float aI;uniform float uF[" + D.n.length + "];varying vec3 vR;" +
+        "void main(){float v=uF[int(aI+.5)];vec2 q=aQ*(60.+uPx);vR=vec3(q,v);" +
+        "gl_Position=v>0.?place(aP+q):vec4(2.,2.,0.,1.);}",
+        "uniform float uH;varying vec3 vR;" +
+        "void main(){float r=length(vR.xy),v=vR.z,R=36.-30.*v,glow=.6*v*v*exp(-r*r/160.);" +
+        "float a=min(1.,v*(1.-smoothstep(1.5-uH,1.5+uH,abs(r-R)))+.35*v*(1.-smoothstep(1.-uH,1.+uH,abs(r-1.6*R)))+glow);" +
+        "gl_FragColor=vec4(mix(vec3(.784,.945,1.),vec3(1.),glow)*a,a);}",
+        {aP: 2, aQ: 2, aI: 1}, data);
+    }
+    // the grid: its picture (cardPicture) over the planet's box (vG: the picture's place, along the
+    // scanner's tail, along its band). The lines and their glow light along the tail, most of all
+    // right behind the scanner (front); the planet's face lights under the band and the scanner's own
+    // thin line of light (edge)
+    function cardGrid(gl) {
+      return part(gl, PLACE + "attribute vec2 aQ;uniform vec4 uBox;uniform vec2 uScan;varying vec4 vG;" +
+        "void main(){vec2 p=uBox.xy+aQ*uBox.zw;float back=uScan.x-p.x;" +
+        "vG=vec4(aQ,1.-back/uScan.y,(260.-back)/320.);gl_Position=place(p);}",
+        "uniform sampler2D uTex;varying vec4 vG;" +
+        "void main(){vec3 m=texture2D(uTex,vG.xy).rgb;float f=vG.z,b=vG.w,e=(b-.92)*64.;" +
+        "float tail=f<0.||f>1.?0.:.42*(f<.7?f/.7:(1.-f)/.3);" +
+        "float front=f<0.||f>1.?0.:smoothstep(.6,.97,f)*(1.-smoothstep(.97,1.,f));" +
+        "float band=b<0.||b>1.?0.:(b<.75?b/.75*.1:(b<.92?.1+(b-.75)/.17*.1:(1.-b)/.08*.2));" +
+        "float edge=exp(-e*e),glow=m.g*(band+.4*edge),lines=m.r*(tail+.4*front)+m.b*(.5*tail+.5*front);" +
+        "float a=min(1.,glow+lines*(1.-glow));" +
+        "gl_FragColor=vec4(mix(vec3(.31,.847,1.),vec3(.8,.96,1.),min(1.,.7*m.g*edge+.5*m.r*front))*a,a);}",
+        {aQ: 2}, [0, 0, 1, 0, 0, 1, 1, 1]);
+    }
+    // the grid's picture, drawn once for a size of the window (z: its pixels in one unit of the
+    // photo): the cells' lines in red, each as strong as its place on the planet, their glow (the same
+    // lines wider and blurred) in blue, the planet's face in green
+    function cardPicture(gl, box, z) {
+      var c = document.createElement("canvas"), x = c.getContext("2d");
+      z = Math.min(z, gl.getParameter(gl.MAX_TEXTURE_SIZE) / Math.max(box[2], box[3]));
+      c.width = Math.ceil(box[2] * z); c.height = Math.ceil(box[3] * z);
+      x.setTransform(z, 0, 0, z, -box[0] * z, -box[1] * z);
+      x.clip(new Path2D(D.rim));
+      x.fillStyle = "#0f0"; x.fillRect(box[0], box[1], box[2], box[3]);
+      x.globalCompositeOperation = "lighter"; x.strokeStyle = "#f00"; x.lineWidth = 2.4;
+      D.cells.forEach(function (cell) { x.globalAlpha = cell[0]; x.stroke(new Path2D(cell[1])); });
+      x.strokeStyle = "#00f"; x.lineWidth = 7; x.filter = "blur(" + 4 * z + "px)";
+      D.cells.forEach(function (cell) { x.globalAlpha = cell[0]; x.stroke(new Path2D(cell[1])); });
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    }
+    function cardEngine(lost) {
+      var made = cardCanvas(LAYER, lost);
+      if (!made) return null;
+      var cv = made.cv, gl = made.gl;
+      var arcs = arcsOn ? cardArcs(gl) : null, nodes = arcsOn ? cardNodes(gl) : null, grid = gridOn ? cardGrid(gl) : null;
+      if (arcsOn && !(arcs && nodes) || gridOn && !grid) return null;
+      var rim = points(D.rim), xs = rim.map(function (p) { return p[0]; }), ys = rim.map(function (p) { return p[1]; });
+      var x0 = Math.max(0, Math.min.apply(0, xs)), y0 = Math.max(0, Math.min.apply(0, ys));
+      var box = [x0, y0, Math.min(3840, Math.max.apply(0, xs)) - x0, Math.min(2160, Math.max.apply(0, ys)) - y0];
+      document.body.insertBefore(cv, document.body.firstChild);
+      function lit(p, map, px) {
+        p.use();
+        gl.uniform4fv(p.u("uMap"), map); gl.uniform1f(p.u("uPx"), px); gl.uniform1f(p.u("uH"), px / 2);
+      }
+      // at the screen's own rhythm: every picture of it ("smooth") or one in two ("light")
+      return {kind: "gl", wait: function (next) {
+        var id = requestAnimationFrame(STEP > 40 ? function () { id = requestAnimationFrame(next); } : next);
+        return function () { cancelAnimationFrame(id); };
+      }, draw: function (t) {
+        var fit = cardFit(cv, gl), w = cv.width, h = cv.height, s = scan(t);
+        var z = Math.max(cv.clientWidth / 3840, cv.clientHeight / 2160) * devicePixelRatio;
+        if (fit === "none") return;
+        if (fit === "new" && grid) cardPicture(gl, box, z);             // the window changed: the picture follows the canvas
+        var map = [2 * z / w, (w - 3840 * z) / w - 1, -2 * z / h, 1 - (h - 2160 * z) / h];
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        if (grid && s) {
+          lit(grid, map, 1 / z);
+          gl.uniform4fv(grid.u("uBox"), box); gl.uniform2f(grid.u("uScan"), s.x, s.tail);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        }
+        if (!arcs || t < 0) return;
+        lit(arcs, map, 1 / z);
+        gl.uniform1f(arcs.u("uT"), t);
+        gl.drawArrays(gl.TRIANGLES, 0, arcs.count);
+        lit(nodes, map, 1 / z);
+        gl.uniform1fv(nodes.u("uF[0]"), flashes(t));
+        gl.drawArrays(gl.TRIANGLES, 0, nodes.count);
+      }};
+    }
+
+    // who draws is made at the first pulse, not while the page opens (the card compiles its shaders, the SVG has thousands of pieces)
+    var eng = null, at = null, t0 = 0;
+    function engine() { return eng || (eng = cardEngine(function () { eng = svgEngine(); }) || svgEngine()); }
     function step() {
       var t = performance.now() - t0;
-      // the grid's slow light at 15 pictures a second whatever the arcs' (measured: at 30 it cost as
-      // much again as the smooth arcs themselves, the planet drawn again at each step)
-      // (and always at the last step: with the smooth arcs, skipping it left the grid's tail lit until the next pulse)
-      odd = !odd;
-      if (grid && (STEP > 40 || odd || t >= END)) gridStep(t);
-      arcsStep(t);
-      at = t < END ? setTimeout(step, STEP) : null;
+      eng.draw(t);
+      at = t < END ? eng.wait(step) : null;
     }
     function stop() {
-      clearTimeout(at); at = null;
-      if (grid) gridStep(-1);
-      arcsStep(-1);
+      if (at) at();
+      at = null;
+      if (eng) eng.draw(-1);
     }
     return {
-      start: function () { stop(); glass(); t0 = performance.now(); step(); },
-      stop: stop
+      start: function () { stop(); engine(); t0 = performance.now(); step(); },
+      stop: stop,
+      kind: function () { return engine().kind; },
+      show: function (t) { stop(); engine().draw(t); }      // the lights of one moment of the pulse, held (the tests)
     };
   })();
   window.ikeEarth = earth;
+  // 1.1.44 (the owner: "voglio il massimo dettaglio ma tutto sulla gpu"): the logo's light drawn by the
+  // graphics card. The CSS stays the one description of the light: once, at the first pulse, this reads
+  // from the page itself every element the pulse lights, its shape, its colours and its animations as
+  // the engine resolved them (their keyframes), and from then on it works out each picture's values
+  // and the card draws them, at the screen's own rhythm, while the SVG stays unseen and still. Two
+  // kinds of drawing. A "line" is what runs, a dash moving along a path (the traces, the rim, the
+  // flow): a ribbon whose lit stretch the card cuts, with what the SVG's flat strokes have not (the
+  // owner: "belli dettagliati senza risparmiare"): a soft light round it, a tail that fades and a head
+  // that goes white. A "spot" is what only shows and grows (the pads, the letters, the rings, the
+  // grid's cells): its picture, painted once as the SVG paints it, laid with its strength and size,
+  // over the same picture blurred, its soft light.
+  // null without a real card: the SVG's own animations then, as before
+  function logoCard(glow, lost) {
+    var M = 96, SIDE = 1254 + 2 * M;                  // the light reaches past the logo's box (the rings that open on its rim)
+    var GLOW = 16, SOFT = 0.7;                        // a spot's soft light: how far it spreads (the logo's units), how strong
+    var EASE = {ease: [0.25, 0.1, 0.25, 1], "ease-in": [0.42, 0, 1, 1], "ease-out": [0, 0, 0.58, 1], "ease-in-out": [0.42, 0, 0.58, 1]};
+    var made = cardCanvas("position:absolute;pointer-events:none;left:" + -100 * M / 1254 + "%;top:" + -100 * M / 1254 +
+                          "%;width:" + 100 * SIDE / 1254 + "%;height:" + 100 * SIDE / 1254 + "%", lost);
+    if (!made) return null;
+    var cv = made.cv, gl = made.gl, corners = [], items = read(), end = 0;
+    var lines = part(gl, PLACE + "attribute vec2 aP,aN,aS;uniform float uW;varying vec2 vL;" +
+      "void main(){vL=vec2(aS.x,aS.y*uW);gl_Position=place(aP+aN*aS.y*uW);}",
+      // uDash: the lit stretch's two ends along the line, half its width, 1 for round ends; q: how far
+      // outside the stretch; uRich: 0 draws the SVG's flat stroke alone; uEdge: how far from its middle
+      // the line's light may reach (the rim's stays on the rim)
+      "uniform vec4 uDash,uCol;uniform float uH,uRich,uEdge;varying vec2 vL;" +
+      "void main(){float d=abs(vL.y),w=uDash.z,past=max(max(uDash.x-vL.x,vL.x-uDash.y),0.);" +
+      "float q=uDash.w>.5?length(vec2(past,d))-w:max(d-w,past),core=1.-smoothstep(-uH,uH,q);" +
+      "float tail=uDash.w>.5?1.:mix(1.,pow(clamp((vL.x-uDash.x)/(.6*(uDash.y-uDash.x)),0.,1.),.7),uRich);" +
+      "float halo=uRich*.4*exp(-pow(max(q,0.)/(.5*w+2.*uH),2.));" +
+      "float heat=uRich*.5*core*exp(-max(uDash.y-vL.x,0.)/(1.5*w+4.*uH));" +
+      "float kept=1.-uRich*smoothstep(-uH,uH,d-uEdge);" +
+      "gl_FragColor=vec4(mix(uCol.rgb,vec3(uCol.a),heat),uCol.a)*min(1.,(core+halo*(1.-core))*tail)*kept;}",
+      {aP: 2, aN: 2, aS: 2}, corners);
+    var spots = part(gl, PLACE + "attribute vec2 aQ;uniform vec4 uBox,uTex;varying vec2 vT;" +
+      "void main(){vT=uTex.xy+aQ*uTex.zw;gl_Position=place(uBox.xy+aQ*uBox.zw);}",
+      "uniform sampler2D uPic;uniform float uA;varying vec2 vT;void main(){gl_FragColor=texture2D(uPic,vT)*uA;}",
+      {aQ: 2}, [0, 0, 1, 0, 0, 1, 1, 1]);
+    if (!lines || !spots) return null;
+    items.forEach(function (it) { end = Math.max(end, it.to); });
+    glow.parentNode.appendChild(cv);
+
+    // --- the light as the CSS describes it, read from the page ---
+    function curve(u, a, b) { var v = 1 - u; return 3 * v * v * u * a + 3 * v * u * u * b + u * u * u; }
+    // a keyframe's easing: the curve's x is the time (found by halving), its y how far the value has got
+    function ease(name) {
+      var m = /cubic-bezier\(([^)]+)\)/.exec(name), c = m ? m[1].split(",").map(Number) : EASE[name];
+      return !c ? function (p) { return p; } : function (p) {
+        var lo = 0, hi = 1, u = p;
+        for (var i = 0; i < 16; i++) { u = (lo + hi) / 2; if (curve(u, c[0], c[2]) < p) lo = u; else hi = u; }
+        return curve(u, c[1], c[3]);
+      };
+    }
+    // a value of the CSS as numbers: a colour's three, a length, a scale ("none": 1)
+    function number(text) {
+      var c = /^rgba?\(([^)]+)\)/.exec(text), s = /scale\(([-\d.e]+)/.exec(text);
+      if (c) return c[1].split(/[\s,\/]+/).slice(0, 3).map(function (v) { return v / 255; });
+      return s ? +s[1] : text === "none" ? 1 : parseFloat(text);
+    }
+    // an animation as the engine resolved it: when it runs and, for each property it moves, its keyframes in order
+    function motion(a) {
+      var tm = a.effect.getComputedTiming(), tracks = {};
+      a.effect.getKeyframes().forEach(function (f) {
+        ["opacity", "strokeDashoffset", "stroke", "strokeWidth", "transform"].forEach(function (p) {
+          if (f[p] != null) (tracks[p] = tracks[p] || []).push({o: f.computedOffset, v: number(f[p]), e: ease(f.easing)});
+        });
+      });
+      return {delay: tm.delay, dur: tm.duration, back: /backwards|both/.test(tm.fill), fwd: /forwards|both/.test(tm.fill), tracks: tracks};
+    }
+    // every element the pulse lights, in the page's order, each with its animations and what it is at
+    // rest; the pulse's class is put on only to read them
+    function read() {
+      var by = new Map(), root = glow.getScreenCTM().inverse();
+      glow.classList.add("on");
+      glow.getAnimations({subtree: true}).forEach(function (a) {
+        by.set(a.effect.target, (by.get(a.effect.target) || []).concat(motion(a)));
+        a.cancel();
+      });
+      glow.classList.remove("on");
+      return Array.from(by.keys()).sort(function (a, b) { return a.compareDocumentPosition(b) & 2 ? 1 : -1; }).map(function (el) {
+        var cs = getComputedStyle(el), anims = by.get(el), m = root.multiply(el.getScreenCTM());
+        var it = {anims: anims, from: Math.min.apply(0, anims.map(function (a) { return a.delay; })),
+                  to: Math.max.apply(0, anims.map(function (a) { return a.delay + a.dur; })),
+                  base: {opacity: +cs.opacity, strokeDashoffset: parseFloat(cs.strokeDashoffset), stroke: number(cs.stroke),
+                         strokeWidth: parseFloat(cs.strokeWidth), transform: 1}};
+        return parseFloat(cs.strokeDasharray) ? line(it, el, cs, m) : spot(it, el, cs, m);
+      });
+    }
+    // a line: its path's points (M, L, H and V, as the logo's are written) made a ribbon, its dash's
+    // length and its ends' shape
+    function line(it, el, cs, m) {
+      var x = 0, y = 0, P = [];
+      el.getAttribute("d").replace(/([MLHV])\s*([-\d.e]+)[\s,]*([-\d.e]+)?/g, function (all, c, a, b) {
+        if (c === "H") x = +a; else if (c === "V") y = +a; else { x = +a; y = +b; }
+        P.push([m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]);
+      });
+      it.first = corners.length / 6;
+      it.len = strip(P, function (v, side) { corners.push(v[0], v[1], v[2], v[3], v[4], side); });
+      it.count = corners.length / 6 - it.first;
+      it.dash = parseFloat(cs.strokeDasharray); it.round = cs.strokeLinecap === "round"; it.strength = +cs.strokeOpacity;
+      it.edge = parseFloat(cs.getPropertyValue("--rim")) / 2 || SIDE;       // no rim: no side to stop at
+      return it;
+    }
+    // a spot: its box (with all its stroke and its soft light can reach), its middle, which it grows
+    // from, and how its picture is painted (the logo's shapes are only moved and scaled, never turned)
+    function spot(it, el, cs, m) {
+      var b = el.getBBox(), w = cs.stroke === "none" ? 0 : parseFloat(cs.strokeWidth), pad = 2 * w + 2 + 3 * GLOW;
+      var hole = el.closest("[clip-path]"), path = new Path2D(el.getAttribute("d") || "");
+      if (el.tagName === "circle") path.arc(+el.getAttribute("cx"), +el.getAttribute("cy"), +el.getAttribute("r"), 0, 7);
+      hole = hole && new Path2D(document.querySelector(/#[\w-]+/.exec(hole.getAttribute("clip-path"))[0] + " path").getAttribute("d"));
+      it.box = [m.a * (b.x - pad) + m.e, m.d * (b.y - pad) + m.f, m.a * (b.width + 2 * pad), m.d * (b.height + 2 * pad)];
+      it.mid = [m.a * (b.x + b.width / 2) + m.e, m.d * (b.y + b.height / 2) + m.f];
+      it.paint = function (ctx) {
+        if (hole) ctx.clip(hole);
+        ctx.transform(m.a, m.b, m.c, m.d, m.e, m.f);
+        ctx.lineWidth = w; ctx.lineJoin = cs.strokeLinejoin; ctx.lineCap = cs.strokeLinecap; ctx.miterLimit = +cs.strokeMiterlimit;
+        if (cs.fill !== "none") { ctx.globalAlpha = +cs.fillOpacity; ctx.fillStyle = cs.fill; ctx.fill(path); }
+        if (w) { ctx.globalAlpha = +cs.strokeOpacity; ctx.strokeStyle = cs.stroke; ctx.stroke(path); }
+      };
+      return it;
+    }
+    // the spots' pictures in one, each sharp and, beside it, blurred, made again for each size of the
+    // logo (z: the canvas's pixels in one of the logo's units); each spot is told the two's places
+    function picture() {
+      var WIDE = 2 * SIDE + 8, z = Math.min(cv.width / SIDE, gl.getParameter(gl.MAX_TEXTURE_SIZE) / WIDE);
+      var c = document.createElement("canvas"), x = 1, y = 1, row = 0, some = items.filter(function (it) { return it.box; }), ctx;
+      c.width = Math.ceil(WIDE * z);
+      some.forEach(function (it) {
+        var w = Math.ceil(it.box[2] * z) + 2, h = Math.ceil(it.box[3] * z) + 2;
+        if (x + 2 * w > c.width) { x = 1; y += row; row = 0; }
+        it.at = [x, x + w, y];
+        x += 2 * w; row = Math.max(row, h);
+      });
+      c.height = y + row;
+      ctx = c.getContext("2d");
+      some.forEach(function (it) {
+        it.tex = [0, 1].map(function (soft) {
+          var left = it.at[soft], top = it.at[2];
+          ctx.save();
+          ctx.beginPath(); ctx.rect(left, top, it.box[2] * z, it.box[3] * z); ctx.clip();      // nothing on its neighbours
+          ctx.filter = soft ? "blur(" + GLOW * z + "px)" : "none";
+          ctx.setTransform(z, 0, 0, z, left - it.box[0] * z, top - it.box[1] * z);
+          it.paint(ctx);
+          ctx.restore();
+          return [left / c.width, top / c.height, it.box[2] * z / c.width, it.box[3] * z / c.height];
+        });
+      });
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    }
+
+    // --- one picture of the light, t ms into the pulse ---
+    // a keyframed value at p of its animation: between the two keyframes around p, eased as the first says
+    function along(track, p) {
+      var i = 0;
+      while (i < track.length - 2 && p >= track[i + 1].o) i++;
+      var a = track[i], b = track[Math.min(i + 1, track.length - 1)], span = b.o - a.o;
+      var k = span > 0 ? a.e(Math.min(1, Math.max(0, (p - a.o) / span))) : 1;
+      return a.v.map ? a.v.map(function (v, n) { return v + (b.v[n] - v) * k; }) : a.v + (b.v - a.v) * k;
+    }
+    // a property's value at t: the element's own, or what the last of its animations in effect then says
+    function value(it, prop, t) {
+      var v = it.base[prop];
+      it.anims.forEach(function (a) {
+        var p = (t - a.delay) / a.dur;
+        if (a.tracks[prop] && (p >= 0 || a.back) && (p <= 1 || a.fwd)) v = along(a.tracks[prop], Math.min(1, Math.max(0, p)));
+      });
+      return v;
+    }
+    function lineAt(it, t, a, plain) {
+      var off = value(it, "strokeDashoffset", t), w = value(it, "strokeWidth", t) / 2, c = value(it, "stroke", t);
+      if (-off >= it.len || it.dash - off <= 0) return;        // the dash is not on the path yet, or has left it
+      a *= it.strength;
+      gl.uniform4f(lines.u("uDash"), -off, it.dash - off, w, it.round ? 1 : 0);
+      gl.uniform4f(lines.u("uCol"), c[0] * a, c[1] * a, c[2] * a, a);
+      gl.uniform1f(lines.u("uEdge"), it.edge);
+      gl.uniform1f(lines.u("uW"), (plain ? w : 2.4 * w) + 3 * SIDE / cv.width);       // the ribbon: the stroke, its soft light and a pixel
+      gl.drawArrays(gl.TRIANGLES, it.first, it.count);
+    }
+    function spotAt(it, t, a, plain) {
+      var s = value(it, "transform", t), b = it.box, m = it.mid;
+      gl.uniform4f(spots.u("uBox"), m[0] + (b[0] - m[0]) * s, m[1] + (b[1] - m[1]) * s, b[2] * s, b[3] * s);
+      (plain ? [0] : [1, 0]).forEach(function (soft) {          // its soft light first, the sharp picture over it
+        gl.uniform4fv(spots.u("uTex"), it.tex[soft]);
+        gl.uniform1f(spots.u("uA"), soft ? a * SOFT : a);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      });
+    }
+    // plain: without the card's own additions, as the SVG draws it (the tests compare the two drawings)
+    return {end: end, draw: function (t, plain) {
+      var fit = cardFit(cv, gl), now = null;
+      if (fit === "none") return;
+      if (fit === "new") picture();
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      items.forEach(function (it) {
+        // outside its animations' time an element shows no light (the CSS's own rule: nothing between two pulses)
+        var a = t < it.from || t > it.to ? 0 : value(it, "opacity", t), p = it.box ? spots : lines;
+        if (a < 0.004) return;
+        if (p !== now) {
+          (now = p).use();
+          gl.uniform4f(p.u("uMap"), 2 / SIDE, 2 * M / SIDE - 1, -2 / SIDE, 1 - 2 * M / SIDE);
+          if (p === lines) { gl.uniform1f(p.u("uH"), SIDE / cv.width / 2); gl.uniform1f(p.u("uRich"), plain ? 0 : 1); }
+        }
+        (it.box ? spotAt : lineAt)(it, t, a, plain);
+      });
+    }};
+  }
   // 1.1.31: the logo's light (see the CSS). The pulse's own animations are held still and moved on
   // by the page 24 times a second (left to themselves they would draw the page 60 times a second:
   // half the work, the same light); one pulse of about 3 s, then nothing at all for 2 s;
-  // none while the tab is not shown, none without the interface's effects or with reduced motion
+  // none while the tab is not shown, none without the interface's effects or with reduced motion.
+  // 1.1.44: where a graphics card draws ("logoCard"), the logo's light is its work, at every picture of
+  // the screen, and only the name's light is moved on here
   var glow = document.querySelector(".logo-glow");
   if (glow && document.body.classList.contains("fx") && getComputedStyle(glow).display !== "none") {
     var trialRest = document.body.dataset.cyberRest === "1", trialStarted = false;
@@ -1162,25 +1603,39 @@ function ikeIconLater(img) {
     var SLEEP_AFTER = 6, asleep = false;
     // the name's light and its turning K, in the same pulse (1.1.34)
     var nameParts = Array.prototype.slice.call(document.querySelectorAll("h1 img.wm-base, h1 img.wm-glow, h1 img.wm-k"));
-    var lit = function (on) { glow.classList.toggle("on", on); nameParts.forEach(function (n) { n.classList.toggle("on", on); }); };
+    // who draws the logo's light: the card (made at the first pulse, not while the page opens), or the
+    // SVG's own animations where there is none or it went away (the SVG then takes over at once)
+    var logo = null, noCard = false;
+    var cardLost = function () { logo = null; noCard = true; glow.style.visibility = ""; if (stepAt) pulse(); };
+    var drawer = function () {
+      if (!logo && !noCard) {
+        logo = logoCard(glow, cardLost);
+        noCard = !logo;
+        if (logo) glow.style.visibility = "hidden";
+      }
+      return logo;
+    };
+    var lit = function (on) { glow.classList.toggle("on", on && !logo); nameParts.forEach(function (n) { n.classList.toggle("on", on); }); };
     // each pulse's animations are cancelled when it ends (1.1.35): a CSS animation the page has paused stays
     // on its element after the class that made it is gone, so without this each pulse left its finished
     // copies behind, a new set came with the next one, and the rim's old fade-out (held at its end, after
     // the new run) kept the second round's rim unseen; and the copies piled up, pulse after pulse
     var live = [];
     var drop = function () { live.forEach(function (a) { try { a[0].cancel(); } catch (e) { /* gone */ } }); live = []; };
-    var stop = function () { clearTimeout(pulseAt); clearTimeout(stepAt); pulseAt = stepAt = null; drop(); lit(false); if (earth) earth.stop(); };
-    if (trialRest) addEventListener("ike-cyber-stop", function () { trialStarted = true; stop(); });
-    var pulse = function () {
-      stop();
-      if (document.hidden || (trialRest && trialStarted)) return;
-      trialStarted = true;
-      lit(true);
-      if (earth) earth.start();
-      // lighter on the computer (1.1.34): each step moves only the lights running at that moment (a
-      // light not started yet, or over and set once to its end, is left alone: the logo has dozens),
-      // at about 17 steps a second (the eye sees the same even run)
-      var anims = glow.getAnimations({subtree: true}), end = 0, t0 = performance.now();
+    var stop = function () {
+      clearTimeout(pulseAt);
+      if (stepAt) stepAt();
+      pulseAt = stepAt = null; drop(); lit(false);
+      // the engine is made to see the light off now: put on again in the same moment (the card lost in
+      // the middle of a pulse, the tests' own moments) the class would start no animation
+      void getComputedStyle(glow).display;
+      if (logo) logo.draw(-1);
+      if (earth) earth.stop();
+    };
+    // the pulse's own animations, held still to be moved on by the page: the name's, and the logo's where
+    // no card draws it. Returns when the last one ends
+    var hold = function () {
+      var anims = logo ? [] : glow.getAnimations({subtree: true}), end = logo ? logo.end : 0;
       nameParts.forEach(function (n) { if (getComputedStyle(n).display !== "none") anims = anims.concat(n.getAnimations()); });
       anims.forEach(function (x) {
         x.pause();
@@ -1188,15 +1643,36 @@ function ikeIconLater(img) {
         end = Math.max(end, to);
         live.push([x, from, to, false]);
       });
+      return end;
+    };
+    // the next step: at the screen's next picture where the card draws, else STEP ms on
+    var later = function (next) {
+      var id = logo ? requestAnimationFrame(next) : setTimeout(next, STEP);
+      return logo ? function () { cancelAnimationFrame(id); } : function () { clearTimeout(id); };
+    };
+    if (trialRest) addEventListener("ike-cyber-stop", function () { trialStarted = true; stop(); });
+    var pulse = function () {
+      stop();
+      if (document.hidden || (trialRest && trialStarted)) return;
+      trialStarted = true;
+      var card = drawer();
+      lit(true);
+      if (earth) earth.start();
+      // lighter on the computer (1.1.34): each step moves only the lights running at that moment (a
+      // light not started yet, or over and set once to its end, is left alone: the logo has dozens),
+      // at about 17 steps a second (the eye sees the same even run), between the card's pictures too
+      var end = hold(), t0 = performance.now(), moved = -STEP;
       var step = function () {
-        var t = (performance.now() - t0) / trialSpeed;
-        for (var i = 0; i < live.length; i++) {
+        var t = (performance.now() - t0) / trialSpeed, own = !card || t - moved >= STEP || t >= end;
+        if (card) card.draw(t);
+        for (var i = 0; own && i < live.length; i++) {
           var a = live[i];
           if (a[3] || t < a[1] - STEP) continue;
           a[0].currentTime = Math.min(t, a[2]);
           if (t >= a[2]) a[3] = true;
         }
-        if (t < end) stepAt = setTimeout(step, STEP);
+        if (own) moved = t;
+        if (t < end) stepAt = later(step);
         else {
           drop(); lit(false); stepAt = null; pulses++;
           if (trialRest) return;
@@ -1219,6 +1695,19 @@ function ikeIconLater(img) {
       window.addEventListener(t, wake, {passive: true, capture: true});
     });
     if (!document.hidden) pulseAt = setTimeout(pulse, Math.max(trialDelay, document.body.classList.contains("still") ? REST : 1100));
+    // for the tests: who draws the logo's light, and the light of one moment of the pulse, held
+    // (plain: the card's drawing without its own additions, to set beside the SVG's)
+    window.ikeLogo = {
+      kind: function () { return drawer() ? "gl" : "svg"; },
+      show: function (t, plain) {
+        stop();
+        var card = drawer();
+        lit(true);
+        hold();
+        live.forEach(function (a) { a[0].currentTime = Math.min(t, a[2]); });
+        if (card) card.draw(t, plain);
+      }
+    };
   }
   // the widgets' gears: each opens its widget's menu, a real menu of I.K.E.'s drawn under the gear
   // (ike:menu, newtabmenu.py); the address carries the session's key, nothing is loaded

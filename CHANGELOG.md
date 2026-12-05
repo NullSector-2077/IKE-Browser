@@ -49,15 +49,148 @@ scanner lights a grid of hexagons on the planet as the logo's I, K and E
 light (the owner: "a submenu to use them").
 
 - **Chosen** in the Background photo's menu, under "Photo effects", and in
-  Settings, on the new tab page's under the photo: the arcs off, light (15
-  pictures a second, the first choice) or smooth (30), and the grid on or off
-  (the owner: their level chosen in the menus, to pick the one wanted later).
-  The submenu is greyed out with another photo, with none, or with the photo
-  not filling the page: the shapes are drawn on that photo.
-- **Light**: their shapes are sent to the page only then; they run only while
-  the logo's light runs and rest and stop with it; an arc's pieces under a
-  pane of glass are never lit (the pane would be blurred again); none with
-  "Interface effects" off, with reduced motion or in battery saver.
+  Settings, on the new tab page's under the photo: no arcs, light arcs (the
+  first choice) or smooth arcs, and the grid on or off (the owner: their
+  level chosen in the menus, to pick the one wanted later). The submenu is
+  greyed out with another photo, with none, or with the photo not filling
+  the page: the shapes are drawn on that photo.
+- **Drawn by the graphics card where there is one** (the owner: "elaborati
+  dalla GPU invece che la CPU"; a processor's own card counts): at its first
+  light the page asks its engine for a card to draw with; then the
+  card draws the arcs, their nodes and the grid (WebGL) and the page only
+  tells it the time: its own work for one picture is 0.04 ms against 0.40 in
+  the test environment. Nothing is forced in the engine: the page takes what
+  the engine already offers.
+- **In full detail there** (the owner: "belli dettagliati senza
+  risparmiare"): at the screen's own rhythm (every picture of it with the
+  smooth arcs, one in two with the light ones); a soft light round each lit
+  arc, a running light with a glow round it, a tail that thins out and a
+  head that goes white; a glow in each node's flash and a second ring; the
+  grid's lines with their own glow, brightest right behind the scanner, and
+  the scanner's thin line of light on the planet.
+- **Without a card, light on the processor**: with no card, with a driver
+  the engine refuses, or where the engine would draw WebGL with the processor
+  (measured: that costs as much as the SVG, 16.2 s of processor against 15.3
+  in 25 s, so it is never used), an SVG draws them, the arcs at 30 pictures a
+  second (smooth) or 15 (light) and the grid at 15; and if the card is lost
+  on the way, the SVG takes over at once.
+- **Behind the glass** (the owner: "tutto il giro completo"): the lights pass
+  behind the page's panes (the search field, the tiles, the counter, the
+  greeting, the clock), blurred by them. Without a card this costs the
+  processor about a sixth more (13.5 to 15.6 s in 25 s with the light arcs
+  and the grid).
+- **Light**: their shapes are sent to the page only then, and who draws them
+  is made at the first light, not while the page opens; they run only while
+  the logo's light runs and rest and stop with it; none with "Interface
+  effects" off, with reduced motion or in battery saver.
+
+### The logo's light is drawn by the graphics card
+
+On the new tab page the light that runs over the logo (its circuit, its rim,
+the flow under the letters, the letters and the grid behind them) is drawn
+by the graphics card where there is one (the owner: "stessa cosa per la
+pagina iniziale, voglio il massimo dettaglio ma tutto sulla gpu").
+
+- **One description of the light**: it is still written once, in the page's
+  CSS. At the first pulse the page reads from itself what a pulse lights (131
+  shapes and their 160 animations, as the engine resolved them), and from
+  then on the card draws every picture of it (WebGL) at the screen's own
+  rhythm, where the page moved the SVG on 17 times a second; the SVG stays
+  unseen and still. The timing and the look are the CSS's: at four moments of
+  a pulse the card's drawing, without its own additions, lights as many
+  pixels as the SVG's within a tenth, and fewer than 4 in 100 of them are far
+  off.
+- **In full detail** (the owner: "belli dettagliati senza risparmiare"): a
+  soft light round every running light, on the circuit's traces a tail that
+  fades and a head that goes white, and a soft light round the pads, the
+  letters, the rings and the grid's cells.
+- **Its cost**: the page's own work for one picture is 0.4 ms in the test
+  environment, and the card does the drawing (one step of the SVG took the
+  page 0.2 ms, and the engine then drew its 131 shapes again); nothing at
+  all between two pulses, as before, and the light still rests and sleeps
+  as it did.
+- **Without a card, as before**: with no card, with a driver the engine
+  refuses, or where the engine would draw WebGL with the processor, the SVG's
+  own animations draw the light; and if the card is lost, the SVG is seen
+  again and takes over at once, a pulse on its way starting again with it.
+- **The rim's light stays on the rim** (the owner: "la luce che c'è nel bordo
+  del logo non è centrata bene, è troppo all'interno del bordo"): the card's
+  soft light round the rim's strokes went past the rim's inner side, over the
+  dark face, where it shows, and past the outer one over the page, where on a
+  pale page it does not, so the light looked moved inwards (measured on an
+  enlarged picture: its middle 2 px inside the rim's, of a rim 11 px wide).
+  Where the card draws, nothing of the rim's light now goes past the rim's
+  own sides (its middle within a third of a pixel of the rim's).
+- The light of the name under the logo is still the page's own.
+
+### Fixed: a thin line beside the K of the name while it turns
+
+On the new tab page, while the K of "Internet Kontrol Experience" turned, a
+thin vertical line showed before it and a fainter one after it (the owner:
+"perchè c'è quella linea verticale prima della K nella scritta sotto?"). It
+was the K's own shadow, left in the name: the name's shadow was made on the
+picture the K's hole is cut in, and a shadow is made before a hole, so it was
+the shadow of the whole name, K included, and the hole then took the K and
+left the part of its shadow that fell outside. It was there since the K
+turns (1.1.34), with or without a graphics card. The shadow is now made
+around the picture, of what the hole leaves: the same shadow at rest, and
+nothing at the K's sides while it turns.
+
+### The address bar's lights are drawn by the graphics card
+
+The loading line, the pulses round the shield's octagon and the light on its
+number's rails (the owner: "tutti gli effetti grafici di ike passino per la
+gpu ... la cpu deve fare l'essenziale per il funzionamento del browser"; "la
+barra che scorre quando carichi un sito la voglio disegnata dalla gpu ... il
+piu' dettagliata possibile con effetto scia").
+
+- **The loading line**: light runs along the bar to a white-hot head, with a
+  halo round the head, a glow that fades behind it and the sparks it leaves
+  on its way; it goes out softly when the page has come.
+- **The shield**: the two pulses round the octagon are comets with a tail
+  that thins out, a halo and a hot head, and the rim's light, the inner pulse
+  and the wave where they meet; the light on the rails has a white head too.
+  60 pictures a second (15 before).
+- **How**: a see-through sheet over each, where the card runs a small program
+  for every pixel; the processor hands it a few numbers for each picture and
+  repaints nothing (the page's frames under the loading line repainted it
+  before). What does not move (the octagon, the rails, the number) and the
+  number's turning wheels are painted as before.
+- **Without a card**: where no card draws the windows, where the processor
+  stands in for one, or when the card refuses a program, all three are
+  painted as before (the flat line; the pulses and the rails' light 15 times
+  a second). Nothing is forced, in the engine or in the windows: I.K.E. asks
+  once, at the first light, what draws them.
+- **Not measured on a card**: the test environment has none (the tests' card
+  is drawn by the processor), so there is no figure of the processor time
+  saved.
+
+### A real card or not: the browser says it, the protection is untouched
+
+The owner: "la GPU deve andare ... e che non comprometta il fingerprinting".
+The new tab page's lights (the photo's, the logo's) are the card's only where
+a real card draws; where the processor would draw them in a card's place, the
+page's SVG costs less.
+
+- **What was wrong**: the page asked the card's name to tell the two apart.
+  It cannot: the protection against fingerprinting gives every page, I.K.E.'s
+  own too, another card's name, so that check let every card through. With a
+  real card nothing changed (the card drew, as wanted). Without one, the
+  engine's own refusal to draw WebGL with the processor was the only thing
+  that kept the page's lights off it (it does refuse, measured on a display
+  whose OpenGL is the processor's: no WebGL at all for the page).
+- **Now**: the browser itself reads what draws its windows, as it does for
+  the address bar's lights (the name never leaves the browser's own code),
+  and the page is told one thing, on I.K.E.'s own page only: "no real card"
+  or nothing. The page no longer asks for a name. The protection against
+  fingerprinting is not touched and no site sees anything new.
+- **Tested**: where the browser knows the processor draws, the page's SVG
+  draws the logo's light even with an engine that would hand the page a
+  WebGL drawn by the processor; where the tests' card counts as real, the
+  card draws it. The address bar's lights were also run on a Wayland display
+  (not only X): the sheets are made and draw there too.
+- Before the browser has asked (the first three seconds after the window is
+  built), the engine's own refusal still decides for the page.
 
 ### A video leaving full screen leaves the window as it was
 

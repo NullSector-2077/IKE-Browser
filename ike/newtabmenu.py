@@ -144,7 +144,7 @@ def _photo_menu(win, m):
     _earth_menu(win, m, default and cfg.data.get("newtab_bg_fit") == "fill")
 
 
-ARCS = (("off", "No arcs"), ("light", "Light (15 pictures a second)"), ("smooth", "Smooth (30 pictures a second)"))
+ARCS = (("off", "No arcs"), ("light", "Light arcs"), ("smooth", "Smooth arcs"))
 
 
 def _earth_menu(win, m, shown):

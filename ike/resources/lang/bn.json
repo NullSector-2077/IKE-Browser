@@ -1783,8 +1783,8 @@
 "Photo effects": "ছবির ইফেক্ট",
 "Arcs that light up": "আলো জ্বলা চাপ",
 "No arcs": "কোনো চাপ নেই",
-"Light (15 pictures a second)": "হালকা (প্রতি সেকেন্ডে ১৫টি ছবি)",
-"Smooth (30 pictures a second)": "মসৃণ (প্রতি সেকেন্ডে ৩০টি ছবি)",
+"Light arcs": "হালকা",
+"Smooth arcs": "মসৃণ",
 "Grid on the planet": "গ্রহের উপর গ্রিড",
 "Only on I.K.E.'s own photo filling the page, with the logo's light.": "শুধু পৃষ্ঠা ভরানো I.K.E.-র নিজস্ব ছবিতে, লোগোর আলোর সাথে।"
 }
