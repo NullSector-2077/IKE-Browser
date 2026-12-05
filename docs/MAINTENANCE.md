@@ -736,6 +736,12 @@ judge; a review, not too strict."
    the refresh, so that a main that keeps moving is not followed for ever with no AI asked. A failure that names no test (a
    build, a compiler, a builder that refused a new upstream version) is given as its log says it, with the code
    the log points at.
+   When earlier rounds already left fixes on the branch (an answer that took an error away is kept, and the next
+   round starts from it), what those fixes changed in the files involved follows the code, as it was committed,
+   the newest first (`kept_fixes`): the AIs are shown a file as it is now and could not tell I.K.E.'s code from
+   an earlier answer, which the fix may have to correct or take away (2026-12-05, the Qt drill: a line a kept
+   answer had put at the top of `ike/window.py` made the later answers fail, and no AI took it away). It says
+   what was changed, never which change is right.
 2. **Every free AI at once.** One job per provider (`tools/autofix-reserve.py --simple`), each with the failure,
    the code and AUTOMAT's memory of what was already tried and failed (never to be repeated).
 3. **The quick check.** Each answer on its own copy, with no key: AUTOMAT's simple rules
