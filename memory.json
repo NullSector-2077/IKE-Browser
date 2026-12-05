@@ -850,6 +850,66 @@
     "provider": "Kilo",
     "sig": "8e7684314e782db6",
     "summary": "La barra dei segnalibri ricreava ogni azione a ogni aggiornamento e non liberava le vecchie, quindi i figli si accumulavano e il pulsante \u201caltro\u201d veniva tolto e rimesso. Ora, se i segnalibri sono gli stessi, non fa nulla; se sono diversi, rimuove e libera subito le vecchie azioni"
+   },
+   {
+    "attempt": 0,
+    "change": "sig = [(t, u) for _, t, u in entries]; if getattr(self, \"_marks_sig\", None) == sig and hasattr(self, \"_marks\") and len(self._marks) == len(entries):; self._open",
+    "date": "2026-12-05",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [42, True, True]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [42, True, True]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "tests-failed",
+    "ph": "e6eb0967360fc593",
+    "provider": "Antigravity",
+    "sig": "8e7684314e782db6",
+    "summary": "Nella barra dei segnalibri l'aggiornamento con gli stessi segnalibri non verificava se le voci fossero invariate, ricreando tutte le azioni e accumulando widget. Ora BookmarksBar.set_marks controlla se la lista di segnalibri \u00e8 identica a quella memorizzata: se lo \u00e8, aggiorna solo"
+   },
+   {
+    "attempt": 0,
+    "change": "else:; overflow = True; self._menu.addAction(a)",
+    "date": "2026-12-05",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - assert ((39 + 40) == 40)",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "tests-failed",
+    "ph": "6e3203f49e21d1fe",
+    "provider": "Groq",
+    "sig": "8e7684314e782db6",
+    "summary": "Il test dei segnalibri falliva perch\u00e9, quando la barra era troppo stretta, i pulsanti in eccesso venivano rimossi dalla barra ma non aggiunti al menu a discesa: cos\u00ec il conteggio totale scendeva a 39 invece di 40 e il confronto risultava falso. Ho corretto la logica di BookmarksB"
+   },
+   {
+    "attempt": 0,
+    "change": "self._menu.clear() # remove old items from the overflow menu",
+    "date": "2026-12-05",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [410, False]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [410, False]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "tests-failed",
+    "ph": "4bfca6f5e372d124",
+    "provider": "Z.AI",
+    "sig": "8e7684314e782db6",
+    "summary": "Il test fallisce perch\u00e9 ogni chiamata a set_marks() non rimuove correttamente le azioni dei segnalibri precedenti, causando l'accumulo di widget figli (410 in pi\u00f9). Ho aggiunto una chiamata a self.clear() prima di ricreare le azioni, che pulisce sia la barra che il menu, risolven"
+   },
+   {
+    "attempt": 0,
+    "change": "same = (; len(entries) == len(self._marks); and all(; a.data() == title and a.toolTip() == url; for a, (icon, title, url) in zip(self._marks, entries); ); ); if",
+    "date": "2026-12-05",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [42, True, True]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [42, True, True]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "tests-failed",
+    "ph": "f5908035fb6ca7f9",
+    "provider": "Kilo",
+    "sig": "8e7684314e782db6",
+    "summary": "Il test dei segnalibri fallisce perch\u00e9 ogni aggiornamento della barra ricrea tutte le azioni e i widget, accumulando 410 figli e perdendo il primo segnalibro. Ora set_marks riutilizza le azioni esistenti quando i segnalibri sono uguali, senza accumulare nulla, e li sostituisce so"
    }
   ],
   "automation/bench/real-cache-partition@7e1047899fcb8937": [
@@ -5197,9 +5257,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-bookmarks-bar": {
-   "at": "2026-12-05T18:01:52Z",
+   "at": "2026-12-05T19:48:42Z",
    "date": "2026-12-05",
-   "n": 22,
+   "n": 26,
    "sig": "8e7684314e782db6",
    "since": "2026-12-02"
   },
