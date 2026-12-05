@@ -250,7 +250,7 @@ def style(config, folder=None):
 
 # --- the arcs and the planet's grid of I.K.E.'s own photo (1.1.44, the owner) --------------------
 EARTH_FILE = RES_DIR / "newtab-earth.json"
-ARCS = ("off", "light", "smooth")            # the arcs: none, 15 or 30 pictures a second
+ARCS = ("off", "light", "smooth")            # the arcs: none, or drawn at half or all of their rhythm
 
 
 @lru_cache(maxsize=1)
@@ -268,8 +268,10 @@ def earth(config):
     if (not is_default(config) or current(config) is None or config.get("newtab_bg_fit") != "fill"
             or (arcs == "off" and not grid)):
         return ""
-    return ('<script type="application/json" id="earth-data" data-arcs="%s" data-grid="%d">%s</script>'
-            % (arcs, grid, _earth_shapes()))
+    # the tests have no graphics card: for them one drawn by the processor counts (newtab.html, "card")
+    soft = ' data-gl="soft"' if os.environ.get("IKE_TEST_EARTH_GL") else ""
+    return ('<script type="application/json" id="earth-data" data-arcs="%s" data-grid="%d"%s>%s</script>'
+            % (arcs, grid, soft, _earth_shapes()))
 
 
 # --- readable text over any photo (1.1.24) -------------------------------------------------

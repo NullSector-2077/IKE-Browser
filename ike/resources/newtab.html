@@ -996,148 +996,352 @@ function ikeIconLater(img) {
   // 1.1.44 (the owner): over I.K.E.'s own photo, filling the page, its arcs light up node to node with
   // the logo's light and a scanner lights a grid on the planet, as chosen in the photo's menu ("Photo
   // effects", newtabmenu.py; the shapes are in newtab-earth.json, sent only then: shields.py). They run
-  // only while the logo's light runs (they rest and sleep with it): "smooth" 30 pictures a second,
-  // "light" 15. An arc's pieces under a pane of glass are never lit (the pane would be blurred again)
+  // only while the logo's light runs (they rest and sleep with it). The owner, later: "elaborati dalla
+  // GPU invece che la CPU", "belli dettagliati senza risparmiare", "tutto il giro completo". So where
+  // the engine draws with a real graphics card (a processor's own one counts), the card draws them, in
+  // full detail and at the screen's own rhythm, and the page only tells it the time (WebGL: "card",
+  // "cardEngine"); anywhere else, and if the card is lost on the way, the processor draws a lighter SVG
+  // ("svgEngine": "smooth" 30 pictures a second, "light" 15). Either way the lights pass behind the
+  // panes of glass, blurred by them
   var earth = (function () {
     var src = document.getElementById("earth-data");
     if (!src || !document.body.classList.contains("fx")) return null;
     var D = JSON.parse(src.textContent), arcsOn = src.dataset.arcs !== "off", gridOn = src.dataset.grid === "1";
     if (!arcsOn && !gridOn) return null;
-    var NS = "http://www.w3.org/2000/svg", PIECE = 36, STEP = src.dataset.arcs === "smooth" ? 33 : 66;
-    var svg = document.createElementNS(NS, "svg");
-    svg.setAttribute("viewBox", "0 0 3840 2160");
-    svg.setAttribute("preserveAspectRatio", "xMidYMid slice");
-    svg.setAttribute("aria-hidden", "true");
-    svg.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1";
-    function el(name, attrs, parent) {
-      var e = document.createElementNS(NS, name);
-      for (var k in attrs) e.setAttribute(k, attrs[k]);
-      (parent || svg).appendChild(e);
-      return e;
-    }
-    function ramp(id, stops, parent) {
-      var g = el("linearGradient", {id: id, gradientUnits: "userSpaceOnUse", x1: 0, x2: 1, y1: 0, y2: 0}, parent);
-      stops.forEach(function (s) { el("stop", {offset: s[0], "stop-color": s[2], "stop-opacity": s[1]}, g); });
-      return g;
-    }
-    var items = [], dots = [], grid = null;
-    if (gridOn) grid = earthGrid();
-    if (arcsOn) earthArcs();
-    document.body.insertBefore(svg, document.body.firstChild);
+    var STEP = src.dataset.arcs === "smooth" ? 33 : 66, END = 3000;
+    var LAYER = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1";
+    if (arcsOn) D.a.forEach(function (a) { END = Math.max(END, a[0] + 1.6 * a[1]); });
 
-    // the grid: one outline of all the cells (in four strengths, fainter towards the planet's rim), seen
-    // through a mask that runs with the scanner: a cell lights as the scanner passes and fades in 1.1 s
-    function earthGrid() {
-      var defs = el("defs", {});
-      el("path", {d: D.rim}, el("clipPath", {id: "earth-rim"}, defs));
-      var tail = ramp("earth-tail", [[0, 0, "#fff"], [0.7, 0.42, "#fff"], [1, 0, "#fff"]], defs);
-      var band = ramp("earth-band", [[0, 0, "#4fd8ff"], [0.75, 0.1, "#4fd8ff"], [0.92, 0.2, "#4fd8ff"], [1, 0, "#4fd8ff"]], defs);
-      el("rect", {width: 3840, height: 2160, fill: "url(#earth-tail)"},
-         el("mask", {id: "earth-mask", maskUnits: "userSpaceOnUse", x: 0, y: 0, width: 3840, height: 2160}, defs));
-      var g = el("g", {"clip-path": "url(#earth-rim)", style: "display:none"});
-      var cells = el("g", {mask: "url(#earth-mask)", fill: "none", stroke: "#4fd8ff", "stroke-width": 2.4}, g);
-      D.cells.forEach(function (c) { el("path", {d: c[1], "stroke-opacity": c[0]}, cells); });
-      el("rect", {width: 3840, height: 2160, fill: "url(#earth-band)"}, g);
-      return {g: g, tail: tail, band: band, on: false};
+    // --- what is lit at t ms of the pulse, whoever draws it ---
+    // the scanner crosses the planet with the logo's I, K and E; a cell it passed fades in 1.1 s
+    function scan(t) {
+      var X0 = -300, X1 = 3500, T0 = 800, T1 = 1900, FADE = 1100, run = (X1 - X0) / (T1 - T0);
+      return t >= T0 && t <= T1 + FADE ? {x: X0 + run * (t - T0), tail: run * FADE} : null;
     }
-    function gridStep(t) {             // the scanner crosses the planet with the logo's I, K and E
-      var X0 = -300, X1 = 3500, T0 = 800, T1 = 1900, FADE = 1100, show = t >= T0 && t <= T1 + FADE;
-      if (show !== grid.on) { grid.on = show; grid.g.style.display = show ? "" : "none"; }
-      if (!show) return;
-      var bx = X0 + (X1 - X0) * (t - T0) / (T1 - T0), len = (X1 - X0) * FADE / (T1 - T0);
-      grid.tail.setAttribute("x1", bx - len); grid.tail.setAttribute("x2", bx);
-      grid.band.setAttribute("x1", bx - 260); grid.band.setAttribute("x2", bx + 60);
-    }
-
-    // the arcs: each cut into short pieces (only a comet's few pieces change in a step), its glow set
-    // once when it lights and once when it goes; a node flashes as its arc's light reaches it
-    function earthArcs() {
-      function pts(d) { return d.slice(1).split("L").map(function (p) { var v = p.split(" "); return [+v[0], +v[1]]; }); }
+    // a node flashes as its arc's light reaches it: each node's strength (0: none)
+    function flashes(t) {
+      var f = D.n.map(function () { return 0; });
       D.a.forEach(function (a) {
-        var P = pts(a[4]), pieces = [], acc = 0, cur = [P[0]], s0 = 0;
-        for (var i = 1; i < P.length; i++) {
-          var x0 = P[i - 1][0], y0 = P[i - 1][1], dx = P[i][0] - x0, dy = P[i][1] - y0, L = Math.hypot(dx, dy), u = 0;
-          while (acc + (L - u) >= PIECE) {
-            u += PIECE - acc;
-            var q = [x0 + dx * u / L, y0 + dy * u / L];
-            cur.push(q); pieces.push({p: cur, s: s0 + PIECE}); s0 += PIECE; cur = [q]; acc = 0;
+        var u = (t - a[0]) / a[1];
+        if (t >= 0 && a[3] >= 0 && u >= 0.95) f[a[3]] = Math.max(f[a[3]], 1 - (u - 0.95) / 0.65);
+      });
+      return f;
+    }
+    function points(d) {
+      return d.slice(1).replace("Z", "").split("L").map(function (p) { var v = p.split(" "); return [+v[0], +v[1]]; });
+    }
+    function comet(a) { return Math.min(0.5 * a[2], 225); }       // the length of an arc's running light
+
+    // --- drawn by the processor: an SVG over the photo ---
+    function svgEngine() {
+      var NS = "http://www.w3.org/2000/svg", PIECE = 36, items = [], dots = [], grid = null, gridAt = -1;
+      var svg = document.createElementNS(NS, "svg");
+      svg.setAttribute("viewBox", "0 0 3840 2160");
+      svg.setAttribute("preserveAspectRatio", "xMidYMid slice");
+      svg.setAttribute("aria-hidden", "true");
+      svg.style.cssText = LAYER;
+      function el(name, attrs, parent) {
+        var e = document.createElementNS(NS, name);
+        for (var k in attrs) e.setAttribute(k, attrs[k]);
+        (parent || svg).appendChild(e);
+        return e;
+      }
+      function ramp(id, stops, parent) {
+        var g = el("linearGradient", {id: id, gradientUnits: "userSpaceOnUse", x1: 0, x2: 1, y1: 0, y2: 0}, parent);
+        stops.forEach(function (s) { el("stop", {offset: s[0], "stop-color": s[2], "stop-opacity": s[1]}, g); });
+        return g;
+      }
+      if (gridOn) grid = earthGrid();
+      if (arcsOn) earthArcs();
+      document.body.insertBefore(svg, document.body.firstChild);
+
+      // the grid: one outline of all the cells (in four strengths, fainter towards the planet's rim), seen
+      // through a mask that runs with the scanner: a cell lights as the scanner passes and fades after it
+      function earthGrid() {
+        var defs = el("defs", {});
+        el("path", {d: D.rim}, el("clipPath", {id: "earth-rim"}, defs));
+        var tail = ramp("earth-tail", [[0, 0, "#fff"], [0.7, 0.42, "#fff"], [1, 0, "#fff"]], defs);
+        var band = ramp("earth-band", [[0, 0, "#4fd8ff"], [0.75, 0.1, "#4fd8ff"], [0.92, 0.2, "#4fd8ff"], [1, 0, "#4fd8ff"]], defs);
+        el("rect", {width: 3840, height: 2160, fill: "url(#earth-tail)"},
+           el("mask", {id: "earth-mask", maskUnits: "userSpaceOnUse", x: 0, y: 0, width: 3840, height: 2160}, defs));
+        var g = el("g", {"clip-path": "url(#earth-rim)", style: "display:none"});
+        var cells = el("g", {mask: "url(#earth-mask)", fill: "none", stroke: "#4fd8ff", "stroke-width": 2.4}, g);
+        D.cells.forEach(function (c) { el("path", {d: c[1], "stroke-opacity": c[0]}, cells); });
+        el("rect", {width: 3840, height: 2160, fill: "url(#earth-band)"}, g);
+        return {g: g, tail: tail, band: band, on: false};
+      }
+      function gridStep(t) {
+        var s = scan(t), show = !!s;
+        if (show !== grid.on) { grid.on = show; grid.g.style.display = show ? "" : "none"; }
+        if (!show) return;
+        grid.tail.setAttribute("x1", s.x - s.tail); grid.tail.setAttribute("x2", s.x);
+        grid.band.setAttribute("x1", s.x - 260); grid.band.setAttribute("x2", s.x + 60);
+      }
+
+      // the arcs: each cut into short pieces (only a comet's few pieces change in a step), its glow set
+      // once when it lights and once when it goes
+      function earthArcs() {
+        D.a.forEach(function (a) {
+          var P = points(a[4]), pieces = [], acc = 0, cur = [P[0]], s0 = 0;
+          for (var i = 1; i < P.length; i++) {
+            var x0 = P[i - 1][0], y0 = P[i - 1][1], dx = P[i][0] - x0, dy = P[i][1] - y0, L = Math.hypot(dx, dy), u = 0;
+            while (acc + (L - u) >= PIECE) {
+              u += PIECE - acc;
+              var q = [x0 + dx * u / L, y0 + dy * u / L];
+              cur.push(q); pieces.push({p: cur, s: s0 + PIECE}); s0 += PIECE; cur = [q]; acc = 0;
+            }
+            acc += L - u; cur.push(P[i]);
           }
-          acc += L - u; cur.push(P[i]);
-        }
-        if (cur.length > 1) pieces.push({p: cur, s: s0 + acc});
-        pieces.forEach(function (pc) {
-          var d = "M" + pc.p.map(function (q) { return q[0].toFixed(1) + " " + q[1].toFixed(1); }).join("L");
-          pc.g = el("path", {d: d, fill: "none", stroke: "#7fd0ff", "stroke-width": 4, "stroke-opacity": 0.22, style: "display:none"});
-          pc.e = el("path", {d: d, fill: "none", stroke: "#c8f1ff", "stroke-width": 5, "stroke-linecap": "round", style: "display:none"});
-          var xs = pc.p.map(function (q) { return q[0]; }), ys = pc.p.map(function (q) { return q[1]; });
-          pc.box = [Math.min.apply(0, xs), Math.min.apply(0, ys), Math.max.apply(0, xs), Math.max.apply(0, ys)];
-          pc.v = 0; pc.gon = false;
+          if (cur.length > 1) pieces.push({p: cur, s: s0 + acc});
+          pieces.forEach(function (pc) {
+            var d = "M" + pc.p.map(function (q) { return q[0].toFixed(1) + " " + q[1].toFixed(1); }).join("L");
+            pc.g = el("path", {d: d, fill: "none", stroke: "#7fd0ff", "stroke-width": 4, "stroke-opacity": 0.22, style: "display:none"});
+            pc.e = el("path", {d: d, fill: "none", stroke: "#c8f1ff", "stroke-width": 5, "stroke-linecap": "round", style: "display:none"});
+            pc.v = 0;
+          });
+          items.push({a: a, pieces: pieces, tail: comet(a), on: false});
         });
-        items.push({a: a, pieces: pieces, tail: Math.min(0.5 * a[2], 225), on: false});
-      });
-      dots = D.n.map(function (n) {
-        return {e: el("circle", {cx: n[0], cy: n[1], fill: "none", stroke: "#c8f1ff", "stroke-width": 3, style: "display:none"}), on: false};
-      });
-    }
-    function glass() {
-      var vw = innerWidth, vh = innerHeight, k = Math.max(vw / 3840, vh / 2160), ox = (vw - 3840 * k) / 2, oy = (vh - 2160 * k) / 2, M = 18;
-      var R = Array.prototype.map.call(document.querySelectorAll(".tile, .stats, .greet, .corner, h1, .nt-btn, .search, .logo-wrap"), function (e) {
-        var r = e.getBoundingClientRect(); return [r.left - M, r.top - M, r.right + M, r.bottom + M]; });
-      items.forEach(function (it) { it.pieces.forEach(function (pc) {
-        var b = pc.box, x0 = ox + b[0] * k, y0 = oy + b[1] * k, x1 = ox + b[2] * k, y1 = oy + b[3] * k;
-        pc.hid = R.some(function (r) { return x0 < r[2] && r[0] < x1 && y0 < r[3] && r[1] < y1; });
-      }); });
-    }
-    function set(pc, v) {
-      if (pc.hid) v = 0;
-      if (v === pc.v) return;
-      if (!v) pc.e.style.display = "none";
-      else { if (!pc.v) pc.e.style.display = ""; pc.e.setAttribute("stroke-opacity", (v / 5).toFixed(1)); }
-      pc.v = v;
-    }
-    function arcsStep(t) {             // t: ms of the pulse, or -1: all out
-      var flash = {};
-      items.forEach(function (it) {
-        var a = it.a, u = t < 0 ? -9 : (t - a[0]) / a[1], show = u >= 0 && u <= 1.6;
-        if (show !== it.on) {
-          it.on = show;
-          it.pieces.forEach(function (pc) { var o = show && !pc.hid; if (o !== pc.gon) { pc.gon = o; pc.g.style.display = o ? "" : "none"; } });
-        }
-        var head = Math.min(Math.max(u, 0), 1) * a[2], fade = u <= 1 ? 1 : Math.max(0, 1 - (u - 1) / 0.25);
-        it.pieces.forEach(function (pc) {
-          var v = 0;
-          if (show && fade > 0 && pc.s - PIECE <= head && pc.s >= head - it.tail)
-            v = Math.max(1, Math.round(5 * fade * (1 - Math.max(0, head - pc.s) / it.tail)));
-          set(pc, v);
+        dots = D.n.map(function (n) {
+          return {e: el("circle", {cx: n[0], cy: n[1], fill: "none", stroke: "#c8f1ff", "stroke-width": 3, style: "display:none"}), on: false};
         });
-        if (a[3] >= 0 && u >= 0.95) flash[a[3]] = Math.max(flash[a[3]] || 0, 1 - (u - 0.95) / 0.65);
+      }
+      function set(pc, v) {
+        if (v === pc.v) return;
+        if (!v) pc.e.style.display = "none";
+        else { if (!pc.v) pc.e.style.display = ""; pc.e.setAttribute("stroke-opacity", (v / 5).toFixed(1)); }
+        pc.v = v;
+      }
+      function arcsStep(t) {
+        var flash = flashes(t);
+        items.forEach(function (it) {
+          var a = it.a, u = t < 0 ? -9 : (t - a[0]) / a[1], show = u >= 0 && u <= 1.6;
+          if (show !== it.on) {
+            it.on = show;
+            it.pieces.forEach(function (pc) { pc.g.style.display = show ? "" : "none"; });
+          }
+          var head = Math.min(Math.max(u, 0), 1) * a[2], fade = u <= 1 ? 1 : Math.max(0, 1 - (u - 1) / 0.25);
+          it.pieces.forEach(function (pc) {
+            var v = 0;
+            if (show && fade > 0 && pc.s - PIECE <= head && pc.s >= head - it.tail)
+              v = Math.max(1, Math.round(5 * fade * (1 - Math.max(0, head - pc.s) / it.tail)));
+            set(pc, v);
+          });
+        });
+        dots.forEach(function (d, i) {
+          var v = flash[i], show = v > 0;
+          if (show !== d.on) { d.on = show; d.e.style.display = show ? "" : "none"; }
+          if (show) { d.e.setAttribute("r", (6 + 30 * (1 - v)).toFixed(1)); d.e.setAttribute("stroke-opacity", v.toFixed(3)); }
+        });
+      }
+      return {kind: "svg", wait: function (next) {
+        var id = setTimeout(next, STEP);
+        return function () { clearTimeout(id); };
+      }, draw: function (t) {
+        // the grid's slow light at 15 pictures a second whatever the arcs' (measured: at 30 it cost as
+        // much again as the smooth arcs themselves, the planet drawn again at each step), and always
+        // when all goes out (skipping that step left the grid's tail lit until the next pulse)
+        if (grid && (t < 0 || t >= END || Math.abs(t - gridAt) >= 60)) { gridAt = t; gridStep(t); }
+        arcsStep(t);
+      }};
+    }
+
+    // --- drawn by the graphics card: a canvas over the photo ---
+    // a real card only: where the engine would draw WebGL with the processor (no card, a driver it
+    // refuses), the SVG costs less. (data-gl="soft": the tests' own, they have no card)
+    function card(cv) {
+      var gl = cv.getContext("webgl", {antialias: false, depth: false, stencil: false, powerPreference: "low-power",
+                                       failIfMajorPerformanceCaveat: true});
+      if (!gl) return null;
+      var info = gl.getExtension("WEBGL_debug_renderer_info");
+      var name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+      return /swiftshader|llvmpipe|softpipe|software/i.test(name) && src.dataset.gl !== "soft" ? null : gl;
+    }
+    // one of the card's drawings: its two shaders, its corners (sizes: its attributes and how many
+    // values each takes) and its uniforms by name; null where the card refuses the shaders
+    function part(gl, vs, fs, sizes, data) {
+      var prog = gl.createProgram(), names = Object.keys(sizes), stride = 0, buf = gl.createBuffer(), at = {};
+      [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, "precision mediump float;" + fs]].forEach(function (s) {
+        var sh = gl.createShader(s[0]);
+        gl.shaderSource(sh, s[1]); gl.compileShader(sh); gl.attachShader(prog, sh);
       });
-      dots.forEach(function (d, i) {
-        var v = flash[i] || 0, show = v > 0;
-        if (show !== d.on) { d.on = show; d.e.style.display = show ? "" : "none"; }
-        if (show) { d.e.setAttribute("r", (6 + 30 * (1 - v)).toFixed(1)); d.e.setAttribute("stroke-opacity", v.toFixed(3)); }
+      names.forEach(function (n, i) { gl.bindAttribLocation(prog, i, n); stride += sizes[n]; });
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+      return {count: data.length / stride,
+        u: function (name) { return at[name] || (at[name] = gl.getUniformLocation(prog, name)); },
+        use: function () {
+          var off = 0;
+          gl.useProgram(prog);
+          gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+          names.forEach(function (n, i) {
+            gl.enableVertexAttribArray(i);
+            gl.vertexAttribPointer(i, sizes[n], gl.FLOAT, false, stride * 4, off * 4);
+            off += sizes[n];
+          });
+          for (var i = names.length; i < 4; i++) gl.disableVertexAttribArray(i);
+        }};
+    }
+    // a place of the photo (3840x2160) on the canvas; uPx: the photo's units in one of its pixels, uH half of it
+    var PLACE = "uniform vec4 uMap;uniform float uPx;vec4 place(vec2 p){return vec4(p.x*uMap.x+uMap.y,p.y*uMap.z+uMap.w,0.,1.);}";
+    // the arcs: a wide ribbon each (vL: the place along the arc, across it, the head's place, the
+    // comet's length). The card spares nothing (the owner: "belli dettagliati senza risparmiare"): the
+    // lit arc's line has a soft light around it, the comet a soft front, a tail that thins out, a wide
+    // glow and a head that goes white
+    function cardArcs(gl) {
+      var data = [];
+      D.a.forEach(function (a) { ribbon(a, data); });
+      return part(gl, PLACE + "attribute vec2 aP,aN,aS;attribute vec4 aA;uniform float uT;varying vec4 vL;varying float vF;" +
+        "void main(){float u=(uT-aA.x)/aA.y,w=18.+uPx;vL=vec4(aS.x,aS.y*w,clamp(u,0.,1.)*aA.z,aA.w);" +
+        "vF=u<=1.?1.:max(0.,1.-(u-1.)/.25);gl_Position=u<0.||u>1.6?vec4(2.,2.,0.,1.):place(aP+aN*aS.y*w);}",
+        "uniform float uH;varying vec4 vL;varying float vF;" +
+        "void main(){float d=abs(vL.y),back=vL.z+18.-vL.x,c=0.,hot=0.;" +
+        "float g=.22*(1.-smoothstep(2.-uH,2.+uH,d))+.1*exp(-d*d/40.);" +
+        "if(back>-8.&&back<vL.w){float run=back<0.?1.+back/8.:pow(1.-back/vL.w,1.5);" +
+        "c=min(1.,vF*run*(1.-smoothstep(2.5-uH,2.5+uH,d)+.55*exp(-d*d/90.)));" +
+        "hot=vF*exp(-max(back,0.)/30.)*exp(-d*d/20.);}" +
+        "gl_FragColor=vec4(mix(vec3(.784,.945,1.),vec3(1.),.8*hot)*c+vec3(.498,.816,1.)*g*(1.-c),c+g*(1.-c));}",
+        {aP: 2, aN: 2, aS: 2, aA: 4}, data);
+    }
+    // an arc's ribbon: at each of its points the way across it (a mitre where it bends, twice the
+    // width at most) and the length run so far; two triangles for each of its segments
+    function ribbon(a, out) {
+      var P = points(a[4]), n = P.length, s = 0, V = [];
+      function across(i, j) {
+        var dx = P[j][0] - P[i][0], dy = P[j][1] - P[i][1], L = Math.hypot(dx, dy) || 1;
+        return [-dy / L, dx / L];
+      }
+      for (var i = 0; i < n; i++) {
+        if (i) s += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
+        var before = across(Math.max(i - 1, 0), Math.max(i, 1)), after = across(Math.min(i, n - 2), Math.min(i + 1, n - 1));
+        var mx = before[0] + after[0], my = before[1] + after[1], L = Math.hypot(mx, my) || 1;
+        var k = 1 / Math.max((mx * before[0] + my * before[1]) / L, 0.5);
+        V.push([P[i][0], P[i][1], mx / L * k, my / L * k, s]);
+      }
+      for (i = 1; i < n; i++) [[i - 1, -1], [i - 1, 1], [i, -1], [i, -1], [i - 1, 1], [i, 1]].forEach(function (c) {
+        var v = V[c[0]];
+        out.push(v[0], v[1], v[2], v[3], v[4], c[1], a[0], a[1], a[2], comet(a));
       });
     }
-    var END = 3000, at = null, t0 = 0, odd = false;
-    items.forEach(function (it) { END = Math.max(END, it.a[0] + 1.6 * it.a[1]); });
+    // the nodes: a square each, its flash (uF) drawn inside it: the ring that widens as it fades, a
+    // second fainter one beyond it and a glow in the middle
+    function cardNodes(gl) {
+      var data = [];
+      D.n.forEach(function (n, i) {
+        [[-1, -1], [1, -1], [-1, 1], [-1, 1], [1, -1], [1, 1]].forEach(function (q) { data.push(n[0], n[1], q[0], q[1], i); });
+      });
+      return part(gl, PLACE + "attribute vec2 aP,aQ;attribute float aI;uniform float uF[" + D.n.length + "];varying vec3 vR;" +
+        "void main(){float v=uF[int(aI+.5)];vec2 q=aQ*(60.+uPx);vR=vec3(q,v);" +
+        "gl_Position=v>0.?place(aP+q):vec4(2.,2.,0.,1.);}",
+        "uniform float uH;varying vec3 vR;" +
+        "void main(){float r=length(vR.xy),v=vR.z,R=36.-30.*v,glow=.6*v*v*exp(-r*r/160.);" +
+        "float a=min(1.,v*(1.-smoothstep(1.5-uH,1.5+uH,abs(r-R)))+.35*v*(1.-smoothstep(1.-uH,1.+uH,abs(r-1.6*R)))+glow);" +
+        "gl_FragColor=vec4(mix(vec3(.784,.945,1.),vec3(1.),glow)*a,a);}",
+        {aP: 2, aQ: 2, aI: 1}, data);
+    }
+    // the grid: its picture (cardPicture) over the planet's box (vG: the picture's place, along the
+    // scanner's tail, along its band). The lines and their glow light along the tail, most of all
+    // right behind the scanner (front); the planet's face lights under the band and the scanner's own
+    // thin line of light (edge)
+    function cardGrid(gl) {
+      return part(gl, PLACE + "attribute vec2 aQ;uniform vec4 uBox;uniform vec2 uScan;varying vec4 vG;" +
+        "void main(){vec2 p=uBox.xy+aQ*uBox.zw;float back=uScan.x-p.x;" +
+        "vG=vec4(aQ,1.-back/uScan.y,(260.-back)/320.);gl_Position=place(p);}",
+        "uniform sampler2D uTex;varying vec4 vG;" +
+        "void main(){vec3 m=texture2D(uTex,vG.xy).rgb;float f=vG.z,b=vG.w,e=(b-.92)*64.;" +
+        "float tail=f<0.||f>1.?0.:.42*(f<.7?f/.7:(1.-f)/.3);" +
+        "float front=f<0.||f>1.?0.:smoothstep(.6,.97,f)*(1.-smoothstep(.97,1.,f));" +
+        "float band=b<0.||b>1.?0.:(b<.75?b/.75*.1:(b<.92?.1+(b-.75)/.17*.1:(1.-b)/.08*.2));" +
+        "float edge=exp(-e*e),glow=m.g*(band+.4*edge),lines=m.r*(tail+.4*front)+m.b*(.5*tail+.5*front);" +
+        "float a=min(1.,glow+lines*(1.-glow));" +
+        "gl_FragColor=vec4(mix(vec3(.31,.847,1.),vec3(.8,.96,1.),min(1.,.7*m.g*edge+.5*m.r*front))*a,a);}",
+        {aQ: 2}, [0, 0, 1, 0, 0, 1, 1, 1]);
+    }
+    // the grid's picture, drawn once for a size of the window (z: its pixels in one unit of the
+    // photo): the cells' lines in red, each as strong as its place on the planet, their glow (the same
+    // lines wider and blurred) in blue, the planet's face in green
+    function cardPicture(gl, box, z) {
+      var c = document.createElement("canvas"), x = c.getContext("2d");
+      z = Math.min(z, gl.getParameter(gl.MAX_TEXTURE_SIZE) / Math.max(box[2], box[3]));
+      c.width = Math.ceil(box[2] * z); c.height = Math.ceil(box[3] * z);
+      x.setTransform(z, 0, 0, z, -box[0] * z, -box[1] * z);
+      x.clip(new Path2D(D.rim));
+      x.fillStyle = "#0f0"; x.fillRect(box[0], box[1], box[2], box[3]);
+      x.globalCompositeOperation = "lighter"; x.strokeStyle = "#f00"; x.lineWidth = 2.4;
+      D.cells.forEach(function (cell) { x.globalAlpha = cell[0]; x.stroke(new Path2D(cell[1])); });
+      x.strokeStyle = "#00f"; x.lineWidth = 7; x.filter = "blur(" + 4 * z + "px)";
+      D.cells.forEach(function (cell) { x.globalAlpha = cell[0]; x.stroke(new Path2D(cell[1])); });
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    }
+    function cardEngine(lost) {
+      var cv = document.createElement("canvas"), gl = card(cv);
+      if (!gl) return null;
+      var arcs = arcsOn ? cardArcs(gl) : null, nodes = arcsOn ? cardNodes(gl) : null, grid = gridOn ? cardGrid(gl) : null;
+      if (arcsOn && !(arcs && nodes) || gridOn && !grid) return null;
+      var rim = points(D.rim), xs = rim.map(function (p) { return p[0]; }), ys = rim.map(function (p) { return p[1]; });
+      var x0 = Math.max(0, Math.min.apply(0, xs)), y0 = Math.max(0, Math.min.apply(0, ys));
+      var box = [x0, y0, Math.min(3840, Math.max.apply(0, xs)) - x0, Math.min(2160, Math.max.apply(0, ys)) - y0];
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);          // colours already times their strength
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(function (f) { gl.texParameteri(gl.TEXTURE_2D, f, gl.LINEAR); });
+      [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(function (w) { gl.texParameteri(gl.TEXTURE_2D, w, gl.CLAMP_TO_EDGE); });
+      cv.setAttribute("aria-hidden", "true");
+      cv.style.cssText = LAYER;
+      cv.addEventListener("webglcontextlost", function () { cv.remove(); lost(); });
+      document.body.insertBefore(cv, document.body.firstChild);
+      function lit(p, map, px) {
+        p.use();
+        gl.uniform4fv(p.u("uMap"), map); gl.uniform1f(p.u("uPx"), px); gl.uniform1f(p.u("uH"), px / 2);
+      }
+      // at the screen's own rhythm: every picture of it ("smooth") or one in two ("light")
+      return {kind: "gl", wait: function (next) {
+        var id = requestAnimationFrame(STEP > 40 ? function () { id = requestAnimationFrame(next); } : next);
+        return function () { cancelAnimationFrame(id); };
+      }, draw: function (t) {
+        var W = cv.clientWidth, H = cv.clientHeight, z = Math.max(W / 3840, H / 2160) * devicePixelRatio;
+        var w = Math.round(W * devicePixelRatio), h = Math.round(H * devicePixelRatio), s = scan(t);
+        if (!w || !h) return;
+        if (cv.width !== w || cv.height !== h) {                // the window changed: the canvas and the picture follow
+          cv.width = w; cv.height = h; gl.viewport(0, 0, w, h);
+          if (grid) cardPicture(gl, box, z);
+        }
+        var map = [2 * z / w, (w - 3840 * z) / w - 1, -2 * z / h, 1 - (h - 2160 * z) / h];
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        if (grid && s) {
+          lit(grid, map, 1 / z);
+          gl.uniform4fv(grid.u("uBox"), box); gl.uniform2f(grid.u("uScan"), s.x, s.tail);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        }
+        if (!arcs || t < 0) return;
+        lit(arcs, map, 1 / z);
+        gl.uniform1f(arcs.u("uT"), t);
+        gl.drawArrays(gl.TRIANGLES, 0, arcs.count);
+        lit(nodes, map, 1 / z);
+        gl.uniform1fv(nodes.u("uF[0]"), flashes(t));
+        gl.drawArrays(gl.TRIANGLES, 0, nodes.count);
+      }};
+    }
+
+    // who draws is made at the first pulse, not while the page opens (the card compiles its shaders, the SVG has thousands of pieces)
+    var eng = null, at = null, t0 = 0;
+    function engine() { return eng || (eng = cardEngine(function () { eng = svgEngine(); }) || svgEngine()); }
     function step() {
       var t = performance.now() - t0;
-      // the grid's slow light at 15 pictures a second whatever the arcs' (measured: at 30 it cost as
-      // much again as the smooth arcs themselves, the planet drawn again at each step)
-      // (and always at the last step: with the smooth arcs, skipping it left the grid's tail lit until the next pulse)
-      odd = !odd;
-      if (grid && (STEP > 40 || odd || t >= END)) gridStep(t);
-      arcsStep(t);
-      at = t < END ? setTimeout(step, STEP) : null;
+      eng.draw(t);
+      at = t < END ? eng.wait(step) : null;
     }
     function stop() {
-      clearTimeout(at); at = null;
-      if (grid) gridStep(-1);
-      arcsStep(-1);
+      if (at) at();
+      at = null;
+      if (eng) eng.draw(-1);
     }
     return {
-      start: function () { stop(); glass(); t0 = performance.now(); step(); },
-      stop: stop
+      start: function () { stop(); engine(); t0 = performance.now(); step(); },
+      stop: stop,
+      kind: function () { return engine().kind; },
+      show: function (t) { stop(); engine().draw(t); }      // the lights of one moment of the pulse, held (the tests)
     };
   })();
   window.ikeEarth = earth;

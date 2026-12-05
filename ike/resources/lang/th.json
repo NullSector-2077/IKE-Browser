@@ -1783,8 +1783,8 @@
 "Photo effects": "เอฟเฟกต์ภาพ",
 "Arcs that light up": "เส้นโค้งที่สว่างขึ้น",
 "No arcs": "ไม่มีเส้นโค้ง",
-"Light (15 pictures a second)": "เบา (15 ภาพต่อวินาที)",
-"Smooth (30 pictures a second)": "ลื่นไหล (30 ภาพต่อวินาที)",
+"Light arcs": "เบา",
+"Smooth arcs": "ลื่นไหล",
 "Grid on the planet": "ตารางบนดาวเคราะห์",
 "Only on I.K.E.'s own photo filling the page, with the logo's light.": "เฉพาะบนภาพของ I.K.E. เองที่เต็มหน้า พร้อมกับแสงของโลโก้"
 }
