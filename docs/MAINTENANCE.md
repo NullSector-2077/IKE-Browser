@@ -768,6 +768,9 @@ judge; a review, not too strict."
    reset nobody had started the drill's rounds again). Nothing ends a branch's rounds but a fix or a newer
    failure (2026-12-05): a waiting round is started again whatever its age, and after 60 rounds in a row the
    next one waits like the others and goes on as round 1 (it used to stop there, and after 48 hours of waiting).
+   A run cancelled by hand stops there (2026-12-05): its check and decide jobs do not run after a cancel
+   (`!cancelled()`, in the bench too), so it starts no next round and leaves none waiting; whoever cancelled it
+   starts it again (the workflow's own dispatch, with the same inputs).
 5. **Merge.** The verified merge (`tools/automerge.py simple_requirements`) takes it when every check of the
    commit passed (no test changed), "Nothing gets worse" passed, AUTOMAT's simple rules hold on the AI's files,
    and one AI of another provider approved the commit (`tools/ai-review.py`, one reviewer). A change too large

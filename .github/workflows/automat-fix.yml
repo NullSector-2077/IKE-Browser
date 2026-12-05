@@ -371,7 +371,9 @@ jobs:
 
   check:
     needs: [prep, ask]
-    if: always() && needs.prep.outputs.providers != '[]' && needs.prep.outputs.behind != 'yes' && needs.prep.outputs.moved != 'yes' && needs.prep.result == 'success'
+    # not after a cancel (2026-12-05: a run stopped by hand still ran its check and decide, and decide could
+    # start the next round; only a forced cancel stopped the chain). A failed ask is still judged
+    if: (!cancelled()) && needs.prep.outputs.providers != '[]' && needs.prep.outputs.behind != 'yes' && needs.prep.outputs.moved != 'yes' && needs.prep.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -431,7 +433,7 @@ jobs:
 
   decide:
     needs: [prep, check]
-    if: always() && needs.prep.result == 'success'
+    if: (!cancelled()) && needs.prep.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     concurrency:
