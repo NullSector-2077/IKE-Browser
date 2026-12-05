@@ -81,6 +81,36 @@ def errors_in(output):
     return out
 
 
+# the name an error says is missing: "has no attribute 'x'", "name 'x' is not defined", "cannot import name 'x'"
+MISSING_NAME = re.compile(r"has no attribute '(\w+)'|name '(\w+)' is not defined|cannot import name '(\w+)'")
+
+
+FAILED_LINE = re.compile(r"^(?:FAILED|ERROR) (tests/\S+?)(?: - .*)?$", re.M)
+
+
+def tests_failed(output):
+    """The tests pytest's summary names as failed (or in error) in the whole output."""
+    return set(FAILED_LINE.findall(output or ""))
+
+
+def unmasked(before, after, patch_text):
+    """The errors an answer let the tests reach, not its own: the Qt drill (2026-12-04), where one break made I.K.E.
+    crash at its start and hid the next; Antigravity and Z.AI fixed the crash, the next break's error came out and
+    the answer was judged as adding an error ("tests-new"), so the branch never moved. True when an error of before
+    is gone and every new one says a name is missing that the answer's added lines never write (an error the answer
+    made itself, a name it wrote wrongly, is never unmasked)."""
+    gone, new = set(before) - set(after), set(after) - set(before)
+    if not gone or not new:
+        return False
+    added = "\n".join(ln[1:] for ln in (patch_text or "").splitlines()
+                      if ln.startswith("+") and not ln.startswith("+++"))
+    for error in new:
+        names = [n for m in MISSING_NAME.finditer(error) for n in m.groups() if n]
+        if not names or any(re.search(r"\b%s\b" % re.escape(n), added) for n in names):
+            return False
+    return True
+
+
 def _tool(name, root=ROOT):
     spec = importlib.util.spec_from_file_location("ike_fix_" + name.replace("-", "_"),
                                                   Path(root) / "tools" / (name + ".py"))
@@ -132,10 +162,12 @@ def prepare(workdir, failure_path, component, memory, root=ROOT):
         return _context(workdir, auto, root, {"ok": True, "flaky": False, "tests": [], "signature": sig,
                                               "untested": True, "why": ""})
     # what is normal for these tests: the same tests on main's code first (root, where they pass), so AUTOMAT's
-    # watch marks the exceptions that come there too as normal and names the others first (tests/conftest.py)
+    # watch marks the exceptions that come there too as normal and names the others first (tests/conftest.py).
+    # With them the start-up test: when the fault is main's own these tests fail there too and teach nothing,
+    # and the start-up, which still passes, says what every start of I.K.E. raises
     normal = auto / "normal.txt"
     if Path(root).resolve() != workdir.resolve():
-        bench.run_tests(root, tests, dict(os.environ, AUTOMAT_RAISED_NORMAL_OUT=str(normal)))
+        bench.run_tests(root, tests + [STARTUP], dict(os.environ, AUTOMAT_RAISED_NORMAL_OUT=str(normal)))
     # an AUTOMAT drill's branch (its marker): the drill's simulated release in this Python, as the test
     # environment installs it for the drill's own runs (.github/actions/ike-test-env); elsewhere nothing
     _tool("automat-drill", root).install_shim(workdir)
@@ -157,6 +189,8 @@ def prepare(workdir, failure_path, component, memory, root=ROOT):
     # the errors these tests show now: an answer that removes one of them and adds none is progress (several errors
     # at once: one a round, each judged by what it takes away)
     (auto / "errors.txt").write_text("".join(e + "\n" for e in sorted(errors_in(whole))), "utf-8")
+    # the tests that fail here again: a test that passes again without any answer is no answer's merit
+    (auto / "failed.txt").write_text("".join(t + "\n" for t in sorted(tests_failed(whole))), "utf-8")
     return _context(workdir, auto, root, {"ok": True, "flaky": False, "tests": tests, "signature": sig, "why": ""})
 
 
@@ -284,6 +318,24 @@ def judge(workdir, patch, root=ROOT, status=None):
                 if ok:
                     return "progress", "fixed: %s; still: %s" % ("; ".join(sorted(before - after))[:200],
                                                                  "; ".join(sorted(after))[:200]), files
+            # failing tests that pass now, none failing that passed and no new error: the Qt drill (2026-12-04), where
+            # Antigravity fixed the handoff's break and its two tests passed, but its error was named only in the
+            # lines of AUTOMAT's watch, the errors counted were the same before and after, and it was "tests-new"
+            # compared with the tests that failed again before any answer (2026-12-04: a test of the weather that
+            # passed again by itself counted as "now passing" for every answer, one that changed nothing included)
+            failed = tests_failed(whole)
+            try:
+                was = set((workdir / ".autofix" / "failed.txt").read_text("utf-8").split()) or set(tests)
+            except OSError:
+                was = set(tests)
+            if failed and failed < was and not after - before:
+                ok, start = bench.run_tests(workdir, [STARTUP])
+                if ok:
+                    return "progress", "now passing: %s; still failing: %s" % (
+                        "; ".join(sorted(was - failed))[:200], "; ".join(sorted(failed))[:200]), files
+            if unmasked(before, after, text):              # an error gone, the next one it hid now reached
+                return "progress", "fixed: %s; then reached: %s" % ("; ".join(sorted(before - after))[:200],
+                                                                    "; ".join(sorted(after - before))[:200]), files
             return "tests-new", bench._failed(out), files
     passed, out = bench.run_tests(workdir, [STARTUP])
     if not passed:
@@ -305,20 +357,18 @@ def judge(workdir, patch, root=ROOT, status=None):
     return "solved", "", files
 
 
-def behind_main(failure_text, checkout, root=ROOT):
-    """The failing tests' files that main has and the branch's commit has not: GitHub tested the branch merged with
-    a newer main (2026-12-03, the drill: 1.1.41's tests). The AIs would work on an older tree; the branch is
-    brought up to date with main first (tools/automerge.py refresh_branch), then its tests run again."""
-    import subprocess
-    out = []
-    for test in failing(failure_text, root):
-        path = test.split("::", 1)[0]
-        if path in out or not (Path(root) / path).is_file():
-            continue
-        if subprocess.run(["git", "-C", str(root), "cat-file", "-e", "%s:%s" % (checkout, path)],
-                          capture_output=True).returncode:
-            out.append(path)
-    return out
+def behind_main(checkout, root=ROOT):
+    """Whether main has commits the branch's commit has not, and merges into it as the verified merge's refresh
+    makes it (tools/automerge.py refreshed_tree). GitHub tests the branch merged with main and the merge takes it
+    up to date, while the AIs would work on older code and older tests (2026-12-03, the drill: a test only main
+    had was among the failing ones; 2026-12-04: the branch's older tests/conftest.py did not read what main's
+    tools wrote for it). The branch is brought up to date first, then its tests run again. A main that does not
+    merge in is the merge's matter: the AIs go on with the branch as it is."""
+    merge = _tool("automerge", root)
+    main = merge._out(root, "rev-parse", "origin/main^{commit}")
+    if merge._git(root, "merge-base", "--is-ancestor", main, checkout, check=False).returncode == 0:
+        return False
+    return not merge.refreshed_tree(checkout, main, root)[1]
 
 
 REFUSED_HEADING = "## Why earlier fixes were refused"
@@ -461,7 +511,7 @@ def main(argv=None):
         print(choose(a.verdicts, names))
         return 0
     if a.cmd == "behind":
-        print("\n".join(behind_main(Path(a.failure).read_text("utf-8", "replace"), a.checkout, root)))
+        print("yes" if behind_main(a.checkout, root) else "")
         return 0
     if a.cmd == "resume":
         from datetime import datetime, timezone

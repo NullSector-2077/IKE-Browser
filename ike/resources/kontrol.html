@@ -52,6 +52,8 @@ body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.35 system-ui,"Not
 <div class="note">{{note}}</div>
 </div>
 <script>
+// CE-N (1.1.44): once the traces have grown, the pads of the first three in view lock on, one after
+// the other: each grows a little and comes back, once. Nothing runs before or after.
 if ("{{cyber_hud}}" === "1") {
   let played = false;
   let pulses = [];
@@ -61,14 +63,18 @@ if ("{{cyber_hud}}" === "1") {
     if (document.hidden || reduced.matches) { stop(); return; }
     if (played) return;
     played = true;
+    // offsetWidth and the trace's own box: the bars are still growing (scaled) when this runs
     const pads = Array.from(document.querySelectorAll(".trace i")).filter(bar => {
-      const area = bar.getBoundingClientRect();
-      return area.width > 0 && area.top >= 0 && area.bottom <= innerHeight;
+      const area = bar.parentElement.getBoundingClientRect();
+      return bar.offsetWidth > 0 && area.top >= 0 && area.bottom <= innerHeight;
     }).slice(0, 3);
+    const start = document.body.classList.contains("fx") ? Number("{{hud_start}}") : 0;
     pulses = pads.map((bar, i) => {
-      const animation = bar.animate([{opacity:1},{opacity:.58},{opacity:1}], {
-        duration: Number("{{hud_ms}}"), delay: i * Number("{{hud_delay}}"),
-        pseudoElement: "::after", easing: "steps(8, end)"
+      const animation = bar.animate([{transform: "scale(1)", filter: "brightness(1)"},
+                                     {transform: "scale(1.6)", filter: "brightness(1.35)", offset: .35},
+                                     {transform: "scale(1)", filter: "brightness(1)"}], {
+        duration: Number("{{hud_ms}}"), delay: start + i * Number("{{hud_delay}}"),
+        pseudoElement: "::after", easing: "ease-out"
       });
       animation.onfinish = () => { pulses = pulses.filter(item => item !== animation); };
       return animation;

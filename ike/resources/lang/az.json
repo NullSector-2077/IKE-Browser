@@ -1774,6 +1774,18 @@
 "Translate into %s": "%s dilinə tərcümə et",
 "Translation models": "Tərcümə modelləri",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Keyfiyyət: dilin belə modeli varsa, daha yaxşı, lakin daha yavaş tərcümə edən böyük modellər; digər dillər sürətli modeldən istifadə edir.",
-"Preview": "Önizləmə"
+"Preview": "Önizləmə",
+"Button animations": "Düymə animasiyaları",
+"No animation": "Animasiya yoxdur",
+"Half a second": "Yarım saniyə",
+"One second": "Bir saniyə",
+"Two seconds": "İki saniyə",
+"Photo effects": "Şəkil effektləri",
+"Arcs that light up": "İşıqlanan qövslər",
+"No arcs": "Qövs yoxdur",
+"Light (15 pictures a second)": "Yüngül (saniyədə 15 kadr)",
+"Smooth (30 pictures a second)": "Hamar (saniyədə 30 kadr)",
+"Grid on the planet": "Planetdə tor",
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Yalnız səhifəni dolduran I.K.E.-nin öz şəklində, loqonun işığı ilə."
 }
 }

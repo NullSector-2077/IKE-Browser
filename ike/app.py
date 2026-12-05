@@ -242,10 +242,11 @@ class IkeApp(QObject):
         cfg.save()
 
     # --- windows -----------------------------------------------------
-    def new_window(self, private=False, urls=None, open_default=True, popup=False):
+    def new_window(self, private=False, urls=None, open_default=True, popup=False, first=None):
         from .window import NEWTAB, BrowserWindow
-        # the first page is asked for while the window is built (1.1.23)
-        first = urls[0] if urls else (NEWTAB if open_default else None)
+        # the first page is asked for while the window is built (1.1.23); first: the one a
+        # restored session shows (1.1.44)
+        first = urls[0] if urls else (NEWTAB if open_default else first)
         win = BrowserWindow(self, private=private, popup=popup, first=first)
         self.windows.append(win)
         if self._dl_state[0] != "idle":
@@ -264,8 +265,8 @@ class IkeApp(QObject):
         else:
             win.show()
         if private and not popup:
-            from .cybereffects import play
-            play(win.nav, self.config, "D")
+            from .cybereffects import later
+            later(win.nav, self.config, "D", 150)     # once the window is drawn, never before
         return win
 
     def active_window(self):
@@ -355,7 +356,7 @@ class IkeApp(QObject):
 
     def start(self, urls=None, private=False):
         from .mailto import is_mailto
-        from .window import NEWTAB
+        from .window import NEWTAB, BrowserWindow
         self.blocker.load()
         cfg = self.config
         mails = [u for u in urls or () if is_mailto(u)]
@@ -373,7 +374,10 @@ class IkeApp(QObject):
             session = cfg["session"] if startup == "restore" or once else []
             opened = False
             for entry in session:
-                win = self.new_window(open_default=False)
+                # the tab the window shows is asked for while the window is built, as the first
+                # page of a start without a session (1.1.44: the usual start restores one)
+                shown = BrowserWindow.session_shown(entry, cfg)
+                win = self.new_window(open_default=False, first=shown[2] if shown else None)
                 if win.restore_session(entry):
                     opened = True
                 else:
@@ -814,8 +818,6 @@ class IkeApp(QObject):
         from .i18n import T
         manual = getattr(self, "_manual_app", False)
         self._manual_app = False
-        if manual:
-            self._cyber_update_finished("app")
         win = self.active_window()
         if kind == "error":
             self._desktop_notify(T("I.K.E. update check failed: %s") % data)
@@ -888,25 +890,15 @@ class IkeApp(QObject):
                     stop_internal(win)
 
     def _cyber_update(self, operation):
-        from weakref import ref
-
+        """CE-B: a check started by hand: a light runs once round the shield (its lap is not cut
+        short by a quick answer: the answer has its own message)."""
         from .cybereffects import play
-        win = self.active_window()
-        if win is not None and play(getattr(win, "nav", None), self.config, "B"):
-            win._cyber_pulse.operation = operation
-            self._cyber_update_owner = ref(win)
-
-    def _cyber_update_finished(self, operation):
-        owner = getattr(self, "_cyber_update_owner", None)
-        win = owner() if owner else None
-        pulse = getattr(win, "_cyber_pulse", None)
-        if pulse is not None and pulse.key == "B" and getattr(pulse, "operation", None) == operation:
-            pulse.finish()
+        shield = getattr(self.active_window(), "shield_btn", None)
+        if shield is not None:
+            play(shield, self.config, "B", area=shield.icon_rect().toAlignedRect())
 
     def _lists_updated(self, ok, failed):
         from .i18n import T
-        if getattr(self, "_manual_update", False):
-            self._cyber_update_finished("lists")
         if getattr(self, "_manual_update", False) or failed:
             self._manual_update = False
             if failed and not ok:
@@ -1463,14 +1455,14 @@ class IkeApp(QObject):
         return self._show("downloads", lambda: DownloadsDialog(self, self.active_window()))
 
     def show_passwords(self):
-        from .cybereffects import play
+        from .cybereffects import later
         from .passwords import PasswordsDialog
         was_locked = not self.passwords.vault.unlocked
         if not self.passwords.ensure_unlocked(self.active_window()):
             return None
         dialog = self._show("passwords", lambda: PasswordsDialog(self, self.active_window()))
-        if was_locked and self.passwords.vault.unlocked:
-            play(dialog, self.config, "F")
+        if was_locked and self.passwords.vault.unlocked and dialog is not None:
+            later(dialog, self.config, "F", 60, area=dialog.rect().adjusted(5, 5, -5, -5))
         return dialog
 
     def show_import(self):
@@ -2120,6 +2112,11 @@ def parse_args(argv):
 def main(argv=None):
     from . import tune_allocator
     tune_allocator()                     # before Qt and the engine allocate anything large (1.1.36)
+    # Python's search for unreachable cycles waits until the application object is made (1.1.44):
+    # the modules, classes and settings loaded until then stay for the whole session, and looking
+    # through all of them at every step of the start took about 10 ms of it (see below)
+    import gc
+    gc.disable()
     args, unknown = parse_args(list(argv if argv is not None else sys.argv[1:]))
     if unknown:
         # not passed on to Qt: another program hands over its "address" as
@@ -2188,7 +2185,7 @@ def main(argv=None):
     from . import uistyle
     uistyle.install(qapp)
     from . import icons
-    icons.apply_scheme(config)
+    icons.apply_scheme(config, first=True)
     from . import themes
     if themes.current(config) is not None:
         themes.apply(config)
@@ -2212,6 +2209,12 @@ def main(argv=None):
         ike = IkeApp(qapp, config)
     finally:
         timezone.restore()
+        # what the start made (modules, classes, the settings, the application's own objects)
+        # is never garbage: set aside, so that no later search goes through it again, at the
+        # start or in the hours after it. Windows, tabs and pages are made after this line
+        # and are looked after as before.
+        gc.freeze()
+        gc.enable()
 
     server = QLocalServer(qapp)
     server_name = ""

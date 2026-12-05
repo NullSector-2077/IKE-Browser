@@ -79,7 +79,10 @@ def test_a_report_names_the_codes_own_errors_first_and_the_normal_ones_last():
             ("ike/uistyle.py", 427, "_is_menu", "AttributeError: no inherits"),
             ("ike/tabmemory.py", 346, "discard", "AttributeError: no Discarded"),
             ("ike/tabmemory.py", 346, "discard", "AttributeError: no Discarded")]
-    text = conftest.watch_report(rows, normal={("ike/uistyle.py", 427)})
+    # normal is the file, the function and the kind of error, whatever the line: the code that passed is not
+    # the code that fails, and its lines are not the same
+    normal = {conftest._usual(("ike/uistyle.py", 420, "_is_menu", "AttributeError: no inherits, another object"))}
+    text = conftest.watch_report(rows, normal=normal)
     lines = [x for x in text.splitlines() if x.strip().startswith("File ")]
     assert [x.split('"')[1] for x in lines] == ["ike/tabmemory.py", "ike/app.py", "ike/uistyle.py"]
     assert lines[-1].endswith("(normal)") and not lines[0].endswith("(normal)")

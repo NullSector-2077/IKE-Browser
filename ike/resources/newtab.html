@@ -366,6 +366,16 @@ body[data-logo="circuits"] .wm-base.on,body[data-logo="off"] .wm-base.on{animati
 .el-free{position:fixed!important;margin:0!important;right:auto!important;bottom:auto!important;z-index:2}
 .el-sized{transform:scale(var(--s,1))}
 .el-free.stats,.el-free.tiles{margin:0!important}
+/* 1.1.44: an element moved keeps its own width, as a widget of KDE's: its text is not wrapped by the room
+   left between its point and the window's edge (it grew taller and stuck there, out of its place) */
+.el-free:is(.corner,.greet,.stats,h1,.logo-wrap){width:max-content;max-width:calc(100vw - 16px)}
+/* 1.1.44: a window too small for the column and the corners (the page's script, room): first the logo
+   and the gaps smaller, then the clock and the weather under the column, in the page that scrolls */
+.nt-tight img.logo{width:94px}
+.nt-tight h1{margin:4px 0 14px}
+.nt-tight .tiles{margin-top:14px}
+.nt-tight .stats{margin-top:16px}
+body.nt-flow .corner{position:static;order:9;margin:22px 0 22px;align-self:center}
 .glass .plain{background:none!important;border-color:transparent!important;-webkit-backdrop-filter:none!important;
  backdrop-filter:none!important}
 /* "Edit page" (1.1.34), made after KDE Plasma's own edit mode (DesktopEditMode.qml and its widgets'
@@ -483,7 +493,8 @@ function ikeIconLater(img) {
   function side(x, y) { return [x * 3 < C ? 0 : x * 3 > 2 * C ? 2 : 1, y * 3 < R ? 0 : y * 3 > 2 * R ? 2 : 1]; }
   // where an element at the grid's point p sits: its box drawn, kept inside the page -> [x, y, w, h, side]
   function spot(w, h, p, s) {
-    var a = side(p[0], p[1]), vw = innerWidth, vh = innerHeight, M = 8;
+    // 1.1.44: the window's room without its scroll bar (a page too small for its elements scrolls)
+    var a = side(p[0], p[1]), vw = de.clientWidth || innerWidth, vh = de.clientHeight || innerHeight, M = 8;
     var x = p[0] / C * vw - a[0] * w / 2, y = p[1] / R * vh - a[1] * h / 2;
     var ox = a[0] * w / 2 * (1 - s), oy = a[1] * h / 2 * (1 - s);
     var vl = Math.max(M, Math.min(vw - w * s - M, x + ox)), vt = Math.max(M, Math.min(vh - h * s - M, y + oy));
@@ -511,6 +522,70 @@ function ikeIconLater(img) {
   function all() { IDS.forEach(put); }
   all();
   addEventListener("resize", function () { all(); if (E) fit(); });
+  // 1.1.44 (the owner: the weather out of its place when the window is resized): an element is placed
+  // again whenever its own size changes, as a widget of KDE's that keeps to its side of the screen (the
+  // weather, its details or the fonts arrive after the page is drawn; a window resized shows or hides
+  // the details), never left where its old size put it, half out of the page
+  if (window.ResizeObserver) {
+    var watch = new ResizeObserver(function () {
+      all();
+      if (window.ikeFitMore) window.ikeFitMore(); else room();
+    });
+    IDS.forEach(function (id) { var n = q(id); if (n) watch.observe(n); });
+  }
+  // 1.1.44, as KDE's panels keep their room on the screen: the elements in the corners (the greeting,
+  // Settings, the background photo's button, the clock and the weather) keep theirs, and the column in
+  // the middle moves away from them, never under them (a narrow or low window, a long weather); the page
+  // scrolls only when nothing else fits. Nothing in the way: the page exactly as before.
+  var COL = ".logo-wrap, h1, .search, .tile, .stats", GAP = 12;
+  function seen(sel, free) {
+    return Array.prototype.filter.call(document.querySelectorAll(sel), function (n) {
+      var el = n.closest("[data-el]");
+      return !(el && el.classList.contains("el-free")) === !free && n.offsetWidth > 0 && n.offsetHeight > 0;
+    }).map(function (n) { return n.getBoundingClientRect(); });
+  }
+  // what keeps its room: the corners where the page has them; one moved by the user ("Edit page") where
+  // it was put, at the top or the bottom as the half of the page it is in
+  function corners() {
+    var top = seen(".greet, .nt-settings"), low = seen(body.classList.contains("nt-flow") ? ".nt-photo" : ".corner, .nt-photo");
+    seen('[data-el="greet"], [data-el="clock"], [data-el="settings"], [data-el="photo"]', true).forEach(function (r) {
+      (r.top + r.bottom > innerHeight ? low : top).push(r);
+    });
+    return [top, low];
+  }
+  function need(fixed, low) {
+    var col = seen(COL), r = 0;
+    fixed.forEach(function (f) {
+      col.forEach(function (c) {
+        if (!(c.left < f.right + GAP && f.left < c.right + GAP)) return;
+        if (low && c.bottom + GAP > f.top) r = Math.max(r, innerHeight - f.top + GAP);
+        if (!low && c.top - GAP < f.bottom) r = Math.max(r, f.bottom + GAP);
+      });
+    });
+    return Math.ceil(r);
+  }
+  function pad() {
+    body.style.paddingTop = body.style.paddingBottom = "";
+    var k = corners(), b = need(k[1], true), t;
+    if (b) body.style.paddingBottom = b + "px";
+    t = need(k[0], false);
+    if (t) body.style.paddingTop = t + "px";
+    if (t && !b) { b = need(k[1], true); if (b) body.style.paddingBottom = b + "px"; }
+    return b || t;
+  }
+  function room() {
+    if (E) return;                        // "Edit page" shows the page as it is
+    var cl = body.classList, tall = function () { return de.scrollHeight > innerHeight + 1; };
+    cl.remove("nt-tight", "nt-flow");
+    if (!pad() || !tall()) return;
+    cl.add("nt-tight");                   // not enough room: the logo and the gaps of the column smaller
+    if (!pad() || !tall()) return;
+    var c = q("clock");
+    if (c && !c.classList.contains("el-free")) { cl.add("nt-flow"); pad(); }   // still not: the clock and the
+  }                                       // weather go under the column, which scrolls, never under them
+  window.ikeRoom = room;
+  window.ikePlace = all;
+  room();
 
   // a right click on an element: its own menu, as a widget of KDE's (a site's tile, the search box and
   // its engines keep the page's own menu); elsewhere the page's menu, with "Enter Edit Mode"
@@ -918,6 +993,153 @@ function ikeIconLater(img) {
       }
     });
   }
+  // 1.1.44 (the owner): over I.K.E.'s own photo, filling the page, its arcs light up node to node with
+  // the logo's light and a scanner lights a grid on the planet, as chosen in the photo's menu ("Photo
+  // effects", newtabmenu.py; the shapes are in newtab-earth.json, sent only then: shields.py). They run
+  // only while the logo's light runs (they rest and sleep with it): "smooth" 30 pictures a second,
+  // "light" 15. An arc's pieces under a pane of glass are never lit (the pane would be blurred again)
+  var earth = (function () {
+    var src = document.getElementById("earth-data");
+    if (!src || !document.body.classList.contains("fx")) return null;
+    var D = JSON.parse(src.textContent), arcsOn = src.dataset.arcs !== "off", gridOn = src.dataset.grid === "1";
+    if (!arcsOn && !gridOn) return null;
+    var NS = "http://www.w3.org/2000/svg", PIECE = 36, STEP = src.dataset.arcs === "smooth" ? 33 : 66;
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 3840 2160");
+    svg.setAttribute("preserveAspectRatio", "xMidYMid slice");
+    svg.setAttribute("aria-hidden", "true");
+    svg.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1";
+    function el(name, attrs, parent) {
+      var e = document.createElementNS(NS, name);
+      for (var k in attrs) e.setAttribute(k, attrs[k]);
+      (parent || svg).appendChild(e);
+      return e;
+    }
+    function ramp(id, stops, parent) {
+      var g = el("linearGradient", {id: id, gradientUnits: "userSpaceOnUse", x1: 0, x2: 1, y1: 0, y2: 0}, parent);
+      stops.forEach(function (s) { el("stop", {offset: s[0], "stop-color": s[2], "stop-opacity": s[1]}, g); });
+      return g;
+    }
+    var items = [], dots = [], grid = null;
+    if (gridOn) grid = earthGrid();
+    if (arcsOn) earthArcs();
+    document.body.insertBefore(svg, document.body.firstChild);
+
+    // the grid: one outline of all the cells (in four strengths, fainter towards the planet's rim), seen
+    // through a mask that runs with the scanner: a cell lights as the scanner passes and fades in 1.1 s
+    function earthGrid() {
+      var defs = el("defs", {});
+      el("path", {d: D.rim}, el("clipPath", {id: "earth-rim"}, defs));
+      var tail = ramp("earth-tail", [[0, 0, "#fff"], [0.7, 0.42, "#fff"], [1, 0, "#fff"]], defs);
+      var band = ramp("earth-band", [[0, 0, "#4fd8ff"], [0.75, 0.1, "#4fd8ff"], [0.92, 0.2, "#4fd8ff"], [1, 0, "#4fd8ff"]], defs);
+      el("rect", {width: 3840, height: 2160, fill: "url(#earth-tail)"},
+         el("mask", {id: "earth-mask", maskUnits: "userSpaceOnUse", x: 0, y: 0, width: 3840, height: 2160}, defs));
+      var g = el("g", {"clip-path": "url(#earth-rim)", style: "display:none"});
+      var cells = el("g", {mask: "url(#earth-mask)", fill: "none", stroke: "#4fd8ff", "stroke-width": 2.4}, g);
+      D.cells.forEach(function (c) { el("path", {d: c[1], "stroke-opacity": c[0]}, cells); });
+      el("rect", {width: 3840, height: 2160, fill: "url(#earth-band)"}, g);
+      return {g: g, tail: tail, band: band, on: false};
+    }
+    function gridStep(t) {             // the scanner crosses the planet with the logo's I, K and E
+      var X0 = -300, X1 = 3500, T0 = 800, T1 = 1900, FADE = 1100, show = t >= T0 && t <= T1 + FADE;
+      if (show !== grid.on) { grid.on = show; grid.g.style.display = show ? "" : "none"; }
+      if (!show) return;
+      var bx = X0 + (X1 - X0) * (t - T0) / (T1 - T0), len = (X1 - X0) * FADE / (T1 - T0);
+      grid.tail.setAttribute("x1", bx - len); grid.tail.setAttribute("x2", bx);
+      grid.band.setAttribute("x1", bx - 260); grid.band.setAttribute("x2", bx + 60);
+    }
+
+    // the arcs: each cut into short pieces (only a comet's few pieces change in a step), its glow set
+    // once when it lights and once when it goes; a node flashes as its arc's light reaches it
+    function earthArcs() {
+      function pts(d) { return d.slice(1).split("L").map(function (p) { var v = p.split(" "); return [+v[0], +v[1]]; }); }
+      D.a.forEach(function (a) {
+        var P = pts(a[4]), pieces = [], acc = 0, cur = [P[0]], s0 = 0;
+        for (var i = 1; i < P.length; i++) {
+          var x0 = P[i - 1][0], y0 = P[i - 1][1], dx = P[i][0] - x0, dy = P[i][1] - y0, L = Math.hypot(dx, dy), u = 0;
+          while (acc + (L - u) >= PIECE) {
+            u += PIECE - acc;
+            var q = [x0 + dx * u / L, y0 + dy * u / L];
+            cur.push(q); pieces.push({p: cur, s: s0 + PIECE}); s0 += PIECE; cur = [q]; acc = 0;
+          }
+          acc += L - u; cur.push(P[i]);
+        }
+        if (cur.length > 1) pieces.push({p: cur, s: s0 + acc});
+        pieces.forEach(function (pc) {
+          var d = "M" + pc.p.map(function (q) { return q[0].toFixed(1) + " " + q[1].toFixed(1); }).join("L");
+          pc.g = el("path", {d: d, fill: "none", stroke: "#7fd0ff", "stroke-width": 4, "stroke-opacity": 0.22, style: "display:none"});
+          pc.e = el("path", {d: d, fill: "none", stroke: "#c8f1ff", "stroke-width": 5, "stroke-linecap": "round", style: "display:none"});
+          var xs = pc.p.map(function (q) { return q[0]; }), ys = pc.p.map(function (q) { return q[1]; });
+          pc.box = [Math.min.apply(0, xs), Math.min.apply(0, ys), Math.max.apply(0, xs), Math.max.apply(0, ys)];
+          pc.v = 0; pc.gon = false;
+        });
+        items.push({a: a, pieces: pieces, tail: Math.min(0.5 * a[2], 225), on: false});
+      });
+      dots = D.n.map(function (n) {
+        return {e: el("circle", {cx: n[0], cy: n[1], fill: "none", stroke: "#c8f1ff", "stroke-width": 3, style: "display:none"}), on: false};
+      });
+    }
+    function glass() {
+      var vw = innerWidth, vh = innerHeight, k = Math.max(vw / 3840, vh / 2160), ox = (vw - 3840 * k) / 2, oy = (vh - 2160 * k) / 2, M = 18;
+      var R = Array.prototype.map.call(document.querySelectorAll(".tile, .stats, .greet, .corner, h1, .nt-btn, .search, .logo-wrap"), function (e) {
+        var r = e.getBoundingClientRect(); return [r.left - M, r.top - M, r.right + M, r.bottom + M]; });
+      items.forEach(function (it) { it.pieces.forEach(function (pc) {
+        var b = pc.box, x0 = ox + b[0] * k, y0 = oy + b[1] * k, x1 = ox + b[2] * k, y1 = oy + b[3] * k;
+        pc.hid = R.some(function (r) { return x0 < r[2] && r[0] < x1 && y0 < r[3] && r[1] < y1; });
+      }); });
+    }
+    function set(pc, v) {
+      if (pc.hid) v = 0;
+      if (v === pc.v) return;
+      if (!v) pc.e.style.display = "none";
+      else { if (!pc.v) pc.e.style.display = ""; pc.e.setAttribute("stroke-opacity", (v / 5).toFixed(1)); }
+      pc.v = v;
+    }
+    function arcsStep(t) {             // t: ms of the pulse, or -1: all out
+      var flash = {};
+      items.forEach(function (it) {
+        var a = it.a, u = t < 0 ? -9 : (t - a[0]) / a[1], show = u >= 0 && u <= 1.6;
+        if (show !== it.on) {
+          it.on = show;
+          it.pieces.forEach(function (pc) { var o = show && !pc.hid; if (o !== pc.gon) { pc.gon = o; pc.g.style.display = o ? "" : "none"; } });
+        }
+        var head = Math.min(Math.max(u, 0), 1) * a[2], fade = u <= 1 ? 1 : Math.max(0, 1 - (u - 1) / 0.25);
+        it.pieces.forEach(function (pc) {
+          var v = 0;
+          if (show && fade > 0 && pc.s - PIECE <= head && pc.s >= head - it.tail)
+            v = Math.max(1, Math.round(5 * fade * (1 - Math.max(0, head - pc.s) / it.tail)));
+          set(pc, v);
+        });
+        if (a[3] >= 0 && u >= 0.95) flash[a[3]] = Math.max(flash[a[3]] || 0, 1 - (u - 0.95) / 0.65);
+      });
+      dots.forEach(function (d, i) {
+        var v = flash[i] || 0, show = v > 0;
+        if (show !== d.on) { d.on = show; d.e.style.display = show ? "" : "none"; }
+        if (show) { d.e.setAttribute("r", (6 + 30 * (1 - v)).toFixed(1)); d.e.setAttribute("stroke-opacity", v.toFixed(3)); }
+      });
+    }
+    var END = 3000, at = null, t0 = 0, odd = false;
+    items.forEach(function (it) { END = Math.max(END, it.a[0] + 1.6 * it.a[1]); });
+    function step() {
+      var t = performance.now() - t0;
+      // the grid's slow light at 15 pictures a second whatever the arcs' (measured: at 30 it cost as
+      // much again as the smooth arcs themselves, the planet drawn again at each step)
+      odd = !odd;
+      if (grid && (STEP > 40 || odd)) gridStep(t);
+      arcsStep(t);
+      at = t < END ? setTimeout(step, STEP) : null;
+    }
+    function stop() {
+      clearTimeout(at); at = null;
+      if (grid) gridStep(-1);
+      arcsStep(-1);
+    }
+    return {
+      start: function () { stop(); glass(); t0 = performance.now(); step(); },
+      stop: stop
+    };
+  })();
+  window.ikeEarth = earth;
   // 1.1.31: the logo's light (see the CSS). The pulse's own animations are held still and moved on
   // by the page 24 times a second (left to themselves they would draw the page 60 times a second:
   // half the work, the same light); one pulse of about 3 s, then nothing at all for 2 s;
@@ -946,13 +1168,14 @@ function ikeIconLater(img) {
     // the new run) kept the second round's rim unseen; and the copies piled up, pulse after pulse
     var live = [];
     var drop = function () { live.forEach(function (a) { try { a[0].cancel(); } catch (e) { /* gone */ } }); live = []; };
-    var stop = function () { clearTimeout(pulseAt); clearTimeout(stepAt); pulseAt = stepAt = null; drop(); lit(false); };
+    var stop = function () { clearTimeout(pulseAt); clearTimeout(stepAt); pulseAt = stepAt = null; drop(); lit(false); if (earth) earth.stop(); };
     if (trialRest) addEventListener("ike-cyber-stop", function () { trialStarted = true; stop(); });
     var pulse = function () {
       stop();
       if (document.hidden || (trialRest && trialStarted)) return;
       trialStarted = true;
       lit(true);
+      if (earth) earth.start();
       // lighter on the computer (1.1.34): each step moves only the lights running at that moment (a
       // light not started yet, or over and set once to its end, is left alone: the logo has dozens),
       // at about 17 steps a second (the eye sees the same even run)
@@ -1082,17 +1305,25 @@ function ikeIconLater(img) {
   // the details are dropped rather than wrapped or laid over the figures
   function fitMore() {
     var box = document.getElementById("weather-more"), corner = document.querySelector(".corner");
-    if (!box || !corner) return;
+    var room = window.ikeRoom || function () {};
+    if (!box || !corner) return room();
     box.classList.remove("wx-off");
     delete box.dataset.off;
-    if (getComputedStyle(box).display === "none") return;
+    if (getComputedStyle(box).display === "none") return room();
+    room();                                // 1.1.44: the column first moves away from the corner
     var c = corner.getBoundingClientRect();
     var hit = Array.prototype.some.call(document.querySelectorAll(".stats, .tile, .search, .nt-btn"), function (e) {
       var r = e.getBoundingClientRect();
       return r.width > 0 && r.height > 0 && c.left < r.right && r.left < c.right && c.top < r.bottom && r.top < c.bottom;
     });
-    if (hit) { box.classList.add("wx-off"); box.dataset.off = "crowded"; }
+    // the details give way when they would still meet the rest, or make the page scroll
+    if (hit || document.documentElement.scrollHeight > innerHeight + 1) {
+      box.classList.add("wx-off"); box.dataset.off = "crowded";
+      room();
+    }
+    if (window.ikePlace) window.ikePlace();   // 1.1.44: an element moved, placed with its final size
   }
+  window.ikeFitMore = fitMore;
   function settle() { centreSym(); fitMore(); }
   try {
     var wm = document.getElementById("weather-more-data");

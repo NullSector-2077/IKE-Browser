@@ -251,7 +251,6 @@ class WebPage(QWebEnginePage):
                             bool(cfg["webrtc_hide_ip"]) and cfg.site_opt(host, "webrtc") is not False)
             # video and audio that start by themselves: as the user chose, for all sites or this one
             st.setAttribute(_A.PlaybackRequiresUserGesture, sh.autoplay_blocked(host))
-            self._reset_scripts()
             self._set_dark(url, host)
             self.app.search_theme_sync(self.profile())
             self._set_scriptlets(url, host)
@@ -286,31 +285,10 @@ class WebPage(QWebEnginePage):
         box.exec()
         return box.clickedButton() is opened
 
-    def _add_script(self, name, source, main_world, subframes=True):
-        """Install a DocumentCreation script in the page or its subframes."""
-        from PyQt6.QtWebEngineCore import QWebEngineScript
-        s = QWebEngineScript()
-        s.setName(name)
-        s.setSourceCode(source)
-        s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
-        s.setWorldId(QWebEngineScript.ScriptWorldId.MainWorld if main_world
-                     else QWebEngineScript.ScriptWorldId.ApplicationWorld)
-        s.setRunsOnSubFrames(bool(subframes))
-        self.scripts().insert(s)
-        self._ike_scripts.append(name)
-
     def _video_host(self, host):
         cfg = self.app.config
         return bool(cfg["video_ad_skip"]) and any(
             host == h or host.endswith("." + h) for h in cfg["video_ad_skip_hosts"])
-
-    def _reset_scripts(self):
-        """Remove the scripts installed for the previous page."""
-        scripts = self.scripts()
-        for name in getattr(self, "_ike_scripts", ()):
-            for old in scripts.find(name):
-                scripts.remove(old)
-        self._ike_scripts = []
 
     def _reader_prefs(self, text):
         """Light, sepia or dark, the text size, the column's width and serif or

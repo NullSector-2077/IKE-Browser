@@ -19,21 +19,11 @@ import math
 import time
 
 from PyQt6.QtCore import QEasingCurve, QObject, QPoint, QPointF, QRect, QRectF, QSize, QSizeF, Qt, QVariantAnimation
-from PyQt6.QtGui import (
-    QColor,
-    QIcon,
-    QIconEngine,
-    QImage,
-    QLinearGradient,
-    QPainter,
-    QPainterPath,
-    QPalette,
-    QPen,
-    QPixmap,
-)
+from PyQt6.QtGui import QColor, QIcon, QImage, QLinearGradient, QPainter, QPainterPath, QPalette, QPen, QPixmap
 from PyQt6.QtWidgets import QProxyStyle, QStyle, QStyledItemDelegate, QStyleOptionTab, QToolButton, QWidget
 
-from . import effects
+from . import effects, toolpress
+from .icons import PaintedEngine
 
 PARTS = {
     "tab_mark": True,        # the line under the current tab, gliding to the new one
@@ -103,6 +93,7 @@ PARTS = {
     "switch_slide": True,    # A: a switch's knob slides to its other end, the track taking the accent
     "settings_mark": True,   # B: Settings: the accent bar beside the page in view glides to the next
     "capture_mark": True,    # F: a screenshot: four corners close round what was taken; P4: the area's corners
+    "button_press": True,    # 1.1.44 (the owner): a toolbar button's icon moves once when clicked (toolpress.py)
 }
 
 MARK_MS = 180
@@ -167,7 +158,7 @@ def accent(widget):
 
 
 # --- two icons in one, for the fades -------------------------------------
-class BlendIconEngine(QIconEngine):
+class BlendIconEngine(PaintedEngine):
     """a, fading into b: t = 0 shows a, t = 1 shows b."""
 
     def __init__(self, a, b, t):
@@ -187,17 +178,6 @@ class BlendIconEngine(QIconEngine):
             painter.setOpacity(base * self.t)
             self.b.paint(painter, rect, Qt.AlignmentFlag.AlignCenter, mode, state)
         painter.restore()
-
-    def pixmap(self, size, mode, state):
-        pm = QPixmap(size)
-        pm.fill(Qt.GlobalColor.transparent)
-        p = QPainter(pm)
-        self.paint(p, QRect(0, 0, size.width(), size.height()), mode, state)
-        p.end()
-        return pm
-
-    def actualSize(self, size, mode, state):
-        return QSize(size)
 
 
 def blend_icon(a, b, t):
@@ -739,6 +719,13 @@ class MarkGlide(QObject):
                        f.width() + (r.width() - f.width()) * t, f.height() + (r.height() - f.height()) * t)
         self._shown = r
         return r
+
+    def paint_on(self, surface):
+        """Draw the mark over what the widget has painted on surface (the widget itself, or
+        the viewport of a list)."""
+        painter = QPainter(surface)
+        self.paint(painter)
+        painter.end()
 
     def paint(self, painter):
         if not part(self.name):
@@ -1871,7 +1858,7 @@ class ShieldCount(QWidget):
 
 
 # --- 1.1.9 ------------------------------------------------------------------------
-class PopIconEngine(QIconEngine):
+class PopIconEngine(PaintedEngine):
     """An icon coming in with a small pop: it grows past its size and settles,
     while a thin ring in the accent colour opens around it and fades."""
 
@@ -1900,17 +1887,6 @@ class PopIconEngine(QIconEngine):
         self.base.paint(painter, QRect(round(c.x() - s / 2), round(c.y() - s / 2), round(s), round(s)),
                         Qt.AlignmentFlag.AlignCenter, mode, state)
         painter.restore()
-
-    def pixmap(self, size, mode, state):
-        pm = QPixmap(size)
-        pm.fill(Qt.GlobalColor.transparent)
-        p = QPainter(pm)
-        self.paint(p, QRect(0, 0, size.width(), size.height()), mode, state)
-        p.end()
-        return pm
-
-    def actualSize(self, size, mode, state):
-        return QSize(size)
 
 
 def pop_in(owner, key, new, config, apply, ms=380):
@@ -1946,7 +1922,7 @@ def popping(owner, key):
     return a is not None and a.state() == QVariantAnimation.State.Running
 
 
-class UnseenIconEngine(QIconEngine):
+class UnseenIconEngine(PaintedEngine):
     """A tab's icon with a small dot in the accent colour: the page finished
     loading in the background and was not looked at yet."""
 
@@ -1967,17 +1943,6 @@ class UnseenIconEngine(QIconEngine):
         painter.setBrush(self.colour)
         painter.drawEllipse(QRectF(rect.right() + 1 - d, rect.bottom() + 1 - d, d - 1, d - 1))
         painter.restore()
-
-    def pixmap(self, size, mode, state):
-        pm = QPixmap(size)
-        pm.fill(Qt.GlobalColor.transparent)
-        p = QPainter(pm)
-        self.paint(p, QRect(0, 0, size.width(), size.height()), mode, state)
-        p.end()
-        return pm
-
-    def actualSize(self, size, mode, state):
-        return QSize(size)
 
 
 def unseen_icon(base, palette):
@@ -2448,6 +2413,14 @@ class RoundHoverStyle(QProxyStyle):
         if not opt.state & QStyle.StateFlag.State_On:
             o.state &= ~QStyle.StateFlag.State_Sunken
             o.activeSubControls = QStyle.SubControl.SC_None
+        if widget.property(toolpress.KIND) and not o.icon.isNull():
+            # 1.1.44: its icon moving after a click (toolpress.py): the button drawn without it,
+            # then the icon on its own, kept inside the button's frame
+            icon, o.icon, o.text = QIcon(o.icon), QIcon(), ""
+            super().drawComplexControl(cc, o, p, widget)
+            area = super().subControlRect(cc, o, QStyle.SubControl.SC_ToolButton, widget)
+            toolpress.paint(p, widget, icon, area, o.iconSize, r)
+            return
         super().drawComplexControl(cc, o, p, widget)
 
 
@@ -2489,6 +2462,7 @@ class HoverGlides(QObject):
         self.bar, self.config = bar, config
         self.style = RoundHoverStyle()
         self.glides = {}
+        self.presses = toolpress.Presses(bar, config)
         bar.installEventFilter(self)
         self.adopt()
 
@@ -2537,4 +2511,18 @@ class HoverGlides(QObject):
                 g.to(1)
             elif t == QEvent.Type.Leave:
                 g.to(0)
+            elif t in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease) and self._clicked(obj, event):
+                self.presses.pressed(obj)          # 1.1.44: its icon moves once (toolpress.py)
         return False
+
+    @staticmethod
+    def _clicked(b, event):
+        """A left click on b: on the press for a button that opens its menu at once, else on the
+        release inside it (what QToolButton takes for a click)."""
+        from PyQt6.QtCore import QEvent
+        if event.button() != Qt.MouseButton.LeftButton:
+            return False
+        instant = b.popupMode() == QToolButton.ToolButtonPopupMode.InstantPopup
+        if event.type() == QEvent.Type.MouseButtonPress:
+            return instant
+        return not instant and b.rect().contains(event.position().toPoint())

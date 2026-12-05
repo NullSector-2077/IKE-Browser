@@ -718,10 +718,13 @@ judge; a review, not too strict."
    outside the tests (a page script's error: 2026-12-02, the AIs got the test alone and answered that the code
    was not there), the test's own distinctive words (names, strings, events found in few of I.K.E.'s files)
    point at the code: the file holding most of them, at up to three places apart (`words_places`; on the
-   bench's ten real faults it found the file of the fault each time). GitHub tests a pull request merged with main: when the
-   failing tests are files only a newer main has, the branch is brought up to date first (`automat-fix.py
-   behind`, then tools/automerge.py's refresh, as the verified merge makes it; no AI asked), and its tests run
-   again on the tree GitHub tests (2026-12-03, the drill: 1.1.41's tests). A failure that names no test (a
+   bench's ten real faults it found the file of the fault each time). GitHub tests a pull request merged with main, and
+   the merge takes it up to date: when main has commits the branch has not and merges into it, the branch is
+   brought up to date first (`automat-fix.py behind`, then tools/automerge.py's refresh, as the verified merge
+   makes it; no AI asked), and its tests run again on the tree GitHub tests, so the AIs never work on older code
+   or older tests than main's (2026-12-03, the drill: 1.1.41's tests among the failing ones; 2026-12-04: the
+   branch's older `tests/conftest.py` did not read what main's tools wrote for it). A main in conflict with the
+   branch is the merge's matter: the AIs go on with the branch as it is. A failure that names no test (a
    build, a compiler, a builder that refused a new upstream version) is given as its log says it, with the code
    the log points at.
 2. **Every free AI at once.** One job per provider (`tools/autofix-reserve.py --simple`), each with the failure,
@@ -1346,7 +1349,7 @@ group of them, `--only <id>`):
 | KDE's Breeze icons, the icon set "Breeze (KDE)" (only the icons I.K.E. uses; 1.1.24) | `breeze-icons` | `ike/resources/icons/sets/breeze/` and its record `breeze-icons.json` (`tools/build-breeze-icons.py`) | A newer stable release tag (`v*`) of KDE's breeze-icons whose rebuilt icons differ from the ones in use, not merely a new tag; checked every day. A release that lost an icon I.K.E. uses is "builder refused" (below) |
 | Brave's debounce list (skipping a tracker's stop on the way to a page, AMP pages; read by `ike/debounce.py`) | `brave-debounce` | `ike/resources/brave-debounce.json`, its commit and sha256 in `components.json` (a plain download, `tools/component-manifest.py`, `"fetched_by_browser": true`) | **No candidate** (1.1.34): the browser fetches the list itself once a day (`ike/debounce.py`: https from raw.githubusercontent.com only, no cookies, a size cap, JSON of rules only, refused when more than a fifth of its rules break I.K.E.'s limits or it is much shorter than the bundled copy, the last good copy kept); the daily check only notes a newer commit "(the browser fetches it itself)". The bundled copy, still checked against its sha256, serves a new profile or one that could not fetch the list yet |
 | The packages of the automatic tests: Qt's wheels; pytest, ruff and theirs; the other libraries | `test-qt`, `test-tools`, `test-libs` | `tools/test-requirements.txt` | A newer package set on PyPI (no new version of I.K.E.: nothing ships) |
-| The workflows' pins: every GitHub Action, cargo-deny, setup-python's and setup-node's versions, the Rust toolchain | `ci-<name>` | `.github/workflows/*.yml`, `.github/actions/*` (`tools/ci-pins.py`) | A newer release (see "The workflows' pins") |
+| The workflows' pins: every GitHub Action, cargo-deny, setup-python's and setup-node's versions, the Rust toolchain, GitHub's Ubuntu runner (to the one GitHub names `ubuntu-latest`) | `ci-<name>` | `.github/workflows/*.yml`, `.github/actions/*` (`tools/ci-pins.py`) | A newer release (see "The workflows' pins") |
 | The Translation Engine's runtime: CTranslate2 (without Intel MKL), oneDNN, SentencePiece (1.1.41) | `translate-runtime` | `tools/build-translate-runtime.sh` (and the licence line of `tools/translate-models.py`), `ike/resources/translate-catalog.json` | A newer stable CTranslate2 tag (with the oneDNN its own build script names) or a SentencePiece with a wheel for every Python the runtime ships for; checked every day. See "The Translation Engine" below |
 | The Translation Engine's models: OPUS-MT, Helsinki-NLP (1.1.41) | `translate-models` | `tools/translate-models.py` (the pinned revisions), `ike/resources/translate-catalog.json` | A change on Hugging Face of a model's weights, tokenizer or configuration (not of its card or README), the licence unchanged; read on Mondays only |
 | The PKGBUILD's depends, optdepends and minima | `pkgbuild` | `PKGBUILD` (`tools/pkgbuild-sync.py`) | A module, Qt module or program the code uses and no package declares, a package needed at run time that is only optional, or a `# needs: <package> >= <version>` the code declares (see "Arch Linux's own packages") |

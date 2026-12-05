@@ -34,7 +34,7 @@ from PyQt6.QtWidgets import (
     QWidgetAction,
 )
 
-from . import APP_LONG_NAME, APP_NAME, __version__, effects, polish, tabmemory
+from . import APP_LONG_NAME, APP_NAME, __version__, effects, polish, tabmemory, toolpress
 from .config import LEVEL_NAMES, LEVELS, rank
 from .features import WindowFeatures, tab_icon
 from .i18n import T
@@ -538,6 +538,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.closed_tabs = []
         self._fullscreen_page = False
         self._was_maximized = False
+        self._page_found_full = False          # the window was in full screen when a page asked for it
         self._devtools = []
         self._audio_timer = None
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
@@ -556,6 +557,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self._build_menus()
         self.statusBar().setSizeGripEnabled(False)
         self.statusBar().hide()
+        self.statusBar().messageChanged.connect(self._status_said)
         self._init_features()
         self.apply_layout()
         from . import themes
@@ -954,6 +956,11 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                            ("print", self.act_tb_print, right),
                            ("send", self.act_tb_send, right),
                            ("resources", self.act_tb_resources, right)]
+        # 1.1.44 (the owner): each button's icon moves once when it is clicked (toolpress.py); Reload,
+        # the Dark Engine and Downloads move on their own already and keep theirs
+        for key, act in [("back", self.act_back), ("forward", self.act_fwd), ("home", self.act_home)] + \
+                [(k, a) for k, a, _ in self._nav_items if k in toolpress.KINDS]:
+            toolpress.mark(act, key)
         # buttons whose click opens their menu, with no arrow (1.1.23 for dark mode)
         self._menu_buttons = (self.act_dark, self.act_tb_zoom, self.act_tb_print, self.act_tb_send, self.act_tb_shot)
 
@@ -1003,6 +1010,13 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         menu.triggered.connect(self._toolbar_button_toggled)
         choose.setMenu(menu)
         bar.addWidget(choose)
+        speed = QToolButton(bar)                     # how long the buttons move when clicked (the owner)
+        speed.setText(T("Button animations"))
+        speed.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        speed_menu = QMenu(speed)
+        speed_menu.aboutToShow.connect(lambda: toolpress.fill_speed_menu(speed_menu, self.app.config))
+        speed.setMenu(speed_menu)
+        bar.addWidget(speed)
         reset = QToolButton(bar)
         reset.setText(T("Reset to default layout"))
         reset.clicked.connect(self.reset_toolbar)
@@ -1457,16 +1471,28 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         view.load(QUrl(url) if isinstance(url, str) else url)
         return text, view
 
+    def _drop_early(self):
+        """The page asked for while the window was built is not wanted after all."""
+        early, self._early = getattr(self, "_early", None), None
+        if early is not None:
+            early[1].setParent(None)
+            early[1].deleteLater()
+
     def add_tab(self, url=NEWTAB, background=False, after=None, container=None,
-                group=None, lazy=False, title=None):
+                group=None, lazy=False, title=None, early=True):
+        """early=False: this tab leaves the page asked for while the window was built to
+        another one (a restored session's tab that is not the one shown first)."""
         if self.private:
             container = None
         profile = self.app.container_profile(container) if container else self.profile
         text = url if isinstance(url, str) or url is None else url.toString()
-        early, self._early = getattr(self, "_early", None), None
-        if early is not None and (early[0] != text or container):
-            early[1].setParent(None)          # not the tab it was made for
-            early[1].deleteLater()
+        if early:
+            early = getattr(self, "_early", None)
+            if early is not None and (early[0] != text or container):
+                self._drop_early()            # not the tab it was made for
+                early = None
+            self._early = None
+        else:
             early = None
         view = early[1] if early is not None else WebView(self, profile)
         view.container = container
@@ -2317,11 +2343,16 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             self.showFullScreen()
 
     def set_page_fullscreen(self, on):
+        """A page (a video) takes the whole screen, or gives it back: the window goes back to what it
+        was before. A window already in full screen (F11) stays so (the owner: it followed the video
+        out of full screen)."""
         self._fullscreen_page = on
         if on:
-            self._was_maximized = self.isMaximized()
-            self.showFullScreen()
-        else:
+            self._page_found_full = self.isFullScreen()
+            if not self._page_found_full:
+                self._was_maximized = self.isMaximized()
+                self.showFullScreen()
+        elif not self._page_found_full:
             self.showMaximized() if self._was_maximized else self.showNormal()
         self.apply_layout()
 
@@ -2579,6 +2610,16 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.statusBar().clearMessage()
         self.statusBar().hide()
 
+    def _status_said(self, text):
+        """The status bar is seen only while it says something (1.1.44): once its message
+        is gone it hides, and a button still ready to be moved gets its hint back."""
+        if text:
+            return
+        if self._toolbar_hint:
+            self.statusBar().showMessage(self._toolbar_hint)
+        else:
+            self.statusBar().hide()
+
     def sync_engine(self):
         """The icon and the tooltip of the engine button: the default engine."""
         e = self.app.config.engine()
@@ -2665,8 +2706,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             wa = QWidgetAction(menu)
             wa.setDefaultWidget(scroll)
             menu.addAction(wa)
-            menu.aboutToShow.connect(panel.refresh)
-            menu.aboutToShow.connect(lambda k=key: self.fit_panel(k, place=False))
+            menu.aboutToShow.connect(lambda k=key, p=panel: self._panel_shown(k, p))
             if hasattr(panel, "commit"):
                 menu.aboutToHide.connect(panel.commit)      # a value still waiting is kept
             if hasattr(panel, "closed"):
@@ -2676,6 +2716,15 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             effects.fading(menu, self.app.config)
             popups[key] = (menu, panel, scroll, wa)
         return popups[key]
+
+    def _panel_shown(self, key, panel):
+        """The panel's menu is about to show: the panel as things are now, at
+        its size. _show_panel has just done both for this opening (it needs
+        the size to place the menu): not a second time (1.1.44; the broom's
+        panel counted the site's data twice each time it opened)."""
+        if self.__dict__.get("_panel_fresh") != key:
+            panel.refresh()
+            self.fit_panel(key, place=False)
 
     PANEL_ACTIONS = {"dark": "act_dark", "zoom": "act_tb_zoom", "downloads": "act_downloads",
                      "clean": "act_tb_clean", "translate": "act_tb_translate"}
@@ -2708,7 +2757,11 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         area = (b.screen() or QGuiApplication.primaryScreen()).availableGeometry()
         if b.mapToGlobal(QPoint(x, 0)).x() < area.left():
             x = 0
-        menu.popup(b.mapToGlobal(QPoint(x, b.height())))
+        self._panel_fresh = key
+        try:
+            menu.popup(b.mapToGlobal(QPoint(x, b.height())))
+        finally:
+            self._panel_fresh = None
         return menu
 
     def panel_of(self, key):
@@ -2729,9 +2782,6 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             menu, panel, scroll, wa = self._panel_popup("dark", self._dark_factory)
             self.dark_menu, self.dark_panel, self.dark_scroll, self.dark_wa = menu, panel, scroll, wa
         return self.dark_menu
-
-    def fit_dark_menu(self, place=True):
-        self.fit_panel("dark", place)
 
     def show_dark_panel(self, *_):
         """The dark mode panel under its button."""
@@ -3028,11 +3078,10 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             st.remove_bookmark(url)
         self.app.refresh_windows()
         self.sync_urlbar()
-        if added:
+        if added:          # the star fills with a small pop (1.1.9); CE-L: a circuit closes round it
+            polish.pop_in(self, "star", self.act_tb_bookmark.icon(), self.app.config, self.act_tb_bookmark.setIcon)
             from .cybereffects import play
-            button = self.nav.widgetForAction(self.act_tb_bookmark)
-            if not play(button, self.app.config, "L"):
-                polish.pop_in(self, "star", self.act_tb_bookmark.icon(), self.app.config, self.act_tb_bookmark.setIcon)
+            play(self.nav.widgetForAction(self.act_tb_bookmark), self.app.config, "L")
             self.osd(T("Bookmark added"), "bookmark-new")
 
     def site_icon(self, url, fetch=False):
@@ -3627,6 +3676,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         m.addSeparator()
         m.addAction(self.act_customise)
         reset = m.addAction(icon(("edit-reset", "edit-undo")), T("Reset to default layout"))
+        m.addSeparator()
+        toolpress.fill_speed_menu(m.addMenu(icon("media-playback-start"), T("Button animations")), self.app.config)
         chosen = m.exec(self.nav.mapToGlobal(pos))
         if chosen is reset:
             self.reset_toolbar()
@@ -3693,13 +3744,11 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         himself (not in the history, not bookmarked): the page's trackers and
         services, whose cookies the broom may delete (1.1.30). A site the user
         uses (Google's sign-in, a video site) is never among them."""
-        out = []
-        for other in sorted(self.app.shields.page_sites.get(site, ())):
-            if other == site or self.app.storage.visited_before(other) or \
-                    other in (self.app.config.get("bounce_used") or {}):
-                continue
-            out.append(other)
-        return out
+        used = self.app.config.get("bounce_used") or {}
+        others = [other for other in sorted(self.app.shields.page_sites.get(site, ()))
+                  if other != site and other not in used]
+        known = self.app.storage.visited_among(others)      # the history read once for all of them
+        return [other for other in others if other not in known]
 
     def site_contents(self, view, site, done):
         """What the site keeps (the broom's panel, 1.1.30): done({"cookies",
@@ -3826,16 +3875,13 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         lines = [T("Cookies: %d") % cookies, T("Site storage: %d") % storage, T("Cache: %d") % cache]
         if kept:
             lines.append(T("Permissions kept: %s") % ", ".join(kept))
-        from .cybereffects import enabled, play
-        trial = enabled(self.app.config, "A")
-        heading = T("Clear this site's data") + " · " + site if trial else T("Data of %s deleted.") % site
-        box = QMessageBox(QMessageBox.Icon.Information, APP_NAME, heading, parent=self)
+        box = QMessageBox(QMessageBox.Icon.Information, APP_NAME, T("Data of %s deleted.") % site, parent=self)
         box.setInformativeText("\n".join(lines))
         box.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self._cleaned_box = box
         box.open()
-        if trial:
-            play(box, self.app.config, "A", state=1 if cookies else 3)
+        from .cybereffects import play
+        play(self.current_view(), self.app.config, "A")      # CE-A: a line wipes the page
 
     def show_download_progress(self, state, fraction=None):
         """state: "idle", "active" (fraction 0..1 or None) or "done"."""
@@ -4034,8 +4080,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                 return
             self.repair_bar.start(view, host, f.keys if f is not None and f.host == host else ())
             if f is not None and f.host == host:
-                from .cybereffects import play
-                play(self.repair_bar, self.app.config, "C")
+                from .cybereffects import later
+                later(self.repair_bar, self.app.config, "C", 60)
 
     def closeEvent(self, event):
         self.repair_bar.cancel()           # nothing half-done is saved

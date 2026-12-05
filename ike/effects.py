@@ -69,10 +69,6 @@ def _desktop_motion():
     return False, 1.0
 
 
-def _desktop_reduced():
-    return _desktop_motion()[0]
-
-
 def _look():
     """The desktop's choices, looked up again every few seconds (a change is
     followed without a restart; the same reading for both answers)."""

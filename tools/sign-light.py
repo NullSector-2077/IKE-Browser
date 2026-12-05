@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The traffic light of the signing notice (the owner's security plan, point 1, 2026-11-30).
 
-The owner is not a programmer and cannot judge a diff, so the notice decides for them, in plain
+A diff is not something to judge at signing time, so the notice decides in plain
 Italian, from programs, never from an AI. It compares main with the last published release:
 
 - 🔴 red, "do not sign": a program found

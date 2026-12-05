@@ -7,7 +7,8 @@ at the pointer; a choice is saved and the new tab pages are shown again.
 
 - "clock": the clock and the date, the weather, its city, its units;
 - "stats": the blocked counter, I.K.E. Kontrol; "tiles": the site tiles;
-- "photo" (the Background photo button): the photo, its placement and its veil;
+- "photo" (the Background photo button): the photo, its placement, its veil and, on I.K.E.'s own
+  photo, its effects (the arcs and the planet's grid);
 - "logo": its light on or off, the whole show or the circuit's only, calm after a while;
 - "greet": on or off, its tone, how often its line changes, the holidays;
 - "search", "name", "settings": nothing of their own.
@@ -139,6 +140,28 @@ def _photo_menu(win, m):
     sub.setEnabled(has)
     _switches(sub, [(v, "%d%%" % v) for v in sorted(set(VEILS) | {max(0, min(newtabbg.VEIL_MAX, veil))})], veil,
               lambda n: _look(win, "newtab_bg_veil", n))
+    m.addMenu(sub)
+    _earth_menu(win, m, default and cfg.data.get("newtab_bg_fit") == "fill")
+
+
+ARCS = (("off", "No arcs"), ("light", "Light (15 pictures a second)"), ("smooth", "Smooth (30 pictures a second)"))
+
+
+def _earth_menu(win, m, shown):
+    """I.K.E.'s own photo: its arcs and the grid on its planet, lit with the logo's light (1.1.44, the
+    owner: a submenu to choose them; newtabbg.earth). Only with that photo filling the page."""
+    cfg = win.app.config
+    sub = polish.round_menu(QMenu(T("Photo effects"), m))
+    sub.setEnabled(shown)
+    sub.addSection(T("Arcs that light up"))
+    _switches(sub, [(k, T(t)) for k, t in ARCS], cfg.data.get("newtab_arcs", "light"),
+              lambda k: _look(win, "newtab_arcs", k))
+    sub.addSeparator()
+    g = QAction(T("Grid on the planet"), sub)
+    g.setCheckable(True)
+    g.setChecked(bool(cfg.data.get("newtab_earth_grid", True)))
+    g.triggered.connect(lambda on: _look(win, "newtab_earth_grid", bool(on)))
+    sub.addAction(g)
     m.addMenu(sub)
 
 

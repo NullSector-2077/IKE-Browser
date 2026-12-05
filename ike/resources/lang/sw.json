@@ -1774,6 +1774,18 @@
 "Translate into %s": "Tafsiri kwa %s",
 "Translation models": "Miundo ya kutafsiri",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Ubora: miundo mikubwa zaidi inayotafsiri vizuri zaidi lakini polepole, pale lugha ina muundo huo; nyingine hutumia muundo wa haraka.",
-"Preview": "Hakiki"
+"Preview": "Hakiki",
+"Button animations": "Uhuishaji wa vitufe",
+"No animation": "Bila uhuishaji",
+"Half a second": "Nusu sekunde",
+"One second": "Sekunde moja",
+"Two seconds": "Sekunde mbili",
+"Photo effects": "Athari za picha",
+"Arcs that light up": "Mikunjo inayowaka",
+"No arcs": "Bila mikunjo",
+"Light (15 pictures a second)": "Nyepesi (picha 15 kwa sekunde)",
+"Smooth (30 pictures a second)": "Laini (picha 30 kwa sekunde)",
+"Grid on the planet": "Gridi kwenye sayari",
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Kwenye picha ya I.K.E. yenyewe inayojaza ukurasa tu, pamoja na mwanga wa nembo."
 }
 }

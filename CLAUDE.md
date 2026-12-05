@@ -15,7 +15,13 @@ decisions, status) and CHANGELOG.md.
   measured results alike. A measure taken on the owner's PC is written
   without the PC (for example "an old PC without AVX2"); old PCs are
   described as about 10-15 years old, without AVX2. When unsure, leave it
-  out.
+  out. Commits carry an anonymous identity, name and address alike, never
+  the computer's own (Claude: `Claude <noreply@anthropic.com>`; ChatGPT,
+  Codex and every other agent: AGENTS.md; checked on every pull request by
+  `tools/check-identities.py`). The same rule binds ChatGPT, Codex and every
+  other agent, and holds for pull request texts, issues, comments and
+  release notes too. Personal details found already on GitHub are never
+  copied anywhere: say where they are, so that they can be removed.
 - Arch Linux / CachyOS only. The multiplatform pull requests (#16, #14, #13,
   #11, #10) were closed on 2026-11-20 by the owner's decision; their branches
   (windows/port, windows/engine, linux/packages, linux/flatpak,
@@ -101,5 +107,19 @@ decisions, status) and CHANGELOG.md.
 - Every version merged and signed must reach every user by itself (AdBlock
   engine included), with no commands. The update check stays once every 24
   hours.
+- **Clean code** (the owner's order of 2026-12-04, strict, for every change
+  from now on and for every agent): what is written must be tidy and easy to
+  change. One thing in one place: before writing a function, look for the one
+  that already does it, and share it instead of copying it. Nothing dead: what
+  a change leaves unused is removed in that change. Functions short enough to
+  follow, each with one job and a name that says it; a new one over 100 lines
+  is split into named steps, and a long one is never made longer. Every module
+  says at its top what it is for; a comment says why, not what. No new
+  dependency, layer or option "for later". The same change stays small and
+  targeted: tidying is not a reason to rewrite what works, and a larger
+  restructuring is proposed to the owner first.
+  `tests/test_code_order.py` refuses what breaks this (dead code, a function
+  written twice, a module that does not say what it is, long functions); the
+  review is docs/review/code-order.md.
 - Do not stop for small things; keep going. If the owner interrupts, stop and
   wait.

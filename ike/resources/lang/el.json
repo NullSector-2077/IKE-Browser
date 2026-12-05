@@ -1774,6 +1774,18 @@
 "Translate into %s": "Μετάφραση σε %s",
 "Translation models": "Μοντέλα μετάφρασης",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Ποιότητα: μεγαλύτερα μοντέλα που μεταφράζουν καλύτερα αλλά πιο αργά, όπου μια γλώσσα διαθέτει τέτοιο· οι υπόλοιπες χρησιμοποιούν το γρήγορο μοντέλο.",
-"Preview": "Προεπισκόπηση"
+"Preview": "Προεπισκόπηση",
+"Button animations": "Κίνηση κουμπιών",
+"No animation": "Χωρίς κίνηση",
+"Half a second": "Μισό δευτερόλεπτο",
+"One second": "Ένα δευτερόλεπτο",
+"Two seconds": "Δύο δευτερόλεπτα",
+"Photo effects": "Εφέ φωτογραφίας",
+"Arcs that light up": "Τόξα που φωτίζονται",
+"No arcs": "Χωρίς τόξα",
+"Light (15 pictures a second)": "Ελαφριά (15 καρέ το δευτερόλεπτο)",
+"Smooth (30 pictures a second)": "Ομαλή (30 καρέ το δευτερόλεπτο)",
+"Grid on the planet": "Πλέγμα στον πλανήτη",
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Μόνο στη φωτογραφία του I.K.E. όταν γεμίζει τη σελίδα, με το φως του λογότυπου."
 }
 }

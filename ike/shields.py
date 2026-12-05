@@ -1066,7 +1066,8 @@ class IkeSchemeHandler(QWebEngineUrlSchemeHandler):
             mime = b"image/svg+xml"
         elif path == "background":
             from . import newtabbg
-            data, mime = newtabbg.content(self.s.config)         # the user's own photo
+            # the photo, no larger than the screen needs (1.1.44)
+            data, mime = newtabbg.served(self.s.config)
             if data is None:
                 job.fail(QWebEngineUrlRequestJob.Error.RequestDenied)
                 return
@@ -1333,18 +1334,17 @@ class Shields(QObject):
             if data:
                 photo += ('<script type="application/json" id="glass-data">%s</script>'
                           % data.replace("<", "\\u003c"))
+            photo += newtabbg.earth(self.config)
         html = html.replace("{{background}}", photo)
         app = self.parent()
         from .cybereffects import enabled
-        network = (enabled(self.config, "H") and newtabbg.is_default(self.config)
-                   and self.config.get("newtab_bg_fit") in (None, "fill"))
         rest = enabled(self.config, "R") and self.config["newtab_logo_fx"] != "off"
         for k, v in {
             "{{placeholder}}": _html.escape(T("Search with %s or enter address") % e["name"], quote=True),
             # tiles lift on hover, only with the interface effects on (polish.py)
             "{{fx}}": "fx" if effects.on(self.config) else "",
             "{{cyber_rest}}": "1" if rest else "0",
-            "{{cyber_delay}}": str(effects.duration(1250) + 60) if network else "0",
+            "{{cyber_delay}}": "0",
             "{{cyber_speed}}": str(effects.speed()) if rest else "1",
             "{{logofx}}": self.config["newtab_logo_fx"] if self.config["newtab_logo_fx"] in ("full", "circuits", "off") else "full",
             "{{logocalm}}": "1" if self.config["newtab_logo_calm"] else "0",
@@ -1392,7 +1392,8 @@ class Shields(QObject):
             "{{cyber_hud}}": "1" if hud else "0",
             "{{hud_ms}}": str(effects.duration(320)),
             "{{hud_delay}}": str(effects.duration(90)),
-            "{{fx}}": "fx" if effects.on(self.config) and not hud else "",
+            "{{hud_start}}": str(effects.duration(450)),
+            "{{fx}}": "fx" if effects.on(self.config) else "",
             "{{logofx}}": self.config["newtab_logo_fx"] if self.config["newtab_logo_fx"] in ("full", "circuits", "off") else "full",
             "{{logocalm}}": "1" if self.config["newtab_logo_calm"] else "0",
             "{{sub}}": _html.escape(T("What I.K.E. stopped for you, counted on this computer only.")),

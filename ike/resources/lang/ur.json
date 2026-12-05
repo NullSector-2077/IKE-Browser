@@ -1774,6 +1774,18 @@
 "Translate into %s": "%s میں ترجمہ کریں",
 "Translation models": "ترجمے کے ماڈل",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "معیار: بڑے ماڈل جو بہتر مگر سست ترجمہ کرتے ہیں، جہاں کسی زبان کے لیے ایسا ماڈل موجود ہو؛ باقی تیز ماڈل استعمال کرتی ہیں۔",
-"Preview": "پیش منظر"
+"Preview": "پیش منظر",
+"Button animations": "بٹنوں کی حرکت",
+"No animation": "کوئی حرکت نہیں",
+"Half a second": "آدھا سیکنڈ",
+"One second": "ایک سیکنڈ",
+"Two seconds": "دو سیکنڈ",
+"Photo effects": "تصویر کے اثرات",
+"Arcs that light up": "روشن ہونے والی قوسیں",
+"No arcs": "کوئی قوس نہیں",
+"Light (15 pictures a second)": "ہلکا (فی سیکنڈ 15 تصاویر)",
+"Smooth (30 pictures a second)": "ہموار (فی سیکنڈ 30 تصاویر)",
+"Grid on the planet": "سیارے پر جال",
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "صرف صفحہ بھرنے والی I.K.E. کی اپنی تصویر پر، لوگو کی روشنی کے ساتھ۔"
 }
 }

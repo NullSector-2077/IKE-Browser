@@ -1774,6 +1774,18 @@
 "Translate into %s": "Dịch sang %s",
 "Translation models": "Mô hình dịch",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Chất lượng: mô hình lớn hơn, dịch tốt hơn nhưng chậm hơn, cho ngôn ngữ có mô hình này; các ngôn ngữ khác dùng mô hình nhanh.",
-"Preview": "Xem trước"
+"Preview": "Xem trước",
+"Button animations": "Hiệu ứng nút",
+"No animation": "Không có hiệu ứng",
+"Half a second": "Nửa giây",
+"One second": "Một giây",
+"Two seconds": "Hai giây",
+"Photo effects": "Hiệu ứng ảnh",
+"Arcs that light up": "Vòng cung phát sáng",
+"No arcs": "Không có vòng cung",
+"Light (15 pictures a second)": "Nhẹ (15 hình mỗi giây)",
+"Smooth (30 pictures a second)": "Mượt (30 hình mỗi giây)",
+"Grid on the planet": "Lưới trên hành tinh",
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Chỉ trên ảnh riêng của I.K.E. phủ kín trang, cùng với ánh sáng của logo."
 }
 }

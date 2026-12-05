@@ -49,6 +49,11 @@ are agreed with the project owner; do not reopen them without asking.
   the session stops, and write in "Status" below where the work stopped. Even
   then: never sign or publish, and no destructive Git operations.
 - Never report a check that was not actually run.
+- **Clean code** (owner's rule, 2026-12-04, strict; the full rule is in
+  CLAUDE.md): one thing in one place, nothing dead left behind, short
+  functions with one job, every module saying what it is for;
+  `tests/test_code_order.py` checks it, docs/review/code-order.md is the
+  review and lists the restructurings that wait for the owner.
 - **Every release reaches every user by itself** (owner's rule, 2026-11-18,
   for Arch and for every future platform: other Linux, Windows...): each
   version merged into `main` and signed by the owner is installed
@@ -372,43 +377,40 @@ are agreed with the project owner; do not reopen them without asking.
 
 ## Status
 
-- **1.1.33** is the current version, prepared as one release in pull request
-  #249 (one pull request, one test round, the owner's decision of
-  2026-11-28; CHANGELOG.md, "1.1.33"): Kontrol and Maximum told apart again
-  for the sites' own workers, two read-backs noised (a frame made from a
-  canvas, what an `AudioWorkletNode` reads), the absolute invariants test,
-  the new tab page's widgets as the toolbar's menus, the print window
-  (variant B, with Arch's `python-pyqt6-pdf` as a new dependency), no panel
-  cutting its texts, and the Dark Engine and interface work (dark logos made
-  light, the octagon standing still with its rails, Translate beside the
-  address bar, the vertical tabs' width kept, the bookmarks bar lower, the
-  private window in purple, the window buttons). Open: AUTOMAT merges #249
-  into `main` when every check is green (no agent merges its own work), then
-  the owner signs and publishes. Allowlist entries for "Nothing gets worse",
-  if any, go in a separate small pull request the owner accepts.
-- **1.1.32** is the last published release (2026-11-28). "Merge green fixes"
-  (`automerge.yml`), held while 1.1.32 was prepared, runs again.
+- **1.1.43** is the current version and the last published release
+  (2026-12-04): the experimental Cyber Effects, off until the user turns
+  them on (CHANGELOG.md, "1.1.43"). 1.1.41 brought the I.K.E. Translation
+  Engine (51 languages), 1.1.42 its "Fast" and "Quality" models.
+- **In progress** (branches kept, not merged yet): the Cyber Effects
+  redrawn for the next version (`ccr-4ed26637-6xw1vj`), Qt WebEngine 146 on
+  its own branch (`experiment/qtwebengine-146`), the font names experiment
+  of Kontrol and Maximum (`claude/font-names-*`, results in
+  docs/review/fontmask-names/), and the AUTOMAT drills
+  (`automation/update/drill-*`, never merged; docs/MAINTENANCE.md).
+- **Open pull requests waiting for the owner**: #283 (new animated logos)
+  and #316 (AUTOMAT: house rules for the AIs).
 - **Dark Engine**: no open point. When a new case comes, the diagnosis tools
   are `tests/dark_engine/live-diag.py` (its docstring says how) and, for a
-  private profile, `owner-check.sh` (`docs/DARK-ENGINE.md`). The branches
-  `feature/1.1.29-dark-engine` and `experiment/ike-dark-engine` are kept by
-  the owner: never delete them.
-- **AUTOMAT** (the maintenance session). The audit of 2026-11-29 is in the
-  decisions above, with what is done and what comes next. The Qt drill runs
-  again on 1.1.35 (#265). Waiting for the owner: the weekly Claude
-  session for tier B; the start-up rescue path in ike_boot.py.
+  private profile, `owner-check.sh` (`docs/DARK-ENGINE.md`).
+- **AUTOMAT**: the audit of 2026-11-29 and every later decision are in
+  "Owner's decisions" above; how it works today is docs/MAINTENANCE.md.
+  Waiting for the owner: the recovery when I.K.E. does not start (point K).
 - AUTOMAT block 1 (2026-11-24, branch `automation/block1-priority`, merged):
   real updates may use all of the free quota, background work (the drill,
   the CI's updates) only the day's leftovers and never while a real update
   is pending, OpenRouter's free models as one budget, the merged candidate
   branches deleted and a weekly branch sweep (two independent reviews'
   findings fixed); the providers' reset times are not verified.
-- **Kept for the owner's decision**: `experiment/file-workers` (workers
-  started from a file), never merged. `feature/engine-identity-check` (a
-  weekly check of the engine's identity in the signing notice, never merged)
-  and `feature/1.1.29-dark-engine` were removed on 2026-12-01 (the owner's
-  decision); their studies are in `docs/review/engine-probe-archive/` and in
-  `main`'s history.
+- **Kept for the owner's decision**: `release/rollback-command` (point 5 of
+  the signing's security plan, not adopted) and `claude/jolly-clarke-xw3fzd`
+  (the archive of the Native Privacy Layer study's working material).
+  `experiment/file-workers` (workers started from a file) is in the branch
+  sweep's protected list (`tools/branch-sweep.py`) but is no longer on
+  GitHub (checked on 2026-12-04); its approach is in docs/SECURITY.md.
+  `experiment/ike-dark-engine` is no longer on GitHub either.
+  `feature/engine-identity-check` and `feature/1.1.29-dark-engine` were
+  removed on 2026-12-01 (the owner's decision); their studies are in
+  `docs/review/engine-probe-archive/` and in `main`'s history.
 
 ## Open work
 
@@ -479,8 +481,9 @@ are agreed with the project owner; do not reopen them without asking.
   mode, whose lighter choice is Chromium's own. Not measured again with the
   I.K.E. Dark Engine. Scrolling with a real graphics card is still to be
   measured on real hardware.
-- **Workers started from a file**: `experiment/file-workers` (see Known
-  limits); merged only if the owner wants it, probably as an option.
+- **Workers started from a file**: the partial way around it (see Known
+  limits) was on `experiment/file-workers`, no longer on GitHub; it would be
+  rebuilt only if the owner wants it, probably as an option.
 - **Fingerprinting** (docs/SECURITY.md): left from the work of 2026-11-24:
   CreepJS's list of real cards' limits ("suspicious capabilities" as
   "trash", no lie) and behavioural probes of the real WebGL limits. The limits of the noise on read-backs (a
@@ -505,10 +508,9 @@ are agreed with the project owner; do not reopen them without asking.
   choice on sites at Off and the untouched services),
   `ReduceHardwareConcurrency` (npl-study.md).
 - **Still open from the fingerprinting audit**: Balanced's open values
-  (L-4, owner's choice), workers loaded from an address (H-C, Qt limit;
-  `experiment/file-workers`). Review 4's N11 (the embedded video click
-  checking the frame's content, shadow roots) touches the YouTube helpers:
-  with the owner.
+  (L-4, owner's choice), workers loaded from an address (H-C, Qt limit).
+  Review 4's N11 (the embedded video click checking the frame's content,
+  shadow roots) touches the YouTube helpers: with the owner.
 - **AUR**: publish I.K.E. there when the owner says it is time.
 
 ## Starting a new session
@@ -549,9 +551,9 @@ docs/MAINTENANCE.md when the task touches them.
   Chromium's is the lighter choice.
 - A worker a site starts from a file of its own (`new Worker("/w.js")`) sees
   the real values (graphics card, cores): Qt WebEngine gives no way to add a
-  script to it. A partial way around it is on the branch
-  `experiment/file-workers`, waiting for the owner's decision. At Kontrol and
-  Maximum such a worker gets the protection (its script runs after it from a
+  script to it. A partial way around it was built on the branch
+  `experiment/file-workers` (no longer on GitHub), never merged. At Kontrol
+  and Maximum such a worker gets the protection (its script runs after it from a
   blob address). What cannot be protected (a site's own service and shared
   workers, and a worker whose protected copy the page's policy refuses) runs
   at Kontrol, with a notice in the shield and a block for the site the user

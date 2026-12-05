@@ -42,7 +42,6 @@ MORE = ("wind_direction_10m", "apparent_temperature", "relative_humidity_2m", "p
 HOURLY = ("precipitation_probability",)
 FIELDS = BASIC + MORE + HOURLY
 KMH_PER_MPH = 1.609344
-INHG_PER_HPA = 0.0295300                      # the pressure in inches of mercury, with °F (as mph goes with °F)
 # 1.1.25: the units of the wind and of the pressure can be chosen in Settings; "auto" (the default)
 # follows the temperature (°C: km/h and hPa; °F: mph and inHg). The service always answers in km/h and
 # hPa: the conversions are done here, nothing in the request changes.

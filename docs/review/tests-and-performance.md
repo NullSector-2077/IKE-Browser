@@ -1,6 +1,6 @@
 # Tests and performance
 
-> Measurement records from 1.0.1 to 1.1.25, newest first; each section names
+> Measurement records from 1.0.1 to 1.1.44, newest first; each section names
 > the version it measured. The level called Strict here is Kontrol since
 > 1.1.30 (its saved value is still `strict`). Dark Reader's engine, measured
 > in the "Dark Reader" sections, left I.K.E. in 1.1.30: the I.K.E. Dark Engine
@@ -27,6 +27,406 @@
   `measure_startup.py`, `measure_idle.py`, `measure_dom.py`,
   `measure_smooth.py`, `measure_fp125.py`; Speedometer 3.0 / 3.1
   (WebKit/Speedometer, served locally).
+
+## 1.1.44, real sites
+
+The owner asked for faster page loads only if the Dark Engine and the
+protection keep working as they do, checked on real sites. Fourteen
+well-known sites were loaded live in the same container at Balanced (an
+encyclopedia article, developer documentation, a distribution's wiki, four
+news sites, three technology sites, two video sites, a forum, a search page);
+each page loaded once, then loaded again under the engine's own profiler
+(DevTools protocol, 100 µs samples), the time given to each of I.K.E.'s page
+scripts by its name. Live pages differ from load to load (advertising,
+consent banners, the order of late scripts): only large differences count,
+and what must be equal is checked on saved copies (below).
+
+### Where the time goes
+
+Script time of the page (ms), and I.K.E.'s own scripts' share of it:
+
+| page | dark mode off | I.K.E. | dark mode on | I.K.E. |
+|---|---|---|---|---|
+| encyclopedia article | 250 | 47 | 456 | 264 |
+| developer documentation | 68 | 20 | 187 | 112 |
+| a distribution's wiki | 87 | 19 | 199 | 125 |
+| news A | 964 | 34 | 1236 | 208 |
+| news B | 903 | 59 | 2280 | 1275 |
+| news C | 569 | 125 | 1067 | 600 |
+| news D | 985 | 15 | 989 | 204 |
+| technology A | 134 | 23 | 344 | 208 |
+| technology B | 1243 | 66 | 3424 | 2177 |
+| technology C | 1343 | 23 | 1823 | 368 |
+| video | 1453 | 30 | 2124 | 598 |
+| live video | 2057 | 18 | 2366 | 318 |
+| forum | 1435 | 45 | 1975 | 523 |
+| search page | 299 | 15 | 681 | 334 |
+
+With dark mode off I.K.E.'s scripts are 1 to 20 % of a page's script time
+(the most on news C, where the cookie-banner handler looks at 8,000
+elements): nothing was changed there. With it on, the Dark Engine is the cost.
+On technology B three rules of the page hold about 1,870 colour variables
+each (3,050 declarations once the engine's own are added). The web engine
+finds a custom property by going through the block: reading each with
+`getPropertyValue` and `getPropertyPriority` took 105 to 145 ms a rule, and
+each rule was read again for each of its pictures that came back (six times):
+325 ms for the first readings, 773 ms for the later ones, and 589 ms to write
+again, one by one, the values of the variables that point at other variables
+(already there, unchanged). About 1.7 s of the engine's 1.9 s. Nine of the
+fourteen sites have a block of 300 variables or more.
+
+### The change, live
+
+The engine's own time (ms, its `stats.ms`), two loads with each engine:
+
+| page | before | after |
+|---|---|---|
+| technology B | 1962, 2010 | 258, 298 |
+| live video | 224, 303 | 146, 153 |
+| news B | 686, 663 | 594, 566 |
+| video | 563, 645 | 510, 432 |
+| forum | 456, 500 | 441, 510 |
+| search page | 281, 291 | 249, 275 |
+| news C | 442, 514 | 397, 589 |
+| encyclopedia article | 161, 390 | 223, 241 |
+| technology C | 299, 249 | 380, 438 |
+
+Technology C's page had more rules in the loads of the second column (its
+content changes from load to load); on its saved copy the two engines take
+the same time (291 and 302 ms; the same engine twice: 291 and 285).
+
+### The same result
+
+- **The reading.** On the fourteen live pages, every style rule's variables
+  read in one pass and one by one: 67,601 rules, 2,081 blocks with variables,
+  56,723 variables, no value or priority that differs, no block refused
+  (1,810 ms one by one, 144 ms in one pass).
+- **Saved copies** of the fourteen pages (`tests/dark_engine/snapshot.py`,
+  `render.py` with an engine per mode), the page's whole state taken after
+  11 s: the text of every rule of every sheet, eighteen computed colour
+  properties of every element and of its `::before` and `::after`, every
+  `style` and `class` attribute, and the picture. Nine pages: all the same
+  with both engines. Five pages differ between two runs of the same engine as
+  they do between the two engines, in a few elements or pixels (looked into:
+  a carousel's `transform`, the order in which the page's own late scripts
+  add three elements). The engine's time on technology B's copy: 1,727 ms
+  before, 253 ms after.
+- **The copies changed after their load**, the same way under each engine
+  (scrolled to the bottom and back; a third of the palette's colours changed
+  by script, a seventh removed, five added; a sheet of 400 variables with a
+  picture added, removed and added again; the site's theme class set and
+  taken away; four style elements written again; six rules given their own
+  text back without the engine's variables; a part of the page copied in; a
+  large inline palette): the same on all fourteen but for three of those pages'
+  own differences. Technology B: 2,086 ms before, 347 ms after.
+- **Late pictures while the page changes the rule** (the new test's page): the
+  same rules and colours; 758 ms before, 189 ms after. Two engines broken on
+  purpose are found out (one that skips every value it wrote once, one that
+  reads `!important` as part of the value).
+- **The sites used live as a reader does** (scrolled to the bottom in ten
+  steps, back up, an article opened, scrolled, back), two rounds with each
+  engine, at each of eight stages: the share of the screen painted light, the
+  elements of the whole page painted light, the texts whose colour is too
+  close to what is under them, the errors raised in the engine.
+  The four runs give the same figures: of 960 points of the screen looked at
+  at each stage, none is light on twelve sites and the same few are on the
+  other two with both engines (299 of 94,080 in every run); one light element
+  on one site in every run; no text that cannot be read; no error of the
+  engine.
+- **The protection**, whose code is not touched: every request of those live
+  sessions noted at the interceptor with what it decided (blocked, redirected,
+  headers set), two complete copies of I.K.E. that differ only in
+  `ike/darkengine.js`: 2,688 requests made in both sessions, 53 of them
+  blocked, none decided differently.
+- The Dark Engine's 44 automatic tests pass with the new engine.
+
+## 1.1.44, while it is used
+
+The owner asked for a general and deep pass: faster and more responsive
+while I.K.E. is used (page loads, memory, the processor), at every protection
+level, with the Dark Engine off and on, with nothing broken or taken away;
+the protection and the Dark Engine may be improved only where they keep
+working exactly as they do. Same container and method as above; scratch
+tools: each level and dark mode in its own profile whose font check had
+answered (a new profile at Kontrol and Maximum masks all 714 font names until
+it has, and measures twice as slow), local pages, medians of 6 loads; the
+page from inside with the engine's own profiler (DevTools protocol, 50 µs
+samples); the interface's thread with cProfile and its processor time.
+
+### Every level, dark mode off and on
+
+Page load in ms (the page's own clock). The article: 60 requests, 12 to ad
+servers. The busy page: a script makes 3,000 elements, measures 300 of them,
+draws on a canvas and reads it. 30 frames from the server. The heavy page:
+400 requests. The last column is the page's own script making 30 empty
+frames.
+
+| Level | Dark | Article | Busy page | 30 frames | Heavy | Making 30 empty frames |
+|---|---|---|---|---|---|---|
+| Off | off | 547 | 90 | 277 | 1842 | 80 |
+| Off | on | 490 | 105 | 348 | 1811 | 81 |
+| Compatibility | off | 116 | 90 | 280 | 326 | 119 |
+| Compatibility | on | 114 | 110 | 331 | 334 | 118 |
+| Balanced | off | 122 | 100 | 350 | 340 | 205 |
+| Balanced | on | 126 | 131 | 458 | 304 | 214 |
+| Kontrol | off | 122 | 107 | 398 | 296 | 231 |
+| Kontrol | on | 132 | 124 | 525 | 312 | 227 |
+| Maximum | off | 136 | 124 | 436 | 309 | 264 |
+| Maximum | on | 153 | 120 | 529 | 347 | 247 |
+
+Read with the container's spread (10–20 %): at Off the article and the heavy
+page wait for the ad servers that nothing blocks; from Compatibility up an
+ordinary page loads in the same time at every level, dark or not. What
+grows with the level and with dark mode is the cost of each frame.
+
+The interface's thread uses 110–137 ms of processor for the article at every
+level and 218–283 ms for the 30 frames (each frame is asked of the main
+process); the main process holds 281–310 MB at every level. One
+page open at Balanced: 418 MB in all, 441 MB with the Dark Engine (16 MB more
+in the page's process, 6 in the main one). After 35 loads in one tab the
+total moves between 735 and 1322 MB with when the engine gives memory back,
+not with the level.
+
+### A frame of a page, from inside
+
+Each script I.K.E. puts into pages was taken out in turn (30 empty frames
+made by the page, Balanced, dark mode on, ms for the 30):
+
+| Scripts | Page's work | Load |
+|---|---|---|
+| all | 236 | 394 |
+| without `fingerprint.js` | 126 | 256 |
+| without the video scripts' main part | 211 | 379 |
+| without the Dark Engine | 215 | 311 |
+| none | 79 | 120 |
+
+So a frame costs about 2.6 ms to the engine alone, 3 to 4 ms more for the
+fingerprinting protection at Balanced and above (1.2 ms at Compatibility,
+nothing at Off: the script leaves at once and the engine keeps its compiled
+copy), and about 3 ms more for the Dark Engine.
+
+**`fingerprint.js`** (the question left open as V-4 in
+evolution-1.1.37/SPEED.md: what could be done once per process). The engine's
+profiler, line by line: one `install()` for each realm, never two (a frame
+its page protected is recognised by the frame's own copy, which then only
+masks the fonts); of its own time 72 % is one line, the first look at
+`WebGLRenderingContext` and `WebGL2RenderingContext` in the new realm: the
+engine makes the two interfaces, hundreds of constants and methods each, at
+that moment, and the protection must wrap their methods before the page can
+take them. Putting it off until WebGL is used would leave a moment in which
+a page takes the unwrapped methods, or would change what a page sees of
+`window` (a getter where the engine has a value). The rest is spread over
+1,300 lines with no line above 4 %. **Not changed**: nothing is done twice,
+and what remains is the protection itself.
+
+**The Dark Engine** on the busy page (3,000 elements, 300 with styles of
+their own): 20 ms of script for the whole load (its first pass 10 ms, inline
+styles 3 ms, the check of what the window shows 4 ms), the rest of the 30 ms
+it adds is the engine drawing the page again with the new colours. **Not
+changed** (the owner: it has been made lighter several
+times, and stays as it is where nothing safe is left to gain).
+
+`consent.js` takes 7 ms on the busy page (its known selectors looked for in
+3,000 elements); the page's own measuring 49 ms.
+
+### The interface on common actions
+
+Processor time of the interface's thread, or the time of the call alone
+where said, 8 tabs open, 30,000 pages in the history (ms; the processor
+times include about 10 ms of the measuring loop itself):
+
+| Action | before | after |
+|---|---|---|
+| Switching tab | 24 | 19 |
+| A letter typed in the address bar, with its suggestions | 26 | 20 |
+| The suggestions for a text most pages hold (the call alone) | 21 | 10 |
+| The shield's panel | 25 | 21 |
+| The downloads' panel | 10 | 11 |
+| The broom's panel (the call alone) | 43 | 13 |
+| The menu | 17 | 11 |
+| Closing a tab | 43 | 39 |
+| Settings, the first time / later (the call alone) | 408 / 145 | 362 / 149 |
+
+Only the suggestions and the broom's panel are changes of this round (the
+other rows are the same code, within the spread). Found with the profiler:
+
+| Found | before | after |
+|---|---|---|
+| The address bar's suggestions (`Storage.suggest`) grouped and sorted every page that matched before six were shown | 15 ms with 30,000 pages, 58 ms with 100,000, for a text most addresses hold | 4 ms and 14 ms at most: the history gives its first six by visits (the last seen first among equals), read in the table's own order; the index of the visits was tried and is four times slower when little matches |
+| The broom's panel read the whole history once for each other site of the page (`visited_before`) | 3 ms a site with 30,000 pages, 10 ms with 100,000 | one reading for all of them (`Storage.visited_among`, at most 40 names a reading): 2 ms for reading the table and under 1 ms a site |
+| A toolbar button's panel refreshed twice at each opening (once to size it, once more as its menu showed) | the broom's panel counted cookies and stored data twice | once |
+
+Reading each address of 30,000 costs 2.2 ms by itself, so one site's lookup
+cannot be made shorter; an index of the sites or a list kept in memory would
+be new data to keep right when the history is cleared, for a panel opened
+now and then: not done. Settings builds its fourteen pages when it opens;
+building each when it is shown would touch how every setting is saved: not
+done.
+
+**At rest** (10 s, nothing touched): a page open, 78 ms of the interface's
+thread (0.8 % of a processor: the shield's light, 6.6 drawings a second, the
+owner's limit of 2 %); the new tab page 1.9 ms once the logo's light rests
+(half a minute), about 20 % of a processor while it runs without a graphics
+card (known since the audit of 1.1.36).
+
+### What could still be had without changing the engine
+
+The owner's question. None of it is applied or measured here; the gains are
+estimates from the figures above.
+
+| What | Gain | Cost |
+|---|---|---|
+| The interface's Python compiled (Cython, mypyc or Nuitka for the modules the page load and the tab bar run) | part of the 50 ms of I.K.E.'s own Python in a page load and of every drawing of the bars | a compiled copy for each Python version, the self-update must carry it, a second build to test |
+| A newer Python when Arch ships it | a few per cent of the same | none: it comes with the system |
+| The engine's back/forward cache (V-2) and a new tab page made in advance (N-1) | Back, Forward and new tabs at once | memory; protections of a page brought back to be tested |
+| Another memory allocator loaded with I.K.E. | little: the engine has its own, and the main process was tuned in 1.1.35 (R-M1) | one more component to keep safe |
+| A graphics path forced by switches | depends on the card | against the rule that the engine chooses; breaks old cards |
+| Qt WebEngine built for newer processors | some per cent of scripts and drawing | needs AVX2: not for the old computers I.K.E. must run on |
+
+## 1.1.44, start and new tabs
+
+Aim: a faster start and faster new tabs with every protection, setting and
+page as it was. Container as above (4 shared cores, PyQt6 and Qt WebEngine
+from PyPI, Chromium 140, an offscreen screen of 800 x 800); before = `main`
+(0d20717), after = the branch; the twelve real default lists. The start
+measured is the usual one: a profile started again ("warm") whose session is
+restored (one tab, the new tab page) with I.K.E.'s own photo behind it. Three
+series of 8 starts of each copy, alternating; medians, interquartile range in
+brackets.
+
+| Start (warm, session restored) | series 1: before → after | series 2 | series 3 | change |
+|---|---|---|---|---|
+| to the first window | 318 [303–324] → 317 [296–340] ms | 298 [296–318] → 307 [298–324] ms | 313 [304–319] → 309 [304–318] ms | within the spread |
+| to the first page | 661 [570–708] → 459 [428–475] ms | 615 [585–647] → 447 [435–464] ms | 600 [591–672] → 448 [446–458] ms | **-150 to -200 ms (-25 to -30 %)** |
+| CPU of the main process to the page | 620 [600–642] → 466 [456–514] ms | 629 [577–643] → 452 [442–473] ms | 621 [614–641] → 455 [451–478] ms | **-155 to -175 ms** |
+
+| New tab (new tab page, 13 tabs one after the other, twice) | before | after |
+|---|---|---|
+| `add_tab` itself (the interface's thread) | 8.2 / 8.7 ms | 7.9 / 8.1 ms |
+| to the loaded page | 187 [117–193] / 196 [175–199] ms | **108 [101–113] / 103 [100–105] ms** |
+| switching to another tab | 4.8 / 5.2 ms | 5.0 / 5.0 ms |
+| closing the tab | 1.9 / 1.8 ms | 2.1 / 1.8 ms |
+
+**Where the time went (before):** Python, `ike_boot.py` and the imports about
+54 ms (PyQt6 and Qt WebEngine's libraries 35); the application object about
+88 ms (the web profile, Qt WebEngine starting Chromium, 36–45); the window
+about 64 ms, with no part of it above 3 ms; asking for the page 20–28 ms;
+then about 280 ms to the loaded page, 121 ms of them in `newtab_html` for the
+photo's grid (the 3840 x 2160 WebP decoded in the interface's thread to read
+64 x 36 cells of it) and most of the rest the renderer decoding the same
+photo.
+
+**The photo, per new tab** (to the loaded page): the photo as shipped (3840 x
+2160, WebP) 185–196 ms; the same pixels as JPEG 116 ms; a JPEG of 1920 x 1080
+106–112 ms; no photo about 100 ms. For comparison a `data:` page of one line
+took about 50 ms and `about:blank` 27 ms: the rest of a new tab is the engine
+making a page.
+
+| Change | before | after |
+|---|---|---|
+| The photo's grid kept in the cache folder beside the photo's copy, by the photo's file, size and time | 121 ms at every start | under 1 ms (read back); as before at the first start with a photo |
+| The page given a copy of the photo no larger than the largest screen needs to be filled (JPEG at quality 92, PNG with transparency), made once | each new tab decodes 8.3 million pixels | 1423 x 800 here (473 kB), 1920 x 1080 on a Full HD screen; the photo itself from 80 % of its side, for "centre" and where Qt cannot read it |
+| A restored session's shown tab asked for while the window is built (as a start without a session since 1.1.23) | asked for after the window | about 25 ms sooner |
+| Qt not asked again to follow the system's colours at the start | 9 ms (the desktop's theme read and every widget styled again) | 0 |
+| Python's search for garbage off until the application object is made, then `gc.freeze()` | about 10 ms up to the window (25 searches over a start) | 0 up to there; later searches skip what the start made |
+| The Resources window's widgets loaded when it opens | about 7 ms of imports | 0 |
+
+The first window comes no sooner in the table above although the last three
+lines take about 25 ms out of the way to it: the restored page is now asked
+for before the window (20–28 ms), where a start without a session already
+asked. The gain shows in the page.
+
+Making the copy costs once what a new tab cost before (the photo decoded and
+written, about 0.2 s, at the first new tab page after a new photo or a new
+largest screen). The copy's address in the page carries its width, so a page
+never shows a copy made for a smaller screen.
+
+`tests/measure_perf.py --runs 3` (its start is one without a session and
+without waiting for the page), each copy twice, alternating (other work ran
+beside the first pair):
+
+| | before (two runs) | after (two runs) |
+|---|---|---|
+| start to the first window, warm | 0.60 / 0.60 s | 0.59 / 0.60 s |
+| engine rebuilt after a list update, longest stall | 504 / 465 ms, 34 / 25 ms | 501 / 527 ms, 38 / 32 ms |
+| page of 400 requests: load | 321 / 381 ms | 371 / 320 ms |
+| its request checks, the interface thread's CPU | 14.4 / 17.2 ms, 255 / 246 ms | 13.6 / 13.8 ms, 254 / 222 ms |
+| page of 30 frames: Off / Balanced / Kontrol / Maximum | 264 / 358 / 504 / 529 and 277 / 360 / 495 / 516 ms | 327 / 390 / 479 / 489 and 287 / 377 / 498 / 507 ms |
+| change of tab, new tab (`add_tab`), refresh | 3.6 / 1.7, 12.0 / 10.3, 0.5 ms | 1.2 / 1.4, 11.1 / 15.1, 0.5 ms |
+| at rest, 1 tab / 10 tabs: memory of all processes | 590 / 745 and 559 / 743 MB | 589 / 747 and 560 / 744 MB |
+| main process over 400 pages opened and closed | 311–313, 309–313 MB | 311–312, 308–312 MB |
+
+Nothing here is read as a change: each figure of one copy lies inside the two
+runs of the other. Memory is the same.
+
+**Checked the same:** the copy is the same picture (the test compares pixels;
+I.K.E.'s own looked at by eye), the grid is the same grid, the stored photo
+is never written; the interceptor, the engine and the page scripts are in
+place when the restored page is asked for (`tests/test_speed_144.py`).
+
+Looked at and left: the desktop integration's start (about 6 ms, and tied to
+the order the desktop's services are asked in); the window's bars (in many
+small parts, none above 3 ms). What needs the owner's word is in the table at
+the end of the next part.
+
+### The rest looked at: page loads, memory, the processor
+
+The owner asked for the whole of it once more: everything that can be made
+faster, page loads included, and the memory and the processor, with every
+function kept. The audits of 1.1.35 to 1.1.37 (docs/review/) had been through
+the request check, the injected scripts, the memory allocator and the timers;
+this round looked for what they could not see: work of I.K.E.'s own Python in
+the interface's thread while a page loads (cProfile of that thread only, a
+local article page of 60 requests and one of 400; then each finding timed
+alone, without the profiler).
+
+| Found | before | after |
+|---|---|---|
+| After every page load the translation catalogue (122 models) was read and checked whole, to learn which languages it translates from | 8.2 ms of the interface's thread per page | read once (again when the file changes) |
+| The first page of a session that does not say its language (`<html lang>`): 34 language packs (10 MB) read and their trigrams counted, in the interface's thread | 223 ms, the window standing still | 2.9 ms: the trigrams kept in the cache folder (108 kB), by each pack's file, size and time; 183 ms once after an update of I.K.E. |
+
+End to end the first one is inside this container's spread (the article
+page: 113 / 123 / 125 ms of the interface's thread per load before, 122 / 106
+/ 118 after, three series of 10 loads): it is given as timed alone.
+
+**Where the interface thread's time goes while a page loads** (the article
+page, the 1.2 s after the load included): about 100–120 ms in I.K.E., 56 ms
+in a bare Qt WebEngine view of the same page (which blocks nothing and so
+waits for the ad servers). Of I.K.E.'s Python: the request checks 4 ms (57
+requests), the shield's count and its trail 15 drawings, the tab bar 5, the
+loading line, two pictures of the page (the fade's and the preview's, 3 ms
+here, 40 ms each without a graphics card on a real screen: R-PV1, V-1). No
+other part above 2 ms.
+
+**Memory** (main process after a start, one tab): 313 MB resident, 263 MB
+proportional (123 anonymous, 138 of files, mostly Qt WebEngine's library);
+Python's own objects 21.7 MB, 14 of them the code of the modules. Nothing of
+I.K.E.'s own left to give back there; the engine's share was the audits'
+(R-M1, R-M2). The photo's copy holds 0.5–1 MB in place of the 1.7 MB of the
+whole photo.
+
+**The new tab page from inside** (Navigation Timing and marks in a scratch
+copy): answer after 3–5 ms, its first script at 40–50 ms (a bare page of one
+line: 25 ms), the page complete at about 88 ms. Its main script takes 18–28
+ms: the clock's and the date's first `toLocaleString` 10–11 ms (the engine
+making its date formats for the language), the panes behind the text 4–11 ms,
+the logo's light 2–4 ms. A page of I.K.E.'s scheme arrives as fast at 400 kB
+as at 1 kB: making the page smaller gains nothing.
+
+**The window while the first page waits**: after the page is asked for, the
+toolbar takes 29 ms, the menus 14 ms, the layout 4 ms here (56 ms before the
+interface's thread can answer the page).
+
+Left for the owner to decide (each changes something that is seen, or costs
+memory; none applied):
+
+| # | What | Gain | Cost |
+|---|---|---|---|
+| V-1 (SPEED.md) | The page fade's picture only where taking it is quick | 40 ms on every navigation without a graphics card, a few with one | no fade on those computers |
+| V-2 (SPEED.md) | The engine's back/forward cache, 2 pages a tab | Back and Forward at once, the page as it was left | about 70 MB with history in the tabs; the protections of a page brought back must be tested |
+| N-1 | A new tab page made in advance, shown at once | a new tab in about 10 ms instead of 105 | one more page process at all times (tens of MB) |
+| N-2 | The new tab page's clock written just after the page is drawn | about 10 ms of each new tab | the clock appears a moment after the rest |
+| V-3 (SPEED.md) | Menus built after the first page has answered | 14 ms of a start here, more on slow processors | every part that touches a menu at the start must wait for it |
 
 ## 1.1.25 fingerprinting
 

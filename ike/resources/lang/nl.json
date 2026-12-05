@@ -1774,6 +1774,18 @@
 "Translate into %s": "Vertalen naar %s",
 "Translation models": "Vertaalmodellen",
 "Quality: larger models that translate better but more slowly, where a language has one; the others use the fast model.": "Kwaliteit: grotere modellen die beter maar trager vertalen, als een taal er een heeft; de andere gebruiken het snelle model.",
-"Preview": "Voorbeeld"
+"Preview": "Voorbeeld",
+"Button animations": "Knopanimaties",
+"No animation": "Geen animatie",
+"Half a second": "Een halve seconde",
+"One second": "Eén seconde",
+"Two seconds": "Twee seconden",
+"Photo effects": "Foto-effecten",
+"Arcs that light up": "Oplichtende bogen",
+"No arcs": "Geen bogen",
+"Light (15 pictures a second)": "Licht (15 beelden per seconde)",
+"Smooth (30 pictures a second)": "Vloeiend (30 beelden per seconde)",
+"Grid on the planet": "Raster op de planeet",
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Alleen op I.K.E.'s eigen foto die de pagina vult, met het licht van het logo."
 }
 }

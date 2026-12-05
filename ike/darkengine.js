@@ -847,6 +847,63 @@
   var KIND = {}, KEYWORD = /^(transparent|inherit|currentcolor|initial|unset|none|revert)$/i;
   PROPS.forEach(function (p) { KIND[p[0]] = p[1]; });
   function imp(st, n) { return st.getPropertyPriority(n) ? ' !important' : ''; }
+  // A block of thousands of colour variables (a site's whole palette in one rule): the
+  // engine finds a custom property by going through the block, so reading each in turn
+  // costs with the square of their number (3,000 variables: 100 ms a reading, and the
+  // rule is read again whenever one of its pictures comes back). From LARGE declarations
+  // on they are read once, from the block's own text.
+  var LARGE = 200;
+  // The custom properties of a declaration block read in one pass from its text:
+  // name -> [value, priority], or null when the text is not what was expected.
+  function customsOf(st) {
+    var text = st.cssText, n = text.length, out = new Map(), i = 0, names = [];
+    while (i < n) {
+      while (i < n && text.charCodeAt(i) === 32) i++;
+      if (i >= n) break;
+      var c0 = i, colon = -1, depth = 0, ch;
+      for (; i < n; i++) {
+        ch = text.charCodeAt(i);
+        if (ch === 92) { i++; continue; }                                 // an escape
+        if (ch === 34 || ch === 39) {                                     // a string
+          for (i++; i < n && text.charCodeAt(i) !== ch; i++) if (text.charCodeAt(i) === 92) i++;
+          continue;
+        }
+        if (ch === 47 && text.charCodeAt(i + 1) === 42) {                 // a comment
+          i = text.indexOf('*/', i + 2);
+          if (i < 0) return null;
+          i++;
+          continue;
+        }
+        if (ch === 40 || ch === 91 || ch === 123) depth++;
+        else if (ch === 41 || ch === 93 || ch === 125) depth--;
+        else if (ch === 58 && colon < 0 && !depth) colon = i;
+        else if (ch === 59 && !depth) break;
+      }
+      if (colon < 0 || depth || i >= n) return null;                      // every declaration ends with ";"
+      var name = text.slice(c0, colon);
+      if (name.charCodeAt(0) === 45 && name.charCodeAt(1) === 45) {
+        var v = text.slice(colon + 1, i), prio = '';
+        if (v.charCodeAt(0) === 32) v = v.slice(1);
+        if (v.length >= 11 && v.slice(-11) === ' !important') { v = v.slice(0, -11); prio = 'important'; }
+        out.set(name, [v, prio]);
+        names.push(name);
+      }
+      i++;
+    }
+    // the same names in the same order as the block gives them, and the block's own
+    // answer for the first and the last of them
+    var k = 0;
+    for (var j = 0; j < st.length; j++) {
+      var nm = st[j];
+      if (nm.charCodeAt(0) === 45 && nm.charCodeAt(1) === 45 && nm !== names[k++]) return null;
+    }
+    if (k !== names.length) return null;
+    for (var s = 0; s < 2 && names.length; s++) {
+      var pick = names[s ? names.length - 1 : 0], got = out.get(pick);
+      if (st.getPropertyValue(pick) !== got[0] || st.getPropertyPriority(pick) !== got[1]) return null;
+    }
+    return out;
+  }
   // one pass over the properties the declaration holds (longhands): a colour
   // property is mapped, a shorthand holding a var() (its longhands read empty)
   // is written again with its variables per use. -> [[name, value, priority], ...]
@@ -859,6 +916,8 @@
     function isIcon() { if (icon === undefined) icon = iconRule(st, selector); return icon; }
     var mark;
     function isMark() { if (mark === undefined) mark = markRule(st, selector); return mark; }
+    var customs = st.length >= LARGE ? customsOf(st) : null, own;
+    out.customs = customs;
     function add(n, val) { out.push([n, val, st.getPropertyPriority(n)]); }
     function addText(t, priority) {
       if (!t) return;
@@ -871,14 +930,15 @@
       var n = st[j], k = KIND[n];
       if (n === 'mask-image') isIcon();                 // a mask with no colour of its own: its elements looked at
       if (n.charCodeAt(0) === 45 && n.charCodeAt(1) === 45) {
-        v = st.getPropertyValue(n);
+        own = customs && customs.get(n);
+        v = own ? own[0] : st.getPropertyValue(n);
         if (!mine || mine[n] !== v) {
           if (v.indexOf('url(') >= 0) {
             var pic = mapImage(v.trim(), base, again);
-            if (pic.value) out.push([n, pic.value, st.getPropertyPriority(n)]);
+            if (pic.value) out.push([n, pic.value, own ? own[1] : st.getPropertyPriority(n)]);
           } else {
             out.was[n] = v;                             // the page's own value (inRule's single write)
-            addText(defineVar(n, v), st.getPropertyPriority(n));
+            addText(defineVar(n, v), own ? own[1] : st.getPropertyPriority(n));
           }
         }
         continue;
@@ -987,6 +1047,21 @@
   // any selector, the cascade exactly the page's, nothing for the engine to match
   // twice. A rule is done once; the values written are remembered per rule.
   var ruleWrote = new WeakMap();
+  // the text the engine wrote for each name of a rule, as it gave it (the block gives it back
+  // as the engine keeps it): a rule read again for a picture's sake writes most of them again
+  var ruleTexts = new WeakMap();
+  function textsOf(mine) {
+    var t = ruleTexts.get(mine);
+    if (!t) ruleTexts.set(mine, t = {});
+    return t;
+  }
+  // The same text with the same priority was written before, and the block still holds what
+  // came of it: writing it once more would change nothing (in a block of thousands each write
+  // goes through the whole block three times).
+  function standing(now, text, undo, wrote, value, prio) {
+    return !!now && !!text && !!undo && text[0] === value && text[1] === prio &&
+      now[0] === wrote && now[1] === prio && undo[2] === wrote;
+  }
   function inRule(r, base) {
     if (off) return;
     var mine = ruleWrote.get(r);
@@ -996,10 +1071,13 @@
     if (!l.length) return;
     var many = l.length >= BULK ? together(r, l, mine) : null;
     if (many) r = many.rule;               // the page's rule, now with its colour variables
-    var st = r.style;
+    var st = r.style, texts = textsOf(mine), customs = many ? null : l.customs, undone = customs && undoMap.get(st);
     for (var i = 0; i < l.length; i++) {
       if (many && many.done.has(i)) continue;
-      try { mine[l[i][0]] = writeProp(r, st, l[i][0], l[i][1], l[i][2]); } catch (e) {}
+      var n = l[i][0], prio = l[i][2] || '';
+      if (undone && standing(customs.get(n), texts[n], undone.props.get(n), mine[n], l[i][1], prio)) continue;
+      if (customs) customs.delete(n);                  // read before this write
+      try { mine[n] = writeProp(r, st, n, l[i][1], l[i][2]); texts[n] = [l[i][1], prio]; } catch (e) {}
     }
     if ((l.icon || l.mark) && mine['background-color'] !== undefined && iconChecks.length < 500 &&
         (r.selectorText || ':').indexOf(':') < 0) iconChecks.push([r, mine, 0]);
@@ -1450,13 +1528,14 @@
       return null;
     }
     ruleWrote.set(fresh, mine);
-    var rec = { owner: fresh, props: new Map() }, done = new Set();
+    var rec = { owner: fresh, props: new Map() }, done = new Set(), texts = textsOf(mine);
     undoMap.set(fresh.style, rec);
     if (undoMap.size > pruneAt) pruneUndo();
     for (var j = 0; j < idx.length; j++) {
       var w = l[idx[j]], name = w[0], was = l.was[name] || '', now = w[1].trim();
       rec.props.set(name, [was, was ? w[2] || '' : '', now]);
       mine[name] = now;
+      texts[name] = [w[1], w[2] || ''];
       done.add(idx[j]);
     }
     stats.bulk = (stats.bulk || 0) + 1;

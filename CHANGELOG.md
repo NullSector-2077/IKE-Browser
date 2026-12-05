@@ -1,5 +1,321 @@
 # Changelog
 
+## 1.1.44
+
+### Cyber Effects redrawn: on the element, in I.K.E.'s circuit
+
+The owner found 1.1.43's Cyber Effects ugly and full of defects. Each effect
+played a small picture (a box, a lock, a star, dashes) loaded from a file of
+SVG frames, over the middle of what it concerned: too small to see on a
+button (the bookmark star got a few dots; the switch, the find count, the
+split view and a private window showed nothing), or a stray picture over the
+page (a little box in the middle of it after the history was cleared).
+
+- **One language for all eighteen**: a stroke of I.K.E.'s circuit drawn on
+  the element itself, in the accent colour, round I.K.E.'s octagon where it
+  goes round something. A light runs once round a tab, a button, the shield
+  or the find count (B, H, J, K, O, Q); two lights meet round the bookmark
+  star, the Export button or the password manager's window (L, M, F); a line
+  wipes the page after clearing history or data, or crosses the repair bar,
+  the translation panel's head or a download's bar (A, C, E, I); a light runs
+  down the split view's divider (P); the toolbar's lower edge of a new private
+  window lights up in its purple (D); four corners close round the QR code,
+  never over it or its quiet zone (G). Kontrol (N): the traces grow again, as
+  before 1.1.43, then the first three pads lock on once.
+- **Lighter**: drawn with QPainter, no SVG parsed for every picture, no file
+  of pictures in the package (`ike/cyber-trial.dat` removed); at most 30
+  pictures a second, only the effect's own places painted again, its length
+  at the desktop's animation speed; one movement in each place, several
+  places at once (a new workspace's tab no longer cancels the workspace's
+  effect).
+- **Defects fixed**: clearing a site's data says "Data of ... deleted." again
+  (the effect changed the message); the bookmark star keeps its own pop; a
+  switch's effect comes only from a click or Space ("Select all" started
+  eighteen); a private window's effect starts once the window is drawn and the
+  split view's once both pages are laid out (they played unseen); the effect
+  follows its element when it changes size (the find count's ended at once)
+  and goes round the shield's octagon, not the whole address bar's end; the
+  update check's lap is not cut short; the new tab's effect goes round the
+  search field (it guessed a place on the background picture); nothing on
+  locking the password manager.
+- The previews of the eighteen switches play the real effect on a stand-in of
+  its element, one at a time.
+
+### I.K.E.'s photo: its arcs light up and a grid crosses its planet
+
+On I.K.E.'s own photo, filling the page, the arcs of the photo light up with
+the logo's light, node to node from the middle of their network, and a
+scanner lights a grid of hexagons on the planet as the logo's I, K and E
+light (the owner: "a submenu to use them").
+
+- **Chosen** in the Background photo's menu, under "Photo effects", and in
+  Settings, on the new tab page's under the photo: the arcs off, light (15
+  pictures a second, the first choice) or smooth (30), and the grid on or off
+  (the owner: their level chosen in the menus, to pick the one wanted later).
+  The submenu is greyed out with another photo, with none, or with the photo
+  not filling the page: the shapes are drawn on that photo.
+- **Light**: their shapes are sent to the page only then; they run only while
+  the logo's light runs and rest and stop with it; an arc's pieces under a
+  pane of glass are never lit (the pane would be blurred again); none with
+  "Interface effects" off, with reduced motion or in battery saver.
+
+### A video leaving full screen leaves the window as it was
+
+A window in full screen (F11) stayed so no more when a video in it left its
+own full screen: the window followed the video out (the owner). It now goes
+back to what it was before the video: in full screen, maximized or not.
+
+### The toolbar's buttons move when they are clicked
+
+The owner: "the broom could pretend to sweep, the others turn or move in some
+way"; then, of half a second, one and two seconds shown side by side: one
+second). Each toolbar button without a movement of its own now gets one on a
+click, of about a second so that the eye follows it (the broom's sweep 1.3 s). Only the icon moves, inside its own
+button, whatever the icon theme:
+
+- Back and Forward take two steps their way, and Home hops.
+- The reader's page turns, and the screenshot's shutter closes with a flash.
+- Picture-in-picture jumps to its corner, and the split view parts.
+- The private window hides a moment.
+- The broom sweeps twice and raises a little dust.
+- Zoom and Site resources pulse twice.
+- The bookmarks tilt out of their shelf.
+- The printer feeds its sheet, twice.
+- Send flies off and comes back.
+
+Reload (its fade into Stop), the Dark Engine (its sun turning into the moon)
+and Downloads (its arrow, ring and pop) keep their own.
+
+- **Their length is chosen** in the toolbar's menu (a right click on the
+  toolbar) and on the strip shown while it is arranged, under "Button
+  animations": no animation, half a second, one second (the first choice) or
+  two seconds (the owner).
+- **Light**: at most 30 pictures a second, only the button painted again, its
+  length at the desktop's animation speed, nothing running at its end.
+- **Off** with "Interface effects" off, with reduced motion, in battery
+  saver, and while the toolbar is being arranged.
+- New module `ike/toolpress.py`, drawn by the toolbar's own style
+  (`polish.RoundHoverStyle`).
+- Tests: `tests/test_toolbar_press.py`.
+
+### The new tab page keeps its order when the window is resized
+
+The clock and the weather did not keep their place (the owner, "look at how
+KDE does it"). Moved or made larger in "Edit page", they were placed once,
+before the weather and its details arrived: the block then ran out of the
+window, or stood away from its edge after a resize. In a narrow window, the
+clock and the weather covered the blocked counter.
+
+- **Each element keeps to its side, as a widget of KDE's**: placed again
+  whenever its own size changes (the weather, its details, the fonts, a
+  window resized), never half out of the window; one moved keeps its own
+  width instead of wrapping against the window's edge, and its margin is
+  counted without the scroll bar.
+- **The corners keep their room, as KDE's panels**: the greeting, Settings,
+  the background photo's button, the clock and the weather. The column in
+  the middle moves away from them instead of running under them. In a window
+  too small for both, the logo and the gaps get smaller first; then the
+  clock and the weather go under the column, which scrolls. With nothing in
+  the way, the page is exactly as before.
+- Tests: `tests/test_newtab_room.py` (eight window sizes, a live resize, the
+  weather arriving later, an element moved and made larger).
+
+### Faster: the start and new tabs
+
+Measured before changing anything, on the usual start (the session restored,
+the new tab page with I.K.E.'s own photo, the default filter lists) and on
+new tabs; no protection, setting or page changed (the record and the method:
+docs/review/tests-and-performance.md, "1.1.44, start and new tabs").
+
+- **A new tab opens in about half the time** (about 190 → 105 ms to the
+  loaded page in the test environment) and **the first page of a start comes
+  about a quarter sooner** (about 615 → 450 ms). Most of both was the photo
+  behind the new tab page: 3840 x 2160, decoded whole for every new tab and,
+  at each start, once more in the interface's thread for the grid that keeps
+  the page's text readable. Now the page is given a copy of the photo no
+  larger than the largest screen needs to be filled by it (a JPEG, a PNG for
+  a photo with transparent parts), made once and kept in
+  `~/.cache/ike-browser/newtab-photo` with the grid; both are read back at
+  the next start. The stored photo is never changed, a 4K screen and the
+  "centre" placement still get the photo itself, a larger screen plugged in
+  gets a larger copy, and removing or changing the photo removes what was
+  kept. The same holds for a photo of the user's.
+- **A restored session shows its page sooner**: the page of the tab the
+  window shows is asked for while the window is being built, as the first
+  page of a start without a session has been since 1.1.23, with the request
+  interceptor, the filter engine and the page scripts in place at that
+  moment. The other tabs wait until they are shown, as before; a tab of a
+  container is asked for as before.
+- **Small costs of every start removed**: Qt is no longer asked a second time
+  to follow the system's colours (it read the desktop's theme and styled
+  every widget again, about 9 ms); Python does not search for garbage among
+  the modules and settings it is loading (about 10 ms) and sets them aside
+  once the application is made, so later searches are shorter too; the
+  widgets of the Resources window are loaded when it opens (about 7 ms).
+- **Page loads, with the translation on**: after every page load the
+  translation catalogue (122 models) was read and checked whole to learn
+  which languages it knows (about 8 ms of the interface's thread per page):
+  read once now. The first page of a session that does not say its language
+  made the window stand still for about 0.2 s while 34 language packs were
+  read and counted to recognise it: the result is kept in the cache folder
+  (`language-trigrams.json`), the same trigrams, the same language found, in
+  3 ms.
+- The whole of I.K.E. was gone through again for speed, memory and processor
+  (the record: docs/review/tests-and-performance.md, "The rest looked at").
+  Python's own share of the main process is 22 MB of 313; nothing else of
+  I.K.E.'s own costs more than 2 ms of a page load. Five further ideas change
+  something that is seen or cost memory, and wait for the owner's word.
+
+### Faster: while it is used
+
+The owner asked for a general and deep pass on speed and responsiveness while
+I.K.E. is used, at every protection level, with the Dark Engine off and on,
+with nothing broken or taken away. Every level was measured with dark mode
+off and on, the page from inside with the engine's own profiler, and the
+interface on its common actions (docs/review/tests-and-performance.md,
+"1.1.44, while it is used"). What reads the whole history on the interface's
+thread was the one cost that grows with the years (the history is kept for
+ever unless the user chooses otherwise):
+
+- **The address bar's suggestions**: a few letters that many addresses hold
+  made every page that matched be grouped and sorted before six were shown
+  (58 ms with 100,000 pages in the history, 15 ms with 30,000, each time the
+  typing paused). The history now gives only its first six: at most 14 ms
+  and 4 ms. The same pages are suggested, the bookmarks first; among pages
+  opened as often, the last seen comes first (their order was left to
+  chance).
+- **The broom's panel** read the whole history once for each other site of
+  the page, to tell the trackers from the sites the user opens himself (3 ms
+  each with 30,000 pages, 10 ms with 100,000; a page with twenty other sites:
+  0.2 s). It reads it once for all of them, with the same answer for every
+  site.
+- **A toolbar button's panel** (the broom's, dark mode's, the zoom's, the
+  downloads', the translation's) was refreshed twice each time it opened;
+  the broom's counted the site's cookies and stored data twice. Once now:
+  the broom's panel opens in 13 ms instead of 43 in the test environment.
+- **The protection and the Dark Engine were measured, not changed.** A frame
+  of a page costs 3 to 4 ms at Balanced and above for the fingerprinting
+  protection (most of it the engine preparing WebGL's two interfaces, which
+  the protection must cover before the page can reach them) and about 3 ms
+  with the Dark Engine; the Dark Engine's own work on a page of 3,000
+  elements is 20 ms. No work done twice was found in either on these local
+  pages: they stay as they are there (a real site's palette of thousands of
+  colours: the next section).
+- At rest I.K.E. uses nothing on the new tab page once the logo's light has
+  gone to rest, and under 1 % of a processor on a page (the shield's light).
+
+### Faster: sites with a palette of thousands of colours (Dark Engine)
+
+The owner asked for faster page loads only if the Dark Engine and the
+protection keep working as they do, checked on real sites. Fourteen well-known
+sites were loaded live at Balanced with the engine's own profiler (an
+encyclopedia, developer documentation, a distribution's wiki, news and
+technology sites, video sites, a forum, a search page). With the Dark Engine
+off, I.K.E.'s own scripts take 15 to 126 ms of a page: nothing worth a change.
+With it on, most pages cost 0.1 to 0.6 s and one technology news site 1.9 s:
+three of its rules hold about 1,870 colour variables each
+(docs/review/tests-and-performance.md, "1.1.44, real sites").
+
+- **A large rule's variables are read in one pass.** The web engine finds a
+  custom property by going through its whole block, so reading thousands one
+  by one costs with the square of their number (110 ms each time such a rule
+  was read). From 200 declarations on, the Dark Engine reads them once from
+  the block's own text. The reading is checked against the block (the same
+  names in the same order, the block's own answer for the first and the last
+  of them); a text that is not what was expected is read one by one, as
+  before. Smaller rules are read as before.
+- **A rule read again does not write what is already there.** A rule is read
+  again each time one of its pictures comes back (six times on that site),
+  and every value written before was written once more, one by one. A value
+  still in the block as the engine left it is now left; one the page changed,
+  removed or overwrote meanwhile is written, as before.
+- **The gain**: the engine's work on that site's page from 1.7-2.0 s to
+  0.25-0.35 s; three other sites 0.1 s less; the others unchanged. 1.1.37
+  had made the first writing of such a rule fast (the rule made again once);
+  its reading, and every later reading, had stayed as slow.
+- **The same result as before**, which is what was asked. Saved copies of the
+  fourteen pages give the same rules' text, the same eighteen colour
+  properties on every element and the same picture with both engines, as
+  loaded and again after the page is scrolled and changed by script (its
+  palette changed, styles and content added, a theme switched and back);
+  where two runs differ (a carousel's position, the order of the page's own
+  late scripts), two runs of the same engine differ as they do. The one-pass
+  reading gave the values of all 56,723 variables of the fourteen live sites
+  exactly as the reading one by one. The sites used live as a reader does
+  (scrolled to the bottom, an article opened, back), two rounds with each
+  engine: no part left light that was dark before, no text that cannot be
+  read, no error of the engine. The protection's code is not touched, and
+  of 2,688 requests made in both of two live sessions none was decided
+  differently.
+- New test: `test_dark_engine_large_rule.py` loads a page with the engine as
+  it is and with the same engine made to read and write one by one, while the
+  page changes a large rule between one late picture and the next, and wants
+  the same rules and colours; an engine that skips too much is found out.
+
+### Fixed: a bar left at the bottom of the window
+
+The owner: now and then a bar in the window's colour appeared at the bottom
+and stayed until I.K.E. was closed. It was the status bar, which I.K.E. shows
+only for the hint "Move button to a new position" while a toolbar button
+held for a moment is ready to be moved.
+
+- The bar was hidden again only if it still showed that hint. The mouse over
+  a menu entry puts the entry's status tip in its place (or empties it), and
+  the bar then stayed for good. It now goes with the hint whatever it says,
+  and it is never left showing nothing: once its message is gone it hides,
+  and a button still held gets its hint back.
+- Screenshot, Print and Send to device open their menu at the press, and the
+  menu then has the mouse: held for a moment (a menu read for a second), the
+  button was readied all the same, with nothing that could end it. A button
+  whose press opens its menu is no longer readied by a long press, nor is
+  any button while a menu is open; it is moved in "Customise toolbar", as
+  before. A press whose release goes to another window ends there.
+- The second fault the owner reported, the toolbar's movable buttons
+  missing with black behind them until the mouse passes over them, could
+  not be made to happen: about 2,000 random sequences of what rebuilds,
+  hides, moves and repaints the toolbar, on a real X11 screen with the
+  engine's composition and a backing store cleared before each paint (the
+  case in which an unpainted area shows black), at whole and fractional
+  scales, left no area unpainted. Nothing was changed for it; it is open.
+
+### No personal identity in the commits
+
+Git writes the computer's own name and e-mail address into every commit, and
+an agent working with them put them on GitHub. AGENTS.md now tells every agent
+(Codex included) the repository's privacy rule and to commit with its own
+anonymous identity, and every pull request is checked: "No personal identity
+in the commits" (`tools/check-identities.py`, in "tests checks", reading the pull
+request's commits with git alone, with no token or right for the job) fails
+when an author or a committer uses an address that is not an anonymous one (GitHub's
+noreply addresses, its bots, the agents' own); it never prints the address.
+
+### The code kept in order
+
+The owner asked whether the code is in order and easy to update, to tidy it
+where needed, and for that to be a strict rule for every change from now on
+(the review: docs/review/code-order.md).
+
+- **Tidied**, with nothing that is seen or measured changed: six definitions
+  nothing used are removed (two colours of the close button, a constant of
+  the weather, three helpers, and in `ike/webview.py` a way to add a script
+  to one page together with the step that removed such scripts at each
+  navigation, which had nothing left to remove); the four icons drawn by
+  their own `paint()` share one `pixmap()` (`icons.PaintedEngine`) instead of
+  carrying four copies; the gliding mark of the tabs and of Settings is
+  painted from one place (`polish.MarkGlide.paint_on`). 113 lines less, 44
+  more.
+- **The rule**: "Clean code" in CLAUDE.md, AGENTS.md and ROADMAP.md, for
+  people and for every AI agent: one thing in one place, nothing dead left
+  behind, functions short enough to follow, every module saying what it is
+  for, no larger rewrite without the owner's word.
+- **What keeps it**: `tests/test_code_order.py`, on every pull request,
+  refuses a module without a docstring, something defined and never used,
+  the same function written twice, a new function over 100 lines and one of
+  today's 18 long ones growing further.
+- Left for the owner, none done: the window's class (185 methods) and
+  Settings' (84) each split into their natural parts, the long functions,
+  the 109 `except Exception`.
+
 ## 1.1.43
 
 ### Experimental Cyber Effects

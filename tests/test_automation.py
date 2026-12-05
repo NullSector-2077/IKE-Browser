@@ -1156,6 +1156,68 @@ def test_a_file_the_failure_names_in_quotes_is_shown(repo):
     assert "`ike-adblock/src/lib.rs`" in text.split("Files involved")[1]
 
 
+def test_the_place_of_a_missing_name_comes_before_the_others(repo):
+    """The Qt drill, 2026-12-04: a missing file of the test's home was named first, eight such places filled the
+    excerpts and the budget, and ike/plasma.py, where the renamed method was called, was neither shown nor
+    editable. The places of a missing name (what an update renames) come first; the others keep their order."""
+    ctx = load("autofix-context")
+    (repo / "ike").mkdir(exist_ok=True)
+    for name in ("a", "b", "c", "d", "e", "f", "g", "h", "plasma"):
+        (repo / ("ike/%s.py" % name)).write_text("x = 1\n" * 30)
+    failure = "".join('  File "ike/%s.py", line 5, in f: FileNotFoundError: no such file\n' % n for n in "abcdefgh")
+    failure += "  File \"ike/plasma.py\", line 9, in m: AttributeError: 'WebPage' object has no attribute 'audible'\n"
+    text, related = ctx.build(repo, failure, recent=False)
+    assert related[0] == "ike/plasma.py" and related[1:3] == ["ike/a.py", "ike/b.py"], related
+    assert "### `ike/plasma.py`, lines" in text
+
+
+def test_the_steps_of_a_test_are_shown_around_the_line_that_failed(repo):
+    """The Qt drill, 2026-12-04: a test failed in its steps, which run inside I.K.E. from a file written for the
+    run; the traceback named that file, and the AIs were shown the harness and not the test's steps. The line's own
+    text is found in the test file the failure names, and the steps around it are shown; a line that is there
+    twice, or in no test file the failure names, shows nothing."""
+    ctx = load("autofix-context")
+    (repo / "tests").mkdir(exist_ok=True)
+    (repo / "ike").mkdir(exist_ok=True)
+    (repo / "ike/window.py").write_text("x = 1\n" * 20)
+    steps = ["STEPS = '''"] + ["    step_%d()" % n for n in range(40)] + ["    twice()", "    twice()", "'''"]
+    steps[25] = '    out["pulse"] = [win.timer.isActive(), 1,'
+    (repo / "tests/test_tabs.py").write_text("\n".join(steps) + "\n")
+    failure = ("FAILED tests/test_tabs.py::test_t - AssertionError: Traceback (most recent call last):\n"
+               '    File "/tmp/pytest-of-x/pytest-1/test_t0/steps.py", line 66, in steps\n'
+               '      out["pulse"] = [win.timer.isActive(), 1,\n'
+               "                      ^^^^^^^^^\n"
+               "  AttributeError: 'Window' object has no attribute 'timer'\n"
+               '    File "/tmp/pytest-of-x/pytest-1/test_t0/steps.py", line 70, in steps\n'
+               "      twice()\n"
+               '  File "ike/window.py", line 5, in f: ValueError: x\n')
+    assert ctx.step_places(failure, repo) == [("tests/test_tabs.py", 26)]
+    text, related = ctx.build(repo, failure, recent=False)
+    assert "### `tests/test_tabs.py`, lines 1-44 (the failure points at line 26)" in text
+    assert text.index("`ike/window.py`, lines") < text.index("`tests/test_tabs.py`, lines")
+    assert ctx.step_places(failure.replace("tests/test_tabs.py", "tests/test_none.py"), repo) == []
+
+
+def test_the_code_a_failed_step_names_is_shown_before_the_step(repo):
+    """The Qt drill, 2026-12-04: a step read an attribute of the window that was None; the traceback ended in the
+    step, no line of I.K.E. was named, and the AIs were refused the file where the attribute is set ("not one of
+    the files shown"). The names of the failed line lead to I.K.E.'s code that holds them, shown and editable."""
+    ctx = load("autofix-context")
+    (repo / "tests").mkdir(exist_ok=True)
+    (repo / "ike").mkdir(exist_ok=True)
+    (repo / "ike/window.py").write_text("x = 1\n" * 50 + "        self._audio_timer = None\n" + "y = 2\n" * 50)
+    (repo / "ike/other.py").write_text("z = 3\n")
+    (repo / "tests/test_tabs.py").write_text("STEPS = '''\n    out = [win._audio_timer.isActive()]\n'''\n")
+    failure = ("FAILED tests/test_tabs.py::test_t - AssertionError: Traceback (most recent call last):\n"
+               '    File "/tmp/pytest-of-x/pytest-1/test_t0/steps.py", line 66, in steps\n'
+               "      out = [win._audio_timer.isActive()]\n"
+               "  AttributeError: 'NoneType' object has no attribute 'isActive'\n")
+    text, related = ctx.build(repo, failure, recent=False)
+    assert "### `ike/window.py`, lines 21-81 (the failure points at line 51)" in text
+    assert text.index("`ike/window.py`, lines") < text.index("`tests/test_tabs.py`, lines")
+    assert related[:2] == ["ike/window.py", "tests/test_tabs.py"]
+
+
 def test_job_logs_are_read_with_their_colour_codes(monkeypatch):
     """2026-11-19: newer gh refuses to print a job log with escape sequences
     unless asked, and no assistant got the error. Older gh lacks the flag."""

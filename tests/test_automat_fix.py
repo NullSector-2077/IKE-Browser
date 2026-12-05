@@ -152,6 +152,34 @@ def test_several_errors_one_a_round_an_answer_that_takes_one_away_is_progress(tm
     assert load("automat-bench").OUTCOME["progress"] == "published"
 
 
+def test_an_answer_that_lets_the_tests_reach_the_next_hidden_error_is_progress(tmp_path):
+    """The Qt drill (2026-12-04): one break made I.K.E. crash at its start and hid the next. Antigravity and Z.AI fixed
+    the crash, the next break's error came out, and the answers were judged as adding an error ("tests-new"): the
+    branch never moved. An error gone and a new one that says a name is missing which the answer never wrote is
+    progress; an error the answer made itself never is."""
+    crash = "E   AttributeError: type object 'LifecycleState' has no attribute 'Discarded'\n"
+    hidden = "E   AttributeError: 'WebPage' object has no attribute 'recentlyAudible'. Did you mean: 'isRecentlyAudible'?\n"
+    before, after = fix.errors_in(crash), fix.errors_in(hidden)
+    good = ("diff --git a/ike/tabs.py b/ike/tabs.py\n--- a/ike/tabs.py\n+++ b/ike/tabs.py\n@@ -1 +1 @@\n"
+            "-    if state == QWebEnginePage.LifecycleState.Discarded:\n"
+            "+    if state == QWebEnginePage.LifecycleState.Frozen:\n")
+    assert fix.unmasked(before, after, good)
+    # a missing name the answer wrote itself is its own error
+    own = good.replace("Frozen:", "Frozen and page.recentlyAudible():")
+    assert not fix.unmasked(before, after, own)
+    # nothing gone, nothing new, or a new error that names no missing name: not progress
+    assert not fix.unmasked(before, before | after, good)
+    assert not fix.unmasked(before, before, good)
+    assert not fix.unmasked(before, fix.errors_in("E   AttributeError: cannot reassign member 'Discarded'\n"), good)
+    assert not fix.unmasked(before, fix.errors_in("E   TypeError: an int is required\n"), good)
+    # the other forms of a missing name
+    for error in ("E   NameError: name 'audible' is not defined\n",
+                  "E   ImportError: cannot import name 'QAudio' from 'PyQt6.QtMultimedia'\n"):
+        assert fix.unmasked(before, fix.errors_in(error), good), error
+    text = (ROOT / "tools" / "automat-fix.py").read_text().split("def judge(", 1)[1].split("\ndef ", 1)[0]
+    assert "unmasked(before, after, text)" in text and text.index("after < before") < text.index("unmasked(")
+
+
 def _run(i, branch, when, status="completed", rnd=3):
     return {"id": i, "display_title": "AUTOMAT fix %s round %d" % (branch, rnd), "status": status, "created_at": when}
 
@@ -260,7 +288,11 @@ def test_a_failure_that_names_only_its_test_brings_the_code_its_words_point_at(t
     (tmp_path / "ike" / "other.py").write_text("x = 'nothing of the test here'\n")
     (tmp_path / "tests" / "test_guard.py").write_text(
         "def test_it():\n    assert 'securitypolicyviolation' in seen and onViolation\n")
-    assert ctx.words_places(tmp_path, ["tests/test_guard.py"]) == [("ike/resources/guard.js", 81)]
+    words = {"securitypolicyviolation", "onViolation", "test_it"}
+    assert ctx.words_places(tmp_path, words) == [("ike/resources/guard.js", 81)]
+    text, related = ctx.build(tmp_path, "FAILED tests/test_guard.py::test_it\ntests/test_guard.py:2: AssertionError\n",
+                              recent=False)
+    assert "### `ike/resources/guard.js`, lines 51-111" in text and "ike/resources/guard.js" in related
 
 
 def test_the_errors_are_counted_on_the_whole_output_not_its_tail(tmp_path):
@@ -351,20 +383,65 @@ def test_only_the_failing_tests_that_exist_in_the_copy_are_run(tmp_path):
     assert out["tests"] == ["tests/test_here.py::test_a"]                    # (it passes here: flaky, no AI)
 
 
+def test_what_is_normal_is_learnt_from_the_start_up_too(tmp_path, monkeypatch):
+    """2026-12-04 (the owner: AUTOMAT must see main's own errors as well as a drill's): what is normal was learnt
+    from the failing tests run on main's code, where they pass; when the fault is main's own they fail there too
+    and every normal exception looked new. The start-up test runs with them: it passes, and teaches them."""
+    bench, runs = fix._bench(), []
+
+    def run_tests(where, tests, env=None, full=False):
+        runs.append((Path(where), list(tests), sorted(k for k in env or {} if k.startswith("AUTOMAT_RAISED_NORMAL"))))
+        return False, "FAILED tests/test_here.py::test_a\nE   ValueError: x\n"
+    monkeypatch.setattr(bench, "run_tests", run_tests)
+    monkeypatch.setattr(fix, "_bench", lambda root=ROOT: bench)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_here.py").write_text("def test_a():\n    raise ValueError('x')\n")
+    (tmp_path / "f.md").write_text("FAILED tests/test_here.py::test_a\n")
+    fix.prepare(tmp_path, tmp_path / "f.md", "automation/autofix-main", {"attempts": {}, "solved": {}})
+    assert runs[0] == (ROOT, ["tests/test_here.py::test_a", fix.STARTUP], ["AUTOMAT_RAISED_NORMAL_OUT"])
+    assert runs[1] == (tmp_path, ["tests/test_here.py::test_a"], ["AUTOMAT_RAISED_NORMAL"])
+
+
 def test_a_branch_behind_main_is_brought_up_to_date_before_any_ai_is_asked(tmp_path):
-    """2026-12-03, the drill: GitHub tested the branch merged with a newer main, whose test was among the failing
-    ones; the AIs would work on an older tree. When the failing tests are files only main has, no AI is asked:
-    the branch is brought up to date with main (tools/automerge.py refresh_branch, as the verified merge does) and
-    its tests run again."""
-    head = __import__("subprocess").run(["git", "-C", str(ROOT), "rev-parse", "HEAD~0"], capture_output=True,
-                                        text=True).stdout.strip()
-    (tmp_path / "f.md").write_text("FAILED tests/test_automat_fix.py::test_x\nFAILED tests/test_not_anywhere.py::t\n")
-    assert fix.behind_main((tmp_path / "f.md").read_text(), head) == []           # the commit has it: not behind
-    empty = __import__("subprocess").run(["git", "-C", str(ROOT), "hash-object", "-t", "tree", "/dev/null"],
-                                         capture_output=True, text=True).stdout.strip()
-    assert fix.behind_main((tmp_path / "f.md").read_text(), empty) == ["tests/test_automat_fix.py"]
+    """GitHub tests a branch merged with main, and the merge takes it up to date; the AIs would work on older code
+    and older tests (2026-12-03, the drill: a test only main had was among the failing ones; 2026-12-04: the
+    branch's older tests/conftest.py did not read what main's tools wrote for it). When main has commits the
+    branch has not and merges into it, no AI is asked: the branch is brought up to date (tools/automerge.py
+    refresh_branch, as the verified merge does) and its tests run again. A main in conflict changes nothing:
+    the AIs go on."""
+    import shutil
+    import subprocess
+
+    def git(*args):
+        out = subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t.invalid",
+                              "-c", "commit.gpgsign=false", *args], capture_output=True, text=True, check=True)
+        return out.stdout.strip()
+
+    def commit(parent, files, message):
+        git("checkout", "-q", "--detach", parent)
+        for name, text in files.items():
+            (tmp_path / name).write_text(text)
+        git("add", "-A")
+        git("commit", "-q", "-m", message)
+        return git("rev-parse", "HEAD")
+    git("init", "-q")
+    (tmp_path / "tools").mkdir()
+    (tmp_path / "ike").mkdir()
+    shutil.copy(ROOT / "tools" / "automerge.py", tmp_path / "tools" / "automerge.py")
+    (tmp_path / "ike" / "__init__.py").write_text('__version__ = "1.0.0"\n')
+    (tmp_path / "a.txt").write_text("one\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "base")
+    base = git("rev-parse", "HEAD")
+    branch = commit(base, {"fix.txt": "the fix\n"}, "autofix: attempt 1")
+    main = commit(base, {"b.txt": "main went on\n"}, "main")
+    git("update-ref", "refs/remotes/origin/main", main)
+    assert fix.behind_main(branch, tmp_path)                                 # main merges in: brought up to date
+    assert not fix.behind_main(commit(main, {"fix.txt": "the fix\n"}, "on main"), tmp_path)       # it has main
+    assert not fix.behind_main(commit(base, {"b.txt": "another\n"}, "in conflict"), tmp_path)     # the AIs go on
     jobs = _jobs(WORKFLOW.read_text())
     assert "automat-fix.py behind" in jobs["prep"] and "behind != 'yes'" in jobs["ask"]
+    assert "fetch-depth: 0" in jobs["prep"]                                  # the history the merge needs
     assert "refresh_branch" in jobs["decide"] and "behind != 'yes'" in jobs["check"]
 
 
@@ -415,6 +492,60 @@ def test_a_round_stopped_by_a_person_is_not_started_again():
 def _build_errors(*items):
     return "".join("error[%s]: %s\n   --> src/lib.rs:%d:5\n    |\n" % (code, text, line) for code, text, line in items) \
         + "error: could not compile `ike-adblock` (lib) due to %d previous errors\n" % len(items)
+
+
+def test_an_answer_that_makes_failing_tests_pass_and_breaks_none_is_progress(tmp_path, monkeypatch):
+    """The Qt drill (2026-12-04): Antigravity fixed the handoff's break and its two tests passed, but the error was
+    named only in the lines of AUTOMAT's watch; the errors counted were the same before and after and the answer
+    was "tests-new", round after round. Failing tests that pass now, none newly failing and no new error, with
+    I.K.E. starting, is progress."""
+    work = tmp_path / "work"
+    (work / ".autofix").mkdir(parents=True)
+    tests = ["tests/test_handoff.py::test_a", "tests/test_handoff.py::test_b", "tests/test_tab_memory.py::test_c"]
+    (work / ".autofix" / "tests.txt").write_text("\n".join(tests) + "\n")
+    (work / ".autofix" / "errors.txt").write_text("AttributeError: 'FindBar' object has no attribute 'tint_level'\n")
+    patch = tmp_path / "fix.patch"
+    patch.write_text("diff --git a/ike/desktopbus.py b/ike/desktopbus.py\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b\n")
+    out = {"tests": "", "start": True}
+
+    class Bench:
+        OUTPUT_TAIL = 4000
+        def _run(self, cmd, cwd):
+            return 0, ""
+        def youtube_error(self, workdir):
+            return False
+        def _last(self, text):
+            return text[-80:]
+        def _failed(self, text):
+            return text[-80:]
+        def run_tests(self, workdir, names, full=False):
+            if names == [fix.STARTUP]:
+                return out["start"], ""
+            return False, out["tests"]
+    monkeypatch.setattr(fix, "_bench", lambda root=None: Bench())
+    still = ("E   AttributeError: 'FindBar' object has no attribute 'tint_level'\n"
+             "FAILED tests/test_tab_memory.py::test_c - AssertionError: {'advice': 1}\n")
+    out["tests"] = still
+    verdict, detail, files = fix.judge(work, patch)
+    assert verdict == "progress" and "test_handoff.py::test_a" in detail and files == ["ike/desktopbus.py"]
+    assert fix.tests_failed(still + "ERROR tests/test_x.py::test_d\n") == {"tests/test_tab_memory.py::test_c",
+                                                                          "tests/test_x.py::test_d"}
+    # a test failing that passed before, a new error, nothing passing now, or I.K.E. not starting: never
+    out["tests"] = still + "FAILED tests/test_other.py::test_e - assert 0\n"
+    assert fix.judge(work, patch)[0] == "tests-new"
+    out["tests"] = still + "E   TypeError: new\n"
+    assert fix.judge(work, patch)[0] == "tests-new"
+    out["tests"] = "".join("FAILED %s - x\n" % t for t in tests)
+    assert fix.judge(work, patch)[0] == "tests-new"
+    out["tests"], out["start"] = still, False
+    assert fix.judge(work, patch)[0] == "tests-new"
+    # a test that already passed again before any answer (2026-12-04, the weather's): no answer's merit
+    out["start"] = True
+    (work / ".autofix" / "failed.txt").write_text("tests/test_tab_memory.py::test_c\n")
+    assert fix.judge(work, patch)[0] == "tests-new"
+    (work / ".autofix" / "failed.txt").write_text("tests/test_handoff.py::test_a\ntests/test_tab_memory.py::test_c\n")
+    verdict, detail, _files = fix.judge(work, patch)
+    assert verdict == "progress" and "test_handoff.py::test_a" in detail and "test_b" not in detail
 
 
 def test_an_answer_that_takes_build_errors_away_and_adds_none_is_progress(tmp_path, monkeypatch):

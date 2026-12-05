@@ -5,7 +5,7 @@ gliding mark of the current tab, titles that fade out) are in polish.py."""
 import functools
 
 from PyQt6.QtCore import QEasingCurve, QEvent, QObject, QRect, QRectF, QSize, Qt, QVariantAnimation, pyqtSignal
-from PyQt6.QtGui import QIcon, QPainter
+from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QApplication, QListWidget, QStyle, QStyledItemDelegate, QTabBar
 
 from . import effects, polish
@@ -279,9 +279,7 @@ class TabBar(QTabBar):
             super().paintEvent(event)
         finally:
             self.painting = None
-        p = QPainter(self)
-        self.mark.paint(p)
-        p.end()
+        self.mark.paint_on(self)
 
 
 class _CloseGlow(QObject):
@@ -344,9 +342,7 @@ class VTabList(QListWidget):
 
     def paintEvent(self, event):
         super().paintEvent(event)
-        p = QPainter(self.viewport())
-        self.mark.paint(p)
-        p.end()
+        self.mark.paint_on(self.viewport())
 
     # --- rows sliding aside while one is dragged (1.1.24) ---------------------
     def offset(self, row):

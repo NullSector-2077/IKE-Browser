@@ -194,3 +194,31 @@ def steps(ike, qapp, out):
     assert not out["a"]["fs"] and not out["a"]["lock"] and not out["window_fs"]
     assert out["a"]["notice"] is None
     assert out["b"]["lock"]
+
+
+def test_the_window_goes_back_to_what_it_was_after_a_video(run_ike, site):
+    # the owner: with I.K.E. in full screen, a video's full screen left, the window followed it out
+    steps = HELPERS + r'''
+def steps(ike, qapp, out):
+    w = ike.windows[0]
+    v = w.current_view()
+    yield from load(v, URL)
+    v.page().runJavaScript("want = 'video'", 0)
+    for name, before in (("full", w.toggle_fullscreen), ("maximized", w.showMaximized), ("normal", w.showNormal)):
+        before()
+        yield 600
+        v.setFocus()
+        click(v)
+        yield 900
+        during = [w._fullscreen_page, w.isFullScreen()]
+        escape(v)
+        yield 900
+        out[name] = during + [w._fullscreen_page, w.isFullScreen(), w.isMaximized()]
+        if w.isFullScreen():
+            w.toggle_fullscreen()
+            yield 600
+'''
+    out = run_ike(steps.replace("URL", repr("http://127.0.0.1:%d/" % site)), timeout=200)
+    assert out["full"] == [True, True, False, True, False]           # F11's full screen stays
+    assert out["maximized"] == [True, True, False, False, True]      # maximized again
+    assert out["normal"] == [True, True, False, False, False]

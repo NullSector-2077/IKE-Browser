@@ -209,14 +209,11 @@ def _code_files(repo):
     return out
 
 
-def words_places(repo, test_paths):
+def words_places(repo, words):
     """[(file, line)] of I.K.E.'s code a failing test points at by its own words (2026-12-02: a page script's error
     names no line of I.K.E.'s code, only the test; the AIs got the test alone and said the code was not there).
-    The test files' distinctive words (names, strings, events: found in at most WORD_FILES of I.K.E.'s files),
-    the files that hold the most of them, rarer words counting more, and in each the line that holds the most."""
-    words = set()
-    for path in test_paths:
-        words.update(_WORD.findall((repo / path).read_text("utf-8", errors="replace")))
+    The distinctive words (names, strings, events: found in at most WORD_FILES of I.K.E.'s files), the files that
+    hold the most of them, rarer words counting more, and in each the line that holds the most."""
     texts = {}
     for rel in _code_files(repo):
         try:
@@ -309,6 +306,39 @@ def _playbook_advice(failure):
         return "", []
 
 
+# a test's steps run inside I.K.E. from a file written for the run (tests/conftest.py: steps.py), so the traceback
+# names that file and the line of code, not the test's file
+_STEP = re.compile(r'File "[^"\n]*/steps\.py", line \d+, in \w+\n[ \t]+(\S[^\n]*)')
+_TEST_FILE = re.compile(r"\b(tests/[\w/-]+\.py)\b")
+
+
+_NAME = re.compile(r"[A-Za-z_]\w{5,}")
+
+
+def step_lines(failure):
+    """The lines of code a traceback names in a test's steps, each once."""
+    return list(dict.fromkeys(m.group(1).strip() for m in _STEP.finditer(failure)))
+
+
+def step_places(failure, repo):
+    """[(test file, line)] of the steps' lines a traceback names: the line's own text, found once in a test file
+    the failure names. 2026-12-04, the Qt drill: a test failed in its steps, the AIs were shown the harness that
+    runs them and not the steps around the line that failed."""
+    out = []
+    files = []
+    for path in _TEST_FILE.findall(failure):
+        if path not in files and (repo / path).is_file():
+            files.append(path)
+    for code in step_lines(failure):
+        for path in files:
+            lines = [n for n, text in enumerate((repo / path).read_text("utf-8", errors="replace").splitlines(), 1)
+                     if text.strip() == code]
+            if len(lines) == 1 and (path, lines[0]) not in out:
+                out.append((path, lines[0]))
+                break
+    return out
+
+
 WATCH_TITLE = "AUTOMAT: where the error happened"
 
 
@@ -339,6 +369,18 @@ def build(repo, failure, recent=True):
     # the names their errors say are missing
     failure = _NORMAL_LINE.sub("", failure)
     found = first + [p for p in places(failure, repo) if p not in first]
+    # the places where a name is missing (what an update renames or removes) first: the Qt drill, 2026-12-04, where
+    # a missing file of the test's home filled the 8 excerpts and the budget, and ike/plasma.py, the place of the
+    # renamed method, was neither shown nor editable
+    missing = set(places("\n".join(x for x in failure.splitlines() if _MISSING.search(x)), repo))
+    found = [p for p in found if p in missing] + [p for p in found if p not in missing]
+    # the steps of a test around the line that failed in them, right after the places of I.K.E.'s own code
+    steps = [p for p in step_places(failure, repo) if p not in found]
+    own = [p for p in found if not p[0].startswith("tests/")]
+    # and before them the code of I.K.E. the failed line of a step names (2026-12-04, the Qt drill: a step read
+    # an attribute of the window that was None, and ike/window.py, where it is set, was neither shown nor editable)
+    named = [p for p in words_places(repo, set(_NAME.findall("\n".join(step_lines(failure))))) if p not in own]
+    found = own + named + steps + [p for p in found if p[0].startswith("tests/")]
     related = []
     for path, _line in found:
         if path not in related:
@@ -356,7 +398,9 @@ def build(repo, failure, recent=True):
                     related.append(mod)
     # the failure names only tests: the code of I.K.E. their own words point at, with the lines around it
     if found and all(path.startswith("tests/") for path, _line in found):
-        for place in words_places(repo, [p for p in related if p.startswith("tests/")]):
+        words = {w for p in related if p.startswith("tests/")
+                 for w in _WORD.findall((repo / p).read_text("utf-8", errors="replace"))}
+        for place in words_places(repo, words):
             found.append(place)
             if place[0] not in related:
                 related.append(place[0])
