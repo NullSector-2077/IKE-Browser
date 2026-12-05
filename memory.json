@@ -3529,6 +3529,50 @@
     "provider": "Kilo",
     "sig": "4ad7e0bda0fb5221",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": "Non \u00e8 possibile applicare una correzione poich\u00e9 i file completi del codice non sono disponibili in questa vista per poter intervenire in modo sicuro. _(La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.)"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike/window.py is not one of the files shown",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": "La correzione automatica precedente era troppo grande (10 file, 66 righe) e non \u00e8 stata accettata. Il problema \u00e8 che il componente aggiornato ha rinominato alcuni nomi (ad esempio Discarded in Evicted), ma senza il testo completo dei file coinvolti non posso vedere dove si trova "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: ike/window.py is not one of the files shown",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike/repair.py is not one of the files shown",
+    "files": [],
+    "model": "reflection/beam-contributor",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "4ad7e0bda0fb5221",
+    "summary": "Non \u00e8 stato possibile individuare il punto esatto dell'errore: i file coinvolti non sono stati forniti nel contesto, quindi non c'\u00e8 un testo su cui applicare una modifica mirata. _(La riserva (Kilo / reflection/beam-contributor) dice che il problema non si corregge nel codice, e "
    }
   ],
   "automation/update/drill-qt@51b222bcb0dc5843": [
@@ -5327,9 +5371,9 @@
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
-   "at": "2026-12-05T19:47:22Z",
+   "at": "2026-12-05T20:00:11Z",
    "date": "2026-12-05",
-   "n": 19,
+   "n": 23,
    "sig": "4ad7e0bda0fb5221",
    "since": "2026-12-05"
   },
