@@ -511,7 +511,6 @@
 "New tab in container": "Նոր ներդիր կոնտեյներում",
 "New tab page": "Նոր ներդիրի էջ",
 "New versions": "Նոր տարբերակներ",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "I.K.E.-ի և արգելափակման ցանկերի նոր տարբերակները՝ ստուգվում են ինքնուրույն։",
 "New window": "Նոր պատուհան",
 "New windows fill the screen.": "Նոր պատուհանները լցնում են էկրանը։",
 "New workspace": "Նոր աշխատատարածք",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "Այլ կայքերին որպես referrer ուղարկել միայն կայքի ծագումը",
 "Send the “Global Privacy Control” signal": "Ուղարկել «Global Privacy Control» ազդանշանը",
 "Send to device": "Ուղարկել սարքին",
-"Sends the page to a translation service, only when you ask for it.": "Էջը ուղարկում է թարգմանության ծառայության՝ միայն երբ դուք խնդրեք։",
+"Translates the page on this computer, only when you ask for it.": "Էջը թարգմանում է այս համակարգչում՝ միայն երբ դուք խնդրեք։",
 "Sent to %s.": "Ուղարկվեց %s-ին։",
 "Sepia": "Սեպիա",
 "September": "Սեպտեմբեր",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "Արտահանված ֆայլը գաղտնագրված ՉԷ․ ով այն բացի, կարող է կարդալ ձեր գաղտնաբառերը։ Շարունակե՞լ։",
 "The file was not found.": "Ֆայլը չգտնվեց։",
 "The icons of the toolbar and of the menus.": "Գործիքագոտու և ընտրացանկերի պատկերակները։",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "Կանոնների ցանկերը, որոնք օգտագործում է արգելափակիչը։ Հանեք նշումը ցանկից՝ այն այլևս չօգտագործելու համար: դրանք թարմացվում են ինքնուրույն (տես Թարմացումներ)։",
 "The master password must have at least 8 characters.": "Գլխավոր գաղտնաբառը պետք է ունենա առնվազն 8 նիշ։",
 "The most visited sites are worked out from the history kept on this computer": "Ամենից հաճախ այցելվող կայքերը հաշվարկվում են այս համակարգչում պահվող պատմությունից",
 "The options of “%s”": "«%s»-ի ընտրանքները",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "Չհաջողվեց պահել նկարը։",
 "The protections are not the cause: everything is back as it was.": "Պաշտպանությունները պատճառը չեն․ ամեն ինչ վերադարձվեց նախկին վիճակին։",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "Արգելափակիչի կանոնները փոխվում են ամեն օր։ Ձեր օգտատիրոջ սկրիպտները նույն ժամանակ ստուգվում են նոր տարբերակների համար։",
-"The same switch as the “Weather on the new tab page” extension.": "Նույն անջատիչը, ինչ «Եղանակը նոր ներդիրի էջում» ընդլայնմանը։",
 "The search engines of the address bar and of the new tab page.": "Հասցեագոտու և նոր ներդիրի էջի որոնման համակարգերը։",
 "The site does not answer": "Կայքը չի պատասխանում",
 "The site refused the connection. It may be down for a while.": "Կայքը մերժեց կապը։ Հնարավոր է՝ որոշ ժամանակ անհասանելի է։",
@@ -1611,7 +1608,7 @@
 "Browser appearance": "Դիտարկիչի տեսք",
 "Vertical tabs, the menu bar, the bookmarks bar and the toolbar": "Ուղղահայաց ներդիրներ, ընտրացանկի գոտի, էջանիշների գոտի և գործիքագոտի",
 "Performance and tools": "Արդյունավետություն և գործիքներ",
-"Command bar, site resources, sleeping tabs, watched pages and search engines": "Հրամանների գոտի, կայքի ռեսուրսներ, քնած ներդիրներ, հետևվող էջեր և որոնողական համակարգեր",
+"Command bar, site resources, sleeping tabs and watched pages": "Հրամանների գոտի, կայքի ռեսուրսներ, քնած ներդիրներ և հետևվող էջեր",
 "Backup and restore": "Պահուստավորում և վերականգնում",
 "Import from another browser, back up I.K.E.'s data or restore it": "Ներմուծել այլ դիտարկիչից, պահուստավորել I.K.E.-ի տվյալները կամ վերականգնել դրանք",
 "Help": "Օգնություն",
@@ -1786,6 +1783,10 @@
 "Light arcs": "Թեթև",
 "Smooth arcs": "Սահուն",
 "Grid on the planet": "Ցանց մոլորակի վրա",
-"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Միայն I.K.E.-ի սեփական լուսանկարի վրա, որը լցնում է էջը, լոգոյի լույսի հետ։"
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Միայն I.K.E.-ի սեփական լուսանկարի վրա, որը լցնում է էջը, լոգոյի լույսի հետ։",
+"Graphic effects": "Գրաֆիկական էֆեկտներ",
+"Drawn by the graphics card": "Նկարում է վիդեոքարտը",
+"Drawn by the processor": "Նկարում է պրոցեսորը",
+"Translate page": "Թարգմանել էջը"
 }
 }

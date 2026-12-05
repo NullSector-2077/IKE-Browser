@@ -932,7 +932,6 @@
 "Which buttons the toolbar shows. To move them, right-click the toolbar.": "Quais botões a barra de ferramentas mostra. Para movê-los, clique com o botão direito na barra de ferramentas.",
 "The size of the pages you have not zoomed yourself. 1.0 is the normal size.": "O tamanho das páginas que você mesmo não ampliou. 1.0 é o tamanho normal.",
 "The time and the date at the bottom of the page.": "A hora e a data no pé da página.",
-"The same switch as the “Weather on the new tab page” extension.": "É o mesmo interruptor da extensão “Clima na página de nova aba”.",
 "Degrees Celsius or Fahrenheit.": "Graus Celsius ou Fahrenheit.",
 "How the photo covers the page.": "Como a foto cobre a página.",
 "How many ads and trackers I.K.E. blocked, shown on the new tab page.": "Quantos anúncios e rastreadores o I.K.E. bloqueou, mostrado na página de nova aba.",
@@ -954,7 +953,6 @@
 "The search engines of the address bar and of the new tab page.": "Os mecanismos de pesquisa da barra de endereços e da página de nova aba.",
 "Features that come with I.K.E. Switch on only the ones you want.": "Recursos que vêm com o I.K.E. Ative só os que você quiser.",
 "Where downloaded files are saved.": "Onde os arquivos baixados são salvos.",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "Novas versões do I.K.E. e das listas de bloqueio, verificadas automaticamente.",
 "For KDE Plasma. All of it is off while the “Plasma integration” extension is off.": "Para o KDE Plasma. Tudo fica desligado enquanto a extensão “Integração com o Plasma” estiver desligada.",
 "Last check: %s": "Última verificação: %s",
 "Used for searches from the address bar and from the new tab page.": "Usado nas pesquisas feitas pela barra de endereços e pela página de nova aba.",
@@ -1003,7 +1001,6 @@
 "A warning when an address imitates a known site, for example paypa1.com.": "Um aviso quando um endereço imita um site conhecido, por exemplo paypa1.com.",
 "It finds the protection that breaks a page and turns off only that one, only there.": "Encontra a proteção que quebra uma página e desliga só essa, só ali.",
 "Turn it off only to see whether it is what breaks a page.": "Desligue só para ver se é isso que quebra uma página.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "As listas de regras que o bloqueador usa. Desmarque uma lista para parar de usá-la; elas são atualizadas sozinhas (veja Atualizações).",
 "One rule per line. Your own rules are added to those of the lists.": "Uma regra por linha. Suas próprias regras são somadas às das listas.",
 "Options…": "Opções…",
 "Whether they run at all: the “User scripts” switch in Settings → I.K.E. extensions.": "Se eles funcionam ou não: o interruptor “Scripts de usuário” em Configurações → Extensões do I.K.E.",
@@ -1035,7 +1032,7 @@
 "Shows two tabs side by side in the same window.": "Mostra duas abas lado a lado na mesma janela.",
 "Video in a floating window": "Vídeo em janela flutuante",
 "Keeps a video on top of the other windows while you do something else.": "Mantém um vídeo acima das outras janelas enquanto você faz outra coisa.",
-"Sends the page to a translation service, only when you ask for it.": "Envia a página a um serviço de tradução, só quando você pedir.",
+"Translates the page on this computer, only when you ask for it.": "Traduz a página neste computador, só quando você pedir.",
 "Containers": "Contêineres",
 "Tabs with their own cookies and logins, to keep accounts apart.": "Abas com cookies e logins próprios, para manter as contas separadas.",
 "Shows the memory and processor each site uses, with limits if you want them.": "Mostra a memória e o processador que cada site usa, com limites se você quiser.",
@@ -1611,7 +1608,7 @@
 "Browser appearance": "Aparência do navegador",
 "Vertical tabs, the menu bar, the bookmarks bar and the toolbar": "Abas verticais, a barra de menus, a barra de favoritos e a barra de ferramentas",
 "Performance and tools": "Desempenho e ferramentas",
-"Command bar, site resources, sleeping tabs, watched pages and search engines": "Barra de comandos, recursos dos sites, abas em repouso, páginas vigiadas e mecanismos de pesquisa",
+"Command bar, site resources, sleeping tabs and watched pages": "Barra de comandos, recursos dos sites, abas em repouso e páginas vigiadas",
 "Backup and restore": "Backup e restauração",
 "Import from another browser, back up I.K.E.'s data or restore it": "Importar de outro navegador, fazer backup dos dados do I.K.E. ou restaurá-los",
 "Help": "Ajuda",
@@ -1786,6 +1783,10 @@
 "Light arcs": "Leve",
 "Smooth arcs": "Fluido",
 "Grid on the planet": "Grade sobre o planeta",
-"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Só na foto do I.K.E. preenchendo a página, com a luz do logótipo."
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Só na foto do I.K.E. preenchendo a página, com a luz do logótipo.",
+"Graphic effects": "Efeitos gráficos",
+"Drawn by the graphics card": "Desenhados pela placa gráfica",
+"Drawn by the processor": "Desenhados pelo processador",
+"Translate page": "Traduzir página"
 }
 }

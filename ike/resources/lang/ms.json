@@ -511,7 +511,6 @@
 "New tab in container": "Tab baharu dalam bekas",
 "New tab page": "Halaman tab baharu",
 "New versions": "Versi baharu",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "Versi baharu I.K.E. dan senarai sekatan, disemak secara automatik.",
 "New window": "Tetingkap baharu",
 "New windows fill the screen.": "Tetingkap baharu memenuhi skrin.",
 "New workspace": "Ruang kerja baharu",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "Hantar hanya asal laman sebagai perujuk kepada laman lain",
 "Send the “Global Privacy Control” signal": "Hantar isyarat “Global Privacy Control”",
 "Send to device": "Hantar ke peranti",
-"Sends the page to a translation service, only when you ask for it.": "Menghantar halaman kepada perkhidmatan terjemahan, hanya apabila anda memintanya.",
+"Translates the page on this computer, only when you ask for it.": "Menterjemah halaman pada komputer ini, hanya apabila anda memintanya.",
 "Sent to %s.": "Dihantar ke %s.",
 "Sepia": "Sepia",
 "September": "September",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "Fail yang dieksport TIDAK disulitkan: sesiapa yang membukanya boleh membaca kata laluan anda. Teruskan?",
 "The file was not found.": "Fail tidak ditemui.",
 "The icons of the toolbar and of the menus.": "Ikon bar alat dan menu.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "Senarai peraturan yang digunakan oleh penyekat. Nyahtanda senarai untuk berhenti menggunakannya; senarai dikemas kini secara automatik (lihat Kemas kini).",
 "The master password must have at least 8 characters.": "Kata laluan induk mesti mempunyai sekurang-kurangnya 8 aksara.",
 "The most visited sites are worked out from the history kept on this computer": "Laman yang paling kerap dilawati dikira daripada sejarah yang disimpan pada komputer ini",
 "The options of “%s”": "Pilihan bagi “%s”",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "Gambar tidak dapat disimpan.",
 "The protections are not the cause: everything is back as it was.": "Puncanya bukan perlindungan: semuanya kembali seperti asal.",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "Peraturan penyekat berubah setiap hari. Skrip pengguna anda disemak untuk versi baharu pada masa yang sama.",
-"The same switch as the “Weather on the new tab page” extension.": "Suis yang sama dengan sambungan “Cuaca pada halaman tab baharu”.",
 "The search engines of the address bar and of the new tab page.": "Enjin carian bagi bar alamat dan halaman tab baharu.",
 "The site does not answer": "Laman tidak menjawab",
 "The site refused the connection. It may be down for a while.": "Laman menolak sambungan. Ia mungkin tidak berfungsi untuk seketika.",
@@ -1611,7 +1608,7 @@
 "Browser appearance": "Penampilan pelayar",
 "Vertical tabs, the menu bar, the bookmarks bar and the toolbar": "Tab menegak, bar menu, bar penanda halaman dan bar alat",
 "Performance and tools": "Prestasi dan alat",
-"Command bar, site resources, sleeping tabs, watched pages and search engines": "Bar perintah, sumber laman, tab tidur, halaman yang diperhatikan dan enjin carian",
+"Command bar, site resources, sleeping tabs and watched pages": "Bar perintah, sumber laman, tab tidur dan halaman yang diperhatikan",
 "Backup and restore": "Sandaran dan pemulihan",
 "Import from another browser, back up I.K.E.'s data or restore it": "Import daripada pelayar lain, sandarkan data I.K.E. atau pulihkannya",
 "Help": "Bantuan",
@@ -1786,6 +1783,10 @@
 "Light arcs": "Ringan",
 "Smooth arcs": "Lancar",
 "Grid on the planet": "Grid pada planet",
-"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Hanya pada foto I.K.E. sendiri yang memenuhi halaman, bersama cahaya logo."
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Hanya pada foto I.K.E. sendiri yang memenuhi halaman, bersama cahaya logo.",
+"Graphic effects": "Kesan grafik",
+"Drawn by the graphics card": "Dilukis oleh kad grafik",
+"Drawn by the processor": "Dilukis oleh pemproses",
+"Translate page": "Terjemah halaman"
 }
 }

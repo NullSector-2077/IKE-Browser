@@ -932,7 +932,6 @@
 "Which buttons the toolbar shows. To move them, right-click the toolbar.": "ツールバーに表示するボタンです。移動するには、ツールバーを右クリックします。",
 "The size of the pages you have not zoomed yourself. 1.0 is the normal size.": "自分でズームしていないページの大きさです。1.0 が標準の大きさです。",
 "The time and the date at the bottom of the page.": "ページの下部に時刻と日付を表示します。",
-"The same switch as the “Weather on the new tab page” extension.": "「新しいタブページの天気」拡張機能と同じスイッチです。",
 "Degrees Celsius or Fahrenheit.": "摂氏または華氏。",
 "How the photo covers the page.": "写真をページにどう表示するかを選びます。",
 "How many ads and trackers I.K.E. blocked, shown on the new tab page.": "I.K.E. がブロックした広告とトラッカーの数を、新しいタブのページに表示します。",
@@ -954,7 +953,6 @@
 "The search engines of the address bar and of the new tab page.": "アドレスバーと新しいタブのページの検索エンジン。",
 "Features that come with I.K.E. Switch on only the ones you want.": "I.K.E. に付属する機能です。必要なものだけオンにしてください。",
 "Where downloaded files are saved.": "ダウンロードしたファイルの保存先。",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "I.K.E. とブロックリストの新バージョンを、自動で確認します。",
 "For KDE Plasma. All of it is off while the “Plasma integration” extension is off.": "KDE Plasma 用です。「Plasma 連携」拡張機能がオフの間は、すべてオフになります。",
 "Last check: %s": "前回の確認: %s",
 "Used for searches from the address bar and from the new tab page.": "アドレスバーと新しいタブのページからの検索に使います。",
@@ -1003,7 +1001,6 @@
 "A warning when an address imitates a known site, for example paypa1.com.": "既知のサイトに似せたアドレス(例: paypa1.com)のときに警告します。",
 "It finds the protection that breaks a page and turns off only that one, only there.": "ページを壊している保護を見つけ、そのサイトでその保護だけをオフにします。",
 "Turn it off only to see whether it is what breaks a page.": "ページが壊れる原因かどうか確かめるときだけ、オフにしてください。",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "ブロッカーが使うルールのリストです。使わないリストはチェックを外します。リストは自動で更新されます(「アップデート」を参照)。",
 "One rule per line. Your own rules are added to those of the lists.": "1 行に 1 つのルール。自分のルールは、リストのルールに追加されます。",
 "Options…": "オプション…",
 "Whether they run at all: the “User scripts” switch in Settings → I.K.E. extensions.": "実行するかどうか: 設定 → I.K.E. 拡張機能 の「ユーザースクリプト」スイッチ。",
@@ -1035,7 +1032,7 @@
 "Shows two tabs side by side in the same window.": "同じウィンドウに 2 つのタブを並べて表示します。",
 "Video in a floating window": "フローティングウィンドウで動画",
 "Keeps a video on top of the other windows while you do something else.": "ほかの作業中も、動画を他のウィンドウの上に表示し続けます。",
-"Sends the page to a translation service, only when you ask for it.": "ページを翻訳サービスに送ります。依頼したときのみ。",
+"Translates the page on this computer, only when you ask for it.": "ページをこのコンピューター上で翻訳します。依頼したときのみ。",
 "Containers": "コンテナー",
 "Tabs with their own cookies and logins, to keep accounts apart.": "Cookie とログインを独立させたタブ。アカウントを分けて使えます。",
 "Shows the memory and processor each site uses, with limits if you want them.": "各サイトが使っているメモリとプロセッサーを表示します。必要なら上限も設定できます。",
@@ -1611,7 +1608,7 @@
 "Browser appearance": "ブラウザーの外観",
 "Vertical tabs, the menu bar, the bookmarks bar and the toolbar": "垂直タブ、メニューバー、ブックマークバー、ツールバー",
 "Performance and tools": "パフォーマンスとツール",
-"Command bar, site resources, sleeping tabs, watched pages and search engines": "コマンドバー、サイトのリソース、スリープ中のタブ、監視中のページ、検索エンジン",
+"Command bar, site resources, sleeping tabs and watched pages": "コマンドバー、サイトのリソース、スリープ中のタブ、監視中のページ",
 "Backup and restore": "バックアップと復元",
 "Import from another browser, back up I.K.E.'s data or restore it": "別のブラウザーからインポート、I.K.E. のデータのバックアップまたは復元",
 "Help": "ヘルプ",
@@ -1786,6 +1783,10 @@
 "Light arcs": "軽量",
 "Smooth arcs": "なめらか",
 "Grid on the planet": "惑星のグリッド",
-"Only on I.K.E.'s own photo filling the page, with the logo's light.": "ページ全体に表示した I.K.E. の写真でのみ、ロゴの光と一緒に。"
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "ページ全体に表示した I.K.E. の写真でのみ、ロゴの光と一緒に。",
+"Graphic effects": "グラフィック効果",
+"Drawn by the graphics card": "グラフィックカードが描画",
+"Drawn by the processor": "プロセッサーが描画",
+"Translate page": "ページを翻訳"
 }
 }

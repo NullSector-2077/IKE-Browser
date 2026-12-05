@@ -517,7 +517,6 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self._split_active = False
         self.closed_tabs = []
         self._fullscreen_page = False
-        self._was_maximized = False
         self._page_found_full = False          # the window was in full screen when a page asked for it
         self._devtools = []
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
@@ -2313,12 +2312,16 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             v.page().setAudioMuted(not v.page().isAudioMuted())
             self._tab_changed(v)
 
+    def _full_screen(self, on):
+        """Full screen put on or taken off, the rest of the window's state left under it: a maximized
+        window is maximized again afterwards, put back by the window system itself. (showFullScreen()
+        drops "maximized", and showMaximized() asked while in full screen is not kept on Wayland: a
+        maximized window came back small from a video's full screen, the owner.)"""
+        state, full = self.windowState(), Qt.WindowState.WindowFullScreen
+        self.setWindowState(state | full if on else state & ~full)
+
     def toggle_fullscreen(self):
-        if self.isFullScreen():
-            self.showMaximized() if self._was_maximized else self.showNormal()
-        else:
-            self._was_maximized = self.isMaximized()
-            self.showFullScreen()
+        self._full_screen(not self.isFullScreen())
 
     def set_page_fullscreen(self, on):
         """A page (a video) takes the whole screen, or gives it back: the window goes back to what it
@@ -2327,11 +2330,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self._fullscreen_page = on
         if on:
             self._page_found_full = self.isFullScreen()
-            if not self._page_found_full:
-                self._was_maximized = self.isMaximized()
-                self.showFullScreen()
-        elif not self._page_found_full:
-            self.showMaximized() if self._was_maximized else self.showNormal()
+        if not self._page_found_full:
+            self._full_screen(on)
         self.apply_layout()
 
     # ------------------------------------------------------------------

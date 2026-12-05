@@ -932,7 +932,6 @@
 "Which buttons the toolbar shows. To move them, right-click the toolbar.": "工具栏显示哪些按钮。要移动它们，请右键点击工具栏。",
 "The size of the pages you have not zoomed yourself. 1.0 is the normal size.": "你没有自己缩放过的页面的大小。1.0 为正常大小。",
 "The time and the date at the bottom of the page.": "在页面底部显示时间和日期。",
-"The same switch as the “Weather on the new tab page” extension.": "与“新标签页天气”扩展使用同一个开关。",
 "Degrees Celsius or Fahrenheit.": "摄氏度或华氏度。",
 "How the photo covers the page.": "照片覆盖页面的方式。",
 "How many ads and trackers I.K.E. blocked, shown on the new tab page.": "I.K.E. 拦截了多少广告和跟踪器，显示在新标签页上。",
@@ -954,7 +953,6 @@
 "The search engines of the address bar and of the new tab page.": "地址栏和新标签页使用的搜索引擎。",
 "Features that come with I.K.E. Switch on only the ones you want.": "I.K.E. 自带的功能。只开启你想要的。",
 "Where downloaded files are saved.": "下载文件的保存位置。",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "I.K.E. 和拦截列表的新版本，自动检查。",
 "For KDE Plasma. All of it is off while the “Plasma integration” extension is off.": "适用于 KDE Plasma。“Plasma 集成”扩展关闭时，这些功能全部关闭。",
 "Last check: %s": "上次检查：%s",
 "Used for searches from the address bar and from the new tab page.": "用于从地址栏和新标签页搜索。",
@@ -1003,7 +1001,6 @@
 "A warning when an address imitates a known site, for example paypa1.com.": "当地址仿冒知名网站时发出警告，例如 paypa1.com。",
 "It finds the protection that breaks a page and turns off only that one, only there.": "找出导致页面出问题的保护，只在该网站上关闭这一项。",
 "Turn it off only to see whether it is what breaks a page.": "只有想确认它是否导致页面出问题时才关闭。",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "拦截器使用的规则列表。取消勾选即可停用某个列表；列表会自动更新（见“更新”）。",
 "One rule per line. Your own rules are added to those of the lists.": "每行一条规则。你自己的规则会添加到列表的规则中。",
 "Options…": "选项…",
 "Whether they run at all: the “User scripts” switch in Settings → I.K.E. extensions.": "它们是否运行：设置 → I.K.E. 扩展 中的“用户脚本”开关。",
@@ -1035,7 +1032,7 @@
 "Shows two tabs side by side in the same window.": "在同一窗口中并排显示两个标签页。",
 "Video in a floating window": "悬浮窗口视频",
 "Keeps a video on top of the other windows while you do something else.": "在你做其他事情时，让视频保持在其他窗口之上。",
-"Sends the page to a translation service, only when you ask for it.": "把页面发送给翻译服务，仅在你需要时。",
+"Translates the page on this computer, only when you ask for it.": "在这台计算机上翻译页面，仅在你需要时。",
 "Containers": "容器",
 "Tabs with their own cookies and logins, to keep accounts apart.": "使用各自独立的 Cookie 和登录信息的标签页，让账号互不干扰。",
 "Shows the memory and processor each site uses, with limits if you want them.": "显示每个网站占用的内存和处理器，也可以设置上限。",
@@ -1611,7 +1608,7 @@
 "Browser appearance": "浏览器外观",
 "Vertical tabs, the menu bar, the bookmarks bar and the toolbar": "垂直标签页、菜单栏、书签栏和工具栏",
 "Performance and tools": "性能和工具",
-"Command bar, site resources, sleeping tabs, watched pages and search engines": "命令栏、网站资源、休眠标签页、监视的页面和搜索引擎",
+"Command bar, site resources, sleeping tabs and watched pages": "命令栏、网站资源、休眠标签页和监视的页面",
 "Backup and restore": "备份和恢复",
 "Import from another browser, back up I.K.E.'s data or restore it": "从其他浏览器导入、备份 I.K.E. 的数据或进行恢复",
 "Help": "帮助",
@@ -1786,6 +1783,10 @@
 "Light arcs": "轻量",
 "Smooth arcs": "流畅",
 "Grid on the planet": "星球上的网格",
-"Only on I.K.E.'s own photo filling the page, with the logo's light.": "仅在铺满页面的 I.K.E. 自带照片上，随标志的光一起。"
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "仅在铺满页面的 I.K.E. 自带照片上，随标志的光一起。",
+"Graphic effects": "图形效果",
+"Drawn by the graphics card": "由显卡绘制",
+"Drawn by the processor": "由处理器绘制",
+"Translate page": "翻译页面"
 }
 }

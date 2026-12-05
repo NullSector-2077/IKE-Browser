@@ -511,7 +511,6 @@
 "New tab in container": "కంటైనర్‌లో కొత్త ట్యాబ్",
 "New tab page": "కొత్త ట్యాబ్ పేజీ",
 "New versions": "కొత్త వెర్షన్‌లు",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "I.K.E., బ్లాకింగ్ జాబితాల కొత్త వెర్షన్‌లు, వాటంతట అవే తనిఖీ అవుతాయి.",
 "New window": "కొత్త విండో",
 "New windows fill the screen.": "కొత్త విండో‌లు స్క్రీన్ మొత్తాన్ని నింపుతాయి.",
 "New workspace": "కొత్త వర్క్‌స్పేస్",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "ఇతర సైట్‌లకు రిఫరర్‌గా సైట్ మూలాన్ని మాత్రమే పంపు",
 "Send the “Global Privacy Control” signal": "“Global Privacy Control” సంకేతాన్ని పంపు",
 "Send to device": "పరికరానికి పంపు",
-"Sends the page to a translation service, only when you ask for it.": "మీరు అడిగినప్పుడు మాత్రమే పేజీని అనువాద సేవకు పంపుతుంది.",
+"Translates the page on this computer, only when you ask for it.": "మీరు అడిగినప్పుడు మాత్రమే పేజీని ఈ కంప్యూటర్‌లోనే అనువదిస్తుంది.",
 "Sent to %s.": "%sకు పంపబడింది.",
 "Sepia": "సెపియా",
 "September": "సెప్టెంబర్",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "ఎగుమతి చేసిన ఫైల్ ఎన్‌క్రిప్ట్ చేయబడలేదు: దాన్ని తెరిచిన ఎవరైనా మీ పాస్‌వర్డ్‌లను చదవగలరు. కొనసాగించాలా?",
 "The file was not found.": "ఫైల్ కనుగొనబడలేదు.",
 "The icons of the toolbar and of the menus.": "టూల్బార్, మెనూల ఐకాన్‌లు.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "బ్లాకర్ వాడే నియమాల జాబితాలు. ఒక జాబితాను వాడకుండా ఉండటానికి దాని టిక్ తీసేయండి; అవి వాటంతట అవే అప్డేట్ అవుతాయి (అప్డేట్‌లు చూడండి).",
 "The master password must have at least 8 characters.": "మాస్టర్ పాస్‌వర్డ్‌లో కనీసం 8 అక్షరాలు ఉండాలి.",
 "The most visited sites are worked out from the history kept on this computer": "ఎక్కువగా సందర్శించిన సైట్‌లు ఈ కంప్యూటర్‌లో ఉంచిన చరిత్ర నుండి లెక్కించబడతాయి",
 "The options of “%s”": "“%s” ఎంపికలు",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "చిత్రాన్ని సేవ్ చేయలేకపోయాం.",
 "The protections are not the cause: everything is back as it was.": "రక్షణలు కారణం కాదు: ప్రతిదీ మునుపటిలా తిరిగి వచ్చింది.",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "బ్లాకర్ నియమాలు ప్రతిరోజూ మారతాయి. మీ యూజర్ స్క్రిప్ట్‌ల కొత్త వెర్షన్‌లు కూడా అదే సమయంలో తనిఖీ చేయబడతాయి.",
-"The same switch as the “Weather on the new tab page” extension.": "“కొత్త ట్యాబ్ పేజీలో వాతావరణం” పొడిగింతలోని స్విచ్ ఇదే.",
 "The search engines of the address bar and of the new tab page.": "అడ్రస్ బార్, కొత్త ట్యాబ్ పేజీల సెర్చ్ ఇంజిన్‌లు.",
 "The site does not answer": "సైట్ సమాధానం ఇవ్వడం లేదు",
 "The site refused the connection. It may be down for a while.": "సైట్ కనెక్షన్‌ను తిరస్కరించింది. అది కొంతకాలం పనిచేయకపోవచ్చు.",
@@ -1611,7 +1608,7 @@
 "Browser appearance": "బ్రౌజర్ స్వరూపం",
 "Vertical tabs, the menu bar, the bookmarks bar and the toolbar": "నిలువు ట్యాబ్‌లు, మెనూ బార్, బుక్‌మార్క్‌ల బార్ మరియు టూల్‌బార్",
 "Performance and tools": "పనితీరు మరియు పరికరాలు",
-"Command bar, site resources, sleeping tabs, watched pages and search engines": "ఆదేశాల బార్, సైట్ వనరులు, నిద్రిస్తున్న ట్యాబ్‌లు, వీక్షిస్తున్న పేజీలు మరియు శోధన ఇంజిన్‌లు",
+"Command bar, site resources, sleeping tabs and watched pages": "ఆదేశాల బార్, సైట్ వనరులు, నిద్రిస్తున్న ట్యాబ్‌లు మరియు వీక్షిస్తున్న పేజీలు",
 "Backup and restore": "బ్యాకప్ మరియు పునరుద్ధరణ",
 "Import from another browser, back up I.K.E.'s data or restore it": "మరొక బ్రౌజర్ నుండి దిగుమతి చేయండి, I.K.E. డేటాను బ్యాకప్ చేయండి లేదా పునరుద్ధరించండి",
 "Help": "సహాయం",
@@ -1786,6 +1783,10 @@
 "Light arcs": "తేలిక",
 "Smooth arcs": "మృదువు",
 "Grid on the planet": "గ్రహంపై గ్రిడ్",
-"Only on I.K.E.'s own photo filling the page, with the logo's light.": "పేజీని నింపే I.K.E. సొంత ఫోటోపై మాత్రమే, లోగో వెలుగుతో పాటు."
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "పేజీని నింపే I.K.E. సొంత ఫోటోపై మాత్రమే, లోగో వెలుగుతో పాటు.",
+"Graphic effects": "గ్రాఫిక్ ప్రభావాలు",
+"Drawn by the graphics card": "గ్రాఫిక్స్ కార్డ్ గీస్తుంది",
+"Drawn by the processor": "ప్రాసెసర్ గీస్తుంది",
+"Translate page": "పేజీని అనువదించు"
 }
 }

@@ -73,15 +73,25 @@ def steps(ike, qapp, out):
     lk.screen_locked()
     out["switch_off"] = pm.vault.unlocked
     ike.config["pw_lock_screen"] = True
-    # the Passwords window: the choices, and a lock closes it
+    # Settings → Passwords (1.1.45; they were in the Passwords window): the choices, saved with the
+    # Settings, and the watch then follows the new limit
+    sett = win.open_settings("passwords")
+    yield 200
+    out["choices"] = [sett.lock_after.itemData(i) for i in range(sett.lock_after.count())]
+    out["current"] = sett.lock_after.currentData()
+    out["screen_switch"] = sett.checks["pw_lock_screen"].isChecked()
+    sett.lock_after.setCurrentIndex(sett.lock_after.findData(5))
+    out["not_yet"] = ike.config["pw_lock_minutes"]
+    sett.apply()
+    out["saved"] = ike.config["pw_lock_minutes"]
+    out["limit"] = [lk.check(lk.last_input + 4 * 60), lk.check(lk.last_input + 5 * 60 + 1), pm.vault.unlocked]
+    pm.vault.unlock("test master")
+    pm.locker.opened()
+    sett.close()
+    # the Passwords window: a lock closes it
     from ike.passwords import PasswordsDialog
     dlg = ike._show("passwords", lambda: PasswordsDialog(ike, win))
     yield 100
-    out["choices"] = [dlg.lock_after.itemData(i) for i in range(dlg.lock_after.count())]
-    out["current"] = dlg.lock_after.currentData()
-    out["screen_switch"] = dlg.lock_screen.isChecked()
-    dlg.lock_after.setCurrentIndex(dlg.lock_after.findData(5))
-    out["saved"] = ike.config["pw_lock_minutes"]
     out["dlg_visible"] = dlg.isVisible()
     lk.screen_locked()
     yield 100
@@ -120,5 +130,5 @@ def _common(out):
     assert out["switch_off"] is True
     assert out["choices"] == [0, 5, 15, 30, 60] and out["current"] == 15
     assert out["screen_switch"] is True
-    assert out["saved"] == 5
+    assert out["not_yet"] == 15 and out["saved"] == 5 and out["limit"] == [False, True, False]
     assert out["dlg_visible"] and not out["dlg_after"] and not out["unlocked_end"]

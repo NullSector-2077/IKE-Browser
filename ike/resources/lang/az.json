@@ -511,7 +511,6 @@
 "New tab in container": "Konteynerdə yeni vərəq",
 "New tab page": "Yeni vərəq səhifəsi",
 "New versions": "Yeni versiyalar",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "I.K.E.-nin və bloklama siyahılarının yeni versiyaları öz-özünə yoxlanılır.",
 "New window": "Yeni pəncərə",
 "New windows fill the screen.": "Yeni pəncərələr ekranı doldurur.",
 "New workspace": "Yeni iş sahəsi",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "Digər saytlara referrer kimi yalnız saytın mənbəyini göndər",
 "Send the “Global Privacy Control” signal": "“Global Privacy Control” siqnalını göndər",
 "Send to device": "Cihaza göndər",
-"Sends the page to a translation service, only when you ask for it.": "Səhifəni yalnız siz istəyəndə tərcümə xidmətinə göndərir.",
+"Translates the page on this computer, only when you ask for it.": "Səhifəni yalnız siz istəyəndə bu kompüterdə tərcümə edir.",
 "Sent to %s.": "%s ünvanına göndərildi.",
 "Sepia": "Sepiya",
 "September": "Sentyabr",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "İxrac edilmiş fayl ŞİFRƏLƏNMƏYİB: onu açan hər kəs parollarınızı oxuya bilər. Davam edilsin?",
 "The file was not found.": "Fayl tapılmadı.",
 "The icons of the toolbar and of the menus.": "Alətlər panelinin və menyuların ikonları.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "Bloklayıcının istifadə etdiyi qayda siyahıları. İstifadə etməmək üçün siyahının işarəsini götürün; öz-özünə yenilənir (bax Yeniləmələr).",
 "The master password must have at least 8 characters.": "Əsas parol ən azı 8 simvoldan ibarət olmalıdır.",
 "The most visited sites are worked out from the history kept on this computer": "Ən çox ziyarət edilən saytlar bu kompüterdə saxlanan tarixçədən hesablanır",
 "The options of “%s”": "“%s” seçimləri",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "Şəkli saxlamaq alınmadı.",
 "The protections are not the cause: everything is back as it was.": "Qorumalar səbəb deyil: hər şey əvvəlki vəziyyətə qayıtdı.",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "Bloklayıcının qaydaları hər gün dəyişir. Eyni vaxtda istifadəçi skriptlərinizin yeni versiyaları da yoxlanılır.",
-"The same switch as the “Weather on the new tab page” extension.": "“Yeni vərəqdə hava” genişlətməsi ilə eyni açar.",
 "The search engines of the address bar and of the new tab page.": "Ünvan çubuğunun və yeni vərəq səhifəsinin axtarış sistemləri.",
 "The site does not answer": "Sayt cavab vermir",
 "The site refused the connection. It may be down for a while.": "Sayt bağlantını rədd etdi. Bir müddət əlçatmaz ola bilər.",
@@ -1611,7 +1608,7 @@
 "Browser appearance": "Brauzerin görünüşü",
 "Vertical tabs, the menu bar, the bookmarks bar and the toolbar": "Şaquli vərəqlər, menyu paneli, əlfəcinlər paneli və alətlər paneli",
 "Performance and tools": "Performans və alətlər",
-"Command bar, site resources, sleeping tabs, watched pages and search engines": "Əmr paneli, sayt resursları, yatmış vərəqlər, izlənən səhifələr və axtarış sistemləri",
+"Command bar, site resources, sleeping tabs and watched pages": "Əmr paneli, sayt resursları, yatmış vərəqlər və izlənən səhifələr",
 "Backup and restore": "Ehtiyat nüsxə və bərpa",
 "Import from another browser, back up I.K.E.'s data or restore it": "Başqa brauzerdən idxal et, I.K.E. məlumatlarının ehtiyat nüsxəsini çıxar və ya onları bərpa et",
 "Help": "Kömək",
@@ -1786,6 +1783,10 @@
 "Light arcs": "Yüngül",
 "Smooth arcs": "Hamar",
 "Grid on the planet": "Planetdə tor",
-"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Yalnız səhifəni dolduran I.K.E.-nin öz şəklində, loqonun işığı ilə."
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Yalnız səhifəni dolduran I.K.E.-nin öz şəklində, loqonun işığı ilə.",
+"Graphic effects": "Qrafik effektlər",
+"Drawn by the graphics card": "Video kart çəkir",
+"Drawn by the processor": "Prosessor çəkir",
+"Translate page": "Səhifəni tərcümə et"
 }
 }

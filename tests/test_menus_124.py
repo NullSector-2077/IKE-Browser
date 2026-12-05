@@ -235,9 +235,9 @@ def test_settings_search(run_ike, tmp_path):
     # a page by its name ("Estensioni di I.K.E.")
     assert "extensions" in res["estensioni"]["found"]
     # nothing: said, and every page stays in the list
-    assert res["qqqxxyy"]["none"] and res["qqqxxyy"]["found"] == {} and len(res["qqqxxyy"]["shown"]) == 14
+    assert res["qqqxxyy"]["none"] and res["qqqxxyy"]["found"] == {} and len(res["qqqxxyy"]["shown"]) == 15
     assert out["esc"][0] == "" and out["esc"][1] is True
-    assert out["esc"][2]["marks"] == 0 and len(out["esc"][2]["shown"]) == 14 and not out["esc"][2]["none"]
+    assert out["esc"][2]["marks"] == 0 and len(out["esc"][2]["shown"]) == 15 and not out["esc"][2]["none"]
     assert out["placeholder"] == "Cerca un'impostazione"
 
 

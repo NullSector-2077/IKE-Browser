@@ -511,7 +511,6 @@
 "New tab in container": "Új lap konténerben",
 "New tab page": "Új lap oldala",
 "New versions": "Új verziók",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "Az I.K.E. és a blokkolólisták új verziói, automatikusan ellenőrizve.",
 "New window": "Új ablak",
 "New windows fill the screen.": "Az új ablakok kitöltik a képernyőt.",
 "New workspace": "Új munkaterület",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "Csak a webhely eredetének küldése hivatkozóként más webhelyeknek",
 "Send the “Global Privacy Control” signal": "A „Global Privacy Control” jel küldése",
 "Send to device": "Küldés eszközre",
-"Sends the page to a translation service, only when you ask for it.": "Elküldi az oldalt egy fordítószolgáltatásnak, csak ha Ön kéri.",
+"Translates the page on this computer, only when you ask for it.": "Ezen a számítógépen fordítja le az oldalt, csak ha Ön kéri.",
 "Sent to %s.": "Elküldve ide: %s.",
 "Sepia": "Szépia",
 "September": "szeptember",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "Az exportált fájl NINCS titkosítva: bárki elolvashatja a jelszavait, aki megnyitja. Folytatja?",
 "The file was not found.": "A fájl nem található.",
 "The icons of the toolbar and of the menus.": "Az eszköztár és a menük ikonjai.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "A blokkoló által használt szabálylisták. Törölje egy lista jelölését, hogy ne használja; automatikusan frissülnek (lásd: Frissítések).",
 "The master password must have at least 8 characters.": "A mesterjelszónak legalább 8 karakter hosszúnak kell lennie.",
 "The most visited sites are worked out from the history kept on this computer": "A leglátogatottabb webhelyek a számítógépen tárolt előzményekből kerülnek meghatározásra",
 "The options of “%s”": "A(z) „%s” beállításai",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "A képet nem sikerült elmenteni.",
 "The protections are not the cause: everything is back as it was.": "A védelmek nem az okok: minden visszaállt a korábbi állapotba.",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "A blokkoló szabályai naponta változnak. Ugyanekkor a felhasználói szkriptek új verzióit is ellenőrzi.",
-"The same switch as the “Weather on the new tab page” extension.": "Ugyanaz a kapcsoló, mint az „Időjárás az új lapon” bővítményé.",
 "The search engines of the address bar and of the new tab page.": "A címsor és az új lap oldalának keresőmotorjai.",
 "The site does not answer": "A webhely nem válaszol",
 "The site refused the connection. It may be down for a while.": "A webhely elutasította a kapcsolatot. Lehet, hogy egy ideig nem elérhető.",
@@ -1611,7 +1608,7 @@
 "Browser appearance": "A böngésző megjelenése",
 "Vertical tabs, the menu bar, the bookmarks bar and the toolbar": "Függőleges lapok, menüsor, könyvjelzősáv és eszköztár",
 "Performance and tools": "Teljesítmény és eszközök",
-"Command bar, site resources, sleeping tabs, watched pages and search engines": "Parancssor, webhelyerőforrások, alvó lapok, figyelt oldalak és keresőmotorok",
+"Command bar, site resources, sleeping tabs and watched pages": "Parancssor, webhelyerőforrások, alvó lapok és figyelt oldalak",
 "Backup and restore": "Biztonsági mentés és visszaállítás",
 "Import from another browser, back up I.K.E.'s data or restore it": "Importálás másik böngészőből, az I.K.E. adatainak mentése vagy visszaállítása",
 "Help": "Súgó",
@@ -1786,6 +1783,10 @@
 "Light arcs": "Könnyű",
 "Smooth arcs": "Sima",
 "Grid on the planet": "Rács a bolygón",
-"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Csak az I.K.E. saját, az oldalt kitöltő fotóján, a logó fényével együtt."
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Csak az I.K.E. saját, az oldalt kitöltő fotóján, a logó fényével együtt.",
+"Graphic effects": "Grafikus effektek",
+"Drawn by the graphics card": "A videokártya rajzolja",
+"Drawn by the processor": "A processzor rajzolja",
+"Translate page": "Oldal fordítása"
 }
 }

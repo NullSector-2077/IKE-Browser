@@ -511,7 +511,6 @@
 "New tab in container": "Konteynerda yangi varaq",
 "New tab page": "Yangi varaq sahifasi",
 "New versions": "Yangi versiyalar",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "I.K.E. va bloklash roʻyxatlarining yangi versiyalari oʻzi tekshiriladi.",
 "New window": "Yangi oyna",
 "New windows fill the screen.": "Yangi oynalar butun ekranni egallaydi.",
 "New workspace": "Yangi ish maydoni",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "Boshqa saytlarga referrer sifatida faqat sayt manbasini yuborish",
 "Send the “Global Privacy Control” signal": "“Global Privacy Control” signalini yuborish",
 "Send to device": "Qurilmaga yuborish",
-"Sends the page to a translation service, only when you ask for it.": "Sahifani tarjima xizmatiga yuboradi, faqat siz soʻraganingizda.",
+"Translates the page on this computer, only when you ask for it.": "Sahifani shu kompyuterda tarjima qiladi, faqat siz soʻraganingizda.",
 "Sent to %s.": "%s ga yuborildi.",
 "Sepia": "Sepiya",
 "September": "Sentyabr",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "Eksport qilingan fayl SHIFRLANMAGAN: uni ochgan har kim parollaringizni oʻqiy oladi. Davom etilsinmi?",
 "The file was not found.": "Fayl topilmadi.",
 "The icons of the toolbar and of the menus.": "Asboblar paneli va menyularning piktogrammalari.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "Bloklagich ishlatadigan qoidalar roʻyxatlari. Roʻyxatdan foydalanishni toʻxtatish uchun belgisini olib tashlang; ular oʻzi yangilanadi (Yangilanishlarga qarang).",
 "The master password must have at least 8 characters.": "Asosiy parol kamida 8 belgidan iborat boʻlishi kerak.",
 "The most visited sites are worked out from the history kept on this computer": "Eng koʻp tashrif buyurilgan saytlar shu kompyuterda saqlanadigan tarixdan hisoblanadi",
 "The options of “%s”": "“%s” moslamalari",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "Rasmni saqlab boʻlmadi.",
 "The protections are not the cause: everything is back as it was.": "Himoyalar sabab emas: hammasi avvalgi holatiga qaytdi.",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "Bloklagich qoidalari har kuni oʻzgaradi. Foydalanuvchi skriptlaringiz ham shu paytning oʻzida yangi versiyalar uchun tekshiriladi.",
-"The same switch as the “Weather on the new tab page” extension.": "“Yangi varaq sahifasida ob-havo” kengaytmasi bilan bir xil tugma.",
 "The search engines of the address bar and of the new tab page.": "Manzil paneli va yangi varaq sahifasining qidiruv tizimlari.",
 "The site does not answer": "Sayt javob bermayapti",
 "The site refused the connection. It may be down for a while.": "Sayt ulanishni rad etdi. U bir muddat ishlamayotgan boʻlishi mumkin.",
@@ -1611,7 +1608,7 @@
 "Browser appearance": "Brauzer koʻrinishi",
 "Vertical tabs, the menu bar, the bookmarks bar and the toolbar": "Vertikal varaqlar, menyu paneli, xatchoʻplar paneli va vositalar paneli",
 "Performance and tools": "Unumdorlik va vositalar",
-"Command bar, site resources, sleeping tabs, watched pages and search engines": "Buyruqlar paneli, sayt resurslari, uxlayotgan varaqlar, kuzatilayotgan sahifalar va qidiruv tizimlari",
+"Command bar, site resources, sleeping tabs and watched pages": "Buyruqlar paneli, sayt resurslari, uxlayotgan varaqlar va kuzatilayotgan sahifalar",
 "Backup and restore": "Zaxira nusxa va tiklash",
 "Import from another browser, back up I.K.E.'s data or restore it": "Boshqa brauzerdan import qilish, I.K.E. maʼlumotlarining zaxira nusxasini olish yoki ularni tiklash",
 "Help": "Yordam",
@@ -1786,6 +1783,10 @@
 "Light arcs": "Yengil",
 "Smooth arcs": "Silliq",
 "Grid on the planet": "Sayyoradagi to‘r",
-"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Faqat sahifani to‘ldiruvchi I.K.E.ning o‘z rasmida, logotip nuri bilan birga."
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Faqat sahifani to‘ldiruvchi I.K.E.ning o‘z rasmida, logotip nuri bilan birga.",
+"Graphic effects": "Grafik effektlar",
+"Drawn by the graphics card": "Video karta chizadi",
+"Drawn by the processor": "Protsessor chizadi",
+"Translate page": "Sahifani tarjima qilish"
 }
 }

@@ -932,7 +932,6 @@
 "Which buttons the toolbar shows. To move them, right-click the toolbar.": "Какие кнопки показывает панель инструментов. Чтобы переместить их, щёлкните панель правой кнопкой.",
 "The size of the pages you have not zoomed yourself. 1.0 is the normal size.": "Размер страниц, которые вы не масштабировали сами. 1.0 — обычный размер.",
 "The time and the date at the bottom of the page.": "Время и дата внизу страницы.",
-"The same switch as the “Weather on the new tab page” extension.": "Тот же переключатель, что и у расширения «Погода на странице новой вкладки».",
 "Degrees Celsius or Fahrenheit.": "Градусы Цельсия или Фаренгейта.",
 "How the photo covers the page.": "Как фото покрывает страницу.",
 "How many ads and trackers I.K.E. blocked, shown on the new tab page.": "Сколько рекламы и трекеров заблокировал I.K.E.; показывается на странице новой вкладки.",
@@ -954,7 +953,6 @@
 "The search engines of the address bar and of the new tab page.": "Поисковые системы для адресной строки и страницы новой вкладки.",
 "Features that come with I.K.E. Switch on only the ones you want.": "Функции, которые входят в I.K.E. Включайте только нужные.",
 "Where downloaded files are saved.": "Куда сохраняются скачанные файлы.",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "Новые версии I.K.E. и списков блокировки проверяются автоматически.",
 "For KDE Plasma. All of it is off while the “Plasma integration” extension is off.": "Для KDE Plasma. Всё это выключено, пока выключено расширение «Интеграция с Plasma».",
 "Last check: %s": "Последняя проверка: %s",
 "Used for searches from the address bar and from the new tab page.": "Используется для поиска из адресной строки и со страницы новой вкладки.",
@@ -1003,7 +1001,6 @@
 "A warning when an address imitates a known site, for example paypa1.com.": "Предупреждение, когда адрес подделывает известный сайт, например paypa1.com.",
 "It finds the protection that breaks a page and turns off only that one, only there.": "Находит защиту, которая ломает страницу, и отключает только её и только там.",
 "Turn it off only to see whether it is what breaks a page.": "Отключайте, только чтобы проверить, не из-за этого ли ломается страница.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "Списки правил для блокировщика. Снимите галочку со списка, чтобы не использовать его; списки обновляются автоматически (см. «Обновления»).",
 "One rule per line. Your own rules are added to those of the lists.": "Одно правило на строку. Ваши правила добавляются к правилам из списков.",
 "Options…": "Параметры…",
 "Whether they run at all: the “User scripts” switch in Settings → I.K.E. extensions.": "Работают ли они вообще: переключатель «Пользовательские скрипты» в разделе Настройки → Расширения I.K.E.",
@@ -1035,7 +1032,7 @@
 "Shows two tabs side by side in the same window.": "Показывает две вкладки рядом в одном окне.",
 "Video in a floating window": "Видео в плавающем окне",
 "Keeps a video on top of the other windows while you do something else.": "Держит видео поверх других окон, пока вы занимаетесь другим.",
-"Sends the page to a translation service, only when you ask for it.": "Отправляет страницу в сервис перевода, только когда вы попросите.",
+"Translates the page on this computer, only when you ask for it.": "Переводит страницу на этом компьютере, только когда вы попросите.",
 "Containers": "Контейнеры",
 "Tabs with their own cookies and logins, to keep accounts apart.": "Вкладки со своими куки и логинами, чтобы держать аккаунты раздельно.",
 "Shows the memory and processor each site uses, with limits if you want them.": "Показывает, сколько памяти и процессора использует каждый сайт, с ограничениями, если нужно.",
@@ -1611,7 +1608,7 @@
 "Browser appearance": "Внешний вид браузера",
 "Vertical tabs, the menu bar, the bookmarks bar and the toolbar": "Вертикальные вкладки, строка меню, панель закладок и панель инструментов",
 "Performance and tools": "Производительность и инструменты",
-"Command bar, site resources, sleeping tabs, watched pages and search engines": "Командная строка, ресурсы сайтов, спящие вкладки, отслеживаемые страницы и поисковые системы",
+"Command bar, site resources, sleeping tabs and watched pages": "Командная строка, ресурсы сайтов, спящие вкладки и отслеживаемые страницы",
 "Backup and restore": "Резервное копирование и восстановление",
 "Import from another browser, back up I.K.E.'s data or restore it": "Импорт из другого браузера, резервная копия данных I.K.E. или их восстановление",
 "Help": "Справка",
@@ -1786,6 +1783,10 @@
 "Light arcs": "Лёгкие",
 "Smooth arcs": "Плавные",
 "Grid on the planet": "Сетка на планете",
-"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Только на собственном фото I.K.E., заполняющем страницу, вместе со светом логотипа."
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Только на собственном фото I.K.E., заполняющем страницу, вместе со светом логотипа.",
+"Graphic effects": "Графические эффекты",
+"Drawn by the graphics card": "Рисует видеокарта",
+"Drawn by the processor": "Рисует процессор",
+"Translate page": "Перевести страницу"
 }
 }

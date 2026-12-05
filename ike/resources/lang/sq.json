@@ -511,7 +511,6 @@
 "New tab in container": "Skedë e re në kontejner",
 "New tab page": "Faqe skede të re",
 "New versions": "Versione të reja",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "Versione të reja të I.K.E. dhe të listave të bllokimit, të kontrolluara vetvetiu.",
 "New window": "Dritare e re",
 "New windows fill the screen.": "Dritaret e reja e mbushin ekranin.",
 "New workspace": "Hapësirë e re pune",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "Merr nga sajte të tjerë vetëm origjinën e sajtit si referues",
 "Send the “Global Privacy Control” signal": "Dërgo sinjalin “Global Privacy Control”",
 "Send to device": "Dërgoje te pajisje",
-"Sends the page to a translation service, only when you ask for it.": "E dërgon faqen te një shërbim përkthimi, vetëm kur e kërkoni ju.",
+"Translates the page on this computer, only when you ask for it.": "E përkthen faqen në këtë kompjuter, vetëm kur e kërkoni ju.",
 "Sent to %s.": "U dërgua te %s.",
 "Sepia": "Sepia",
 "September": "Shtator",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "Kartela e eksportuar NUK është e fshehtëzuar: kushdo që e hap mund t’i lexojë fjalëkalimet tuaja. Të vazhdohet?",
 "The file was not found.": "Kartela s’u gjet.",
 "The icons of the toolbar and of the menus.": "Ikonat e shiritit të mjeteve dhe të menuve.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "Listat e rregullave që përdor bllokuesi. Hiqini shenjën një liste që të mos përdoret më; përditësohen vetvetiu (shihni Përditësime).",
 "The master password must have at least 8 characters.": "Fjalëkalimi kryesor duhet të ketë të paktën 8 shenja.",
 "The most visited sites are worked out from the history kept on this computer": "Sajtet më të vizituar llogariten nga historiku i mbajtur në këtë kompjuter",
 "The options of “%s”": "Mundësitë e “%s”",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "Figura s’u ruajt dot.",
 "The protections are not the cause: everything is back as it was.": "Mbrojtjet s’janë shkaku: gjithçka është rikthyer siç ishte.",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "Rregullat e bllokuesit ndryshojnë çdo ditë. Skriptet tuaja të përdoruesit kontrollohen për versione të reja në të njëjtën kohë.",
-"The same switch as the “Weather on the new tab page” extension.": "I njëjti çelës si zgjerimi “Moti në faqen e skedës së re”.",
 "The search engines of the address bar and of the new tab page.": "Motorët e kërkimit të shtyllës së adresave dhe të faqes së skedës së re.",
 "The site does not answer": "Sajti s’përgjigjet",
 "The site refused the connection. It may be down for a while.": "Sajti e refuzoi lidhjen. Mund të jetë jashtë funksionimi për ca kohë.",
@@ -1611,7 +1608,7 @@
 "Browser appearance": "Pamja e shfletuesit",
 "Vertical tabs, the menu bar, the bookmarks bar and the toolbar": "Skeda vertikale, shtylla e menuve, shtylla e faqeshënuesve dhe shtylla e mjeteve",
 "Performance and tools": "Funksionimi dhe mjetet",
-"Command bar, site resources, sleeping tabs, watched pages and search engines": "Shtyllë urdhrash, burime sajtesh, skeda në gjumë, faqe të ndjekura dhe motorë kërkimi",
+"Command bar, site resources, sleeping tabs and watched pages": "Shtyllë urdhrash, burime sajtesh, skeda në gjumë dhe faqe të ndjekura",
 "Backup and restore": "Kopjeruajtje dhe rikthim",
 "Import from another browser, back up I.K.E.'s data or restore it": "Importoni nga një shfletues tjetër, bëni kopjeruajtje të të dhënave të I.K.E. ose riktheni ato",
 "Help": "Ndihmë",
@@ -1786,6 +1783,10 @@
 "Light arcs": "E lehtë",
 "Smooth arcs": "E rrjedhshme",
 "Grid on the planet": "Rrjetë mbi planet",
-"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Vetëm në foton e vetë I.K.E. që mbush faqen, bashkë me dritën e logos."
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Vetëm në foton e vetë I.K.E. që mbush faqen, bashkë me dritën e logos.",
+"Graphic effects": "Efekte grafike",
+"Drawn by the graphics card": "Vizatohen nga karta grafike",
+"Drawn by the processor": "Vizatohen nga procesori",
+"Translate page": "Përktheni faqen"
 }
 }

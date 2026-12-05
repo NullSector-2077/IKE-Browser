@@ -932,7 +932,6 @@
 "Which buttons the toolbar shows. To move them, right-click the toolbar.": "Која дугмад приказује трака са алаткама. Да их померите, кликните десним тастером на траку.",
 "The size of the pages you have not zoomed yourself. 1.0 is the normal size.": "Величина страница које нисте сами зумирали. 1.0 је уобичајена величина.",
 "The time and the date at the bottom of the page.": "Време и датум при дну странице.",
-"The same switch as the “Weather on the new tab page” extension.": "Исти прекидач као код додатка „Време на страници нове картице“.",
 "Degrees Celsius or Fahrenheit.": "Степени Целзијуса или Фаренхајта.",
 "How the photo covers the page.": "Како фотографија покрива страницу.",
 "How many ads and trackers I.K.E. blocked, shown on the new tab page.": "Колико огласа и трагача је I.K.E. блокирао, приказано на страници нове картице.",
@@ -954,7 +953,6 @@
 "The search engines of the address bar and of the new tab page.": "Претраживачи траке за адресу и странице нове картице.",
 "Features that come with I.K.E. Switch on only the ones you want.": "Функције које долазе уз I.K.E. Укључите само оне које желите.",
 "Where downloaded files are saved.": "Где се чувају преузете датотеке.",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "Нове верзије програма I.K.E. и листа за блокирање, проверавају се саме.",
 "For KDE Plasma. All of it is off while the “Plasma integration” extension is off.": "За KDE Plasma. Све је искључено док је додатак „Интеграција са Plasma“ искључен.",
 "Last check: %s": "Последња провера: %s",
 "Used for searches from the address bar and from the new tab page.": "Користи се за претраге из траке за адресу и са странице нове картице.",
@@ -1003,7 +1001,6 @@
 "A warning when an address imitates a known site, for example paypa1.com.": "Упозорење када адреса имитира познат сајт, на пример paypa1.com.",
 "It finds the protection that breaks a page and turns off only that one, only there.": "Проналази заштиту која квари страницу и искључује само њу, само ту.",
 "Turn it off only to see whether it is what breaks a page.": "Искључите га само да видите да ли он квари страницу.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "Листе правила које блокатор користи. Скините ознаку са листе да бисте је престали користити; ажурирају се саме (видите Ажурирања).",
 "One rule per line. Your own rules are added to those of the lists.": "Једно правило по реду. Ваша правила се додају онима са листа.",
 "Options…": "Опције…",
 "Whether they run at all: the “User scripts” switch in Settings → I.K.E. extensions.": "Да ли уопште раде: прекидач „Корисничке скрипте“ у Подешавања → Додаци за I.K.E.",
@@ -1035,7 +1032,7 @@
 "Shows two tabs side by side in the same window.": "Приказује две картице једну поред друге у истом прозору.",
 "Video in a floating window": "Видео у плутајућем прозору",
 "Keeps a video on top of the other windows while you do something else.": "Држи видео изнад осталих прозора док радите нешто друго.",
-"Sends the page to a translation service, only when you ask for it.": "Шаље страницу услузи за превођење, само када то затражите.",
+"Translates the page on this computer, only when you ask for it.": "Преводи страницу на овом рачунару, само када то затражите.",
 "Containers": "Контејнери",
 "Tabs with their own cookies and logins, to keep accounts apart.": "Картице са сопственим колачићима и пријавама, да налози остану раздвојени.",
 "Shows the memory and processor each site uses, with limits if you want them.": "Приказује меморију и процесор које користи сваки сајт, са ограничењима ако желите.",
@@ -1611,7 +1608,7 @@
 "Browser appearance": "Изглед прегледача",
 "Vertical tabs, the menu bar, the bookmarks bar and the toolbar": "Вертикалне картице, трака менија, трака обележивача и трака алатки",
 "Performance and tools": "Перформансе и алатке",
-"Command bar, site resources, sleeping tabs, watched pages and search engines": "Трака команди, ресурси сајтова, успаване картице, праћене странице и претраживачи",
+"Command bar, site resources, sleeping tabs and watched pages": "Трака команди, ресурси сајтова, успаване картице и праћене странице",
 "Backup and restore": "Резервна копија и враћање",
 "Import from another browser, back up I.K.E.'s data or restore it": "Увезите из другог прегледача, направите резервну копију података I.K.E. или их вратите",
 "Help": "Помоћ",
@@ -1786,6 +1783,10 @@
 "Light arcs": "Лагано",
 "Smooth arcs": "Глатко",
 "Grid on the planet": "Мрежа на планети",
-"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Само на сопственој фотографији I.K.E.-а која испуњава страницу, уз светло логотипа."
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Само на сопственој фотографији I.K.E.-а која испуњава страницу, уз светло логотипа.",
+"Graphic effects": "Графички ефекти",
+"Drawn by the graphics card": "Црта их графичка картица",
+"Drawn by the processor": "Црта их процесор",
+"Translate page": "Преведи страницу"
 }
 }

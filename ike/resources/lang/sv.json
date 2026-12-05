@@ -511,7 +511,6 @@
 "New tab in container": "Ny flik i container",
 "New tab page": "Sidan Ny flik",
 "New versions": "Nya versioner",
-"New versions of I.K.E. and of the blocking lists, checked by themselves.": "Nya versioner av I.K.E. och av blockeringslistorna, kontrolleras automatiskt.",
 "New window": "Nytt fönster",
 "New windows fill the screen.": "Nya fönster fyller skärmen.",
 "New workspace": "Ny arbetsyta",
@@ -715,7 +714,7 @@
 "Send only the site origin as referrer to other sites": "Skicka bara webbplatsens ursprung som hänvisare till andra webbplatser",
 "Send the “Global Privacy Control” signal": "Skicka signalen “Global Privacy Control”",
 "Send to device": "Skicka till enhet",
-"Sends the page to a translation service, only when you ask for it.": "Skickar sidan till en översättningstjänst, bara när du ber om det.",
+"Translates the page on this computer, only when you ask for it.": "Översätter sidan på den här datorn, bara när du ber om det.",
 "Sent to %s.": "Skickat till %s.",
 "Sepia": "Sepia",
 "September": "september",
@@ -814,7 +813,6 @@
 "The exported file is NOT encrypted: anyone who opens it can read your passwords. Continue?": "Den exporterade filen är INTE krypterad: alla som öppnar den kan läsa dina lösenord. Fortsätta?",
 "The file was not found.": "Filen hittades inte.",
 "The icons of the toolbar and of the menus.": "Ikonerna i verktygsfältet och i menyerna.",
-"The lists of rules the blocker uses. Untick a list to stop using it; they are updated by themselves (see Updates).": "Listorna med regler som blockeraren använder. Avmarkera en lista för att sluta använda den; de uppdateras automatiskt (se Uppdateringar).",
 "The master password must have at least 8 characters.": "Huvudlösenordet måste ha minst 8 tecken.",
 "The most visited sites are worked out from the history kept on this computer": "De mest besökta webbplatserna räknas ut från den historik som sparas på den här datorn",
 "The options of “%s”": "Alternativen för “%s”",
@@ -827,7 +825,6 @@
 "The picture could not be saved.": "Bilden kunde inte sparas.",
 "The protections are not the cause: everything is back as it was.": "Skydden är inte orsaken: allt är som det var.",
 "The rules of the blocker change every day. Your user scripts are checked for new versions at the same time.": "Blockerarens regler ändras varje dag. Dina användarskript kontrolleras samtidigt för nya versioner.",
-"The same switch as the “Weather on the new tab page” extension.": "Samma reglage som tillägget “Väder på sidan för ny flik”.",
 "The search engines of the address bar and of the new tab page.": "Sökmotorerna för adressfältet och för sidan för ny flik.",
 "The site does not answer": "Webbplatsen svarar inte",
 "The site refused the connection. It may be down for a while.": "Webbplatsen nekade anslutningen. Den kan vara nere en stund.",
@@ -1611,7 +1608,7 @@
 "Browser appearance": "Webbläsarens utseende",
 "Vertical tabs, the menu bar, the bookmarks bar and the toolbar": "Vertikala flikar, menyraden, bokmärkesfältet och verktygsfältet",
 "Performance and tools": "Prestanda och verktyg",
-"Command bar, site resources, sleeping tabs, watched pages and search engines": "Kommandofält, webbplatsresurser, vilande flikar, bevakade sidor och sökmotorer",
+"Command bar, site resources, sleeping tabs and watched pages": "Kommandofält, webbplatsresurser, vilande flikar och bevakade sidor",
 "Backup and restore": "Säkerhetskopiering och återställning",
 "Import from another browser, back up I.K.E.'s data or restore it": "Importera från en annan webbläsare, säkerhetskopiera I.K.E.:s data eller återställ dem",
 "Help": "Hjälp",
@@ -1786,6 +1783,10 @@
 "Light arcs": "Lätt",
 "Smooth arcs": "Mjuk",
 "Grid on the planet": "Rutnät på planeten",
-"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Bara på I.K.E:s eget foto som fyller sidan, med logotypens ljus."
+"Only on I.K.E.'s own photo filling the page, with the logo's light.": "Bara på I.K.E:s eget foto som fyller sidan, med logotypens ljus.",
+"Graphic effects": "Grafiska effekter",
+"Drawn by the graphics card": "Ritas av grafikkortet",
+"Drawn by the processor": "Ritas av processorn",
+"Translate page": "Översätt sidan"
 }
 }

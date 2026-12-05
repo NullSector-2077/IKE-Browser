@@ -79,6 +79,38 @@ def test_the_arcs_and_the_grid_light_with_the_logo_and_go_out(run_ike, arcs):
     assert out["stopped"]["pieces"] == 0 and not out["stopped"]["gridShown"]
 
 
+# the pulse's clock held by the test, so that its last step falls on the pulse's end to the millisecond
+LAST_MOMENT = JS + r'''
+def steps(ike, qapp, out):
+    from PyQt6.QtCore import QUrl
+    win = ike.windows[0]
+    win.showNormal()
+    win.resize(1400, 860)
+    view = win.current_view()
+    view.load(QUrl("ike:newtab"))
+    yield 1500
+    yield from js(view, "window.own = {start: ikeEarth.start}; ikeEarth.start = ikeEarth.stop = function () {};"
+                        "window.clock = 1000; performance.now = function () { return clock; }; own.start(), 1")
+    seen = []
+    for moment in ("2000", "ikeEarth.end"):
+        yield from js(view, "clock = 1000 + %s, 1" % moment)
+        yield 500
+        seen.append((yield from js(view, SEEN)))
+    out["seen"] = seen
+'''
+
+
+def test_the_grid_goes_out_when_the_last_step_falls_on_the_pulse_end(run_ike):
+    """Seen once on GitHub: the grid still lit long after the pulse. The scanner's last moment is the
+    pulse's end itself, so a last step that fell exactly on it drew the grid lit and asked for no other
+    step: the tail stayed on the planet until the next pulse."""
+    out = run_ike(LAST_MOMENT.replace("SEEN", repr(SEEN)), settings=dict(BASE, newtab_earth_grid=True),
+                  env=NO_NETWORK, timeout=200)
+    lit, end = out["seen"]
+    assert lit["gridShown"], lit
+    assert not (end["gridShown"] or end["pieces"] or end["dots"]), end
+
+
 def test_each_can_be_chosen(run_ike):
     out = _run(run_ike, newtab_arcs="smooth", newtab_earth_grid=False)
     assert out["seen"][0]["arcs"] == "smooth" and out["seen"][0]["grid"] == "0"
@@ -171,6 +203,31 @@ def test_the_lights_are_seen_and_pass_behind_the_glass(run_ike, kind):
     assert out["running"] > 500 and out["over"] == 0, out                   # a pulse runs by itself, and ends
     if kind == "gl":
         assert out["after"] == ["svg", False] and out["grid_after"] > 500, out
+
+
+REST = JS + r'''
+def steps(ike, qapp, out):
+    from PyQt6.QtCore import QUrl
+    view = ike.windows[0].current_view()
+    view.load(QUrl("ike:newtab"))
+    yield 600
+    # every start of the photo's lights and every light put on the logo, counted from the first pulse on
+    yield from js(view, """window.runs = {photo: 0, logo: 0};
+        var start = ikeEarth.start; ikeEarth.start = function () { runs.photo++; start(); };
+        new MutationObserver(function () { if (document.querySelector('.logo-glow').classList.contains('on')) runs.logo++; })
+            .observe(document.querySelector('.logo-glow'), {attributes: true, attributeFilter: ['class']}); 1""")
+    yield 13000
+    out["runs"] = yield from js(view, "[document.body.dataset.cyberRest, runs.photo, runs.logo]")
+'''
+
+
+def test_circuit_rest_rests_the_logo_and_not_the_photos_lights(run_ike):
+    # the owner, on 1.1.44: the new tab page's effects made one round and did not come again. With the
+    # Cyber Effect "Circuit Rest" on, the logo's one pass ended the photo's lights too
+    out = run_ike(REST, settings=dict(BASE, newtab_arcs="light", cyber_R=True, newtab_logo_fx="full",
+                                      newtab_logo_calm=False), env=NO_NETWORK, timeout=120)
+    rest, photo, logo = out["runs"]
+    assert rest == "1" and logo == 1 and photo >= 2, out
 
 
 def test_nothing_without_the_photo_filling_the_page():
