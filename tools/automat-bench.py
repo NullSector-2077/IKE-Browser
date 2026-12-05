@@ -47,6 +47,7 @@ import importlib.util
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -60,6 +61,8 @@ BENCH_ID = {"GIT_AUTHOR_NAME": "bench", "GIT_AUTHOR_EMAIL": "bench@bench", "GIT_
             "GIT_COMMITTER_EMAIL": "bench@bench"}
 OUTPUT_TAIL = 6000
 TEST_TIMEOUT = 600
+ENGINE_SOURCE = "ike-adblock"
+ENGINE_BUILT = "vendor/adblock/ike_adblock.abi3.so"     # where the test environment puts the built engine
 VERDICTS = ("solved", "progress", "untested", "build", "test-useless", "patch-refused", "guard-refused", "lint", "tests-new", "tests-today", "start",
             "no-patch", "not-asked")
 
@@ -155,13 +158,38 @@ def _run(cmd, cwd, env=None, timeout=TEST_TIMEOUT):
         return 124, "timed out after %d s\n%s" % (timeout, (e.stdout or "") if isinstance(e.stdout, str) else "")
 
 
+def engine(workdir, root=ROOT):
+    """(code, output) of the built AdBlock engine put in the copy. Without it the tests that need it are skipped
+    there, and a skipped test counts as passed: a real failure of ad blocking would be called chance and no AI
+    asked, and an answer that broke it would pass (found 2026-12-05, before it happened). Root's own engine when
+    the sources are the same, else built from the copy's as the test environment builds it; nothing where root
+    has none."""
+    workdir, root = Path(workdir), Path(root)
+    built = root / ENGINE_BUILT
+    if not built.is_file() or workdir.resolve() == root.resolve():
+        return 0, ""
+    code, out = _run(["diff", "-rq", "-x", "target", str(root / ENGINE_SOURCE), str(workdir / ENGINE_SOURCE)],
+                     workdir)
+    if code != 0:
+        target = root / ENGINE_SOURCE / "target"
+        code, out = _run(["cargo", "build", "--release", "--locked", "--quiet", "--manifest-path",
+                          str(workdir / ENGINE_SOURCE / "Cargo.toml"), "--target-dir", str(target)], workdir)
+        if code != 0:
+            return code, "the AdBlock engine does not build:\n" + out
+        built = target / "release" / "libike_adblock.so"
+    shutil.copy2(built, workdir / ENGINE_BUILT)
+    return 0, ""
+
+
 def run_tests(workdir, tests, env=None, full=False):
-    """(passed, output tail) of these tests in the copy, without a display; full: the whole output (the errors
-    are counted on it: 2026-12-02, with many failing tests one error was out of the tail and a fix that took it
-    away was judged as having changed nothing)."""
+    """(passed, output tail) of these tests in the copy, with its AdBlock engine and without a display; full: the
+    whole output (the errors are counted on it: 2026-12-02, with many failing tests one error was out of the tail
+    and a fix that took it away was judged as having changed nothing)."""
     env = dict(env or os.environ, QT_QPA_PLATFORM="offscreen")
-    code, out = _run([sys.executable, "-m", "pytest", "-q", "-o", "addopts=", "-p", "no:cacheprovider", *tests],
-                     workdir, env)
+    code, out = engine(workdir)
+    if code == 0:
+        code, out = _run([sys.executable, "-m", "pytest", "-q", "-o", "addopts=", "-p", "no:cacheprovider", *tests],
+                         workdir, env)
     return code == 0, out if full else out[-OUTPUT_TAIL:]
 
 
