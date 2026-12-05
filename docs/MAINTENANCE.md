@@ -2729,7 +2729,9 @@ only when ALL of this holds:
   optional dependencies (`arch.yml`), the installed package's own tests, the
   real network sources (the daily check), pictures for a person, a split
   run, root (the Arch container), the Translation Engine's native runtime
-  (`translate-engine.yml` builds it and runs the real worker with it), a
+  (`translate-engine.yml` builds the published one and runs the real worker
+  with it; the same worker with a runtime installed in the system is run by
+  no workflow), a
   drill's branch without main's Rust scenario (main runs it), and an AUR
   package no check can install (said as not verified); any other skip still blocks (the IPv6 case of the
   home-network test, for one, runs on GitHub's runners and must not skip). Since the full chain a new AdBlock

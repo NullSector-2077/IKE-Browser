@@ -187,10 +187,12 @@ EXPECTED_SKIPS = (
     (r"^optional dependency [a-z0-9+._-]+ is not installed here \(an AUR package: no check of GitHub installs it",
      "never: an AUR package no check can install; said as not verified (the owner's own system)"),
     # 2026-12-05, the Qt drill solved and held back (#431): the Translation Engine's native runtime and a model
-    # are on no runner of Tests; the workflows that build them run these two tests with them
-    (r"^CTranslate2 and SentencePiece are not installed$|^IKE_TEST_CT2_RUNTIME \(a runtime archive\) and "
-     r"IKE_TEST_CT2_MODEL are not set$",
+    # are on no runner of Tests
+    (r"^IKE_TEST_CT2_RUNTIME \(a runtime archive\) and IKE_TEST_CT2_MODEL are not set$",
      "translate-engine.yml builds the runtime and a model and runs the real worker with them"),
+    (r"^CTranslate2 and SentencePiece are not installed$",
+     "no workflow: the worker with the published runtime, the path users get, is covered by "
+     "test_published_runtime_without_mkl in translate-engine.yml"),
     # the same drill: its branch holds its breaks only, so the Rust scenario's tests wait for main's copy
     (r"^main's Rust scenario is not in this checkout \(a drill's branch without origin/main\)$",
      "main's own Tests run reads main's scenarios and runs them"),
