@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.1.45
+
+### Fixed: a maximized window came back small from a video's full screen
+
+The owner, on 1.1.44: a video put in full screen and then taken out of it left
+I.K.E.'s window small, when the window was maximized before. 1.1.44's fix
+("A video leaving full screen leaves the window as it was") covered a window
+that F11 had put in full screen, and asked for "maximized" again after the
+video; on Wayland that request, made while the window is still in full
+screen, is not kept, and the full screen itself had been asked in a way that
+dropped "maximized".
+
+- Full screen is now put on and taken off as one part of the window's state,
+  the rest left under it (`MainWindow._full_screen`): a maximized window is
+  maximized under the video, and the window system puts it back by itself.
+  The same for F11.
+- Checked in the real browser on Wayland and on X: maximized, normal and F11's
+  full screen each come back as they were
+  (`tests/test_fullscreen.py::test_the_window_goes_back_to_what_it_was_after_a_video`,
+  which now looks at "maximized" during the video too).
+
 ## 1.1.44
 
 ### Cyber Effects redrawn: on the element, in I.K.E.'s circuit
