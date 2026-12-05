@@ -3409,64 +3409,6 @@
   "automation/update/drill-qt@d4f83961616b7839": [
    {
     "attempt": 0,
-    "date": "2026-12-04",
-    "detail": "no-patch: no usable fix (error): the answer could not be applied: ike/polish.py is not one of the files shown",
-    "files": [],
-    "model": "glm-4.5-flash",
-    "outcome": "no-fix",
-    "provider": "Z.AI",
-    "sig": "d4f83961616b7839",
-    "summary": ""
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-04",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike/polish.py is not one of the files shown",
-    "files": [],
-    "model": "baidu/ernie-5.5-flash-preview:free",
-    "outcome": "no-fix",
-    "provider": "Kilo",
-    "sig": "d4f83961616b7839",
-    "summary": "Con Qt 7 l'altoparlante che pulsa non parte: il timer audio del browser resta vuoto e il test si ferma. Il file che accende quel timer non \u00e8 tra quelli mostrati, quindi qui non posso scrivere la correzione. Non ho cambiato nulla. _(La riserva (Kilo / baidu/ernie-5.5-flash-preview"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-05",
-    "detail": "tests-new: AttributeError: 'NoneType' object has no attribute 'isActive'; FAILED tests/test_polish.py: :test_horizontal_tabs - AssertionError: Traceback (most recent call last)",
-    "files": [
-     "ike/shields.py"
-    ],
-    "model": "gemini-3.5-flash-lite",
-    "outcome": "tests-failed",
-    "ph": "9d41d0d6576fe287",
-    "provider": "Antigravity",
-    "sig": "d4f83961616b7839",
-    "summary": "Con Qt 7, alcune API di WebEngine sono state rinominate (ad es. recentlyAudible in isRecentlyAudible, ReloadAndBypassCache in ReloadBypassingCache e DnsMode rimosso/spostato). Ho aggiunto fallback compatibili per mantenere la compatibilit\u00e0 sia con Qt 6 che con Qt 7. _(Una riserva"
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-05",
-    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 0 times in ike/tabpreview.py (must be exactly once, copied without the line numbers); it began with 'class TabPreview(QTabWidget):'",
-    "files": [],
-    "model": "openai/gpt-oss-20b",
-    "outcome": "no-fix",
-    "provider": "Groq",
-    "sig": "d4f83961616b7839",
-    "summary": ""
-   },
-   {
-    "attempt": 0,
-    "date": "2026-12-05",
-    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Z.AI / glm-4.5-flash) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
-    "files": [],
-    "model": "glm-4.5-flash",
-    "outcome": "no-fix",
-    "provider": "Z.AI",
-    "sig": "d4f83961616b7839",
-    "summary": "Il test fallisce perch\u00e9 il timer audio non viene inizializzato. Il problema \u00e8 causato da un cambiamento nell'API di Qt 7.0: 'recentlyAudible' \u00e8 stato rinominato in 'isRecentlyAudible'. Il codice in ike/polish.py usa il vecchio nome e quindi non rileva quando una scheda \u00e8 audio. S"
-   },
-   {
-    "attempt": 0,
     "date": "2026-12-05",
     "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Kilo / nvidia/nemotron-3-ultra-550b-a55b:free) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
     "files": [],
@@ -3475,6 +3417,61 @@
     "provider": "Kilo",
     "sig": "d4f83961616b7839",
     "summary": "Il test test_horizontal_tabs fallisce perch\u00e9 win._audio_timer \u00e8 None quando il test cerca di chiamare isActive(). La causa \u00e8 che il codice che crea l'audio timer (in ike/polish.py o ike/window.py) non viene eseguito, probabilmente a causa del cambio API Qt 7: recentlyAudible \u2192 is"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "d4f83961616b7839",
+    "summary": "Il test fallisce perch\u00e9 in Qt 7 la propriet\u00e0 'recentlyAudible' di QWebEnginePage \u00e8 stata rinominata in 'isRecentlyAudible', e il codice in ike/shields.py o nelle funzioni collegate non gestisce il nuovo nome. Ho aggiunto un fallback per supportare entrambi i nomi. _(La riserva (A"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike/polish.py is not one of the files shown",
+    "files": [],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "d4f83961616b7839",
+    "summary": "Non \u00e8 possibile correggere l\u2019errore con le modifiche consentite: il timer audio non viene creato perch\u00e9 il codice che lo genera si basa su un\u2019API di Qt 7 che \u00e8 stata rinominata, e il file contenente quella logica non \u00e8 tra quelli ammessi per la modifica. Non \u00e8 quindi possibile ri"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 0 times in ike/tabpreview.py (must be exactly once, copied without the line numbers); it began with \" if hasattr(page, 'recentlyAudible') and page.recentlyAudible():\"",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "d4f83961616b7839",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike/polish.py is not one of the files shown",
+    "files": [],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "no-fix",
+    "provider": "OpenRouter",
+    "sig": "d4f83961616b7839",
+    "summary": "Il test test_horizontal_tabs fallisce perch\u00e9 win._audio_timer \u00e8 None quando il test cerca di chiamare isActive(). La causa \u00e8 che il codice che crea l'audio timer (in ike/polish.py) usa l'API Qt 6 'recentlyAudible' che in Qt 7 \u00e8 stata rinominata in 'isRecentlyAudible'. Il timer no"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-05",
+    "detail": "no-patch: no usable fix (error): the lint refused it: 's automatic cleaning (1.1.30, cleanpanel.py) ---------- - AUTOCLEAN = \"ike-autoclean\" 2006 | AUTOCLEAN_JS = ( | note: This is an unsafe fix and may change runtime behavior F841 Local variable AUTOCLEAN_JS is assigned",
+    "files": [],
+    "model": "reflection/beam-contributor",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "d4f83961616b7839",
+    "summary": ""
    }
   ],
   "automation/update/drill-qt@d5f11ae23364cda0": [
@@ -4361,9 +4358,9 @@
    "since": "2026-12-03"
   },
   "automation/update/drill-qt": {
-   "at": "2026-12-05T00:02:50Z",
+   "at": "2026-12-05T00:15:46Z",
    "date": "2026-12-05",
-   "n": 12,
+   "n": 17,
    "sig": "d4f83961616b7839",
    "since": "2026-12-04"
   },
