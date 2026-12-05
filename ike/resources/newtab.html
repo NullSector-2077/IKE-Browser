@@ -325,8 +325,10 @@ body[data-logo="off"] :is(.logo-glow,.wm-glow){display:none!important}
    shown only under a moving band (a gradient mask: nothing fetched); light on the computer: a small area,
    only during the pulse, stepped with the logo's lights */
 h1{position:relative;overflow:clip;contain:paint}   /* the K's turn stays inside the name's box: the page never moves */
-.wm-glow{display:none!important;position:absolute;left:16px;top:9px;width:calc(100% - 32px)!important;height:calc(100% - 18px)!important;
- pointer-events:none;opacity:0;filter:brightness(0) invert(1) sepia(1) hue-rotate(155deg) saturate(2.6) brightness(1.08)
+/* the lit name and the K over the name, and the graphics card's canvas that draws them both (1.1.46) */
+.wm-glow,.wm-k,.wm-card{position:absolute;left:16px;top:9px;width:calc(100% - 32px)!important;height:calc(100% - 18px)!important;
+ pointer-events:none}
+.wm-glow{display:none!important;opacity:0;filter:brightness(0) invert(1) sepia(1) hue-rotate(155deg) saturate(2.6) brightness(1.08)
  drop-shadow(0 0 4px rgba(63,210,255,1))}
 .fx .wm-glow{display:block!important}
 /* 1.1.35 (the owner: "Kontrol" did not light up): one animation moves both layers of the light's mask, its
@@ -359,8 +361,7 @@ h1{position:relative;overflow:clip;contain:paint}   /* the K's turn stays inside
 @keyframes ike-k-hole{0%{-webkit-mask-position:0 0;mask-position:0 0}.2%,99.8%{-webkit-mask-position:50% 0;mask-position:50% 0}
  100%{-webkit-mask-position:0 0;mask-position:0 0}}
 .wm-base.on{animation:ike-k-hole .62s 1.44s linear both}
-.wm-k{display:none!important;position:absolute;left:16px;top:9px;width:calc(100% - 32px)!important;height:calc(100% - 18px)!important;
- pointer-events:none;opacity:0;clip-path:inset(8% 60% 20.5% 32.4%);transform-origin:36.2% 43.8%;
+.wm-k{display:none!important;opacity:0;clip-path:inset(8% 60% 20.5% 32.4%);transform-origin:36.2% 43.8%;
  filter:brightness(1.25) saturate(1.2)}
 .fx .wm-k{display:block!important}
 @keyframes ike-k-turn{0%{opacity:0;transform:perspective(260px) rotateY(0deg)}.2%{opacity:1}
@@ -465,7 +466,7 @@ function ikeIconLater(img) {
   setTimeout(function () { img.src = img.src + "&again=1"; }, 2500);
 }
 </script>{{background}}</head>
-<body class="{{fx}}{{photo}}{{again}}" data-logo="{{logofx}}" data-calm="{{logocalm}}" data-gl="{{nocard}}" data-cyber-rest="{{cyber_rest}}"
+<body class="{{fx}}{{photo}}{{again}}" data-logo="{{logofx}}" data-calm="{{logocalm}}" data-gl="{{nocard}}" data-gpu-all="{{gpuall}}" data-cyber-rest="{{cyber_rest}}"
  data-cyber-delay="{{cyber_delay}}" data-cyber-speed="{{cyber_speed}}">
 <div class="corner" data-el="clock">{{corner}}</div>
 <svg class="wx-defs" aria-hidden="true" focusable="false">
@@ -1378,6 +1379,57 @@ function ikeIconLater(img) {
     };
   })();
   window.ikeEarth = earth;
+  // --- a light as the page's CSS describes it, read from the page (logoCard, nameCard) ---
+  var EASE = {ease: [0.25, 0.1, 0.25, 1], "ease-in": [0.42, 0, 1, 1], "ease-out": [0, 0, 0.58, 1], "ease-in-out": [0.42, 0, 0.58, 1]};
+  function curve(u, a, b) { var v = 1 - u; return 3 * v * v * u * a + 3 * v * u * u * b + u * u * u; }
+  // a keyframe's easing: the curve's x is the time (found by halving), its y how far the value has got
+  function ease(name) {
+    var m = /cubic-bezier\(([^)]+)\)/.exec(name), c = m ? m[1].split(",").map(Number) : EASE[name];
+    return !c ? function (p) { return p; } : function (p) {
+      var lo = 0, hi = 1, u = p;
+      for (var i = 0; i < 16; i++) { u = (lo + hi) / 2; if (curve(u, c[0], c[2]) < p) lo = u; else hi = u; }
+      return curve(u, c[1], c[3]);
+    };
+  }
+  // a value of the CSS as numbers: a colour's three, a length, a scale ("none": 1), a turn about the
+  // upright (rotateY, degrees), a mask's places (each of its layers' x: "%", or 0)
+  function number(text) {
+    var c = /^rgba?\(([^)]+)\)/.exec(text), s = /scale\(([-\d.e]+)/.exec(text), r = /rotateY\(([-\d.e]+)deg/.exec(text);
+    if (c) return c[1].split(/[\s,\/]+/).slice(0, 3).map(function (v) { return v / 255; });
+    if (r) return +r[1];
+    if (text.indexOf(",") >= 0) return text.split(",").map(parseFloat);
+    return s ? +s[1] : text === "none" ? 1 : parseFloat(text);
+  }
+  // an animation as the engine resolved it: when it runs and, for each property it moves, its keyframes in order
+  function motion(a) {
+    var tm = a.effect.getComputedTiming(), tracks = {};
+    a.effect.getKeyframes().forEach(function (f) {
+      // (a mask's places: the engine may give them under their -webkit- name, kept under the standard one)
+      ["opacity", "strokeDashoffset", "stroke", "strokeWidth", "transform", "maskPositionX", "webkitMaskPositionX"].forEach(function (p) {
+        var key = p.replace("webkitM", "m");
+        if (f[p] != null && (key === p || f[key] == null))
+          (tracks[key] = tracks[key] || []).push({o: f.computedOffset, v: number(f[p]), e: ease(f.easing)});
+      });
+    });
+    return {delay: tm.delay, dur: tm.duration, back: /backwards|both/.test(tm.fill), fwd: /forwards|both/.test(tm.fill), tracks: tracks};
+  }
+  // a keyframed value at p of its animation: between the two keyframes around p, eased as the first says
+  function along(track, p) {
+    var i = 0;
+    while (i < track.length - 2 && p >= track[i + 1].o) i++;
+    var a = track[i], b = track[Math.min(i + 1, track.length - 1)], span = b.o - a.o;
+    var k = span > 0 ? a.e(Math.min(1, Math.max(0, (p - a.o) / span))) : 1;
+    return a.v.map ? a.v.map(function (v, n) { return v + (b.v[n] - v) * k; }) : a.v + (b.v - a.v) * k;
+  }
+  // a property's value at t: the element's own, or what the last of its animations in effect then says
+  function value(it, prop, t) {
+    var v = it.base[prop];
+    it.anims.forEach(function (a) {
+      var p = (t - a.delay) / a.dur;
+      if (a.tracks[prop] && (p >= 0 || a.back) && (p <= 1 || a.fwd)) v = along(a.tracks[prop], Math.min(1, Math.max(0, p)));
+    });
+    return v;
+  }
   // 1.1.44 (the owner: "voglio il massimo dettaglio ma tutto sulla gpu"): the logo's light drawn by the
   // graphics card. The CSS stays the one description of the light: once, at the first pulse, this reads
   // from the page itself every element the pulse lights, its shape, its colours and its animations as
@@ -1393,7 +1445,6 @@ function ikeIconLater(img) {
   function logoCard(glow, lost) {
     var M = 96, SIDE = 1254 + 2 * M;                  // the light reaches past the logo's box (the rings that open on its rim)
     var GLOW = 16, SOFT = 0.7;                        // a spot's soft light: how far it spreads (the logo's units), how strong
-    var EASE = {ease: [0.25, 0.1, 0.25, 1], "ease-in": [0.42, 0, 1, 1], "ease-out": [0, 0, 0.58, 1], "ease-in-out": [0.42, 0, 0.58, 1]};
     var made = cardCanvas("position:absolute;pointer-events:none;left:" + -100 * M / 1254 + "%;top:" + -100 * M / 1254 +
                           "%;width:" + 100 * SIDE / 1254 + "%;height:" + 100 * SIDE / 1254 + "%", lost);
     if (!made) return null;
@@ -1421,32 +1472,6 @@ function ikeIconLater(img) {
     glow.parentNode.appendChild(cv);
 
     // --- the light as the CSS describes it, read from the page ---
-    function curve(u, a, b) { var v = 1 - u; return 3 * v * v * u * a + 3 * v * u * u * b + u * u * u; }
-    // a keyframe's easing: the curve's x is the time (found by halving), its y how far the value has got
-    function ease(name) {
-      var m = /cubic-bezier\(([^)]+)\)/.exec(name), c = m ? m[1].split(",").map(Number) : EASE[name];
-      return !c ? function (p) { return p; } : function (p) {
-        var lo = 0, hi = 1, u = p;
-        for (var i = 0; i < 16; i++) { u = (lo + hi) / 2; if (curve(u, c[0], c[2]) < p) lo = u; else hi = u; }
-        return curve(u, c[1], c[3]);
-      };
-    }
-    // a value of the CSS as numbers: a colour's three, a length, a scale ("none": 1)
-    function number(text) {
-      var c = /^rgba?\(([^)]+)\)/.exec(text), s = /scale\(([-\d.e]+)/.exec(text);
-      if (c) return c[1].split(/[\s,\/]+/).slice(0, 3).map(function (v) { return v / 255; });
-      return s ? +s[1] : text === "none" ? 1 : parseFloat(text);
-    }
-    // an animation as the engine resolved it: when it runs and, for each property it moves, its keyframes in order
-    function motion(a) {
-      var tm = a.effect.getComputedTiming(), tracks = {};
-      a.effect.getKeyframes().forEach(function (f) {
-        ["opacity", "strokeDashoffset", "stroke", "strokeWidth", "transform"].forEach(function (p) {
-          if (f[p] != null) (tracks[p] = tracks[p] || []).push({o: f.computedOffset, v: number(f[p]), e: ease(f.easing)});
-        });
-      });
-      return {delay: tm.delay, dur: tm.duration, back: /backwards|both/.test(tm.fill), fwd: /forwards|both/.test(tm.fill), tracks: tracks};
-    }
     // every element the pulse lights, in the page's order, each with its animations and what it is at
     // rest; the pulse's class is put on only to read them
     function read() {
@@ -1529,23 +1554,6 @@ function ikeIconLater(img) {
     }
 
     // --- one picture of the light, t ms into the pulse ---
-    // a keyframed value at p of its animation: between the two keyframes around p, eased as the first says
-    function along(track, p) {
-      var i = 0;
-      while (i < track.length - 2 && p >= track[i + 1].o) i++;
-      var a = track[i], b = track[Math.min(i + 1, track.length - 1)], span = b.o - a.o;
-      var k = span > 0 ? a.e(Math.min(1, Math.max(0, (p - a.o) / span))) : 1;
-      return a.v.map ? a.v.map(function (v, n) { return v + (b.v[n] - v) * k; }) : a.v + (b.v - a.v) * k;
-    }
-    // a property's value at t: the element's own, or what the last of its animations in effect then says
-    function value(it, prop, t) {
-      var v = it.base[prop];
-      it.anims.forEach(function (a) {
-        var p = (t - a.delay) / a.dur;
-        if (a.tracks[prop] && (p >= 0 || a.back) && (p <= 1 || a.fwd)) v = along(a.tracks[prop], Math.min(1, Math.max(0, p)));
-      });
-      return v;
-    }
     function lineAt(it, t, a, plain) {
       var off = value(it, "strokeDashoffset", t), w = value(it, "strokeWidth", t) / 2, c = value(it, "stroke", t);
       if (-off >= it.len || it.dash - off <= 0) return;        // the dash is not on the path yet, or has left it
@@ -1584,6 +1592,80 @@ function ikeIconLater(img) {
       });
     }};
   }
+  // 1.1.46 (the owner: the logo, the name and the planet on the graphics card, with "Use the graphics
+  // card for everything possible"): the name's light drawn by the card from the same CSS, as logoCard
+  // draws the logo's. Two pictures painted once as the engine paints them, with their own filters: the
+  // name lit (.wm-glow), shown under its band that runs along the name and outside the K's hole (its
+  // mask's two layers, their places read from its keyframes), and the K (.wm-k, its clip), turned about
+  // the upright through its middle with the CSS's perspective. The name itself (.wm-base) stays the
+  // page's. null without the switch or a real card: the CSS's own animations then
+  function nameCard(lost) {
+    var glow = document.querySelector("h1 .wm-glow"), k = document.querySelector("h1 .wm-k");
+    var BAND = 0.34, HOLE = [3 * 0.4413, 3 * 0.4667], KBOX = [0.324, 0.08, 0.40, 0.795], KMID = [0.362, 0.438], FAR = 260;
+    if (document.body.dataset.gpuAll !== "1" || getComputedStyle(glow).display === "none" ||
+        getComputedStyle(k).display === "none") return null;
+    var made = cardCanvas("", lost);
+    if (!made) return null;
+    var cv = made.cv, gl = made.gl, lit = read(glow), turn = read(k), size = [0, 0];
+    cv.className = "wm-card";
+    var band = part(gl, "attribute vec2 aQ;varying vec2 vU;void main(){vU=aQ;gl_Position=vec4(aQ.x*2.-1.,1.-aQ.y*2.,0.,1.);}",
+      // uMask: the band's left end (of the name's width), the K's hole's two ends; the picture in the texture's left half
+      "uniform sampler2D uPic;uniform vec4 uMask;uniform float uA;varying vec2 vU;void main(){" +
+      "float u=(vU.x-uMask.x)/" + BAND + ",b=u<0.||u>1.?0.:min(1.,min(u,1.-u)/.38);" +
+      "float h=step(uMask.y,vU.x)*step(vU.x,uMask.z);gl_FragColor=texture2D(uPic,vec2(vU.x*.5,vU.y))*b*(1.-h)*uA;}",
+      {aQ: 2}, [0, 0, 1, 0, 0, 1, 1, 1]);
+    // the K's corners, turned by uTurn (radians) about its middle; uPx: the name's size in CSS pixels
+    var kq = part(gl, "attribute vec2 aQ;uniform vec2 uPx;uniform float uTurn;varying vec2 vU;void main(){" +
+      "vec2 q=vec2(mix(" + KBOX[0] + "," + KBOX[2] + ",aQ.x),mix(" + KBOX[1] + "," + KBOX[3] + ",aQ.y));vU=q;" +
+      "vec2 d=(q-vec2(" + KMID[0] + "," + KMID[1] + "))*uPx;float w=1.+d.x*sin(uTurn)/" + FAR + ".;" +
+      "vec2 at=vec2(" + KMID[0] + "," + KMID[1] + ")+vec2(d.x*cos(uTurn),d.y)/w/uPx;" +
+      "gl_Position=vec4(at.x*2.-1.,1.-at.y*2.,0.,1.);}",
+      "uniform sampler2D uPic;uniform float uA;varying vec2 vU;void main(){gl_FragColor=texture2D(uPic,vec2(.5+vU.x*.5,vU.y))*uA;}",
+      {aQ: 2}, [0, 0, 1, 0, 0, 1, 1, 1]);
+    if (!band || !kq) return null;
+    glow.parentNode.appendChild(cv);
+    // an element's animations, read once as logoCard reads the logo's (outside them: no light)
+    function read(el) {
+      el.classList.add("on");
+      var anims = el.getAnimations().map(function (a) { var m = motion(a); a.cancel(); return m; });
+      el.classList.remove("on");
+      return {anims: anims, base: {opacity: 0, maskPositionX: [0, 0], transform: 0},
+              from: Math.min.apply(0, anims.map(function (a) { return a.delay; })),
+              to: Math.max.apply(0, anims.map(function (a) { return a.delay + a.dur; }))};
+    }
+    // the two pictures side by side, painted for the canvas's size with each element's own filter
+    function pictures() {
+      var c = document.createElement("canvas"), ctx = c.getContext("2d");
+      c.width = 2 * cv.width; c.height = cv.height;
+      [glow, k].forEach(function (el, i) {
+        // (its lengths in the canvas's own pixels)
+        ctx.filter = getComputedStyle(el).filter.replace(/([\d.]+)px/g, function (m, n) { return n * devicePixelRatio + "px"; });
+        ctx.drawImage(el, i * cv.width, 0, cv.width, cv.height);
+      });
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    }
+    function strength(it, t) { return t < it.from || t > it.to ? 0 : value(it, "opacity", t); }
+    return {cv: cv, end: Math.max(lit.to, turn.to), draw: function (t) {
+      var fit = cardFit(cv, gl), a = strength(lit, t), b = strength(turn, t);
+      if (fit === "none") return;
+      if (fit === "new") pictures();
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      if (a > 0.004) {
+        var at = value(lit, "maskPositionX", t);
+        band.use();
+        gl.uniform4f(band.u("uMask"), (1 - BAND) * at[0] / 100, HOLE[0] - 2 * at[1] / 100, HOLE[1] - 2 * at[1] / 100, 0);
+        gl.uniform1f(band.u("uA"), a);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+      if (b > 0.004) {
+        kq.use();
+        gl.uniform2f(kq.u("uPx"), cv.clientWidth, cv.clientHeight);
+        gl.uniform1f(kq.u("uTurn"), value(turn, "transform", t) * Math.PI / 180);
+        gl.uniform1f(kq.u("uA"), b);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+    }};
+  }
   // 1.1.31: the logo's light (see the CSS). The pulse's own animations are held still and moved on
   // by the page 24 times a second (left to themselves they would draw the page 60 times a second:
   // half the work, the same light); one pulse of about 3 s, then nothing at all for 2 s;
@@ -1612,14 +1694,23 @@ function ikeIconLater(img) {
     // the name's light and its turning K, in the same pulse (1.1.34)
     var nameParts = Array.prototype.slice.call(document.querySelectorAll("h1 img.wm-base, h1 img.wm-glow, h1 img.wm-k"));
     // who draws the logo's light: the card (made at the first pulse, not while the page opens), or the
-    // SVG's own animations where there is none or it went away (the SVG then takes over at once)
-    var logo = null, noCard = false;
-    var cardLost = function () { logo = null; noCard = true; glow.style.visibility = ""; if (stepAt) pulse(); };
+    // SVG's own animations where there is none or it went away (the SVG then takes over at once). The
+    // name's lit copy and turning K too where the user asked for the card for everything (nameCard),
+    // with the logo's: their own animations again when it goes
+    var logo = null, name = null, noCard = false, nameOwn = nameParts.slice(1);
+    var nameShown = function (own) {
+      nameOwn.forEach(function (n) { n.style.visibility = own ? "" : "hidden"; });
+      nameParts = own ? nameParts.slice(0, 1).concat(nameOwn) : nameParts.slice(0, 1);
+    };
+    var nameLost = function () { if (name) { name.cv.remove(); name = null; nameShown(true); } };
+    var cardLost = function () { nameLost(); logo = null; noCard = true; glow.style.visibility = ""; if (stepAt) pulse(); };
     var drawer = function () {
       if (!logo && !noCard) {
         logo = logoCard(glow, cardLost);
         noCard = !logo;
         if (logo) glow.style.visibility = "hidden";
+        name = logo && nameCard(nameLost);
+        if (name) nameShown(false);
       }
       return logo;
     };
@@ -1638,12 +1729,13 @@ function ikeIconLater(img) {
       // the middle of a pulse, the tests' own moments) the class would start no animation
       void getComputedStyle(glow).display;
       if (logo) logo.draw(-1);
+      if (name) name.draw(-1);
       if (earth) earth.stop();
     };
     // the pulse's own animations, held still to be moved on by the page: the name's, and the logo's where
     // no card draws it. Returns when the last one ends
     var hold = function () {
-      var anims = logo ? [] : glow.getAnimations({subtree: true}), end = logo ? logo.end : 0;
+      var anims = logo ? [] : glow.getAnimations({subtree: true}), end = Math.max(logo ? logo.end : 0, name ? name.end : 0);
       nameParts.forEach(function (n) { if (getComputedStyle(n).display !== "none") anims = anims.concat(n.getAnimations()); });
       anims.forEach(function (x) {
         x.pause();
@@ -1685,6 +1777,7 @@ function ikeIconLater(img) {
       var step = function () {
         var t = (performance.now() - t0) / trialSpeed, own = !card || t - moved >= STEP || t >= end;
         if (card) card.draw(t);
+        if (name) name.draw(t);
         for (var i = 0; own && i < live.length; i++) {
           var a = live[i];
           if (a[3] || t < a[1] - STEP) continue;
@@ -1714,6 +1807,7 @@ function ikeIconLater(img) {
     // (plain: the card's drawing without its own additions, to set beside the SVG's)
     window.ikeLogo = {
       kind: function () { return drawer() ? "gl" : "svg"; },
+      nameKind: function () { drawer(); return name ? "gl" : "css"; },
       show: function (t, plain) {
         stop();
         var card = drawer();
@@ -1721,6 +1815,7 @@ function ikeIconLater(img) {
         hold();
         live.forEach(function (a) { a[0].currentTime = Math.min(t, a[2]); });
         if (card) card.draw(t, plain);
+        if (name) name.draw(t);
       }
     };
   }

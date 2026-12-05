@@ -226,7 +226,7 @@ def test_every_page_name_still_opens(run_ike):
 # every setting the Settings window saves, with a value that is not its default
 NOT_DEFAULT = {
     "language": "it", "accept_language": "fr-FR,fr", "startup": "newtab", "mail_handler": "system",
-    "video_hw": "off", "homepage": "https://example.org/", "tabs_position": "vertical",
+    "gpu_all": True, "homepage": "https://example.org/", "tabs_position": "vertical",
     "newtab_tiles": "visited", "blocked_counter": "total", "userscripts_enabled": False,
     "show_menubar": True, "bookmarks_bar": "always", "system_titlebar": False, "vtabs_autohide": True,
     "start_maximized": False, "ui_effects": False, "site_tint": False,
