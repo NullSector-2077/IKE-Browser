@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.1.47
+
+### Videos decoded by the graphics card, NVIDIA's cards too
+
+With "Use the graphics card for everything possible" on, Settings' line
+"Videos" could still say "Processor: no video driver (VA-API)" though the
+card's video driver answered (`vainfo`).
+
+- **The engine's own name.** Chromium calls its video decoding on Linux
+  `AcceleratedVideoDecoder`; the name I.K.E. asked for since 1.1.16,
+  `AcceleratedVideoDecodeLinux`, is none of the engine's, so nothing was
+  turned on (the weekly "Automation health" issue had said so,
+  `tools/engine-features.py`). Qt WebEngine turns the real one off wherever it
+  leaves GBM off; asked by its name, it is on again.
+- **NVIDIA's cards: GBM.** Qt WebEngine leaves GBM off for NVIDIA's cards (an
+  old fault of NVIDIA's driver), and GBM is how the engine hands a decoded
+  frame to the screen: decoding on, the card decoded and no frame was drawn
+  (the engine's "non-existent mailbox", over and over). With the switch on
+  and an NVIDIA card (the PCI maker of a render node, as the kernel shows it)
+  I.K.E. now asks Qt WebEngine for it (`QTWEBENGINE_FORCE_USE_GBM=1`, never
+  over the user's own value); the card decodes and the frames are drawn
+  (`chrome://gpu`: "Video Decode: Hardware accelerated" and the formats;
+  `nvtop`: the decoder at work while a video plays). Qt calls that variable a
+  debugging aid: a start that does not end well turns the switch off, as
+  before.
+
 ## 1.1.46
 
 ### Use the graphics card for everything possible

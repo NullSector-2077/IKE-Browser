@@ -12,7 +12,7 @@ The interface, the protections, the password manager and the updater are
 I.K.E.'s own code (Python and Qt). Pages are drawn by Qt WebEngine, the
 Chromium engine, which Arch Linux provides and keeps up to date.
 
-**Version 1.1.46** - see [CHANGELOG.md](CHANGELOG.md).
+**Version 1.1.47** - see [CHANGELOG.md](CHANGELOG.md).
 
 ## What makes I.K.E. special
 
@@ -150,7 +150,7 @@ Install a ready-made package from the
 [releases page](https://github.com/NullSector-2077/IKE-Browser/releases):
 
 ```bash
-sudo pacman -U ike-browser-1.1.46-1-x86_64.pkg.tar.zst
+sudo pacman -U ike-browser-1.1.47-1-x86_64.pkg.tar.zst
 ```
 
 or build it from a clone of this repository:
@@ -209,7 +209,10 @@ sudo pacman -S --needed intel-media-driver
 - `eglinfo -B` (or `glxinfo -B`) names what draws OpenGL: the card's name, or
   `llvmpipe` when the processor does.
 - `vainfo` lists the video formats the card decodes (`VAEntrypointVLD`); with
-  NVIDIA's driver: `LIBVA_DRIVER_NAME=nvidia vainfo`.
+  NVIDIA's driver, if it is not found by itself: `LIBVA_DRIVER_NAME=nvidia vainfo`.
+  With an NVIDIA card the switch also asks Qt WebEngine for GBM
+  (`QTWEBENGINE_FORCE_USE_GBM=1`, shown in the line above), without which
+  the frames the card decodes never reach the screen.
 - In I.K.E., the address `chrome://gpu` is the web engine's own report:
   "Compositing", "Rasterization", "WebGL" and "Video Decode" say "Hardware
   accelerated" when the card does them, and its `GL_RENDERER` must name the
