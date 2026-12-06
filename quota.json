@@ -1505,13 +1505,13 @@
    }
   },
   "2026-12-06": {
-   "answered": 27,
+   "answered": 28,
    "answered_for": {
     "automation/bench/real-bookmarks-bar": 1,
     "automation/bench/real-cache-partition": 1,
     "automation/bench/real-dark-gradient": 1,
     "automation/bench/real-worker-addresses": 1,
-    "automation/bench/sistema-s1": 3,
+    "automation/bench/sistema-s1": 4,
     "automation/bench/sistema-s2": 1,
     "automation/bench/sistema-s3": 1,
     "automation/bench/sistema-s3b": 1,
@@ -1520,6 +1520,25 @@
    },
    "no_provider": 1,
    "providers": {
+    "Cline": {
+     "by": {
+      "automation/bench/sistema-s1": {
+       "requests": 4,
+       "tokens": 150870
+      }
+     },
+     "classes": {
+      "4": {
+       "requests": 4,
+       "tokens": 150870
+      }
+     },
+     "observed": {},
+     "requests": 4,
+     "spent": "not free (billing, or a cost in the answer)",
+     "spent_at": 1796537204,
+     "tokens": 150870
+    },
     "Groq": {
      "by": {
       "automation/bench/real-bookmarks-bar": {
@@ -1789,7 +1808,7 @@
      "tokens": 1858253
     }
    },
-   "runs": 28,
+   "runs": 29,
    "unasked": {
     "automation/update/drill-sistema": 1
    }
