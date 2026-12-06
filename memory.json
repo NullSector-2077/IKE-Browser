@@ -2904,6 +2904,63 @@
     "provider": "OpenCode",
     "sig": "b8f6f70f6f48559c",
     "summary": "_(Una riserva (OpenCode / subq-savant-1.4-free) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "change": "def _token_hex(nbytes=16):; token_hex = getattr(secrets, \"token_hex\", None); if token_hex is not None:; return token_hex(nbytes); return found.group(1) if found",
+    "date": "2026-12-06",
+    "detail": "tests-new: with the new release: AttributeError: module 'secrets' has no attribute 'token_hex'; FAILED tests/test_startup.py: :test_starts_with_new_tab - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/fontallow.py",
+     "ike/shields.py",
+     "ike/userscripts.py"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "tests-failed",
+    "ph": "dedf83e5a58ac871",
+    "provider": "Antigravity",
+    "sig": "b8f6f70f6f48559c",
+    "summary": "_(Una riserva (Antigravity / gemini-3.8-flash) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: it wrote again a patch that had already failed",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "b8f6f70f6f48559c",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: it wrote again a patch that had already failed",
+    "files": [],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "b8f6f70f6f48559c",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "READER_PREFIX = \"\\u0001ike-reader:%s:\" % (__import__(\"secrets\").token_bytes(8).hex())",
+    "date": "2026-12-06",
+    "detail": "tests-new: with the new release: AttributeError: module 'secrets' has no attribute 'token_hex'; FAILED tests/test_startup.py: :test_starts_with_new_tab - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/fontallow.py",
+     "ike/shields.py",
+     "ike/userscripts.py",
+     "ike/webview.py"
+    ],
+    "model": "nemotron-3.5-lightning-free",
+    "outcome": "tests-failed",
+    "ph": "4f616ecb577c6999",
+    "provider": "OpenCode",
+    "sig": "b8f6f70f6f48559c",
+    "summary": "_(Una riserva (OpenCode / nemotron-3.5-lightning-free) ha preparato una correzione.)_"
    }
   ],
   "automation/bench/sistema-s2@cef2ee3ac29d76e0": [
@@ -8247,9 +8304,9 @@
    "since": "2026-12-04"
   },
   "automation/bench/sistema-s1": {
-   "at": "2026-12-06T10:51:17Z",
+   "at": "2026-12-06T11:35:22Z",
    "date": "2026-12-06",
-   "n": 22,
+   "n": 26,
    "sig": "b8f6f70f6f48559c",
    "since": "2026-12-06"
   },
