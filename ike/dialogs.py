@@ -2204,10 +2204,14 @@ class SettingsDialog(QDialog):
         add.clicked.connect(self._add_list)
         rem.clicked.connect(lambda: self.lists.takeItem(self.lists.currentRow()))
         reset.clicked.connect(self._reset_lists)
-        for b in (add, rem, reset):
+        for b in (add, rem):
             row.addWidget(b)
         row.addStretch(1)
         fl.addLayout(row)
+        again = QHBoxLayout()                 # its own line: the three side by side are too wide in Armenian
+        again.addWidget(reset)                # within Protection's tab (1.1.48)
+        again.addStretch(1)
+        fl.addLayout(again)
         fl.addLayout(self._lists_update())
         fl.addLayout(_info_row(QLabel(T("Your own filters (uBlock Origin / Adblock Plus syntax)")),
                                T("One rule per line. Your own rules are added to those of the lists.")))

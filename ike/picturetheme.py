@@ -15,7 +15,6 @@ from pathlib import Path
 from PyQt6.QtCore import QPointF, QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QPainter, QPalette, QPen
 from PyQt6.QtWidgets import (
-    QCheckBox,
     QDialog,
     QDialogButtonBox,
     QFileDialog,
@@ -34,7 +33,7 @@ from PyQt6.QtWidgets import (
 from . import themeart
 from .effects import blend
 from .i18n import T
-from .uistyle import contrast, screen_area
+from .uistyle import Switch, contrast, screen_area
 
 WORK_SIDE = 1600         # px: the picture as the editor works on it (I.K.E.'s copy is larger)
 PREVIEW_WIDTH = 1280     # px: the window the preview shows, scaled down
@@ -198,7 +197,7 @@ class PictureThemeEditor(QDialog):
         grid.addWidget(QLabel(T("Shown on")), 0, 0)
         self.bars = {}
         for i, (bar, label) in enumerate((("toolbar", "Toolbar"), ("bookmarks", "Bookmarks bar"), ("tabs", "Tabs"))):
-            box = self.bars[bar] = QCheckBox(T(label))
+            box = self.bars[bar] = Switch(T(label))
             box.setChecked(True)
             box.toggled.connect(self._update)
             grid.addWidget(box, 0, 1 + i)

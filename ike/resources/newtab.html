@@ -380,7 +380,7 @@ body[data-logo="circuits"] .wm-base.on,body[data-logo="off"] .wm-base.on{animati
 @media (prefers-reduced-motion:reduce){.wm-glow,.wm-k{display:none!important}.wm-base.on{animation:none}}
 /* 1.1.34: the page's own layout (newtab.layout): an element moved sits on a point of the page's grid,
    kept inside the page; one resized grows or shrinks from that point; one removed is not drawn */
-.el-gone,.corner:empty{display:none!important}
+.el-gone,.el-away,.corner:empty{display:none!important}
 .el-free{position:fixed!important;margin:0!important;right:auto!important;bottom:auto!important;z-index:2}
 .el-sized{transform:scale(var(--s,1))}
 .el-room{flex:none;visibility:hidden;pointer-events:none}
@@ -619,14 +619,20 @@ function ikeIconLater(img) {
     var w = de.clientWidth;
     keep();
     if (de.clientWidth !== w) all();
+    if (window.ikeGlass) window.ikeGlass();   // the panes' glass where they now are (the greeting moves with the robot)
   }
   function keep() {
     if (E) return;                        // "Edit page" shows the page as it is
-    var cl = body.classList, tall = function () { return de.scrollHeight > innerHeight + 1; };
+    var cl = body.classList, tall = function () { return de.scrollHeight > innerHeight + 1; }, bot = q("robot");
     cl.remove("nt-tight", "nt-flow");
+    if (bot) bot.classList.remove("el-away");
     if (!pad() || !tall()) return;
     cl.add("nt-tight");                   // not enough room: the logo and the gaps of the column smaller
     if (!pad() || !tall()) return;
+    if (bot && !bot.classList.contains("el-free")) {    // 1.1.48: still not: the robot steps away, its corner
+      bot.classList.add("el-away");                     // is as tall as a low window's column
+      if (!pad() || !tall()) return;
+    }
     var c = q("clock");
     if (c && !c.classList.contains("el-free")) { cl.add("nt-flow"); pad(); }   // still not: the clock and the
   }                                       // weather go under the column, which scrolls, never under them
@@ -2057,7 +2063,9 @@ function ikeIconLater(img) {
           });
           for (t = 0; t <= 100; t += 2) {
             var e = mixc(under, bg, t / 100);
-            if (cols.every(function (c) { return ratio(c[0], e) >= c[1]; })) break;
+            // a little over the least: the cells are an estimate of what the blur shows (1.1.48: I.K.E.
+            // Cyber's darker ground left a busy photo's Settings at 4.39:1 where 4.5 was worked out)
+            if (cols.every(function (c) { return ratio(c[0], e) >= c[1] + 0.25; })) break;
           }
           if (t > 100) t = 100;
         }
@@ -2070,6 +2078,7 @@ function ikeIconLater(img) {
       });
     };
     applyGlass();
+    window.ikeGlass = applyGlass;
     window.addEventListener("resize", applyGlass);
     window.addEventListener("load", applyGlass);
   } catch (e) {}
