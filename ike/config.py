@@ -507,6 +507,10 @@ def sound_settings(stored):
     return clean
 
 
+# 1.1.48: the interface themes that took the place of older ones (the owner's choice)
+RENAMED_THEMES = {"theme:night": "theme:carbon", "theme:forest": "theme:aurora", "theme:paper": "theme:porcelain"}
+
+
 # Filter lists I.K.E. no longer offers because their terms do not allow it to
 # use them (1.1.18): the hosts they are downloaded from. Settings of earlier
 # versions that name one of them lose it once (see Config.load).
@@ -597,6 +601,8 @@ class Config:
         # the Cyber theme is gone (1.1.2): whoever used it follows the system again
         if d.get("ui_scheme") == "theme:cyber":
             d["ui_scheme"] = "system"
+        # 1.1.48: three themes made anew (themes.py): whoever used one has its successor
+        d["ui_scheme"] = RENAMED_THEMES.get(d.get("ui_scheme"), d.get("ui_scheme"))
         # 1.1.46: video decoding "on" (1.1.16) is part of "Use the graphics card for everything possible";
         # "auto" and "off" leave it to the engine, as the switch off does
         if isinstance(stored, dict) and stored.get("video_hw") == "on" and "gpu_all" not in stored:

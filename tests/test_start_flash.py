@@ -105,10 +105,10 @@ def _run(run_ike, site, **settings):
 
 
 @pytest.mark.parametrize("scheme,photo,dark", [
-    ("theme:night", "", "off"),           # a dark interface (Breeze Dark and the like)
-    ("theme:night", "", "on"),
+    ("theme:carbon", "", "off"),          # a dark interface (Breeze Dark and the like)
+    ("theme:carbon", "", "on"),
     ("system", "default", "off"),         # I.K.E.'s own photo on a light interface: a dark page
-    ("theme:night", "default", "off"),
+    ("theme:carbon", "default", "off"),
 ])
 def test_a_dark_new_tab_page_is_dark_from_the_first_frame(run_ike, site, scheme, photo, dark):
     out = _run(run_ike, site, ui_scheme=scheme, newtab_bg=photo, dark_mode=dark)
