@@ -2802,6 +2802,17 @@
     "provider": "OpenCode",
     "sig": "b8f6f70f6f48559c",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: the check did not finish",
+    "files": [],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "no-fix",
+    "provider": "Cline",
+    "sig": "b8f6f70f6f48559c",
+    "summary": ""
    }
   ],
   "automation/bench/sistema-s2@cef2ee3ac29d76e0": [
@@ -7783,9 +7794,9 @@
    "since": "2026-12-04"
   },
   "automation/bench/sistema-s1": {
-   "at": "2026-12-06T03:52:50Z",
+   "at": "2026-12-06T06:11:59Z",
    "date": "2026-12-06",
-   "n": 15,
+   "n": 16,
    "sig": "b8f6f70f6f48559c",
    "since": "2026-12-06"
   },
