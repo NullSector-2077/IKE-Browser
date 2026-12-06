@@ -18,8 +18,10 @@ it by itself. A software stand-in (llvmpipe, softpipe, swrast) is no card.
   play. One effect at a time in a window.
 - **Three removed, four new.** Circuit Rest, Network and Kontrol HUD are gone
   with every trace (their switches are dropped from settings.json). New, off
-  by default: Secure connection, Tab closed, New window, Tracker blocked
-  (purely visual: the blocker is untouched).
+  by default: Secure Channel (a page loaded over HTTPS), Tab Shatter (a tab
+  closed), Window Boot (a new window), Tracker Spark (a tracker blocked;
+  purely visual: the blocker is untouched). Like the others, their names are
+  names, not translated; what each shows is.
 - **Their window.** A line for each effect to turn it off, and a new "Effect
   speed" slider (`cyber_speed`, 0.5 to 2, default 0.85).
 - **The new tab page's robot drawn by the card.** Its moods, dances,
@@ -99,6 +101,23 @@ permissions), Downloads, Updates, System and Extensions (only the real ones).
 Switches only moved, their settings unchanged; every old page name and
 extension still opens the right page and tab. Closing Settings now frees the
 window and its pages (about 1160 widgets).
+
+### Measured against 1.1.47
+
+The same measure as for 1.1.47 (5 starts per case, 8 new tab pages each, no
+graphics card: the engine draws with the processor), medians:
+
+| | 1.1.47 | 1.1.48 |
+|---|---:|---:|
+| Processor, a new tab page left in front (% of one core) | 40.7 | 2.2 |
+| New tab page: open to first paint (ms) | 202 | 171 |
+| Start to the window painted (ms) | 359 | 355 |
+| Settings, second open, painted (ms) | 226 | 215 |
+| Memory, one new tab page (MiB, PSS) | 423 | 433 |
+
+The page at rest costs almost nothing now: the logo's light and the robot
+rest after 20 s. The memory grows a little with the robot and the themes'
+pictures. With the interface effects off, nothing changes at rest (0 % both).
 
 ### Measured: AVX2
 
