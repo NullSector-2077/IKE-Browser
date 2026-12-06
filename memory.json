@@ -6764,6 +6764,47 @@
     "provider": "OpenCode",
     "sig": "dbaccd62663a2920",
     "summary": "Il browser non partiva perch\u00e9 nell'ambiente di prova il modulo secrets non aveva la funzione token_hex. Ho sostituito i due usi in shields.py con token_bytes(16).hex(), che genera la stessa stringa casuale sicura. Non ho toccato altri file. _(Una riserva (OpenCode / deepseek-v4.1"
+   },
+   {
+    "attempt": 0,
+    "change": "import random; def _token_hex(nbytes=16):; func = getattr(secrets, \"token_hex\", None); if func is not None:; return func(nbytes); return \"%0*x\" % (nbytes * 2, r",
+    "date": "2026-12-06",
+    "detail": "tests-new: AttributeError: module 'secrets' has no attribute 'token_hex'; FAILED tests/test_vtabs_edge.py: :test_the_panel_has_its_separator_line - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "tests-failed",
+    "ph": "5a2edf86fafc18e2",
+    "provider": "Antigravity",
+    "sig": "dbaccd62663a2920",
+    "summary": "Nei test automatizzati su Python 3.14 con drill shim mancava l'attributo token_hex nel modulo secrets finto. \u00c8 stata aggiunta una funzione di fallback per token_hex usando random.SystemRandom(). _(Una riserva (Antigravity / gemini-3.8-flash) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "change": "import random; self.report_key = \"ike-rk-\" + \"%032x\" % random.SystemRandom().getrandbits(128); self.action_key = \"%032x\" % random.SystemRandom().getrandbits(128",
+    "date": "2026-12-06",
+    "detail": "tests-new: AttributeError: module 'secrets' has no attribute 'token_hex'; FAILED tests/test_vtabs_edge.py: :test_the_panel_has_its_separator_line - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "tests-failed",
+    "ph": "895e12d45af92f23",
+    "provider": "Kilo",
+    "sig": "dbaccd62663a2920",
+    "summary": "_(Una riserva (Kilo / nvidia/nemotron-3.5-super-vl:free) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - ike/shields.py: the change adds a call of getattr() (nothing new may reach the network, the system, files or other code) - ike/shields.py: the change adds the name os (nothing new m",
+    "files": [],
+    "model": "big-pickle",
+    "outcome": "no-fix",
+    "provider": "OpenCode",
+    "sig": "dbaccd62663a2920",
+    "summary": ""
    }
   ],
   "automation/update/lists-2026-11-22@bf8bb9289850a76b": [
@@ -7055,9 +7096,9 @@
    "since": "2026-12-04"
   },
   "automation/update/drill-sistema": {
-   "at": "2026-12-06T03:04:49Z",
+   "at": "2026-12-06T03:21:46Z",
    "date": "2026-12-06",
-   "n": 5,
+   "n": 8,
    "sig": "dbaccd62663a2920",
    "since": "2026-12-06"
   },
