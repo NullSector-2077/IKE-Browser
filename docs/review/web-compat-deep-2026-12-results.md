@@ -13,7 +13,8 @@ CAPTCHA was used.
 | Step | Commit | What changed | Files |
 |---|---|---|---|
 | N2 | FedCM off | `FedCm` added to the blink features switched off at start (`COMPAT_OFF_BLINK`, every level) | `ike/app.py` |
-| N1 | one identity | the Firefox identity of Google's sites removed (header, emptied client hints, `firefoxIdentity`, Firefox passkey answers, `firefox_major`); Google keeps the user's level | `ike/config.py`, `ike/osinfo.py`, `ike/shields.py`, `ike/resources/fingerprint.js` |
+| N1 | one identity | the Firefox identity of Google's sites removed (header, emptied client hints, `firefoxIdentity`, Firefox passkey answers); Google keeps the user's level | `ike/config.py`, `ike/osinfo.py`, `ike/shields.py`, `ike/resources/fingerprint.js` |
+| N1c | qutebrowser's sign-in quirk | with "Make sign-in work" on, the requests to `accounts.google.com` carry the calendar's Firefox in the User-Agent header only (qutebrowser's `ua-google`: chosen by the request's own address; the page's JavaScript, workers and client hints untouched); added after the owner's note that qutebrowser's quirk works for Gmail | `ike/osinfo.py`, `ike/shields.py` |
 | P1 | canvas export = read | the export-only noise (chosen by each pixel's place) became a second noise in every read, chosen by the pixels' colours: an export is what a read gives | `ike/resources/fingerprint.js` |
 | P1b | canvas written back | the noise of a 2D picture read at Balanced touches opaque pixels only, as at Strict since 1.1.25 | `ike/resources/fingerprint.js` |
 | P2 | card's name at Kontrol/Maximum | `WEBGL_debug_renderer_info` offered at Strict and Maximum, naming the common model of the real card's maker that Balanced names | `ike/resources/fingerprint.js` |
@@ -138,6 +139,35 @@ shows Kontrol or Maximum failing where Balanced passes.
 A data-centre address is what Cloudflare and Google score worst; these pages
 say the browser works, not that a real challenge or a real sign-in passes.
 
+### 6.1 Second round (after N1c): sign-in step and Cloudflare-protected pages
+
+Google's sign-in page, an invented address (no such account), "Next", once
+per program: bare Qt (its own User-Agent), bare Qt with a Chrome 140
+User-Agent, bare Qt with a Firefox one. All three reached the same answer,
+"Couldn't find this account": Google's "this browser may not be secure"
+check is made for an existing account only, so it cannot be tried here
+without a real account (section 8, test G). No real account or password was
+used, and nothing was repeated.
+
+Real Cloudflare-protected public pages, observed only (nothing clicked or
+solved), 35 to 60 seconds each:
+
+| Page | bare Qt | I.K.E. branch Off / Compatibility / Balanced / Kontrol / Maximum | current headless Chromium 158 (reference) |
+|---|---|---|---|
+| nowsecure.nl (a test page for bot checks) | passes | passes at every level | passes |
+| www.apkmirror.com | opens | opens at every level | **"Sorry, you have been blocked"** |
+| dash.cloudflare.com/login, managed challenge | stays on "Just a moment..." (3 runs) | stays on "Just a moment..." at every level (2 to 3 runs each; Off passed once out of 3) | stays on "Just a moment..." |
+
+On dash.cloudflare.com I.K.E.'s shield blocked nothing at any level (its
+counters were empty). From a data-centre address Cloudflare's challenge does
+not pass for any engine, a current Chrome included, so these runs cannot show
+an I.K.E.-specific failure; they show that none of I.K.E.'s levels did worse
+than the bare engine. A failure the owner meets at home (residential
+address) has to be compared level by level there (section 8, test C): if Off
+passes where Balanced or Maximum fails, the shield's per-site switches
+(Settings, the shield panel: fingerprint protection, workers, cookies) tell
+which protection it is, without lowering anything automatically.
+
 ## 7. Performance
 
 A full-HD canvas of text (1920 x 1080) and a small one (300 x 150): median
@@ -168,8 +198,10 @@ The manual tests of section 12 of the study, on the owner's PC with real
 accounts (nothing here can replace them), now against a build of this branch:
 
 - **G (Google):** sign in to Google, Gmail, AI Studio (API keys page) and the
-  Cloud console at Balanced and at Maximum; "Sign in with Google" on another
-  site. Note whether "this browser may not be secure" appears.
+  Cloud console at Balanced and at Maximum, with "Make sign-in with Google,
+  Microsoft and Apple accounts work" on (N1c, qutebrowser's quirk) and then
+  off (N1 alone); "Sign in with Google" on another site. Note whether "this
+  browser may not be secure" appears.
 - **C (Cloudflare):** the dashboard and a site with a managed challenge, at
   Balanced, Kontrol and Maximum; Cloudflare's troubleshooter with the
   graphics card in use.
