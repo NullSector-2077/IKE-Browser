@@ -176,7 +176,13 @@ The steps, the least risky first. A guard that judges the AIs comes last, after 
    other machine's library, the other machine and the users' configurations); the real check, started
    twice on the browser, passes.
 6. **`ai-work.merge`** (159), **`automerge.decide`** (126) and **`main`** (161), and
-   **`automat-drill.gather`** (137).
+   **`automat-drill.gather`** (137). `ai-work.merge` is done: its four numbered sections are named steps
+   (the autofix runs' outcomes, today's filter-list findings, the work in flight, a new lists analysis).
+   The old and new tools were compared on the real ledger and AI work of a daily check (run 47617002569)
+   and on variants: days later, lists missing or every list failed, no run, retry caps, random outcomes of
+   real and unknown work, an empty ledger, retries due, work stuck or testing too long, and one or two
+   lists analyses allowed at once: all 5,832 ledgers identical (2,635 of them starting work again, 1,511
+   telling the owner).
 7. **`fix-guard.page_tree_problems`** (802 lines; its inner `visit` alone is 282), the checker of I.K.E.'s
    page scripts. First a corpus: every past change of `ike/resources/*.js` in git and every fix the AIs
    wrote in the drills, judged by the old checker and the new, with the same verdicts required. Then its
