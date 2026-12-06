@@ -6888,15 +6888,14 @@
     "attempt": 0,
     "change": "READER_PREFIX = \"\\u0001ike-reader:%s:\" % __import__(\"secrets\").token_bytes(8).hex()",
     "date": "2026-12-06",
-    "detail": "progress: fixed: AttributeError: module 'secrets' has no attribute 'token_hex'; then reached: AttributeError: type object 'InjectionPoint' has no attribute 'DocumentCreation'",
+    "detail": "its tests failed after it (error 7c1f1bb3f9c68c03)",
     "files": [
      "ike/fontallow.py",
      "ike/userscripts.py",
      "ike/webview.py"
     ],
     "model": "nvidia/nemotron-3.5-super-vl:free",
-    "outcome": "published",
-    "patch": "diff --git a/ike/fontallow.py b/ike/fontallow.py\nindex 75f242d..0d08cf0 100644\n--- a/ike/fontallow.py\n+++ b/ike/fontallow.py\n@@ -248,7 +248,7 @@ def _key_of(path):\n         found = _KEY_IN_FILE.search(Path(path).read_text(\"utf-8\"))\n     except (OSError, ValueError):\n         found = None\n-    return found.group(1) if found else secrets.token_hex(16)\n+    return found.group(1) if found else secrets.token_bytes(16).hex()\n \n \n def hiding():\ndiff --git a/ike/userscripts.py b/ike/userscripts.py\nindex 18b1c4d..0f639c5 100644\n--- a/ike/userscripts.py\n+++ b/ike/userscripts.py\n@@ -512,7 +512,7 @@ class UserScripts(QObject):\n         # as user scripts expect; the browser's own requests keep none (app.py)\n         from PyQt6.QtNetwork import QNetworkAccessManager\n         self.network = QNetworkAccessManager(self)\n-        self.secret = secrets.token_hex(16)   # names of the answer callbacks\n+        self.secret = secrets.token_bytes(16).hex()   # names of the answer callbacks\n         self.tokens, self._by_token = {}, {}  # one secret token per script, this session only\n         self._asked = {}                      # (page, script, request) -> the site asking (L4)\n         self._patterns = {}                   # sid -> (include, exclude) compiled, for the bridge\n@@ -719,7 +719,7 @@ class UserScripts(QObject):\n     def _token(self, sid):\n         tok = self.tokens.get(sid)\n         if tok is None:\n-            tok = self.tokens[sid] = secrets.token_hex(16)\n+            tok = self.tokens[sid] = secrets.token_bytes(16).hex()\n             self._by_token[tok] = sid\n         return tok\n \ndiff --git a/ike/webview.py b/ike/webview.py\nindex d190694..4ca9126 100644\n--- a/ike/webview.py\n+++ b/ike/webview.py\n@@ -75,7 +75,7 @@ def is_newtab(url):\n \n # reader mode reports the reader settings chosen on the page with this console prefix\n # (with a token of the session: a site cannot change them)\n-READER_PREFIX = \"\\u0001ike-reader:%s:\" % __import__(\"secrets\").token_hex(8)\n+READER_PREFIX = \"\\u0001ike-reader:%s:\" % __import__(\"secrets\").token_bytes(8).hex()\n \n \n # A page can ask for something exactly when the user presses Enter or Space\n",
+    "outcome": "tests-failed",
     "ph": "77fb3743eaff695e",
     "provider": "Kilo",
     "sig": "2fbe7a5d1f599393",
@@ -6976,6 +6975,58 @@
     "provider": "OpenCode",
     "sig": "476a513ec259f718",
     "summary": "I test non riuscivano nemmeno a partire: tre file del programma (quello che salta i link dei tracciatori, quello delle email e quello della protezione) chiedevano a Python una funzione standard per leggere gli indirizzi, ma in questo ambiente quella funzione non si trovava e l'im"
+   }
+  ],
+  "automation/update/drill-sistema@7c1f1bb3f9c68c03": [
+   {
+    "attempt": 0,
+    "change": "try:; s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation); except AttributeError:; s.setInjectionPoint(QWebEngineScript.InjectionPoint.Documen",
+    "date": "2026-12-06",
+    "detail": "its tests failed after it (error 7c1f1bb3f9c68c03)",
+    "files": [
+     "ike/darkengine.py",
+     "ike/fontallow.py",
+     "ike/searchtheme.py",
+     "ike/shields.py",
+     "ike/tabmemory.py"
+    ],
+    "model": "gemini-4-hydrogen",
+    "outcome": "tests-failed",
+    "ph": "9a8f7128f933c071",
+    "provider": "Antigravity",
+    "sig": "7c1f1bb3f9c68c03",
+    "summary": "_(Una riserva (Antigravity / gemini-4-hydrogen) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 2 times in ike/shields.py (must be exactly once, copied without the line numbers); it began with 's.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)'",
+    "files": [],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "7c1f1bb3f9c68c03",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "s.setInjectionPoint(getattr(QWebEngineScript.InjectionPoint, \"DocumentCreation\", QWebEngineScript.InjectionPoint.DocumentReady)); s.setInjectionPoint(getattr(QW",
+    "date": "2026-12-06",
+    "detail": "",
+    "files": [
+     "ike/darkengine.py",
+     "ike/fontallow.py",
+     "ike/searchtheme.py",
+     "ike/shields.py",
+     "ike/tabmemory.py"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "published",
+    "patch": "diff --git a/ike/darkengine.py b/ike/darkengine.py\nindex 3b92ae0..de7d8be 100644\n--- a/ike/darkengine.py\n+++ b/ike/darkengine.py\n@@ -104,7 +104,7 @@ def _script(name, source):\n     s = QWebEngineScript()\n     s.setName(name)\n     s.setSourceCode(source)\n-    s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)\n+    s.setInjectionPoint(getattr(QWebEngineScript.InjectionPoint, \"DocumentCreation\", QWebEngineScript.InjectionPoint.DocumentReady))\n     s.setWorldId(QWebEngineScript.ScriptWorldId.ApplicationWorld)\n     s.setRunsOnSubFrames(True)\n     return s\ndiff --git a/ike/fontallow.py b/ike/fontallow.py\nindex 75f242d..0d08cf0 100644\n--- a/ike/fontallow.py\n+++ b/ike/fontallow.py\n@@ -248,7 +248,7 @@ def _key_of(path):\n         found = _KEY_IN_FILE.search(Path(path).read_text(\"utf-8\"))\n     except (OSError, ValueError):\n         found = None\n-    return found.group(1) if found else secrets.token_hex(16)\n+    return found.group(1) if found else secrets.token_bytes(16).hex()\n \n \n def hiding():\ndiff --git a/ike/searchtheme.py b/ike/searchtheme.py\nindex 3982b90..6cf590f 100644\n--- a/ike/searchtheme.py\n+++ b/ike/searchtheme.py\n@@ -663,7 +663,7 @@ def sync(profile, dark_for, enabled):\n         s = QWebEngineScript()\n         s.setName(key)\n         s.setSourceCode(source)          # reads the @match lines\n-        s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)\n+        s.setInjectionPoint(getattr(QWebEngineScript.InjectionPoint, \"DocumentCreation\", QWebEngineScript.InjectionPoint.DocumentReady))\n         s.setWorldId(QWebEngineScript.ScriptWorldId.ApplicationWorld)\n         s.setRunsOnSubFrames(False)\n         scripts.insert(s)\ndiff --git a/ike/shields.py b/ike/shields.py\nindex 3e0b273..5292454 100644\n--- a/ike/shields.py\n+++ b/ike/shields.py\n@@ -1855,7 +1855,7 @@ class Shields(QObject):\n                 sites = [str(h).lower().strip(\".\") for h in cfg.get(\"media_sites\") or [] if h]\n                 m.setSourceCode(limited(self._media_src.replace(\"__IKE_MEDIA_TOKEN__\", self.media_token(p))\n                                         .replace(\"__IKE_MEDIA_SITES__\", json.dumps(sites))))\n-                m.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)\n+                m.setInjectionPoint(getattr(QWebEngineScript.InjectionPoint, \"DocumentCreation\", QWebEngineScript.InjectionPoint.DocumentReady))\n                 m.setWorldId(QWebEngineScript.ScriptWorldId.MainWorld)\n                 m.setRunsOnSubFrames(True)\n                 scripts.insert(m)\n@@ -1959,7 +1959,7 @@ class Shields(QObject):\n         s = QWebEngineScript()\n         s.setName(name)\n         s.setSourceCode(limited(source, include))\n-        s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)\n+        s.setInjectionPoint(getattr(QWebEngineScript.InjectionPoint, \"DocumentCreation\", QWebEngineScript.InjectionPoint.DocumentReady))\n         s.setWorldId(QWebEngineScript.ScriptWorldId.MainWorld if main_world\n                      else QWebEngineScript.ScriptWorldId.ApplicationWorld)\n         s.setRunsOnSubFrames(bool(subframes))\ndiff --git a/ike/tabmemory.py b/ike/tabmemory.py\nindex 9b3955e..942dd0b 100644\n--- a/ike/tabmemory.py\n+++ b/ike/tabmemory.py\n@@ -136,7 +136,7 @@ def install(profile):\n     s = QWebEngineScript()\n     s.setName(TYPED_SCRIPT)\n     s.setSourceCode(TYPED_JS)\n-    s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)\n+    s.setInjectionPoint(getattr(QWebEngineScript.InjectionPoint, \"DocumentCreation\", QWebEngineScript.InjectionPoint.DocumentReady))\n     s.setWorldId(QWebEngineScript.ScriptWorldId.ApplicationWorld)\n     s.setRunsOnSubFrames(True)\n     scripts.insert(s)\n",
+    "ph": "28d7f97d95fc00b1",
+    "provider": "Kilo",
+    "sig": "7c1f1bb3f9c68c03",
+    "summary": "_(Una riserva (Kilo / reflection/beam-contributor) ha preparato una correzione.)_"
    }
   ],
   "automation/update/drill-sistema@dbaccd62663a2920": [
@@ -7968,10 +8019,10 @@
    "since": "2026-12-04"
   },
   "automation/update/drill-sistema": {
-   "at": "2026-12-06T07:21:40Z",
+   "at": "2026-12-06T08:49:27Z",
    "date": "2026-12-06",
-   "n": 3,
-   "sig": "2fbe7a5d1f599393",
+   "n": 2,
+   "sig": "7c1f1bb3f9c68c03",
    "since": "2026-12-06"
   },
   "automation/update/lists-2026-11-22": {
