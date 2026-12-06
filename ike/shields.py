@@ -1122,12 +1122,13 @@ class Shields(QObject):
         self.profile_keys = {}
         # the key of fingerprint.js's reports to the diagnosis (incompat.py,
         # 1.1.32): in its closure, never readable by a page
-        self.report_key = "ike-rk-" + secrets.token_hex(16)
+        _tok = secrets.token_bytes(16).hex()
+        self.report_key = "ike-rk-" + _tok
         # the media-command events' own secret (mediahook.js), never derived
         # from the fingerprinting key (1.1.18, security audit: it was the
         # key's first 96 bits, readable on media sites)
         self.media_keys = {}
-        self.action_key = secrets.token_hex(16)   # the new tab page's own links (IkeSchemeHandler)
+        self.action_key = secrets.token_bytes(16).hex()   # the new tab page's own links (IkeSchemeHandler)
         self.stats = {}
         self.private_hosts = set()       # sites seen in private windows: never listed on ike:kontrol (1.1.31)
         self.requests = {}               # site -> requests made for it (see resources)
@@ -1672,8 +1673,8 @@ class Shields(QObject):
             profile.setHttpCacheMaximumSize(HTTP_CACHE_BYTES)
             profile.setPersistentCookiesPolicy(
                 QWebEngineProfile.PersistentCookiesPolicy.AllowPersistentCookies)
-        self.profile_keys[id(profile)] = secrets.token_hex(16)
-        self.media_keys[id(profile)] = secrets.token_hex(16)
+        self.profile_keys[id(profile)] = secrets.token_bytes(16).hex()
+        self.media_keys[id(profile)] = secrets.token_bytes(16).hex()
         self._identity(profile)
         if quiet:
             profile._ike_interceptor = Interceptor(self, quiet=True)
