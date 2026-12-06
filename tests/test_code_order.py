@@ -212,7 +212,6 @@ LONG_KNOWN = {
     # AUTOMAT's tools, when the rule reached them (2026-12-06)
     "tools.ai-work:merge": 159,
     "tools.autofix-reserve:main": 236,
-    "tools.autofix-reserve:one_model": 167,
     "tools.automat-drill:gather": 137,
     "tools.automation-health:main": 103,
     "tools.automerge:decide": 126,
