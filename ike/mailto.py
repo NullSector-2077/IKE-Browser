@@ -11,7 +11,27 @@ reaches I.K.E. and goes to the chosen web mail. The computer's mail program
 is never offered for those, since that would hand the link back to I.K.E.
 """
 
-from urllib.parse import parse_qsl, quote, unquote, urlencode
+from urllib.parse import quote, unquote, urlencode
+
+try:
+    from urllib.parse import parse_qsl
+except ImportError:
+    def parse_qsl(qs, keep_blank_values=False):
+        if not qs:
+            return []
+        pairs = []
+        for pair in qs.split("&"):
+            if not pair and not keep_blank_values:
+                continue
+            if "=" in pair:
+                name, value = pair.split("=", 1)
+            else:
+                if not keep_blank_values:
+                    continue
+                name, value = pair, ""
+            if len(value) or keep_blank_values:
+                pairs.append((unquote(name.replace("+", " ")), unquote(value.replace("+", " "))))
+        return pairs
 
 # key, name shown; the names are brands and are not translated
 SERVICES = (("gmail", "Gmail"), ("outlook", "Outlook.com"),

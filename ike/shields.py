@@ -5,7 +5,27 @@ import json
 import os
 import re
 import secrets
-from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
+from urllib.parse import quote, unquote, urlencode, urlsplit, urlunsplit
+
+try:
+    from urllib.parse import parse_qsl
+except ImportError:
+    def parse_qsl(qs, keep_blank_values=False):
+        if not qs:
+            return []
+        pairs = []
+        for pair in qs.split("&"):
+            if not pair and not keep_blank_values:
+                continue
+            if "=" in pair:
+                name, value = pair.split("=", 1)
+            else:
+                if not keep_blank_values:
+                    continue
+                name, value = pair, ""
+            if len(value) or keep_blank_values:
+                pairs.append((unquote(name.replace("+", " ")), unquote(value.replace("+", " "))))
+        return pairs
 
 from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, QObject, QUrl, pyqtSignal
 from PyQt6.QtWebEngineCore import (

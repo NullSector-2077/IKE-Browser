@@ -51,7 +51,27 @@ import functools
 import json
 import re
 import time
-from urllib.parse import parse_qsl, unquote, urlsplit
+from urllib.parse import unquote, urlsplit
+
+try:
+    from urllib.parse import parse_qsl
+except ImportError:
+    def parse_qsl(qs, keep_blank_values=False):
+        if not qs:
+            return []
+        pairs = []
+        for pair in qs.split("&"):
+            if not pair and not keep_blank_values:
+                continue
+            if "=" in pair:
+                name, value = pair.split("=", 1)
+            else:
+                if not keep_blank_values:
+                    continue
+                name, value = pair, ""
+            if len(value) or keep_blank_values:
+                pairs.append((unquote(name.replace("+", " ")), unquote(value.replace("+", " "))))
+        return pairs
 
 try:                                       # the parser of re (Python 3.11 and later)
     from re import _parser as _re_parser

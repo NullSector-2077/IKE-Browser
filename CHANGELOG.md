@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.47
+
+- Automatic fix after a failure of "Tests" on automation/update/drill-sistema (AUTOMAT, Antigravity / gemini-4-hydrogen).
+
 ## 1.1.46
 
 ### Use the graphics card for everything possible
