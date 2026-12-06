@@ -166,7 +166,7 @@ class Sync(QObject):
                 return T("Wrong password for this sync file.")
         if self.active():
             self.leave()                        # another folder: this computer leaves the one before
-        self._keep({"device": secrets.token_hex(8), "key": base64.b64encode(key).decode(), "state": {},
+        self._keep({"device": secrets.token_bytes(8).hex(), "key": base64.b64encode(key).decode(), "state": {},
                     "fresh": not made})
         self.app.config["sync_folder"] = str(folder)
         self.app.config.save()
