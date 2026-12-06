@@ -1683,7 +1683,6 @@
 "Outline, grid and letters too": "Juga garis tepi, kisi, dan huruf",
 "Only the circuit": "Hanya sirkuit",
 "Calm after a while": "Lebih tenang setelah beberapa saat",
-"Three pulses, then one about every 3 seconds: lighter on the computer": "Tiga denyut, lalu satu kira-kira setiap 3 detik: lebih ringan bagi komputer",
 "A new message": "Pesan baru",
 "At every new tab": "Di setiap tab baru",
 "Every two hours": "Setiap dua jam",
@@ -1824,6 +1823,20 @@
 "A page loaded over HTTPS: light traces the padlock": "Halaman dimuat melalui HTTPS: cahaya menelusuri gembok",
 "A tab closed: it breaks into circuit lines": "Tab ditutup: tab pecah menjadi garis sirkuit",
 "A new window: light runs once round its border": "Jendela baru: cahaya berlari sekali mengitari tepinya",
-"A tracker blocked: a spark flies to the shield": "Pelacak diblokir: percikan terbang ke perisai"
+"A tracker blocked: a spark flies to the shield": "Pelacak diblokir: percikan terbang ke perisai",
+"Robot": "Robot",
+"I.K.E.'s robot, who says the greeting": "Robot I.K.E., yang mengucapkan salam",
+"Show the robot": "Tampilkan robot",
+"Dance now and then": "Sesekali menari",
+"Moods": "Suasana hati",
+"Waving, for greetings": "Melambai, untuk salam",
+"On guard, for warnings": "Waspada, untuk peringatan",
+"Serious, for important notices": "Serius, untuk pemberitahuan penting",
+"Party, for celebrations": "Pesta, untuk perayaan",
+"Laughing, for fun facts": "Tertawa, untuk fakta menarik",
+"Explaining, for tips and thoughts": "Menjelaskan, untuk tips dan pemikiran",
+"Friendly, for kind words": "Ramah, untuk kata-kata baik",
+"Sleepy, at night": "Mengantuk, di malam hari",
+"Rests after about 20 seconds, until the page is used again: lighter on the computer": "Beristirahat setelah sekitar 20 detik, sampai halaman dipakai lagi: lebih ringan bagi komputer"
 }
 }

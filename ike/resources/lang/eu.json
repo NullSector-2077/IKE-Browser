@@ -1683,7 +1683,6 @@
 "Outline, grid and letters too": "Ingerada, sareta eta letrak ere",
 "Only the circuit": "Zirkuitua soilik",
 "Calm after a while": "Lasaiago pixka baten ondoren",
-"Three pulses, then one about every 3 seconds: lighter on the computer": "Hiru pultsu, gero bat 3 segundoro gutxi gorabehera: arinagoa ordenagailuarentzat",
 "A new message": "Mezu berri bat",
 "At every new tab": "Fitxa berri bakoitzean",
 "Every two hours": "Bi orduro",
@@ -1824,6 +1823,20 @@
 "A page loaded over HTTPS: light traces the padlock": "HTTPS bidez kargatutako orri bat: argiak giltzarrapoa marrazten du",
 "A tab closed: it breaks into circuit lines": "Fitxa itxi bat: zirkuitu-lerrotan apurtzen da",
 "A new window: light runs once round its border": "Leiho berri bat: argiak behin egiten du bere ertzaren bira",
-"A tracker blocked: a spark flies to the shield": "Jarraitzaile bat blokeatuta: txinparta bat ezkutura hegan doa"
+"A tracker blocked: a spark flies to the shield": "Jarraitzaile bat blokeatuta: txinparta bat ezkutura hegan doa",
+"Robot": "Robota",
+"I.K.E.'s robot, who says the greeting": "I.K.E.-ren robota, agurra esaten duena",
+"Show the robot": "Erakutsi robota",
+"Dance now and then": "Noizean behin dantza egiten du",
+"Moods": "Aldarteak",
+"Waving, for greetings": "Eskua astintzen du, agurretarako",
+"On guard, for warnings": "Erne, abisuetarako",
+"Serious, for important notices": "Serio, ohar garrantzitsuetarako",
+"Party, for celebrations": "Festa, ospakizunetarako",
+"Laughing, for fun facts": "Barre egiten du, datu bitxietarako",
+"Explaining, for tips and thoughts": "Azaltzen du, aholku eta pentsamenduetarako",
+"Friendly, for kind words": "Atsegina, hitz goxoetarako",
+"Sleepy, at night": "Logalez, gauez",
+"Rests after about 20 seconds, until the page is used again: lighter on the computer": "20 segundo inguru igarotakoan atseden hartzen du, orria berriro erabili arte: arinagoa ordenagailuarentzat"
 }
 }

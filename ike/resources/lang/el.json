@@ -1683,7 +1683,6 @@
 "Outline, grid and letters too": "Και περίγραμμα, πλέγμα και γράμματα",
 "Only the circuit": "Μόνο το κύκλωμα",
 "Calm after a while": "Πιο ήρεμα μετά από λίγο",
-"Three pulses, then one about every 3 seconds: lighter on the computer": "Τρεις παλμοί, μετά ένας περίπου κάθε 3 δευτερόλεπτα: πιο ελαφρύ για τον υπολογιστή",
 "A new message": "Ένα νέο μήνυμα",
 "At every new tab": "Σε κάθε νέα καρτέλα",
 "Every two hours": "Κάθε δύο ώρες",
@@ -1824,6 +1823,20 @@
 "A page loaded over HTTPS: light traces the padlock": "Μια σελίδα φορτωμένη μέσω HTTPS: φως σχηματίζει το λουκέτο",
 "A tab closed: it breaks into circuit lines": "Μια καρτέλα έκλεισε: σπάει σε γραμμές κυκλώματος",
 "A new window: light runs once round its border": "Ένα νέο παράθυρο: φως κάνει μία φορά τον γύρο του περιγράμματός του",
-"A tracker blocked: a spark flies to the shield": "Ένας ιχνηλάτης αποκλείστηκε: μια σπίθα πετά προς την ασπίδα"
+"A tracker blocked: a spark flies to the shield": "Ένας ιχνηλάτης αποκλείστηκε: μια σπίθα πετά προς την ασπίδα",
+"Robot": "Ρομπότ",
+"I.K.E.'s robot, who says the greeting": "Το ρομπότ του I.K.E., που λέει τον χαιρετισμό",
+"Show the robot": "Εμφάνιση του ρομπότ",
+"Dance now and then": "Χορεύει πού και πού",
+"Moods": "Διαθέσεις",
+"Waving, for greetings": "Χαιρετά, για χαιρετισμούς",
+"On guard, for warnings": "Σε επιφυλακή, για προειδοποιήσεις",
+"Serious, for important notices": "Σοβαρό, για σημαντικές ειδοποιήσεις",
+"Party, for celebrations": "Γιορτή, για εορτασμούς",
+"Laughing, for fun facts": "Γελάει, για διασκεδαστικά γεγονότα",
+"Explaining, for tips and thoughts": "Εξηγεί, για συμβουλές και σκέψεις",
+"Friendly, for kind words": "Φιλικό, για καλά λόγια",
+"Sleepy, at night": "Νυσταγμένο, τη νύχτα",
+"Rests after about 20 seconds, until the page is used again: lighter on the computer": "Ξεκουράζεται μετά από περίπου 20 δευτερόλεπτα, μέχρι να ξαναχρησιμοποιηθεί η σελίδα: πιο ελαφρύ για τον υπολογιστή"
 }
 }

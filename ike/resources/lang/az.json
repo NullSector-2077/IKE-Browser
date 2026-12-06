@@ -1683,7 +1683,6 @@
 "Outline, grid and letters too": "Kontur, şəbəkə və hərflər də",
 "Only the circuit": "Yalnız dövrə",
 "Calm after a while": "Bir müddət sonra sakitləşsin",
-"Three pulses, then one about every 3 seconds: lighter on the computer": "Üç impuls, sonra təxminən hər 3 saniyədən bir: kompüter üçün daha yüngül",
 "A new message": "Yeni mesaj",
 "At every new tab": "Hər yeni vərəqdə",
 "Every two hours": "Hər iki saatdan bir",
@@ -1824,6 +1823,20 @@
 "A page loaded over HTTPS: light traces the padlock": "HTTPS ilə yüklənmiş səhifə: işıq asma kilidi çəkir",
 "A tab closed: it breaks into circuit lines": "Bağlanmış vərəq: dövrə xətlərinə parçalanır",
 "A new window: light runs once round its border": "Yeni pəncərə: işıq bir dəfə onun kənarını dolanır",
-"A tracker blocked: a spark flies to the shield": "İzləyici bloklandı: qığılcım qalxana uçur"
+"A tracker blocked: a spark flies to the shield": "İzləyici bloklandı: qığılcım qalxana uçur",
+"Robot": "Robot",
+"I.K.E.'s robot, who says the greeting": "I.K.E.-nin salamlaşan robotu",
+"Show the robot": "Robotu göstər",
+"Dance now and then": "Arabir rəqs etsin",
+"Moods": "Əhval-ruhiyyələr",
+"Waving, for greetings": "Əl yelləyir, salamlar üçün",
+"On guard, for warnings": "Ayıq-sayıq, xəbərdarlıqlar üçün",
+"Serious, for important notices": "Ciddi, vacib bildirişlər üçün",
+"Party, for celebrations": "Bayram, qeyd etmələr üçün",
+"Laughing, for fun facts": "Gülür, maraqlı faktlar üçün",
+"Explaining, for tips and thoughts": "İzah edir, məsləhətlər və fikirlər üçün",
+"Friendly, for kind words": "Mehriban, xoş sözlər üçün",
+"Sleepy, at night": "Yuxulu, gecə",
+"Rests after about 20 seconds, until the page is used again: lighter on the computer": "Təxminən 20 saniyədən sonra dincəlir, səhifə yenidən istifadə olunana qədər: kompüter üçün daha yüngül"
 }
 }

@@ -1683,7 +1683,6 @@
 "Outline, grid and letters too": "रूपरेखा, ग्रिड र अक्षरहरू पनि",
 "Only the circuit": "सर्किट मात्र",
 "Calm after a while": "केही बेरपछि शान्त",
-"Three pulses, then one about every 3 seconds: lighter on the computer": "तीन स्पन्दन, त्यसपछि लगभग प्रत्येक ३ सेकेन्डमा एक: कम्प्युटरलाई हल्का",
 "A new message": "नयाँ सन्देश",
 "At every new tab": "प्रत्येक नयाँ ट्याबमा",
 "Every two hours": "प्रत्येक दुई घण्टामा",
@@ -1824,6 +1823,20 @@
 "A page loaded over HTTPS: light traces the padlock": "HTTPS मार्फत लोड भएको पृष्ठ: प्रकाशले ताल्चाको रेखा कोर्छ",
 "A tab closed: it breaks into circuit lines": "बन्द गरिएको ट्याब: यो सर्किटका रेखाहरूमा टुक्रिन्छ",
 "A new window: light runs once round its border": "नयाँ विन्डो: प्रकाश एक पटक यसको किनारवरिपरि दौडन्छ",
-"A tracker blocked: a spark flies to the shield": "ट्र्याकर रोकियो: एउटा झिल्को ढालतिर उड्छ"
+"A tracker blocked: a spark flies to the shield": "ट्र्याकर रोकियो: एउटा झिल्को ढालतिर उड्छ",
+"Robot": "रोबोट",
+"I.K.E.'s robot, who says the greeting": "अभिवादन गर्ने I.K.E. को रोबोट",
+"Show the robot": "रोबोट देखाउनुहोस्",
+"Dance now and then": "कहिलेकाहीँ नाच्छ",
+"Moods": "मुड",
+"Waving, for greetings": "हात हल्लाउँछ, अभिवादनका लागि",
+"On guard, for warnings": "सतर्क, चेतावनीका लागि",
+"Serious, for important notices": "गम्भीर, महत्त्वपूर्ण सूचनाका लागि",
+"Party, for celebrations": "उत्सव, चाडपर्वका लागि",
+"Laughing, for fun facts": "हाँस्छ, रमाइला तथ्यका लागि",
+"Explaining, for tips and thoughts": "बुझाउँछ, सुझाव र विचारका लागि",
+"Friendly, for kind words": "मैत्रीपूर्ण, राम्रा शब्दका लागि",
+"Sleepy, at night": "निद्राले लट्ठ, रातमा",
+"Rests after about 20 seconds, until the page is used again: lighter on the computer": "करिब २० सेकेन्डपछि आराम गर्छ, पृष्ठ फेरि प्रयोग नभएसम्म: कम्प्युटरका लागि हल्का"
 }
 }

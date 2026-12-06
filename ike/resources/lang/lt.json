@@ -1683,7 +1683,6 @@
 "Outline, grid and letters too": "Taip pat kontūras, tinklelis ir raidės",
 "Only the circuit": "Tik grandinė",
 "Calm after a while": "Po kurio laiko ramiau",
-"Three pulses, then one about every 3 seconds: lighter on the computer": "Trys impulsai, tada vienas maždaug kas 3 sekundes: lengviau kompiuteriui",
 "A new message": "Naujas pranešimas",
 "At every new tab": "Kiekviename naujame skirtuke",
 "Every two hours": "Kas dvi valandas",
@@ -1824,6 +1823,20 @@
 "A page loaded over HTTPS: light traces the padlock": "Puslapis įkeltas per HTTPS: šviesa apibrėžia spyną",
 "A tab closed: it breaks into circuit lines": "Uždaryta kortelė: ji subyra į grandinės linijas",
 "A new window: light runs once round its border": "Naujas langas: šviesa vieną kartą apibėga jo kraštą",
-"A tracker blocked: a spark flies to the shield": "Užblokuotas sekiklis: kibirkštis skrenda į skydą"
+"A tracker blocked: a spark flies to the shield": "Užblokuotas sekiklis: kibirkštis skrenda į skydą",
+"Robot": "Robotas",
+"I.K.E.'s robot, who says the greeting": "I.K.E. robotas, kuris taria pasisveikinimą",
+"Show the robot": "Rodyti robotą",
+"Dance now and then": "Retkarčiais pašoka",
+"Moods": "Nuotaikos",
+"Waving, for greetings": "Mojuoja, pasisveikinimams",
+"On guard, for warnings": "Budrus, įspėjimams",
+"Serious, for important notices": "Rimtas, svarbiems pranešimams",
+"Party, for celebrations": "Šventė, šventėms",
+"Laughing, for fun facts": "Juokiasi, įdomiems faktams",
+"Explaining, for tips and thoughts": "Aiškina, patarimams ir mintims",
+"Friendly, for kind words": "Draugiškas, maloniems žodžiams",
+"Sleepy, at night": "Mieguistas, naktį",
+"Rests after about 20 seconds, until the page is used again: lighter on the computer": "Pailsi po maždaug 20 sekundžių, kol puslapis vėl naudojamas: lengviau kompiuteriui"
 }
 }

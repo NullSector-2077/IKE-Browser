@@ -1683,7 +1683,6 @@
 "Outline, grid and letters too": "კონტური, ბადე და ასოებიც",
 "Only the circuit": "მხოლოდ წრედი",
 "Calm after a while": "ცოტა ხანში უფრო მშვიდად",
-"Three pulses, then one about every 3 seconds: lighter on the computer": "სამი იმპულსი, შემდეგ დაახლოებით ყოველ 3 წამში ერთი: კომპიუტერისთვის უფრო მსუბუქი",
 "A new message": "ახალი შეტყობინება",
 "At every new tab": "ყოველ ახალ ჩანართზე",
 "Every two hours": "ყოველ ორ საათში",
@@ -1824,6 +1823,20 @@
 "A page loaded over HTTPS: light traces the padlock": "HTTPS-ით ჩატვირთული გვერდი: სინათლე ბოქლომს ხატავს",
 "A tab closed: it breaks into circuit lines": "დახურული ჩანართი: ის წრედის ხაზებად იშლება",
 "A new window: light runs once round its border": "ახალი ფანჯარა: სინათლე ერთხელ შემოუვლის მის კიდეს",
-"A tracker blocked: a spark flies to the shield": "ტრეკერი დაიბლოკა: ნაპერწკალი ფარისკენ მიფრინავს"
+"A tracker blocked: a spark flies to the shield": "ტრეკერი დაიბლოკა: ნაპერწკალი ფარისკენ მიფრინავს",
+"Robot": "რობოტი",
+"I.K.E.'s robot, who says the greeting": "I.K.E.-ის რობოტი, რომელიც მისალმებას ამბობს",
+"Show the robot": "რობოტის ჩვენება",
+"Dance now and then": "დროდადრო ცეკვავს",
+"Moods": "განწყობები",
+"Waving, for greetings": "ხელს უქნევს, მისალმებისთვის",
+"On guard, for warnings": "ფხიზლად, გაფრთხილებებისთვის",
+"Serious, for important notices": "სერიოზული, მნიშვნელოვანი შეტყობინებებისთვის",
+"Party, for celebrations": "ზეიმი, დღესასწაულებისთვის",
+"Laughing, for fun facts": "იცინის, საინტერესო ფაქტებისთვის",
+"Explaining, for tips and thoughts": "ხსნის, რჩევებისა და ფიქრებისთვის",
+"Friendly, for kind words": "მეგობრული, კეთილი სიტყვებისთვის",
+"Sleepy, at night": "ძილიანი, ღამით",
+"Rests after about 20 seconds, until the page is used again: lighter on the computer": "დაახლოებით 20 წამის შემდეგ ისვენებს, სანამ გვერდს ისევ გამოიყენებენ: უფრო მსუბუქი კომპიუტერისთვის"
 }
 }

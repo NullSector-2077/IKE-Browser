@@ -1683,7 +1683,6 @@
 "Outline, grid and letters too": "Også omriss, rutenett og bokstaver",
 "Only the circuit": "Bare kretsen",
 "Calm after a while": "Roligere etter en stund",
-"Three pulses, then one about every 3 seconds: lighter on the computer": "Tre pulser, deretter én omtrent hvert 3. sekund: lettere for datamaskinen",
 "A new message": "En ny melding",
 "At every new tab": "Ved hver ny fane",
 "Every two hours": "Annenhver time",
@@ -1824,6 +1823,20 @@
 "A page loaded over HTTPS: light traces the padlock": "En side lastet over HTTPS: lys tegner hengelåsen",
 "A tab closed: it breaks into circuit lines": "En lukket fane: den brytes opp i kretslinjer",
 "A new window: light runs once round its border": "Et nytt vindu: lys løper én gang rundt kanten",
-"A tracker blocked: a spark flies to the shield": "En sporer blokkert: en gnist flyr til skjoldet"
+"A tracker blocked: a spark flies to the shield": "En sporer blokkert: en gnist flyr til skjoldet",
+"Robot": "Robot",
+"I.K.E.'s robot, who says the greeting": "I.K.E. sin robot, som sier hilsenen",
+"Show the robot": "Vis roboten",
+"Dance now and then": "Danser innimellom",
+"Moods": "Humør",
+"Waving, for greetings": "Vinker, for hilsener",
+"On guard, for warnings": "På vakt, for advarsler",
+"Serious, for important notices": "Alvorlig, for viktige meldinger",
+"Party, for celebrations": "Fest, for feiringer",
+"Laughing, for fun facts": "Ler, for morsomme fakta",
+"Explaining, for tips and thoughts": "Forklarer, for tips og tanker",
+"Friendly, for kind words": "Vennlig, for vennlige ord",
+"Sleepy, at night": "Søvnig, om natten",
+"Rests after about 20 seconds, until the page is used again: lighter on the computer": "Hviler etter omtrent 20 sekunder, til siden brukes igjen: lettere for datamaskinen"
 }
 }
