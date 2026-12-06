@@ -45,6 +45,8 @@ def card_of(tmp_path, monkeypatch, maker):
     monkeypatch.setattr(app, "DRI", str(dri))
     monkeypatch.setattr(app, "SYS_DRM", str(tmp_path / "sys"))
     monkeypatch.delenv(app.FORCE_GBM, raising=False)
+    (tmp_path / "nvidia-drm_gbm.so").touch()             # NVIDIA's GBM piece, as its driver installs it
+    monkeypatch.setattr(app, "NVIDIA_GBM", str(tmp_path / "nvidia-drm_gbm.so"))
     return dri
 
 
@@ -79,6 +81,18 @@ def test_nvidia_is_asked_for_gbm(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv(app.FORCE_GBM, "0")                # the user's own word stays
     app._gpu_flags([], cfg, tmp_path)
     assert app.os.environ[app.FORCE_GBM] == "0"
+
+
+def test_an_nvidia_driver_without_gbm_leaves_videos_to_the_processor(tmp_path, monkeypatch, capsys):
+    # an old NVIDIA driver has no GBM piece: the card's frames could not be drawn, so videos are not asked
+    card_of(tmp_path, monkeypatch, "0x10de")
+    (tmp_path / "nvidia-drm_gbm.so").unlink()
+    out = app._gpu_flags([], Cfg(gpu_all=True, gpu_all_fell_back=False), tmp_path)
+    assert out == ASKED[:2] and app.FORCE_GBM not in app.os.environ
+    assert "no GBM" in capsys.readouterr().err
+    app._gpu_trial_done(tmp_path)                       # a normal exit
+    monkeypatch.setenv(app.FORCE_GBM, "1")                # the user's own word: videos asked again
+    assert app._gpu_flags([], Cfg(gpu_all=True, gpu_all_fell_back=False), tmp_path)[-1] == ASKED[2]
 
 
 def test_not_asked_for_another_card_or_switched_off(tmp_path, a_card, capsys):

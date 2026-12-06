@@ -24,7 +24,11 @@ card's video driver answered (`vainfo`).
   (`chrome://gpu`: "Video Decode: Hardware accelerated" and the formats;
   `nvtop`: the decoder at work while a video plays). Qt calls that variable a
   debugging aid: a start that does not end well turns the switch off, as
-  before.
+  before. GBM works on NVIDIA's cards only through NVIDIA's own GBM piece
+  (`/usr/lib/gbm/nvidia-drm_gbm.so`, in its driver from 495 on): where it is
+  missing, an old driver, nothing is asked for videos, and they stay with the
+  processor instead of a card whose frames could not be drawn. Not tried on a
+  real card without it.
 
 ## 1.1.46
 

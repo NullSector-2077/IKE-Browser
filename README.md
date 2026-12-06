@@ -212,7 +212,9 @@ sudo pacman -S --needed intel-media-driver
   NVIDIA's driver, if it is not found by itself: `LIBVA_DRIVER_NAME=nvidia vainfo`.
   With an NVIDIA card the switch also asks Qt WebEngine for GBM
   (`QTWEBENGINE_FORCE_USE_GBM=1`, shown in the line above), without which
-  the frames the card decodes never reach the screen.
+  the frames the card decodes never reach the screen; with a driver without
+  NVIDIA's GBM piece (`/usr/lib/gbm/nvidia-drm_gbm.so`, older than 495) videos
+  are not asked of the card and stay with the processor.
 - In I.K.E., the address `chrome://gpu` is the web engine's own report:
   "Compositing", "Rasterization", "WebGL" and "Video Decode" say "Hardware
   accelerated" when the card does them, and its `GL_RENDERER` must name the
