@@ -2485,6 +2485,62 @@
     "provider": "Kilo",
     "sig": "22f67dd611e2c3ff",
     "summary": "Il worker con indirizzo blob inesistente veniva avvolto dalla protezione, che provava a caricarlo con importScripts e generava un errore dettagliato invece dell'errore semplice del motore. Ora, quando il blob non esiste e non si riesce a recuperarlo, si lascia al motore gestire l"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 0 times in ike/resources/fingerprint.js (must be exactly once, copied without the line numbers); it began with \" // a dead blob address that leads nowhere: the engine's own plain",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test falliva perch\u00e9 il blocco di codice cercato non era in fingerprint.js ma nel file di test. Poich\u00e9 non \u00e8 possibile modificare i file di test secondo le regole, la correzione non \u00e8 applicabile l\u00ec. _(La riserva (Antigravity / gemini-3.5-flash-lite) dice che il problema non si"
+   },
+   {
+    "attempt": 0,
+    "change": "if (isBlob && !blobs.has(url)) {; var live = false;; try {; var x = new NXHR();; RAPPLY(xOpen, x, ['GET', url, false]);; RAPPLY(xSend, x, []);; var st = RAPPLY(",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[maximum] - TypeError: string indices must be integers, not 'str'; FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[balanced] - TypeErr",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "tests-failed",
+    "ph": "8571d4119f173639",
+    "provider": "OpenRouter",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il controllo sui worker non passava: un indirizzo blob che non porta a nulla dava un errore lungo e dettagliato, mentre il test vuole l'errore breve e senza testo del motore. Non si pu\u00f2 cambiare solo il messaggio, perch\u00e9 cos\u00ec l'errore lungo passa al gestore degli errori della pag"
+   },
+   {
+    "attempt": 0,
+    "change": "var st = -1;; st = RAPPLY(xStatus, x, []);; if (st === 200) blob = new NBlob([RAPPLY(xText, x, [])], { type: 'text/javascript' });; if (st === 0) {; isBlob = fa",
+    "date": "2026-12-06",
+    "detail": "",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "tests-failed",
+    "ph": "2938e070c67eb9b6",
+    "provider": "Kilo",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il controllo sui worker con indirizzo blob non valido falliva: invece di un errore semplice senza messaggio, ne arrivava uno dettagliato. Ho cambiato il caricamento: se l'indirizzo blob \u00e8 morto, lo lascio gestire al motore, cos\u00ec l'errore torna semplice. Gli altri blob restano pro"
+   },
+   {
+    "attempt": 0,
+    "change": "var nt = newTarget === P ? target : newTarget, file = null, plainDead = false;; try {; var wrapped = new w.Proxy(target, {; construct: function (t, a, n) {; var",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[strict] - AssertionError: ('strict', 'nocsp', {'page': 'pic:add84c14', 'space': 'pic:add84c14', 'upper': 'pic:add84c14', 'dataSpace': 'pic:32dd35c3', ...}); FAILED tests/test_worker_addre",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "hy4-flash-free",
+    "outcome": "tests-failed",
+    "ph": "ef3e938adee4bf50",
+    "provider": "OpenCode",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test falliva perch\u00e9 un worker creato da un indirizzo blob inesistente, passando dalla protezione, segnalava un errore con un messaggio lungo invece del semplice evento del browser. Ho sistemato la gestione dell'errore: per gli indirizzi blob che non si possono leggere il worke"
    }
   ],
   "automation/bench/real-worker-addresses@970725ca3aa34986": [
@@ -6285,9 +6341,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-worker-addresses": {
-   "at": "2026-12-05T23:27:04Z",
-   "date": "2026-12-05",
-   "n": 19,
+   "at": "2026-12-06T00:29:00Z",
+   "date": "2026-12-06",
+   "n": 23,
    "sig": "22f67dd611e2c3ff",
    "since": "2026-12-04"
   },

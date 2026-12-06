@@ -1253,8 +1253,8 @@
        "tokens": 535715
       },
       "automation/bench/real-worker-addresses": {
-       "requests": 11,
-       "tokens": 368124
+       "requests": 16,
+       "tokens": 459263
       },
       "automation/update/drill-qt": {
        "requests": 70,
@@ -1263,14 +1263,14 @@
      },
      "classes": {
       "4": {
-       "requests": 118,
-       "tokens": 2504025
+       "requests": 123,
+       "tokens": 2595164
       }
      },
      "observed": {},
-     "requests": 118,
+     "requests": 123,
      "spent": "",
-     "tokens": 2504025
+     "tokens": 2595164
     },
     "Groq": {
      "by": {
@@ -1481,10 +1481,11 @@
    }
   },
   "2026-12-06": {
-   "answered": 2,
+   "answered": 3,
    "answered_for": {
     "automation/bench/real-bookmarks-bar": 1,
-    "automation/bench/real-dark-gradient": 1
+    "automation/bench/real-dark-gradient": 1,
+    "automation/bench/real-worker-addresses": 1
    },
    "no_provider": 0,
    "providers": {
@@ -1493,19 +1494,23 @@
       "automation/bench/real-bookmarks-bar": {
        "requests": 4,
        "tokens": 19397
+      },
+      "automation/bench/real-worker-addresses": {
+       "requests": 1,
+       "tokens": 7174
       }
      },
      "classes": {
       "4": {
-       "requests": 4,
-       "tokens": 19397
+       "requests": 5,
+       "tokens": 26571
       }
      },
      "observed": {
       "requests": {
        "at": 1796515557,
        "limit": 1000,
-       "mark": 4,
+       "mark": 5,
        "model": "openai/gpt-oss-20b",
        "remaining": 998,
        "reset": 173,
@@ -1514,52 +1519,62 @@
       "tokens": {
        "at": 1796515557,
        "limit": 8000,
-       "mark": 19397,
+       "mark": 26571,
        "model": "openai/gpt-oss-20b",
        "remaining": 2544,
        "reset": 41,
        "window": "minute"
       }
      },
-     "requests": 4,
+     "requests": 5,
      "spent": "",
-     "tokens": 19397
+     "spent_low": "429: the quota of the day (it says so)",
+     "spent_low_at": 1796516246,
+     "tokens": 26571
     },
     "Kilo": {
      "by": {
       "automation/bench/real-bookmarks-bar": {
        "requests": 6,
        "tokens": 161397
+      },
+      "automation/bench/real-worker-addresses": {
+       "requests": 1,
+       "tokens": 20350
       }
      },
      "classes": {
       "4": {
-       "requests": 6,
-       "tokens": 161397
+       "requests": 7,
+       "tokens": 181747
       }
      },
      "observed": {},
-     "requests": 6,
+     "requests": 7,
      "spent": "",
-     "tokens": 161397
+     "tokens": 181747
     },
     "OpenCode": {
      "by": {
       "automation/bench/real-bookmarks-bar": {
        "requests": 1,
        "tokens": 74492
+      },
+      "automation/bench/real-worker-addresses": {
+       "requests": 2,
+       "tokens": 85611
       }
      },
      "classes": {
       "4": {
-       "requests": 1,
-       "tokens": 74492
+       "requests": 3,
+       "tokens": 160103
       }
      },
      "observed": {},
-     "requests": 1,
+     "requests": 3,
      "spent": "",
-     "tokens": 74492
+     "tokens": 160103
     },
     "OpenRouter": {
      "account": "free",
@@ -1567,39 +1582,47 @@
       "automation/bench/real-bookmarks-bar": {
        "requests": 3,
        "tokens": 118877
+      },
+      "automation/bench/real-worker-addresses": {
+       "requests": 7,
+       "tokens": 113193
       }
      },
      "classes": {
       "4": {
-       "requests": 3,
-       "tokens": 118877
+       "requests": 10,
+       "tokens": 232070
       }
      },
      "observed": {},
-     "requests": 3,
+     "requests": 10,
      "spent": "",
-     "tokens": 118877
+     "tokens": 232070
     },
     "Z.AI": {
      "by": {
       "automation/bench/real-bookmarks-bar": {
        "requests": 5,
        "tokens": 104724
+      },
+      "automation/bench/real-worker-addresses": {
+       "requests": 5,
+       "tokens": 58314
       }
      },
      "classes": {
       "4": {
-       "requests": 5,
-       "tokens": 104724
+       "requests": 10,
+       "tokens": 163038
       }
      },
      "observed": {},
-     "requests": 5,
+     "requests": 10,
      "spent": "",
-     "tokens": 104724
+     "tokens": 163038
     }
    },
-   "runs": 2
+   "runs": 3
   }
  },
  "schema": 1
