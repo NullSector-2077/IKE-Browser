@@ -2671,6 +2671,77 @@
     "provider": "OpenCode",
     "sig": "22f67dd611e2c3ff",
     "summary": "Il test falliva perch\u00e9 un worker creato da un indirizzo blob inesistente, passando dalla protezione, segnalava un errore con un messaggio lungo invece del semplice evento del browser. Ho sistemato la gestione dell'errore: per gli indirizzi blob che non si possono leggere il worke"
+   },
+   {
+    "attempt": 0,
+    "change": "if (!blob) { try { return nConstruct(target, asked, nt); } catch (e) { clean(e); throw e; } }",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[maximum] - AssertionError: ('maximum', 'noconnect', {'page': 'pic:8148545d', 'space': 'pic:8148545d', 'upper': 'pic:8148545d', 'dataSpace': 'pic:6112277d', ...}); FAILED tests/test_worker",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "gemini-3.6-flash",
+    "outcome": "tests-failed",
+    "ph": "6d03133f2dea709b",
+    "provider": "Antigravity",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Gli indirizzi blob non validi o inesistenti per i worker non venivano lasciati gestire nativamente dal browser in caso di errore di caricamento. Se l'XHR fallisce o restituisce uno stato non valido, si procede ora al costruttore originale in modo da ottenere l'evento di errore st"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix: the answer could not be applied: the text to replace appears 0 times in ike/resources/fingerprint.js (must be exactly once, copied without the line numbers); it began with \"return 'ErrorEvent:' + e.message;\"",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "22f67dd611e2c3ff",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "} catch (e) {}; if (!blob) { try { return nConstruct(target, args, nt); } catch (e) { clean(e); throw e; } }",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[maximum] - AssertionError: ('maximum', 'noconnect', {'page': 'pic:48c39293', 'space': 'pic:48c39293', 'upper': 'pic:48c39293', 'dataSpace': 'pic:bdc3b0a6', ...}); FAILED tests/test_worker",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "tests-failed",
+    "ph": "c077693383c2e58e",
+    "provider": "Kilo",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test falliva perch\u00e9 un indirizzo blob inesistente generava un ErrorEvent con messaggio dettagliato invece dell'errore semplice del motore. Ho fatto in modo che, quando il blob non esiste e il recupero fallisce, il worker venga creato direttamente dal motore senza passare per i"
+   },
+   {
+    "attempt": 0,
+    "change": "var deadBlob = false;; if (st === 0) deadBlob = true;; } catch (e) {; var why = e && (e.message || String(e));; if (!/policy|violat|refus|csp/i.test(why)) deadB",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[maximum] - AssertionError: ('maximum', 'noconnect', {'page': 'pic:bd52f10a', 'space': 'pic:bd52f10a', 'upper': 'pic:bd52f10a', 'dataSpace': 'pic:89eec56c', ...}); FAILED tests/test_worker",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "hy4-flash-free",
+    "outcome": "tests-failed",
+    "ph": "64961f9499f725fe",
+    "provider": "OpenCode",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test falliva perch\u00e9 un indirizzo blob che non porta a nessun blob veniva comunque avvolto dal protettore: il worker lanciava un ErrorEvent con il messaggio di importScripts, invece del semplice evento del motore. Ho cambiato il proxy dei worker in fingerprint.js: quando la let"
+   },
+   {
+    "attempt": 0,
+    "change": "} catch (e) {; if (st === 0) return;; throw e;; }",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[maximum] - TypeError: string indices must be integers, not 'str'; FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[balanced] - TypeErr",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "@cf/zai-org/glm-4.7-flash",
+    "outcome": "tests-failed",
+    "ph": "e318e2e824c13879",
+    "provider": "Cloudflare",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test falliva perch\u00e9 un indirizzo blob morto generava un errore di rete dettagliato ('ErrorEvent:Uncaught NetworkError...') invece dell'evento vuoto atteso ('Event:-'). Ho modificato la funzione che gestisce gli errori dei worker blob in fingerprint.js per restituire l'evento g"
    }
   ],
   "automation/bench/real-worker-addresses@970725ca3aa34986": [
@@ -8798,9 +8869,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-worker-addresses": {
-   "at": "2026-12-06T00:29:00Z",
+   "at": "2026-12-06T15:02:18Z",
    "date": "2026-12-06",
-   "n": 23,
+   "n": 28,
    "sig": "22f67dd611e2c3ff",
    "since": "2026-12-04"
   },
