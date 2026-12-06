@@ -1788,7 +1788,6 @@
 "the web engine turned it off for this card even when asked": "అడిగినప్పటికీ వెబ్ ఇంజిన్ ఈ కార్డ్‌కు దీన్ని ఆఫ్ చేసింది",
 "the web engine says: %s": "వెబ్ ఇంజిన్ చెబుతోంది: %s",
 "Not known: the web engine's report could not be read": "తెలియదు: వెబ్ ఇంజిన్ నివేదికను చదవలేకపోయింది",
-"Graphics card; the name's light only with the switch above": "గ్రాఫిక్స్ కార్డ్; పేరు కాంతి పైన ఉన్న స్విచ్‌తో మాత్రమే",
 "Graphics card: %s": "గ్రాఫిక్స్ కార్డ్: %s",
 "Graphics card": "గ్రాఫిక్స్ కార్డ్",
 "Processor: %s": "ప్రాసెసర్: %s",

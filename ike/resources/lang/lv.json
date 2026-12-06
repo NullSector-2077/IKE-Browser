@@ -1788,7 +1788,6 @@
 "the web engine turned it off for this card even when asked": "tīmekļa dzinējs to izslēdza šai kartei pat pēc pieprasījuma",
 "the web engine says: %s": "tīmekļa dzinējs saka: %s",
 "Not known: the web engine's report could not be read": "Nav zināms: tīmekļa dzinēja atskaiti neizdevās nolasīt",
-"Graphics card; the name's light only with the switch above": "Grafikas karte; nosaukuma gaisma tikai ar slēdzi augstāk",
 "Graphics card: %s": "Grafikas karte: %s",
 "Graphics card": "Grafikas karte",
 "Processor: %s": "Procesors: %s",

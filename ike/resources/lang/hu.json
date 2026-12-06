@@ -1788,7 +1788,6 @@
 "the web engine turned it off for this card even when asked": "a webmotor kikapcsolta ennél a kártyánál, még kérésre is",
 "the web engine says: %s": "a webmotor szerint: %s",
 "Not known: the web engine's report could not be read": "Nem ismert: a webmotor jelentése nem olvasható",
-"Graphics card; the name's light only with the switch above": "Videokártya; a név fénye csak a fenti kapcsolóval",
 "Graphics card: %s": "Videokártya: %s",
 "Graphics card": "Videokártya",
 "Processor: %s": "Processzor: %s",

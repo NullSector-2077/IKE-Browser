@@ -479,7 +479,7 @@ function ikeIconLater(img) {
   setTimeout(function () { img.src = img.src + "&again=1"; }, 2500);
 }
 </script>{{background}}</head>
-<body class="{{fx}}{{photo}}{{again}}" data-logo="{{logofx}}" data-calm="{{logocalm}}" data-gl="{{nocard}}" data-gpu-all="{{gpuall}}">
+<body class="{{fx}}{{photo}}{{again}}" data-logo="{{logofx}}" data-calm="{{logocalm}}" data-gl="{{nocard}}">
 <div class="corner" data-el="clock">{{corner}}</div>
 <svg class="wx-defs" aria-hidden="true" focusable="false">
 <symbol id="wx-feels" viewBox="0 0 16 16"><path d="M6.5 9.4V3.2a1.5 1.5 0 0 1 3 0v6.2a3 3 0 1 1-3 0z"/><path d="M8 6.2v5"/></symbol>
@@ -1672,17 +1672,18 @@ function ikeIconLater(img) {
       });
     }};
   }
-  // 1.1.46 (the owner: the logo, the name and the planet on the graphics card, with "Use the graphics
-  // card for everything possible"): the name's light drawn by the card from the same CSS, as logoCard
+  // 1.1.46 (the owner: the logo, the name and the planet on the graphics card; 1.1.48, the owner: every
+  // effect on the card wherever there is one, a processor's own included, switch or not): the name's
+  // light drawn by the card from the same CSS, as logoCard
   // draws the logo's. Two pictures painted once as the engine paints them, with their own filters: the
   // name lit (.wm-glow), shown under its band that runs along the name and outside the K's hole (its
   // mask's two layers, their places read from its keyframes), and the K (.wm-k, its clip), turned about
   // the upright through its middle with the CSS's perspective. The name itself (.wm-base) stays the
-  // page's. null without the switch or a real card: the CSS's own animations then
+  // page's. null without a real card: the CSS's own animations then
   function nameCard(lost) {
     var glow = document.querySelector("h1 .wm-glow"), k = document.querySelector("h1 .wm-k");
     var BAND = 0.34, HOLE = [3 * 0.4413, 3 * 0.4667], KBOX = [0.324, 0.08, 0.40, 0.795], KMID = [0.362, 0.438], FAR = 260;
-    if (document.body.dataset.gpuAll !== "1" || getComputedStyle(glow).display === "none" ||
+    if (getComputedStyle(glow).display === "none" ||
         getComputedStyle(k).display === "none") return null;
     var made = cardCanvas("", lost);
     if (!made) return null;

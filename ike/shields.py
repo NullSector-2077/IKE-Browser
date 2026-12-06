@@ -1350,7 +1350,6 @@ class Shields(QObject):
             # no real graphics card, as far as the browser knows by now (newtab.html, "card")
             "{{nocard}}": "none" if cardlight.known_soft() else "",
             # the name's light on the card too: "Use the graphics card for everything possible" (1.1.46)
-            "{{gpuall}}": "1" if cardlight.everything else "",
             "{{photo}}": " photo glass" if photo else "",
             "{{again}}": self._panel_open_again(),
             "{{buttons}}": self._newtab_buttons(),

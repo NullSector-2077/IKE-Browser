@@ -1788,7 +1788,6 @@
 "the web engine turned it off for this card even when asked": "web-motorrak desaktibatu egin du txartel honetarako, eskatu arren",
 "the web engine says: %s": "web-motorrak dio: %s",
 "Not known: the web engine's report could not be read": "Ezezaguna: ezin izan da web-motorraren txostena irakurri",
-"Graphics card; the name's light only with the switch above": "Txartel grafikoa; izenaren argia goiko etengailuarekin bakarrik",
 "Graphics card: %s": "Txartel grafikoa: %s",
 "Graphics card": "Txartel grafikoa",
 "Processor: %s": "Prozesadorea: %s",

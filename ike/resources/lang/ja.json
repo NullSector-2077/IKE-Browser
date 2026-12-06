@@ -1788,7 +1788,6 @@
 "the web engine turned it off for this card even when asked": "要求してもウェブエンジンがこのカードではオフにしています",
 "the web engine says: %s": "ウェブエンジンの報告: %s",
 "Not known: the web engine's report could not be read": "不明: ウェブエンジンのレポートを読み取れませんでした",
-"Graphics card; the name's light only with the switch above": "グラフィックカード（名前の光は上のスイッチがオンのときのみ）",
 "Graphics card: %s": "グラフィックカード: %s",
 "Graphics card": "グラフィックカード",
 "Processor: %s": "プロセッサー: %s",

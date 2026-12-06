@@ -1788,7 +1788,6 @@
 "the web engine turned it off for this card even when asked": "web-pogon je ovo isključio za ovu grafičku karticu čak i kada je zatraženo",
 "the web engine says: %s": "web-pogon kaže: %s",
 "Not known: the web engine's report could not be read": "Nepoznato: izvještaj web-pogona nije moguće pročitati",
-"Graphics card; the name's light only with the switch above": "Grafička kartica; svjetlo imena samo uz prekidač iznad",
 "Graphics card: %s": "Grafička kartica: %s",
 "Graphics card": "Grafička kartica",
 "Processor: %s": "Procesor: %s",

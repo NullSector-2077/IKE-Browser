@@ -1485,8 +1485,6 @@ class SettingsDialog(QDialog):
             card, why, words = gpustatus.verdict(parsed, key, cardlight.everything)
             if why == "unread":
                 text = T("Not known: the web engine's report could not be read")
-            elif card and key == "newtab" and not cardlight.everything:
-                text = T("Graphics card; the name's light only with the switch above")
             elif card:
                 text = T("Graphics card: %s") % words if words else T("Graphics card")
             else:

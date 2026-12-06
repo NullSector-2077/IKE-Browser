@@ -1788,7 +1788,6 @@
 "the web engine turned it off for this card even when asked": "מנוע הרשת כיבה את זה עבור הכרטיס הזה גם כשהתבקש",
 "the web engine says: %s": "מנוע הרשת אומר: %s",
 "Not known: the web engine's report could not be read": "לא ידוע: לא ניתן היה לקרוא את הדוח של מנוע הרשת",
-"Graphics card; the name's light only with the switch above": "כרטיס מסך; האור של השם רק עם המתג למעלה",
 "Graphics card: %s": "כרטיס מסך: %s",
 "Graphics card": "כרטיס מסך",
 "Processor: %s": "מעבד: %s",

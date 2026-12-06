@@ -1788,7 +1788,6 @@
 "the web engine turned it off for this card even when asked": "veebimootor on selle graafikakaardi puhul funktsiooni välja lülitanud ka palumisel",
 "the web engine says: %s": "veebimootor ütleb: %s",
 "Not known: the web engine's report could not be read": "Teadmata: veebimootori aruannet ei õnnestunud lugeda",
-"Graphics card; the name's light only with the switch above": "Graafikakaart; nime valgus ainult ülaloleva lülitiga",
 "Graphics card: %s": "Graafikakaart: %s",
 "Graphics card": "Graafikakaart",
 "Processor: %s": "Protsessor: %s",

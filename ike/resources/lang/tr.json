@@ -1788,7 +1788,6 @@
 "the web engine turned it off for this card even when asked": "web motoru bunu istense bile bu kart için kapattı",
 "the web engine says: %s": "web motoru diyor ki: %s",
 "Not known: the web engine's report could not be read": "Bilinmiyor: web motorunun raporu okunamadı",
-"Graphics card; the name's light only with the switch above": "Ekran kartı; adın ışığı yalnızca yukarıdaki anahtarla",
 "Graphics card: %s": "Ekran kartı: %s",
 "Graphics card": "Ekran kartı",
 "Processor: %s": "İşlemci: %s",

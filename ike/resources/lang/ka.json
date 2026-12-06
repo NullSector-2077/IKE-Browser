@@ -1788,7 +1788,6 @@
 "the web engine turned it off for this card even when asked": "ვებ ძრავამ ეს ამ ბარათისთვის გამორთო მოთხოვნის შემთხვევაშიც",
 "the web engine says: %s": "ვებ ძრავა ამბობს: %s",
 "Not known: the web engine's report could not be read": "უცნობია: ვებ ძრავის ანგარიშის წაკითხვა ვერ მოხერხდა",
-"Graphics card; the name's light only with the switch above": "ვიდეობარათი; სახელის შუქი მხოლოდ ზემოთ მოცემული გადამრთველით",
 "Graphics card: %s": "ვიდეობარათი: %s",
 "Graphics card": "ვიდეობარათი",
 "Processor: %s": "პროცესორი: %s",

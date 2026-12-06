@@ -1788,7 +1788,6 @@
 "the web engine turned it off for this card even when asked": "веб-моторот го исклучи ова за оваа графичка картичка дури и кога е побарано",
 "the web engine says: %s": "веб-моторот вели: %s",
 "Not known: the web engine's report could not be read": "Непознато: извештајот на веб-моторот не можеше да се прочита",
-"Graphics card; the name's light only with the switch above": "Графичка картичка; светлото на името само со прекинувачот погоре",
 "Graphics card: %s": "Графичка картичка: %s",
 "Graphics card": "Графичка картичка",
 "Processor: %s": "Процесор: %s",

@@ -1788,7 +1788,6 @@
 "the web engine turned it off for this card even when asked": "bộ máy web đã tắt mục này cho card này dù đã được yêu cầu",
 "the web engine says: %s": "bộ máy web cho biết: %s",
 "Not known: the web engine's report could not be read": "Không rõ: không đọc được báo cáo của bộ máy web",
-"Graphics card; the name's light only with the switch above": "Card đồ họa; ánh sáng của tên chỉ khi bật công tắc ở trên",
 "Graphics card: %s": "Card đồ họa: %s",
 "Graphics card": "Card đồ họa",
 "Processor: %s": "Bộ xử lý: %s",
