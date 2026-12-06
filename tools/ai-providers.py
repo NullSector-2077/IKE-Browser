@@ -40,7 +40,6 @@ GEMINI_MODELS = ("Gemini 4 Hydrogen (High)", "Gemini 3.8 Flash (High)", "Gemini 
 GEMINI_KEY = "GEMINI_API_KEY"
 GEMINI_MODELS_VAR = "AUTOFIX_MODEL"
 GEMINI_API = "https://generativelanguage.googleapis.com/v1beta"
-MODEL_TIMEOUT = 8 * 60          # seconds for one Gemini model (wall clock)
 TOTAL_TIMEOUT = 25 * 60         # seconds for all Gemini models together
 
 # In place of an endpoint: a provider asked through its own program, never by an HTTP request of the reserves
