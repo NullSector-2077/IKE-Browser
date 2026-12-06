@@ -1648,8 +1648,11 @@ VIDEO_ON = ("AcceleratedVideoDecoder", "AcceleratedVideoDecodeLinuxGL",
 # it, a video decoded by such a card drew no frame at all (the engine's "non-existent mailbox", over and
 # over); with it, the card decodes and the frames are drawn (1.1.47). Asked only with the switch on, for
 # an NVIDIA card (the PCI maker of a render node, as the kernel shows it), never over the user's own value.
+# GBM works on NVIDIA's cards only through NVIDIA's own GBM piece (in its driver from 495 on): without
+# it, videos are left to the processor rather than asked of a card whose frames could not be drawn.
 FORCE_GBM = "QTWEBENGINE_FORCE_USE_GBM"
 NVIDIA = "0x10de"
+NVIDIA_GBM = "/usr/lib/gbm/nvidia-drm_gbm.so"
 SYS_DRM = "/sys/class/drm"
 # in the profile's folder while the switch is on (removed at a good exit, or after half an hour without
 # trouble): still there at a start, the last one went badly and the switch is turned off. 1.1.16's name
@@ -1699,6 +1702,16 @@ def _nvidia():
     return False
 
 
+def _video_ask():
+    """(the video features to ask for, whether GBM is to be forced): on an NVIDIA card the decoded
+    frames reach the screen only through GBM, so without NVIDIA's GBM piece nothing is asked for videos."""
+    if FORCE_GBM in os.environ or not _nvidia():
+        return VIDEO_ON, False
+    if Path(NVIDIA_GBM).exists():
+        return VIDEO_ON, True
+    return (), False
+
+
 def _gpu_flags(flags, config, folder):
     """Flags for "Use the graphics card for everything possible": nothing more while it is off; on,
     turned off by itself when the previous start with it on did not end well."""
@@ -1723,9 +1736,11 @@ def _gpu_flags(flags, config, folder):
         pass
     names = {switch_name(f) for f in flags}
     asked = [f for f in GPU_SWITCHES if f not in names and "--disable" + f[len("--enable"):] not in names]
-    out = _feature_flags(flags + asked, enable=VIDEO_ON)
-    told = asked + ["--enable-features=" + ",".join(VIDEO_ON)]
-    if FORCE_GBM not in os.environ and _nvidia():
+    video, gbm = _video_ask()
+    out = _feature_flags(flags + asked, enable=video)
+    told = asked + (["--enable-features=" + ",".join(video)] if video else
+                    ["nothing for videos (NVIDIA's driver here has no GBM: %s)" % NVIDIA_GBM])
+    if gbm:
         os.environ[FORCE_GBM] = "1"
         told.append(FORCE_GBM + "=1")
     sys.stderr.write("I.K.E.: the graphics card for everything is on: asked of the engine: %s\n" % " ".join(told))
