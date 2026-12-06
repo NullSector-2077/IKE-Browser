@@ -6637,19 +6637,81 @@
     "attempt": 0,
     "change": "from urllib.parse import unquote, urlsplit; try:; from urllib.parse import parse_qsl; except ImportError: # Python build without parse_qsl; def parse_qsl(qs, ke",
     "date": "2026-12-06",
-    "detail": "progress: fixed: ImportError: cannot import name 'parse_qsl' from 'urllib.parse' (/opt/hostedtoolcache/Python/3.14.10/x64/lib/python3.14/urllib/parse.py); then reached: AttributeError: module 'secrets' has no attribute 'token_hex'",
+    "detail": "its tests failed after it (error dbaccd62663a2920)",
     "files": [
      "ike/debounce.py",
      "ike/mailto.py",
      "ike/shields.py"
     ],
     "model": "iceman-free",
-    "outcome": "published",
-    "patch": "diff --git a/ike/debounce.py b/ike/debounce.py\nindex b986921..03dc787 100644\n--- a/ike/debounce.py\n+++ b/ike/debounce.py\n@@ -51,7 +51,26 @@ import functools\n import json\n import re\n import time\n-from urllib.parse import parse_qsl, unquote, urlsplit\n+from urllib.parse import unquote, urlsplit\n+\n+try:\n+    from urllib.parse import parse_qsl\n+except ImportError:  # Python build without parse_qsl\n+    def parse_qsl(qs, keep_blank_values=False, **_kw):\n+        if not qs:\n+            return []\n+        pairs = []\n+        for pair in str(qs).split('&'):\n+            if not pair:\n+                continue\n+            name, sep, value = pair.partition('=')\n+            if not sep:\n+                if keep_blank_values:\n+                    pairs.append((unquote(name.replace('+', ' ')), ''))\n+                continue\n+            if keep_blank_values or value:\n+                pairs.append((unquote(name.replace('+', ' ')), unquote(value.replace('+', ' '))))\n+        return pairs\n \n try:                                       # the parser of re (Python 3.11 and later)\n     from re import _parser as _re_parser\ndiff --git a/ike/mailto.py b/ike/mailto.py\nindex c1b47be..4ccd908 100644\n--- a/ike/mailto.py\n+++ b/ike/mailto.py\n@@ -11,7 +11,26 @@ reaches I.K.E. and goes to the chosen web mail. The computer's mail program\n is never offered for those, since that would hand the link back to I.K.E.\n \"\"\"\n \n-from urllib.parse import parse_qsl, quote, unquote, urlencode\n+from urllib.parse import quote, unquote, urlencode\n+\n+try:\n+    from urllib.parse import parse_qsl\n+except ImportError:  # Python build without parse_qsl\n+    def parse_qsl(qs, keep_blank_values=False, **_kw):\n+        if not qs:\n+            return []\n+        pairs = []\n+        for pair in str(qs).split('&'):\n+            if not pair:\n+                continue\n+            name, sep, value = pair.partition('=')\n+            if not sep:\n+                if keep_blank_values:\n+                    pairs.append((unquote(name.replace('+', ' ')), ''))\n+                continue\n+            if keep_blank_values or value:\n+                pairs.append((unquote(name.replace('+', ' ')), unquote(value.replace('+', ' '))))\n+        return pairs\n \n # key, name shown; the names are brands and are not translated\n SERVICES = ((\"gmail\", \"Gmail\"), (\"outlook\", \"Outlook.com\"),\ndiff --git a/ike/shields.py b/ike/shields.py\nindex c0c6323..ff2ed50 100644\n--- a/ike/shields.py\n+++ b/ike/shields.py\n@@ -5,7 +5,26 @@ import json\n import os\n import re\n import secrets\n-from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit\n+from urllib.parse import quote, unquote, urlencode, urlsplit, urlunsplit\n+\n+try:\n+    from urllib.parse import parse_qsl\n+except ImportError:  # Python build without parse_qsl\n+    def parse_qsl(qs, keep_blank_values=False, **_kw):\n+        if not qs:\n+            return []\n+        pairs = []\n+        for pair in str(qs).split('&'):\n+            if not pair:\n+                continue\n+            name, sep, value = pair.partition('=')\n+            if not sep:\n+                if keep_blank_values:\n+                    pairs.append((unquote(name.replace('+', ' ')), ''))\n+                continue\n+            if keep_blank_values or value:\n+                pairs.append((unquote(name.replace('+', ' ')), unquote(value.replace('+', ' '))))\n+        return pairs\n \n from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, QObject, QUrl, pyqtSignal\n from PyQt6.QtWebEngineCore import (\n",
+    "outcome": "tests-failed",
     "ph": "9314d4117bfa440f",
     "provider": "OpenCode",
     "sig": "476a513ec259f718",
     "summary": "I test non riuscivano nemmeno a partire: tre file del programma (quello che salta i link dei tracciatori, quello delle email e quello della protezione) chiedevano a Python una funzione standard per leggere gli indirizzi, ma in questo ambiente quella funzione non si trovava e l'im"
+   }
+  ],
+  "automation/update/drill-sistema@dbaccd62663a2920": [
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - ike/shields.py: the change adds weak randomness (random.randint; only random.SystemRandom or secrets) (nothing new may reach the network, the system, files or other code)",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "dbaccd62663a2920",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - ike/shields.py: the change adds import os (nothing new may reach the network, the system, files or other code) - ike/shields.py: the change adds the name os (nothing new may reach t",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "dbaccd62663a2920",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "tests-new: AttributeError: module 'secrets' has no attribute 'token_hex'; FAILED tests/test_vtabs_edge.py: :test_the_panel_has_its_separator_line - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "tests-failed",
+    "ph": "406a46addce8f289",
+    "provider": "OpenRouter",
+    "sig": "dbaccd62663a2920",
+    "summary": "Il browser si fermava all'avvio perch\u00e9 cercava un generatore di codici non disponibile. Ho usato il generatore di byte casuali gi\u00e0 presente, trasformandolo in testo, per creare le due chiavi interne. Cos\u00ec l'avvio riprende senza aggiungere nulla. _(Una riserva (OpenRouter / baidu/"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: it wrote again a patch that had already failed",
+    "files": [],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "dbaccd62663a2920",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "tests-new: AttributeError: module 'secrets' has no attribute 'token_hex'; FAILED tests/test_vtabs_edge.py: :test_the_panel_has_its_separator_line - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "deepseek-v4.1-flash-free",
+    "outcome": "tests-failed",
+    "ph": "406a46addce8f289",
+    "provider": "OpenCode",
+    "sig": "dbaccd62663a2920",
+    "summary": "Il browser non partiva perch\u00e9 nell'ambiente di prova il modulo secrets non aveva la funzione token_hex. Ho sostituito i due usi in shields.py con token_bytes(16).hex(), che genera la stessa stringa casuale sicura. Non ho toccato altri file. _(Una riserva (OpenCode / deepseek-v4.1"
    }
   ],
   "automation/update/lists-2026-11-22@bf8bb9289850a76b": [
@@ -6941,10 +7003,10 @@
    "since": "2026-12-04"
   },
   "automation/update/drill-sistema": {
-   "at": "2026-12-06T01:46:31Z",
+   "at": "2026-12-06T03:04:49Z",
    "date": "2026-12-06",
-   "n": 4,
-   "sig": "476a513ec259f718",
+   "n": 5,
+   "sig": "dbaccd62663a2920",
    "since": "2026-12-06"
   },
   "automation/update/lists-2026-11-22": {
