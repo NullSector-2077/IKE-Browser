@@ -41,7 +41,6 @@ ARCH_GROUP_PAGE = "https://security.archlinux.org/%s"
 OSV_BATCH = 500                 # OSV takes up to 1000 queries a request
 OSV_PAGES = 5                   # a query with more advisories than one page: at most this many pages
 OSV_DETAILS = 200               # advisories read in detail in one run
-SOURCES = ("api.osv.dev", "security.archlinux.org")
 NOT_CHECKED = "not checked"
 ARCH_KINDS = ("arch-package", "arch-optional", "arch-build")
 # the tracker's statuses: Vulnerable (no fix in the repositories), Testing (a fix in [testing]),
