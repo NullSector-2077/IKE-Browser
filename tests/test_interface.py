@@ -73,8 +73,8 @@ def test_shield_icon_levels(run_ike):
     assert out["hosts"] == 7
 
 
-def test_toolbar_shield_is_larger_in_the_same_button(run_ike):
-    """The shield's drawing is 15-20% larger than the plain glyph, centred
+def test_toolbar_shield_fits_the_same_button(run_ike):
+    """The shield's drawing is a little smaller than the plain glyph (1.1.48), centred
     and inside its icon box at every screen scale, with sharp edges; the
     button, inside the address bar since 1.1.10, keeps its size and covers
     none of the field's own buttons."""
@@ -160,8 +160,9 @@ def test_toolbar_shield_is_larger_in_the_same_button(run_ike):
                 assert [btn.width(), btn.height()] == before, (level, btn.width(), btn.height(), before)
             out["button"] = before
     """)
-    # 1.1.30: a little smaller than 1.1.27's 1.15-1.20 (the owner)
-    assert 1.05 <= out["grow"] <= 1.10
+    # 1.1.30: a little smaller than 1.1.27's 1.15-1.20 (the owner); 1.1.48: smaller again, to sit in the
+    # address field's cut end with the same room on every side (the owner; tests/test_themes_art.py)
+    assert 0.94 <= out["grow"] <= 0.98
     for key, m in out["scales"].items():
         w, h, want = m["size"]
         assert w == h == want, (key, m)
@@ -169,18 +170,19 @@ def test_toolbar_shield_is_larger_in_the_same_button(run_ike):
         bx0, by0, bx1, by1 = m["big"]
         # inside the icon box
         assert bx0 >= 0 and by0 >= 0 and bx1 <= w and by1 <= h, (key, m)
-        # 5-10% larger (one device pixel of tolerance on each measure)
+        # 2-6% smaller (one device pixel of tolerance on each measure)
         for plain, big in ((px1 - px0, bx1 - bx0), (py1 - py0, by1 - by0)):
-            assert (big - 1) / (plain + 1) <= 1.10 and (big + 1) / (plain - 1) >= 1.05, (key, m)
-            assert big > plain, (key, m)
+            assert (big - 1) / (plain + 1) <= 0.98 and (big + 1) / (plain - 1) >= 0.94, (key, m)
+            assert big <= plain, (key, m)
         # centred: the same room left and right, and above and below
         assert abs(bx0 - (w - bx1)) <= 1 and abs(by0 - (h - by1)) <= 1, (key, m)
         # drawn for this scale, not a stretched picture: the edge is one or two pixels soft
         assert m["soft"] <= 2, (key, m)
     top, bottom, height = out["shown"]
-    # the drawing nearly fills the toolbar's icon box and stays inside the button
-    assert 0.9 * out["side"] <= bottom - top <= out["side"], out["shown"]
-    assert 0 <= top <= 1.5 and 0 <= height - bottom <= 1.5, out["shown"]
+    # the drawing fills most of the toolbar's icon box (a little less since 1.1.48, to sit in the field's
+    # cut end) and stays inside the button
+    assert 0.8 * out["side"] <= bottom - top <= out["side"], out["shown"]
+    assert 0 <= top <= 3 and 0 <= height - bottom <= 3, out["shown"]
     assert abs(top - (height - bottom)) <= 1, out["shown"]
     assert out["margin"] == 4
     assert all(abs(offset) <= 1.5 for offset in out["counter"]), out["counter"]
@@ -321,9 +323,13 @@ def test_fixed_toolbar_buttons_and_private_button(run_ike):
             from PyQt6.QtGui import QPalette
             from ike import polish
             base = QPalette.ColorRole.Base
-            out["fields"] = [polish.private_mix(e.parentWidget().palette().color(base)).name() ==
-                             e.palette().color(base).name() for e in (private.urlbar, private.findbar.edit)]
-            out["plain_field"] = win.urlbar.palette().color(base).name() == win.palette().color(base).name()
+            # the address field paints its own ground (polish.field_ground, 1.1.48); the find bar's is Qt's
+            find = private.findbar.edit
+            out["fields"] = [polish.private_mix(private.urlbar.parentWidget().palette().color(base)).name() ==
+                             polish.field_ground(private.urlbar).name(),
+                             polish.private_mix(find.parentWidget().palette().color(base)).name() ==
+                             find.palette().color(base).name()]
+            out["plain_field"] = polish.field_ground(win.urlbar).name() == win.palette().color(base).name()
             out["edges"] = [private.chrome_edge.private, private.vtabs_edge.private,
                             win.chrome_edge.private, win.vtabs_edge.private]
     """)

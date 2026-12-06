@@ -210,9 +210,6 @@ class DownloadRow(QWidget):
     # --- what it shows -----------------------------------------------------
     def show_entry(self):
         e = self.entry
-        previous = getattr(self, "_cyber_transfer_state", None)
-        first_progress = not getattr(self, "_cyber_transfer_seen", False)
-        self._cyber_transfer_state = e.state
         self.name.set_full(e.name or e.url)
         self.setAccessibleName(e.name)
         icon = file_icon(e.name)
@@ -232,13 +229,6 @@ class DownloadRow(QWidget):
         self.bar.setVisible(e.live)
         fraction = e.fraction()
         self.bar.show_state(fraction, e.state == "paused")
-        if self.bar.isVisible() and e.state == "running" and fraction and (first_progress or previous == "paused"):
-            from PyQt6.QtCore import QRect
-
-            from .cybereffects import play
-            self._cyber_transfer_seen = True
-            play(self.bar, self.panel.win.app.config, "I",
-                 area=QRect(0, 0, round(self.bar.width() * fraction), self.bar.height()))
         self.sync_actions()
 
     def active(self):

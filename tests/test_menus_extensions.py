@@ -158,7 +158,8 @@ def test_every_page_name_still_opens(run_ike):
             pages = {}
             for name in ("general", "appearance", "newtab", "search", "privacy", "components",
                          "userscripts", "downloads", "language", "protection", "extensions", "updates",
-                         "system", "sites", "blocker", "permissions", "passwords", "nonsense", None):
+                         "system", "sites", "blocker", "permissions", "passwords", "tabs", "level",
+                         "nonsense", None):
                 dlg = win.open_settings(name)
                 yield 150
                 pages[str(name)] = [dlg.isVisible(), dlg.PAGES[dlg.stack.currentIndex()],
@@ -182,22 +183,26 @@ def test_every_page_name_still_opens(run_ike):
             out["hint_lines"] = len(dlg.findChildren(QLabel, "ike_hint"))
             out["infos_named"] = all(b.accessibleName() and b.accessibleName() == b.whatsThis() for b in infos)
             # 1.1.45 (the owner): Passwords is a page of its own with the icon theme's picture of a
-            # password and every option of the password manager
+            # password and every option of the password manager (1.1.48: a tab of Protection)
             from PyQt6.QtWidgets import QPushButton
             row = dlg.PAGES.index("passwords")
-            item = dlg.nav.item(row)
-            out["passwords"] = [item.text(), not item.icon().isNull(), dlg.area_of("passwords"),
+            bar = dlg._bars["protection"]
+            tab = [bar.tabData(i) for i in range(bar.count())].index("passwords")
+            out["passwords"] = [bar.tabText(tab), not bar.tabIcon(tab).isNull(), dlg.area_of("protection"),
                                 [b.text() for b in dlg.stack.widget(row).findChildren(QPushButton)],
                                 sorted(k for k in dlg.checks if k.startswith("pw")), dlg.lock_after.count()]
             # 1.1.45 (the owner: each feature on its own page, no option twice): an extension with a
-            # page has its switch there and no card in I.K.E. extensions
+            # page has its switch there and no card in Extensions (1.1.48: every one but the real
+            # extensions, each on the page where it is used)
             from PyQt6.QtWidgets import QFrame
             cards = {c.property("ext"): c for c in dlg.findChildren(QFrame, "ike_ext_card")}
-            own = {"passwords": "passwords", "dark": "sites", "translate": "language",
-                   "containers": "privacy", "weather": "newtab", "plasma": "system"}
+            own = {"passwords": "passwords", "translate": "language", "containers": "privacy",
+                   "weather": "newtab", "plasma": "system", "split": "tabs", "pip": "sites",
+                   "watcher": "sites", "resources": "sites", "videoads": "blocker",
+                   "commandbar": "general", "autoscroll": "general", "middleclick": "general"}
             out["own_page"] = {i: dlg.stack.widget(dlg.PAGES.index(p)).isAncestorOf(dlg.ext_switch[i])
                                for i, p in own.items()}
-            out["cards"] = [sorted(set(own) & set(cards)), len(cards)]
+            out["cards"] = [sorted(set(own) & set(cards)), sorted(cards)]
             # a card's Options… opens the extension's own window
             cards["userscripts"].findChild(QPushButton).click()
             yield 200
@@ -208,17 +213,19 @@ def test_every_page_name_still_opens(run_ike):
     """)
     expected = {"general": "general", "appearance": "appearance", "newtab": "newtab", "search": "search",
                 "privacy": "privacy", "components": "extensions", "userscripts": "extensions",
-                "downloads": "downloads", "language": "language", "protection": "protection",
+                "downloads": "downloads", "language": "language", "protection": "level",
                 "extensions": "extensions", "updates": "updates", "system": "system",
                 "sites": "sites", "blocker": "blocker", "permissions": "permissions", "passwords": "passwords",
-                "nonsense": "general", "None": "general"}
+                "tabs": "tabs", "level": "level", "nonsense": "general", "None": "general"}
     for name, page in expected.items():
         assert out["pages"][name][:2] == [True, page], (name, out["pages"][name])
-    assert all(out["abouts"]) and len(out["abouts"]) == 15
+    for name in ("privacy", "protection", "blocker", "permissions", "passwords", "level"):
+        assert out["pages"][name][2] == "Protection", (name, out["pages"][name])     # its entry in the list
+    assert all(out["abouts"]) and len(out["abouts"]) == 16
     assert out["passwords"] == ["Passwords", True, "privacy", ["Passwords…", "Generator…"],
                                 ["pw_breach_check", "pw_lock_screen"], 5], out["passwords"]
-    assert all(out["own_page"].values()) and len(out["own_page"]) == 6, out["own_page"]
-    assert out["cards"] == [[], 10], out["cards"]
+    assert all(out["own_page"].values()) and len(out["own_page"]) == 13, out["own_page"]
+    assert out["cards"] == [[], ["consent", "dark", "userscripts"]], out["cards"]
     assert out["hints"] > 60 and out["hint_lines"] == 0 and out["infos_named"]
     assert out["userscripts_window"]
 

@@ -442,8 +442,8 @@ def test_look_and_settings(run_ike, tmp_path):
             out["title"] = win.windowTitle()
             dlg = ike.show_settings(win)
             yield 400
-            for i, name in enumerate(dlg.PAGES):
-                dlg.nav.setCurrentRow(i)
+            for name in dlg.PAGES:
+                dlg.show_page(name)
                 yield 150
                 save(dlg, "settings-" + name)
             out["desktop_switches"] = sorted(dlg.di)

@@ -1,7 +1,8 @@
 """1.1.31 (the owner): the logo's circuit lights up while the new tab page is shown: a light of about
 3 s, then 2 s of rest, light on the computer: one pulse moved on by the page 24 times a second, nothing
 at all between two pulses, none in a tab that is not shown, none without the interface's effects.
-1.1.36 (performance audit): calm, the light rests after six pulses until the page is used again."""
+1.1.36 (performance audit): calm, the light rests until the page is used again; 1.1.48: once it has been
+lit for the page's calm time (20 s; a short one: tests/test_newtab_robot.py)."""
 
 from test_security import JS
 
@@ -41,8 +42,8 @@ def steps(ike, qapp, out):
     yield 9000
     after = yield from js(view, probe)
     out["hidden"] = [before, after["on"], after["hidden"]]
-    # 1.1.36 (performance audit, R-NT2): shown again, the light pulses from the start, rests after six
-    # pulses until the page is used, then lights up again
+    # 1.1.36 (performance audit, R-NT2): shown again, the light pulses from the start, rests once it has
+    # been lit for the page's calm time (1.1.48: 20 s, four pulses) until the page is used, then lights up again
     win.set_current(view)
     yield 40000
     a = (yield from js(view, probe))["on"]
@@ -56,7 +57,9 @@ def steps(ike, qapp, out):
 
 
 def test_the_logo_lights_up_only_while_shown(run_ike):
-    out = run_ike(STEPS, settings={"ui_effects": True, "welcome_done": True, "newtab_logo_calm": True},
+    # the page's animations are the logo's alone: the robot's loops and their rest are test_newtab_robot.py's
+    out = run_ike(STEPS, settings={"ui_effects": True, "welcome_done": True, "newtab_logo_calm": True,
+                                   "newtab_robot": False},
                   env={"IKE_REDUCED_MOTION": "0", "IKE_TEST_WEATHER": "http://127.0.0.1:9"}, timeout=180)
     assert out["start"]["shown"] == "block", out["start"]
     assert out["shown"]["on"] >= 2, out["shown"]                    # a pulse, 2 s of rest, a pulse
@@ -66,7 +69,7 @@ def test_the_logo_lights_up_only_while_shown(run_ike):
     b, a, hidden = out["hidden"]
     assert hidden is True and a - b <= 1, out["hidden"]
     shown, rested, still, woken = out["rest"]
-    assert rested - shown >= 5, out["rest"]            # it pulsed again, as before
+    assert rested - shown >= 3, out["rest"]            # it pulsed again, as before
     assert still == rested, out["rest"]                # then rested: no pulse in 8 s
     assert woken - still >= 1, out["rest"]             # and lights up again when the page is used
 

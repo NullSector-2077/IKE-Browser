@@ -1133,6 +1133,7 @@ class Shields(QObject):
         self._media_src = (RES_DIR / "mediahook.js").read_text("utf-8")
         self._consent_src = (RES_DIR / "consent.js").read_text("utf-8")
         self._greeting_js = None
+        self._robot_html = None
         self._newtab_src = (RES_DIR / "newtab.html").read_text("utf-8")
         self._videoads_src = (RES_DIR / "videoads.js").read_text("utf-8")
         self._videorelay_src = (RES_DIR / "videorelay.js").read_text("utf-8")
@@ -1298,6 +1299,9 @@ class Shields(QObject):
         colors["{{k}}"] = cyberfont.k_colour(bg, fg)
         for k, c in colors.items():
             html = html.replace(k, c.name())
+        # 1.1.48 (the owner): the tiles' close buttons as I.K.E.'s others, in their own colours
+        from . import polish
+        html = html.replace("{{close}}", polish.closer(polish.CLOSE_SIZE).css(pal))
         face = cyberfont.data_url()
         html = html.replace("{{cyberfont}}", '@font-face{font-family:"IKE Cyber";src:url(%s) format("truetype");'
                             'font-weight:400 900;font-display:block}' % face if face else "")
@@ -1337,24 +1341,19 @@ class Shields(QObject):
             photo += newtabbg.earth(self.config)
         html = html.replace("{{background}}", photo)
         app = self.parent()
-        from .cybereffects import enabled
-        rest = enabled(self.config, "R") and self.config["newtab_logo_fx"] != "off"
         for k, v in {
             "{{placeholder}}": _html.escape(T("Search with %s or enter address") % e["name"], quote=True),
             # tiles lift on hover, only with the interface effects on (polish.py)
             "{{fx}}": "fx" if effects.on(self.config) else "",
-            "{{cyber_rest}}": "1" if rest else "0",
-            "{{cyber_delay}}": "0",
-            "{{cyber_speed}}": str(effects.speed()) if rest else "1",
             "{{logofx}}": self.config["newtab_logo_fx"] if self.config["newtab_logo_fx"] in ("full", "circuits", "off") else "full",
-            "{{logocalm}}": "1" if self.config["newtab_logo_calm"] else "0",
+            "{{logocalm}}": newtab.calm_ms(self.config["newtab_logo_calm"]),
             # no real graphics card, as far as the browser knows by now (newtab.html, "card")
             "{{nocard}}": "none" if cardlight.known_soft() else "",
             # the name's light on the card too: "Use the graphics card for everything possible" (1.1.46)
-            "{{gpuall}}": "1" if cardlight.everything else "",
             "{{photo}}": " photo glass" if photo else "",
             "{{again}}": self._panel_open_again(),
             "{{buttons}}": self._newtab_buttons(),
+            "{{robot}}": self._newtab_robot(),
             "{{greeting}}": self._newtab_greeting(),
             "{{engines}}": newtab.engines_html(self.config),
             "{{tiles}}": newtab.tiles_html(self.config, getattr(app, "storage", None), self.favicon_png, self.tile_icon),
@@ -1373,7 +1372,6 @@ class Shields(QObject):
         from PyQt6.QtGui import QGuiApplication, QPalette
 
         from . import cyberfont, effects, newtab
-        from .cybereffects import enabled
         from .i18n import T
         from .uistyle import readable
         page = (RES_DIR / "kontrol.html").read_text("utf-8")
@@ -1391,12 +1389,7 @@ class Shields(QObject):
         page = page.replace("{{cyberfont}}", '@font-face{font-family:"IKE Cyber";src:url(%s) format("truetype");'
                             'font-weight:400 900;font-display:block}' % face if face else "")
         parts = newtab.kontrol_parts(self.config, self.stats, self.private_hosts)
-        hud = enabled(self.config, "N")
         for k, v in {
-            "{{cyber_hud}}": "1" if hud else "0",
-            "{{hud_ms}}": str(effects.duration(320)),
-            "{{hud_delay}}": str(effects.duration(90)),
-            "{{hud_start}}": str(effects.duration(450)),
             "{{fx}}": "fx" if effects.on(self.config) else "",
             "{{logofx}}": self.config["newtab_logo_fx"] if self.config["newtab_logo_fx"] in ("full", "circuits", "off") else "full",
             "{{logocalm}}": "1" if self.config["newtab_logo_calm"] else "0",
@@ -1550,6 +1543,19 @@ class Shields(QObject):
         except (TypeError, ValueError):
             return 0
         return 1 if lat > 0 else -1 if lat < 0 else 0
+
+    def _newtab_robot(self):
+        """I.K.E.'s robot on the new tab page (1.1.48, resources/robot.html): empty when it is switched off.
+        The greeting's line chooses its mood (greeting.js); here its own switches."""
+        cfg = self.config
+        if not cfg["newtab_robot"]:
+            return ""
+        from . import newtab
+        if self._robot_html is None:
+            self._robot_html = (RES_DIR / "robot.html").read_text("utf-8")
+        return (self._robot_html.replace("{{robot_off}}", " ".join(cfg["newtab_robot_off"]))
+                .replace("{{robot_dance}}", "1" if cfg["newtab_robot_dance"] else "0")
+                .replace("{{robot_calm}}", newtab.calm_ms(cfg["newtab_robot_calm"])))
 
     def _newtab_greeting(self):
         """The greeting of the new tab page (1.1.24): empty when it is switched off. The page

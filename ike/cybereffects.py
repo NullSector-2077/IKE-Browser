@@ -1,69 +1,86 @@
-"""I.K.E. Cyber Effects: eighteen short, opt-in effects on real browser events (1.1.43, redrawn in 1.1.44).
+"""I.K.E. Cyber Effects: short, opt-in effects of light on real browser events, drawn by the graphics card.
 
-1.1.44 (the owner: "fanno schifo e pieni di difetti"): 1.1.43 played small pictures (a box, a
-lock, a star, dashes), loaded from a file of SVG frames, over the middle of whatever they
-concerned: too small to see on a button, or a stray picture over the page. Now every effect is
-one stroke of I.K.E.'s circuit drawn on the element itself, in the accent colour, with I.K.E.'s
-octagon where it goes round something:
+1.1.43 played small pictures, 1.1.44 thin strokes painted by the processor: quick, and the owner found
+them ugly. 1.1.48 (the owner, from a prototype video): a "living circuit" in the accent colour, with
+long trails that fade, a white-hot head, a bloom and sparks, I.K.E.'s octagon, gold for the final
+click, for one to two and a half seconds. Each effect is a program of cybershaders.py that the card
+runs on a see-through sheet (Flash, a cardlight.Sheet) laid over its element, or over a whole page or
+window; the processor hands it a few numbers once, then only the time. Where no graphics card draws
+(_card) the effects do not play at all: there is no painted copy of them.
 
-- ring:   a light runs once round the element's octagonal outline (a tab, a button, a pill);
-- meet:   two lights leave its left side, run round it and meet on the right (something closed
-          or made: a bookmark, the vault opened, an export written);
-- sweep:  a line crosses the element with a short trail (the page cleared, a bar at work);
-- run:    a light runs along a line (the split view's divider);
-- spread: two lights run from the middle of a line to its ends (a private window's toolbar);
-- frame:  four corners close round the element, as I.K.E. Capture's (the QR code).
-
-Each is a widget of the window laid over the element for a few tenths of a second: drawn at
-most effects.FRAME_CAP times a second, only its own places painted again, its length at the
-desktop's animation speed (effects.duration), gone at its end; one at a time in a window; none
-with "Interface effects" off, with reduced motion or in battery saver (effects.on). Nothing is
-drawn into a page, no picture of anything is taken, no file is read.
+Three effects that clashed with I.K.E.'s own page effects are gone since 1.1.48 (the new tab's
+"Network" and "Circuit Rest", Kontrol's "HUD"); four are new (Secure Channel, Tab Shatter, Window
+Boot, Tracker Spark). Each has its own switch, off until chosen; none plays with "Interface
+effects" off, with reduced motion or in battery saver (effects.on); one at a time in a window; their
+length is the desktop's animation speed times the user's "Effect speed" (cyber_speed). Nothing is drawn
+into a page, no picture of anything is taken, no file is read.
 """
 
-from PyQt6.QtCore import QEasingCurve, QEvent, QLineF, QPointF, QRect, QRectF, Qt, QTimer, QVariantAnimation
-from PyQt6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPalette, QPen, QRegion
-from PyQt6.QtWidgets import QDialog, QDialogButtonBox, QGridLayout, QPushButton, QVBoxLayout, QWidget
+import math
+import time
 
-from . import effects
+from PyQt6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, Qt, QTimer
+from PyQt6.QtGui import QColor, QPainter, QPalette, QPen
+from PyQt6.QtWidgets import (
+    QDialog,
+    QDialogButtonBox,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QSlider,
+    QVBoxLayout,
+    QWidget,
+)
+
+from . import cardlight, cybershaders, effects
+from .config import CYBER_SPEEDS, cyber_speed
 from .i18n import T
 from .uistyle import Switch
 
-IDS = "ABCDEFGHIJKLMNOPQR"
 
-# key: (name, shape, ms)
+def _t(text):
+    """text, marked for the language packs: shown in the user's language in the effects' window."""
+    return text
+
+
+IDS = "ABCDEFGIJKLMOPQSTUV"
+
+# key: (name, what it shows, its shape, its length in seconds at the desktop's normal speed)
 EFFECTS = {
-    "A": ("Purge", "sweep", 420),            # history or browsing data cleared: a line wipes the page
-    "B": ("Core", "ring", 900),              # an update check or the lists' update: round the shield
-    "C": ("Scanner", "sweep", 480),          # "Repair this site": a line crosses its bar
-    "D": ("Ghost", "spread", 560),           # a private window: its toolbar's lower edge lights up
-    "E": ("Decode", "sweep", 420),           # the first translated blocks: a line crosses the panel's head
-    "F": ("Vault", "meet", 460),             # the password manager unlocked: round its window
-    "G": ("Matrix", "frame", 280),           # the address as a QR code: corners close round the code
-    "H": ("Network", "ring", 700),           # a new tab: a light round the search field
-    "I": ("Data Transfer", "sweep", 420),    # a download starts or resumes: a glint crosses its bar
-    "J": ("Energy Switch", "ring", 320),     # a switch turned on by hand: round its track
-    "K": ("Tab Restore", "ring", 420),       # a frozen tab back: round the tab
-    "L": ("Bookmark Circuit", "meet", 400),  # a bookmark saved: round the star
-    "M": ("Digital Seal", "meet", 420),      # bookmarks exported: round the button
-    "N": ("Kontrol HUD", "page", 320),       # ike:kontrol: its first pads lock on (kontrol.html)
-    "O": ("Workspace Coupler", "ring", 360), # another workspace: round its button
-    "P": ("Split Link", "run", 420),         # the split view: a light along the divider
-    "Q": ("Find Lock", "ring", 320),         # a search in the page finds its first match: round the count
-    "R": ("Circuit Rest", "page", 600),      # the new tab's logo: one pass of its circuits, then rest
+    "A": ("Purge", _t("Browsing data cleared: a scan line dissolves the page into light"), "purge", 2.0),
+    "B": ("Core", _t("An update check: light runs round the shield"), "ring", 1.3),
+    "C": ("Scanner", _t("Repair this site: a scan line crosses its bar"), "scan", 1.4),
+    "D": ("Ghost", _t("A private window: light spreads along its toolbar"), "spread", 1.2),
+    "E": ("Decode", _t("A page translated: a scan line crosses the panel"), "scan", 1.4),
+    "F": ("Vault", _t("Passwords unlocked or locked: a padlock opens or closes"), "vault", 1.9),
+    "G": ("Matrix", _t("The address as a QR code: corners of light lock round it"), "frame", 1.0),
+    "I": ("Data Transfer", _t("A download starts: packets of light run into the Downloads button"), "flight", 1.9),
+    "J": ("Energy Switch", _t("A switch turned on: light runs round it"), "ring", 0.9),
+    "K": ("Tab Restore", _t("A sleeping tab woken: light runs round it"), "ring", 1.1),
+    "L": ("Bookmark Circuit", _t("A bookmark saved: two lights close round the star"), "meet", 1.2),
+    "M": ("Digital Seal", _t("Bookmarks exported: two lights seal the button"), "meet", 1.2),
+    "O": ("Workspace Coupler", _t("Another workspace: light runs round its button"), "ring", 1.1),
+    "P": ("Split Link", _t("The split view: light runs along the divider"), "run", 1.1),
+    "Q": ("Find Lock", _t("A search finds its first match: light runs round the count"), "ring", 0.9),
+    "S": ("Secure Channel", _t("A page loaded over HTTPS: light traces the padlock"), "meet", 1.1),
+    "T": ("Tab Shatter", _t("A tab closed: it breaks into circuit lines"), "tear", 1.0),
+    "U": ("Window Boot", _t("A new window: light runs once round its border"), "border", 1.5),
+    "V": ("Tracker Spark", _t("A tracker blocked: a spark flies to the shield"), "flight", 0.9),
 }
 
-TAIL = 0.28          # of the outline: how long a light's trail is
-PEN = 2.0
-GLOW = 5.0
-MARGIN = 6           # px round an outline, for the glow
-HIDE = (QEvent.Type.Hide, QEvent.Type.Close, QEvent.Type.WindowStateChange)
-MOVED = (QEvent.Type.Resize, QEvent.Type.Move)
+# the program each shape is drawn by, and for the outlines their kind (cybershaders "outline")
+PROGRAM = {"ring": "outline", "meet": "outline", "frame": "outline", "border": "outline", "run": "trace",
+           "spread": "trace", "purge": "scan", "scan": "scan", "flight": "flight", "vault": "vault",
+           "tear": "tear"}
+OUTLINE = {"ring": 0, "border": 0, "meet": 1, "frame": 2}
 
-
-def catalog():
-    """key: (name, shape, ms)."""
-    return dict(EFFECTS)
+GOLD = QColor("#ffc83d")         # the final click
+DARK = QColor("#0b0f15")         # I.K.E.'s dark: what a cleared page turns to
+LIGHTS = "the Cyber Effects"     # what the standard error's line speaks of (cardlight._say)
+QUIET = "SV"                     # effects that come by themselves: they never cut another one short
+TRACKER_GAP = 4.0                # seconds: at most one tracker's spark in this time, in a window
+ENDS = (QEvent.Type.Hide, QEvent.Type.Close, QEvent.Type.WindowStateChange, QEvent.Type.Resize)
 
 
 def selected(config, key):
@@ -74,105 +91,67 @@ def enabled(config, key):
     return selected(config, key) and effects.on(config)
 
 
-def eligible(anchor, config, key):
-    return (enabled(config, key) and anchor is not None and anchor.isVisible()
-            and not anchor.window().isMinimized())
+def speed(config):
+    """The user's "Effect speed" (1: the desktop's own)."""
+    return cyber_speed(config.get("cyber_speed") if config else None)
 
 
-def duration(key):
-    return effects.duration(EFFECTS[key][2])
+def length(config, key):
+    """Effect key's length in seconds: at the desktop's animation speed, times the user's."""
+    return EFFECTS[key][3] * effects.speed() / speed(config)
 
 
-def _colour(anchor, key):
-    if key == "D":                           # the private windows' purple (PrivateTint)
-        return QColor("#dbacf4" if anchor.palette().window().color().lightnessF() < .5 else "#8e44ad")
-    if key == "I":                           # over the bar's accent fill
-        return anchor.palette().color(QPalette.ColorRole.HighlightedText)
-    return anchor.palette().color(QPalette.ColorRole.Highlight)
+def _card(window):
+    """Does a graphics card draw the effects in window? Only there do they play. As the bars' lights: a
+    real card (never the processor in its place), in a window put together with OpenGL or with the card
+    asked for everything; and in I.K.E.'s own small windows, which have no page (the sheet puts them
+    together with OpenGL, as the switch for everything does)."""
+    return cardlight.real_card() and (cardlight.opengl_window(window) or cardlight.everything
+                                      or isinstance(window, QDialog))
 
 
-def octagon(rect, cut=None):
-    """The outline of rect with its corners cut at 45 degrees (I.K.E.'s octagon), starting and
-    ending at the middle of its left side, clockwise."""
-    r = QRectF(rect)
-    c = min(r.width(), r.height()) / 3 if cut is None else cut
-    c = max(1.5, min(c, 8.0, r.width() / 2.2, r.height() / 2.2))
-    left, top, right, bottom, mid = r.left(), r.top(), r.right(), r.bottom(), r.center().y()
-    path = QPainterPath(QPointF(left, mid))
-    for x, y in ((left, top + c), (left + c, top), (right - c, top), (right, top + c), (right, bottom - c),
-                 (right - c, bottom), (left + c, bottom), (left, bottom - c), (left, mid)):
-        path.lineTo(x, y)
-    return path
+class Flash(cardlight.Sheet):
+    """One effect: the card's sheet laid over room (a rectangle of the window) for the effect's length,
+    its program's clock run to fit it. Gone at its end, with its element or its window hidden, the window
+    resized or minimised, its switch or the effects turned off, or when the card cannot run it."""
 
+    ended, anchor, rate = False, None, 0.0      # (the window's events, a first picture: while it is made)
 
-def _envelope(t):
-    """How strongly the effect shows at t (0..1): in quickly, out over its last quarter."""
-    if t < 0.08:
-        return t / 0.08
-    if t > 0.75:
-        return max(0.0, (1.0 - t) / 0.25)
-    return 1.0
-
-
-class Pulse(QWidget):
-    """One effect, laid over its element in the element's window; mouse-transparent, gone at
-    its end, with its element hidden, closed, moved or resized, or with the effects turned off."""
-
-    def __init__(self, anchor, config, key, shape, target, ms, sample=False, area=None):
-        host = anchor.window()
-        super().__init__(host)
-        self.setObjectName("ike_cyber_pulse")
-        self.anchor, self.host, self.config, self.key, self.shape = anchor, host, config, key, shape
-        self.sample, self.area = sample, area
-        self.ended = False
-        self.t = 0.0
-        self.frames = 0                     # pictures drawn (for the tests)
-        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-        self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground)
-        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self._place(target)
-        self.colour = _colour(anchor, key)
-        self.anim = QVariantAnimation(self)
-        self.anim.setDuration(effects.duration(ms))
-        self.anim.setStartValue(0.0)
-        self.anim.setEndValue(1.0)
-        self.anim.setEasingCurve(QEasingCurve.Type.InOutSine if shape in ("ring", "meet")
-                                 else QEasingCurve.Type.OutCubic)
-        self.anim.valueChanged.connect(effects.paced(self._step))
-        self.anim.finished.connect(self.finish)
-        for obj in {anchor, host}:
-            obj.installEventFilter(self)
-        if anchor is not host:
-            anchor.destroyed.connect(self.finish)
-        self._was = QRect()
-        self.show()
+    def __init__(self, window, room, key, values, anchor, config, sample=False):
+        super().__init__(window, PROGRAM[EFFECTS[key][2]], lambda: values)
+        self.key, self.anchor, self.config, self.sample = key, anchor, config, sample
+        self.long = length(config, key)
+        self.rate = cybershaders.SECONDS[self._shader] / self.long
+        self.setGeometry(room)
         self.raise_()
-        self.anim.start()
+        if anchor is not window:
+            anchor.installEventFilter(self)
+        self._clock.timeout.connect(self._watch)
+        self.run(True)
 
-    def _place(self, target):
-        room = MARGIN + (16 if self.shape == "frame" else 0)
-        box = target.toAlignedRect().adjusted(-room, -room, room, room).intersected(self.host.rect())
-        self.setGeometry(box)
-        self.target = QRectF(target).translated(-box.x(), -box.y())
-        self.path = octagon(self.target) if self.shape in ("ring", "meet") else None
+    def source(self):
+        return cardlight.HEAD + cybershaders.MORE + cybershaders.PROGRAMS[self._shader]
 
-    @property
-    def running(self):
-        return not self.ended and self.anim.state() == QVariantAnimation.State.Running
+    def seconds(self):
+        return (time.monotonic() - self._since) * self.rate
+
+    def _tell(self, why, name=""):
+        cardlight._say(None if why else "graphics card", why, name, lights=LIGHTS)
+
+    def _failed(self):
+        super()._failed()
+        self.finish()
+
+    def _watch(self):
+        """At every picture: over at its end, or as soon as it is no longer wanted."""
+        wanted = effects.on(self.config) and (self.sample or selected(self.config, self.key))
+        if time.monotonic() - self._since >= self.long or not wanted:
+            self.finish()
 
     def eventFilter(self, obj, event):
-        if self.ended:
-            return False
         kind = event.type()
-        if kind in HIDE or (kind in MOVED and obj is self.host):
-            self.finish()                     # the window hidden, moved or resized: over
-        elif kind in MOVED:                   # the element moved or changed size (a count grew):
-            try:                              # the effect follows it
-                self._place(_target(self.anchor, self.host, self.key, self.area))
-                self._was = self.rect()
-                self.update()
-            except RuntimeError:
-                self.finish()
+        if not self.ended and kind in ENDS and (obj is not self.anchor or kind == QEvent.Type.Hide):
+            self.finish()
         return False
 
     def finish(self):
@@ -180,191 +159,51 @@ class Pulse(QWidget):
             return
         self.ended = True
         try:
-            self.anim.stop()
-            for obj in {self.anchor, self.host}:
-                obj.removeEventFilter(self)
-        except RuntimeError:
+            self.run(False)
+            self.hide()
+            self.parentWidget().removeEventFilter(self)
+            self.deleteLater()
+            self.anchor.removeEventFilter(self)
+        except RuntimeError:                  # the element, or the window, is gone already
             pass
-        self.hide()
-        try:
-            running = getattr(self.host, "_cyber_pulses", {})
-            if running.get(self.key) is self:
-                del running[self.key]
-            if getattr(self.host, "_cyber_pulse", None) is self:
-                self.host._cyber_pulse = None
-        except RuntimeError:
-            pass
-        self.deleteLater()
-
-    def _step(self, v):
-        if self.ended:
-            return
-        if not effects.on(self.config) or (not self.sample and not selected(self.config, self.key)):
-            self.finish()
-            return
-        self.t = float(v)
-        now = self._dirty()
-        self.update(QRegion(now.united(self._was)))
-        self._was = now
-
-    def _dirty(self):
-        """Where the effect draws now: only there (and where it drew before) is painted again."""
-        if self.shape != "sweep":
-            return self.rect()
-        r, band = self.target, 22
-        if r.width() >= r.height() * 1.5 and self.key != "A":       # a bar: the line crosses it
-            x = r.left() + r.width() * self.t
-            return QRectF(x - band, r.top() - 2, band + 4, r.height() + 4).toAlignedRect()
-        y = r.top() + r.height() * self.t
-        return QRectF(r.left() - 2, y - band, r.width() + 4, band + 4).toAlignedRect()
-
-    # --- drawing -------------------------------------------------------------------------------
-    def _pen(self, alpha, width=PEN):
-        c = QColor(self.colour)
-        c.setAlphaF(max(0.0, min(1.0, alpha)))
-        pen = QPen(c, width)
-        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
-        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
-        return pen
-
-    def _comet(self, p, head, back, strength):
-        """A light on path at head (0..1 of its length), its trail going back to head - back."""
-        steps = 12
-        for i in range(steps):
-            a, b = head - back * (i + 1) / steps, head - back * i / steps
-            if b < 0 or a > 1:
-                continue
-            a, b = max(0.0, a), min(1.0, b)
-            fade = (1 - i / steps) ** 1.6 * strength
-            line = QLineF(self.path.pointAtPercent(a), self.path.pointAtPercent(b))
-            p.setPen(self._pen(fade * 0.22, GLOW))
-            p.drawLine(line)
-            p.setPen(self._pen(fade))
-            p.drawLine(line)
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(self._pen(strength).color())
-        p.drawEllipse(self.path.pointAtPercent(max(0.0, min(1.0, head))), 2.2, 2.2)
-
-    def paintEvent(self, _event):
-        self.frames += 1
-        t, k = self.t, _envelope(self.t)
-        p = QPainter(self)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        if self.shape == "ring":
-            p.setPen(self._pen(0.22 * k))
-            p.drawPath(self.path)
-            self._comet(p, t * (1 + TAIL), TAIL, k)
-        elif self.shape == "meet":
-            half = min(1.0, t / 0.7) * 0.5
-            p.setPen(self._pen(0.18 * k))
-            p.drawPath(self.path)
-            self._comet(p, half, TAIL / 2, k)
-            # the other light runs the other way round: the path drawn backwards
-            self.path = self.path.toReversed()
-            self._comet(p, half, TAIL / 2, k)
-            self.path = self.path.toReversed()
-            if t > 0.7:                       # closed: the whole outline lights, then fades
-                p.setPen(self._pen(0.9 * k * (1 - (t - 0.7) / 0.3) + 0.1 * k))
-                p.setBrush(Qt.BrushStyle.NoBrush)
-                p.drawPath(self.path)
-        elif self.shape == "sweep":
-            self._sweep(p, t, k)
-        elif self.shape in ("run", "spread"):
-            r = self.target
-            if self.shape == "run":
-                a, b = QPointF(r.center().x(), r.top()), QPointF(r.center().x(), r.bottom())
-                self._line(p, a, b, t, k)
-            else:
-                mid = QPointF(r.center().x(), r.bottom())
-                self._line(p, mid, QPointF(r.left(), r.bottom()), t, k)
-                self._line(p, mid, QPointF(r.right(), r.bottom()), t, k)
-        elif self.shape == "frame":
-            from .screenshot import corners
-            reach = 14 * (1 - t)
-            p.setOpacity(1.0 if t < 2 / 3 else max(0.0, (1.0 - t) * 3))
-            corners(p, self.target.adjusted(-4 - reach, -4 - reach, 4 + reach, 4 + reach), self.colour,
-                    arm=14, width=2.0)
-        p.end()
-
-    def _line(self, p, a, b, t, k):
-        line = QLineF(a, b)
-        head = t * (1 + TAIL)
-        steps = 10
-        for i in range(steps):
-            s0, s1 = head - TAIL * (i + 1) / steps, head - TAIL * i / steps
-            if s1 < 0 or s0 > 1:
-                continue
-            seg = QLineF(line.pointAt(max(0.0, s0)), line.pointAt(min(1.0, s1)))
-            fade = (1 - i / steps) ** 1.6 * k
-            p.setPen(self._pen(fade * 0.22, GLOW))
-            p.drawLine(seg)
-            p.setPen(self._pen(fade))
-            p.drawLine(seg)
-
-    def _sweep(self, p, t, k):
-        r, band = self.target, 22
-        across = r.width() >= r.height() * 1.5 and self.key != "A"
-        soft, clear = QColor(self.colour), QColor(self.colour)
-        soft.setAlphaF(0.30 * k)
-        clear.setAlphaF(0.0)
-        if across:                            # a line crossing a bar from its start to its end
-            x = r.left() + r.width() * t
-            trail = QRectF(max(r.left(), x - band), r.top() + 1, min(band, x - r.left()), r.height() - 2)
-            grad = QLinearGradient(x, 0, x - band, 0)
-            a, b = QPointF(x, r.top() + 1), QPointF(x, r.bottom() - 1)
-        else:                                 # a line going down the page
-            y = r.top() + r.height() * t
-            trail = QRectF(r.left() + 1, max(r.top(), y - band), r.width() - 2, min(band, y - r.top()))
-            grad = QLinearGradient(0, y, 0, y - band)
-            a, b = QPointF(r.left() + 1, y), QPointF(r.right() - 1, y)
-        grad.setColorAt(0, soft)
-        grad.setColorAt(1, clear)
-        if trail.width() > 0 and trail.height() > 0:
-            p.fillRect(trail, grad)
-        p.setPen(self._pen(0.25 * k, GLOW))
-        p.drawLine(a, b)
-        p.setPen(self._pen(k, PEN))
-        p.drawLine(a, b)
 
 
-def _target(anchor, host, key, area):
-    """The element's rectangle in the window's pixels."""
-    rect = QRect(area) if area is not None else anchor.rect()
-    top_left = anchor.mapTo(host, rect.topLeft())
-    r = QRectF(top_left.x(), top_left.y(), rect.width(), rect.height())
-    if EFFECTS[key][1] in ("ring", "meet"):
-        r = r.adjusted(-2, -2, 2, 2)          # round the element, not over its edge
-    return r
+def running(window):
+    """The effect playing in window, or None."""
+    flash = getattr(window, "_cyber_flash", None)
+    return flash if flash is not None and not flash.ended else None
 
 
-def play(anchor, config, key, *, area=None, sample=False):
-    """Play effect key on anchor (or on area, a rectangle in anchor's pixels). sample: a preview,
-    whatever its own switch. False when it is not played."""
-    if key not in EFFECTS or EFFECTS[key][1] == "page":
+def cancel(window, keys=IDS):
+    """Stop the effect playing in window, if it is one of keys."""
+    flash = running(window)
+    if flash is not None and flash.key in keys:
+        flash.finish()
+
+
+def play(anchor, config, key, *, area=None, sample=False, origin=None, closing=False):
+    """Play effect key on anchor (or on area, a rectangle in anchor's pixels); origin: where the light of
+    Data Transfer and of a tracker starts (in the window's pixels); closing: the vault locks. sample: a
+    preview, whatever its own switch. False when it is not played."""
+    if key not in EFFECTS or not (effects.on(config) if sample else enabled(config, key)):
         return False
     try:
-        if anchor is None or not anchor.isVisible() or anchor.window().isMinimized():
+        window = anchor.window()
+        if not anchor.isVisible() or window.isMinimized() or not _card(window):
             return False
-    except RuntimeError:
+    except (AttributeError, RuntimeError):     # no element, or one deleted meanwhile
         return False
-    if not (effects.on(config) if sample else enabled(config, key)):
+    if key in QUIET and running(window) is not None:
         return False
-    host = anchor.window()
-    _name, shape, ms = EFFECTS[key]
-    target = _target(anchor, host, key, area)
-    if (target.width() < 4 and shape != "run") or target.height() < 4 or not QRectF(host.rect()).intersects(target):
+    target = _target(anchor, window, area)
+    if target.width() < 2 or target.height() < 2 or not QRectF(window.rect()).intersects(target):
         return False
-    cancel(host, key)                         # one movement in each place: the same effect starts over
-    pulse = Pulse(anchor, config, key, shape, target, ms, sample, area)
-    _keep(host, pulse)
+    shape = EFFECTS[key][2]
+    room, values = _VALUES[PROGRAM[shape]](window, shape, target, many=key == "I", origin=origin, closing=closing)
+    values.update(uColour=_rgb(_colour(anchor, key)), uGold=_rgb(GOLD))
+    cancel(window)                            # one at a time in a window: the newest plays
+    window._cyber_flash = Flash(window, room, key, values, anchor, config, sample)
     return True
-
-
-def _keep(host, pulse):
-    if not hasattr(host, "_cyber_pulses"):
-        host._cyber_pulses = {}
-    host._cyber_pulses[pulse.key] = pulse
-    host._cyber_pulse = pulse                 # the last one played
 
 
 def later(anchor, config, key, ms=0, **kw):
@@ -381,65 +220,174 @@ def later(anchor, config, key, ms=0, **kw):
     QTimer.singleShot(ms, go)
 
 
+# --- what each program is handed ------------------------------------------------------------------
+def _target(anchor, window, area):
+    """The element's rectangle in the window's pixels."""
+    rect = QRect(area) if area is not None else anchor.rect()
+    top_left = anchor.mapTo(window, rect.topLeft())
+    return QRectF(top_left.x(), top_left.y(), rect.width(), rect.height())
+
+
+def _room(window, rect, margin):
+    """The sheet's rectangle: rect and margin px round it, inside the window."""
+    return rect.toAlignedRect().adjusted(-margin, -margin, margin, margin).intersected(window.rect())
+
+
+def _rgb(colour):
+    return colour.redF(), colour.greenF(), colour.blueF()
+
+
+def _colour(anchor, key):
+    if key == "D":                           # the private windows' purple (PrivateTint)
+        return QColor("#dbacf4" if anchor.palette().window().color().lightnessF() < .5 else "#8e44ad")
+    return anchor.palette().color(QPalette.ColorRole.Highlight)
+
+
+def _outline(window, shape, target, **_):
+    if shape == "border":                    # round the whole window, inside its edge
+        room, box, cut, reach, width = window.rect(), QRectF(window.rect()).adjusted(3, 3, -3, -3), 12.0, 120.0, 2.6
+    else:
+        box = target.adjusted(-2, -2, 2, 2)
+        room, reach, width = _room(window, box, 44), 36.0, 1.5
+        cut = max(1.5, min(min(box.width(), box.height()) / 3, 8.0))
+    centre = box.center() - QPointF(room.topLeft())
+    return room, {"uBox": (centre.x(), centre.y(), box.width() / 2, box.height() / 2),
+                  "uShape": (cut, OUTLINE[shape], reach, width)}
+
+
+def _trace(window, shape, target, **_):
+    room = _room(window, target, 26)
+    r = target.translated(-room.x(), -room.y())
+    if shape == "run":                       # down its middle (the split view's divider)
+        ends, both = (r.center().x(), r.top(), r.center().x(), r.bottom()), 0
+    else:                                    # along its lower edge, from the middle (a toolbar)
+        ends, both = (r.left() + 4, r.bottom() - 1, r.right() - 4, r.bottom() - 1), 1
+    return room, {"uEnds": ends, "uTrace": (both, 1.6)}
+
+
+def _scan(window, shape, target, **_):
+    purge = shape == "purge"                 # down the page, into the dark; else across, light only
+    return _room(window, target, 0), {"uScan": (0.0 if purge else 1.0, 1.0 if purge else 0.0), "uCover": _rgb(DARK)}
+
+
+def _vault(window, shape, target, closing=False, **_):
+    room = _room(window, target, 0)
+    w, h = room.width(), room.height()
+    s = max(60.0, min(170.0, min(w, h) * .42))             # the lock's body: about 170 px, less in a small window
+    return room, {"uLock": (w / 2, h / 2 - .13 * s, s, -1.0 if closing else 1.0), "uRoom": (16, 16, w - 16, h - 16),
+                  "uVeil": _rgb(window.palette().color(QPalette.ColorRole.Window))}
+
+
+def _flight(window, shape, target, many=False, origin=None, **_):
+    """many: three lanes and five packets into the button (a download), else one of each (a spark)."""
+    start = QPointF(origin) if origin is not None else _page_middle(window)
+    dock = target.center()
+    end = target.bottom() + 2 if start.y() > dock.y() else target.top() - 2
+    middle = _circuit(start.x(), start.y(), dock.x(), end)
+    lanes = [middle, _beside(middle, -10), _beside(middle, 10)] if many else [middle] * 3
+    return window.rect(), {"uPath": [point for lane in lanes for point in lane],
+                           "uLanes": tuple(_long(lane) for lane in lanes),
+                           "uDock": (dock.x(), dock.y(), max(target.width(), target.height()) / 2 + 1, 10.0),
+                           "uFlight": (3 if many else 1, 5 if many else 1)}
+
+
+def _tear(window, shape, target, **_):
+    room = _room(window, target, 56)
+    centre = target.center() - QPointF(room.topLeft())
+    return room, {"uBox": (centre.x(), centre.y(), target.width() / 2, target.height() / 2)}
+
+
+_VALUES = {"outline": _outline, "trace": _trace, "scan": _scan, "vault": _vault, "flight": _flight, "tear": _tear}
+
+
+def _circuit(x0, y0, xd, yd):
+    """Six points from (x0, y0) to (xd, yd) as a printed circuit runs: along to a bus half way, across
+    it with turns of 45 degrees, then on to the end."""
+    bus = (y0 + yd) / 2
+    sx, sy = (1 if xd >= x0 else -1), (1 if yd >= y0 else -1)
+    jog = max(1.0, min(30.0, abs(xd - x0) / 2, abs(yd - y0) / 4))
+    return [(x0, y0), (x0, bus - sy * jog), (x0 + sx * jog, bus), (xd - sx * jog, bus), (xd, bus + sy * jog), (xd, yd)]
+
+
+def _beside(points, d):
+    """The line of points moved d px to its left, its corners kept on their bisectors."""
+    def normal(a, b):
+        x, y = b[0] - a[0], b[1] - a[1]
+        n = math.hypot(x, y) or 1.0
+        return y / n, -x / n
+    last, moved = len(points) - 1, []
+    for i, (x, y) in enumerate(points):
+        n1 = normal(points[max(i - 1, 0)], points[max(i, 1)])
+        n2 = normal(points[min(i, last - 1)], points[min(i + 1, last)])
+        k = d / (1 + n1[0] * n2[0] + n1[1] * n2[1])
+        moved.append((x + (n1[0] + n2[0]) * k, y + (n1[1] + n2[1]) * k))
+    return moved
+
+
+def _long(points):
+    return sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(points, points[1:]))
+
+
+# --- the browser's events ----------------------------------------------------------------------------
 def page_view(win):
-    """The page in view of a browser window (A: the line wipes the page)."""
+    """The page in view of a browser window (Purge goes over it)."""
     try:
         return win.current_view()
     except (AttributeError, RuntimeError):
         return None
 
 
-def tab_restored(win, index):
-    if not enabled(win.app.config, "K"):
-        return
+def _page_middle(window):
+    """The middle of the page in view, in the window's pixels (or of the window)."""
+    view = page_view(window)
+    if view is None or not view.isVisible():
+        return QPointF(window.rect().center())
+    return QPointF(view.mapTo(window, view.rect().center()))
+
+
+def _tab(win, index):
+    """(the widget tab index is drawn on, its rectangle there), or (None, None) where no tab shows."""
     if win.vtabs.isVisible():
         item = win.vtabs.item(index)
         if item is not None:
-            play(win.vtabs.viewport(), win.app.config, "K", area=win.vtabs.visualItemRect(item).adjusted(2, 1, -2, -1))
+            return win.vtabs.viewport(), win.vtabs.visualItemRect(item).adjusted(2, 1, -2, -1)
     elif win.tabbar.isVisible():
-        play(win.tabbar, win.app.config, "K", area=win.tabbar.tabRect(index).adjusted(2, 2, -2, -1))
+        return win.tabbar, win.tabbar.tabRect(index).adjusted(2, 2, -2, -1)
+    return None, None
 
 
-def cancel(window, keys=IDS):
-    """Stop the effects keys still running in window."""
-    for key, pulse in list(getattr(window, "_cyber_pulses", {}).items()):
-        if key in keys:
-            try:
-                pulse.finish()
-            except RuntimeError:
-                window._cyber_pulses.pop(key, None)
-    last = getattr(window, "_cyber_pulse", None)
-    if last is not None and getattr(last, "ended", True):
-        window._cyber_pulse = None
+def tab_restored(win, index):
+    """K: a frozen tab back: light runs round it."""
+    anchor, area = _tab(win, index)
+    play(anchor, win.app.config, "K", area=area)
 
 
-def newtab_network(view, config):
-    """H: on a new tab, a light runs round its search field (found in I.K.E.'s own page)."""
-    if not eligible(view, config, "H") or view.url().toString() != "ike:newtab":
+def tab_closed(win, index):
+    """T: tab index, about to go, breaks into circuit lines where it was."""
+    anchor, area = _tab(win, index)
+    play(anchor, win.app.config, "T", area=area)
+
+
+def secure(win, view):
+    """S: the page in view came over HTTPS: light traces the address bar's padlock."""
+    lock = win.urlbar.lock_button()
+    if view is win.current_view() and view.url().scheme() == "https" and lock is not None:
+        play(lock, win.app.config, "S")
+
+
+def tracker_blocked(win, count, page):
+    """V: the shield's count grew on the page in view: a spark flies from the page to the shield, at most
+    once in TRACKER_GAP seconds. The count is only read: nothing of the blocking changes."""
+    was, win._cyber_count = getattr(win, "_cyber_count", None), (page, count)
+    now = time.monotonic()
+    if was is None or was[0] != page or count <= was[1] or now - getattr(win, "_cyber_spark", -1e9) < TRACKER_GAP:
         return
-
-    def found(box):
-        try:
-            if not box or not view.isVisible():
-                return
-            z = view.zoomFactor()
-            x, y, w, h = (round(float(n) * z) for n in box)
-            play(view, config, "H", area=QRect(x, y, w, h))
-        except (RuntimeError, TypeError, ValueError):
-            pass
-    view.page().runJavaScript(
-        "(function(){var e=document.querySelector('.search,form,input[type=search],input');"
-        "if(!e)return null;var r=e.getBoundingClientRect();"
-        "return r.width>0&&r.bottom>0&&r.top<innerHeight?[r.left,r.top,r.width,r.height]:null})()", found)
+    shield = win.shield_btn
+    if play(shield, win.app.config, "V", area=shield.icon_rect().toAlignedRect(), origin=_page_middle(win)):
+        win._cyber_spark = now
 
 
-def stop_internal(win):
-    for view in {win.current_view(), win.stack.currentWidget(), win.split}:
-        if view is not None and view.url().toString() in ("ike:newtab", "ike:kontrol"):
-            view.page().runJavaScript("dispatchEvent(new Event('ike-cyber-stop'))")
-
-
-# --- the window of the eighteen switches ------------------------------------------------------
+# --- the window of the switches ----------------------------------------------------------------------
 class _Mock(QWidget):
     """A neutral stand-in of what an effect goes on, in the window's own colours."""
 
@@ -454,22 +402,14 @@ class _Mock(QWidget):
         r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
         line = QColor(pal.color(QPalette.ColorRole.WindowText))
         line.setAlphaF(0.3)
-        if self.kind == "bar":
-            p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(pal.color(QPalette.ColorRole.Mid))
-            p.drawRoundedRect(r, 2, 2)
-            p.setBrush(pal.color(QPalette.ColorRole.Highlight))
-            p.drawRoundedRect(QRectF(r.x(), r.y(), r.width() * 0.7, r.height()), 2, 2)
-        elif self.kind == "page":
-            p.setPen(QPen(line, 1))
-            p.setBrush(pal.color(QPalette.ColorRole.Base))
+        p.setPen(QPen(line, 1))
+        p.setBrush(pal.color(QPalette.ColorRole.Base if self.kind != "button" else QPalette.ColorRole.Button))
+        if self.kind == "page":
             p.drawRect(r)
-            for i in range(4):
+            for i in range(int(r.height() // 14) - 1):
                 y = r.top() + 12 + i * 14
                 p.drawLine(QPointF(r.left() + 10, y), QPointF(r.right() - 30 - 20 * (i % 2), y))
         elif self.kind == "split":
-            p.setPen(QPen(line, 1))
-            p.setBrush(pal.color(QPalette.ColorRole.Base))
             p.drawRect(QRectF(r.left(), r.top(), r.width() / 2 - 3, r.height()))
             p.drawRect(QRectF(r.center().x() + 3, r.top(), r.width() / 2 - 3, r.height()))
         elif self.kind == "code":
@@ -482,66 +422,108 @@ class _Mock(QWidget):
                          (3, 5), (6, 6), (7, 5), (5, 7)):
                 p.drawRect(QRectF(r.left() + i * s, r.top() + j * s, s, s))
         else:
-            p.setPen(QPen(line, 1))
-            p.setBrush(pal.color(QPalette.ColorRole.Button))
-            p.drawPath(octagon(r, 5))
+            p.drawRoundedRect(r, 4, 4)
         p.end()
 
 
 def _mock_for(key):
-    """(kind, geometry in the 270 x 110 stage, the part played on, if not the whole mock)."""
-    if key == "A":
-        return "page", QRect(20, 8, 230, 94), None
-    if key in "CE":
-        return "page", QRect(20, 36, 230, 34), None
-    if key == "I":
-        return "bar", QRect(35, 50, 200, 8), QRect(0, 0, 140, 8)
-    if key == "D":
-        return "page", QRect(20, 30, 230, 40), None
-    if key == "P":
-        return "split", QRect(40, 10, 190, 90), QRect(92, 0, 6, 90)
-    if key == "G":
-        return "code", QRect(100, 20, 70, 70), None
-    if key == "H":
-        return "button", QRect(35, 40, 200, 30), None
-    if key == "N":
-        return "button", QRect(110, 43, 50, 24), None
-    return "button", QRect(87, 38, 96, 34), None
+    """(kind, geometry in the 300 x 130 stage, the part played on, if not the whole stand-in)."""
+    shape = EFFECTS[key][2]
+    if shape in ("purge", "vault", "border"):
+        return "page", QRect(10, 6, 280, 118), None
+    if shape == "scan":
+        return "page", QRect(20, 46, 260, 34), None
+    if shape == "spread":
+        return "page", QRect(20, 30, 260, 50), None
+    if shape == "flight":                    # the button; the light starts in the stage's page
+        return "button", QRect(248, 8, 36, 28), None
+    if shape == "run":
+        return "split", QRect(50, 10, 200, 110), QRect(97, 0, 6, 110)
+    if shape == "frame":
+        return "code", QRect(115, 30, 70, 70), None
+    return "button", QRect(90, 48, 120, 32), None
 
 
 class TrialOptions(QDialog):
-    def __init__(self, parent, config, selected):
+    """Settings → Appearance → I.K.E. Cyber Effects…: a switch for each effect with its name and what it
+    shows, a preview of it on a stand-in, "Select all" and "None", and the effects' speed."""
+
+    def __init__(self, parent, config, chosen):
         super().__init__(parent)
         self.setWindowTitle("I.K.E. Cyber Effects")
         self.config = config
-        self.boxes = {}
+        self.boxes, self.notes = {}, []
         outer = QVBoxLayout(self)
+        self.setMinimumWidth(760)                    # room for most notes on one or two lines
         self.stage = QWidget(self)
-        self.stage.setFixedSize(270, 110)
+        self.stage.setFixedSize(300, 130)
         self.mock = None
         outer.addWidget(self.stage, alignment=Qt.AlignmentFlag.AlignHCenter)
+        if not cardlight.real_card():
+            outer.addWidget(_note(T("These effects are drawn by the graphics card: without one they do not play.")))
+        outer.addLayout(self._switches(chosen))
+        outer.addLayout(self._speed(chosen))
+        outer.addWidget(self._buttons())
+
+    def _switches(self, chosen):
         grid = QGridLayout()
-        outer.addLayout(grid)
         for i, key in enumerate(IDS):
-            box = Switch(f"CE-{key} · {EFFECTS[key][0]}", self)
-            box.setChecked(bool(selected.get(key, config.get("cyber_" + key, False))))
+            name, says = EFFECTS[key][:2]
+            box = Switch(name, self)
+            box.setChecked(bool(chosen.get("cyber_" + key, selected(self.config, key))))
             self.boxes[key] = box
             button = QPushButton(T("Preview"), self)
             button.clicked.connect(lambda _=False, k=key: self.preview(k))
+            column = QVBoxLayout()
+            column.setSpacing(0)
+            column.addWidget(box)
+            self.notes.append(_note(T(says)))
+            column.addWidget(self.notes[-1])
+            column.addStretch(1)                     # a short note keeps under its switch in a tall row
             row, col = divmod(i, 2)
-            grid.addWidget(box, row, col * 2)
-            grid.addWidget(button, row, col * 2 + 1)
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok |
-                                   QDialogButtonBox.StandardButton.Cancel, self)
+            grid.addLayout(column, row, col * 2)
+            grid.addWidget(button, row, col * 2 + 1, Qt.AlignmentFlag.AlignTop)
+        return grid
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._fit_notes()
+
+    def _fit_notes(self):
+        """A grid gives a wrapped line the height of one: each note gets the height its width needs, or
+        it runs under the next switch."""
+        for note in self.notes:
+            need = note.heightForWidth(note.width())
+            if need > 0 and note.minimumHeight() != need:
+                note.setMinimumHeight(need)
+
+    def _speed(self, chosen):
+        lo, hi = CYBER_SPEEDS
+        self.pace = QSlider(Qt.Orientation.Horizontal, self)
+        self.pace.setRange(round(lo * 100), round(hi * 100))
+        self.pace.setSingleStep(5)
+        self.pace.setPageStep(25)
+        self.pace.setValue(round(chosen.get("cyber_speed", speed(self.config)) * 100))
+        shown = QLabel("%d%%" % self.pace.value(), self)
+        shown.setMinimumWidth(shown.fontMetrics().horizontalAdvance("200%") + 4)
+        self.pace.valueChanged.connect(lambda n: shown.setText("%d%%" % n))
+        row = QHBoxLayout()
+        row.addWidget(QLabel(T("Effect speed"), self))
+        row.addWidget(self.pace, 1)
+        row.addWidget(shown)
+        return row
+
+    def _buttons(self):
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel, self)
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
-        enable_all = buttons.addButton(T("Select all"), QDialogButtonBox.ButtonRole.ActionRole)
-        disable_all = buttons.addButton(T("None"), QDialogButtonBox.ButtonRole.ActionRole)
-        enable_all.clicked.connect(lambda: self.set_all(True))
-        disable_all.clicked.connect(lambda: self.set_all(False))
-        outer.addWidget(buttons)
+        for text, on in ((T("Select all"), True), (T("None"), False)):
+            buttons.addButton(text, QDialogButtonBox.ButtonRole.ActionRole).clicked.connect(
+                lambda _=False, on=on: self.set_all(on))
+        return buttons
 
     def preview(self, key):
+        """Play key on a stand-in of what it goes on; False where it cannot play (no card here)."""
         cancel(self)                          # one preview at a time
         if self.mock is not None:
             self.mock.hide()
@@ -550,28 +532,31 @@ class TrialOptions(QDialog):
         self.mock = _Mock(self.stage, kind)
         self.mock.setGeometry(geometry)
         self.mock.show()
-        if EFFECTS[key][1] == "page":         # N and R live in I.K.E.'s pages: shown here as a ring
-            return play_as(self.mock, self.config, key, "ring", part)
-        cancel(self)
-        return play(self.mock, self.config, key, area=part, sample=True)
+        origin = QPointF(self.stage.mapTo(self, QPoint(80, 100)))
+        return play(self.mock, self.config, key, area=part, sample=True, origin=origin)
 
     def set_all(self, checked):
         for switch in self.boxes.values():
             switch.setChecked(checked)
 
     def choices(self):
-        return {key: box.isChecked() for key, box in self.boxes.items()}
+        """The settings chosen here, by their names."""
+        chosen = {"cyber_" + key: box.isChecked() for key, box in self.boxes.items()}
+        chosen["cyber_speed"] = self.pace.value() / 100
+        return chosen
 
 
-def play_as(anchor, config, key, shape, area=None):
-    """A preview of N or R (effects of I.K.E.'s pages) as a ring on a stand-in."""
-    if anchor is None or not anchor.isVisible() or not effects.on(config):
-        return False
-    host = anchor.window()
-    cancel(host)
-    rect = QRect(area) if area is not None else anchor.rect()
-    tl = anchor.mapTo(host, rect.topLeft())
-    target = QRectF(tl.x(), tl.y(), rect.width(), rect.height()).adjusted(-2, -2, 2, 2)
-    _keep(host, Pulse(anchor, config, key, shape, target, EFFECTS[key][2], sample=True))
-    return True
+def _note(text):
+    """A line that says what a switch does, quieter than the switch."""
+    note = QLabel(text)
+    note.setWordWrap(True)
+    note.setEnabled(False)
+    return note
 
+
+def store(config, choices):
+    """The effects' window's choices kept in config; True when one of them changed."""
+    changed = [name for name, value in choices.items() if config.get(name, False) != value]
+    for name in changed:
+        config[name] = choices[name]
+    return bool(changed)

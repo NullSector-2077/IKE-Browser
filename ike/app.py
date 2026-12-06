@@ -397,16 +397,20 @@ class IkeApp(QObject):
         QTimer.singleShot(5000, self._sync_launcher_icons)  # the menu's icon follows this version (1.1.27)
         QTimer.singleShot(20000, self._healthy)
         if cfg["gpu_all"]:
-            QTimer.singleShot(GPU_TRIAL_OK_MS, lambda: _gpu_trial_done(CONFIG_DIR))
+            QTimer.singleShot(GPU_TRIAL_OK_MS, lambda: _gpu_trial_done(CONFIG_DIR, (GPU_TRIAL,)))
 
     def _healthy(self):
         from . import updater
         updater.confirm_healthy()
-        if self.config["gpu_all_fell_back"]:
-            self.config["gpu_all_fell_back"] = False
-            self.config.save()
-            self._desktop_notify(self._t("“Use the graphics card for everything possible” was turned off: "
-                                         "I.K.E. did not close normally while it was on."))
+        for key, text in (("gpu_all_fell_back", self._t("“Use the graphics card for everything possible” was "
+                                                        "turned off: I.K.E. did not close normally while it was on.")),
+                          ("gpu_nvidia_video_fell_back", self._t("“Videos decoded by the NVIDIA card” was turned "
+                                                                 "off: I.K.E. did not close normally while the card "
+                                                                 "decoded videos. It can be turned on again in Settings."))):
+            if self.config[key]:
+                self.config[key] = False
+                self.config.save()
+                self._desktop_notify(text)
         self._engine_security_notice()
         notice = updater.take_rollback_notice()
         if notice:
@@ -884,11 +888,9 @@ class IkeApp(QObject):
 
     def _stop_cyber_for_battery(self, saving):
         if saving:
-            from .cybereffects import cancel, stop_internal
+            from .cybereffects import cancel
             for win in self.windows:
                 cancel(win)
-                if self.config.get("cyber_N") or self.config.get("cyber_R"):
-                    stop_internal(win)
 
     def _cyber_update(self, operation):
         """CE-B: a check started by hand: a light runs once round the shield (its lap is not cut
@@ -975,7 +977,7 @@ class IkeApp(QObject):
             dlg.open()
         else:
             win = self.active_window()
-            if win is not None:
+            if win is not None and not win.download_circuit():
                 win.download_fly(name)
             self._notify(T("Download started: %s") % name)
 
@@ -1318,6 +1320,9 @@ class IkeApp(QObject):
         if item.isFinished():
             self._download_finished(item)
         else:
+            win = self.active_window()
+            if win is not None:
+                win.download_circuit()
             self._notify(T("Download started: %s") % item._ike_target.name)
 
     def _download_rejected(self, item):
@@ -1420,6 +1425,8 @@ class IkeApp(QObject):
         dlg = factory()
         dlg.setWindowIcon(self.icon)
         self._dialogs[key] = dlg
+        # a window freed when it closes (Settings, 1.1.48) leaves the list with it
+        dlg.destroyed.connect(lambda _o=None, d=dlg: self._dialogs.get(key) is d and self._dialogs.pop(key))
         # the size it asks for, never larger than the screen (1.1.21)
         from . import uistyle
         resized = dlg.testAttribute(Qt.WidgetAttribute.WA_Resized)
@@ -1433,7 +1440,7 @@ class IkeApp(QObject):
         return self._show("settings", lambda: SettingsDialog(self, parent or self.active_window(), page))
 
     def show_userscripts(self):
-        """The installed user scripts (Settings → I.K.E. extensions → User scripts → Options…)."""
+        """The installed user scripts (Settings → Extensions → User scripts → Options…)."""
         from .dialogs import UserScriptsDialog
         parent = self._dialogs.get("settings")
         try:
@@ -1462,9 +1469,19 @@ class IkeApp(QObject):
         if not self.passwords.ensure_unlocked(self.active_window()):
             return None
         dialog = self._show("passwords", lambda: PasswordsDialog(self, self.active_window()))
-        if was_locked and self.passwords.vault.unlocked and dialog is not None:
-            later(dialog, self.config, "F", 60, area=dialog.rect().adjusted(5, 5, -5, -5))
+        if dialog is not None:
+            if was_locked and self.passwords.vault.unlocked:
+                later(dialog, self.config, "F", 60, area=dialog.rect().adjusted(5, 5, -5, -5))
+            parent = self.active_window()
+            dialog.finished.connect(lambda _result: self._vault_closed(parent))
         return dialog
+
+    def _vault_closed(self, win):
+        """The Passwords window closed: when the vault was locked (its Lock button, or by itself while
+        the window was open), CE-F's padlock closes over the page of the window it was opened from."""
+        if not self.passwords.vault.unlocked:
+            from .cybereffects import page_view, play
+            play(page_view(win), self.config, "F", closing=True)
 
     def show_import(self):
         from .importer import ImportDialog
@@ -1662,6 +1679,12 @@ SYS_DRM = "/sys/class/drm"
 # it, before this version, is still seen
 GPU_TRIAL = "video-gpu-trial"
 GPU_TRIAL_OK_MS = 30 * 60 * 1000
+# 1.1.48: while an NVIDIA card decodes videos (its own choice under the switch, "experimental"): the
+# translator between the engine and NVIDIA's decoder (nvidia-vaapi-driver) is not one the engine supports,
+# and with many videos open for a long time it can make the engine stop itself, in I.K.E.'s own process
+# (Qt WebEngine draws with the card there). So this mark is kept for the whole run, not half an hour: still
+# there at a start, only NVIDIA's video decoding goes off, the likeliest cause, and the rest of the switch stays
+NVIDIA_TRIAL = "nvidia-video-trial"
 # where the kernel shows the graphics cards one can draw with (their render nodes). With none there is
 # no card: the engine's way round its list would put its drawing on OpenGL done by the processor, slower
 # than its own way without a card, so nothing is asked then (IKE_TEST_DRI: the tests' folder)
@@ -1694,7 +1717,7 @@ def _feature_flags(flags, enable=(), disable=()):
     return out
 
 
-def _nvidia():
+def nvidia_card():
     """A render node of an NVIDIA card among DRI's."""
     for node in Path(DRI).glob("renderD*"):
         try:
@@ -1705,14 +1728,26 @@ def _nvidia():
     return False
 
 
-def _video_ask():
-    """(the video features to ask for, whether GBM is to be forced): on an NVIDIA card the decoded
-    frames reach the screen only through GBM, so without NVIDIA's GBM piece nothing is asked for videos."""
-    if FORCE_GBM in os.environ or not _nvidia():
-        return VIDEO_ON, False
+def _video_ask(config):
+    """(the video features to ask for, whether GBM is to be forced, whether an NVIDIA card decodes): on
+    an NVIDIA card only when its own choice is on, and the decoded frames reach the screen only through
+    GBM, so without NVIDIA's GBM piece nothing is asked for videos."""
+    if not nvidia_card():
+        return VIDEO_ON, False, False
+    if not config["gpu_nvidia_video"]:
+        return (), False, False
+    if FORCE_GBM in os.environ:
+        return VIDEO_ON, False, True
     if Path(NVIDIA_GBM).exists():
-        return VIDEO_ON, True
-    return (), False
+        return VIDEO_ON, True, True
+    return (), False, False
+
+
+def _no_video_why(config):
+    """Why nothing is asked for videos, as the terminal is told."""
+    if not config["gpu_nvidia_video"]:
+        return "nothing for videos (NVIDIA's video decoding is off in Settings)"
+    return "nothing for videos (NVIDIA's driver here has no GBM: %s)" % NVIDIA_GBM
 
 
 def _process_mark(pid):
@@ -1722,6 +1757,48 @@ def _process_mark(pid):
         return "%d %s" % (pid, Path("/proc/%d/stat" % pid).read_text("ascii").rsplit(")", 1)[1].split()[19])
     except (OSError, IndexError):
         return ""
+
+
+def _bad_end(mark):
+    """A trial mark left by an I.K.E. that no longer runs: it did not close normally."""
+    return mark.exists() and not _trial_held(mark)
+
+
+def _keep_mark(mark, on, held):
+    """This run's mark written while what it watches is on, else taken away (never another's that runs)."""
+    if held:
+        return
+    try:
+        if on:
+            mark.write_text(_process_mark(os.getpid()) + "\n", "utf-8")
+        else:
+            mark.unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
+def _fall_back(config, folder):
+    """After a bad end with the switch on: NVIDIA's video decoding goes off when it was at work (the
+    likeliest cause, 1.1.48), else the whole switch; each says so once (IKE._healthy)."""
+    trial, video = Path(folder) / GPU_TRIAL, Path(folder) / NVIDIA_TRIAL
+    if not config["gpu_all"]:
+        return
+    if _bad_end(video):
+        config["gpu_nvidia_video"] = False
+        config["gpu_nvidia_video_fell_back"] = True
+        video.unlink(missing_ok=True)
+        if _bad_end(trial):
+            trial.unlink(missing_ok=True)
+        sys.stderr.write("I.K.E.: the NVIDIA card's video decoding is off again: I.K.E. did not close "
+                         "normally while it was on\n")
+    elif _bad_end(trial):
+        config["gpu_all"] = False
+        config["gpu_all_fell_back"] = True
+        sys.stderr.write("I.K.E.: the graphics card for everything is off again: I.K.E. did not close "
+                         "normally while it was on\n")
+    else:
+        return
+    config.save()
 
 
 def _trial_held(trial):
@@ -1738,35 +1815,22 @@ def _gpu_flags(flags, config, folder):
     turned off by itself when the previous start with it on did not end well."""
     if os.environ.pop(GBM_OURS, None):
         os.environ.pop(FORCE_GBM, None)
-    trial = Path(folder) / GPU_TRIAL
-    held = _trial_held(trial)
-    if config["gpu_all"] and trial.exists() and not held:
-        config["gpu_all"] = False
-        config["gpu_all_fell_back"] = True
-        config.save()
-        sys.stderr.write("I.K.E.: the graphics card for everything is off again: I.K.E. did not close "
-                         "normally while it was on\n")
-    if not config["gpu_all"]:
-        if not held:
-            trial.unlink(missing_ok=True)
-        return flags
-    if not any(Path(DRI).glob("renderD*")):
-        if not held:
-            trial.unlink(missing_ok=True)
+    _fall_back(config, folder)
+    trial, video_mark = Path(folder) / GPU_TRIAL, Path(folder) / NVIDIA_TRIAL
+    held = _trial_held(trial) or _trial_held(video_mark)
+    card = config["gpu_all"] and any(Path(DRI).glob("renderD*"))
+    if config["gpu_all"] and not card:
         sys.stderr.write("I.K.E.: the graphics card for everything is on, but this computer shows no graphics "
                          "card (%s): nothing is asked of the engine\n" % DRI)
+    video, gbm, nvidia = _video_ask(config) if card else ((), False, False)
+    _keep_mark(trial, card, held)
+    _keep_mark(video_mark, nvidia, held)
+    if not card:
         return flags
-    try:
-        if not held:
-            trial.write_text(_process_mark(os.getpid()) + "\n", "utf-8")
-    except OSError:
-        pass
     names = {switch_name(f) for f in flags}
     asked = [f for f in GPU_SWITCHES if f not in names and "--disable" + f[len("--enable"):] not in names]
-    video, gbm = _video_ask()
     out = _feature_flags(flags + asked, enable=video)
-    told = asked + (["--enable-features=" + ",".join(video)] if video else
-                    ["nothing for videos (NVIDIA's driver here has no GBM: %s)" % NVIDIA_GBM])
+    told = asked + (["--enable-features=" + ",".join(video)] if video else [_no_video_why(config)])
     if gbm:
         os.environ[FORCE_GBM] = os.environ[GBM_OURS] = "1"
         told.append(FORCE_GBM + "=1")
@@ -1774,14 +1838,16 @@ def _gpu_flags(flags, config, folder):
     return out
 
 
-def _gpu_trial_done(folder):
-    """A good end, or half an hour without trouble: this I.K.E.'s trial mark goes (another's stays)."""
-    trial = Path(folder) / GPU_TRIAL
-    try:
-        if trial.read_text("utf-8").strip() == _process_mark(os.getpid()):
-            trial.unlink()
-    except OSError:
-        pass
+def _gpu_trial_done(folder, names=(GPU_TRIAL, NVIDIA_TRIAL)):
+    """A good end (both marks), or half an hour without trouble (the switch's only: NVIDIA's video
+    decoding is watched for the whole run): this I.K.E.'s marks go (another's stay)."""
+    for name in names:
+        trial = Path(folder) / name
+        try:
+            if trial.read_text("utf-8").strip() == _process_mark(os.getpid()):
+                trial.unlink()
+        except OSError:
+            pass
 
 
 def _quit_on_signals(ike):
