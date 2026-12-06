@@ -1800,6 +1800,27 @@
 "Graphics card; the name's light only with the switch above": "بطاقة الرسوميات؛ ضوء الاسم فقط مع المفتاح أعلاه",
 "Graphics card: %s": "بطاقة الرسوميات: %s",
 "Graphics card": "بطاقة الرسوميات",
-"Processor: %s": "المعالج: %s"
+"Processor: %s": "المعالج: %s",
+"These effects are drawn by the graphics card: without one they do not play.": "ترسم بطاقة الرسوميات هذه التأثيرات: من دونها لا تعمل.",
+"Effect speed": "سرعة التأثيرات",
+"Browsing data cleared: a scan line dissolves the page into light": "مُسحت بيانات التصفح: خط مسح يذيب الصفحة في الضوء",
+"An update check: light runs round the shield": "بحث عن التحديثات: ضوء يدور حول الدرع",
+"Repair this site: a scan line crosses its bar": "إصلاح هذا الموقع: خط مسح يعبر شريطه",
+"A private window: light spreads along its toolbar": "نافذة خاصة: ضوء ينتشر على امتداد شريط أدواتها",
+"A page translated: a scan line crosses the panel": "صفحة مترجمة: خط مسح يعبر اللوحة",
+"Passwords unlocked or locked: a padlock opens or closes": "فُتح قفل كلمات المرور أو أُقفل: قفل يُفتح أو يُغلق",
+"The address as a QR code: corners of light lock round it": "العنوان كرمز QR: زوايا من الضوء تنغلق حوله",
+"A download starts: packets of light run into the Downloads button": "يبدأ تنزيل: حزم من الضوء تجري إلى زر التنزيلات",
+"A switch turned on: light runs round it": "مفتاح شُغّل: ضوء يدور حوله",
+"A sleeping tab woken: light runs round it": "لسان نائم أُوقظ: ضوء يدور حوله",
+"A bookmark saved: two lights close round the star": "حُفظت إشارة مرجعية: ضوءان ينغلقان حول النجمة",
+"Bookmarks exported: two lights seal the button": "صُدّرت الإشارات المرجعية: ضوءان يختمان الزر",
+"Another workspace: light runs round its button": "مساحة عمل أخرى: ضوء يدور حول زرها",
+"The split view: light runs along the divider": "العرض المقسوم: ضوء يجري على امتداد الفاصل",
+"A search finds its first match: light runs round the count": "يجد البحث أول تطابق: ضوء يدور حول العدد",
+"A page loaded over HTTPS: light traces the padlock": "صفحة حُمّلت عبر HTTPS: ضوء يرسم القفل",
+"A tab closed: it breaks into circuit lines": "لسان أُغلق: ينكسر إلى خطوط دارة",
+"A new window: light runs once round its border": "نافذة جديدة: ضوء يدور مرة واحدة حول حافتها",
+"A tracker blocked: a spark flies to the shield": "متتبّع حُظر: شرارة تطير إلى الدرع"
 }
 }

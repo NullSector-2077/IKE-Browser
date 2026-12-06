@@ -1800,6 +1800,27 @@
 "Graphics card; the name's light only with the switch above": "Графичка картица; светло имена само уз прекидач изнад",
 "Graphics card: %s": "Графичка картица: %s",
 "Graphics card": "Графичка картица",
-"Processor: %s": "Процесор: %s"
+"Processor: %s": "Процесор: %s",
+"These effects are drawn by the graphics card: without one they do not play.": "Ове ефекте црта графичка картица: без ње се не репродукују.",
+"Effect speed": "Брзина ефеката",
+"Browsing data cleared: a scan line dissolves the page into light": "Подаци прегледања обрисани: линија скенирања растапа страницу у светлост",
+"An update check: light runs round the shield": "Провера ажурирања: светлост трчи око штита",
+"Repair this site: a scan line crosses its bar": "Поправи овај сајт: линија скенирања прелази његову траку",
+"A private window: light spreads along its toolbar": "Приватни прозор: светлост се шири дуж његове траке са алаткама",
+"A page translated: a scan line crosses the panel": "Преведена страница: линија скенирања прелази панел",
+"Passwords unlocked or locked: a padlock opens or closes": "Лозинке откључане или закључане: катанац се отвара или затвара",
+"The address as a QR code: corners of light lock round it": "Адреса као QR кôд: углови светлости затварају се око њега",
+"A download starts: packets of light run into the Downloads button": "Преузимање почиње: пакети светлости трче у дугме Преузимања",
+"A switch turned on: light runs round it": "Укључен прекидач: светлост трчи око њега",
+"A sleeping tab woken: light runs round it": "Пробуђена успавана картица: светлост трчи око ње",
+"A bookmark saved: two lights close round the star": "Сачуван обележивач: два светла затварају се око звездице",
+"Bookmarks exported: two lights seal the button": "Обележивачи извезени: два светла печате дугме",
+"Another workspace: light runs round its button": "Други радни простор: светлост трчи око његовог дугмета",
+"The split view: light runs along the divider": "Подељени приказ: светлост трчи дуж разделника",
+"A search finds its first match: light runs round the count": "Претрага налази први погодак: светлост трчи око броја",
+"A page loaded over HTTPS: light traces the padlock": "Страница учитана преко HTTPS-а: светлост оцртава катанац",
+"A tab closed: it breaks into circuit lines": "Затворена картица: распада се у линије струјног кола",
+"A new window: light runs once round its border": "Нови прозор: светлост једном обиђе његову ивицу",
+"A tracker blocked: a spark flies to the shield": "Блокиран пратилац: варница лети ка штиту"
 }
 }

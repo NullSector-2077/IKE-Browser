@@ -1800,6 +1800,27 @@
 "Graphics card; the name's light only with the switch above": "Tarxeta gráfica; a luz do nome só co interruptor de arriba",
 "Graphics card: %s": "Tarxeta gráfica: %s",
 "Graphics card": "Tarxeta gráfica",
-"Processor: %s": "Procesador: %s"
+"Processor: %s": "Procesador: %s",
+"These effects are drawn by the graphics card: without one they do not play.": "Estes efectos debúxaos a tarxeta gráfica: sen ela, non se reproducen.",
+"Effect speed": "Velocidade dos efectos",
+"Browsing data cleared: a scan line dissolves the page into light": "Datos de navegación borrados: unha liña de escaneo disolve a páxina en luz",
+"An update check: light runs round the shield": "Unha busca de actualizacións: a luz percorre o escudo",
+"Repair this site: a scan line crosses its bar": "Reparar este sitio: unha liña de escaneo cruza a súa barra",
+"A private window: light spreads along its toolbar": "Unha xanela privada: a luz espállase pola súa barra de ferramentas",
+"A page translated: a scan line crosses the panel": "Unha páxina traducida: unha liña de escaneo cruza o panel",
+"Passwords unlocked or locked: a padlock opens or closes": "Contrasinais desbloqueados ou bloqueados: un cadeado ábrese ou péchase",
+"The address as a QR code: corners of light lock round it": "O enderezo como código QR: esquinas de luz péchanse arredor del",
+"A download starts: packets of light run into the Downloads button": "Comeza unha descarga: paquetes de luz corren cara ao botón Descargas",
+"A switch turned on: light runs round it": "Un interruptor acendido: a luz percórreo",
+"A sleeping tab woken: light runs round it": "Unha lapela durmida espertada: a luz percórrea",
+"A bookmark saved: two lights close round the star": "Un marcador gardado: dúas luces péchanse arredor da estrela",
+"Bookmarks exported: two lights seal the button": "Marcadores exportados: dúas luces selan o botón",
+"Another workspace: light runs round its button": "Outro espazo de traballo: a luz percorre o seu botón",
+"The split view: light runs along the divider": "A vista dividida: a luz corre ao longo do divisor",
+"A search finds its first match: light runs round the count": "Unha busca atopa a primeira coincidencia: a luz percorre o contador",
+"A page loaded over HTTPS: light traces the padlock": "Unha páxina cargada por HTTPS: a luz traza o cadeado",
+"A tab closed: it breaks into circuit lines": "Unha lapela pechada: rompe en liñas de circuíto",
+"A new window: light runs once round its border": "Unha xanela nova: a luz percorre unha vez o seu bordo",
+"A tracker blocked: a spark flies to the shield": "Un rastrexador bloqueado: unha faísca voa cara ao escudo"
 }
 }

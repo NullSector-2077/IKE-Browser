@@ -1800,6 +1800,27 @@
 "Graphics card; the name's light only with the switch above": "Scheda grafica; la luce della scritta solo con l'interruttore qui sopra",
 "Graphics card: %s": "Scheda grafica: %s",
 "Graphics card": "Scheda grafica",
-"Processor: %s": "Processore: %s"
+"Processor: %s": "Processore: %s",
+"These effects are drawn by the graphics card: without one they do not play.": "Questi effetti li disegna la scheda grafica: senza, non partono.",
+"Effect speed": "Velocità degli effetti",
+"Browsing data cleared: a scan line dissolves the page into light": "Dati di navigazione cancellati: una linea di scansione dissolve la pagina in luce",
+"An update check: light runs round the shield": "Un controllo degli aggiornamenti: la luce corre intorno allo scudo",
+"Repair this site: a scan line crosses its bar": "Ripara questo sito: una linea di scansione attraversa la sua barra",
+"A private window: light spreads along its toolbar": "Una finestra privata: la luce si diffonde lungo la sua barra degli strumenti",
+"A page translated: a scan line crosses the panel": "Una pagina tradotta: una linea di scansione attraversa il pannello",
+"Passwords unlocked or locked: a padlock opens or closes": "Password sbloccate o bloccate: un lucchetto si apre o si chiude",
+"The address as a QR code: corners of light lock round it": "L'indirizzo come codice QR: angoli di luce si chiudono intorno a esso",
+"A download starts: packets of light run into the Downloads button": "Inizia un download: pacchetti di luce corrono nel pulsante Download",
+"A switch turned on: light runs round it": "Un interruttore acceso: la luce gli corre intorno",
+"A sleeping tab woken: light runs round it": "Una scheda sospesa risvegliata: la luce le corre intorno",
+"A bookmark saved: two lights close round the star": "Un segnalibro salvato: due luci si chiudono intorno alla stella",
+"Bookmarks exported: two lights seal the button": "Segnalibri esportati: due luci sigillano il pulsante",
+"Another workspace: light runs round its button": "Un'altra area di lavoro: la luce corre intorno al suo pulsante",
+"The split view: light runs along the divider": "La vista affiancata: la luce corre lungo il divisore",
+"A search finds its first match: light runs round the count": "Una ricerca trova il primo risultato: la luce corre intorno al conteggio",
+"A page loaded over HTTPS: light traces the padlock": "Una pagina caricata in HTTPS: la luce traccia il lucchetto",
+"A tab closed: it breaks into circuit lines": "Una scheda chiusa: si spezza in linee di circuito",
+"A new window: light runs once round its border": "Una nuova finestra: la luce percorre una volta il suo bordo",
+"A tracker blocked: a spark flies to the shield": "Un tracker bloccato: una scintilla vola verso lo scudo"
 }
 }

@@ -1800,6 +1800,27 @@
 "Graphics card; the name's light only with the switch above": "Video karta; nom nuri faqat yuqoridagi tugma bilan",
 "Graphics card: %s": "Video karta: %s",
 "Graphics card": "Video karta",
-"Processor: %s": "Protsessor: %s"
+"Processor: %s": "Protsessor: %s",
+"These effects are drawn by the graphics card: without one they do not play.": "Bu effektlarni video karta chizadi: usiz ular ijro etilmaydi.",
+"Effect speed": "Effektlar tezligi",
+"Browsing data cleared: a scan line dissolves the page into light": "Koʻrish maʼlumotlari tozalandi: skanerlash chizigʻi sahifani nurga aylantiradi",
+"An update check: light runs round the shield": "Yangilanishlarni tekshirish: nur qalqon atrofida yuguradi",
+"Repair this site: a scan line crosses its bar": "Bu saytni tuzatish: skanerlash chizigʻi uning panelini kesib oʻtadi",
+"A private window: light spreads along its toolbar": "Maxfiy oyna: nur uning asboblar paneli boʻylab yoyiladi",
+"A page translated: a scan line crosses the panel": "Tarjima qilingan sahifa: skanerlash chizigʻi panelni kesib oʻtadi",
+"Passwords unlocked or locked: a padlock opens or closes": "Parollar qulfdan chiqarildi yoki qulflandi: qulf ochiladi yoki yopiladi",
+"The address as a QR code: corners of light lock round it": "Manzil QR kod sifatida: nur burchaklari uning atrofida yopiladi",
+"A download starts: packets of light run into the Downloads button": "Yuklab olish boshlanadi: nur paketlari Yuklab olinganlar tugmasiga yuguradi",
+"A switch turned on: light runs round it": "Kalit yoqildi: nur uning atrofida yuguradi",
+"A sleeping tab woken: light runs round it": "Uxlab yotgan varaq uygʻotildi: nur uning atrofida yuguradi",
+"A bookmark saved: two lights close round the star": "Xatchoʻp saqlandi: ikki nur yulduz atrofida yopiladi",
+"Bookmarks exported: two lights seal the button": "Xatchoʻplar eksport qilindi: ikki nur tugmani muhrlaydi",
+"Another workspace: light runs round its button": "Boshqa ish maydoni: nur uning tugmasi atrofida yuguradi",
+"The split view: light runs along the divider": "Boʻlingan koʻrinish: nur ajratgich boʻylab yuguradi",
+"A search finds its first match: light runs round the count": "Qidiruv birinchi moslikni topadi: nur son atrofida yuguradi",
+"A page loaded over HTTPS: light traces the padlock": "HTTPS orqali yuklangan sahifa: nur qulfni chizadi",
+"A tab closed: it breaks into circuit lines": "Yopilgan varaq: u sxema chiziqlariga boʻlinadi",
+"A new window: light runs once round its border": "Yangi oyna: nur bir marta uning chetini aylanib chiqadi",
+"A tracker blocked: a spark flies to the shield": "Kuzatuvchi bloklandi: uchqun qalqonga uchadi"
 }
 }

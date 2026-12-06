@@ -1800,6 +1800,27 @@
 "Graphics card; the name's light only with the switch above": "Κάρτα γραφικών· το φως του ονόματος μόνο με τον διακόπτη παραπάνω",
 "Graphics card: %s": "Κάρτα γραφικών: %s",
 "Graphics card": "Κάρτα γραφικών",
-"Processor: %s": "Επεξεργαστής: %s"
+"Processor: %s": "Επεξεργαστής: %s",
+"These effects are drawn by the graphics card: without one they do not play.": "Αυτά τα εφέ τα σχεδιάζει η κάρτα γραφικών: χωρίς αυτήν δεν παίζουν.",
+"Effect speed": "Ταχύτητα των εφέ",
+"Browsing data cleared: a scan line dissolves the page into light": "Τα δεδομένα περιήγησης διαγράφηκαν: μια γραμμή σάρωσης διαλύει τη σελίδα σε φως",
+"An update check: light runs round the shield": "Ένας έλεγχος για ενημερώσεις: φως τρέχει γύρω από την ασπίδα",
+"Repair this site: a scan line crosses its bar": "Επιδιόρθωση αυτού του ιστότοπου: μια γραμμή σάρωσης διασχίζει τη γραμμή του",
+"A private window: light spreads along its toolbar": "Ένα ιδιωτικό παράθυρο: φως απλώνεται κατά μήκος της γραμμής εργαλείων του",
+"A page translated: a scan line crosses the panel": "Μια μεταφρασμένη σελίδα: μια γραμμή σάρωσης διασχίζει το πλαίσιο",
+"Passwords unlocked or locked: a padlock opens or closes": "Κωδικοί ξεκλειδωμένοι ή κλειδωμένοι: ένα λουκέτο ανοίγει ή κλείνει",
+"The address as a QR code: corners of light lock round it": "Η διεύθυνση ως κωδικός QR: γωνίες φωτός κλείνουν γύρω του",
+"A download starts: packets of light run into the Downloads button": "Ξεκινά μια λήψη: πακέτα φωτός τρέχουν στο κουμπί Λήψεις",
+"A switch turned on: light runs round it": "Ένας διακόπτης ενεργοποιήθηκε: φως τρέχει γύρω του",
+"A sleeping tab woken: light runs round it": "Μια κοιμισμένη καρτέλα ξύπνησε: φως τρέχει γύρω της",
+"A bookmark saved: two lights close round the star": "Ένας σελιδοδείκτης αποθηκεύτηκε: δύο φώτα κλείνουν γύρω από το αστέρι",
+"Bookmarks exported: two lights seal the button": "Οι σελιδοδείκτες εξήχθησαν: δύο φώτα σφραγίζουν το κουμπί",
+"Another workspace: light runs round its button": "Ένας άλλος χώρος εργασίας: φως τρέχει γύρω από το κουμπί του",
+"The split view: light runs along the divider": "Η διαιρεμένη προβολή: φως τρέχει κατά μήκος του διαχωριστικού",
+"A search finds its first match: light runs round the count": "Μια αναζήτηση βρίσκει το πρώτο αποτέλεσμα: φως τρέχει γύρω από το πλήθος",
+"A page loaded over HTTPS: light traces the padlock": "Μια σελίδα φορτωμένη μέσω HTTPS: φως σχηματίζει το λουκέτο",
+"A tab closed: it breaks into circuit lines": "Μια καρτέλα έκλεισε: σπάει σε γραμμές κυκλώματος",
+"A new window: light runs once round its border": "Ένα νέο παράθυρο: φως κάνει μία φορά τον γύρο του περιγράμματός του",
+"A tracker blocked: a spark flies to the shield": "Ένας ιχνηλάτης αποκλείστηκε: μια σπίθα πετά προς την ασπίδα"
 }
 }

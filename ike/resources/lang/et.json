@@ -1800,6 +1800,27 @@
 "Graphics card; the name's light only with the switch above": "Graafikakaart; nime valgus ainult ülaloleva lülitiga",
 "Graphics card: %s": "Graafikakaart: %s",
 "Graphics card": "Graafikakaart",
-"Processor: %s": "Protsessor: %s"
+"Processor: %s": "Protsessor: %s",
+"These effects are drawn by the graphics card: without one they do not play.": "Neid efekte joonistab graafikakaart: ilma selleta need ei mängi.",
+"Effect speed": "Efektide kiirus",
+"Browsing data cleared: a scan line dissolves the page into light": "Sirvimisandmed kustutatud: skaneerimisjoon sulatab lehe valguseks",
+"An update check: light runs round the shield": "Uuenduste otsing: valgus jookseb ümber kilbi",
+"Repair this site: a scan line crosses its bar": "Paranda see sait: skaneerimisjoon ületab selle riba",
+"A private window: light spreads along its toolbar": "Privaatne aken: valgus levib mööda selle tööriistariba",
+"A page translated: a scan line crosses the panel": "Tõlgitud leht: skaneerimisjoon ületab paneeli",
+"Passwords unlocked or locked: a padlock opens or closes": "Paroolid avatud või lukustatud: tabalukk avaneb või sulgub",
+"The address as a QR code: corners of light lock round it": "Aadress QR-koodina: valgusnurgad sulguvad selle ümber",
+"A download starts: packets of light run into the Downloads button": "Allalaadimine algab: valguspaketid jooksevad nupule Allalaadimised",
+"A switch turned on: light runs round it": "Lüliti sisse lülitatud: valgus jookseb selle ümber",
+"A sleeping tab woken: light runs round it": "Magav kaart äratatud: valgus jookseb selle ümber",
+"A bookmark saved: two lights close round the star": "Järjehoidja salvestatud: kaks valgust sulguvad tähe ümber",
+"Bookmarks exported: two lights seal the button": "Järjehoidjad eksporditud: kaks valgust pitseerivad nupu",
+"Another workspace: light runs round its button": "Teine tööruum: valgus jookseb ümber selle nupu",
+"The split view: light runs along the divider": "Jagatud vaade: valgus jookseb mööda eraldajat",
+"A search finds its first match: light runs round the count": "Otsing leiab esimese vaste: valgus jookseb ümber arvu",
+"A page loaded over HTTPS: light traces the padlock": "HTTPS-i kaudu laaditud leht: valgus joonistab tabaluku",
+"A tab closed: it breaks into circuit lines": "Suletud kaart: see puruneb vooluringi joonteks",
+"A new window: light runs once round its border": "Uus aken: valgus jookseb korra ümber selle serva",
+"A tracker blocked: a spark flies to the shield": "Jälgija blokeeritud: säde lendab kilbi juurde"
 }
 }

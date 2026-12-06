@@ -1800,6 +1800,27 @@
 "Graphics card; the name's light only with the switch above": "Videokaart; het licht van de naam alleen met de schakelaar hierboven",
 "Graphics card: %s": "Videokaart: %s",
 "Graphics card": "Videokaart",
-"Processor: %s": "Processor: %s"
+"Processor: %s": "Processor: %s",
+"These effects are drawn by the graphics card: without one they do not play.": "Deze effecten worden door de videokaart getekend: zonder videokaart spelen ze niet af.",
+"Effect speed": "Snelheid van de effecten",
+"Browsing data cleared: a scan line dissolves the page into light": "Browsegegevens gewist: een scanlijn lost de pagina op in licht",
+"An update check: light runs round the shield": "Een zoektocht naar updates: licht loopt rond het schild",
+"Repair this site: a scan line crosses its bar": "Deze site herstellen: een scanlijn gaat over de balk",
+"A private window: light spreads along its toolbar": "Een privévenster: licht verspreidt zich langs de werkbalk",
+"A page translated: a scan line crosses the panel": "Een vertaalde pagina: een scanlijn gaat over het paneel",
+"Passwords unlocked or locked: a padlock opens or closes": "Wachtwoorden ontgrendeld of vergrendeld: een hangslot gaat open of dicht",
+"The address as a QR code: corners of light lock round it": "Het adres als QR-code: hoeken van licht sluiten zich eromheen",
+"A download starts: packets of light run into the Downloads button": "Een download begint: pakketjes licht lopen naar de knop Downloads",
+"A switch turned on: light runs round it": "Een schakelaar aangezet: licht loopt eromheen",
+"A sleeping tab woken: light runs round it": "Een slapend tabblad gewekt: licht loopt eromheen",
+"A bookmark saved: two lights close round the star": "Een bladwijzer bewaard: twee lichten sluiten zich rond de ster",
+"Bookmarks exported: two lights seal the button": "Bladwijzers geëxporteerd: twee lichten verzegelen de knop",
+"Another workspace: light runs round its button": "Een andere werkruimte: licht loopt rond de knop",
+"The split view: light runs along the divider": "De gesplitste weergave: licht loopt langs de scheidingslijn",
+"A search finds its first match: light runs round the count": "Een zoekopdracht vindt de eerste treffer: licht loopt rond het aantal",
+"A page loaded over HTTPS: light traces the padlock": "Een pagina geladen via HTTPS: licht volgt het hangslot",
+"A tab closed: it breaks into circuit lines": "Een gesloten tabblad: het breekt in circuitlijnen",
+"A new window: light runs once round its border": "Een nieuw venster: licht loopt één keer langs de rand",
+"A tracker blocked: a spark flies to the shield": "Een tracker geblokkeerd: een vonk vliegt naar het schild"
 }
 }

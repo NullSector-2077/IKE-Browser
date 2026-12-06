@@ -1800,6 +1800,27 @@
 "Graphics card; the name's light only with the switch above": "Grafična kartica; luč imena le s stikalom zgoraj",
 "Graphics card: %s": "Grafična kartica: %s",
 "Graphics card": "Grafična kartica",
-"Processor: %s": "Procesor: %s"
+"Processor: %s": "Procesor: %s",
+"These effects are drawn by the graphics card: without one they do not play.": "Te učinke riše grafična kartica: brez nje se ne predvajajo.",
+"Effect speed": "Hitrost učinkov",
+"Browsing data cleared: a scan line dissolves the page into light": "Podatki brskanja počiščeni: črta skeniranja raztopi stran v svetlobo",
+"An update check: light runs round the shield": "Iskanje posodobitev: svetloba teče okoli ščita",
+"Repair this site: a scan line crosses its bar": "Popravi to spletno mesto: črta skeniranja preide njegovo vrstico",
+"A private window: light spreads along its toolbar": "Zasebno okno: svetloba se razlije po njegovi orodni vrstici",
+"A page translated: a scan line crosses the panel": "Prevedena stran: črta skeniranja preide ploščo",
+"Passwords unlocked or locked: a padlock opens or closes": "Gesla odklenjena ali zaklenjena: ključavnica se odpre ali zapre",
+"The address as a QR code: corners of light lock round it": "Naslov kot koda QR: svetlobni koti se sklenejo okoli nje",
+"A download starts: packets of light run into the Downloads button": "Prenos se začne: paketi svetlobe tečejo v gumb Prenosi",
+"A switch turned on: light runs round it": "Vklopljeno stikalo: svetloba teče okoli njega",
+"A sleeping tab woken: light runs round it": "Prebujen speči zavihek: svetloba teče okoli njega",
+"A bookmark saved: two lights close round the star": "Shranjen zaznamek: dve luči se skleneta okoli zvezdice",
+"Bookmarks exported: two lights seal the button": "Izvoženi zaznamki: dve luči zapečatita gumb",
+"Another workspace: light runs round its button": "Drug delovni prostor: svetloba teče okoli njegovega gumba",
+"The split view: light runs along the divider": "Razdeljeni pogled: svetloba teče ob ločilu",
+"A search finds its first match: light runs round the count": "Iskanje najde prvi zadetek: svetloba teče okoli števila",
+"A page loaded over HTTPS: light traces the padlock": "Stran, naložena prek HTTPS: svetloba obriše ključavnico",
+"A tab closed: it breaks into circuit lines": "Zaprt zavihek: razpade v črte vezja",
+"A new window: light runs once round its border": "Novo okno: svetloba enkrat obkroži njegov rob",
+"A tracker blocked: a spark flies to the shield": "Blokiran sledilnik: iskra poleti do ščita"
 }
 }

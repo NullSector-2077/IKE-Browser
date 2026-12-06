@@ -1800,6 +1800,27 @@
 "Graphics card; the name's light only with the switch above": "Kad grafik; cahaya nama hanya dengan suis di atas",
 "Graphics card: %s": "Kad grafik: %s",
 "Graphics card": "Kad grafik",
-"Processor: %s": "Pemproses: %s"
+"Processor: %s": "Pemproses: %s",
+"These effects are drawn by the graphics card: without one they do not play.": "Kesan ini dilukis oleh kad grafik: tanpanya kesan tidak dimainkan.",
+"Effect speed": "Kelajuan kesan",
+"Browsing data cleared: a scan line dissolves the page into light": "Data penyemakan imbas dikosongkan: garis imbasan melarutkan halaman menjadi cahaya",
+"An update check: light runs round the shield": "Semakan kemas kini: cahaya berlari mengelilingi perisai",
+"Repair this site: a scan line crosses its bar": "Baiki tapak ini: garis imbasan merentasi palangnya",
+"A private window: light spreads along its toolbar": "Tetingkap peribadi: cahaya merebak di sepanjang bar alatnya",
+"A page translated: a scan line crosses the panel": "Halaman yang diterjemah: garis imbasan merentasi panel",
+"Passwords unlocked or locked: a padlock opens or closes": "Kata laluan dibuka atau dikunci: mangga terbuka atau tertutup",
+"The address as a QR code: corners of light lock round it": "Alamat sebagai kod QR: sudut cahaya tertutup di sekelilingnya",
+"A download starts: packets of light run into the Downloads button": "Muat turun bermula: paket cahaya berlari ke butang Muat turun",
+"A switch turned on: light runs round it": "Suis dihidupkan: cahaya berlari mengelilinginya",
+"A sleeping tab woken: light runs round it": "Tab yang tidur dibangunkan: cahaya berlari mengelilinginya",
+"A bookmark saved: two lights close round the star": "Penanda halaman disimpan: dua cahaya tertutup di sekeliling bintang",
+"Bookmarks exported: two lights seal the button": "Penanda halaman dieksport: dua cahaya memeterai butang",
+"Another workspace: light runs round its button": "Ruang kerja lain: cahaya berlari mengelilingi butangnya",
+"The split view: light runs along the divider": "Paparan berpecah: cahaya berlari di sepanjang pemisah",
+"A search finds its first match: light runs round the count": "Carian menemui padanan pertama: cahaya berlari mengelilingi kiraan",
+"A page loaded over HTTPS: light traces the padlock": "Halaman dimuatkan melalui HTTPS: cahaya melakar mangga",
+"A tab closed: it breaks into circuit lines": "Tab ditutup: ia pecah menjadi garis litar",
+"A new window: light runs once round its border": "Tetingkap baharu: cahaya berlari sekali mengelilingi tepinya",
+"A tracker blocked: a spark flies to the shield": "Penjejak disekat: percikan terbang ke perisai"
 }
 }

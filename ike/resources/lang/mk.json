@@ -1800,6 +1800,27 @@
 "Graphics card; the name's light only with the switch above": "Графичка картичка; светлото на името само со прекинувачот погоре",
 "Graphics card: %s": "Графичка картичка: %s",
 "Graphics card": "Графичка картичка",
-"Processor: %s": "Процесор: %s"
+"Processor: %s": "Процесор: %s",
+"These effects are drawn by the graphics card: without one they do not play.": "Овие ефекти ги црта графичката картичка: без неа не се репродуцираат.",
+"Effect speed": "Брзина на ефектите",
+"Browsing data cleared: a scan line dissolves the page into light": "Податоците од прелистувањето се избришани: линија за скенирање ја растопува страницата во светлина",
+"An update check: light runs round the shield": "Проверка за ажурирања: светлина трча околу штитот",
+"Repair this site: a scan line crosses its bar": "Поправи ја оваа страница: линија за скенирање ја поминува нејзината лента",
+"A private window: light spreads along its toolbar": "Приватен прозорец: светлина се шири по неговата лента со алатки",
+"A page translated: a scan line crosses the panel": "Преведена страница: линија за скенирање го поминува панелот",
+"Passwords unlocked or locked: a padlock opens or closes": "Лозинките отклучени или заклучени: катанец се отвора или затвора",
+"The address as a QR code: corners of light lock round it": "Адресата како QR-код: агли од светлина се затвораат околу него",
+"A download starts: packets of light run into the Downloads button": "Започнува преземање: пакети светлина трчаат во копчето Преземања",
+"A switch turned on: light runs round it": "Вклучен прекинувач: светлина трча околу него",
+"A sleeping tab woken: light runs round it": "Разбудена заспана картичка: светлина трча околу неа",
+"A bookmark saved: two lights close round the star": "Зачуван обележувач: две светла се затвораат околу ѕвездата",
+"Bookmarks exported: two lights seal the button": "Обележувачите извезени: две светла го запечатуваат копчето",
+"Another workspace: light runs round its button": "Друг работен простор: светлина трча околу неговото копче",
+"The split view: light runs along the divider": "Поделениот приказ: светлина трча по разделникот",
+"A search finds its first match: light runs round the count": "Пребарувањето го наоѓа првиот резултат: светлина трча околу бројот",
+"A page loaded over HTTPS: light traces the padlock": "Страница вчитана преку HTTPS: светлина го оцртува катанецот",
+"A tab closed: it breaks into circuit lines": "Затворена картичка: се распаѓа во линии на коло",
+"A new window: light runs once round its border": "Нов прозорец: светлина еднаш го обиколува неговиот раб",
+"A tracker blocked: a spark flies to the shield": "Блокиран следач: искра лета кон штитот"
 }
 }

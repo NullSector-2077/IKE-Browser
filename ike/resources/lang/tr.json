@@ -1800,6 +1800,27 @@
 "Graphics card; the name's light only with the switch above": "Ekran kartı; adın ışığı yalnızca yukarıdaki anahtarla",
 "Graphics card: %s": "Ekran kartı: %s",
 "Graphics card": "Ekran kartı",
-"Processor: %s": "İşlemci: %s"
+"Processor: %s": "İşlemci: %s",
+"These effects are drawn by the graphics card: without one they do not play.": "Bu efektleri ekran kartı çizer: kart olmadan oynatılmazlar.",
+"Effect speed": "Efekt hızı",
+"Browsing data cleared: a scan line dissolves the page into light": "Tarama verileri temizlendi: bir tarama çizgisi sayfayı ışığa dönüştürür",
+"An update check: light runs round the shield": "Bir güncelleme denetimi: ışık kalkanın çevresinde koşar",
+"Repair this site: a scan line crosses its bar": "Bu siteyi onar: bir tarama çizgisi çubuğunu geçer",
+"A private window: light spreads along its toolbar": "Bir gizli pencere: ışık araç çubuğu boyunca yayılır",
+"A page translated: a scan line crosses the panel": "Çevrilmiş bir sayfa: bir tarama çizgisi paneli geçer",
+"Passwords unlocked or locked: a padlock opens or closes": "Parolaların kilidi açıldı ya da kilitlendi: bir asma kilit açılır ya da kapanır",
+"The address as a QR code: corners of light lock round it": "QR kodu olarak adres: ışıktan köşeler çevresinde kapanır",
+"A download starts: packets of light run into the Downloads button": "Bir indirme başlıyor: ışık paketleri İndirilenler düğmesine koşar",
+"A switch turned on: light runs round it": "Bir anahtar açıldı: ışık çevresinde koşar",
+"A sleeping tab woken: light runs round it": "Uyuyan bir sekme uyandırıldı: ışık çevresinde koşar",
+"A bookmark saved: two lights close round the star": "Bir yer imi kaydedildi: iki ışık yıldızın çevresinde kapanır",
+"Bookmarks exported: two lights seal the button": "Yer imleri dışa aktarıldı: iki ışık düğmeyi mühürler",
+"Another workspace: light runs round its button": "Başka bir çalışma alanı: ışık düğmesinin çevresinde koşar",
+"The split view: light runs along the divider": "Bölünmüş görünüm: ışık ayırıcı boyunca koşar",
+"A search finds its first match: light runs round the count": "Arama ilk eşleşmeyi bulur: ışık sayının çevresinde koşar",
+"A page loaded over HTTPS: light traces the padlock": "HTTPS ile yüklenen bir sayfa: ışık asma kilidi çizer",
+"A tab closed: it breaks into circuit lines": "Kapatılan bir sekme: devre çizgilerine ayrılır",
+"A new window: light runs once round its border": "Yeni bir pencere: ışık kenarını bir kez dolaşır",
+"A tracker blocked: a spark flies to the shield": "Engellenen bir izleyici: bir kıvılcım kalkana uçar"
 }
 }

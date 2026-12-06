@@ -1800,6 +1800,27 @@
 "Graphics card; the name's light only with the switch above": "Grafikkort; namnets ljus bara med reglaget ovan",
 "Graphics card: %s": "Grafikkort: %s",
 "Graphics card": "Grafikkort",
-"Processor: %s": "Processor: %s"
+"Processor: %s": "Processor: %s",
+"These effects are drawn by the graphics card: without one they do not play.": "De här effekterna ritas av grafikkortet: utan ett spelas de inte upp.",
+"Effect speed": "Effekternas hastighet",
+"Browsing data cleared: a scan line dissolves the page into light": "Webbdata rensad: en skanningslinje löser upp sidan i ljus",
+"An update check: light runs round the shield": "En sökning efter uppdateringar: ljus springer runt skölden",
+"Repair this site: a scan line crosses its bar": "Reparera den här webbplatsen: en skanningslinje korsar dess fält",
+"A private window: light spreads along its toolbar": "Ett privat fönster: ljus sprider sig längs dess verktygsfält",
+"A page translated: a scan line crosses the panel": "En översatt sida: en skanningslinje korsar panelen",
+"Passwords unlocked or locked: a padlock opens or closes": "Lösenord upplåsta eller låsta: ett hänglås öppnas eller stängs",
+"The address as a QR code: corners of light lock round it": "Adressen som QR-kod: hörn av ljus sluter sig runt den",
+"A download starts: packets of light run into the Downloads button": "En nedladdning startar: paket av ljus springer in i knappen Nedladdningar",
+"A switch turned on: light runs round it": "En brytare påslagen: ljus springer runt den",
+"A sleeping tab woken: light runs round it": "En sovande flik väckt: ljus springer runt den",
+"A bookmark saved: two lights close round the star": "Ett bokmärke sparat: två ljus sluter sig runt stjärnan",
+"Bookmarks exported: two lights seal the button": "Bokmärken exporterade: två ljus förseglar knappen",
+"Another workspace: light runs round its button": "En annan arbetsyta: ljus springer runt dess knapp",
+"The split view: light runs along the divider": "Den delade vyn: ljus springer längs avdelaren",
+"A search finds its first match: light runs round the count": "En sökning hittar sin första träff: ljus springer runt antalet",
+"A page loaded over HTTPS: light traces the padlock": "En sida laddad över HTTPS: ljus tecknar hänglåset",
+"A tab closed: it breaks into circuit lines": "En stängd flik: den bryts upp i kretslinjer",
+"A new window: light runs once round its border": "Ett nytt fönster: ljus springer en gång runt dess kant",
+"A tracker blocked: a spark flies to the shield": "En spårare blockerad: en gnista flyger till skölden"
 }
 }

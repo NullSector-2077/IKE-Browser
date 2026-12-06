@@ -1800,6 +1800,27 @@
 "Graphics card; the name's light only with the switch above": "Card đồ họa; ánh sáng của tên chỉ khi bật công tắc ở trên",
 "Graphics card: %s": "Card đồ họa: %s",
 "Graphics card": "Card đồ họa",
-"Processor: %s": "Bộ xử lý: %s"
+"Processor: %s": "Bộ xử lý: %s",
+"These effects are drawn by the graphics card: without one they do not play.": "Các hiệu ứng này do card đồ họa vẽ: không có card thì chúng không chạy.",
+"Effect speed": "Tốc độ hiệu ứng",
+"Browsing data cleared: a scan line dissolves the page into light": "Đã xóa dữ liệu duyệt web: một đường quét hòa tan trang thành ánh sáng",
+"An update check: light runs round the shield": "Kiểm tra cập nhật: ánh sáng chạy quanh tấm khiên",
+"Repair this site: a scan line crosses its bar": "Sửa trang này: một đường quét lướt qua thanh của nó",
+"A private window: light spreads along its toolbar": "Một cửa sổ riêng tư: ánh sáng lan dọc thanh công cụ",
+"A page translated: a scan line crosses the panel": "Một trang đã dịch: một đường quét lướt qua bảng",
+"Passwords unlocked or locked: a padlock opens or closes": "Mật khẩu đã mở khóa hoặc khóa: một ổ khóa mở ra hoặc đóng lại",
+"The address as a QR code: corners of light lock round it": "Địa chỉ dưới dạng mã QR: các góc ánh sáng khép quanh nó",
+"A download starts: packets of light run into the Downloads button": "Một lượt tải xuống bắt đầu: các gói ánh sáng chạy vào nút Tải xuống",
+"A switch turned on: light runs round it": "Một công tắc được bật: ánh sáng chạy quanh nó",
+"A sleeping tab woken: light runs round it": "Một thẻ đang ngủ được đánh thức: ánh sáng chạy quanh nó",
+"A bookmark saved: two lights close round the star": "Một dấu trang được lưu: hai luồng sáng khép quanh ngôi sao",
+"Bookmarks exported: two lights seal the button": "Đã xuất dấu trang: hai luồng sáng niêm phong nút",
+"Another workspace: light runs round its button": "Một không gian làm việc khác: ánh sáng chạy quanh nút của nó",
+"The split view: light runs along the divider": "Chế độ chia đôi: ánh sáng chạy dọc vạch chia",
+"A search finds its first match: light runs round the count": "Tìm kiếm thấy kết quả đầu tiên: ánh sáng chạy quanh số đếm",
+"A page loaded over HTTPS: light traces the padlock": "Một trang tải qua HTTPS: ánh sáng vẽ theo ổ khóa",
+"A tab closed: it breaks into circuit lines": "Một thẻ bị đóng: nó vỡ thành các đường mạch",
+"A new window: light runs once round its border": "Một cửa sổ mới: ánh sáng chạy một vòng quanh viền",
+"A tracker blocked: a spark flies to the shield": "Một trình theo dõi bị chặn: một tia lửa bay về tấm khiên"
 }
 }

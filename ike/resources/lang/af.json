@@ -1800,6 +1800,27 @@
 "Graphics card; the name's light only with the switch above": "Grafiese kaart; die naam se lig net met die skakelaar hierbo",
 "Graphics card: %s": "Grafiese kaart: %s",
 "Graphics card": "Grafiese kaart",
-"Processor: %s": "Verwerker: %s"
+"Processor: %s": "Verwerker: %s",
+"These effects are drawn by the graphics card: without one they do not play.": "Hierdie effekte word deur die grafiese kaart geteken: sonder een speel hulle nie.",
+"Effect speed": "Spoed van die effekte",
+"Browsing data cleared: a scan line dissolves the page into light": "Blaaidata uitgevee: 'n skandeerlyn los die bladsy in lig op",
+"An update check: light runs round the shield": "'n Soektog na bywerkings: lig loop om die skild",
+"Repair this site: a scan line crosses its bar": "Herstel hierdie werf: 'n skandeerlyn gaan oor sy balk",
+"A private window: light spreads along its toolbar": "'n Privaat venster: lig versprei langs sy nutsbalk",
+"A page translated: a scan line crosses the panel": "'n Vertaalde bladsy: 'n skandeerlyn gaan oor die paneel",
+"Passwords unlocked or locked: a padlock opens or closes": "Wagwoorde ontsluit of gesluit: 'n hangslot gaan oop of toe",
+"The address as a QR code: corners of light lock round it": "Die adres as 'n QR-kode: hoeke van lig sluit om dit",
+"A download starts: packets of light run into the Downloads button": "'n Aflaai begin: pakkies lig loop na die Aflaaie-knoppie",
+"A switch turned on: light runs round it": "'n Skakelaar aangeskakel: lig loop om dit",
+"A sleeping tab woken: light runs round it": "'n Slapende oortjie gewek: lig loop om dit",
+"A bookmark saved: two lights close round the star": "'n Boekmerk gestoor: twee ligte sluit om die ster",
+"Bookmarks exported: two lights seal the button": "Boekmerke uitgevoer: twee ligte verseël die knoppie",
+"Another workspace: light runs round its button": "'n Ander werkruimte: lig loop om sy knoppie",
+"The split view: light runs along the divider": "Die verdeelde aansig: lig loop langs die skeidslyn",
+"A search finds its first match: light runs round the count": "'n Soektog vind sy eerste treffer: lig loop om die telling",
+"A page loaded over HTTPS: light traces the padlock": "'n Bladsy oor HTTPS gelaai: lig trek die hangslot na",
+"A tab closed: it breaks into circuit lines": "'n Oortjie gesluit: dit breek in stroombaanlyne",
+"A new window: light runs once round its border": "'n Nuwe venster: lig loop een keer om sy rand",
+"A tracker blocked: a spark flies to the shield": "'n Spoorsnyer geblokkeer: 'n vonk vlieg na die skild"
 }
 }

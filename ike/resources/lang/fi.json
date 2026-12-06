@@ -1800,6 +1800,27 @@
 "Graphics card; the name's light only with the switch above": "Näytönohjain; nimen valo vain yllä olevalla kytkimellä",
 "Graphics card: %s": "Näytönohjain: %s",
 "Graphics card": "Näytönohjain",
-"Processor: %s": "Suoritin: %s"
+"Processor: %s": "Suoritin: %s",
+"These effects are drawn by the graphics card: without one they do not play.": "Nämä tehosteet piirtää näytönohjain: ilman sitä ne eivät toistu.",
+"Effect speed": "Tehosteiden nopeus",
+"Browsing data cleared: a scan line dissolves the page into light": "Selaustiedot tyhjennetty: skannausviiva liuottaa sivun valoksi",
+"An update check: light runs round the shield": "Päivitysten haku: valo kiertää kilven",
+"Repair this site: a scan line crosses its bar": "Korjaa tämä sivusto: skannausviiva ylittää sen palkin",
+"A private window: light spreads along its toolbar": "Yksityinen ikkuna: valo leviää sen työkalupalkkia pitkin",
+"A page translated: a scan line crosses the panel": "Käännetty sivu: skannausviiva ylittää paneelin",
+"Passwords unlocked or locked: a padlock opens or closes": "Salasanat avattu tai lukittu: riippulukko aukeaa tai sulkeutuu",
+"The address as a QR code: corners of light lock round it": "Osoite QR-koodina: valokulmat sulkeutuvat sen ympärille",
+"A download starts: packets of light run into the Downloads button": "Lataus alkaa: valopaketit kulkevat Lataukset-painikkeeseen",
+"A switch turned on: light runs round it": "Kytkin päällä: valo kiertää sen",
+"A sleeping tab woken: light runs round it": "Nukkuva välilehti herätetty: valo kiertää sen",
+"A bookmark saved: two lights close round the star": "Kirjanmerkki tallennettu: kaksi valoa sulkeutuu tähden ympärille",
+"Bookmarks exported: two lights seal the button": "Kirjanmerkit viety: kaksi valoa sinetöi painikkeen",
+"Another workspace: light runs round its button": "Toinen työtila: valo kiertää sen painikkeen",
+"The split view: light runs along the divider": "Jaettu näkymä: valo kulkee jakajaa pitkin",
+"A search finds its first match: light runs round the count": "Haku löytää ensimmäisen osuman: valo kiertää lukumäärän",
+"A page loaded over HTTPS: light traces the padlock": "HTTPS:n kautta ladattu sivu: valo piirtää riippulukon",
+"A tab closed: it breaks into circuit lines": "Suljettu välilehti: se hajoaa piirilinjoiksi",
+"A new window: light runs once round its border": "Uusi ikkuna: valo kiertää kerran sen reunan",
+"A tracker blocked: a spark flies to the shield": "Seurain estetty: kipinä lentää kilpeen"
 }
 }

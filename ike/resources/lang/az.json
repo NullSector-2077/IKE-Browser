@@ -1800,6 +1800,27 @@
 "Graphics card; the name's light only with the switch above": "Video kart; adın işığı yalnız yuxarıdakı açarla",
 "Graphics card: %s": "Video kart: %s",
 "Graphics card": "Video kart",
-"Processor: %s": "Prosessor: %s"
+"Processor: %s": "Prosessor: %s",
+"These effects are drawn by the graphics card: without one they do not play.": "Bu effektləri video kart çəkir: o olmadan oynadılmır.",
+"Effect speed": "Effektlərin sürəti",
+"Browsing data cleared: a scan line dissolves the page into light": "Baxış məlumatları silindi: skan xətti səhifəni işığa çevirir",
+"An update check: light runs round the shield": "Yeniləmələrin yoxlanışı: işıq qalxanın ətrafında qaçır",
+"Repair this site: a scan line crosses its bar": "Bu saytı düzəlt: skan xətti onun panelindən keçir",
+"A private window: light spreads along its toolbar": "Gizli pəncərə: işıq alətlər paneli boyunca yayılır",
+"A page translated: a scan line crosses the panel": "Tərcümə olunmuş səhifə: skan xətti paneldən keçir",
+"Passwords unlocked or locked: a padlock opens or closes": "Parollar kiliddən çıxarıldı və ya kilidləndi: asma kilid açılır və ya bağlanır",
+"The address as a QR code: corners of light lock round it": "QR kod kimi ünvan: işıq küncləri onun ətrafında bağlanır",
+"A download starts: packets of light run into the Downloads button": "Yükləmə başlayır: işıq paketləri Yükləmələr düyməsinə qaçır",
+"A switch turned on: light runs round it": "Açar yandırıldı: işıq onun ətrafında qaçır",
+"A sleeping tab woken: light runs round it": "Yatmış vərəq oyadıldı: işıq onun ətrafında qaçır",
+"A bookmark saved: two lights close round the star": "Əlfəcin saxlanıldı: iki işıq ulduzun ətrafında bağlanır",
+"Bookmarks exported: two lights seal the button": "Əlfəcinlər ixrac edildi: iki işıq düyməni möhürləyir",
+"Another workspace: light runs round its button": "Başqa iş sahəsi: işıq onun düyməsinin ətrafında qaçır",
+"The split view: light runs along the divider": "Bölünmüş görünüş: işıq ayırıcı boyunca qaçır",
+"A search finds its first match: light runs round the count": "Axtarış ilk uyğunluğu tapır: işıq sayın ətrafında qaçır",
+"A page loaded over HTTPS: light traces the padlock": "HTTPS ilə yüklənmiş səhifə: işıq asma kilidi çəkir",
+"A tab closed: it breaks into circuit lines": "Bağlanmış vərəq: dövrə xətlərinə parçalanır",
+"A new window: light runs once round its border": "Yeni pəncərə: işıq bir dəfə onun kənarını dolanır",
+"A tracker blocked: a spark flies to the shield": "İzləyici bloklandı: qığılcım qalxana uçur"
 }
 }

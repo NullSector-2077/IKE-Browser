@@ -2581,18 +2581,10 @@ class SettingsDialog(QDialog):
         cfg["start_maximized"] = self.maximized.isChecked()
         previous_effects = cfg["ui_effects"]
         cfg["ui_effects"] = self.effects.isChecked()
-        changed_trials = set()
-        for key, on in getattr(self, "_cyber_choices", {}).items():
-            name = "cyber_" + key
-            if on != bool(cfg.get(name)):
-                cfg[name] = on
-                changed_trials.add(key)
-        if changed_trials or previous_effects != cfg["ui_effects"]:
-            from .cybereffects import cancel, stop_internal
+        from . import cybereffects
+        if cybereffects.store(cfg, getattr(self, "_cyber_choices", {})) or previous_effects != cfg["ui_effects"]:
             for win in self.app.windows:
-                cancel(win)
-                if changed_trials.intersection("HNR") or not cfg["ui_effects"]:
-                    stop_internal(win)
+                cybereffects.cancel(win)
         cfg["site_tint"] = self.site_tint.isChecked()
         cfg["toolbar_hidden"] = [k for k, c in self.tb_btns.items() if not c.isChecked()]
         cfg["default_zoom"] = round(self.zoom.value(), 2)

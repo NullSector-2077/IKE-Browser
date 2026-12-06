@@ -1800,6 +1800,27 @@
 "Graphics card; the name's light only with the switch above": "ग्राफिक्स कार्ड; नावाचा प्रकाश फक्त वरच्या स्विचसह",
 "Graphics card: %s": "ग्राफिक्स कार्ड: %s",
 "Graphics card": "ग्राफिक्स कार्ड",
-"Processor: %s": "प्रोसेसर: %s"
+"Processor: %s": "प्रोसेसर: %s",
+"These effects are drawn by the graphics card: without one they do not play.": "हे परिणाम ग्राफिक्स कार्ड काढते: त्याशिवाय ते चालत नाहीत.",
+"Effect speed": "परिणामांचा वेग",
+"Browsing data cleared: a scan line dissolves the page into light": "ब्राउझिंग डेटा साफ झाला: एक स्कॅन रेषा पान प्रकाशात विरघळवते",
+"An update check: light runs round the shield": "अपडेटची तपासणी: प्रकाश ढालीभोवती धावतो",
+"Repair this site: a scan line crosses its bar": "ही साइट दुरुस्त करा: एक स्कॅन रेषा तिची पट्टी ओलांडते",
+"A private window: light spreads along its toolbar": "एक खाजगी विंडो: प्रकाश तिच्या टूलबारवर पसरतो",
+"A page translated: a scan line crosses the panel": "भाषांतरित पान: एक स्कॅन रेषा पॅनेल ओलांडते",
+"Passwords unlocked or locked: a padlock opens or closes": "पासवर्ड उघडले किंवा लॉक झाले: एक कुलूप उघडते किंवा बंद होते",
+"The address as a QR code: corners of light lock round it": "QR कोड म्हणून पत्ता: प्रकाशाचे कोपरे त्याभोवती बंद होतात",
+"A download starts: packets of light run into the Downloads button": "डाउनलोड सुरू होतो: प्रकाशाची पाकिटे डाउनलोड बटणात धावतात",
+"A switch turned on: light runs round it": "एक स्विच चालू झाला: प्रकाश त्याभोवती धावतो",
+"A sleeping tab woken: light runs round it": "झोपलेला टॅब जागा केला: प्रकाश त्याभोवती धावतो",
+"A bookmark saved: two lights close round the star": "बुकमार्क जतन झाला: दोन प्रकाश ताऱ्याभोवती बंद होतात",
+"Bookmarks exported: two lights seal the button": "बुकमार्क निर्यात झाले: दोन प्रकाश बटणावर शिक्का मारतात",
+"Another workspace: light runs round its button": "दुसरे कार्यक्षेत्र: प्रकाश त्याच्या बटणाभोवती धावतो",
+"The split view: light runs along the divider": "विभाजित दृश्य: प्रकाश विभाजकाच्या बाजूने धावतो",
+"A search finds its first match: light runs round the count": "शोधाला पहिली जुळणी सापडते: प्रकाश संख्येभोवती धावतो",
+"A page loaded over HTTPS: light traces the padlock": "HTTPS वर लोड झालेले पान: प्रकाश कुलुपाची रेषा काढतो",
+"A tab closed: it breaks into circuit lines": "बंद केलेला टॅब: तो सर्किटच्या रेषांमध्ये तुटतो",
+"A new window: light runs once round its border": "नवीन विंडो: प्रकाश एकदा तिच्या कडेभोवती धावतो",
+"A tracker blocked: a spark flies to the shield": "ट्रॅकर अडवला: एक ठिणगी ढालीकडे उडते"
 }
 }

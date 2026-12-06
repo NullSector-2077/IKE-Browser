@@ -1800,6 +1800,27 @@
 "Graphics card; the name's light only with the switch above": "کارت گرافیک؛ نور نام فقط با کلید بالا",
 "Graphics card: %s": "کارت گرافیک: %s",
 "Graphics card": "کارت گرافیک",
-"Processor: %s": "پردازنده: %s"
+"Processor: %s": "پردازنده: %s",
+"These effects are drawn by the graphics card: without one they do not play.": "این جلوه‌ها را کارت گرافیک می‌کشد: بدون آن پخش نمی‌شوند.",
+"Effect speed": "سرعت جلوه‌ها",
+"Browsing data cleared: a scan line dissolves the page into light": "داده‌های مرور پاک شد: یک خط پویش صفحه را در نور حل می‌کند",
+"An update check: light runs round the shield": "بررسی به‌روزرسانی‌ها: نور دور سپر می‌دود",
+"Repair this site: a scan line crosses its bar": "تعمیر این سایت: یک خط پویش از نوار آن می‌گذرد",
+"A private window: light spreads along its toolbar": "یک پنجرهٔ خصوصی: نور در امتداد نوار ابزار آن پخش می‌شود",
+"A page translated: a scan line crosses the panel": "یک صفحهٔ ترجمه‌شده: یک خط پویش از پنل می‌گذرد",
+"Passwords unlocked or locked: a padlock opens or closes": "گذرواژه‌ها باز یا قفل شدند: یک قفل باز یا بسته می‌شود",
+"The address as a QR code: corners of light lock round it": "نشانی به شکل کد QR: گوشه‌هایی از نور دور آن بسته می‌شوند",
+"A download starts: packets of light run into the Downloads button": "یک بارگیری آغاز می‌شود: بسته‌هایی از نور به دکمهٔ بارگیری‌ها می‌دوند",
+"A switch turned on: light runs round it": "یک کلید روشن شد: نور دور آن می‌دود",
+"A sleeping tab woken: light runs round it": "یک زبانهٔ خفته بیدار شد: نور دور آن می‌دود",
+"A bookmark saved: two lights close round the star": "یک نشانک ذخیره شد: دو نور دور ستاره بسته می‌شوند",
+"Bookmarks exported: two lights seal the button": "نشانک‌ها صادر شدند: دو نور دکمه را مهر می‌کنند",
+"Another workspace: light runs round its button": "یک فضای کاری دیگر: نور دور دکمهٔ آن می‌دود",
+"The split view: light runs along the divider": "نمای دوپاره: نور در امتداد جداکننده می‌دود",
+"A search finds its first match: light runs round the count": "جست‌وجو نخستین مورد را می‌یابد: نور دور شمارش می‌دود",
+"A page loaded over HTTPS: light traces the padlock": "صفحه‌ای که با HTTPS بار شد: نور قفل را ترسیم می‌کند",
+"A tab closed: it breaks into circuit lines": "یک زبانهٔ بسته‌شده: به خطوط مدار می‌شکند",
+"A new window: light runs once round its border": "یک پنجرهٔ تازه: نور یک بار دور لبهٔ آن می‌گردد",
+"A tracker blocked: a spark flies to the shield": "یک ردیاب مسدود شد: جرقه‌ای به سوی سپر پرواز می‌کند"
 }
 }

@@ -1800,6 +1800,27 @@
 "Graphics card; the name's light only with the switch above": "Grafikas karte; nosaukuma gaisma tikai ar slēdzi augstāk",
 "Graphics card: %s": "Grafikas karte: %s",
 "Graphics card": "Grafikas karte",
-"Processor: %s": "Procesors: %s"
+"Processor: %s": "Procesors: %s",
+"These effects are drawn by the graphics card: without one they do not play.": "Šos efektus zīmē grafikas karte: bez tās tie netiek atskaņoti.",
+"Effect speed": "Efektu ātrums",
+"Browsing data cleared: a scan line dissolves the page into light": "Pārlūkošanas dati notīrīti: skenēšanas līnija izšķīdina lapu gaismā",
+"An update check: light runs round the shield": "Atjauninājumu meklēšana: gaisma skrien ap vairogu",
+"Repair this site: a scan line crosses its bar": "Labot šo vietni: skenēšanas līnija šķērso tās joslu",
+"A private window: light spreads along its toolbar": "Privāts logs: gaisma izplatās gar tā rīkjoslu",
+"A page translated: a scan line crosses the panel": "Tulkota lapa: skenēšanas līnija šķērso paneli",
+"Passwords unlocked or locked: a padlock opens or closes": "Paroles atbloķētas vai bloķētas: piekaramā slēdzene atveras vai aizveras",
+"The address as a QR code: corners of light lock round it": "Adrese kā QR kods: gaismas stūri noslēdzas ap to",
+"A download starts: packets of light run into the Downloads button": "Sākas lejupielāde: gaismas paketes skrien uz pogu Lejupielādes",
+"A switch turned on: light runs round it": "Slēdzis ieslēgts: gaisma skrien ap to",
+"A sleeping tab woken: light runs round it": "Guloša cilne pamodināta: gaisma skrien ap to",
+"A bookmark saved: two lights close round the star": "Grāmatzīme saglabāta: divas gaismas noslēdzas ap zvaigzni",
+"Bookmarks exported: two lights seal the button": "Grāmatzīmes eksportētas: divas gaismas aizzīmogo pogu",
+"Another workspace: light runs round its button": "Cita darbvieta: gaisma skrien ap tās pogu",
+"The split view: light runs along the divider": "Dalītais skats: gaisma skrien gar atdalītāju",
+"A search finds its first match: light runs round the count": "Meklēšana atrod pirmo atbilstību: gaisma skrien ap skaitu",
+"A page loaded over HTTPS: light traces the padlock": "Lapa ielādēta caur HTTPS: gaisma izzīmē slēdzeni",
+"A tab closed: it breaks into circuit lines": "Aizvērta cilne: tā sadalās shēmas līnijās",
+"A new window: light runs once round its border": "Jauns logs: gaisma vienreiz apskrien tā malu",
+"A tracker blocked: a spark flies to the shield": "Izsekotājs bloķēts: dzirkstele lido uz vairogu"
 }
 }
