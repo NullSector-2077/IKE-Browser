@@ -7233,6 +7233,58 @@
     "provider": "OpenCode",
     "sig": "dbaccd62663a2920",
     "summary": "All\u2019avvio il browser si fermava subito con un errore: quando preparava i codici segreti interni per la protezione, chiedeva una funzione del sistema che in quell\u2019ambiente non c\u2019era, e quindi non riusciva nemmeno a partire. Ho cambiato il modo in cui questi codici vengono creati: "
+   },
+   {
+    "attempt": 0,
+    "change": "import random; self.report_key = \"ike-rk-\" + random.SystemRandom().randbytes(16).hex(); self.action_key = random.SystemRandom().randbytes(16).hex() # the new ta",
+    "date": "2026-12-06",
+    "detail": "tests-new: AttributeError: module 'secrets' has no attribute 'token_hex'; FAILED tests/test_vtabs_edge.py: :test_the_panel_has_its_separator_line - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "gemini-3.6-flash",
+    "outcome": "tests-failed",
+    "ph": "da817ff29726cb4c",
+    "provider": "Antigravity",
+    "sig": "dbaccd62663a2920",
+    "summary": "_(Una riserva (Antigravity / gemini-3.6-flash) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "change": "def _token_hex(nbytes=16):; if hasattr(secrets, 'token_hex'):; else:; import random; return random.SystemRandom().randbytes(nbytes).hex(); self.report_key = \"ik",
+    "date": "2026-12-06",
+    "detail": "tests-new: AttributeError: module 'secrets' has no attribute 'token_hex'; FAILED tests/test_vtabs_edge.py: :test_the_panel_has_its_separator_line - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "glm-4.5-flash",
+    "outcome": "tests-failed",
+    "ph": "8757530786e8e340",
+    "provider": "Z.AI",
+    "sig": "dbaccd62663a2920",
+    "summary": "_(Una riserva (Z.AI / glm-4.5-flash) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: it wrote again a patch that had already failed",
+    "files": [],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "dbaccd62663a2920",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: ike/fontallow.py is not one of the files shown; the files that may be changed here: ike/app.py, ike/shields.py",
+    "files": [],
+    "model": "nemotron-3.5-super-vl-free",
+    "outcome": "no-fix",
+    "provider": "OpenCode",
+    "sig": "dbaccd62663a2920",
+    "summary": ""
    }
   ],
   "automation/update/lists-2026-11-22@bf8bb9289850a76b": [
@@ -7524,9 +7576,9 @@
    "since": "2026-12-04"
   },
   "automation/update/drill-sistema": {
-   "at": "2026-12-06T04:44:55Z",
+   "at": "2026-12-06T05:02:38Z",
    "date": "2026-12-06",
-   "n": 30,
+   "n": 34,
    "sig": "dbaccd62663a2920",
    "since": "2026-12-06"
   },
