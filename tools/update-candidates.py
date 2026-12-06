@@ -132,7 +132,6 @@ PRIORITY = ("adblock", "pyo3", "crates", "crate-major-", "test-qt", "test-tools"
 WEEKLY = ("crates", "test-tools", "test-libs", "ci-", "translate-models")
 WEEKLY_DAY = 0                  # Monday
 UPDATE_COMMIT = re.compile(r"^update: ([a-z0-9_-]+) (.{1,300}) -> (.{1,300}) \(no AI\)$")
-CI_COMMIT = re.compile(r"^ci: ([a-z0-9-]+) (\S{1,80}) -> (\S{1,80}) \(tools/ci-pins\.py, no AI\)$")
 
 
 def _manifest():

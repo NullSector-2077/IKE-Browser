@@ -275,7 +275,6 @@ def autofix_commits(branch):
     return int(out or 0)
 
 
-RETRY = "it stays open and the automatic fix tries again tomorrow, with another free provider first"
 MERGE_NOTE = "<!-- automerge: left for a person -->"      # tools/automerge.py MARK: its informational comment
 
 

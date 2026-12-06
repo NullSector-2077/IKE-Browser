@@ -71,8 +71,6 @@ PURPOSES = ("fix", "review")
 # the classes of AI work (the owner's decision of 2026-11-24): the lower, the sooner
 SECURITY, UPDATE, CI, BACKGROUND = 1, 2, 3, 4
 CLASSES = {SECURITY: "security fix", UPDATE: "update of what ships", CI: "CI and tools", BACKGROUND: "background"}
-CLASS_IT = {SECURITY: "correzione di sicurezza", UPDATE: "aggiornamento di ciò che arriva agli utenti",
-            CI: "aggiornamento della CI e degli strumenti", BACKGROUND: "lavoro di fondo"}
 # what is used when tools/ai-quota.json has no "priority" (or a value cannot be read)
 PRIORITY = {"security": ("automation/update/security-",), "ci": ("automation/update/ci-",),
             "background": ("automation/update/drill-", "automation/bench/", "automation/evolve/"),

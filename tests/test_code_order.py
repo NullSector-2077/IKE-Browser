@@ -8,7 +8,8 @@ What a reader, or the next change, trips over is refused here, read from the sou
 - the same function written twice;
 - a new function longer than a screen can follow, or an old long one growing further.
 
-Nothing is run: the files of `ike/` are parsed, so the check is the same on every computer.
+Nothing is run: the files of `ike/` and AUTOMAT's tools (`tools/*.py`, since 2026-12-06) are parsed, so the
+check is the same on every computer.
 """
 
 import ast
@@ -16,12 +17,13 @@ import re
 
 from conftest import APP, ROOT
 
-CODE = sorted((APP / "ike").glob("*.py")) + [APP / "ike_boot.py"]
-# where a name of ike/ may be used: the code itself, its tests and tools, and the pages and
-# scripts that call back into it by name (the tests, tools and launcher are the repository's:
-# an installed copy has none)
-READERS = (CODE + sorted((ROOT / "tests").glob("*.py")) + sorted((ROOT / "tools").glob("*.py"))
-           + sorted((ROOT / "launcher").rglob("*")) + sorted((APP / "ike" / "resources").glob("*.*")))
+TOOLS = sorted((ROOT / "tools").glob("*.py"))           # AUTOMAT's: the repository's only, an installed copy has none
+CODE = sorted((APP / "ike").glob("*.py")) + [APP / "ike_boot.py"] + TOOLS
+# where a name may be used: the code itself, its tests and tools, the pages and scripts that call
+# back into it by name, and the workflows that run the tools (the tests, tools, launcher and
+# workflows are the repository's: an installed copy has none)
+READERS = sorted(set(CODE + sorted((ROOT / "tests").glob("*.py")) + sorted((ROOT / "launcher").rglob("*"))
+                     + sorted((APP / "ike" / "resources").glob("*.*")) + sorted((ROOT / ".github").rglob("*.yml"))))
 WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 
@@ -30,6 +32,8 @@ def _trees():
 
 
 def _name(path):
+    if path.parent == ROOT / "tools":
+        return "tools." + path.stem
     return path.stem if path.parent == APP else "ike." + path.stem
 
 
@@ -80,6 +84,7 @@ CALLED_BY_OTHERS = {
     "do_GET", "do_POST", "do_HEAD", "log_message",          # http.server's handlers
     "handle_starttag", "handle_endtag", "handle_data",      # html.parser's
     "http_open", "https_open",                              # urllib's
+    "do_CONNECT",                                           # http.server's (tools/no-regression.py's proxy)
 }
 
 
@@ -136,6 +141,22 @@ TWICE_ALLOWED = {
     # ike/passwords.py is a file of the signing notice's red list: it is not touched to share
     # the six lines that check a redirect with the userscripts' downloads
     frozenset({"ike.passwords:", "ike.userscripts:"}),
+    # each tool runs alone (`python3 -I tools/x.py`, which imports nothing from tools/): one that uses
+    # another loads it by its path, with a loader of its own
+    frozenset({"tools.ai-review:", "tools.ai-work:", "tools.autofix-plan:", "tools.maintenance-ledger:",
+               "tools.provider-check:", "tools.release-notice:", "tools.upstream-diff:"}),
+    frozenset({"tools.fix-guard:", "tools.sign-light:"}),
+    frozenset({"tools.autofix-plan:", "tools.inventory:"}),
+    frozenset({"tools.inventory:", "tools.maintenance-report:"}),
+    # tools/publish.py runs on the owner's computer to sign and publish: it loads no other tool
+    frozenset({"tools.publish:", "tools.translate-models:"}),
+    # copied between tools that load nothing of each other before the rule reached tools/ (2026-12-06):
+    # shared when one of them next changes, never copied again
+    frozenset({"tools.filter-lists:", "tools.provider-check:"}),
+    frozenset({"tools.release-notice:", "tools.update-candidates:"}),
+    frozenset({"tools.release-round:", "tools.same-tree:"}),
+    frozenset({"tools.inventory:", "tools.maintenance-ledger:"}),
+    frozenset({"tools.no-regression:", "tools.test-categories:"}),
 }
 
 
@@ -188,6 +209,30 @@ LONG_KNOWN = {
     "ike.window:BrowserWindow._build_central": 133,
     "ike.window:BrowserWindow._build_menus": 235,
     "ike.window:BrowserWindow._build_toolbar_buttons": 258,
+    # AUTOMAT's tools, when the rule reached them (2026-12-06)
+    "tools.ai-work:merge": 159,
+    "tools.autofix-plan:decide": 215,
+    "tools.autofix-plan:main": 151,
+    "tools.autofix-reserve:main": 236,
+    "tools.autofix-reserve:one_model": 167,
+    "tools.automat-drill:gather": 137,
+    "tools.automation-health:main": 103,
+    "tools.automerge:decide": 126,
+    "tools.automerge:main": 161,
+    "tools.check-components:check_filter_lists": 101,
+    "tools.check-components:main": 112,
+    "tools.fix-guard:_Scopes._visit": 132,
+    "tools.fix-guard:page_tree_problems": 802,
+    "tools.fix-guard:page_tree_problems.visit": 282,
+    "tools.inventory:discover": 293,
+    "tools.js-parse:Parser.statement": 103,
+    "tools.maintenance-ledger:update": 237,
+    "tools.no-regression:_judge_part": 113,
+    "tools.no-regression:compare": 114,
+    "tools.no-regression:observations": 220,
+    "tools.no-regression:run_browser": 108,
+    "tools.publish:publish": 133,
+    "tools.shard-tests:verify": 131,
 }
 
 
