@@ -1343,7 +1343,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         st = status()
         if not st["path"]:
             return T("DRM video (Widevine): not installed — Netflix and similar services will not play")
-        origin = T("installed by I.K.E.") if st["source"] == "ike" else T("system package")
+        origin = T("old copy, no longer updated") if st["source"] == "ike" else T("system package")
         text = T("DRM video (Widevine): %s, %s") % (st["version"] or "?", origin)
         if not os.environ.get("IKE_WIDEVINE"):
             text += " — " + T("restart I.K.E. to use it")

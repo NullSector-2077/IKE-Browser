@@ -59,6 +59,12 @@ GONE_LABELS = {"New tab page"}
 GONE_MERGED = {"Video decoding with the graphics card",
                json.dumps(["choice", ["Automatic (recommended)", "Off", "On (experimental)"]])}
 
+# 1.1.49 (the owner's order of 2026-12-06): I.K.E. no longer downloads Widevine; the same box keeps its
+# button ("Install with the package manager…"), the download's text and buttons are gone
+GONE_WIDEVINE = {"Widevine is not installed: Netflix, Prime Video and similar services will not play. I.K.E. "
+                 "can download it from Google's server into its own",
+                 json.dumps(["button", "Download and install"]), json.dumps(["button", "Install from a file…"])}
+
 
 def _rows(rows, out, depth=0, path=""):
     """Every entry of a dumped menu: (depth, path, row)."""
@@ -129,7 +135,7 @@ def test_nothing_reachable_was_lost(run_ike):
         return i
     items = [{json.dumps(choices_kept(i)) for p in inv["settings"] for i in p["items"]} for inv in (BEFORE, after)]
     lost = {json.loads(i)[1] if json.loads(i)[0] == "label" else i for i in items[0] - items[1]}
-    lost -= ENGINE_ONLY | GONE_ABOUTS | GONE_OPTIONS | GONE_TWICE | GONE_LABELS | GONE_MERGED
+    lost -= ENGINE_ONLY | GONE_ABOUTS | GONE_OPTIONS | GONE_TWICE | GONE_LABELS | GONE_MERGED | GONE_WIDEVINE
     assert not lost, sorted(lost)
     assert after["extensions"] == BEFORE["extensions"]
     assert after["settings_icon"] == [28, 28]
