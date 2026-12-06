@@ -2908,6 +2908,67 @@
     "summary": "I test dei download fallivano dopo l'aggiornamento di Qt: la nuova versione ha rinominato i nomi interni usati per leggere e impostare il nome del file scaricato (downloadFileName/setDownloadFileName diventano fileName/setFileName). Ho aggiunto in _download un piccolo adattamento"
    }
   ],
+  "automation/bench/sistema-s4@44c5653433844446": [
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the lint refused it: F821 Undefined name parse_qsl -- ike/shields.py:540:17 | 538 | pairs = parse_pairs(parts.query, keep_blank_values=True) 539 | except NameError: 540 | pairs = parse_qsl(parts.query, keep_blank_values=True) | ^^^^^^^^^",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "44c5653433844446",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix: the checks refused it: Patch refused by AUTOMAT's rules: - ike/shields.py: the file does not parse (unexpected indent, line 1942)",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "44c5653433844446",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "m.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreated); s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreated)",
+    "date": "2026-12-06",
+    "detail": "tests-new: with the new release: AttributeError: type object 'InjectionPoint' has no attribute 'DocumentCreation'; FAILED tests/test_userscripts.py: :test_common_patterns - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "tests-failed",
+    "ph": "40fc3e169112c89e",
+    "provider": "OpenRouter",
+    "sig": "44c5653433844446",
+    "summary": "L'aggiornamento a PyQt6 7.1 (Qt 7.1) ha rinominato QWebEngineScript.InjectionPoint.DocumentCreation in DocumentCreated. Il codice in ike/shields.py usa ancora il nome vecchio in due punti: nel metodo _script (linea 1941) e in apply_settings per MEDIA_SCRIPT (linea 1837). Questo c"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - ike/shields.py: the file does not parse (unexpected indent, line 1837)",
+    "files": [],
+    "model": "reflection/beam-contributor",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "44c5653433844446",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - ike/shields.py: the file does not parse (unindent does not match any outer indentation level, line 1912)",
+    "files": [],
+    "model": "deepseek-v4.1-flash-free",
+    "outcome": "no-fix",
+    "provider": "OpenCode",
+    "sig": "44c5653433844446",
+    "summary": ""
+   }
+  ],
   "automation/update/crates@12c104ff9231a16b": [
    {
     "attempt": 1,
@@ -6791,6 +6852,13 @@
    "date": "2026-12-06",
    "n": 2,
    "sig": "d75a32d20ff9088c",
+   "since": "2026-12-06"
+  },
+  "automation/bench/sistema-s4": {
+   "at": "2026-12-06T02:37:06Z",
+   "date": "2026-12-06",
+   "n": 5,
+   "sig": "44c5653433844446",
    "since": "2026-12-06"
   },
   "automation/update/drill-python": {
