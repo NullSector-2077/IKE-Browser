@@ -125,6 +125,7 @@ class UrlBar(QLineEdit):
         # (polish.paint_field), in every theme; its edge lights up while it is used, softly where
         # "url_pill" is on
         self.setFrame(False)
+        self.setProperty("ike_own_focus", True)        # no style's focus frame round it (uistyle)
         self.setContentsMargins(6, 0, 6, 0)
         self._clear_base()
         self._pill = effects.Glide(self, window.app.config, self.update, ms=150) if polish.part("url_pill") else None
