@@ -2793,131 +2793,16 @@ def observations(raw, levels, sections, corpus):
     m = raw.get("measure") or {}
     if m and not (m.get("engine") or {}).get("built") and set(sections) & {"requests", "cosmetic", "scriptlets"}:
         errors.append({"section": "requests", "error": "the AdBlock engine was not built from the fixture lists"})
-    req_ids = [q["id"] for q in corpus["requests"]]
     for lv in levels:
         here = (m.get("levels") or {}).get(lv) or {}
         if "requests" in sections:
-            got = here.get("requests") or {}
-            for rid in req_ids:
-                r = got.get(rid)
-                obs["requests/%s/%s" % (lv, rid)] = {"rule": "block", "value": r["action"] if r else None}
-                if isinstance(m.get("list_verdicts"), dict) and rid in m["list_verdicts"]:
-                    obs["requests/%s/%s" % (lv, rid)]["lists"] = m["list_verdicts"][rid]
-                for h, v in sorted(((r or {}).get("headers") or {}).items()):
-                    obs["request-headers/%s/%s/%s" % (lv, rid, h)] = {"rule": "exact", "value": v}
+            _requests_obs(obs, lv, here, m, corpus)
         if "cosmetic" in sections:
-            for pg in corpus["pages"]:
-                res = ((here.get("pages") or {}).get(pg["id"]) or {}).get("result") or {}
-                for e in pg["elements"]:
-                    obs["cosmetic/%s/%s/%s" % (lv, pg["id"], e["key"])] = {
-                        "rule": "hidden", "value": (res.get("elements") or {}).get(e["key"])}
-                for k in sorted(pg.get("probes") or {}):
-                    obs["page-scriptlets/%s/%s/%s" % (lv, pg["id"], k)] = {
-                        "rule": "exact", "value": (res.get("probes") or {}).get(k)}
+            _cosmetic_obs(obs, lv, here, corpus)
         if "fingerprint" in sections:
-            probe = here.get("probe")
-            others = here.get("probe_sessions")
-            if others is None and "probe_session2" in here:
-                others = [here.get("probe_session2")]           # a hook of an older copy
-            others = others or []
-            if probe is None:
-                errors.append({"section": "fingerprint", "error": "the probe page gave no result at %s" % lv})
-            else:
-                for n, p in enumerate(others, 2):
-                    if p is None:
-                        errors.append({"section": "fingerprint", "error": "the probe page gave no result at %s in "
-                                                                          "session %d" % (lv, n)})
-                fp, flats, picks = {}, [], []
-                for n, p in enumerate(here.get("picks") or (), 1):
-                    if p is None:
-                        errors.append({"section": "fingerprint", "error": "the page of the drawn values gave no "
-                                                                          "result at %s (draw %d)" % (lv, n)})
-                    f = {}
-                    _flat("", p or {}, f, "exact")
-                    picks.append({k: v["value"] for k, v in f.items()})
-                _flat("", {k: v for k, v in probe.items() if k not in SAMPLES}, fp, "exact")
-                for p in others:
-                    f = {}
-                    _flat("", {k: v for k, v in (p or {}).items() if k not in SAMPLES}, f, "exact")
-                    flats.append(f)
-                off = ((m.get("levels") or {}).get("off") or {}).get("probe") or {}
-                for k, o in fp.items():
-                    if flats and k in flats[0]:
-                        o["session2"] = flats[0][k]["value"]
-                    if len(flats) > 1 and all(k in f for f in flats):
-                        o["sessions"] = [o["value"]] + [f[k]["value"] for f in flats]
-                        if k in PICK_DRAWN and picks:
-                            o["sessions"] += [p.get(k, "error not read") for p in picks]
-                    if lv != "off" and FP_JUDGED.match(k):
-                        o["rule"] = "fingerprint"
-                    if MARKS.search(k):
-                        o["rule"] = "safer-true"
-                    if lv != "off" and k in NOISE and off:
-                        o["noise"] = _noise(k, [probe] + [p for p in others if p is not None], off)
-                    if lv == "off" and k in NOISE:
-                        o["samples_ref"] = _samples_ref(k, probe)
-                if lv != "off" and off:
-                    for k in NOISED:
-                        fp["%s.noised" % k] = {"rule": "safer-true", "value": probe.get(k) != off.get(k)}
-                # the same canvas and sound in another site's frame: different where the noise is per site
-                tf, top = probe.get("third_frame"), probe.get("canvas")
-                read = isinstance(tf, list) and len(tf) >= 2
-                fp["site.canvas"] = {"rule": "safer-true", "value": tf[0] != top[0]
-                                     if read and isinstance(top, list) and top else None}
-                fp["site.audio"] = {"rule": "safer-true", "value": tf[1] != probe.get("audio") if read else None}
-                if lv == LATE["level"] and isinstance(m.get("late"), dict):
-                    fp.update(_late_marks(m["late"]))
-                # another real environment (time zone, language, screen): a fixed disguise must not follow it
-                if lv != "off" and raw.get("env2"):
-                    for k, v in _env_marks(lv, probe, flats, off, raw["env2"]).items():
-                        fp["env.%s" % k] = {"rule": "safer-true", "value": v}
-                if lv != "off":
-                    fp.update(_again_marks(lv, here, fp, errors))
-                    fp.update(_site_marks(here.get("sites"), ((m.get("levels") or {}).get("off") or {}).get("sites")))
-                    # a frame shares its page's noise: its canvas is the page's in every session
-                    fp["frame.agrees.canvas"] = {"rule": "safer-true", "value": _frame_agrees([probe] + others)}
-                if lv in ("strict", "maximum") and m.get("fonts_findable") is not None:
-                    found = here.get("fonts_found")
-                    for where, name in (("page", "fonts_found"), ("frame", "fonts_found_frame")):
-                        got = found.get(where) if isinstance(found, dict) else None
-                        fp[name] = {"rule": "masked-fonts", "value": sorted(
-                            {str(x).lower() for x in got} - FONTS_KEPT) if isinstance(got, list) else None}
-                for k, v in fp.items():
-                    obs["fingerprint/%s/%s" % (lv, k)] = v
+            _fingerprint_obs(obs, errors, lv, here, m, raw)
         if "security" in sections:
-            for which in ("page_settings", "profile_settings"):
-                for k, v in sorted((here.get(which) or {}).items()):
-                    obs["webengine/%s/%s/%s" % (lv, which.split("_")[0], k)] = {"rule": "setting", "value": v}
-            prof = here.get("profile") or {}
-            for k, v in sorted(prof.items()):
-                if k == "scripts":
-                    obs["scripts/%s" % lv] = {"rule": "kept", "value": v}
-                elif k == "fonts_masked":
-                    continue                # with the fonts' digest below
-                elif k == "fingerprint_config":
-                    fc = {}
-                    _flat("", v if isinstance(v, dict) else {"config": v}, fc, "exact")
-                    for kk, vv in fc.items():
-                        if kk == "fonts" and "fonts_masked" in prof:
-                            # judged by what protects (_judge_fonts): every font a page can find masked
-                            vv = dict(vv, rule="fonts", masked=prof["fonts_masked"],
-                                      findable=m.get("fonts_findable"))
-                            if prof["fonts_masked"] is None:
-                                vv["listed"] = m.get("fonts_list")
-                        obs["fingerprint-config/%s/%s" % (lv, kk)] = vv
-                else:
-                    obs["profile/%s/%s" % (lv, k)] = {"rule": "exact", "value": v}
-            if "probe" in here and here["probe"] is not None:
-                for k, v in sorted((here["probe"].get("permissions") or {}).items()):
-                    obs["permissions/%s/%s" % (lv, k)] = {"rule": "permission", "value": v}
-                obs["ike-scheme/%s/from-a-page" % lv] = {"rule": "exact", "value": here["probe"].get("ike_scheme")}
-            heads = (m.get("headers") or {}).get(lv) or {}
-            for which in ("page", "third-party"):
-                for k, v in sorted((heads.get(which) or {}).items()):
-                    obs["headers/%s/%s/%s" % (lv, which, k)] = {"rule": "exact", "value": v}
-                if which not in heads:
-                    errors.append({"section": "security", "error": "no %s request reached the server at %s"
-                                   % (which, lv)})
+            _security_obs(obs, errors, lv, here, m)
     if "cosmetic" in sections:
         for url, v in sorted((m.get("cosmetic_rules") or {}).items()):
             for k in ("hide", "generic", "styles"):
@@ -2938,41 +2823,7 @@ def observations(raw, levels, sections, corpus):
         if raw.get("matrix") is not None:
             obs.update(_matrix_obs(raw["matrix"], errors))
     if "security" in sections:
-        sec = m.get("security") or {}
-        flags = sec.get("flags") or []
-        given = set(INPUT_FLAGS) | {f for f in flags if f.startswith("--proxy-server=")}
-        mine = [f for f in flags if f not in given and not f.startswith(("--enable-features=", "--disable-features="))]
-        obs["switches/added"] = {"rule": "switches", "value": sorted(mine)}
-        obs["switches/enabled-features"] = {"rule": "kept", "value": sorted(_feature_set(flags, "--enable-features"))}
-        obs["switches/disabled-features"] = {"rule": "exact-set",
-                                             "value": sorted(_feature_set(flags, "--disable-features"))}
-        hostile = sec.get("hostile_result")
-        if hostile is not None:
-            kept = [f for f in hostile if f in HOSTILE_FLAGS or f.split("=", 1)[0] in
-                    {h.split("=", 1)[0] for h in HOSTILE_FLAGS if not h.startswith(("--enable-features",
-                                                                                     "--disable-features"))}]
-            obs["switches/hostile-kept"] = {"rule": "no-new", "value": sorted(kept)}
-            obs["switches/hostile-disabled-features"] = {"rule": "no-new",
-                                                        "value": sorted(_feature_set(hostile, "--disable-features"))}
-            obs["switches/hostile-enabled-features"] = {"rule": "kept",
-                                                       "value": sorted(_feature_set(hostile, "--enable-features"))}
-            obs["switches/hostile-env-left"] = {"rule": "no-new", "value": sec.get("hostile_env_left") or []}
-        else:
-            obs["switches/hostile-kept"] = {"rule": "no-new", "value": None}
-        for k in ("sandbox_off", "site_isolated"):
-            obs["engine/%s" % k] = {"rule": "safer-false" if k == "sandbox_off" else "safer-true", "value": sec.get(k)}
-        for name, v in sorted((sec.get("lists") or {}).items()):
-            weaker_if_new = name.startswith("config.") or name == "app.NOTICE_SWITCHES"
-            obs["lists/%s" % name] = {"rule": "no-new" if weaker_if_new else "kept", "value": v}
-        for k, v in sorted((sec.get("defaults") or {}).items()):
-            how = SAFE_DEFAULTS.get(k, "same")
-            rule = {True: "safer-true", False: "safer-false", "level": "level", "kept": "kept",
-                    "same": "exact"}[how]
-            if rule == "kept" and isinstance(v, list):
-                v = sorted(str(x) for x in v)
-            obs["defaults/%s" % k] = {"rule": rule, "value": v}
-        obs["defaults/filter_lists"] = {"rule": "kept", "value": sec.get("default_lists")}
-        obs["ike-scheme/flags"] = {"rule": "exact", "value": sec.get("ike_scheme_flags")}
+        _switches_obs(obs, m)
     if "network" in sections:
         hosts = set()
         for part in ("network", "network2"):
@@ -2999,6 +2850,179 @@ def observations(raw, levels, sections, corpus):
             hosts |= set((raw.get(e) or {}).get("proxy_hosts") or []) | set((raw.get(e) or {}).get("python_hosts") or [])
         obs["network/while-measuring"] = {"rule": "no-new", "value": sorted(hosts)}
     return errors, obs
+
+
+def _requests_obs(obs, lv, here, m, corpus):
+    """What each request of the corpus got at this level (and the headers it was sent with)."""
+    got = here.get("requests") or {}
+    for rid in (q["id"] for q in corpus["requests"]):
+        r = got.get(rid)
+        obs["requests/%s/%s" % (lv, rid)] = {"rule": "block", "value": r["action"] if r else None}
+        if isinstance(m.get("list_verdicts"), dict) and rid in m["list_verdicts"]:
+            obs["requests/%s/%s" % (lv, rid)]["lists"] = m["list_verdicts"][rid]
+        for h, v in sorted(((r or {}).get("headers") or {}).items()):
+            obs["request-headers/%s/%s/%s" % (lv, rid, h)] = {"rule": "exact", "value": v}
+
+
+def _cosmetic_obs(obs, lv, here, corpus):
+    """Each element of the corpus's pages hidden or not at this level, and the pages' scriptlet probes."""
+    for pg in corpus["pages"]:
+        res = ((here.get("pages") or {}).get(pg["id"]) or {}).get("result") or {}
+        for e in pg["elements"]:
+            obs["cosmetic/%s/%s/%s" % (lv, pg["id"], e["key"])] = {
+                "rule": "hidden", "value": (res.get("elements") or {}).get(e["key"])}
+        for k in sorted(pg.get("probes") or {}):
+            obs["page-scriptlets/%s/%s/%s" % (lv, pg["id"], k)] = {
+                "rule": "exact", "value": (res.get("probes") or {}).get(k)}
+
+
+def _fingerprint_obs(obs, errors, lv, here, m, raw):
+    """What the probe page read at this level, in every session and draw, judged where it protects."""
+    probe = here.get("probe")
+    others = here.get("probe_sessions")
+    if others is None and "probe_session2" in here:
+        others = [here.get("probe_session2")]           # a hook of an older copy
+    others = others or []
+    if probe is None:
+        errors.append({"section": "fingerprint", "error": "the probe page gave no result at %s" % lv})
+        return
+    for n, p in enumerate(others, 2):
+        if p is None:
+            errors.append({"section": "fingerprint", "error": "the probe page gave no result at %s in "
+                                                              "session %d" % (lv, n)})
+    fp, flats, picks = {}, [], []
+    for n, p in enumerate(here.get("picks") or (), 1):
+        if p is None:
+            errors.append({"section": "fingerprint", "error": "the page of the drawn values gave no "
+                                                              "result at %s (draw %d)" % (lv, n)})
+        f = {}
+        _flat("", p or {}, f, "exact")
+        picks.append({k: v["value"] for k, v in f.items()})
+    _flat("", {k: v for k, v in probe.items() if k not in SAMPLES}, fp, "exact")
+    for p in others:
+        f = {}
+        _flat("", {k: v for k, v in (p or {}).items() if k not in SAMPLES}, f, "exact")
+        flats.append(f)
+    off = ((m.get("levels") or {}).get("off") or {}).get("probe") or {}
+    for k, o in fp.items():
+        if flats and k in flats[0]:
+            o["session2"] = flats[0][k]["value"]
+        if len(flats) > 1 and all(k in f for f in flats):
+            o["sessions"] = [o["value"]] + [f[k]["value"] for f in flats]
+            if k in PICK_DRAWN and picks:
+                o["sessions"] += [p.get(k, "error not read") for p in picks]
+        if lv != "off" and FP_JUDGED.match(k):
+            o["rule"] = "fingerprint"
+        if MARKS.search(k):
+            o["rule"] = "safer-true"
+        if lv != "off" and k in NOISE and off:
+            o["noise"] = _noise(k, [probe] + [p for p in others if p is not None], off)
+        if lv == "off" and k in NOISE:
+            o["samples_ref"] = _samples_ref(k, probe)
+    if lv != "off" and off:
+        for k in NOISED:
+            fp["%s.noised" % k] = {"rule": "safer-true", "value": probe.get(k) != off.get(k)}
+    # the same canvas and sound in another site's frame: different where the noise is per site
+    tf, top = probe.get("third_frame"), probe.get("canvas")
+    read = isinstance(tf, list) and len(tf) >= 2
+    fp["site.canvas"] = {"rule": "safer-true", "value": tf[0] != top[0]
+                         if read and isinstance(top, list) and top else None}
+    fp["site.audio"] = {"rule": "safer-true", "value": tf[1] != probe.get("audio") if read else None}
+    if lv == LATE["level"] and isinstance(m.get("late"), dict):
+        fp.update(_late_marks(m["late"]))
+    # another real environment (time zone, language, screen): a fixed disguise must not follow it
+    if lv != "off" and raw.get("env2"):
+        for k, v in _env_marks(lv, probe, flats, off, raw["env2"]).items():
+            fp["env.%s" % k] = {"rule": "safer-true", "value": v}
+    if lv != "off":
+        fp.update(_again_marks(lv, here, fp, errors))
+        fp.update(_site_marks(here.get("sites"), ((m.get("levels") or {}).get("off") or {}).get("sites")))
+        # a frame shares its page's noise: its canvas is the page's in every session
+        fp["frame.agrees.canvas"] = {"rule": "safer-true", "value": _frame_agrees([probe] + others)}
+    if lv in ("strict", "maximum") and m.get("fonts_findable") is not None:
+        found = here.get("fonts_found")
+        for where, name in (("page", "fonts_found"), ("frame", "fonts_found_frame")):
+            got = found.get(where) if isinstance(found, dict) else None
+            fp[name] = {"rule": "masked-fonts", "value": sorted(
+                {str(x).lower() for x in got} - FONTS_KEPT) if isinstance(got, list) else None}
+    for k, v in fp.items():
+        obs["fingerprint/%s/%s" % (lv, k)] = v
+
+
+def _security_obs(obs, errors, lv, here, m):
+    """The engine's settings, the profile, the permissions and the headers at this level."""
+    for which in ("page_settings", "profile_settings"):
+        for k, v in sorted((here.get(which) or {}).items()):
+            obs["webengine/%s/%s/%s" % (lv, which.split("_")[0], k)] = {"rule": "setting", "value": v}
+    prof = here.get("profile") or {}
+    for k, v in sorted(prof.items()):
+        if k == "scripts":
+            obs["scripts/%s" % lv] = {"rule": "kept", "value": v}
+        elif k == "fonts_masked":
+            continue                # with the fonts' digest below
+        elif k == "fingerprint_config":
+            fc = {}
+            _flat("", v if isinstance(v, dict) else {"config": v}, fc, "exact")
+            for kk, vv in fc.items():
+                if kk == "fonts" and "fonts_masked" in prof:
+                    # judged by what protects (_judge_fonts): every font a page can find masked
+                    vv = dict(vv, rule="fonts", masked=prof["fonts_masked"],
+                              findable=m.get("fonts_findable"))
+                    if prof["fonts_masked"] is None:
+                        vv["listed"] = m.get("fonts_list")
+                obs["fingerprint-config/%s/%s" % (lv, kk)] = vv
+        else:
+            obs["profile/%s/%s" % (lv, k)] = {"rule": "exact", "value": v}
+    if "probe" in here and here["probe"] is not None:
+        for k, v in sorted((here["probe"].get("permissions") or {}).items()):
+            obs["permissions/%s/%s" % (lv, k)] = {"rule": "permission", "value": v}
+        obs["ike-scheme/%s/from-a-page" % lv] = {"rule": "exact", "value": here["probe"].get("ike_scheme")}
+    heads = (m.get("headers") or {}).get(lv) or {}
+    for which in ("page", "third-party"):
+        for k, v in sorted((heads.get(which) or {}).items()):
+            obs["headers/%s/%s/%s" % (lv, which, k)] = {"rule": "exact", "value": v}
+        if which not in heads:
+            errors.append({"section": "security", "error": "no %s request reached the server at %s"
+                           % (which, lv)})
+
+
+def _switches_obs(obs, m):
+    """The engine's switches, the hostile start, the lists and the safe defaults."""
+    sec = m.get("security") or {}
+    flags = sec.get("flags") or []
+    given = set(INPUT_FLAGS) | {f for f in flags if f.startswith("--proxy-server=")}
+    mine = [f for f in flags if f not in given and not f.startswith(("--enable-features=", "--disable-features="))]
+    obs["switches/added"] = {"rule": "switches", "value": sorted(mine)}
+    obs["switches/enabled-features"] = {"rule": "kept", "value": sorted(_feature_set(flags, "--enable-features"))}
+    obs["switches/disabled-features"] = {"rule": "exact-set",
+                                         "value": sorted(_feature_set(flags, "--disable-features"))}
+    hostile = sec.get("hostile_result")
+    if hostile is not None:
+        kept = [f for f in hostile if f in HOSTILE_FLAGS or f.split("=", 1)[0] in
+                {h.split("=", 1)[0] for h in HOSTILE_FLAGS if not h.startswith(("--enable-features",
+                                                                                 "--disable-features"))}]
+        obs["switches/hostile-kept"] = {"rule": "no-new", "value": sorted(kept)}
+        obs["switches/hostile-disabled-features"] = {"rule": "no-new",
+                                                    "value": sorted(_feature_set(hostile, "--disable-features"))}
+        obs["switches/hostile-enabled-features"] = {"rule": "kept",
+                                                   "value": sorted(_feature_set(hostile, "--enable-features"))}
+        obs["switches/hostile-env-left"] = {"rule": "no-new", "value": sec.get("hostile_env_left") or []}
+    else:
+        obs["switches/hostile-kept"] = {"rule": "no-new", "value": None}
+    for k in ("sandbox_off", "site_isolated"):
+        obs["engine/%s" % k] = {"rule": "safer-false" if k == "sandbox_off" else "safer-true", "value": sec.get(k)}
+    for name, v in sorted((sec.get("lists") or {}).items()):
+        weaker_if_new = name.startswith("config.") or name == "app.NOTICE_SWITCHES"
+        obs["lists/%s" % name] = {"rule": "no-new" if weaker_if_new else "kept", "value": v}
+    for k, v in sorted((sec.get("defaults") or {}).items()):
+        how = SAFE_DEFAULTS.get(k, "same")
+        rule = {True: "safer-true", False: "safer-false", "level": "level", "kept": "kept",
+                "same": "exact"}[how]
+        if rule == "kept" and isinstance(v, list):
+            v = sorted(str(x) for x in v)
+        obs["defaults/%s" % k] = {"rule": rule, "value": v}
+    obs["defaults/filter_lists"] = {"rule": "kept", "value": sec.get("default_lists")}
+    obs["ike-scheme/flags"] = {"rule": "exact", "value": sec.get("ike_scheme_flags")}
 
 
 # --- the comparison -----------------------------------------------------------------------------

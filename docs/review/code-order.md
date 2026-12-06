@@ -133,7 +133,12 @@ The steps, the least risky first. A guard that judges the AIs comes last, after 
 4. **`autofix-plan.decide`** (215) and **`main`** (151): which part failed, infrastructure or code, rerun
    or fix.
 5. **`no-regression.observations`** (220), **`compare`** (114), **`_judge_part`** (113) and
-   **`run_browser`** (108).
+   **`run_browser`** (108). `observations` is done: what each level recorded is now four named steps
+   (the requests, the pages' elements, the probe page, the engine's settings and headers) and the
+   switches one more. The old and new tools were compared on the raw records of a real run (main and
+   candidate, 4,776 observations each) and on variants: every section alone and every one left out,
+   each level set, a probe page with no result, no measure at all and a hook of an older copy. All 416
+   came out identical.
 6. **`ai-work.merge`** (159), **`automerge.decide`** (126) and **`main`** (161), and
    **`automat-drill.gather`** (137).
 7. **`fix-guard.page_tree_problems`** (802 lines; its inner `visit` alone is 282), the checker of I.K.E.'s
