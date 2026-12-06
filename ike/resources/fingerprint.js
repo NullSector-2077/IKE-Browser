@@ -138,7 +138,7 @@
     var px = pixels(img), tag = TAG(px), around = arguments.length > 1 ? arguments[1] : null;
     if (tag === 'Uint8ClampedArray') {
       if (around) farbleEdges(px, around[0], around[1], around[2], seed);
-      else farble(px, seed, rng, LEN(px));
+      else farble(px, seed, rng, LEN(px), 0, true);
       // the edges' second noise (see EDGE_SALT): in every read, so an export
       // is what a read gives
       if (around) farbleEdges(px, around[0], around[1], around[2], EDGE_SALT, 5);
@@ -447,7 +447,11 @@
   // pixels; a pixel with the colour of its four neighbours inside the buffer
   // (the lowest bit left out; the border's own pixel outside it) is never
   // changed, so a plain colour reads back as drawn.
-  function farble(data, seed, rng, n, w) {
+  // opaque (a 2D picture): opaque pixels only, as farbleEdges: a changed
+  // colour of a partly transparent pixel is not one a canvas can hold, and a
+  // read written back (putImageData) then exported another picture
+  // (native compatibility layer, experimental).
+  function farble(data, seed, rng, n, w, opaque) {
     var step = n > 400000 ? 4 * (((n + 399999) / 400000) | 0) : 4, prev = 0;
     var W = w > 0 && n % (4 * w) === 0 ? 4 * w : 0;
     var at = function (q) { return (data[q] & 254) | ((data[q + 1] & 254) << 8) | ((data[q + 2] & 254) << 16) | (data[q + 3] << 24); };
@@ -458,7 +462,7 @@
         prev = word;
         continue;
       }
-      if (data[i + 3] !== 0) {
+      if (opaque ? data[i + 3] === 255 : data[i + 3] !== 0) {
         // the multiply by the FNV prime written as shifts (no Math.imul)
         var h = (seed ^ word) | 0;
         h = (h + (h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24)) | 0;
@@ -1678,7 +1682,7 @@
       var px = RAW(IMGD, img, []), tg = RAW(TAGG, px, []);
       if (tg === 'Uint8ClampedArray') {
         if (around) farbleEdges(px, around[0], around[1], around[2], c.seed);
-        else farble(px, c.seed, rng, RAW(LENG, px, []));
+        else farble(px, c.seed, rng, RAW(LENG, px, []), 0, true);
         if (around) farbleEdges(px, around[0], around[1], around[2], edgeKey, 5);
         else farbleEdges(px, RAW(IMGW, img, []), RAW(IMGH, img, []), null, edgeKey, 5);
       }
