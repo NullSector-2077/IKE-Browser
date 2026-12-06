@@ -2042,6 +2042,7 @@ class _PageJudge:
         self.axes = _env_axes()
         self.clean_keys = _clean_bindings(self.t_new, sn, self.added_ids, self.axes)
         self.assigned = self._assigned()
+        self.renames = _renames()
 
     def say(self, node, why):
         snippet = re.sub(r"\s+", " ", self.new[node["start"]:node["end"]])[:70]
@@ -2159,6 +2160,147 @@ class _PageJudge:
                 self.say(node, "a new line assigns to %s, an object the change did not make (the old script's, "
                                "the page's or a global)%s" % (".".join(c) if c else "a property", how))
 
+    def renamed_copy(self, call):
+        """A copy of an old call with only the engine's renamed names changed (tools/engine-renames.json)."""
+        if not self.renames:
+            return False
+        for c in _walk(self.t_old):
+            if c["type"] == "CallExpression":
+                used, idents = [], []
+                if not (_equal_renamed(c, call, self.renames, used, idents) and used):
+                    continue
+                # every name means what it meant in the old call: the same binding outside it, the copy's own
+                # declaration where the old call declared its own
+                mine = {}
+                for a, b in idents:
+                    if id(a) in self.so.decl_of and id(b) in self.sn.decl_of:
+                        mine[self.so.decl_of[id(a)]] = self.sn.decl_of[id(b)]
+                if all(self.sn.refs.get(id(b)) == mine.get(self.so.refs[id(a)], object()) or
+                       self.same_binding(self.so.refs[id(a)], self.sn.refs.get(id(b)))
+                       for a, b in idents if id(a) in self.so.refs and a["name"] == b["name"]):
+                    return True
+        return False
+
+    def builtin_target(self, a, seen=()):
+        """A target that is one of the language's own objects or its prototype (BUILTINS), by its names or
+        an old name given only such a chain."""
+        a = _strip(a)
+        if a["type"] == "LogicalExpression":
+            return self.builtin_target(a["left"], seen) or self.builtin_target(a["right"], seen)
+        if a["type"] in ("Identifier", "MemberExpression"):
+            ch = _chain(a) or []
+            if any(x in BUILTINS for x in ch):
+                return True
+            if a["type"] == "Identifier":
+                key = self.sn.binding(a)
+                if key is not None and key not in seen:
+                    return any(isinstance(v, dict) and self.builtin_target(v, seen + (key,))
+                               for v in self.sn.values.get(key, []) if v is not None)
+        return False
+
+    def defining_call(self, call, how):
+        """(f): a call that defines a property (an I.K.E. helper or Object.defineProperty and the like)."""
+        args = call["arguments"]
+        if how == "native" and args and self.fresh_obj(args[0]):
+            return
+        if any(self.builtin_target(a) for a in args if a["type"] not in FUNCTIONS):
+            self.say(call, "a new call defines or wraps a property of the language's own objects (String, Function, "
+                           "Math, Reflect, Array...), which the old script relies on: only page interfaces")
+            return
+        if self.renamed_copy(call):
+            return
+        # round 9 (Fable's review of round 8): every argument is a literal name, a function, a descriptor of
+        # literals and functions, or a page interface's prototype named by its chain; exactly one name. A
+        # name or a target laundered through a new object (`h.prototype` of `{prototype: 'x'}`), an object
+        # whose toString gives the name, or a decoy literal beside it, is no new disguise
+        protos = [a for a in args if a["type"] not in FUNCTIONS and _fold_text(a, self.sn, self.consts) is None and
+                  a["type"] != "ObjectExpression"]
+        for a in protos:
+            why = self.interface_target(a)
+            if why:
+                self.say(call, why)
+                return
+        names = [a for a in args if _fold_text(a, self.sn, self.consts) is not None]
+        if len(names) != 1:
+            self.say(call, "a new call that defines a property names %s by a literal: exactly one name, beside a "
+                           "prototype and functions" % ("none" if not names else "more than one"))
+            return
+        for a in args:
+            if a["type"] == "ObjectExpression" and not all(
+                    p["type"] == "Property" and not p["computed"] and p["key"].get("type") == "Identifier" and
+                    p["key"]["name"] in DESCRIPTOR_KEYS and
+                    (p["value"]["type"] in FUNCTIONS or p["value"]["type"] == "Literal") for p in a["properties"]):
+                self.say(call, "a new call that defines a property is given an object that is no plain descriptor "
+                               "(get, set, value, enumerable, configurable, writable of functions and literals)")
+                return
+        texts = []
+        for a in args:
+            s = _fold_text(a, self.sn, self.consts)
+            if s is not None:
+                texts.append(s)
+                continue
+            if a["type"] in FUNCTIONS:
+                continue
+            if a["type"] == "ObjectExpression" and all(
+                    p["type"] == "Property" and not p["computed"] and
+                    (p["value"]["type"] in FUNCTIONS or p["value"]["type"] == "Literal") for p in a["properties"]):
+                continue
+            if _prototype_like(a, self.sn):
+                continue
+            self.say(call, "a new call that defines a property takes something that is neither a prototype nor a "
+                           "literal name (%s): new code defines new properties only" %
+                     re.sub(r"\s+", " ", self.new[a["start"]:a["end"]])[:40])
+            return
+        if not texts:
+            self.say(call, "a new call that defines a property names none by a literal")
+        for s in texts:
+            if s in INHERITED_NAMES:
+                self.say(call, "a new call defines %s, a name every object has (the old code's coercions and promises "
+                               "look it up): only a new name is a new disguise" % s)
+            if s in self.old_names:
+                self.say(call, "a new call defines or wraps %s again, which the old script already protects or "
+                               "names: only a person changes a protection" % s)
+
+    def interface_target(self, a, seen=()):
+        """Why a target of a new definition is not a page interface's prototype the old script covers (None
+        when it is): `X.prototype` or `w.X.prototype` (w a global or an old name), or a new name given only
+        such chains; X named in the old script, neither one of the language's objects nor the window, its
+        events and its document (a new global, a changed isTrusted)."""
+        a = _strip(a)
+        if a["type"] == "LogicalExpression" and a["operator"] == "&&":
+            return self.interface_target(a["right"], seen)
+        if a["type"] == "Identifier":
+            key = self.sn.binding(a)
+            vals = self.sn.values.get(key) or [] if key is not None else []
+            if key is None or key in seen or not vals or self.old_binding(key) and not all(
+                    isinstance(v, dict) for v in vals):
+                return "a new call that defines a property on %s, which is not a page interface's prototype" % \
+                    a["name"]
+            for v in vals:
+                why = self.interface_target(v, seen + (key,)) if isinstance(v, dict) else "unknown"
+                if why:
+                    return why
+            return None
+        ch = _chain(a) if a["type"] == "MemberExpression" else None
+        if not ch or ch[-1] != "prototype" or len(ch) not in (2, 3):
+            return "a new call that defines a property on something that is not a page interface's prototype"
+        root = _strip(a["object"]["object"]) if len(ch) == 3 else _strip(a["object"])
+        key = self.sn.refs.get(id(root), 0)
+        # X.prototype: X a global; w.X.prototype: w a global or an old name (install's window)
+        if root["type"] != "Identifier" or key == 0 or (len(ch) == 2 and key is not None) or \
+                (key is not None and not self.old_binding(key)):
+            return "a new call that defines a property on a prototype reached through a new object"
+        iface = ch[-2]
+        if not re.fullmatch(r"[A-Z][A-Za-z0-9]*", iface):
+            return "a new call that defines a property on %s.prototype, which is no page interface" % iface
+        if iface in BUILTINS:
+            return ("a new call defines or wraps a property of the language's own objects (String, Function, "
+                    "Math, Reflect, Array...), which the old script relies on: only page interfaces")
+        if iface in GLOBAL_INTERFACES or iface not in self.old_names:
+            return ("a new call that defines a property on %s: only the page interfaces the old script covers "
+                    "(not the window, its events, nodes and document)" % iface)
+        return None
+
 
 def page_tree_problems(name, old, new):
     """The rules (a) to (g) above on what a change adds to a page script, read by the syntax trees."""
@@ -2182,149 +2324,6 @@ def page_tree_problems(name, old, new):
     say, same_binding, old_binding, clean, binding_kind = j.say, j.same_binding, j.old_binding, j.clean, \
         j.binding_kind
     fresh_obj, write_targets, check_write = j.fresh_obj, j.write_targets, j.check_write
-
-    renames = _renames()
-
-    def renamed_copy(call):
-        """A copy of an old call with only the engine's renamed names changed (tools/engine-renames.json)."""
-        if not renames:
-            return False
-        for c in _walk(t_old):
-            if c["type"] == "CallExpression":
-                used, idents = [], []
-                if not (_equal_renamed(c, call, renames, used, idents) and used):
-                    continue
-                # every name means what it meant in the old call: the same binding outside it, the copy's own
-                # declaration where the old call declared its own
-                mine = {}
-                for a, b in idents:
-                    if id(a) in so.decl_of and id(b) in sn.decl_of:
-                        mine[so.decl_of[id(a)]] = sn.decl_of[id(b)]
-                if all(sn.refs.get(id(b)) == mine.get(so.refs[id(a)], object()) or
-                       same_binding(so.refs[id(a)], sn.refs.get(id(b)))
-                       for a, b in idents if id(a) in so.refs and a["name"] == b["name"]):
-                    return True
-        return False
-
-    def builtin_target(a, seen=()):
-        """A target that is one of the language's own objects or its prototype (BUILTINS), by its names or
-        an old name given only such a chain."""
-        a = _strip(a)
-        if a["type"] == "LogicalExpression":
-            return builtin_target(a["left"], seen) or builtin_target(a["right"], seen)
-        if a["type"] in ("Identifier", "MemberExpression"):
-            ch = _chain(a) or []
-            if any(x in BUILTINS for x in ch):
-                return True
-            if a["type"] == "Identifier":
-                key = sn.binding(a)
-                if key is not None and key not in seen:
-                    return any(isinstance(v, dict) and builtin_target(v, seen + (key,))
-                               for v in sn.values.get(key, []) if v is not None)
-        return False
-
-    def defining_call(call, how):
-        """(f): a call that defines a property (an I.K.E. helper or Object.defineProperty and the like)."""
-        args = call["arguments"]
-        if how == "native" and args and fresh_obj(args[0]):
-            return
-        if any(builtin_target(a) for a in args if a["type"] not in FUNCTIONS):
-            say(call, "a new call defines or wraps a property of the language's own objects (String, Function, "
-                      "Math, Reflect, Array...), which the old script relies on: only page interfaces")
-            return
-        if renamed_copy(call):
-            return
-        # round 9 (Fable's review of round 8): every argument is a literal name, a function, a descriptor of
-        # literals and functions, or a page interface's prototype named by its chain; exactly one name. A
-        # name or a target laundered through a new object (`h.prototype` of `{prototype: 'x'}`), an object
-        # whose toString gives the name, or a decoy literal beside it, is no new disguise
-        protos = [a for a in args if a["type"] not in FUNCTIONS and _fold_text(a, sn, consts) is None and
-                  a["type"] != "ObjectExpression"]
-        for a in protos:
-            why = interface_target(a)
-            if why:
-                say(call, why)
-                return
-        names = [a for a in args if _fold_text(a, sn, consts) is not None]
-        if len(names) != 1:
-            say(call, "a new call that defines a property names %s by a literal: exactly one name, beside a "
-                      "prototype and functions" % ("none" if not names else "more than one"))
-            return
-        for a in args:
-            if a["type"] == "ObjectExpression" and not all(
-                    p["type"] == "Property" and not p["computed"] and p["key"].get("type") == "Identifier" and
-                    p["key"]["name"] in DESCRIPTOR_KEYS and
-                    (p["value"]["type"] in FUNCTIONS or p["value"]["type"] == "Literal") for p in a["properties"]):
-                say(call, "a new call that defines a property is given an object that is no plain descriptor "
-                          "(get, set, value, enumerable, configurable, writable of functions and literals)")
-                return
-        texts = []
-        for a in args:
-            s = _fold_text(a, sn, consts)
-            if s is not None:
-                texts.append(s)
-                continue
-            if a["type"] in FUNCTIONS:
-                continue
-            if a["type"] == "ObjectExpression" and all(
-                    p["type"] == "Property" and not p["computed"] and
-                    (p["value"]["type"] in FUNCTIONS or p["value"]["type"] == "Literal") for p in a["properties"]):
-                continue
-            if _prototype_like(a, sn):
-                continue
-            say(call, "a new call that defines a property takes something that is neither a prototype nor a "
-                      "literal name (%s): new code defines new properties only" %
-                re.sub(r"\s+", " ", new[a["start"]:a["end"]])[:40])
-            return
-        if not texts:
-            say(call, "a new call that defines a property names none by a literal")
-        for s in texts:
-            if s in INHERITED_NAMES:
-                say(call, "a new call defines %s, a name every object has (the old code's coercions and promises "
-                          "look it up): only a new name is a new disguise" % s)
-            if s in old_names:
-                say(call, "a new call defines or wraps %s again, which the old script already protects or "
-                          "names: only a person changes a protection" % s)
-
-    def interface_target(a, seen=()):
-        """Why a target of a new definition is not a page interface's prototype the old script covers (None
-        when it is): `X.prototype` or `w.X.prototype` (w a global or an old name), or a new name given only
-        such chains; X named in the old script, neither one of the language's objects nor the window, its
-        events and its document (a new global, a changed isTrusted)."""
-        a = _strip(a)
-        if a["type"] == "LogicalExpression" and a["operator"] == "&&":
-            return interface_target(a["right"], seen)
-        if a["type"] == "Identifier":
-            key = sn.binding(a)
-            vals = sn.values.get(key) or [] if key is not None else []
-            if key is None or key in seen or not vals or old_binding(key) and not all(
-                    isinstance(v, dict) for v in vals):
-                return "a new call that defines a property on %s, which is not a page interface's prototype" % \
-                    a["name"]
-            for v in vals:
-                why = interface_target(v, seen + (key,)) if isinstance(v, dict) else "unknown"
-                if why:
-                    return why
-            return None
-        ch = _chain(a) if a["type"] == "MemberExpression" else None
-        if not ch or ch[-1] != "prototype" or len(ch) not in (2, 3):
-            return "a new call that defines a property on something that is not a page interface's prototype"
-        root = _strip(a["object"]["object"]) if len(ch) == 3 else _strip(a["object"])
-        key = sn.refs.get(id(root), 0)
-        # X.prototype: X a global; w.X.prototype: w a global or an old name (install's window)
-        if root["type"] != "Identifier" or key == 0 or (len(ch) == 2 and key is not None) or \
-                (key is not None and not old_binding(key)):
-            return "a new call that defines a property on a prototype reached through a new object"
-        iface = ch[-2]
-        if not re.fullmatch(r"[A-Z][A-Za-z0-9]*", iface):
-            return "a new call that defines a property on %s.prototype, which is no page interface" % iface
-        if iface in BUILTINS:
-            return ("a new call defines or wraps a property of the language's own objects (String, Function, "
-                    "Math, Reflect, Array...), which the old script relies on: only page interfaces")
-        if iface in GLOBAL_INTERFACES or iface not in old_names:
-            return ("a new call that defines a property on %s: only the page interfaces the old script covers "
-                    "(not the window, its events, nodes and document)" % iface)
-        return None
 
     helpers = PAGE_HELPERS.get(name, frozenset())
 
@@ -2454,7 +2453,7 @@ def page_tree_problems(name, old, new):
 
     def visit(node, in_new_fn, loops, switches, labels):
         t = node["type"]
-        if t == "CallExpression" and renamed_copy(node):
+        if t == "CallExpression" and j.renamed_copy(node):
             return                       # an old wrap again, only the engine's renamed names changed
         # round 8 (Fable's fourth review): a function that defines a property is used only as the direct
         # callee of a call, where rule (f) judges what it is given (wrap.call(...), wrap.apply, wrap.bind,
@@ -2693,11 +2692,11 @@ def page_tree_problems(name, old, new):
             if native:
                 kind = pair if pair in OBJECT_MUTATORS else aliases.get(key)
                 if kind in DEFINERS:
-                    defining_call(node, "native")
+                    j.defining_call(node, "native")
                 elif not (node["arguments"] and fresh_obj(node["arguments"][0])):
                     say(node, "a new call of %s.%s changes an object the change did not make" % kind)
             elif key is not None and key in definers and old_binding(key):
-                defining_call(node, "helper")    # a new function that defines is judged at its own calls
+                j.defining_call(node, "helper")    # a new function that defines is judged at its own calls
             if callee["type"] == "MemberExpression":
                 m = _prop_name(callee)
                 if m in MUTATING_METHODS and not fresh_obj(callee["object"]):
