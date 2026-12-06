@@ -50,7 +50,7 @@ class PictureView(QWidget):
     def __init__(self, parent):
         super().__init__(parent)
         self.image, self.pos, self.share = None, 0.5, 1.0     # share: the band's part of the height
-        self.setMinimumSize(380, 200)
+        self.setMinimumSize(380, 180)
         self.setCursor(Qt.CursorShape.SizeVerCursor)
 
     def _fitted(self):
@@ -172,6 +172,10 @@ class PictureThemeEditor(QDialog):
         self.room = max(PREVIEW_WIDTH, screen.geometry().width() if screen is not None else 0)
         self.setWindowTitle(T("A theme of your own made from a picture"))
         lay = QVBoxLayout(self)
+        self.view = PictureView(self)          # the picture across the whole dialog, the parts under it
+        self.view.moved.connect(self._moved)
+        self.view.released.connect(self._suggest)
+        lay.addWidget(self.view, 1)
         cols = QHBoxLayout()
         cols.addLayout(self._picture_side(), 1)
         cols.addSpacing(16)
@@ -183,10 +187,6 @@ class PictureThemeEditor(QDialog):
     # --- the dialog's parts ------------------------------------------------------------------------
     def _picture_side(self):
         side = QVBoxLayout()
-        self.view = PictureView(self)
-        self.view.moved.connect(self._moved)
-        self.view.released.connect(self._suggest)
-        side.addWidget(self.view, 1)
         row = QHBoxLayout()
         choose = QPushButton(T("Choose a picture…"))
         choose.clicked.connect(self._choose)
@@ -213,12 +213,13 @@ class PictureThemeEditor(QDialog):
         self.readable = QLabel()
         grid.addWidget(self.readable, 4, 1, 1, 3)
         side.addLayout(grid)
+        side.addStretch(1)
         return side
 
     def _slider(self, grid, row, label, top, changed):
         slider = QSlider(Qt.Orientation.Horizontal)
         slider.setRange(0, top)
-        value = QLabel()
+        value = QLabel("0 %")
         slider.valueChanged.connect(lambda v: (value.setText("%d %%" % v), changed(v)))
         grid.addWidget(QLabel(label), row, 0)
         grid.addWidget(slider, row, 1, 1, 3)
