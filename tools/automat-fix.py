@@ -50,8 +50,10 @@ ERROR_LINE = re.compile(r"\b([A-Z]\w*(?:Error|Exception)): (.{1,200})")
 # from run to run (temporary files, normal ones, "(13 more)"), so it is no error of the test's
 WATCH_LINE = re.compile(r'^[ \t]*File "[^"\n]*", line \d+, in [^\n]*$', re.M)
 # an error a test raises in its own code (pytest: "E   KeyError: 'x'", then "tests/test_a.py:12: KeyError"): the
-# test's way of failing, as an assertion is, with no error of its own: what caused it has
-TEST_RAISED = re.compile(r"^E\s+(\w+(?:Error|Exception))\b[^\n]*\n(?:E[^\n]*\n)*\n?tests/[\w/.-]+\.py:\d+: \1$", re.M)
+# test's way of failing, as an assertion is, with no error of its own: what caused it has. Never an assertion's own
+# lines: the harness relays there the browser's traceback, which names the cause
+TEST_RAISED = re.compile(r"^E\s+((?!AssertionError\b)\w+(?:Error|Exception))\b[^\n]*\n(?:E[^\n]*\n)*\n?"
+                         r"tests/[\w/.-]+\.py:\d+: \1$", re.M)
 
 
 # an error of the AdBlock engine's build (rustc: "error[E0599]: ..." then "--> src/lib.rs:210:30"), the same in every
