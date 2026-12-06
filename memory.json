@@ -2943,6 +2943,77 @@
     "provider": "Cloudflare",
     "sig": "22f67dd611e2c3ff",
     "summary": "Il test falliva perch\u00e9 un indirizzo blob morto generava un errore di rete dettagliato ('ErrorEvent:Uncaught NetworkError...') invece dell'evento vuoto atteso ('Event:-'). Ho modificato la funzione che gestisce gli errori dei worker blob in fingerprint.js per restituire l'evento g"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-4-hydrogen) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "gemini-4-hydrogen",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test fallisce perch\u00e9 un indirizzo blob inesistente (dead) genera un ErrorEvent dettagliato da importScripts invece di un semplice Event:-. L'estratto mostrato di fingerprint.js non include la parte successiva in cui viene avviato il worker wrapper con importScripts, e sotto co"
+   },
+   {
+    "attempt": 0,
+    "change": "if (isBlob) {; try {; var blobUrl = new URL(url);; } catch (e) {}; }",
+    "date": "2026-12-06",
+    "detail": "",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "tests-failed",
+    "ph": "45b146fc912787c0",
+    "provider": "Groq",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test falliva perch\u00e9 un indirizzo blob morto (che non esiste pi\u00f9) causava un errore di rete 'NetworkError' invece di un semplice evento vuoto. Il codice in fingerprint.js, quando intercettava la creazione di un worker con un indirizzo blob, non gestiva il caso in cui il blob fo"
+   },
+   {
+    "attempt": 0,
+    "change": "} catch (e) {; if (e && e.constructor === ErrorEvent) {; var dead = new ErrorEvent('error', { message: '' });; dead.preventDefault = function() {};; blob = dead",
+    "date": "2026-12-06",
+    "detail": "",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "tests-failed",
+    "ph": "c8de75f714b5d76f",
+    "provider": "Z.AI",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test fallisce perch\u00e9 un indirizzo blob morto (non esistente) genera un ErrorEvent dettagliato invece dell'evento vuoto 'Event:-'. La correzione consiste nel catturare l'eccezione generata dal caricamento del worker blob morto e restituire l'evento di errore pulito. _(Una riser"
+   },
+   {
+    "attempt": 0,
+    "change": "else {; var ev = new ErrorEvent('error', { message: '-', type: 'error' });; ev.constructor = ErrorEvent;; throw ev;; }; } catch (e) {; if (e && e.constructor ==",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[maximum] - TypeError: string indices must be integers, not 'str'; FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[balanced] - TypeErr",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "tests-failed",
+    "ph": "4b879a0fec646e42",
+    "provider": "Kilo",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test si aspetta che un indirizzo blob inesistente generi un errore semplice 'Event:-', ma il motore restituisce un ErrorEvent con il messaggio dettagliato del browser. Ho corretto fingerprint.js cos\u00ec che, quando un worker da un indirizzo blob non trovato non carica nulla, veng"
+   },
+   {
+    "attempt": 0,
+    "change": "} catch (e) {}; if (!blob) { try { return nConstruct(target, args, nt); } catch (e) { clean(e); throw e; } }",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[maximum] - AssertionError: ('maximum', 'noconnect', {'page': 'pic:59766cc7', 'space': 'pic:59766cc7', 'upper': 'pic:59766cc7', 'dataSpace': 'pic:3cac1bde', ...}); FAILED tests/test_worker",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "seaglass-alpha-free",
+    "outcome": "tests-failed",
+    "ph": "955be140cb827d22",
+    "provider": "OpenCode",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test falliva perch\u00e9 un indirizzo che non porta a nulla veniva comunque avvolto nella protezione, che poi si rompeva con un errore con messaggio. Ora, se l'indirizzo non \u00e8 noto e non si pu\u00f2 leggere nemmeno con una richiesta sincrona, si avvia il worker com'\u00e8, senza aggiungere n"
    }
   ],
   "automation/bench/real-worker-addresses@970725ca3aa34986": [
@@ -9239,9 +9310,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-worker-addresses": {
-   "at": "2026-12-06T15:02:18Z",
+   "at": "2026-12-06T21:11:35Z",
    "date": "2026-12-06",
-   "n": 28,
+   "n": 33,
    "sig": "22f67dd611e2c3ff",
    "since": "2026-12-04"
   },
