@@ -2961,6 +2961,50 @@
     "provider": "OpenCode",
     "sig": "b8f6f70f6f48559c",
     "summary": "_(Una riserva (OpenCode / nemotron-3.5-lightning-free) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "tests-new: with the new release: AttributeError: module 'secrets' has no attribute 'token_hex'; FAILED tests/test_startup.py: :test_starts_with_new_tab - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/fontallow.py",
+     "ike/shields.py"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "tests-failed",
+    "ph": "9d59f2cdca4922f3",
+    "provider": "Antigravity",
+    "sig": "b8f6f70f6f48559c",
+    "summary": "Nei test falliti mancava token_hex di secrets, rimosso in Python 3.15, sia in shields.py sia in fontallow.py. Abbiamo sostituito la chiamata con token_bytes(n).hex() in entrambi i file, supportando le vecchie e nuove versioni di Python. _(Una riserva (Antigravity / gemini-3.8-fla"
+   },
+   {
+    "attempt": 0,
+    "change": "created = getattr(P, \"DocumentCreated\", None); if created is None:; created = P.DocumentCreation; return created; import secrets",
+    "date": "2026-12-06",
+    "detail": "tests-new: with the new release: AttributeError: module 'secrets' has no attribute 'token_hex'; FAILED tests/test_startup.py: :test_starts_with_new_tab - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/fontallow.py",
+     "ike/shields.py",
+     "ike/userscripts.py",
+     "ike/webview.py"
+    ],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "tests-failed",
+    "ph": "941ad10ca72d859e",
+    "provider": "Kilo",
+    "sig": "b8f6f70f6f48559c",
+    "summary": "Il browser non si apriva e il controllo sui nomi dei font non passava perch\u00e9 Python 3.15 ha rimosso il vecchio modo di creare chiavi casuali. L'ho sostituito con un modo equivalente ancora disponibile nei file che lo usavano, e ho aggiornato il punto di inserimento degli script p"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): Le riserve non sono riuscite a preparare una correzione applicabile.",
+    "files": [],
+    "model": "big-pickle",
+    "outcome": "no-fix",
+    "provider": "OpenCode",
+    "sig": "b8f6f70f6f48559c",
+    "summary": ""
    }
   ],
   "automation/bench/sistema-s2@cef2ee3ac29d76e0": [
@@ -8462,9 +8506,9 @@
    "since": "2026-12-04"
   },
   "automation/bench/sistema-s1": {
-   "at": "2026-12-06T11:35:22Z",
+   "at": "2026-12-06T12:19:47Z",
    "date": "2026-12-06",
-   "n": 26,
+   "n": 29,
    "sig": "b8f6f70f6f48559c",
    "since": "2026-12-06"
   },
