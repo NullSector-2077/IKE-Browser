@@ -1,5 +1,112 @@
 # Changelog
 
+## 1.1.48
+
+### Every graphic effect on the graphics card
+
+The owner, for 1.1.48: every graphic effect is drawn by the graphics card
+wherever there is one, the cards built into the processor (AMD, Intel)
+included, whether "Use the graphics card for everything possible" is on or
+off. That switch only asks the engine for the card where it would not choose
+it by itself. A software stand-in (llvmpipe, softpipe, swrast) is no card.
+
+- **Cyber Effects drawn by the card.** Every effect is redrawn in the living
+  circuit style (`ike/cybershaders.py`, on the bars' card sheet): the vault's
+  padlock opens and closes, Purge's scan line dissolves the page into light
+  cells, Data Transfer's packets run along a circuit into the Downloads
+  button. No processor drawing is left: without a card the effects do not
+  play. One effect at a time in a window.
+- **Three removed, four new.** Circuit Rest, Network and Kontrol HUD are gone
+  with every trace (their switches are dropped from settings.json). New, off
+  by default: Secure connection, Tab closed, New window, Tracker blocked
+  (purely visual: the blocker is untouched).
+- **Their window.** A line for each effect to turn it off, and a new "Effect
+  speed" slider (`cyber_speed`, 0.5 to 2, default 0.85).
+- **The new tab page's robot drawn by the card.** Its moods, dances,
+  breathing and blinking are worked out and drawn by the card in one step per
+  picture: its drawing painted once, each mood read once from the page's CSS
+  into a small table on the card, then only the time sent. At rest it asks
+  for no pictures but a short blink now and then. Without a card, or when the
+  card is lost, the robot shows its mood's still pose, with no loop on the
+  processor. The explanation mood's holo panel shows again (a CSS rule lost
+  to a heavier one).
+- **The name's light under the logo** is drawn by the card wherever there is
+  one, switch or not; Settings' line that tied it to the switch is gone.
+
+### NVIDIA: video decoding as its own experimental switch
+
+With many videos open for a long time, I.K.E. 1.1.47 could end by itself:
+the engine stopped on one of its own checks (`SIGTRAP`) in a thread of the
+translator NVIDIA's cards decode videos through (`nvidia_drv_video.so`,
+nvidia-vaapi-driver, which the engine does not support). Qt WebEngine runs the
+card's work inside I.K.E.'s own process, so the whole browser went. The
+switch's safety net watched only the first half hour.
+
+- **Its own switch.** Under "Use the graphics card for everything possible",
+  shown only with an NVIDIA card: "Videos decoded by the NVIDIA card
+  (experimental, after a restart)", on by default, greyed out while the main
+  switch is off. Off, the card still draws everything else and videos are
+  decoded by the processor.
+- **Watched for the whole run.** While the card decodes, its mark
+  (`nvidia-video-trial`) lasts until I.K.E. closes normally. After a bad end
+  only the NVIDIA video decoding goes off, said once at the next start; a
+  second bad end then turns the whole switch off, as before. Other cards keep
+  the half-hour mark.
+
+### The new tab page
+
+- **I.K.E.'s robot** (an original mecha with I.K.E.'s logo on its chest and
+  the logo's K as crest, in the page's accent colour) stands top left and
+  says the greeting in a box grown from its mouth. The greeting's group
+  chooses its mood: alert, serious, party, wave, laugh, explain, friendly or
+  rest. Its own menu: on or off, the dance, calm after a while, each mood.
+  Without the interface's effects, or with reduced motion, it holds still.
+- **The logo's light rests** once it has been lit for the page's calm time
+  (20 s), instead of after six pulses.
+- **Moved elements stay apart.** An element of the middle column (logo, name,
+  search, tiles, counter) moved in "Edit page" leaves an empty box of its own
+  size, so the others no longer jump; one removed still closes up.
+- **"Back to its place"** in the menu of every element moved, its size kept.
+  In "Edit page" its place is outlined in the accent colour while it is
+  dragged; dropped within a grid step of it, it goes back.
+- **The tiles' close buttons** are I.K.E.'s red close buttons, lighter under
+  the mouse, darker pressed, with a ring when reached with Tab.
+
+### Interface themes
+
+- **Renewed built-in themes.** I.K.E. becomes I.K.E. Cyber; Neon city is new;
+  Carbon, Aurora and Porcelain take the place of Night, Forest and Paper (a
+  stored old theme leads to its successor); High contrast is unchanged. The
+  bars' pictures are painted once per size, with no timer and no card needed.
+- **A theme from a picture.** Settings, Appearance, "From a picture...": the
+  bars it is shown on, one picture across them or repeated, its position, a
+  veil for reading (never under what the text needs), colours suggested by
+  the picture (readable text, an accent among five), a preview and a name.
+  I.K.E. keeps a reduced copy without the file's other data, removed with its
+  theme.
+- **The address field's cut corners in every theme**, I.K.E.'s mark: its ends
+  are half a regular octagon at every height, and the shield's octagon,
+  a little smaller, shares their centre, the same room on every side. Its
+  rails, number and lights follow it. The tabs keep their shape: Qt cannot
+  draw other shapes well.
+
+### Settings
+
+Twelve entries in four areas: General, Language and translation, Appearance,
+New tab page, Search, Web pages, Tabs and windows (new), Protection with five
+tabs (Level, Ads and trackers, Privacy and data, Passwords, Site
+permissions), Downloads, Updates, System and Extensions (only the real ones).
+Switches only moved, their settings unchanged; every old page name and
+extension still opens the right page and tab. Closing Settings now frees the
+window and its pages (about 1160 widgets).
+
+### Measured: AVX2
+
+The AdBlock engine built for processors with AVX2 (`x86-64-v3`) was measured
+against the usual build: no gain worth a second copy. Its text search already
+chooses AVX2 by itself where the processor has it
+(docs/review/tests-and-performance.md).
+
 ## 1.1.47
 
 ### Videos decoded by the graphics card, NVIDIA's cards too
