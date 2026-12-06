@@ -7704,6 +7704,95 @@
     "summary": "Ho corretto diversi errori causati da aggiornamenti di Qt/PyQt6. In particolare, ho sistemato l'uso di setDownloadFileName (sostituito con downloadFileName dove necessario o gestito tramite attributo) e ho aggiunto dei fallback per InjectionPoint.DocumentCreation che non \u00e8 pi\u00f9 pr"
    }
   ],
+  "automation/update/drill-sistema@461ad9be6c6795a7": [
+   {
+    "attempt": 0,
+    "change": "P = QWebEngineScript.InjectionPoint; s.setInjectionPoint(getattr(P, \"DocumentCreation\", P.DocumentReady)); P = QWebEngineScript.InjectionPoint; s.setInjectionPo",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_dark_engine_detect.py: :test_a_dark_page_on_no_list_is_made_dark_and_readable - AssertionError: ['loading', 'rgb(255, 255, 255)']; FAILED tests/test_fingerprint_gpu.py: :test_the_same_card_everywhere[strict] - AssertionError: ('the real renderer reached the page', 'ANGLE (",
+    "files": [
+     "ike/darkengine.py",
+     "ike/searchtheme.py",
+     "ike/shields.py",
+     "ike/tabmemory.py"
+    ],
+    "model": "gemini-3.6-flash",
+    "outcome": "tests-failed",
+    "ph": "dfa7f7e30ba7633d",
+    "provider": "Antigravity",
+    "sig": "461ad9be6c6795a7",
+    "summary": "Ripristinati i punti di iniezione di QWebEngineScript usando getattr per fallire in modo sicuro su DocumentReady quando DocumentCreation non \u00e8 presente nella versione di Qt installata. _(Una riserva (Antigravity / gemini-3.6-flash) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "change": "s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentReady); _DOC_CREATION = QWebEngineScript.InjectionPoint.DocumentReady; s.setInjectionPoint(QWebEngin",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_dark_engine_detect.py: :test_a_dark_page_on_no_list_is_made_dark_and_readable - AssertionError: ['loading', 'rgb(255, 255, 255)']; FAILED tests/test_fingerprint_gpu.py: :test_the_same_card_everywhere[strict] - AssertionError: ('the real renderer reached the page', 'ANGLE (",
+    "files": [
+     "ike/darkengine.py",
+     "ike/shields.py",
+     "ike/tabmemory.py"
+    ],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "tests-failed",
+    "ph": "1029109081e6eabf",
+    "provider": "Groq",
+    "sig": "461ad9be6c6795a7",
+    "summary": "Il problema era che l'API di PyQt6 non forniva l'attributo InjectionPoint.DocumentCreation, causando un AttributeError e successivi errori nei test. Ho sostituito l'uso di DocumentCreation con DocumentReady in tutti i punti in cui veniva impostato il punto di iniezione dello scri"
+   },
+   {
+    "attempt": 0,
+    "change": "def parse_qsl(qs, keep_blank_values=False):; if not qs:; return []; pairs = []; for pair in qs.split(\"&\"):; if not pair and not keep_blank_values:; continue; if",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_dark_engine_detect.py: :test_a_dark_page_on_no_list_is_made_dark_and_readable - AssertionError: ['loading', 'rgb(255, 255, 255)']; FAILED tests/test_fingerprint_gpu.py: :test_the_same_card_everywhere[strict] - AssertionError: ('the real renderer reached the page', 'ANGLE (",
+    "files": [
+     "ike/debounce.py",
+     "ike/mailto.py",
+     "ike/shields.py"
+    ],
+    "model": "glm-4.5-flash",
+    "outcome": "tests-failed",
+    "ph": "c11fc8c89d70f7e7",
+    "provider": "Z.AI",
+    "sig": "461ad9be6c6795a7",
+    "summary": "I.K.E. falliva a causa di errori di importazione e attributi mancanti. Ho corretto l'importo di 'parse_qsl' in tre file definendo una funzione di fallback prima del tentativo di importo, e ho aggiunto un gestore per l'attributo 'DocumentCreation' in shields.py. Le modifiche sono "
+   },
+   {
+    "attempt": 0,
+    "change": "try:; s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentReady); except AttributeError:; s.setInjectionPoint(QWebEngineScript.InjectionPoint.Deferred);",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_dark_engine_detect.py: :test_a_dark_page_on_no_list_is_made_dark_and_readable - AssertionError: ['loading', 'rgb(255, 255, 255)']; FAILED tests/test_fingerprint_gpu.py: :test_the_same_card_everywhere[strict] - AssertionError: ('the real renderer reached the page', 'ANGLE (",
+    "files": [
+     "ike/darkengine.py",
+     "ike/shields.py",
+     "ike/tabmemory.py"
+    ],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "tests-failed",
+    "ph": "edc26a7d1a9999f0",
+    "provider": "Kilo",
+    "sig": "461ad9be6c6795a7",
+    "summary": "Ho corretto il punto dove si inseriscono gli script: con la nuova versione di Qt quel nome non c'\u00e8 pi\u00f9 e il programma si fermava. Ora, se il nome manca, si usa l'inserimento nel documento gi\u00e0 pronto, cos\u00ec le protezioni, la memoria delle schede e la modalit\u00e0 scura ripartono. Non h"
+   },
+   {
+    "attempt": 0,
+    "change": "try:; s.setInjectionPoint(QWebEngineScript.InjectionPoint(0)); except Exception:; s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentReady); try:; _DOC",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_dark_engine_detect.py: :test_a_dark_page_on_no_list_is_made_dark_and_readable - AssertionError: ['loading', 'rgb(255, 255, 255)']; FAILED tests/test_fingerprint_gpu.py: :test_the_same_card_everywhere[maximum] - AssertionError: ('the real renderer reached the page', 'ANGLE",
+    "files": [
+     "ike/darkengine.py",
+     "ike/shields.py",
+     "ike/tabmemory.py",
+     "ike/userscripts.py"
+    ],
+    "model": "iceman-free",
+    "outcome": "tests-failed",
+    "ph": "a56f4d43da9f508a",
+    "provider": "OpenCode",
+    "sig": "461ad9be6c6795a7",
+    "summary": "I test fallivano perch\u00e9 gli script di protezione (impronta, motore scuro, memoria schede) venivano agganciati troppo tardi: su questa versione di PyQt6 il punto \"DocumentCreation\" non si trova con quel nome, cos\u00ec il codice ripiegava su \"DocumentReady\" e la pagina leggeva i valori"
+   }
+  ],
   "automation/update/drill-sistema@476a513ec259f718": [
    {
     "attempt": 0,
@@ -9059,10 +9148,10 @@
    "since": "2026-12-04"
   },
   "automation/update/drill-sistema": {
-   "at": "2026-12-06T14:48:10Z",
+   "at": "2026-12-06T19:57:16Z",
    "date": "2026-12-06",
    "n": 5,
-   "sig": "4530e2f6b0d667d1",
+   "sig": "461ad9be6c6795a7",
    "since": "2026-12-06"
   },
   "automation/update/lists-2026-11-22": {
