@@ -9,6 +9,7 @@
    the processor then only tells the card the time) and the SVG only shows the mood's still pose, where no
    card draws or it went away; the loops then never run on the processor */
 :root{--bs:clamp(200px,30vh,290px)}
+.nt-bot-small{--bs:100px}            /* a window too low for the column and the robot (newtab.html keep) */
 .mascot{position:fixed;top:4px;left:calc(var(--bs) * -.07);width:calc(var(--bs) * .84);height:calc(var(--bs) * .9);--top:calc(var(--bs) * -.052)}
 .mascot>svg{position:absolute;left:0;top:var(--top);width:var(--bs);height:var(--bs);overflow:visible;pointer-events:none}
 /* the card's canvas: the drawing's box and a tenth of it round it (EDGE, below), where its loops reach; as
@@ -354,24 +355,24 @@
 /* the greeting's box as the robot's speech, while both are where the page puts them: beside its head, a
    sober panel with the logo's cut corners (the outer layer the fill, ::before the 1px edge), a thin line
    from the mouth to it; it comes out of the mouth, the line first */
-.mascot:not(.el-free,.el-gone,.el-away)~.greet:not(.el-free){--c:8px;top:16px;left:calc(var(--bs) * .8);
+.mascot:not(.el-free,.el-gone)~.greet:not(.el-free){--c:8px;top:16px;left:calc(var(--bs) * .8);
  max-width:max(96px,min(440px,calc(100vw - var(--bs) * .8 - 166px)));padding:9px 16px 10px;margin:0;border:0;
  border-radius:0;transform-origin:0 75%;background:color-mix(in srgb,var(--bg) 88%,transparent);
  clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c))}
-.glass .mascot:not(.el-free,.el-gone,.el-away)~.greet:not(.el-free){background:color-mix(in srgb,var(--bg) var(--scrim),transparent)}
-.mascot:not(.el-free,.el-gone,.el-away)~.greet:not(.el-free)::before{content:"";position:absolute;inset:0;pointer-events:none;
+.glass .mascot:not(.el-free,.el-gone)~.greet:not(.el-free){background:color-mix(in srgb,var(--bg) var(--scrim),transparent)}
+.mascot:not(.el-free,.el-gone)~.greet:not(.el-free)::before{content:"";position:absolute;inset:0;pointer-events:none;
  background:color-mix(in srgb,var(--fg) 22%,transparent);
  clip-path:polygon(evenodd,var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c),
   calc(var(--c) + .41px) 1px,calc(100% - var(--c) - .41px) 1px,calc(100% - 1px) calc(var(--c) + .41px),calc(100% - 1px) calc(100% - var(--c) - .41px),
   calc(100% - var(--c) - .41px) calc(100% - 1px),calc(var(--c) + .41px) calc(100% - 1px),1px calc(100% - var(--c) - .41px),1px calc(var(--c) + .41px))}
-.mascot:not(.el-free,.el-gone,.el-away)~.greet.plain:not(.el-free){background:none;clip-path:none}
-.mascot:not(.el-free,.el-gone,.el-away)~.greet.plain:not(.el-free)::before{display:none}
+.mascot:not(.el-free,.el-gone)~.greet.plain:not(.el-free){background:none;clip-path:none}
+.mascot:not(.el-free,.el-gone)~.greet.plain:not(.el-free)::before{display:none}
 .callout{display:none}
 .mascot:not(.el-free):has(~.greet:not(.el-free,.el-gone,.plain)) .callout{display:block}
 .callout path{fill:none;stroke:color-mix(in srgb,var(--fg) 30%,transparent);stroke-width:1.1}
 .callout circle{fill:var(--bg);stroke:var(--k);stroke-width:1.3}
 .callout g{transform-origin:201px 90px}
-.fx .mascot:not(.el-free,.el-gone,.el-away)~.greet:not(.el-free){animation:bot-say .3s .12s cubic-bezier(.2,.9,.3,1.2) backwards}
+.fx .mascot:not(.el-free,.el-gone)~.greet:not(.el-free){animation:bot-say .3s .12s cubic-bezier(.2,.9,.3,1.2) backwards}
 @keyframes bot-say{from{opacity:0;transform:translate(-20px,10px) scale(.55)}}
 .fx .callout g{animation:bot-line .25s ease-out backwards}
 @keyframes bot-line{from{opacity:0;scale:.2 1}}
