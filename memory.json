@@ -1272,6 +1272,43 @@
     "provider": "OpenCode",
     "sig": "7e1047899fcb8937",
     "summary": "Il test controlla che il motore del browser tenga separata la memoria temporanea (cache) per ogni sito, e anche che tra le opzioni di avvio del motore ci siano le due opzioni che attivano questa separazione. I due controlli falliscono perch\u00e9 quelle due opzioni non sono pi\u00f9 presen"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the checks refused it: Patch refused by AUTOMAT's rules: - ike/doh.py: the change adds the attribute .environ (nothing new may reach the network, the system, files or other code) - ike/doh.py: the change adds the name os (nothing new may re",
+    "files": [],
+    "model": "gemini-4-hydrogen",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "7e1047899fcb8937",
+    "summary": "I test falliscono perch\u00e9 Qt WebEngine non ha attive le opzioni di Chromium per separare la cache HTTP e del codice tra siti diversi (SplitCacheByNetworkIsolationKey e SplitCodeCacheByNetworkIsolationKey). I file mostrati (ike/doh.py e ike/blocker.py) non sono quelli in cui vengon"
+   },
+   {
+    "attempt": 0,
+    "change": "CHROMIUM_FLAGS = (; \"--enable-features=SplitCacheByNetworkIsolationKey,\"; \"SplitCodeCacheByNetworkIsolationKey,\"; \"PartitionConnectionsByNetworkIsolationKey\",; ",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_storage_partitioning.py: :test_http_cache_is_kept_apart_for_each_site[balanced] - AssertionError: {'titles': {'a': 'sent 1', 'b': 'sent 1', 'a2': 'sent 1'}, '_exit': 0, '_stderr': 'Sandboxing disabled by user.; FAILED tests/test_engine_privacy_129.py: :test_http3_and_parti",
+    "files": [
+     "ike/doh.py"
+    ],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "tests-failed",
+    "ph": "efcce4170fe1c605",
+    "provider": "Kilo",
+    "sig": "7e1047899fcb8937",
+    "summary": "Il browser non teneva separata la memoria temporanea tra un sito e l'altro: uno script di terzi veniva riutilizzato dal sito sbagliato. Mancavano due opzioni interne che attivano la separazione per sito. Ho aggiunto quelle opzioni nel punto dove si prepara l'avvio del browser. No"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (OpenCode / nemotron-3.5-lightning-free) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "nemotron-3.5-lightning-free",
+    "outcome": "no-fix",
+    "provider": "OpenCode",
+    "sig": "7e1047899fcb8937",
+    "summary": "I test falliscono perch\u00e9 Qt WebEngine 6.140 non abilita il partizionamento della cache HTTP e delle connessioni per impostazione predefinita, e tali funzionalit\u00e0 sono controllate dalla configurazione server-side di Chromium che Qt WebEngine non possiede. Il test imposta QTWEBENGI"
    }
   ],
   "automation/bench/real-cache-partition@8f1f0420e4b1c2da": [
@@ -1355,6 +1392,32 @@
     "provider": "Kilo",
     "sig": "8f1f0420e4b1c2da",
     "summary": "Il test di partizionamento della cache HTTP fallisce perch\u00e9 Chromium non separa la cache per sito. I.K.E. deve attivare le funzioni di Chromium che partizionano cache e connessioni per ogni sito, passando i flag giusti a Qt WebEngine all'avvio. _(Una riserva (Kilo / nvidia/nemotr"
+   },
+   {
+    "attempt": 0,
+    "change": "_CACHE_PARTITION_FEATURES = (; \"SplitCacheByNetworkIsolationKey,\"; \"SplitConnectionsByNetworkIsolationKey\"; )",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_storage_partitioning.py: :test_http_cache_is_kept_apart_for_each_site[balanced] - AssertionError: {'titles': {'a': 'sent 1', 'b': 'sent 1', 'a2': 'sent 1'}, '_exit': 0, '_stderr': 'Sandboxing disabled by user.; FAILED tests/test_engine_privacy_129.py: :test_http3_and_parti",
+    "files": [
+     "ike/doh.py"
+    ],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "tests-failed",
+    "ph": "9aaf98a799e85e1e",
+    "provider": "Groq",
+    "sig": "8f1f0420e4b1c2da",
+    "summary": "Il test di partizionamento della cache falliva perch\u00e9 il motore non separava la cache HTTP per sito: la pagina di b.test riceveva la copia in cache di a.test (titolo 'sent 1' invece di 'sent 2'). La causa \u00e8 che le opzioni di Chromium per la separazione della cache (SplitCacheByNe"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the checks refused it: Patch refused by AUTOMAT's rules: - ike/doh.py: the change adds the attribute .environ (nothing new may reach the network, the system, files or other code) - ike/doh.py: the change adds the name os (nothing new may re",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "8f1f0420e4b1c2da",
+    "summary": "I test di partizionamento della cache HTTP falliscono perch\u00e9 I.K.E. non imposta i flag di Chromium necessari per la partizione della cache. Non \u00e8 possibile modificare il codice per impostare questi flag senza violare le regole (non si pu\u00f2 usare os.environ e non si ha accesso al c"
    }
   ],
   "automation/bench/real-cache-partition@b0024f5cb75ad1ee": [
@@ -8891,10 +8954,10 @@
    "since": "2026-12-02"
   },
   "automation/bench/real-cache-partition": {
-   "at": "2026-12-06T00:43:09Z",
+   "at": "2026-12-06T19:34:11Z",
    "date": "2026-12-06",
-   "n": 1,
-   "sig": "b0024f5cb75ad1ee",
+   "n": 2,
+   "sig": "7e1047899fcb8937",
    "since": "2026-12-06"
   },
   "automation/bench/real-dark-gradient": {
