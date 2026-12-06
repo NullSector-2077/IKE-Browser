@@ -182,7 +182,20 @@ The steps, the least risky first. A guard that judges the AIs comes last, after 
    and on variants: days later, lists missing or every list failed, no run, retry caps, random outcomes of
    real and unknown work, an empty ledger, retries due, work stuck or testing too long, and one or two
    lists analyses allowed at once: all 5,832 ledgers identical (2,635 of them starting work again, 1,511
-   telling the owner).
+   telling the owner). `automerge.decide` is done: the pull request's own checks, its commits' messages,
+   its files (tests, workflows, protected), the automatic fix of main or a candidate's branch, and the
+   checks of its last commit. Compared on 90 real pull requests of the automation with their commits,
+   files and checks (19,866 variants) and on the 181 calls the tests make, with 14 variants each (2,715:
+   351 merge, 386 wait, 1,978 person): all identical. `automerge.main` is done: the pull request's
+   contents, the refresh of one in conflict, the verdict read again while a check runs, the refresh of one
+   behind main and what follows a merge; the allowed-branch filter and the one merge call stay in `main`
+   itself, where its structural test reads them. With GitHub, git and the judge scripted the same, 4,000
+   runs of 4,000 made the same calls, prints and outputs (a version that kept one round's evidence for the
+   next was caught on purpose). `automat-drill.gather` is done: the newest drill pull requests, one drill's
+   row, its AI commits and reviews, the bot's comments, each break's state with the tests of a commit read
+   once, and AUTOMAT's attempts and quota. Every GitHub answer of a real report (114 calls, three drills)
+   was recorded once and replayed: the recorded report came back, and with answers failing one at a time
+   or in random groups, with and without memory and quota, 446 reports of 446 were identical.
 7. **`fix-guard.page_tree_problems`** (802 lines; its inner `visit` alone is 282), the checker of I.K.E.'s
    page scripts. First a corpus: every past change of `ike/resources/*.js` in git and every fix the AIs
    wrote in the drills, judged by the old checker and the new, with the same verdicts required. Then its
