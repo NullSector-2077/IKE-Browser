@@ -3,7 +3,8 @@
 
 Only free providers (the owner's decision of 2026-11-22: no billing on Gemini,
 Groq, Z.AI, OpenRouter or Antigravity; Kilo Gateway's free models since
-2026-12-03, OpenCode's since 2026-12-05), no local inference. This file is read,
+2026-12-03, OpenCode's since 2026-12-05, Cloudflare Workers AI's free daily
+allocation since 2026-12-06), no local inference. This file is read,
 never run, by:
 
 - tools/autofix-agent.py      the Antigravity agent (Gemini), always first: it
@@ -21,8 +22,8 @@ retry cap, change it here (a person's change: the automatic fix's guard
 refuses this file, tools/check-autofix-patch.py). The models can also be set
 without a change of code, in the repository variables named below
 (AUTOFIX_MODEL, AUTOFIX_GROQ_MODELS, AUTOFIX_ZAI_MODELS,
-AUTOFIX_OPENROUTER_MODELS, AUTOFIX_KILO_MODELS, AUTOFIX_OPENCODE_MODELS; names
-separated by commas, in order).
+AUTOFIX_OPENROUTER_MODELS, AUTOFIX_KILO_MODELS, AUTOFIX_OPENCODE_MODELS,
+AUTOFIX_CLOUDFLARE_MODELS; names separated by commas, in order).
 """
 
 # Antigravity (the `agy` CLI with GEMINI_API_KEY): the first to work on a fix.
@@ -39,11 +40,22 @@ GEMINI_MODELS = ("Gemini 4 Hydrogen (High)", "Gemini 3.8 Flash (High)", "Gemini 
 GEMINI_KEY = "GEMINI_API_KEY"
 GEMINI_MODELS_VAR = "AUTOFIX_MODEL"
 GEMINI_API = "https://generativelanguage.googleapis.com/v1beta"
-MODEL_TIMEOUT = 8 * 60          # seconds for one Gemini model (wall clock)
 TOTAL_TIMEOUT = 25 * 60         # seconds for all Gemini models together
 
 # In place of an endpoint: a provider asked through its own program, never by an HTTP request of the reserves
 OPENCODE_CLI = "opencode-cli:"
+
+# Cloudflare Workers AI: its address names the account, whose id is the secret ACCOUNTS names (endpoint)
+CLOUDFLARE_AI = "https://api.cloudflare.com/client/v4/accounts/{account}/ai"
+ACCOUNTS = {"Cloudflare": "CLOUDFLARE_ACCOUNT_ID"}
+# Cloudflare's text models of its free allocation fit for code (the four withdrawn on 2026-11-20 and those its list
+# marks for the paid plan are not here), in the order of the bench of 2026-12-06 (docs/automat/CLOUDFLARE.md): GLM 4.7
+# Flash fixed three cases of three and costs fewest neurons; gpt-oss-120b, Qwen 3.8 and Gemma 4 one each; the others
+# none yet, Qwen 2.5 Coder not tried (the smallest context)
+CLOUDFLARE_MODELS = ("@cf/zai-org/glm-4.7-flash", "@cf/openai/gpt-oss-120b", "@cf/qwen/qwen3.8-27b",
+                     "@cf/google/gemma-4-26b-a4b-it", "@cf/meta/llama-4-scout-17b-16e-instruct",
+                     "@cf/openai/gpt-oss-20b", "@cf/mistralai/mistral-small-3.1-24b-instruct",
+                     "@cf/qwen/qwen2.5-coder-32b-instruct")
 
 # The reserves, in the order they are asked (never together). Each: name,
 # endpoint (OpenAI-compatible), key secret, models variable, default models
@@ -92,6 +104,15 @@ RESERVES = (
                                  "flint-40b-free", "seaglass-alpha-free", "iceman-free", "hy4-flash-free",
                                  "mimo-v2.6-flash-free", "subq-savant-1.4-free", "tinsel-alpha-free",
                                  "nemotron-3.5-lightning-free"), 120_000, 12_000),
+    # Cloudflare Workers AI (the owner, 2026-12-06: a seventh free provider). 10,000 neurons a day are free, and on
+    # the Workers Free plan nothing more can be bought: past them the service answers 429, code 3036
+    # (developers.cloudflare.com/workers-ai/platform/pricing, read on 2026-12-06: "Workers Free ... N/A - Upgrade to
+    # Workers Paid"). Asked only while each run proves the account on that plan and the model in its own list of the
+    # run, never one of the models that require the paid plan (CATALOGS, tools/autofix-reserve.py cloudflare_free).
+    # The endpoint names the account (ACCOUNTS). Neurons are few and priced per model: smaller requests than the
+    # others', the strong models that cost fewest neurons first (docs/automat/CLOUDFLARE.md)
+    ("Cloudflare", CLOUDFLARE_AI + "/v1/chat/completions", "CLOUDFLARE_API_TOKEN",
+     "AUTOFIX_CLOUDFLARE_MODELS", CLOUDFLARE_MODELS, 60_000, 6_000),
 )
 RESERVES_TIMEOUT = 12 * 60      # seconds for all reserves together
 
@@ -116,8 +137,11 @@ OPENCODE_MODELS = "https://opencode.ai/zen/v1/models"       # public: read witho
 # cannot be read, no Kilo model is asked (its free models carry no common suffix: "reflection/beam-contributor" is
 # free by its list, "recursive/flint-v1.1" is the paid twin of "recursive/flint-v1.1:free"), and so does OpenCode
 # ("big-pickle" is free, most of its list is sold).
-CATALOGS = {"OpenRouter": OPENROUTER_MODELS, "Kilo": KILO_MODELS, "OpenCode": OPENCODE_MODELS}
-CLOSED = ("Kilo", "OpenCode")
+# Cloudflare's text models of the account, its prices and whether a model needs the paid plan (with the key)
+CLOUDFLARE_LIST = CLOUDFLARE_AI + "/models/search?task=Text%20Generation&per_page=100"
+CATALOGS = {"OpenRouter": OPENROUTER_MODELS, "Kilo": KILO_MODELS, "OpenCode": OPENCODE_MODELS,
+            "Cloudflare": CLOUDFLARE_LIST}
+CLOSED = ("Kilo", "OpenCode", "Cloudflare")
 # The providers whose every free model is asked, the ones their list gains included (OpenRouter: two of them at
 # most; Kilo: none that was not admitted)
 ALL_FREE = ("OpenCode",)
@@ -154,6 +178,26 @@ RETRY_CAP = 5
 # limit), and the drill waits until every real update is done and green (tools/ai-quota.py pending_all).
 FIX_ATTEMPTS = 32
 FIX_ATTEMPTS_MAIN = 2
+
+
+_ACCOUNT_ID = __import__("re").compile(r"^[0-9a-f]{32}$")
+
+
+def endpoint(provider, url, env=None):
+    """The provider's real address: Cloudflare's with the account of its secret (ACCOUNTS), "" when that secret is
+    missing or is not an account id (the provider is then not asked); any other address as it is."""
+    import os
+    var = ACCOUNTS.get(provider)
+    if not var:
+        return url
+    account = ((env if env is not None else os.environ).get(var) or "").strip()
+    return url.replace("{account}", account) if _ACCOUNT_ID.match(account) else ""
+
+
+def cloudflare_list(chat_url):
+    """Cloudflare's own list of the text models of the account whose chat address this is (CLOUDFLARE_LIST)."""
+    account = str(chat_url).split("/accounts/", 1)[-1].split("/", 1)[0]
+    return CLOUDFLARE_LIST.replace("{account}", account)
 
 
 def first_provider(attempt):

@@ -18,6 +18,9 @@
 # Runs the automation started with its own token send no "workflow_run": the
 # Tests, Security and Arch Linux runs of its branches start this one with a
 # dispatch when they pass (job merge-ready; review 2 of 1.1.19, H1).
+# A "workflow_run" of any other branch (main, a person's pull request) starts no job (2026-12-06): only
+# branches of the automation merge by themselves (tools/automerge.py verified_branch), and 146 of the
+# 150 runs of one day came from other branches and found nothing to merge.
 #
 # Everything automatic and verified converges into main (2026-11-22, the
 # owner's decision): several verified merges go into the same unpublished
@@ -67,7 +70,9 @@ concurrency:
 
 jobs:
   merge:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: >-
+      github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success'
+      && startsWith(github.event.workflow_run.head_branch, 'automation/'))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:

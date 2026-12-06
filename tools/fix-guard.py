@@ -664,13 +664,6 @@ def _from_reaching(node, names, attrs):
     return isinstance(node, ast.Name) and node.id in names
 
 
-def _py_root(node):
-    """The name an attribute chain starts from (os in os.path.remove), or ""."""
-    while isinstance(node, (ast.Attribute, ast.Call, ast.Subscript)):
-        node = node.func if isinstance(node, ast.Call) else node.value
-    return node.id if isinstance(node, ast.Name) else ""
-
-
 def _plain_attribute(call):
     if len(call.args) < 2 or not isinstance(call.args[1], ast.Constant) or not isinstance(call.args[1].value, str):
         return False
@@ -1212,9 +1205,6 @@ def _covered(node, scopes, axes):
         return bool(feats) and all(f in axes.COVERED_MEDIA for f in feats) and \
             axes.media_measured(call["arguments"][0]["value"])
     return True
-
-
-COVERED_HOLDERS = frozenset(("navigator", "screen", "window", "self", "globalThis", "visualViewport"))
 
 
 # round 10 (Fable's review of round 9): which configuration names each holder has. A covered name counts only

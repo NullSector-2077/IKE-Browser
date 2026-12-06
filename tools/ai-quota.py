@@ -61,7 +61,7 @@ LIMITS = Path(__file__).resolve().parent / "ai-quota.json"
 SCHEMA = 1
 KEEP_DAYS = 8
 MAX_BYTES = 96 * 1024
-NAMES = ("Antigravity", "Groq", "Z.AI", "OpenRouter", "Kilo", "OpenCode")
+NAMES = ("Antigravity", "Groq", "Z.AI", "OpenRouter", "Kilo", "OpenCode", "Cloudflare")
 # what is used when the data file cannot be read: small limits per minute, so no request is refused at once
 FALLBACK = {"requests_per_minute": 2, "tokens_per_minute": 6000, "verified": False,
             "source": "tools/ai-quota.json could not be read",
@@ -71,8 +71,6 @@ PURPOSES = ("fix", "review")
 # the classes of AI work (the owner's decision of 2026-11-24): the lower, the sooner
 SECURITY, UPDATE, CI, BACKGROUND = 1, 2, 3, 4
 CLASSES = {SECURITY: "security fix", UPDATE: "update of what ships", CI: "CI and tools", BACKGROUND: "background"}
-CLASS_IT = {SECURITY: "correzione di sicurezza", UPDATE: "aggiornamento di ciò che arriva agli utenti",
-            CI: "aggiornamento della CI e degli strumenti", BACKGROUND: "lavoro di fondo"}
 # what is used when tools/ai-quota.json has no "priority" (or a value cannot be read)
 PRIORITY = {"security": ("automation/update/security-",), "ci": ("automation/update/ci-",),
             "background": ("automation/update/drill-", "automation/bench/", "automation/evolve/"),
