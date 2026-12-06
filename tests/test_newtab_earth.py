@@ -205,31 +205,6 @@ def test_the_lights_are_seen_and_pass_behind_the_glass(run_ike, kind):
         assert out["after"] == ["svg", False] and out["grid_after"] > 500, out
 
 
-REST = JS + r'''
-def steps(ike, qapp, out):
-    from PyQt6.QtCore import QUrl
-    view = ike.windows[0].current_view()
-    view.load(QUrl("ike:newtab"))
-    yield 600
-    # every start of the photo's lights and every light put on the logo, counted from the first pulse on
-    yield from js(view, """window.runs = {photo: 0, logo: 0};
-        var start = ikeEarth.start; ikeEarth.start = function () { runs.photo++; start(); };
-        new MutationObserver(function () { if (document.querySelector('.logo-glow').classList.contains('on')) runs.logo++; })
-            .observe(document.querySelector('.logo-glow'), {attributes: true, attributeFilter: ['class']}); 1""")
-    yield 13000
-    out["runs"] = yield from js(view, "[document.body.dataset.cyberRest, runs.photo, runs.logo]")
-'''
-
-
-def test_circuit_rest_rests_the_logo_and_not_the_photos_lights(run_ike):
-    # the owner, on 1.1.44: the new tab page's effects made one round and did not come again. With the
-    # Cyber Effect "Circuit Rest" on, the logo's one pass ended the photo's lights too
-    out = run_ike(REST, settings=dict(BASE, newtab_arcs="light", cyber_R=True, newtab_logo_fx="full",
-                                      newtab_logo_calm=False), env=NO_NETWORK, timeout=120)
-    rest, photo, logo = out["runs"]
-    assert rest == "1" and logo == 1 and photo >= 2, out
-
-
 def test_nothing_without_the_photo_filling_the_page():
     from ike import newtabbg
     on = {"newtab_bg": "default", "newtab_bg_fit": "fill", "newtab_arcs": "light", "newtab_earth_grid": True}

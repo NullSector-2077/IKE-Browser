@@ -4,9 +4,10 @@ switched on and off one by one.
 They are part of I.K.E. itself, not third-party code. The list below is read
 by the menus (☰ → I.K.E. extensions, and the menu bar's Extensions menu) and
 by Settings, so both always show the same thing. In Settings (1.1.45, the
-owner: each feature on its own page, no option twice) an extension with a
-page that holds its options has its switch there, the others a card of
-I.K.E. extensions.
+owner: each feature on its own page, no option twice; 1.1.48, the owner's
+scheme) each switch is on the page where its feature is used, and the page
+Extensions holds only the real extensions, each with a card
+(dialogs.SettingsDialog.EXTENSION_CARDS).
 
 Each switch is one setting. Where a feature already had its own setting, that
 setting is the switch (its saved value keeps its meaning); a feature that had
@@ -34,8 +35,7 @@ def _t(text):
 
 
 # 1.1.30 (the owner's grouping): the extensions under five headings, in the
-# menu bar's Extensions menu, in ☰ → I.K.E. extensions and in Settings → I.K.E.
-# extensions alike. (key, name, icon names)
+# menu bar's Extensions menu and in ☰ → I.K.E. extensions alike. (key, name, icon names)
 CATEGORIES = (
     ("privacy", _t("Privacy and security"), ("object-locked", "security-high", "preferences-security")),
     ("browsing", _t("Browsing and appearance"), ("globe", "preferences-desktop-theme", "internet-web-browser")),

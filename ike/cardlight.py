@@ -8,12 +8,15 @@ move at every picture. Painted by the processor, each picture is a repaint of
 their widget; here each is one small program the card runs for every pixel
 (SHADERS) on a see-through sheet laid over its widget (Sheet), 60 times a
 second, and the processor only hands it a few numbers. Where no card draws the
-window (real_card, _opengl_window), or a program does not start on it, there is
+window (real_card, opengl_window), or a program does not start on it, there is
 no sheet and the widgets paint their lights themselves, as before. Who draws
 them, and why not the card, is said once on the standard error (_say).
 1.1.46: with "Use the graphics card for everything possible" on (everything), a
 sheet is also tried in a window the web engine did not put together with
 OpenGL: the sheet makes it so.
+1.1.48: the Cyber Effects (cybereffects.py) are drawn on sheets of this kind too, with their own
+programs (Sheet.source) and clock (Sheet.seconds); what they say on the standard error is their own line
+(_say's lights), so it never changes what Settings says of the bars.
 """
 
 import ctypes
@@ -197,6 +200,7 @@ void main() {
 
 _name = None                     # what draws OpenGL here, in its own words ("": it cannot be asked); asked once
 _said = []                       # what _say has said already, the last answer last
+BARS = "the bars' lights"        # whose lights _say speaks of, unless told otherwise
 everything = False               # "Use the graphics card for everything possible", as this run started (app.py)
 
 
@@ -212,14 +216,15 @@ NO_CALLS = _t("OpenGL's calls are not to be had in this window")
 REFUSED = _t('the card refused the program "%s"')
 
 
-def _say(who, why="", name=""):
-    """Once for each answer, on the standard error: who draws the bars' lights, and why not the card
-    (why: one of the texts above, name in its %s; never the card's name). For a computer where the
-    lights look painted and nobody can look."""
-    said = (who, why, name)
+def _say(who, why="", name="", lights=BARS):
+    """Once for each answer, on the standard error: who draws the lights (who None: nobody, they are
+    not drawn), and why not the card (why: one of the texts above, name in its %s; never the card's
+    name). For a computer where the lights look painted, or are missing, and nobody can look."""
+    said = (who, why, name, lights)
     if said not in _said:
         text = why % name if name else why
-        sys.stderr.write("I.K.E.: the bars' lights are drawn by the %s%s\n" % (who, text and ": " + text))
+        drawn = "drawn by the " + who if who else "not drawn"
+        sys.stderr.write("I.K.E.: %s are %s%s\n" % (lights, drawn, text and ": " + text))
     else:
         _said.remove(said)
     _said.append(said)
@@ -227,13 +232,14 @@ def _say(who, why="", name=""):
 
 def who_draws(widget):
     """(the card draws the lights of widget's window, why not, the name in why's %s), for Settings' line:
-    as the last sheet found it; before any sheet, as one would be tried there."""
-    if _said:
-        who, why, name = _said[-1]
+    as the last sheet of the bars found it; before any, as one would be tried there."""
+    bars = [said for said in _said if said[3] == BARS]
+    if bars:
+        who, why, name, _lights = bars[-1]
         return who == "graphics card", why, name
     if known_soft() or not real_card():
         return False, SOFT_GL, ""
-    if not _opengl_window(widget) and not everything:
+    if not opengl_window(widget) and not everything:
         return False, NOT_OPENGL, ""
     return True, "", ""
 
@@ -313,7 +319,7 @@ def _ask():
     return name or ""
 
 
-def _opengl_window(widget):
+def opengl_window(widget):
     """Is widget's window already put together with OpenGL (the web engine's pages make it so where it
     draws them with a card)? A sheet shows only there, and nothing is changed in a window that is not."""
     handle = widget.window().windowHandle()
@@ -327,7 +333,7 @@ def _may_try(host):
     the same and asks in its own window (1.1.44 gave up there, and the lights were painted on a
     computer that may have a card)."""
     real_card()
-    if not _opengl_window(host) and not everything:
+    if not opengl_window(host) and not everything:
         _say("processor", NOT_OPENGL)
     elif known_soft():
         _say("processor", SOFT_GL)
@@ -398,7 +404,7 @@ class Sheet(QOpenGLWidget):
         if not is_card(_name):
             return SOFT_GL
         kinds = QOpenGLShader.ShaderTypeBit
-        vertex, fragment = VERTEX, HEAD + SHADERS[self._shader]
+        vertex, fragment = VERTEX, self.source()
         if _modern(self.context()):
             vertex, fragment = _today(vertex, fragment)
         if (not program.addShaderFromSourceCode(kinds.Vertex, vertex)
@@ -407,15 +413,28 @@ class Sheet(QOpenGLWidget):
             return REFUSED
         return ""
 
+    def source(self):
+        """The program the card runs for each pixel."""
+        return HEAD + SHADERS[self._shader]
+
+    def seconds(self):
+        """The program's time: from the light's start, and round again after 1000 s (small: the card's
+        numbers are short)."""
+        return (time.monotonic() - self._since) % 1000
+
+    def _tell(self, why, name=""):
+        """Says once who draws these lights, and why not the card (why: "" when it does)."""
+        _say("processor" if why else "graphics card", why, name)
+
     def initializeGL(self):
         from PyQt6.QtOpenGL import QOpenGLBuffer, QOpenGLShaderProgram, QOpenGLVertexArrayObject
         program = QOpenGLShaderProgram(self)
         why = self._refused(program)
         if why:
-            _say("processor", why, self._shader if why == REFUSED else "")
+            self._tell(why, self._shader if why == REFUSED else "")
             self._failed()
             return
-        _say("graphics card")
+        self._tell("")
         import array
         self._array = QOpenGLVertexArrayObject(self)       # a modern context draws nothing without one
         self._array.create()
@@ -442,8 +461,7 @@ class Sheet(QOpenGLWidget):
         gl.glClear(GL_COLOR_BUFFER_BIT)
         program.bind()
         program.setUniformValue("uSize", QVector3D(self.width(), self.height(), self.devicePixelRatioF()))
-        # small (the card's numbers are short): from the light's start, and round again after 1000 s
-        program.setUniformValue("uT", float((time.monotonic() - self._since) % 1000))
+        program.setUniformValue("uT", float(self.seconds()))
         for name, value in self._values().items():
             _hand(program, name, value)
         self._array.bind()

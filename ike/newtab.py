@@ -278,6 +278,12 @@ def letter_colour(host):
     return LETTER_COLOURS[zlib.crc32((host or "").encode("utf-8")) % len(LETTER_COLOURS)]
 
 
+# 1.1.48 (the owner): a tile's close button as I.K.E.'s others (closebutton.CloseButtonStyle): its disc
+# fills 18 units, the cross runs from 5 to 13 of them with round ends; the page colours it (--x...)
+CLOSE_MARK = ('<svg viewBox="0 0 18 18" aria-hidden="true" focusable="false"><circle cx="9" cy="9" r="9"/>'
+              '<path d="M5 5l8 8M13 5l-8 8"/></svg>')
+
+
 def tiles_html(config, storage, icon_png=None, tile_icon=None):
     """The site tiles (1.1.34, the owner's choice A on a preview: each site's own large icon filling a
     square, as an app on a phone or in KDE's launcher). tile_icon(host) -> (png, kind) of the
@@ -303,10 +309,10 @@ def tiles_html(config, storage, icon_png=None, tile_icon=None):
             face = '<span class="ico sq lt" style="--c:%s"><i>%s</i></span>' % (letter_colour(host), html.escape(letter))
         out.append(
             '<div class="tile"><a href="%s" title="%s">%s<span class="name">%s</span></a>'
-            '<a class="hide" href="ike:tile?hide=%s" title="%s" aria-label="%s">×</a></div>' % (
+            '<a class="hide" href="ike:tile?hide=%s" title="%s" aria-label="%s">%s</a></div>' % (
                 html.escape(url, quote=True), html.escape(url, quote=True), face, html.escape(title[:60]),
                 quote(url, safe=""), html.escape(T("Hide this tile"), quote=True),
-                html.escape(T("Hide this tile"), quote=True)))
+                html.escape(T("Hide this tile"), quote=True), CLOSE_MARK))
     if mode == "bookmarks":
         out.append(
             # a real button opens the field (see the page's script): a hidden field cannot be
@@ -414,7 +420,7 @@ def set_from_panel(config, name, value):
 # right side (top, middle or bottom) on a point of the grid, as the part of the page it is in, so a
 # window of another size keeps it where it was; one never moved stays where the page always had it
 # (the column in the middle, the corners). Nothing set: the page exactly as before.
-ELEMENTS = ("greet", "logo", "name", "search", "tiles", "stats", "clock", "settings", "photo")
+ELEMENTS = ("robot", "greet", "logo", "name", "search", "tiles", "stats", "clock", "settings", "photo")
 GRID = (24, 12)
 SIZES = (0.6, 1.8)
 HAS_BACKGROUND = ("greet", "clock", "stats")
@@ -427,7 +433,8 @@ EDIT_WORDS = {"enter": "Enter Edit Mode", "exit": "Exit Edit Mode", "add": "Add 
               "showbg": "Show Background", "hidebg": "Hide Background", "remove": "Remove", "elements": "Elements",
               "search": "Search…", "all": "All Elements"}
 NAME_TEXT = "Internet Kontrol Experience"
-EDIT_ELEMENTS = (("greet", "Greeting", "A greeting and a message of the day"),
+EDIT_ELEMENTS = (("robot", "Robot", "I.K.E.'s robot, who says the greeting"),
+                 ("greet", "Greeting", "A greeting and a message of the day"),
                  ("logo", "Logo", "I.K.E.'s logo and its light"),
                  ("name", "Name", NAME_TEXT),
                  ("search", "Search bar", "Search or enter an address"),
@@ -442,6 +449,7 @@ EDIT_ICONS = {"group": ("view-group", "view-list-icons"), "grid": ("view-grid",)
               "undo": ("edit-undo",), "ok": ("dialog-ok", "dialog-ok-apply"), "configure": ("configure",),
               "showbg": ("show-background", "games-config-background"), "remove": ("edit-delete-remove", "edit-delete"),
               "close": ("window-close",), "filter": ("view-filter",), "find": ("edit-find", "system-search"),
+              "robot": ("face-smile-big", "user-identity"),
               "greet": ("preferences-desktop-notification-bell", "preferences-desktop-notification", "user-identity"),
               "name": ("preferences-desktop-font", "preferences-desktop-font-installer", "font"),
               "search": ("preferences-desktop-search", "system-search", "edit-find"),
@@ -450,6 +458,19 @@ EDIT_ICONS = {"group": ("view-group", "view-list-icons"), "grid": ("view-grid",)
               "clock": ("preferences-system-time", "clock", "chronometer"),
               "photo": ("preferences-desktop-wallpaper", "image-x-generic"),
               "settings": ("preferences-system-windows-actions", "preferences-system", "configure")}
+# 1.1.48: how long the logo's light and the robot move with the page in front before they rest (measured in
+# 1.1.47: a new tab page left in front cost 40 % of a core while they ran, with no graphics card)
+CALM_MS = 20000
+
+
+def calm_ms(on):
+    """The page's calm time as its data-calm reads it, in ms: "0" with calm off (they never rest); the
+    tests may shorten it (IKE_TEST_CALM_MS)."""
+    if not on:
+        return "0"
+    from .osinfo import test_switch
+    ms = test_switch("IKE_TEST_CALM_MS")
+    return ms if ms.isdigit() else str(CALM_MS)
 
 
 def _isnum(v):

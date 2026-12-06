@@ -164,8 +164,10 @@ def steps(ike, qapp, out):
     win.activateWindow()
     yield 800
     url = win.urlbar
-    # the address field is the system's own again (1.1.6): a frame, an opaque background
+    # 1.1.48: the address field is I.K.E.'s own, cut at its corners (polish.paint_field): no frame of
+    # the style's, its own ground see-through (painted by I.K.E.), its edge lit at once (no glide)
     out["pill"] = [url.hasFrame(), url.palette().color(QPalette.ColorRole.Base).alpha(), url._pill]
+    out["popup_base"] = url._completer.popup().palette().color(QPalette.ColorRole.Base).alpha()
     QTest.mouseClick(url, Qt.MouseButton.LeftButton)
     yield 40
     out["focus_mid"] = [url.hasFocus()]
@@ -259,7 +261,8 @@ def steps(ike, qapp, out):
 
 def test_address_field_toolbar_and_bars(run_ike, slow_site):  # noqa: F811
     out = run_ike(FIELD.replace("__SITE__", slow_site), env={"IKE_REDUCED_MOTION": "0"}, timeout=150)
-    assert out["pill"] == [True, 255, None]
+    assert out["pill"] == [False, 0, None]
+    assert out["popup_base"] == 255          # the suggestions keep an opaque ground
     assert out["focus_mid"] == [True]
     assert out["popup"] == [True, "SuggestionDelegate"]
     assert out["row"] >= 30 and out["row_icon"] is True

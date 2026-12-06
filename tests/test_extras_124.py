@@ -330,7 +330,7 @@ def steps(ike, qapp, out):
     yield 300
     out["start"] = res.get("start")
     out["centre_start"] = v.grab().toImage().pixelColor(500, 350).name()
-    dlg = win.open_settings("sites")
+    dlg = win.open_settings("extensions")
     from PyQt6.QtWidgets import QLabel
     out["switch"] = [bool([w for w in dlg.findChildren(QLabel) if w.text() == "Show PDFs with dark colours"]),
                      dlg.dark_pdf.isChecked()]
