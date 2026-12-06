@@ -74,6 +74,16 @@ are agreed with the project owner; do not reopen them without asking.
 
 ## Owner's decisions
 
+- 2026-12-06, **Widevine is a system package** (the owner's order, to lower
+  the legal exposure and the upkeep): I.K.E. neither ships nor downloads
+  Widevine. Settings keeps its button, shows a notice (a proprietary
+  component of Google, separate from I.K.E., under its own licence) and asks
+  for explicit consent; the package manager installs `chromium-widevine` (a
+  repository that has it, else the AUR through paru or yay) in a terminal,
+  as the user, and updates it. Otherwise the steps by hand. I.K.E. never
+  runs as administrator; an old copy of its own is deleted only when the
+  user asks. No legal compliance is claimed: the doubts are in
+  docs/THIRD-PARTY.md.
 - 2026-12-03, **the old chain's corrections removed** (the owner: "remove the
   corrections the old chain needed, but never remove the parts proven to
   work"). The merge judges every AI commit only by AUTOMAT's simple chain
@@ -385,7 +395,9 @@ are agreed with the project owner; do not reopen them without asking.
   "1.1.47"). **1.1.48** is being prepared: every graphic effect on the card
   wherever there is one (the Cyber Effects, four new, and the new tab page's
   robot), NVIDIA's video decoding as its own experimental switch, renewed
-  themes and themes from a picture, Settings in four areas. 1.1.46 put the
+  themes and themes from a picture, Settings in four areas. **1.1.49** after
+  it: Widevine handed to the system's package manager (the owner's decision
+  of 2026-12-06). 1.1.46 put the
   bars' lights on the card in every kind of OpenGL window, 1.1.44 redrew the Cyber
   Effects and gave I.K.E.'s photo and the address bar's lights to the card,
   1.1.43 brought the
