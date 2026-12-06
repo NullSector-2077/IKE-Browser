@@ -66,6 +66,14 @@ _AAD = b"ike-vault-1"               # associated data sealed with every vault fi
 WORLD = 1  # QWebEngineScript.ApplicationWorld
 
 
+def derive(secret, salt, params=None):
+    """The 32-byte key of a password (scrypt, the vault's profile unless params names one of PROFILES):
+    the vault's and the encrypted sync file's (sync.py)."""
+    from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
+    k = params or {"n": SCRYPT_N, "r": SCRYPT_R, "p": SCRYPT_P}
+    return Scrypt(salt=salt, length=32, n=k["n"], r=k["r"], p=k["p"]).derive(secret.encode("utf-8"))
+
+
 def crypto_available():
     try:
         import cryptography  # noqa: F401
@@ -152,10 +160,7 @@ class Vault:
         return self.entries is not None
 
     def _derive(self, master, salt, params=None):
-        from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
-        k = params or {"n": SCRYPT_N, "r": SCRYPT_R, "p": SCRYPT_P}
-        return Scrypt(salt=salt, length=32, n=k["n"], r=k["r"], p=k["p"]).derive(
-            master.encode("utf-8"))
+        return derive(master, salt, params)
 
     def create(self, master):
         self._salt = os.urandom(16)
@@ -679,8 +684,7 @@ class PasswordManager(QObject):
                     QMessageBox.warning(parent, "I.K.E.", T("The passwords do not match."))
                 return False
             self.vault.create(pw)
-            self._confirmed = time.monotonic()
-            self.locker.opened()
+            self._opened(pw)
             return True
         for _ in range(3):
             pw, ok = QInputDialog.getText(parent, T("Unlock passwords"), T("Master password:"),
@@ -688,11 +692,15 @@ class PasswordManager(QObject):
             if not ok:
                 return False
             if self.vault.unlock(pw):
-                self._confirmed = time.monotonic()
-                self.locker.opened()
+                self._opened(pw)
                 return True
             QMessageBox.warning(parent, "I.K.E.", T("Wrong master password."))
         return False
+
+    def _opened(self, master):
+        self._confirmed = time.monotonic()
+        self.locker.opened()
+        self.app.sync.vault_opened(master)     # the passwords in the encrypted sync file (sync.py)
 
     def lock_vault(self, reason="button"):
         """Lock the vault: the Lock button, or by itself (vaultlock.py: "idle",

@@ -325,6 +325,10 @@ sudo pacman -S --needed intel-media-driver
   groups, workspaces, split view, suspension of inactive tabs, profiles.
 - Bookmarks bar, import of bookmarks and history from Firefox and
   Chromium-based browsers (passwords through CSV), local backup and restore.
+- Synchronization between your computers through one encrypted file
+  (Settings, Privacy and data): bookmarks, passwords, settings and history,
+  by itself, in a folder the computers share (Nextcloud, Syncthing, a USB
+  stick...). No server and no account: I.K.E. sends nothing anywhere.
 - Command bar (F2): menu commands, open tabs, bookmarks, history and settings
   in one search. Optional mouse gestures; touchpad swipes for back and
   forward and a pinch to zoom.

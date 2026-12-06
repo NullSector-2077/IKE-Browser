@@ -445,6 +445,7 @@ DEFAULTS = {
     "spellcheck_langs": [],             # dictionary names to use; empty: the interface's language
     "engine_advisory": {},              # the last verified advisory of the web engine
     "battery_saver": False,             # lighter work while on battery (opt-in)
+    "sync_folder": "",                  # the folder of the encrypted sync file ("": off; sync.py, 1.2.0)
 }
 
 

@@ -148,6 +148,7 @@
  "start_maximized",
  "startup",
  "strip_tracking_params",
+ "sync_folder",
  "system_titlebar",
  "tab_sleep_1123",
  "tab_sleep_minutes",
