@@ -7361,6 +7361,51 @@
     "provider": "OpenCode",
     "sig": "da761397ae8b536a",
     "summary": "Fix two Qt API changes: 1) InjectionPoint.DocumentCreation may not exist in newer PyQt6, causing AttributeError in _point(). 2) QWebEngineDownloadRequest.downloadFileName() may not exist, causing AttributeError in _download(). Add try/except fallbacks in both methods, consistent "
+   },
+   {
+    "attempt": 0,
+    "change": "return getattr(P, \"DocumentCreation\", P.DocumentReady)",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_userscripts.py: :test_grants - KeyError: 'clipboard'; FAILED tests/test_fingerprint_125_workers.py: :test_a_frame_is_protected_once[strict] - AssertionError: {'before': ['function getParameter() { [native code] }', 'function toDataURL() { [native code] }', 'function toStri",
+    "files": [
+     "ike/userscripts.py"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "tests-failed",
+    "ph": "488c256ea25c9a6e",
+    "provider": "Antigravity",
+    "sig": "da761397ae8b536a",
+    "summary": "Corretto l'errore causato dalla rimozione o variazione di InjectionPoint.DocumentCreation in userscripts.py: aggiunta la gestione dell'eccezione o fallback a DocumentReady quando DocumentCreation non \u00e8 presente, preservando il comportamento corretto e compatibile sia con le versi"
+   },
+   {
+    "attempt": 0,
+    "change": "name = item.downloadFileName() if hasattr(item, \"downloadFileName\") else (item.url().fileName() or \"download\"); found = safedownload.risk(item.url().toString(),",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_userscripts.py: :test_grants - KeyError: 'clipboard'; FAILED tests/test_fingerprint_125_workers.py: :test_a_frame_is_protected_once[strict] - AssertionError: {'before': ['function getParameter() { [native code] }', 'function toDataURL() { [native code] }', 'function toStri",
+    "files": [
+     "ike/app.py",
+     "ike/debounce.py",
+     "ike/mailto.py",
+     "ike/shields.py",
+     "ike/userscripts.py"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "tests-failed",
+    "ph": "6f9ac00520fe1b72",
+    "provider": "Kilo",
+    "sig": "da761397ae8b536a",
+    "summary": "Qt/PyQt aggiornato ha rinominato alcune API: QWebEngineDownloadRequest non ha pi\u00f9 downloadFileName() e QWebEngineScript.InjectionPoint non ha pi\u00f9 DocumentCreation. Ho aggiunto fallback che usano il nome dal URL e DocumentReady quando i nomi nuovi non esistono, in app.py e userscr"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: Expecting ',' delimiter: line 1 column 2190 (char 2189)",
+    "files": [],
+    "model": "nemotron-3.5-super-vl-free",
+    "outcome": "no-fix",
+    "provider": "OpenCode",
+    "sig": "da761397ae8b536a",
+    "summary": ""
    }
   ],
   "automation/update/drill-sistema@dbaccd62663a2920": [
@@ -8353,9 +8398,9 @@
    "since": "2026-12-04"
   },
   "automation/update/drill-sistema": {
-   "at": "2026-12-06T11:11:19Z",
+   "at": "2026-12-06T11:42:23Z",
    "date": "2026-12-06",
-   "n": 5,
+   "n": 8,
    "sig": "da761397ae8b536a",
    "since": "2026-12-06"
   },
