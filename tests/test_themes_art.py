@@ -227,7 +227,7 @@ class _Field:
 
 @pytest.mark.parametrize("dpr", [1.0, 1.5, 2.0])
 def test_the_address_field_outline_stays_inside_and_sharp(dpr):
-    for w, h in ((120, 30), (517, 30), (900, 34), (1601, 44)):
+    for w, h in ((120, 30), (517, 30), (900, 34), (1601, 44), (600, 26)):
         field = _Field(w, h, dpr)
         for pen in (0.0, 1.0, 1.6, 4.0):
             path, width = polish.field_outline(field, pen)
@@ -237,14 +237,29 @@ def test_the_address_field_outline_stays_inside_and_sharp(dpr):
                 # the straight edges' outer sides on whole device pixels: a sharp line
                 for v in (box.left(), box.top(), box.right(), box.bottom()):
                     assert abs(v * dpr - round(v * dpr)) < 1e-6, (w, h, dpr, pen, v)
-        # the octagon (urlbar.place_end, shieldpanel.ShieldButton.icon_rect) sits in the field's cut corner
-        # neither touching it nor far: its outline 1.5 px or more from the field's, and under 6 px from it
+        # the octagon (urlbar.place_end, shieldpanel.ShieldButton.icon_rect) sits in the field's cut end
+        # with one room on every side (the owner): its top, slanted and upright sides each 2.5 to 5.5 px
+        # from the field's own, the three within half a pixel of one another
         shape = polish.field_outline(field)[0]
         near = QPainterPath()
-        near.addPolygon(_octagon_ring(w, h, 1.5))
+        near.addPolygon(_octagon_ring(w, h, 2.5))
         assert shape.contains(near), (w, h, dpr)
-        far = _octagon_ring(w, h, 6.0)        # its right side or its slanted top right side, 6 px out
-        assert not (shape.contains((far[2] + far[3]) / 2) and shape.contains((far[1] + far[2]) / 2)), (w, h, dpr)
+        gaps = _octagon_room(shape, w, h)
+        assert max(gaps) <= 5.5 and max(gaps) - min(gaps) <= 0.5, (w, h, dpr, gaps)
+
+
+def _octagon_room(shape, w, h):
+    """How far the octagon's top, top right and right sides are from the field's edge, in px."""
+    room = []
+    for a, b in ((0, 1), (1, 2), (2, 3)):
+        gap = 0.0
+        while gap < 10:
+            ring = _octagon_ring(w, h, gap + 0.05)
+            if not shape.contains((ring[a] + ring[b]) / 2):
+                break
+            gap += 0.05
+        room.append(gap)
+    return room
 
 
 def _octagon_ring(w, h, gap):

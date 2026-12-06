@@ -1025,8 +1025,9 @@ def field_palette(widget):
 # 1.1.48 (the owner: "la fai sempre così con quella forma, è una distinzione per ike"): the address
 # field is always cut at its four corners as the logo's octagon, in every theme and with "Follow the
 # system" too; its straight edges lie on whole pixels of the screen, so its line stays sharp at any scale
-CHAMFER = 9.0            # px cut off each corner, at most
-CHAMFER_SHARE = 0.3      # ... and at most this share of the field's height
+# each end half of a regular octagon, as the logo's and the shield's inside it: a corner cut this share
+# of the field's height (the owner: the shield's slanted and upright sides at one distance from the field's)
+CHAMFER_SHARE = 1 - 1 / math.sqrt(2)
 
 
 def field_ground(widget):
@@ -1046,7 +1047,7 @@ def field_outline(widget, pen=0.0):
     left, top = snap(1) + width / 2, snap(1) + width / 2
     right, bottom = snap(widget.width() - 1) - width / 2, snap(widget.height() - 1) - width / 2
     # the edge moved in by half the line: its cut corner a little shorter, so it stays parallel
-    cut = math.floor(min(CHAMFER, widget.height() * CHAMFER_SHARE) * dpr) / dpr - width / 2 * (2 - math.sqrt(2))
+    cut = math.floor((snap(widget.height() - 1) - snap(1)) * CHAMFER_SHARE * dpr) / dpr - width / 2 * (2 - math.sqrt(2))
     return chamfer_path(QRectF(QPointF(left, top), QPointF(right, bottom)), cut), width
 
 
