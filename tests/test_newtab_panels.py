@@ -56,7 +56,8 @@ def test_the_layout_keeps_only_the_pages_elements_and_sane_values():
     assert not newtab.hide_element(cfg, "logo") and not newtab.hide_element(cfg, "evil")
 
 
-STEPS = JS + r'''
+# an element's own menu opened with a right click on it, and its texts (shared with test_newtab_places.py)
+MENU = r'''
 def menu_of(ike, view, which):
     win = ike.windows[0]
     yield from js(view, "var n = document.querySelector('[data-el=%s]'), r = n.getBoundingClientRect();"
@@ -76,7 +77,8 @@ def texts(m):
         if a.menu() is not None:
             out.append([b.text() for b in a.menu().actions()])
     return out
-
+'''
+STEPS = JS + MENU + r'''
 def steps(ike, qapp, out):
     import time
     from PyQt6.QtCore import QUrl

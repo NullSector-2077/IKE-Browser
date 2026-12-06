@@ -13,7 +13,8 @@ at the pointer; a choice is saved and the new tab pages are shown again.
 - "greet": on or off, its tone, how often its line changes, the holidays;
 - "robot" (1.1.48): on or off, its dance, calm after a while, its moods;
 - "search", "name", "settings": nothing of their own.
-Out of "Edit page" each ends with "Remove" and "Enter Edit Mode", as a widget of KDE's.
+One moved in "Edit page" has "Back to its place" (1.1.48). Out of "Edit page" each ends with "Remove" and
+"Enter Edit Mode", as a widget of KDE's.
 """
 
 from PyQt6.QtGui import QAction
@@ -261,12 +262,23 @@ def _remove(win, el):
         win.app.reload_newtabs()
 
 
-def enter_edit(win):
-    """"Edit page" on the new tab page in front (the page's own ikeEdit, newtab.html)."""
+def _in_page(win, code):
+    """code run in the new tab page in front (its own functions, newtab.html)."""
     from .webview import is_newtab
     view = win.current_view()
     if view is not None and is_newtab(view.url()):
-        view.page().runJavaScript("window.ikeEdit && window.ikeEdit(true)", 0)
+        view.page().runJavaScript(code, 0)
+
+
+def enter_edit(win):
+    """"Edit page" on the new tab page in front (the page's own ikeEdit)."""
+    _in_page(win, "window.ikeEdit && window.ikeEdit(true)")
+
+
+def _back(win, el):
+    """"Back to its place" (1.1.48, the owner: an element moved never went back): the page's own ikeHome
+    puts it where the page has it, its size kept, and saves the layout as "Edit page" does."""
+    _in_page(win, "window.ikeHome && window.ikeHome('%s')" % el)
 
 
 def build(win, which, editing=False):
@@ -311,10 +323,14 @@ def build(win, which, editing=False):
         if isinstance(hidden, list) and hidden:
             a = m.addAction(T("Show the hidden tiles again"))
             a.triggered.connect(lambda _c=False: _set(win, "newtab_tiles_hidden", "clear"))
+    from . import newtab
+    moved = which in newtab.layout(cfg)["at"]
+    if m.actions() and (moved or not editing):
+        m.addSeparator()
+    if moved:
+        a = m.addAction(_icon(("edit-undo",)), T("Back to its place"))
+        a.triggered.connect(lambda _c=False, el=which: _back(win, el))
     if not editing:
-        from . import newtab
-        if m.actions():
-            m.addSeparator()
         if which in newtab.ELEMENTS:
             a = m.addAction(_icon(("edit-delete-remove", "edit-delete")), T("Remove"))
             a.triggered.connect(lambda _c=False, el=which: _remove(win, el))

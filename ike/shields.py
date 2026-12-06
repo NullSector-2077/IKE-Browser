@@ -1299,6 +1299,9 @@ class Shields(QObject):
         colors["{{k}}"] = cyberfont.k_colour(bg, fg)
         for k, c in colors.items():
             html = html.replace(k, c.name())
+        # 1.1.48 (the owner): the tiles' close buttons as I.K.E.'s others, in their own colours
+        from . import polish
+        html = html.replace("{{close}}", polish.closer(polish.CLOSE_SIZE).css(pal))
         face = cyberfont.data_url()
         html = html.replace("{{cyberfont}}", '@font-face{font-family:"IKE Cyber";src:url(%s) format("truetype");'
                             'font-weight:400 900;font-display:block}' % face if face else "")

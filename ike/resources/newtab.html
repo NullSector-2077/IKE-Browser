@@ -1,7 +1,7 @@
 <!doctype html>
 <html><head><meta charset="utf-8"><title>I.K.E.</title>
 <style>
-:root{--bg:{{bg}};--fg:{{fg}};--mute:{{mute}};--card:{{card}};--line:{{line}};--acc:{{acc}};--k:{{k}}}
+:root{--bg:{{bg}};--fg:{{fg}};--mute:{{mute}};--card:{{card}};--line:{{line}};--acc:{{acc}};--k:{{k}};{{close}}}
 {{menustyle}}
 {{cyberfont}}
 *{box-sizing:border-box}
@@ -69,10 +69,18 @@ input:focus{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(-
 .tile>a:first-child:active .ico,.tile .open:active .ico,.nt-btn:active .ico{transform:translateY(1px);filter:brightness(.92)}
 .tile>a:first-child:hover .ico,.tile>a:first-child:focus-visible .ico{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc),0 3px 10px rgba(0,0,0,.35)}
 .name{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hide{position:absolute;top:0;right:8px;width:20px;height:20px;line-height:18px;text-align:center;border-radius:50%;
- background:var(--card);border:1px solid var(--line);color:var(--mute);text-decoration:none;font-size:14px;opacity:0}
+/* 1.1.48 (the owner): a tile's close button as I.K.E.'s other close buttons, in their colours (closebutton.py,
+   --x...): a red disc, lighter under the mouse, darker pressed; reached with Tab, Breeze's ring around it */
+.hide{position:absolute;top:0;right:8px;width:20px;height:20px;border-radius:50%;opacity:0;outline:none}
+.hide svg{display:block;width:100%;height:100%}
+.hide circle{fill:var(--x)}
+.hide path{fill:none;stroke:var(--xc);stroke-width:var(--xw);stroke-linecap:round}
+.hide:hover circle{fill:var(--x-h)}.hide:hover path{stroke:var(--xc-h)}
+.hide:active circle{fill:var(--x-p)}.hide:active path{stroke:var(--xc-p)}
 .tile:hover .hide,.hide:focus-visible{opacity:1}
-.hide:hover{color:var(--fg);border-color:var(--acc)}
+.hide:focus-visible{outline:1px solid var(--acc);outline-offset:1px}
+.fx .hide circle,.fx .hide path{transition:fill .12s,stroke .12s}
+@media (prefers-reduced-motion:reduce){.fx .hide circle,.fx .hide path{transition:none}}
 /* 1.1.24: the Add tile is as visible as the Settings button: solid border, the + and the name in the text colour */
 .tile.add .open{color:var(--fg)}
 .tile.add .ico{font-size:26px;font-weight:400;width:58px;height:58px;border-radius:8px}
@@ -375,6 +383,7 @@ body[data-logo="circuits"] .wm-base.on,body[data-logo="off"] .wm-base.on{animati
 .el-gone,.corner:empty{display:none!important}
 .el-free{position:fixed!important;margin:0!important;right:auto!important;bottom:auto!important;z-index:2}
 .el-sized{transform:scale(var(--s,1))}
+.el-room{flex:none;visibility:hidden;pointer-events:none}
 .el-free.stats,.el-free.tiles{margin:0!important}
 /* 1.1.44: an element moved keeps its own width, as a widget of KDE's: its text is not wrapped by the room
    left between its point and the window's edge (it grew taller and stuck there, out of its place) */
@@ -436,6 +445,10 @@ html.kd-grid-on .kd-grid{display:block}
 .kd-place{position:fixed;z-index:5;display:none;border-radius:6px;pointer-events:none;background:var(--m-sel-fill);
  box-shadow:inset 0 0 0 1px var(--m-sel-line);opacity:.8}
 .kd-place.on{display:block}
+/* 1.1.48: where the page has the element dragged, in the accent colour; dropped by it, it goes back there */
+.kd-home{position:fixed;z-index:4;display:none;border-radius:6px;pointer-events:none;outline:2px dashed var(--acc);outline-offset:2px}
+.kd-home.on{display:block}
+.kd-home.near{outline-style:solid}
 .kd-side{position:fixed;left:0;top:0;bottom:0;width:470px;z-index:20;display:flex;flex-direction:column;background:var(--m-bg);
  box-shadow:1px 0 0 var(--m-sep),4px 0 18px rgba(0,0,0,.35)}
 .kd-side .kd-hd{padding:8px 8px 8px 14px;border-bottom:1px solid var(--m-sep)}
@@ -518,6 +531,7 @@ function ikeIconLater(img) {
     n.classList.toggle("plain", on(L.plain, id));
     n.classList.toggle("el-sized", s !== 1);
     n.style.setProperty("--s", s);
+    keepRoom(n, id, p && !on(L.hidden, id));
     if (!p) {
       n.classList.remove("el-free");
       n.style.left = n.style.top = n.style.transformOrigin = "";
@@ -528,6 +542,22 @@ function ikeIconLater(img) {
     n.style.left = Math.round(b[0]) + "px";
     n.style.top = Math.round(b[1]) + "px";
     n.style.transformOrigin = b[4][0] * 50 + "% " + b[4][1] * 50 + "%";
+  }
+  // 1.1.48 (the owner: moving the name moved the whole block, logo and tiles too): an element of the column
+  // moved away leaves its room there, an empty box of its own size, so the others stay exactly where they
+  // were; one removed still closes up. Measured where the page has it, as it is drawn now.
+  var ROOM = {};
+  function keepRoom(n, id, moved) {
+    var r = ROOM[id];
+    if (moved) {
+      n.classList.remove("el-free");
+      moved = !/fixed|absolute/.test(getComputedStyle(n).position);     // the corners have no room to keep
+    }
+    if (!moved) { if (r) r.remove(); delete ROOM[id]; return; }
+    if (!r) { r = ROOM[id] = document.createElement("div"); r.className = "el-room"; }
+    var m = getComputedStyle(n);
+    r.style.cssText = "width:" + n.offsetWidth + "px;height:" + n.offsetHeight + "px;margin:" + m.marginTop + " 0 " + m.marginBottom;
+    if (r.nextSibling !== n) n.parentNode.insertBefore(r, n);
   }
   function all() { IDS.forEach(put); }
   all();
@@ -547,7 +577,7 @@ function ikeIconLater(img) {
   // greeting, Settings, the background photo's button, the clock and the weather) keep theirs, and the column in
   // the middle moves away from them, never under them (a narrow or low window, a long weather); the page
   // scrolls only when nothing else fits. Nothing in the way: the page exactly as before.
-  var COL = ".logo-wrap, h1, .search, .tile, .stats", GAP = 12;
+  var COL = ".logo-wrap, h1, .search, .tile, .stats, .el-room", GAP = 12;
   function seen(sel, free) {
     return Array.prototype.filter.call(document.querySelectorAll(sel), function (n) {
       var el = n.closest("[data-el]");
@@ -665,6 +695,7 @@ function ikeIconLater(img) {
     de.style.setProperty("--gr", R);
     mk("div", "kd-grid", body);
     E.place = mk("div", "kd-place", body);
+    E.home = mk("div", "kd-home", body);
     E.handle = mk("div", "kd-handle", body,
       '<button type="button" data-act="configure" title="' + esc(W.configure) + '"><img alt="" src="' + icon("configure") + '"></button>' +
       '<button type="button" data-act="bg"><img alt="" src="' + icon("showbg") + '"></button>' +
@@ -687,7 +718,7 @@ function ikeIconLater(img) {
     document.removeEventListener("pointerup", up, true);
     document.removeEventListener("click", block, true);
     document.removeEventListener("keydown", key, true);
-    Array.prototype.forEach.call(document.querySelectorAll(".kd-blur,.kd-dim,.kd-card,.kd-grid,.kd-place,.kd-handle,.kd-rh,.kd-side,.kd-ghost"),
+    Array.prototype.forEach.call(document.querySelectorAll(".kd-blur,.kd-dim,.kd-card,.kd-grid,.kd-place,.kd-home,.kd-handle,.kd-rh,.kd-side,.kd-ghost"),
       function (n) { n.remove(); });
     Array.prototype.forEach.call(document.querySelectorAll(".kd-on"), function (n) { n.classList.remove("kd-on"); });
     ["background-image", "background-size", "background-position", "background-attachment"].forEach(function (p) { body.style.removeProperty(p); });
@@ -713,7 +744,7 @@ function ikeIconLater(img) {
     var bg = on(BG, id) && body.classList.contains("glass"), plain = on(L.plain, id);
     E.handle.querySelector('[data-act="bg"]').hidden = !bg;
     E.handle.querySelector('[data-act="bg"]').title = plain ? W.showbg : W.hidebg;
-    E.handle.querySelector('[data-act="configure"]').hidden = on(["name", "search", "settings"], id);
+    E.handle.querySelector('[data-act="configure"]').hidden = on(["name", "search", "settings"], id) && !L.at[id];
     E.handle.classList.add("on");
     var hw = E.handle.offsetWidth, hh = E.handle.offsetHeight, x = b[0] + 18;
     if (x + hw > innerWidth - 8) x = a[0] - 18 - hw;
@@ -744,6 +775,7 @@ function ikeIconLater(img) {
     hover(n);
     var r2 = n.getBoundingClientRect(), a = page(r2.left, r2.top), b = page(r2.right, r2.bottom);
     E.drag = {n: n, id: n.getAttribute("data-el"), p: p, box: [a[0], a[1], b[0] - a[0], b[1] - a[1]], moved: false};
+    E.drag.home = home(n, E.drag.id);
   }
   function move(e) {
     if (!E) return;
@@ -754,8 +786,10 @@ function ikeIconLater(img) {
       if (!g.moved) { g.moved = true; g.n.classList.add("kd-drag"); hover(null); }
       g.n.style.translate = dx + "px " + dy + "px";
       g.to = target(g.n, g.id, g.box[0] + dx, g.box[1] + dy, g.box[2], g.box[3]);
-      E.place.style.cssText = "left:" + g.to.r[0] + "px;top:" + g.to.r[1] + "px;width:" + g.to.r[2] + "px;height:" + g.to.r[3] + "px";
-      E.place.classList.add("on");
+      g.back = near([g.box[0] + dx, g.box[1] + dy, g.box[2], g.box[3]], g.home);
+      lay(E.place, g.back ? g.home : g.to.r);
+      lay(E.home, g.home);
+      E.home.classList.toggle("near", g.back);
       return;
     }
     if (E.size) {
@@ -788,6 +822,39 @@ function ikeIconLater(img) {
     var s = L.size[id] || 1, b = spot(w / s, h / s, [px, py], s);
     return {p: [px, py], r: [b[5], b[6], b[2] * s, b[3] * s]};
   }
+  function lay(n, r) {
+    n.style.cssText = "left:" + r[0] + "px;top:" + r[1] + "px;width:" + r[2] + "px;height:" + r[3] + "px";
+    n.classList.add("on");
+  }
+  // 1.1.48 (the owner: an element moved never went back): where the page has an element of its own, as it
+  // would be drawn there now, its size kept -> [x, y, w, h] in the page's pixels; dropped within a step of the
+  // grid of it, it goes back there
+  function home(n, id) {
+    var r = ROOM[id], free = n.classList.contains("el-free"), at = [n.style.left, n.style.top], s = L.size[id] || 1;
+    if (r) r.style.display = "none";
+    n.classList.remove("el-free", "el-sized");
+    n.style.left = n.style.top = "";
+    var b = n.getBoundingClientRect(), a = page(b.left, b.top), c = page(b.right, b.bottom), w = c[0] - a[0], h = c[1] - a[1];
+    n.classList.toggle("el-free", free);
+    n.classList.toggle("el-sized", s !== 1);
+    n.style.left = at[0];
+    n.style.top = at[1];
+    if (r) r.style.display = "";
+    return [a[0] + w * (1 - s) / 2, a[1] + h * (1 - s) / 2, w * s, h * s];
+  }
+  function near(r, h) {
+    return Math.abs(r[0] + r[2] / 2 - h[0] - h[2] / 2) <= innerWidth / C && Math.abs(r[1] + r[3] / 2 - h[1] - h[3] / 2) <= innerHeight / R;
+  }
+  // "Back to its place" (the element's own menu, newtabmenu.py) or dropped by it: where the page has it
+  function back(id) {
+    if (!L.at[id]) return;
+    delete L.at[id];
+    put(id);
+    save();
+    room();
+    if (E) hover(null);
+  }
+  window.ikeHome = back;
   function up(e) {
     if (!E) return;
     var p = page(e.clientX, e.clientY);
@@ -795,8 +862,10 @@ function ikeIconLater(img) {
       var g = E.drag;
       E.drag = null;
       E.place.classList.remove("on");
+      E.home.classList.remove("on");
       g.n.classList.remove("kd-drag");
       g.n.style.translate = "";
+      if (g.back) return back(g.id);
       if (g.moved && g.to) {
         L.at[g.id] = g.to.p;
         put(g.id);

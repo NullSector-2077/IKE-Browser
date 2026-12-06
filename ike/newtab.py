@@ -278,6 +278,12 @@ def letter_colour(host):
     return LETTER_COLOURS[zlib.crc32((host or "").encode("utf-8")) % len(LETTER_COLOURS)]
 
 
+# 1.1.48 (the owner): a tile's close button as I.K.E.'s others (closebutton.CloseButtonStyle): its disc
+# fills 18 units, the cross runs from 5 to 13 of them with round ends; the page colours it (--x...)
+CLOSE_MARK = ('<svg viewBox="0 0 18 18" aria-hidden="true" focusable="false"><circle cx="9" cy="9" r="9"/>'
+              '<path d="M5 5l8 8M13 5l-8 8"/></svg>')
+
+
 def tiles_html(config, storage, icon_png=None, tile_icon=None):
     """The site tiles (1.1.34, the owner's choice A on a preview: each site's own large icon filling a
     square, as an app on a phone or in KDE's launcher). tile_icon(host) -> (png, kind) of the
@@ -303,10 +309,10 @@ def tiles_html(config, storage, icon_png=None, tile_icon=None):
             face = '<span class="ico sq lt" style="--c:%s"><i>%s</i></span>' % (letter_colour(host), html.escape(letter))
         out.append(
             '<div class="tile"><a href="%s" title="%s">%s<span class="name">%s</span></a>'
-            '<a class="hide" href="ike:tile?hide=%s" title="%s" aria-label="%s">×</a></div>' % (
+            '<a class="hide" href="ike:tile?hide=%s" title="%s" aria-label="%s">%s</a></div>' % (
                 html.escape(url, quote=True), html.escape(url, quote=True), face, html.escape(title[:60]),
                 quote(url, safe=""), html.escape(T("Hide this tile"), quote=True),
-                html.escape(T("Hide this tile"), quote=True)))
+                html.escape(T("Hide this tile"), quote=True), CLOSE_MARK))
     if mode == "bookmarks":
         out.append(
             # a real button opens the field (see the page's script): a hidden field cannot be

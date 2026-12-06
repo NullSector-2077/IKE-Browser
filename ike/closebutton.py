@@ -98,6 +98,18 @@ class CloseButtonStyle:
         disc.setAlphaF(disc.alphaF() * level)
         return disc, blend(font, title, level)
 
+    def css(self, palette):
+        """The same colours for a page I.K.E. draws (1.1.48, the new tab page's tiles): CSS variables
+        --x / --xc (disc and cross at rest), --x-h / --xc-h (under the mouse), --x-p / --xc-p (pressed),
+        no disc: transparent; --xw: the cross's pen in the disc's 18 units."""
+        def rgba(c):
+            return "rgba(%d,%d,%d,%.3f)" % (c.red(), c.green(), c.blue(), c.alphaF()) if c is not None else "transparent"
+        out = ["--xw:%s" % BREEZE_PEN]
+        for end, hovered, pressed in (("", False, False), ("-h", True, False), ("-p", True, True)):
+            disc, cross = self.colours(palette, hovered, pressed)
+            out.append("--x%s:%s;--xc%s:%s" % (end, rgba(disc), end, rgba(cross)))
+        return ";".join(out)
+
     def paint(self, painter, zone, palette, hovered, pressed, level=None, active=True):
         """level: how far the hover has come in, 0-1, while it glides in or
         out (effects.Glide); None = fully on or off, as hovered says.
