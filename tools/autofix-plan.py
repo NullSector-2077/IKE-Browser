@@ -779,62 +779,78 @@ def decide(run, failed_jobs, open_fix_pr, open_issues=(), now=None):
         return decide_security(run, failed_jobs, plan, open_issues, now)
     failed_jobs = without_gate(name, failed_jobs)
     job_names = [j["name"] for j in failed_jobs]
-    tested = name in ("Tests", ARCH, ARCH_TESTING)          # the workflows that test a branch
     if name in HANDLED:
-        if tested and not fixable(name, branch):
-            plan["reason"] = "branch %s is not one the automation fixes" % (branch or "?")
-            return plan
-        if tested and run.get("_tip") != run.get("head_sha"):
-            plan["reason"] = "the branch has moved since this run: an older failure"
-            return plan
-        alone = gate_alone(name, failed_jobs, run.get("_parts"))
-        if tested and alone:
-            # the code is not at fault here, or not yet known to be: never an AI's. The whole run once more
-            # (a failed gate re-read alone would find the same results), then an issue for the owner
-            attempt = int(run.get("run_attempt") or 1)
-            if attempt > 1 and run.get("_event") == "workflow_run" and \
-                    (run.get("triggering_actor") or {}).get("login") == BOT:
-                plan["reason"] = "a run the automatic fix started again: the tests hand its failure over themselves"
-                return plan
-            if attempt == 1:
-                plan.update(action="rerun", rerun="all", reason="%s: the whole run once more, no automatic fix "
-                            "(a part stopped, results missing or a test not run exactly once)" % alone)
-            else:
-                plan.update(action="issue", kind="infra", reason="%s, again after the whole run ran once more: "
-                            "for a person, not for an AI (tools/shard-tests.py verify says what is missing)" % alone)
-            return plan
-        infra = infra_failure(name, failed_jobs, engine_build=run.get("_engine_build_failed", False))
-        if infra:
-            # 2026-11-30 (#275: a runner got GitHub's shutdown signal while it checked out): nothing waits for a
-            # person when GitHub's own step failed: the failed jobs run once more by themselves, no AI; an issue
-            # only when they fail again
-            transient = infra.startswith(("a step of GitHub or the runner failed", "Arch Linux's packages could not"))
-            if transient and int(run.get("run_attempt") or 1) == 1:
-                plan.update(action="rerun", kind="infra", checkout="", push_branch="", attempt="0",
-                            reason=infra + "; the failed jobs run once more")
-            else:
-                plan.update(action="issue", kind="infra", reason=infra + ("; it failed again after running once more"
-                                                                          if transient else ""))
-            return plan
+        early = _handled_failure(run, name, branch, failed_jobs, plan)
+        if early:
+            return early
+    target = _fix_target(run, name, branch, failed_jobs, job_names, plan)
+    if target is None:
+        return plan
+    return _fix_plan(run, name, branch, target, job_names, plan, open_fix_pr, open_issues, now)
+
+
+def _handled_failure(run, name, branch, failed_jobs, plan):
+    """A failure of a workflow the plan handles that is no matter for an AI, or not yet: a branch it does not
+    fix, an older failure, the gate alone, GitHub's own step, a test failed once. The plan, or None."""
+    tested = name in ("Tests", ARCH, ARCH_TESTING)          # the workflows that test a branch
+    if tested and not fixable(name, branch):
+        plan["reason"] = "branch %s is not one the automation fixes" % (branch or "?")
+        return plan
+    if tested and run.get("_tip") != run.get("head_sha"):
+        plan["reason"] = "the branch has moved since this run: an older failure"
+        return plan
+    alone = gate_alone(name, failed_jobs, run.get("_parts"))
+    if tested and alone:
+        # the code is not at fault here, or not yet known to be: never an AI's. The whole run once more
+        # (a failed gate re-read alone would find the same results), then an issue for the owner
         attempt = int(run.get("run_attempt") or 1)
-        if tested and attempt > 1 and run.get("_event") == "workflow_run" and \
+        if attempt > 1 and run.get("_event") == "workflow_run" and \
                 (run.get("triggering_actor") or {}).get("login") == BOT:
             plan["reason"] = "a run the automatic fix started again: the tests hand its failure over themselves"
             return plan
-        # the steps of every job of the run that failed (since 2026-11-24 the suite runs in parallel
-        # jobs: a shard's "Tests" is the step of the one job of before), the reporting ones aside
-        again = RERUN_STEPS if name == "Tests" else ARCH_RERUN_STEPS
-        reporting = REPORTING_JOBS.get(name, ())
-        steps = [st for j in failed_jobs if j["name"] not in reporting for st in failed_steps(j)]
-        # 2026-11-27 (the drill): a commit the automatic fix itself wrote ("autofix: attempt n ...") fails because
-        # what is left of the breaks is still there, not by chance: the next attempt at once, not a run again
-        # (each such re-run cost a round of 40 minutes of the tests)
-        own_attempt = str(((run.get("head_commit") or {}).get("message") or "")).startswith("autofix:")
-        if tested and attempt == 1 and steps and all(st in again for st in steps) and not own_attempt:
-            plan.update(action="rerun", reason="the tests failed once (step: %s): they run once more before any "
-                        "automatic fix, a test that fails only sometimes is no matter for an AI" % ", ".join(steps))
-            return plan
+        if attempt == 1:
+            plan.update(action="rerun", rerun="all", reason="%s: the whole run once more, no automatic fix "
+                        "(a part stopped, results missing or a test not run exactly once)" % alone)
+        else:
+            plan.update(action="issue", kind="infra", reason="%s, again after the whole run ran once more: "
+                        "for a person, not for an AI (tools/shard-tests.py verify says what is missing)" % alone)
+        return plan
+    infra = infra_failure(name, failed_jobs, engine_build=run.get("_engine_build_failed", False))
+    if infra:
+        # 2026-11-30 (#275: a runner got GitHub's shutdown signal while it checked out): nothing waits for a
+        # person when GitHub's own step failed: the failed jobs run once more by themselves, no AI; an issue
+        # only when they fail again
+        transient = infra.startswith(("a step of GitHub or the runner failed", "Arch Linux's packages could not"))
+        if transient and int(run.get("run_attempt") or 1) == 1:
+            plan.update(action="rerun", kind="infra", checkout="", push_branch="", attempt="0",
+                        reason=infra + "; the failed jobs run once more")
+        else:
+            plan.update(action="issue", kind="infra", reason=infra + ("; it failed again after running once more"
+                                                                      if transient else ""))
+        return plan
+    attempt = int(run.get("run_attempt") or 1)
+    if tested and attempt > 1 and run.get("_event") == "workflow_run" and \
+            (run.get("triggering_actor") or {}).get("login") == BOT:
+        plan["reason"] = "a run the automatic fix started again: the tests hand its failure over themselves"
+        return plan
+    # the steps of every job of the run that failed (since 2026-11-24 the suite runs in parallel
+    # jobs: a shard's "Tests" is the step of the one job of before), the reporting ones aside
+    again = RERUN_STEPS if name == "Tests" else ARCH_RERUN_STEPS
+    reporting = REPORTING_JOBS.get(name, ())
+    steps = [st for j in failed_jobs if j["name"] not in reporting for st in failed_steps(j)]
+    # 2026-11-27 (the drill): a commit the automatic fix itself wrote ("autofix: attempt n ...") fails because
+    # what is left of the breaks is still there, not by chance: the next attempt at once, not a run again
+    # (each such re-run cost a round of 40 minutes of the tests)
+    own_attempt = str(((run.get("head_commit") or {}).get("message") or "")).startswith("autofix:")
+    if tested and attempt == 1 and steps and all(st in again for st in steps) and not own_attempt:
+        plan.update(action="rerun", reason="the tests failed once (step: %s): they run once more before any "
+                    "automatic fix, a test that fails only sometimes is no matter for an AI" % ", ".join(steps))
+        return plan
+    return None
 
+
+def _fix_target(run, name, branch, failed_jobs, job_names, plan):
+    """The branch a fix of this failure goes to, or None when the plan (a reason, an issue, a retry) is made."""
     if name == "Tests":
         target = branch
     elif name in (ARCH, ARCH_TESTING):
@@ -842,12 +858,12 @@ def decide(run, failed_jobs, open_fix_pr, open_issues=(), now=None):
         if tests == "failure":
             plan["reason"] = ("Tests failed on the same commit too: its own automatic fix handles it (an Arch "
                               "failure is fixed only when Tests passed)")
-            return plan
+            return None
         if tests != "success":
             plan.update(action="retry", reason="Arch Linux failed on %s, but Tests has no result on the same commit "
                         "(%s): an incompatibility with Arch alone cannot be told from a failure of the code yet; "
                         "looked at again tomorrow, when Tests has run" % (branch or "?", tests or "no run"))
-            return plan
+            return None
         target = branch
         if name == ARCH_TESTING and branch == "main":
             # WP10 (b): Arch's next packages break main: fixed on an isolated branch of its own, made
@@ -857,49 +873,15 @@ def decide(run, failed_jobs, open_fix_pr, open_issues=(), now=None):
             if waiting:
                 plan["reason"] = ("a fix for Arch's testing packages already waits on %s (PR #%s): its own runs "
                                   "go on" % sorted(waiting.items())[0])
-                return plan
+                return None
             if not isolated(target):
                 plan.update(action="retry", reason="Arch Linux (testing) failed on main, but the date of the run "
                             "could not be read: looked at again with the next run")
-                return plan
+                return None
     elif name == "Daily maintenance candidate":
-        # the full chain: one candidate per component (plan-candidates, candidate (<id>), publish (<id>))
-        chain = [j for j in job_names if j in ("plan-candidates", "retire-combined")
-                 or j.startswith(("candidate (", "publish ("))]
-        if chain and len(chain) == len(job_names):
-            steps = [st for j in failed_jobs if j["name"] in chain for st in failed_steps(j)]
-            if any(st.startswith(SOURCES_STEP) for st in steps):
-                plan.update(action="issue", kind="infra", reason="a component source could not be reached or "
-                            "checked (step: %s): nothing on main to fix, the next daily run tries again"
-                            % SOURCES_STEP)
-            else:
-                plan.update(action="issue", reason="a candidate per component could not be made or published "
-                            "(jobs: %s): not main's code; the next daily run tries again, a person looks if it "
-                            "repeats" % ", ".join(chain))
-            return plan
-        if "prepare" not in job_names:
-            plan.update(action="issue", reason="the maintenance candidate could not be published "
-                        "(failed: %s); this is a repository setting or a workflow, not code" % ", ".join(job_names))
-            return plan
-        steps = [st for j in failed_jobs if j["name"] == "prepare" for st in failed_steps(j)]
-        if any(st.startswith(SOURCES_STEP) for st in steps):
-            plan.update(action="issue", kind="infra", reason="a component source could not be reached or could "
-                        "not be checked (step: %s; a builder that refuses a new version does not stop it: that "
-                        "is reported in the components issue); nothing on main to fix, the next daily run tries "
-                        "again" % SOURCES_STEP)
-            return plan
-        if any(st.startswith(ENGINE_STEP) for st in steps):
-            # a new engine that does not build is published and fixed on its branch;
-            # this step stops only for crates that could not be downloaded or an
-            # engine that does not build although it did not change
-            plan.update(action="issue", reason="the AdBlock engine's crates could not be downloaded, or an "
-                        "engine that this candidate does not change does not build (step: %s): not a matter "
-                        "for I.K.E.'s wrapper, a person looks" % ENGINE_STEP)
-            return plan
-        if branch != "main":
-            plan["reason"] = rehearsal_reason(name, branch)
-            return plan
-        target = "main"
+        target = _daily_candidate_target(name, branch, failed_jobs, job_names, plan)
+        if target is None:
+            return None
     elif name == "Daily component check":
         if job_names == ["lists"]:
             # 1.1.20: findings and unreachable lists never fail it; main's engine
@@ -907,19 +889,64 @@ def decide(run, failed_jobs, open_fix_pr, open_issues=(), now=None):
             plan.update(action="issue", reason="the default filter lists could not be checked in main's AdBlock "
                         "engine (job lists: the engine did not build or the check stopped); findings and "
                         "unreachable lists never fail it: a person looks")
-            return plan
+            return None
         if "check" not in job_names:
             plan.update(action="issue", reason="the components issue could not be updated "
                         "(failed: %s); this is a workflow, not code" % ", ".join(job_names))
-            return plan
+            return None
         if branch != "main":
             plan["reason"] = rehearsal_reason(name, branch)
-            return plan
+            return None
         target = "main"
     else:
         plan["reason"] = "workflow %s is not handled" % name
-        return plan
+        return None
+    return target
 
+
+def _daily_candidate_target(name, branch, failed_jobs, job_names, plan):
+    """Daily maintenance candidate: main, or None when the plan (an issue, a rehearsal) is already made."""
+    # the full chain: one candidate per component (plan-candidates, candidate (<id>), publish (<id>))
+    chain = [j for j in job_names if j in ("plan-candidates", "retire-combined")
+             or j.startswith(("candidate (", "publish ("))]
+    if chain and len(chain) == len(job_names):
+        steps = [st for j in failed_jobs if j["name"] in chain for st in failed_steps(j)]
+        if any(st.startswith(SOURCES_STEP) for st in steps):
+            plan.update(action="issue", kind="infra", reason="a component source could not be reached or "
+                        "checked (step: %s): nothing on main to fix, the next daily run tries again"
+                        % SOURCES_STEP)
+        else:
+            plan.update(action="issue", reason="a candidate per component could not be made or published "
+                        "(jobs: %s): not main's code; the next daily run tries again, a person looks if it "
+                        "repeats" % ", ".join(chain))
+        return None
+    if "prepare" not in job_names:
+        plan.update(action="issue", reason="the maintenance candidate could not be published "
+                    "(failed: %s); this is a repository setting or a workflow, not code" % ", ".join(job_names))
+        return None
+    steps = [st for j in failed_jobs if j["name"] == "prepare" for st in failed_steps(j)]
+    if any(st.startswith(SOURCES_STEP) for st in steps):
+        plan.update(action="issue", kind="infra", reason="a component source could not be reached or could "
+                    "not be checked (step: %s; a builder that refuses a new version does not stop it: that "
+                    "is reported in the components issue); nothing on main to fix, the next daily run tries "
+                    "again" % SOURCES_STEP)
+        return None
+    if any(st.startswith(ENGINE_STEP) for st in steps):
+        # a new engine that does not build is published and fixed on its branch;
+        # this step stops only for crates that could not be downloaded or an
+        # engine that does not build although it did not change
+        plan.update(action="issue", reason="the AdBlock engine's crates could not be downloaded, or an "
+                    "engine that this candidate does not change does not build (step: %s): not a matter "
+                    "for I.K.E.'s wrapper, a person looks" % ENGINE_STEP)
+        return None
+    if branch != "main":
+        plan["reason"] = rehearsal_reason(name, branch)
+        return None
+    return "main"
+
+
+def _fix_plan(run, name, branch, target, job_names, plan, open_fix_pr, open_issues, now):
+    """The fix of the target branch: what is checked out, where it is pushed, which attempt."""
     now = now or dt.datetime.now(dt.timezone.utc)
     # no cap of fixes per day (the owner, 2026-12-03: find the updates, test them, isolate the errors, the AIs repair
     # them; a cap of 2 or 4 a day stopped the repair until the next day while the free providers had quota left):
