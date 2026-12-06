@@ -147,7 +147,12 @@ The steps, the least risky first. A guard that judges the AIs comes last, after 
    switches one more. The old and new tools were compared on the raw records of a real run (main and
    candidate, 4,776 observations each) and on variants: every section alone and every one left out,
    each level set, a probe page with no result, no measure at all and a hook of an older copy. All 416
-   came out identical.
+   came out identical. `compare` is done too: the errors that make a comparison unreadable, one
+   observation judged, every observation judged into rows, the pending rows settled (necessity, a
+   person, worse) and the report. The old and new tools were compared on the same real snapshots, each
+   against the other and against itself, and on 48 copies with 5 to 1,000 observations removed, emptied
+   or changed, with and without evidence, with a person's allowlist and with the shared data missing:
+   all 416 came out identical (verdicts pass and fail, rows worse and accepted).
 6. **`ai-work.merge`** (159), **`automerge.decide`** (126) and **`main`** (161), and
    **`automat-drill.gather`** (137).
 7. **`fix-guard.page_tree_problems`** (802 lines; its inner `visit` alone is 282), the checker of I.K.E.'s

@@ -4105,7 +4105,15 @@ def compare(base, cand, allowlist_entries=(), evidence=None, floors=None, common
     floors = load_floors() if floors is None else floors
     common = load_common() if common is None else common
     rows = {"worse": [], "evidence": [], "accepted": [], "stricter": [], "changed": []}
-    used = set()
+    errors = _compare_errors(base, cand, floors, common)
+    pending = _judge_rows(rows, base, cand, evidence, floors, common)
+    used = _settle(rows, pending, allowlist_entries, cand, evidence)
+    return _report(rows, errors, used, base, cand, allowlist_entries, evidence, floors)
+
+
+def _compare_errors(base, cand, floors, common):
+    """What makes the comparison unreadable: the shared data missing, a snapshot of another format, the
+    errors the snapshots recorded."""
     errors = []
     if floors is None:
         errors.append("the noise floors (tests/data/no-regression/noise-floor.json) could not be read")
@@ -4117,6 +4125,36 @@ def compare(base, cand, allowlist_entries=(), evidence=None, floors=None, common
         for e in snap.get("errors") or ():
             last = ((e.get("error") or "").strip().splitlines() or ["?"])[-1]
             errors.append("%s, %s: %s" % (side, e.get("section"), last[:300]))
+    return errors
+
+
+def _judge_key(key, b, c, bo, co, floors, common):
+    """(rule, kind, detail) of one observation: same, stricter, changed, neutral, worse or unjudged."""
+    rule = _rule(key, b, c)
+    bv, cv = (b or {}).get("value"), (c or {}).get("value")
+    if b is not None and c is None:
+        # N10 of the fourth review: measured on main (even as null), missing here: never "same"
+        return rule, "unjudged", "not measured on the candidate"
+    if rule == "fingerprint" and (bv != cv or (b and c and (
+            _sessions(b) != _sessions(c) or b.get("noise") != c.get("noise")))):
+        return (rule,) + tuple(_judge_fingerprint(key, b, c, bo, co, floors, common))
+    if rule == "fonts":
+        return (rule,) + tuple(_judge_fonts(key, b, c))
+    if rule == "machine2":
+        return (rule,) + (("same", "") if bv == cv else tuple(_judge_machine2(key, b, c, bo, co)))
+    if rule == "matrix":
+        return (rule,) + tuple(_judge_matrix(key, b, c, bo))
+    if rule == "protective":
+        test = None if key.startswith("page-scriptlets/") else _protective(key.split("/", 2)[2])[1]
+        return (rule,) + (("same", "") if bv == cv else
+                          ("unjudged", "not measured on the candidate") if c is None else
+                          tuple(_judge_protective(test, bv, cv)))
+    return (rule,) + tuple(_judge(rule, bv, cv, key))
+
+
+def _judge_rows(rows, base, cand, evidence, floors, common):
+    """Every observation of both snapshots judged into rows; the weaker ones no rule or evidence
+    explains yet are returned (pending)."""
     bo, co = base.get("observations") or {}, cand.get("observations") or {}
     order = ("blocking", "fingerprinting", "network", "security")
     pending = []
@@ -4126,28 +4164,10 @@ def compare(base, cand, allowlist_entries=(), evidence=None, floors=None, common
             if (bo.get(rk) or {}).get("value") != (co.get(rk) or {}).get("value"):
                 continue          # the request itself is judged; its headers follow what it became
         b, c = bo.get(key), co.get(key)
-        rule = _rule(key, b, c)
-        bv, cv = (b or {}).get("value"), (c or {}).get("value")
-        if b is not None and c is None:
-            # N10 of the fourth review: measured on main (even as null), missing here: never "same"
-            kind, detail = "unjudged", "not measured on the candidate"
-        elif rule == "fingerprint" and (bv != cv or (b and c and (
-                _sessions(b) != _sessions(c) or b.get("noise") != c.get("noise")))):
-            kind, detail = _judge_fingerprint(key, b, c, bo, co, floors, common)
-        elif rule == "fonts":
-            kind, detail = _judge_fonts(key, b, c)
-        elif rule == "machine2":
-            kind, detail = ("same", "") if bv == cv else _judge_machine2(key, b, c, bo, co)
-        elif rule == "matrix":
-            kind, detail = _judge_matrix(key, b, c, bo)
-        elif rule == "protective":
-            test = None if key.startswith("page-scriptlets/") else _protective(key.split("/", 2)[2])[1]
-            kind, detail = ("same", "") if bv == cv else \
-                ("unjudged", "not measured on the candidate") if c is None else _judge_protective(test, bv, cv)
-        else:
-            kind, detail = _judge(rule, bv, cv, key)
+        rule, kind, detail = _judge_key(key, b, c, bo, co, floors, common)
         if kind == "same":
             continue
+        bv, cv = (b or {}).get("value"), (c or {}).get("value")
         row = {"key": key, "section": _section(key), "rule": rule, "main": bv, "candidate": cv, "detail": detail}
         if kind in ("stricter", "changed"):
             row.update(why="the rule `%s`: %s" % (rule, RULE_WHY.get(rule, "not weaker")), passed_by="rule")
@@ -4165,6 +4185,12 @@ def compare(base, cand, allowlist_entries=(), evidence=None, floors=None, common
             rows["evidence"].append(row)
         else:
             pending.append(row)
+    return pending
+
+
+def _settle(rows, pending, allowlist_entries, cand, evidence):
+    """Each pending row passed by necessity, accepted by a person or worse; the allowlist entries used."""
+    used = set()
     claims = _by_necessity([r for r in pending if r["neutral"]], evidence)
     for row in pending:
         if row["key"] in claims:
@@ -4179,6 +4205,12 @@ def compare(base, cand, allowlist_entries=(), evidence=None, floors=None, common
             rows["accepted"].append(row)
             continue
         rows["worse"].append(row)
+    return used
+
+
+def _report(rows, errors, used, base, cand, allowlist_entries, evidence, floors):
+    """The report of compare() from its judged rows."""
+    bo = base.get("observations") or {}
     verdict = "fail" if rows["worse"] or errors else "pass"
     sections = {}
     for kind, items in rows.items():
