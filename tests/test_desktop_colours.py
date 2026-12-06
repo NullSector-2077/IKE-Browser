@@ -185,11 +185,11 @@ def steps(ike, qapp, out):
     dlg = win.open_settings()
     settle()
     follows("settings", dlg)
-    for i, page in enumerate(dlg.PAGES):
-        dlg.nav.setCurrentRow(i)
+    for page in dlg.PAGES:
+        dlg.show_page(page)
         settle()
         measured["settings " + page] = texts(dlg, "Settings > " + page)
-        if page == "protection":
+        if page == "level":
             for j, sw in enumerate(x for x in dlg.findChildren(Switch) if x.isVisible()):
                 follows("switch %d" % j, sw)
             for j, b in enumerate(x for x in dlg.findChildren(QToolButton, "ike_info") if x.isVisible()):

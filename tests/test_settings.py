@@ -20,7 +20,7 @@ SCRIPT = """
         out["icons"] = [not dlg.nav.item(i).icon().isNull() for i in range(dlg.nav.count())]
         sideways = {}
         for i in range(dlg.stack.count()):
-            dlg.nav.setCurrentRow(i)
+            dlg.show_page(dlg.PAGES[i])
             yield 100
             area = dlg.stack.widget(i)
             sideways[dlg.PAGES[i]] = area.horizontalScrollBar().maximum()
@@ -49,8 +49,9 @@ def test_settings_dialog(run_ike, tmp_path, lang):
     out = run_ike(SCRIPT, settings={"language": lang}, env=screen(tmp_path, 1280, 800))
     # 1.1.0 added "New tab page"; 1.1.20: Language, Protection, Privacy, I.K.E. extensions,
     # Updates and System in place of "Privacy and protection", "Components and extensions"
-    # and "User scripts"; 1.1.45: Passwords
-    assert out["sections"] == 15 and out["pages"] == 15
+    # and "User scripts"; 1.1.45: Passwords; 1.1.48 (the owner's scheme): twelve entries, Protection's
+    # five pages as tabs of one
+    assert out["sections"] == 12 and out["pages"] == 16
     assert out["sideways"]["extensions"] == 0, out["sideways"]
     assert out["sideways"]["newtab"] == 0, out["sideways"]
     assert all(out["icons"])

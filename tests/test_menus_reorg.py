@@ -39,6 +39,9 @@ GONE_ABOUTS = {
     "What I.K.E. blocks: ads, trackers, fingerprinting and unsafe connections.",
     "What is kept on this computer, and what sites are allowed to use.",
     "New versions of I.K.E. and of the blocking lists, checked by themselves.",       # (1.1.45, see below)
+    # 1.1.48 (the owner's scheme): the pages that took in the switches of I.K.E. extensions say so
+    "What I.K.E. opens when it starts, your home page, and how links of other programs open.",
+    "Features that come with I.K.E. Switch on only the ones you want.",
 }
 # options the owner took out on purpose later (2026-12-02: the online translation services, replaced by
 # the I.K.E. Translation Engine, whose own options are in the same page)
@@ -167,7 +170,7 @@ def steps(ike, qapp, out):
     out["deep"] = deep
     # Settings: every link opens its page
     links = {}
-    for name in list(SettingsDialog.PAGES) + list(SettingsDialog.ALIASES) + ["system", "unknown"]:
+    for name in SettingsDialog.ENTRIES + SettingsDialog.PAGES + list(SettingsDialog.ALIASES) + ["unknown"]:
         dlg = win.open_settings(name)
         yield 150
         links[name] = dlg.PAGES[dlg.stack.currentIndex()]
@@ -201,15 +204,10 @@ def steps(ike, qapp, out):
     out["areas_searched"] = [dlg.nav.item(i).data(_NavDelegate.AREA) for i in range(dlg.nav.count())
                              if not dlg.nav.item(i).isHidden()]
     dlg.find_options("")
-    # the extensions page: the same headings, in the same order
+    # the extensions page: the real extensions' cards (1.1.48, the owner: no headings, only those)
     page = dlg.stack.widget(dlg.PAGES.index("extensions")).widget()
-    from PyQt6.QtWidgets import QFrame, QWidget
-    heads = []
-    for w in page.findChildren(QWidget):
-        if w.objectName() == "ike_ext_category":
-            heads.append((w.property("category"), w.mapTo(page, w.rect().topLeft()).y()))
-    out["ext_heads"] = [k for k, _y in sorted(heads, key=lambda h: h[1])]
-    cards = [(c.property("ext"), c.mapTo(page, c.rect().topLeft()).y()) for c in page.findChildren(QFrame)
+    from PyQt6.QtWidgets import QFrame
+    cards =[(c.property("ext"), c.mapTo(page, c.rect().topLeft()).y()) for c in page.findChildren(QFrame)
              if c.objectName() == "ike_ext_card"]
     out["ext_cards"] = [k for k, _y in sorted(cards, key=lambda c: c[1])]
     # each card's icon and its bold name on one line (the owner, 1.1.30)
@@ -254,15 +252,16 @@ def test_links_search_extensions_and_settings_kept(run_ike, tmp_path):
     links = out["links"]
     assert links["unknown"] == "general"
     assert links["components"] == links["userscripts"] == "extensions"
-    assert links["translation"] == "language" and links["dark"] == "sites" and links["desktop"] == "system"
-    pages = ["general", "language", "downloads", "updates", "appearance", "newtab", "search", "sites",
-             "protection", "blocker", "privacy", "passwords", "permissions", "system", "extensions"]
+    assert links["translation"] == "language" and links["dark"] == "extensions" and links["desktop"] == "system"
+    assert links["protection"] == "level"                  # 1.1.48: Protection opens on its first tab
+    pages = ["general", "language", "appearance", "newtab", "search", "sites", "tabs", "level", "blocker",
+             "privacy", "passwords", "permissions", "downloads", "updates", "system", "extensions"]
     assert [links[p] for p in pages] == pages
-    assert out["act_protection_settings"] == "protection" and out["act_engines"] == "search"
-    assert out["act_manage_ext"] == "extensions" and out["dark_link"] == "sites"
+    assert out["act_protection_settings"] == "level" and out["act_engines"] == "search"
+    assert out["act_manage_ext"] == "extensions" and out["dark_link"] == "extensions"
     areas = out["areas"]
-    assert areas == ["Basics", None, None, None, "Appearance and browsing", None, None, None,
-                     "Privacy and security", None, None, None, None, "System and extensions", None], areas
+    assert areas == ["Basics", None, "Appearance and browsing", None, None, None, None,
+                     "Privacy and security", "System and extensions", None, None, None], areas
     assert out["icon"] == [28, 28]
     assert out["nav_scroll"] == 0, out["nav_scroll"]               # on a 1366 x 768 screen
     assert min(out["rows"]) >= 28 + 6, out["rows"]          # the icon never clipped (3 px around it)
@@ -270,12 +269,11 @@ def test_links_search_extensions_and_settings_kept(run_ike, tmp_path):
     assert "language" in f["Installed translation models"] and "blocker" in f["Filter lists"]
     assert "updates" not in f["Filter lists"]          # 1.1.45: the lists' update is with the lists
     assert "permissions" in f["Camera"] and f["Do not let videos and sounds"] == ["sites"]
-    assert f["Background depth"] == ["sites"] and f["Battery saver"] == ["system"]
-    assert set(f["Privacy and security"]) >= {"protection", "blocker", "privacy", "permissions"}
-    assert out["ext_heads"] == ["privacy", "browsing", "media", "productivity", "system"]
-    # (1.1.45: an extension with a page of Settings has its switch there, with its options)
-    own_page = {"passwords", "dark", "translate", "containers", "weather", "plasma"}
-    assert out["ext_cards"] == [i for c in out["by_category"].values() for i in c if i not in own_page]
+    assert f["Background depth"] == ["extensions"] and f["Battery saver"] == ["system"]
+    assert set(f["Privacy and security"]) >= {"level", "blocker", "privacy", "passwords", "permissions"}
+    # (1.1.45: an extension with a page of Settings has its switch there, with its options; 1.1.48:
+    # the page Extensions holds only the real ones)
+    assert out["ext_cards"] == ["dark", "consent", "userscripts"]
     assert max(out["ext_aligned"].values()) <= 2, out["ext_aligned"]
     assert out["kept"], out.get("changed")
     assert out["spec_titles"] == ["&File", "&Edit", "T&abs", "&Page", "&View", "Hi&story", "&Bookmarks",

@@ -191,7 +191,7 @@ def steps(ike, qapp, out):
     dlg = win.open_settings("general")
     yield 400
     def state():
-        shown = [dlg.PAGES[i] for i in range(dlg.nav.count()) if not dlg.nav.item(i).isHidden()]
+        shown = [dlg.ENTRIES[i] for i in range(dlg.nav.count()) if not dlg.nav.item(i).isHidden()]
         page = dlg.PAGES[dlg.stack.currentIndex()]
         marks = dlg._marks.get(dlg.stack.currentIndex())
         n = len(marks.targets) if marks is not None and marks.isVisible() else 0
@@ -227,18 +227,18 @@ def test_settings_search(run_ike, tmp_path):
     # by an explanation only (the ⓘ of "Use the graphics card for everything possible", page
     # Appearance, which took in the video decoding of page System in 1.1.46)
     assert res["chrome://gpu"]["found"].get("appearance", 0) >= 1, res["chrome://gpu"]
-    # by a choice of a combo box (Chromium's own dark mode, Web pages since 1.1.30;
-    # Dark Reader left in 1.1.30)
-    assert res["scura automatica"]["found"].get("sites", 0) >= 1
+    # by a choice of a combo box (Chromium's own dark mode, Web pages since 1.1.30, Extensions
+    # since 1.1.48; Dark Reader left in 1.1.30)
+    assert res["scura automatica"]["found"].get("extensions", 0) >= 1
     # small or capital letters, accents: "DOWNLOAD", "modalita" for "modalità"
     assert "downloads" in res["DOWNLOAD"]["found"]
     assert res["modalita lettura"]["found"] or res["modalita lettura"]["none"] is False
-    # a page by its name ("Estensioni di I.K.E.")
+    # a page by its name ("Estensioni")
     assert "extensions" in res["estensioni"]["found"]
     # nothing: said, and every page stays in the list
-    assert res["qqqxxyy"]["none"] and res["qqqxxyy"]["found"] == {} and len(res["qqqxxyy"]["shown"]) == 15
+    assert res["qqqxxyy"]["none"] and res["qqqxxyy"]["found"] == {} and len(res["qqqxxyy"]["shown"]) == 12
     assert out["esc"][0] == "" and out["esc"][1] is True
-    assert out["esc"][2]["marks"] == 0 and len(out["esc"][2]["shown"]) == 15 and not out["esc"][2]["none"]
+    assert out["esc"][2]["marks"] == 0 and len(out["esc"][2]["shown"]) == 12 and not out["esc"][2]["none"]
     assert out["placeholder"] == "Cerca un'impostazione"
 
 
@@ -253,7 +253,7 @@ def steps(ike, qapp, out):
     R = QFormLayout.ItemRole
     res = {}
     for i, page in enumerate(dlg.PAGES):
-        dlg.nav.setCurrentRow(i)
+        dlg.show_page(page)
         yield 150
         w = dlg.stack.widget(i).widget()
         rtl = w.isRightToLeft()

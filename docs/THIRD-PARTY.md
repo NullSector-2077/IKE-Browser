@@ -57,7 +57,7 @@ Effects' artwork (`ike/cyber-trial.dat`) and their QR encoder
 
 The filter lists are **not shipped** with I.K.E.: each user's browser downloads
 them from their maintainers' own servers and keeps them in its cache. I.K.E.
-uses them unchanged and only reads them. Defaults (Settings → Ads and trackers):
+uses them unchanged and only reads them. Defaults (Settings → Protection → Ads and trackers):
 
 | List | Maintainer, address | Licence | Checked on 2026-11-20 | Default |
 |---|---|---|---|---|

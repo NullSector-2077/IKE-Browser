@@ -2,7 +2,7 @@
 
 | What | How it updates |
 |---|---|
-| Filter lists | daily, by I.K.E. (Settings → Ads and trackers) |
+| Filter lists | daily, by I.K.E. (Settings → Protection → Ads and trackers) |
 | Dark Reader's lists (the Dark Engine's fixes for single sites) | daily, by I.K.E. itself (`ike/darklists.py`, checked before use); a copy comes with each release |
 | Chrome version presented to sites | the engine's own version, so it follows the system's `qt6-webengine` (at Kontrol and Maximum only its major number, 140.0.0.0); the current stable Chrome is checked daily (Google's public version list) only to show the engine's age in Help -> About |
 | User scripts | daily, from their update address |

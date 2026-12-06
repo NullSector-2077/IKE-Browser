@@ -1,7 +1,7 @@
 # The I.K.E. Dark Engine
 
 I.K.E.'s own dark mode for web pages. The other choice is Chromium's own dark
-mode, built into the engine. Choose between them in Settings → Web pages →
+mode, built into the engine. Choose between them in Settings → Extensions →
 Dark mode method. The Dark Engine has its own panel under the toolbar's Dark
 mode button.
 

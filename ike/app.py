@@ -1420,6 +1420,8 @@ class IkeApp(QObject):
         dlg = factory()
         dlg.setWindowIcon(self.icon)
         self._dialogs[key] = dlg
+        # a window freed when it closes (Settings, 1.1.48) leaves the list with it
+        dlg.destroyed.connect(lambda _o=None, d=dlg: self._dialogs.get(key) is d and self._dialogs.pop(key))
         # the size it asks for, never larger than the screen (1.1.21)
         from . import uistyle
         resized = dlg.testAttribute(Qt.WidgetAttribute.WA_Resized)
@@ -1433,7 +1435,7 @@ class IkeApp(QObject):
         return self._show("settings", lambda: SettingsDialog(self, parent or self.active_window(), page))
 
     def show_userscripts(self):
-        """The installed user scripts (Settings → I.K.E. extensions → User scripts → Options…)."""
+        """The installed user scripts (Settings → Extensions → User scripts → Options…)."""
         from .dialogs import UserScriptsDialog
         parent = self._dialogs.get("settings")
         try:
