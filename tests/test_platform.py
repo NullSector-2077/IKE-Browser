@@ -85,28 +85,17 @@ def test_widevine_found_where_chromium_widevine_puts_it():
     assert drm.PACKAGE == "chromium-widevine" and drm.LICENCE == "/usr/share/licenses/chromium-widevine/LICENSE"
 
 
-def _commands(monkeypatch, have, in_repo=False):
-    """install_command() with only the programs in have, pacman's repositories holding the package or not."""
+def test_widevine_installed_by_an_aur_helper_as_the_user(monkeypatch):
+    """paru or yay take the package from a repository that has it, else build it from the AUR; I.K.E.
+    runs neither pacman nor sudo itself. Without a helper, Settings shows the steps by hand."""
     import shutil
-    asked = []
-    monkeypatch.setattr(shutil, "which", lambda name: "/usr/bin/" + name if name in have else None)
 
-    def run(argv, **kw):
-        asked.append(argv)
-        return subprocess.CompletedProcess(argv, 0 if in_repo else 1)
-    monkeypatch.setattr(subprocess, "run", run)
-    return drm.install_command(), asked
-
-
-def test_widevine_installed_by_the_package_manager_as_the_user(monkeypatch):
-    plan, asked = _commands(monkeypatch, {"pacman", "paru"}, in_repo=True)
-    assert plan == ("repo", ["sudo", "pacman", "-S", "--needed", "chromium-widevine"])
-    assert asked == [["pacman", "-Si", "chromium-widevine"]]
-    # not in a repository: an AUR helper, which builds as the user and asks for the password itself
-    assert _commands(monkeypatch, {"pacman", "paru", "yay"})[0] == ("aur", ["paru", "-S", "--needed", "chromium-widevine"])
-    assert _commands(monkeypatch, {"pacman", "yay"})[0] == ("aur", ["yay", "-S", "--needed", "chromium-widevine"])
-    # nothing that can install it: Settings shows the steps by hand
-    assert _commands(monkeypatch, {"pacman"})[0] is None and _commands(monkeypatch, set())[0] is None
+    def command(have):
+        monkeypatch.setattr(shutil, "which", lambda name: "/usr/bin/" + name if name in have else None)
+        return drm.install_command()
+    assert command({"pacman", "paru", "yay"}) == ["paru", "-S", "--needed", "chromium-widevine"]
+    assert command({"pacman", "yay"}) == ["yay", "-S", "--needed", "chromium-widevine"]
+    assert command({"pacman", "sudo"}) is None and command(set()) is None
     assert drm.manual_steps() == ("git clone https://aur.archlinux.org/chromium-widevine.git\n"
                                   "cd chromium-widevine\nmakepkg -si")
 
@@ -133,6 +122,7 @@ def test_widevine_is_never_downloaded_by_ike():
     imported = {a.name.split(".")[0] for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
     imported |= {(n.module or "").split(".")[0] for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and not n.level}
     assert imported == {"json", "os", "shlex", "shutil", "subprocess", "pathlib"}, imported
+    assert '"pacman"' not in (ROOT / "ike" / "drm.py").read_text("utf-8")      # nor pacman itself (1.1.49)
     assert not any(hasattr(drm, gone) for gone in ("download", "Installer", "install_from_zip", "update_available"))
     assert "pkexec" not in (ROOT / "ike" / "drm.py").read_text("utf-8")
 
@@ -149,12 +139,11 @@ def test_widevine_in_settings(run_ike):
             drm.run_in_terminal = lambda argv, note: started.append((argv, note)) or True
             dlg._drm_manual = lambda: manual.append(1)
             out["button"] = [dlg.drm_install.text(), dlg.drm_install.isEnabled(), dlg.drm_remove.isEnabled()]
-            box = dlg._drm_notice("aur")
+            box = dlg._drm_notice(True)
             out["notice"] = box.text() + "\\n" + box.informativeText()
             out["default_is_cancel"] = box.defaultButton() is not box.yes
-            out["repo_notice"] = dlg._drm_notice("repo").informativeText()
-            out["manual_notice"] = dlg._drm_notice(None).informativeText()
-            drm.install_command = lambda: ("aur", ["paru", "-S", "--needed", drm.PACKAGE])
+            out["manual_notice"] = dlg._drm_notice(False).informativeText()
+            drm.install_command = lambda: ["paru", "-S", "--needed", drm.PACKAGE]
             dlg._drm_consent = lambda how: False
             dlg._drm_install()
             out["refused"] = [len(started), len(manual)]
@@ -176,8 +165,8 @@ def test_widevine_in_settings(run_ike):
                   "never runs as administrator"):
         assert words in notice, words
     assert out["default_is_cancel"]
-    assert "AUR" not in out["repo_notice"] and "administrator" in out["repo_notice"]
-    assert "administrator" not in out["manual_notice"] and "licence agreement" in out["manual_notice"]
+    assert "administrator" not in out["manual_notice"] and "AUR" not in out["manual_notice"]
+    assert "licence agreement" in out["manual_notice"]
     assert out["refused"] == [0, 0]
     assert out["accepted"] == [["paru", "-S", "--needed", "chromium-widevine"], 0, True]
     assert out["by_hand"] == [1, 1]

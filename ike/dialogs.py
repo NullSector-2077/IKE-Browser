@@ -2619,14 +2619,15 @@ class SettingsDialog(QDialog):
         self.drm_remove.setEnabled(st["old"])
         return st
 
-    def _drm_consent(self, how):
+    def _drm_consent(self, helper):
         """The notice before anything is installed: only an explicit yes goes on."""
-        box = self._drm_notice(how)
+        box = self._drm_notice(helper)
         box.exec()
         return box.clickedButton() is box.yes
 
-    def _drm_notice(self, how):
-        """What Widevine is and how it is installed (how: "repo", "aur" or None, by hand); Cancel is the default."""
+    def _drm_notice(self, helper):
+        """What Widevine is and how it is installed (helper: an AUR helper does it, else by hand); Cancel is
+        the default."""
         from . import drm
         box = QMessageBox(QMessageBox.Icon.Information, T("DRM video (Widevine)"),
                           T("Widevine is a proprietary component of Google, separate from I.K.E. and subject "
@@ -2636,10 +2637,9 @@ class SettingsDialog(QDialog):
         notes = [T("The licence text Google ships with the module says that it may not be used, modified, "
                    "sold or distributed without a separate licence agreement with Google. I.K.E. cannot tell "
                    "you whether your use is allowed: install it only if you accept Google's terms.")]
-        if how == "aur":
+        if helper:
             notes.append(T("%s comes from the AUR, which Arch Linux does not check: read its build file "
                            "(PKGBUILD) when the AUR helper shows it.") % drm.PACKAGE)
-        if how:
             notes.append(T("A terminal opens and asks for your password there; I.K.E. itself never runs "
                            "as administrator."))
         box.setInformativeText("\n\n".join(notes))
@@ -2649,10 +2649,10 @@ class SettingsDialog(QDialog):
 
     def _drm_install(self):
         from . import drm
-        plan = drm.install_command()
-        if not self._drm_consent(plan and plan[0]):
+        argv = drm.install_command()
+        if not self._drm_consent(bool(argv)):
             return
-        if not (plan and drm.run_in_terminal(plan[1], T("Press Enter to close this window."))):
+        if not (argv and drm.run_in_terminal(argv, T("Press Enter to close this window."))):
             self._drm_manual()
             return
         self.drm_label.setText(T("Installing Widevine in the terminal… I.K.E. finds it by itself when it is done."))
