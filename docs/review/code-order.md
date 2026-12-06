@@ -264,6 +264,18 @@ to show that the comparison sees it. The comparisons run outside the repository.
    alike, the same data in the same order and the same list copies deleted (2,450 of them): every file
    the tests wrote, damaged and odd ones, and 20,000 random profiles of every age, in the profile's own
    place and elsewhere; a fault put in on purpose (one toolbar list left out) was seen at once.
+4. **`contextmenu.build`** (231 lines), a page's right-click menu. Its test first: a new file,
+   `tests/test_page_menu.py`, builds the menu for every kind of click (a link, a mail address, pictures,
+   a video and a sound with their state, selected texts, a field with a misspelled word, the page, a
+   private window, the new tab page) and checks each entry in its order, off or ticked; of 30 faults put
+   in the old `build` on purpose, all are caught. Then the split: the menu being built is one small
+   class, `_PageMenu` (what the click was on, and how an entry is added, copies or opens a tab), and
+   `build` adds its parts in their old order: the link's entries, the picture's or the media's, a PDF's
+   app, the spelling suggestions, the text's, the page's, the watcher's and "Inspect element". The old
+   and the new built 5,000 random menus alike (every kind of click and its flags, private or not, each
+   window extension on or off, the new tab page, the desktop's apps or none), every entry with its
+   text, state, tip and icon, and each of the 63,501 entries chosen did the same calls; a fault put in on
+   purpose (one spelling suggestion fewer) was seen at once.
 
 ## Left for the owner
 
