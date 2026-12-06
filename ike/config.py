@@ -117,7 +117,8 @@ def google_owned(host):
 # Since the native compatibility layer (experimental) they see the engine's own
 # identity, the same as every other site: the Firefox of 1.0.0 to 1.1.47 was
 # contradicted in the same requests by the engine's client hints and in the
-# page's workers (docs/review/web-compat-deep-2026-12.md).
+# page's workers (docs/review/web-compat-deep-2026-12.md). Only the sign-in
+# host's User-Agent header says Firefox (shields.SIGNIN_FIREFOX_HOSTS).
 _GOOGLE_COUNTRY = re.compile(r"(^|\.)google\.(com?\.)?[a-z]{2,3}$")
 # Google's sign-in pages, met on the way of a sign-in (accounts.youtube.com
 # sets the session's cookies)
