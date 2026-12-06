@@ -253,6 +253,17 @@ to show that the comparison sees it. The comparisons run outside the repository.
    key, query and initiator, and the 179 the tests asked for, with their own key and with the
    session's): the same refusal, redirect, reply with its type and bytes, and every call into the
    shields; a fault put in on purpose (one action that no longer checks the key) was seen at once.
+3. **`Config.load`** (132 lines), what a profile of before becomes when today's I.K.E. reads it. Its
+   tests first: a new file, `tests/test_settings_upgrade.py`, holds each step (old defaults, the toolbar,
+   renamed and removed choices, levels, values out of their choices, the welcome, the filter lists of
+   each version, a withdrawn list's copy). Of 45 faults put in the old `load` on purpose, 42 are caught;
+   the other 3 cannot change a result (a later step of the same upgrade does the same). Then the split:
+   `load` reads the file and runs the steps in their old order; the defaults that changed once, the
+   toolbar's moved buttons and the choices of before are three functions of the module, the filter
+   lists of each version one method (`_lists_upgrade`). The old and the new read 40,086 settings files
+   alike, the same data in the same order and the same list copies deleted (2,450 of them): every file
+   the tests wrote, damaged and odd ones, and 20,000 random profiles of every age, in the profile's own
+   place and elsewhere; a fault put in on purpose (one toolbar list left out) was seen at once.
 
 ## Left for the owner
 
