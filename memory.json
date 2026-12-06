@@ -3025,6 +3025,58 @@
     "provider": "OpenCode",
     "sig": "44c5653433844446",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "_INJECTION_DOCUMENT_CREATION = getattr(; QWebEngineScript.InjectionPoint, \"DocumentCreation\",; getattr(QWebEngineScript.InjectionPoint, \"DocumentCreated\", None)",
+    "date": "2026-12-06",
+    "detail": "tests-new: with the new release: AttributeError: type object 'InjectionPoint' has no attribute 'DocumentCreation'; FAILED tests/test_userscripts.py: :test_common_patterns - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "tests-failed",
+    "ph": "27f61d9fdd44614b",
+    "provider": "Antigravity",
+    "sig": "44c5653433844446",
+    "summary": "Nei nuovi aggiornamenti di Qt WebEngine QWebEngineScript.InjectionPoint ha rinominato DocumentCreation in DocumentCreated. \u00c8 stato aggiunto il supporto a entrambi i nomi in ike/shields.py per garantire la compatibilit\u00e0. _(Una riserva (Antigravity / gemini-3.8-flash) ha preparato "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix: the answer could not be applied: ike/darkengine.py is not one of the files shown; the files that may be changed here: ike/app.py, ike/shields.py",
+    "files": [],
+    "model": "openrouter/free",
+    "outcome": "no-fix",
+    "provider": "OpenRouter",
+    "sig": "44c5653433844446",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix: the checks refused it: Patch refused by AUTOMAT's rules: - ike/shields.py: the file does not parse (unexpected indent, line 1838)",
+    "files": [],
+    "model": "recursive/flint-v1.1:free",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "44c5653433844446",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "from urllib.parse import quote, urlencode, urlsplit, urlunsplit; try:; from urllib.parse import parse_qsl as _parse_qsl; except ImportError:; from urllib.parse ",
+    "date": "2026-12-06",
+    "detail": "tests-new: with the new release: AttributeError: type object 'InjectionPoint' has no attribute 'DocumentCreation'; FAILED tests/test_userscripts.py: :test_common_patterns - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "iceman-free",
+    "outcome": "tests-failed",
+    "ph": "f784ef26e8d0d17c",
+    "provider": "OpenCode",
+    "sig": "44c5653433844446",
+    "summary": "All'avvio il browser si fermava con un errore perch\u00e9, dopo un aggiornamento, il nome usato per far partire gli script delle pagine al momento giusto \u00e8 stato cambiato (da DocumentCreation a DocumentCreated) e il programma cercava ancora quello vecchio. Ho cambiato shields.py nei d"
    }
   ],
   "automation/update/crates@12c104ff9231a16b": [
@@ -6975,9 +7027,9 @@
    "since": "2026-12-06"
   },
   "automation/bench/sistema-s4": {
-   "at": "2026-12-06T02:37:06Z",
+   "at": "2026-12-06T03:20:16Z",
    "date": "2026-12-06",
-   "n": 5,
+   "n": 9,
    "sig": "44c5653433844446",
    "since": "2026-12-06"
   },
