@@ -3499,6 +3499,62 @@
     "provider": "Cloudflare",
     "sig": "b8f6f70f6f48559c",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "tests-new: with the new release: AttributeError: module 'secrets' has no attribute 'token_hex'; FAILED tests/test_startup.py: :test_starts_with_new_tab - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/fontallow.py",
+     "ike/shields.py",
+     "ike/userscripts.py"
+    ],
+    "model": "gemini-4-hydrogen",
+    "outcome": "tests-failed",
+    "ph": "7ee179d4a3bfdc21",
+    "provider": "Antigravity",
+    "sig": "b8f6f70f6f48559c",
+    "summary": "_(Una riserva (Antigravity / gemini-4-hydrogen) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: it wrote again a patch that had already failed",
+    "files": [],
+    "model": "glm-4.7-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "b8f6f70f6f48559c",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: it wrote again a patch that had already failed",
+    "files": [],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "b8f6f70f6f48559c",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "READER_PREFIX = \"\\u0001ike-reader:%s:\" % (\"%016x\" % __import__(\"secrets\").randbits(64))",
+    "date": "2026-12-06",
+    "detail": "tests-new: with the new release: AttributeError: module 'secrets' has no attribute 'token_hex'; FAILED tests/test_startup.py: :test_starts_with_new_tab - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/fontallow.py",
+     "ike/shields.py",
+     "ike/userscripts.py",
+     "ike/webview.py"
+    ],
+    "model": "seaglass-alpha-free",
+    "outcome": "tests-failed",
+    "ph": "67e3628328b3b9c1",
+    "provider": "OpenCode",
+    "sig": "b8f6f70f6f48559c",
+    "summary": "_(Una riserva (OpenCode / seaglass-alpha-free) ha preparato una correzione.)_"
    }
   ],
   "automation/bench/sistema-s2@cef2ee3ac29d76e0": [
@@ -9317,9 +9373,9 @@
    "since": "2026-12-04"
   },
   "automation/bench/sistema-s1": {
-   "at": "2026-12-06T14:35:48Z",
+   "at": "2026-12-06T21:20:08Z",
    "date": "2026-12-06",
-   "n": 35,
+   "n": 39,
    "sig": "b8f6f70f6f48559c",
    "since": "2026-12-06"
   },
