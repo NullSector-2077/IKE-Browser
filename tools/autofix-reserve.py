@@ -2,9 +2,10 @@
 """The AI side of AUTOMAT's simple chain (no AI here: this calls them).
 
 Each ask job of .github/workflows/automat-fix.yml (and the bench, automat-bench.yml) runs this script for one
-free provider (AUTOFIX_UNAVAILABLE holds the others): Gemini (under Antigravity's name), Groq, Z.AI, OpenRouter
-or Kilo, models from tools/ai-providers.py, free models only (OpenRouter's and Kilo's as their own lists of this
-run show them: refreshed; no list of Kilo's, no Kilo). A provider without its key is skipped.
+free provider (AUTOFIX_UNAVAILABLE holds the others): Gemini (under Antigravity's name), Groq, Z.AI, OpenRouter,
+Kilo or Cline, models from tools/ai-providers.py, free models only (OpenRouter's, Kilo's and Cline's as their own
+lists of this run show them: refreshed; no list of Kilo's, no Kilo, and Cline the same). A provider without its key
+is skipped.
 
 A model cannot open files: it gets the failure, the code it points at (.autofix/context.md, from
 tools/autofix-context.py) and the full text of the files involved, within its budget, and answers with a JSON
@@ -227,8 +228,8 @@ MESSAGES = {
     "ok": "Una riserva (%s) ha preparato una correzione.",
     "none": "La riserva (%s) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
     "quota": "Le riserve hanno esaurito la quota o non rispondono: riprova più tardi.",
-    "nokey": "Nessuna riserva configurata: mancano le chiavi GROQ_API_KEY, ZAI_API_KEY, OPENROUTER_API_KEY e "
-             "KILO_API_KEY.",
+    "nokey": "Nessuna riserva configurata: mancano le chiavi GROQ_API_KEY, ZAI_API_KEY, OPENROUTER_API_KEY, "
+             "KILO_API_KEY e CLINE_API_KEY.",
     "error": "Le riserve non sono riuscite a preparare una correzione applicabile.",
     "refused": "La correzione della riserva (%s) è stata respinta dai controlli di sicurezza: "
                "nessun'altra riserva è stata interpellata.",
@@ -346,30 +347,61 @@ ANY_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/:-]{2,100}$")
 MIN_OUT = 16_000        # tokens: a listed model that cannot answer this much is no fixer (a 1.7B model gives 8,192)
 
 
-def kilo_free(m):
-    """A model of Kilo's own list that is free and can write a fix: "isFree" true, a price list with every price
+def listed_fixer(m, provider):
+    """A model of a provider's own list that costs nothing there and can write a fix: a price list with every price
     zero (none missing: a model without prices is not proven free), text out, no router (it would pick its own
-    model, KILO_NEVER), and a model that reasons or answers in a format (ScaleDown's Toolcall only calls tools)."""
+    model) nor any other name the provider's rule refuses (REGISTRY.is_free_model), and a model that reasons or
+    answers in a format (ScaleDown's Toolcall only calls tools), with room for a fix (MIN_OUT)."""
     pricing = m.get("pricing")
     arch = m.get("architecture") if isinstance(m.get("architecture"), dict) else {}
     top = m.get("top_provider") if isinstance(m.get("top_provider"), dict) else {}
     params = m.get("supported_parameters") if isinstance(m.get("supported_parameters"), list) else []
-    return (m.get("isFree") is True and isinstance(pricing, dict) and bool(pricing) and priced_free(m)
-            and REGISTRY.is_free_model("Kilo", m.get("id")) and arch.get("tokenizer") != "Router"
+    return (isinstance(pricing, dict) and bool(pricing) and priced_free(m)
+            and REGISTRY.is_free_model(provider, m.get("id")) and arch.get("tokenizer") != "Router"
             and "text" in (arch.get("output_modalities") or ["text"])
             and bool({"reasoning", "response_format"} & set(params))
             and int(top.get("max_completion_tokens") or 0) >= MIN_OUT)
 
 
+def kilo_free(m):
+    """A model of Kilo's own list that is free and can write a fix: "isFree" true there, and listed_fixer."""
+    return m.get("isFree") is True and listed_fixer(m, "Kilo")
+
+
+def _zero(price):
+    try:
+        return float(price) == 0
+    except (TypeError, ValueError):
+        return False
+
+
+def cline_free(m):
+    """A model of Cline's own list that is free and can write a fix: listed_fixer, with what its list asks for.
+    The list has no "isFree": the prices decide, with the ":free" of the name (REGISTRY.FREE_SUFFIX), so the two
+    prices of a request must be there and every price exactly zero (a router's "-1" is a price nobody knows
+    beforehand); and text alone out (its music models give "text" and "audio", at price zero)."""
+    pricing = m.get("pricing")
+    arch = m.get("architecture") if isinstance(m.get("architecture"), dict) else {}
+    return (listed_fixer(m, "Cline") and {"prompt", "completion"} <= set(pricing)
+            and all(_zero(price) for price in pricing.values()) and arch.get("output_modalities") == ["text"])
+
+
+# the providers whose own list says which of their models are free, each by its own reading of an entry
+LISTED_FREE = {"Kilo": kilo_free, "Cline": cline_free}
+
+
 def free_catalog(key, opener=urllib.request.urlopen, provider="OpenRouter"):
-    """The provider's free models at this moment, from its own list (GET /api/v1/models, REGISTRY.CATALOGS):
-    [(id, context)], the largest context first. OpenRouter: ids of the usual shape (":free") at zero price in its
-    own price list (the Free Models Router too, FREE_ROUTER). Kilo: kilo_free. OpenCode: its public list, read
-    without the key (tools/opencode-cli.py). None when the list cannot be read."""
+    """The provider's free models at this moment, from its own list (REGISTRY.CATALOGS): [(id, context)], the
+    largest context first. OpenRouter: ids of the usual shape (":free") at zero price in its own price list (the
+    Free Models Router too, FREE_ROUTER). Kilo and Cline: LISTED_FREE (Cline's list is public: the key is not sent,
+    REGISTRY.KEYLESS). OpenCode: its public list, read without the key (tools/opencode-cli.py). None when the list
+    cannot be read."""
     if provider == "OpenCode":
         return _tool("opencode-cli").free_models(REGISTRY.CATALOGS[provider], opener, MIN_OUT)
-    req = urllib.request.Request(REGISTRY.CATALOGS[provider], headers={
-        "Authorization": "Bearer " + key, "User-Agent": "IKE-autofix"})
+    headers = {"User-Agent": "IKE-autofix"}
+    if provider not in REGISTRY.KEYLESS:
+        headers["Authorization"] = "Bearer " + key
+    req = urllib.request.Request(REGISTRY.CATALOGS[provider], headers=headers)
     try:
         with opener(req, timeout=30) as r:
             data = json.loads(r.read(8_000_000).decode("utf-8", "replace"))
@@ -382,8 +414,8 @@ def free_catalog(key, opener=urllib.request.urlopen, provider="OpenRouter"):
             ctx = m.get("context_length") if isinstance(m, dict) else None
             if not (isinstance(mid, str) and isinstance(ctx, int)):
                 continue
-            if provider == "Kilo":
-                ok = bool(ANY_ID.match(mid)) and kilo_free(m)
+            if provider in LISTED_FREE:
+                ok = bool(ANY_ID.match(mid)) and LISTED_FREE[provider](m)
             else:
                 ok = priced_free(m) and (MODEL_ID.match(mid) or (
                     mid == REGISTRY.FREE_ROUTER and isinstance(m.get("pricing"), dict)))
@@ -410,8 +442,8 @@ def refreshed(plan, opener=urllib.request.urlopen, listed=None, skip=()):
     (2026-11-25: the free models of OpenRouter's list were gone, and a paid fallback would cost money): the listed
     ones that are still free, in their order; then the free ones the provider offers now (DISCOVERED, the largest
     context first; every one of a provider of REGISTRY.ALL_FREE); then OpenRouter's Free Models Router, the last
-    resort. When OpenRouter's list cannot be read nothing of OpenRouter changes; when Kilo's or OpenCode's cannot,
-    none of its models is asked (REGISTRY.CLOSED). skip: providers
+    resort. When OpenRouter's list cannot be read nothing of OpenRouter changes; when Kilo's, OpenCode's or Cline's
+    cannot, none of its models is asked (REGISTRY.CLOSED). skip: providers
     not asked today (spent, or waiting for real work): their list is not read, and a closed one is left out."""
     for provider in REGISTRY.CATALOGS:
         if provider in skip:
@@ -444,8 +476,8 @@ def _refreshed_one(plan, provider, opener, listed):
                   flush=True)
     have = {p[3] for p in keep}
     if provider == "OpenRouter" or provider in REGISTRY.ALL_FREE:
-        # Kilo: never a model it offers that was not admitted (a candidate proves itself on the bench first:
-        # REGISTRY.KILO_CANDIDATES)
+        # Kilo and Cline: never a model they offer that was not admitted (a candidate proves itself on the bench
+        # first: REGISTRY.CANDIDATES)
         more = [mid for mid, ctx in found if mid not in have and mid != REGISTRY.FREE_ROUTER and ctx >= 32_000]
         keep += [(name, url, key, mid, budget, tokens)
                  for mid in (more if provider in REGISTRY.ALL_FREE else more[:DISCOVERED])]
@@ -595,7 +627,8 @@ def ask(url, key, model, messages, timeout=REQUEST_TIMEOUT, opener=urllib.reques
         if stop:
             raise Stop(*stop)
         return answer
-    request = {"model": model, "messages": messages, "temperature": 0.1, "max_tokens": max_tokens}
+    needs = REGISTRY.endpoint_needs(url)        # what this endpoint alone asks for (Cline: one whole OpenAI answer)
+    request = {"model": model, "messages": messages, "temperature": 0.1, "max_tokens": max_tokens, **needs["body"]}
     # 2026-11-25/27: free reasoning models spent the whole answer on their reasoning and gave no text
     request.update(reasoning_params(url, model, reasoning))
     if json_mode and any(host in url for host in JSON_MODE):
@@ -608,7 +641,7 @@ def ask(url, key, model, messages, timeout=REQUEST_TIMEOUT, opener=urllib.reques
         timeout = max(timeout, SLOW_TIMEOUT)
     req = urllib.request.Request(url, data=body, method="POST", headers={
         "Authorization": "Bearer " + key, "Content-Type": "application/json",
-        "User-Agent": "IKE-autofix", "X-Title": "I.K.E. automatic fix"})
+        "User-Agent": "IKE-autofix", "X-Title": "I.K.E. automatic fix", **needs["headers"]})
     try:
         with opener(req, timeout=timeout) as r:
             data = json.loads(r.read(4_000_000).decode("utf-8", "replace"))
@@ -647,7 +680,9 @@ def ask(url, key, model, messages, timeout=REQUEST_TIMEOUT, opener=urllib.reques
             # OpenRouter's words, 2026-12-03: "... is temporarily rate-limited upstream")
             raise Stop("quota", "HTTP 429, this model is busy upstream" + (": " + words if words else ""), 0, 429,
                        "model")
-        raise Stop(classify(e.code), "HTTP %d" % e.code + (": " + words if words else ""), wait, e.code)
+        # a status that says this endpoint does not serve its free models to a key: not free here, left alone
+        kind = "unavailable" if e.code in needs["free_refused"] else classify(e.code)
+        raise Stop(kind, "HTTP %d" % e.code + (": " + words if words else ""), wait, e.code)
     except (urllib.error.URLError, TimeoutError, OSError, ValueError, http.client.HTTPException) as e:
         # http.client's IncompleteRead (an answer cut off) is no OSError: until the
         # final review of 1.1.18 it skipped the retry of a server error
@@ -1387,8 +1422,8 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
                 "OpenRouter", quota.read_account(limits["providers"]["OpenRouter"], key, opener,
                                                  REGISTRY.OPENROUTER_KEY_INFO)):
             print("OpenRouter: the account is on the free tier (read from the account)", flush=True)
-    # OpenRouter's and Kilo's free models of this moment, from their own lists (refreshed), when they may be asked
-    # at all today
+    # OpenRouter's, Kilo's, OpenCode's and Cline's free models of this moment, from their own lists (refreshed),
+    # when they may be asked at all today
     listed = {}
     plan = refreshed(plan, opener, listed, skip={p for p in REGISTRY.CATALOGS if spend is not None and (
         spend.spent(p) or spend.priority_why(p))})
@@ -1492,8 +1527,8 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
             skip.add(provider)
             outcome = "error"
         if outcome == "config" and provider == "OpenRouter" and not discovered:
-            # a listed free model is gone: try the free ones OpenRouter has now (never Kilo's: a model is admitted
-            # there after the bench only, REGISTRY.KILO_CANDIDATES)
+            # a listed free model is gone: try the free ones OpenRouter has now (never Kilo's or Cline's: a model
+            # is admitted there after the bench only, REGISTRY.CANDIDATES)
             discovered = True
             tried = {m for _p, _u, _k, m, _b, _t in plan}
             for m in free_models(key, opener, exclude=tried):
