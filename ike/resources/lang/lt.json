@@ -1838,6 +1838,9 @@
 "Friendly, for kind words": "Draugiškas, maloniems žodžiams",
 "Sleepy, at night": "Mieguistas, naktį",
 "Rests after about 20 seconds, until the page is used again: lighter on the computer": "Pailsi po maždaug 20 sekundžių, kol puslapis vėl naudojamas: lengviau kompiuteriui",
-"Back to its place": "Grąžinti į savo vietą"
+"Back to its place": "Grąžinti į savo vietą",
+"Videos decoded by the NVIDIA card (experimental, after a restart)": "Vaizdo įrašus dekoduoja NVIDIA plokštė (eksperimentinis, po paleidimo iš naujo)",
+"The NVIDIA card decodes videos through a translator the web engine does not officially support: with many videos open for a long time I.K.E. may close by itself. Then this turns itself off and the processor decodes the videos; the rest of the switch above stays.": "NVIDIA plokštė dekoduoja vaizdo įrašus per vertėją, kurio žiniatinklio variklis oficialiai nepalaiko: kai daug vaizdo įrašų ilgai atidaryta, I.K.E. gali užsidaryti savaime. Tada tai išsijungia savaime ir vaizdo įrašus dekoduoja procesorius; likusi aukščiau esančio jungiklio dalis lieka.",
+"“Videos decoded by the NVIDIA card” was turned off: I.K.E. did not close normally while the card decoded videos. It can be turned on again in Settings.": "„Vaizdo įrašus dekoduoja NVIDIA plokštė“ išjungta: I.K.E. neužsidarė įprastai, kol plokštė dekodavo vaizdo įrašus. Tai galima vėl įjungti Nustatymuose."
 }
 }

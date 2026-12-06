@@ -1838,6 +1838,9 @@
 "Friendly, for kind words": "เป็นมิตร สำหรับคำพูดดี ๆ",
 "Sleepy, at night": "ง่วงนอน ตอนกลางคืน",
 "Rests after about 20 seconds, until the page is used again: lighter on the computer": "พักหลังจากประมาณ 20 วินาที จนกว่าจะใช้หน้านี้อีกครั้ง: เบากว่าสำหรับคอมพิวเตอร์",
-"Back to its place": "กลับไปที่เดิม"
+"Back to its place": "กลับไปที่เดิม",
+"Videos decoded by the NVIDIA card (experimental, after a restart)": "ถอดรหัสวิดีโอด้วยการ์ด NVIDIA (ทดลอง, หลังรีสตาร์ต)",
+"The NVIDIA card decodes videos through a translator the web engine does not officially support: with many videos open for a long time I.K.E. may close by itself. Then this turns itself off and the processor decodes the videos; the rest of the switch above stays.": "การ์ด NVIDIA ถอดรหัสวิดีโอผ่านตัวแปลที่เอนจินเว็บไม่รองรับอย่างเป็นทางการ: เมื่อเปิดวิดีโอหลายรายการไว้นาน I.K.E. อาจปิดไปเอง เมื่อนั้นตัวเลือกนี้จะปิดตัวเองและตัวประมวลผลจะถอดรหัสวิดีโอแทน ส่วนที่เหลือของสวิตช์ด้านบนยังคงอยู่",
+"“Videos decoded by the NVIDIA card” was turned off: I.K.E. did not close normally while the card decoded videos. It can be turned on again in Settings.": "“ถอดรหัสวิดีโอด้วยการ์ด NVIDIA” ถูกปิดแล้ว: I.K.E. ปิดไม่ปกติขณะที่การ์ดกำลังถอดรหัสวิดีโอ เปิดใหม่ได้ในการตั้งค่า"
 }
 }

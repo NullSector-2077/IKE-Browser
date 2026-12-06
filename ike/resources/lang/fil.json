@@ -1838,6 +1838,9 @@
 "Friendly, for kind words": "Palakaibigan, para sa mabubuting salita",
 "Sleepy, at night": "Inaantok, sa gabi",
 "Rests after about 20 seconds, until the page is used again: lighter on the computer": "Nagpapahinga pagkalipas ng mga 20 segundo, hanggang gamitin muli ang pahina: mas magaan para sa computer",
-"Back to its place": "Ibalik sa lugar nito"
+"Back to its place": "Ibalik sa lugar nito",
+"Videos decoded by the NVIDIA card (experimental, after a restart)": "Mga video na dine-decode ng NVIDIA card (experimental, pagkatapos mag-restart)",
+"The NVIDIA card decodes videos through a translator the web engine does not officially support: with many videos open for a long time I.K.E. may close by itself. Then this turns itself off and the processor decodes the videos; the rest of the switch above stays.": "Dine-decode ng NVIDIA card ang mga video sa pamamagitan ng isang tagasalin na hindi opisyal na sinusuportahan ng web engine: kapag maraming video ang matagal na nakabukas, maaaring kusang magsara ang I.K.E. Kapag nangyari iyon, kusang mag-o-off ito at ang processor ang magde-decode ng mga video; mananatili ang iba pang bahagi ng switch sa itaas.",
+"“Videos decoded by the NVIDIA card” was turned off: I.K.E. did not close normally while the card decoded videos. It can be turned on again in Settings.": "Na-off ang “Mga video na dine-decode ng NVIDIA card”: hindi normal na nagsara ang I.K.E. habang nagde-decode ng mga video ang card. Maaari itong i-on muli sa Mga Setting."
 }
 }

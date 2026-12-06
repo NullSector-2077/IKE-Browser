@@ -1838,6 +1838,9 @@
 "Friendly, for kind words": "நட்பாக, அன்பான சொற்களுக்கு",
 "Sleepy, at night": "தூக்கக் கலக்கத்தில், இரவில்",
 "Rests after about 20 seconds, until the page is used again: lighter on the computer": "சுமார் 20 விநாடிகளுக்குப் பிறகு ஓய்வெடுக்கும், பக்கம் மீண்டும் பயன்படுத்தப்படும் வரை: கணினிக்கு இலகுவானது",
-"Back to its place": "அதன் இடத்துக்குத் திருப்பு"
+"Back to its place": "அதன் இடத்துக்குத் திருப்பு",
+"Videos decoded by the NVIDIA card (experimental, after a restart)": "NVIDIA அட்டை மூலம் வீடியோ குறிவிலக்கம் (சோதனை நிலை, மறுதொடக்கத்திற்குப் பிறகு)",
+"The NVIDIA card decodes videos through a translator the web engine does not officially support: with many videos open for a long time I.K.E. may close by itself. Then this turns itself off and the processor decodes the videos; the rest of the switch above stays.": "வலை இயந்திரம் அதிகாரப்பூர்வமாக ஆதரிக்காத ஒரு மொழிபெயர்ப்பாளர் வழியாக NVIDIA அட்டை வீடியோக்களைக் குறிவிலக்குகிறது: பல வீடியோக்கள் நீண்ட நேரம் திறந்திருந்தால் I.K.E. தானாகவே மூடப்படலாம். அப்போது இது தானாகவே அணைந்துவிடும், வீடியோக்களைச் செயலி குறிவிலக்கும்; மேலே உள்ள சுவிட்சின் மற்ற பகுதி அப்படியே இருக்கும்.",
+"“Videos decoded by the NVIDIA card” was turned off: I.K.E. did not close normally while the card decoded videos. It can be turned on again in Settings.": "“NVIDIA அட்டை மூலம் வீடியோ குறிவிலக்கம்” அணைக்கப்பட்டது: அட்டை வீடியோக்களைக் குறிவிலக்கிக் கொண்டிருந்தபோது I.K.E. சரியாக மூடப்படவில்லை. இதை அமைப்புகளில் மீண்டும் இயக்கலாம்."
 }
 }

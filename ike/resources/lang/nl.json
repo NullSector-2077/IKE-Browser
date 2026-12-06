@@ -1838,6 +1838,9 @@
 "Friendly, for kind words": "Vriendelijk, bij vriendelijke woorden",
 "Sleepy, at night": "Slaperig, 's nachts",
 "Rests after about 20 seconds, until the page is used again: lighter on the computer": "Rust na ongeveer 20 seconden, tot de pagina weer wordt gebruikt: lichter voor de computer",
-"Back to its place": "Terug naar zijn plek"
+"Back to its place": "Terug naar zijn plek",
+"Videos decoded by the NVIDIA card (experimental, after a restart)": "Video's gedecodeerd door de NVIDIA-kaart (experimenteel, na een herstart)",
+"The NVIDIA card decodes videos through a translator the web engine does not officially support: with many videos open for a long time I.K.E. may close by itself. Then this turns itself off and the processor decodes the videos; the rest of the switch above stays.": "De NVIDIA-kaart decodeert video's via een vertaler die de webengine niet officieel ondersteunt: met veel video's lang open kan I.K.E. vanzelf afsluiten. Dan schakelt dit zichzelf uit en decodeert de processor de video's; de rest van de schakelaar hierboven blijft.",
+"“Videos decoded by the NVIDIA card” was turned off: I.K.E. did not close normally while the card decoded videos. It can be turned on again in Settings.": "“Video's gedecodeerd door de NVIDIA-kaart” is uitgeschakeld: I.K.E. is niet normaal afgesloten terwijl de kaart video's decodeerde. Het kan weer worden ingeschakeld in Instellingen."
 }
 }

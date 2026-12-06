@@ -1838,6 +1838,9 @@
 "Friendly, for kind words": "Ramah, untuk kata-kata baik",
 "Sleepy, at night": "Mengantuk, di malam hari",
 "Rests after about 20 seconds, until the page is used again: lighter on the computer": "Beristirahat setelah sekitar 20 detik, sampai halaman dipakai lagi: lebih ringan bagi komputer",
-"Back to its place": "Kembalikan ke tempatnya"
+"Back to its place": "Kembalikan ke tempatnya",
+"Videos decoded by the NVIDIA card (experimental, after a restart)": "Video didekode oleh kartu NVIDIA (eksperimental, setelah dimulai ulang)",
+"The NVIDIA card decodes videos through a translator the web engine does not officially support: with many videos open for a long time I.K.E. may close by itself. Then this turns itself off and the processor decodes the videos; the rest of the switch above stays.": "Kartu NVIDIA mendekode video melalui penerjemah yang tidak didukung secara resmi oleh mesin web: dengan banyak video terbuka dalam waktu lama, I.K.E. bisa tertutup sendiri. Lalu opsi ini mati dengan sendirinya dan prosesor yang mendekode video; bagian lain dari sakelar di atas tetap.",
+"“Videos decoded by the NVIDIA card” was turned off: I.K.E. did not close normally while the card decoded videos. It can be turned on again in Settings.": "“Video didekode oleh kartu NVIDIA” dimatikan: I.K.E. tidak ditutup dengan normal saat kartu mendekode video. Opsi ini bisa diaktifkan lagi di Pengaturan."
 }
 }
