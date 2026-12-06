@@ -1273,8 +1273,8 @@
        "tokens": 145742
       },
       "automation/bench/sistema-s4": {
-       "requests": 9,
-       "tokens": 627618
+       "requests": 13,
+       "tokens": 850567
       },
       "automation/update/drill-qt": {
        "requests": 70,
@@ -1287,14 +1287,14 @@
      },
      "classes": {
       "4": {
-       "requests": 196,
-       "tokens": 7459920
+       "requests": 200,
+       "tokens": 7682869
       }
      },
      "observed": {},
-     "requests": 196,
+     "requests": 200,
      "spent": "",
-     "tokens": 7459920
+     "tokens": 7682869
     },
     "Groq": {
      "by": {
@@ -1505,7 +1505,7 @@
    }
   },
   "2026-12-06": {
-   "answered": 24,
+   "answered": 25,
    "answered_for": {
     "automation/bench/real-bookmarks-bar": 1,
     "automation/bench/real-cache-partition": 1,
@@ -1515,7 +1515,7 @@
     "automation/bench/sistema-s2": 1,
     "automation/bench/sistema-s3": 1,
     "automation/bench/sistema-s3b": 1,
-    "automation/bench/sistema-s4": 3,
+    "automation/bench/sistema-s4": 4,
     "automation/update/drill-sistema": 11
    },
    "no_provider": 1,
@@ -1789,7 +1789,7 @@
      "tokens": 1696249
     }
    },
-   "runs": 25,
+   "runs": 26,
    "unasked": {
     "automation/update/drill-sistema": 1
    }

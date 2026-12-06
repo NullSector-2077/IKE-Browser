@@ -3203,6 +3203,19 @@
     "provider": "OpenCode",
     "sig": "44c5653433844446",
     "summary": "Con l'aggiornamento di Qt il vecchio nome DocumentCreation non esiste pi\u00f9: il browser si fermava all'avvio e tutti i test fallivano. Ho fatto usare il nuovo nome DocumentCreated quando quello vecchio manca, cos\u00ec gli script partono con entrambe le versioni. Ho coperto anche due pi"
+   },
+   {
+    "attempt": 0,
+    "change": "inj = getattr(QWebEngineScript.InjectionPoint, \"DocumentCreation\", None); if inj is None:; inj = getattr(QWebEngineScript.InjectionPoint, \"DocumentCreated\"); s.",
+    "date": "2026-12-06",
+    "detail": "no-patch: the check did not finish",
+    "files": [],
+    "model": "gemini-3.6-flash",
+    "outcome": "no-fix",
+    "ph": "1a6d5cf6247b2423",
+    "provider": "Antigravity",
+    "sig": "44c5653433844446",
+    "summary": "DocumentCreation \u00e8 stato rinominato in DocumentCreated nelle nuove versioni di PyQt6. Per mantenere la compatibilit\u00e0 sia con le vecchie sia con le nuove versioni, abbiamo definito una costante dinamica che seleziona l'attributo corretto da QWebEngineScript.InjectionPoint e la usi"
    }
   ],
   "automation/update/crates@12c104ff9231a16b": [
@@ -7664,9 +7677,9 @@
    "since": "2026-12-06"
   },
   "automation/bench/sistema-s4": {
-   "at": "2026-12-06T03:35:56Z",
+   "at": "2026-12-06T05:44:40Z",
    "date": "2026-12-06",
-   "n": 14,
+   "n": 15,
    "sig": "44c5653433844446",
    "since": "2026-12-06"
   },
