@@ -150,99 +150,36 @@ def tiny(model, json_mode=True, extra=None, max_tokens=1500):
 
 
 def main():
+    """Second round: the plan's proof on the paid models of the live list, concurrency, Gemma's thinking switch."""
     if not TOKEN or not ACCOUNT:
         print("no token or no account id")
         return 1
     rep = OUT
-    # 1. the token
-    rep["verify_user"] = brief(call("GET", API + "/user/tokens/verify"))
-    rep["verify_account"] = brief(call("GET", API + "/accounts/%s/tokens/verify" % ACCOUNT))
-    # 2. the catalogue (text generation), every page
-    models, page = [], 1
-    while page < 10:
-        r = call("GET", API + "/accounts/%s/ai/models/search?per_page=100&page=%d" % (ACCOUNT, page))
-        if r.get("status") != 200 or not isinstance(r.get("json"), dict):
-            rep["catalog_error"] = brief(r)
-            break
-        got = r["json"].get("result") or []
-        models += got
-        info = r["json"].get("result_info") or {}
-        rep.setdefault("catalog_info", []).append(clean(info))
-        if len(got) < 100:
-            break
-        page += 1
-    rep["catalog_headers"] = clean(r.get("headers"))
-    rep["catalog"] = clean([m for m in models if "Text Generation" in json.dumps(m.get("task") or {})])
-    rep["catalog_count"] = len(models)
-    # 2b. one model's own schema (the input it accepts)
-    rep["schema_gpt_oss"] = brief(call("GET", API + "/accounts/%s/ai/models/schema?model=%s" % (
-        ACCOUNT, "@cf/openai/gpt-oss-120b")))
-    # 3. the account's plan: what the token may read of it
-    rep["subscriptions"] = brief(call("GET", API + "/accounts/%s/subscriptions" % ACCOUNT), keep_body=True)
-    rep["graphql_neurons"] = brief(call("POST", API + "/graphql", {"query": (
-        'query { viewer { accounts(filter: {accountTag: "%s"}) { aiInferenceAdaptiveGroups(limit: 50, '
-        'filter: {date_geq: "%s"}) { sum { totalNeurons } dimensions { modelId } } } } }' % (
-            ACCOUNT, time.strftime("%Y-%m-%d", time.gmtime())))}))
-    # 4. a paid model: an empty request first (no inference), then a one-token question
-    rep["paid_empty"] = brief(call("POST", CHAT % ACCOUNT, {"model": PAID, "messages": []}))
-    rep["paid_invalid"] = brief(call("POST", CHAT % ACCOUNT, {"model": PAID}))
-    rep["paid_tiny"] = brief(call("POST", CHAT % ACCOUNT, {"model": PAID, "max_tokens": 1,
-                                                           "messages": [{"role": "user", "content": "Hi"}]}))
-    rep["paid_run_empty"] = brief(call("POST", API + "/accounts/%s/ai/run/%s" % (ACCOUNT, PAID), {}))
-    rep["aliased_tiny"] = brief(call("POST", CHAT % ACCOUNT, {"model": ALIASED, "max_tokens": 1,
-                                                              "messages": [{"role": "user", "content": "Hi"}]}))
-    # 5. errors that cost nothing
-    rep["err_unknown_model"] = brief(call("POST", CHAT % ACCOUNT, {"model": "@cf/nobody/no-such-model",
-                                                                   "messages": [{"role": "user", "content": "x"}]}))
-    rep["err_bad_token"] = brief(call("POST", CHAT % ACCOUNT, {"model": CANDIDATES[0], "messages": [
-        {"role": "user", "content": "x"}]}, token="x" * 40))
-    rep["err_malformed"] = brief(call("POST", CHAT % ACCOUNT, raw=b"{not json"))
-    rep["err_bad_account"] = brief(call("POST", CHAT % ("0" * 32), {"model": CANDIDATES[0], "messages": [
-        {"role": "user", "content": "x"}]}))
-    # 6. the small task on every candidate, in AUTOMAT's own answer format
-    rep["tiny"] = {}
-    for m in CANDIDATES:
-        b = tiny(m)
-        if b.get("status") == 400:
-            b["retry_without_json_mode"] = tiny(m, json_mode=False)
-        rep["tiny"][m] = b
-        print(m, b.get("status"), b.get("seconds"), b.get("finish_reason"), b.get("json_ok"), b.get("right_fix"),
-              json.dumps(b.get("usage")), flush=True)
-    # 7. the switches of reasoning
-    rep["reasoning"] = {
-        "gpt-oss-120b low": tiny("@cf/openai/gpt-oss-120b", extra={"reasoning_effort": "low"}),
-        "qwen3.8 low": tiny("@cf/qwen/qwen3.8-27b", extra={"reasoning_effort": "low"}),
-        "qwen3.8 no thinking": tiny("@cf/qwen/qwen3.8-27b", extra={"chat_template_kwargs": {"enable_thinking": False}}),
-        "glm no thinking": tiny("@cf/zai-org/glm-4.7-flash", extra={"chat_template_kwargs": {"enable_thinking": False}}),
-        "glm reasoning_effort low": tiny("@cf/zai-org/glm-4.7-flash", extra={"reasoning_effort": "low"}),
-        "nemotron no thinking": tiny("@cf/nvidia/nemotron-3-120b-a12b",
-                                     extra={"chat_template_kwargs": {"enable_thinking": False}}),
-        "gemma rejectIfBusy": tiny("@cf/google/gemma-4-26b-a4b-it", extra={"options": {"rejectIfBusy": True}}),
-    }
-    # 8. eight requests at once (a cheap model): what concurrency gives
-    with concurrent.futures.ThreadPoolExecutor(8) as pool:
+    r = call("GET", API + "/accounts/%s/ai/models/search?task=Text%%20Generation&per_page=100" % ACCOUNT)
+    got = (r.get("json") or {}).get("result") or []
+    rep["search_task_filter"] = {"status": r.get("status"), "count": len(got),
+                                 "tasks": sorted({(m.get("task") or {}).get("name") for m in got}),
+                                 "info": (r.get("json") or {}).get("result_info")}
+    paid = [m["name"] for m in got if any(p.get("property_id") == "require_workers_paid" and str(p.get("value")) ==
+                                          "true" for p in m.get("properties") or [])]
+    rep["paid_models"] = paid
+    rep["plan"] = {}
+    for m in paid:
+        rep["plan"][m] = {
+            "empty_messages": brief(call("POST", CHAT % ACCOUNT, {"model": m, "messages": []})),
+            "no_messages": brief(call("POST", CHAT % ACCOUNT, {"model": m})),
+            "one_token": brief(call("POST", CHAT % ACCOUNT, {"model": m, "max_tokens": 1, "messages": [
+                {"role": "user", "content": "OK"}]})),
+        }
+    with concurrent.futures.ThreadPoolExecutor(10) as pool:
         futs = [pool.submit(call, "POST", CHAT % ACCOUNT, {
-            "model": "@cf/qwen/qwen3-30b-a3b-fp8", "max_tokens": 8,
-            "messages": [{"role": "user", "content": "Answer with the word OK."}]}) for _ in range(8)]
-        rep["concurrent"] = [brief(f.result(), keep_body=True) for f in futs]
-    # 9. a large request (about 100,000 characters of this repository's code) and a long answer
-    code = (ROOT / "tools/autofix-reserve.py").read_text("utf-8")[:100_000]
-    rep["large_input"] = brief(call("POST", CHAT % ACCOUNT, {
-        "model": "@cf/zai-org/glm-4.7-flash", "max_tokens": 300, "temperature": 0.1,
-        "chat_template_kwargs": {"enable_thinking": False},
-        "messages": [{"role": "user", "content": "Name the three longest functions of this file, one per line.\n\n"
-                      + code}]}))
-    rep["large_input"]["chars_sent"] = len(code)
-    rep["long_output"] = brief(call("POST", CHAT % ACCOUNT, {
-        "model": "@cf/openai/gpt-oss-20b", "max_tokens": 6000, "reasoning_effort": "low",
-        "messages": [{"role": "user", "content": "Write a long Python module (about 400 lines) of small string "
-                      "helpers with docstrings. Code only."}]}, timeout=600))
-    if isinstance(rep["long_output"].get("content"), str):
-        rep["long_output"]["content"] = rep["long_output"]["content"][:300]
-    # 10. beyond the context window (131,072 tokens): refused before any inference?
-    rep["too_large"] = brief(call("POST", CHAT % ACCOUNT, {
-        "model": "@cf/zai-org/glm-4.7-flash", "max_tokens": 10,
-        "messages": [{"role": "user", "content": "word " * 200_000}]}))
+            "model": "@cf/meta/llama-4-scout-17b-16e-instruct", "max_tokens": 8,
+            "messages": [{"role": "user", "content": "Answer with the word OK."}]}) for _ in range(10)]
+        rep["concurrent"] = [brief(f.result()) for f in futs]
+    rep["gemma_no_thinking"] = tiny("@cf/google/gemma-4-26b-a4b-it",
+                                    extra={"chat_template_kwargs": {"enable_thinking": False}})
+    rep["llama_scout_template_switch"] = tiny("@cf/meta/llama-4-scout-17b-16e-instruct",
+                                              extra={"chat_template_kwargs": {"enable_thinking": False}})
     rep["finished"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     text = clean(json.dumps(rep, indent=1, ensure_ascii=False))
     assert not any(s in text for s in SECRETS)
