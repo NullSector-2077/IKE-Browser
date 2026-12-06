@@ -27,6 +27,29 @@ def app_dir(kind):
 # ---- identity presented to websites ----------------------------------------
 # Common values of a Linux computer, never the computer's own ones.
 
+# The Firefox named in the User-Agent header of Google's sign-in pages only
+# (native compatibility layer, experimental: qutebrowser's quirk "ua-google"):
+# a current release, estimated from the calendar (nothing is fetched). A
+# release known for certain, and the longest a Firefox release has taken
+# since: the estimate can fall a version behind, never ahead of a release that
+# does not exist yet (an out-of-date Firefox was refused, 1.1.26).
+FIREFOX_ANCHOR, FIREFOX_ANCHOR_DAY = 161, (2026, 11, 24)
+FIREFOX_SLOWEST_DAYS = 28
+
+
+def firefox_major(today=None):
+    """The current Firefox release (161, ...), estimated from the calendar."""
+    from datetime import date
+    today = today or date.today()
+    days = (today - date(*FIREFOX_ANCHOR_DAY)).days
+    return FIREFOX_ANCHOR + max(0, days) // FIREFOX_SLOWEST_DAYS
+
+
+def firefox_user_agent(major=None):
+    major = major or firefox_major()
+    return "Mozilla/5.0 (X11; Linux x86_64; rv:%d.0) Gecko/20100101 Firefox/%d.0" % (major, major)
+
+
 def identity():
     """Strings that name the operating system in requests and scripts."""
     return {

@@ -15,6 +15,10 @@ Blink and its workers said Chrome 140: a browser that contradicts itself, the
 - FedCM is off (Qt WebEngine has no account chooser: a FedCM call never
   gives a token): window.IdentityCredential is absent, so Google's sign-in
   library takes its popup and redirect flows;
+- one exception, qutebrowser's quirk "ua-google": with "Make sign-in work"
+  on, the requests to accounts.google.com (Google's sign-in) carry a current
+  Firefox in the User-Agent header only; their client hints, the sign-in
+  page's JavaScript and its workers keep the engine's identity;
 - Google's services keep the user's level: no "Compatibility" or "off" forced
   (PayPal's and Stripe's stay as they were).
 
@@ -28,6 +32,7 @@ accounts.google.com on 2026-12-06) and records each request's headers.
 import re
 import ssl
 import threading
+from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
@@ -189,6 +194,15 @@ def brand_major(brands):
     return m.group(1)
 
 
+def test_the_firefox_of_the_calendar():
+    from ike import osinfo
+    assert osinfo.firefox_major(date(2026, 11, 24)) == 161
+    assert osinfo.firefox_major(date(2026, 12, 21)) == 161          # never ahead of a release
+    assert osinfo.firefox_major(date(2027, 11, 24)) == 161 + 365 // 28
+    assert osinfo.firefox_major(date(2025, 1, 1)) == 161            # a wrong clock: never older
+    assert osinfo.firefox_user_agent(170) == "Mozilla/5.0 (X11; Linux x86_64; rv:170.0) Gecko/20100101 Firefox/170.0"
+
+
 def test_google_sites_by_name():
     from ike.config import google_site
     for h in ("google.com", "www.google.com", "aistudio.google.com", "accounts.google.com",
@@ -220,10 +234,16 @@ def test_one_identity_everywhere(run_ike, site, settings):
         assert w_ua == r["ua"] and brand_major(w_brands) == major and w_platform == "Linux", r
         assert not r["idc"], r                                     # FedCM off
 
-    # headers: every request, the high-entropy hints a site asked for included
+    # headers: every request, the high-entropy hints a site asked for included;
+    # the sign-in host's User-Agent: the calendar's Firefox, with the sign-in help on
+    from ike import osinfo
+    signin_ua = settings.get("login_compat", True) and osinfo.firefox_user_agent()
     for r in seen:
         h = r["headers"]
-        assert chrome_major(h.get("user-agent", "")) == major, r
+        if signin_ua and r["host"] == "accounts.google.com":
+            assert h.get("user-agent") == signin_ua, r
+        else:
+            assert chrome_major(h.get("user-agent", "")) == major, r
         hints = {k: v for k, v in h.items() if k.startswith("sec-ch-ua")}
         assert all(v != "" for v in hints.values()), r              # never an emptied hint
         if "sec-ch-ua" in hints:

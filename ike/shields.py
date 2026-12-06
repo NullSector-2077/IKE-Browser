@@ -34,6 +34,10 @@ from .config import (
     rank,
 )
 
+# the hosts whose requests carry a Firefox User-Agent header (Google's sign-in,
+# qutebrowser's quirk "ua-google"), with "Make sign-in work" on
+SIGNIN_FIREFOX_HOSTS = ("accounts.google.com",)
+
 TRACKING_PARAMS = {
     "fbclid", "gclid", "gclsrc", "dclid", "gbraid", "wbraid", "msclkid", "yclid",
     "twclid", "ttclid", "igshid", "igsh", "mc_eid", "mc_cid", "_hsenc", "_hsmi",
@@ -530,6 +534,7 @@ class Interceptor(QWebEngineUrlRequestInterceptor):
         # (pages loaded by I.K.E. itself, such as the page watcher)
         self.quiet = quiet
         self.private = private          # a private window's: its sites are never listed (ike:kontrol)
+        self.signin_ua = osinfo.firefox_user_agent().encode()     # read once: the calendar's Firefox
 
     def _note(self, host, kind):
         """A protection acted on the site's own request: evidence for the
@@ -799,6 +804,14 @@ class Interceptor(QWebEngineUrlRequestInterceptor):
                 # started now keeps running across this site's later pages
                 # without asking for its script again (no green there)
                 (self.s.workers_open_private if self.private else self.s.workers_open_sites).add(first_site)
+        if cfg["login_compat"] and host in SIGNIN_FIREFOX_HOSTS:
+            # Google's sign-in refuses some engines ("this browser may not be
+            # secure") and accepts a current Firefox: qutebrowser's quirk
+            # "ua-google", the User-Agent header of the requests to the
+            # sign-in host only, chosen by the request's own address; the
+            # pages, workers and client hints keep the engine's identity
+            # (native compatibility layer, experimental)
+            info.setHttpHeader(b"User-Agent", self.signin_ua)
         if main:
             # a new page starts: restart the per-site counters, except when this
             # request is the continuation of our own redirect

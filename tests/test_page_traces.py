@@ -277,7 +277,7 @@ CASES = {
     "google_elsewhere": ("https://www.googleapis.com/tracker/x.js", "https://www.example.com/"),
     # another company's tracker on AI Studio: still blocked
     "other_on_aistudio": ("https://tracker.example.test/a.js", "https://aistudio.google.com/"),
-    # an embedded sign-in frame: the engine's own identity in the header
+    # an embedded sign-in frame: the sign-in host's Firefox User-Agent (qutebrowser's "ua-google")
     "signin_frame": ("https://accounts.google.com/RotateCookiesPage", "https://aistudio.google.com/"),
     # the page itself: tracking parameters are removed (1.1.27)
     "main_page": ("https://aistudio.google.com/apikey?utm_source=x", "https://aistudio.google.com/"),
@@ -333,7 +333,8 @@ def test_payments_left_alone_google_protected(run_ike):
     h = out["google_on_aistudio"]["headers"]
     assert "User-Agent" not in h and "Sec-CH-UA" not in h and h["Sec-GPC"] == "1", out
     assert out["other_on_aistudio"]["blocked"], out
-    assert "User-Agent" not in out["signin_frame"]["headers"], out
+    assert "Firefox/" in out["signin_frame"]["headers"]["User-Agent"], out
+    assert "Sec-CH-UA" not in out["signin_frame"]["headers"], out    # the hints are the engine's
     assert out["main_page"]["to"] == "https://aistudio.google.com/apikey", out
     assert out["youtube"]["blocked"], out                             # I.K.E.'s own rule, unchanged
     assert "User-Agent" not in out["youtube"]["headers"], out
