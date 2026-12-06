@@ -390,13 +390,7 @@ are agreed with the project owner; do not reopen them without asking.
 
 ## Status
 
-- **1.1.49** is the last published release (2026-12-06). **1.1.50** is being
-  prepared: the toolbar's movable buttons no longer stay black after a Cyber
-  Effect (the owner's report; not reproduced on Xvfb with Mesa, to be confirmed
-  on the owner's screen). Next, the owner's choices of 2026-12-06: a warning
-  for revoked certificates from Mozilla's CRLite lists (the user may still open
-  the site), then a sync through an encrypted file in a folder of the user's.
-- Before it: **1.1.47** was published (2026-12-06): videos really
+- **1.1.47** is the last published release (2026-12-06): videos really
   decoded by the card with the switch on, NVIDIA's cards included (CHANGELOG.md,
   "1.1.47"). **1.1.48** is being prepared: every graphic effect on the card
   wherever there is one (the Cyber Effects, four new, and the new tab page's
