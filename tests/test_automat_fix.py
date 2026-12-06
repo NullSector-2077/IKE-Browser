@@ -215,6 +215,11 @@ def test_what_a_test_raises_in_its_own_code_is_no_new_error():
         "FAILED tests/test_userscripts.py::test_grants - KeyError: 'clipboard'\n")
     assert before and after == set()         # nor the summary's line, which repeats it, nor the watch's line
     assert after < before                    # so the error taken away is progress
+    # an assertion of the harness relays the browser's traceback: the cause it names stays an error
+    relayed = ("E       AssertionError: Traceback (most recent call last):\n"
+               "E         AttributeError: 'IkeApp' object has no attribute '_risk_box'\n\n"
+               "tests/conftest.py:195: AssertionError\n")
+    assert fix.errors_in(relayed) == {"AttributeError: 'IkeApp' object has no attribute '_risk_box'"}
     # the same error raised in I.K.E.'s code is an error, with the summary's line or without
     own = "E       KeyError: 'clipboard'\n\nike/userscripts.py:227: KeyError\n"
     assert fix.errors_in(own) == {"KeyError: 'clipboard'"}
