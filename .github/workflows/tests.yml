@@ -1,16 +1,18 @@
 # On every pull request to main and every push to main: lint, the automatic
 # tests (docs/TESTING.md) with the real browser without a display, then the
-# Arch package built from the PKGBUILD and tested as installed. The package is
-# kept as a download of the run ("ike-browser-package").
+# Arch package built from the PKGBUILD. The package is kept as a download of
+# the run ("ike-browser-package"); arch.yml tests it as installed on Arch.
 # The automation (daily maintenance, automatic fixes) starts it on its own
 # branches with workflow_dispatch, so its results show on the pull request.
 #
 # Since 2026-11-24 (the owner's priority, AUTOMAT block 1, step 1) the suite is
 # split across SHARDS parallel jobs, by whole test files balanced by their
-# recorded durations (tools/shard-tests.py, tools/test-timings.json), once for
-# the sources ("tests shard k/N") and once for the installed package ("tests
-# installed k/N"); every other step runs once, in "tests checks", "tests
-# package" or "tests of the starting commit". The job "tests" (main's required
+# recorded durations (tools/shard-tests.py, tools/test-timings.json), on the
+# sources ("tests shard k/N"); every other step runs once, in "tests checks",
+# "tests package" or "tests of the starting commit". Since 2026-12-06 (the
+# owner: shorter rounds, fewer machines) the installed package runs only on
+# Arch Linux (arch.yml, the copy Arch's users run): Ubuntu's own round of it
+# ran the same tests again on a copy no user runs. The job "tests" (main's required
 # check) is the gate: it proves that every test pytest collects ran exactly once
 # across the shards (tools/shard-tests.py verify), restates under their own
 # names the steps the categories of tools/test-categories.py read (job "tests",
@@ -46,10 +48,10 @@ concurrency:
 env:
   # the runner restricts the user namespaces Chromium's sandbox needs
   QTWEBENGINE_DISABLE_SANDBOX: "1"
-  # how many parallel jobs run the suite, for the sources and for the installed
-  # package each: the one number to change (the gate checks every one of them)
-  # (6 since 2026-11-29, the owner: a release round has every machine, AUTOMAT waits for it)
-  SHARDS: "6"
+  # how many parallel jobs run the suite on the sources: the one number to change
+  # (the gate checks every one of them). 8 since 2026-12-06 (the owner: shorter
+  # rounds), with the machines Ubuntu's round of the installed package left free
+  SHARDS: "8"
 
 jobs:
   # A push to main of code that already passed (tools/same-tree.py): the run that tested it, its results
@@ -232,7 +234,7 @@ jobs:
           retention-days: 1
       # The durations the shards are balanced by (2026-12-01, the owner: even shards): the test results of main's
       # five newest finished runs (each keeps them, a run that took a pull request's results too), one folder each,
-      # newest first; the plan takes each file's median over them, for the sources and the installed package apart.
+      # newest first; the plan takes each file's median over them, for the sources.
       - name: The durations of main's newest runs
         env:
           GH_TOKEN: ${{ github.token }}
@@ -249,7 +251,7 @@ jobs:
               n=$((n + 1))
               mkdir -p "$into/$n"
               echo "$run" > "$into/$n/run.txt"
-              cp "$RUNNER_TEMP/run-$run"/junit.xml "$RUNNER_TEMP/run-$run"/junit-installed.xml "$into/$n/" 2> /dev/null || true
+              cp "$RUNNER_TEMP/run-$run"/junit.xml "$into/$n/"
             fi
             rm -rf "$RUNNER_TEMP/run-$run"
           done
@@ -265,7 +267,7 @@ jobs:
   # shard and the gate balance them by (2026-11-29, the owner: shorter rounds): tools/test-timings.json
   # brought up to date with the durations of main's newest runs (the job "tests main results"), so the
   # shards stay even with no file to keep by hand; without main's results, the file as it is. Since
-  # 2026-12-01 (the owner: even shards) the sources and the installed package have durations of their own,
+  # 2026-12-01 (the owner: even shards) the sources have durations of their own (Arch's are arch.yml's),
   # each file's median over main's five newest runs, the tests' own time only (tools/shard-tests.py timings).
   plan:
     name: tests plan
@@ -309,17 +311,14 @@ jobs:
             # shellcheck disable=SC2086
             python3 tools/shard-tests.py timings --profile source $args --glob junit.xml \
                 --timings "$RUNNER_TEMP/timings/timings.json"
-            # shellcheck disable=SC2086
-            python3 tools/shard-tests.py timings --profile installed $args --glob junit-installed.xml \
-                --timings "$RUNNER_TEMP/timings/timings.json"
           else
             echo "no results of main's runs: the recorded durations as they are"
           fi
-          # the slowest files of each, in the log (what to shorten next)
+          # the slowest files, in the log (what to shorten next)
           python3 -I - "$RUNNER_TEMP/timings/timings.json" <<'PY'
           import json, sys
           profiles = json.load(open(sys.argv[1])).get("profiles", {})
-          for name in ("source", "installed"):
+          for name in ("source",):
               files = profiles.get(name, {}).get("files", {})
               print("%s: %d files, %d s in all; the slowest:" % (name, len(files), sum(files.values())))
               for f, s in sorted(files.items(), key=lambda x: -x[1])[:15]:
@@ -333,7 +332,7 @@ jobs:
           retention-days: 30
 
   # The Arch package, built once from the PKGBUILD: the file people download,
-  # and the one every "tests installed" shard tests (by its sha256)
+  # and the one "The package runs on an old processor" starts
   package:
     name: tests package
     # a draft of a Claude session's branch runs draft-tests.yml instead (the whole suite when it is ready)
@@ -344,7 +343,6 @@ jobs:
     outputs:
       build: ${{ steps.build.outcome }}
       old-cpu: ${{ steps.old-cpu.outcome }}
-      sha256: ${{ steps.sha256.outputs.sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -383,10 +381,7 @@ jobs:
       # kept (and its sha256 printed) as built, before any test runs code
       # against it: a test cannot change the file people download (audit of #65)
       - name: The package's sha256
-        id: sha256
-        run: |
-          sha256sum "$RUNNER_TEMP"/pkg/ike-browser-*-x86_64.pkg.tar.zst | tee "$RUNNER_TEMP/pkg.sha256"
-          echo "sha256=$(cut -d' ' -f1 "$RUNNER_TEMP/pkg.sha256")" >> "$GITHUB_OUTPUT"
+        run: sha256sum "$RUNNER_TEMP"/pkg/ike-browser-*-x86_64.pkg.tar.zst
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ike-browser-package
@@ -452,58 +447,6 @@ jobs:
         if: always()
         with:
           name: tests-shard-${{ matrix.shard }}
-          path: ${{ runner.temp }}/shard/
-          if-no-files-found: warn
-          overwrite: true
-          retention-days: 30
-
-  # The suite against the installed package, one part per job: the package of
-  # the job "tests package", checked by its sha256 before any test runs
-  installed:
-    name: tests installed ${{ matrix.shard }}/${{ strategy.job-total }}
-    needs: [plan, package]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ github.sha }}
-      - name: Test environment
-        uses: ./.github/actions/ike-test-env
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: ike-browser-package
-          path: ${{ runner.temp }}/pkg
-      - name: The package, as built
-        env:
-          SHA256: ${{ needs.package.outputs.sha256 }}
-        run: |
-          pkg=$(find "$RUNNER_TEMP/pkg" -name 'ike-browser-*-x86_64.pkg.tar.zst' -print -quit)
-          test -n "$pkg" && test -n "$SHA256"
-          echo "$SHA256  $pkg" | sha256sum -c -
-          mkdir -p "$RUNNER_TEMP/pkgroot"
-          tar -xf "$pkg" -C "$RUNNER_TEMP/pkgroot"
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: tests-timings
-          path: ${{ runner.temp }}/timings
-      - name: Tests of the installed package
-        env:
-          SHARD: ${{ matrix.shard }}
-          # recorded in the shard's results: the gate checks it is the package of "tests package"
-          IKE_PACKAGE_SHA256: ${{ needs.package.outputs.sha256 }}
-        run: |
-          IKE_TEST_APP="$RUNNER_TEMP/pkgroot/usr/lib/ike-browser" python tools/shard-tests.py run --kind installed \
-              --shard "$SHARD" --shards "$SHARDS" --out "$RUNNER_TEMP/shard" --timings "$RUNNER_TEMP/timings/timings.json"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: tests-installed-${{ matrix.shard }}
           path: ${{ runner.temp }}/shard/
           if-no-files-found: warn
           overwrite: true
@@ -950,7 +893,7 @@ jobs:
   # names, from the outcome of the step itself in its job: skipped there,
   # skipped here (not verified); failed there, failed here.
   tests:
-    needs: [adopt, scope, automat, plan, package, shard, installed, checks, base-tests]
+    needs: [adopt, scope, automat, plan, package, shard, checks, base-tests]
     if: ${{ always() && !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -1033,20 +976,6 @@ jobs:
         run: |
           echo "\"The package runs on an old processor\", in the job \"tests package\": $OUTCOME"
           test "$OUTCOME" = success
-      - name: Tests of the installed package
-        if: ${{ !cancelled() && needs.adopt.outputs.run == '' && needs.scope.outputs.scope != 'automat' }}
-        env:
-          RESULT: ${{ needs.installed.result }}
-          PACKAGE: ${{ needs.package.outputs.sha256 }}
-        run: |
-          set -o pipefail
-          mkdir -p "$RUNNER_TEMP/test-results"
-          # the installed copy holds the same tests as the sources: the same independent collection
-          python3 tools/shard-tests.py verify --kind installed --shards "$SHARDS" --dir "$RUNNER_TEMP/parts" \
-              --timings "$RUNNER_TEMP/parts/tests-timings/timings.json" \
-              --collected "$RUNNER_TEMP/parts/tests-checks/collected.txt" --sha "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID" \
-              --package-sha256 "$PACKAGE" --jobs-result "$RESULT" \
-              --merged-junit "$RUNNER_TEMP/test-results/junit-installed.xml" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Filter lists in this engine
         if: ${{ !cancelled() && (needs.checks.outputs.filter-lists == 'success' || needs.checks.outputs.filter-lists == 'failure') }}
         env:
@@ -1068,7 +997,7 @@ jobs:
         run: |
           echo "\"Fingerprinting unchanged\", in the job \"tests checks\": success"
       # 2026-11-22 (WP4 of the maintenance plan): a skipped test is NOT VERIFIED,
-      # never passed. The junit files of both test steps are read into the
+      # never passed. The junit file of the suite is read into the
       # run's summary (the skipped tests by area, with their reasons) and kept
       # for the maintenance ledger and the candidate's pull request. It only
       # reports: the steps above decide the run. A step that did not run left no
@@ -1080,7 +1009,6 @@ jobs:
           # "Nothing gets worse"'s report, kept with the results as before
           cp -r "$RUNNER_TEMP/parts/tests-checks/no-regression" "$RUNNER_TEMP/test-results/" 2> /dev/null || true
           python3 tools/test-categories.py --junit "$RUNNER_TEMP/test-results/junit.xml" \
-              --junit "$RUNNER_TEMP/test-results/junit-installed.xml" \
               --json "$RUNNER_TEMP/test-results/summary.json" --markdown "$RUNNER_TEMP/test-results/summary.md" \
               >> "$GITHUB_STEP_SUMMARY" || true
           # the same in the job's log: the skipped tests' reasons can be read through GitHub's API
@@ -1114,7 +1042,7 @@ jobs:
                     "change and on main)" % result)
               sys.exit(0 if result == "success" and (needs.get("scope") or {}).get("result") == "success" else 1)
           bad = []
-          for job in ("plan", "package", "shard", "installed", "checks", "base-tests"):
+          for job in ("plan", "package", "shard", "checks", "base-tests"):
               result = (needs.get(job) or {}).get("result") or "no result"
               print("%s: %s" % (job, result))
               if result != "success":
