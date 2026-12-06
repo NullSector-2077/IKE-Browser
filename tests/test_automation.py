@@ -2766,7 +2766,7 @@ def test_two_models_of_one_provider_do_not_stop_the_chain():
     """Autofix trial 4: Z.AI's two Flash models said "not in the code" and
     OpenRouter was never asked. Only two providers agreeing stop the chain."""
     text = (ROOT / "tools" / "autofix-reserve.py").read_text()
-    assert 'len({u.split(" / ")[0] for u in said_none}) >= 2' in text
+    assert 'len({u.split(" / ")[0] for u in ch.said_none}) >= 2' in text
 
 
 def test_the_reserves_see_the_files_the_latest_commits_changed(tmp_path):
