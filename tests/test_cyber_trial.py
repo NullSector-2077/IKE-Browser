@@ -481,6 +481,8 @@ button = QPushButton("x", win)
 button.setGeometry(QRect(300, 200, 80, 30))
 win.show()
 keys, out = list(ce.IDS), {}
+repainted = []                                       # what I.K.E. asked the window to draw again
+win.update = lambda *rect: repainted.append(rect[0] if rect else win.rect())
 
 def lit(flash):
     # the picture comes without its alpha: black is no light
@@ -513,9 +515,12 @@ def step():
         if key == "G":
             seen["code"] = over_the_code(flash)
         del flash.seconds
+        seen["room"] = flash.geometry()
+        repainted.clear()
         QTimer.singleShot(round(flash.long * 1000) + 300, gone)
     def gone():
         seen["gone"] = ce.running(win) is None
+        seen["uncovered"] = seen.pop("room") in repainted       # its place drawn again (the black buttons)
         step()
     if flash is None:
         QTimer.singleShot(10, step)
@@ -530,7 +535,7 @@ app.exec()
 @pytest.mark.parametrize("kind", ["old", "core", "es"])
 def test_the_card_draws_every_effect(kind):
     """Every program starts on the card in every kind of OpenGL window, draws light at its middle, and
-    the effect is gone at its end; Matrix never over its code."""
+    the effect is gone at its end, its place drawn again; Matrix never over its code."""
     import json
     import subprocess
     import sys
@@ -543,6 +548,6 @@ def test_the_card_draws_every_effect(kind):
     out = json.loads(done.stdout.strip().splitlines()[-1])
     for key, seen in out.items():
         assert seen["played"] and seen["ok"] and seen["pictures"] > 0, (key, seen, done.stderr)
-        assert seen["lit"] > 30 and seen["gone"], (key, seen)
+        assert seen["lit"] > 30 and seen["gone"] and seen["uncovered"], (key, seen)
     assert out["G"]["code"] == 0, out["G"]
     assert "the Cyber Effects are drawn by the graphics card" in done.stderr, done.stderr
