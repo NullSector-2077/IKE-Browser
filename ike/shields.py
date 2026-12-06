@@ -39,6 +39,11 @@ from PyQt6.QtWebEngineCore import (
     QWebEngineUrlSchemeHandler,
 )
 
+try:
+    _DOC_CREATION = QWebEngineScript.InjectionPoint.DocumentCreation
+except AttributeError:
+    _DOC_CREATION = QWebEngineScript.InjectionPoint.DocumentReady
+
 from . import cardlight, fontcheck, newtab, osinfo
 from .config import (
     CACHE_DIR,
@@ -1855,7 +1860,7 @@ class Shields(QObject):
                 sites = [str(h).lower().strip(".") for h in cfg.get("media_sites") or [] if h]
                 m.setSourceCode(limited(self._media_src.replace("__IKE_MEDIA_TOKEN__", self.media_token(p))
                                         .replace("__IKE_MEDIA_SITES__", json.dumps(sites))))
-                m.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
+                m.setInjectionPoint(_DOC_CREATION)
                 m.setWorldId(QWebEngineScript.ScriptWorldId.MainWorld)
                 m.setRunsOnSubFrames(True)
                 scripts.insert(m)
@@ -1885,7 +1890,7 @@ class Shields(QObject):
             b = QWebEngineScript()
             b.setName(BACKDROP_SCRIPT)
             b.setSourceCode(BACKDROP_JS.replace("__IKE_RK__", json.dumps(self.report_key)))
-            b.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
+            b.setInjectionPoint(_DOC_CREATION)
             b.setWorldId(QWebEngineScript.ScriptWorldId.ApplicationWorld)
             b.setRunsOnSubFrames(False)
             scripts.insert(b)
@@ -1925,7 +1930,7 @@ class Shields(QObject):
             s = QWebEngineScript()
             s.setName(FP_SCRIPT)
             s.setSourceCode(limited(self._fp_src.replace("__IKE_CFG__", json.dumps(fp_cfg))))
-            s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
+            s.setInjectionPoint(_DOC_CREATION)
             s.setWorldId(QWebEngineScript.ScriptWorldId.MainWorld)
             s.setRunsOnSubFrames(True)
             scripts.insert(s)
@@ -1959,7 +1964,7 @@ class Shields(QObject):
         s = QWebEngineScript()
         s.setName(name)
         s.setSourceCode(limited(source, include))
-        s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
+        s.setInjectionPoint(_DOC_CREATION)
         s.setWorldId(QWebEngineScript.ScriptWorldId.MainWorld if main_world
                      else QWebEngineScript.ScriptWorldId.ApplicationWorld)
         s.setRunsOnSubFrames(bool(subframes))
