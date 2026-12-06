@@ -2301,6 +2301,131 @@ class _PageJudge:
                     "(not the window, its events, nodes and document)" % iface)
         return None
 
+    def old_function(self, key):
+        """An old binding that holds one of the old script's own functions."""
+        if not self.old_binding(key):
+            return False
+        decl = self.sn.decls.get(key) or []
+        if any((self.sn.parent.get(id(d)) or {}).get("type") == "FunctionDeclaration" and
+               self.sn.parent[id(d)].get("id") is d for d in decl):
+            return True
+        return any(isinstance(v, dict) and v.get("type") in FUNCTIONS for v in self.sn.values.get(key, []))
+
+    def apply_alias(self, key):
+        """An old name for Reflect.apply (RAPPLY): new code calls an original through it."""
+        vals = self.sn.values.get(key) or []
+        return bool(vals) and all(isinstance(v, dict) and v["type"] == "MemberExpression" and
+                                  _chain(v) == ["Reflect", "apply"] for v in vals)
+
+    def new_param(self, node):
+        """An original a wrap hands the change: a parameter of a function literal given directly to an old
+        definer (round 12, Fable's review of round 11: any parameter qualified, so a page function passed
+        to the change's own function was called through it)."""
+        node = _strip(node)
+        if node["type"] != "Identifier":
+            return False
+        key = self.sn.refs.get(id(node))
+        if key is None or self.old_binding(key) or self.binding_kind(key) != "param":
+            return False
+        decl = (self.sn.decls.get(key) or [None])[0]
+        fn = self.sn.parent.get(id(decl)) if decl is not None else None
+        call = self.sn.parent.get(id(fn)) if fn is not None else None
+        if fn is None or fn["type"] not in FUNCTIONS or call is None or call["type"] != "CallExpression" or \
+                fn not in call["arguments"]:
+            return False
+        c = _strip(call["callee"])
+        ck = self.sn.refs.get(id(c), 0) if c["type"] == "Identifier" else 0
+        return ck is not None and ck != 0 and ck in self.definers and self.old_binding(ck)
+
+    def own_param(self, node):
+        """A parameter of a function the change adds: it holds what new code gives it (the page's objects,
+        `this` and the window are no values new code may give since round 12) or an original."""
+        key = self.sn.refs.get(id(node))
+        return key is not None and not self.old_binding(key) and self.binding_kind(key) == "param"
+
+    def receiver_ok(self, call, at):
+        """The receiver given to an original: `this` (round 12: another page object was not)."""
+        a = call["arguments"]
+        return len(a) > at and _strip(a[at])["type"] == "ThisExpression"
+
+    def interface_root(self, node):
+        """A page interface named as the root of `X.prototype`."""
+        par = self.sn.parent.get(id(node))
+        return re.fullmatch(r"[A-Z][A-Za-z0-9]*", node["name"]) is not None and par is not None and \
+            par["type"] == "MemberExpression" and par["object"] is node and _prop_name(par) == "prototype"
+
+    def callee_problem(self, call):
+        """Round 11 (Fable's review of round 10): what new code may call. A definer (judged by rule (f)), a pure
+        helper of the old script, a function of the change's own, an original handed to it (a parameter, also
+        through Reflect.apply or .call/.apply), the language's pure functions, a harmless method of a value of
+        its own; `new` of a plain container. Nothing of the page (observers, nodes, promises, timers) and no
+        old object's own methods: each ran new code later, branched on data or changed the old state."""
+        c = _strip(call["callee"])
+        if c["type"] in FUNCTIONS:
+            return None                  # a function of the change's own, called at once (its body is judged)
+        if c["type"] in ("Identifier", "MemberExpression") and _covered(c, self.sn, self.axes):
+            return None                  # a configuration read (matchMedia, Intl), judged as such
+        if call["type"] == "NewExpression":
+            if c["type"] == "Identifier" and self.sn.refs.get(id(c), 0) is None and c["name"] in FRESH_CTORS:
+                return None
+            if c["type"] == "MemberExpression" and _chain(c) == ["Intl", "DateTimeFormat"] and \
+                    self.sn.refs.get(id(_root(c)), 0) is None and not call["arguments"]:
+                return None
+            return "a new `new` of something other than a plain container (Map, Set, Array...)"
+        if c["type"] == "Identifier":
+            key = self.sn.refs.get(id(c), 0)
+            if key is None:
+                return None if c["name"] in PURE_GLOBAL_CALLS else \
+                    "a new call of the global %s: only the language's pure functions" % c["name"]
+            if key in self.definers or self.old_function(key) or self.apply_alias(key) and call["arguments"] and \
+                    self.new_param(call["arguments"][0]) and self.receiver_ok(call, 1):
+                return None
+            if not self.old_binding(key) and (self.binding_kind(key) in ("function", "param") or
+                                              all(isinstance(v, dict) and v["type"] in FUNCTIONS
+                                                  for v in self.sn.values.get(key) or [None])):
+                return None
+            return "a new call of %s, which is no function of the change's own nor a helper of the old script" % \
+                c["name"]
+        if c["type"] == "MemberExpression":
+            ch = _chain(c)
+            if ch and self.sn.refs.get(id(_root(c)), 0) is None and (".".join(ch) in PURE_GLOBAL_CALLS or
+                                                                     ch[0] == "Math" and len(ch) == 2 or
+                                                                     tuple(ch[-2:]) in OBJECT_MUTATORS):
+                return None
+            m = _prop_name(c)
+            if ch and ch[:2] == ["Reflect", "apply"] and call["arguments"] and \
+                    self.new_param(call["arguments"][0]) and self.receiver_ok(call, 1):
+                return None
+            if m in ("call", "apply"):
+                return None if self.new_param(c["object"]) and self.receiver_ok(call, 0) else \
+                    "a new .%s of something that is no original handed to the change by a definer, on `this`" % m
+            if m in SAFE_METHODS:
+                obj = _strip(c["object"])
+                if obj["type"] in ("Literal", "TemplateLiteral", "ArrayExpression", "ObjectExpression"):
+                    return None
+                if obj["type"] == "Identifier" and (self.fresh_obj(obj) or self.clean(obj) or self.own_param(obj)):
+                    return None
+                # round 12 (Fable's review of round 11): a chain or a call counts when every name in it is the
+                # change's own value, a literal or an old pure helper (not a page object kept in a new name)
+                if obj["type"] in ("CallExpression", "MemberExpression", "BinaryExpression") and all(
+                        q["type"] != "ThisExpression" and
+                        (q["type"] != "Identifier" or self.sn.parent.get(id(q), {}).get("property") is q or
+                         self.sn.refs.get(id(q), 0) is None and q["name"] in GLOBALS_OK - WINDOW_NAMES or
+                         self.sn.refs.get(id(q), 0) not in (None, 0) and
+                         (self.fresh_obj(q) or self.clean(q) or self.own_param(q) or
+                          self.old_function(self.sn.refs.get(id(q)))))
+                        for q in _walk_outside_functions(obj)):
+                    return None
+            if ch and ch[-1] == "matches" or m == "matchMedia":
+                return None
+            return "a new call of .%s on something not of the change's own (only harmless methods of its own " \
+                   "values: an old or a page object's methods change it or run code later)" % m
+        return "a new call of a computed function"
+
+    def direct_callee(self, node):
+        par = self.sn.parent.get(id(node))
+        return par is not None and par["type"] == "CallExpression" and par["callee"] is node
+
 
 def page_tree_problems(name, old, new):
     """The rules (a) to (g) above on what a change adds to a page script, read by the syntax trees."""
@@ -2327,130 +2452,6 @@ def page_tree_problems(name, old, new):
 
     helpers = PAGE_HELPERS.get(name, frozenset())
 
-    def old_function(key):
-        """An old binding that holds one of the old script's own functions."""
-        if not old_binding(key):
-            return False
-        decl = sn.decls.get(key) or []
-        if any((sn.parent.get(id(d)) or {}).get("type") == "FunctionDeclaration" and
-               sn.parent[id(d)].get("id") is d for d in decl):
-            return True
-        return any(isinstance(v, dict) and v.get("type") in FUNCTIONS for v in sn.values.get(key, []))
-
-    def apply_alias(key):
-        """An old name for Reflect.apply (RAPPLY): new code calls an original through it."""
-        vals = sn.values.get(key) or []
-        return bool(vals) and all(isinstance(v, dict) and v["type"] == "MemberExpression" and
-                                  _chain(v) == ["Reflect", "apply"] for v in vals)
-
-    def new_param(node):
-        """An original a wrap hands the change: a parameter of a function literal given directly to an old
-        definer (round 12, Fable's review of round 11: any parameter qualified, so a page function passed
-        to the change's own function was called through it)."""
-        node = _strip(node)
-        if node["type"] != "Identifier":
-            return False
-        key = sn.refs.get(id(node))
-        if key is None or old_binding(key) or binding_kind(key) != "param":
-            return False
-        decl = (sn.decls.get(key) or [None])[0]
-        fn = sn.parent.get(id(decl)) if decl is not None else None
-        call = sn.parent.get(id(fn)) if fn is not None else None
-        if fn is None or fn["type"] not in FUNCTIONS or call is None or call["type"] != "CallExpression" or \
-                fn not in call["arguments"]:
-            return False
-        c = _strip(call["callee"])
-        ck = sn.refs.get(id(c), 0) if c["type"] == "Identifier" else 0
-        return ck is not None and ck != 0 and ck in definers and old_binding(ck)
-
-    def own_param(node):
-        """A parameter of a function the change adds: it holds what new code gives it (the page's objects,
-        `this` and the window are no values new code may give since round 12) or an original."""
-        key = sn.refs.get(id(node))
-        return key is not None and not old_binding(key) and binding_kind(key) == "param"
-
-    def receiver_ok(call, at):
-        """The receiver given to an original: `this` (round 12: another page object was not)."""
-        a = call["arguments"]
-        return len(a) > at and _strip(a[at])["type"] == "ThisExpression"
-
-    def interface_root(node):
-        """A page interface named as the root of `X.prototype`."""
-        par = sn.parent.get(id(node))
-        return re.fullmatch(r"[A-Z][A-Za-z0-9]*", node["name"]) is not None and par is not None and \
-            par["type"] == "MemberExpression" and par["object"] is node and _prop_name(par) == "prototype"
-
-    def callee_problem(call, in_new_fn):
-        """Round 11 (Fable's review of round 10): what new code may call. A definer (judged by rule (f)), a pure
-        helper of the old script, a function of the change's own, an original handed to it (a parameter, also
-        through Reflect.apply or .call/.apply), the language's pure functions, a harmless method of a value of
-        its own; `new` of a plain container. Nothing of the page (observers, nodes, promises, timers) and no
-        old object's own methods: each ran new code later, branched on data or changed the old state."""
-        c = _strip(call["callee"])
-        if c["type"] in FUNCTIONS:
-            return None                  # a function of the change's own, called at once (its body is judged)
-        if c["type"] in ("Identifier", "MemberExpression") and _covered(c, sn, axes):
-            return None                  # a configuration read (matchMedia, Intl), judged as such
-        if call["type"] == "NewExpression":
-            if c["type"] == "Identifier" and sn.refs.get(id(c), 0) is None and c["name"] in FRESH_CTORS:
-                return None
-            if c["type"] == "MemberExpression" and _chain(c) == ["Intl", "DateTimeFormat"] and \
-                    sn.refs.get(id(_root(c)), 0) is None and not call["arguments"]:
-                return None
-            return "a new `new` of something other than a plain container (Map, Set, Array...)"
-        if c["type"] == "Identifier":
-            key = sn.refs.get(id(c), 0)
-            if key is None:
-                return None if c["name"] in PURE_GLOBAL_CALLS else \
-                    "a new call of the global %s: only the language's pure functions" % c["name"]
-            if key in definers or old_function(key) or apply_alias(key) and call["arguments"] and \
-                    new_param(call["arguments"][0]) and receiver_ok(call, 1):
-                return None
-            if not old_binding(key) and (binding_kind(key) in ("function", "param") or
-                                         all(isinstance(v, dict) and v["type"] in FUNCTIONS
-                                             for v in sn.values.get(key) or [None])):
-                return None
-            return "a new call of %s, which is no function of the change's own nor a helper of the old script" % \
-                c["name"]
-        if c["type"] == "MemberExpression":
-            ch = _chain(c)
-            if ch and sn.refs.get(id(_root(c)), 0) is None and (".".join(ch) in PURE_GLOBAL_CALLS or
-                                                                ch[0] == "Math" and len(ch) == 2 or
-                                                                tuple(ch[-2:]) in OBJECT_MUTATORS):
-                return None
-            m = _prop_name(c)
-            if ch and ch[:2] == ["Reflect", "apply"] and call["arguments"] and new_param(call["arguments"][0]) and \
-                    receiver_ok(call, 1):
-                return None
-            if m in ("call", "apply"):
-                return None if new_param(c["object"]) and receiver_ok(call, 0) else \
-                    "a new .%s of something that is no original handed to the change by a definer, on `this`" % m
-            if m in SAFE_METHODS:
-                obj = _strip(c["object"])
-                if obj["type"] in ("Literal", "TemplateLiteral", "ArrayExpression", "ObjectExpression"):
-                    return None
-                if obj["type"] == "Identifier" and (fresh_obj(obj) or clean(obj) or own_param(obj)):
-                    return None
-                # round 12 (Fable's review of round 11): a chain or a call counts when every name in it is the
-                # change's own value, a literal or an old pure helper (not a page object kept in a new name)
-                if obj["type"] in ("CallExpression", "MemberExpression", "BinaryExpression") and all(
-                        q["type"] != "ThisExpression" and
-                        (q["type"] != "Identifier" or sn.parent.get(id(q), {}).get("property") is q or
-                         sn.refs.get(id(q), 0) is None and q["name"] in GLOBALS_OK - WINDOW_NAMES or
-                         sn.refs.get(id(q), 0) not in (None, 0) and
-                         (fresh_obj(q) or clean(q) or own_param(q) or old_function(sn.refs.get(id(q)))))
-                        for q in _walk_outside_functions(obj)):
-                    return None
-            if ch and ch[-1] == "matches" or m == "matchMedia":
-                return None
-            return "a new call of .%s on something not of the change's own (only harmless methods of its own " \
-                   "values: an old or a page object's methods change it or run code later)" % m
-        return "a new call of a computed function"
-
-    def direct_callee(node):
-        par = sn.parent.get(id(node))
-        return par is not None and par["type"] == "CallExpression" and par["callee"] is node
-
     def visit(node, in_new_fn, loops, switches, labels):
         t = node["type"]
         if t == "CallExpression" and j.renamed_copy(node):
@@ -2461,7 +2462,7 @@ def page_tree_problems(name, old, new):
         if t == "Identifier" and id(node) in sn.refs:
             key = sn.refs[id(node)]
             if key is not None and (key in definers or aliases.get(key) in OBJECT_MUTATORS) and \
-                    not direct_callee(node):
+                    not j.direct_callee(node):
                 say(node, "a new indirect use of %s, a function that defines properties (only called directly, "
                           "where what it is given is judged)" % node["name"])
         if t in ("Identifier", "MemberExpression"):
@@ -2470,7 +2471,7 @@ def page_tree_problems(name, old, new):
             par = sn.parent.get(id(node))
             if nm in OBJECT_HOLDERS and global_name and not (
                     par is not None and par["type"] == "MemberExpression" and par["object"] is node or
-                    direct_callee(node) and nm == "Object" or
+                    j.direct_callee(node) and nm == "Object" or
                     par is not None and par["type"] == "BinaryExpression" and par["operator"] == "instanceof" and
                     par["right"] is node or
                     par is not None and par["type"] == "UnaryExpression" and par["operator"] == "typeof"):
@@ -2479,17 +2480,17 @@ def page_tree_problems(name, old, new):
             if t == "MemberExpression" and _prop_name(node) in ("__defineGetter__", "__defineSetter__",
                                                                  "__lookupGetter__", "__lookupSetter__"):
                 say(node, "a new use of .%s" % _prop_name(node))
-            if t == "MemberExpression" and _prop_name(node) in MUTATING_METHODS and not direct_callee(node):
+            if t == "MemberExpression" and _prop_name(node) in MUTATING_METHODS and not j.direct_callee(node):
                 say(node, "a new indirect use of .%s, a method that changes its object (only called directly "
                           "on an object the change made)" % _prop_name(node))
             if t == "MemberExpression":
                 ch = _chain(node)
-                if ch and tuple(ch[-2:]) in OBJECT_MUTATORS and not direct_callee(node):
+                if ch and tuple(ch[-2:]) in OBJECT_MUTATORS and not j.direct_callee(node):
                     say(node, "a new indirect use of %s.%s (only called directly, where what it is given is "
                               "judged)" % tuple(ch[-2:]))
         if t == "Identifier" and id(node) in sn.refs:
             key = sn.refs[id(node)]
-            if key is not None and old_function(key) and node["name"] not in helpers:
+            if key is not None and j.old_function(key) and node["name"] not in helpers:
                 say(node, "a new use of the old function %s (it runs old code again, or keeps new code in old "
                           "state): new code calls only the pure helpers and wrap, getter, setter" % node["name"])
         # round 10 (Fable's review of round 9): outside a new function, new code runs once, in the protection's
@@ -2503,8 +2504,8 @@ def page_tree_problems(name, old, new):
             on_chain = par is not None and par["type"] == "MemberExpression" and par["object"] is node and \
                 gpar is not None and gpar["type"] == "MemberExpression" and gpar["object"] is par and \
                 _prop_name(gpar) == "prototype" and binding_kind(key) == "param"   # install's w.X.prototype
-            if key is not None and old_binding(key) and not old_function(key) and not on_chain and \
-                    not apply_alias(key) and \
+            if key is not None and old_binding(key) and not j.old_function(key) and not on_chain and \
+                    not j.apply_alias(key) and \
                     not (axes is not None and node["name"] in axes.PROTECTION_STATE):
                 if not in_new_fn or node["name"] not in OLD_STATE_OK:
                     say(node, "a new line reads the old state %s (what it holds can make new code take another way "
@@ -2527,7 +2528,7 @@ def page_tree_problems(name, old, new):
         # round 11: the globals new code may name (the language's plain objects, the window as the holder of
         # what is measured or of an interface's prototype, a page interface as `X.prototype`)
         if t == "Identifier" and sn.refs.get(id(node), 0) is None and node["name"] not in GLOBALS_OK and \
-                not _covered(node, sn, axes) and not interface_root(node):
+                not _covered(node, sn, axes) and not j.interface_root(node):
             par = sn.parent.get(id(node))
             if not (par is not None and par["type"] in ("Property", "MemberExpression") and
                     (par.get("key") is node and not par.get("computed") or
@@ -2548,7 +2549,7 @@ def page_tree_problems(name, old, new):
                                                               _prop_name(sn.parent[id(node)]) == "prototype"):
                 say(node, "a new read of window.%s: after the window only a configuration measured or a page "
                           "interface's prototype" % pn)
-            if obj["type"] == "MemberExpression" and _prop_name(obj) == "prototype" and not direct_callee(node):
+            if obj["type"] == "MemberExpression" and _prop_name(obj) == "prototype" and not j.direct_callee(node):
                 say(node, "a new use of %s as a value: a page interface's own functions are no value new code "
                           "holds" % re.sub(r"\s+", " ", new[node["start"]:node["end"]])[:40])
         if t == "Identifier" and node["name"] in WINDOW_NAMES and sn.refs.get(id(node), 0) is None:
@@ -2563,16 +2564,16 @@ def page_tree_problems(name, old, new):
             if par is not None and par["type"] == "CallExpression" and node in par["arguments"]:
                 c = _strip(par["callee"])
                 k = sn.refs.get(id(c), 0) if c["type"] == "Identifier" else 0
-                if c["type"] == "MemberExpression" and _prop_name(c) in ("call", "apply") and new_param(c["object"]) \
+                if c["type"] == "MemberExpression" and _prop_name(c) in ("call", "apply") and j.new_param(c["object"]) \
                         or (c["type"] == "MemberExpression" and _chain(c) == ["Reflect", "apply"] or
-                            k not in (None, 0) and apply_alias(k)) and par["arguments"] and \
-                        new_param(par["arguments"][0]):
+                            k not in (None, 0) and j.apply_alias(k)) and par["arguments"] and \
+                        j.new_param(par["arguments"][0]):
                     ok = True
             if not ok:
                 say(node, "a new use of %s other than handing it to an original (it is the page's object)" %
                     ("this" if t == "ThisExpression" else "arguments"))
         if t in ("CallExpression", "NewExpression"):
-            why = callee_problem(node, in_new_fn)
+            why = j.callee_problem(node)
             if why:
                 say(node, why)
         if t in ("FunctionDeclaration", "ClassDeclaration") and node.get("id"):
