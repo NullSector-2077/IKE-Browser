@@ -197,14 +197,6 @@ def spec(cid, root=ROOT):
     return out
 
 
-def owner_of(path, root=ROOT):
-    """The id of the entry that declares this file, or ""."""
-    for cid, e in components(root).items():
-        if path in e["files"] or path == e.get("licence"):
-            return cid
-    return ""
-
-
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
 

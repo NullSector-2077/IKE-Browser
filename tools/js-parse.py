@@ -33,8 +33,6 @@ KEYWORDS = {"break", "case", "catch", "class", "const", "continue", "debugger", 
             "else", "export", "extends", "finally", "for", "function", "if", "import", "in", "instanceof",
             "new", "return", "super", "switch", "this", "throw", "try", "typeof", "var", "void", "while",
             "with", "null", "true", "false", "enum"}
-STRICT_RESERVED = {"implements", "interface", "package", "private", "protected", "public", "static", "yield",
-                   "let"}
 PUNCTUATORS = sorted("""{ } ( ) [ ] ; , < > <= >= == != === !== + - * / % ** ++ -- << >> >>> & | ^ ! ~ && || ??
 ? ?. : = += -= *= /= %= **= <<= >>= >>>= &= |= ^= &&= ||= ??= => . ...""".split(), key=len, reverse=True)
 ASSIGN_OPS = {"=", "+=", "-=", "*=", "/=", "%=", "**=", "<<=", ">>=", ">>>=", "&=", "|=", "^=", "&&=", "||=",
