@@ -1791,6 +1791,77 @@
     "provider": "Kilo",
     "sig": "ca69606d0bbf0b3e",
     "summary": "Il caso 'layers' del test del motore scuro fallisce: lo sfondo con un gradiente e un colore viene mappato male e il gradiente resta bianco. Il motore scuro non mappa i colori dentro le funzioni gradient quando il valore contiene anche un'immagine (come 'none'). Ho corretto la map"
+   },
+   {
+    "attempt": 0,
+    "change": "if (v.indexOf('gradient') = 0) {; var mg = mapColors(v, k);; if (mg !== v || keep) add(n, mg);; continue;; }",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255, 255)), none'}; FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255",
+    "files": [
+     "ike/darkengine.js"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "tests-failed",
+    "ph": "23ab5d4bc631a912",
+    "provider": "Antigravity",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Nel caso in cui una propriet\u00e0 shorthand background specifichi sia un gradiente sia un colore (es. layers: linear-gradient(...), rgba(...)), la propriet\u00e0 background non veniva mappata come shorthand quando conteneva sia gradient sia un colore ma non var(). La funzione items() mapp"
+   },
+   {
+    "attempt": 0,
+    "change": "return v.replace(ALPHA_VAR, function (m, fn, chans, alpha) {; var c = parse(fn.replace(/a$/i, '') + '(' + chans + ')');; if (!c) return m;; return 'rgb(' + rgbT",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255, 255)), none'}; FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255",
+    "files": [
+     "ike/darkengine.js"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "tests-failed",
+    "ph": "03001740fb69f907",
+    "provider": "Groq",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Il test falliva perch\u00e9 i gradienti con colori bianchi non venivano scuri. Ho esteso alphaVars per mappare anche i rgb/rgba normali, cos\u00ec i colori dentro i gradienti vengono invertiti correttamente. _(Una riserva (Groq / openai/gpt-oss-120b) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "change": "var m = listMapped[kind], r = m.get(v);; if (r !== undefined) return r;; if (v.indexOf('none') = 0) {; r = v;; } else {; r = v.replace(COLRE, function (x) { var",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255, 255)), none'}; FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255",
+    "files": [
+     "ike/darkengine.js"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "tests-failed",
+    "ph": "b9b4256ec9c23e9e",
+    "provider": "Z.AI",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Il test fallisce perch\u00e9 il gradiente con 'none' non viene mappato. La funzione mapColors non gestisce correttamente i valori 'none' all'interno di background-image, lasciandoli in bianco. Ho aggiunto un controllo per ignorare i valori 'none' prima di tentare la mappatura dei colo"
+   },
+   {
+    "attempt": 0,
+    "change": "r = r.replace(GRADRE, function (g) {; if (/\\burl\\(['\"]?/i.test(g)) return g;; return g.replace(COLRE, function (x) { var c = parse(x); return c ? mapColor(c, ki",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'bg': 'rgb(255, 255, 255)', 'color': 'rgb(17, 24, 39)'}; FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'bg': 'rgb(255, 255, 255)', 'color': 'rgb(17, 24, 39)'}",
+    "files": [
+     "ike/darkengine.js"
+    ],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "tests-failed",
+    "ph": "5cb86f7059d79fa3",
+    "provider": "Kilo",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Nel motore scuro una riga con due sfondi, un gradiente e un colore, veniva scambiata per una sola immagine e lasciata chiara. Ora il gradiente e il colore vengono sistemati tutti e due, cos\u00ec lo sfondo diventa scuro come deve. Ho corretto solo il motore, senza toccare i test. _(Un"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): Le riserve non sono riuscite a preparare una correzione applicabile.",
+    "files": [],
+    "model": "deepseek-v4.1-flash-free",
+    "outcome": "no-fix",
+    "provider": "OpenCode",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": ""
    }
   ],
   "automation/bench/real-downloads-programs@b881e2dd9f28c38f": [
@@ -8457,9 +8528,9 @@
    "since": "2026-12-06"
   },
   "automation/bench/real-dark-gradient": {
-   "at": "2026-12-06T00:00:07Z",
+   "at": "2026-12-06T13:16:45Z",
    "date": "2026-12-06",
-   "n": 26,
+   "n": 31,
    "sig": "ca69606d0bbf0b3e",
    "since": "2026-12-02"
   },
