@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>webgl identity</title>
+<script>
+// Diagnostic study 2026-12 (study only): what WebGL names as the graphics
+// card, the value Cloudflare's troubleshooter judges ("Graphics Information
+// Appears Fake" for generic or software names).
+window.__probe = (function () {
+  try {
+    var gl = document.createElement('canvas').getContext('webgl');
+    if (!gl) return {webgl: 'unavailable'};
+    var e = gl.getExtension('WEBGL_debug_renderer_info');
+    return {vendor: gl.getParameter(gl.VENDOR), renderer: gl.getParameter(gl.RENDERER),
+            unmaskedVendor: e ? gl.getParameter(e.UNMASKED_VENDOR_WEBGL) : '(no extension)',
+            unmaskedRenderer: e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : '(no extension)',
+            extensions: (gl.getSupportedExtensions() || []).length};
+  } catch (x) { return {error: String(x)}; }
+})();
+</script>
