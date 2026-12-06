@@ -1036,7 +1036,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
 
         # --- actions used in several menus
         self.act_new_tab = A(T("New tab"), lambda: self.add_tab(), "Ctrl+T", "tab-new", T("Open a new tab"))
-        self.act_new_window = A(T("New window"), lambda: self.app.new_window(), "Ctrl+N", "window-new",
+        self.act_new_window = A(T("New window"), self.open_window, "Ctrl+N", "window-new",
                                 T("Open a new window"))
         self.act_new_private = A(T("New private window"), lambda: self.app.new_window(private=True),
                                  "Ctrl+Shift+N", ("view-private", "preferences-system-privacy-symbolic"),
@@ -1552,7 +1552,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         from . import cybereffects
         lifecycle = QWebEnginePage.LifecycleState
         before = view.page().lifecycleState() if cybereffects.enabled(self.app.config, "K") else None
-        cybereffects.cancel(self, "CEHKQ")
+        cybereffects.cancel(self, "CEKQS")
         self.app.resources.wake(view)       # a tab frozen for using too much CPU
         if view.pending_url and not self._restoring:
             url, view.pending_url = view.pending_url, None
@@ -1753,6 +1753,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             del self.closed_tabs[:-25]
         self._autoclean_on_close(view)
         was_current = view is self.current_view()
+        from .cybereffects import tab_closed
+        tab_closed(self, i)                 # CE-T: where it was, before it goes
         item = self.vtabs.item(i)
         if item is not None and self.vtabs.isVisible():
             # the row fades out while the list changes at once (1.1.9)
@@ -2254,6 +2256,11 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         from . import palette
         return palette.open_bar(self)
 
+    def open_window(self):
+        """File → New window; CE-U: a light runs once round its border, once it is drawn."""
+        from .cybereffects import later
+        later(self.app.new_window(), self.app.config, "U", 200)
+
     def show_site_info(self):
         """The panel of the site in the current tab, under the lock."""
         v = self.current_view()
@@ -2559,9 +2566,9 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             self.shield_btn.interference.cancel_confirm()
         if ok:
             self.site_tint.page_loaded(view)
-        if ok and view is self.current_view() and not self.private and view.url() == QUrl(NEWTAB):
-            from .cybereffects import newtab_network
-            newtab_network(view, self.app.config)
+        if ok and view is self.current_view():
+            from .cybereffects import secure
+            secure(self, view)
         if ok and view.url().scheme() == "ike":
             self.app.push_weather(view)
         if ok and not self.private:
@@ -2869,6 +2876,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             self.shield_btn.setText(text)
             self.urlbar.place_end()          # wider or narrower: the text stops before it (1.1.10)
         self.shield_count.count(n if level != "off" else 0, (id(self.current_view()), host))
+        from .cybereffects import tracker_blocked
+        tracker_blocked(self, n if level != "off" else 0, (id(self.current_view()), host))
         if self.shield_menu.isVisible():
             self.shield_panel.count.setText(str(n))
         self.sync_interference()
@@ -3893,28 +3902,44 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.act_downloads.setIcon(ring_icon(self._dl_icon, fraction, state == "done",
                                              bob=getattr(self, "_dl_bob", None) if state == "active" else None))
 
+    def _downloads_button(self):
+        """The Downloads button, or the "more" button when it is in that menu; None when neither shows."""
+        for btn in (self.nav.widgetForAction(self.act_downloads), getattr(self, "more_btn", None)):
+            if btn is not None and btn.isVisible():
+                return btn
+        return None
+
+    def _download_start(self):
+        """Where a download is seen to start, in the window's pixels: the pointer, or the page's middle."""
+        start = self.mapFromGlobal(QCursor.pos())
+        if not self.rect().contains(start):
+            v = self.current_view()
+            start = v.mapTo(self, v.rect().center()) if v is not None else self.rect().center()
+        return start
+
+    def download_circuit(self):
+        """CE-I: packets of light run from where the download started into the Downloads button. False
+        when it does not play."""
+        from .cybereffects import play
+        btn = self._downloads_button()
+        return btn is not None and play(btn, self.app.config, "I", origin=QPointF(self._download_start()))
+
     def download_fly(self, name):
         """A file that starts downloading flies, as its type's icon, from the
         pointer (or the page's middle) to the Downloads button (1.1.30)."""
         if not polish.moving(self.app.config, "download_fly") or not self.isVisible():
             return
-        btn = self.nav.widgetForAction(self.act_downloads)
-        if btn is None or not btn.isVisible():
-            btn = getattr(self, "more_btn", None)            # the button is in the "more" menu
-            if btn is None or not btn.isVisible():
-                return
+        btn = self._downloads_button()
+        if btn is None:
+            return
         from PyQt6.QtCore import QMimeDatabase
         mime = QMimeDatabase().mimeTypeForFile(name, QMimeDatabase.MatchMode.MatchExtension)
         kind = QIcon.fromTheme(mime.iconName(), QIcon.fromTheme(mime.genericIconName(),
                                                                  icon(("text-x-generic", "document-new"))))
         if kind.isNull():
             kind = self._dl_icon
-        start = self.mapFromGlobal(QCursor.pos())
-        if not self.rect().contains(start):
-            v = self.current_view()
-            start = v.mapTo(self, v.rect().center()) if v is not None else self.rect().center()
         end = btn.mapTo(self, btn.rect().center())
-        polish.FlyingIcon(self, kind, start, end)
+        polish.FlyingIcon(self, kind, self._download_start(), end)
 
     def _download_arrow(self, active):
         """While files arrive the arrow of the Downloads button moves gently (polish.py)."""
@@ -3977,9 +4002,6 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         if event.type() == QEvent.Type.ActivationChange and self.isActiveWindow():
             self._focus_translation_tab()
         if event.type() == QEvent.Type.WindowStateChange:
-            if self.isMinimized() and (self.app.config.get("cyber_N") or self.app.config.get("cyber_R")):
-                from .cybereffects import stop_internal
-                stop_internal(self)
             self._update_max_button()           # the diamond while maximized, the arrow otherwise
         # Follow a change of the desktop theme / colour scheme at once.
         if (event.type() in (QEvent.Type.PaletteChange, QEvent.Type.StyleChange)

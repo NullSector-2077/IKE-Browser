@@ -1803,6 +1803,27 @@
 "Where the tabs are, split view, and how windows open.": "On són les pestanyes, la vista dividida i com s'obren les finestres.",
 "How much I.K.E. protects you: the level, what it blocks, your data, your passwords and what sites may use.": "Quant et protegeix I.K.E.: el nivell, el que bloqueja, les teves dades, les teves contrasenyes i el que poden fer servir els llocs.",
 "The ad and tracker blocker, its filter lists, your own rules and the ads inside videos.": "El bloquejador d'anuncis i elements de seguiment, les seves llistes de filtres, les teves pròpies regles i els anuncis dins dels vídeos.",
-"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "Mode fosc per a les pàgines, bàners de galetes, els teus scripts d'usuari i extensions en format Chrome."
+"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "Mode fosc per a les pàgines, bàners de galetes, els teus scripts d'usuari i extensions en format Chrome.",
+"These effects are drawn by the graphics card: without one they do not play.": "Aquests efectes els dibuixa la targeta gràfica: sense, no es reprodueixen.",
+"Effect speed": "Velocitat dels efectes",
+"Browsing data cleared: a scan line dissolves the page into light": "Dades de navegació esborrades: una línia d'escaneig dissol la pàgina en llum",
+"An update check: light runs round the shield": "Una cerca d'actualitzacions: la llum recorre l'escut",
+"Repair this site: a scan line crosses its bar": "Repara aquest lloc: una línia d'escaneig travessa la seva barra",
+"A private window: light spreads along its toolbar": "Una finestra privada: la llum s'escampa per la seva barra d'eines",
+"A page translated: a scan line crosses the panel": "Una pàgina traduïda: una línia d'escaneig travessa el tauler",
+"Passwords unlocked or locked: a padlock opens or closes": "Contrasenyes desbloquejades o bloquejades: un cadenat s'obre o es tanca",
+"The address as a QR code: corners of light lock round it": "L'adreça com a codi QR: cantonades de llum es tanquen al seu voltant",
+"A download starts: packets of light run into the Downloads button": "Comença una baixada: paquets de llum corren cap al botó Baixades",
+"A switch turned on: light runs round it": "Un interruptor activat: la llum el recorre",
+"A sleeping tab woken: light runs round it": "Una pestanya adormida despertada: la llum la recorre",
+"A bookmark saved: two lights close round the star": "Una adreça d'interès desada: dues llums es tanquen al voltant de l'estrella",
+"Bookmarks exported: two lights seal the button": "Adreces d'interès exportades: dues llums segellen el botó",
+"Another workspace: light runs round its button": "Un altre espai de treball: la llum recorre el seu botó",
+"The split view: light runs along the divider": "La vista dividida: la llum corre al llarg del divisor",
+"A search finds its first match: light runs round the count": "Una cerca troba la primera coincidència: la llum recorre el comptador",
+"A page loaded over HTTPS: light traces the padlock": "Una pàgina carregada per HTTPS: la llum traça el cadenat",
+"A tab closed: it breaks into circuit lines": "Una pestanya tancada: es trenca en línies de circuit",
+"A new window: light runs once round its border": "Una finestra nova: la llum recorre una vegada la seva vora",
+"A tracker blocked: a spark flies to the shield": "Un rastrejador blocat: una espurna vola cap a l'escut"
 }
 }

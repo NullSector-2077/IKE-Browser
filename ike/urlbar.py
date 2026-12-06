@@ -191,13 +191,13 @@ class UrlBar(QLineEdit):
         w = self._start
         if w is None:
             return
-        lock = [b for b in self._icon_buttons() if b.defaultAction() is self.lock and not b.isHidden()]
+        lock = self.lock_button()
         h = max(16, min(w.sizeHint().height(), self.height() - 4))
         width = w.sizeHint().width()
         if self.isRightToLeft():
-            x = lock[0].geometry().left() - width - 1 if lock else self.width() - 4 - width
+            x = lock.geometry().left() - width - 1 if lock else self.width() - 4 - width
         else:
-            x = lock[0].geometry().right() + 1 if lock else 4
+            x = lock.geometry().right() + 1 if lock else 4
         w.setGeometry(x, (self.height() - h) // 2, width, h)
         room = width + 2
         badge = self._badge
@@ -210,10 +210,14 @@ class UrlBar(QLineEdit):
         if room != self._start_room:
             self._start_room = room
             self._margins()
-        for b in lock:
-            b.removeEventFilter(self)
-            b.installEventFilter(self)
+        if lock is not None:
+            lock.removeEventFilter(self)
+            lock.installEventFilter(self)
         w.raise_()
+
+    def lock_button(self):
+        """The lock's own button (it opens the site's information), or None while it is hidden."""
+        return next((b for b in self._icon_buttons() if b.defaultAction() is self.lock and not b.isHidden()), None)
 
     def set_not_secure(self, flag):
         """Show or hide the "Not secure" label (plain http pages)."""

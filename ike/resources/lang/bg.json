@@ -1803,6 +1803,27 @@
 "Where the tabs are, split view, and how windows open.": "Къде са разделите, разделеният изглед и как се отварят прозорците.",
 "How much I.K.E. protects you: the level, what it blocks, your data, your passwords and what sites may use.": "Колко ви защитава I.K.E.: нивото, какво блокира, вашите данни, вашите пароли и какво могат да използват сайтовете.",
 "The ad and tracker blocker, its filter lists, your own rules and the ads inside videos.": "Блокерът на реклами и тракери, списъците му с филтри, вашите собствени правила и рекламите във видеоклиповете.",
-"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "Тъмен режим за страниците, банери за бисквитки, вашите потребителски скриптове и разширения във формат Chrome."
+"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "Тъмен режим за страниците, банери за бисквитки, вашите потребителски скриптове и разширения във формат Chrome.",
+"These effects are drawn by the graphics card: without one they do not play.": "Тези ефекти се рисуват от видеокартата: без нея не се възпроизвеждат.",
+"Effect speed": "Скорост на ефектите",
+"Browsing data cleared: a scan line dissolves the page into light": "Данните за сърфиране са изчистени: линия за сканиране разтапя страницата в светлина",
+"An update check: light runs round the shield": "Проверка за актуализации: светлина тича около щита",
+"Repair this site: a scan line crosses its bar": "Поправяне на този сайт: линия за сканиране минава през лентата му",
+"A private window: light spreads along its toolbar": "Частен прозорец: светлина се разлива по лентата му с инструменти",
+"A page translated: a scan line crosses the panel": "Преведена страница: линия за сканиране минава през панела",
+"Passwords unlocked or locked: a padlock opens or closes": "Паролите са отключени или заключени: катинар се отваря или затваря",
+"The address as a QR code: corners of light lock round it": "Адресът като QR код: ъгли от светлина се затварят около него",
+"A download starts: packets of light run into the Downloads button": "Започва изтегляне: пакети светлина тичат към бутона Изтегляния",
+"A switch turned on: light runs round it": "Включен превключвател: светлина тича около него",
+"A sleeping tab woken: light runs round it": "Събуден заспал раздел: светлина тича около него",
+"A bookmark saved: two lights close round the star": "Запазена отметка: две светлини се затварят около звездата",
+"Bookmarks exported: two lights seal the button": "Изнесени отметки: две светлини запечатват бутона",
+"Another workspace: light runs round its button": "Друго работно пространство: светлина тича около бутона му",
+"The split view: light runs along the divider": "Разделеният изглед: светлина тича по разделителя",
+"A search finds its first match: light runs round the count": "Търсенето намира първото съвпадение: светлина тича около броя",
+"A page loaded over HTTPS: light traces the padlock": "Страница, заредена през HTTPS: светлина очертава катинара",
+"A tab closed: it breaks into circuit lines": "Затворен раздел: разпада се на линии от верига",
+"A new window: light runs once round its border": "Нов прозорец: светлина веднъж обикаля ръба му",
+"A tracker blocked: a spark flies to the shield": "Блокиран тракер: искра лети към щита"
 }
 }

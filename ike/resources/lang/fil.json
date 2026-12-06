@@ -1803,6 +1803,27 @@
 "Where the tabs are, split view, and how windows open.": "Kung nasaan ang mga tab, ang split view, at kung paano bubukas ang mga window.",
 "How much I.K.E. protects you: the level, what it blocks, your data, your passwords and what sites may use.": "Gaano ka pinoprotektahan ng I.K.E.: ang antas, kung ano ang hinaharang nito, ang iyong data, ang iyong mga password at kung ano ang puwedeng gamitin ng mga site.",
 "The ad and tracker blocker, its filter lists, your own rules and the ads inside videos.": "Ang blocker ng ad at tracker, ang mga filter list nito, ang sarili mong mga panuntunan at ang mga ad sa loob ng mga video.",
-"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "Dark mode para sa mga page, mga cookie banner, ang iyong mga user script at mga extension na nasa format ng Chrome."
+"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "Dark mode para sa mga page, mga cookie banner, ang iyong mga user script at mga extension na nasa format ng Chrome.",
+"These effects are drawn by the graphics card: without one they do not play.": "Ang graphics card ang gumuguhit ng mga epektong ito: kung wala ito, hindi sila tumatakbo.",
+"Effect speed": "Bilis ng mga epekto",
+"Browsing data cleared: a scan line dissolves the page into light": "Na-clear ang browsing data: tinutunaw ng isang scan line ang pahina sa liwanag",
+"An update check: light runs round the shield": "Pagsuri ng mga update: tumatakbo ang liwanag paikot sa kalasag",
+"Repair this site: a scan line crosses its bar": "Ayusin ang site na ito: tumatawid ang isang scan line sa bar nito",
+"A private window: light spreads along its toolbar": "Isang pribadong window: kumakalat ang liwanag sa toolbar nito",
+"A page translated: a scan line crosses the panel": "Isang isinaling pahina: tumatawid ang isang scan line sa panel",
+"Passwords unlocked or locked: a padlock opens or closes": "Na-unlock o na-lock ang mga password: bumubukas o sumasara ang isang kandado",
+"The address as a QR code: corners of light lock round it": "Ang address bilang QR code: sumasara sa paligid nito ang mga sulok ng liwanag",
+"A download starts: packets of light run into the Downloads button": "Nagsisimula ang isang download: tumatakbo ang mga pakete ng liwanag papasok sa button na Mga Download",
+"A switch turned on: light runs round it": "Binuksan ang isang switch: tumatakbo ang liwanag paikot dito",
+"A sleeping tab woken: light runs round it": "Ginising ang natutulog na tab: tumatakbo ang liwanag paikot dito",
+"A bookmark saved: two lights close round the star": "Na-save ang isang bookmark: dalawang liwanag ang sumasara sa paligid ng bituin",
+"Bookmarks exported: two lights seal the button": "Na-export ang mga bookmark: tinatatakan ng dalawang liwanag ang button",
+"Another workspace: light runs round its button": "Ibang workspace: tumatakbo ang liwanag paikot sa button nito",
+"The split view: light runs along the divider": "Ang hinating view: tumatakbo ang liwanag sa kahabaan ng divider",
+"A search finds its first match: light runs round the count": "Nahanap ng paghahanap ang unang tugma: tumatakbo ang liwanag paikot sa bilang",
+"A page loaded over HTTPS: light traces the padlock": "Pahinang na-load sa HTTPS: iginuguhit ng liwanag ang kandado",
+"A tab closed: it breaks into circuit lines": "Isang saradong tab: nadudurog ito sa mga linya ng circuit",
+"A new window: light runs once round its border": "Isang bagong window: minsang umiikot ang liwanag sa gilid nito",
+"A tracker blocked: a spark flies to the shield": "Na-block ang isang tracker: lumilipad ang isang kislap patungo sa kalasag"
 }
 }

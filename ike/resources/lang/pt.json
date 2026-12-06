@@ -1803,6 +1803,27 @@
 "Where the tabs are, split view, and how windows open.": "Onde ficam os separadores, a visualização dividida e como as janelas abrem.",
 "How much I.K.E. protects you: the level, what it blocks, your data, your passwords and what sites may use.": "Quanto o I.K.E. protege você: o nível, o que ele bloqueia, seus dados, suas senhas e o que os sites podem usar.",
 "The ad and tracker blocker, its filter lists, your own rules and the ads inside videos.": "O bloqueador de anúncios e rastreadores, suas listas de filtros, suas próprias regras e os anúncios dentro dos vídeos.",
-"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "Modo escuro para páginas, avisos de cookies, seus scripts de usuário e extensões no formato Chrome."
+"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "Modo escuro para páginas, avisos de cookies, seus scripts de usuário e extensões no formato Chrome.",
+"These effects are drawn by the graphics card: without one they do not play.": "Estes efeitos são desenhados pela placa gráfica: sem ela, não são reproduzidos.",
+"Effect speed": "Velocidade dos efeitos",
+"Browsing data cleared: a scan line dissolves the page into light": "Dados de navegação apagados: uma linha de varredura dissolve a página em luz",
+"An update check: light runs round the shield": "Uma verificação de atualizações: a luz percorre o escudo",
+"Repair this site: a scan line crosses its bar": "Reparar este site: uma linha de varredura cruza a sua barra",
+"A private window: light spreads along its toolbar": "Uma janela privada: a luz espalha-se pela sua barra de ferramentas",
+"A page translated: a scan line crosses the panel": "Uma página traduzida: uma linha de varredura cruza o painel",
+"Passwords unlocked or locked: a padlock opens or closes": "Palavras-passe desbloqueadas ou bloqueadas: um cadeado abre-se ou fecha-se",
+"The address as a QR code: corners of light lock round it": "O endereço como código QR: cantos de luz fecham-se à sua volta",
+"A download starts: packets of light run into the Downloads button": "Começa uma transferência: pacotes de luz correm para o botão Downloads",
+"A switch turned on: light runs round it": "Um interruptor ligado: a luz percorre-o",
+"A sleeping tab woken: light runs round it": "Um separador adormecido acordado: a luz percorre-o",
+"A bookmark saved: two lights close round the star": "Um favorito guardado: duas luzes fecham-se à volta da estrela",
+"Bookmarks exported: two lights seal the button": "Favoritos exportados: duas luzes selam o botão",
+"Another workspace: light runs round its button": "Outro espaço de trabalho: a luz percorre o seu botão",
+"The split view: light runs along the divider": "A vista dividida: a luz corre ao longo do divisor",
+"A search finds its first match: light runs round the count": "Uma pesquisa encontra a primeira correspondência: a luz percorre a contagem",
+"A page loaded over HTTPS: light traces the padlock": "Uma página carregada por HTTPS: a luz traça o cadeado",
+"A tab closed: it breaks into circuit lines": "Um separador fechado: parte-se em linhas de circuito",
+"A new window: light runs once round its border": "Uma janela nova: a luz percorre uma vez o seu contorno",
+"A tracker blocked: a spark flies to the shield": "Um rastreador bloqueado: uma faísca voa para o escudo"
 }
 }

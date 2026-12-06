@@ -1803,6 +1803,27 @@
 "Where the tabs are, split view, and how windows open.": "ตำแหน่งของแท็บ มุมมองแยก และวิธีเปิดหน้าต่าง",
 "How much I.K.E. protects you: the level, what it blocks, your data, your passwords and what sites may use.": "I.K.E. ปกป้องคุณมากแค่ไหน: ระดับ สิ่งที่บล็อก ข้อมูลของคุณ รหัสผ่านของคุณ และสิ่งที่เว็บไซต์ใช้ได้",
 "The ad and tracker blocker, its filter lists, your own rules and the ads inside videos.": "ตัวบล็อกโฆษณาและตัวติดตาม รายการตัวกรอง กฎของคุณเอง และโฆษณาภายในวิดีโอ",
-"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "โหมดมืดสำหรับหน้าเว็บ แบนเนอร์คุกกี้ สคริปต์ผู้ใช้ของคุณ และส่วนขยายในรูปแบบ Chrome"
+"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "โหมดมืดสำหรับหน้าเว็บ แบนเนอร์คุกกี้ สคริปต์ผู้ใช้ของคุณ และส่วนขยายในรูปแบบ Chrome",
+"These effects are drawn by the graphics card: without one they do not play.": "เอฟเฟกต์เหล่านี้วาดโดยการ์ดจอ: ถ้าไม่มีจะไม่เล่น",
+"Effect speed": "ความเร็วของเอฟเฟกต์",
+"Browsing data cleared: a scan line dissolves the page into light": "ล้างข้อมูลการท่องเว็บแล้ว: เส้นสแกนละลายหน้าเว็บเป็นแสง",
+"An update check: light runs round the shield": "การตรวจหาอัปเดต: แสงวิ่งรอบโล่",
+"Repair this site: a scan line crosses its bar": "ซ่อมไซต์นี้: เส้นสแกนวิ่งผ่านแถบของไซต์",
+"A private window: light spreads along its toolbar": "หน้าต่างส่วนตัว: แสงกระจายไปตามแถบเครื่องมือ",
+"A page translated: a scan line crosses the panel": "หน้าที่แปลแล้ว: เส้นสแกนวิ่งผ่านแผง",
+"Passwords unlocked or locked: a padlock opens or closes": "รหัสผ่านถูกปลดล็อกหรือล็อก: แม่กุญแจเปิดหรือปิด",
+"The address as a QR code: corners of light lock round it": "ที่อยู่เป็นคิวอาร์โค้ด: มุมแสงปิดล้อมรอบมัน",
+"A download starts: packets of light run into the Downloads button": "การดาวน์โหลดเริ่มขึ้น: กลุ่มแสงวิ่งเข้าปุ่มดาวน์โหลด",
+"A switch turned on: light runs round it": "เปิดสวิตช์แล้ว: แสงวิ่งรอบมัน",
+"A sleeping tab woken: light runs round it": "ปลุกแท็บที่หลับอยู่แล้ว: แสงวิ่งรอบมัน",
+"A bookmark saved: two lights close round the star": "บันทึกบุ๊กมาร์กแล้ว: แสงสองดวงปิดล้อมรอบดาว",
+"Bookmarks exported: two lights seal the button": "ส่งออกบุ๊กมาร์กแล้ว: แสงสองดวงประทับตราปุ่ม",
+"Another workspace: light runs round its button": "พื้นที่ทำงานอื่น: แสงวิ่งรอบปุ่มของมัน",
+"The split view: light runs along the divider": "มุมมองแบบแบ่ง: แสงวิ่งไปตามเส้นแบ่ง",
+"A search finds its first match: light runs round the count": "การค้นหาพบรายการแรก: แสงวิ่งรอบจำนวน",
+"A page loaded over HTTPS: light traces the padlock": "หน้าที่โหลดผ่าน HTTPS: แสงวาดรอยแม่กุญแจ",
+"A tab closed: it breaks into circuit lines": "แท็บที่ปิด: แตกออกเป็นเส้นวงจร",
+"A new window: light runs once round its border": "หน้าต่างใหม่: แสงวิ่งรอบขอบหนึ่งครั้ง",
+"A tracker blocked: a spark flies to the shield": "ตัวติดตามถูกบล็อก: ประกายไฟบินไปที่โล่"
 }
 }

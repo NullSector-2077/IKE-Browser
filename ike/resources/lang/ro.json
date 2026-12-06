@@ -1803,6 +1803,27 @@
 "Where the tabs are, split view, and how windows open.": "Unde sunt filele, vizualizarea împărțită și cum se deschid ferestrele.",
 "How much I.K.E. protects you: the level, what it blocks, your data, your passwords and what sites may use.": "Cât de mult te protejează I.K.E.: nivelul, ce blochează, datele tale, parolele tale și ce pot folosi site-urile.",
 "The ad and tracker blocker, its filter lists, your own rules and the ads inside videos.": "Blocantul de reclame și elemente de urmărire, listele lui de filtre, regulile tale și reclamele din videoclipuri.",
-"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "Mod întunecat pentru pagini, bannere de cookie-uri, scripturile tale de utilizator și extensii în format Chrome."
+"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "Mod întunecat pentru pagini, bannere de cookie-uri, scripturile tale de utilizator și extensii în format Chrome.",
+"These effects are drawn by the graphics card: without one they do not play.": "Aceste efecte sunt desenate de placa grafică: fără ea, nu rulează.",
+"Effect speed": "Viteza efectelor",
+"Browsing data cleared: a scan line dissolves the page into light": "Date de navigare șterse: o linie de scanare dizolvă pagina în lumină",
+"An update check: light runs round the shield": "O căutare de actualizări: lumina aleargă în jurul scutului",
+"Repair this site: a scan line crosses its bar": "Repară acest site: o linie de scanare îi traversează bara",
+"A private window: light spreads along its toolbar": "O fereastră privată: lumina se întinde de-a lungul barei sale de instrumente",
+"A page translated: a scan line crosses the panel": "O pagină tradusă: o linie de scanare traversează panoul",
+"Passwords unlocked or locked: a padlock opens or closes": "Parole deblocate sau blocate: un lacăt se deschide sau se închide",
+"The address as a QR code: corners of light lock round it": "Adresa ca cod QR: colțuri de lumină se închid în jurul ei",
+"A download starts: packets of light run into the Downloads button": "Începe o descărcare: pachete de lumină aleargă spre butonul Descărcări",
+"A switch turned on: light runs round it": "Un comutator pornit: lumina aleargă în jurul lui",
+"A sleeping tab woken: light runs round it": "O filă adormită trezită: lumina aleargă în jurul ei",
+"A bookmark saved: two lights close round the star": "Un marcaj salvat: două lumini se închid în jurul stelei",
+"Bookmarks exported: two lights seal the button": "Marcaje exportate: două lumini sigilează butonul",
+"Another workspace: light runs round its button": "Alt spațiu de lucru: lumina aleargă în jurul butonului său",
+"The split view: light runs along the divider": "Vizualizarea împărțită: lumina aleargă de-a lungul separatorului",
+"A search finds its first match: light runs round the count": "O căutare își găsește primul rezultat: lumina aleargă în jurul numărului",
+"A page loaded over HTTPS: light traces the padlock": "O pagină încărcată prin HTTPS: lumina conturează lacătul",
+"A tab closed: it breaks into circuit lines": "O filă închisă: se rupe în linii de circuit",
+"A new window: light runs once round its border": "O fereastră nouă: lumina îi înconjoară o dată marginea",
+"A tracker blocked: a spark flies to the shield": "Un tracker blocat: o scânteie zboară spre scut"
 }
 }

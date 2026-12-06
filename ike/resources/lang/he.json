@@ -1803,6 +1803,27 @@
 "Where the tabs are, split view, and how windows open.": "איפה הלשוניות, תצוגה מפוצלת ואיך נפתחים חלונות.",
 "How much I.K.E. protects you: the level, what it blocks, your data, your passwords and what sites may use.": "עד כמה I.K.E. מגן עליך: הרמה, מה הוא חוסם, הנתונים שלך, הסיסמאות שלך ומה אתרים רשאים להשתמש.",
 "The ad and tracker blocker, its filter lists, your own rules and the ads inside videos.": "חוסם הפרסומות והמעקבים, רשימות המסננים שלו, הכללים שלך והפרסומות שבתוך סרטונים.",
-"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "מצב כהה לדפים, באנרים של עוגיות, סקריפטי המשתמש שלך ותוספות בתבנית Chrome."
+"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "מצב כהה לדפים, באנרים של עוגיות, סקריפטי המשתמש שלך ותוספות בתבנית Chrome.",
+"These effects are drawn by the graphics card: without one they do not play.": "את האפקטים האלה מצייר כרטיס המסך: בלעדיו הם לא מופעלים.",
+"Effect speed": "מהירות האפקטים",
+"Browsing data cleared: a scan line dissolves the page into light": "נתוני הגלישה נמחקו: קו סריקה ממיס את הדף לאור",
+"An update check: light runs round the shield": "בדיקת עדכונים: אור רץ סביב המגן",
+"Repair this site: a scan line crosses its bar": "תיקון האתר הזה: קו סריקה חוצה את הסרגל שלו",
+"A private window: light spreads along its toolbar": "חלון פרטי: אור מתפשט לאורך סרגל הכלים שלו",
+"A page translated: a scan line crosses the panel": "דף מתורגם: קו סריקה חוצה את הלוח",
+"Passwords unlocked or locked: a padlock opens or closes": "ססמאות נפתחו או ננעלו: מנעול נפתח או נסגר",
+"The address as a QR code: corners of light lock round it": "הכתובת כקוד QR: פינות אור נסגרות סביבו",
+"A download starts: packets of light run into the Downloads button": "הורדה מתחילה: חבילות אור רצות אל כפתור ההורדות",
+"A switch turned on: light runs round it": "מתג הופעל: אור רץ סביבו",
+"A sleeping tab woken: light runs round it": "לשונית ישנה הוערה: אור רץ סביבה",
+"A bookmark saved: two lights close round the star": "סימנייה נשמרה: שני אורות נסגרים סביב הכוכב",
+"Bookmarks exported: two lights seal the button": "הסימניות יוצאו: שני אורות חותמים את הכפתור",
+"Another workspace: light runs round its button": "סביבת עבודה אחרת: אור רץ סביב הכפתור שלה",
+"The split view: light runs along the divider": "התצוגה המפוצלת: אור רץ לאורך המפריד",
+"A search finds its first match: light runs round the count": "חיפוש מוצא את ההתאמה הראשונה: אור רץ סביב המונה",
+"A page loaded over HTTPS: light traces the padlock": "דף שנטען ב-HTTPS: אור משרטט את המנעול",
+"A tab closed: it breaks into circuit lines": "לשונית נסגרה: היא מתפרקת לקווי מעגל",
+"A new window: light runs once round its border": "חלון חדש: אור עובר פעם אחת סביב המסגרת שלו",
+"A tracker blocked: a spark flies to the shield": "עוקב נחסם: ניצוץ עף אל המגן"
 }
 }

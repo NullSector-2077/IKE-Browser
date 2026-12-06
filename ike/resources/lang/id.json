@@ -1803,6 +1803,27 @@
 "Where the tabs are, split view, and how windows open.": "Letak tab, tampilan terpisah, dan cara jendela dibuka.",
 "How much I.K.E. protects you: the level, what it blocks, your data, your passwords and what sites may use.": "Seberapa jauh I.K.E. melindungi Anda: tingkat, apa yang diblokirnya, data Anda, kata sandi Anda, dan apa yang boleh digunakan situs.",
 "The ad and tracker blocker, its filter lists, your own rules and the ads inside videos.": "Pemblokir iklan dan pelacak, daftar filternya, aturan Anda sendiri, dan iklan di dalam video.",
-"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "Mode gelap untuk halaman, spanduk cookie, skrip pengguna Anda, dan ekstensi dalam format Chrome."
+"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "Mode gelap untuk halaman, spanduk cookie, skrip pengguna Anda, dan ekstensi dalam format Chrome.",
+"These effects are drawn by the graphics card: without one they do not play.": "Efek ini digambar oleh kartu grafis: tanpa kartu, efek tidak diputar.",
+"Effect speed": "Kecepatan efek",
+"Browsing data cleared: a scan line dissolves the page into light": "Data penjelajahan dihapus: garis pindai melarutkan halaman menjadi cahaya",
+"An update check: light runs round the shield": "Pemeriksaan pembaruan: cahaya berlari mengitari perisai",
+"Repair this site: a scan line crosses its bar": "Perbaiki situs ini: garis pindai melintasi bilahnya",
+"A private window: light spreads along its toolbar": "Jendela pribadi: cahaya menyebar di sepanjang bilah alatnya",
+"A page translated: a scan line crosses the panel": "Halaman yang diterjemahkan: garis pindai melintasi panel",
+"Passwords unlocked or locked: a padlock opens or closes": "Kata sandi dibuka atau dikunci: gembok terbuka atau tertutup",
+"The address as a QR code: corners of light lock round it": "Alamat sebagai kode QR: sudut-sudut cahaya menutup di sekelilingnya",
+"A download starts: packets of light run into the Downloads button": "Unduhan dimulai: paket cahaya berlari ke tombol Unduhan",
+"A switch turned on: light runs round it": "Sakelar dinyalakan: cahaya berlari mengitarinya",
+"A sleeping tab woken: light runs round it": "Tab yang tidur dibangunkan: cahaya berlari mengitarinya",
+"A bookmark saved: two lights close round the star": "Markah disimpan: dua cahaya menutup di sekeliling bintang",
+"Bookmarks exported: two lights seal the button": "Markah diekspor: dua cahaya menyegel tombol",
+"Another workspace: light runs round its button": "Ruang kerja lain: cahaya berlari mengitari tombolnya",
+"The split view: light runs along the divider": "Tampilan terbagi: cahaya berlari di sepanjang pemisah",
+"A search finds its first match: light runs round the count": "Pencarian menemukan kecocokan pertama: cahaya berlari mengitari jumlahnya",
+"A page loaded over HTTPS: light traces the padlock": "Halaman dimuat melalui HTTPS: cahaya menelusuri gembok",
+"A tab closed: it breaks into circuit lines": "Tab ditutup: tab pecah menjadi garis sirkuit",
+"A new window: light runs once round its border": "Jendela baru: cahaya berlari sekali mengitari tepinya",
+"A tracker blocked: a spark flies to the shield": "Pelacak diblokir: percikan terbang ke perisai"
 }
 }

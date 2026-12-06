@@ -1803,6 +1803,27 @@
 "Where the tabs are, split view, and how windows open.": "Gdje su kartice, podijeljeni prikaz i kako se otvaraju prozori.",
 "How much I.K.E. protects you: the level, what it blocks, your data, your passwords and what sites may use.": "Koliko vas I.K.E. štiti: razina, što blokira, vaši podaci, vaše lozinke i što web-mjesta smiju koristiti.",
 "The ad and tracker blocker, its filter lists, your own rules and the ads inside videos.": "Blokator oglasa i pratitelja, njegovi popisi filtara, vaša vlastita pravila i oglasi unutar videozapisa.",
-"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "Tamni način za stranice, natpisi o kolačićima, vaše korisničke skripte i proširenja u Chrome formatu."
+"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "Tamni način za stranice, natpisi o kolačićima, vaše korisničke skripte i proširenja u Chrome formatu.",
+"These effects are drawn by the graphics card: without one they do not play.": "Ove efekte crta grafička kartica: bez nje se ne reproduciraju.",
+"Effect speed": "Brzina efekata",
+"Browsing data cleared: a scan line dissolves the page into light": "Podaci pregledavanja obrisani: linija skeniranja rastapa stranicu u svjetlo",
+"An update check: light runs round the shield": "Provjera ažuriranja: svjetlo trči oko štita",
+"Repair this site: a scan line crosses its bar": "Popravi ovu stranicu: linija skeniranja prelazi njezinu traku",
+"A private window: light spreads along its toolbar": "Privatni prozor: svjetlo se širi duž njegove alatne trake",
+"A page translated: a scan line crosses the panel": "Prevedena stranica: linija skeniranja prelazi ploču",
+"Passwords unlocked or locked: a padlock opens or closes": "Lozinke otključane ili zaključane: lokot se otvara ili zatvara",
+"The address as a QR code: corners of light lock round it": "Adresa kao QR kod: kutovi svjetla zatvaraju se oko njega",
+"A download starts: packets of light run into the Downloads button": "Preuzimanje počinje: paketi svjetla trče u gumb Preuzimanja",
+"A switch turned on: light runs round it": "Uključen prekidač: svjetlo trči oko njega",
+"A sleeping tab woken: light runs round it": "Probuđena uspavana kartica: svjetlo trči oko nje",
+"A bookmark saved: two lights close round the star": "Spremljena oznaka: dva svjetla zatvaraju se oko zvjezdice",
+"Bookmarks exported: two lights seal the button": "Oznake izvezene: dva svjetla pečate gumb",
+"Another workspace: light runs round its button": "Drugi radni prostor: svjetlo trči oko njegova gumba",
+"The split view: light runs along the divider": "Podijeljeni prikaz: svjetlo trči duž razdjelnika",
+"A search finds its first match: light runs round the count": "Pretraga nalazi prvi pogodak: svjetlo trči oko broja",
+"A page loaded over HTTPS: light traces the padlock": "Stranica učitana preko HTTPS-a: svjetlo ocrtava lokot",
+"A tab closed: it breaks into circuit lines": "Zatvorena kartica: raspada se u linije strujnog kruga",
+"A new window: light runs once round its border": "Novi prozor: svjetlo jednom obiđe njegov rub",
+"A tracker blocked: a spark flies to the shield": "Blokiran tragač: iskra leti prema štitu"
 }
 }

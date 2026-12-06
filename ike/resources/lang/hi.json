@@ -1803,6 +1803,27 @@
 "Where the tabs are, split view, and how windows open.": "टैब कहाँ हैं, विभाजित दृश्य, और विंडो कैसे खुलती हैं।",
 "How much I.K.E. protects you: the level, what it blocks, your data, your passwords and what sites may use.": "I.K.E. आपकी कितनी सुरक्षा करता है: स्तर, यह क्या ब्लॉक करता है, आपका डेटा, आपके पासवर्ड और साइटें क्या इस्तेमाल कर सकती हैं।",
 "The ad and tracker blocker, its filter lists, your own rules and the ads inside videos.": "विज्ञापन और ट्रैकर ब्लॉकर, उसकी फ़िल्टर सूचियाँ, आपके अपने नियम और वीडियो के अंदर के विज्ञापन।",
-"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "पेजों के लिए डार्क मोड, कुकी बैनर, आपकी यूज़र स्क्रिप्ट और Chrome फ़ॉर्मैट के एक्सटेंशन।"
+"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "पेजों के लिए डार्क मोड, कुकी बैनर, आपकी यूज़र स्क्रिप्ट और Chrome फ़ॉर्मैट के एक्सटेंशन।",
+"These effects are drawn by the graphics card: without one they do not play.": "ये प्रभाव ग्राफ़िक्स कार्ड बनाता है: उसके बिना ये नहीं चलते।",
+"Effect speed": "प्रभावों की गति",
+"Browsing data cleared: a scan line dissolves the page into light": "ब्राउज़िंग डेटा साफ़ हुआ: एक स्कैन रेखा पेज को रोशनी में घोल देती है",
+"An update check: light runs round the shield": "अपडेट की जाँच: रोशनी ढाल के चारों ओर दौड़ती है",
+"Repair this site: a scan line crosses its bar": "इस साइट की मरम्मत: एक स्कैन रेखा उसकी पट्टी को पार करती है",
+"A private window: light spreads along its toolbar": "एक निजी विंडो: रोशनी उसके टूलबार पर फैलती है",
+"A page translated: a scan line crosses the panel": "एक अनूदित पेज: एक स्कैन रेखा पैनल को पार करती है",
+"Passwords unlocked or locked: a padlock opens or closes": "पासवर्ड खुले या लॉक हुए: एक ताला खुलता या बंद होता है",
+"The address as a QR code: corners of light lock round it": "QR कोड के रूप में पता: रोशनी के कोने उसके चारों ओर बंद होते हैं",
+"A download starts: packets of light run into the Downloads button": "एक डाउनलोड शुरू होता है: रोशनी के पैकेट डाउनलोड बटन में दौड़ते हैं",
+"A switch turned on: light runs round it": "एक स्विच चालू हुआ: रोशनी उसके चारों ओर दौड़ती है",
+"A sleeping tab woken: light runs round it": "एक सोया हुआ टैब जगाया गया: रोशनी उसके चारों ओर दौड़ती है",
+"A bookmark saved: two lights close round the star": "एक बुकमार्क सहेजा गया: दो रोशनियाँ तारे के चारों ओर बंद होती हैं",
+"Bookmarks exported: two lights seal the button": "बुकमार्क निर्यात हुए: दो रोशनियाँ बटन पर मुहर लगाती हैं",
+"Another workspace: light runs round its button": "एक और कार्यक्षेत्र: रोशनी उसके बटन के चारों ओर दौड़ती है",
+"The split view: light runs along the divider": "विभाजित दृश्य: रोशनी विभाजक के साथ दौड़ती है",
+"A search finds its first match: light runs round the count": "खोज को पहला मिलान मिलता है: रोशनी गिनती के चारों ओर दौड़ती है",
+"A page loaded over HTTPS: light traces the padlock": "HTTPS पर लोड हुआ पेज: रोशनी ताले की रेखा खींचती है",
+"A tab closed: it breaks into circuit lines": "एक टैब बंद हुआ: वह सर्किट की रेखाओं में टूट जाता है",
+"A new window: light runs once round its border": "एक नई विंडो: रोशनी एक बार उसके किनारे के चारों ओर दौड़ती है",
+"A tracker blocked: a spark flies to the shield": "एक ट्रैकर रोका गया: एक चिंगारी ढाल की ओर उड़ती है"
 }
 }

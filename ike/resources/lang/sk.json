@@ -1803,6 +1803,27 @@
 "Where the tabs are, split view, and how windows open.": "Kde sú karty, rozdelené zobrazenie a ako sa otvárajú okná.",
 "How much I.K.E. protects you: the level, what it blocks, your data, your passwords and what sites may use.": "Ako veľmi vás I.K.E. chráni: úroveň, čo blokuje, vaše údaje, vaše heslá a čo môžu stránky používať.",
 "The ad and tracker blocker, its filter lists, your own rules and the ads inside videos.": "Blokovač reklám a sledovacích prvkov, jeho zoznamy filtrov, vaše vlastné pravidlá a reklamy vo videách.",
-"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "Tmavý režim pre stránky, lišty so súbormi cookie, vaše používateľské skripty a rozšírenia vo formáte Chrome."
+"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "Tmavý režim pre stránky, lišty so súbormi cookie, vaše používateľské skripty a rozšírenia vo formáte Chrome.",
+"These effects are drawn by the graphics card: without one they do not play.": "Tieto efekty kreslí grafická karta: bez nej sa neprehrajú.",
+"Effect speed": "Rýchlosť efektov",
+"Browsing data cleared: a scan line dissolves the page into light": "Údaje prehliadania vymazané: skenovacia čiara rozpustí stránku vo svetle",
+"An update check: light runs round the shield": "Hľadanie aktualizácií: svetlo beží okolo štítu",
+"Repair this site: a scan line crosses its bar": "Opraviť túto stránku: skenovacia čiara prejde jej lištou",
+"A private window: light spreads along its toolbar": "Súkromné okno: svetlo sa rozleje po jeho paneli nástrojov",
+"A page translated: a scan line crosses the panel": "Preložená stránka: skenovacia čiara prejde panelom",
+"Passwords unlocked or locked: a padlock opens or closes": "Heslá odomknuté alebo zamknuté: visiaci zámok sa otvorí alebo zatvorí",
+"The address as a QR code: corners of light lock round it": "Adresa ako QR kód: rohy zo svetla sa okolo neho uzavrú",
+"A download starts: packets of light run into the Downloads button": "Začína sťahovanie: balíčky svetla bežia do tlačidla Stiahnuté súbory",
+"A switch turned on: light runs round it": "Zapnutý prepínač: svetlo beží okolo neho",
+"A sleeping tab woken: light runs round it": "Prebudená spiaca karta: svetlo beží okolo nej",
+"A bookmark saved: two lights close round the star": "Uložená záložka: dve svetlá sa uzavrú okolo hviezdičky",
+"Bookmarks exported: two lights seal the button": "Záložky exportované: dve svetlá zapečatia tlačidlo",
+"Another workspace: light runs round its button": "Iný pracovný priestor: svetlo beží okolo jeho tlačidla",
+"The split view: light runs along the divider": "Rozdelené zobrazenie: svetlo beží pozdĺž predelu",
+"A search finds its first match: light runs round the count": "Hľadanie nájde prvú zhodu: svetlo beží okolo počtu",
+"A page loaded over HTTPS: light traces the padlock": "Stránka načítaná cez HTTPS: svetlo obkreslí zámok",
+"A tab closed: it breaks into circuit lines": "Zatvorená karta: rozpadne sa na čiary obvodu",
+"A new window: light runs once round its border": "Nové okno: svetlo raz obehne jeho okraj",
+"A tracker blocked: a spark flies to the shield": "Zablokovaný sledovač: iskra letí k štítu"
 }
 }

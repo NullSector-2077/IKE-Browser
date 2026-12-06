@@ -367,12 +367,13 @@ sudo pacman -S --needed intel-media-driver
   tab, tab previews, a light tint of the site's colour on the toolbar, no
   white flash between pages, and light effects that follow the desktop's
   reduced-motion setting.
-- I.K.E. Cyber Effects (experimental, Settings > Appearance): 18 short
-  effects for real browser events (a frozen tab reopened, the password vault
-  unlocked, a bookmark saved, a workspace changed...), each with a preview
-  and its own switch, all off until you turn them on; they follow the
-  interface effects setting, the desktop's reduced motion and the battery
-  saver.
+- I.K.E. Cyber Effects (experimental, Settings > Appearance): 19 short
+  effects of light for real browser events (a frozen tab reopened, the
+  password vault unlocked, a bookmark saved, a download started, a tracker
+  blocked...), each with a preview, a line saying what it shows and its own
+  switch, all off until you turn them on, with their own speed. The graphics
+  card draws them: without one they do not play. They follow the interface
+  effects setting, the desktop's reduced motion and the battery saver.
 - A short welcome at the first start: the language, how much I.K.E. blocks,
   the search engine and, if you want, I.K.E. as the default browser.
 

@@ -1803,6 +1803,27 @@
 "Where the tabs are, split view, and how windows open.": "标签页的位置、分屏视图以及窗口如何打开。",
 "How much I.K.E. protects you: the level, what it blocks, your data, your passwords and what sites may use.": "I.K.E. 对您的保护程度：级别、它拦截的内容、您的数据、您的密码以及网站可以使用的内容。",
 "The ad and tracker blocker, its filter lists, your own rules and the ads inside videos.": "广告和跟踪器拦截器、其过滤列表、您自己的规则以及视频中的广告。",
-"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "页面深色模式、Cookie 横幅、您的用户脚本以及 Chrome 格式的扩展。"
+"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "页面深色模式、Cookie 横幅、您的用户脚本以及 Chrome 格式的扩展。",
+"These effects are drawn by the graphics card: without one they do not play.": "这些效果由显卡绘制：没有显卡就不会播放。",
+"Effect speed": "效果速度",
+"Browsing data cleared: a scan line dissolves the page into light": "已清除浏览数据：一条扫描线把页面化为光",
+"An update check: light runs round the shield": "检查更新：光绕着盾牌奔跑",
+"Repair this site: a scan line crosses its bar": "修复此网站：一条扫描线扫过它的栏",
+"A private window: light spreads along its toolbar": "隐私窗口：光沿着它的工具栏扩散",
+"A page translated: a scan line crosses the panel": "已翻译的页面：一条扫描线扫过面板",
+"Passwords unlocked or locked: a padlock opens or closes": "密码已解锁或已锁定：一把挂锁打开或合上",
+"The address as a QR code: corners of light lock round it": "地址的二维码：光的四角在它周围合拢",
+"A download starts: packets of light run into the Downloads button": "开始下载：光的数据包奔入“下载”按钮",
+"A switch turned on: light runs round it": "开关已打开：光绕着它奔跑",
+"A sleeping tab woken: light runs round it": "唤醒休眠的标签页：光绕着它奔跑",
+"A bookmark saved: two lights close round the star": "已保存书签：两道光在星标周围合拢",
+"Bookmarks exported: two lights seal the button": "已导出书签：两道光封住按钮",
+"Another workspace: light runs round its button": "另一个工作区：光绕着它的按钮奔跑",
+"The split view: light runs along the divider": "分屏视图：光沿着分隔线奔跑",
+"A search finds its first match: light runs round the count": "搜索找到第一个匹配：光绕着计数奔跑",
+"A page loaded over HTTPS: light traces the padlock": "通过 HTTPS 加载的页面：光描出挂锁",
+"A tab closed: it breaks into circuit lines": "关闭的标签页：碎成电路线条",
+"A new window: light runs once round its border": "新窗口：光沿着边框跑一圈",
+"A tracker blocked: a spark flies to the shield": "已拦截跟踪器：一颗火花飞向盾牌"
 }
 }

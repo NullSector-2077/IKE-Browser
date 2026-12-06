@@ -1803,6 +1803,27 @@
 "Where the tabs are, split view, and how windows open.": "Hvar flipar eru, skipt sýn og hvernig gluggar opnast.",
 "How much I.K.E. protects you: the level, what it blocks, your data, your passwords and what sites may use.": "Hversu mikið I.K.E. verndar þig: stigið, hvað það lokar á, gögnin þín, lykilorðin þín og hvað vefir mega nota.",
 "The ad and tracker blocker, its filter lists, your own rules and the ads inside videos.": "Blokkari auglýsinga og rekjara, síulistar hans, þínar eigin reglur og auglýsingarnar inni í myndskeiðum.",
-"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "Dökkur hamur fyrir síður, vefkökuborðar, notendaskriftur þínar og viðbætur á Chrome-sniði."
+"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "Dökkur hamur fyrir síður, vefkökuborðar, notendaskriftur þínar og viðbætur á Chrome-sniði.",
+"These effects are drawn by the graphics card: without one they do not play.": "Skjákortið teiknar þessi áhrif: án þess spilast þau ekki.",
+"Effect speed": "Hraði áhrifanna",
+"Browsing data cleared: a scan line dissolves the page into light": "Vafragögnum eytt: skannlína leysir síðuna upp í ljós",
+"An update check: light runs round the shield": "Leit að uppfærslum: ljós hleypur kringum skjöldinn",
+"Repair this site: a scan line crosses its bar": "Gera við þetta vefsvæði: skannlína fer yfir stikuna",
+"A private window: light spreads along its toolbar": "Huliðsgluggi: ljós breiðist eftir verkfærastikunni",
+"A page translated: a scan line crosses the panel": "Þýdd síða: skannlína fer yfir spjaldið",
+"Passwords unlocked or locked: a padlock opens or closes": "Lykilorð aflæst eða læst: hengilás opnast eða lokast",
+"The address as a QR code: corners of light lock round it": "Vistfangið sem QR-kóði: ljóshorn lokast utan um hann",
+"A download starts: packets of light run into the Downloads button": "Niðurhal hefst: ljóspakkar hlaupa inn í hnappinn Niðurhal",
+"A switch turned on: light runs round it": "Rofi kveiktur: ljós hleypur kringum hann",
+"A sleeping tab woken: light runs round it": "Sofandi flipi vakinn: ljós hleypur kringum hann",
+"A bookmark saved: two lights close round the star": "Bókamerki vistað: tvö ljós lokast utan um stjörnuna",
+"Bookmarks exported: two lights seal the button": "Bókamerki flutt út: tvö ljós innsigla hnappinn",
+"Another workspace: light runs round its button": "Annað vinnusvæði: ljós hleypur kringum hnappinn þess",
+"The split view: light runs along the divider": "Skipta sýnin: ljós hleypur eftir skilunum",
+"A search finds its first match: light runs round the count": "Leit finnur fyrstu samsvörun: ljós hleypur kringum fjöldann",
+"A page loaded over HTTPS: light traces the padlock": "Síða hlaðin yfir HTTPS: ljós dregur upp hengilásinn",
+"A tab closed: it breaks into circuit lines": "Lokaður flipi: hann brotnar í rásalínur",
+"A new window: light runs once round its border": "Nýr gluggi: ljós hleypur einu sinni kringum jaðarinn",
+"A tracker blocked: a spark flies to the shield": "Rekjari lokaður: neisti flýgur að skildinum"
 }
 }

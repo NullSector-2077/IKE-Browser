@@ -51,39 +51,4 @@ body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.35 system-ui,"Not
 <div class="panel cut"><h2>{{sites_title}}</h2>{{sites}}</div>
 <div class="note">{{note}}</div>
 </div>
-<script>
-// CE-N (1.1.44): once the traces have grown, the pads of the first three in view lock on, one after
-// the other: each grows a little and comes back, once. Nothing runs before or after.
-if ("{{cyber_hud}}" === "1") {
-  let played = false;
-  let pulses = [];
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const stop = () => { pulses.forEach(animation => animation.cancel()); pulses = []; };
-  const maybePlay = () => {
-    if (document.hidden || reduced.matches) { stop(); return; }
-    if (played) return;
-    played = true;
-    // offsetWidth and the trace's own box: the bars are still growing (scaled) when this runs
-    const pads = Array.from(document.querySelectorAll(".trace i")).filter(bar => {
-      const area = bar.parentElement.getBoundingClientRect();
-      return bar.offsetWidth > 0 && area.top >= 0 && area.bottom <= innerHeight;
-    }).slice(0, 3);
-    const start = document.body.classList.contains("fx") ? Number("{{hud_start}}") : 0;
-    pulses = pads.map((bar, i) => {
-      const animation = bar.animate([{transform: "scale(1)", filter: "brightness(1)"},
-                                     {transform: "scale(1.6)", filter: "brightness(1.35)", offset: .35},
-                                     {transform: "scale(1)", filter: "brightness(1)"}], {
-        duration: Number("{{hud_ms}}"), delay: start + i * Number("{{hud_delay}}"),
-        pseudoElement: "::after", easing: "ease-out"
-      });
-      animation.onfinish = () => { pulses = pulses.filter(item => item !== animation); };
-      return animation;
-    });
-  };
-  document.addEventListener("visibilitychange", maybePlay);
-  reduced.addEventListener("change", maybePlay);
-  addEventListener("pagehide", stop, {once:true});
-  addEventListener("ike-cyber-stop", () => { played = true; stop(); });
-  maybePlay();
-}
-</script></body></html>
+</body></html>

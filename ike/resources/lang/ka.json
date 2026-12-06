@@ -1803,6 +1803,27 @@
 "Where the tabs are, split view, and how windows open.": "სად არის ჩანართები, გაყოფილი ხედი და როგორ იხსნება ფანჯრები.",
 "How much I.K.E. protects you: the level, what it blocks, your data, your passwords and what sites may use.": "რამდენად გიცავთ I.K.E.: დონე, რას ბლოკავს, თქვენი მონაცემები, თქვენი პაროლები და რისი გამოყენება შეუძლიათ საიტებს.",
 "The ad and tracker blocker, its filter lists, your own rules and the ads inside videos.": "რეკლამებისა და თრექერების ბლოკერი, მისი ფილტრების სიები, თქვენი საკუთარი წესები და რეკლამები ვიდეოებში.",
-"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "გვერდების მუქი რეჟიმი, ქუქიების ბანერები, თქვენი მომხმარებლის სკრიპტები და Chrome-ის ფორმატის გაფართოებები."
+"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "გვერდების მუქი რეჟიმი, ქუქიების ბანერები, თქვენი მომხმარებლის სკრიპტები და Chrome-ის ფორმატის გაფართოებები.",
+"These effects are drawn by the graphics card: without one they do not play.": "ამ ეფექტებს ვიდეობარათი ხატავს: მის გარეშე ისინი არ ითამაშება.",
+"Effect speed": "ეფექტების სიჩქარე",
+"Browsing data cleared: a scan line dissolves the page into light": "დათვალიერების მონაცემები წაიშალა: სკანირების ხაზი გვერდს სინათლედ ხსნის",
+"An update check: light runs round the shield": "განახლებების შემოწმება: სინათლე ფარს გარს უვლის",
+"Repair this site: a scan line crosses its bar": "ამ საიტის შეკეთება: სკანირების ხაზი მის ზოლს კვეთს",
+"A private window: light spreads along its toolbar": "პირადი ფანჯარა: სინათლე მის ხელსაწყოთა ზოლზე ვრცელდება",
+"A page translated: a scan line crosses the panel": "ნათარგმნი გვერდი: სკანირების ხაზი პანელს კვეთს",
+"Passwords unlocked or locked: a padlock opens or closes": "პაროლები განიბლოკა ან დაიბლოკა: ბოქლომი იღება ან იკეტება",
+"The address as a QR code: corners of light lock round it": "მისამართი QR კოდად: სინათლის კუთხეები მის გარშემო იკეტება",
+"A download starts: packets of light run into the Downloads button": "ჩამოტვირთვა იწყება: სინათლის პაკეტები ჩამოტვირთვების ღილაკში გარბიან",
+"A switch turned on: light runs round it": "გადამრთველი ჩაირთო: სინათლე მას გარს უვლის",
+"A sleeping tab woken: light runs round it": "მძინარე ჩანართი გაიღვიძა: სინათლე მას გარს უვლის",
+"A bookmark saved: two lights close round the star": "სანიშნე შეინახა: ორი სინათლე ვარსკვლავის გარშემო იკეტება",
+"Bookmarks exported: two lights seal the button": "სანიშნეები გატანილია: ორი სინათლე ღილაკს ბეჭდავს",
+"Another workspace: light runs round its button": "სხვა სამუშაო სივრცე: სინათლე მის ღილაკს გარს უვლის",
+"The split view: light runs along the divider": "გაყოფილი ხედი: სინათლე გამყოფის გასწვრივ გარბის",
+"A search finds its first match: light runs round the count": "ძიება პირველ დამთხვევას პოულობს: სინათლე რიცხვს გარს უვლის",
+"A page loaded over HTTPS: light traces the padlock": "HTTPS-ით ჩატვირთული გვერდი: სინათლე ბოქლომს ხატავს",
+"A tab closed: it breaks into circuit lines": "დახურული ჩანართი: ის წრედის ხაზებად იშლება",
+"A new window: light runs once round its border": "ახალი ფანჯარა: სინათლე ერთხელ შემოუვლის მის კიდეს",
+"A tracker blocked: a spark flies to the shield": "ტრეკერი დაიბლოკა: ნაპერწკალი ფარისკენ მიფრინავს"
 }
 }
