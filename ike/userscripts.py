@@ -512,7 +512,7 @@ class UserScripts(QObject):
         # as user scripts expect; the browser's own requests keep none (app.py)
         from PyQt6.QtNetwork import QNetworkAccessManager
         self.network = QNetworkAccessManager(self)
-        self.secret = secrets.token_hex(16)   # names of the answer callbacks
+        self.secret = secrets.token_bytes(16).hex()   # names of the answer callbacks
         self.tokens, self._by_token = {}, {}  # one secret token per script, this session only
         self._asked = {}                      # (page, script, request) -> the site asking (L4)
         self._patterns = {}                   # sid -> (include, exclude) compiled, for the bridge
