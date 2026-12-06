@@ -3,7 +3,7 @@
 
 Run weekly by .github/workflows/health.yml, with the providers' keys in that
 one step only. For each provider that has a key (tools/ai-providers.py: the
-Gemini API of Antigravity, then the reserves Groq, Z.AI, OpenRouter, Kilo and OpenCode):
+Gemini API of Antigravity, then the reserves Groq, Z.AI, OpenRouter, Kilo, OpenCode and Cline):
 
 - the endpoint and the first configured model answer one tiny request
   ("Answer with the word OK.", at most 16 tokens);
@@ -17,6 +17,10 @@ Gemini API of Antigravity, then the reserves Groq, Z.AI, OpenRouter, Kilo and Op
   price zero, or it is never asked; no list, no Kilo;
 - OpenCode: the same with its public list (a chat model at price zero), and
   the tiny request goes through OpenCode's own program (tools/opencode-cli.py);
+- Cline: the same with its public list (price zero and a name that ends in
+  ":free"; none configured: the candidates of the bench). A 403 to a model
+  that list shows free says Cline does not serve its free models to a key: it
+  is marked unavailable, as for a 402, and the report says so;
 - any answer that reports a cost, a paid tier or a billing error (HTTP 402,
   "payment required", "insufficient balance", Z.AI's code 1113, Gemini's
   BILLING_DISABLED...) marks the provider **unavailable**: the automatic fix
@@ -71,6 +75,7 @@ def _request(url, key, opener, data=None, header="Authorization", timeout=60):
     """(status, parsed JSON or None, body text). Never raises for an HTTP error."""
     headers = {"User-Agent": "IKE-provider-check", "Content-Type": "application/json"}
     headers[header] = ("Bearer " + key) if header == "Authorization" else key
+    headers.update(REGISTRY.endpoint_needs(url)["headers"])
     req = urllib.request.Request(url, data=json.dumps(data).encode() if data is not None else None,
                                  method="POST" if data is not None else "GET", headers=headers)
     try:
@@ -109,9 +114,15 @@ def _verdict(status, data, text):
 
 
 def tiny(url, key, model, opener):
+    needs = REGISTRY.endpoint_needs(url)        # what this endpoint alone asks for (tools/ai-providers.py)
     body = {"model": model, "messages": [{"role": "user", "content": "Answer with the word OK."}],
-            "temperature": 0, "max_tokens": 16}
-    return _verdict(*_request(url, key, opener, body))
+            "temperature": 0, "max_tokens": 16, **needs["body"]}
+    status, data, text = _request(url, key, opener, body)
+    state, reason = _verdict(status, data, text)
+    if state != "unavailable" and status in needs["free_refused"]:
+        return "unavailable", ("its free models are not served to a key (HTTP %d): not asked until a weekly check "
+                               "finds them served" % status)
+    return state, reason
 
 
 def gemini_id(model):
@@ -213,12 +224,13 @@ def tiny_cli(url, key, model, opener):
 
 
 def check_listed(name, url, key, models, opener):
-    """Kilo and OpenCode (REGISTRY.CLOSED): the provider's own list of models read now (the same reading as the
-    automatic fix's, tools/autofix-reserve.py free_catalog: Kilo isFree, every price zero, no router; OpenCode a
-    chat model at price zero); each configured model must be free there (Kilo with none configured: the
-    candidates the bench tries, REGISTRY.KILO_CANDIDATES), and the first free one answers a tiny question. No
-    list, no model of it asked: free unproven."""
-    models = models or list(REGISTRY.KILO_CANDIDATES)
+    """Kilo, OpenCode and Cline (REGISTRY.CLOSED): the provider's own list of models read now (the same reading
+    as the automatic fix's, tools/autofix-reserve.py free_catalog: Kilo isFree, every price zero, no router;
+    OpenCode a chat model at price zero; Cline every price zero and a name that ends in ":free"); each configured
+    model must be free there (Kilo or Cline with none configured: the candidates the bench tries,
+    REGISTRY.CANDIDATES), and the first free one answers a tiny question. No list, no model of it asked: free
+    unproven."""
+    models = models or list(REGISTRY.CANDIDATES[name])
     found = RESERVE.free_catalog(key, opener, name)
     if found is None:
         return [{"provider": name, "model": models[0], "state": "failing", "free": "unknown",
@@ -257,11 +269,11 @@ def check(env=os.environ, opener=urllib.request.urlopen):
         if not key:
             continue
         models = [m.strip() for m in (env.get(models_var) or "").split(",") if m.strip()] or list(default)
+        if name in REGISTRY.CLOSED:             # before the rule of names: Cline has both, and its key is Cline's
+            rows += check_listed(name, url, key, models, opener)
+            continue
         if name in REGISTRY.FREE_SUFFIX:
             rows += check_openrouter(name, url, key, models, opener)
-            continue
-        if name in REGISTRY.CLOSED:
-            rows += check_listed(name, url, key, models, opener)
             continue
         state, reason = tiny(url, key, models[0], opener)
         rows.append({"provider": name, "model": models[0], "state": state, "reason": reason,

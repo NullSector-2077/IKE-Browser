@@ -69,7 +69,8 @@ MARK = "<!-- ai-review: %s %s -->"
 MARK_RE = re.compile(r"<!-- ai-review: ([0-9a-f]{40}) (approve|reject|no-answer) -->")
 DATA_RE = re.compile(r"<!-- ai-review-data: (\{.*?\}) -->", re.S)
 AUTOFIX_COMMIT = re.compile(r"^autofix: attempt \d+ after a failure of ")
-AUTHOR = re.compile(r"^Author: (Antigravity|Groq|Z\.AI|OpenRouter|Kilo|OpenCode|ChatGPT|Recipe)(?: / ([^\n]{1,120}))?$", re.M)
+AUTHOR = re.compile(r"^Author: (Antigravity|Groq|Z\.AI|OpenRouter|Kilo|OpenCode|Cline|ChatGPT|Recipe)"
+                    r"(?: / ([^\n]{1,120}))?$", re.M)
 # authors that are none of the free providers: every one of them is independent of such an author
 EXTERNAL = ("ChatGPT", "Recipe")
 MOST = 3                        # never more reviewers than this
@@ -302,8 +303,9 @@ def ask_gemini(key, model, system, user, opener, reserve, timeout=150, meter=Non
 
 
 def models_of(provider, env, reserve, opener=None):
-    """[(model, budget in characters, ask(system, user, opener))] of one provider with a key: free models only (Kilo's
-    as its own list shows them now: no list, no Kilo, tools/autofix-reserve.py refreshed)."""
+    """[(model, budget in characters, ask(system, user, opener))] of one provider with a key: free models only (those
+    of REGISTRY.CLOSED as their own lists show them now: no list, none of them, tools/autofix-reserve.py
+    refreshed)."""
     off = reserve.unavailable(env)
     if provider in off or ("Gemini" in off and provider == "Antigravity"):
         return []

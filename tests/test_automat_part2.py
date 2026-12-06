@@ -270,7 +270,7 @@ def test_the_update_check_stays_once_every_24_hours():
 def test_the_limits_are_data_with_a_source_and_unverified_ones_say_so():
     data = json.loads((ROOT / "tools/ai-quota.json").read_text("utf-8"))
     assert set(data["providers"]) == set(quota.NAMES) == {"Antigravity", "Groq", "Z.AI", "OpenRouter", "Kilo",
-                                                          "OpenCode"}
+                                                          "OpenCode", "Cline"}
     registry = load("ai-providers")
     assert tuple(quota.NAMES) == registry.all_names()                    # only the free providers of the registry
     for name, conf in data["providers"].items():

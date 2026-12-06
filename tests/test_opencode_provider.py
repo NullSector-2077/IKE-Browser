@@ -133,7 +133,7 @@ def program(cli, monkeypatch, output, seen=None, ended=True):
 
 
 def test_opencode_is_the_sixth_provider_and_reuses_the_common_registry(reg):
-    assert reg.all_names() == ("Antigravity", "Groq", "Z.AI", "OpenRouter", "Kilo", "OpenCode")
+    assert reg.all_names()[:6] == ("Antigravity", "Groq", "Z.AI", "OpenRouter", "Kilo", "OpenCode")
     name, url, key_var, models_var, default, budget, tokens = [r for r in reg.RESERVES if r[0] == "OpenCode"][0]
     assert (url, key_var, models_var) == (reg.OPENCODE_CLI, "OPENCODE_API_KEY", "AUTOFIX_OPENCODE_MODELS")
     assert not url.startswith("http")                                       # its own program, never a request
