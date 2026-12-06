@@ -19,7 +19,18 @@ import math
 import time
 
 from PyQt6.QtCore import QEasingCurve, QObject, QPoint, QPointF, QRect, QRectF, QSize, QSizeF, Qt, QVariantAnimation
-from PyQt6.QtGui import QColor, QIcon, QImage, QLinearGradient, QPainter, QPainterPath, QPalette, QPen, QPixmap
+from PyQt6.QtGui import (
+    QColor,
+    QIcon,
+    QImage,
+    QLinearGradient,
+    QPainter,
+    QPainterPath,
+    QPainterPathStroker,
+    QPalette,
+    QPen,
+    QPixmap,
+)
 from PyQt6.QtWidgets import QProxyStyle, QStyle, QStyledItemDelegate, QStyleOptionTab, QToolButton, QWidget
 
 from . import effects, toolpress
@@ -1076,14 +1087,12 @@ def paint_field(widget, level):
     p.drawPath(field_outline(widget)[0])
     p.setBrush(Qt.BrushStyle.NoBrush)
     edge, width = field_outline(widget, 1.0)
-    p.setPen(QPen(effects.blend(mid, pal.color(QPalette.ColorRole.Highlight), level), width))
-    p.drawPath(edge)
+    _stroke_field(p, edge, effects.blend(mid, pal.color(QPalette.ColorRole.Highlight), level), width)
     if level > 0:                    # a soft ring inside the edge
         ring = QColor(pal.color(QPalette.ColorRole.Highlight))
         ring.setAlphaF(0.22 * level)
         inner, width = field_outline(widget, 4.0)
-        p.setPen(QPen(ring, width / 2))
-        p.drawPath(inner)
+        _stroke_field(p, inner, ring, width / 2)
     p.end()
 
 
@@ -1092,9 +1101,31 @@ def paint_field_edge(widget, colour, pen):
     path, width = field_outline(widget, pen)
     p = QPainter(widget)
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
-    p.setPen(QPen(colour, width))
-    p.drawPath(path)
+    _stroke_field(p, path, colour, width)
     p.end()
+
+
+SLANT_WEIGHT = 1.4      # a 45-degree line, smoothed over two pixels, looks this much lighter than a straight one
+
+
+def _stroke_field(p, path, colour, width):
+    """A line along the field's outline, its cut corners as heavy to the eye as its straight sides (the
+    owner, 1.1.48: "i bordi obliqui ... sembrano diversi"). The slanted sides are drawn as one filled band,
+    with the straight ones, so nothing is laid twice where a see-through colour would show it."""
+    corners = [path.elementAt(i) for i in range(path.elementCount())]
+    band = QPainterPathStroker()
+    band.setWidth(width)
+    band.setJoinStyle(Qt.PenJoinStyle.MiterJoin)
+    shape = band.createStroke(path)
+    slant = QPainterPathStroker()
+    slant.setWidth(width * SLANT_WEIGHT)
+    slant.setCapStyle(Qt.PenCapStyle.FlatCap)
+    for a, b in zip(corners, corners[1:] + corners[:1]):
+        if a.x != b.x and a.y != b.y:
+            line = QPainterPath(QPointF(a.x, a.y))
+            line.lineTo(b.x, b.y)
+            shape = shape.united(slant.createStroke(line))
+    p.fillPath(shape, colour)
 
 
 class SuggestionDelegate(QStyledItemDelegate):

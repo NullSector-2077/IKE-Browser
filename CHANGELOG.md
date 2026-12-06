@@ -89,7 +89,10 @@ switch's safety net watched only the first half hour.
 - **The address field's cut corners in every theme**, I.K.E.'s mark: its ends
   are half a regular octagon at every height, and the shield's octagon,
   a little smaller, shares their centre, the same room on every side. Its
-  rails, number and lights follow it. The tabs keep their shape: Qt cannot
+  rails, number and lights follow it, and so do the focus ring (all the way
+  round the shield) and the selected address's ground, which has cut corners
+  too. The slanted sides are drawn a little heavier, as a smoothed 45-degree
+  line looks thinner than a straight one. The tabs keep their shape: Qt cannot
   draw other shapes well.
 
 ### Settings
