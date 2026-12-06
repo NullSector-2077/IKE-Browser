@@ -899,12 +899,9 @@ def decide(repo, pr, commits, files, checks, published=False, evidence=None,
     rules leaves it out. A refresh commit counts only with its "refresh" verdict "" (refresh_problem)."""
     head = pr.get("head") or {}
     ref = head.get("ref", "")
-    if pr.get("state") != "open" or (pr.get("base") or {}).get("ref") != "main":
-        return "person", "not an open pull request into main"
-    if (head.get("repo") or {}).get("full_name") != repo:
-        return "person", "not a branch of this repository"
-    if not verified_branch(ref):
-        return "person", "not a pull request of the automation"
+    why = _pr_problem(repo, pr, head, ref)
+    if why:
+        return "person", why
     # the refresh: main merged into the branch, checked again from git; the rest judges the others
     refreshes = [c for c in commits if is_refresh(_first(c))]
     for c in refreshes:
@@ -913,82 +910,137 @@ def decide(repo, pr, commits, files, checks, published=False, evidence=None,
                 c.get("refresh") or "not checked")
     commits = [c for c in commits if c not in refreshes]
     messages = [((c.get("commit") or {}).get("message") or "") for c in commits]
-    if not messages:
-        return "person", "no commits"
-    if ref == FIX_MAIN and not all(AUTOFIX_COMMIT.match(m) for m in messages):
-        return "person", "a commit the automatic fix did not write (a trial?)"
-    if any(TRIAL.search(m.split("\n", 1)[0]) for m in messages) or \
-            (ref != CANDIDATE and any(m.startswith("maintenance:") for m in messages)):
-        return "person", "a trial or a maintenance candidate"
-    if not files or len(files) >= 100:
-        return "person", "no files, or too many to read"
+    why = _messages_problem(ref, messages) or ("no files, or too many to read" if not files or len(files) >= 100
+                                                else "")
+    if why:
+        return "person", why
     if protected is None:
         protected = _guard().FORBIDDEN_FILES
-    cid = candidate_id(ref)
-    own = (_candidates().spec(cid) or {}).get("files", ()) if cid else ()
-    # the CI pins' candidate: its workflow edits are judged below, line by line (tools/ci-pins.py)
-    ci_branch = cid.startswith("ci-") and ref.startswith(UPDATE_PREFIX) and all(
-        _tool("ci-pins").COMMIT.match(m.split("\n", 1)[0]) for m in messages)
-    # no test file changed or removed, no protected file, no workflow (the owner's rule)
-    whose = origins(commits)
     # AUTOMAT's simple chain (2026-12-02): its AI's files are judged by the same rules as its quick check
     # (simple_requirements: tools/automat-rules.py and fix-guard's danger_problems), never by the rules of the
     # old fix, which refused at the merge what the quick check had accepted after the whole tests had run
     simple = bool(ai_commits(commits)) and all(
         SIMPLE_CHAIN in ((c.get("commit") or {}).get("message") or "") for c in ai_commits(commits))
+    why = _files_problem(files, commits, messages, ref, protected, simple)
+    if not why and ref == FIX_MAIN:
+        why = _fix_main_problem(files, repo, simple, published)
+    elif not why:
+        why = _branch_problem(files, commits, repo, ref, simple, published, tags, sha_of)
+    if not why and main_version is not None:
+        # since 2026-11-22 several verified merges share one unpublished version (M9 dropped for them)
+        why = version_rule(files, main_version, published)
+    if why:
+        return "person", why
+    found = _checks_verdict(checks, ref)
+    if found:
+        return found
+    if evidence is None:
+        return "wait", NO_EVIDENCE
+    problems = verification_problems(evidence, kinds_of(files, ref))
+    if problems:
+        return "person", "not fully verified: %s" % "; ".join(problems[:6])
+    if findings:
+        return "person", "%s: %s" % (SECURITY_WHY, "; ".join(list(findings)[:6]))
+    return "merge", ""
 
-    def simple_file(n):
-        if not simple or (ref != FIX_MAIN and whose.get(n) != {"autofix"}):
-            return False
-        return found_there(n, commits)
+
+def _pr_problem(repo, pr, head, ref):
+    """Why this is not an open pull request of the automation into main, or ""."""
+    if pr.get("state") != "open" or (pr.get("base") or {}).get("ref") != "main":
+        return "not an open pull request into main"
+    if (head.get("repo") or {}).get("full_name") != repo:
+        return "not a branch of this repository"
+    if not verified_branch(ref):
+        return "not a pull request of the automation"
+    return ""
+
+
+def _messages_problem(ref, messages):
+    """Why these commits are not the automation's own (none, a trial, a commit the fix did not write), or ""."""
+    if not messages:
+        return "no commits"
+    if ref == FIX_MAIN and not all(AUTOFIX_COMMIT.match(m) for m in messages):
+        return "a commit the automatic fix did not write (a trial?)"
+    if any(TRIAL.search(m.split("\n", 1)[0]) for m in messages) or \
+            (ref != CANDIDATE and any(m.startswith("maintenance:") for m in messages)):
+        return "a trial or a maintenance candidate"
+    return ""
+
+
+def _simple_file(name, simple, ref, whose, commits):
+    """Whether AUTOMAT's simple chain wrote this file, for an error it found there (its own rules judge it)."""
+    if not simple or (ref != FIX_MAIN and whose.get(name) != {"autofix"}):
+        return False
+    return found_there(name, commits)
+
+
+def _files_problem(files, commits, messages, ref, protected, simple):
+    """No test file changed or removed, no protected file, no workflow (the owner's rule): why not, or ""."""
+    cid = candidate_id(ref)
+    own = (_candidates().spec(cid) or {}).get("files", ()) if cid else ()
+    # the CI pins' candidate: its workflow edits are judged below, line by line (tools/ci-pins.py)
+    ci_branch = cid.startswith("ci-") and ref.startswith(UPDATE_PREFIX) and all(
+        _tool("ci-pins").COMMIT.match(m.split("\n", 1)[0]) for m in messages)
+    whose = origins(commits)
     for f in files:
         for n in (f.get("filename", ""), f.get("previous_filename") or ""):
             if n and TEST_FILE.search(n) and not recorded_evidence(f) and not ai_test(f, commits, ref):
-                return "person", "%s: a test file changed or removed" % n
+                return "%s: a test file changed or removed" % n
             if n.startswith(".github/") and not ci_branch:
-                return "person", "%s: a workflow" % n
+                return "%s: a workflow" % n
             if n in protected and n not in VERSION_FILES and not (ref == CANDIDATE and n.startswith(UPDATE_FILES)) \
                     and not (own and n.startswith(own)) \
-                    and not (simple_file(n) and found_mark(n)):
-                return "person", "%s: a protected file" % n
-    if ref == FIX_MAIN:
-        for f in files:
-            if recorded_evidence(f):
-                continue                         # the workflow's own recorded rules (a lists fix of main's branch)
-            name = f.get("filename", "")
-            if name in VERSION_LINES or name == "CHANGELOG.md":
-                why = version_problem(name, f["patch"], repo) if f.get("patch") is not None \
-                    else "%s: change not readable" % name
-            elif not simple:
-                why = "%s: an AI's change that AUTOMAT's simple chain did not write" % name
-            else:
-                continue                         # the simple chain's own rules (simple_requirements)
-            if why:
-                return "person", why
-        if published and not any(f.get("filename") == "ike/__init__.py" for f in files):
-            # the fix would never reach users: the version must be raised (M5)
-            return "person", "main's version is published already: the version must be raised"
-    else:
-        why = commit_problem(ref, commits)
+                    and not (_simple_file(n, simple, ref, whose, commits) and found_mark(n)):
+                return "%s: a protected file" % n
+    return ""
+
+
+def _fix_main_problem(files, repo, simple, published):
+    """The automatic fix of main: its version lines, its AI's files from the simple chain only, and a version
+    raised when main's is published; why not, or ""."""
+    for f in files:
+        if recorded_evidence(f):
+            continue                         # the workflow's own recorded rules (a lists fix of main's branch)
+        name = f.get("filename", "")
+        if name in VERSION_LINES or name == "CHANGELOG.md":
+            why = version_problem(name, f["patch"], repo) if f.get("patch") is not None \
+                else "%s: change not readable" % name
+        elif not simple:
+            why = "%s: an AI's change that AUTOMAT's simple chain did not write" % name
+        else:
+            continue                         # the simple chain's own rules (simple_requirements)
         if why:
-            return "person", why
-        by = origins(commits)
-        for f in files:
-            if recorded_evidence(f) and by.get(f.get("filename", "")) == {"autofix"}:
-                continue                         # the recorded rules the workflow wrote with the AI's commit
-            if simple_file(f.get("filename", "")):
-                continue                         # the simple chain's own rules (simple_requirements)
-            why = verified_file_problem(f, by.get(f.get("filename", "")), repo, ref, tags, sha_of)
-            if why:
-                return "person", why
-        names = [f.get("filename", "") for f in files]
-        if published and "ike/__init__.py" not in names and any(not n.startswith(NOT_SHIPPED) for n in names):
-            return "person", "main's version is published already: the version must be raised"
-    if main_version is not None:
-        # since 2026-11-22 several verified merges share one unpublished version (M9 dropped for them)
-        why = version_rule(files, main_version, published)
+            return why
+    if published and not any(f.get("filename") == "ike/__init__.py" for f in files):
+        # the fix would never reach users: the version must be raised (M5)
+        return "main's version is published already: the version must be raised"
+    return ""
+
+
+def _branch_problem(files, commits, repo, ref, simple, published, tags, sha_of):
+    """A candidate's branch: its commits, each file by who wrote it, and a version raised when main's is
+    published and something shipped changes; why not, or ""."""
+    why = commit_problem(ref, commits)
+    if why:
+        return why
+    by = origins(commits)
+    for f in files:
+        if recorded_evidence(f) and by.get(f.get("filename", "")) == {"autofix"}:
+            continue                         # the recorded rules the workflow wrote with the AI's commit
+        if _simple_file(f.get("filename", ""), simple, ref, by, commits):
+            continue                         # the simple chain's own rules (simple_requirements)
+        why = verified_file_problem(f, by.get(f.get("filename", "")), repo, ref, tags, sha_of)
         if why:
-            return "person", why
+            return why
+    names = [f.get("filename", "") for f in files]
+    if published and "ike/__init__.py" not in names and any(not n.startswith(NOT_SHIPPED) for n in names):
+        return "main's version is published already: the version must be raised"
+    return ""
+
+
+def _checks_verdict(checks, ref):
+    """("wait", why) while a check runs or has not run, ("person", why) when one did not pass, or None when
+    every check the merge needs passed."""
     names = {}
     for c in checks:
         if c.get("name") in OWN_JOBS or (c.get("name") or "").split(" / ")[-1] in OWN_JOBS:
@@ -1010,14 +1062,7 @@ def decide(repo, pr, commits, files, checks, published=False, evidence=None,
             return "wait", "the check %s has not run on this commit yet" % n
         if names[n] != "success":
             return "person", "the check %s did not pass (%s)" % (n, names[n])
-    if evidence is None:
-        return "wait", NO_EVIDENCE
-    problems = verification_problems(evidence, kinds_of(files, ref))
-    if problems:
-        return "person", "not fully verified: %s" % "; ".join(problems[:6])
-    if findings:
-        return "person", "%s: %s" % (SECURITY_WHY, "; ".join(list(findings)[:6]))
-    return "merge", ""
+    return None
 
 
 # --- the full automation (2026-11-22): what a commit of an AI needs, and what happens next ----------
