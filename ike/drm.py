@@ -3,9 +3,9 @@
 Services such as Netflix or Prime Video only play through Google's Widevine module. Widevine is a
 proprietary component of Google, separate from I.K.E. and under its own licence: I.K.E. neither ships
 nor downloads it (1.1.49; until then it downloaded the module from Google itself). On Arch Linux the
-module is the AUR package chromium-widevine, or a repository that builds it (CachyOS's, chaotic-aur):
-with the user's consent I.K.E. opens a terminal where pacman or an AUR helper installs it, and asks for
-the password there; I.K.E. itself never runs as administrator. The package manager keeps it up to
+module is the AUR package chromium-widevine, or a repository that builds it (chaotic-aur): with the
+user's consent I.K.E. opens a terminal where an AUR helper (paru, yay) installs it and asks for the
+password; I.K.E. itself never runs as administrator, nor pacman. The package manager keeps it up to
 date. With no way to install it here, Settings shows the steps to do by hand.
 
 A copy that an earlier I.K.E. downloaded into its data folder is still used while no system package
@@ -36,7 +36,8 @@ SYSTEM_LIBS = (
     "/opt/WidevineCdm/_platform_specific/linux_x64/" + LIB_NAME,
     "/usr/lib/widevine/" + LIB_NAME,
 )
-# the AUR helpers that build a package as the user and ask for the password themselves
+# the AUR helpers that install a package as the user (from a repository that has it, else from the AUR)
+# and ask for the password themselves
 AUR_HELPERS = ("paru", "yay")
 # terminals that run a command given after these words (KDE's first)
 TERMINALS = (("konsole", "-e"), ("xdg-terminal-exec",), ("kitty",), ("alacritty", "-e"), ("xterm", "-e"))
@@ -76,20 +77,11 @@ def remove_old_copy():
 
 
 def install_command():
-    """The command that installs the package, as the user: ("repo", argv) when a repository pacman
-    knows has it, ("aur", argv) with an AUR helper, or None (Settings then shows the steps by hand)."""
-    import subprocess
-    if shutil.which("pacman"):
-        try:
-            found = subprocess.run(["pacman", "-Si", PACKAGE], stdout=subprocess.DEVNULL,
-                                   stderr=subprocess.DEVNULL, timeout=20).returncode == 0
-        except (OSError, subprocess.SubprocessError):
-            found = False
-        if found:
-            return "repo", ["sudo", "pacman", "-S", "--needed", PACKAGE]
+    """The command that installs the package as the user, through an AUR helper (it takes the package
+    from a repository that has it, else builds it from the AUR), or None: Settings shows the steps."""
     for helper in AUR_HELPERS:
         if shutil.which(helper):
-            return "aur", [helper, "-S", "--needed", PACKAGE]
+            return [helper, "-S", "--needed", PACKAGE]
     return None
 
 

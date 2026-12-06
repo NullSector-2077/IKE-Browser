@@ -78,9 +78,9 @@ are agreed with the project owner; do not reopen them without asking.
   the legal exposure and the upkeep): I.K.E. neither ships nor downloads
   Widevine. Settings keeps its button, shows a notice (a proprietary
   component of Google, separate from I.K.E., under its own licence) and asks
-  for explicit consent; the package manager installs `chromium-widevine` (a
-  repository that has it, else the AUR through paru or yay) in a terminal,
-  as the user, and updates it. Otherwise the steps by hand. I.K.E. never
+  for explicit consent; an AUR helper (paru or yay) installs
+  `chromium-widevine` in a terminal, as the user (from a repository that has
+  it, else from the AUR), and updates it. Otherwise the steps by hand. I.K.E. never
   runs as administrator; an old copy of its own is deleted only when the
   user asks. No legal compliance is claimed: the doubts are in
   docs/THIRD-PARTY.md.

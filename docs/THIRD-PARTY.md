@@ -80,7 +80,7 @@ it downloaded the module from Google's servers at the user's request). It is
 the system package `chromium-widevine` (the AUR, or a repository that builds
 it), installed and updated by the system's package manager. Settings, Web
 pages, shows a notice and asks for explicit consent first; it then opens a
-terminal where pacman or an AUR helper installs the package as the user, who
+terminal where an AUR helper (paru, yay) installs the package as the user, who
 gives the password there (I.K.E. never runs as administrator). With no way to
 install it here, Settings shows the steps by hand. A copy downloaded by an
 earlier I.K.E. is still used while there is no system package, and is deleted
@@ -164,7 +164,6 @@ are **not verified**.
 | libva-nvidia-driver (optional) | video decoding, NVIDIA | MIT |
 | intel-media-driver (optional) | video decoding, Intel | MIT / BSD-3-Clause |
 | python-pyqt6-pdf | the print preview (QtPdf's Python module) | GPL-3.0-or-later |
-| pacman | asks whether a repository has chromium-widevine (Settings, DRM video; always on Arch Linux) | GPL-2.0-or-later |
 | hunspell-en_us, hunspell-it (optional) | spell checking dictionaries | BSD-3-Clause-Modification / LGPL-2.1 (English); GPL-3.0 (Italian), as Arch records them |
 
 The optional packages' licences are recorded from their upstream projects and
