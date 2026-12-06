@@ -197,27 +197,6 @@
       return me === s || me.slice(-(s.length + 1)) === '.' + s;
     })) return;
   }
-  // Google's sites see a current Firefox (1.1.27, the owner's decision), the
-  // same one the request headers carry (shields.firefox_request): every frame
-  // of a page of Google's, and a Google sign-in page embedded anywhere. Google
-  // refuses Qt WebEngine's Chromium as an embedded program or a bot; until
-  // 1.1.26 only accounts.google.com got it, as an old Firefox 140, with getters
-  // whose source a page could read, and Google's services were left without
-  // protections instead. Not where the shield is off, as the headers.
-  var FIREFOX = false;
-  if (CFG.ffua && levelFor(host) !== 'off') {
-    var googleSite = function (h) {
-      h = lower(`${h || ''}`);
-      if (RAPPLY(RE_TEST, /(^|\.)google\.(com?\.)?[a-z]{2,3}$/, [h])) return true;
-      var list = CFG.ffsites || [];
-      for (var i = 0; i < list.length; i++) {
-        var d = list[i];
-        if (h === d || (h.length > d.length && sslice(h, h.length - d.length - 1) === '.' + d)) return true;
-      }
-      return (CFG.ffsignin || []).indexOf(h) >= 0;
-    };
-    FIREFOX = googleSite(host) || (CFG.ffsignin || []).indexOf(lower(location.hostname)) >= 0;
-  }
   // Chromium 140's passkey capabilities on Linux, in its order (see passkeys)
   // conditionalCreate is false, not Chromium's true (1.1.32 audit): Qt
   // WebEngine has no password manager to upgrade a sign-in silently, and
@@ -230,14 +209,6 @@
     ['extension:minPinLength', true], ['extension:payment', false], ['extension:prf', true],
     ['hybridTransport', false], ['passkeyPlatformAuthenticator', false], ['relatedOrigins', true],
     ['signalAllAcceptedCredentials', true], ['signalCurrentUserDetails', true], ['signalUnknownCredential', true],
-    ['userVerifyingPlatformAuthenticator', false]];
-  // Firefox 161's on Linux (measured), where I.K.E. is a Firefox (Google's sites)
-  var PASSKEY_CAPS_FF = [['conditionalCreate', false], ['conditionalGet', true], ['extension:appid', true],
-    ['extension:credProps', true], ['extension:credentialProtectionPolicy', true],
-    ['extension:enforceCredentialProtectionPolicy', true], ['extension:hmacCreateSecret', true],
-    ['extension:largeBlob', false], ['extension:minPinLength', true], ['extension:prf', true],
-    ['hybridTransport', false], ['passkeyPlatformAuthenticator', false], ['relatedOrigins', true],
-    ['signalAllAcceptedCredentials', false], ['signalCurrentUserDetails', false], ['signalUnknownCredential', false],
     ['userVerifyingPlatformAuthenticator', false]];
   var RANK = { off: 0, compatibility: 1, balanced: 2, strict: 3, maximum: 4 };
   var lv = RANK[levelFor(host)];
@@ -263,21 +234,9 @@
   }
   if (lv < 2) {
     // Compatibility, or the fingerprint protection off for this site: no
-    // protection, but Google's sites still see Firefox, as in the headers,
-    // and the passkey questions are answered (1.1.32: a sign-in page waited
-    // for ever at every level)
-    if (FIREFOX) {
-      try {
-        wrap(Function.prototype, 'toString', function (orig) {
-          return function () {
-            var s = natives.get(this);
-            return s !== undefined ? s : RAPPLY(orig, this, []);
-          };
-        });
-        passkeys(window, false);
-        firefoxIdentity(window);
-      } catch (e) {}
-    } else passkeys(window, true);
+    // protection, but the passkey questions are answered (1.1.32: a sign-in
+    // page waited for ever at every level)
+    passkeys(window, true);
     return;
   }
   var strict = lv >= 3;
@@ -1393,8 +1352,6 @@
       e.stack = out;
     } catch (x) {}
   }
-  // natives: made at the top (1.1.27), the Firefox identity of Google's sites
-  // uses it before the rest of the protection is set up
   // The text the engine gives for its own function: the original's as read
   // here, or the engine's form if that is no engine text (the original was
   // a replacement of another instance's, read with a toString a page had
@@ -1590,8 +1547,7 @@
   // authenticator, conditional mediation available (a conditional request
   // then waits, as in Chromium with no passkey saved: Qt shows no list), and
   // the same capabilities, in the same order. Security keys are unchanged
-  // (passwords.handle_webauthn). Where I.K.E. is a Firefox (Google's sites)
-  // the answers are Firefox 161's on Linux (measured). An answer comes in a
+  // (passwords.handle_webauthn). An answer comes in a
   // task of its own, as the engine's do (after a round trip to the browser),
   // not in the same task. At Compatibility, where nothing else of the page is
   // changed and Function.prototype.toString stays the engine's, the three
@@ -1605,7 +1561,7 @@
       var answer = function (v) {
         return new PR(function (ok) { RAPPLY(LATER, w, [function () { ok(v); }, 0]); });
       };
-      var caps = FIREFOX ? PASSKEY_CAPS_FF : PASSKEY_CAPS;
+      var caps = PASSKEY_CAPS;
       var made = {
         isUserVerifyingPlatformAuthenticatorAvailable: function () { return answer(false); },
         isConditionalMediationAvailable: function () { return answer(true); },
@@ -1631,26 +1587,6 @@
         })(names[k], made[names[k]]);
       }
     } catch (e) {}
-  }
-  // A current Firefox on Linux, in one realm (1.1.27): its navigator's texts,
-  // its own oscpu and buildID, and none of Chromium's userAgentData or
-  // window.chrome. The getters read as the engine's own (natives).
-  function firefoxIdentity(w) {
-    var NP = w.Navigator && w.Navigator.prototype;
-    if (!NP) return;
-    var ffv = { userAgent: CFG.ffua, appVersion: CFG.ffAppVersion || '5.0 (X11)', vendor: '',
-      productSub: '20100101', oscpu: CFG.ffOscpu || 'Linux x86_64', buildID: '20181001000000' };
-    ['userAgent', 'appVersion', 'vendor', 'productSub'].forEach(function (k) {
-      getter(NP, k, function () { return ffv[k]; });
-    });
-    ['oscpu', 'buildID'].forEach(function (k) {
-      try {
-        DEFPROP(NP, k, { get: accessor(k, function () { return ffv[k]; }, null), configurable: true, enumerable: true });
-      } catch (e) {}
-    });
-    try { delete NP.userAgentData; } catch (e) {}
-    try { delete w.NavigatorUAData; } catch (e) {}
-    try { delete w.chrome; } catch (e) {}
   }
   // WebGPU names the same card as WebGL on this site (1.1.18): its vendor and
   // architecture, no device id or description (as Chrome on Linux gives).
@@ -2732,11 +2668,8 @@
       return;
     }
     passkeys(w, false);
-    if (FIREFOX) firefoxIdentity(w);
-    else {
-      chromeObject(w);
-      chromiumPermissions(w);
-    }
+    chromeObject(w);
+    chromiumPermissions(w);
     if (CFG.gpc) {
       try {
         Object.defineProperty(w.Navigator.prototype, 'globalPrivacyControl', {
