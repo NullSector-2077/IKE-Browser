@@ -138,9 +138,10 @@ The steps, the least risky first. A guard that judges the AIs comes last, after 
    function (it was written twice). The old and new tools were compared on 129 real failed runs (Tests,
    Arch Linux, Arch testing, Security, the daily candidate and check, with their jobs) and their
    variants (branch, attempt, event, actor, tip, Tests' result, an open fix, the commit's message, open
-   reports): `decide` gave the same plan every time; `main`, with GitHub answering the same for both
-   (logs missing, an engine that did not compile, GitHub unreachable, earlier attempts, Arch versions),
-   wrote the same plan, outputs and failure text in 1,549 cases out of 1,549.
+   reports): `decide` gave the same plan in 594,432 cases out of 594,432; `main`, with GitHub answering
+   the same for both (logs missing, an engine that did not compile, GitHub unreachable, earlier attempts,
+   Arch versions, a builder's and the engine's branch), wrote the same plan, outputs and failure text in
+   1,807 cases out of 1,807.
 5. **`no-regression.observations`** (220), **`compare`** (114), **`_judge_part`** (113) and
    **`run_browser`** (108). `observations` is done: what each level recorded is now four named steps
    (the requests, the pages' elements, the probe page, the engine's settings and headers) and the
