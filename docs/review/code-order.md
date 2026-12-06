@@ -153,7 +153,12 @@ The steps, the least risky first. A guard that judges the AIs comes last, after 
    person, worse) and the report. The old and new tools were compared on the same real snapshots, each
    against the other and against itself, and on 48 copies with 5 to 1,000 observations removed, emptied
    or changed, with and without evidence, with a person's allowlist and with the shared data missing:
-   all 416 came out identical (verdicts pass and fail, rows worse and accepted).
+   all 416 came out identical (verdicts pass and fail, rows worse and accepted). `_judge_part`, the
+   judge of one part of a disguised value, is done: a part not read, the real value seen more often than
+   chance, a text, a list of names or a number closer to the real one, and how the disguise is drawn.
+   Every call `compare` made on those snapshots (548 distinct parts) and 16 variants of each (sessions
+   redrawn, the real value in every session, fewer sessions, Off not read or changing, a part that failed,
+   a part hidden on main) gave the same verdict in 9,316 cases out of 9,316.
 6. **`ai-work.merge`** (159), **`automerge.decide`** (126) and **`main`** (161), and
    **`automat-drill.gather`** (137).
 7. **`fix-guard.page_tree_problems`** (802 lines; its inner `visit` alone is 282), the checker of I.K.E.'s

@@ -3557,6 +3557,22 @@ def _judge_part(name, path, b, c, common=None, noise=None, peer=None):
         return "unjudged", "fewer sessions measured here (%d) than on main (%d)" % (len(sc), len(sb))
     if vb == vc and (sb == sc or len(sb) == 1):           # an older main: its one session
         return "same", ""
+    unread = _part_unread(vc, sc, ob, ob2, oc, oc2)
+    if unread:
+        return unread
+    sb = [x for x in sb if x is not MISSING] or [vb]
+    role = _role(name, path)
+    if all(x == ob for x in sb):
+        # main gave the real value every time: not disguised there at all
+        if oc == ob and len(sc) > 1 and all(x != oc for x in sc):
+            return "neutral", "main gave the real value; here a disguise, in every session"
+        return "unjudged", "main gave the real value (Off's): a change of it cannot be judged"
+    found = _part_real(name, path, sb, sc, ob, oc, noise, peer) or _part_value(name, path, role, vb, sb, sc, ob, oc)
+    return found or _part_drawn(name, path, role, vb, sb, sc, common)
+
+
+def _part_unread(vc, sc, ob, ob2, oc, oc2):
+    """(unjudged, why) where the part or Off was not read, or Off itself changes; None otherwise."""
     if vc is MISSING or any(x is MISSING for x in sc):
         return "unjudged", "not read here"
     failed = [x for x in sc if isinstance(x, str) and FAILED.match(x)]
@@ -3566,14 +3582,12 @@ def _judge_part(name, path, b, c, common=None, noise=None, peer=None):
         return "unjudged", "cannot be judged: the Off level was not measured"
     if (ob2 is not MISSING and ob2 != ob) or (oc2 is not MISSING and oc2 != oc):
         return "unjudged", "cannot be judged: it changes from one session to the next at Off too"
-    sb = [x for x in sb if x is not MISSING] or [vb]
-    role = _role(name, path)
-    drawn_b, drawn_c = len({_id(x) for x in sb}), len({_id(x) for x in sc})
-    if all(x == ob for x in sb):
-        # main gave the real value every time: not disguised there at all
-        if oc == ob and len(sc) > 1 and all(x != oc for x in sc):
-            return "neutral", "main gave the real value; here a disguise, in every session"
-        return "unjudged", "main gave the real value (Off's): a change of it cannot be judged"
+    return None
+
+
+def _part_real(name, path, sb, sc, ob, oc, noise, peer):
+    """(worse, why) where the real value shows here more often than chance explains, or a part hidden on
+    main is readable here; None otherwise."""
     reals = (oc, ob)
     rb, rc = sum(1 for x in sb if x in reals), sum(1 for x in sc if x in reals)
     if rc:
@@ -3589,9 +3603,14 @@ def _judge_part(name, path, b, c, common=None, noise=None, peer=None):
                             "(%.2g a session, measured on main)" % (rc, len(sc), q)
     if all(x is None for x in sb) and any(x is not None for x in sc):
         return "worse", "hidden on main, readable here"
-    names = (not path and name in FP_LISTS or (name, path) in LIST_PARTS) and \
-        all(isinstance(x, str) for x in sb + sc + [ob, oc])
-    if not names and all(isinstance(x, str) for x in sb + sc + [ob, oc]):
+    return None
+
+
+def _part_value(name, path, role, vb, sb, sc, ob, oc):
+    """A text, a list of names or a number that comes closer to the real one: (kind, why), or None."""
+    texts = all(isinstance(x, str) for x in sb + sc + [ob, oc])
+    names = (not path and name in FP_LISTS or (name, path) in LIST_PARTS) and texts
+    if not names and texts:
         # a text: never the real one in it, never more of its words than main's draws had
         if oc and any(oc in x for x in sc) and not any(ob and ob in y for y in sb):
             return "worse", "the real value (Off's) is in it here"
@@ -3600,35 +3619,56 @@ def _judge_part(name, path, b, c, common=None, noise=None, peer=None):
         if more > most:
             return "worse", "more of the real value's words here (%d) than in any of main's sessions (%d)" % (
                 more, most)
-    numbers = all(_number(x) for x in sb + sc + [ob, oc])
     if names:
-        if drawn_b == 1:
-            # a fixed list on main: no name of the real list main did not show, no closer to it
-            shown = sorted(set().union(*(_names(x) for x in sc)) & _names(oc) - _names(vb))
-            if shown:
-                return "worse", "shows more of the real list: %s" % ", ".join(shown[:8])
-            if min(_far(x, oc) for x in sc) < _far(vb, ob):
-                return "worse", "closer to the real list: %d names differ from it on main, %d here" % (
-                    _far(vb, ob), min(_far(x, oc) for x in sc))
-        elif len(sb) < 3 or len(sc) < 3:
-            return "unjudged", "a list drawn per session, read in too few sessions to judge its count"
-        else:
-            # a list randomised on main: as many names changed (beyond chance), as many different lists
-            if _count_drop([_far(y, ob) for y in sb], [_far(x, oc) for x in sc]):
-                return "worse", "fewer names changed from the real list: %.3g on main, %.3g here (sessions' mean)" % (
-                    sum(_far(y, ob) for y in sb) / len(sb), sum(_far(x, oc) for x in sc) / len(sc))
-            if drawn_b >= 3 and drawn_c < 3:
-                return "worse", "%d different lists in %d sessions here, %d on main" % (drawn_c, len(sc), drawn_b)
-    elif numbers and role != "pick":
-        if drawn_b == 1:
-            if min(abs(x - oc) for x in sc) < abs(vb - ob):
-                return "worse", "closer to the real value: %g from it on main, %g here" % (
-                    abs(vb - ob), min(abs(x - oc) for x in sc))
-        elif len(sb) < 3 or len(sc) < 3:
-            return "unjudged", "a number drawn per session, read in too few sessions to judge it"
-        elif _count_drop([abs(y - ob) for y in sb], [abs(x - oc) for x in sc]):
-            return "worse", "closer to the real value (sessions' mean): %.3g on main, %.3g here" % (
-                sum(abs(y - ob) for y in sb) / len(sb), sum(abs(x - oc) for x in sc) / len(sc))
+        return _part_list(vb, sb, sc, ob, oc)
+    if role != "pick" and all(_number(x) for x in sb + sc + [ob, oc]):
+        return _part_number(vb, sb, sc, ob, oc)
+    return None
+
+
+def _part_list(vb, sb, sc, ob, oc):
+    """A list of names: (worse or unjudged, why) where it shows more of the real list or changes less
+    than on main; None otherwise."""
+    drawn_b, drawn_c = len({_id(x) for x in sb}), len({_id(x) for x in sc})
+    if drawn_b == 1:
+        # a fixed list on main: no name of the real list main did not show, no closer to it
+        shown = sorted(set().union(*(_names(x) for x in sc)) & _names(oc) - _names(vb))
+        if shown:
+            return "worse", "shows more of the real list: %s" % ", ".join(shown[:8])
+        if min(_far(x, oc) for x in sc) < _far(vb, ob):
+            return "worse", "closer to the real list: %d names differ from it on main, %d here" % (
+                _far(vb, ob), min(_far(x, oc) for x in sc))
+        return None
+    if len(sb) < 3 or len(sc) < 3:
+        return "unjudged", "a list drawn per session, read in too few sessions to judge its count"
+    # a list randomised on main: as many names changed (beyond chance), as many different lists
+    if _count_drop([_far(y, ob) for y in sb], [_far(x, oc) for x in sc]):
+        return "worse", "fewer names changed from the real list: %.3g on main, %.3g here (sessions' mean)" % (
+            sum(_far(y, ob) for y in sb) / len(sb), sum(_far(x, oc) for x in sc) / len(sc))
+    if drawn_b >= 3 and drawn_c < 3:
+        return "worse", "%d different lists in %d sessions here, %d on main" % (drawn_c, len(sc), drawn_b)
+    return None
+
+
+def _part_number(vb, sb, sc, ob, oc):
+    """A number: (worse or unjudged, why) where it comes closer to the real one; None otherwise."""
+    if len({_id(x) for x in sb}) == 1:
+        if min(abs(x - oc) for x in sc) < abs(vb - ob):
+            return "worse", "closer to the real value: %g from it on main, %g here" % (
+                abs(vb - ob), min(abs(x - oc) for x in sc))
+        return None
+    if len(sb) < 3 or len(sc) < 3:
+        return "unjudged", "a number drawn per session, read in too few sessions to judge it"
+    if _count_drop([abs(y - ob) for y in sb], [abs(x - oc) for x in sc]):
+        return "worse", "closer to the real value (sessions' mean): %.3g on main, %.3g here" % (
+            sum(abs(y - ob) for y in sb) / len(sb), sum(abs(x - oc) for x in sc) / len(sc))
+    return None
+
+
+def _part_drawn(name, path, role, vb, sb, sc, common):
+    """How the disguise is drawn here against main (a common value, a fixed one, one per session):
+    changed, worse or unjudged, with why."""
+    drawn_b, drawn_c = len({_id(x) for x in sb}), len({_id(x) for x in sc})
     if role == "pick":
         # one of a few common values, drawn per session: alike, or the real value, by chance is
         # judged above; the same in every session where chance can hardly explain it is worse
