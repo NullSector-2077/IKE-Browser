@@ -4,7 +4,16 @@ import json
 import re
 
 from PyQt6.QtCore import QCoreApplication, QEvent, QSize, QStringListModel, Qt, QTimer, QUrl
-from PyQt6.QtGui import QAction, QColor, QInputMethodEvent, QPalette, QResizeEvent, QTextCharFormat, QTextFormat
+from PyQt6.QtGui import (
+    QAction,
+    QColor,
+    QInputMethodEvent,
+    QPalette,
+    QRegion,
+    QResizeEvent,
+    QTextCharFormat,
+    QTextFormat,
+)
 from PyQt6.QtNetwork import QNetworkReply, QNetworkRequest
 from PyQt6.QtWidgets import QCompleter, QLabel, QLineEdit, QStyle
 
@@ -112,13 +121,13 @@ class UrlBar(QLineEdit):
         self.perm_act.setVisible(False)
         from . import quietperms
         self.perm_act.triggered.connect(lambda: quietperms.menu(window))
-        self._pill = None
-        if polish.part("url_pill"):
-            # rounded, with an edge that lights up softly while the field is used (polish.py)
-            self.setFrame(False)
-            self.setContentsMargins(6, 0, 6, 0)
-            self._clear_base()
-            self._pill = effects.Glide(self, window.app.config, self.update, ms=150)
+        # 1.1.48 (the owner): the field is always I.K.E.'s own, its corners cut as the logo's octagon
+        # (polish.paint_field), in every theme; its edge lights up while it is used, softly where
+        # "url_pill" is on
+        self.setFrame(False)
+        self.setContentsMargins(6, 0, 6, 0)
+        self._clear_base()
+        self._pill = effects.Glide(self, window.app.config, self.update, ms=150) if polish.part("url_pill") else None
         if polish.part("url_popup"):
             self._rows = polish.SuggestionDelegate(self._completer.popup(), self._icon_for)
             self._completer.popup().setItemDelegate(self._rows)
@@ -128,7 +137,9 @@ class UrlBar(QLineEdit):
         self.textChanged.connect(lambda _t: None if self.hasFocus() else self.highlight_domain())
 
     # --- the shield inside the field, at its right end (1.1.10) ---------------
-    END_MARGIN = 6
+    # 1.1.48 (the owner: "non proprio attaccato ma nemmeno così lontano"): the octagon's slanted sides run
+    # along the field's cut corners, about 4 px from them and from its right edge (tests/test_themes_art.py)
+    END_MARGIN = 5
     END_VERTICAL_MARGIN = 2
 
     def set_end_widget(self, widget):
@@ -145,6 +156,13 @@ class UrlBar(QLineEdit):
         return [w for w in self.children()
                 if w.isWidgetType() and w.metaObject().className() == "QLineEditIconButton"]
 
+    def _fit_end(self, w):
+        """The shield's button paints its own ground (shieldpanel.ShieldButton.showEvent): kept inside the
+        field's cut corners, a line in from its edge, so near the corner the field still paints its own
+        corner and edge round the octagon."""
+        inner = polish.field_outline(self, 3.0)[0].translated(-w.x(), -w.y())
+        w.setMask(QRegion(inner.toFillPolygon().toPolygon()))
+
     def place_end(self):
         w = self._end
         if w is None:
@@ -158,6 +176,7 @@ class UrlBar(QLineEdit):
         # the end of the field: the left one in a right-to-left language (1.1.20)
         x = self.END_MARGIN if self.isRightToLeft() else self.width() - self.END_MARGIN - width
         w.setGeometry(x, (self.height() - h) // 2, width, h)
+        self._fit_end(w)
         room = width + self.END_MARGIN
         if room != self._end_room:
             self._end_room = room
@@ -289,13 +308,12 @@ class UrlBar(QLineEdit):
     def changeEvent(self, event):
         super().changeEvent(event)
         if event.type() == QEvent.Type.PaletteChange:
-            if self._pill is not None:
-                self._clear_base()
+            self._clear_base()
             self.highlight_domain()
 
-    # --- the rounded field (polish.py) ------------------------------------
+    # --- the field's cut-corner shape (polish.py) ------------------------
     def _clear_base(self):
-        """The field's own background is painted by paint_pill: Qt's is see-through."""
+        """The field's own background is painted by paint_field: Qt's is see-through."""
         pal = self.palette()
         if pal.color(QPalette.ColorRole.Base).alpha() == 0:
             return
@@ -304,22 +322,11 @@ class UrlBar(QLineEdit):
         self.setPalette(pal)
 
     def paintEvent(self, event):
-        if self._pill is not None:
-            polish.paint_pill(self, self._pill.value)
+        polish.paint_field(self, self._pill.value if self._pill is not None else float(self.hasFocus()))
         super().paintEvent(event)
         edge = getattr(self, "site_edge", None)
         if edge is not None:
-            # the site's colour as a thin outline over the field's own frame (sitetint.py)
-            from PyQt6.QtCore import QRectF
-            from PyQt6.QtGui import QPainter, QPen
-            p = QPainter(self)
-            p.setRenderHint(QPainter.RenderHint.Antialiasing)
-            p.setPen(QPen(edge, 1.6))
-            r = QRectF(self.rect()).adjusted(0.8, 0.8, -0.8, -0.8)
-            # 1.1.23: the one corner radius (polish.RADIUS, was 3)
-            radius = r.height() / 2 if self._pill is not None else min(polish.RADIUS, r.height() / 2)
-            p.drawRoundedRect(r, radius, radius)
-            p.end()
+            polish.paint_field_edge(self, edge, 1.6)      # the site's colour over the field's edge (sitetint.py)
 
     # --- the suggestions -----------------------------------------------------
     def _icon_for(self, text):

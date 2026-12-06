@@ -32,7 +32,7 @@ PARTS = {
     "row_hover": True,       # vertical tabs: the hover colour comes and goes softly
     "row_enter": True,       # vertical tabs: a new row fades in
     "audio_pulse": True,     # the speaker of a tab playing sound pulses gently
-    "url_pill": False,       # the address field: rounded, its edge lights up when used (off: the owner preferred the system's field, 1.1.6)
+    "url_pill": False,       # the address field's edge lights up softly when used (off: at once, as the system's, 1.1.6)
     "url_popup": True,       # suggestions: taller rows with the site's icon
     "zoom_mark": True,       # a sign in the address field when the page is not at its usual zoom
     "reload_fade": True,     # Reload and Stop change with a short fade
@@ -1022,31 +1022,77 @@ def field_palette(widget):
     return parent.palette() if parent is not None else QApplication.palette(widget)
 
 
-def paint_pill(widget, level):
-    """The rounded frame of the address field; level 0..1: how lit its edge is."""
+# 1.1.48 (the owner: "la fai sempre così con quella forma, è una distinzione per ike"): the address
+# field is always cut at its four corners as the logo's octagon, in every theme and with "Follow the
+# system" too; its straight edges lie on whole pixels of the screen, so its line stays sharp at any scale
+CHAMFER = 9.0            # px cut off each corner, at most
+CHAMFER_SHARE = 0.3      # ... and at most this share of the field's height
+
+
+def field_ground(widget):
+    """The colour the address field is painted with: the Base around it, in purple in a private window."""
+    base = field_palette(widget).color(QPalette.ColorRole.Base)
+    return private_mix(base) if getattr(widget, "private", False) else base
+
+
+def field_outline(widget, pen=0.0):
+    """The address field's cut-corner outline, inside the widget: for a line pen px wide drawn along
+    it (0: the shape to fill), on whole device pixels."""
+    dpr = widget.devicePixelRatioF() or 1.0
+
+    def snap(v):
+        return round(v * dpr) / dpr
+    width = max(1.0, round(pen * dpr)) / dpr if pen else 0.0
+    left, top = snap(1) + width / 2, snap(1) + width / 2
+    right, bottom = snap(widget.width() - 1) - width / 2, snap(widget.height() - 1) - width / 2
+    # the edge moved in by half the line: its cut corner a little shorter, so it stays parallel
+    cut = math.floor(min(CHAMFER, widget.height() * CHAMFER_SHARE) * dpr) / dpr - width / 2 * (2 - math.sqrt(2))
+    return chamfer_path(QRectF(QPointF(left, top), QPointF(right, bottom)), cut), width
+
+
+def chamfer_path(r, cut):
+    """Rectangle r with its four corners cut at 45 degrees, cut px along each side (the logo's octagon)."""
+    cut = max(0.0, min(cut, r.width() / 2, r.height() / 2))
+    path = QPainterPath(QPointF(r.left() + cut, r.top()))
+    for x, y in ((r.right() - cut, r.top()), (r.right(), r.top() + cut), (r.right(), r.bottom() - cut),
+                 (r.right() - cut, r.bottom()), (r.left() + cut, r.bottom()), (r.left(), r.bottom() - cut),
+                 (r.left(), r.top() + cut)):
+        path.lineTo(x, y)
+    path.closeSubpath()
+    return path
+
+
+def paint_field(widget, level):
+    """The address field: its ground and its edge; level 0..1: how lit the edge is (the focus)."""
     pal = field_palette(widget)
-    r = QRectF(widget.rect()).adjusted(1, 1, -1, -1)
-    radius = r.height() / 2
-    private = getattr(widget, "private", False)     # a private window's field: its own grey, in purple
-    base, mid = pal.color(QPalette.ColorRole.Base), pal.color(QPalette.ColorRole.Mid)
-    if private:
-        base, mid = private_mix(base), private_mix(mid)
+    mid = pal.color(QPalette.ColorRole.Mid)
+    if getattr(widget, "private", False):
+        mid = private_mix(mid)
     p = QPainter(widget)
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
     p.setPen(Qt.PenStyle.NoPen)
-    p.setBrush(base)
-    p.drawRoundedRect(r, radius, radius)
-    edge = effects.blend(mid, pal.color(QPalette.ColorRole.Highlight), level)
+    p.setBrush(field_ground(widget))
+    p.drawPath(field_outline(widget)[0])
     p.setBrush(Qt.BrushStyle.NoBrush)
-    p.setPen(QPen(edge, 1.0 + 0.6 * level))
-    inset = 0.5 + 0.3 * level
-    p.drawRoundedRect(r.adjusted(inset, inset, -inset, -inset), radius - inset, radius - inset)
+    edge, width = field_outline(widget, 1.0)
+    p.setPen(QPen(effects.blend(mid, pal.color(QPalette.ColorRole.Highlight), level), width))
+    p.drawPath(edge)
     if level > 0:                    # a soft ring inside the edge
         ring = QColor(pal.color(QPalette.ColorRole.Highlight))
         ring.setAlphaF(0.22 * level)
-        p.setPen(QPen(ring, 2.0))
-        d = inset + 1.6
-        p.drawRoundedRect(r.adjusted(d, d, -d, -d), radius - d, radius - d)
+        inner, width = field_outline(widget, 4.0)
+        p.setPen(QPen(ring, width / 2))
+        p.drawPath(inner)
+    p.end()
+
+
+def paint_field_edge(widget, colour, pen):
+    """A line pen px wide along the address field's edge (the site's colour, sitetint.py)."""
+    path, width = field_outline(widget, pen)
+    p = QPainter(widget)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    p.setPen(QPen(colour, width))
+    p.drawPath(path)
     p.end()
 
 
