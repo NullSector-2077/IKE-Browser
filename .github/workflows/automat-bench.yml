@@ -122,6 +122,7 @@ jobs:
           HAS_KILO: ${{ secrets.KILO_API_KEY != '' }}
           KILO_MODELS: ${{ github.event.inputs.kilo_models || vars.AUTOFIX_KILO_MODELS }}
           HAS_OPENCODE: ${{ secrets.OPENCODE_API_KEY != '' }}
+          HAS_CLOUDFLARE: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
           HAS_GEMINI: ${{ secrets.GEMINI_API_KEY != '' }}
         run: |
           # every free provider with a key, at once (one job each): the first right answer wins
@@ -135,6 +136,7 @@ jobs:
           kilo=$(python3 -I -c 'import importlib.util as u; s = u.spec_from_file_location("p", "tools/ai-providers.py"); m = u.module_from_spec(s); s.loader.exec_module(m); print("yes" if any(r[0] == "Kilo" and r[4] for r in m.RESERVES) else "")')
           if [ "$HAS_KILO" = "true" ] && { [ -n "$KILO_MODELS" ] || [ -n "$kilo" ]; }; then names="$names,Kilo"; fi
           if [ "$HAS_OPENCODE" = "true" ]; then names="$names,OpenCode"; fi
+          if [ "$HAS_CLOUDFLARE" = "true" ]; then names="$names,Cloudflare"; fi
           case "$WANT" in *[!A-Za-z.]*) WANT="" ;; esac
           if [ -n "$WANT" ]; then names=",$WANT"; fi
           list=$(printf '%s' "${names#,}" | python3 -c 'import json,sys; print(json.dumps([n for n in sys.stdin.read().split(",") if n]))')
@@ -198,7 +200,10 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           KILO_API_KEY: ${{ secrets.KILO_API_KEY }}
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           AUTOFIX_OPENCODE_MODELS: ${{ vars.AUTOFIX_OPENCODE_MODELS }}
+          AUTOFIX_CLOUDFLARE_MODELS: ${{ vars.AUTOFIX_CLOUDFLARE_MODELS }}
           AUTOFIX_GROQ_MODELS: ${{ vars.AUTOFIX_GROQ_MODELS }}
           AUTOFIX_ZAI_MODELS: ${{ vars.AUTOFIX_ZAI_MODELS }}
           AUTOFIX_OPENROUTER_MODELS: ${{ vars.AUTOFIX_OPENROUTER_MODELS }}
