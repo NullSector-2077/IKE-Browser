@@ -1220,36 +1220,22 @@ def one_model(url, key, model, base, tokens, deadline, opener, workdir, shown, a
     undone, so the caller can undo them after any error. run: {"provider", "budget", "loop", "temperature"}, or
     None. a: the options (checker, lint)."""
     run = run or {}
-    budget, provider, loop = run.get("budget"), run.get("provider", ""), run.get("loop")
-    messages, tries, waited = list(base), 0, False
-    most = 2
-    answers = 0
-    busy, minute_waits = 0, 0
-    reasoning = "less"
-    while tries < most:
-        tries += 1
-        size = 0
+    budget, provider = run.get("budget"), run.get("provider", "")
+    st = _Asking(base)
+    while st.tries < st.most:
+        st.tries += 1
+        st.size = 0
         if budget is not None:
-            messages = fit_followup(messages, base, tokens, budget, provider)
-            size = _tool("ai-quota").estimate_tokens(sum(len(m.get("content") or "") for m in messages), tokens,
-                                                     budget.limits)
-            ok, why = budget.allows(provider, size, "fix")
-            if not ok:
-                print("  not asked: %s" % for_log(why), flush=True)
-                budget.skipped[provider] = why
-                return "budget", "", refused
-            pause = budget.wait_seconds(provider, size)
-            if pause:
-                if pause > 75 or time.monotonic() + pause > deadline:
-                    print("  its limit per minute is used up for %d s: the next one" % pause, flush=True)
-                    return "quota", "", refused
-                time.sleep(pause)
+            stopped = _within_budget(st, budget, provider, base, tokens, deadline)
+            if stopped:
+                return stopped, "", refused
         seen = {}
 
         def meter(status, headers, usage, body, seen=seen):
             seen.update(done=True)
             if budget is not None:
-                budget.note(provider, size, "fix", usage=usage, headers=headers, status=status, body=body, model=model)
+                budget.note(provider, st.size, "fix", usage=usage, headers=headers, status=status, body=body,
+                            model=model)
         # within the reserves' own time, every answer included: a request never runs past it
         # (2026-12-02: a model told "try again" several times ran past its job's 15 minutes, its attempt lost)
         left = deadline - time.monotonic()
@@ -1259,127 +1245,172 @@ def one_model(url, key, model, base, tokens, deadline, opener, workdir, shown, a
         # OpenCode's program is slow with whole files (2026-12-05, 100,000 characters: answers in 133 s and 186 s)
         limit = SLOW_TIMEOUT if url == REGISTRY.OPENCODE_CLI else REQUEST_TIMEOUT
         try:
-            answer = ask(url, key, model, messages, timeout=min(limit, int(left)), opener=opener,
-                         max_tokens=tokens, temperature=run.get("temperature", 0.1), meter=meter, reasoning=reasoning)
+            answer = ask(url, key, model, st.messages, timeout=min(limit, int(left)), opener=opener,
+                         max_tokens=tokens, temperature=run.get("temperature", 0.1), meter=meter,
+                         reasoning=st.reasoning)
         except Stop as s:
             if budget is not None and not seen:
                 budget.note(provider, 0, "fix", requests=1)        # asked, no answer read: one request all the same
-            kind = s.args[0]
-            wait = s.args[2] if len(s.args) > 2 else 0
-            code = s.args[3] if len(s.args) > 3 else 0
-            print("  stopped: %s (%s)" % (kind, for_log(s.args[1])), flush=True)
-            if len(s.args) > 4 and s.args[4] == "model":
-                return "quota", "", refused             # this model's pool upstream: the next model, no wait
-            if kind == "cutoff" and reasoning != "off" and reasoning_params(url, model, "off") \
-                    and time.monotonic() < deadline:
-                # its reasoning took all the room: the same model once more, with its reasoning off
-                reasoning = "off"
-                print("  asked again with its reasoning off", flush=True)
-                tries -= 1
+            outcome = _after_stop(s, st, url, model, budget, provider, deadline, run)
+            if outcome is None:
                 continue
-            # a busy service (503): asked again after a growing pause (BACKOFF, or its own short Retry-After)
-            if kind == "temporary" and code == 503 and busy < len(BACKOFF):
-                pause = wait if 0 < wait <= 60 else BACKOFF[busy]
-                if time.monotonic() + pause < deadline:
-                    busy += 1
-                    print("  busy: asked again in %d s" % pause, flush=True)
-                    time.sleep(pause)
-                    tries -= 1
-                    continue
-            # a 429 the budget read as a limit per minute or of concurrency (tools/ai-quota.py rate_limit_scope),
-            # never the day's quota: waited out and asked again, a few times within the run's time
-            if kind == "quota" and budget is not None and not budget.spent(provider) and minute_waits < MINUTE_RETRIES:
-                pause = max(int(wait or 0), budget.wait_seconds(provider, size))
-                if pause <= MINUTE_WAIT and time.monotonic() + pause < deadline:
-                    minute_waits += 1
-                    waited = True
-                    print("  a limit per minute: asked again in %d s" % (pause + 1), flush=True)
-                    time.sleep(pause + 1)
-                    tries -= 1
-                    continue
-            # too large for its limit per minute, which its answer just told (the budget learned it): the request is
-            # fitted to it and asked again (the caller), never the provider skipped for its size
-            if kind == "toolarge" and budget is not None and (budget.minute_limit(provider, "tokens") or 0) < size \
-                    and not run.get("refitted"):
-                return "refit", "", refused
-            if kind == "temporary" and tries < 2:
-                time.sleep(10)
-                continue
-            # a limit per minute (Groq: about 8,000 tokens): wait it out once,
-            # when the server says it is short, and ask the same model again
-            if kind == "quota" and 0 < wait <= 60 and not waited and time.monotonic() + wait < deadline:
-                waited = True
-                time.sleep(wait + 1)
-                tries -= 1                  # the wait does not use up a try
-                continue
-            if kind in ("auth", "toolarge", "config", "unavailable", "policy"):
-                return kind, "", refused
-            return ("quota" if kind in ("quota", "temporary") else "error"), "", refused
-        answers += 1
+            return outcome, "", refused
+        st.answers += 1
         try:
-            obj = parse(answer)
-            if obj.get("fixable") is False:
-                return "none", str(obj.get("summary") or ""), refused
-            if not obj.get("edits"):
-                # 2026-11-19: a model named the cause and gave no edit; only an
-                # explicit "fixable": false counts as "cannot be fixed"
-                raise ValueError("the answer has no edits: give the exact edits of the fix, "
-                                 "or \"fixable\": false if it cannot be fixed in the code")
-            applied[:] = apply_edits(workdir, obj["edits"], shown)
-            summary = str(obj.get("summary") or "")
-            print("  edits applied: %s" % for_log(", ".join(applied)), flush=True)
-            if loop is not None:
-                # going in circles: the same patch twice stops the attempt (tools/automat-route.py)
-                seen_before = loop.check(_tool("automat-memory").patch_hash(diff_of(workdir)))
-                if seen_before == "twice":
-                    undo(workdir, applied)
-                    applied.clear()
-                    print("  the same patch twice: the attempt stops here", flush=True)
-                    return "loop", summary, refused
-                if seen_before == "tried":
-                    raise Feedback("this exact change was already tried for this error and its tests failed "
-                                   "(AUTOMAT's memory): find another way, do not send it again")
-            if a.checker:
-                status, reasons = checked(workdir, a.checker)
-                if status == 3:
-                    undo(workdir, applied)
-                    applied.clear()
-                    print("  refused for safety: no other model is asked", flush=True)
-                    return "refused", reasons, refused
-                if status in (1, 2):         # refused, or the edits changed nothing
-                    undo(workdir, applied)
-                    applied.clear()
-                    print("  refused by the checks: the next model is told why", flush=True)
-                    LAST["why"] = "the checks refused it: %s" % for_log(str(reasons))
-                    return "error", summary, reasons
-            if a.lint:
-                clean, said = linted(workdir, applied)
-                if not clean:
-                    undo(workdir, applied)
-                    applied.clear()
-                    print("  refused by the lint: the next model is told why", flush=True)
-                    LAST["why"] = "the lint refused it: %s" % for_log(said)
-                    return "error", summary, "The lint (ruff) refused the fix:\n\n" + said
-            return "ok", summary, refused
+            return _use_answer(answer, workdir, shown, a, run.get("loop"), applied, refused)
         except Feedback as e:
             # undone, and the same model is told why (a patch that already failed for this error)
             if applied:
                 undo(workdir, applied)
                 applied.clear()
-            print("  refused by a check: the same model is told why (answer %d of %d)" % (answers, most), flush=True)
-            messages = base + [{"role": "assistant", "content": str(answer)[:20000]},
-                               {"role": "user", "content": "That fix was undone. %s\n\nAnswer again with one "
-                                "JSON object as described: a fix that passes this check." % str(e)[:3000]}]
+            print("  refused by a check: the same model is told why (answer %d of %d)" % (st.answers, st.most),
+                  flush=True)
+            st.messages = base + [{"role": "assistant", "content": str(answer)[:20000]},
+                                  {"role": "user", "content": "That fix was undone. %s\n\nAnswer again with one "
+                                   "JSON object as described: a fix that passes this check." % str(e)[:3000]}]
         except (ValueError, OSError) as e:
             if applied:
                 undo(workdir, applied)
                 applied.clear()
             print("  answer not usable: %s" % for_log(e), flush=True)
             LAST["why"] = "the answer could not be applied: %s" % for_log(e)
-            messages = base + [{"role": "assistant", "content": str(answer)[:20000]},
-                               {"role": "user", "content": "That answer could not be applied: %s. "
-                                "Answer again with one JSON object as described." % e}]
+            st.messages = base + [{"role": "assistant", "content": str(answer)[:20000]},
+                                  {"role": "user", "content": "That answer could not be applied: %s. "
+                                   "Answer again with one JSON object as described." % e}]
     return "error", "", refused
+
+
+class _Asking:
+    """Asking one model: its messages, its tries (at most two answers) and the waits already spent."""
+
+    def __init__(self, base):
+        self.messages, self.tries, self.most, self.answers = list(base), 0, 2, 0
+        self.waited, self.busy, self.minute_waits = False, 0, 0
+        self.reasoning, self.size = "less", 0
+
+
+def _within_budget(st, budget, provider, base, tokens, deadline):
+    """The request fitted to the provider's budget, waited for when its minute is short: None, or the outcome
+    (budget, quota) when it is not asked."""
+    st.messages = fit_followup(st.messages, base, tokens, budget, provider)
+    st.size = _tool("ai-quota").estimate_tokens(sum(len(m.get("content") or "") for m in st.messages), tokens,
+                                                budget.limits)
+    ok, why = budget.allows(provider, st.size, "fix")
+    if not ok:
+        print("  not asked: %s" % for_log(why), flush=True)
+        budget.skipped[provider] = why
+        return "budget"
+    pause = budget.wait_seconds(provider, st.size)
+    if pause:
+        if pause > 75 or time.monotonic() + pause > deadline:
+            print("  its limit per minute is used up for %d s: the next one" % pause, flush=True)
+            return "quota"
+        time.sleep(pause)
+    return None
+
+
+def _after_stop(s, st, url, model, budget, provider, deadline, run):
+    """After a request that stopped (Stop): None to ask again (the wait done), or the outcome."""
+    kind = s.args[0]
+    wait = s.args[2] if len(s.args) > 2 else 0
+    code = s.args[3] if len(s.args) > 3 else 0
+    print("  stopped: %s (%s)" % (kind, for_log(s.args[1])), flush=True)
+    if len(s.args) > 4 and s.args[4] == "model":
+        return "quota"             # this model's pool upstream: the next model, no wait
+    if kind == "cutoff" and st.reasoning != "off" and reasoning_params(url, model, "off") \
+            and time.monotonic() < deadline:
+        # its reasoning took all the room: the same model once more, with its reasoning off
+        st.reasoning = "off"
+        print("  asked again with its reasoning off", flush=True)
+        st.tries -= 1
+        return None
+    # a busy service (503): asked again after a growing pause (BACKOFF, or its own short Retry-After)
+    if kind == "temporary" and code == 503 and st.busy < len(BACKOFF):
+        pause = wait if 0 < wait <= 60 else BACKOFF[st.busy]
+        if time.monotonic() + pause < deadline:
+            st.busy += 1
+            print("  busy: asked again in %d s" % pause, flush=True)
+            time.sleep(pause)
+            st.tries -= 1
+            return None
+    # a 429 the budget read as a limit per minute or of concurrency (tools/ai-quota.py rate_limit_scope),
+    # never the day's quota: waited out and asked again, a few times within the run's time
+    if kind == "quota" and budget is not None and not budget.spent(provider) and st.minute_waits < MINUTE_RETRIES:
+        pause = max(int(wait or 0), budget.wait_seconds(provider, st.size))
+        if pause <= MINUTE_WAIT and time.monotonic() + pause < deadline:
+            st.minute_waits += 1
+            st.waited = True
+            print("  a limit per minute: asked again in %d s" % (pause + 1), flush=True)
+            time.sleep(pause + 1)
+            st.tries -= 1
+            return None
+    # too large for its limit per minute, which its answer just told (the budget learned it): the request is
+    # fitted to it and asked again (the caller), never the provider skipped for its size
+    if kind == "toolarge" and budget is not None and (budget.minute_limit(provider, "tokens") or 0) < st.size \
+            and not run.get("refitted"):
+        return "refit"
+    if kind == "temporary" and st.tries < 2:
+        time.sleep(10)
+        return None
+    # a limit per minute (Groq: about 8,000 tokens): wait it out once,
+    # when the server says it is short, and ask the same model again
+    if kind == "quota" and 0 < wait <= 60 and not st.waited and time.monotonic() + wait < deadline:
+        st.waited = True
+        time.sleep(wait + 1)
+        st.tries -= 1                  # the wait does not use up a try
+        return None
+    if kind in ("auth", "toolarge", "config", "unavailable", "policy"):
+        return kind
+    return "quota" if kind in ("quota", "temporary") else "error"
+
+
+def _use_answer(answer, workdir, shown, a, loop, applied, refused):
+    """The model's answer applied and checked: (outcome, summary, refused). Raises Feedback (the same model is
+    told why) or ValueError/OSError (an answer that could not be applied)."""
+    obj = parse(answer)
+    if obj.get("fixable") is False:
+        return "none", str(obj.get("summary") or ""), refused
+    if not obj.get("edits"):
+        # 2026-11-19: a model named the cause and gave no edit; only an
+        # explicit "fixable": false counts as "cannot be fixed"
+        raise ValueError("the answer has no edits: give the exact edits of the fix, "
+                         "or \"fixable\": false if it cannot be fixed in the code")
+    applied[:] = apply_edits(workdir, obj["edits"], shown)
+    summary = str(obj.get("summary") or "")
+    print("  edits applied: %s" % for_log(", ".join(applied)), flush=True)
+    if loop is not None:
+        # going in circles: the same patch twice stops the attempt (tools/automat-route.py)
+        seen_before = loop.check(_tool("automat-memory").patch_hash(diff_of(workdir)))
+        if seen_before == "twice":
+            undo(workdir, applied)
+            applied.clear()
+            print("  the same patch twice: the attempt stops here", flush=True)
+            return "loop", summary, refused
+        if seen_before == "tried":
+            raise Feedback("this exact change was already tried for this error and its tests failed "
+                           "(AUTOMAT's memory): find another way, do not send it again")
+    if a.checker:
+        status, reasons = checked(workdir, a.checker)
+        if status == 3:
+            undo(workdir, applied)
+            applied.clear()
+            print("  refused for safety: no other model is asked", flush=True)
+            return "refused", reasons, refused
+        if status in (1, 2):         # refused, or the edits changed nothing
+            undo(workdir, applied)
+            applied.clear()
+            print("  refused by the checks: the next model is told why", flush=True)
+            LAST["why"] = "the checks refused it: %s" % for_log(str(reasons))
+            return "error", summary, reasons
+    if a.lint:
+        clean, said = linted(workdir, applied)
+        if not clean:
+            undo(workdir, applied)
+            applied.clear()
+            print("  refused by the lint: the next model is told why", flush=True)
+            LAST["why"] = "the lint refused it: %s" % for_log(said)
+            return "error", summary, "The lint (ruff) refused the fix:\n\n" + said
+    return "ok", summary, refused
 
 
 def _ping_one(url, key, model, opener):
