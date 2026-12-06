@@ -411,11 +411,6 @@ def discovered_line(info):
     return ";".join(parts)
 
 
-def parse_discovered(text):
-    """{provider: [ids]} of AUTOFIX_DISCOVERED (anything else ignored): tools/ai-providers.py discovered."""
-    return REGISTRY.discovered({REGISTRY.DISCOVERED_VAR: text})
-
-
 def unavailable_of(rows):
     """Providers to skip: one whose every checked model is unavailable (a
     provider with one paid model in the variable and one free model that

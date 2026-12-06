@@ -36,7 +36,6 @@ from pathlib import Path
 DAYS = 3
 RUNS = 3
 WAITING = 7
-DAILY = ("daily-check.yml", "daily-maintenance.yml")
 # 1.1.19: the other scheduled checks are watched too (a weekly Arch run or the
 # daily security job that failed or stopped told nobody): (days without a
 # scheduled run, failed runs in a row) before it is reported
