@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>apis</title>
+<script>
+// Diagnostic study 2026-12 (study only): web APIs that sign-in flows and
+// challenge pages use, and how the engine answers them (no real site involved:
+// the FedCM call asks this local server, which has no identity provider).
+window.__probe = null;
+function t(p, ms) { return Promise.race([p.then(function (v) { return 'ok ' + JSON.stringify(v); }, function (e) { return 'rejected ' + e.name + ': ' + String(e.message).slice(0, 80); }),
+  new Promise(function (ok) { setTimeout(function () { ok('NEVER (' + ms / 1000 + ' s)'); }, ms); })]); }
+(async function () {
+  var o = {};
+  o.globals = {};
+  ['IdentityCredential', 'PaymentRequest', 'PublicKeyCredential', 'OTPCredential', 'BackgroundFetchManager',
+   'DocumentPictureInPicture', 'EyeDropper', 'Serial', 'HID', 'USB', 'BrowserCaptureMediaStreamTrack',
+   'CookieStore', 'SharedStorage', 'Fence', 'ProtectedAudience', 'ContactsManager'].forEach(function (k) { o.globals[k] = k in window; });
+  o.requestStorageAccess = typeof document.requestStorageAccess;
+  o.hasStorageAccess = await t(document.hasStorageAccess ? document.hasStorageAccess() : Promise.resolve('(absent)'), 3000);
+  o.chromeKeys = window.chrome ? Object.keys(window.chrome) : '(absent)';
+  o.policy = document.featurePolicy ? ['payment', 'usb', 'identity-credentials-get', 'storage-access', 'publickey-credentials-get', 'otp-credentials'].map(function (f) { return f + ':' + document.featurePolicy.allowsFeature(f); }) : '(absent)';
+  o.permissions = {};
+  for (var name of ['notifications', 'geolocation', 'camera', 'microphone', 'persistent-storage', 'storage-access', 'clipboard-read', 'payment-handler', 'background-sync', 'idle-detection', 'local-fonts', 'midi', 'screen-wake-lock']) {
+    o.permissions[name] = await t(navigator.permissions.query({name: name}).then(function (s) { return s.state; }), 2000);
+  }
+  o.fedcm = await t(navigator.credentials.get({identity: {providers: [{configURL: location.origin + '/fedcm.json', clientId: 'study'}]}}), 6000);
+  o.persist = await t(navigator.storage.persist(), 3000);
+  o.estimate = await t(navigator.storage.estimate().then(function (e) { return e.quota; }), 3000);
+  window.__probe = o;
+})();
+</script>

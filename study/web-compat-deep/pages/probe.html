@@ -1,0 +1,61 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>study probe</title>
+<script src="/facts.js"></script>
+<script>
+// Diagnostic study 2026-12 (study only): what each realm says, and the
+// requests a page, its workers and its service worker send.
+window.__probe = null;
+function timeout(p, ms, label) {
+  return Promise.race([p, new Promise(function (ok) { setTimeout(function () { ok(label); }, ms); })]);
+}
+async function run() {
+  var out = { page: ikeStudyFacts(window) };
+  out.page.high = await ikeStudyHigh(window);
+  out.canvas = (function () {
+    // the classic consistency checks of anti-bot scripts: a real engine gives
+    // the same picture at every read, and a read written back exports the same
+    try {
+      var c = document.createElement('canvas'); c.width = 220; c.height = 40;
+      var x = c.getContext('2d');
+      x.fillStyle = '#f60'; x.fillRect(10, 5, 60, 20);
+      x.fillStyle = '#069'; x.font = '16px Arial'; x.fillText('Cwm fjordbank glyphs', 4, 30);
+      var a = c.toDataURL(), b = c.toDataURL();
+      var d1 = x.getImageData(0, 0, 220, 40), d2 = x.getImageData(0, 0, 220, 40);
+      var same = true; for (var i = 0; i < d1.data.length; i++) if (d1.data[i] !== d2.data[i]) { same = false; break; }
+      var c2 = document.createElement('canvas'); c2.width = 220; c2.height = 40;
+      c2.getContext('2d').putImageData(d1, 0, 0);
+      return {exportsEqual: a === b, readsEqual: same, roundTripEqual: c2.toDataURL() === a};
+    } catch (e) { return 'ERR ' + e.name; }
+  })();
+  var P = window.PublicKeyCredential;
+  out.webauthn = P ? {
+    uvpaa: String(await timeout(P.isUserVerifyingPlatformAuthenticatorAvailable(), 3000, 'NEVER (3 s)')),
+    cma: String(await timeout(P.isConditionalMediationAvailable ? P.isConditionalMediationAvailable() : Promise.resolve('(absent)'), 3000, 'NEVER (3 s)')),
+    caps: await timeout(P.getClientCapabilities ? P.getClientCapabilities().then(function (c) { return Object.keys(c).length + ' keys'; }) : Promise.resolve('(absent)'), 3000, 'NEVER (3 s)')
+  } : '(absent)';
+  try { await fetch('/xhr?' + Date.now()); } catch (e) {}
+  out.dedicated = await timeout(new Promise(function (ok) {
+    try { var w = new Worker('/dw.js'); w.onmessage = function (e) { ok(e.data); }; w.onerror = function () { ok('error event'); }; }
+    catch (e) { ok('throws ' + e.name); }
+  }), 5000, 'no answer (5 s)');
+  out.shared = await timeout(new Promise(function (ok) {
+    try { var s = new SharedWorker('/shw.js'); s.port.onmessage = function (e) { ok(e.data); }; s.onerror = function () { ok('error event'); }; s.port.start(); }
+    catch (e) { ok('throws ' + e.name); }
+  }), 5000, 'no answer (5 s)');
+  out.service = await timeout((async function () {
+    try {
+      var reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+      var sw = reg.active || reg.installing || reg.waiting;
+      if (sw && sw.state !== 'activated') await new Promise(function (ok) { sw.addEventListener('statechange', function () { if (sw.state === 'activated') ok(); }); });
+      var ch = new MessageChannel();
+      var got = new Promise(function (ok) { ch.port1.onmessage = function (e) { ok(e.data); }; });
+      (reg.active || sw).postMessage('facts', [ch.port2]);
+      return await got;
+    } catch (e) { return 'refused: ' + e.name + ' ' + e.message; }
+  })(), 8000, 'no answer (8 s)');
+  window.__probe = out;
+  try { await fetch('/report', { method: 'POST', body: JSON.stringify(out) }); } catch (e) {}
+}
+run();
+</script>
