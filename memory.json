@@ -7360,6 +7360,47 @@
     "provider": "OpenCode",
     "sig": "dbaccd62663a2920",
     "summary": "Il browser non partiva perch\u00e9, nell'ambiente dove girano i controlli, il modulo standard per creare codici casuali non aveva la funzione che il programma usava. Le prove precedenti avevano cambiato solo il punto di avvio, ma poi il programma si fermava subito dopo nello stesso mo"
+   },
+   {
+    "attempt": 0,
+    "change": "try:; except AttributeError:; import random; _th = lambda n: random.SystemRandom().randbytes(n).hex(); self.report_key = \"ike-rk-\" + _th(16); self.action_key = ",
+    "date": "2026-12-06",
+    "detail": "tests-new: AttributeError: module 'secrets' has no attribute 'token_hex'; FAILED tests/test_vtabs_edge.py: :test_the_panel_has_its_separator_line - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "tests-failed",
+    "ph": "da2a67234eb47cdf",
+    "provider": "Antigravity",
+    "sig": "dbaccd62663a2920",
+    "summary": "Il modulo secrets in Python 3.14 non fornisce direttamente token_hex nell'ambiente di test, causando un errore all'avvio. Ho aggiunto un fallback robusto basato su random.SystemRandom().randbytes().hex() all'interno di ike/shields.py. _(Una riserva (Antigravity / gemini-3.5-flash"
+   },
+   {
+    "attempt": 0,
+    "change": "if not hasattr(secrets, \"token_hex\"):; def _token_hex(nbytes=16):",
+    "date": "2026-12-06",
+    "detail": "tests-new: AttributeError: module 'secrets' has no attribute 'token_hex'; FAILED tests/test_vtabs_edge.py: :test_the_panel_has_its_separator_line - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "tests-failed",
+    "ph": "df7adc4871123b3c",
+    "provider": "Kilo",
+    "sig": "dbaccd62663a2920",
+    "summary": "_(Una riserva (Kilo / baidu/ernie-5.5-flash-preview:free) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: ike/userscripts.py is not one of the files shown; the files that may be changed here: ike/app.py, ike/shields.py",
+    "files": [],
+    "model": "hy4-flash-free",
+    "outcome": "no-fix",
+    "provider": "OpenCode",
+    "sig": "dbaccd62663a2920",
+    "summary": ""
    }
   ],
   "automation/update/lists-2026-11-22@bf8bb9289850a76b": [
@@ -7651,9 +7692,9 @@
    "since": "2026-12-04"
   },
   "automation/update/drill-sistema": {
-   "at": "2026-12-06T05:16:50Z",
+   "at": "2026-12-06T05:33:39Z",
    "date": "2026-12-06",
-   "n": 39,
+   "n": 42,
    "sig": "dbaccd62663a2920",
    "since": "2026-12-06"
   },
