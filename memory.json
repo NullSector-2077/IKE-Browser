@@ -2152,6 +2152,51 @@
     "provider": "OpenCode",
     "sig": "ca69606d0bbf0b3e",
     "summary": "Falliva il caso \"layers\": uno sfondo fatto da un gradiente pi\u00f9 un colore restava bianco, perch\u00e9 il motore scuro non trasformava i gradienti scritti senza variabili. Ho aggiunto in ike/darkengine.js una passata che scurisce i colori dei gradienti nelle regole, lasciando intatti qu"
+   },
+   {
+    "attempt": 0,
+    "change": "return { value: v.indexOf('gradient') = 0 ? v.replace(/(?:repeating-)?(?:linear|radial|conic)-gradient\\((?:[^()]|\\([^()]*\\))*\\)/gi, function (g) { return mapCol",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255, 255)), none'}; FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255",
+    "files": [
+     "ike/darkengine.js"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "tests-failed",
+    "ph": "30d289a14faefed3",
+    "provider": "Antigravity",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Nei casi con sfondi complessi (come 'background: linear-gradient(...), rgba(...)'), il parser CSS divide la propriet\u00e0 in background-image ('linear-gradient(...), none') e background-color. In mapImage, quando non sono presenti chiamate url(), veniva restituito null se changed non"
+   },
+   {
+    "attempt": 0,
+    "change": "}).replace(/\\bnone\\b/g, 'none');",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255, 255)), none'}; FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255",
+    "files": [
+     "ike/darkengine.js"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "tests-failed",
+    "ph": "323d2c693538ddab",
+    "provider": "Z.AI",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Il test fallisce per il caso 'layers': un background con un gradiente e una trasparenza. Il codice non gestisce correttamente i valori 'none' all'interno di un gradiente, lasciandoli in bianco. Ho modificato la funzione alphaVars per ignorare i valori 'none' quando estrae i canal"
+   },
+   {
+    "attempt": 0,
+    "change": "r = v.split(',').map(function (part) {; return part.replace(COLRE, function (x) { var c = parse(x); return c ? mapColor(c, kind) : x; });; }).join(',');",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(90deg, rgb(30, 58, 138), rgb(124, 58, 237))'}; FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(90deg, rgb(30, 58, 138), rgb(124, 58, 237))'}",
+    "files": [
+     "ike/darkengine.js"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "tests-failed",
+    "ph": "4648fb9f331c4fd3",
+    "provider": "Kilo",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Il caso 'layers' ha un background con due livelli separati da virgola (un gradiente e un colore con alpha). Il motore mappava solo il primo livello e lasciava il gradiente bianco. Ho fatto in modo che mapColors elabori ogni livello separato da virgola, mappando i colori anche den"
    }
   ],
   "automation/bench/real-downloads-programs@b881e2dd9f28c38f": [
@@ -9413,9 +9458,9 @@
    "since": "2026-12-06"
   },
   "automation/bench/real-dark-gradient": {
-   "at": "2026-12-06T20:01:56Z",
+   "at": "2026-12-06T22:07:57Z",
    "date": "2026-12-06",
-   "n": 36,
+   "n": 39,
    "sig": "ca69606d0bbf0b3e",
    "since": "2026-12-02"
   },
