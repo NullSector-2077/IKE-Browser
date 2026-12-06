@@ -49,6 +49,9 @@ ERROR_LINE = re.compile(r"\b([A-Z]\w*(?:Error|Exception)): (.{1,200})")
 # a line of AUTOMAT's watch (tests/conftest.py): where an exception was raised, caught or not; its list changes
 # from run to run (temporary files, normal ones, "(13 more)"), so it is no error of the test's
 WATCH_LINE = re.compile(r'^[ \t]*File "[^"\n]*", line \d+, in [^\n]*$', re.M)
+# an error a test raises in its own code (pytest: "E   KeyError: 'x'", then "tests/test_a.py:12: KeyError"): the
+# test's way of failing, as an assertion is, with no error of its own: what caused it has
+TEST_RAISED = re.compile(r"^E\s+(\w+(?:Error|Exception))\b[^\n]*\n(?:E[^\n]*\n)*\n?tests/[\w/.-]+\.py:\d+: \1$", re.M)
 
 
 # an error of the AdBlock engine's build (rustc: "error[E0599]: ..." then "--> src/lib.rs:210:30"), the same in every
@@ -74,9 +77,13 @@ def cargo_check(workdir, bench):
 
 def errors_in(output):
     """The distinct errors the tests' output names (type and message; addresses and temporary paths left out), not
-    the lines of AUTOMAT's watch (2026-12-02: they differed in every run, so no answer ever looked like progress)."""
+    the lines of AUTOMAT's watch (2026-12-02: they differed in every run, so no answer ever looked like progress)
+    and not what a test raises in its own code (2026-12-06, the drill "sistema": a right answer took an error away,
+    two tests then read a result that the next break left out, and their KeyError counted as the answer's new
+    error)."""
     out = set()
-    for m in ERROR_LINE.finditer(WATCH_LINE.sub("", output or "")):
+    text = TEST_RAISED.sub("", WATCH_LINE.sub("", output or ""))
+    for m in ERROR_LINE.finditer(FAILED_LINE.sub("", text)):       # the summary repeats each test's last error
         text = re.sub(r"0x[0-9a-f]+|/tmp/\S+|pytest-\d+", "?", m.group(2)).strip()
         if m.group(1) != "AssertionError":       # an assertion names no error of its own: what caused it does
             out.add("%s: %s" % (m.group(1), text[:160]))
@@ -118,8 +125,10 @@ def _added(patch_text):
 
 
 # a frame of I.K.E.'s own code in the tests' output: Python's ('File ".../ike/x.py", line 12, in f') or pytest's
-# ("ike/x.py:12: in f"), and the line that ends a traceback ("AttributeError: ...", pytest's "E   AttributeError: ...")
-OWN_FRAME = re.compile(r'File "(?:[^"\n]*/)?(ike/[\w./-]+\.py)", line (\d+)|^(ike/[\w./-]+\.py):(\d+): ')
+# ("ike/x.py:12: in f"), and the line that ends a traceback ("AttributeError: ...", pytest's "E   AttributeError: ...").
+# Never a line of AUTOMAT's watch, which carries its error after the function's name ("in f: ValueError: ..."): the
+# exceptions it lists are caught ones too, and differ from run to run
+OWN_FRAME = re.compile(r'File "(?:[^"\n]*/)?(ike/[\w./-]+\.py)", line (\d+), in [^:\n]+$|^(ike/[\w./-]+\.py):(\d+): ')
 RAISED = re.compile(r"(?:E\s+)?[\w.]*(?:Error|Exception)\b: ")
 PLACE_SEP = ": "
 
@@ -131,8 +140,7 @@ def raised_at(output, workdir):
     for line in (output or "").splitlines():
         m = OWN_FRAME.search(line)
         if m:
-            last = None if line.rstrip().endswith("(normal)") else (m.group(1) or m.group(3),
-                                                                    int(m.group(2) or m.group(4)))
+            last = (m.group(1) or m.group(3), int(m.group(2) or m.group(4)))
         elif last and RAISED.match(line):
             try:
                 text = (Path(workdir) / last[0]).read_text("utf-8", "replace").splitlines()[last[1] - 1].strip()
