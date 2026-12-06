@@ -1590,6 +1590,66 @@
     "provider": "Kilo",
     "sig": "ca69606d0bbf0b3e",
     "summary": "Il test 'layers' fallisce: uno sfondo con un gradiente bianco e un colore scuro non viene mappato, quindi il gradiente resta bianco. Il motore oscura i colori ma non i gradienti di sfondo. Ho aggiunto in ike/darkengine.js la mappatura dei gradienti lineari, radiali e conici: ogni"
+   },
+   {
+    "attempt": 0,
+    "change": "var res = mapped.value;; if (res && res.indexOf(',') = 0) res = res.replace(/,\\s*none\\b/gi, '').replace(/\\bnone\\s*,/gi, '');; return res && res !== value ? res ",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255, 255)), none'}; FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255",
+    "files": [
+     "ike/darkengine.js"
+    ],
+    "model": "gemini-3.6-flash",
+    "outcome": "tests-failed",
+    "ph": "a335cd652847637d",
+    "provider": "Antigravity",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Il test sul caso 'layers' falliva perch\u00e9 Chromium restituisce 'none' nella lista delle immagini di sfondo per i layer che hanno solo un colore. Quando l'engine provava a impostare la propriet\u00e0 'background-image' mantenendo ', none', Chromium rifiutava la sintassi e il valore non "
+   },
+   {
+    "attempt": 0,
+    "change": "var res = v.replace(ALPHA_VAR, function (m, fn, chans, alpha) {; var c = parse(fn.replace(/a$/i, '') + '(' + chans + ')');; if (!c) return m;; return 'rgb(' + r",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255, 255)), none'}; FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255",
+    "files": [
+     "ike/darkengine.js"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "tests-failed",
+    "ph": "e18a9556f49f5432",
+    "provider": "Groq",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Il test falliva perch\u00e9 i gradienti con colori bianchi non venivano scuri. Ho aggiunto una sostituzione per rgb(...) dentro alphaVars, cos\u00ec anche i colori normali vengono mappati al tema scuro. _(Una riserva (Groq / openai/gpt-oss-120b) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "change": "function mapColorsSafe(v, kind) {; var m = listMapped[kind], r = m.get(v);; if (r !== undefined) return r;; r = v.replace(COLRE, function (x) { var c = parse(x)",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255, 255)), none'}; FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255",
+    "files": [
+     "ike/darkengine.js"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "tests-failed",
+    "ph": "767270acd7355442",
+    "provider": "Z.AI",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Il test fallisce perch\u00e9 il gradiente lineare con valori bianchi non viene mappato in nero. Il codice in ike/darkengine.js non gestisce correttamente i valori di colore 'none' o vuoti all'interno di una funzione di mappatura dei colori, lasciando il valore originale (bianco) invar"
+   },
+   {
+    "attempt": 0,
+    "change": "r = v.replace(GRADRE, function (g) {; return g.replace(COLRE, function (x) { var c = parse(x); return c ? mapColor(c, kind) : x; });; }).replace(COLRE, function",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'bg': 'rgb(255, 255, 255)', 'color': 'rgb(17, 24, 39)'}; FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'bg': 'rgb(255, 255, 255)', 'color': 'rgb(17, 24, 39)'}",
+    "files": [
+     "ike/darkengine.js"
+    ],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "tests-failed",
+    "ph": "298f7d6afa3bda36",
+    "provider": "Kilo",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Il caso 'layers' del test del motore scuro fallisce: lo sfondo con un gradiente e un colore viene mappato male e il gradiente resta bianco. Il motore scuro non mappa i colori dentro le funzioni gradient quando il valore contiene anche un'immagine (come 'none'). Ho corretto la map"
    }
   ],
   "automation/bench/real-downloads-programs@b881e2dd9f28c38f": [
@@ -6101,9 +6161,9 @@
    "since": "2026-12-05"
   },
   "automation/bench/real-dark-gradient": {
-   "at": "2026-12-05T22:50:05Z",
-   "date": "2026-12-05",
-   "n": 22,
+   "at": "2026-12-06T00:00:07Z",
+   "date": "2026-12-06",
+   "n": 26,
    "sig": "ca69606d0bbf0b3e",
    "since": "2026-12-02"
   },
