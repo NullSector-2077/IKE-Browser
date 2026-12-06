@@ -19,6 +19,9 @@ ASKED = ["--ignore-gpu-blocklist", "--enable-gpu-rasterization", "--enable-featu
 class Cfg(dict):
     saved = 0
 
+    def __init__(self, **values):
+        super().__init__({"gpu_nvidia_video": True, "gpu_nvidia_video_fell_back": False, **values})
+
     def save(self):
         self.saved += 1
 
@@ -117,6 +120,40 @@ def test_an_nvidia_driver_without_gbm_leaves_videos_to_the_processor(tmp_path, m
     app._gpu_trial_done(tmp_path)                       # a normal exit
     monkeypatch.setenv(app.FORCE_GBM, "1")                # the user's own word: videos asked again
     assert app._gpu_flags([], Cfg(gpu_all=True, gpu_all_fell_back=False), tmp_path)[-1] == ASKED[2]
+
+
+def test_nvidia_video_decoding_is_watched_for_the_whole_run(tmp_path, monkeypatch, capsys):
+    # 1.1.48: NVIDIA's decoding goes through a translator the engine does not support, and an
+    # I.K.E. was seen stopping itself after more than an hour with videos open: its mark outlives the half hour
+    card_of(tmp_path, monkeypatch, "0x10de")
+    trial, video = tmp_path / app.GPU_TRIAL, tmp_path / app.NVIDIA_TRIAL
+    cfg = Cfg(gpu_all=True, gpu_all_fell_back=False)
+    app._gpu_flags([], cfg, tmp_path)
+    assert trial.exists() and video.exists()
+    app._gpu_trial_done(tmp_path, (app.GPU_TRIAL,))       # half an hour without trouble
+    assert not trial.exists() and video.exists()
+    video.write_text(GONE)                                # ... and later a bad end: only the videos go off
+    assert app._gpu_flags([], cfg, tmp_path) == ASKED[:2] and app.FORCE_GBM not in app.os.environ
+    assert cfg["gpu_all"] is True and cfg["gpu_all_fell_back"] is False
+    assert cfg["gpu_nvidia_video"] is False and cfg["gpu_nvidia_video_fell_back"] is True and cfg.saved == 1
+    assert "off in Settings" in capsys.readouterr().err and trial.exists() and not video.exists()
+    # a bad end soon after, with the videos already off: now the whole switch
+    trial.write_text(GONE)
+    assert app._gpu_flags([], cfg, tmp_path) == [] and cfg["gpu_all"] is False and cfg["gpu_all_fell_back"]
+    # a bad end in the first half hour while the card decoded: the videos are the likelier cause
+    cfg = Cfg(gpu_all=True, gpu_all_fell_back=False)
+    trial.write_text(GONE)
+    video.write_text(GONE)
+    app._gpu_flags([], cfg, tmp_path)
+    assert cfg["gpu_all"] is True and cfg["gpu_nvidia_video"] is False and cfg.saved == 1
+    app._gpu_trial_done(tmp_path)                         # a normal exit takes both marks of this run
+    assert not trial.exists() and not video.exists()
+
+
+def test_another_card_has_no_video_mark(tmp_path, a_card):
+    cfg = Cfg(gpu_all=True, gpu_all_fell_back=False, gpu_nvidia_video=False)
+    assert app._gpu_flags([], cfg, tmp_path) == ASKED             # NVIDIA's choice changes nothing here
+    assert (tmp_path / app.GPU_TRIAL).exists() and not (tmp_path / app.NVIDIA_TRIAL).exists()
 
 
 def test_not_asked_for_another_card_or_switched_off(tmp_path, a_card, capsys):
