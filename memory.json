@@ -1201,6 +1201,51 @@
     "provider": "Kilo",
     "sig": "8e7684314e782db6",
     "summary": "Il test dei preferiti falliva perch\u00e9, ricaricando gli stessi preferiti, la barra buttava via e ricreava tutto: restavano i vecchi pulsanti e il bottone \u00abaltro\u00bb cambiava posto. Ho cambiato il modo in cui la barra aggiorna i preferiti: se sono gli stessi non tocca nulla e riusa i p"
+   },
+   {
+    "attempt": 0,
+    "change": "entries_data = [(title, url) for _, title, url in entries]; if getattr(self, \"_marks_state\", None) == (entries_data, open_url, hint) and hasattr(self, \"_marks\")",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [43, True, True]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [43, True, True]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "tests-failed",
+    "ph": "b1c4858e41f801f9",
+    "provider": "Antigravity",
+    "sig": "8e7684314e782db6",
+    "summary": "Nella barra dei segnalibri l'aggiornamento con gli stessi elementi ricreava e accumulava ogni volta i widget invece di mantenerli inalterati. In BookmarksBar.set_marks() viene ora controllato se gli elementi e la funzione di apertura sono identici a quelli correnti: in tal caso n"
+   },
+   {
+    "attempt": 0,
+    "change": "for a in self._marks:; self.removeAction(a); self._marks = []",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [410, False]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [410, False]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "tests-failed",
+    "ph": "b317b040da3f1976",
+    "provider": "Z.AI",
+    "sig": "8e7684314e782db6",
+    "summary": "Il test fallisce perch\u00e9 ogni chiamata a set_marks() non pulisce le azioni precedenti, causando l'accumulo di 410 azioni nel widget. Ho modificato set_marks per chiamare clear() prima di ricreare le azioni, mantenendo il comportamento richiesto dal test. _(Una riserva (Z.AI / glm-"
+   },
+   {
+    "attempt": 0,
+    "change": "same = (self._marks and len(entries) == len(self._marks); and all(a.data() == title for a, (_, title, _url) in zip(self._marks, entries))); if same:; return",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [42, True, True]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [42, True, True]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "tests-failed",
+    "ph": "1c20419fda4a44f6",
+    "provider": "Kilo",
+    "sig": "8e7684314e782db6",
+    "summary": "Il test dei segnalibri fallisce perch\u00e9 ogni aggiornamento della barra ricrea tutte le azioni e i widget figli, accumulandoli (410 in pi\u00f9) e sostituendo le azioni esistenti. La barra dei segnalibri ora riconosce quando i segnalibri sono uguali e li lascia com'erano, senza aggiunge"
    }
   ],
   "automation/bench/real-cache-partition@7e1047899fcb8937": [
@@ -9509,9 +9554,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-bookmarks-bar": {
-   "at": "2026-12-06T21:37:33Z",
+   "at": "2026-12-06T22:22:55Z",
    "date": "2026-12-06",
-   "n": 47,
+   "n": 50,
    "sig": "8e7684314e782db6",
    "since": "2026-12-02"
   },
