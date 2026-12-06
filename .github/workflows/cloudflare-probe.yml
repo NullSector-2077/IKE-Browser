@@ -1,5 +1,7 @@
-# Throw-away probe of Cloudflare Workers AI (2026-12-06): one run on the experimental branch, then removed.
-# It never runs on main and touches nothing of AUTOMAT; its report has the token and the account id redacted.
+# Throw-away probe of Cloudflare Workers AI (2026-12-06): runs on the experimental branch only, then removed.
+# It never runs on main and touches nothing of AUTOMAT (no memory, no quota state, no issue); the reports have the
+# token and the account id redacted. The bench part is automat-bench.yml's own steps for Cloudflare alone: the keys
+# only where the models are asked, the AI's patch checked on another machine without them.
 name: Cloudflare probe
 
 on:
@@ -14,23 +16,117 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  probe:
+  ask:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [python-p2, sistema-s2, qt-b3]
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Probe
+      - name: Test environment
+        uses: ./.github/actions/ike-test-env
+      - name: The break, its failure and the code AUTOMAT finds, once per model
         env:
+          CASE: ${{ matrix.case }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/bench"
+          echo '{"attempts": {}, "solved": {}}' > "$RUNNER_TEMP/memory.json"
+          python3 tools/automat-bench.py others --provider Cloudflare > "$RUNNER_TEMP/unavailable"
+          for m in $(cat .github/cloudflare-probe/models-$CASE); do
+            n=$(printf '%s' "$m" | tr -c 'A-Za-z0-9.-' '_')
+            git worktree add -q --detach "$RUNNER_TEMP/copy-$n" HEAD
+            python3 tools/automat-bench.py prepare --case "$CASE" --workdir "$RUNNER_TEMP/copy-$n" \
+                --memory "$RUNNER_TEMP/memory.json" --out "$RUNNER_TEMP/bench/prepare-$n.json" > /dev/null
+            python3 tools/automat-bench.py found --workdir "$RUNNER_TEMP/copy-$n" > "$RUNNER_TEMP/found-$n"
+          done
+      - name: The AI's answers (Cloudflare only)
+        env:
+          CASE: ${{ matrix.case }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: python3 -I .github/cloudflare-probe/probe.py "$RUNNER_TEMP/cloudflare-probe.json"
+        run: |
+          b="$RUNNER_TEMP/bench"
+          AUTOFIX_UNAVAILABLE="$(cat "$RUNNER_TEMP/unavailable")"
+          export AUTOFIX_UNAVAILABLE
+          for m in $(cat .github/cloudflare-probe/models-$CASE); do
+            n=$(printf '%s' "$m" | tr -c 'A-Za-z0-9.-' '_')
+            copy="$RUNNER_TEMP/copy-$n"
+            found="$(cat "$RUNNER_TEMP/found-$n" 2> /dev/null || true)"
+            start=$(date +%s)
+            # shellcheck disable=SC2086
+            AUTOFIX_CLOUDFLARE_MODELS="$m" python3 -I tools/autofix-reserve.py --workdir "$copy" \
+                --prompt .github/autofix/prompt.md --status "$b/reserve-$n.json" --simple $found --lint \
+                --checker tools/automat-rules.py --total-timeout 420 --related "$copy/.autofix/related.txt" \
+                --tried "$copy/.autofix/tried.txt" --candidate "automation/bench/$CASE" 2>&1 | tee "$b/log-$n.txt" || true
+            echo "$(( $(date +%s) - start ))" > "$b/seconds-$n"
+            git -C "$copy" diff -- . ':(exclude)tools/automat-drill.json' ':(exclude)tools/automat-drill.active' \
+                > "$b/patch-$n.patch" || true
+            echo "$m: patch of $(wc -l < "$b/patch-$n.patch") lines in $(cat "$b/seconds-$n") s" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          # nothing of a key in what leaves this machine
+          python3 -I - "$b" <<'PY'
+          import os, sys
+          for name in os.listdir(sys.argv[1]):
+              data = open(os.path.join(sys.argv[1], name), "rb").read()
+              for var in ("CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"):
+                  if os.environ[var].encode() in data:
+                      os.unlink(os.path.join(sys.argv[1], name))
+                      print("::error::%s held a secret: discarded" % name)
+                      break
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ask-${{ matrix.case }}
+          path: ${{ runner.temp }}/bench/
+          retention-days: 7
+
+  check:
+    needs: ask
+    if: (!cancelled())
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [python-p2, sistema-s2, qt-b3]
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test environment
+        uses: ./.github/actions/ike-test-env
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ask-${{ matrix.case }}
+          path: ${{ runner.temp }}/bench
+      - name: Each patch on the broken copy, under AUTOMAT's rules and the tests
+        env:
+          CASE: ${{ matrix.case }}
+        run: |
+          b="$RUNNER_TEMP/bench"
+          for m in $(cat .github/cloudflare-probe/models-$CASE); do
+            n=$(printf '%s' "$m" | tr -c 'A-Za-z0-9.-' '_')
+            copy="$RUNNER_TEMP/check-$n"
+            git worktree add -q --detach "$copy" HEAD
+            python3 tools/automat-bench.py prepare --case "$CASE" --workdir "$copy" --out "$b/prepare-check-$n.json" \
+                > /dev/null || true
+            touch "$b/patch-$n.patch"
+            [ -s "$b/reserve-$n.json" ] || echo '{}' > "$b/reserve-$n.json"
+            { python3 tools/automat-bench.py check --case "$CASE" --workdir "$copy" --patch "$b/patch-$n.patch" \
+                --status "$b/reserve-$n.json" --out "$b/verdict-$n.json" || true; } | tail -3 | sed "s|^|$m: |" \
+                | tee -a "$GITHUB_STEP_SUMMARY"
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: cloudflare-probe
-          path: ${{ runner.temp }}/cloudflare-probe.json
+          name: verdict-${{ matrix.case }}
+          path: ${{ runner.temp }}/bench/verdict-*.json
           retention-days: 7
