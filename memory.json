@@ -7173,6 +7173,66 @@
     "provider": "OpenCode",
     "sig": "dbaccd62663a2920",
     "summary": "Il browser si fermava all'avvio: in prova non c'era pi\u00f9 il pezzo che prepara i codici segreti e il programma andava in errore. Ora, all'avvio, se quel pezzo manca viene preparato con un altro pezzo sicuro gi\u00e0 presente, cos\u00ec lo trovano anche gli altri pezzi del programma. Il brows"
+   },
+   {
+    "attempt": 0,
+    "change": "def _gen_token_hex(nbytes=16):; if hasattr(secrets, \"token_hex\"):; import random; return random.SystemRandom().randbytes(nbytes).hex(); self.report_key = \"ike-r",
+    "date": "2026-12-06",
+    "detail": "tests-new: AttributeError: module 'secrets' has no attribute 'token_hex'; FAILED tests/test_vtabs_edge.py: :test_the_panel_has_its_separator_line - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "gemini-3.6-flash",
+    "outcome": "tests-failed",
+    "ph": "60713ced7389ec25",
+    "provider": "Antigravity",
+    "sig": "dbaccd62663a2920",
+    "summary": "_(Una riserva (Antigravity / gemini-3.6-flash) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "change": "import random; def _token_hex(nbytes=16):; try:; except AttributeError:; return random.SystemRandom().randbytes(nbytes).hex(); self.report_key = \"ike-rk-\" + _to",
+    "date": "2026-12-06",
+    "detail": "tests-new: AttributeError: module 'secrets' has no attribute 'token_hex'; FAILED tests/test_vtabs_edge.py: :test_the_panel_has_its_separator_line - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "tests-failed",
+    "ph": "be56092d3868b024",
+    "provider": "Groq",
+    "sig": "dbaccd62663a2920",
+    "summary": "Il browser non partiva perch\u00e9 il modulo secrets non aveva la funzione token_hex (errore di importazione). Ho aggiunto una funzione di riserva che genera la chiave in modo sicuro usando il modulo random, cos\u00ec il programma funziona anche se secrets \u00e8 incompleto. _(Una riserva (Groq"
+   },
+   {
+    "attempt": 0,
+    "change": "import random; def _token_hex(nbytes=16):; try:; except AttributeError:; try:; except AttributeError:; return random.SystemRandom().randbytes(nbytes).hex(); sel",
+    "date": "2026-12-06",
+    "detail": "tests-new: AttributeError: module 'secrets' has no attribute 'token_hex'; FAILED tests/test_vtabs_edge.py: :test_the_panel_has_its_separator_line - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "tests-failed",
+    "ph": "e07776fad450d036",
+    "provider": "Kilo",
+    "sig": "dbaccd62663a2920",
+    "summary": "_(Una riserva (Kilo / nvidia/nemotron-3-ultra-550b-a55b:free) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "change": "def _token_hex(nbytes=16):; try:; except AttributeError:; self.report_key = \"ike-rk-\" + _token_hex(16); self.action_key = _token_hex(16) # the new tab page's ow",
+    "date": "2026-12-06",
+    "detail": "tests-new: AttributeError: module 'secrets' has no attribute 'token_hex'; FAILED tests/test_vtabs_edge.py: :test_the_panel_has_its_separator_line - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "big-pickle",
+    "outcome": "tests-failed",
+    "ph": "0b72987edf82935f",
+    "provider": "OpenCode",
+    "sig": "dbaccd62663a2920",
+    "summary": "All\u2019avvio il browser si fermava subito con un errore: quando preparava i codici segreti interni per la protezione, chiedeva una funzione del sistema che in quell\u2019ambiente non c\u2019era, e quindi non riusciva nemmeno a partire. Ho cambiato il modo in cui questi codici vengono creati: "
    }
   ],
   "automation/update/lists-2026-11-22@bf8bb9289850a76b": [
@@ -7464,9 +7524,9 @@
    "since": "2026-12-04"
   },
   "automation/update/drill-sistema": {
-   "at": "2026-12-06T04:30:03Z",
+   "at": "2026-12-06T04:44:55Z",
    "date": "2026-12-06",
-   "n": 26,
+   "n": 30,
    "sig": "dbaccd62663a2920",
    "since": "2026-12-06"
   },
