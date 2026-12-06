@@ -37,10 +37,11 @@ from pathlib import Path
 
 # category -> (what it checks, where its result comes from: (workflow, job, step))
 # step None: the job's own conclusion. Since 2026-11-24 tests.yml runs the suite in parallel jobs
-# and its job "tests" is their gate: "Tests" and "Tests of the installed package" there are the
-# completeness check of every shard (tools/shard-tests.py verify), and each other step named here
-# restates, under the same name, the outcome of that very step in the job that ran it once ("tests
-# checks", "tests package"): skipped there, skipped here. arch.yml's job "Arch Linux" is its gate.
+# and its job "tests" is their gate: "Tests" there is the completeness check of every shard
+# (tools/shard-tests.py verify), and each other step named here restates, under the same name, the
+# outcome of that very step in the job that ran it once ("tests checks", "tests package"): skipped
+# there, skipped here. arch.yml's job "Arch Linux" is its gate; since 2026-12-06 its "Tests of the
+# installed package (Arch)" is the one suite of the installed package (Ubuntu's ran the same again).
 CATEGORIES = {
     "lint": ("ruff on the whole repository", ("tests.yml", "tests", "Lint")),
     "unit-integration": ("the whole Python suite with the real Qt WebEngine (headless): unit, integration, "
@@ -54,7 +55,7 @@ CATEGORIES = {
     "old-cpu": ("the package runs on an emulated Ivy Bridge processor",
                 ("tests.yml", "tests", "The package runs on an old processor")),
     "installed": ("the whole suite against the installed package (install and start)",
-                  ("tests.yml", "tests", "Tests of the installed package")),
+                  ("arch.yml", "Arch Linux", "Tests of the installed package (Arch)")),
     "arch-packaging": ("Arch Linux's own Python, Qt and Qt WebEngine: suite, makepkg, pacman -U, suite as installed",
                        ("arch.yml", "Arch Linux", None)),
     "sandbox": ("the security tests with the engine's sandbox really on", ("security.yml", "sandbox", None)),

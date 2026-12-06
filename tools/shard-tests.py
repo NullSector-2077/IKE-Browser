@@ -39,16 +39,17 @@ dependency.
         every shard's results as one junit file (the one tools/test-categories.py
         and the maintenance ledger read), and only when every shard's is there;
     shard-tests.py timings --profile PROFILE --run DIR [--run DIR ...] --glob NAME [--timings FILE]
-        records each test file's duration for one kind of machine (PROFILE: source and installed on
-        Ubuntu, arch on Arch Linux): the median of the newest five runs (each DIR one run, newest first,
+        records each test file's duration for one kind of machine (PROFILE: source on Ubuntu, arch
+        on Arch Linux): the median of the newest five runs (each DIR one run, newest first,
         its junit files those named NAME under it), so one slow or quick run does not move the plan;
     shard-tests.py timings --junit FILE [--junit FILE ...] [--timings FILE]
         records each test file's duration from junit files of real runs (the durations every kind
         of machine shares, the fallback of a profile with none).
 
 The durations (2026-12-01, the owner: even shards on every machine): the plan, the shards and the gate
-read the durations of their own kind of machine ("profiles" in tools/test-timings.json; Ubuntu's sources,
-Ubuntu's installed package and Arch Linux's installed package take different times for the same file),
+read the durations of their own kind of machine ("profiles" in tools/test-timings.json; Ubuntu's sources
+and Arch Linux's installed package take different times for the same file; since 2026-12-06 the installed
+package runs on Arch Linux only),
 and only the tests' own time as junit records it: the machine's preparation (checkout, test environment,
 the engine's build, the package's install) is not in it, it is the same work on every shard. The plan is
 longest-processing-time first on those medians: deterministic, no AI.
@@ -78,8 +79,10 @@ TIMINGS = ROOT / "tools" / "test-timings.json"
 # a test file with no recorded duration (a new one) counts as this many seconds
 DEFAULT_SECONDS = 20.0
 KINDS = ("source", "installed")
-# the kinds of machine with durations of their own: Ubuntu's sources and installed package, Arch's installed
-PROFILES = ("source", "installed", "arch")
+# the kinds of machine with durations of their own: Ubuntu's sources, Arch's installed package
+PROFILES = ("source", "arch")
+# each kind's own durations, when no other profile is named
+KIND_PROFILE = {"source": "source", "installed": "arch"}
 # how many of the newest runs the median of a file's duration is taken over
 HISTORY = 5
 SHARD_FILE = "shard.json"
@@ -232,7 +235,7 @@ def collect_all(out, cwd=None, python=sys.executable, env=None):
 
 
 def _profile(kind, profile):
-    profile = profile or kind
+    profile = profile or KIND_PROFILE[kind]
     if profile not in PROFILES:
         raise Problem("unknown profile of durations %r" % profile)
     return profile
@@ -487,8 +490,8 @@ def durations(paths):
 
 NOTE = ("seconds per test file, from junit files of real runs (tools/shard-tests.py timings): the tests' own "
         "time, not the machine's preparation; the shards are balanced by them, a file not listed counts as "
-        "\"default\". \"profiles\": each kind of machine's own (Ubuntu's sources, Ubuntu's installed package, "
-        "Arch Linux's installed package), the median of its newest runs; the shared \"files\" where a profile "
+        "\"default\". \"profiles\": each kind of machine's own (Ubuntu's sources, Arch Linux's "
+        "installed package), the median of its newest runs; the shared \"files\" where a profile "
         "has none")
 
 
@@ -593,7 +596,7 @@ def main(argv=None):
     r.add_argument("--shards", type=int, required=True)
     r.add_argument("--out", required=True)
     r.add_argument("--timings", default=str(TIMINGS))
-    r.add_argument("--profile", choices=PROFILES, help="whose durations plan the shards (default: the kind)")
+    r.add_argument("--profile", choices=PROFILES, help="whose durations plan the shards (default: KIND_PROFILE)")
     v = sub.add_parser("verify")
     v.add_argument("--kind", choices=KINDS, required=True)
     v.add_argument("--shards", type=int, required=True)
@@ -605,7 +608,7 @@ def main(argv=None):
     v.add_argument("--jobs-result", default="success", help="the shard jobs' result as GitHub gives it")
     v.add_argument("--timings", default=str(TIMINGS))
     v.add_argument("--merged-junit")
-    v.add_argument("--profile", choices=PROFILES, help="whose durations plan the shards (default: the kind)")
+    v.add_argument("--profile", choices=PROFILES, help="whose durations plan the shards (default: KIND_PROFILE)")
     t = sub.add_parser("timings")
     t.add_argument("--junit", action="append", default=[], help="junit files of real runs (the shared durations)")
     t.add_argument("--profile", choices=PROFILES, help="the kind of machine of --run")

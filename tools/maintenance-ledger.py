@@ -859,7 +859,7 @@ def run_info(repo, workflow, api, sha=None, branch=None, completed=False):
 
 
 def run_skips(repo, run_id, api):
-    """The skipped tests a Tests run recorded (its artifact "test-results"), or None."""
+    """The skipped tests a Tests or Arch Linux run recorded (its artifact "test-results"), or None."""
     try:
         arts = api("repos/%s/actions/runs/%s/artifacts?name=test-results" % (repo, run_id)).get("artifacts", [])
         for art in arts:
@@ -876,6 +876,20 @@ def run_skips(repo, run_id, api):
     except Exception as e:
         print("::warning::the skipped tests could not be read: %s" % str(e)[:200].replace("::", ": "))
     return None
+
+
+def commit_skips(repo, runs, api):
+    """The skipped tests of a commit's finished Tests run and, when it has finished, its Arch Linux run
+    (since 2026-12-06 the installed package's suite runs on Arch only): None while Tests has not finished or
+    when either cannot be read, so its suites are "not verified", never passed with skips unseen."""
+    tests, arch = (runs or {}).get("tests.yml"), (runs or {}).get("arch.yml")
+    if not tests or tests.get("status") != "completed":
+        return None
+    out = run_skips(repo, tests["id"], api)
+    if out is not None and arch and arch.get("status") == "completed":
+        more = run_skips(repo, arch["id"], api)
+        out = None if more is None else out + more
+    return out
 
 
 def open_reports(repo, api):
@@ -928,8 +942,7 @@ def gather(repo, api=None, candidate_sha=None):
             return {}
         cand = {"sha": sha, "pr": prs[0]["number"] if prs else "", "url": prs[0].get("html_url", "") if prs else ""}
         cand["runs"] = {wf: run_info(repo, wf, api, sha=sha) for wf in ("tests.yml", "arch.yml", "security.yml")}
-        tests = cand["runs"].get("tests.yml")
-        cand["skips"] = run_skips(repo, tests["id"], api) if tests and tests.get("status") == "completed" else None
+        cand["skips"] = commit_skips(repo, cand["runs"], api)
         try:
             cmp = api("repos/%s/compare/main...%s" % (repo, sha))
             cand["autofix_commits"] = sum(1 for c in cmp.get("commits", [])
@@ -1026,8 +1039,7 @@ def update_branches(repo, api):
             continue                 # an AUTOMAT drill (tools/automat-drill.py): no update, never an entry here
         info = {"branch": ref, "sha": sha, "pr": pr.get("number"), "url": pr.get("html_url", ""),
                 "runs": {wf: run_info(repo, wf, api, sha=sha) for wf in ("tests.yml", "arch.yml", "security.yml")}}
-        tests = info["runs"].get("tests.yml")
-        info["skips"] = run_skips(repo, tests["id"], api) if tests and tests.get("status") == "completed" else None
+        info["skips"] = commit_skips(repo, info["runs"], api)
         try:
             cmp = api("repos/%s/compare/main...%s" % (repo, sha))
             info["autofix_commits"] = sum(1 for c in cmp.get("commits", [])
