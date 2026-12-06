@@ -101,6 +101,42 @@ is; what it found:
   lines, and none may be added. Each is split when it is next changed, with its tests first. None
   was rewritten in one go, because they guard what the AIs write.
 
+### The long functions of AUTOMAT's tools, one at a time (2026-12-06)
+
+The owner's order of 2026-12-06: tidy them in small steps, each proposed to AUTOMAT's conversation, which
+reads it and brings it in. Each step is one function, and is bound by the same rules:
+
+- It changes no behaviour. The function becomes a few named steps, each under 100 lines, in the same order.
+- It is shown to be the same before and after: the old and the new tool are run on the same inputs and give
+  the same result (records, findings, verdicts, in the same order). That covers the real repository and a
+  copy with faults put in, on top of the tests that already hold the tool.
+- Its entry leaves `LONG_KNOWN` in `tests/test_code_order.py`, so it cannot grow back.
+
+The steps, the least risky first. A guard that judges the AIs comes last, after its tests have grown.
+
+1. **`inventory.discover`** (293 lines): done. It is now eight named steps: the PKGBUILD, the Python
+   imports (vendored, translation runtime, Arch modules, PyQt's modules), the programs ike/ starts, the
+   crates, the workflows, and what I.K.E. carries from others. Their shared state is one small class,
+   `_Found` (`add`, `finding`, `covered`). The same 221 records on the repository, and the same 225
+   records and 6 findings on a copy with an undeclared module, an unknown build tool and an unknown
+   program.
+2. **`maintenance-ledger.update`** (237): one step for each state an entry can move through.
+3. **`autofix-reserve.main`** (236) and **`one_model`** (167): asking a provider, reading its answer,
+   recording it.
+4. **`autofix-plan.decide`** (215) and **`main`** (151): which part failed, infrastructure or code, rerun
+   or fix.
+5. **`no-regression.observations`** (220), **`compare`** (114), **`_judge_part`** (113) and
+   **`run_browser`** (108).
+6. **`ai-work.merge`** (159), **`automerge.decide`** (126) and **`main`** (161), and
+   **`automat-drill.gather`** (137).
+7. **`fix-guard.page_tree_problems`** (802 lines; its inner `visit` alone is 282), the checker of I.K.E.'s
+   page scripts. First a corpus: every past change of `ike/resources/*.js` in git and every fix the AIs
+   wrote in the drills, judged by the old checker and the new, with the same verdicts required. Then its
+   forty inner functions become the methods of one class, a group at a time (writes, calls, the walk),
+   one commit each.
+8. **The five copied pairs** (`gh_api` three times, a JSON reader, a junit file name): one copy each,
+   taken in the step that next touches them.
+
 ## Left for the owner
 
 These are not small, targeted changes: each is a restructuring of code that
