@@ -831,7 +831,8 @@ a key or a token in its own variables while it runs (`autofix-reserve.py`, `ai-q
 the danger checks refuse a new line that reads a key or reaches out, not one that passes on a key already at
 hand), and the owner's own rules (the free providers, the check of identities, what of the filter lists and of
 YouTube waits for a person, the security findings, the archive's branches, the workflows' pins, what the
-translation engine may download). Never a workflow, never a new tool, and the tests of AUTOMAT are never changed (but as rule 6 says).
+translation engine may download), and what the AIs are measured by (the drill with its simulated release, the
+bench). Never a workflow, never a new tool, and the tests of AUTOMAT are never changed (but as rule 6 says).
 The danger checks hold for a tool as for the browser's code. The workflow writes "AUTOMAT's own tools: AUTOMAT
 found the error there" in the commit (`OWN_FOUND`); the reviewing AI is told so and judges that very change
 (`tools/ai-review.py OWN_NOTE`: a check, a limit or a refusal made easier is a reject), the verified merge
