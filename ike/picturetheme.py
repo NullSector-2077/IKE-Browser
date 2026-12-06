@@ -166,6 +166,7 @@ class PictureThemeEditor(QDialog):
         super().__init__(parent)
         self.app, self.cfg, self.old = app, app.config, name
         self.image = self.source = self.found = self.accent = self.chosen = None
+        self.least = 0                  # the weakest veil the text can be read through, in %
         self.stored = ""
         screen = self.screen()
         self.room = max(PREVIEW_WIDTH, screen.geometry().width() if screen is not None else 0)
@@ -208,7 +209,7 @@ class PictureThemeEditor(QDialog):
         grid.addWidget(self.tile, 1, 3)
         self.pos = self._slider(grid, 2, T("Position"), 100, lambda v: self._moved(v / 100))
         self.pos.sliderReleased.connect(self._suggest)
-        self.veil = self._slider(grid, 3, T("Veil for reading"), round(themeart.VEIL_MOST * 100), self._update)
+        self.veil = self._slider(grid, 3, T("Veil for reading"), round(themeart.VEIL_MOST * 100), self._veil_moved)
         self.readable = QLabel()
         grid.addWidget(self.readable, 4, 1, 1, 3)
         side.addLayout(grid)
@@ -287,7 +288,7 @@ class PictureThemeEditor(QDialog):
             return
         self.stored = s["name"]
         self._take(image)
-        self.veil.setValue(max(self.veil.minimum(), round(s["alpha"] * 100)))
+        self.veil.setValue(max(self.least, round(s["alpha"] * 100)))
         self.accent = QColor(theme["accent"])
         self._update()
 
@@ -332,10 +333,17 @@ class PictureThemeEditor(QDialog):
         part = themeart.band(self.image, self.pos.value() / 100, self._mode(), self.room)
         self.view.share = part.height() / self.image.height()
         self.found = themeart.suggest(part)
-        least = math.ceil(self.found["alpha"] * 100)
-        self.veil.setMinimum(least)
-        self.veil.setValue(max(least, self.veil.value()))
+        self.least = math.ceil(self.found["alpha"] * 100)
+        self.veil.setValue(max(self.least, self.veil.value()))
         self.accent = self.chosen = None
+        self._update()
+
+    def _veil_moved(self, value):
+        """The veil never weaker than reading needs: the handle stops there, on the whole 0 % scale (a
+        scale that began there showed 40 % with the handle at its left end)."""
+        if value < self.least:
+            self.veil.setValue(self.least)
+            return
         self._update()
 
     def _pick_accent(self, i):
