@@ -389,6 +389,10 @@ ARCH_TESTED = {"tested": {"packages": {"python": "3.14.10-1", "qt6-webengine": "
 ALL_GREEN = {"status": "completed", "conclusion": "success", "url": "https://x/runs/7", "jobs": {"tests": {
     "status": "completed", "conclusion": "success",
     "steps": {s[2]: "success" for _, (_d, s) in tc.CATEGORIES.items() if s[0] == "tests.yml"}}}}
+# since 2026-12-06 the installed package's suite is Arch's (the category "installed")
+ARCH_GREEN = {"status": "completed", "conclusion": "success", "jobs": {"Arch Linux": {
+    "status": "completed", "conclusion": "success",
+    "steps": {s[2]: "success" for _, (_d, s) in tc.CATEGORIES.items() if s[0] == "arch.yml" and s[2]}}}}
 SECURITY_GREEN = {"status": "completed", "conclusion": "success", "jobs": {
     "sandbox": {"status": "completed", "conclusion": "success", "steps": {}},
     "rust-advisories": {"status": "completed", "conclusion": "success", "steps": {}}}}
@@ -448,11 +452,12 @@ def test_an_update_is_detected_and_follows_the_candidate_flow(fixture_repo, tmp_
                                 now=DAY1 + dt.timedelta(hours=4, minutes=30))
     assert ledger["entries"]["crate:serde_json@1.0.2"]["state"] == "testing"
     # green, but the security checks did not run on it: not verified, never passed
-    ledger = ledger_tool.update(ledger, inv, candidate({"tests.yml": ALL_GREEN}), cand_inv=cand_inv,
-                                now=DAY1 + dt.timedelta(hours=5))
+    ledger = ledger_tool.update(ledger, inv, candidate({"tests.yml": ALL_GREEN, "arch.yml": ARCH_GREEN}),
+                                cand_inv=cand_inv, now=DAY1 + dt.timedelta(hours=5))
     entry = ledger["entries"]["crate:serde_json@1.0.2"]
     assert entry["state"] == "retrying" and "not verified: advisories" in entry["reason"]
-    ledger = ledger_tool.update(ledger, inv, candidate({"tests.yml": ALL_GREEN, "security.yml": SECURITY_GREEN}),
+    ledger = ledger_tool.update(ledger, inv, candidate({"tests.yml": ALL_GREEN, "arch.yml": ARCH_GREEN,
+                                                        "security.yml": SECURITY_GREEN}),
                                 cand_inv=cand_inv, now=DAY1 + dt.timedelta(hours=6))
     entry = ledger["entries"]["crate:serde_json@1.0.2"]
     assert entry["state"] == "passed" and "the verified merge takes it" in entry["reason"]
@@ -694,7 +699,7 @@ COMPONENTS = {"components": [
 
 def test_the_candidate_report_lists_what_the_owner_needs():
     body = report_tool.compose(COMPONENTS, "### the component report\n", candidate(
-        {"tests.yml": ALL_GREEN, "security.yml": SECURITY_GREEN},
+        {"tests.yml": ALL_GREEN, "arch.yml": ARCH_GREEN, "security.yml": SECURITY_GREEN},
         skips=[{"test": "tests/test_plasma.py::test_video", "area": "desktop integration",
                 "reason": "ffmpeg not installed", "junit": "junit.xml"}]),
         autofix="abc1234 autofix: attempt 1 (Tests)\n", licences="ok\nexit 0\n",
