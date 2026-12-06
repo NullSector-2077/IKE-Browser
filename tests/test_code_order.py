@@ -194,7 +194,6 @@ ROOM = 10                # lines an old long function may still take before it m
 LONG_KNOWN = {
     "ike.app:IkeApp.__init__": 111,
     "ike.app:main": 161,
-    "ike.contextmenu:build": 231,
     "ike.darkenginepanel:EnginePanel.__init__": 119,
     "ike.dialogs:SettingsDialog.apply": 164,
     "ike.printpreview:PrintPreview.__init__": 205,
