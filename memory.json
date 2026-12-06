@@ -3661,6 +3661,86 @@
     "provider": "OpenCode",
     "sig": "44c5653433844446",
     "summary": "Dopo l'aggiornamento di Qt, I.K.E. non si avviava: il punto di iniezione degli script ora si chiama DocumentCreated, ma il programma usava ancora il vecchio nome DocumentCreation. Ho corretto tutti i punti che lo impostano (due in shields.py e uno ciascuno in darkengine.py, searc"
+   },
+   {
+    "attempt": 0,
+    "change": "_inj = getattr(QWebEngineScript.InjectionPoint, \"DocumentCreated\", None) or QWebEngineScript.InjectionPoint.DocumentCreation; s.setInjectionPoint(_inj); _inj = ",
+    "date": "2026-12-06",
+    "detail": "tests-new: with the new release: AttributeError: type object 'InjectionPoint' has no attribute 'DocumentCreation'; FAILED tests/test_userscripts.py: :test_common_patterns - AssertionError: Traceback (most recent call last)",
+    "files": [
+     "ike/darkengine.py",
+     "ike/searchtheme.py",
+     "ike/shields.py",
+     "ike/tabmemory.py"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "tests-failed",
+    "ph": "a7df602001bc364a",
+    "provider": "Antigravity",
+    "sig": "44c5653433844446",
+    "summary": "_(Una riserva (Antigravity / gemini-3.8-flash) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "change": "point = getattr(QWebEngineScript.InjectionPoint, \"DocumentCreated\", QWebEngineScript.InjectionPoint.DocumentCreation); s.setInjectionPoint(point)",
+    "date": "2026-12-06",
+    "detail": "tests-new: with the new release: AttributeError: type object 'InjectionPoint' has no attribute 'DocumentCreation'; FAILED tests/test_search_theme_browser.py: :test_off_by_default_then_light - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "tests-failed",
+    "ph": "535b666ce2bacaca",
+    "provider": "Groq",
+    "sig": "44c5653433844446",
+    "summary": "I test falliti perch\u00e9 Qt ha rinominato DocumentCreation. Ho cambiato il punto di iniezione usando getattr per usare DocumentCreated se esiste, altrimenti DocumentCreation. Cos\u00ec funziona con la nuova e la vecchia versione. _(Una riserva (Groq / openai/gpt-oss-120b) ha preparato un"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - ike/darkengine.py: the file does not parse (unexpected indent, line 108) - ike/shields.py: the file does not parse (unexpected indent, line 1838)",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "44c5653433844446",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreated if hasattr(QWebEngineScript.InjectionPoint, \"DocumentCreated\") else QWebEngineScript.Injecti",
+    "date": "2026-12-06",
+    "detail": "tests-new: with the new release: AttributeError: type object 'InjectionPoint' has no attribute 'DocumentCreation'; FAILED tests/test_userscripts.py: :test_common_patterns - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/darkengine.py",
+     "ike/searchtheme.py",
+     "ike/shields.py",
+     "ike/tabmemory.py"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "tests-failed",
+    "ph": "a971660e5e6169f8",
+    "provider": "Kilo",
+    "sig": "44c5653433844446",
+    "summary": "L'avvio falliva perch\u00e9 Qt 7.1 ha rinominato DocumentCreation in DocumentCreated. Ho reso il codice compatibile con entrambi i nomi, e ho aggiornato anche parse_qsl e token_hex con fallback per la versione attuale di Arch. _(Una riserva (Kilo / reflection/beam-contributor) ha prep"
+   },
+   {
+    "attempt": 0,
+    "change": "s.setInjectionPoint(getattr(QWebEngineScript.InjectionPoint, \"DocumentCreated\",; getattr(QWebEngineScript.InjectionPoint, \"DocumentCreation\", None))); s.setInje",
+    "date": "2026-12-06",
+    "detail": "tests-new: with the new release: AttributeError: type object 'InjectionPoint' has no attribute 'DocumentCreation'; FAILED tests/test_userscripts.py: :test_common_patterns - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/darkengine.py",
+     "ike/searchtheme.py",
+     "ike/shields.py",
+     "ike/tabmemory.py"
+    ],
+    "model": "seaglass-alpha-free",
+    "outcome": "tests-failed",
+    "ph": "502451825ece6a0a",
+    "provider": "OpenCode",
+    "sig": "44c5653433844446",
+    "summary": "_(Una riserva (OpenCode / seaglass-alpha-free) ha preparato una correzione.)_"
    }
   ],
   "automation/update/crates@12c104ff9231a16b": [
@@ -8598,9 +8678,9 @@
    "since": "2026-12-06"
   },
   "automation/bench/sistema-s4": {
-   "at": "2026-12-06T11:58:13Z",
+   "at": "2026-12-06T13:59:19Z",
    "date": "2026-12-06",
-   "n": 27,
+   "n": 32,
    "sig": "44c5653433844446",
    "since": "2026-12-06"
   },
