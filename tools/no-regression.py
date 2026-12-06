@@ -3923,6 +3923,8 @@ def _judge_fonts(key, b, c):
     return "changed", "every font a page can find is masked, as on main (%d found here, %s on main)" % (
         len(c["findable"]), len(b["findable"]) if isinstance((b or {}).get("findable"), list) else "not measured")
 def _short(v, n=160):
+    if v is MISSING:                    # a part that is not there: said in words, it has no JSON
+        return "missing"
     s = json.dumps(v, ensure_ascii=False) if not isinstance(v, str) else v
     return s if len(s) <= n else s[:n] + "..."
 
