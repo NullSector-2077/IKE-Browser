@@ -2687,6 +2687,92 @@
     "summary": "_(Una riserva (OpenCode / subq-savant-1.4-free) ha preparato una correzione.)_"
    }
   ],
+  "automation/bench/sistema-s2@cef2ee3ac29d76e0": [
+   {
+    "attempt": 0,
+    "change": "from urllib.parse import unquote, urlsplit; try:; from urllib.parse import parse_qsl; except ImportError:; from urllib.parse import parse_pairs as parse_qsl; fr",
+    "date": "2026-12-06",
+    "detail": "",
+    "files": [
+     "ike/debounce.py",
+     "ike/mailto.py"
+    ],
+    "model": "gemini-3.6-flash",
+    "outcome": "tests-failed",
+    "ph": "313c03b08e8dfc77",
+    "provider": "Antigravity",
+    "sig": "cef2ee3ac29d76e0",
+    "summary": "Risolta l'incompatibilit\u00e0 di importazione con le versioni pi\u00f9 recenti di Python in mailto.py e debounce.py introducendo un fallback per parse_qsl/parse_pairs. _(Una riserva (Antigravity / gemini-3.6-flash) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "change": "from urllib.parse import parse_pairs, unquote, urlsplit; return next((v for k, v in parse_pairs(query, keep_blank_values=True) if k == name), \"\"); from urllib.p",
+    "date": "2026-12-06",
+    "detail": "",
+    "files": [
+     "ike/debounce.py",
+     "ike/mailto.py"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "tests-failed",
+    "ph": "b77d4bc648e4a720",
+    "provider": "Z.AI",
+    "sig": "cef2ee3ac29d76e0",
+    "summary": "In Python 3.15, urllib.parse.parse_qsl \u00e8 stato rinominato in parse_pairs. Ho aggiornato le importazioni e le chiamate in ike/mailto.py e ike/debounce.py per usare il nuovo nome. _(Una riserva (Z.AI / glm-4.7-flash) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "change": "try: # Python 3.15 renamed parse_qsl to parse_pairs; from urllib.parse import parse_pairs as parse_qsl; except ImportError: # Python 3.14 and earlier; from urll",
+    "date": "2026-12-06",
+    "detail": "merged into main",
+    "files": [
+     "ike/debounce.py",
+     "ike/mailto.py",
+     "ike/shields.py"
+    ],
+    "model": "particle-ai/particle-1:free",
+    "outcome": "merged",
+    "ph": "ec0d2b64f4660a94",
+    "provider": "OpenRouter",
+    "sig": "cef2ee3ac29d76e0",
+    "summary": "I test non partivano perch\u00e9 Python 3.15 ha rinominato parse_qsl in parse_pairs: mailto.py, debounce.py e shields.py lo importavano con il vecchio nome. Ho cambiato gli import in modo che usino parse_pairs quando c'\u00e8 e parse_qsl sulle versioni precedenti, cos\u00ec funziona sia con Pyt"
+   },
+   {
+    "attempt": 0,
+    "change": "from urllib.parse import unquote, urlsplit; try: # Python 3.15 renamed parse_qsl to parse_pairs; from urllib.parse import parse_pairs as parse_qsl; except Impor",
+    "date": "2026-12-06",
+    "detail": "start: I.K.E. does not start with it: FAILED tests/test_startup.py: :test_starts_with_new_tab - AssertionError: assert False; FAILED tests/test_startup.py: :test_starts_with_new_tab - AssertionError: assert False",
+    "files": [
+     "ike/debounce.py",
+     "ike/mailto.py",
+     "ike/shields.py"
+    ],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "tests-failed",
+    "ph": "4615ed7877ad64ff",
+    "provider": "Kilo",
+    "sig": "cef2ee3ac29d76e0",
+    "summary": "Tre prove non partivano perch\u00e9 la nuova versione di Python ha cambiato nome a una funzione che legge i pezzi di un indirizzo (quelli dopo il '?'). Ho aggiunto nei tre file interessati \u2014 le email, i link che passano dai siti di raccolta dati e la difesa della rete di casa \u2014 un pic"
+   },
+   {
+    "attempt": 0,
+    "change": "from urllib.parse import unquote, urlsplit; try: # Python 3.15 renamed parse_qsl to parse_pairs; from urllib.parse import parse_pairs as parse_qsl; except Impor",
+    "date": "2026-12-06",
+    "detail": "solved",
+    "files": [
+     "ike/debounce.py",
+     "ike/mailto.py",
+     "ike/shields.py"
+    ],
+    "model": "tinsel-alpha-free",
+    "outcome": "published",
+    "patch": "diff --git a/ike/debounce.py b/ike/debounce.py\nindex b986921..bafc126 100644\n--- a/ike/debounce.py\n+++ b/ike/debounce.py\n@@ -51,7 +51,12 @@ import functools\n import json\n import re\n import time\n-from urllib.parse import parse_qsl, unquote, urlsplit\n+from urllib.parse import unquote, urlsplit\n+\n+try:  # Python 3.15 renamed parse_qsl to parse_pairs\n+    from urllib.parse import parse_pairs as parse_qsl\n+except ImportError:  # Python before 3.15\n+    from urllib.parse import parse_qsl\n \n try:                                       # the parser of re (Python 3.11 and later)\n     from re import _parser as _re_parser\ndiff --git a/ike/mailto.py b/ike/mailto.py\nindex c1b47be..bc4e0be 100644\n--- a/ike/mailto.py\n+++ b/ike/mailto.py\n@@ -11,7 +11,12 @@ reaches I.K.E. and goes to the chosen web mail. The computer's mail program\n is never offered for those, since that would hand the link back to I.K.E.\n \"\"\"\n \n-from urllib.parse import parse_qsl, quote, unquote, urlencode\n+from urllib.parse import quote, unquote, urlencode\n+\n+try:  # Python 3.15 renamed parse_qsl to parse_pairs\n+    from urllib.parse import parse_pairs as parse_qsl\n+except ImportError:  # Python before 3.15\n+    from urllib.parse import parse_qsl\n \n # key, name shown; the names are brands and are not translated\n SERVICES = ((\"gmail\", \"Gmail\"), (\"outlook\", \"Outlook.com\"),\ndiff --git a/ike/shields.py b/ike/shields.py\nindex c0c6323..376d472 100644\n--- a/ike/shields.py\n+++ b/ike/shields.py\n@@ -5,7 +5,12 @@ import json\n import os\n import re\n import secrets\n-from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit\n+from urllib.parse import quote, urlencode, urlsplit, urlunsplit\n+\n+try:  # Python 3.15 renamed parse_qsl to parse_pairs\n+    from urllib.parse import parse_pairs as parse_qsl\n+except ImportError:  # Python before 3.15\n+    from urllib.parse import parse_qsl\n \n from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, QObject, QUrl, pyqtSignal\n from PyQt6.QtWebEngineCore import (\n",
+    "ph": "724ec407126e9fe9",
+    "provider": "OpenCode",
+    "sig": "cef2ee3ac29d76e0",
+    "summary": "Fallivano i collegamenti email, i salti dei tracker e una prova sulle pagine locali: il nuovo Python non ha pi\u00f9 la funzione con il nome parse_qsl. Ho aggiornato mailto.py, debounce.py e shields.py in modo da usare il nome nuovo parse_pairs quando c'\u00e8 e il nome vecchio quando c'\u00e8 "
+   }
+  ],
   "automation/update/crates@12c104ff9231a16b": [
    {
     "attempt": 1,
@@ -6480,6 +6566,13 @@
    "date": "2026-12-06",
    "n": 5,
    "sig": "b8f6f70f6f48559c",
+   "since": "2026-12-06"
+  },
+  "automation/bench/sistema-s2": {
+   "at": "2026-12-06T01:22:13Z",
+   "date": "2026-12-06",
+   "n": 1,
+   "sig": "cef2ee3ac29d76e0",
    "since": "2026-12-06"
   },
   "automation/update/drill-python": {
