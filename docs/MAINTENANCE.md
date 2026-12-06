@@ -1818,6 +1818,10 @@ no change of the tool:
   advisory AVG-1420 has no fix, is no longer used or declared);
 - every crate of `ike-adblock/Cargo.lock`, direct or transitive;
 - the Node.js modules of `tools/*.mjs`;
+- the npm programs a workflow's own action installs with `npm ci`, at the
+  version of its `package-lock.json` (`.github/actions/*/`: OpenCode's
+  program; since 2026-12-06), compared with npm's newest: a newer one is a
+  person's change, never a candidate;
 - the PyPI packages the workflows install (`-r tools/test-requirements.txt`
   and single packages), `cargo install` tools (cargo-deny), the Rust,
   Python and Node.js versions, the runner images and apt packages;
@@ -2275,6 +2279,7 @@ GitHub Actions, never in the browser (README, "External services"):
 |---|---|---|
 | Python test and CI packages (pinned in `tools/test-requirements.txt` or a workflow) | The OSV database: `POST https://api.osv.dev/v1/querybatch` (ecosystem PyPI), then `GET /v1/vulns/<id>` once per advisory found | The name and version only, in batches of 500 |
 | npm: the modules of `tools/*.mjs` when a version is pinned (today none: "not checked"; Dark Reader's engine, asked until 1.1.28, left I.K.E., and its lists are data no advisory database covers) | OSV, ecosystem npm | The same |
+| npm: the programs of the repository's own actions, by their `package-lock.json` (OpenCode's program) | OSV, ecosystem npm | The same |
 | GitHub Actions pinned to a commit | OSV, ecosystem "GitHub Actions", by the release the pin's comment names (`# v7.0.1`: 7.0.1) | The same; an action with no release named is "not checked" |
 | Arch packages (depends, makedepends, optdepends, `ARCH_PACKAGES`) | Arch's security tracker, `GET https://security.archlinux.org/issues/all.json` (every advisory group, AVG, with its packages, status, affected and fixed versions: the JSON `arch-audit` reads) | By the version the last green `arch.yml` run on `main` tested (else the repositories' one), compared as pacman's `vercmp`: "Vulnerable" (no fix yet), "Testing" (a fix in [testing]), "Fixed" with a newer version |
 | Rust crates | RustSec through cargo-deny (`security.yml`), as before | The findings of `main`'s last run, read from its job's log |
@@ -2290,7 +2295,9 @@ the owner told, while the automatic fix finds no safe fix, tried again every
 day under the security rules); an Arch package is "detected" (users get the
 fix with `pacman -Syu`, `arch.yml` verifies it); PyPI and npm are "detected"
 (the daily candidate takes the newer version: its own candidate per
-component); a GitHub Action is "detected" too (its pin moves by
+component); a program of the repository's own actions (OpenCode's) is
+"blocked" and the owner told (a person moves its pin, after the program's
+own checks: `docs/automat/OPENCODE.md`); a GitHub Action is "detected" too (its pin moves by
 `tools/ci-pins.py`'s own candidate, no AI: an AI's workflow change is only a
 proposal). A failed sandbox test on `main` is the entry
 `security:sandbox@failing on main`. An advisory a source that answered no longer reports is

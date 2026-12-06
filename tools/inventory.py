@@ -16,6 +16,8 @@ here:
   and the Qt packages they need;
 - every crate of ike-adblock/Cargo.lock, direct or transitive;
 - the Node.js modules imported by tools/*.mjs;
+- the npm programs a workflow's own action installs, at the versions of its
+  package-lock.json (.github/actions/*/: OpenCode's program);
 - the PyPI packages the workflows install (pip ``-r FILE`` and single
   packages), the tools installed with ``cargo install``, the Rust, Python and
   Node.js versions, runner images and apt packages of the workflows;
@@ -130,6 +132,9 @@ UPDATE_MODES = {
     "pypi-test": "candidate: tools/check-components.py --apply (tools/test-requirements.txt)",
     "pypi-ci": "follows tools/test-requirements.txt",
     "npm": "imported by a tool (tools/*.mjs) when it runs: no lockfile pins it",
+    "npm-ci": "a person's change: the action's package.json and package-lock.json (npm install "
+              "--package-lock-only --ignore-scripts), after the program's own checks run again "
+              "(docs/automat/OPENCODE.md); never an AI's, never a candidate",
     "node": "workflow file (setup-node): a proposal for a person",
     "integrated": "candidate: tools/check-components.py --apply (rebuilt by I.K.E.'s builder)",
     "filter-list": "runtime: each browser downloads it (ike/blocker.py); checked daily in the bundled engine",
@@ -723,6 +728,21 @@ def scan_mjs(root):
     return npm, builtin
 
 
+def action_packages(root):
+    """{record id: record} of the npm programs the repository's own actions install with `npm ci`
+    (.github/actions/*/package.json), each at the version its package-lock.json fixes."""
+    out = {}
+    for manifest in sorted((Path(root) / ".github" / "actions").glob("*/package.json")):
+        wanted = (_read_json(manifest) or {}).get("dependencies") or {}
+        locked = (_read_json(manifest.parent / "package-lock.json") or {}).get("packages") or {}
+        for name in sorted(wanted):
+            version = (locked.get("node_modules/" + name) or {}).get("version") or UNKNOWN
+            rec = record(name, "npm-ci", "ci", [rel(root, manifest), rel(root, manifest.parent / "package-lock.json")],
+                         "npm (package-lock.json, npm ci)", version)
+            out[rec["id"]] = rec
+    return out
+
+
 # --- the filter lists -----------------------------------------------------------------
 
 def default_lists(root):
@@ -1248,7 +1268,7 @@ def _lookup(rec, net, arch_get, components, lists):
         elif kind in ("pypi-test", "pypi-ci"):
             data = net.json(PYPI_JSON % urllib.parse.quote(rec["name"]))
             _compare(rec, data.get("info", {}).get("version", ""), "pypi.org")
-        elif kind == "npm":
+        elif kind in ("npm", "npm-ci"):
             data = net.json(NPM_LATEST % urllib.parse.quote(rec["name"], safe="@"))
             _compare(rec, data.get("version", ""), "registry.npmjs.org")
         elif kind == "github-action":
@@ -1402,6 +1422,7 @@ def inventory(root=ROOT, offline=False, net=None, components=None, lists=None, a
               advisories=None, arch_get=None):
     """The whole inventory as a dict (see the module's docstring)."""
     records, findings, notes = discover(root, arch_tested)
+    records.update(action_packages(root))
     fill_tests(records)
     net = net or Net(offline=offline)
     lookup_versions(records, net, components, lists, arch_get)
