@@ -103,6 +103,8 @@
   function LEN(a) { return RAPPLY(TA_LEN, a, []); }
   function TAG(a) { try { return RAPPLY(TA_TAG, a, []); } catch (e) { return undefined; } }
   var IMG_DATA = getterOf(window.ImageData && ImageData.prototype, 'data');
+  var IMG_W = getterOf(window.ImageData && ImageData.prototype, 'width');
+  var IMG_H = getterOf(window.ImageData && ImageData.prototype, 'height');
   function pixels(img) { return RAPPLY(IMG_DATA, img, []); }
   function setterOf(proto, name) {
     try { var d = proto && GOPD(proto, name); return d && d.set; } catch (e) { return undefined; }
@@ -134,8 +136,14 @@
     // around the part read, or null for the whole canvas]: the noise of the
     // edges (farbleEdges)
     var px = pixels(img), tag = TAG(px), around = arguments.length > 1 ? arguments[1] : null;
-    if (around && tag === 'Uint8ClampedArray') farbleEdges(px, around[0], around[1], around[2], seed);
-    else if (tag === 'Uint8ClampedArray') farble(px, seed, rng, LEN(px));
+    if (tag === 'Uint8ClampedArray') {
+      if (around) farbleEdges(px, around[0], around[1], around[2], seed);
+      else farble(px, seed, rng, LEN(px));
+      // the edges' second noise (see EDGE_SALT): in every read, so an export
+      // is what a read gives
+      if (around) farbleEdges(px, around[0], around[1], around[2], EDGE_SALT, 5);
+      else farbleEdges(px, RAPPLY(IMG_W, img, []), RAPPLY(IMG_H, img, []), null, EDGE_SALT, 5);
+    }
     // a 16-bit float picture: its own noise; the byte noise made values 0 or 1
     else if (tag === 'Float16Array') viewNoise(TV, px, 0, -1, seed, rng, farble, true);
   }
@@ -587,8 +595,9 @@
   // As farble: the lowest bit is set to the noise, not flipped, and a pixel's
   // choice leaves the lowest bits out, so the noisy pixels written back and
   // read again give the same pixels. Large pictures: a part of the pixels.
+  // bits: one edge pixel in 2^bits is chosen (3 when not given).
   // Self-contained: it also runs inside workers (passed by its source).
-  function farbleEdges(data, w, h, around, seed) {
+  function farbleEdges(data, w, h, around, seed, bits) {
     // around: [the row above, the row below, the column left, the column
     // right] of the part read, each read from the canvas (transparent outside
     // it), or null for the whole canvas. The noise sets only lowest bits,
@@ -596,6 +605,7 @@
     // as neighbours.
     var T = around && around[0], B = around && around[1], L = around && around[2], R = around && around[3];
     var row = w * 4, n = w * h, step = n > 100000 ? ((n + 99999) / 100000) | 0 : 1;
+    var b = bits || 3, mask = (1 << b) - 1;
     var at = function (a, q) {
       return (a[q] & 254) | ((a[q + 1] & 254) << 8) | ((a[q + 2] & 254) << 16) | (a[q + 3] << 24);
     };
@@ -619,62 +629,31 @@
         hh ^= hh >>> 15;
         hh = (hh + (hh << 1) + (hh << 4) + (hh << 7) + (hh << 8) + (hh << 24)) | 0;
         hh ^= hh >>> 13;
-        if ((hh & 7) === 0) {
-          var c = q + ((hh >>> 3) & 0xffff) % 3;
-          data[c] = (data[c] & 254) | ((hh >>> 20) & 1);
+        if ((hh & mask) === 0) {
+          var c = q + ((hh >>> b) & 0xffff) % 3;
+          data[c] = (data[c] & 254) | ((hh >>> (17 + b)) & 1);
         }
       }
     }
   }
 
-  // A canvas exported as a picture (toDataURL, toBlob, convertToBlob) gets, on
-  // top of the site's noise, a little noise of its own that changes at every
-  // export (1.1.27, the owner's decision): two exports of the same drawing
-  // differ, as Cover Your Tracks checks ("randomized fingerprint"; since the
-  // noise became the same for every read of a site, 1.1.20 to 1.1.26, it showed
-  // a "unique" one that was in fact new in every session and on every site).
-  // Averaging many exports gives back the picture with the site's noise, never
-  // the real one: the varying part only touches pixels the site's noise may
-  // touch too, and sets their lowest bit (opaque pixels at an edge of the
-  // drawing; a pixel with the colour of its four neighbours never, so flat
-  // areas and known test patterns stay exact), one in 32 of them. getImageData
-  // is left as it was (a second read gives the same pixels: pages that edit
-  // pictures read and write them back). Large pictures: a part of the pixels.
-  // Since 1.1.30 (the owner's decision) its key is the site's, the same at every
-  // export: two exports of a drawing are equal on a site and differ between
-  // sites (Cover Your Tracks: "randomized fingerprint"), see exported().
-  // the key of an exported picture's own noise: the site's, the same at every export (1.1.30)
-  var EXPORT_SALT = (function () {
-    var h = (seed ^ 0x9E3779B1) | 0;
-    h ^= h >>> 16; h = mul32(h, 0x85EBCA6B);
-    h ^= h >>> 13; h = mul32(h, 0xC2B2AE35);
-    h ^= h >>> 16;
-    return h | 1;
-  })();
-  function jitter(data, w, h, salt) {
-    var row = w * 4, n = w * h, step = n > 100000 ? ((n + 99999) / 100000) | 0 : 1;
-    var at = function (q) {
-      return (data[q] & 254) | ((data[q + 1] & 254) << 8) | ((data[q + 2] & 254) << 16) | (data[q + 3] << 24);
-    };
-    for (var y = 0; y < h; y++) {
-      for (var x = step > 1 ? (step - (y * 7) % step) % step : 0; x < w; x += step) {
-        var q = y * row + x * 4;
-        if (data[q + 3] !== 255) continue;
-        var me = at(q);
-        if (me === (x > 0 ? at(q - 4) : 0) && me === (x < w - 1 ? at(q + 4) : 0) &&
-            me === (y > 0 ? at(q - row) : 0) && me === (y < h - 1 ? at(q + row) : 0)) continue;
-        var hh = (salt ^ q) | 0;
-        hh = (hh + (hh << 1) + (hh << 4) + (hh << 7) + (hh << 8) + (hh << 24)) | 0;
-        hh ^= hh >>> 15;
-        hh = (hh + (hh << 1) + (hh << 4) + (hh << 7) + (hh << 8) + (hh << 24)) | 0;
-        hh ^= hh >>> 13;
-        if ((hh & 31) === 0) {
-          var c = q + ((hh >>> 5) & 0xffff) % 3;
-          data[c] = (data[c] & 254) | ((hh >>> 21) & 1);
-        }
-      }
-    }
+  // The edges' second noise: one edge pixel in 32 more, from a second key of
+  // the site's (1.1.27 to 1.1.47 it was given to exported pictures only, by
+  // the pixel's place: an exported picture drawn back and read again then
+  // differed from the export, as a check of the canvas round trip finds).
+  // Now every read has it, chosen by the pixel's colours like the site's own
+  // noise: an export is what a read gives, and a picture already carrying the
+  // noise is not changed again (native compatibility layer, experimental).
+  // Self-contained: it also runs inside workers (passed by its source).
+  function edgeSalt(seed) {
+    var k = (seed ^ 40503) | 0;
+    k = (k + (k << 1) + (k << 4) + (k << 7) + (k << 8) + (k << 24)) | 0;
+    k ^= k >>> 15;
+    k = (k + (k << 1) + (k << 4) + (k << 7) + (k << 8) + (k << 24)) | 0;
+    k ^= k >>> 13;
+    return k | 1;
   }
+  var EDGE_SALT = edgeSalt(seed);
 
   // Which 2D canvases get noise at Strict and Maximum (1.1.25). A canvas whose
   // pixels all came from solid, opaque, whole-pixel rectangles (fillRect,
@@ -1619,7 +1598,7 @@
   // ---- inline workers -----------------------------------------------------------
   // Runs inside the worker; must not use anything from outside its own body.
   function workerPatch(c, rng, farble, gpuFor, viewNoise, cssLocal, glReads, farbleEdges, canvasTrack, glIdentity,
-                       widthNoise, jitter, seed, address) {
+                       widthNoise, edgeSalt, seed, address) {
     var toStr = Function.prototype.toString, RAW = Reflect.apply, GD = Object.getOwnPropertyDescriptor;
     var RAW_IMPORT = self.importScripts;
     var CJ = JSON.stringify(c), JS = JSON.stringify, here = '';
@@ -1683,26 +1662,19 @@
       blen: getOf(TAP, 'byteLength'), dvBuf: getOf(DVW, 'buffer'), dvOff: getOf(DVW, 'byteOffset'),
       dvLen: getOf(DVW, 'byteLength'), abLen: getOf(ArrayBuffer.prototype, 'byteLength'),
       sabLen: getOf(self.SharedArrayBuffer && SharedArrayBuffer.prototype, 'byteLength'), U8: Uint8Array, U16: Uint16Array });
+    var IMGW = getOf(self.ImageData && ImageData.prototype, 'width');
+    var IMGH = getOf(self.ImageData && ImageData.prototype, 'height');
+    var edgeKey = edgeSalt(c.seed);
+    // as the page's noiseImage, the edges' second noise included
     var noiseImage = function (img, around) {
       var px = RAW(IMGD, img, []), tg = RAW(TAGG, px, []);
-      if (around && tg === 'Uint8ClampedArray') farbleEdges(px, around[0], around[1], around[2], c.seed);
-      else if (tg === 'Uint8ClampedArray') farble(px, c.seed, rng, RAW(LENG, px, []));
+      if (tg === 'Uint8ClampedArray') {
+        if (around) farbleEdges(px, around[0], around[1], around[2], c.seed);
+        else farble(px, c.seed, rng, RAW(LENG, px, []));
+        if (around) farbleEdges(px, around[0], around[1], around[2], edgeKey, 5);
+        else farbleEdges(px, RAW(IMGW, img, []), RAW(IMGH, img, []), null, edgeKey, 5);
+      }
       else if (tg === 'Float16Array') viewNoise(TW, px, 0, -1, c.seed, rng, farble, true);
-    };
-    // an exported picture: its own little noise from a key of the site's, the
-    // same at every export, as in the page (1.1.30)
-    var exportKey = (function () {
-      var k = (c.seed ^ 40503) | 0;
-      k = (k + (k << 1) + (k << 4) + (k << 7) + (k << 8) + (k << 24)) | 0;
-      k ^= k >>> 15;
-      k = (k + (k << 1) + (k << 4) + (k << 7) + (k << 8) + (k << 24)) | 0;
-      k ^= k >>> 13;
-      return k | 1;
-    })();
-    var exported = function (img, w, h) {
-      var px = RAW(IMGD, img, []);
-      if (RAW(TAGG, px, []) !== 'Uint8ClampedArray') return;
-      jitter(px, w, h, exportKey);
     };
     var OCW = self.OffscreenCanvas, OCWP = OCW && OCW.prototype;
     var O2WP = self.OffscreenCanvasRenderingContext2D && OffscreenCanvasRenderingContext2D.prototype;
@@ -2000,7 +1972,7 @@
       cw: getOf(OCWP0, 'width'), ch: getOf(OCWP0, 'height') }, Object.freeze({
       px: function (img) { return RAW(IMGD, img, []); }, tag: function (v) { return RAW(TAGG, v, []); },
       noise: noiseImage,
-      w: getOf(self.ImageData && ImageData.prototype, 'width'), h: getOf(self.ImageData && ImageData.prototype, 'height') })) : null;
+      w: IMGW, h: IMGH })) : null;
     wrap(O2, 'getImageData', function (orig) {
       return function () {
         if (trackW) return trackW.read(this, orig, arguments);
@@ -2020,7 +1992,6 @@
           RAW(OCV.draw, ctx, [src, 0, 0]);
           var img = RAW(rawGet, ctx, [0, 0, ow, oh]);
           noiseImage(img, trackW ? [ow, oh, null] : null);      // the whole canvas: transparent around it
-          exported(img, ow, oh);
           RAW(OCV.put, ctx, [img, 0, 0]);
           return copy;
         }
@@ -2193,7 +2164,7 @@
         RAW(toStr, farble, []) + ',' + RAW(toStr, gpuFor, []) + ',' + RAW(toStr, viewNoise, []) + ',' +
         RAW(toStr, cssLocal, []) + ',' + RAW(toStr, glReads, []) + ',' + RAW(toStr, farbleEdges, []) + ',' +
         RAW(toStr, canvasTrack, []) + ',' + RAW(toStr, glIdentity, []) + ',' + RAW(toStr, widthNoise, []) + ',' +
-        RAW(toStr, jitter, []) + ',';
+        RAW(toStr, edgeSalt, []) + ',';
       var RBUF = new Uint32Array(1), RGV = crypto.getRandomValues, CR = crypto;
       var preludeOf = function (addr, own, run) {
         var sd = c.seed;
@@ -2373,7 +2344,7 @@
     RAPPLY(origToString, cssLocal, []) + ',' + RAPPLY(origToString, glReads, []) + ',' +
     RAPPLY(origToString, farbleEdges, []) + ',' + RAPPLY(origToString, canvasTrack, []) + ',' +
     RAPPLY(origToString, glIdentity, []) + ',' + RAPPLY(origToString, widthNoise, []) + ',' +
-    RAPPLY(origToString, jitter, []) + ',';
+    RAPPLY(origToString, edgeSalt, []) + ',';
   var JSON_STR = JSON.stringify;
   // The lines of the workers' prelude and the workers' configuration in ASCII are worked out at the
   // first worker (1.1.36, performance audit R-EPL1): they served only a worker, and counting the
@@ -2628,9 +2599,7 @@
   var DMP = window.DOMMatrixReadOnly && DOMMatrixReadOnly.prototype;
   var MATRIX = FREEZE({ a: getterOf(DMP, 'a'), b: getterOf(DMP, 'b'), c: getterOf(DMP, 'c'), d: getterOf(DMP, 'd'),
     e: getterOf(DMP, 'e'), f: getterOf(DMP, 'f') });
-  var READ = FREEZE({ px: pixels, tag: TAG, noise: noiseImage,
-    w: getterOf(window.ImageData && ImageData.prototype, 'width'),
-    h: getterOf(window.ImageData && ImageData.prototype, 'height') });
+  var READ = FREEZE({ px: pixels, tag: TAG, noise: noiseImage, w: IMG_W, h: IMG_H });
 
   // ---- one realm ---------------------------------------------------------------
   // the site's server refused the protection's policy in this script's own
@@ -2704,20 +2673,11 @@
       else noiseImage(img);
       return img;
     }
-    // a picture about to be exported: as it is, with the site's noise (1.1.30,
-    // the owner: Cover Your Tracks counts a canvas or a WebGL picture as
-    // randomized when it differs between two sites, and calls the same
-    // "randomized" on both sites equal: the variation of every export of
-    // 1.1.27 to 1.1.28 made it never count. The same picture on a site, another
-    // on every other site and in every session, as Brave does.)
-    // The export keeps the little noise of its own it had since 1.1.27 (the same
-    // amount: "Nothing gets worse"), from a key of the site's instead of a new
-    // one at every export, so it is the same at every export on a site.
-    function exported(img, cw, ch) {
-      var px = pixels(img);
-      if (TAG(px) === 'Uint8ClampedArray') jitter(px, cw, ch, EXPORT_SALT);
-      return img;
-    }
+    // a picture about to be exported: what a read of the whole canvas gives,
+    // the site's noise (1.1.30, the owner: Cover Your Tracks counts a canvas
+    // or a WebGL picture as randomized when it differs between two sites; the
+    // same picture on a site, another on every other site and in every
+    // session, as Brave does)
     function noisyCopy(canvas) {
       if (track && track.plain(canvas)) return canvas;
       try {
@@ -2727,7 +2687,7 @@
         RAPPLY(CV.sw, c, [cw]); RAPPLY(CV.sh, c, [ch]);
         var ctx = RAPPLY(CV.ctx, c, ['2d']);
         RAPPLY(CV.draw, ctx, [canvas, 0, 0]);
-        RAPPLY(CV.put, ctx, [exported(noiseAll(ctx, rawGetImageData, cw, ch), cw, ch), 0, 0]);
+        RAPPLY(CV.put, ctx, [noiseAll(ctx, rawGetImageData, cw, ch), 0, 0]);
         return c;
       } catch (e) { return canvas; }
     }
@@ -2764,7 +2724,7 @@
           var copy = new OC(ow, oh);
           var ctx = RAPPLY(CV.octx, copy, ['2d']);
           RAPPLY(CV.odraw, ctx, [src, 0, 0]);
-          RAPPLY(CV.oput, ctx, [exported(noiseAll(ctx, rawOffGet, ow, oh), ow, oh), 0, 0]);
+          RAPPLY(CV.oput, ctx, [noiseAll(ctx, rawOffGet, ow, oh), 0, 0]);
           return copy;
         }
       } catch (e) {}
