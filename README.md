@@ -344,9 +344,14 @@ sudo pacman -S --needed intel-media-driver
 
 ### Interface
 
-- Follows the system theme; light or dark interface; five ready-made
-  interface themes (I.K.E., Night, Paper, Forest, High contrast) and your
-  own colours and font; icon sets (I.K.E., Lucide, Phosphor, Phosphor Bold,
+- Follows the system theme; light or dark interface; six ready-made
+  interface themes (I.K.E. Cyber, Neon city, Carbon, Aurora, Porcelain,
+  High contrast), most with a picture painted once in their bars (circuit
+  traces, a neon floor grid, carbon fibre, northern lights, a dot grid);
+  your own colours and font, or a theme of your own made from a picture
+  (its colours suggested from it, a veil that keeps the text readable,
+  I.K.E.'s own copy of the picture without the file's other data); the
+  address bar's corners cut as the logo's octagon in every theme; icon sets (I.K.E., Lucide, Phosphor, Phosphor Bold,
   Breeze) or the icon theme of your system.
 - The ten default search engines as clean KDE Breeze pages, light or dark
   like the page (Settings > Appearance, off until you turn it on): KDE's
