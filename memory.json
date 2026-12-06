@@ -2845,6 +2845,69 @@
     "summary": "Con l'aggiornamento del sistema sono cambiati i nomi che il programma usa per leggere e dare il nome a un file da scaricare. Per questo, quando partiva uno scaricamento, il browser cercava il nome vecchio e si bloccava con un errore. Ho aggiunto un controllo che usa il nome nuovo"
    }
   ],
+  "automation/bench/sistema-s3b@d75a32d20ff9088c": [
+   {
+    "attempt": 0,
+    "change": "name = item.fileName() if hasattr(item, \"fileName\") else item.downloadFileName(); if hasattr(item, \"setFileName\"):; item.setFileName(name); else:; item.setDownl",
+    "date": "2026-12-06",
+    "detail": "merged into main",
+    "files": [
+     "ike/app.py"
+    ],
+    "model": "gemini-3.6-flash",
+    "outcome": "merged",
+    "ph": "56edc29d4b3103ea",
+    "provider": "Antigravity",
+    "sig": "d75a32d20ff9088c",
+    "summary": "Nei test \u00e8 emerso un errore AttributeError perch\u00e9 QWebEngineDownloadRequest ha rinominato i metodi downloadFileName/setDownloadFileName in fileName/setFileName. Ho aggiunto chiamate compatibili con entrambe le versioni di Qt/PyQt (fallback). _(Una riserva (Antigravity / gemini-3."
+   },
+   {
+    "attempt": 0,
+    "change": "item.downloadFileName = getattr(item, \"fileName\", None) or item.downloadFileName; item.setDownloadFileName = getattr(item, \"setFileName\", None) or item.setDownl",
+    "date": "2026-12-06",
+    "detail": "its tests failed after it (error d75a32d20ff9088c)",
+    "files": [
+     "ike/app.py"
+    ],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "tests-failed",
+    "ph": "6f7df70bfa7273db",
+    "provider": "OpenRouter",
+    "sig": "d75a32d20ff9088c",
+    "summary": "Il browser si fermava perch\u00e9 Qt ha cambiato i nomi dei metodi per scaricare i file. Ho aggiunto in ike/app.py un adattamento che usa i nuovi nomi quando ci sono e i vecchi negli altri casi, cos\u00ec entrambe le versioni funzionano. _(Una riserva (OpenRouter / baidu/ernie-5.5-flash-pr"
+   },
+   {
+    "attempt": 0,
+    "change": "if not hasattr(DR, \"downloadFileName\") and hasattr(DR, \"fileName\"):; DR.downloadFileName = DR.fileName; if not hasattr(DR, \"setDownloadFileName\") and hasattr(DR",
+    "date": "2026-12-06",
+    "detail": "tests-new: with the new release: AttributeError: 'QWebEngineDownloadRequest' object has no attribute 'setDownloadFileName'. Did you mean: 'downloadFileName'?; FAILED tests/test_handoff.py: :test_handoffs_are_shown_only_when_the_desktop_has_the_app - AssertionError: Traceback (most recent call last)",
+    "files": [
+     "ike/app.py"
+    ],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "tests-failed",
+    "ph": "91a4295fce1f50ff",
+    "provider": "Kilo",
+    "sig": "d75a32d20ff9088c",
+    "summary": "Il fallimento \u00e8 causato dall'aggiornamento a PyQt6 7.1 (Qt 7.1) che ha rinominato i metodi di QWebEngineDownloadRequest: downloadFileName() \u2192 fileName() e setDownloadFileName() \u2192 setFileName(). Il codice chiama ancora i vecchi nomi, causando AttributeError. La soluzione aggiunge "
+   },
+   {
+    "attempt": 0,
+    "change": "if not hasattr(item, \"setDownloadFileName\") and hasattr(item, \"setFileName\"):; item.setDownloadFileName = item.setFileName; if not hasattr(item, \"downloadFileNa",
+    "date": "2026-12-06",
+    "detail": "solved",
+    "files": [
+     "ike/app.py"
+    ],
+    "model": "deepseek-v4.1-flash-free",
+    "outcome": "published",
+    "patch": "diff --git a/ike/app.py b/ike/app.py\nindex 7470708..ceb9619 100644\n--- a/ike/app.py\n+++ b/ike/app.py\n@@ -930,6 +930,10 @@ class IkeApp(QObject):\n         dialog inside this handler made downloads fail on some desktops.\n         private: it comes from a private window (listed there only, never written).\"\"\"\n         from .i18n import T\n+        if not hasattr(item, \"setDownloadFileName\") and hasattr(item, \"setFileName\"):\n+            item.setDownloadFileName = item.setFileName\n+        if not hasattr(item, \"downloadFileName\") and hasattr(item, \"fileName\"):\n+            item.downloadFileName = item.fileName\n         if self._handoff_download(item):\n             return                        # a copy for a desktop app (hand_off), not the user's download\n         passed = self._download_passed(item)\n",
+    "ph": "fe93e43eba33534d",
+    "provider": "OpenCode",
+    "sig": "d75a32d20ff9088c",
+    "summary": "I test dei download fallivano dopo l'aggiornamento di Qt: la nuova versione ha rinominato i nomi interni usati per leggere e impostare il nome del file scaricato (downloadFileName/setDownloadFileName diventano fileName/setFileName). Ho aggiunto in _download un piccolo adattamento"
+   }
+  ],
   "automation/update/crates@12c104ff9231a16b": [
    {
     "attempt": 1,
@@ -6721,6 +6784,13 @@
    "date": "2026-12-06",
    "n": 1,
    "sig": "cef2ee3ac29d76e0",
+   "since": "2026-12-06"
+  },
+  "automation/bench/sistema-s3b": {
+   "at": "2026-12-06T02:21:46Z",
+   "date": "2026-12-06",
+   "n": 2,
+   "sig": "d75a32d20ff9088c",
    "since": "2026-12-06"
   },
   "automation/update/drill-python": {
