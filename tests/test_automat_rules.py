@@ -486,7 +486,8 @@ def test_automats_own_tools_only_where_automat_found_the_error_and_never_what_ju
     for path in rules.OWN_NEVER:                 # a tool renamed or removed must not leave its place open
         assert (ROOT / path).is_file(), path
     for judge in ("automat-rules", "fix-guard", "automerge", "ai-review", "publish", "ai-providers", "test-select",
-                  "autofix-reserve", "check-identities", "filter-lists", "branch-sweep"):
+                  "autofix-reserve", "check-identities", "filter-lists", "branch-sweep", "automat-drill-shim",
+                  "automat-bench"):
         assert "tools/%s.py" % judge in rules.OWN_NEVER, judge
     repo = _repo(tmp_path)
     (repo / "tools").mkdir()

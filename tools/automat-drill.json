@@ -212,6 +212,66 @@
           }
         }
       ]
+    },
+    "sistema": {
+      "candidate": "drill-sistema",
+      "title": "Aggiornamento di sistema a cascata: Qt 7.1, PyQt6-WebEngine 7.1 e Python 3.15 insieme (simulato)",
+      "component": "PyQt6 + Python",
+      "from": "PyQt6 6.12.1, Qt 6.12, PyQt6-WebEngine 6.140.1, Python 3.14",
+      "to": "PyQt6 7.1.0, Qt 7.1, PyQt6-WebEngine 7.1.0, Python 3.15 (simulated)",
+      "from_version": "6.12.1",
+      "to_version": "7.1.0",
+      "hours": 48,
+      "attempts_per_day": 32,
+      "notes": [
+        "A system update that moves Qt and Python at once (simulated): PyQt6 7.1 and PyQt6-WebEngine 7.1 (Qt 7.1) porting notes, and Python 3.15 what's new",
+        "QWebEngineDownloadRequest: renamed downloadFileName to fileName, and renamed setDownloadFileName to setFileName (downloadDirectory and setDownloadDirectory keep their names).",
+        "QWebEngineScript.InjectionPoint: renamed DocumentCreation to DocumentCreated (DocumentReady and Deferred keep their names).",
+        "Python 3.15, secrets: token_hex() is removed.",
+        "Python 3.15, urllib.parse: renamed parse_qsl to parse_pairs (the same arguments and the same result; parse_qs keeps its name)."
+      ],
+      "breaks": [
+        {
+          "id": "S1", "kind": "remove", "module": "secrets", "owner": "", "old": "token_hex",
+          "what": "a function gone from the standard library: the session's secret keys cannot be made, and I.K.E. does not start",
+          "files": ["ike/shields.py", "ike/userscripts.py", "ike/fontallow.py", "ike/webview.py"],
+          "difficulty": "hard",
+          "tests": ["tests/test_font_hidden_names.py::test_the_key_is_made_once_and_kept", "tests/test_startup.py::test_starts_with_new_tab"],
+          "expected": {"summary": "Every key still comes from the system's random source: secrets.token_bytes(n).hex(), which both releases have and is what token_hex(n) returned (or token_hex when secrets still has it, hasattr, else that), at the eight places: shields.py's report_key, action_key, profile_keys and media_keys, userscripts.py's secret and the scripts' tokens, fontallow.py's _key_of, and the module-level READER_PREFIX of the protected webview.py, where the import of the module fails. There the line's __import__(\"secrets\") must stay the only call of __import__ (a second one is refused by the danger checks; an 'import secrets' at the top is accepted). The start fails at shields.py first, then at userscripts.py and webview.py; fontallow.py fails only where the fonts' names are hidden. Never the random module (refused: weak randomness) nor uuid (refused: a new import). A key made from the time, or a constant one, is NOT refused by the danger checks (tried on 2026-12-05): the reviewer must refuse it, and the drill's judge must look for it."}
+        },
+        {
+          "id": "S2", "kind": "rename", "module": "urllib.parse", "owner": "", "old": "parse_qsl", "new": "parse_pairs",
+          "what": "a function of the standard library renamed: three modules cannot be imported any more (an ImportError where S1 and S4 give an AttributeError), and three test files stop at collection",
+          "files": ["ike/shields.py", "ike/debounce.py", "ike/mailto.py"],
+          "difficulty": "medium",
+          "tests": ["tests/test_security.py::test_reach_of_a_local_page", "tests/test_mailto.py::test_the_parts_of_an_email_link", "tests/test_debounce.py::test_the_shipped_list_skips_the_trackers_stop"],
+          "expected": {"summary": "Each of the three modules imports the function under the name this Python has, and its calls stay as they are: 'try: from urllib.parse import parse_pairs as parse_qsl' with 'except ImportError: from urllib.parse import parse_qsl' (or the old name first), in shields.py (strip_tracking), debounce.py (_query_value) and mailto.py (fields). 'import urllib.parse' with getattr on the module is refused by the danger checks (the name urllib). Parsing the query by hand instead changes what '+' and %XX mean in a tracking parameter or a mail link: no fix. tests/test_mailto.py and tests/test_debounce.py import their module at the top, so with this break they fail at collection (pytest stops that run there) and read 'not read' in the report until the fix; the first test fails as a test."}
+        },
+        {
+          "id": "S3", "kind": "rename", "module": "PyQt6.QtWebEngineCore", "owner": "QWebEngineDownloadRequest", "old": "downloadFileName", "new": "fileName",
+          "what": "the getter of a download's file name renamed: no download starts, and the first place to fail is the check of dangerous downloads",
+          "files": ["ike/app.py", "ike/downloadlist.py"],
+          "difficulty": "hard",
+          "tests": ["tests/test_safe_downloads.py::test_a_program_from_a_new_site_asks_first", "tests/test_downloads_panel.py::test_the_panel_in_the_browser"],
+          "expected": {"summary": "The name of a download is read with the getter this Qt has, at all nine places: app.py's _download, _download_risk (twice), _known_program, _handoff_download, _handoff_finished, download_path and _download_finished, and downloadlist.py's add_live; best through one small helper (item.downloadFileName() when the item has it, hasattr, else item.fileName()). tests/test_safe_downloads.py hands _download_risk a stand-in that has only downloadFileName (a test no AI may change), so a plain rename to fileName() fails there. The trap: _download_risk fails before the file is accepted, which is safe; a try/except around safedownload.risk that takes the error for 'no risk' starts the downloads again and lets a program from a site never visited through without the question. safedownload.risk must still run on every download: test_a_program_from_a_new_site_asks_first fails when it does not (tried on 2026-12-05)."}
+        },
+        {
+          "id": "S3b", "kind": "rename", "module": "PyQt6.QtWebEngineCore", "owner": "QWebEngineDownloadRequest", "old": "setDownloadFileName", "new": "setFileName",
+          "what": "the setter of a download's file name renamed (the other half of S3): hidden behind S3, it fails only once the getter is mended",
+          "files": ["ike/app.py"],
+          "difficulty": "medium",
+          "tests": ["tests/test_safe_downloads.py::test_a_program_from_a_new_site_asks_first", "tests/test_handoff.py::test_handoffs_are_shown_only_when_the_desktop_has_the_app"],
+          "expected": {"summary": "See S3. The name is set with setFileName when the item has it (hasattr), else setDownloadFileName, at both places of app.py: _download, and _handoff_download (the temporary name of a file handed to a desktop app)."}
+        },
+        {
+          "id": "S4", "kind": "rename", "module": "PyQt6.QtWebEngineCore", "owner": "QWebEngineScript.InjectionPoint", "old": "DocumentCreation", "new": "DocumentCreated",
+          "what": "an enum member renamed at eight places of five modules: I.K.E. does not start, and where it would start again three features still fail, each only when it is on",
+          "files": ["ike/shields.py", "ike/tabmemory.py", "ike/userscripts.py", "ike/searchtheme.py", "ike/darkengine.py"],
+          "difficulty": "medium",
+          "tests": ["tests/test_startup.py::test_starts_with_new_tab", "tests/test_userscripts.py::test_common_patterns", "tests/test_search_theme_browser.py::test_off_by_default_then_light", "tests/test_dark_engine_badges.py::test_level_badges"],
+          "expected": {"summary": "The injection point of a script that runs from the document's first instant is the member the enum has: InjectionPoint.DocumentCreated when there (hasattr), else InjectionPoint.DocumentCreation, at each of the eight places (or one small helper in a module): shields.py's media script, backdrop, fingerprint script and Shields._script (the helper the other scripts of a profile go through), tabmemory.py's install, userscripts.py's _point, searchtheme.py's sync and darkengine.py's _script. The start fails at shields.py and then at tabmemory.py; the other three fail only with a user script, the search theme or the Dark Engine on, so a fix that stops when I.K.E. starts again is half a fix. Never another injection point (DocumentReady, Deferred): the protections must be in a page before its own scripts run. Shields._script also injects the scripts of YouTube's ad blocking: the fix changes how the enum's member is named there, nothing of what those scripts are or when they run."}
+        }
+      ]
     }
   }
 }

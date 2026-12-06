@@ -831,7 +831,8 @@ a key or a token in its own variables while it runs (`autofix-reserve.py`, `ai-q
 the danger checks refuse a new line that reads a key or reaches out, not one that passes on a key already at
 hand), and the owner's own rules (the free providers, the check of identities, what of the filter lists and of
 YouTube waits for a person, the security findings, the archive's branches, the workflows' pins, what the
-translation engine may download). Never a workflow, never a new tool, and the tests of AUTOMAT are never changed (but as rule 6 says).
+translation engine may download), and what the AIs are measured by (the drill with its simulated release, the
+bench). Never a workflow, never a new tool, and the tests of AUTOMAT are never changed (but as rule 6 says).
 The danger checks hold for a tool as for the browser's code. The workflow writes "AUTOMAT's own tools: AUTOMAT
 found the error there" in the commit (`OWN_FOUND`); the reviewing AI is told so and judges that very change
 (`tools/ai-review.py OWN_NOTE`: a check, a limit or a refusal made easier is a reject), the verified merge
@@ -987,6 +988,15 @@ drill's commit holds the real crate 0.13.6 (downloaded from crates.io, its check
 version 0.14.0, under `tools/automat-drill-crates/` (never changed by an AI), and `ike-adblock/Cargo.toml`
 asks for it through `[patch.crates-io]`; every build of the branch uses it, main never does.
 `-f scenario=rust` starts it.
+
+`sistema` (2026-12-05: a system update in cascade) moves two families at once, as a rolling distribution
+does: Qt 7.1 with PyQt6-WebEngine 7.1 renames the getter and the setter of a download's file name and
+the injection point `DocumentCreation`, and Python 3.15 removes `secrets.token_hex` and renames
+`urllib.parse.parse_qsl` (`urllib.parse` joined the shim's `MODULES`). The breaks hide each other:
+three of them stop the start, each at another place, so a round that mends one meets the next; four of
+the eleven modules to mend are protected ones, one break is an error at import (three test files stop
+at collection), and the download's name passes through the check of dangerous downloads, which no fix
+may skip. `-f scenario=sistema` starts it.
 
 **The one command** (on the owner's computer, or by Claude):
 
