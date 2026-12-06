@@ -1007,6 +1007,88 @@
     "provider": "OpenCode",
     "sig": "8e7684314e782db6",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "if getattr(self, \"_marks\", None) is not None and len(entries) == len(self._marks):; if all(a.data() == title and a.toolTip() == url for a, (_, title, url) in zi",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [42, True, True]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [42, True, True]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "gemini-3.6-flash",
+    "outcome": "tests-failed",
+    "ph": "ce4f7015b75e4afd",
+    "provider": "Antigravity",
+    "sig": "8e7684314e782db6",
+    "summary": "La funzione set_marks della barra dei segnalibri ricreava e aggiungeva nuovamente tutte le azioni e i widget anche quando la lista dei segnalibri non era cambiata. \u00c8 stato aggiunto un controllo di uguaglianza dei dati dei segnalibri per riutilizzare l'elenco esistente se identico"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - ike/window.py: the file does not parse (unexpected indent, line 457)",
+    "files": [],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "8e7684314e782db6",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - ike/window.py: the file does not parse ('(' was never closed, line 387)",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "8e7684314e782db6",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "if self._marks and len(entries) == len(self._marks):; same = True; for (icon, title, url), a in zip(entries, self._marks):; if a.data() != title or a.toolTip() ",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [42, True, True]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [42, True, True]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "tests-failed",
+    "ph": "e8636a449c4b1d49",
+    "provider": "OpenRouter",
+    "sig": "8e7684314e782db6",
+    "summary": "Il test fallisce perch\u00e9 BookmarksBar.set_marks() ricrea sempre tutte le azioni e i widget figli, anche quando i segnalibri sono identici. Questo causa un accumulo di 410 figli in pi\u00f9 (82 per chiamata \u00d7 5 chiamate) e il primo segnalibro non \u00e8 pi\u00f9 lo stesso oggetto. La soluzione \u00e8 "
+   },
+   {
+    "attempt": 0,
+    "change": "sig = [(id(icon), title, url) for icon, title, url in entries]; if getattr(self, \"_marks_sig\", None) == sig and getattr(self, \"_marks\", None) is not None:; self",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [43, True, True]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [43, True, True]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "tests-failed",
+    "ph": "bbfd0c02b35f7bed",
+    "provider": "Kilo",
+    "sig": "8e7684314e782db6",
+    "summary": "La barra dei segnalibri ricreava sempre tutte le azioni a ogni aggiornamento, accumulando widget figli e perdendo il pulsante \u201caltro\u201d. Ora set_marks confronta i segnalibri nuovi con quelli gi\u00e0 presenti: se sono gli stessi non fa nulla; se sono diversi ricostruisce la barra senza "
+   },
+   {
+    "attempt": 0,
+    "change": "\"\"\"entries: [(icon, title, url)]. hint: text shown when there are none.; A refresh with the same bookmarks (same icons, titles, urls, same; callback and hint) l",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: the browser ended without results (exit -11); FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: the browser ended without results (exit -11)",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "seaglass-alpha-free",
+    "outcome": "tests-failed",
+    "ph": "f3e82f1a00c09d23",
+    "provider": "OpenCode",
+    "sig": "8e7684314e782db6",
+    "summary": "Il test dei segnalibri fallisce: a ogni aggiornamento set_marks chiama self.clear() , cancella le azioni ma non le cancella davvero e ne ricrea di nuove, cos\u00ec i figli accumulano (+410) e bar._marks[0] non \u00e8 pi\u00f9 lo stesso oggetto. La correzione avvolge il ricostruire attuale in _s"
    }
   ],
   "automation/bench/real-cache-partition@7e1047899fcb8937": [
@@ -6147,9 +6229,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-bookmarks-bar": {
-   "at": "2026-12-05T22:14:55Z",
-   "date": "2026-12-05",
-   "n": 33,
+   "at": "2026-12-06T00:14:25Z",
+   "date": "2026-12-06",
+   "n": 39,
    "sig": "8e7684314e782db6",
    "since": "2026-12-02"
   },
