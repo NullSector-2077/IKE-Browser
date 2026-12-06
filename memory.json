@@ -1541,6 +1541,32 @@
     "provider": "Groq",
     "sig": "8f1f0420e4b1c2da",
     "summary": "Il test di partizionamento della cache falliva perch\u00e9 I.K.E. non attivava la separazione della cache HTTP di Chromium per sito: la pagina di b.test riceveva la copia in cache di a.test (\"sent 1\" invece di \"sent 2\"). Ho aggiunto i flag di Chromium che abilitano la partizione della"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the checks refused it: Patch refused by AUTOMAT's rules: - ike/doh.py: the change adds import os (nothing new may reach the network, the system, files or other code) - ike/doh.py: the change adds the attribute .environ (nothing new may reac",
+    "files": [],
+    "model": "gemini-3.6-flash",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "8f1f0420e4b1c2da",
+    "summary": "I test di partizionamento della cache e delle connessioni falliscono poich\u00e9 le opzioni Chromium (SplitCacheByNetworkIsolationKey, SplitCodeCacheByNetworkIsolationKey) devono essere configurate all'avvio dell'applicazione prima dell'inizializzazione di Qt WebEngine. I file di avvi"
+   },
+   {
+    "attempt": 0,
+    "change": "_CACHE_PARTITION_FEATURES = (; \"SplitCacheByNetworkIsolationKey\",; \"SplitCodeCacheByNetworkIsolationKey\",; \"SplitConnectionsByNetworkIsolationKey\",; \"PartitionC",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_storage_partitioning.py: :test_http_cache_is_kept_apart_for_each_site[balanced] - AssertionError: {'titles': {'a': 'sent 1', 'b': 'sent 1', 'a2': 'sent 1'}, '_exit': 0, '_stderr': 'Sandboxing disabled by user.; FAILED tests/test_engine_privacy_129.py: :test_http3_and_parti",
+    "files": [
+     "ike/doh.py"
+    ],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "tests-failed",
+    "ph": "9a082583c200cc04",
+    "provider": "Kilo",
+    "sig": "8f1f0420e4b1c2da",
+    "summary": "Il test di partizionamento della cache fallisce perch\u00e9 I.K.E. non passa a Chromium i flag che separano la cache e le connessioni per sito. Ho aggiunto i flag mancanti alle opzioni di avvio del motore, cos\u00ec ogni sito ha la propria cache e le proprie connessioni. _(Una riserva (Kil"
    }
   ],
   "automation/bench/real-cache-partition@b0024f5cb75ad1ee": [
@@ -1698,6 +1724,17 @@
     "attempt": 0,
     "date": "2026-12-06",
     "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - ike/doh.py: the change adds the attribute .environ (nothing new may reach the network, the system, files or other code) - ike/doh.py: the change adds the name os (nothing new may re",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "b0024f5cb75ad1ee",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: no JSON object in the answer",
     "files": [],
     "model": "glm-4.5-flash",
     "outcome": "no-fix",
@@ -9798,10 +9835,10 @@
    "since": "2026-12-02"
   },
   "automation/bench/real-cache-partition": {
-   "at": "2026-12-06T21:52:49Z",
+   "at": "2026-12-06T23:51:11Z",
    "date": "2026-12-06",
    "n": 1,
-   "sig": "7e1047899fcb8937",
+   "sig": "8f1f0420e4b1c2da",
    "since": "2026-12-06"
   },
   "automation/bench/real-dark-gradient": {
