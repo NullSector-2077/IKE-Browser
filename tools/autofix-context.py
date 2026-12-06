@@ -147,19 +147,22 @@ def excerpt(repo, path, line):
 
 
 def examples(repo, failure, found):
-    """Where the names an error says are missing are used elsewhere in the code.
+    """(text, files): where the names an error says are missing are used elsewhere in the code.
     2026-11-19: after a (simulated) PyQt change a reserve did not know the right
     form of an enum, while ike/dialogs.py used it correctly a few lines away
-    from where it is defined. Only I.K.E.'s own code, a few lines each."""
+    from where it is defined. Only I.K.E.'s own code, a few lines each. The files are
+    editable (never one of NOT_RECENT): 2026-12-06, the drill "sistema", a function Python
+    no longer had was called in four files; the others were shown here as "code that works"
+    and an answer that repaired one of them was refused as "not one of the files shown"."""
     names = []
     for m in _MISSING.finditer(failure):
         n = next(g for g in m.groups() if g)
         if n not in names and len(n) > 3:
             names.append(n)
     if not names:
-        return ""
+        return "", []
     failing = {path for path, _line in found}     # the failing files may hold the same mistake elsewhere
-    parts = []
+    parts, files = [], []
     for name in names[:3]:
         word = re.compile(r"\b%s\b" % re.escape(name))
         for path in sorted(str(p.relative_to(repo)) for p in (repo / "ike").rglob("*.py")):
@@ -174,11 +177,12 @@ def examples(repo, failure, found):
                 start, end = max(1, i - EXAMPLE_AROUND), min(len(lines), i + EXAMPLE_AROUND)
                 body = "\n".join("%5d  %s" % (n, lines[n - 1]) for n in range(start, end + 1))
                 parts.append("### `%s` uses `%s` (line %d)\n\n```text\n%s\n```\n" % (path, name, i, body))
+                files.append(path)
                 break
     if not parts:
-        return ""
-    return ("\n# The same names elsewhere in I.K.E.\n\nThe error says a name is missing; here it is "
-            "used in code that works. Compare the form.\n\n" + "\n".join(parts))
+        return "", []
+    return ("\n# The same names elsewhere in I.K.E.\n\nThe error says a name is missing; here the same name "
+            "is used elsewhere in I.K.E.'s code.\n\n" + "\n".join(parts)), [f for f in files if f not in NOT_RECENT]
 
 
 _SCRIPT = re.compile(r"\b([\w-]+\.js)\b")
@@ -466,6 +470,9 @@ def build(repo, failure, recent=True):
             found.append(place)
             if place[0] not in related:
                 related.append(place[0])
+    # the other files that use a name the error says is missing: shown below, so editable too
+    same_names, same_files = examples(repo, failure, found)
+    related += [p for p in same_files if p not in related]
     # the inventory guard names the component manifest: the fix adds the missing entry there
     if "tests/test_inventory_guard.py" in failure and "components.json" not in related \
             and (repo / "components.json").is_file():
@@ -490,7 +497,7 @@ def build(repo, failure, recent=True):
     else:
         text = ("# Code at the failure\n\nPrepared by GitHub from the places the failure names "
                 "(line numbers on the left; they are not part of the files).\n\n" + "\n".join(parts))
-    text += examples(repo, failure, found)
+    text += same_names
     text += kept_fixes(repo, list(dict.fromkeys([path for path, _line in found[:MAX_PLACES]] + related)))
     text += purposes(repo, [path for path, _line in found])
     recent = [p for p in recent if p in related]
