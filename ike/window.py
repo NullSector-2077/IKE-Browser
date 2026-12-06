@@ -2802,8 +2802,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         return self._show_panel("downloads", self._downloads_factory)
 
     def open_dark_settings(self):
-        """Settings → Web pages, at the dark mode of pages."""
-        dlg = self.open_settings("sites")
+        """Settings → Extensions, at the dark mode of pages (1.1.48: from Web pages)."""
+        dlg = self.open_settings("dark")
         target = getattr(dlg, "dark", None)
         if target is None:
             return dlg

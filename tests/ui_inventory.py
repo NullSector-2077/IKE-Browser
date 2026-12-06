@@ -57,7 +57,7 @@ def steps(ike, qapp, out):
     dlg = win.open_settings()
     yield 600
     pages = []
-    for row in range(dlg.nav.count()):
+    for row in range(dlg.stack.count()):             # (1.1.48: Protection's tabs are pages too)
         page = dlg.stack.widget(row).widget()
         items = []
         for w in page.findChildren(QWidget):
@@ -76,7 +76,8 @@ def steps(ike, qapp, out):
             elif isinstance(w, (QLineEdit, QSpinBox)):
                 items.append(("field", w.objectName() or type(w).__name__))
         key = dlg.PAGES[row] if hasattr(dlg, "PAGES") and row < len(dlg.PAGES) else str(row)
-        pages.append({"key": key, "name": dlg.nav.item(row).text(), "items": items})
+        pages.append({"key": key, "name": dlg.page_names()[key] if hasattr(dlg, "page_names") else key,
+                      "items": items})
     inv["settings"] = pages
     inv["settings_icon"] = [dlg.nav.iconSize().width(), dlg.nav.iconSize().height()]
     dlg.close()

@@ -335,10 +335,12 @@ sudo pacman -S --needed intel-media-driver
 - I.K.E. extensions (☰ → I.K.E. extensions): the features that come with
   I.K.E., each with its own on/off switch, grouped under Privacy and
   security, Browsing and appearance, Audio and video, Productivity, and
-  System and resources. In Settings each switch is in one place: on the page
-  that holds the feature's options (passwords, dark mode, translation,
-  containers, weather, Plasma integration), or in "I.K.E. extensions" for the
-  features with no page of their own.
+  System and resources. In Settings each switch is in one place, on the page
+  where the feature is used (split view in Tabs and windows, the ads in
+  videos in Protection → Ads and trackers, the command bar in General...);
+  Settings → Extensions holds only the real extensions: dark mode for pages
+  (the I.K.E. Dark Engine), cookie banners, user scripts and the
+  experimental extensions in Chrome format.
 
 ### Interface
 
@@ -358,8 +360,9 @@ sudo pacman -S --needed intel-media-driver
 - A toolbar you can arrange: buttons shown, hidden and moved to either side
   of the address bar; the buttons that do not fit a narrow window are listed
   under a double-arrow button.
-- The ☰ menu, the menu bar and Settings (15 pages in four areas, with a
-  search field that finds an option by its name or its explanation).
+- The ☰ menu, the menu bar and Settings (12 pages in four areas, Protection's
+  five parts as tabs of one page, with a search field that finds an option by
+  its name or its explanation).
 - A modern finish in the theme's colours: a gliding line under the current
   tab, tab previews, a light tint of the site's colour on the toolbar, no
   white flash between pages, and light effects that follow the desktop's
@@ -439,7 +442,7 @@ I.K.E. has no servers of its own and sends no telemetry. It contacts only:
 | The sites of your user scripts | once a day, if automatic updates are on | a plain download of each script |
 | GitHub (github.com and its download servers) | once a day, unless I.K.E. updates are off | a plain download of the latest release's signed manifest, and of the update when you install it |
 | Chrome Web Store (chromewebstore.google.com, clients2.google.com) | only if you install an experimental Chrome extension | the extension's id; the package is downloaded |
-| Have I Been Pwned's password range service (api.pwnedpasswords.com), free, no account | only if you turn the breach check on (Settings → Passwords), when a password is saved or filled in, once per password and session | the first 5 hexadecimal characters of the password's SHA-1 fingerprint, with the padding header (every answer about the same size); the comparison is made on your computer |
+| Have I Been Pwned's password range service (api.pwnedpasswords.com), free, no account | only if you turn the breach check on (Settings → Protection → Passwords), when a password is saved or filled in, once per password and session | the first 5 hexadecimal characters of the password's SHA-1 fingerprint, with the padding header (every answer about the same size); the comparison is made on your computer |
 
 The project's own checks run in GitHub Actions only, never in the browser
 and never with anything about its users ([docs/MAINTENANCE.md](docs/MAINTENANCE.md)):
