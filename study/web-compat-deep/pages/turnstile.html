@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>turnstile mechanics</title>
+<!-- Diagnostic study 2026-12 (study only). Cloudflare's documented TEST
+     sitekeys: the outcome is fixed by the key, so this checks only that
+     Turnstile's script, frame and workers run, never a real challenge. -->
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer onload="go()"></script>
+<div id="pass"></div><div id="block"></div><div id="inter"></div>
+<script>
+window.__probe = null;
+var res = {pass: null, block: null, inter: 'shown, not clicked'}, errs = [];
+window.addEventListener('error', function (e) { errs.push(String(e.message).slice(0, 200)); });
+function go() {
+  try {
+    turnstile.render('#pass', {sitekey: '1x00000000000000000000AA',
+      callback: function (t) { res.pass = 'token ' + t.slice(0, 22); }, 'error-callback': function (c) { res.pass = 'error ' + c; }});
+    turnstile.render('#block', {sitekey: '2x00000000000000000000AB',
+      callback: function (t) { res.block = 'token?! ' + t.slice(0, 22); }, 'error-callback': function (c) { res.block = 'error ' + c; }});
+    turnstile.render('#inter', {sitekey: '3x00000000000000000000FF',
+      callback: function (t) { res.inter = 'token ' + t.slice(0, 22); }, 'error-callback': function (c) { res.inter = 'error ' + c; }});
+  } catch (e) { res.pass = 'render threw ' + e.message; }
+  setTimeout(function () { window.__probe = {turnstile: res, pageErrors: errs, frames: document.querySelectorAll('iframe').length}; }, 15000);
+}
+setTimeout(function () { if (!window.__probe) window.__probe = {turnstile: res, pageErrors: errs, note: 'api.js not loaded in 25 s'}; }, 25000);
+</script>
