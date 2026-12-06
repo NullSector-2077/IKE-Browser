@@ -1392,6 +1392,8 @@ function ikeIconLater(img) {
   window.ikeEarth = earth;
   // --- a light as the page's CSS describes it, read from the page (logoCard, nameCard) ---
   var EASE = {ease: [0.25, 0.1, 0.25, 1], "ease-in": [0.42, 0, 1, 1], "ease-out": [0, 0, 0.58, 1], "ease-in-out": [0.42, 0, 0.58, 1]};
+  // 1.1.48: the card's tools for the robot too (robot.html, drawn on the card at its first picture)
+  window.ikeCard = {canvas: cardCanvas, fit: cardFit, part: part, place: PLACE, ease: EASE};
   function curve(u, a, b) { var v = 1 - u; return 3 * v * v * u * a + 3 * v * u * u * b + u * u * u; }
   // a keyframe's easing: the curve's x is the time (found by halving), its y how far the value has got
   function ease(name) {

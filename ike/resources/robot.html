@@ -3,36 +3,24 @@
    mecha drawn for I.K.E., the logo on its chest and the logo's K as its crest (in the page's --k, the K's
    own colour on a dark or a light page). It stands top left and says the greeting: the greeting's box
    (.greet) becomes its speech box beside its head, a thin line from its mouth (the page's own box, text
-   and colours, only placed and framed here). Light on the computer: only rotate, translate, scale and
-   opacity move, no filter; the loops stop after the page's calm time (robot.js below) */
+   and colours, only placed and framed here). The owner: "il robottino deve lavorare sulla gpu e non
+   appesantire il processore". The CSS below describes it: its pose in each mood, its loops (.live, .talk,
+   .go) and how it glides between poses; the graphics card draws them (the script below reads them once,
+   the processor then only tells the card the time) and the SVG only shows the mood's still pose, where no
+   card draws or it went away; the loops then never run on the processor */
 :root{--bs:clamp(200px,30vh,290px)}
-.mascot{position:fixed;top:4px;left:calc(var(--bs) * -.07);width:calc(var(--bs) * .84);height:calc(var(--bs) * .9)}
-.mascot>svg{position:absolute;left:0;top:calc(var(--bs) * -.052);width:var(--bs);height:var(--bs);overflow:visible;pointer-events:none}
+.mascot{position:fixed;top:4px;left:calc(var(--bs) * -.07);width:calc(var(--bs) * .84);height:calc(var(--bs) * .9);--top:calc(var(--bs) * -.052)}
+.mascot>svg{position:absolute;left:0;top:var(--top);width:var(--bs);height:var(--bs);overflow:visible;pointer-events:none}
+/* the card's canvas: the drawing's box and a tenth of it round it (EDGE, below), where its loops reach; as
+   wide as its whole pixels (a canvas the page stretches by a part of a pixel is blurred) */
+.mascot>canvas{position:absolute;left:calc(var(--bs) * -.1);top:calc(var(--top) - var(--bs) * .1);
+ width:round(calc(var(--bs) * 1.2),1px);height:round(calc(var(--bs) * 1.2),1px);pointer-events:none}
+.mascot.card>.bot{display:none}
 .bot{--lt:#2fd3ff}
 .fx .bot .j,.fx .bot .breath{transition:rotate .45s ease-in-out,translate .45s ease-in-out}
-.bot .w{fill:url(#bot-gW);stroke:#0e1524;stroke-width:1.1;stroke-linejoin:round}
-.bot .ws{fill:url(#bot-gWs);stroke:none}
-.bot .b{fill:url(#bot-gB);stroke:#0e1524;stroke-width:.9;stroke-linejoin:round}
-.bot .f{fill:url(#bot-gF);stroke:#0a0f19;stroke-width:1;stroke-linejoin:round}
-.bot .f2{fill:#0a0f19}
-.bot .pl{fill:none;stroke:#8592a6;stroke-width:.65;stroke-linecap:round}
-.bot .pl2{fill:none;stroke:#3d4b63;stroke-width:.8}
-.bot .hl{fill:none;stroke:#fff;stroke-width:.9;stroke-linecap:round}
-.bot .vent{fill:none;stroke:#46546b;stroke-width:1.3;stroke-linecap:round}
-.bot .visor{fill:url(#bot-gVis);stroke:#0a0f19;stroke-width:1}
-.bot .lt{fill:var(--lt)}
-.bot .halo{fill:var(--lt);opacity:.2}
-.bot .eglow{fill:none;stroke:var(--lt);stroke-width:3.4;stroke-linejoin:round;opacity:.3}
-.bot .glint{fill:none;stroke:#fff;stroke-width:.9;stroke-linecap:round;opacity:.85}
-.bot .earc{fill:none;stroke:var(--lt);stroke-width:2.6;stroke-linecap:round}
-.bot .earc.thin{stroke-width:1.8}
-.bot .k-fill{fill:url(#bot-gK)}
-.bot .logo-rim{fill:none;stroke:var(--lt);stroke-width:1.1;opacity:.75}
-.bot .slat{fill:#28344a}.bot .slat-on{fill:var(--lt);opacity:0}
-.bot .thr{opacity:.9}
 
 /* while the page is new in front (.live): breathing, blinking and the core's slow glow; at rest the eyes
-   still blink now and then (.blink, robot.js), nothing else moves */
+   still blink now and then (.blink, the script below), nothing else moves */
 .live .breath{animation:bot-breath 4s ease-in-out infinite}
 @keyframes bot-breath{50%{translate:0 1.2px}}
 .bot .eyes{transform-origin:150px 73px;transition:scale .08s}
@@ -45,7 +33,7 @@
 /* the eyes: normal, happy, asleep, narrowed; the hands: a fist, an open hand, a thumb up */
 .bot :is(.eye-h,.eye-s,.eye-x,.hand-o,.hand-t){opacity:0}
 /* the effects, hidden until a mood shows them */
-.bot :is(.scan,.ring,.spark,.k-glow,.confetti rect,.flame,.holo,.ha,.zz){opacity:0}
+.bot :is(.scan,.ring,.spark,.k-glow,.confetti rect,.flame,.holo,.ha,.zz,.slat-on){opacity:0}
 
 /* talking: the mouth grill lights up while the message is said */
 .talk .slat-on{animation:bot-talk .42s steps(1) infinite}
@@ -289,7 +277,7 @@
 .m-alert{--lt:#ff9b2f}
 .go.m-alert .scan{opacity:1;animation:bot-scan 1.3s ease-in-out infinite alternate}
 @keyframes bot-scan{from{translate:0 0}to{translate:36px 0}}
-.bot .ring{fill:none;stroke:var(--lt);stroke-width:1.6;transform-origin:150px 135px}
+.bot .ring{transform-origin:150px 135px}
 .go.m-alert .ring{animation:bot-ring 1.6s ease-out infinite}
 .go.m-alert .r2{animation-delay:.8s}
 @keyframes bot-ring{0%{opacity:.9;scale:1}100%{opacity:0;scale:1.9}}
@@ -303,7 +291,6 @@
 .go.m-party .spark{animation:bot-spark 1.2s ease-out infinite}
 .bot .spark{transform-origin:150px 41px}
 @keyframes bot-spark{0%{opacity:1;translate:0 0;scale:.3}70%{opacity:1}100%{opacity:0;translate:var(--dx) var(--dy);scale:1.1}}
-.bot .sp-k{fill:var(--k)}.bot .sp-c{fill:#2fd3ff}.bot .sp-w{fill:#fff}
 .go:is(.m-party,.m-dance) .k-glow{animation:bot-kglow .9s ease-in-out infinite}
 @keyframes bot-kglow{50%{opacity:1}}
 .go:is(.m-party,.m-dance) .confetti rect{animation:bot-fall 2.8s linear infinite}
@@ -323,13 +310,9 @@
 /* explain: a tip or one of I.K.E.'s thoughts; a holographic panel and a look at it */
 .bot .holo{transition:opacity .3s}
 .bot .holo-in{transform-origin:58px 124px;scale:1 .1;transition:scale .35s ease-out}
-.m-explain .holo{opacity:1}.m-explain .holo-in{scale:1 1}
+/* (.bot: above the effects hidden until a mood shows them, whose list's ".confetti rect" weighs more) */
+.bot.m-explain .holo{opacity:1}.m-explain .holo-in{scale:1 1}
 .m-explain .handL .hand-f{opacity:0}.m-explain .handL .hand-o{opacity:1}
-.bot .h-frame{fill:#2fd3ff;fill-opacity:.1;stroke:#2fd3ff;stroke-width:1;stroke-opacity:.8}
-.bot .h-line{fill:none;stroke:#8be6ff;stroke-width:1.6;stroke-linecap:round;opacity:.7}
-.bot .h-chart{fill:none;stroke:#65c2ef;stroke-width:1.2;stroke-linejoin:round}
-.bot .h-scan{fill:#8be6ff;opacity:.35}
-.bot .h-beam{fill:none;stroke:#2fd3ff;stroke-width:.7;stroke-dasharray:2 2;opacity:.6}
 .go.m-explain .h-scan{animation:bot-hscan 2.2s linear infinite}
 @keyframes bot-hscan{to{translate:0 43px}}
 .go.m-explain .holo-in{animation:bot-flick 3.1s steps(1) infinite}
@@ -349,16 +332,12 @@
 .m-rest .core-glow{opacity:.4}
 .live .m-rest .core-glow{animation-duration:7s}
 .live .m-rest .eyes{animation:none}
-.bot .zz{font:700 11px "IKE Cyber",sans-serif;fill:var(--k)}
-.bot .z2{font-size:13px}.bot .z3{font-size:16px}
 .go.m-rest .zz{animation:bot-zz 4.2s ease-out infinite}
 .go.m-rest .z2{animation-delay:1.4s}.go.m-rest .z3{animation-delay:2.8s}
 @keyframes bot-zz{0%{opacity:0;translate:0 0}25%{opacity:.9}100%{opacity:0;translate:14px -22px}}
 
 /* laugh: a fun fact; head back, shaking shoulders, bursts from the grill, "HA HA" */
 .m-laugh .eye-n{opacity:0}.m-laugh .eye-h{opacity:1}
-.bot .ha{font:700 12px "IKE Cyber",sans-serif;fill:var(--k)}
-.bot .h2{font-size:10px}
 .go.m-laugh .ha{animation:bot-ha 1.2s ease-out infinite}
 .go.m-laugh .h2{animation-delay:.6s}
 @keyframes bot-ha{0%{opacity:0;translate:0 4px}20%{opacity:1}70%{opacity:1}100%{opacity:0;translate:6px -8px}}
@@ -404,6 +383,40 @@ body:not(.fx) :is(.mascot,.mascot *){animation:none!important;transition:none!im
 <div class="mascot" id="mascot" data-el="robot" data-off="{{robot_off}}" data-dance="{{robot_dance}}" data-calm="{{robot_calm}}" aria-hidden="true">
 <svg class="bot m-idle" viewBox="0 0 300 300" aria-hidden="true">
 <defs>
+<style>
+/* how its shapes are painted, kept in the drawing (the card paints its pictures from it) */
+.bot .w{fill:url(#bot-gW);stroke:#0e1524;stroke-width:1.1;stroke-linejoin:round}
+.bot .ws{fill:url(#bot-gWs);stroke:none}
+.bot .b{fill:url(#bot-gB);stroke:#0e1524;stroke-width:.9;stroke-linejoin:round}
+.bot .f{fill:url(#bot-gF);stroke:#0a0f19;stroke-width:1;stroke-linejoin:round}
+.bot .f2{fill:#0a0f19}
+.bot .pl{fill:none;stroke:#8592a6;stroke-width:.65;stroke-linecap:round}
+.bot .pl2{fill:none;stroke:#3d4b63;stroke-width:.8}
+.bot .hl{fill:none;stroke:#fff;stroke-width:.9;stroke-linecap:round}
+.bot .vent{fill:none;stroke:#46546b;stroke-width:1.3;stroke-linecap:round}
+.bot .visor{fill:url(#bot-gVis);stroke:#0a0f19;stroke-width:1}
+.bot .lt{fill:var(--lt)}
+.bot .halo{fill:var(--lt);opacity:.2}
+.bot .eglow{fill:none;stroke:var(--lt);stroke-width:3.4;stroke-linejoin:round;opacity:.3}
+.bot .glint{fill:none;stroke:#fff;stroke-width:.9;stroke-linecap:round;opacity:.85}
+.bot .earc{fill:none;stroke:var(--lt);stroke-width:2.6;stroke-linecap:round}
+.bot .earc.thin{stroke-width:1.8}
+.bot .k-fill{fill:url(#bot-gK)}
+.bot .logo-rim{fill:none;stroke:var(--lt);stroke-width:1.1;opacity:.75}
+.bot .slat{fill:#28344a}.bot .slat-on{fill:var(--lt)}
+.bot .thr{opacity:.9}
+.bot .ring{fill:none;stroke:var(--lt);stroke-width:1.6}
+.bot .sp-k{fill:var(--k)}.bot .sp-c{fill:#2fd3ff}.bot .sp-w{fill:#fff}
+.bot .h-frame{fill:#2fd3ff;fill-opacity:.1;stroke:#2fd3ff;stroke-width:1;stroke-opacity:.8}
+.bot .h-line{fill:none;stroke:#8be6ff;stroke-width:1.6;stroke-linecap:round;opacity:.7}
+.bot .h-chart{fill:none;stroke:#65c2ef;stroke-width:1.2;stroke-linejoin:round}
+.bot .h-scan{fill:#8be6ff;opacity:.35}
+.bot .h-beam{fill:none;stroke:#2fd3ff;stroke-width:.7;stroke-dasharray:2 2;opacity:.6}
+.bot .zz{font:700 11px "IKE Cyber",sans-serif;fill:var(--k)}
+.bot .z2{font-size:13px}.bot .z3{font-size:16px}
+.bot .ha{font:700 12px "IKE Cyber",sans-serif;fill:var(--k)}
+.bot .h2{font-size:10px}
+</style>
 <linearGradient id="bot-gW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfdff"/><stop offset="1" stop-color="#d9e1eb"/></linearGradient>
 <linearGradient id="bot-gWs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9c4d2"/><stop offset="1" stop-color="#97a4b6"/></linearGradient>
 <linearGradient id="bot-gB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4bb9ee"/><stop offset="1" stop-color="#2386c0"/></linearGradient>
@@ -583,43 +596,68 @@ body:not(.fx) :is(.mascot,.mascot *){animation:none!important;transition:none!im
 <script>
 // The robot's moods (1.1.48). The greeting's line chooses one (greeting.js, IkeGreeting.mood) and the page
 // has the robot say it (window.ikeRobot.say); with the greeting off it waves once. A mood is a still pose,
-// reached in 0.45 s from wherever the joints are, then its loop (class "go"); now and then a celebration
-// or a kind word turns into a short dance. After the calm time (data-calm, ms; 0: never) the loops and
-// the breathing stop where they are and only the eyes blink now and then; a tab not shown runs nothing,
-// and shown again (or the pointer on the robot) it moves again for the calm time. Without the interface's
-// effects, or with reduced motion asked, the mood's still pose only
+// reached in 0.45 s from wherever the joints are, then its loop; now and then a celebration or a kind word
+// turns into a short dance. After the calm time (data-calm, ms; 0: never) the loops and the breathing stop
+// where they are and only the eyes blink now and then; a tab not shown runs nothing, and shown again (or
+// the pointer on the robot) it moves again for the calm time. The loops are the graphics card's
+// (robotCard, below): where no card draws, or it is lost, the SVG shows the mood's still pose and at rest
+// the eyes blink now and then. Without the interface's effects, or with reduced motion asked, the mood's
+// still pose only
 (function () {
   var box = document.getElementById("mascot");
   if (!box) return;
-  var bot = box.querySelector(".bot"), joints = box.querySelectorAll(".bot .j, .bot .breath");
+  var bot = box.querySelector(".bot");
   var moving = document.body.classList.contains("fx") &&
     !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
   var off = box.getAttribute("data-off").split(" "), dance = box.getAttribute("data-dance") === "1";
   var calm = Number(box.getAttribute("data-calm")) || 0, STEPS = {party: "dance", friendly: "step"};
-  var mood = "", timers = [], resting = false;
+  // what runs on the card, from when to when (ms of the page's clock): the breathing and the blinking
+  // ("live", the CSS's .live), the words (.talk), the mood's loop (.go), one blink at rest (.blink)
+  var NEVER = 1e12, GATES = ["live", "talk", "go", "blink"], clock = {};
+  var mood = "", shown = "idle", timers = [], resting = false, card = null, tried = false;
   function later(f, ms) { timers.push(setTimeout(f, ms)); }
   function clear() { timers.forEach(clearTimeout); timers = []; }
-  // the joints held where they are while the classes change, then let go: they glide from there
-  function glide(change) {
-    joints.forEach(function (j) { var cs = getComputedStyle(j); j.style.rotate = cs.rotate; j.style.translate = cs.translate; });
-    change();
-    joints.forEach(function (j) { void getComputedStyle(j).rotate; });
-    joints.forEach(function (j) { j.style.rotate = j.style.translate = ""; });
+  function run(gate, from, to) { clock[gate] = [from, to]; }
+  // what runs stops now, what was to start does not
+  function still() {
+    var now = performance.now();
+    GATES.forEach(function (g) { run(g, clock[g][0], Math.min(clock[g][1], now)); });
   }
+  GATES.forEach(function (g) { run(g, NEVER, NEVER); });
+  // the card is told what runs now; it is made at the first picture after the first mood, when the
+  // whole page is there (its tools: newtab.html)
+  function tell() {
+    if (card) card.set(shown, clock);
+    else if (moving && !tried) requestAnimationFrame(function () {
+      if (tried || !bot.getScreenCTM()) return;
+      tried = true;
+      card = robotCard(function () { card = null; box.classList.remove("card"); });
+      tell();
+    });
+  }
+  // a mood's pose: the SVG's at once (its joints glide there by the CSS's transitions), the card's glides too
   function pose(name) {
-    if (!moving) { bot.setAttribute("class", "bot m-" + name); return; }
-    glide(function () { bot.setAttribute("class", "bot m-" + name); });
-    later(function () { bot.classList.add("go"); }, 470);
+    shown = name;
+    bot.setAttribute("class", "bot m-" + name);
+    tell();
+  }
+  // a pose and its loop after the glide (the dance and the step, and back)
+  function turn(name) {
+    run("go", performance.now() + 470, NEVER);
+    pose(name);
   }
   // the calm time over: the pose stays, the eyes blink about every 4 to 8 s
   function rest() {
     clear();
     resting = true;
-    glide(function () { bot.classList.remove("go"); box.classList.remove("live"); });
+    still();
+    tell();
     (function blink() {
       later(function () {
         box.classList.add("blink");
-        later(function () { box.classList.remove("blink"); blink(); }, 160);
+        run("blink", performance.now(), NEVER);
+        tell();
+        later(function () { box.classList.remove("blink"); still(); tell(); blink(); }, 160);
       }, 4000 + Math.random() * 4000);
     })();
   }
@@ -628,16 +666,15 @@ body:not(.fx) :is(.mascot,.mascot *){animation:none!important;transition:none!im
     mood = off.indexOf(name) < 0 ? name : "idle";
     clear();
     resting = false;
-    pose(mood);
-    if (!moving || document.hidden) return;
-    box.classList.add("live");
-    if (!quiet) {
-      bot.classList.add("talk");
-      later(function () { bot.classList.remove("talk"); }, 2400);
-    }
+    still();
+    if (!moving || document.hidden) return pose(mood);
+    var now = performance.now();
+    run("live", now, NEVER);
+    if (!quiet) run("talk", now, now + 2400);
+    turn(mood);
     var step = STEPS[mood];
     if (dance && step && Math.random() < 0.35) {
-      later(function () { pose(step); later(function () { pose(mood); }, 4800); }, 3200);
+      later(function () { turn(step); later(function () { turn(mood); }, 4800); }, 3200);
     }
     if (calm) later(rest, calm);
   }
@@ -651,6 +688,384 @@ body:not(.fx) :is(.mascot,.mascot *){animation:none!important;transition:none!im
   document.addEventListener("animationend", function (e) {
     if (e.animationName === "bot-say" && window.ikeRoom) ikeRoom();
   });
-  window.ikeRobot = {say: say};
+  window.ikeRobot = {
+    say: say,
+    // who draws it: the card ("gl") or the SVG
+    kind: function () { return card && card.drawn() ? "gl" : "svg"; },
+    // a mood ms into its loop, held (the tests)
+    show: function (name, ms) {
+      var now = performance.now(), held = {};
+      clear();
+      GATES.forEach(function (g) { held[g] = g === "live" || g === "go" ? [now - ms, NEVER] : [NEVER, NEVER]; });
+      bot.setAttribute("class", "bot m-" + name);
+      if (card) card.set(name, held, true);
+    }
+  };
+
+  // --- drawn by the graphics card (WebGL, with the page's own tools: newtab.html, window.ikeCard) ---
+  // Once, the drawing is read into its parts (skeleton) and each layer of it painted into one picture
+  // (paint: again only for another size, or a mood of another light). A mood, the first time it is
+  // shown, is read from the CSS above as the engine resolves it (learn): each part's pose, its
+  // animations, their keyframes. The card keeps all that in a small table (a texture), and for each
+  // picture the page tells it only the time: from the table the card works out every part's turn,
+  // place, size and strength, as the CSS would, adds up each part's own and its parents', and draws
+  // the whole robot at once (one draw call). null without a real card (the page's card())
+  var EDGE = 30;                     // the canvas reaches this far round the drawing's 300 units (.mascot>canvas)
+  var PAD = 4;                       // round each layer's shapes in its picture: their strokes and soft lights
+  var SHEET = 400;                   // the picture's width, in the drawing's units
+  var W = 256;                       // the table's width, in texels
+  var SHARP = 2;                     // the picture at twice the canvas's pixels: as sharp as the SVG where the card lays it between them
+  // the parts that move, or show and hide (the CSS above)
+  var MOVES = ".j,.breath,.eyes,.eyes>g,.hand>g>g,.core-glow,.ring,.spark,.k-glow,.confetti rect,.flame,.shadow," +
+              ".holo,.holo-in,.h-scan,.scan,.zz,.ha,.slat-on,.ear,.logo-rim";
+  // what the card reads of a part, in this order: turn (deg), move x, y, strength, size x, y
+  var CHANNELS = [["rotate", 0], ["translate", 0], ["translate", 1], ["opacity", 0], ["scale", 0], ["scale", 1]];
+  // the CSS's classes for each of the gates (GATES): on the robot's box, on the drawing
+  var STATES = [["live", ""], ["", "talk"], ["live", "go"], ["blink", ""]];
+  // each corner: its place in its part (the drawing's units), in the picture, its part; and a mask: its
+  // place in the picture (none: 0) and its box in the part's parent (the visor's light, in the visor)
+  var VS = "attribute vec2 aP,aT;attribute float aN;attribute vec4 aM,aB;" +
+    "uniform highp sampler2D uD;uniform vec2 uDS;uniform float uT,uE,uMood,uPMood;uniform vec4 uOn,uOff,uPOn,uPOff;" +
+    "varying vec2 vT,vM;varying float vA;varying vec4 vR;" +
+    "vec4 at(float i){return texture2D(uD,(vec2(mod(i,uDS.x),floor(i/uDS.x))+.5)/uDS);}" +
+    // an easing curve (CSS's cubic-bezier; x < 0: steps(1), held to the next keyframe)
+    "float bez(float u,float a,float b){float v=1.-u;return 3.*v*v*u*a+3.*v*u*u*b+u*u*u;}" +
+    "float eased(float p,vec4 c){if(c.x<0.)return 0.;float lo=0.,hi=1.,u=p;" +
+    "for(int i=0;i<14;i++){u=(lo+hi)*.5;if(bez(u,c.x,c.z)<p)lo=u;else hi=u;}return bez(u,c.y,c.w);}" +
+    // a track's keyframes from texel k: n pairs of (offset, value), two to a texel; its value at p
+    "vec2 key(float k,float j){vec4 t=at(k+floor(j*.5));return mod(j,2.)<.5?t.xy:t.zw;}" +
+    "float keyed(float k,float n,float p,vec4 c){vec2 a=key(k,0.),b=a;" +
+    "for(int j=1;j<16;j++){if(float(j)>=n)break;b=key(k,float(j));if(p<b.x)break;a=b;}" +
+    "return b.x>a.x?mix(a.y,b.y,eased((p-a.x)/(b.x-a.x),c)):a.y;}" +
+    "float gate(vec4 g,float i){return i<.5?g.x:i<1.5?g.y:i<2.5?g.z:g.w;}" +
+    // part n's values in the mood at texel m, at t, with its gates on and off: its own, or what the last
+    // of its animations in effect says (r: turn, move x, y, strength; s: size)
+    "void values(float m,float n,float t,vec4 on,vec4 off,out vec4 r,out vec2 s){" +
+    "vec4 e=at(m+2.*n),f=at(m+2.*n+1.);float k=f.z;r=e;s=f.xy;" +
+    "for(int i=0;i<16;i++){if(float(i)>=f.w)break;" +
+    "vec4 h=at(k),c=at(k+1.),q=at(k+2.);float from=gate(on,h.y),p=(t-from-h.w)/h.z;" +
+    "if(t>=from&&t<gate(off,h.y)&&p>=0.){float l=floor(p);p-=l;if(q.y>.5&&mod(l,2.)>.5)p=1.-p;" +
+    "float v=keyed(k+3.,q.x,p,c);" +
+    "if(h.x<.5)r.x=v;else if(h.x<1.5)r.y=v;else if(h.x<2.5)r.z=v;else if(h.x<3.5)r.w=v;else if(h.x<4.5)s.x=v;else s.y=v;}" +
+    "k+=3.+ceil(q.x*.5);}}" +
+    // since the last change (uE), from what was then to what is now, over each part's transition
+    "float glide(float d){return d>0.?eased(clamp((uT-uE)/d,0.,1.),vec4(.42,0.,.58,1.)):1.;}" +
+    "void main(){vec2 p=aP;float a=1.,n=aN;" +
+    "for(int d=0;d<10;d++){if(n<0.)break;" +
+    "vec4 s0=at(3.*n),s1=at(3.*n+1.),s2=at(3.*n+2.),r,r0;vec2 s,z0;" +
+    "values(uMood,n,uT,uOn,uOff,r,s);" +
+    "if(uT<uE+max(s2.y,max(s2.z,s2.w))){values(uPMood,n,uE,uPOn,uPOff,r0,z0);" +
+    "r=vec4(mix(r0.xyz,r.xyz,glide(s2.y)),mix(r0.w,r.w,glide(s2.w)));s=mix(z0,s,glide(s2.z));}" +
+    "float c=cos(radians(r.x)),si=sin(radians(r.x));vec2 q=(p-s1.zw)*s;" +
+    "q=vec2(c*q.x-si*q.y,si*q.x+c*q.y)+s1.zw+r.yz;if(d==0)vM=(q-aB.xy)/aB.zw;" +
+    "p=vec2(s0.x*q.x+s0.z*q.y+s1.x,s0.y*q.x+s0.w*q.y+s1.y);a*=r.w;n=s2.x;}" +
+    "vT=aT;vA=a;vR=aM;" +
+    "gl_Position=place(p);}";
+  var FS = "uniform sampler2D uPic;varying vec2 vT,vM;varying float vA;varying vec4 vR;void main(){float m=1.;" +
+    "if(vR.z>0.){vec2 i=step(vec2(0.),vM)*step(vM,vec2(1.));m=i.x*i.y*texture2D(uPic,mix(vR.xy,vR.zw,vM)).a;}" +
+    "gl_FragColor=texture2D(uPic,vT)*vA*m;}";
+
+  function robotCard(lost) {
+    var tools = window.ikeCard, alive = true, raf = 0;
+    var made = tools && tools.canvas("", function () { alive = false; cancelAnimationFrame(raf); lost(); });
+    var gl = made && made.gl;
+    if (!gl || !gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) || !gl.getExtension("OES_texture_float")) return null;
+    var cv = made.cv, rig = skeleton(), size = sheet(rig);
+    var prog = tools.part(gl, tools.place + VS, FS, {aP: 2, aT: 2, aN: 1, aM: 4, aB: 4}, corners(rig));
+    if (!prog) return null;
+    var table = [], moods = {}, now = null, painted = {}, pic = false, held = false, since = 0, glides = 0, lasts = 0;
+    var biggest = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+    rig.parts.forEach(function (p) {
+      table.push(p.m[0], p.m[1], p.m[2], p.m[3], p.m[4], p.m[5], p.o[0], p.o[1], p.up, p.glide[0], p.glide[1], p.glide[2]);
+      glides = Math.max(glides, p.glide[0], p.glide[1], p.glide[2]);
+    });
+    prog.use();
+    gl.uniform1i(prog.u("uPic"), 0);
+    gl.uniform1i(prog.u("uD"), 1);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(function (f) { gl.texParameteri(gl.TEXTURE_2D, f, gl.NEAREST); });
+    [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(function (w) { gl.texParameteri(gl.TEXTURE_2D, w, gl.CLAMP_TO_EDGE); });
+    gl.activeTexture(gl.TEXTURE0);
+    bot.after(cv);
+
+    // the table again, with a mood more
+    function upload() {
+      var h = Math.ceil(table.length / 4 / W), f = new Float32Array(W * h * 4);
+      f.set(table);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, h, 0, gl.RGBA, gl.FLOAT, f);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.uniform2f(prog.u("uDS"), W, h);
+    }
+    // a mood into the table: each part's own values, then its animations, each with its gate, timing,
+    // easing and keyframes; and for each gate how long the parts it moves glide (wait)
+    function keep(name) {
+      var read = learn(name, rig), at = table.length / 4, first = at + rig.parts.length * 2, tracks = [];
+      var wait = GATES.map(function () { return 0; });
+      read.base.forEach(function (v, i) {
+        table.push(v[0], v[1], v[2], v[3], v[4], v[5], first + tracks.length / 4, read.tracks[i].length);
+        read.tracks[i].forEach(function (k) {
+          wait[k.gate] = Math.max.apply(null, [wait[k.gate]].concat(rig.parts[i].glide));
+          tracks.push(k.ch, k.gate, k.dur, k.delay, k.ease[0], k.ease[1], k.ease[2], k.ease[3], k.keys.length, k.alt, 0, 0);
+          k.keys.forEach(function (kv) { tracks.push(kv[0], kv[1]); });
+          if (k.keys.length % 2) tracks.push(0, 0);
+        });
+      });
+      Array.prototype.push.apply(table, tracks);
+      upload();
+      return {at: at, lt: read.lt, wait: wait};
+    }
+    // how long what changed glides: another mood, all its parts; the same, only the parts of the gates
+    // that changed (a blink at rest: the eyes alone, not the whole robot's longest glide)
+    function glide(m, was, c) {
+      if (was.at !== m.at) return glides;
+      return Math.max.apply(null, GATES.map(function (g, i) { return String(was.clock[g]) === String(c[g]) ? 0 : m.wait[i]; }));
+    }
+    // the gates' times (s): when each starts, when each ends
+    function gates(c) {
+      return [0, 1].map(function (i) { return GATES.map(function (g) { return c[g][i] / 1000; }); });
+    }
+    // the layers' picture for the canvas's size and the mood's light (it comes a little later: the
+    // engine paints the drawing as an image)
+    function paint() {
+      var z = Math.min(SHARP * cv.width / (300 + 2 * EDGE), biggest / Math.max(SHEET, size));
+      var want = {z: z, lt: now.lt};
+      if (painted.z === z && painted.lt === now.lt) return;
+      painted = want;
+      picture(rig, z, now.lt, SHEET, size).then(function (c) {
+        if (!alive || painted !== want) return;
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+        pic = true;
+        box.classList.add("card");
+        wake();
+      });
+    }
+    // where the drawing's units fall on the canvas's pixels (the page's place(), uMap): a tenth of the drawing
+    // round it (the CSS), less what the page moved the canvas by to lay it on whole pixels of the screen
+    function map() {
+      var r = cv.getBoundingClientRect(), d = devicePixelRatio, k = parseFloat(getComputedStyle(bot).width) / 300 * d;
+      var sx = Math.round(r.left * d) - r.left * d, sy = Math.round(r.top * d) - r.top * d;
+      gl.uniform4f(prog.u("uMap"), 2 * k / cv.width, 2 * (EDGE * k - sx) / cv.width - 1,
+                   -2 * k / cv.height, 1 - 2 * (EDGE * k - sy) / cv.height);
+    }
+    function wake() { if (!raf && alive) raf = requestAnimationFrame(frame); }
+    // one picture; then the next one while something moves: a gate open or to open, or a glide
+    function frame() {
+      raf = 0;
+      var fit = tools.fit(cv, gl), t = held ? since : performance.now();
+      if (fit === "none" || document.hidden) return;
+      if (fit === "new") map();
+      paint();
+      if (!pic) return;
+      gl.uniform1f(prog.u("uT"), t / 1000);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.drawArrays(gl.TRIANGLES, 0, prog.count);
+      var open = GATES.some(function (g) { return now.clock[g][0] < NEVER && now.clock[g][1] > t; });
+      if (!held && (open || t < since + lasts * 1000)) wake();
+    }
+    // still: no glide from what was (a held moment)
+    function set(name, c, still) {
+      var m = moods[name] || (moods[name] = keep(name)), was = now, g = gates(c);
+      since = performance.now();
+      lasts = was ? glide(m, was, c) : 0;
+      now = {at: m.at, lt: m.lt, clock: JSON.parse(JSON.stringify(c)), g: g};
+      held = !!still;
+      was = still || !was ? now : was;
+      gl.uniform1f(prog.u("uMood"), now.at);
+      gl.uniform1f(prog.u("uPMood"), was.at);
+      gl.uniform1f(prog.u("uE"), still ? -1e9 : since / 1000);
+      gl.uniform4fv(prog.u("uOn"), g[0]); gl.uniform4fv(prog.u("uOff"), g[1]);
+      gl.uniform4fv(prog.u("uPOn"), was.g[0]); gl.uniform4fv(prog.u("uPOff"), was.g[1]);
+      map();
+      wake();
+    }
+    return {set: set, drawn: function () { return pic && alive; }};
+  }
+
+  // the drawing's parts that move (MOVES), each with the part it hangs from (up: its index, -1: none),
+  // how it sits in it (m: from its parent element to that part's own units), where it turns (o) and how
+  // long its transitions glide (moves, sizes, strength); and the drawing in layers, in the page's order:
+  // each a run of shapes of one part, their box in its units. Read from the drawing as the engine lays it
+  function skeleton() {
+    var parts = [], layers = [];
+    function rel(from, to) { return from.getScreenCTM().inverse().multiply(to.getScreenCTM()); }
+    function part(el, up, upEl) {
+      var cs = getComputedStyle(el), m = rel(upEl, el.parentElement), o = cs.transformOrigin.split(" ").map(parseFloat);
+      var times = {}, dur = cs.transitionDuration.split(", ");
+      cs.transitionProperty.split(", ").forEach(function (p, i) { times[p] = parseFloat(dur[i % dur.length]) || 0; });
+      if (cs.transformBox === "fill-box") { var b = el.getBBox(); o = [b.x + o[0], b.y + o[1]]; }
+      var clip = el.parentElement.getAttribute("clip-path");
+      return {el: el, up: up, m: [m.a, m.b, m.c, m.d, m.e, m.f], o: o,
+              glide: [Math.max(times.rotate || 0, times.translate || 0), times.scale || 0, times.opacity || 0],
+              clip: clip && document.querySelector(/#[\w-]+/.exec(clip)[0] + ">*")};
+    }
+    // a shape of part n (upEl: its element, or the drawing's): m from the shape's parent to the part (the
+    // shape keeps its own transform), its box from the shape's own units; a part's own shape (node) as it is
+    function shape(el, n, upEl) {
+      var last = layers[layers.length - 1], text = el.tagName === "text", b = el.getBBox(), node = upEl === el;
+      var m = node ? new DOMMatrix() : rel(upEl, el.parentElement), own = node ? m : rel(upEl, el);
+      if (!last || last.n !== n || text || last.text) layers.push(last = {n: n, shapes: [], text: text, box: [1e9, 1e9, -1e9, -1e9]});
+      last.shapes.push({el: el, m: m, node: node});
+      [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]].forEach(function (c) {
+        var x = own.a * c[0] + own.c * c[1] + own.e, y = own.b * c[0] + own.d * c[1] + own.f, box = last.box;
+        box[0] = Math.min(box[0], x - PAD); box[1] = Math.min(box[1], y - PAD);
+        box[2] = Math.max(box[2], x + PAD); box[3] = Math.max(box[3], y + PAD);
+      });
+    }
+    function walk(el, n, upEl) {
+      Array.prototype.forEach.call(el.children, function (c) {
+        if (c.tagName === "defs") return;
+        if (c.matches(MOVES)) {
+          parts.push(part(c, n, upEl));
+          if (c.tagName === "g") walk(c, parts.length - 1, c); else shape(c, parts.length - 1, c);
+        } else if (c.querySelector(MOVES)) walk(c, n, upEl);
+        else shape(c, n, upEl);
+      });
+    }
+    walk(bot, -1, bot);
+    // a part's clip (the visor's light): its shape painted as a layer of its own, the mask of the part's layers
+    parts.forEach(function (p) {
+      if (!p.clip) return;
+      var b = p.clip.getBBox(), mask = {clip: true, shapes: [{el: p.clip, m: new DOMMatrix()}],
+                                       box: [b.x - PAD, b.y - PAD, b.x + b.width + PAD, b.y + b.height + PAD]};
+      layers.forEach(function (l) { if (parts[l.n] === p) l.mask = mask; });
+      layers.push(mask);
+    });
+    return {parts: parts, layers: layers};
+  }
+  // each layer's place in the picture (in the drawing's units, SHEET wide): its height
+  function sheet(rig) {
+    var x = 0, y = 0, row = 0;
+    rig.layers.forEach(function (l) {
+      var w = l.box[2] - l.box[0], h = l.box[3] - l.box[1];
+      if (x + w > SHEET) { x = 0; y += row + 2; row = 0; }
+      l.at = [x, y];
+      x += w + 2; row = Math.max(row, h);
+    });
+    var tall = y + row;
+    rig.layers.forEach(function (l) {
+      l.uv = [l.at[0] / SHEET, l.at[1] / tall, (l.at[0] + l.box[2] - l.box[0]) / SHEET, (l.at[1] + l.box[3] - l.box[1]) / tall];
+    });
+    return tall;
+  }
+  // the six corners of each layer's two triangles (VS's attributes); the masks are not drawn by themselves
+  function corners(rig) {
+    var out = [];
+    rig.layers.forEach(function (l) {
+      if (l.clip) return;
+      var b = l.box, k = l.mask, M = k ? k.uv : [0, 0, 0, 0];
+      var B = k ? [k.box[0], k.box[1], k.box[2] - k.box[0], k.box[3] - k.box[1]] : [0, 0, 1, 1];
+      [[0, 0], [1, 0], [0, 1], [0, 1], [1, 0], [1, 1]].forEach(function (c) {
+        out.push(b[c[0] * 2], b[c[1] * 2 + 1], l.uv[c[0] * 2], l.uv[c[1] * 2 + 1], l.n);
+        Array.prototype.push.apply(out, M.concat(B));
+      });
+    });
+    return out;
+  }
+  // the layers painted by the engine from the drawing itself (its own <style> and gradients, the mood's
+  // light): one image of them all, each in its place (a nested <svg> clips it there), the texts written
+  // over it in the page's own type (an image has no page fonts); z: the picture's pixels in one unit
+  function picture(rig, z, lt, wide, tall) {
+    var k = getComputedStyle(bot).getPropertyValue("--k"), fonts = [];
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" class="bot" width="' + wide * z + '" height="' + tall * z +
+      '" viewBox="0 0 ' + wide + " " + tall + '" style="--lt:' + lt + ";--k:" + k + '">' + bot.querySelector("defs").outerHTML;
+    rig.layers.forEach(function (l) {
+      if (l.text) return fonts.push(document.fonts.load(font(l.shapes[0].el)));
+      var b = l.box;
+      svg += '<svg x="' + l.at[0] + '" y="' + l.at[1] + '" width="' + (b[2] - b[0]) + '" height="' + (b[3] - b[1]) +
+        '" viewBox="' + b[0] + " " + b[1] + " " + (b[2] - b[0]) + " " + (b[3] - b[1]) + '">';
+      l.shapes.forEach(function (s) {
+        // a part's own strength is the card's to give (it changes): painted at its full
+        var el = s.node ? s.el.cloneNode(true) : s.el, m = s.m;
+        if (s.node) el.style.opacity = 1;
+        if (l.clip) el = '<path fill="#fff" d="' + el.getAttribute("d") + '"/>';
+        svg += '<g transform="matrix(' + [m.a, m.b, m.c, m.d, m.e, m.f].join(" ") + ')">' + (el.outerHTML || el) + "</g>";
+      });
+      svg += "</svg>";
+    });
+    var img = new Image();
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg + "</svg>");
+    return Promise.all([img.decode()].concat(fonts)).then(function () {
+      var c = document.createElement("canvas"), ctx;
+      c.width = Math.ceil(wide * z); c.height = Math.ceil(tall * z);
+      ctx = c.getContext("2d");
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      rig.layers.forEach(function (l) {
+        if (!l.text) return;
+        var el = l.shapes[0].el, m = l.shapes[0].m;
+        ctx.setTransform(z, 0, 0, z, (l.at[0] - l.box[0]) * z, (l.at[1] - l.box[1]) * z);
+        ctx.transform(m.a, m.b, m.c, m.d, m.e, m.f);
+        ctx.font = font(el);
+        ctx.fillStyle = getComputedStyle(el).fill;
+        ctx.fillText(el.textContent, +el.getAttribute("x"), +el.getAttribute("y"));
+      });
+      return c;
+    });
+  }
+  function font(el) { var cs = getComputedStyle(el); return cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily; }
+  // a mood as the CSS above describes it, read from the engine: each part's own values (base: CHANNELS)
+  // in its pose, its light (--lt), and for each part the animations that run on it in each gate
+  // (STATES), each as a few tracks of keyframes; a value a gate only sets (the visor's light seen in the
+  // alert's loop, the eyes shut in a blink) is a track of one keyframe. The classes are put on only to
+  // read them, and every animation and transition they start is cancelled at once
+  function learn(name, rig) {
+    var keep = [bot.getAttribute("class"), box.className], index = new Map(), seen = {};
+    rig.parts.forEach(function (p, i) { index.set(p.el, i); });
+    function classes(boxClass, botClass) {
+      box.className = keep[1].replace(/\b(card|live|blink)\b/g, "") + " " + boxClass;
+      bot.setAttribute("class", "bot m-" + name + " " + botClass);
+      var found = bot.getAnimations({subtree: true}).filter(function (a) { return a.animationName; });
+      bot.getAnimations({subtree: true}).forEach(function (a) { a.cancel(); });
+      return found;
+    }
+    function values() { return rig.parts.map(function (p) { return own(getComputedStyle(p.el)); }); }
+    classes("", "");
+    var base = values(), lt = getComputedStyle(bot).getPropertyValue("--lt").trim(), tracks = base.map(function () { return []; });
+    STATES.forEach(function (s, gate) {
+      var found = classes(s[0], s[1]), now = values(), moved = {};
+      found.forEach(function (a) {
+        var i = index.get(a.effect.target), tm = a.effect.getComputedTiming(), id = [i, a.animationName, tm.duration, tm.delay].join();
+        if (i === undefined || seen[id]) return;
+        seen[id] = true;
+        motion(a, gate).forEach(function (k) { tracks[i].push(k); moved[i + "/" + k.ch] = true; });
+      });
+      now.forEach(function (v, i) {
+        v.forEach(function (x, ch) {
+          if (Math.abs(x - base[i][ch]) > 1e-4 && !moved[i + "/" + ch])
+            tracks[i].push({ch: ch, gate: gate, dur: 1, delay: 0, ease: [0, 0, 1, 1], alt: 0, keys: [[0, x]]});
+        });
+      });
+    });
+    bot.setAttribute("class", keep[0]);
+    box.className = keep[1];
+    bot.getAnimations({subtree: true}).forEach(function (a) { a.cancel(); });
+    return {base: base, tracks: tracks, lt: lt};
+  }
+  // a CSS value as the card's numbers (CHANNELS): a turn, a move, a strength, a size; "none": nothing done
+  function number(prop, text, i) {
+    if (prop === "opacity") return +text;
+    var v = text === "none" ? [] : text.split(" ").map(parseFloat), one = prop === "scale" ? 1 : 0;
+    return prop === "rotate" ? v[0] || 0 : i < v.length ? v[i] : prop === "scale" && v.length ? v[0] : one;
+  }
+  function own(cs) { return CHANNELS.map(function (c) { return number(c[0], cs[c[0]], c[1]); }); }
+  // an animation as the engine resolved it, one track for each value it moves: its gate, length and
+  // delay (s), easing (a cubic-bezier; x < 0: steps), direction and keyframes (offset, value)
+  function motion(a, gate) {
+    var tm = a.effect.getComputedTiming(), frames = a.effect.getKeyframes(), name = frames[0].easing;
+    var bez = /cubic-bezier\(([^)]+)\)/.exec(name), ease = /^step/.test(name) ? [-1, 0, 0, 0] :
+      bez ? bez[1].split(",").map(Number) : window.ikeCard.ease[name] || [0, 0, 1, 1];
+    var out = [];
+    CHANNELS.forEach(function (c, ch) {
+      var keys = frames.filter(function (f) { return f[c[0]] != null; }).map(function (f) {
+        return [f.computedOffset, number(c[0], f[c[0]], c[1])];
+      });
+      if (keys.length) out.push({ch: ch, gate: gate, dur: tm.duration / 1000, delay: tm.delay / 1000, ease: ease,
+                                 alt: /alternate/.test(a.effect.getTiming().direction) ? 1 : 0, keys: keys});
+    });
+    return out;
+  }
 })();
 </script>
