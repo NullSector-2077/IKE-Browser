@@ -512,7 +512,7 @@ class UserScripts(QObject):
         # as user scripts expect; the browser's own requests keep none (app.py)
         from PyQt6.QtNetwork import QNetworkAccessManager
         self.network = QNetworkAccessManager(self)
-        self.secret = secrets.token_hex(16)   # names of the answer callbacks
+        self.secret = secrets.token_bytes(16).hex()   # names of the answer callbacks
         self.tokens, self._by_token = {}, {}  # one secret token per script, this session only
         self._asked = {}                      # (page, script, request) -> the site asking (L4)
         self._patterns = {}                   # sid -> (include, exclude) compiled, for the bridge
@@ -719,7 +719,7 @@ class UserScripts(QObject):
     def _token(self, sid):
         tok = self.tokens.get(sid)
         if tok is None:
-            tok = self.tokens[sid] = secrets.token_hex(16)
+            tok = self.tokens[sid] = secrets.token_bytes(16).hex()
             self._by_token[tok] = sid
         return tok
 
@@ -773,7 +773,7 @@ class UserScripts(QObject):
         P = QWebEngineScript.InjectionPoint
         run_at = s.get("run_at", "")
         if run_at == "document-start" or self._world(s) == 0:
-            return P.DocumentCreation
+            return getattr(P, "DocumentCreation", P.DocumentReady)
         if run_at in ("document-end", "document-body"):
             return P.DocumentReady
         return P.Deferred

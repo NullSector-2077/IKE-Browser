@@ -248,7 +248,7 @@ def _key_of(path):
         found = _KEY_IN_FILE.search(Path(path).read_text("utf-8"))
     except (OSError, ValueError):
         found = None
-    return found.group(1) if found else secrets.token_hex(16)
+    return found.group(1) if found else secrets.token_bytes(16).hex()
 
 
 def hiding():

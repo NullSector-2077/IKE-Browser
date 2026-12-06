@@ -75,7 +75,7 @@ def is_newtab(url):
 
 # reader mode reports the reader settings chosen on the page with this console prefix
 # (with a token of the session: a site cannot change them)
-READER_PREFIX = "\u0001ike-reader:%s:" % __import__("secrets").token_hex(8)
+READER_PREFIX = "\u0001ike-reader:%s:" % __import__("secrets").token_bytes(8).hex()
 
 
 # A page can ask for something exactly when the user presses Enter or Space

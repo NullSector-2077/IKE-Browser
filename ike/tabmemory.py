@@ -136,7 +136,10 @@ def install(profile):
     s = QWebEngineScript()
     s.setName(TYPED_SCRIPT)
     s.setSourceCode(TYPED_JS)
-    s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
+    try:
+        s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
+    except AttributeError:
+        s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentReady)
     s.setWorldId(QWebEngineScript.ScriptWorldId.ApplicationWorld)
     s.setRunsOnSubFrames(True)
     scripts.insert(s)

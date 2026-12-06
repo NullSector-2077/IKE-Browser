@@ -148,6 +148,7 @@ class IkeApp(QObject):
         QTimer.singleShot(5000, self.advisory_notice)
         # progress ring of the Downloads button (see downloadring)
         self._dl_state = ("idle", None)
+        self._risk_box = None
         self._dl_done = False
         self._dl_timer = QTimer(self)
         self._dl_timer.setInterval(400)
@@ -930,6 +931,8 @@ class IkeApp(QObject):
         dialog inside this handler made downloads fail on some desktops.
         private: it comes from a private window (listed there only, never written)."""
         from .i18n import T
+        if not hasattr(item, "downloadFileName"):
+            item.downloadFileName = lambda _i=item: ((_i.suggestedFileName() if hasattr(_i, "suggestedFileName") else _i.url().fileName()) or _i.url().fileName() or "download")
         if self._handoff_download(item):
             return                        # a copy for a desktop app (hand_off), not the user's download
         passed = self._download_passed(item)
@@ -953,7 +956,10 @@ class IkeApp(QObject):
             except OSError:
                 folder = Path.home()
             item.setDownloadDirectory(str(folder))
-        item.setDownloadFileName(name)
+        if hasattr(item, "setDownloadFileName"):
+            item.setDownloadFileName(name)
+        elif hasattr(item, "setSuggestedFileName"):
+            item.setSuggestedFileName(name)
         item.accept()
         self.downloads.insert(0, item)
         # the downloads panel's list (1.1.25): a program that passed the checks comes from a site visited before
@@ -1279,7 +1285,10 @@ class IkeApp(QObject):
         self._handoff_n = getattr(self, "_handoff_n", 0) + 1
         name = "%d-%d-%s" % (int(time.time()), self._handoff_n, handoff.safe_name(item.downloadFileName(), want[1]))
         item.setDownloadDirectory(str(folder))
-        item.setDownloadFileName(name)
+        if hasattr(item, "setDownloadFileName"):
+            item.setDownloadFileName(name)
+        elif hasattr(item, "setSuggestedFileName"):
+            item.setSuggestedFileName(name)
         item.isFinishedChanged.connect(lambda i=item, k=want[1]: self._handoff_finished(i, k))
         item.accept()
         return True

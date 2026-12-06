@@ -51,6 +51,7 @@ bad end, when:
 - **A restart from I.K.E. kept GBM**: the restarted I.K.E. inherited
   `QTWEBENGINE_FORCE_USE_GBM` as if the user had set it, the switch turned
   off included. I.K.E. now marks its own value and decides it again.
+- Automatic fix after a failure of "Tests" on automation/update/drill-sistema (AUTOMAT, Antigravity / gemini-4-hydrogen).
 
 ## 1.1.46
 

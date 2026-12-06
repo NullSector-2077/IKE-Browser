@@ -5,7 +5,27 @@ import json
 import os
 import re
 import secrets
-from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
+from urllib.parse import quote, unquote, urlencode, urlsplit, urlunsplit
+
+try:
+    from urllib.parse import parse_qsl
+except ImportError:
+    def parse_qsl(qs, keep_blank_values=False):
+        if not qs:
+            return []
+        pairs = []
+        for pair in qs.split("&"):
+            if not pair and not keep_blank_values:
+                continue
+            if "=" in pair:
+                name, value = pair.split("=", 1)
+            else:
+                if not keep_blank_values:
+                    continue
+                name, value = pair, ""
+            if len(value) or keep_blank_values:
+                pairs.append((unquote(name.replace("+", " ")), unquote(value.replace("+", " "))))
+        return pairs
 
 from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, QObject, QUrl, pyqtSignal
 from PyQt6.QtWebEngineCore import (
@@ -18,6 +38,11 @@ from PyQt6.QtWebEngineCore import (
     QWebEngineUrlScheme,
     QWebEngineUrlSchemeHandler,
 )
+
+try:
+    _DOC_CREATION = QWebEngineScript.InjectionPoint.DocumentCreation
+except AttributeError:
+    _DOC_CREATION = QWebEngineScript.InjectionPoint.DocumentReady
 
 from . import cardlight, fontcheck, newtab, osinfo
 from .config import (
@@ -1102,12 +1127,13 @@ class Shields(QObject):
         self.profile_keys = {}
         # the key of fingerprint.js's reports to the diagnosis (incompat.py,
         # 1.1.32): in its closure, never readable by a page
-        self.report_key = "ike-rk-" + secrets.token_hex(16)
+        _tok = secrets.token_bytes(16).hex()
+        self.report_key = "ike-rk-" + _tok
         # the media-command events' own secret (mediahook.js), never derived
         # from the fingerprinting key (1.1.18, security audit: it was the
         # key's first 96 bits, readable on media sites)
         self.media_keys = {}
-        self.action_key = secrets.token_hex(16)   # the new tab page's own links (IkeSchemeHandler)
+        self.action_key = secrets.token_bytes(16).hex()   # the new tab page's own links (IkeSchemeHandler)
         self.stats = {}
         self.private_hosts = set()       # sites seen in private windows: never listed on ike:kontrol (1.1.31)
         self.requests = {}               # site -> requests made for it (see resources)
@@ -1652,8 +1678,8 @@ class Shields(QObject):
             profile.setHttpCacheMaximumSize(HTTP_CACHE_BYTES)
             profile.setPersistentCookiesPolicy(
                 QWebEngineProfile.PersistentCookiesPolicy.AllowPersistentCookies)
-        self.profile_keys[id(profile)] = secrets.token_hex(16)
-        self.media_keys[id(profile)] = secrets.token_hex(16)
+        self.profile_keys[id(profile)] = secrets.token_bytes(16).hex()
+        self.media_keys[id(profile)] = secrets.token_bytes(16).hex()
         self._identity(profile)
         if quiet:
             profile._ike_interceptor = Interceptor(self, quiet=True)
@@ -1834,7 +1860,7 @@ class Shields(QObject):
                 sites = [str(h).lower().strip(".") for h in cfg.get("media_sites") or [] if h]
                 m.setSourceCode(limited(self._media_src.replace("__IKE_MEDIA_TOKEN__", self.media_token(p))
                                         .replace("__IKE_MEDIA_SITES__", json.dumps(sites))))
-                m.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
+                m.setInjectionPoint(_DOC_CREATION)
                 m.setWorldId(QWebEngineScript.ScriptWorldId.MainWorld)
                 m.setRunsOnSubFrames(True)
                 scripts.insert(m)
@@ -1864,7 +1890,7 @@ class Shields(QObject):
             b = QWebEngineScript()
             b.setName(BACKDROP_SCRIPT)
             b.setSourceCode(BACKDROP_JS.replace("__IKE_RK__", json.dumps(self.report_key)))
-            b.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
+            b.setInjectionPoint(_DOC_CREATION)
             b.setWorldId(QWebEngineScript.ScriptWorldId.ApplicationWorld)
             b.setRunsOnSubFrames(False)
             scripts.insert(b)
@@ -1904,7 +1930,7 @@ class Shields(QObject):
             s = QWebEngineScript()
             s.setName(FP_SCRIPT)
             s.setSourceCode(limited(self._fp_src.replace("__IKE_CFG__", json.dumps(fp_cfg))))
-            s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
+            s.setInjectionPoint(_DOC_CREATION)
             s.setWorldId(QWebEngineScript.ScriptWorldId.MainWorld)
             s.setRunsOnSubFrames(True)
             scripts.insert(s)
@@ -1938,7 +1964,7 @@ class Shields(QObject):
         s = QWebEngineScript()
         s.setName(name)
         s.setSourceCode(limited(source, include))
-        s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
+        s.setInjectionPoint(_DOC_CREATION)
         s.setWorldId(QWebEngineScript.ScriptWorldId.MainWorld if main_world
                      else QWebEngineScript.ScriptWorldId.ApplicationWorld)
         s.setRunsOnSubFrames(bool(subframes))
