@@ -1089,6 +1089,77 @@
     "provider": "OpenCode",
     "sig": "8e7684314e782db6",
     "summary": "Il test dei segnalibri fallisce: a ogni aggiornamento set_marks chiama self.clear() , cancella le azioni ma non le cancella davvero e ne ricrea di nuove, cos\u00ec i figli accumulano (+410) e bar._marks[0] non \u00e8 pi\u00f9 lo stesso oggetto. La correzione avvolge il ricostruire attuale in _s"
+   },
+   {
+    "attempt": 0,
+    "change": "self._open_url = open_url; key = ([(title, url) for _icon, title, url in entries], hint if not entries else \"\"); if key == getattr(self, \"_marks_key\", None):; r",
+    "date": "2026-12-06",
+    "detail": "tests-new: RuntimeError: wrapped C/C++ object of type _ArrowsButton has been deleted; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: Traceback (most recent call last)",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "gemini-4-hydrogen",
+    "outcome": "tests-failed",
+    "ph": "4e458b84dce571ce",
+    "provider": "Antigravity",
+    "sig": "8e7684314e782db6",
+    "summary": "Il test della barra dei segnalibri falliva perch\u00e9 set_marks in ike/window.py svuotava la barra e ricreava tutte le azioni anche quando i segnalibri non erano cambiati, accumulando elementi figli nella barra. Ora set_marks esce subito se i segnalibri e il testo segnaposto sono inv"
+   },
+   {
+    "attempt": 0,
+    "change": "if self._marks and len(self._marks) == len(entries):; same = True; for i, (icon, title, url) in enumerate(entries):; a = self._marks[i]; if a.icon() != icon or ",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [410, False]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [410, False]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "glm-4.5-flash",
+    "outcome": "tests-failed",
+    "ph": "745dabe79def39d0",
+    "provider": "Z.AI",
+    "sig": "8e7684314e782db6",
+    "summary": "Il test test_bookmarks_overflow_button falliva perch\u00e9 la funzione set_marks ricreava sempre le azioni dei segnalibri anche quando erano identiche, accumulando widget figli e cambiando gli oggetti azione. Ho modificato set_marks per confrontare le nuove voci con quelle esistenti: "
+   },
+   {
+    "attempt": 0,
+    "change": "same = len(entries) == len(getattr(self, \"_marks\", ())); if same:; for (icon, title, url), a in zip(entries, self._marks):; if a.data() != title or a.toolTip() ",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [43, True, True]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [43, True, True]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "tests-failed",
+    "ph": "1a2d0784a5e9d489",
+    "provider": "Kilo",
+    "sig": "8e7684314e782db6",
+    "summary": "Il test sui preferiti controllava che, ripassando gli stessi preferiti, la barra non cambiasse: invece ogni volta buttava via tutto e rifaceva pulsanti e voci, lasciando la barra con 410 cose in pi\u00f9 e il primo preferito non pi\u00f9 quello di prima. Ho cambiato il codice della barra: "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): Le riserve non sono riuscite a preparare una correzione applicabile.",
+    "files": [],
+    "model": "hy4-flash-free",
+    "outcome": "no-fix",
+    "provider": "OpenCode",
+    "sig": "8e7684314e782db6",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "if self._marks and len(entries) == len(self._marks):; same = True; for (icon, title, url), a in zip(entries, self._marks):; if a.data() != title or a.toolTip() ",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [42, True, True]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [42, True, True]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "@cf/zai-org/glm-4.7-flash",
+    "outcome": "tests-failed",
+    "ph": "f0a098a2db56db35",
+    "provider": "Cloudflare",
+    "sig": "8e7684314e782db6",
+    "summary": "Il test falliva perch\u00e9 ogni chiamata a set_marks() cancellava le azioni e poi ne creava di nuove, lasciando 410 widget figli in pi\u00f9 (5 aggiornamenti * 5 ricreazioni). Ho aggiunto un controllo per evitare di ricreare le azioni se i segnalibri sono identici, mantenendo il vecchio c"
    }
   ],
   "automation/bench/real-cache-partition@7e1047899fcb8937": [
@@ -8813,9 +8884,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-bookmarks-bar": {
-   "at": "2026-12-06T00:14:25Z",
+   "at": "2026-12-06T15:27:27Z",
    "date": "2026-12-06",
-   "n": 39,
+   "n": 44,
    "sig": "8e7684314e782db6",
    "since": "2026-12-02"
   },
