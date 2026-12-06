@@ -1518,7 +1518,7 @@
     "automation/bench/sistema-s4": 5,
     "automation/update/drill-sistema": 14
    },
-   "no_provider": 2,
+   "no_provider": 3,
    "providers": {
     "Cline": {
      "by": {
@@ -1810,9 +1810,9 @@
      "tokens": 2052432
     }
    },
-   "runs": 33,
+   "runs": 34,
    "unasked": {
-    "automation/update/drill-sistema": 2
+    "automation/update/drill-sistema": 3
    }
   }
  },
