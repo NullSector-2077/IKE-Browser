@@ -13,7 +13,8 @@ address; the probe pages are served by echo_server.py.
                                             tests (sign in by hand; nothing recorded)
   python3 bare_qt.py OUT.json URL [URL...]   (env: BARE_PROFILE=dir for a
   persistent profile, BARE_UA=... to replace the User-Agent, BARE_NOHINTS=1
-  to call QWebEngineClientHints.setAllClientHintsEnabled(False), BARE_WAIT=s)
+  to call QWebEngineClientHints.setAllClientHintsEnabled(False), BARE_WAIT=s,
+  BARE_ACTION=script run on each page after it is read, BARE_ACTION_WAIT=s)
 """
 
 import json
@@ -80,7 +81,20 @@ def main(out_file, urls):
                     results.append({"url": urls[state["i"]], "final": view.url().toString(),
                                     "title": view.title(), "probe": json.loads(value) if value else None,
                                     "text": text})
-                    next_url()
+                    action = os.environ.get("BARE_ACTION")
+                    if not action:
+                        next_url()
+                        return
+                    # the study's one action on the page (sign-in probe: an invented address, Next)
+                    view.page().runJavaScript(action, 0)
+
+                    def after():
+                        def keep(t):
+                            results[-1]["after"] = {"final": view.url().toString(), "text": t}
+                            next_url()
+                        view.page().runJavaScript("document.body ? document.body.innerText.slice(0, 3000) : ''",
+                                                  0, keep)
+                    QTimer.singleShot(int(float(os.environ.get("BARE_ACTION_WAIT", "10")) * 1000), after)
                 # a page without the study's probe: its visible text, for the record
                 view.page().runJavaScript("document.body ? document.body.innerText.slice(0, 6000) : ''", 0, done)
             else:

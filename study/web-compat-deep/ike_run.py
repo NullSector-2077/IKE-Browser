@@ -9,7 +9,8 @@ study's probe (window.__probe), and writes the results to a JSON file.
 
   python3 ike_run.py LEVEL OUT.json URL [URL...]
   env: IKE_STUDY_SETTINGS='{"login_compat": false}' extra settings,
-       IKE_STUDY_FLAGS extra engine switches (test only), IKE_STUDY_WAIT s
+       IKE_STUDY_FLAGS extra engine switches (test only), IKE_STUDY_WAIT s,
+       IKE_STUDY_ACTION one script run on each page after it is read, IKE_STUDY_ACTION_WAIT s
 """
 
 import json
@@ -31,6 +32,8 @@ from PyQt6.QtCore import QUrl
 
 URLS = %r
 WAIT = %d
+ACTION = %r
+ACTION_WAIT = %d
 
 def steps(ike, qapp, out):
     view = ike.windows[0].current_view()
@@ -60,9 +63,21 @@ def steps(ike, qapp, out):
                                   lambda r, res=res: res.__setitem__("r", r))
         while "r" not in res:
             yield 20
-        out["results"].append({"url": url, "final": view.url().toString(), "title": view.title(),
-                               "probe": got, "text": res["r"]})
+        entry = {"url": url, "final": view.url().toString(), "title": view.title(), "probe": got, "text": res["r"]}
+        if ACTION:
+            # the study's one action on the page (sign-in probe: an invented address, Next)
+            view.page().runJavaScript(ACTION, 0)
+            yield ACTION_WAIT
+            res = {}
+            view.page().runJavaScript("document.body ? document.body.innerText.slice(0, 3000) : ''", 0,
+                                      lambda r, res=res: res.__setitem__("r", r))
+            while "r" not in res:
+                yield 20
+            entry["after"] = {"final": view.url().toString(), "text": res["r"]}
+        out["results"].append(entry)
     out["level_of"] = {h: ike.config.level_for(h) for h in ("accounts.google.com", "www.example.test")}
+    # what the shield did on each site (blocked requests, cookies, workers...)
+    out["stats"] = {h: {k: v for k, v in st.items() if v} for h, st in ike.shields.stats.items()}
 '''
 
 
@@ -76,7 +91,9 @@ def run(level, out_file, urls):
     settings.update(json.loads(os.environ.get("IKE_STUDY_SETTINGS", "{}")))
     (cfg / "settings.json").write_text(json.dumps(settings), "utf-8")
     script = tmp / "steps.py"
-    script.write_text(textwrap.dedent(STEPS % (urls, int(float(os.environ.get("IKE_STUDY_WAIT", "12")) * 1000))))
+    script.write_text(textwrap.dedent(STEPS % (urls, int(float(os.environ.get("IKE_STUDY_WAIT", "12")) * 1000),
+                                               os.environ.get("IKE_STUDY_ACTION", ""),
+                                               int(float(os.environ.get("IKE_STUDY_ACTION_WAIT", "10")) * 1000))))
     (tmp / "run").mkdir(mode=0o700)
     if os.environ.get("IKE_STUDY_COPY_PKI") and (Path.home() / ".pki").is_dir():
         # this container's network proxy re-signs TLS: its CA is in the user's
