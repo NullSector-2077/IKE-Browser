@@ -35,6 +35,16 @@ download).
 - **What was checked, and what is still in doubt:** docs/THIRD-PARTY.md,
   "Widevine". No legal compliance is claimed.
 
+### Translation
+
+- **Russian and Bulgarian told apart by their letters.** A page that does not
+  say its language is recognised by its trigrams, and on a short sentence
+  Russian and Bulgarian were within the margin of each other: the new texts of
+  this version tipped one test sentence below it. A Cyrillic language whose
+  alphabet lacks the text's letters (more than one in a hundred, so a quoted
+  name does not count) is now left out first: "ы" is not Bulgarian, "ї" and
+  "є" are Ukrainian only (`ike/langdetect.py`).
+
 ## 1.1.48
 
 ### Every graphic effect on the graphics card

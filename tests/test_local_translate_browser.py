@@ -244,6 +244,14 @@ def test_language_detection():
                            everything) == "bg"
     assert detect_language("", "Правительство сегодня объявило новые правила о защите данных граждан.",
                            everything) == "ru"
+    # 1.1.49: a letter the language never writes leaves it out ("ы": not Bulgarian; "ї", "є": Ukrainian)
+    assert detect_language("", "Уряд сьогодні оголосив нові правила щодо захисту їхніх даних громадян.",
+                           everything) == "uk"
+    from ike.langdetect import _written_with
+    assert _written_with("новые данные", {"ru", "bg", "uk", "be"}) == {"ru", "be"}
+    assert _written_with("Правителството обяви днес нови правила за защита на данните на гражданите, "
+                         "каза министър Иванов пред медиите, след като предложи и закон за личните "
+                         "данни в Народното събрание вчера сутринта (вж. «данных»).", {"ru", "bg"}) == {"ru", "bg"}
     assert detect_language("", "حکومت نے آج شہریوں کے ڈیٹا کے تحفظ کے لیے نئے قواعد کا اعلان کیا ہے۔",
                            everything) == "ur"
     assert detect_language("", "सरकार ने आज नागरिकों के डेटा की सुरक्षा के लिए नए नियमों की घोषणा की है।",
