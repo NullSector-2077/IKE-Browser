@@ -61,7 +61,7 @@ LIMITS = Path(__file__).resolve().parent / "ai-quota.json"
 SCHEMA = 1
 KEEP_DAYS = 8
 MAX_BYTES = 96 * 1024
-NAMES = ("Antigravity", "Groq", "Z.AI", "OpenRouter", "Kilo", "OpenCode")
+NAMES = ("Antigravity", "Groq", "Z.AI", "OpenRouter", "Kilo", "OpenCode", "Cloudflare")
 # what is used when the data file cannot be read: small limits per minute, so no request is refused at once
 FALLBACK = {"requests_per_minute": 2, "tokens_per_minute": 6000, "verified": False,
             "source": "tools/ai-quota.json could not be read",

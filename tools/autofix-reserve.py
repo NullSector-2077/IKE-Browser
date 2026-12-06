@@ -316,7 +316,8 @@ def chain(env=os.environ):
                 for m in ids]
     for name, url, key_var, models_var, default, budget, tokens in PROVIDERS:
         key = env.get(key_var, "").strip()
-        if not key:
+        url = REGISTRY.endpoint(name, url, env)
+        if not key or not url:
             continue
         if name in off:
             print("%s: marked unavailable by the weekly check (not free, or billing): skipped" % name, flush=True)
@@ -344,6 +345,7 @@ DISCOVERED = 2          # free models taken from the provider's list when a list
 MODEL_ID = re.compile(r"^[A-Za-z0-9._/:-]{3,100}:free$")
 ANY_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/:-]{2,100}$")
 MIN_OUT = 16_000        # tokens: a listed model that cannot answer this much is no fixer (a 1.7B model gives 8,192)
+CLOUDFLARE_FIT = 32_000  # tokens of context: Cloudflare's request (60,000 characters, about 20,000 tokens) and answer
 
 
 def kilo_free(m):
@@ -361,13 +363,16 @@ def kilo_free(m):
             and int(top.get("max_completion_tokens") or 0) >= MIN_OUT)
 
 
-def free_catalog(key, opener=urllib.request.urlopen, provider="OpenRouter"):
+def free_catalog(key, opener=urllib.request.urlopen, provider="OpenRouter", url=""):
     """The provider's free models at this moment, from its own list (GET /api/v1/models, REGISTRY.CATALOGS):
     [(id, context)], the largest context first. OpenRouter: ids of the usual shape (":free") at zero price in its
     own price list (the Free Models Router too, FREE_ROUTER). Kilo: kilo_free. OpenCode: its public list, read
-    without the key (tools/opencode-cli.py). None when the list cannot be read."""
+    without the key (tools/opencode-cli.py). Cloudflare: cloudflare_catalog, with url its chat address. None when
+    the list cannot be read."""
     if provider == "OpenCode":
         return _tool("opencode-cli").free_models(REGISTRY.CATALOGS[provider], opener, MIN_OUT)
+    if provider == "Cloudflare":
+        return cloudflare_catalog(key, url, opener)
     req = urllib.request.Request(REGISTRY.CATALOGS[provider], headers={
         "Authorization": "Bearer " + key, "User-Agent": "IKE-autofix"})
     try:
@@ -393,6 +398,74 @@ def free_catalog(key, opener=urllib.request.urlopen, provider="OpenRouter"):
         return [(mid, ctx) for ctx, mid in found]
     except Exception:                       # no list: the chain simply goes on without it
         return None
+
+
+def _get_json(url, key, opener, data=None):
+    """(status, parsed JSON or None) of one request with the key; an error's own body is read too."""
+    req = urllib.request.Request(url, data=json.dumps(data).encode() if data is not None else None, headers={
+        "Authorization": "Bearer " + key, "User-Agent": "IKE-autofix", "Content-Type": "application/json"})
+    try:
+        with opener(req, timeout=30) as r:
+            status, text = getattr(r, "status", 200) or 200, r.read(8_000_000)
+    except urllib.error.HTTPError as e:
+        status, text = e.code, (e.read(20_000) if e.fp is not None else b"")
+    except Exception:
+        return 0, None
+    try:
+        return status, json.loads(text.decode("utf-8", "replace"))
+    except ValueError:
+        return status, None
+
+
+def _properties(m):
+    return {p.get("property_id"): p.get("value") for p in (m.get("properties") or []) if isinstance(p, dict)}
+
+
+def cloudflare_free(m):
+    """A text model of Cloudflare's own list that its free allocation pays for and that can hold a fix: not one that
+    requires the paid plan ("require_workers_paid"), priced per token in and out (a model without prices is one
+    given on request only), and a context of 32,000 tokens at least (CLOUDFLARE_FIT)."""
+    props = _properties(m)
+    if (m.get("task") or {}).get("name") != "Text Generation":
+        return False
+    prices = props.get("price") if isinstance(props.get("price"), list) else []
+    units = {str(p.get("unit")) for p in prices if isinstance(p, dict)}
+    try:
+        context = int(props.get("context_window") or 0)
+    except (TypeError, ValueError):
+        context = 0
+    return (str(props.get("require_workers_paid")).lower() != "true" and context >= CLOUDFLARE_FIT
+            and {"per M input tokens", "per M output tokens"} <= units)
+
+
+def cloudflare_free_plan(chat_url, key, paid, opener):
+    """True only when the account is proven on the Workers Free plan, where nothing can be charged: a model of its own
+    list that requires the paid plan refuses it (HTTP 403, code 5035, "not available on the Workers Free plan"). The
+    question holds no message, so no model runs, on any plan (2026-12-06: the plan is checked before the messages).
+    Any other answer, or no such model in the list, proves nothing: False."""
+    if not paid:
+        return False
+    status, data = _get_json(chat_url, key, opener, {"model": paid[0], "messages": []})
+    codes = [e.get("code") for e in ((data or {}).get("errors") or []) if isinstance(e, dict)]
+    return status == 403 and 5035 in codes
+
+
+def cloudflare_catalog(key, chat_url, opener=urllib.request.urlopen):
+    """[(id, context)] of Cloudflare's free text models of this moment (cloudflare_free), the largest context first,
+    and only while the account is proven on the free plan (cloudflare_free_plan); None otherwise."""
+    status, data = _get_json(REGISTRY.cloudflare_list(chat_url), key, opener)
+    models = (data or {}).get("result") if isinstance(data, dict) else None
+    if status != 200 or not isinstance(models, list):
+        return None
+    models = [m for m in models if isinstance(m, dict) and isinstance(m.get("name"), str) and ANY_ID.match(
+        m["name"].lstrip("@"))]
+    paid = [m["name"] for m in models if str(_properties(m).get("require_workers_paid")).lower() == "true"]
+    if not cloudflare_free_plan(chat_url, key, paid, opener):
+        print("Cloudflare: the account is not proven on the free plan: not asked", flush=True)
+        return None
+    found = sorted(((int(_properties(m)["context_window"]), m["name"]) for m in models if cloudflare_free(m)),
+                   key=lambda t: (-t[0], t[1]))
+    return [(mid, ctx) for ctx, mid in found]
 
 
 def free_models(key, opener=urllib.request.urlopen, exclude=(), count=DISCOVERED, provider="OpenRouter"):
@@ -427,7 +500,7 @@ def _refreshed_one(plan, provider, opener, listed):
     if not mine:
         return plan
     name, url, key, _model, budget, tokens = mine[0]
-    found = free_catalog(key, opener, provider)
+    found = free_catalog(key, opener, provider, url)
     if found is None:
         if provider in REGISTRY.CLOSED:
             print("%s: its own list of free models could not be read: not asked (free unproven)" % provider,
@@ -474,13 +547,16 @@ def priced_free(model):
 
 # an answer or an error that says money is asked: payment required, no credit,
 # billing not enabled, a model of a paid tier (Z.AI's code 1113: "insufficient
-# balance or no resource package"). Only these exact words: a rate limit's
+# balance or no resource package"), a model only for a paid plan (Cloudflare's code 5035: "... is not available on
+# the Workers Free plan", in its documentation "This model requires a Workers Paid plan"). Only these exact words: a
+# rate limit's
 # advice ("upgrade to Dev Tier", "check your plan and billing details") is a
 # quota, never this. The provider is not free for this model: it is skipped.
 BILLING = re.compile(r"payment[ _]required|insufficient[ _](?:balance|credits?|funds)|余额不足|resource package"
                      r"|\"code\"\s*:\s*\"?1113\b|BILLING_DISABLED|billing (?:is )?(?:not )?(?:enabled|required)"
                      r"|requires? billing|(?:paid|billing) (?:plan|tier|account) (?:is )?required"
-                     r"|only available (?:on|for|to) (?:the )?paid", re.I)
+                     r"|only available (?:on|for|to) (?:the )?paid|requires? an? (?:workers )?paid plan"
+                     r"|not available on the workers free plan", re.I)
 
 
 # OpenRouter: the privacy settings of the account allow no free endpoint (2026-11-25, openrouter.ai/docs)
@@ -505,9 +581,21 @@ def error_words(said):
                 parts.append(value.strip())
     elif isinstance(err, str):
         parts.append(err)
+    parts += cloudflare_errors(said)
     text = " / ".join(parts)
     text = re.sub(r"https?://\S+", "", text)
     return re.sub(r"[^\w .,:;'()/@+=-]+", " ", text).strip()[:160]
+
+
+def cloudflare_errors(said):
+    """The messages of Cloudflare's own form of an error ({"errors": [{"code": 3036, "message": ...}]}), each after its
+    code (the code tells a limit of the day from a busy model: tools/ai-quota.json "Cloudflare")."""
+    try:
+        errors = (json.loads(said or "{}") or {}).get("errors")
+    except (ValueError, AttributeError, TypeError):
+        return []
+    return ["code %s: %s" % (e.get("code"), e.get("message")) for e in (errors if isinstance(errors, list) else [])
+            if isinstance(e, dict) and isinstance(e.get("message"), str)][:3]
 
 
 def billing_in(text):
@@ -539,7 +627,7 @@ def classify(status):
         return "quota"
     if status in (401, 403):
         return "auth"
-    if status in (400, 404, 422):
+    if status in (400, 404, 410, 422):
         return "config"
     return "temporary"
 
@@ -566,6 +654,13 @@ def reasoning_params(url, model, level):
         # "off" is the switch its list names ("reasoning": {"enabled": false}), accepted by Beam, ERNIE and
         # Nemotron Ultra on 2026-12-03 (a model that cannot turn it off refuses: the next model is asked)
         return {"reasoning": {"enabled": False}} if level == "off" else {}
+    if "api.cloudflare.com/" in url:
+        # Cloudflare's own list gives each model its efforts (2026-12-06): gpt-oss and Qwen 3.8 take "low" (gpt-oss's
+        # reasoning cannot be turned off); the others' thinking is turned off by their chat template's switch,
+        # accepted by GLM 4.7 Flash and Qwen 3.8 on 2026-12-06 (docs/automat/CLOUDFLARE.md)
+        if level == "less":
+            return {"reasoning_effort": "low"} if "gpt-oss" in model or "qwen3" in model else {}
+        return {} if "gpt-oss" in model else {"chat_template_kwargs": {"enable_thinking": False}}
     if "generativelanguage.googleapis.com/" in url:
         # Gemini's thinking models through the OpenAI-compatible endpoint (2026-11-28): little thinking, so that
         # the answer keeps its room; "low" is accepted by every thinking model of the free tier
@@ -580,8 +675,9 @@ def reasoning_params(url, model, level):
 
 # the providers whose OpenAI-compatible endpoint offers JSON mode (response_format json_object): the answer is
 # then always one JSON object (2026-11-28, the drill: "no JSON object in the answer" from Gemini). OpenRouter's
-# free models differ from one to the next: not asked there
-JSON_MODE = ("generativelanguage.googleapis.com/", "api.groq.com/", "api.z.ai/", "ai-gateway.kilo.ai/")
+# free models differ from one to the next: not asked there. Cloudflare's: every admitted model took it on 2026-12-06
+JSON_MODE = ("generativelanguage.googleapis.com/", "api.groq.com/", "api.z.ai/", "ai-gateway.kilo.ai/",
+             "api.cloudflare.com/")
 
 
 def ask(url, key, model, messages, timeout=REQUEST_TIMEOUT, opener=urllib.request.urlopen,
@@ -636,15 +732,18 @@ def ask(url, key, model, messages, timeout=REQUEST_TIMEOUT, opener=urllib.reques
             # OpenRouter's account setting blocks the free endpoints (openrouter.ai/docs: "No endpoints found
             # matching your data policy"): an owner's setting, never a quota and never a model that is gone
             raise Stop("policy", "HTTP 404, the account's privacy setting", 0, 404)
-        words = redact(error_words(said), [key])
+        # never the key, nor the account an address names (Cloudflare's 404 code 7003 repeats the path): taken out of
+        # the whole text, before it is cut short (a cut key would no longer be found)
+        words = error_words(redact(said, [key] + re.findall(r"/accounts/([0-9a-f]{32})/", url)))
         if e.code == 429 and "generativelanguage.googleapis.com/" in url and "PerModel" in said:
             # Gemini's quota is per model (2026-11-28): this model's day or minute, the next model at once
             raise Stop("quota", "HTTP 429, this model's own quota" + (": " + words if words else ""), 0, 429,
                        "model")
-        if e.code == 429 and ("openrouter.ai/" in url or "ai-gateway.kilo.ai/" in url) and model_busy(
-                said, "Kilo" if "ai-gateway.kilo.ai/" in url else "OpenRouter"):
+        pool = next((name for host, name in POOLS.items() if host in url), "")
+        if e.code == 429 and pool and model_busy(said, pool):
             # one free model's own pool, busy upstream: the next model at once, nothing waited (Kilo passes on
-            # OpenRouter's words, 2026-12-03: "... is temporarily rate-limited upstream")
+            # OpenRouter's words, 2026-12-03: "... is temporarily rate-limited upstream"; Cloudflare's code 3040,
+            # one model out of capacity)
             raise Stop("quota", "HTTP 429, this model is busy upstream" + (": " + words if words else ""), 0, 429,
                        "model")
         raise Stop(classify(e.code), "HTTP %d" % e.code + (": " + words if words else ""), wait, e.code)
@@ -669,6 +768,10 @@ def ask(url, key, model, messages, timeout=REQUEST_TIMEOUT, opener=urllib.reques
         content = "".join(p.get("text", "") for p in content if isinstance(p, dict) and
                           isinstance(p.get("text"), str))
     return content if isinstance(content, str) else ""
+
+
+# the providers whose 429 may be one model's own pool (tools/ai-quota.json, their model_words), by their address
+POOLS = {"openrouter.ai/": "OpenRouter", "ai-gateway.kilo.ai/": "Kilo", "api.cloudflare.com/": "Cloudflare"}
 
 
 def model_busy(said, provider="OpenRouter"):
@@ -1358,7 +1461,7 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
     shown = files_shown(workdir, related)
     editable = editable_files(shown, context, related)
     rules = Path(a.prompt).read_text("utf-8") + simple_rules()
-    keys = [env.get(p[2], "") for p in PROVIDERS]
+    keys = [env.get(p[2], "") for p in PROVIDERS] + [env.get(v, "") for v in REGISTRY.ACCOUNTS.values()]
     refused = ""
     result, used, summary = "nokey", "", ""
     said_none, none_summary = [], ""          # the models that answered "fixable": false
