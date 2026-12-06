@@ -23,9 +23,6 @@ from . import cardlight, fontcheck, newtab, osinfo
 from .config import (
     CACHE_DIR,
     DATA_DIR,
-    FIREFOX_UA,
-    GOOGLE_SIGNIN_HOSTS,
-    GOOGLE_SITES,
     LEVEL_NAMES,
     LOGIN_HOSTS,
     PAYMENT_SITES,
@@ -36,18 +33,6 @@ from .config import (
     payment_owned,
     rank,
 )
-
-# The client hints that name the engine ("Chromium";v="140"): Firefox sends
-# none. Qt cannot take a header away from a request, only set it: on Google's
-# sites they go out empty, never contradicting the Firefox identity (1.1.27).
-CHROMIUM_HINTS = (b"Sec-CH-UA", b"Sec-CH-UA-Mobile", b"Sec-CH-UA-Platform")
-
-
-def firefox_request(first_host, host, initiator_host):
-    """A request that carries the Firefox identity (1.1.27): every request of
-    a page of Google's sites, the navigation of a Google sign-in page
-    embedded anywhere, and what that sign-in page loads itself."""
-    return google_site(first_host) or host in GOOGLE_SIGNIN_HOSTS or initiator_host in GOOGLE_SIGNIN_HOSTS
 
 TRACKING_PARAMS = {
     "fbclid", "gclid", "gclsrc", "dclid", "gbraid", "wbraid", "msclkid", "yclid",
@@ -814,21 +799,6 @@ class Interceptor(QWebEngineUrlRequestInterceptor):
                 # started now keeps running across this site's later pages
                 # without asking for its script again (no green there)
                 (self.s.workers_open_private if self.private else self.s.workers_open_sites).add(first_site)
-        if cfg["login_compat"]:
-            try:
-                init_host = info.initiator().host().lower()
-            except AttributeError:
-                init_host = ""
-            if firefox_request(first_host, host, init_host):
-                # Google refuses sign-in from Qt WebEngine's Chromium; it accepts
-                # the same request from a current Firefox (1.1.27: on all of
-                # Google's sites, the engine's own client hints emptied; until
-                # 1.1.26 only accounts.google.com got an old Firefox 140 with
-                # the hints still saying "Chromium")
-                info.setHttpHeader(b"User-Agent", FIREFOX_UA.encode())
-                for name in CHROMIUM_HINTS:
-                    info.setHttpHeader(name, b"")
-
         if main:
             # a new page starts: restart the per-site counters, except when this
             # request is the continuation of our own redirect
@@ -1873,12 +1843,12 @@ class Shields(QObject):
             sites = dict(cfg["site_levels"])
             if cfg["login_compat"] and rank(cfg["shield_level"]) > 1:
                 for h in LOGIN_HOSTS:
-                    if not google_site(h):            # Google's: protections on, as Firefox (1.1.27)
+                    if not google_site(h):            # Google's: protections on (1.1.27)
                         sites.setdefault(h, "compatibility")
             for h in SENSITIVE_HOSTS:
                 # as config.sensitive_hands_off: nothing changed in the page
                 # (1.1.14; "compatibility" from 1.1.12 still added the GPC
-                # signal and the Firefox identity of embedded sign-in frames)
+                # signal)
                 if cfg.sensitive_hands_off(h):
                     sites.setdefault(h, "off")
             ident = osinfo.identity()
@@ -1891,12 +1861,8 @@ class Shields(QObject):
                       # the user on the site, or a page of a safety warning
                       "wkout": self.workers_out(),
                       "payframes": list(PAYMENT_SITES),
-                      "ffua": FIREFOX_UA if cfg["login_compat"] else "",
-                      "ffsignin": list(GOOGLE_SIGNIN_HOSTS), "ffsites": list(GOOGLE_SITES),
                       "os": ident["os"], "platform": ident["platform"],
                       "platformVersion": ident["platform_version"],
-                      "ffAppVersion": ident["firefox_app_version"],
-                      "ffOscpu": ident["firefox_oscpu"],
                       # the masked names a page can find here (fontcheck.py); None: all of them
                       "fonts": fontcheck.findable(),
                       # the Public Suffix List's rules, for the site of the noise (L-2)

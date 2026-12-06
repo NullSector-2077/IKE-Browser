@@ -67,8 +67,7 @@ LOGIN_HOSTS = ("accounts.google.com", "accounts.youtube.com", "login.live.com",
 # account security): any trace of a changed page can make them refuse
 # ("permission denied"). They get "Compatibility" unless the user chose a level
 # for them (1.1.12). Google's ones stay listed (other parts of I.K.E. leave
-# their storage alone) but since 1.1.27 keep the user's level: Google refused
-# the engine, not the protections, and is given a current Firefox instead.
+# their storage alone) but since 1.1.27 keep the user's level.
 SENSITIVE_HOSTS = ("aistudio.google.com", "console.cloud.google.com", "myaccount.google.com",
                    "pay.google.com", "payments.google.com", "admin.google.com",
                    # payments (1.1.14): PayPal's sign-in and Stripe's checkout page
@@ -112,21 +111,21 @@ def google_owned(host):
     return _owned(host, _GOOGLE_ENDINGS)
 
 
-# Google's sites, where I.K.E. presents itself as a current Firefox (1.1.27, the
-# owner's decision): Google's sign-in and its anti-abuse checks refuse Qt
-# WebEngine's Chromium, an engine some versions behind that they take for an
-# embedded program or a bot ("this browser may not be secure"), and accept the
-# same request from Firefox. Google's own domains and its search in every
+# Google's sites (1.1.27): they keep the user's level, and Google's own domains
+# count as one site on their pages. Google's own domains and its search in every
 # country (google.it, google.co.uk, google.com.br...); YouTube is not one of them.
+# Since the native compatibility layer (experimental) they see the engine's own
+# identity, the same as every other site: the Firefox of 1.0.0 to 1.1.47 was
+# contradicted in the same requests by the engine's client hints and in the
+# page's workers (docs/review/web-compat-deep-2026-12.md).
 _GOOGLE_COUNTRY = re.compile(r"(^|\.)google\.(com?\.)?[a-z]{2,3}$")
-# Google's sign-in pages, embedded in any site ("Sign in with Google") or met
-# on the way of a sign-in (accounts.youtube.com sets the session's cookies):
-# they and what they load present the same Firefox wherever they are.
+# Google's sign-in pages, met on the way of a sign-in (accounts.youtube.com
+# sets the session's cookies)
 GOOGLE_SIGNIN_HOSTS = ("accounts.google.com", "accounts.youtube.com")
 
 
 def google_site(host):
-    """host is one of Google's own sites (Firefox identity, protections on)."""
+    """host is one of Google's own sites (protections on, one site)."""
     host = (host or "").lower().rstrip(".")
     return google_owned(host) or bool(_GOOGLE_COUNTRY.search(host)) or host in GOOGLE_SIGNIN_HOSTS
 
@@ -134,7 +133,6 @@ def google_site(host):
 def payment_owned(host):
     return _owned(host, _PAYMENT_ENDINGS)
 
-FIREFOX_UA = osinfo.identity()["firefox_ua"]
 PERMISSION_KINDS = ("camera", "microphone", "location", "notifications", "clipboard", "screen", "fonts")
 
 DEFAULT_ENGINES = [
@@ -708,8 +706,7 @@ class Config:
             host = host[i + 1:]
         level = self.data["shield_level"]
         if google_site(full):
-            # Google's sites keep the user's level (1.1.27): they are given a
-            # current Firefox instead of protections turned down
+            # Google's sites keep the user's level (1.1.27)
             return level
         if self.data["login_compat"] and full in LOGIN_HOSTS and LEVELS.index(level) > 1:
             return "compatibility"
@@ -722,10 +719,10 @@ class Config:
         checkout) whose level the user did not choose, and `host` (if given)
         belongs to a payment service: the shield then changes nothing, as if
         it were off (1.1.14). Google's services were among them until 1.1.26;
-        since 1.1.27 they keep their protections and see a current Firefox."""
+        since 1.1.27 they keep their protections."""
         full = (site or "").lower()
         if full not in SENSITIVE_HOSTS or self.data["shield_level"] == "off" or google_site(full):
-            return False                          # Google's: protections on, as Firefox (1.1.27)
+            return False                          # Google's: protections on (1.1.27)
         h, levels = full, self.data["site_levels"]
         while h:
             if h in levels:

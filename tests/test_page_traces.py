@@ -9,8 +9,8 @@ changed function or a script named in a stack makes them refuse operations
   media sites, even with the shield off; on a listed media site they are there;
 - with the shield off, a page finds nothing changed at all;
 - the sensitive Google services got "Compatibility" (1.1.12) and then (1.1.14)
-  no protection at all; since 1.1.27 they keep the user's level and are given
-  a current Firefox instead (tests/test_google_firefox.py): the filter lists,
+  no protection at all; since 1.1.27 they keep the user's level, with the
+  engine's own identity (tests/test_google_identity.py): the filter lists,
   the address clean-up and the list scripts work there, Google's own domains
   going the "same site" free way at Balanced; PayPal and Stripe are still left
   alone, while the trackers of other companies stay blocked;
@@ -184,7 +184,7 @@ def test_balanced_frames_protected_and_google_services_protected(run_ike, site):
     for how in ("appended", "container", "adjacent", "innerhtml", "fragment", "parsed",
                 "range", "surround", "shadow", "execcommand"):
         assert f[how] == f["top"], (how, f)             # the same noise as the page
-    # 1.1.27: Google's services keep the level (they see a current Firefox instead)
+    # 1.1.27: Google's services keep the level
     assert out["levels"] == ["balanced", "balanced", "balanced", "balanced", "balanced"]
     assert not out["fp_handsoff"]
     # a level the user chose for the site is kept
@@ -277,7 +277,7 @@ CASES = {
     "google_elsewhere": ("https://www.googleapis.com/tracker/x.js", "https://www.example.com/"),
     # another company's tracker on AI Studio: still blocked
     "other_on_aistudio": ("https://tracker.example.test/a.js", "https://aistudio.google.com/"),
-    # an embedded sign-in frame: the Firefox identity in the header (1.1.27)
+    # an embedded sign-in frame: the engine's own identity in the header
     "signin_frame": ("https://accounts.google.com/RotateCookiesPage", "https://aistudio.google.com/"),
     # the page itself: tracking parameters are removed (1.1.27)
     "main_page": ("https://aistudio.google.com/apikey?utm_source=x", "https://aistudio.google.com/"),
@@ -327,15 +327,16 @@ def test_payments_left_alone_google_protected(run_ike):
                                        "send_gpc": True})
     assert out["google_elsewhere"]["blocked"], out
     # 1.1.27: Google's own domains are the site on Google's pages (Balanced's free
-    # way), with the Firefox identity, the empty client hints and the GPC signal
+    # way), with the GPC signal and no identity of another browser in the
+    # headers (the engine's own, the same as on every site)
     assert not out["google_on_aistudio"]["blocked"], out
     h = out["google_on_aistudio"]["headers"]
-    assert "Firefox/" in h["User-Agent"] and h["Sec-CH-UA"] == "" and h["Sec-GPC"] == "1", out
+    assert "User-Agent" not in h and "Sec-CH-UA" not in h and h["Sec-GPC"] == "1", out
     assert out["other_on_aistudio"]["blocked"], out
-    assert "Firefox/" in out["signin_frame"]["headers"]["User-Agent"], out
+    assert "User-Agent" not in out["signin_frame"]["headers"], out
     assert out["main_page"]["to"] == "https://aistudio.google.com/apikey", out
     assert out["youtube"]["blocked"], out                             # I.K.E.'s own rule, unchanged
-    assert "Firefox/" not in out["youtube"]["headers"].get("User-Agent", ""), out
+    assert "User-Agent" not in out["youtube"]["headers"], out
     assert out["cosmetic_scripts"], out                               # the list scripts work there
     # payments (1.1.14): PayPal and Stripe left alone, other trackers still blocked
     assert not out["paypal_on_paypal"]["blocked"], out

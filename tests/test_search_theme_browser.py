@@ -19,7 +19,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
-from test_google_firefox import NO_PROXY_ENV
+from test_google_identity import NO_PROXY_ENV
 from test_security import JS
 
 HOSTS = ("www.startpage.com", "duckduckgo.com", "www.youtube.com", "www.example.test")

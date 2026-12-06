@@ -45,8 +45,8 @@ def test_shield_icon_levels(run_ike):
                     assert combo.itemIcon(combo.findData(level)).pixmap(16, 16).toImage() == expected
 
             ike.config["shield_level"] = "maximum"
-            # 1.1.27: Google's sign-in and services keep the user's level (they see a
-            # current Firefox instead); Microsoft's sign-in and PayPal stay in Compatibility
+            # 1.1.27: Google's sign-in and services keep the user's level;
+            # Microsoft's sign-in and PayPal stay in Compatibility
             login, sensitive = LOGIN_HOSTS[0], SENSITIVE_HOSTS[0]
             hosts = [("example.test", "maximum"), ("child.override.test", "strict"),
                      ("off.test", "off"), (login, "maximum"), (sensitive, "maximum"),

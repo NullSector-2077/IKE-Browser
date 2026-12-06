@@ -154,22 +154,12 @@ def test_off_changes_nothing(run_ike, site):
     assert r["caps"] == "pending", r
 
 
-# Firefox 161 on Linux (measured; headless, no Bluetooth adapter)
-FIREFOX_161 = [["conditionalCreate", False], ["conditionalGet", True], ["extension:appid", True],
-               ["extension:credProps", True], ["extension:credentialProtectionPolicy", True],
-               ["extension:enforceCredentialProtectionPolicy", True], ["extension:hmacCreateSecret", True],
-               ["extension:largeBlob", False], ["extension:minPinLength", True], ["extension:prf", True],
-               ["hybridTransport", False], ["passkeyPlatformAuthenticator", False], ["relatedOrigins", True],
-               ["signalAllAcceptedCredentials", False], ["signalCurrentUserDetails", False],
-               ["signalUnknownCredential", False], ["userVerifyingPlatformAuthenticator", False]]
-
-
 @pytest.fixture
 def google(tmp_path_factory):
-    """www.google.com mapped to a local https server (as tests/test_google_firefox.py)."""
+    """www.google.com mapped to a local https server (as tests/test_google_identity.py)."""
     import ssl
 
-    from test_google_firefox import _certificate
+    from test_google_identity import _certificate
 
     class H(http.server.BaseHTTPRequestHandler):
         def do_GET(self):
@@ -191,13 +181,15 @@ def google(tmp_path_factory):
 
 
 @pytest.mark.parametrize("level", ["compatibility", "balanced"])
-def test_on_googles_sites_the_answers_are_firefoxs(run_ike, google, level):
-    from test_google_firefox import NO_PROXY_ENV
+def test_on_googles_sites_the_answers_are_the_same(run_ike, google, level):
+    """Google's sites get the same answers as every other site (one identity:
+    the Firefox answers of 1.1.27 to 1.1.47 are gone with the Firefox identity)."""
+    from test_google_identity import NO_PROXY_ENV
     env = dict(NO_PROXY_ENV, QTWEBENGINE_CHROMIUM_FLAGS='--no-sandbox "--host-resolver-rules=MAP www.google.com '
                '127.0.0.1:%d" --ignore-certificate-errors' % google)
     steps = STEPS.replace('"http://localhost:%d/"', '"https://www.google.com:%d/"') % google
     out = run_ike(steps, settings={"shield_level": level, "login_compat": True}, env=env, timeout=120)
     r = json.loads(out["r"])
     assert r["uvpaa"] is False and r["cond"] is True, (level, r)
-    assert r["caps"] == FIREFOX_161 and r["capsProto"] is True, (level, r)
+    assert r["caps"] == IKE_CAPS and r["capsProto"] is True, (level, r)
     assert all(t.endswith("{ [native code] }|0|" + t.split("|")[-1]) for t in r["texts"]), r
