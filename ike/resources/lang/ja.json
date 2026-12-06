@@ -1800,6 +1800,27 @@
 "Graphics card; the name's light only with the switch above": "グラフィックカード（名前の光は上のスイッチがオンのときのみ）",
 "Graphics card: %s": "グラフィックカード: %s",
 "Graphics card": "グラフィックカード",
-"Processor: %s": "プロセッサー: %s"
+"Processor: %s": "プロセッサー: %s",
+"These effects are drawn by the graphics card: without one they do not play.": "これらのエフェクトはグラフィックカードが描きます: カードがないと再生されません。",
+"Effect speed": "エフェクトの速さ",
+"Browsing data cleared: a scan line dissolves the page into light": "閲覧データを消去: スキャンラインがページを光に溶かします",
+"An update check: light runs round the shield": "アップデートの確認: 光がシールドの周りを走ります",
+"Repair this site: a scan line crosses its bar": "このサイトを修復: スキャンラインがそのバーを横切ります",
+"A private window: light spreads along its toolbar": "プライベートウィンドウ: 光がツールバーに沿って広がります",
+"A page translated: a scan line crosses the panel": "翻訳されたページ: スキャンラインがパネルを横切ります",
+"Passwords unlocked or locked: a padlock opens or closes": "パスワードのロック解除またはロック: 南京錠が開くか閉じます",
+"The address as a QR code: corners of light lock round it": "アドレスの QR コード: 光の角がその周りを閉じます",
+"A download starts: packets of light run into the Downloads button": "ダウンロード開始: 光のパケットがダウンロードボタンへ走ります",
+"A switch turned on: light runs round it": "スイッチをオン: 光がその周りを走ります",
+"A sleeping tab woken: light runs round it": "眠っているタブを起こす: 光がその周りを走ります",
+"A bookmark saved: two lights close round the star": "ブックマークを保存: 二つの光が星の周りを閉じます",
+"Bookmarks exported: two lights seal the button": "ブックマークをエクスポート: 二つの光がボタンを封印します",
+"Another workspace: light runs round its button": "別のワークスペース: 光がそのボタンの周りを走ります",
+"The split view: light runs along the divider": "分割表示: 光が仕切りに沿って走ります",
+"A search finds its first match: light runs round the count": "検索で最初の一致: 光が件数の周りを走ります",
+"A page loaded over HTTPS: light traces the padlock": "HTTPS で読み込まれたページ: 光が南京錠をなぞります",
+"A tab closed: it breaks into circuit lines": "閉じたタブ: 回路の線に砕けます",
+"A new window: light runs once round its border": "新しいウィンドウ: 光が枠を一周します",
+"A tracker blocked: a spark flies to the shield": "トラッカーをブロック: 火花がシールドへ飛びます"
 }
 }

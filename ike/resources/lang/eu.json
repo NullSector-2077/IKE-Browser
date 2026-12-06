@@ -1800,6 +1800,27 @@
 "Graphics card; the name's light only with the switch above": "Txartel grafikoa; izenaren argia goiko etengailuarekin bakarrik",
 "Graphics card: %s": "Txartel grafikoa: %s",
 "Graphics card": "Txartel grafikoa",
-"Processor: %s": "Prozesadorea: %s"
+"Processor: %s": "Prozesadorea: %s",
+"These effects are drawn by the graphics card: without one they do not play.": "Efektu hauek txartel grafikoak marrazten ditu: hura gabe, ez dira erreproduzitzen.",
+"Effect speed": "Efektuen abiadura",
+"Browsing data cleared: a scan line dissolves the page into light": "Nabigazio-datuak garbituta: eskaneatze-lerro batek orria argi bihurtzen du",
+"An update check: light runs round the shield": "Eguneraketen bilaketa bat: argia ezkutuaren inguruan doa",
+"Repair this site: a scan line crosses its bar": "Konpondu gune hau: eskaneatze-lerro batek bere barra zeharkatzen du",
+"A private window: light spreads along its toolbar": "Leiho pribatu bat: argia bere tresna-barran zehar hedatzen da",
+"A page translated: a scan line crosses the panel": "Orri itzuli bat: eskaneatze-lerro batek panela zeharkatzen du",
+"Passwords unlocked or locked: a padlock opens or closes": "Pasahitzak desblokeatuta edo blokeatuta: giltzarrapo bat ireki edo ixten da",
+"The address as a QR code: corners of light lock round it": "Helbidea QR kode gisa: argi-izkinak haren inguruan ixten dira",
+"A download starts: packets of light run into the Downloads button": "Deskarga bat hasten da: argi-paketeak Deskargak botoira doaz",
+"A switch turned on: light runs round it": "Etengailu bat piztuta: argia haren inguruan doa",
+"A sleeping tab woken: light runs round it": "Lotan zegoen fitxa bat esnatuta: argia haren inguruan doa",
+"A bookmark saved: two lights close round the star": "Laster-marka bat gordeta: bi argi izarraren inguruan ixten dira",
+"Bookmarks exported: two lights seal the button": "Laster-markak esportatuta: bi argik botoia zigilatzen dute",
+"Another workspace: light runs round its button": "Beste lan-eremu bat: argia bere botoiaren inguruan doa",
+"The split view: light runs along the divider": "Ikuspegi zatitua: argia zatitzailean zehar doa",
+"A search finds its first match: light runs round the count": "Bilaketa batek lehen emaitza aurkitzen du: argia kontagailuaren inguruan doa",
+"A page loaded over HTTPS: light traces the padlock": "HTTPS bidez kargatutako orri bat: argiak giltzarrapoa marrazten du",
+"A tab closed: it breaks into circuit lines": "Fitxa itxi bat: zirkuitu-lerrotan apurtzen da",
+"A new window: light runs once round its border": "Leiho berri bat: argiak behin egiten du bere ertzaren bira",
+"A tracker blocked: a spark flies to the shield": "Jarraitzaile bat blokeatuta: txinparta bat ezkutura hegan doa"
 }
 }

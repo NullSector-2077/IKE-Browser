@@ -1800,6 +1800,27 @@
 "Graphics card; the name's light only with the switch above": "Grafikkort; navnets lys kun med kontakten ovenfor",
 "Graphics card: %s": "Grafikkort: %s",
 "Graphics card": "Grafikkort",
-"Processor: %s": "Processor: %s"
+"Processor: %s": "Processor: %s",
+"These effects are drawn by the graphics card: without one they do not play.": "Disse effekter tegnes af grafikkortet: uden et afspilles de ikke.",
+"Effect speed": "Effekternes hastighed",
+"Browsing data cleared: a scan line dissolves the page into light": "Browserdata ryddet: en scanlinje opløser siden i lys",
+"An update check: light runs round the shield": "En søgning efter opdateringer: lys løber rundt om skjoldet",
+"Repair this site: a scan line crosses its bar": "Reparer dette websted: en scanlinje krydser dets bjælke",
+"A private window: light spreads along its toolbar": "Et privat vindue: lys breder sig langs dets værktøjslinje",
+"A page translated: a scan line crosses the panel": "En oversat side: en scanlinje krydser panelet",
+"Passwords unlocked or locked: a padlock opens or closes": "Adgangskoder låst op eller låst: en hængelås åbner eller lukker",
+"The address as a QR code: corners of light lock round it": "Adressen som QR-kode: hjørner af lys lukker sig om den",
+"A download starts: packets of light run into the Downloads button": "En download starter: pakker af lys løber ind i knappen Downloads",
+"A switch turned on: light runs round it": "En kontakt slået til: lys løber rundt om den",
+"A sleeping tab woken: light runs round it": "En sovende fane vækket: lys løber rundt om den",
+"A bookmark saved: two lights close round the star": "Et bogmærke gemt: to lys lukker sig om stjernen",
+"Bookmarks exported: two lights seal the button": "Bogmærker eksporteret: to lys forsegler knappen",
+"Another workspace: light runs round its button": "Et andet arbejdsområde: lys løber rundt om dets knap",
+"The split view: light runs along the divider": "Den delte visning: lys løber langs skillelinjen",
+"A search finds its first match: light runs round the count": "En søgning finder sit første resultat: lys løber rundt om antallet",
+"A page loaded over HTTPS: light traces the padlock": "En side hentet over HTTPS: lys tegner hængelåsen op",
+"A tab closed: it breaks into circuit lines": "En lukket fane: den brydes op i kredsløbslinjer",
+"A new window: light runs once round its border": "Et nyt vindue: lys løber én gang rundt om dets kant",
+"A tracker blocked: a spark flies to the shield": "En tracker blokeret: en gnist flyver til skjoldet"
 }
 }

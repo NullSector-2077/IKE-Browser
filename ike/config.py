@@ -223,6 +223,7 @@ DEFAULTS = {
     "vtabs_icons_only": False,          # vertical tabs: only their icons, a narrow panel (1.1.16)
     "vtabs_anim_ms": 200,               # slide of the auto-hidden tab panel (0 = none)
     "ui_effects": True,                 # short fades and the loading mark of tabs (see effects.py)
+    "cyber_speed": 0.85,                # the Cyber Effects' speed, times the desktop's (CYBER_SPEEDS, cybereffects.py)
     "button_press_s": 1.0,              # toolbar buttons' movement when clicked: 0 (none), 0.5, 1, 2 s (toolpress)
     "toolbar_hidden": [],               # keys of TOOLBAR_ITEMS the user does not want
     "toolbar_known": ["back", "forward", "reload", "home", "downloads"],
@@ -448,9 +449,20 @@ TOOLBAR_ITEMS = (("back", False), ("forward", False),
                  ("zoom", True), ("bookmarks", True), ("print", True), ("send", True), ("resources", True))
 
 
-# settings of the Cyber theme, removed in 1.1.2: dropped from settings.json when it is read
+# settings of the Cyber theme, removed in 1.1.2, and of the three Cyber Effects removed in 1.1.48 (the
+# new tab's "Network" and "Circuit Rest", Kontrol's "HUD"): dropped from settings.json when it is read
 _REMOVED = ("cyber_accent", "cyber_shape", "cyber_glow", "cyber_corners", "cyber_hint", "newtab_grid",
-            "video_hw", "video_hw_fell_back")
+            "video_hw", "video_hw_fell_back", "cyber_H", "cyber_N", "cyber_R")
+CYBER_SPEEDS = (0.5, 2.0)        # the Cyber Effects' speed: from half to twice the desktop's
+
+
+def cyber_speed(value):
+    """The Cyber Effects' speed in value, or the default where it is not one of CYBER_SPEEDS."""
+    lo, hi = CYBER_SPEEDS
+    ok = isinstance(value, (int, float)) and not isinstance(value, bool) and lo <= value <= hi
+    return float(value) if ok else DEFAULTS["cyber_speed"]
+
+
 _LISTS_OF_DICTS = ("search_engines", "filter_lists", "containers", "page_watches")
 
 
@@ -664,6 +676,7 @@ class Config:
         d.pop("dark_engine_experiment", None)
         if d.get("dark_engine") not in ("ike", "engine"):
             d["dark_engine"] = "ike"          # Dark Reader (1.1.30: no longer in I.K.E.) or anything unknown
+        d["cyber_speed"] = cyber_speed(d.get("cyber_speed"))
 
     def save(self):
         """Write the settings, unless the file already holds exactly them: the

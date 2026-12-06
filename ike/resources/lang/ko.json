@@ -1800,6 +1800,27 @@
 "Graphics card; the name's light only with the switch above": "그래픽 카드, 이름의 빛은 위의 스위치를 켰을 때만",
 "Graphics card: %s": "그래픽 카드: %s",
 "Graphics card": "그래픽 카드",
-"Processor: %s": "프로세서: %s"
+"Processor: %s": "프로세서: %s",
+"These effects are drawn by the graphics card: without one they do not play.": "이 효과는 그래픽 카드가 그립니다: 카드가 없으면 재생되지 않습니다.",
+"Effect speed": "효과 속도",
+"Browsing data cleared: a scan line dissolves the page into light": "인터넷 사용 기록 삭제: 스캔 선이 페이지를 빛으로 녹입니다",
+"An update check: light runs round the shield": "업데이트 확인: 빛이 방패 둘레를 달립니다",
+"Repair this site: a scan line crosses its bar": "이 사이트 고치기: 스캔 선이 막대를 가로지릅니다",
+"A private window: light spreads along its toolbar": "사생활 보호 창: 빛이 도구 모음을 따라 퍼집니다",
+"A page translated: a scan line crosses the panel": "번역된 페이지: 스캔 선이 패널을 가로지릅니다",
+"Passwords unlocked or locked: a padlock opens or closes": "비밀번호 잠금 해제 또는 잠금: 자물쇠가 열리거나 닫힙니다",
+"The address as a QR code: corners of light lock round it": "QR 코드로 된 주소: 빛의 모서리가 그 둘레를 닫습니다",
+"A download starts: packets of light run into the Downloads button": "다운로드 시작: 빛의 패킷이 다운로드 버튼으로 달려갑니다",
+"A switch turned on: light runs round it": "스위치 켬: 빛이 그 둘레를 달립니다",
+"A sleeping tab woken: light runs round it": "잠든 탭 깨움: 빛이 그 둘레를 달립니다",
+"A bookmark saved: two lights close round the star": "북마크 저장: 두 빛이 별 둘레를 닫습니다",
+"Bookmarks exported: two lights seal the button": "북마크 내보내기: 두 빛이 버튼을 봉인합니다",
+"Another workspace: light runs round its button": "다른 작업 공간: 빛이 그 버튼 둘레를 달립니다",
+"The split view: light runs along the divider": "분할 보기: 빛이 구분선을 따라 달립니다",
+"A search finds its first match: light runs round the count": "검색이 첫 결과를 찾음: 빛이 개수 둘레를 달립니다",
+"A page loaded over HTTPS: light traces the padlock": "HTTPS로 불러온 페이지: 빛이 자물쇠를 따라 그립니다",
+"A tab closed: it breaks into circuit lines": "닫힌 탭: 회로 선으로 부서집니다",
+"A new window: light runs once round its border": "새 창: 빛이 테두리를 한 바퀴 돕니다",
+"A tracker blocked: a spark flies to the shield": "추적기 차단: 불꽃이 방패로 날아갑니다"
 }
 }

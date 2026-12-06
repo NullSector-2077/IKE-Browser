@@ -1800,6 +1800,27 @@
 "Graphics card; the name's light only with the switch above": "வரைகலை அட்டை; பெயரின் ஒளி மேலே உள்ள சுவிட்சுடன் மட்டும்",
 "Graphics card: %s": "வரைகலை அட்டை: %s",
 "Graphics card": "வரைகலை அட்டை",
-"Processor: %s": "செயலி: %s"
+"Processor: %s": "செயலி: %s",
+"These effects are drawn by the graphics card: without one they do not play.": "இந்த விளைவுகளை வரைகலை அட்டை வரைகிறது: அது இல்லாமல் இவை இயங்காது.",
+"Effect speed": "விளைவுகளின் வேகம்",
+"Browsing data cleared: a scan line dissolves the page into light": "உலாவல் தரவு அழிக்கப்பட்டது: ஒரு வருடல் கோடு பக்கத்தை ஒளியாகக் கரைக்கிறது",
+"An update check: light runs round the shield": "புதுப்பிப்புகளுக்கான சோதனை: ஒளி கேடயத்தைச் சுற்றி ஓடுகிறது",
+"Repair this site: a scan line crosses its bar": "இந்தத் தளத்தைச் சரிசெய்: ஒரு வருடல் கோடு அதன் பட்டையைக் கடக்கிறது",
+"A private window: light spreads along its toolbar": "ஒரு தனிப்பட்ட சாளரம்: ஒளி அதன் கருவிப்பட்டை நெடுகப் பரவுகிறது",
+"A page translated: a scan line crosses the panel": "மொழிபெயர்க்கப்பட்ட பக்கம்: ஒரு வருடல் கோடு பலகத்தைக் கடக்கிறது",
+"Passwords unlocked or locked: a padlock opens or closes": "கடவுச்சொற்கள் திறக்கப்பட்டன அல்லது பூட்டப்பட்டன: ஒரு பூட்டு திறக்கிறது அல்லது மூடுகிறது",
+"The address as a QR code: corners of light lock round it": "QR குறியீடாக முகவரி: ஒளியின் மூலைகள் அதைச் சுற்றி மூடுகின்றன",
+"A download starts: packets of light run into the Downloads button": "ஒரு பதிவிறக்கம் தொடங்குகிறது: ஒளிப் பொதிகள் பதிவிறக்கங்கள் பொத்தானுக்குள் ஓடுகின்றன",
+"A switch turned on: light runs round it": "ஒரு நிலைமாற்றி இயக்கப்பட்டது: ஒளி அதைச் சுற்றி ஓடுகிறது",
+"A sleeping tab woken: light runs round it": "உறங்கிய தாவல் எழுப்பப்பட்டது: ஒளி அதைச் சுற்றி ஓடுகிறது",
+"A bookmark saved: two lights close round the star": "ஒரு புத்தகக்குறி சேமிக்கப்பட்டது: இரண்டு ஒளிகள் நட்சத்திரத்தைச் சுற்றி மூடுகின்றன",
+"Bookmarks exported: two lights seal the button": "புத்தகக்குறிகள் ஏற்றுமதி செய்யப்பட்டன: இரண்டு ஒளிகள் பொத்தானை முத்திரையிடுகின்றன",
+"Another workspace: light runs round its button": "இன்னொரு பணியிடம்: ஒளி அதன் பொத்தானைச் சுற்றி ஓடுகிறது",
+"The split view: light runs along the divider": "பிரிக்கப்பட்ட காட்சி: ஒளி பிரிப்பான் நெடுக ஓடுகிறது",
+"A search finds its first match: light runs round the count": "தேடல் முதல் பொருத்தத்தைக் கண்டறிகிறது: ஒளி எண்ணிக்கையைச் சுற்றி ஓடுகிறது",
+"A page loaded over HTTPS: light traces the padlock": "HTTPS மூலம் ஏற்றப்பட்ட பக்கம்: ஒளி பூட்டை வரைகிறது",
+"A tab closed: it breaks into circuit lines": "மூடப்பட்ட தாவல்: அது மின்சுற்றுக் கோடுகளாக உடைகிறது",
+"A new window: light runs once round its border": "ஒரு புதிய சாளரம்: ஒளி ஒருமுறை அதன் விளிம்பைச் சுற்றி ஓடுகிறது",
+"A tracker blocked: a spark flies to the shield": "ஒரு டிராக்கர் தடுக்கப்பட்டது: ஒரு தீப்பொறி கேடயத்தை நோக்கிப் பறக்கிறது"
 }
 }

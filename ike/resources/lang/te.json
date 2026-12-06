@@ -1800,6 +1800,27 @@
 "Graphics card; the name's light only with the switch above": "గ్రాఫిక్స్ కార్డ్; పేరు కాంతి పైన ఉన్న స్విచ్‌తో మాత్రమే",
 "Graphics card: %s": "గ్రాఫిక్స్ కార్డ్: %s",
 "Graphics card": "గ్రాఫిక్స్ కార్డ్",
-"Processor: %s": "ప్రాసెసర్: %s"
+"Processor: %s": "ప్రాసెసర్: %s",
+"These effects are drawn by the graphics card: without one they do not play.": "ఈ ప్రభావాలను గ్రాఫిక్స్ కార్డ్ గీస్తుంది: అది లేకుండా ఇవి ప్లే కావు.",
+"Effect speed": "ప్రభావాల వేగం",
+"Browsing data cleared: a scan line dissolves the page into light": "బ్రౌజింగ్ డేటా తుడిచివేయబడింది: ఒక స్కాన్ గీత పేజీని కాంతిలో కరిగిస్తుంది",
+"An update check: light runs round the shield": "నవీకరణల తనిఖీ: కాంతి కవచం చుట్టూ పరుగెడుతుంది",
+"Repair this site: a scan line crosses its bar": "ఈ సైట్‌ను సరిచేయి: ఒక స్కాన్ గీత దాని పట్టీని దాటుతుంది",
+"A private window: light spreads along its toolbar": "ఒక ప్రైవేట్ విండో: కాంతి దాని టూల్‌బార్ వెంట వ్యాపిస్తుంది",
+"A page translated: a scan line crosses the panel": "అనువదించిన పేజీ: ఒక స్కాన్ గీత ప్యానెల్‌ను దాటుతుంది",
+"Passwords unlocked or locked: a padlock opens or closes": "పాస్‌వర్డ్‌లు తెరిచారు లేదా లాక్ చేశారు: ఒక తాళం తెరుచుకుంటుంది లేదా మూసుకుంటుంది",
+"The address as a QR code: corners of light lock round it": "QR కోడ్‌గా చిరునామా: కాంతి మూలలు దాని చుట్టూ మూసుకుంటాయి",
+"A download starts: packets of light run into the Downloads button": "డౌన్‌లోడ్ మొదలవుతుంది: కాంతి ప్యాకెట్లు డౌన్‌లోడ్‌ల బటన్‌లోకి పరుగెడతాయి",
+"A switch turned on: light runs round it": "ఒక స్విచ్ ఆన్ అయింది: కాంతి దాని చుట్టూ పరుగెడుతుంది",
+"A sleeping tab woken: light runs round it": "నిద్రిస్తున్న ట్యాబ్ మేల్కొంది: కాంతి దాని చుట్టూ పరుగెడుతుంది",
+"A bookmark saved: two lights close round the star": "బుక్‌మార్క్ సేవ్ అయింది: రెండు కాంతులు నక్షత్రం చుట్టూ మూసుకుంటాయి",
+"Bookmarks exported: two lights seal the button": "బుక్‌మార్క్‌లు ఎగుమతి అయ్యాయి: రెండు కాంతులు బటన్‌కు ముద్ర వేస్తాయి",
+"Another workspace: light runs round its button": "మరో కార్యక్షేత్రం: కాంతి దాని బటన్ చుట్టూ పరుగెడుతుంది",
+"The split view: light runs along the divider": "విభజిత వీక్షణ: కాంతి విభాజకం వెంట పరుగెడుతుంది",
+"A search finds its first match: light runs round the count": "శోధనకు మొదటి సరిపోలిక దొరుకుతుంది: కాంతి లెక్క చుట్టూ పరుగెడుతుంది",
+"A page loaded over HTTPS: light traces the padlock": "HTTPS ద్వారా లోడ్ అయిన పేజీ: కాంతి తాళాన్ని గీస్తుంది",
+"A tab closed: it breaks into circuit lines": "మూసిన ట్యాబ్: అది సర్క్యూట్ గీతలుగా విరిగిపోతుంది",
+"A new window: light runs once round its border": "కొత్త విండో: కాంతి ఒకసారి దాని అంచు చుట్టూ పరుగెడుతుంది",
+"A tracker blocked: a spark flies to the shield": "ట్రాకర్ నిరోధించబడింది: ఒక నిప్పురవ్వ కవచం వైపు ఎగురుతుంది"
 }
 }

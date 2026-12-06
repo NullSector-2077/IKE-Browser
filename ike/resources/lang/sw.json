@@ -1800,6 +1800,27 @@
 "Graphics card; the name's light only with the switch above": "Kadi ya michoro; mwanga wa jina tu kwa swichi iliyo hapo juu",
 "Graphics card: %s": "Kadi ya michoro: %s",
 "Graphics card": "Kadi ya michoro",
-"Processor: %s": "Kichakataji: %s"
+"Processor: %s": "Kichakataji: %s",
+"These effects are drawn by the graphics card: without one they do not play.": "Athari hizi huchorwa na kadi ya michoro: bila kadi hiyo hazichezi.",
+"Effect speed": "Kasi ya athari",
+"Browsing data cleared: a scan line dissolves the page into light": "Data ya kuvinjari imefutwa: mstari wa kuchanganua huyeyusha ukurasa kuwa mwanga",
+"An update check: light runs round the shield": "Ukaguzi wa masasisho: mwanga hukimbia kuzunguka ngao",
+"Repair this site: a scan line crosses its bar": "Rekebisha tovuti hii: mstari wa kuchanganua hupita kwenye upau wake",
+"A private window: light spreads along its toolbar": "Dirisha la faragha: mwanga huenea kando ya upau wake wa zana",
+"A page translated: a scan line crosses the panel": "Ukurasa uliotafsiriwa: mstari wa kuchanganua hupita kwenye paneli",
+"Passwords unlocked or locked: a padlock opens or closes": "Manenosiri yamefunguliwa au yamefungwa: kufuli hufunguka au hufungika",
+"The address as a QR code: corners of light lock round it": "Anwani kama msimbo wa QR: pembe za mwanga hufunga kuuzunguka",
+"A download starts: packets of light run into the Downloads button": "Upakuaji unaanza: vifurushi vya mwanga hukimbia ndani ya kitufe cha Vipakuliwa",
+"A switch turned on: light runs round it": "Swichi imewashwa: mwanga hukimbia kuizunguka",
+"A sleeping tab woken: light runs round it": "Kichupo kilicholala kimeamshwa: mwanga hukimbia kukizunguka",
+"A bookmark saved: two lights close round the star": "Alamisho imehifadhiwa: mianga miwili hufunga kuizunguka nyota",
+"Bookmarks exported: two lights seal the button": "Alamisho zimehamishwa: mianga miwili hutia muhuri kitufe",
+"Another workspace: light runs round its button": "Eneo jingine la kazi: mwanga hukimbia kuzunguka kitufe chake",
+"The split view: light runs along the divider": "Mwonekano uliogawanywa: mwanga hukimbia kando ya kigawanyo",
+"A search finds its first match: light runs round the count": "Utafutaji unapata ulinganifu wa kwanza: mwanga hukimbia kuzunguka hesabu",
+"A page loaded over HTTPS: light traces the padlock": "Ukurasa uliopakiwa kupitia HTTPS: mwanga huchora kufuli",
+"A tab closed: it breaks into circuit lines": "Kichupo kilichofungwa: kinavunjika kuwa mistari ya saketi",
+"A new window: light runs once round its border": "Dirisha jipya: mwanga huzunguka ukingo wake mara moja",
+"A tracker blocked: a spark flies to the shield": "Kifuatiliaji kimezuiwa: cheche huruka kuelekea ngao"
 }
 }

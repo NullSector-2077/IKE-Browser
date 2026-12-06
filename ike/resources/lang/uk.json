@@ -1800,6 +1800,27 @@
 "Graphics card; the name's light only with the switch above": "Відеокарта; світло назви лише з перемикачем вище",
 "Graphics card: %s": "Відеокарта: %s",
 "Graphics card": "Відеокарта",
-"Processor: %s": "Процесор: %s"
+"Processor: %s": "Процесор: %s",
+"These effects are drawn by the graphics card: without one they do not play.": "Ці ефекти малює відеокарта: без неї вони не відтворюються.",
+"Effect speed": "Швидкість ефектів",
+"Browsing data cleared: a scan line dissolves the page into light": "Дані перегляду очищено: лінія сканування розчиняє сторінку у світлі",
+"An update check: light runs round the shield": "Перевірка оновлень: світло біжить довкола щита",
+"Repair this site: a scan line crosses its bar": "Виправити цей сайт: лінія сканування проходить його панеллю",
+"A private window: light spreads along its toolbar": "Приватне вікно: світло розтікається його панеллю інструментів",
+"A page translated: a scan line crosses the panel": "Перекладена сторінка: лінія сканування проходить панеллю",
+"Passwords unlocked or locked: a padlock opens or closes": "Паролі розблоковано або заблоковано: замок відчиняється або зачиняється",
+"The address as a QR code: corners of light lock round it": "Адреса як QR-код: кути зі світла змикаються довкола нього",
+"A download starts: packets of light run into the Downloads button": "Починається завантаження: пакети світла біжать у кнопку «Завантаження»",
+"A switch turned on: light runs round it": "Перемикач увімкнено: світло біжить довкола нього",
+"A sleeping tab woken: light runs round it": "Сплячу вкладку розбуджено: світло біжить довкола неї",
+"A bookmark saved: two lights close round the star": "Закладку збережено: два вогники змикаються довкола зірки",
+"Bookmarks exported: two lights seal the button": "Закладки експортовано: два вогники запечатують кнопку",
+"Another workspace: light runs round its button": "Інший робочий простір: світло біжить довкола його кнопки",
+"The split view: light runs along the divider": "Розділений вигляд: світло біжить уздовж роздільника",
+"A search finds its first match: light runs round the count": "Пошук знаходить перший збіг: світло біжить довкола лічильника",
+"A page loaded over HTTPS: light traces the padlock": "Сторінку завантажено через HTTPS: світло обводить замок",
+"A tab closed: it breaks into circuit lines": "Вкладку закрито: вона розпадається на лінії схеми",
+"A new window: light runs once round its border": "Нове вікно: світло один раз оббігає його край",
+"A tracker blocked: a spark flies to the shield": "Трекер заблоковано: іскра летить до щита"
 }
 }

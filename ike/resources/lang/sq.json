@@ -1800,6 +1800,27 @@
 "Graphics card; the name's light only with the switch above": "Karta grafike; drita e emrit vetëm me çelësin më sipër",
 "Graphics card: %s": "Karta grafike: %s",
 "Graphics card": "Karta grafike",
-"Processor: %s": "Procesori: %s"
+"Processor: %s": "Procesori: %s",
+"These effects are drawn by the graphics card: without one they do not play.": "Këto efekte i vizaton karta grafike: pa të, nuk luhen.",
+"Effect speed": "Shpejtësia e efekteve",
+"Browsing data cleared: a scan line dissolves the page into light": "Të dhënat e shfletimit u fshinë: një vijë skanimi e tret faqen në dritë",
+"An update check: light runs round the shield": "Një kontroll për përditësime: drita vrapon rreth mburojës",
+"Repair this site: a scan line crosses its bar": "Riparo këtë sajt: një vijë skanimi kalon nëpër shiritin e tij",
+"A private window: light spreads along its toolbar": "Një dritare private: drita përhapet përgjatë shiritit të saj të veglave",
+"A page translated: a scan line crosses the panel": "Një faqe e përkthyer: një vijë skanimi kalon nëpër panel",
+"Passwords unlocked or locked: a padlock opens or closes": "Fjalëkalimet u shkyçën ose u kyçën: një dry hapet ose mbyllet",
+"The address as a QR code: corners of light lock round it": "Adresa si kod QR: qoshe drite mbyllen rreth tij",
+"A download starts: packets of light run into the Downloads button": "Nis një shkarkim: paketa drite vrapojnë te butoni Shkarkime",
+"A switch turned on: light runs round it": "Një çelës u ndez: drita vrapon rreth tij",
+"A sleeping tab woken: light runs round it": "Një skedë e fjetur u zgjua: drita vrapon rreth saj",
+"A bookmark saved: two lights close round the star": "Një faqeshënues u ruajt: dy drita mbyllen rreth yllit",
+"Bookmarks exported: two lights seal the button": "Faqeshënuesit u eksportuan: dy drita e vulosin butonin",
+"Another workspace: light runs round its button": "Një tjetër hapësirë pune: drita vrapon rreth butonit të saj",
+"The split view: light runs along the divider": "Pamja e ndarë: drita vrapon përgjatë ndarësit",
+"A search finds its first match: light runs round the count": "Një kërkim gjen përputhjen e parë: drita vrapon rreth numrit",
+"A page loaded over HTTPS: light traces the padlock": "Një faqe e ngarkuar me HTTPS: drita vizaton drynin",
+"A tab closed: it breaks into circuit lines": "Një skedë e mbyllur: copëtohet në vija qarku",
+"A new window: light runs once round its border": "Një dritare e re: drita i bie një herë rrotull anës së saj",
+"A tracker blocked: a spark flies to the shield": "Një gjurmues u bllokua: një shkëndijë fluturon drejt mburojës"
 }
 }
