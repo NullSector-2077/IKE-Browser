@@ -22,6 +22,7 @@ from PyQt6.QtCore import QEvent, QObject, QPointF, QRect, QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QFontMetrics, QIcon, QPainter, QPalette, QPen, QPolygonF
 from PyQt6.QtWidgets import (
     QCheckBox,
+    QFocusFrame,
     QMenu,
     QProxyStyle,
     QStyle,
@@ -449,6 +450,20 @@ def _toggle(action):
     return action.isCheckable() and not (g is not None and g.isExclusive())
 
 
+def _draws_own_focus(frame):
+    """Is frame the focus frame a style puts round a widget that draws its own focus ring (the address
+    field, polish.paint_field)? Breeze puts its rounded rectangle round a text field reached with the
+    keyboard (Ctrl+L, F6, Tab): round the address field's cut corners it was an old rectangle that came
+    back now and then (the owner, 2026-12-06)."""
+    try:
+        if frame is None or not frame.inherits("QFocusFrame"):
+            return False
+        target = sip.cast(frame, QFocusFrame).widget()
+    except (AttributeError, RuntimeError, TypeError):
+        return False
+    return target is not None and bool(target.property("ike_own_focus"))
+
+
 def _real_widget(widget):
     """The widget a style method is asked about, as a menu when it is one.
     PyQt 6.12 can hand a style method the wrapper of a deleted object of
@@ -775,6 +790,8 @@ class IkeStyle(QProxyStyle):
         return menu_switch_size(opt.fontMetrics)[0] + 6
 
     def drawControl(self, element, opt, p, widget=None):
+        if element == QStyle.ControlElement.CE_FocusFrame and _draws_own_focus(widget):
+            return
         widget = _real_widget(widget)
         if element == QStyle.ControlElement.CE_MenuItem:
             opt = _menu_option(opt)
