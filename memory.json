@@ -8480,6 +8480,72 @@
     "provider": "Kilo",
     "sig": "461ad9be6c6795a7",
     "summary": "Non riesco a correggere solo nel codice: il componente aggiornato (Qt WebEngine) ha rimosso InjectionPoint.DocumentCreation e parse_qsl non \u00e8 pi\u00f9 importabile come prima; i test dipendono dal vecchio comportamento di iniezione e vanno adattati al nuovo componente, ma i file di tes"
+   },
+   {
+    "attempt": 0,
+    "change": "pt = getattr(QWebEngineScript.InjectionPoint, \"DocumentCreation\", None); if pt is None:; pt = QWebEngineScript.InjectionPoint(0); s.setInjectionPoint(pt); excep",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_dark_engine_detect.py: :test_a_dark_page_on_no_list_is_made_dark_and_readable - AssertionError: ['loading', 'rgb(255, 255, 255)']; FAILED tests/test_fingerprint_gpu.py: :test_the_same_card_everywhere[maximum] - AssertionError: ('the real renderer reached the page', 'ANGLE",
+    "files": [
+     "ike/darkengine.py",
+     "ike/searchtheme.py",
+     "ike/shields.py",
+     "ike/tabmemory.py"
+    ],
+    "model": "gemini-3.6-flash",
+    "outcome": "tests-failed",
+    "ph": "7af907ab9d0d467a",
+    "provider": "Antigravity",
+    "sig": "461ad9be6c6795a7",
+    "summary": "Nel codice di I.K.E. vengono gestite le incompatibilit\u00e0 con la versione aggiornata di PyQt6/QtWebEngine e Python 3.14. Nello specifico, si verifica se l'attributo DocumentCreation esiste in QWebEngineScript.InjectionPoint (oppure QWebEngineScript.InjectionPoint(0) se numerico/dis"
+   },
+   {
+    "attempt": 0,
+    "change": "_DOC_CREATION = getattr(QWebEngineScript.InjectionPoint, \"DocumentCreation\", QWebEngineScript.InjectionPoint.DocumentReady)",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_dark_engine_detect.py: :test_a_dark_page_on_no_list_is_made_dark_and_readable - AssertionError: ['loading', 'rgb(255, 255, 255)']; FAILED tests/test_fingerprint_gpu.py: :test_the_same_card_everywhere[strict] - AssertionError: ('the real renderer reached the page', 'ANGLE (",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "tests-failed",
+    "ph": "c36856db940daa41",
+    "provider": "Groq",
+    "sig": "461ad9be6c6795a7",
+    "summary": "I test fallivano perch\u00e9 QtWebEngine non aveva pi\u00f9 DocumentCreation. Ho aggiunto un fallback robusto usando getattr per scegliere DocumentCreation se esiste, altrimenti DocumentReady, cos\u00ec tutti gli script usano il punto di iniezione corretto. _(Una riserva (Groq / openai/gpt-oss-"
+   },
+   {
+    "attempt": 0,
+    "change": "try:; _DOC_CREATION = QWebEngineScript.InjectionPoint.DocumentCreation; except AttributeError:; _DOC_CREATION = QWebEngineScript.InjectionPoint.DocumentReady; f",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_dark_engine_detect.py: :test_a_dark_page_on_no_list_is_made_dark_and_readable - AssertionError: ['loading', 'rgb(255, 255, 255)']; FAILED tests/test_fingerprint_gpu.py: :test_the_same_card_everywhere[strict] - AssertionError: ('the real renderer reached the page', 'ANGLE (",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "tests-failed",
+    "ph": "36673b634baf7646",
+    "provider": "Z.AI",
+    "sig": "461ad9be6c6795a7",
+    "summary": "La versione di Python 3.14 ha rimosso parse_qsl da urllib.parse. Ho aggiunto una funzione di fallback identica in shields.py, mailto.py e debounce.py. Ho anche aggiornato i tentativi precedenti per gestire l'assenza di DocumentCreation in PyQt6/QtWebEngine, usando getattr con un "
+   },
+   {
+    "attempt": 0,
+    "change": "P = QWebEngineScript.InjectionPoint; s.setInjectionPoint(getattr(P, \"DocumentCreation\", P.Deferred)); def parse_qsl(qs, keep_blank_values=False):; if not qs:; r",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_dark_engine_detect.py: :test_a_dark_page_on_no_list_is_made_dark_and_readable - AssertionError: ['loading', 'rgb(255, 255, 255)']; FAILED tests/test_fingerprint_gpu.py: :test_the_same_card_everywhere[strict] - AssertionError: ('the real renderer reached the page', 'ANGLE (",
+    "files": [
+     "ike/darkengine.py",
+     "ike/debounce.py",
+     "ike/mailto.py",
+     "ike/shields.py"
+    ],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "tests-failed",
+    "ph": "a70cd3242aa34f27",
+    "provider": "Kilo",
+    "sig": "461ad9be6c6795a7",
+    "summary": "In una prova il browser non parte: la versione nuova di Arch non ha pi\u00f9 due nomi che il programma dava per scontati. Uno serve a leggere i dati degli indirizzi: l'ho sostituito con una lettura fatta a mano, senza aggiungere nulla. L'altro serve a far partire certi codici prima ch"
    }
   ],
   "automation/update/drill-sistema@476a513ec259f718": [
@@ -9837,9 +9903,9 @@
    "since": "2026-12-04"
   },
   "automation/update/drill-sistema": {
-   "at": "2026-12-06T23:16:50Z",
+   "at": "2026-12-06T23:41:29Z",
    "date": "2026-12-06",
-   "n": 12,
+   "n": 16,
    "sig": "461ad9be6c6795a7",
    "since": "2026-12-06"
   },
