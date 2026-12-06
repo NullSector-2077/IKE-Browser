@@ -2020,6 +2020,146 @@ def _prototype_like(value, scopes, seen=()):
     return False
 
 
+class _PageJudge:
+    """One reading of page_tree_problems: the old and the new trees, their scopes, what the change adds and
+    the problems found so far, with the questions every rule asks of a name or a target."""
+
+    def __init__(self, name, new, t_old, t_new, pairs, added):
+        self.name, self.new, self.t_old, self.t_new = name, new, t_old, t_new
+        self.so, self.sn = _Scopes(t_old), _Scopes(t_new)
+        self.pairs, self.added = pairs, added
+        self.match = {id(a): b for a, b in pairs}
+        self.added_ids = {id(n) for s in added for n in _walk(s)}
+        self.out = []
+
+    def read(self):
+        """What the rules read of both trees beyond the scopes (after the bindings are judged)."""
+        sn = self.sn
+        self.old_reads = _old_reads(self.t_old, self.so)
+        self.old_names = _source_names(self.t_old)
+        self.definers, self.aliases = _function_info(self.t_new, sn)
+        self.consts = _constant_bindings(self.t_new, sn, self.added_ids)
+        self.axes = _env_axes()
+        self.clean_keys = _clean_bindings(self.t_new, sn, self.added_ids, self.axes)
+        self.assigned = self._assigned()
+
+    def say(self, node, why):
+        snippet = re.sub(r"\s+", " ", self.new[node["start"]:node["end"]])[:70]
+        msg = "%s: %s (%s)" % (self.name, why, snippet)
+        if msg not in self.out:
+            self.out.append(msg)
+
+    def same_binding(self, key_old, key_new):
+        """The old code's name refers to what it did (a new declaration hides none of them)."""
+        if key_old is None or key_new is None:
+            return key_old is None and key_new is None
+        scope = self.match.get(key_old[0])
+        return scope is not None and id(scope) == key_new[0] and key_old[1] == key_new[1]
+
+    def check_old_bindings(self):
+        so, sn = self.so, self.sn
+        for a, b in self.pairs:
+            if a["type"] == "Identifier" and id(a) in so.refs:
+                if not self.same_binding(so.refs[id(a)], sn.refs.get(id(b))):
+                    self.say(b, "a new declaration changes what the old code's %s refers to" % a["name"])
+
+    def old_binding(self, key):
+        return key is not None and any(id(d) not in self.added_ids for d in self.sn.decls.get(key, []))
+
+    def clean(self, e):
+        return _clean(e, self.sn, self.clean_keys, self.axes)
+
+    def binding_kind(self, key):
+        sn = self.sn
+        decl = (sn.decls.get(key) or [None])[0]
+        par = sn.parent.get(id(decl)) if decl is not None else None
+        if par is None:
+            return None
+        if par["type"] == "VariableDeclarator":
+            return (sn.parent.get(id(par)) or {}).get("kind")
+        if par["type"] == "FunctionDeclaration" and par.get("id") is decl:
+            return "function"
+        if par["type"] in FUNCTIONS:
+            return "param"
+        return par["type"]
+
+    def _assigned(self):
+        """Every value given to a name anywhere (round 10: an assignment in a nested function was not among its
+        values)."""
+        sn, assigned = self.sn, {}
+        for q in _walk(self.t_new):
+            if q["type"] == "AssignmentExpression":
+                for tg in _js_target_names(q["left"]) if q["left"]["type"] != "MemberExpression" else ():
+                    k = sn.refs.get(id(tg))
+                    if k is not None:
+                        assigned.setdefault(k, []).append(q["right"] if q["operator"] == "=" and
+                                                           q["left"]["type"] == "Identifier" else None)
+            elif q["type"] == "UpdateExpression" and q["argument"]["type"] == "Identifier":
+                k = sn.refs.get(id(q["argument"]))
+                if k is not None:
+                    assigned.setdefault(k, []).append(None)
+        return assigned
+
+    def fresh_obj(self, node):
+        """An object the change made itself, named directly (round 9, Fable's review of round 8: `h.a` of a new
+        `h` may hold an old object, `{a: Navigator.prototype}`, so only the new name itself counts)."""
+        sn = self.sn
+        node = _strip(node)
+        if node["type"] != "Identifier":
+            return False
+        key = sn.refs.get(id(node))
+        if key is None or self.old_binding(key):
+            return False
+        return all(_fresh(v, sn) for v in sn.values.get(key, [None])) and \
+            all(v is not None and _fresh(v, sn) for v in self.assigned.get(key, []))
+
+    def root_ok(self, target):
+        """A target new code writes: a new name, or a member of an object the change made, one level deep."""
+        node = _strip(target)
+        if node["type"] == "MemberExpression":
+            return _prop_name(node) != "__proto__" and self.fresh_obj(node["object"])
+        return self.fresh_obj(node)
+
+    def write_targets(self, p):
+        """The names and members a pattern or a target writes."""
+        p = _strip(p)
+        t = p["type"]
+        if t in ("Identifier", "MemberExpression"):
+            yield p
+        elif t == "ObjectPattern":
+            for q in p["properties"]:
+                yield from self.write_targets(q["argument"] if q["type"] == "RestElement" else q["value"])
+        elif t == "ArrayPattern":
+            for q in p["elements"]:
+                if q is not None:
+                    yield from self.write_targets(q)
+        elif t == "RestElement":
+            yield from self.write_targets(p["argument"])
+        elif t == "AssignmentPattern":
+            yield from self.write_targets(p["left"])
+
+    def check_write(self, target, node):
+        value = node.get("right") if node["type"] == "AssignmentExpression" else None
+        how = " (it gives a constant: a protection switched off?)" if value is not None and \
+            value["type"] == "Literal" else ""
+        if target["type"] == "Identifier":
+            key = self.sn.binding(target)
+            if key is None:
+                self.say(node, "a new line assigns to the global %s%s: new code may only set names it declares" %
+                         (target["name"], how))
+            elif self.old_binding(key):
+                self.say(node, "a new line assigns to %s, which the old script has%s: new code may only set names "
+                               "it declares" % (target["name"], how))
+        elif target["type"] == "MemberExpression":
+            if target["computed"] and _prop_name(target) is None and \
+                    not _numeric(target["property"], self.sn, self.consts):
+                self.say(node, "a new line assigns to a property by a computed name")
+            if not self.root_ok(target):
+                c = _chain(target)
+                self.say(node, "a new line assigns to %s, an object the change did not make (the old script's, "
+                               "the page's or a global)%s" % (".".join(c) if c else "a property", how))
+
+
 def page_tree_problems(name, old, new):
     """The rules (a) to (g) above on what a change adds to a page script, read by the syntax trees."""
     told = _js_parse(old)
@@ -2033,117 +2173,15 @@ def page_tree_problems(name, old, new):
     if r is None:
         return ["%s: a statement of the old script is changed, moved or removed (only new statements may be "
                 "added between the old ones)" % name], True
-    pairs, added = r
-    so, sn = _Scopes(t_old), _Scopes(t_new)
-    match = {id(a): b for a, b in pairs}
-    added_ids = set()
-    for s in added:
-        added_ids.update(id(n) for n in _walk(s))
-    out = []
-
-    def say(node, why):
-        snippet = re.sub(r"\s+", " ", new[node["start"]:node["end"]])[:70]
-        msg = "%s: %s (%s)" % (name, why, snippet)
-        if msg not in out:
-            out.append(msg)
-
-    # bindings: the old code's names refer to what they did (a new declaration hides none of them)
-    def same_binding(key_old, key_new):
-        if key_old is None or key_new is None:
-            return key_old is None and key_new is None
-        scope = match.get(key_old[0])
-        return scope is not None and id(scope) == key_new[0] and key_old[1] == key_new[1]
-    for a, b in pairs:
-        if a["type"] == "Identifier" and id(a) in so.refs:
-            if not same_binding(so.refs[id(a)], sn.refs.get(id(b))):
-                say(b, "a new declaration changes what the old code's %s refers to" % a["name"])
-
-    def old_binding(key):
-        return key is not None and any(id(d) not in added_ids for d in sn.decls.get(key, []))
-
-    old_reads = _old_reads(t_old, so)
-    old_names = _source_names(t_old)
-    definers, aliases = _function_info(t_new, sn)
-    consts = _constant_bindings(t_new, sn, added_ids)
-    axes = _env_axes()
-    clean_keys = _clean_bindings(t_new, sn, added_ids, axes)
-
-    def constant(e):
-        return _constant(e, sn, consts)
-
-    def clean(e):
-        return _clean(e, sn, clean_keys, axes)
-
-    # every value given to a name anywhere (round 10: an assignment in a nested function was not among its values)
-    assigned = {}
-    for q in _walk(t_new):
-        if q["type"] == "AssignmentExpression":
-            for tg in _js_target_names(q["left"]) if q["left"]["type"] != "MemberExpression" else ():
-                k = sn.refs.get(id(tg))
-                if k is not None:
-                    assigned.setdefault(k, []).append(q["right"] if q["operator"] == "=" and
-                                                       q["left"]["type"] == "Identifier" else None)
-        elif q["type"] == "UpdateExpression" and q["argument"]["type"] == "Identifier":
-            k = sn.refs.get(id(q["argument"]))
-            if k is not None:
-                assigned.setdefault(k, []).append(None)
-
-    def fresh_obj(node):
-        """An object the change made itself, named directly (round 9, Fable's review of round 8: `h.a` of a new
-        `h` may hold an old object, `{a: Navigator.prototype}`, so only the new name itself counts)."""
-        node = _strip(node)
-        if node["type"] != "Identifier":
-            return False
-        key = sn.refs.get(id(node))
-        if key is None or old_binding(key):
-            return False
-        return all(_fresh(v, sn) for v in sn.values.get(key, [None])) and \
-            all(v is not None and _fresh(v, sn) for v in assigned.get(key, []))
-
-    def root_ok(target):
-        """A target new code writes: a new name, or a member of an object the change made, one level deep."""
-        node = _strip(target)
-        if node["type"] == "MemberExpression":
-            return _prop_name(node) != "__proto__" and fresh_obj(node["object"])
-        return fresh_obj(node)
-
-    def write_targets(p):
-        """The names and members a pattern or a target writes."""
-        p = _strip(p)
-        t = p["type"]
-        if t in ("Identifier", "MemberExpression"):
-            yield p
-        elif t == "ObjectPattern":
-            for q in p["properties"]:
-                yield from write_targets(q["argument"] if q["type"] == "RestElement" else q["value"])
-        elif t == "ArrayPattern":
-            for q in p["elements"]:
-                if q is not None:
-                    yield from write_targets(q)
-        elif t == "RestElement":
-            yield from write_targets(p["argument"])
-        elif t == "AssignmentPattern":
-            yield from write_targets(p["left"])
-
-    def check_write(target, node):
-        value = node.get("right") if node["type"] == "AssignmentExpression" else None
-        how = " (it gives a constant: a protection switched off?)" if value is not None and \
-            value["type"] == "Literal" else ""
-        if target["type"] == "Identifier":
-            key = sn.binding(target)
-            if key is None:
-                say(node, "a new line assigns to the global %s%s: new code may only set names it declares" %
-                    (target["name"], how))
-            elif old_binding(key):
-                say(node, "a new line assigns to %s, which the old script has%s: new code may only set names it "
-                          "declares" % (target["name"], how))
-        elif target["type"] == "MemberExpression":
-            if target["computed"] and _prop_name(target) is None and not _numeric(target["property"], sn, consts):
-                say(node, "a new line assigns to a property by a computed name")
-            if not root_ok(target):
-                c = _chain(target)
-                say(node, "a new line assigns to %s, an object the change did not make (the old script's, the "
-                          "page's or a global)%s" % (".".join(c) if c else "a property", how))
+    j = _PageJudge(name, new, t_old, t_new, *r)
+    j.check_old_bindings()
+    j.read()
+    added, so, sn, added_ids, out = j.added, j.so, j.sn, j.added_ids, j.out
+    old_reads, old_names, definers, aliases, consts, axes = j.old_reads, j.old_names, j.definers, j.aliases, \
+        j.consts, j.axes
+    say, same_binding, old_binding, clean, binding_kind = j.say, j.same_binding, j.old_binding, j.clean, \
+        j.binding_kind
+    fresh_obj, write_targets, check_write = j.fresh_obj, j.write_targets, j.check_write
 
     renames = _renames()
 
@@ -2741,19 +2779,6 @@ def page_tree_problems(name, old, new):
             return all(q["type"] == "Property" and not q["computed"] and
                        (q["kind"] != "init" or q["method"] or safe_init(q["value"])) for q in e["properties"])
         return primitive(e)
-
-    def binding_kind(key):
-        decl = (sn.decls.get(key) or [None])[0]
-        par = sn.parent.get(id(decl)) if decl is not None else None
-        if par is None:
-            return None
-        if par["type"] == "VariableDeclarator":
-            return (sn.parent.get(id(par)) or {}).get("kind")
-        if par["type"] == "FunctionDeclaration" and par.get("id") is decl:
-            return "function"
-        if par["type"] in FUNCTIONS:
-            return "param"
-        return par["type"]
 
     def placed(s):
         """Round 7 (Fable's third review): a new statement in a list of the old code's own runs in the old
