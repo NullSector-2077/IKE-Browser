@@ -1513,7 +1513,7 @@
     "automation/bench/sistema-s3b": 1,
     "automation/update/drill-sistema": 1
    },
-   "no_provider": 0,
+   "no_provider": 1,
    "providers": {
     "Groq": {
      "by": {
@@ -1744,7 +1744,10 @@
      "tokens": 692574
     }
    },
-   "runs": 9
+   "runs": 10,
+   "unasked": {
+    "automation/update/drill-sistema": 1
+   }
   }
  },
  "schema": 1
