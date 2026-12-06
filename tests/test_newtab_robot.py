@@ -1,8 +1,13 @@
 """1.1.48 (the owner): I.K.E.'s robot on the new tab page, top left, who says the greeting in the box beside
 its head, in the mood of the line's group; its own menu (on or off, the dance, calm after a while, each mood);
 still without the interface's effects or with reduced motion; its loops and the logo's light rest after the
-page's calm time (measured in 1.1.47: the page left in front cost 40 % of a core while they ran)."""
+page's calm time (measured in 1.1.47: the page left in front cost 40 % of a core while they ran). The owner,
+later: "il robottino deve lavorare sulla gpu e non appesantire il processore": its loops are the graphics
+card's (WebGL, the page tells the card only the time), and where no card draws, or it is lost, the SVG shows
+the mood's still pose and the processor runs no loop of the robot's. Here a card drawn by the processor stands
+in for a real one (IKE_TEST_SOFT_CARD); without it the tests' engine has no real card."""
 
+from test_newtab_earth import CARD
 from test_security import JS
 
 NO_NETWORK = {"IKE_TEST_WEATHER": "http://127.0.0.1:9"}
@@ -136,9 +141,10 @@ def steps(ike, qapp, out):
     assert out["run"]["robot"] == 0, out["run"]
 
 
-def test_the_robot_and_the_logo_rest_after_the_calm_time(run_ike):
-    """With a calm time of 3 s (IKE_TEST_CALM_MS): the robot's loops run, then nothing runs in the page any
-    more and the logo's light, lit once, rests until the page is used; shown again, the robot moves again."""
+def test_without_a_card_no_loop_runs_and_the_logo_rests_after_the_calm_time(run_ike):
+    """No real card: the robot's still pose, no loop of its own on the processor, ever. With a calm time of
+    3 s (IKE_TEST_CALM_MS) nothing runs in the page any more and the logo's light, lit once, rests until the
+    page is used."""
     out = run_ike(JS + r'''
 import json
 def steps(ike, qapp, out):
@@ -149,6 +155,7 @@ def steps(ike, qapp, out):
                         ".classList.contains('on')) __lit++; }).observe(document.querySelector('.logo-glow'),"
                         " {attributes: true, attributeFilter: ['class']}), 1")
     out["early"] = json.loads((yield from js(view, RUNNING)))
+    out["kind"] = yield from js(view, "[ikeRobot.kind(), document.querySelectorAll('#mascot canvas').length]")
     yield 9000
     out["rest"] = json.loads((yield from js(view, RUNNING)))
     out["box"] = (yield from js(view, "document.getElementById('mascot').className"))
@@ -165,10 +172,118 @@ def steps(ike, qapp, out):
     out["again"] = json.loads((yield from js(view, RUNNING)))
 ''' + "RUNNING = %r\n" % RUNNING, settings={"ui_effects": True, "welcome_done": True},
                   env=dict(MOVING, IKE_TEST_CALM_MS="3000"), timeout=120)
-    assert out["early"]["robot"] > 0, out["early"]                     # breathing, blinking, its mood's loop
+    assert out["early"]["robot"] == 0 and out["kind"] == ["svg", 0], out    # the still pose, no canvas
     rest = out["rest"]
     assert rest["robot"] == 0 and rest["page"] == 0 and rest["held"] == 0 and not rest["lit"], rest
     assert "live" not in out["box"].split(), out["box"]
     assert out["lit"] == 1 and out["lit_later"] == 1, out              # the logo's show once, then at rest
     assert out["woken"] >= 2, out                                      # used again: it lights again
-    assert out["again"]["robot"] > 0, out["again"]                     # shown again: the robot moves again
+    assert out["again"]["robot"] == 0, out["again"]                    # shown again: still no loop on the processor
+
+
+# the robot's corner of the page, in the view's pixels
+CORNER = """(function () {
+  var b = document.getElementById('mascot').getBoundingClientRect();
+  return [Math.max(0, Math.floor(b.left)), 0, Math.ceil(b.right), Math.ceil(b.bottom) + 20];
+})()"""
+# who draws the robot: the card or the SVG, its canvas, the SVG shown, the robot's own animations running
+WHO = """JSON.stringify((function () {
+  var m = document.getElementById('mascot'), b = m.querySelector('.bot');
+  return {kind: ikeRobot.kind(), canvas: m.querySelectorAll('canvas').length, svg: getComputedStyle(b).display !== 'none',
+          running: m.getAnimations({subtree: true}).filter(function (a) { return a.playState === 'running'; }).length};
+})())"""
+# the pictures the page asks for from now on (the robot's and anything else's)
+COUNT = ("window.__frames = 0; if (!window.__counted) { window.__counted = true; var raf = window.requestAnimationFrame;"
+         " window.requestAnimationFrame = function (f) { __frames++; return raf.call(window, f); }; } 1")
+LOSE = "document.querySelector('#mascot canvas').getContext('webgl').getExtension('WEBGL_lose_context').loseContext(), 1"
+MOODS = ["wave", "alert", "serious", "party", "dance", "laugh", "explain", "friendly", "step", "rest"]
+
+CARD_STEPS = JS + r'''
+import json
+def steps(ike, qapp, out):
+    win = ike.windows[0]
+    win.showNormal()
+    win.resize(1400, 860)
+    view = win.current_view()
+    yield from load(view, "ike:newtab")
+    yield 1200
+    box = yield from js(view, CORNER)
+
+    def grab():
+        return view.grab().toImage().copy(box[0], box[1], box[2] - box[0], box[3] - box[1])
+
+    def apart(a, b, by=40):            # the pixels that differ between two pictures
+        n = 0
+        for y in range(a.height()):
+            for x in range(a.width()):
+                p, q = a.pixelColor(x, y), b.pixelColor(x, y)
+                n += max(abs(p.red() - q.red()), abs(p.green() - q.green()), abs(p.blue() - q.blue())) > by
+        return n
+
+    def lit(a):                        # the robot's pixels: not the page's own colour
+        bg, n = a.pixelColor(1, a.height() - 2), 0
+        for y in range(a.height()):
+            for x in range(a.width()):
+                p = a.pixelColor(x, y)
+                n += max(abs(p.red() - bg.red()), abs(p.green() - bg.green()), abs(p.blue() - bg.blue())) > 40
+        return n
+
+    out["moving"] = json.loads((yield from js(view, WHO)))
+    yield from js(view, COUNT)
+    yield 1000
+    out["frames"] = yield from js(view, "__frames")
+    # each mood: its pose and a moment of its loop, held
+    out["moods"] = {}
+    for m in MOODS:
+        yield from js(view, "ikeRobot.show(%r, 0), 1" % m)
+        yield 300
+        a = grab()
+        yield from js(view, "ikeRobot.show(%r, 700), 1" % m)
+        yield 300
+        b = grab()
+        out["moods"][m] = [lit(a), apart(a, b)]
+        if m == "serious":
+            card = a
+    # said again: it moves for the calm time, then rests: no picture asked for any more, but a blink now and then
+    yield from js(view, "ikeRobot.say('wave', true), 1")
+    yield 6500
+    out["resting"] = json.loads((yield from js(view, WHO)))
+    yield from js(view, COUNT)
+    yield 3000
+    out["rest"] = yield from js(view, "__frames")
+    # the pointer on it: it moves again
+    yield from js(view, "document.getElementById('mascot').dispatchEvent(new PointerEvent('pointerenter')), " + COUNT)
+    yield 1000
+    out["woken"] = yield from js(view, "__frames")
+    # the card lost: the SVG's still pose, no loop on the processor; the same drawing as the card's
+    yield from js(view, LOSE)
+    yield 500
+    yield from js(view, "ikeRobot.show('serious', 0), 1")
+    yield 1200
+    out["lost"] = json.loads((yield from js(view, WHO)))
+    svg = grab()
+    out["same"] = [lit(svg), lit(card), apart(svg, card, 60)]
+'''
+
+
+def test_the_card_draws_the_robot(run_ike):
+    """With a card: the robot drawn on a canvas, the SVG unseen and no animation of it running while it moves;
+    each mood's pose and loop; rests after the calm time (3 s: no picture asked for but a blink's few), wakes
+    on the pointer; the card lost: the SVG's still pose, the same drawing as the card's."""
+    script = CARD_STEPS
+    for name in ("CORNER", "WHO", "COUNT", "LOSE", "MOODS"):
+        script = script.replace(name, repr(globals()[name]))
+    out = run_ike(script, settings={"ui_effects": True, "welcome_done": True, "newtab_weather": False},
+                  env=dict(MOVING, IKE_TEST_CALM_MS="3000", **CARD), timeout=240)
+    moving = out["moving"]
+    assert moving == {"kind": "gl", "canvas": 1, "svg": False, "running": 0}, moving
+    assert out["frames"] > 20, out                                     # the card draws it at the screen's rhythm
+    for m, (pixels, moved) in out["moods"].items():
+        # drawn, and its loop moves it (serious has none: it only breathes, slowly)
+        assert pixels > 3000 and (moved > 20 or m == "serious"), (m, out["moods"])
+    assert out["resting"]["kind"] == "gl" and out["resting"]["running"] == 0, out
+    assert out["rest"] <= 60, out                                      # at most one blink's pictures in 3 s
+    assert out["woken"] > 20, out
+    assert out["lost"] == {"kind": "svg", "canvas": 0, "svg": True, "running": 0}, out
+    svg, card, far = out["same"]
+    assert svg > 3000 and abs(card - svg) < svg * 0.05 and far < svg * 0.05, out
