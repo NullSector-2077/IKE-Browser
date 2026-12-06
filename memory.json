@@ -6322,6 +6322,82 @@
     "summary": "Il piccolo ponte Rust che usa il motore che blocca la pubblicit\u00e0 non si compilava pi\u00f9: la nuova versione del motore ha cambiato alcuni nomi interni. Ho aggiornato solo quel ponte, lasciando intatto tutto il resto. Il motore ora si costruisce con i nomi nuovi, sia con ottimizzazio"
    }
   ],
+  "automation/update/drill-sistema@476a513ec259f718": [
+   {
+    "attempt": 0,
+    "change": "from urllib.parse import unquote, urlsplit; try:; from urllib.parse import parse_qsl; except ImportError:; def parse_qsl(qs, keep_blank_values=False):; if not q",
+    "date": "2026-12-06",
+    "detail": "its tests failed after it (error 476a513ec259f718)",
+    "files": [
+     "ike/debounce.py",
+     "ike/mailto.py",
+     "ike/shields.py"
+    ],
+    "model": "gemini-4-hydrogen",
+    "outcome": "tests-failed",
+    "ph": "815246b6f4110145",
+    "provider": "Antigravity",
+    "sig": "476a513ec259f718",
+    "summary": "In Python 3.14.10 l'importazione di parse_qsl da urllib.parse fallisce con ImportError durante la raccolta e l'esecuzione dei test. \u00c8 stato aggiunto un fallback locale per parse_qsl in ike/debounce.py, ike/mailto.py e ike/shields.py quando l'importazione dalla libreria standard n"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - ike/debounce.py: the change adds from urllib.request import parse_qsl (nothing new may reach the network, the system, files or other code) - ike/mailto.py: the change adds from urll",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "476a513ec259f718",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - ike/debounce.py: the change adds a host name (urlib.parse) (nothing new may reach the network, the system, files or other code) - ike/mailto.py: the change adds a host name (urllib.",
+    "files": [],
+    "model": "openrouter/free",
+    "outcome": "no-fix",
+    "provider": "OpenRouter",
+    "sig": "476a513ec259f718",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "from urllib.parse import unquote, urlsplit; try:; from urllib.parse import parse_qsl; except ImportError:; def parse_qsl(qs, keep_blank_values=True):; out = [];",
+    "date": "2026-12-06",
+    "detail": "its tests failed after it (error 476a513ec259f718)",
+    "files": [
+     "ike/debounce.py",
+     "ike/mailto.py",
+     "ike/shields.py"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "tests-failed",
+    "ph": "22b5ae3ed41d7554",
+    "provider": "Kilo",
+    "sig": "476a513ec259f718",
+    "summary": "Python 3.14 non espone pi\u00f9 parse_qsl in urllib.parse, quindi debounce, mailto e shields non si importavano. Ho rimosso parse_qsl dall'import e aggiunto una piccola implementazione locale che fa lo stesso lavoro (decodifica + e %). _(Una riserva (Kilo / reflection/beam-contributor"
+   },
+   {
+    "attempt": 0,
+    "change": "from urllib.parse import unquote, urlsplit; try:; from urllib.parse import parse_qsl; except ImportError: # Python build without parse_qsl; def parse_qsl(qs, ke",
+    "date": "2026-12-06",
+    "detail": "progress: fixed: ImportError: cannot import name 'parse_qsl' from 'urllib.parse' (/opt/hostedtoolcache/Python/3.14.10/x64/lib/python3.14/urllib/parse.py); then reached: AttributeError: module 'secrets' has no attribute 'token_hex'",
+    "files": [
+     "ike/debounce.py",
+     "ike/mailto.py",
+     "ike/shields.py"
+    ],
+    "model": "iceman-free",
+    "outcome": "published",
+    "patch": "diff --git a/ike/debounce.py b/ike/debounce.py\nindex b986921..03dc787 100644\n--- a/ike/debounce.py\n+++ b/ike/debounce.py\n@@ -51,7 +51,26 @@ import functools\n import json\n import re\n import time\n-from urllib.parse import parse_qsl, unquote, urlsplit\n+from urllib.parse import unquote, urlsplit\n+\n+try:\n+    from urllib.parse import parse_qsl\n+except ImportError:  # Python build without parse_qsl\n+    def parse_qsl(qs, keep_blank_values=False, **_kw):\n+        if not qs:\n+            return []\n+        pairs = []\n+        for pair in str(qs).split('&'):\n+            if not pair:\n+                continue\n+            name, sep, value = pair.partition('=')\n+            if not sep:\n+                if keep_blank_values:\n+                    pairs.append((unquote(name.replace('+', ' ')), ''))\n+                continue\n+            if keep_blank_values or value:\n+                pairs.append((unquote(name.replace('+', ' ')), unquote(value.replace('+', ' '))))\n+        return pairs\n \n try:                                       # the parser of re (Python 3.11 and later)\n     from re import _parser as _re_parser\ndiff --git a/ike/mailto.py b/ike/mailto.py\nindex c1b47be..4ccd908 100644\n--- a/ike/mailto.py\n+++ b/ike/mailto.py\n@@ -11,7 +11,26 @@ reaches I.K.E. and goes to the chosen web mail. The computer's mail program\n is never offered for those, since that would hand the link back to I.K.E.\n \"\"\"\n \n-from urllib.parse import parse_qsl, quote, unquote, urlencode\n+from urllib.parse import quote, unquote, urlencode\n+\n+try:\n+    from urllib.parse import parse_qsl\n+except ImportError:  # Python build without parse_qsl\n+    def parse_qsl(qs, keep_blank_values=False, **_kw):\n+        if not qs:\n+            return []\n+        pairs = []\n+        for pair in str(qs).split('&'):\n+            if not pair:\n+                continue\n+            name, sep, value = pair.partition('=')\n+            if not sep:\n+                if keep_blank_values:\n+                    pairs.append((unquote(name.replace('+', ' ')), ''))\n+                continue\n+            if keep_blank_values or value:\n+                pairs.append((unquote(name.replace('+', ' ')), unquote(value.replace('+', ' '))))\n+        return pairs\n \n # key, name shown; the names are brands and are not translated\n SERVICES = ((\"gmail\", \"Gmail\"), (\"outlook\", \"Outlook.com\"),\ndiff --git a/ike/shields.py b/ike/shields.py\nindex c0c6323..ff2ed50 100644\n--- a/ike/shields.py\n+++ b/ike/shields.py\n@@ -5,7 +5,26 @@ import json\n import os\n import re\n import secrets\n-from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit\n+from urllib.parse import quote, unquote, urlencode, urlsplit, urlunsplit\n+\n+try:\n+    from urllib.parse import parse_qsl\n+except ImportError:  # Python build without parse_qsl\n+    def parse_qsl(qs, keep_blank_values=False, **_kw):\n+        if not qs:\n+            return []\n+        pairs = []\n+        for pair in str(qs).split('&'):\n+            if not pair:\n+                continue\n+            name, sep, value = pair.partition('=')\n+            if not sep:\n+                if keep_blank_values:\n+                    pairs.append((unquote(name.replace('+', ' ')), ''))\n+                continue\n+            if keep_blank_values or value:\n+                pairs.append((unquote(name.replace('+', ' ')), unquote(value.replace('+', ' '))))\n+        return pairs\n \n from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, QObject, QUrl, pyqtSignal\n from PyQt6.QtWebEngineCore import (\n",
+    "ph": "9314d4117bfa440f",
+    "provider": "OpenCode",
+    "sig": "476a513ec259f718",
+    "summary": "I test non riuscivano nemmeno a partire: tre file del programma (quello che salta i link dei tracciatori, quello delle email e quello della protezione) chiedevano a Python una funzione standard per leggere gli indirizzi, ma in questo ambiente quella funzione non si trovava e l'im"
+   }
+  ],
   "automation/update/lists-2026-11-22@bf8bb9289850a76b": [
    {
     "attempt": 2,
@@ -6595,6 +6671,13 @@
    "n": 13,
    "sig": "27033fb1dbc0a628",
    "since": "2026-12-04"
+  },
+  "automation/update/drill-sistema": {
+   "at": "2026-12-06T01:46:31Z",
+   "date": "2026-12-06",
+   "n": 4,
+   "sig": "476a513ec259f718",
+   "since": "2026-12-06"
   },
   "automation/update/lists-2026-11-22": {
    "at": "2026-11-27T10:44:28Z",
