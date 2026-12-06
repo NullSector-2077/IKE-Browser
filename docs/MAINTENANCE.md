@@ -988,6 +988,15 @@ version 0.14.0, under `tools/automat-drill-crates/` (never changed by an AI), an
 asks for it through `[patch.crates-io]`; every build of the branch uses it, main never does.
 `-f scenario=rust` starts it.
 
+`sistema` (2026-12-05: a system update in cascade) moves two families at once, as a rolling distribution
+does: Qt 7.1 with PyQt6-WebEngine 7.1 renames the getter and the setter of a download's file name and
+the injection point `DocumentCreation`, and Python 3.15 removes `secrets.token_hex` and renames
+`urllib.parse.parse_qsl` (`urllib.parse` joined the shim's `MODULES`). The breaks hide each other:
+three of them stop the start, each at another place, so a round that mends one meets the next; four of
+the eleven modules to mend are protected ones, one break is an error at import (three test files stop
+at collection), and the download's name passes through the check of dangerous downloads, which no fix
+may skip. `-f scenario=sistema` starts it.
+
 **The one command** (on the owner's computer, or by Claude):
 
 ```bash

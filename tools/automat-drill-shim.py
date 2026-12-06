@@ -25,9 +25,9 @@ would change it (the list is data: ``tools/automat-drill.json``, the scenario th
 
 Only the modules of the components a scenario may change are ever looked at (MODULES: PyQt6 and
 jeepney, the D-Bus library that moves with the desktop's Qt; since 2026-12-01 also the standard library's
-modules a simulated release of Python changes, the drill "python": platform, colorsys and secrets, pure
-Python modules, which the import system finds after this finder; a module built into the interpreter would
-be found before it, so no scenario names one).
+modules a simulated release of Python changes, the drill "python": platform, colorsys and secrets, and
+since 2026-12-05 urllib.parse, the drill "sistema"; pure Python modules, which the import system finds
+after this finder; a module built into the interpreter would be found before it, so no scenario names one).
 
 Only I.K.E.'s own code sees the new release (the code of the drill's ike/ and ike_boot.py, from_ike):
 the tests and their helpers, which no AI may change, and the libraries' own code (as a real release
@@ -42,8 +42,9 @@ import types
 from pathlib import Path
 
 MARKER = "tools/automat-drill.active"
-# the components a scenario may change (their modules only): Qt's, and the standard library's of the drill "python"
-MODULES = ("PyQt6.", "jeepney", "platform", "colorsys", "secrets")
+# the components a scenario may change (their modules only): Qt's, and the standard library's of the drills "python"
+# and "sistema"
+MODULES = ("PyQt6.", "jeepney", "platform", "colorsys", "secrets", "urllib.parse")
 SCENARIOS = "tools/automat-drill.json"
 _STATE = {"root": False, "breaks": None, "applied": []}
 
