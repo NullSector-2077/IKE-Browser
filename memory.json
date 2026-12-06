@@ -3076,6 +3076,86 @@
     "provider": "OpenCode",
     "sig": "b8f6f70f6f48559c",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - ike/shields.py: the change adds the name urllib (nothing new may reach the network, the system, files or other code)",
+    "files": [],
+    "model": "gemini-3.6-flash",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "b8f6f70f6f48559c",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "tests-new: with the new release: AttributeError: module 'secrets' has no attribute 'token_hex'; FAILED tests/test_font_hidden_names.py: :test_the_key_is_made_once_and_kept - AttributeError: module 'secrets' has no attribute 'token_hex'",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "tests-failed",
+    "ph": "1609baa1afae068f",
+    "provider": "Groq",
+    "sig": "b8f6f70f6f48559c",
+    "summary": "_(Una riserva (Groq / openai/gpt-oss-120b) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "change": "def _token_hex(nbytes=16):; if hasattr(secrets, 'token_hex'):; self.report_key = \"ike-rk-\" + _token_hex(16); self.action_key = _token_hex(16) # the new tab page",
+    "date": "2026-12-06",
+    "detail": "tests-new: with the new release: AttributeError: module 'secrets' has no attribute 'token_hex'; FAILED tests/test_font_hidden_names.py: :test_the_key_is_made_once_and_kept - AttributeError: module 'secrets' has no attribute 'token_hex'",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "glm-4.5-flash",
+    "outcome": "tests-failed",
+    "ph": "54519c1dcaaff611",
+    "provider": "Z.AI",
+    "sig": "b8f6f70f6f48559c",
+    "summary": "I.K.E. non si avvia perch\u00e9 il modulo 'secrets' non ha pi\u00f9 token_hex in Python 3.15. Ho creato una funzione di compatibilit\u00e0 che usa token_bytes se token_hex non \u00e8 disponibile, e l'ho applicata in shields.py. _(Una riserva (Z.AI / glm-4.5-flash) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: it wrote again a patch that had already failed",
+    "files": [],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "b8f6f70f6f48559c",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "if not hasattr(secrets, \"token_hex\"):; try:; except (AttributeError, TypeError):; pass",
+    "date": "2026-12-06",
+    "detail": "tests-new: with the new release: AttributeError: module 'secrets' has no attribute 'token_hex'; FAILED tests/test_startup.py: :test_starts_with_new_tab - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/fontallow.py",
+     "ike/shields.py",
+     "ike/userscripts.py",
+     "ike/webview.py"
+    ],
+    "model": "hy4-flash-free",
+    "outcome": "tests-failed",
+    "ph": "ad798c5e3e4075c6",
+    "provider": "OpenCode",
+    "sig": "b8f6f70f6f48559c",
+    "summary": "_(Una riserva (OpenCode / hy4-flash-free) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: it wrote again a patch that had already failed",
+    "files": [],
+    "model": "@cf/zai-org/glm-4.7-flash",
+    "outcome": "no-fix",
+    "provider": "Cloudflare",
+    "sig": "b8f6f70f6f48559c",
+    "summary": ""
    }
   ],
   "automation/bench/sistema-s2@cef2ee3ac29d76e0": [
@@ -8657,9 +8737,9 @@
    "since": "2026-12-04"
   },
   "automation/bench/sistema-s1": {
-   "at": "2026-12-06T12:19:47Z",
+   "at": "2026-12-06T14:35:48Z",
    "date": "2026-12-06",
-   "n": 29,
+   "n": 35,
    "sig": "b8f6f70f6f48559c",
    "since": "2026-12-06"
   },
