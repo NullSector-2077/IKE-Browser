@@ -7116,6 +7116,63 @@
     "provider": "OpenCode",
     "sig": "dbaccd62663a2920",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "import random; def _token_hex(nbytes=16):; try:; except AttributeError:; return random.SystemRandom().randbytes(nbytes).hex(); self.report_key = \"ike-rk-\" + _to",
+    "date": "2026-12-06",
+    "detail": "tests-new: AttributeError: module 'secrets' has no attribute 'token_hex'; FAILED tests/test_vtabs_edge.py: :test_the_panel_has_its_separator_line - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "tests-failed",
+    "ph": "db1d0e62cf160547",
+    "provider": "Antigravity",
+    "sig": "dbaccd62663a2920",
+    "summary": "L'avvio falliva con AttributeError perch\u00e9 nell'ambiente di test secrets non esponeva token_hex . Abbiamo definito una funzione di supporto _token_hex che genera token casuali sicuri con random.SystemRandom().randbytes(n).hex() . _(Una riserva (Antigravity / gemini-3.8-flash) ha p"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix: the checks refused it: Patch refused by AUTOMAT's rules: - ike/shields.py: the file does not parse (unexpected indent, line 1129)",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "dbaccd62663a2920",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "def _token_hex(nbytes):; self.report_key = \"ike-rk-\" + _token_hex(16); self.action_key = _token_hex(16) # the new tab page's own links (IkeSchemeHandler)",
+    "date": "2026-12-06",
+    "detail": "tests-new: AttributeError: module 'secrets' has no attribute 'token_hex'; FAILED tests/test_vtabs_edge.py: :test_the_panel_has_its_separator_line - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "tests-failed",
+    "ph": "53150fc75b9b8962",
+    "provider": "Kilo",
+    "sig": "dbaccd62663a2920",
+    "summary": "_(Una riserva (Kilo / baidu/ernie-5.5-flash-preview:free) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "change": "import secrets; try:; except AttributeError:; def _token_hex(nbytes=16):; try:; except AttributeError:; try:; except AttributeError:; def _token_hex(nbytes=16):",
+    "date": "2026-12-06",
+    "detail": "tests-new: AttributeError: module 'secrets' has no attribute 'token_hex'; FAILED tests/test_vtabs_edge.py: :test_the_panel_has_its_separator_line - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/app.py",
+     "ike/shields.py"
+    ],
+    "model": "tinsel-alpha-free",
+    "outcome": "tests-failed",
+    "ph": "96fcfbf44fbbcb0d",
+    "provider": "OpenCode",
+    "sig": "dbaccd62663a2920",
+    "summary": "Il browser si fermava all'avvio: in prova non c'era pi\u00f9 il pezzo che prepara i codici segreti e il programma andava in errore. Ora, all'avvio, se quel pezzo manca viene preparato con un altro pezzo sicuro gi\u00e0 presente, cos\u00ec lo trovano anche gli altri pezzi del programma. Il brows"
    }
   ],
   "automation/update/lists-2026-11-22@bf8bb9289850a76b": [
@@ -7407,9 +7464,9 @@
    "since": "2026-12-04"
   },
   "automation/update/drill-sistema": {
-   "at": "2026-12-06T04:13:35Z",
+   "at": "2026-12-06T04:30:03Z",
    "date": "2026-12-06",
-   "n": 22,
+   "n": 26,
    "sig": "dbaccd62663a2920",
    "since": "2026-12-06"
   },
