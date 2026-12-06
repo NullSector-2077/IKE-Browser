@@ -1241,8 +1241,8 @@
     "Antigravity": {
      "by": {
       "automation/bench/real-bookmarks-bar": {
-       "requests": 6,
-       "tokens": 250493
+       "requests": 9,
+       "tokens": 395446
       },
       "automation/bench/real-cache-partition": {
        "requests": 17,
@@ -1263,14 +1263,14 @@
      },
      "classes": {
       "4": {
-       "requests": 115,
-       "tokens": 2359072
+       "requests": 118,
+       "tokens": 2504025
       }
      },
      "observed": {},
-     "requests": 115,
+     "requests": 118,
      "spent": "",
-     "tokens": 2359072
+     "tokens": 2504025
     },
     "Groq": {
      "by": {
@@ -1481,13 +1481,125 @@
    }
   },
   "2026-12-06": {
-   "answered": 1,
+   "answered": 2,
    "answered_for": {
+    "automation/bench/real-bookmarks-bar": 1,
     "automation/bench/real-dark-gradient": 1
    },
    "no_provider": 0,
-   "providers": {},
-   "runs": 1
+   "providers": {
+    "Groq": {
+     "by": {
+      "automation/bench/real-bookmarks-bar": {
+       "requests": 4,
+       "tokens": 19397
+      }
+     },
+     "classes": {
+      "4": {
+       "requests": 4,
+       "tokens": 19397
+      }
+     },
+     "observed": {
+      "requests": {
+       "at": 1796515557,
+       "limit": 1000,
+       "mark": 4,
+       "model": "openai/gpt-oss-20b",
+       "remaining": 998,
+       "reset": 173,
+       "window": "day"
+      },
+      "tokens": {
+       "at": 1796515557,
+       "limit": 8000,
+       "mark": 19397,
+       "model": "openai/gpt-oss-20b",
+       "remaining": 2544,
+       "reset": 41,
+       "window": "minute"
+      }
+     },
+     "requests": 4,
+     "spent": "",
+     "tokens": 19397
+    },
+    "Kilo": {
+     "by": {
+      "automation/bench/real-bookmarks-bar": {
+       "requests": 6,
+       "tokens": 161397
+      }
+     },
+     "classes": {
+      "4": {
+       "requests": 6,
+       "tokens": 161397
+      }
+     },
+     "observed": {},
+     "requests": 6,
+     "spent": "",
+     "tokens": 161397
+    },
+    "OpenCode": {
+     "by": {
+      "automation/bench/real-bookmarks-bar": {
+       "requests": 1,
+       "tokens": 74492
+      }
+     },
+     "classes": {
+      "4": {
+       "requests": 1,
+       "tokens": 74492
+      }
+     },
+     "observed": {},
+     "requests": 1,
+     "spent": "",
+     "tokens": 74492
+    },
+    "OpenRouter": {
+     "account": "free",
+     "by": {
+      "automation/bench/real-bookmarks-bar": {
+       "requests": 3,
+       "tokens": 118877
+      }
+     },
+     "classes": {
+      "4": {
+       "requests": 3,
+       "tokens": 118877
+      }
+     },
+     "observed": {},
+     "requests": 3,
+     "spent": "",
+     "tokens": 118877
+    },
+    "Z.AI": {
+     "by": {
+      "automation/bench/real-bookmarks-bar": {
+       "requests": 5,
+       "tokens": 104724
+      }
+     },
+     "classes": {
+      "4": {
+       "requests": 5,
+       "tokens": 104724
+      }
+     },
+     "observed": {},
+     "requests": 5,
+     "spent": "",
+     "tokens": 104724
+    }
+   },
+   "runs": 2
   }
  },
  "schema": 1
