@@ -12,6 +12,7 @@ import pytest
 from ike import app, gpustatus
 from ike.config import Config
 
+GONE = "999999999 1\n"       # the trial mark of an I.K.E. that runs no more
 ASKED = ["--ignore-gpu-blocklist", "--enable-gpu-rasterization", "--enable-features=" + ",".join(app.VIDEO_ON)]
 
 
@@ -23,26 +24,37 @@ class Cfg(dict):
 
 
 def test_features_join_the_switches_the_engine_reads():
-    flags = ["--enable-smooth-scrolling", "--enable-features=A,B", "--disable-features=C,AcceleratedVideoDecodeLinux"]
+    flags = ["--enable-smooth-scrolling", "--enable-features=A,B", "--disable-features=C,AcceleratedVideoDecoder"]
     out = app._feature_flags(flags, enable=app.VIDEO_ON)
     assert out[0] == "--enable-smooth-scrolling"
     assert [f for f in out if f.startswith("--enable-features=")] == [
         "--enable-features=A,B," + ",".join(app.VIDEO_ON)]
     assert [f for f in out if f.startswith("--disable-features=")] == ["--disable-features=C"]
-    out = app._feature_flags(["--enable-features=AcceleratedVideoDecodeLinux"],
-                             disable=("AcceleratedVideoDecodeLinux",))
-    assert out == ["--disable-features=AcceleratedVideoDecodeLinux"]
+    out = app._feature_flags(["--enable-features=AcceleratedVideoDecoder"],
+                             disable=("AcceleratedVideoDecoder",))
+    assert out == ["--disable-features=AcceleratedVideoDecoder"]
     assert app._feature_flags(["--x"]) == ["--x"]
+
+
+def card_of(tmp_path, monkeypatch, maker):
+    """A computer that shows a graphics card (its render node and its PCI maker), as the kernel shows one."""
+    dri, sys_drm = tmp_path / "dri", tmp_path / "sys" / "renderD128" / "device"
+    dri.mkdir()
+    sys_drm.mkdir(parents=True)
+    (dri / "renderD128").touch()
+    (sys_drm / "vendor").write_text(maker + "\n")
+    monkeypatch.setattr(app, "DRI", str(dri))
+    monkeypatch.setattr(app, "SYS_DRM", str(tmp_path / "sys"))
+    monkeypatch.delenv(app.FORCE_GBM, raising=False)
+    monkeypatch.delenv(app.GBM_OURS, raising=False)
+    (tmp_path / "nvidia-drm_gbm.so").touch()             # NVIDIA's GBM piece, as its driver installs it
+    monkeypatch.setattr(app, "NVIDIA_GBM", str(tmp_path / "nvidia-drm_gbm.so"))
+    return dri
 
 
 @pytest.fixture
 def a_card(tmp_path, monkeypatch):
-    """A computer that shows a graphics card (its render node), as the kernel shows one."""
-    dri = tmp_path / "dri"
-    dri.mkdir()
-    (dri / "renderD128").touch()
-    monkeypatch.setattr(app, "DRI", str(dri))
-    return dri
+    return card_of(tmp_path, monkeypatch, "0x8086")
 
 
 def test_off_asks_nothing_on_asks_and_the_safety_net(tmp_path, a_card):
@@ -56,10 +68,65 @@ def test_off_asks_nothing_on_asks_and_the_safety_net(tmp_path, a_card):
     # on again at the next start; the user's own word wins: a switch turned off in the environment stays off
     assert app._gpu_flags(["--disable-gpu-rasterization"], cfg, tmp_path) == [
         "--disable-gpu-rasterization", "--ignore-gpu-blocklist", ASKED[2]]
-    # ... and this time I.K.E. did not close normally: off, said once
+    # ... and this time I.K.E. did not close normally (the mark of an I.K.E. that runs no more): off, said once
+    trial.write_text(GONE)
     assert app._gpu_flags([], cfg, tmp_path) == []
     assert cfg["gpu_all"] is False and cfg["gpu_all_fell_back"] is True and cfg.saved == 1
     assert not trial.exists()
+
+
+def test_the_mark_of_an_ike_still_running_is_no_bad_end(tmp_path, a_card):
+    # an I.K.E. still closing, or a second start that only hands its pages over to the one running
+    trial = tmp_path / app.GPU_TRIAL
+    mine = app._process_mark(app.os.getpid())
+    trial.write_text(mine + "\n")
+    cfg = Cfg(gpu_all=True, gpu_all_fell_back=False)
+    assert app._gpu_flags([], cfg, tmp_path) == ASKED and cfg["gpu_all"] is True and cfg.saved == 0
+    assert trial.read_text().strip() == mine
+    # a number given again to another process: not the I.K.E. that wrote the mark
+    trial.write_text("1 0\n")
+    assert app._gpu_flags([], cfg, tmp_path) == [] and cfg["gpu_all"] is False
+    # the end of one I.K.E. leaves another's mark alone
+    trial.write_text("1 0\n")
+    app._gpu_trial_done(tmp_path)
+    assert trial.exists()
+
+
+def test_nvidia_is_asked_for_gbm(tmp_path, monkeypatch, capsys):
+    # Qt leaves GBM off for NVIDIA's cards, and the frames their decoder made never reached the screen
+    card_of(tmp_path, monkeypatch, "0x10de")
+    cfg = Cfg(gpu_all=True, gpu_all_fell_back=False)
+    assert app._gpu_flags([], cfg, tmp_path)[-1] == "--enable-features=" + ",".join(app.VIDEO_ON)
+    assert app.os.environ[app.FORCE_GBM] == "1" and app.FORCE_GBM + "=1" in capsys.readouterr().err
+    # a restarted I.K.E. inherits the value: I.K.E.'s own, it is decided again (here: the switch off)
+    app._gpu_trial_done(tmp_path)
+    app._gpu_flags([], Cfg(gpu_all=False, gpu_all_fell_back=False), tmp_path)
+    assert app.FORCE_GBM not in app.os.environ and app.GBM_OURS not in app.os.environ
+    monkeypatch.setenv(app.FORCE_GBM, "0")                # the user's own word stays
+    app._gpu_flags([], cfg, tmp_path)
+    assert app.os.environ[app.FORCE_GBM] == "0"
+
+
+def test_an_nvidia_driver_without_gbm_leaves_videos_to_the_processor(tmp_path, monkeypatch, capsys):
+    # an old NVIDIA driver has no GBM piece: the card's frames could not be drawn, so videos are not asked
+    card_of(tmp_path, monkeypatch, "0x10de")
+    (tmp_path / "nvidia-drm_gbm.so").unlink()
+    out = app._gpu_flags([], Cfg(gpu_all=True, gpu_all_fell_back=False), tmp_path)
+    assert out == ASKED[:2] and app.FORCE_GBM not in app.os.environ
+    assert "no GBM" in capsys.readouterr().err
+    app._gpu_trial_done(tmp_path)                       # a normal exit
+    monkeypatch.setenv(app.FORCE_GBM, "1")                # the user's own word: videos asked again
+    assert app._gpu_flags([], Cfg(gpu_all=True, gpu_all_fell_back=False), tmp_path)[-1] == ASKED[2]
+
+
+def test_not_asked_for_another_card_or_switched_off(tmp_path, a_card, capsys):
+    cfg = Cfg(gpu_all=True, gpu_all_fell_back=False)
+    app._gpu_flags([], cfg, tmp_path)
+    assert app.FORCE_GBM not in app.os.environ and app.FORCE_GBM not in capsys.readouterr().err
+    (a_card.parent / "sys" / "renderD128" / "device" / "vendor").write_text("0x10de\n")
+    app._gpu_trial_done(tmp_path)
+    app._gpu_flags([], Cfg(gpu_all=False, gpu_all_fell_back=False), tmp_path)
+    assert app.FORCE_GBM not in app.os.environ
 
 
 def test_nothing_is_forced_without_a_card(tmp_path, monkeypatch, capsys):
@@ -124,6 +191,12 @@ def test_in_the_browser(run_ike, tmp_path, a_card):
         from PyQt6.QtWidgets import QLabel
         def steps(ike, qapp, out):
             yield 300
+            import signal                       # Ctrl+C, a closed terminal, a shutdown: a normal close
+            asked, ike.quit = [], lambda: asked.append(1)
+            os.kill(os.getpid(), signal.SIGTERM)
+            yield 500
+            out["signal"] = asked
+            del ike.quit
             out["flags"] = os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", "")
             out["trial"] = os.path.exists(os.path.join(os.environ["XDG_CONFIG_HOME"], "ike-browser", "video-gpu-trial"))
             dlg = ike.windows[0].open_settings("appearance")
@@ -140,7 +213,7 @@ def test_in_the_browser(run_ike, tmp_path, a_card):
             dlg.close()
     """, settings={"gpu_all": True}, env={"IKE_TEST_DRI": str(a_card)})
     assert all(flag in out["flags"] for flag in ASKED[:2]) and "AcceleratedVideoDecodeLinuxGL" in out["flags"]
-    assert out["trial"] is True and out["shown"] is True and out["saved"] is False
+    assert out["trial"] is True and out["shown"] is True and out["saved"] is False and out["signal"] == [1]
     assert "I.K.E.: the graphics card for everything is on: asked of the engine: " in out["_stderr"]
     # the lines, in this computer's truth: no card for the engine (Mesa draws OpenGL with the processor)
     texts = out["texts"]
@@ -164,6 +237,6 @@ def test_in_the_browser(run_ike, tmp_path, a_card):
             out["told"] = told
             out["once"] = ike.config["gpu_all_fell_back"]
     """, settings={"gpu_all": True}, env={"IKE_TEST_DRI": str(a_card)})
-    assert "ignore-gpu-blocklist" not in out["flags"] and "AcceleratedVideoDecodeLinux" not in out["flags"]
+    assert "ignore-gpu-blocklist" not in out["flags"] and "AcceleratedVideoDecoder" not in out["flags"]
     assert out["on"] is False and len(out["told"]) == 1 and "turned off" in out["told"][0] and out["once"] is False
     assert "the graphics card for everything is off again" in out["_stderr"]
