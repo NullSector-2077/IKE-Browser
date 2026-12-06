@@ -1281,20 +1281,20 @@
        "tokens": 772478
       },
       "automation/update/drill-sistema": {
-       "requests": 29,
-       "tokens": 1906642
+       "requests": 32,
+       "tokens": 2075248
       }
      },
      "classes": {
       "4": {
-       "requests": 189,
-       "tokens": 7059262
+       "requests": 192,
+       "tokens": 7227868
       }
      },
      "observed": {},
-     "requests": 189,
+     "requests": 192,
      "spent": "",
-     "tokens": 7059262
+     "tokens": 7227868
     },
     "Groq": {
      "by": {
@@ -1505,7 +1505,7 @@
    }
   },
   "2026-12-06": {
-   "answered": 22,
+   "answered": 23,
    "answered_for": {
     "automation/bench/real-bookmarks-bar": 1,
     "automation/bench/real-cache-partition": 1,
@@ -1516,7 +1516,7 @@
     "automation/bench/sistema-s3": 1,
     "automation/bench/sistema-s3b": 1,
     "automation/bench/sistema-s4": 3,
-    "automation/update/drill-sistema": 9
+    "automation/update/drill-sistema": 10
    },
    "no_provider": 1,
    "providers": {
@@ -1539,21 +1539,21 @@
        "tokens": 8653
       },
       "automation/update/drill-sistema": {
-       "requests": 11,
-       "tokens": 56150
+       "requests": 12,
+       "tokens": 60940
       }
      },
      "classes": {
       "4": {
-       "requests": 23,
-       "tokens": 115503
+       "requests": 24,
+       "tokens": 120293
       }
      },
      "observed": {
       "requests": {
        "at": 1796515557,
        "limit": 1000,
-       "mark": 23,
+       "mark": 24,
        "model": "openai/gpt-oss-20b",
        "remaining": 998,
        "reset": 173,
@@ -1562,18 +1562,18 @@
       "tokens": {
        "at": 1796515557,
        "limit": 8000,
-       "mark": 115503,
+       "mark": 120293,
        "model": "openai/gpt-oss-20b",
        "remaining": 2544,
        "reset": 41,
        "window": "minute"
       }
      },
-     "requests": 23,
+     "requests": 24,
      "spent": "",
      "spent_low": "429: the quota of the day (it says so)",
      "spent_low_at": 1796516246,
-     "tokens": 115503
+     "tokens": 120293
     },
     "Kilo": {
      "by": {
@@ -1610,20 +1610,20 @@
        "tokens": 276506
       },
       "automation/update/drill-sistema": {
-       "requests": 28,
-       "tokens": 474679
+       "requests": 29,
+       "tokens": 493872
       }
      },
      "classes": {
       "4": {
-       "requests": 93,
-       "tokens": 1548897
+       "requests": 94,
+       "tokens": 1568090
       }
      },
      "observed": {},
-     "requests": 93,
+     "requests": 94,
      "spent": "",
-     "tokens": 1548897
+     "tokens": 1568090
     },
     "OpenCode": {
      "by": {
@@ -1660,20 +1660,20 @@
        "tokens": 184155
       },
       "automation/update/drill-sistema": {
-       "requests": 20,
-       "tokens": 479234
+       "requests": 21,
+       "tokens": 500474
       }
      },
      "classes": {
       "4": {
-       "requests": 48,
-       "tokens": 1381639
+       "requests": 49,
+       "tokens": 1402879
       }
      },
      "observed": {},
-     "requests": 48,
+     "requests": 49,
      "spent": "",
-     "tokens": 1381639
+     "tokens": 1402879
     },
     "OpenRouter": {
      "account": "free",
@@ -1773,23 +1773,23 @@
        "tokens": 196590
       },
       "automation/update/drill-sistema": {
-       "requests": 44,
-       "tokens": 615130
+       "requests": 49,
+       "tokens": 694978
       }
      },
      "classes": {
       "4": {
-       "requests": 110,
-       "tokens": 1552075
+       "requests": 115,
+       "tokens": 1631923
       }
      },
      "observed": {},
-     "requests": 110,
+     "requests": 115,
      "spent": "",
-     "tokens": 1552075
+     "tokens": 1631923
     }
    },
-   "runs": 23,
+   "runs": 24,
    "unasked": {
     "automation/update/drill-sistema": 1
    }
