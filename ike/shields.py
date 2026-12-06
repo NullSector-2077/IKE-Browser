@@ -1038,6 +1038,8 @@ class IkeSchemeHandler(QWebEngineUrlSchemeHandler):
         return who.isEmpty() or who.scheme() == "ike"
 
     def requestStarted(self, job):
+        """An ike: address: refused to a web page; a search; one of the new tab page's own
+        actions, with this session's key; else what I.K.E.'s pages show."""
         url = job.requestUrl()
         path = url.path()
         if not self.own_request(job):
@@ -1049,81 +1051,85 @@ class IkeSchemeHandler(QWebEngineUrlSchemeHandler):
             q = q.replace("+", " ")
             job.redirect(QUrl(self.s.search_url(q)))
             return
-        if path in ("open", "engine", "tile", "greet", "ntset", "menu", "layout", "icon") and not secrets.compare_digest(
-                QUrlQuery_value(url, "k") or "", self.s.action_key):
-            # an address that changes something works only from the new tab
-            # page itself, which carries this session's key in its links: a
-            # web page's link opened from the right-click menu (no initiator)
-            # cannot add a bookmark or change the search engine (1.1.17)
-            job.redirect(QUrl("ike:newtab"))
+        action = {"open": self._open, "engine": self._engine, "tile": self._tile, "greet": self._greet,
+                  "ntset": self._ntset, "menu": self._menu, "layout": self._layout, "icon": self._icon}.get(path)
+        if action is not None:
+            if not secrets.compare_digest(QUrlQuery_value(url, "k") or "", self.s.action_key):
+                # an address that changes something works only from the new tab
+                # page itself, which carries this session's key in its links: a
+                # web page's link opened from the right-click menu (no initiator)
+                # cannot add a bookmark or change the search engine (1.1.17)
+                job.redirect(QUrl("ike:newtab"))
+                return
+            action(job, url)
             return
-        if path == "open":
-            # the Settings or the background photo, asked for on the new tab page itself
-            what = QUrlQuery_value(url, "what")
-            if what in ("settings", "background", "newtab"):
-                self.s.open_requested.emit(what)
-            job.redirect(QUrl("ike:newtab"))
-            return
-        if path == "menu":
-            # a widget's gear on the new tab page: its menu, a real one of I.K.E.'s
-            # (newtabmenu.py), under the gear (x, y: the page's own pixels)
-            try:
-                x, y = int(QUrlQuery_value(url, "x") or 0), int(QUrlQuery_value(url, "y") or 0)
-                top = int(QUrlQuery_value(url, "t") or y)
-            except ValueError:
-                x = y = top = 0
-            editing = QUrlQuery_value(url, "m") == "1"
-            if editing:
-                self.s.edit_touch()
-            self.s.menu_requested.emit(QUrlQuery_value(url, "w") or "", x, y, top, editing)
-            buf = QBuffer(job)
-            buf.setData(QByteArray(b""))
-            buf.open(QIODevice.OpenModeFlag.ReadOnly)
-            job.reply(b"image/gif", buf)
-            return
-        if path == "layout":
-            # 1.1.34: "Edit page": the page's layout as the page sent it (cleaned and kept, newtab.set_layout);
-            # e=1 / e=0: the page went into or out of the edit mode (out: the other new tab pages drawn again)
-            self.s.layout_from_page(QUrlQuery_value(url, "set"), QUrlQuery_value(url, "e"))
-            buf = QBuffer(job)
-            buf.setData(QByteArray(b""))
-            buf.open(QIODevice.OpenModeFlag.ReadOnly)
-            job.reply(b"image/gif", buf)
-            return
-        if path == "icon":
-            # 1.1.34: an icon of the desktop's theme for "Edit page" (only the names it uses, newtab.EDIT_ICONS)
-            buf = QBuffer(job)
-            buf.setData(QByteArray(self.s.edit_icon_png(QUrlQuery_value(url, "n"), QUrlQuery_value(url, "s"))))
-            buf.open(QIODevice.OpenModeFlag.ReadOnly)
-            job.reply(b"image/png", buf)
-            return
-        if path == "greet":
-            # the little the greeting remembers, sent home by the new tab page itself (greeting.py)
-            self.s.keep_greeting(QUrlQuery_value(url, "s"))
-            buf = QBuffer(job)
-            buf.setData(QByteArray(b""))
-            buf.open(QIODevice.OpenModeFlag.ReadOnly)
-            job.reply(b"image/gif", buf)
-            return
-        if path == "ntset":
-            # 1.1.31: a choice made in one of the page's own small panels (newtab.panel_html);
-            # the page is shown again with the same panel open (newtab_html, once, at once)
-            self.s.panel_setting(QUrlQuery_value(url, "s"), QUrlQuery_value(url, "v"), QUrlQuery_value(url, "p"))
-            job.redirect(QUrl("ike:newtab"))
-            return
-        if path == "engine":
-            # an engine chosen in the new tab page's search box: the default from now on
-            self.s.choose_engine(QUrlQuery_value(url, "name"))
-            job.redirect(QUrl("ike:newtab"))
-            return
-        if path == "tile":
-            # an answer given on the new tab page itself (a tile hidden or added);
-            # the page is shown again afterwards
-            from PyQt6.QtCore import QUrlQuery
-            items = QUrlQuery(url).queryItems(QUrl.ComponentFormattingOption.FullyDecoded)
-            self.s.newtab_answer(path, dict(items))
-            job.redirect(QUrl("ike:newtab"))
-            return
+        self._serve(job, url, path)
+
+    @staticmethod
+    def _reply(job, mime, data):
+        buf = QBuffer(job)
+        buf.setData(QByteArray(data))
+        buf.open(QIODevice.OpenModeFlag.ReadOnly)
+        job.reply(mime, buf)
+
+    def _open(self, job, url):
+        """The Settings or the background photo, asked for on the new tab page itself."""
+        what = QUrlQuery_value(url, "what")
+        if what in ("settings", "background", "newtab"):
+            self.s.open_requested.emit(what)
+        job.redirect(QUrl("ike:newtab"))
+
+    def _menu(self, job, url):
+        """A widget's gear on the new tab page: its menu, a real one of I.K.E.'s
+        (newtabmenu.py), under the gear (x, y: the page's own pixels)."""
+        try:
+            x, y = int(QUrlQuery_value(url, "x") or 0), int(QUrlQuery_value(url, "y") or 0)
+            top = int(QUrlQuery_value(url, "t") or y)
+        except ValueError:
+            x = y = top = 0
+        editing = QUrlQuery_value(url, "m") == "1"
+        if editing:
+            self.s.edit_touch()
+        self.s.menu_requested.emit(QUrlQuery_value(url, "w") or "", x, y, top, editing)
+        self._reply(job, b"image/gif", b"")
+
+    def _layout(self, job, url):
+        """1.1.34: "Edit page": the page's layout as the page sent it (cleaned and kept, newtab.set_layout);
+        e=1 / e=0: the page went into or out of the edit mode (out: the other new tab pages drawn again)."""
+        self.s.layout_from_page(QUrlQuery_value(url, "set"), QUrlQuery_value(url, "e"))
+        self._reply(job, b"image/gif", b"")
+
+    def _icon(self, job, url):
+        """1.1.34: an icon of the desktop's theme for "Edit page" (only the names it uses, newtab.EDIT_ICONS)."""
+        self._reply(job, b"image/png", self.s.edit_icon_png(QUrlQuery_value(url, "n"), QUrlQuery_value(url, "s")))
+
+    def _greet(self, job, url):
+        """The little the greeting remembers, sent home by the new tab page itself (greeting.py)."""
+        self.s.keep_greeting(QUrlQuery_value(url, "s"))
+        self._reply(job, b"image/gif", b"")
+
+    def _ntset(self, job, url):
+        """1.1.31: a choice made in one of the page's own small panels (newtab.panel_html);
+        the page is shown again with the same panel open (newtab_html, once, at once)."""
+        self.s.panel_setting(QUrlQuery_value(url, "s"), QUrlQuery_value(url, "v"), QUrlQuery_value(url, "p"))
+        job.redirect(QUrl("ike:newtab"))
+
+    def _engine(self, job, url):
+        """An engine chosen in the new tab page's search box: the default from now on."""
+        self.s.choose_engine(QUrlQuery_value(url, "name"))
+        job.redirect(QUrl("ike:newtab"))
+
+    def _tile(self, job, url):
+        """An answer given on the new tab page itself (a tile hidden or added);
+        the page is shown again afterwards."""
+        from PyQt6.QtCore import QUrlQuery
+        items = QUrlQuery(url).queryItems(QUrl.ComponentFormattingOption.FullyDecoded)
+        self.s.newtab_answer("tile", dict(items))
+        job.redirect(QUrl("ike:newtab"))
+
+    def _serve(self, job, url, path):
+        """What I.K.E.'s pages show: a site's icon, ike:kontrol, the logo and wordmark,
+        the background photo, and the new tab page itself for any other address."""
         if path == "favicon":
             data = self.s.favicon_png(QUrlQuery_value(url, "h"))
             mime = b"image/png"
@@ -1149,10 +1155,7 @@ class IkeSchemeHandler(QWebEngineUrlSchemeHandler):
         else:
             data = self.s.newtab_html().encode("utf-8")
             mime = b"text/html"
-        buf = QBuffer(job)
-        buf.setData(QByteArray(data))
-        buf.open(QIODevice.OpenModeFlag.ReadOnly)
-        job.reply(mime, buf)
+        self._reply(job, mime, data)
 
 
 def QUrlQuery_value(url, key):

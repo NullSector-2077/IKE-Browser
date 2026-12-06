@@ -245,6 +245,14 @@ to show that the comparison sees it. The comparisons run outside the repository.
    identical; a fault put in the new code on purpose (one header left out for one address) was seen at
    once. Its cost: about 1 µs more for a request of a web page (12 to 35 µs before), the steps
    being calls of their own, which is 0.4 ms over a page of 400 requests.
+2. **`IkeSchemeHandler.requestStarted`** (116 lines), what answers the `ike:` addresses. The new tab
+   page's own actions (open, engine, tile, greet, panel choice, menu, layout, icon) are each a method,
+   found in one table, and the session's key is checked in one place before any of them; what I.K.E.'s
+   pages show is one more step, `_serve`. Its five copies of the same four lines that answer with bytes
+   are one, `_reply`. The old and the new handler answered 16,410 addresses alike (every path with every
+   key, query and initiator, and the 179 the tests asked for, with their own key and with the
+   session's): the same refusal, redirect, reply with its type and bytes, and every call into the
+   shields; a fault put in on purpose (one action that no longer checks the key) was seen at once.
 
 ## Left for the owner
 

@@ -200,7 +200,6 @@ LONG_KNOWN = {
     "ike.dialogs:SettingsDialog.apply": 164,
     "ike.printpreview:PrintPreview.__init__": 205,
     "ike.shieldpanel:ShieldPanel.__init__": 153,
-    "ike.shields:IkeSchemeHandler.requestStarted": 116,
     "ike.shields:Shields.apply_settings": 120,
     "ike.translatepanel:TranslatePanel.__init__": 125,
     "ike.uistyle:IkeStyle._own_menu_item": 117,
