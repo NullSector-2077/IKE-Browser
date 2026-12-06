@@ -2,10 +2,10 @@
 (1.1.18): WebGL 1 and 2, OffscreenCanvas in the page and in workers, frames of
 every kind (from an address, srcdoc, empty frames used at once, nested), and
 workers of every kind (blob of any type and size, data, module, from an
-address, shared, started by a worker, from a blob address made in a worker). At
-Balanced every place names the same common model for the site; at Strict and
-Maximum no place names a model and the WEBGL_debug_renderer_info extension
-is hidden everywhere. Software WebGL (SwiftShader) stands in for a graphics
+address, shared, started by a worker, from a blob address made in a worker).
+Every place names the same common model for the site, at every level (at
+Strict and Maximum no place named one from 1.1.25 to 1.1.47; P2 of the native
+compatibility layer). Software WebGL (SwiftShader) stands in for a graphics
 card in the tests; its name must never reach a page.
 
 Known limit: a worker started from an address of the site
@@ -211,14 +211,11 @@ def test_the_same_card_everywhere(run_ike, site, level):
     real = run_ike("URL = %r\n" % site + STEPS, settings={"shield_level": "off"},
                    env={"QTWEBENGINE_CHROMIUM_FLAGS": FLAGS}, timeout=120)["r"]["page_webgl"][1]
     assert real and real not in json.dumps(seen), ("the real renderer reached the page", real)
-    if level == "balanced":
-        names = {(v[0], v[1]) for v in seen.values()}
-        assert len(names) == 1, ("not the same card everywhere", seen)
-        vendor, renderer = names.pop()
-        assert vendor.startswith("Google Inc. (") and renderer.startswith("ANGLE ("), (vendor, renderer)
-        assert all(v[2] for v in seen.values()), seen
-    else:
-        assert all(v[0] is None and v[1] is None and not v[2] for v in seen.values()), seen
+    names = {(v[0], v[1]) for v in seen.values()}
+    assert len(names) == 1, ("not the same card everywhere", seen)
+    vendor, renderer = names.pop()
+    assert vendor.startswith("Google Inc. (") and renderer.startswith("ANGLE ("), (vendor, renderer)
+    assert all(v[2] for v in seen.values()), seen
     cores = {v[3] for v in seen.values()}
     assert len(cores) == 1, ("not the same number of cores everywhere", seen)
 
@@ -266,11 +263,12 @@ def emulate(ike, source):
      "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4070 SUPER/PCIe/SSE2, OpenGL 4.5.0)", "NVIDIA"),
     ("Google Inc. (Intel)", "ANGLE (Intel, Mesa Intel(R) Arc(tm) A770 Graphics (DG2), OpenGL 4.6)", "Intel"),
 ])
-def test_the_model_named_is_of_the_real_cards_maker(run_ike, site, vendor, renderer, maker):
+@pytest.mark.parametrize("level", ["balanced", "strict"])
+def test_the_model_named_is_of_the_real_cards_maker(run_ike, site, vendor, renderer, maker, level):
     script = ("URL = %r\nREAL = %r\n" % (site, REAL_CARD % (vendor, renderer)) + EMULATE
               + STEPS.replace("    v = ike.windows[0].current_view()",
                               "    emulate(ike, REAL)\n    yield 300\n    v = ike.windows[0].current_view()"))
-    out = run_ike(script, settings={"shield_level": "balanced"},
+    out = run_ike(script, settings={"shield_level": level},
                   env={"QTWEBENGINE_CHROMIUM_FLAGS": FLAGS}, timeout=120)
     r = out.get("r")
     assert r, out

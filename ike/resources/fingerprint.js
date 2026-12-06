@@ -766,12 +766,15 @@
   }
   // Strict and Maximum (1.1.25): one WebGL identity for every user (GLX above):
   // the extensions offered are those of the fixed list the real context has,
-  // the others are never enabled (WEBGL_debug_renderer_info among them: the
-  // card's name gives the engine's own INVALID_ENUM and null, as Chrome
-  // without the extension); the limits are the fixed floor (never above the
-  // real ones). The enum is read once, as the engine reads it.
+  // the others are never enabled; the limits are the fixed floor (never above
+  // the real ones). The enum is read once, as the engine reads it.
+  // WEBGL_debug_renderer_info is offered, as Chrome always offers it, and
+  // names card(the real vendor): a common model of the real card's maker, as
+  // at Balanced (P2 of the native compatibility layer, experimental; from
+  // 1.1.25 to 1.1.47 it was not offered and the name was the engine's
+  // INVALID_ENUM and null).
   // Self-contained: it also runs inside workers (passed by its source).
-  function glIdentity(GLP, wrap, RA, low, tagOf, len, F32, I32, Arr, put, x) {
+  function glIdentity(GLP, wrap, RA, low, tagOf, len, F32, I32, Arr, put, x, card) {
     var E = { __proto__: null }, L = { __proto__: null }, k;
     for (k = 0; k < x.exts.length; k++) E[x.exts[k]] = 1;
     for (k in x.lim) L[k] = x.lim[k];
@@ -799,6 +802,10 @@
       return function (p) {
         if (!arguments.length || odd(p)) return RA(orig, this, arguments);
         var e = p >>> 0, r = RA(orig, this, [e]);
+        // UNMASKED_VENDOR_WEBGL / UNMASKED_RENDERER_WEBGL, once the extension is on
+        if ((e === 37445 || e === 37446) && typeof r === 'string') {
+          return card(e === 37445 ? r : RA(orig, this, [37445]))[e - 37445];
+        }
         var l = L[e];
         if (l === undefined || r === null || r === undefined) return r;
         if (typeof r === 'number') return l[0] === 1 ? (r > l[1] ? r : l[1]) : (r < l[1] ? r : l[1]);
@@ -917,9 +924,8 @@
   // Linux their name always carries the LLVM and DRM versions, which made
   // each such name very rare (seen in Cover Your Tracks). A fixed value of
   // our own would mark I.K.E.'s users; the real one marks the computer.
-  // Strict and Maximum: no name at all. The WEBGL_debug_renderer_info
-  // extension, the only source of the vendor and renderer pair, is hidden in
-  // every frame and worker, and WebGPU is not offered.
+  // Strict and Maximum: the same model through WEBGL_debug_renderer_info
+  // (glIdentity), and WebGPU is not offered.
   var DEBUG_GPU_EXTENSION = 'webgl_debug_renderer_info';
   var GPUS = [
     ['Google Inc. (Intel)', 'ANGLE (Intel, Mesa Intel(R) UHD Graphics 620 (KBL GT2), OpenGL 4.6)', 'intel', 'gen-9'],
@@ -971,9 +977,11 @@
   // instead of a random part of the extensions hidden with the real limits (a
   // combination of its own, and "suspicious" to the fingerprinting scripts
   // that compare them):
-  // - no card name: WEBGL_debug_renderer_info is not offered (the owner's
-  //   choice; a common card's name over limits that are not that card's own
-  //   would be a contradiction a script can prove);
+  // - the card's name: the common model of the real card's maker, as at
+  //   Balanced (P2, experimental: Chrome always offers WEBGL_debug_renderer_info;
+  //   from 1.1.25 to 1.1.47 it was not offered, the owner's choice then, as a
+  //   common card's name over limits that are not that card's own is a
+  //   contradiction a script can prove);
   // - the extensions are a fixed list every common desktop card has (Intel on
   //   Mesa from Ivy Bridge on, AMD on Mesa, NVIDIA's own driver, the llvmpipe
   //   software renderer), never one the real context lacks, never enabled;
@@ -992,8 +1000,8 @@
       'ext_frag_depth', 'ext_srgb', 'ext_texture_compression_rgtc', 'ext_texture_filter_anisotropic',
       'khr_parallel_shader_compile', 'oes_element_index_uint', 'oes_fbo_render_mipmap', 'oes_standard_derivatives',
       'oes_texture_float', 'oes_texture_float_linear', 'oes_texture_half_float', 'oes_texture_half_float_linear',
-      'oes_vertex_array_object', 'webgl_color_buffer_float', 'webgl_compressed_texture_s3tc', 'webgl_depth_texture',
-      'webgl_draw_buffers', 'webgl_lose_context', 'webgl_multi_draw'],
+      'oes_vertex_array_object', 'webgl_color_buffer_float', 'webgl_compressed_texture_s3tc', 'webgl_debug_renderer_info',
+      'webgl_depth_texture', 'webgl_draw_buffers', 'webgl_lose_context', 'webgl_multi_draw'],
     lim: {
       3379: [0, 16384], 34076: [0, 16384], 34024: [0, 16384], 3386: [2, 16384, 16384],  // textures, viewport (llvmpipe, Mesa)
       34921: [0, 16], 36347: [0, 1024], 36349: [0, 1024], 36348: [0, 15],               // attributes (ES3), uniforms (llvmpipe), varyings (ES3)
@@ -2013,7 +2021,8 @@
       if (c.glx) {
         // Strict and above: the same WebGL identity as the page (1.1.25)
         glIdentity(GL.prototype, wrap, RAW, lower, function (v) { return RAW(TAGG, v, []); },
-          function (v) { return RAW(LENG, v, []); }, Float32Array, Int32Array, ARR, putW, c.glx);
+          function (v) { return RAW(LENG, v, []); }, Float32Array, Int32Array, ARR, putW, c.glx,
+          function (v) { return gpuFor(v, c.gpus, c.pick); });
         glReads(GL.prototype, wrap, RAW, function (v) { return RAW(TAGG, v, []); }, function (d, f, n, wd) {
           viewNoise(TW, d, f, n, c.seed, rng, farble, false, c.strict ? wd : 0);
         }, packedW, rawParamW);
@@ -2754,7 +2763,8 @@
       var rawGetParam = GL.prototype.getParameter;
       var WArrG = w.Array;
       if (GLX) {
-        glIdentity(GL.prototype, wrap, RAPPLY, lower, TAG, LEN, w.Float32Array, w.Int32Array, WArrG, put, GLX);
+        glIdentity(GL.prototype, wrap, RAPPLY, lower, TAG, LEN, w.Float32Array, w.Int32Array, WArrG, put, GLX,
+          function (vendor) { return gpuFor(vendor, GPUS, PICK); });
         glReads(GL.prototype, wrap, RAPPLY, TAG, function (d, f, n, wd) {
           viewNoise(TV, d, f, n, seed, rng, farble, false, strict ? wd : 0);
         }, packed, rawGetParam);

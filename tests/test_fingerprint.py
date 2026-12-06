@@ -218,14 +218,10 @@ def test_scriptlets_do_not_change_fingerprint(run_ike, site, level):
     if level == "balanced":                 # Maximum hides the graphics card's name
         assert "Direct3D11" not in plain["webgl"][3], plain["webgl"]
     # 1.1.18: the card named to the site is a common model, without driver
-    # versions, the same in a worker; at Strict and Maximum no name at all
+    # versions, the same in a worker; at every level since P2 of the native
+    # compatibility layer (Strict and Maximum gave no name from 1.1.25 to 1.1.47)
     webgl, in_worker = plain["webgl"], plain["worker"][6]
-    if level == "balanced":
-        assert webgl[2].startswith("Google Inc. (") and webgl[3].startswith("ANGLE ("), webgl
-        assert not any(w in webgl[3] for w in ("LLVM", "DRM", "radeonsi", "SwiftShader")), webgl[3]
-        assert "WEBGL_debug_renderer_info" in webgl[5]
-        assert in_worker[0] == webgl[3], (in_worker, webgl)
-    else:
-        assert webgl[2] is None and webgl[3] is None, webgl
-        assert "WEBGL_debug_renderer_info" not in webgl[5]
-        assert in_worker[0] is None and "WEBGL_debug_renderer_info" not in in_worker[1], in_worker
+    assert webgl[2].startswith("Google Inc. (") and webgl[3].startswith("ANGLE ("), webgl
+    assert not any(w in webgl[3] for w in ("LLVM", "DRM", "radeonsi", "SwiftShader")), webgl[3]
+    assert "WEBGL_debug_renderer_info" in webgl[5]
+    assert in_worker[0] == webgl[3], (in_worker, webgl)
