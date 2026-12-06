@@ -34,6 +34,10 @@ on:
         description: "Kilo's models to try, by id, separated by commas (with provider Kilo; empty: the admitted ones)"
         required: false
         default: ""
+      cline_models:
+        description: "Cline's models to try, by id, separated by commas (with provider Cline; empty: the admitted ones)"
+        required: false
+        default: ""
       during_release:
         description: "yes: run while a release waits for its signature, only when the owner allowed it (by hand)"
         required: false
@@ -122,6 +126,8 @@ jobs:
           HAS_KILO: ${{ secrets.KILO_API_KEY != '' }}
           KILO_MODELS: ${{ github.event.inputs.kilo_models || vars.AUTOFIX_KILO_MODELS }}
           HAS_OPENCODE: ${{ secrets.OPENCODE_API_KEY != '' }}
+          HAS_CLINE: ${{ secrets.CLINE_API_KEY != '' }}
+          CLINE_MODELS: ${{ github.event.inputs.cline_models || vars.AUTOFIX_CLINE_MODELS }}
           HAS_GEMINI: ${{ secrets.GEMINI_API_KEY != '' }}
         run: |
           # every free provider with a key, at once (one job each): the first right answer wins
@@ -135,6 +141,10 @@ jobs:
           kilo=$(python3 -I -c 'import importlib.util as u; s = u.spec_from_file_location("p", "tools/ai-providers.py"); m = u.module_from_spec(s); s.loader.exec_module(m); print("yes" if any(r[0] == "Kilo" and r[4] for r in m.RESERVES) else "")')
           if [ "$HAS_KILO" = "true" ] && { [ -n "$KILO_MODELS" ] || [ -n "$kilo" ]; }; then names="$names,Kilo"; fi
           if [ "$HAS_OPENCODE" = "true" ]; then names="$names,OpenCode"; fi
+          # Cline: as Kilo, a job only when a model of it is admitted (its candidates, CLINE_CANDIDATES, are tried
+          # by the bench alone)
+          cline=$(python3 -I -c 'import importlib.util as u; s = u.spec_from_file_location("p", "tools/ai-providers.py"); m = u.module_from_spec(s); s.loader.exec_module(m); print("yes" if any(r[0] == "Cline" and r[4] for r in m.RESERVES) else "")')
+          if [ "$HAS_CLINE" = "true" ] && { [ -n "$CLINE_MODELS" ] || [ -n "$cline" ]; }; then names="$names,Cline"; fi
           case "$WANT" in *[!A-Za-z.]*) WANT="" ;; esac
           if [ -n "$WANT" ]; then names=",$WANT"; fi
           list=$(printf '%s' "${names#,}" | python3 -c 'import json,sys; print(json.dumps([n for n in sys.stdin.read().split(",") if n]))')
@@ -200,6 +210,7 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           KILO_API_KEY: ${{ secrets.KILO_API_KEY }}
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          CLINE_API_KEY: ${{ secrets.CLINE_API_KEY }}
           AUTOFIX_OPENCODE_MODELS: ${{ vars.AUTOFIX_OPENCODE_MODELS }}
           AUTOFIX_GROQ_MODELS: ${{ vars.AUTOFIX_GROQ_MODELS }}
           AUTOFIX_ZAI_MODELS: ${{ vars.AUTOFIX_ZAI_MODELS }}
@@ -207,6 +218,9 @@ jobs:
           # a run started by hand may try Kilo's candidates (tools/ai-providers.py KILO_CANDIDATES): only models its
           # own list shows free are asked (tools/autofix-reserve.py refreshed)
           AUTOFIX_KILO_MODELS: ${{ github.event.inputs.kilo_models || vars.AUTOFIX_KILO_MODELS }}
+          # the same for Cline's candidates (CLINE_CANDIDATES): only models its own list shows at price zero, with
+          # ":free", are asked
+          AUTOFIX_CLINE_MODELS: ${{ github.event.inputs.cline_models || vars.AUTOFIX_CLINE_MODELS }}
         run: |
           b="$RUNNER_TEMP/bench"
           c="$RUNNER_TEMP/context"
