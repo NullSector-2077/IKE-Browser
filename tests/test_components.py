@@ -233,7 +233,9 @@ def test_workflows():
     assert "pull_request:" in tests and "ruff check ." in tests and "python -m pytest" in tests
     assert "uses: ./.github/actions/ike-test-env" in tests
     assert "-r tools/test-requirements.txt" in env
-    assert "makepkg -d -f" in tests and "IKE_TEST_APP=" in tests and "ike-browser-package" in tests
+    assert "makepkg -d -f" in tests and "ike-browser-package" in tests
+    # the installed package's suite runs on Arch Linux only (2026-12-06)
+    assert "IKE_TEST_APP=" in (ROOT / ".github/workflows/arch.yml").read_text() and "IKE_TEST_APP=" not in tests
     assert "windows" not in tests.lower() and "appimage" not in tests.lower()
 
 def test_maintenance_artifact_paths_are_consistent():

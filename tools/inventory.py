@@ -781,34 +781,68 @@ def followed_arch_packages(root):
 
 # --- discovery -----------------------------------------------------------------------
 
-def discover(root, arch_tested=None):
-    """Every component found in the repository (no network). (records, findings, notes)."""
-    root = Path(root)
-    records, findings, notes = {}, [], []
+class _Found:
+    """What discover() has found so far: the records by id, the findings and notes, and how the PKGBUILD
+    declares each Arch package (the steps of discover() share it)."""
 
-    def add(rec):
-        old = records.get(rec["id"])
+    def __init__(self, pkg, arch_tested):
+        self.records, self.findings, self.notes = {}, [], []
+        self.tested = ((arch_tested or {}).get("tested") or {}).get("packages", {}) \
+            if isinstance(arch_tested, dict) else {}
+        self.declared = {n: "depends" for n in pkg["depends"]}
+        for n in pkg["makedepends"]:
+            self.declared.setdefault(n, "makedepends")
+        for n, _ in pkg["optdepends"]:
+            self.declared.setdefault(n, "optdepends")
+
+    def add(self, rec):
+        """The record kept under its id: a second find of the same id only adds its origins."""
+        old = self.records.get(rec["id"])
         if old:
             old["origin"] = sorted(set(old["origin"]) | set(rec["origin"]))
             return old
-        records[rec["id"]] = rec
+        self.records[rec["id"]] = rec
         return rec
 
-    tested = ((arch_tested or {}).get("tested") or {}).get("packages", {}) if isinstance(arch_tested, dict) else {}
+    def finding(self, kind, component, detail):
+        self.findings.append({"finding": kind, "component": component, "detail": detail})
+
+    def arch_installed(self, name):
+        if self.tested.get(name):
+            return self.tested[name]
+        return "not pinned (rolling: pacman -Syu)"
+
+    def covered(self, package):
+        """How a needed Arch package is declared: depends / optdepends / makedepends / via X / ''."""
+        if package in self.declared:
+            return self.declared[package]
+        via = TRANSITIVE.get(package)
+        if via and self.declared.get(via) == "depends":
+            return "via " + via
+        return ""
+
+
+def discover(root, arch_tested=None):
+    """Every component found in the repository (no network). (records, findings, notes)."""
+    root = Path(root)
     pkg = {"depends": [], "makedepends": [], "optdepends": [], "checkdepends": [], "build_commands": []}
     if (root / "PKGBUILD").is_file():
         pkg = parse_pkgbuild((root / "PKGBUILD").read_text("utf-8"))
-    declared = {n: "depends" for n in pkg["depends"]}
-    for n in pkg["makedepends"]:
-        declared.setdefault(n, "makedepends")
-    for n, _ in pkg["optdepends"]:
-        declared.setdefault(n, "optdepends")
+    found = _Found(pkg, arch_tested)
+    _pkgbuild_components(found, root, pkg)
+    imports, tools, errors = scan_python(root)
+    found.notes += ["not read (syntax error): %s" % e for e in errors]
+    _python_components(found, root, imports)
+    _runtime_tools(found, tools)
+    _cargo_components(found, root)
+    _workflow_components(found, root)
+    _integrated_components(found, root)
+    return found.records, found.findings, found.notes
 
-    def arch_installed(name):
-        if tested.get(name):
-            return tested[name]
-        return "not pinned (rolling: pacman -Syu)"
 
+def _pkgbuild_components(found, root, pkg):
+    """The PKGBUILD's dependencies, the Arch packages the daily check follows, and what build() runs."""
+    add, arch_installed = found.add, found.arch_installed
     for name in pkg["depends"]:
         add(record(name, "arch-package", "runtime", "PKGBUILD depends", "Arch Linux (pacman)", arch_installed(name)))
     for name in pkg["makedepends"]:
@@ -823,19 +857,10 @@ def discover(root, arch_tested=None):
     # the Arch packages the daily check follows (tools/check-components.py ARCH_PACKAGES) that the
     # PKGBUILD does not name: what arch.yml installs and records for I.K.E.'s features
     for name in followed_arch_packages(root):
-        if name not in declared:
+        if name not in found.declared:
             add(record(name, "arch-package", "tested", "tools/check-components.py ARCH_PACKAGES",
                        "Arch Linux (pacman)", arch_installed(name),
                        notes=["followed by the daily check; not a PKGBUILD dependency"]))
-
-    def covered(package):
-        """How a needed Arch package is declared: depends / optdepends / makedepends / via X / ''."""
-        if package in declared:
-            return declared[package]
-        via = TRANSITIVE.get(package)
-        if via and declared.get(via) == "depends":
-            return "via " + via
-        return ""
 
     # build() commands
     for cmd in pkg["build_commands"]:
@@ -845,19 +870,18 @@ def discover(root, arch_tested=None):
         rec = add(record(cmd, "build-tool", "build", "PKGBUILD build()", "Arch Linux (pacman)",
                          arch_installed(package) if package else UNKNOWN, provided_by=package or UNKNOWN))
         if not package:
-            findings.append({"finding": "unknown provider", "component": rec["id"],
-                             "detail": "build() runs `%s`: its Arch package is not known (BUILD_PACKAGES)" % cmd})
-        elif not covered(package):
-            findings.append({"finding": "used but not declared", "component": rec["id"],
-                             "detail": "build() runs `%s` (package %s), not in makedepends or depends"
-                                       % (cmd, package)})
+            found.finding("unknown provider", rec["id"],
+                          "build() runs `%s`: its Arch package is not known (BUILD_PACKAGES)" % cmd)
+        elif not found.covered(package):
+            found.finding("used but not declared", rec["id"],
+                          "build() runs `%s` (package %s), not in makedepends or depends" % (cmd, package))
     if (root / "PKGBUILD").is_file():
         add(record("makepkg", "build-tool", "build", "PKGBUILD", "Arch Linux (pacman, base-devel)",
                    "not pinned (rolling: pacman -Syu)", provided_by="pacman"))
 
-    # Python imports
-    imports, tools, errors = scan_python(root)
-    notes += ["not read (syntax error): %s" % e for e in errors]
+
+def _python_components(found, root, imports):
+    """Every module ike/ imports that is not the standard library's or I.K.E.'s own."""
     stdlib = _stdlib()
     for top, info in sorted(imports.items()):
         if top in stdlib or top == "__future__":
@@ -865,122 +889,142 @@ def discover(root, arch_tested=None):
         if top == "ike" or (root / "ike" / (top + ".py")).is_file() or (root / (top + ".py")).is_file():
             continue                                                   # I.K.E.'s own
         if (root / "vendor" / top).is_dir():
-            ver = ""
-            toml = root / "ike-adblock" / "Cargo.toml"
-            if toml.is_file():
-                req = cargo_requirements(toml.read_text("utf-8"))
-                ver = "adblock-rust %s" % req.get("adblock", "?").lstrip("=") if "adblock" in req else ""
-            add(record(top, "vendored", "runtime", ["vendor/%s" % top] + info["files"],
-                       "built from ike-adblock/ (Rust, crates.io) with the package", ver or UNKNOWN,
-                       notes=["imported by: %s" % ", ".join(info["files"][:6])]))
-            continue
-        if top in TRANSLATION_RUNTIME:
-            add(record(top, "translation-runtime", "on demand", info["files"],
-                       "I.K.E.'s GitHub releases (built by tools/build-translate-runtime.sh)",
-                       TRANSLATION_RUNTIME[top](root) or UNKNOWN,
-                       notes=["imported only by the translation worker: %s" % ", ".join(info["files"][:6])]))
-            if top == "ctranslate2":
-                # built into CTranslate2's library (static), and the models the runtime reads
-                add(record("onednn", "translation-runtime", "on demand", ["tools/build-translate-runtime.sh"],
-                           "linked into I.K.E.'s CTranslate2 (the version CTranslate2's own build script names)",
-                           _runtime_pin("ONEDNN")(root) or UNKNOWN,
-                           notes=["no advisory database covers it: its version follows CTranslate2's"]))
-                units = translation_models(root)
-                add(record("opus-mt", "translation-model", "on demand", ["tools/translate-models.py"],
-                           "I.K.E.'s GitHub releases (converted from Helsinki-NLP's OPUS-MT, pinned revisions)",
-                           "%d models, %d language pairs" % (len(units), sum(len(u["pairs"]) for u in units))
-                           if units else UNKNOWN,
-                           notes=["downloaded only when the user asks; each file checked against the signed "
-                                  "catalog's sha256"]))
-            continue
-        package = module_package(top)
-        how = covered(package)
-        rec = add(record(top, "python-module", "optional" if info["optional"] else "runtime", info["files"],
-                         "Arch Linux (pacman), package %s" % package, "through %s" % package,
-                         provided_by=package, declared=how or "no"))
-        if not how:
-            findings.append({"finding": "used but not declared", "component": rec["id"],
-                             "detail": "`import %s` in %s: package %s is not in the PKGBUILD%s"
-                                       % (top, ", ".join(info["files"][:4]), package,
-                                          " (the import is optional)" if info["optional"] else "")})
-        elif how == "makedepends" or (how == "optdepends" and not info["optional"]):
-            findings.append({"finding": "declared too weakly", "component": rec["id"],
-                             "detail": "`import %s` is needed at run time, but %s is only in %s"
-                                       % (top, package, how)})
-        if top == "PyQt6":
-            for full in info["names"]:
-                if full == "PyQt6":
-                    continue
-                needs = qt_packages(full)
-                qrec = add(record(full, "pyqt-module", "runtime", info["files"], "Arch Linux (pacman)",
-                                  "through %s" % " + ".join(needs) if needs else UNKNOWN,
-                                  provided_by=list(needs) if needs else UNKNOWN))
-                if needs is None:
-                    findings.append({"finding": "unknown provider", "component": qrec["id"],
-                                     "detail": "%s: its Arch package is not known (QT_MODULE_PACKAGES)" % full})
-                    continue
-                missing = [p for p in needs if not covered(p)]
-                qrec["declared"] = "yes" if not missing else "no"
-                if missing:
-                    findings.append({"finding": "used but not declared", "component": qrec["id"],
-                                     "detail": "%s needs %s, not in the PKGBUILD depends"
-                                               % (full, ", ".join(missing))})
+            _vendored(found, root, top, info)
+        elif top in TRANSLATION_RUNTIME:
+            _translation_runtime(found, root, top, info)
+        else:
+            _python_module(found, top, info)
 
-    # programs ike/ starts
+
+def _vendored(found, root, top, info):
+    ver = ""
+    toml = root / "ike-adblock" / "Cargo.toml"
+    if toml.is_file():
+        req = cargo_requirements(toml.read_text("utf-8"))
+        ver = "adblock-rust %s" % req.get("adblock", "?").lstrip("=") if "adblock" in req else ""
+    found.add(record(top, "vendored", "runtime", ["vendor/%s" % top] + info["files"],
+                     "built from ike-adblock/ (Rust, crates.io) with the package", ver or UNKNOWN,
+                     notes=["imported by: %s" % ", ".join(info["files"][:6])]))
+
+
+def _translation_runtime(found, root, top, info):
+    add = found.add
+    add(record(top, "translation-runtime", "on demand", info["files"],
+               "I.K.E.'s GitHub releases (built by tools/build-translate-runtime.sh)",
+               TRANSLATION_RUNTIME[top](root) or UNKNOWN,
+               notes=["imported only by the translation worker: %s" % ", ".join(info["files"][:6])]))
+    if top != "ctranslate2":
+        return
+    # built into CTranslate2's library (static), and the models the runtime reads
+    add(record("onednn", "translation-runtime", "on demand", ["tools/build-translate-runtime.sh"],
+               "linked into I.K.E.'s CTranslate2 (the version CTranslate2's own build script names)",
+               _runtime_pin("ONEDNN")(root) or UNKNOWN,
+               notes=["no advisory database covers it: its version follows CTranslate2's"]))
+    units = translation_models(root)
+    add(record("opus-mt", "translation-model", "on demand", ["tools/translate-models.py"],
+               "I.K.E.'s GitHub releases (converted from Helsinki-NLP's OPUS-MT, pinned revisions)",
+               "%d models, %d language pairs" % (len(units), sum(len(u["pairs"]) for u in units))
+               if units else UNKNOWN,
+               notes=["downloaded only when the user asks; each file checked against the signed "
+                      "catalog's sha256"]))
+
+
+def _python_module(found, top, info):
+    """A module of an Arch package: declared strongly enough for how ike/ imports it (PyQt6: each module)."""
+    package = module_package(top)
+    how = found.covered(package)
+    rec = found.add(record(top, "python-module", "optional" if info["optional"] else "runtime", info["files"],
+                           "Arch Linux (pacman), package %s" % package, "through %s" % package,
+                           provided_by=package, declared=how or "no"))
+    if not how:
+        found.finding("used but not declared", rec["id"],
+                      "`import %s` in %s: package %s is not in the PKGBUILD%s"
+                      % (top, ", ".join(info["files"][:4]), package,
+                         " (the import is optional)" if info["optional"] else ""))
+    elif how == "makedepends" or (how == "optdepends" and not info["optional"]):
+        found.finding("declared too weakly", rec["id"],
+                      "`import %s` is needed at run time, but %s is only in %s" % (top, package, how))
+    if top == "PyQt6":
+        _pyqt_modules(found, info)
+
+
+def _pyqt_modules(found, info):
+    for full in info["names"]:
+        if full == "PyQt6":
+            continue
+        needs = qt_packages(full)
+        qrec = found.add(record(full, "pyqt-module", "runtime", info["files"], "Arch Linux (pacman)",
+                                "through %s" % " + ".join(needs) if needs else UNKNOWN,
+                                provided_by=list(needs) if needs else UNKNOWN))
+        if needs is None:
+            found.finding("unknown provider", qrec["id"],
+                          "%s: its Arch package is not known (QT_MODULE_PACKAGES)" % full)
+            continue
+        missing = [p for p in needs if not found.covered(p)]
+        qrec["declared"] = "yes" if not missing else "no"
+        if missing:
+            found.finding("used but not declared", qrec["id"],
+                          "%s needs %s, not in the PKGBUILD depends" % (full, ", ".join(missing)))
+
+
+def _runtime_tools(found, tools):
+    """The programs ike/ starts."""
     for prog, where, how in tools:
         name = Path(prog).name
         package = TOOL_PACKAGES.get(name, "")
-        rec = add(record(name, "runtime-tool", "runtime", where, "Arch Linux (pacman), package %s"
-                         % (package or UNKNOWN), "through %s" % package if package else UNKNOWN,
-                         provided_by=package or UNKNOWN, notes=["started by %s" % how]))
+        rec = found.add(record(name, "runtime-tool", "runtime", where, "Arch Linux (pacman), package %s"
+                               % (package or UNKNOWN), "through %s" % package if package else UNKNOWN,
+                               provided_by=package or UNKNOWN, notes=["started by %s" % how]))
         if not package:
-            findings.append({"finding": "unknown provider", "component": rec["id"],
-                             "detail": "ike/ starts `%s` (%s): its Arch package is not known (TOOL_PACKAGES)"
-                                       % (name, where)})
-        elif name in DESKTOP_TOOLS and not covered(package):
+            found.finding("unknown provider", rec["id"],
+                          "ike/ starts `%s` (%s): its Arch package is not known (TOOL_PACKAGES)" % (name, where))
+        elif name in DESKTOP_TOOLS and not found.covered(package):
             rec["declared"] = "the desktop's own (started only when installed)"
             rec["notes"].append("the desktop's own program: used only when the desktop has it")
-        elif not covered(package):
-            findings.append({"finding": "used but not declared", "component": rec["id"],
-                             "detail": "ike/ starts `%s` (%s, %s): package %s is not in depends or optdepends"
-                                       % (name, where, how, package)})
+        elif not found.covered(package):
+            found.finding("used but not declared", rec["id"],
+                          "ike/ starts `%s` (%s, %s): package %s is not in depends or optdepends"
+                          % (name, where, how, package))
         else:
-            rec["declared"] = covered(package)
+            rec["declared"] = found.covered(package)
 
-    # Cargo.lock
+
+def _cargo_components(found, root):
+    """The AdBlock engine's crates, as ike-adblock/Cargo.lock pins them."""
     lock = root / "ike-adblock" / "Cargo.lock"
-    if lock.is_file():
-        crates = parse_cargo_lock(lock.read_text("utf-8"))
-        roots = [c for c in crates if not c["source"]]
-        direct = {d for c in roots for d in c["dependencies"]}
-        reqs = cargo_requirements((root / "ike-adblock" / "Cargo.toml").read_text("utf-8")) \
-            if (root / "ike-adblock" / "Cargo.toml").is_file() else {}
-        seen = {}
-        for c in crates:
-            seen[c["name"]] = seen.get(c["name"], 0) + 1
-        for c in crates:
-            if not c["source"]:
-                continue                                                    # ike-adblock itself
-            kind = "adblock-engine" if c["name"] in ("adblock", "pyo3") else "crate"
-            dist = "crates.io" if "crates.io-index" in c["source"] else c["source"].split("+")[0]
-            rec = record(c["name"], kind, "direct" if c["name"] in direct else "transitive",
-                         "ike-adblock/Cargo.lock", dist, c["version"])
-            if seen[c["name"]] > 1:                 # two versions of one crate: one record each
-                rec["id"] = "%s:%s@%s" % (kind, c["name"], c["version"])
-            rec = add(rec)
-            if c["name"] in reqs:
-                rec["requirement"] = reqs[c["name"]]
-        for name in sorted(set(reqs) - {c["name"] for c in crates}):
-            findings.append({"finding": "not locked", "component": "crate:" + name,
-                             "detail": "%s is in ike-adblock/Cargo.toml but not in Cargo.lock" % name})
+    if not lock.is_file():
+        return
+    crates = parse_cargo_lock(lock.read_text("utf-8"))
+    roots = [c for c in crates if not c["source"]]
+    direct = {d for c in roots for d in c["dependencies"]}
+    reqs = cargo_requirements((root / "ike-adblock" / "Cargo.toml").read_text("utf-8")) \
+        if (root / "ike-adblock" / "Cargo.toml").is_file() else {}
+    seen = {}
+    for c in crates:
+        seen[c["name"]] = seen.get(c["name"], 0) + 1
+    for c in crates:
+        if not c["source"]:
+            continue                                                    # ike-adblock itself
+        kind = "adblock-engine" if c["name"] in ("adblock", "pyo3") else "crate"
+        dist = "crates.io" if "crates.io-index" in c["source"] else c["source"].split("+")[0]
+        rec = record(c["name"], kind, "direct" if c["name"] in direct else "transitive",
+                     "ike-adblock/Cargo.lock", dist, c["version"])
+        if seen[c["name"]] > 1:                 # two versions of one crate: one record each
+            rec["id"] = "%s:%s@%s" % (kind, c["name"], c["version"])
+        rec = found.add(rec)
+        if c["name"] in reqs:
+            rec["requirement"] = reqs[c["name"]]
+    for name in sorted(set(reqs) - {c["name"] for c in crates}):
+        found.finding("not locked", "crate:" + name, "%s is in ike-adblock/Cargo.toml but not in Cargo.lock" % name)
 
-    # tools/*.mjs
+
+def _workflow_components(found, root):
+    """What the tools' scripts import from npm and what the workflows use: actions, PyPI, cargo, runners."""
+    add, records = found.add, found.records
     npm, builtin = scan_mjs(root)
     for name, files in sorted(npm.items()):
         add(record(name, "npm", "build", files, "npm", UNKNOWN,
                    notes=["imported by a tool; no lockfile pins it"]))
-
-    # workflows
     wf = scan_workflows(root)
     node_versions = sorted(wf["node"].items())
     if builtin or node_versions:
@@ -994,8 +1038,7 @@ def discover(root, arch_tested=None):
                          "%s (%s)" % (info["comment"] or "?", pin) if pinned else pin or UNKNOWN,
                          pin=pin, release=info["comment"], pinned_sha=pinned))
         if not pinned:
-            findings.append({"finding": "not pinned", "component": rec["id"],
-                             "detail": "uses: %s@%s is not pinned to a commit" % (action, pin)})
+            found.finding("not pinned", rec["id"], "uses: %s@%s is not pinned to a commit" % (action, pin))
     for path, files in sorted(wf["pip_files"].items()):
         for name, version in read_pins(root / path):
             add(record(name, "pypi-test", "test", [path] + sorted(files), "PyPI", version or "unpinned"))
@@ -1020,7 +1063,29 @@ def discover(root, arch_tested=None):
     for name, files in sorted(wf["apt"].items()):
         add(record(name, "ci-package", "ci", files, "Ubuntu apt (runner)", "the runner's archive (unpinned)"))
 
-    # integrated resources
+
+def _integrated_components(found, root):
+    """What I.K.E. carries from others (Dark Reader's lists, uBlock Origin's scriptlets, components.json's
+    entries) and the default filter lists."""
+    _builder_records(found, root)
+    for cid, entry in sorted(_manifest_tool().components(root).items()):
+        if entry.get("download"):
+            # a plain download of the component manifest (components.json), its own candidate
+            found.add(record(entry["name"], "integrated", "runtime", list(entry["files"]) + ["components.json"],
+                             "components.json: %s" % ", ".join("%s %s" % kv for kv in sorted(entry["upstream"].items())),
+                             entry.get("version", ""), candidate=cid,
+                             update_mode="candidate: automation/update/%s (components.json; tools/check-components.py "
+                                         "--only %s --apply, a download checked by its sha256)" % (cid, cid)))
+    for entry in default_lists(root):
+        found.add(record(entry.get("name") or entry["url"], "filter-list", "runtime", "ike/config.py DEFAULT_LISTS",
+                         "HTTPS: %s" % urllib.parse.urlsplit(entry["url"]).hostname,
+                         "not pinned (each browser downloads it)", url=entry["url"],
+                         enabled=bool(entry.get("enabled", True))))
+
+
+def _builder_records(found, root):
+    """What I.K.E.'s own builders made from others' repositories, at the version their record names."""
+    add = found.add
     res = root / "ike" / "resources"
     try:
         dr = json.loads((res / "darkreader-data.json").read_text("utf-8"))
@@ -1060,20 +1125,6 @@ def discover(root, arch_tested=None):
                    candidate=cid, upstream_tag=info.get("tag", ""),
                    update_mode="candidate: automation/update/%s (components.json; tools/check-components.py "
                                "--only %s --apply, rebuilt by %s)" % (cid, cid, entry["build"])))
-    # every other entry of the component manifest (components.json): a plain download, its own candidate
-    for cid, entry in sorted(_manifest_tool().components(root).items()):
-        if entry.get("download"):
-            add(record(entry["name"], "integrated", "runtime", list(entry["files"]) + ["components.json"],
-                       "components.json: %s" % ", ".join("%s %s" % kv for kv in sorted(entry["upstream"].items())),
-                       entry.get("version", ""), candidate=cid,
-                       update_mode="candidate: automation/update/%s (components.json; tools/check-components.py "
-                                   "--only %s --apply, a download checked by its sha256)" % (cid, cid)))
-    for entry in default_lists(root):
-        add(record(entry.get("name") or entry["url"], "filter-list", "runtime", "ike/config.py DEFAULT_LISTS",
-                   "HTTPS: %s" % urllib.parse.urlsplit(entry["url"]).hostname,
-                   "not pinned (each browser downloads it)", url=entry["url"],
-                   enabled=bool(entry.get("enabled", True))))
-    return records, findings, notes
 
 
 # --- available versions -------------------------------------------------------------------
