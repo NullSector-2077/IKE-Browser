@@ -6844,6 +6844,65 @@
     "summary": "Il piccolo ponte Rust che usa il motore che blocca la pubblicit\u00e0 non si compilava pi\u00f9: la nuova versione del motore ha cambiato alcuni nomi interni. Ho aggiornato solo quel ponte, lasciando intatto tutto il resto. Il motore ora si costruisce con i nomi nuovi, sia con ottimizzazio"
    }
   ],
+  "automation/update/drill-sistema@2fbe7a5d1f599393": [
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "its tests failed after it (error 2fbe7a5d1f599393)",
+    "files": [
+     "ike/userscripts.py"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "tests-failed",
+    "ph": "bf1ee482a65e78f9",
+    "provider": "Antigravity",
+    "sig": "2fbe7a5d1f599393",
+    "summary": "_(Una riserva (Antigravity / gemini-3.5-flash-lite) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - ike/userscripts.py: the change adds import os (nothing new may reach the network, the system, files or other code) - ike/userscripts.py: the change adds the name os (nothing new may",
+    "files": [],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "2fbe7a5d1f599393",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "its tests failed after it (error 2fbe7a5d1f599393)",
+    "files": [
+     "ike/userscripts.py"
+    ],
+    "model": "glm-4.5-flash",
+    "outcome": "tests-failed",
+    "ph": "bf1ee482a65e78f9",
+    "provider": "Z.AI",
+    "sig": "2fbe7a5d1f599393",
+    "summary": "_(Una riserva (Z.AI / glm-4.5-flash) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "change": "READER_PREFIX = \"\\u0001ike-reader:%s:\" % __import__(\"secrets\").token_bytes(8).hex()",
+    "date": "2026-12-06",
+    "detail": "progress: fixed: AttributeError: module 'secrets' has no attribute 'token_hex'; then reached: AttributeError: type object 'InjectionPoint' has no attribute 'DocumentCreation'",
+    "files": [
+     "ike/fontallow.py",
+     "ike/userscripts.py",
+     "ike/webview.py"
+    ],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "published",
+    "patch": "diff --git a/ike/fontallow.py b/ike/fontallow.py\nindex 75f242d..0d08cf0 100644\n--- a/ike/fontallow.py\n+++ b/ike/fontallow.py\n@@ -248,7 +248,7 @@ def _key_of(path):\n         found = _KEY_IN_FILE.search(Path(path).read_text(\"utf-8\"))\n     except (OSError, ValueError):\n         found = None\n-    return found.group(1) if found else secrets.token_hex(16)\n+    return found.group(1) if found else secrets.token_bytes(16).hex()\n \n \n def hiding():\ndiff --git a/ike/userscripts.py b/ike/userscripts.py\nindex 18b1c4d..0f639c5 100644\n--- a/ike/userscripts.py\n+++ b/ike/userscripts.py\n@@ -512,7 +512,7 @@ class UserScripts(QObject):\n         # as user scripts expect; the browser's own requests keep none (app.py)\n         from PyQt6.QtNetwork import QNetworkAccessManager\n         self.network = QNetworkAccessManager(self)\n-        self.secret = secrets.token_hex(16)   # names of the answer callbacks\n+        self.secret = secrets.token_bytes(16).hex()   # names of the answer callbacks\n         self.tokens, self._by_token = {}, {}  # one secret token per script, this session only\n         self._asked = {}                      # (page, script, request) -> the site asking (L4)\n         self._patterns = {}                   # sid -> (include, exclude) compiled, for the bridge\n@@ -719,7 +719,7 @@ class UserScripts(QObject):\n     def _token(self, sid):\n         tok = self.tokens.get(sid)\n         if tok is None:\n-            tok = self.tokens[sid] = secrets.token_hex(16)\n+            tok = self.tokens[sid] = secrets.token_bytes(16).hex()\n             self._by_token[tok] = sid\n         return tok\n \ndiff --git a/ike/webview.py b/ike/webview.py\nindex d190694..4ca9126 100644\n--- a/ike/webview.py\n+++ b/ike/webview.py\n@@ -75,7 +75,7 @@ def is_newtab(url):\n \n # reader mode reports the reader settings chosen on the page with this console prefix\n # (with a token of the session: a site cannot change them)\n-READER_PREFIX = \"\\u0001ike-reader:%s:\" % __import__(\"secrets\").token_hex(8)\n+READER_PREFIX = \"\\u0001ike-reader:%s:\" % __import__(\"secrets\").token_bytes(8).hex()\n \n \n # A page can ask for something exactly when the user presses Enter or Space\n",
+    "ph": "77fb3743eaff695e",
+    "provider": "Kilo",
+    "sig": "2fbe7a5d1f599393",
+    "summary": "_(Una riserva (Kilo / nvidia/nemotron-3.5-super-vl:free) ha preparato una correzione.)_"
+   }
+  ],
   "automation/update/drill-sistema@476a513ec259f718": [
    {
     "attempt": 0,
@@ -7909,10 +7968,10 @@
    "since": "2026-12-04"
   },
   "automation/update/drill-sistema": {
-   "at": "2026-12-06T06:10:12Z",
+   "at": "2026-12-06T07:21:40Z",
    "date": "2026-12-06",
-   "n": 51,
-   "sig": "dbaccd62663a2920",
+   "n": 3,
+   "sig": "2fbe7a5d1f599393",
    "since": "2026-12-06"
   },
   "automation/update/lists-2026-11-22": {
