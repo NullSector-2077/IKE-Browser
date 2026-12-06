@@ -1838,6 +1838,9 @@
 "Friendly, for kind words": "Пријателски, за убави зборови",
 "Sleepy, at night": "Поспан, ноќе",
 "Rests after about 20 seconds, until the page is used again: lighter on the computer": "Се одмора по околу 20 секунди, додека страницата не се користи повторно: полесно за компјутерот",
-"Back to its place": "Врати на своето место"
+"Back to its place": "Врати на своето место",
+"Videos decoded by the NVIDIA card (experimental, after a restart)": "Видеата ги декодира картичката NVIDIA (експериментално, по рестартирање)",
+"The NVIDIA card decodes videos through a translator the web engine does not officially support: with many videos open for a long time I.K.E. may close by itself. Then this turns itself off and the processor decodes the videos; the rest of the switch above stays.": "Картичката NVIDIA ги декодира видеата преку преведувач што веб-моторот официјално не го поддржува: со многу видеа отворени долго време, I.K.E. може да се затвори сам. Тогаш ова се исклучува само и видеата ги декодира процесорот; остатокот од прекинувачот погоре останува.",
+"“Videos decoded by the NVIDIA card” was turned off: I.K.E. did not close normally while the card decoded videos. It can be turned on again in Settings.": "„Видеата ги декодира картичката NVIDIA“ е исклучено: I.K.E. не се затвори нормално додека картичката декодираше видеа. Може повторно да се вклучи во Поставки."
 }
 }

@@ -1838,6 +1838,9 @@
 "Friendly, for kind words": "స్నేహపూర్వకంగా, మంచి మాటలకు",
 "Sleepy, at night": "నిద్రమత్తుగా, రాత్రి",
 "Rests after about 20 seconds, until the page is used again: lighter on the computer": "సుమారు 20 సెకన్ల తర్వాత విశ్రాంతి తీసుకుంటుంది, పేజీని మళ్లీ ఉపయోగించే వరకు: కంప్యూటర్‌కు తేలిక",
-"Back to its place": "దాని స్థానానికి తిరిగి తెచ్చు"
+"Back to its place": "దాని స్థానానికి తిరిగి తెచ్చు",
+"Videos decoded by the NVIDIA card (experimental, after a restart)": "NVIDIA కార్డ్‌తో వీడియో డీకోడింగ్ (ప్రయోగాత్మకం, పునఃప్రారంభం తర్వాత)",
+"The NVIDIA card decodes videos through a translator the web engine does not officially support: with many videos open for a long time I.K.E. may close by itself. Then this turns itself off and the processor decodes the videos; the rest of the switch above stays.": "వెబ్ ఇంజిన్ అధికారికంగా మద్దతు ఇవ్వని ఒక అనువాదకం ద్వారా NVIDIA కార్డ్ వీడియోలను డీకోడ్ చేస్తుంది: చాలా వీడియోలు ఎక్కువ సేపు తెరిచి ఉంటే I.K.E. దానంతట అదే మూసుకుపోవచ్చు. అప్పుడు ఇది దానంతట అదే ఆఫ్ అవుతుంది, వీడియోలను ప్రాసెసర్ డీకోడ్ చేస్తుంది; పైన ఉన్న స్విచ్‌లో మిగతా భాగం అలాగే ఉంటుంది.",
+"“Videos decoded by the NVIDIA card” was turned off: I.K.E. did not close normally while the card decoded videos. It can be turned on again in Settings.": "“NVIDIA కార్డ్‌తో వీడియో డీకోడింగ్” ఆఫ్ చేయబడింది: కార్డ్ వీడియోలను డీకోడ్ చేస్తున్నప్పుడు I.K.E. సాధారణంగా మూసుకోలేదు. దీన్ని సెట్టింగ్‌లలో మళ్లీ ఆన్ చేయవచ్చు."
 }
 }

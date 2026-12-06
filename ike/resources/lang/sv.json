@@ -1838,6 +1838,9 @@
 "Friendly, for kind words": "Vänlig, vid vänliga ord",
 "Sleepy, at night": "Sömnig, på natten",
 "Rests after about 20 seconds, until the page is used again: lighter on the computer": "Vilar efter ungefär 20 sekunder, tills sidan används igen: lättare för datorn",
-"Back to its place": "Tillbaka till sin plats"
+"Back to its place": "Tillbaka till sin plats",
+"Videos decoded by the NVIDIA card (experimental, after a restart)": "Videor avkodas av NVIDIA-kortet (experimentellt, efter en omstart)",
+"The NVIDIA card decodes videos through a translator the web engine does not officially support: with many videos open for a long time I.K.E. may close by itself. Then this turns itself off and the processor decodes the videos; the rest of the switch above stays.": "NVIDIA-kortet avkodar videor genom en översättare som webbmotorn inte officiellt stöder: med många videor öppna länge kan I.K.E. stängas av sig självt. Då stängs detta av av sig självt och processorn avkodar videorna; resten av reglaget ovan finns kvar.",
+"“Videos decoded by the NVIDIA card” was turned off: I.K.E. did not close normally while the card decoded videos. It can be turned on again in Settings.": "“Videor avkodas av NVIDIA-kortet” stängdes av: I.K.E. stängdes inte på normalt sätt medan kortet avkodade videor. Det kan slås på igen i Inställningar."
 }
 }

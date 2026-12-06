@@ -1838,6 +1838,9 @@
 "Friendly, for kind words": "Prijazen, ob lepih besedah",
 "Sleepy, at night": "Zaspan, ponoči",
 "Rests after about 20 seconds, until the page is used again: lighter on the computer": "Po približno 20 sekundah počiva, dokler strani spet ne uporabite: lažje za računalnik",
-"Back to its place": "Nazaj na svoje mesto"
+"Back to its place": "Nazaj na svoje mesto",
+"Videos decoded by the NVIDIA card (experimental, after a restart)": "Dekodiranje videoposnetkov s kartico NVIDIA (poskusno, po ponovnem zagonu)",
+"The NVIDIA card decodes videos through a translator the web engine does not officially support: with many videos open for a long time I.K.E. may close by itself. Then this turns itself off and the processor decodes the videos; the rest of the switch above stays.": "Kartica NVIDIA dekodira videoposnetke prek prevajalnika, ki ga spletni pogon uradno ne podpira: ko je veliko videoposnetkov dolgo odprtih, se lahko I.K.E. sam zapre. Takrat se to samo izklopi in videoposnetke dekodira procesor; preostanek stikala zgoraj ostane.",
+"“Videos decoded by the NVIDIA card” was turned off: I.K.E. did not close normally while the card decoded videos. It can be turned on again in Settings.": "»Dekodiranje videoposnetkov s kartico NVIDIA« je bilo izklopljeno: I.K.E. se ni normalno zaprl, medtem ko je kartica dekodirala videoposnetke. Znova ga je mogoče vklopiti v Nastavitvah."
 }
 }

@@ -1838,6 +1838,9 @@
 "Friendly, for kind words": "دوستانہ، اچھے الفاظ کے لیے",
 "Sleepy, at night": "اونگھتا ہوا، رات کو",
 "Rests after about 20 seconds, until the page is used again: lighter on the computer": "تقریباً 20 سیکنڈ بعد آرام کرتا ہے، جب تک صفحہ دوبارہ استعمال نہ ہو: کمپیوٹر کے لیے ہلکا",
-"Back to its place": "اپنی جگہ پر واپس"
+"Back to its place": "اپنی جگہ پر واپس",
+"Videos decoded by the NVIDIA card (experimental, after a restart)": "NVIDIA کارڈ سے ویڈیو ڈی کوڈ (تجرباتی، دوبارہ شروع کرنے کے بعد)",
+"The NVIDIA card decodes videos through a translator the web engine does not officially support: with many videos open for a long time I.K.E. may close by itself. Then this turns itself off and the processor decodes the videos; the rest of the switch above stays.": "NVIDIA کارڈ ویڈیوز کو ایک ایسے مترجم کے ذریعے ڈی کوڈ کرتا ہے جسے ویب انجن باضابطہ طور پر سپورٹ نہیں کرتا: بہت سی ویڈیوز دیر تک کھلی رہیں تو I.K.E. خود بخود بند ہو سکتا ہے۔ تب یہ خود بخود بند ہو جاتا ہے اور ویڈیوز پروسیسر ڈی کوڈ کرتا ہے؛ اوپر والے سوئچ کا باقی حصہ برقرار رہتا ہے۔",
+"“Videos decoded by the NVIDIA card” was turned off: I.K.E. did not close normally while the card decoded videos. It can be turned on again in Settings.": "“NVIDIA کارڈ سے ویڈیو ڈی کوڈ” بند کر دیا گیا: کارڈ کے ویڈیوز ڈی کوڈ کرنے کے دوران I.K.E. عام طریقے سے بند نہیں ہوا۔ اسے ترتیبات میں دوبارہ آن کیا جا سکتا ہے۔"
 }
 }

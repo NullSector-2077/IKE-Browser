@@ -1838,6 +1838,9 @@
 "Friendly, for kind words": "Достық, жылы сөздер үшін",
 "Sleepy, at night": "Ұйқылы, түнде",
 "Rests after about 20 seconds, until the page is used again: lighter on the computer": "Шамамен 20 секундтан кейін тынығады, бет қайта қолданылғанша: компьютерге жеңілірек",
-"Back to its place": "Өз орнына қайтару"
+"Back to its place": "Өз орнына қайтару",
+"Videos decoded by the NVIDIA card (experimental, after a restart)": "Бейнелерді NVIDIA картасы декодтайды (тәжірибелік, қайта іске қосқаннан кейін)",
+"The NVIDIA card decodes videos through a translator the web engine does not officially support: with many videos open for a long time I.K.E. may close by itself. Then this turns itself off and the processor decodes the videos; the rest of the switch above stays.": "NVIDIA картасы бейнелерді веб қозғалтқыш ресми түрде қолдамайтын аудармашы арқылы декодтайды: көп бейне ұзақ уақыт ашық тұрса, I.K.E. өздігінен жабылуы мүмкін. Сонда бұл өздігінен өшеді және бейнелерді процессор декодтайды; жоғарыдағы ауыстырғыштың қалған бөлігі сақталады.",
+"“Videos decoded by the NVIDIA card” was turned off: I.K.E. did not close normally while the card decoded videos. It can be turned on again in Settings.": "«Бейнелерді NVIDIA картасы декодтайды» өшірілді: карта бейнелерді декодтап жатқанда I.K.E. қалыпты түрде жабылмады. Оны Баптауларда қайта қосуға болады."
 }
 }

@@ -1838,6 +1838,9 @@
 "Friendly, for kind words": "다정함, 친절한 말일 때",
 "Sleepy, at night": "졸림, 밤에",
 "Rests after about 20 seconds, until the page is used again: lighter on the computer": "약 20초 뒤에 쉬고, 페이지를 다시 사용할 때까지 멈춥니다: 컴퓨터에 더 가볍게",
-"Back to its place": "원래 위치로 되돌리기"
+"Back to its place": "원래 위치로 되돌리기",
+"Videos decoded by the NVIDIA card (experimental, after a restart)": "NVIDIA 카드로 동영상 디코딩 (실험적, 재시작 후)",
+"The NVIDIA card decodes videos through a translator the web engine does not officially support: with many videos open for a long time I.K.E. may close by itself. Then this turns itself off and the processor decodes the videos; the rest of the switch above stays.": "NVIDIA 카드는 웹 엔진이 공식적으로 지원하지 않는 변환 계층을 통해 동영상을 디코딩합니다: 많은 동영상을 오래 열어 두면 I.K.E.가 저절로 종료될 수 있습니다. 그러면 이 옵션은 저절로 꺼지고 동영상은 프로세서가 디코딩합니다. 위 스위치의 나머지는 그대로 유지됩니다.",
+"“Videos decoded by the NVIDIA card” was turned off: I.K.E. did not close normally while the card decoded videos. It can be turned on again in Settings.": "“NVIDIA 카드로 동영상 디코딩”을 껐습니다: 카드가 동영상을 디코딩하는 동안 I.K.E.가 정상적으로 종료되지 않았습니다. 설정에서 다시 켤 수 있습니다."
 }
 }

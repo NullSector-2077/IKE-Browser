@@ -1838,6 +1838,9 @@
 "Friendly, for kind words": "دوستانه، برای سخنان مهربان",
 "Sleepy, at night": "خواب‌آلود، در شب",
 "Rests after about 20 seconds, until the page is used again: lighter on the computer": "پس از حدود ۲۰ ثانیه آرام می‌گیرد تا صفحه دوباره به کار رود: سبک‌تر برای رایانه",
-"Back to its place": "بازگرداندن به جای خودش"
+"Back to its place": "بازگرداندن به جای خودش",
+"Videos decoded by the NVIDIA card (experimental, after a restart)": "رمزگشایی ویدیو با کارت NVIDIA (آزمایشی، پس از راه‌اندازی مجدد)",
+"The NVIDIA card decodes videos through a translator the web engine does not officially support: with many videos open for a long time I.K.E. may close by itself. Then this turns itself off and the processor decodes the videos; the rest of the switch above stays.": "کارت NVIDIA ویدیوها را از طریق مترجمی رمزگشایی می‌کند که موتور وب به‌طور رسمی از آن پشتیبانی نمی‌کند: با باز بودن ویدیوهای زیاد برای مدت طولانی ممکن است I.K.E. خودبه‌خود بسته شود. در این صورت این گزینه خودبه‌خود خاموش می‌شود و پردازنده ویدیوها را رمزگشایی می‌کند؛ بقیه کلید بالا به همان حال می‌ماند.",
+"“Videos decoded by the NVIDIA card” was turned off: I.K.E. did not close normally while the card decoded videos. It can be turned on again in Settings.": "«رمزگشایی ویدیو با کارت NVIDIA» خاموش شد: I.K.E. در زمانی که کارت ویدیوها را رمزگشایی می‌کرد به‌طور عادی بسته نشد. می‌توان آن را دوباره در تنظیمات روشن کرد."
 }
 }

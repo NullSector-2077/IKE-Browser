@@ -1838,6 +1838,9 @@
 "Friendly, for kind words": "Прыязны, для добрых слоў",
 "Sleepy, at night": "Санлівы, уначы",
 "Rests after about 20 seconds, until the page is used again: lighter on the computer": "Адпачывае праз каля 20 секунд, пакуль старонкай не скарыстаюцца зноў: лягчэй для камп'ютара",
-"Back to its place": "Вярнуць на месца"
+"Back to its place": "Вярнуць на месца",
+"Videos decoded by the NVIDIA card (experimental, after a restart)": "Дэкадаванне відэа відэакартай NVIDIA (эксперыментальна, пасля перазапуску)",
+"The NVIDIA card decodes videos through a translator the web engine does not officially support: with many videos open for a long time I.K.E. may close by itself. Then this turns itself off and the processor decodes the videos; the rest of the switch above stays.": "Відэакарта NVIDIA дэкадуе відэа праз перакладчык, які вэб-рухавік афіцыйна не падтрымлівае: калі шмат відэа адкрыта доўга, I.K.E. можа зачыніцца сам. Тады гэта выключыцца само, і відэа будзе дэкадаваць працэсар; астатняя частка пераключальніка вышэй застаецца.",
+"“Videos decoded by the NVIDIA card” was turned off: I.K.E. did not close normally while the card decoded videos. It can be turned on again in Settings.": "«Дэкадаванне відэа відэакартай NVIDIA» выключана: I.K.E. зачыніўся некарэктна, пакуль відэакарта дэкадавала відэа. Гэта можна зноў уключыць у Наладах."
 }
 }
