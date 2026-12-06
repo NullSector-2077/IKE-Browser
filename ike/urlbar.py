@@ -3,12 +3,11 @@
 import json
 import re
 
-from PyQt6.QtCore import QCoreApplication, QEvent, QRectF, QSize, QStringListModel, Qt, QTimer, QUrl
+from PyQt6.QtCore import QCoreApplication, QEvent, QSize, QStringListModel, Qt, QTimer, QUrl
 from PyQt6.QtGui import (
     QAction,
     QColor,
     QInputMethodEvent,
-    QPainter,
     QPalette,
     QRegion,
     QResizeEvent,
@@ -319,41 +318,18 @@ class UrlBar(QLineEdit):
 
     # --- the field's cut-corner shape (polish.py) ------------------------
     def _clear_base(self):
-        """The field's own background and its selection's are painted here (paint_field, _paint_selection):
-        Qt's are see-through."""
+        """The field's own background is painted here (paint_field): Qt's is see-through. The selected
+        text keeps Qt's own ground (1.1.50, the owner: no cut corners on it)."""
         pal = self.palette()
-        roles = (QPalette.ColorRole.Base, QPalette.ColorRole.Highlight)
-        if all(pal.color(role).alpha() == 0 for role in roles):
+        base = QPalette.ColorRole.Base
+        if pal.color(base).alpha() == 0:
             return
         for group in (QPalette.ColorGroup.Active, QPalette.ColorGroup.Inactive, QPalette.ColorGroup.Disabled):
-            for role in roles:
-                pal.setColor(group, role, Qt.GlobalColor.transparent)
+            pal.setColor(group, base, Qt.GlobalColor.transparent)
         self.setPalette(pal)
-
-    def _paint_selection(self):
-        """The selected text's ground with cut corners as the field's (the owner, 1.1.48: a click selects the
-        whole address, and Qt's ground for it is a plain rectangle)."""
-        if not self.hasSelectedText():
-            return
-        start = self.selectionStart()
-        end = start + len(self.selectedText())
-        cursor = self.cursorRect()
-        wide = self.fontMetrics().horizontalAdvance(self.displayText()[start:end])
-        left = cursor.center().x() - (wide if self.cursorPosition() == end else 0)
-        margins = self.textMargins()
-        room = QRectF(self.rect()).adjusted(margins.left(), 0, -margins.right(), 0)
-        box = QRectF(left, cursor.top(), wide, cursor.height()).intersected(room)
-        if box.isEmpty():
-            return
-        p = QPainter(self)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        p.fillPath(polish.chamfer_path(box, box.height() * polish.CHAMFER_SHARE),
-                   polish.field_palette(self).color(QPalette.ColorRole.Highlight))
-        p.end()
 
     def paintEvent(self, event):
         polish.paint_field(self, self._pill.value if self._pill is not None else float(self.hasFocus()))
-        self._paint_selection()
         super().paintEvent(event)
         edge = getattr(self, "site_edge", None)
         if edge is not None:

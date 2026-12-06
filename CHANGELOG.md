@@ -14,6 +14,12 @@ stays inside the button (`ike/urlbar.py`, `_fit_end`), and
 `tests/test_translate_bar.py` checks it. Seen on a virtual screen before and
 after: the lock missing from the first picture, then always there.
 
+### Address bar: the selected text on a plain ground again
+
+1.1.48 painted the selected address on a ground with cut corners, as the
+field's own. The owner did not want them: the selection is Qt's own
+rectangle again, and the code that painted it is gone.
+
 ## 1.1.49
 
 ### Widevine: a system package, installed and updated by the package manager
