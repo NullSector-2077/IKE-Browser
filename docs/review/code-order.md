@@ -204,6 +204,37 @@ The steps, the least risky first. A guard that judges the AIs comes last, after 
 8. **The five copied pairs** (`gh_api` three times, a JSON reader, a junit file name): one copy each,
    taken in the step that next touches them.
 
+## I.K.E.'s long functions, one at a time (2026-12-06, for 1.2.0)
+
+The same rules as AUTOMAT's tools above: one function a step, the same behaviour, its tests first, and
+the old and the new compared on the same inputs, real ones and variants, with a change put in on purpose
+to show that the comparison sees it. The comparisons run outside the repository.
+
+1. **`Interceptor._intercept`** (220 lines), the request interceptor, the heart of the protection. First
+   its tests: the old code was traced while the tests ran, and 54 of its 272 lines were reached by none
+   (the filter lists' redirects and rewrites, a blocked page kept for the window, the sensitive services'
+   own pages, Accept-Language, a request with no page and no initiator). Three tests were added for them
+   (`tests/test_referrer.py`), all passing on the old code. Then 52 faults were put in the old code on
+   purpose, one at a time, each run against every test that reaches its line: 26 were caught, 22 went
+   unseen and 4 were reached by no test (a refused home-network request counted all the same, a new page
+   keeping its counts, a Referer already right written again, the cookie notice lists alone ignored...).
+   Five more tests were written for those, eight in all, and every one of the 52 is now caught.
+   Then the split: the request as the steps read it is one small class, `_Request` (the address, the page
+   it belongs to, its level, the host and method read once the level is not Off), and `_intercept` is the
+   order of the steps, each a method that says what it decides: the home network refused, the level Off,
+   hands off (sensitive services, payments), the workers refused, signing in as Firefox, a new page
+   starting, the page's own address changed (a tracker skipped, https, tracking parameters), the free
+   way, the filter lists, and the headers of the protection. Every comment was kept, in the step it
+   explains. While the tests that drive the interceptor ran, every real request (5,356, 4,845 of them
+   different) was judged by the old code and the new, each on a recording copy of the request and of the
+   shield's state, and each different one again in 48 random variants (each level, the switches, a site's
+   own level and options, the resource type, the method, no initiator, other addresses and headers, a
+   state already holding the address, I.K.E.'s own and private pages): 232,560 variants. Every action
+   (blocked, redirected, each header, each count and note, an error) and the state left behind were
+   identical; a fault put in the new code on purpose (one header left out for one address) was seen at
+   once. Its cost: about 1 µs more for a request of a web page (12 to 35 µs before), the steps
+   being calls of their own, which is 0.4 ms over a page of 400 requests.
+
 ## Left for the owner
 
 These are not small, targeted changes: each is a restructuring of code that
@@ -223,7 +254,7 @@ works and is covered by tests, so none was done.
    `PrintPreview.__init__` 205) and read well as they are; the request
    interceptor (`Interceptor._intercept`, 220 lines) is the one where named
    steps would help most, and it is the heart of the protection: to be split
-   only with its tests extended first.
+   only with its tests extended first (done for 1.2.0, above).
 4. **`except Exception` 109 times**: most guard a call into the desktop or
    the engine that may fail in ways nobody listed; each could name what it
    expects. Worth doing a module at a time, when the module is touched.
