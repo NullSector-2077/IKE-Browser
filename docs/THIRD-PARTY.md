@@ -69,9 +69,53 @@ uses them unchanged and only reads them. Defaults (Settings → Protection → A
 | Malicious URL Blocklist | curben (malware-filter), https://gitlab.com/malware-filter/urlhaus-filter, from abuse.ch URLhaus | CC0 1.0 and MIT (the project's LICENSE and LICENSE-CC0.md; URLhaus data CC0) | verified in the project's repository | on |
 | Phishing URL Blocklist | curben (malware-filter), https://gitlab.com/malware-filter/phishing-filter, from OpenPhish, IPThreat and PhishTank, updated twice a day | the list CC BY-SA 4.0, the project's code CC0 1.0 and MIT (the project's README, LICENSE and LICENSE-CC0.md); its sources: OpenPhish and PhishTank "available free of charge", IPThreat CC BY-SA 4.0 | verified in the project's repository on 2026-11-28 | on |
 
-Lists a user adds keep their own terms. Widevine is **not** included: it is
-proprietary software by Google, which I.K.E. downloads from Google's server only
-at the user's request.
+Lists a user adds keep their own terms.
+
+## Widevine (not included, not downloaded)
+
+Widevine, the module that services such as Netflix need for protected video,
+is proprietary software of Google, separate from I.K.E. and under its own
+licence. Since 1.1.49 I.K.E. neither ships it nor downloads it (until 1.1.48
+it downloaded the module from Google's servers at the user's request). It is
+the system package `chromium-widevine` (the AUR, or a repository that builds
+it), installed and updated by the system's package manager. Settings, Web
+pages, shows a notice and asks for explicit consent first; it then opens a
+terminal where pacman or an AUR helper installs the package as the user, who
+gives the password there (I.K.E. never runs as administrator). With no way to
+install it here, Settings shows the steps by hand. A copy downloaded by an
+earlier I.K.E. is still used while there is no system package, and is deleted
+only when the user asks.
+
+What was checked on 2026-12-06:
+
+- The AUR package `chromium-widevine` (its PKGBUILD, read from
+  aur.archlinux.org): `license=('custom')`; it downloads Chrome's Widevine
+  component (a CRX3 from www.google.com, checked against a SHA-256 in the
+  PKGBUILD) and installs the library, its `manifest.json` and Google's
+  `LICENSE` under `/usr/lib/chromium/WidevineCdm/`, the `LICENSE` also under
+  `/usr/share/licenses/chromium-widevine/`. It is maintained by AUR users,
+  not by Arch Linux, Google or I.K.E.
+- The `LICENSE` file inside that component (version 4.10.3112.0) says that
+  Google owns the software and that it may not be used, modified, sold or
+  otherwise distributed without a separate licence agreement with Google, and
+  that it is not open source.
+- Google's Chrome and ChromeOS Additional Terms of Service (last modified
+  30 September 2025) do not mention Widevine; widevine.com links only to
+  Google's general Terms of Service and Privacy Policy.
+- Qt WebEngine's documentation: Widevine is not shipped with Qt WebEngine;
+  it can be obtained "from a third party, or from a Google Chrome
+  installation" and passed with `--widevine-path`, which I.K.E. does.
+- The official Arch Linux repositories have no Widevine package.
+
+Doubts that remain (no legal advice was sought; I.K.E. claims no compliance):
+
+- The licence text read literally does not grant use outside Chrome without
+  a separate agreement; whether a user may use the module in another
+  Chromium-based browser is not settled by any text found. Settings says so
+  in its notice, and the user decides.
+- The AUR package downloads the module from Google itself; whether Google
+  accepts that is not stated anywhere found.
+- Google's general Terms of Service were not read in full for this question.
 
 ## The I.K.E. Translation Engine (category 2, published by I.K.E.)
 
@@ -116,7 +160,7 @@ are **not verified**.
 | noto-fonts-cjk (optional) | Chinese and Japanese text | OFL-1.1 |
 | noto-fonts (optional) | Arabic, Hebrew, Indic, Thai, Georgian, Armenian and other scripts | OFL-1.1 |
 | plasma-integration (optional) | Plasma theme and dialogs | LGPL / GPL (KDE) |
-| chromium-widevine (optional) | Widevine from the system | proprietary (Google) |
+| chromium-widevine (optional, AUR) | Widevine, the module for protected video (see above) | proprietary (Google); custom licence, not checked by Arch |
 | libva-nvidia-driver (optional) | video decoding, NVIDIA | MIT |
 | intel-media-driver (optional) | video decoding, Intel | MIT / BSD-3-Clause |
 | python-pyqt6-pdf | the print preview (QtPdf's Python module) | GPL-3.0-or-later |

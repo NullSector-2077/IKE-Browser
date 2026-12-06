@@ -1,5 +1,40 @@
 # Changelog
 
+## 1.1.49
+
+### Widevine: a system package, installed and updated by the package manager
+
+The owner, to lower the legal exposure and the upkeep: I.K.E. no longer
+downloads Widevine, the proprietary Google module that Netflix and similar
+services need. Until 1.1.48 it asked Google's component updater for the
+module and kept a copy in its own folder; all of that is gone
+(`ike/drm.py` went from 454 lines to about 110, with its tests of the
+download).
+
+- **The same button in Settings** (Web pages, DRM video): "Install
+  with the package manager…". Before anything else a notice says that
+  Widevine is a proprietary component of Google, separate from I.K.E. and
+  under its own licence; that the licence text Google ships with it says it
+  may not be used, modified, sold or distributed without a separate
+  agreement with Google; that I.K.E. cannot tell whether a use is allowed.
+  Only "I accept, continue" goes on; Cancel is the default.
+- **The package manager does the work.** If a repository pacman knows has
+  `chromium-widevine` (CachyOS's, chaotic-aur), a terminal runs `sudo pacman
+  -S --needed chromium-widevine`; otherwise, with paru or yay, the AUR
+  package (the notice adds that the AUR is not checked by Arch Linux, and to
+  read its PKGBUILD). The password is asked in the terminal: I.K.E. never
+  runs as administrator. Settings notices the package by itself and offers
+  to restart; at every start I.K.E. finds it where the package puts it
+  (`/usr/lib/chromium/WidevineCdm/`). Updates come with the system's.
+- **Nothing that can install it here:** the steps by hand (`git clone` the
+  AUR package, `makepkg -si`), or the distribution's own package.
+- **An old copy is not deleted by itself.** A copy an earlier I.K.E.
+  downloaded is still used while there is no system package (Settings says
+  it no longer updates); the package's copy comes first once installed.
+  "Remove the old copy" deletes it, after a question.
+- **What was checked, and what is still in doubt:** docs/THIRD-PARTY.md,
+  "Widevine". No legal compliance is claimed.
+
 ## 1.1.48
 
 ### Every graphic effect on the graphics card

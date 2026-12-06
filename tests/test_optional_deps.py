@@ -81,10 +81,10 @@ def check_plasma_integration():
 
 
 def check_chromium_widevine():
-    """ike/drm.py: the system-wide Widevine library is the one I.K.E. finds."""
+    """ike/drm.py: the library the package installs (/usr/lib/chromium/WidevineCdm/) is the one I.K.E. finds."""
     from ike import drm
-    assert "/usr/lib/chromium-widevine/libwidevinecdm.so" in drm.SYSTEM_LIBS
-    assert Path("/usr/lib/chromium-widevine/libwidevinecdm.so").is_file()
+    st = drm.status()
+    assert st["source"] == "system" and st["path"] == drm.SYSTEM_LIBS[0], st
 
 
 def check_libva_nvidia_driver():
