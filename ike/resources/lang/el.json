@@ -1860,6 +1860,7 @@
 "Widevine %s, downloaded by an earlier I.K.E. into its own folder, is in use. I.K.E. no longer downloads or updates it: install the system package, which the package manager keeps up to date.": "Χρησιμοποιείται το Widevine %s, που κατέβασε μια παλαιότερη έκδοση του I.K.E. στον δικό της φάκελο. Το I.K.E. δεν το κατεβάζει ούτε το ενημερώνει πλέον: εγκαταστήστε το πακέτο συστήματος, το οποίο ο διαχειριστής πακέτων διατηρεί ενημερωμένο.",
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "Το %s προέρχεται από το AUR, το οποίο το Arch Linux δεν ελέγχει: διαβάστε το αρχείο κατασκευής του (PKGBUILD) όταν σας το δείξει ο βοηθός AUR.",
 "Press Enter to close this window.": "Πατήστε Enter για να κλείσετε αυτό το παράθυρο.",
-"old copy, no longer updated": "παλιό αντίγραφο, δεν ενημερώνεται πλέον"
+"old copy, no longer updated": "παλιό αντίγραφο, δεν ενημερώνεται πλέον",
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Το πιστοποιητικό του %s ανακλήθηκε από την αρχή που το εξέδωσε (μπορεί να έχει κλαπεί ή να εκδόθηκε κατά λάθος): αυτή η σύνδεση μπορεί να μην είναι ιδιωτική."
 }
 }

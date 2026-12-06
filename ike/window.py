@@ -2453,6 +2453,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self._site_zoom(view)
         from .lookalikebar import check_view
         check_view(self.app.config, view)            # Sosia (1.1.14)
+        self.app.revocation.page(self, view)         # a revoked certificate (1.2.0): warned after, never waited for
         host = view.url().host().lower()
         if getattr(view, "lookalike", None) and host not in self.app.shields.workers_out_hosts():
             # a lookalike: the site's own workers stay out there (1.1.32);

@@ -16,6 +16,9 @@ Two cases, each with a way through that only the user can take:
 - "blocked": the whole page is on the filter lists (a site that spreads
   malware, or one only made of ads or tracking). "Continue anyway" opens it
   for this session; the lists still filter what it loads.
+- "revoked" (1.2.0): the site's certificate was revoked by the authority
+  that issued it (revocation.py, Mozilla's lists). The page is open already;
+  "Continue anyway" only closes the warning, for this site and this session.
 
 A web page cannot reach the buttons: they are part of the window, not of the
 page, and the pass they give lasts until I.K.E. closes.
@@ -28,7 +31,7 @@ from .i18n import T
 
 
 def set_notice(view, kind, url, site=""):
-    """Mark `view` as stopped (kind "nohttps", "blocked" or "lan") for `url`;
+    """Mark `view` as stopped (kind "nohttps", "blocked", "lan" or "revoked") for `url`;
     `site`: the public site that tried to open it ("lan")."""
     view.secure_notice = {"kind": kind, "url": QUrl(url).toString(), "closed": False, "site": site}
 
@@ -95,6 +98,11 @@ class SecureBar(QWidget):
                                        "network (a router, a printer, a local program). Sites can use this "
                                        "to change their settings.") % (n.get("site") or "?", target))
             self.go.setText(T("Allow for this site"))
+        elif n["kind"] == "revoked":
+            self.text.setText("⛔ " + T("The certificate of %s was revoked by the authority that issued it "
+                                       "(it may have been stolen or issued by mistake): this connection "
+                                       "may not be private.") % host)
+            self.go.setText(T("Continue anyway"))
         else:
             self.text.setText("⛔ " + T("I.K.E. stopped %s: it is on the protection lists (sites that "
                                        "spread malware, or made only of ads and tracking).") % host)
@@ -113,6 +121,12 @@ class SecureBar(QWidget):
         url = QUrl(n["url"])
         sh = self.win.app.shields
         host = url.host().lower()
+        if n["kind"] == "revoked":                 # the page is open already: nothing to load again
+            self.win.app.revocation.allowed.add(host)
+            v.secure_notice = None
+            self.hide()
+            self.win.sync_interference()
+            return
         if n["kind"] == "nohttps":
             sh.http_allowed.add(host)
             url.setScheme("http")
