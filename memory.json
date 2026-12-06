@@ -4434,6 +4434,71 @@
     "provider": "OpenCode",
     "sig": "44c5653433844446",
     "summary": "Il sistema ha aggiornato Qt e il nome del punto di iniezione degli script \u00e8 cambiato: non \u00e8 pi\u00f9 DocumentCreation ma DocumentCreated. All'avvio I.K.E. cercava ancora il vecchio nome e si chiudeva subito con un errore, per questo fallivano anche le prove che aprono il browser. Ho c"
+   },
+   {
+    "attempt": 0,
+    "change": "ip = QWebEngineScript.InjectionPoint; doc_created = getattr(ip, \"DocumentCreated\", None); s.setInjectionPoint(doc_created if doc_created is not None else ip.Doc",
+    "date": "2026-12-06",
+    "detail": "tests-new: with the new release: AttributeError: type object 'InjectionPoint' has no attribute 'DocumentCreation'; FAILED tests/test_userscripts.py: :test_common_patterns - AssertionError: Traceback (most recent call last)",
+    "files": [
+     "ike/darkengine.py",
+     "ike/searchtheme.py",
+     "ike/shields.py",
+     "ike/tabmemory.py"
+    ],
+    "model": "gemini-4-hydrogen",
+    "outcome": "tests-failed",
+    "ph": "4cf9b3987e5541cb",
+    "provider": "Antigravity",
+    "sig": "44c5653433844446",
+    "summary": "L'aggiornamento di PyQt6-WebEngine ha rinominato DocumentCreation in DocumentCreated in QWebEngineScript.InjectionPoint, causando un AttributeError all'avvio. Ho aggiornato ike/shields.py, ike/darkengine.py, ike/searchtheme.py e ike/tabmemory.py per usare DocumentCreated quando d"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix: the answer could not be applied: the text to replace appears 2 times in ike/shields.py (must be exactly once, copied without the line numbers); it began with 's.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)'",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "44c5653433844446",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreated); s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreated); s.setInjectionPoint(",
+    "date": "2026-12-06",
+    "detail": "tests-new: with the new release: AttributeError: type object 'InjectionPoint' has no attribute 'DocumentCreation'; FAILED tests/test_search_theme_browser.py: :test_off_by_default_then_light - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/darkengine.py",
+     "ike/searchtheme.py",
+     "ike/shields.py",
+     "ike/tabmemory.py"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "tests-failed",
+    "ph": "1963fb11bbb30b85",
+    "provider": "Z.AI",
+    "sig": "44c5653433844446",
+    "summary": "L'aggiornamento di PyQt6 ha rinominato InjectionPoint.DocumentCreation in DocumentCreated. Il codice in ike/shields.py, ike/darkengine.py, ike/searchtheme.py e ike/tabmemory.py usa il vecchio nome, causando un errore. Ho cambiato i quattro file per usare il nuovo nome. _(Una rise"
+   },
+   {
+    "attempt": 0,
+    "change": "s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreated); s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreated); m.setInjectionPoint(",
+    "date": "2026-12-06",
+    "detail": "tests-new: with the new release: AttributeError: type object 'InjectionPoint' has no attribute 'DocumentCreation'; FAILED tests/test_userscripts.py: :test_common_patterns - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/darkengine.py",
+     "ike/searchtheme.py",
+     "ike/shields.py",
+     "ike/tabmemory.py"
+    ],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "tests-failed",
+    "ph": "aed6ceba58c8ee0f",
+    "provider": "Kilo",
+    "sig": "44c5653433844446",
+    "summary": "L'aggiornamento a PyQt6 7.1 (Qt 7.1) ha rinominato QWebEngineScript.InjectionPoint.DocumentCreation in DocumentCreated. L'errore AttributeError si verifica in 5 file dove si usa ancora il vecchio nome. Ho corretto tutte le occorrenze sostituendo DocumentCreation con DocumentCreat"
    }
   ],
   "automation/update/crates@12c104ff9231a16b": [
@@ -9528,9 +9593,9 @@
    "since": "2026-12-06"
   },
   "automation/bench/sistema-s4": {
-   "at": "2026-12-06T20:16:41Z",
+   "at": "2026-12-06T22:15:46Z",
    "date": "2026-12-06",
-   "n": 37,
+   "n": 41,
    "sig": "44c5653433844446",
    "since": "2026-12-06"
   },
