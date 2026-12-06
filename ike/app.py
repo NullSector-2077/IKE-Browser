@@ -83,6 +83,8 @@ class IkeApp(QObject):
         from .passwords import PasswordManager
         from .updater import Updater
         self.passwords = PasswordManager(self)
+        from .sync import Sync
+        self.sync = Sync(self)               # the encrypted sync file, if chosen (1.2.0)
         from .breach import BreachCheck
         self.breach = BreachCheck(self)      # opt-in (1.1.24)
         self.shields.pw_source = self.passwords.script_source()
@@ -648,6 +650,8 @@ class IkeApp(QObject):
         for db in (getattr(self, "storage", None), getattr(self, "favicons", None)):
             if db is not None:
                 db.flush()                 # the visits and icons of the last seconds
+        if getattr(self, "sync", None) is not None:
+            self.sync.closing()            # before "Clear history when I.K.E. is closed" (sync.py)
         updater.confirm_healthy()          # a clean exit also proves the version works
         if getattr(self, "_restored", False):
             self.config.save = lambda: None

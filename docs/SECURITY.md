@@ -596,6 +596,18 @@ engine as it is.
   memory (Python cannot wipe the bytes themselves: they are freed). A message
   on the bus can only lock, never open the vault. Not covered: a vault open
   while someone else uses I.K.E. within the minutes chosen.
+- The encrypted sync file (`ike/sync.py`, `ike/syncdata.py`, 1.2.0): each
+  computer writes its own file in the folder the user chose, AES-256-GCM
+  under a scrypt key of the sync password (the vault's profile); the
+  passwords inside are sealed again under a key of the vault's master
+  password, so they open only on a computer whose vault is open with the
+  same master password. This computer keeps the sync key (never the
+  password) in a file only the user can read, next to its other data. Not
+  covered: someone who can read this computer's files can open the
+  bookmarks, history and settings of the sync file, as they can already
+  read them here; the passwords stay sealed. Settings of one computer
+  (graphics card, folders, counters) stay on it, and with "Clear history
+  when I.K.E. is closed" the history is not synchronized from it.
 - Spell checking runs in the engine with Hunspell's dictionaries on this
   computer: nothing typed is sent anywhere, and a page cannot read which words
   were underlined.
