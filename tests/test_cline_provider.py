@@ -344,6 +344,31 @@ def test_the_weekly_check_proves_cline_free_from_its_own_list_and_says_when_it_i
     assert check.unavailable_of(rows) == ["Cline"]
 
 
+def test_the_weekly_check_asks_the_next_free_model_when_one_gives_no_answer():
+    check = load("provider-check")
+    # the first free candidate answers HTTP 500 (2026-12-06): that says nothing of Cline, the next one is asked
+    seen, served = [], cline([])
+
+    def first_broken(req, timeout=0):
+        chats = [u for u, _h, _d in seen if u == CHAT]
+        if req.full_url == CHAT and not chats:
+            seen.append((CHAT, {}, req.data))
+            raise urllib.error.HTTPError(CHAT, 500, "error", {}, io.BytesIO(b"{}"))
+        seen.append((req.full_url, {}, req.data))
+        return served(req, timeout)
+    rows = [r for r in check.check({"CLINE_API_KEY": KEY}, first_broken) if r["state"] != "unavailable"]
+    assert [r["state"] for r in rows] == ["busy", "available"]
+    assert [json.loads(d)["model"] for u, _h, d in seen if u == CHAT] == [r["model"] for r in rows]
+    # none answers: a few are asked, never the whole list, and money asked stops at once
+    seen = []
+    rows = check.check({"CLINE_API_KEY": KEY}, cline(seen, chat=(500, {})))
+    assert len([u for u, _h, _d in seen if u == CHAT]) == check.LISTED_TRIES == 3
+    assert check.unavailable_of(rows) == []
+    seen = []
+    rows = check.check({"CLINE_API_KEY": KEY}, cline(seen, chat=(402, {"error": {"message": "no", "code": 402}})))
+    assert len([u for u, _h, _d in seen if u == CHAT]) == 1 and check.unavailable_of(rows) == ["Cline"]
+
+
 def test_the_weekly_ping_asks_no_cline_model_while_none_is_admitted(reserve):
     seen = []
     assert reserve.ping({"CLINE_API_KEY": KEY}, cline(seen)) == [] and seen == []
