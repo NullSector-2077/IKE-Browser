@@ -224,7 +224,6 @@ LONG_KNOWN = {
     "tools.fix-guard:_Scopes._visit": 132,
     "tools.fix-guard:page_tree_problems": 802,
     "tools.fix-guard:page_tree_problems.visit": 282,
-    "tools.inventory:discover": 293,
     "tools.js-parse:Parser.statement": 103,
     "tools.maintenance-ledger:update": 237,
     "tools.no-regression:_judge_part": 113,
