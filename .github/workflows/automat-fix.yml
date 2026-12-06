@@ -638,7 +638,7 @@ jobs:
             [ -n "$youtube" ] && printf '%s\n' "$youtube"
             [ -n "$own" ] && printf '%s\n' "$own"
             # written here, never by an AI: the reviewer and the signing notice read it (tools/automat-rules.py ADAPTED)
-            [ -s "$RUNNER_TEMP/adapted" ] && printf 'Tests adapted to the update: %s\n' "$(paste -sd, "$RUNNER_TEMP/adapted")"
+            grep -q . "$RUNNER_TEMP/adapted" && printf 'Tests adapted to the update: %s\n' "$(paste -sd, "$RUNNER_TEMP/adapted")"
             printf 'Run: %s\n' "$RUN_URL"
             printf 'Author: %s\n' "$used"
           } > "$RUNNER_TEMP/message"

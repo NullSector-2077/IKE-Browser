@@ -101,7 +101,8 @@ a price that is not exactly zero).
 - A 403 to a model its own list shows free is read as "the free models are not served to a key"
   (`ENDPOINT_NEEDS`, `free_refused`): the same stop and the same mark, one request, never a retry. A refused
   key is 401: that one asks for a new key.
-- The weekly check (`tools/provider-check.py`) reads the list and asks the first free model one tiny
+- The weekly check (`tools/provider-check.py`) reads the list and asks the first free model (the next
+  one when it gives no answer now, three at most) one tiny
   question. On a 402 or a 403 Cline is marked **unavailable** and the report says why ("its free models are
   not served to a key (HTTP 403)..."); the automatic fix then does not ask it until a weekly check finds it
   served.
