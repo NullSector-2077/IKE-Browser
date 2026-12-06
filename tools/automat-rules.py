@@ -97,7 +97,9 @@ OWN_NEVER = frozenset("tools/%s.py" % name for name in (
     # and of YouTube waits for a person, what a security finding blocks, the archive's branches, the workflows'
     # pins, what the translation engine may download
     "ai-providers", "provider-check", "opencode-cli", "check-identities", "filter-lists", "ai-work",
-    "vulnerabilities", "security-fix", "branch-sweep", "ci-pins", "translate-update", "translate-models"))
+    "vulnerabilities", "security-fix", "branch-sweep", "ci-pins", "translate-update", "translate-models",
+    # what the AIs are measured by: the drill (its simulated release) and the bench
+    "automat-drill", "automat-drill-shim", "automat-bench"))
 
 
 def own_tool(path):

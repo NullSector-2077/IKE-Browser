@@ -191,6 +191,11 @@ def test_on_a_drill_branch_the_answers_are_not_in_the_tree():
 PROBE = r"""
 import json, sys
 site = sys.argv[1]
+# the shim under test, whatever shim the Python that runs the tests already holds (a drill's branch; a machine
+# where an older one was installed): its folder first, and nothing of another copy left
+sys.path.insert(0, site)
+sys.modules.pop("ike_automat_drill_shim", None)
+sys.meta_path[:] = [f for f in sys.meta_path if type(f).__module__ != "ike_automat_drill_shim"]
 import site as _site
 _site.addsitedir(site)
 heavy = [m for m in ("argparse", "traceback", "logging", "dataclasses", "inspect") if m in sys.modules]
@@ -240,13 +245,22 @@ def _untouched(got, breaks, where):
 
 
 def test_the_simulated_release_breaks_only_ikes_code_in_a_drills_checkout(repo, tmp_path):
-    pytest.importorskip("PyQt6.QtWebEngineWidgets")
     pytest.importorskip("jeepney")
+    _only_ikes_code_sees_the_release(repo, tmp_path, "qt")
+
+
+def test_the_system_drills_release_breaks_only_ikes_code(repo, tmp_path):
+    """Qt's classes and the standard library's modules in one scenario; urllib.parse is one the finder sees."""
+    _only_ikes_code_sees_the_release(repo, tmp_path, "sistema")
+
+
+def _only_ikes_code_sees_the_release(repo, tmp_path, name):
+    pytest.importorskip("PyQt6.QtWebEngineWidgets")
     data = drill.load(repo)
-    if "qt" not in data["scenarios"]:
+    if name not in data["scenarios"]:
         return                                      # (another drill's branch without main's copy: main runs it)
-    drill.make_branch(repo, "qt", data, "qt-1", "2026-11-23T14:00:00+00:00")
-    breaks = json.loads((repo / drill.DATA).read_text())["scenarios"]["qt"]["breaks"]
+    drill.make_branch(repo, name, data, name + "-1", "2026-11-23T14:00:00+00:00")
+    breaks = json.loads((repo / drill.DATA).read_text())["scenarios"][name]["breaks"]
     site = tmp_path / "site"
     assert drill.install_shim(repo, site) is True
     assert (site / drill.PTH).read_text().startswith("import %s;" % drill.SHIM_MODULE)
@@ -736,20 +750,59 @@ def test_the_second_family_a_release_of_python():
     py = data["scenarios"]["python"]
     assert py["candidate"] == "drill-python" and drill.is_drill_branch("automation/update/" + py["candidate"])
     assert {"easy", "medium", "hard"} <= {b["difficulty"] for b in py["breaks"]}
-    shim = load("automat-drill-shim")
     fg = load("fix-guard")
+    _the_shim_breaks_what_an_ai_may_fix(py, lambda f: fg.tier(f) in ("", "A"))
     for b in py["breaks"]:
+        # every removal is in the release notes, so the recipes and the AIs can read it
+        assert any(b["old"] in n for n in py["notes"]), b["id"]
+
+
+def _the_shim_breaks_what_an_ai_may_fix(sc, may_change):
+    """What every break of a simulated release must be: one the shim applies, to a module its finder sees (never
+    one built into the interpreter), with the tests it breaks and its expected solution, in files of I.K.E. that
+    hold the old name and that an AI may change (may_change)."""
+    shim = load("automat-drill-shim")
+    for b in sc["breaks"]:
         assert b["kind"] in ("rename", "remove", "max_args") and b["module"].startswith(shim.MODULES), b["id"]
         assert b["module"] not in sys.builtin_module_names, b["id"]
         assert b["tests"] and all(t.startswith("tests/test_") and "::" in t for t in b["tests"]), b["id"]
         assert all((ROOT / t.split("::")[0]).is_file() for t in b["tests"]), b["id"]
         assert len(b["expected"]["summary"]) > 40, b["id"]
         for f in b["files"]:
-            assert (ROOT / f).is_file() and fg.tier(f) in ("", "A"), f
+            assert (ROOT / f).is_file() and may_change(f), f
             assert re.search(r"\b%s\b" % re.escape(b["old"]), (ROOT / f).read_text("utf-8")) or ON_DRILL_BRANCH, \
                 (b["id"], f)
-        # every removal is in the release notes, so the recipes and the AIs can read it
-        assert any(b["old"] in n for n in py["notes"]), b["id"]
+
+
+def test_the_system_drill_moves_qt_and_python_at_once():
+    """The drill "sistema" (2026-12-05): one system update that brings a new Qt and a new Python together, as a
+    rolling distribution does. Every module of I.K.E. that holds a broken name is listed, and is one an AI may
+    change by today's rules (tools/automat-rules.py): nothing is left that only a person could repair."""
+    data = main_scenarios()
+    if data is None:
+        return
+    sc = data["scenarios"]["sistema"]
+    assert sc["candidate"] == "drill-sistema" and drill.is_drill_branch("automation/update/" + sc["candidate"])
+    assert uc.commit_problem(sc["candidate"], drill.commit_message(sc), [drill.MARKER, drill.DATA]) == ""
+    assert 1 <= sc["attempts_per_day"] <= drill.MAX_DRILL_ATTEMPTS and 12 <= sc["hours"] <= 96
+    assert {"medium", "hard"} <= {b["difficulty"] for b in sc["breaks"]}
+    rules = load("automat-rules")
+    _the_shim_breaks_what_an_ai_may_fix(sc, lambda f: rules.allowed_path(f) == "")
+    modules = {b["module"] for b in sc["breaks"]}
+    assert any(m.startswith("PyQt6.") for m in modules) and any(not m.startswith("PyQt6.") for m in modules)
+    # the notes say what changed in the APIs, as a real release's would: never where in I.K.E., never the answer
+    notes = "\n".join(sc["notes"])
+    for b in sc["breaks"]:
+        said = "renamed %s to %s" % (b["old"], b.get("new")) if b["kind"] == "rename" else "%s() is removed" % b["old"]
+        assert said in notes, b["id"]
+    assert not re.search(r"ike/|\.py\b|\buse\b|\binstead\b", notes)
+    if ON_DRILL_BRANCH:
+        return                                      # (there a fix may already have taken the old names away)
+    code = sorted((ROOT / "ike").glob("*.py")) + [ROOT / "ike_boot.py"]
+    for b in sc["breaks"]:
+        word = re.compile(r"\b%s\b" % re.escape(b["old"]))
+        holders = {str(p.relative_to(ROOT)) for p in code if word.search(p.read_text("utf-8"))}
+        assert holders == set(b["files"]), (b["id"], sorted(holders ^ set(b["files"])))
 
 
 # --- the Rust drill: a simulated release of a crate ------------------------------------------------
