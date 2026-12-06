@@ -112,10 +112,10 @@ decisions, status) and CHANGELOG.md.
   confirmed no billing on Gemini, Groq, Z.AI, OpenRouter, Antigravity; Kilo
   Gateway's free models since 2026-12-03; OpenCode's free models since
   2026-12-05, through OpenCode's own program with every action refused;
-  Cline's free models since 2026-12-06, taken out again if they do not
-  work or are not free), with
-  periodic checks, `:free` models on OpenRouter, on Kilo, OpenCode and Cline only what
-  their own lists show free at each run, no local inference.
+  Cline's free models were tried on 2026-12-06 and taken out the same day: a
+  model its own list showed free asked for payment), with periodic checks,
+  `:free` models on OpenRouter, on Kilo and OpenCode only what their own lists
+  show free at each run, no local inference.
 - The private signing key never goes in the repository, in a package or on
   GitHub Actions. The repository is public: no personal data, keys or secrets.
 - Open pull requests with the REST API (`gh api
