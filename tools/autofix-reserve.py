@@ -1456,6 +1456,49 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
     if argv[:1] == ["ping"]:            # autofix-reserve.py ping OUT.json (health.yml)
         Path(argv[1]).write_text(json.dumps(ping(env, opener)) + "\n", "utf-8")
         return 0
+    a = _options(argv)
+    SIMPLE.update(youtube=bool(a.youtube), own=bool(a.own), adapt=a.adapt or "")
+    workdir = Path(a.workdir)
+    failure, context, related = _failure_files(workdir / ".autofix")
+    shown = files_shown(workdir, related)
+    editable = editable_files(shown, context, related)
+    rules = Path(a.prompt).read_text("utf-8") + simple_rules()
+    keys = [env.get(p[2], "") for p in PROVIDERS] + [env.get(v, "") for v in REGISTRY.ACCOUNTS.values()]
+    deadline = time.monotonic() + a.total_timeout
+    plan = chain(env)
+    # the budget of the free quotas, and the patches that already failed for this error
+    spend = _quota_budget(a, env, opener)
+    # OpenRouter's and Kilo's free models of this moment, from their own lists (refreshed), when they may be asked
+    # at all today
+    listed = {}
+    plan = refreshed(plan, opener, listed, skip={p for p in REGISTRY.CATALOGS if spend is not None and (
+        spend.spent(p) or spend.priority_why(p))})
+    loop = _tool("automat-route").Loop(_tried(a.tried)) if a.tried else None
+    ch = _Chain(bool(listed.get("read")))
+    asking = {"system": rules + "\n" + instructions(), "deadline": deadline, "opener": opener, "failure": failure,
+              "context": context, "shown": shown, "related": related, "workdir": workdir, "editable": editable,
+              "a": a, "spend": spend, "loop": loop}
+    for entry in plan:      # the list may grow (free_models)
+        provider, model = entry[0], entry[3]
+        if provider in ch.skip:
+            continue
+        if time.monotonic() > deadline:
+            ch.result = ch.result if ch.result != "nokey" else "quota"
+            break
+        ch.used = "%s / %s" % (provider, model)
+        print("Reserve: %s" % for_log(ch.used), flush=True)
+        outcome, said, tokens = _ask_provider(ch, entry, asking)
+        # a model OpenRouter offers now is asked with the size this one was fitted to
+        if _after_outcome(ch, outcome, said, entry[:5] + (tokens,), plan, spend, opener):
+            break
+    status = _final_status(ch, a, keys, spend, loop, workdir / ".autofix")
+    Path(a.status).write_text(json.dumps(status, ensure_ascii=False), "utf-8")
+    print("Reserves: %s (%s)" % (ch.result, for_log(ch.used or "none")), flush=True)
+    return 0
+
+
+def _options(argv):
+    """The reserves' command line."""
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--workdir", required=True)
     ap.add_argument("--prompt", required=True, help="the agent's instructions (rules)")
@@ -1477,216 +1520,230 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
     ap.add_argument("--youtube", action="store_true", help="AUTOMAT found the error in YouTube's ad blocking")
     ap.add_argument("--own", action="store_true", help="AUTOMAT found the error in its own tools (rule 7)")
     ap.add_argument("--adapt", help="a file that lists the tests this fix may adapt (tools/automat-rules.py rule 6)")
-    a = ap.parse_args(argv)
-    SIMPLE.update(youtube=bool(a.youtube), own=bool(a.own), adapt=a.adapt or "")
-    workdir = Path(a.workdir)
-    auto = workdir / ".autofix"
+    return ap.parse_args(argv)
 
+
+def _failure_files(auto):
+    """The failure, its context and the files involved, as the workflow wrote them in .autofix (never read
+    through a link)."""
     def read(name):
         try:
             return "" if (auto / name).is_symlink() else (auto / name).read_text("utf-8", "replace")
         except OSError:
             return ""
-    failure, context = read("failure.md"), read("context.md")
     related = [line.strip() for line in read("related.txt").splitlines() if line.strip()]
-    shown = files_shown(workdir, related)
-    editable = editable_files(shown, context, related)
-    rules = Path(a.prompt).read_text("utf-8") + simple_rules()
-    keys = [env.get(p[2], "") for p in PROVIDERS] + [env.get(v, "") for v in REGISTRY.ACCOUNTS.values()]
-    refused = ""
-    result, used, summary = "nokey", "", ""
-    said_none, none_summary = [], ""          # the models that answered "fixable": false
-    skip, deadline = set(), time.monotonic() + a.total_timeout
-    plan = chain(env)
-    # the budget of the free quotas, and the patches that already failed for this error
-    spend = None
-    if a.quota_limits or a.quota_state or a.quota_usage:
-        quota = _tool("ai-quota")
-        limits = quota.load_limits(a.quota_limits)
-        # (the weekly check names Gemini, the provider behind Antigravity)
-        gone = unavailable(env) | ({"Antigravity"} if "Gemini" in unavailable(env) else set())
-        has_key = [n for n in quota.NAMES if (
-            env.get(REGISTRY.GEMINI_KEY, "").strip() if n == "Antigravity" else
-            env.get(next(p[2] for p in PROVIDERS if p[0] == n), "").strip())]
-        # the reviewers may also be providers whose key this step does not hold (Gemini): the workflow says
-        # which ones have a key at all (AUTOFIX_REVIEWERS), else those this step can see
-        named = [n.strip() for n in (env.get("AUTOFIX_REVIEWERS") or "").split(",") if n.strip() in quota.NAMES]
-        spend = quota.Budget(limits, quota.load_state(a.quota_state) if a.quota_state else None, a.candidate,
-                              available=named or has_key,
-                              pending=quota.pending_for_run(a.quota_memory, a.quota_pending, limits))
-        # OpenRouter's account: whether it is on the free tier (GET /api/v1/key, no model asked), for the signing
-        # notice; its daily cap is never predicted (its own 429 says when it is over)
-        key = env.get(next(p[2] for p in PROVIDERS if p[0] == "OpenRouter"), "").strip()
-        if key and "OpenRouter" not in gone and spend.account(
-                "OpenRouter", quota.read_account(limits["providers"]["OpenRouter"], key, opener,
-                                                 REGISTRY.OPENROUTER_KEY_INFO)):
-            print("OpenRouter: the account is on the free tier (read from the account)", flush=True)
-    # OpenRouter's and Kilo's free models of this moment, from their own lists (refreshed), when they may be asked
-    # at all today
-    listed = {}
-    plan = refreshed(plan, opener, listed, skip={p for p in REGISTRY.CATALOGS if spend is not None and (
-        spend.spent(p) or spend.priority_why(p))})
-    tried = []
-    if a.tried:
+    return read("failure.md"), read("context.md"), related
+
+
+def _tried(path):
+    """The fingerprints of the patches that already failed for this error (--tried), or none."""
+    try:
+        return [x.strip() for x in Path(path).read_text("utf-8").split() if x.strip()]
+    except OSError:
+        return []
+
+
+def _quota_budget(a, env, opener):
+    """The budget of the free quotas (tools/ai-quota.py), or None when the run gives none of its files."""
+    if not (a.quota_limits or a.quota_state or a.quota_usage):
+        return None
+    quota = _tool("ai-quota")
+    limits = quota.load_limits(a.quota_limits)
+    # (the weekly check names Gemini, the provider behind Antigravity)
+    gone = unavailable(env) | ({"Antigravity"} if "Gemini" in unavailable(env) else set())
+    has_key = [n for n in quota.NAMES if (
+        env.get(REGISTRY.GEMINI_KEY, "").strip() if n == "Antigravity" else
+        env.get(next(p[2] for p in PROVIDERS if p[0] == n), "").strip())]
+    # the reviewers may also be providers whose key this step does not hold (Gemini): the workflow says
+    # which ones have a key at all (AUTOFIX_REVIEWERS), else those this step can see
+    named = [n.strip() for n in (env.get("AUTOFIX_REVIEWERS") or "").split(",") if n.strip() in quota.NAMES]
+    spend = quota.Budget(limits, quota.load_state(a.quota_state) if a.quota_state else None, a.candidate,
+                         available=named or has_key,
+                         pending=quota.pending_for_run(a.quota_memory, a.quota_pending, limits))
+    # OpenRouter's account: whether it is on the free tier (GET /api/v1/key, no model asked), for the signing
+    # notice; its daily cap is never predicted (its own 429 says when it is over)
+    key = env.get(next(p[2] for p in PROVIDERS if p[0] == "OpenRouter"), "").strip()
+    if key and "OpenRouter" not in gone and spend.account(
+            "OpenRouter", quota.read_account(limits["providers"]["OpenRouter"], key, opener,
+                                             REGISTRY.OPENROUTER_KEY_INFO)):
+        print("OpenRouter: the account is on the free tier (read from the account)", flush=True)
+    return spend
+
+
+class _Chain:
+    """The reserves' chain so far: its result, the model that gave it, and what the models said."""
+
+    def __init__(self, discovered):
+        self.result, self.used, self.summary, self.refused = "nokey", "", "", ""
+        self.said_none, self.none_summary = [], ""          # the models that answered "fixable": false
+        self.skip, self.looped, self.discovered, self.refused_keys = set(), "", discovered, []
+        # WP9: whether any model really answered; a chain where each model was busy,
+        # out of quota or not free ends "no provider available" (the work waits:
+        # tools/ai-work.py), not a question for the owner
+        self.outcomes, self.not_free, self.policy_blocked = [], [], []
+
+
+def _ask_provider(ch, entry, asking):
+    """One model of the chain asked (fitted to its limit per minute, fitted again once if its answer says it is
+    too large): (outcome, what it said, the answer's tokens it was fitted to)."""
+    provider, url, key, model, budget, tokens = entry
+    spend, workdir = asking["spend"], asking["workdir"]
+    applied = []
+    extra = {"provider": provider, "budget": spend, "loop": asking["loop"], "temperature": 0.1}
+    outcome, said = "refit", ""
+    while outcome == "refit":
+        user = message_for(asking["failure"], asking["context"], asking["shown"], budget, ch.refused)
+        if spend is not None:
+            # 2026-11-25: a request larger than the provider's limit per minute is fitted to it, never skipped
+            # for its size (fitted)
+            user, tokens, note = fitted(spend, provider, asking["system"], user, tokens, functools.partial(
+                compact_message, asking["failure"], asking["context"], asking["shown"], refused=ch.refused,
+                to_change=asking["related"]))
+            if user is None:
+                print("  not asked: %s" % for_log(note), flush=True)
+                spend.skipped[provider] = note
+                return "budget", said, tokens
+            if note:
+                print("  %s" % for_log(note), flush=True)
+        base = [{"role": "system", "content": asking["system"]}, {"role": "user", "content": user}]
         try:
-            tried = [x.strip() for x in Path(a.tried).read_text("utf-8").split() if x.strip()]
-        except OSError:
-            tried = []
-    loop = _tool("automat-route").Loop(tried) if a.tried else None
-    looped = ""
-    discovered, refused_keys = bool(listed.get("read")), []
-    # WP9: whether any model really answered; a chain where each model was busy,
-    # out of quota or not free ends "no provider available" (the work waits:
-    # tools/ai-work.py), not a question for the owner
-    outcomes, not_free = [], []
-    policy_blocked = []
-    system = rules + "\n" + instructions()
-    for provider, url, key, model, budget, tokens in plan:      # the list may grow (free_models)
-        if provider in skip:
-            continue
-        if time.monotonic() > deadline:
-            result = result if result != "nokey" else "quota"
-            break
-        used = "%s / %s" % (provider, model)
-        print("Reserve: %s" % for_log(used), flush=True)
-        applied = []
-        extra = {"provider": provider, "budget": spend, "loop": loop, "temperature": 0.1}
-        outcome = "refit"
-        while outcome == "refit":
-            user = message_for(failure, context, shown, budget, refused)
-            if spend is not None:
-                # 2026-11-25: a request larger than the provider's limit per minute is fitted to it, never skipped
-                # for its size (fitted)
-                user, tokens, note = fitted(spend, provider, system, user, tokens, functools.partial(
-                    compact_message, failure, context, shown, refused=refused, to_change=related))
-                if user is None:
-                    print("  not asked: %s" % for_log(note), flush=True)
-                    spend.skipped[provider] = note
-                    outcome = "budget"
-                    break
-                if note:
-                    print("  %s" % for_log(note), flush=True)
-            base = [{"role": "system", "content": system}, {"role": "user", "content": user}]
-            try:
-                outcome, said, refused = one_model(url, key, model, base, tokens, deadline, opener,
-                                                   workdir, editable, a, refused, applied, extra)
-            except Exception as e:                    # 1.1.18: a malformed answer never ends the chain
-                if applied:
-                    undo(workdir, applied)
-                print("  answer not usable (%s): the next model goes on" % type(e).__name__, flush=True)
-                outcome, said = "error", ""
-            if outcome == "refit":
-                if extra.get("refitted"):
-                    outcome = "toolarge"
-                else:
-                    extra["refitted"] = True
-                    print("  too large for the limit per minute it just told: fitted and asked again", flush=True)
-        outcomes.append(outcome)
-        if outcome in ("ok", "refused"):
-            result, summary = outcome, said
-            break
-        if outcome == "unavailable":
-            # a billing error, a paid tier or a cost in the answer: this provider is
-            # not free here; none of its models is asked again in this run
-            not_free.append(provider)
-            skip.add(provider)
-            if spend is not None:
-                spend.mark_spent(provider, "not free (billing, or a cost in the answer)")
-        if outcome == "policy":
-            # an owner's setting of the account, said plainly; the other providers go on
-            policy_blocked.append(provider)
-            skip.add(provider)
-            outcome = "unavailable"
-        if outcome == "budget":
-            # the provider said its quota is over (spent until its reset), real work comes first, or even the
-            # smallest request is larger than its limit per minute: none of its models is asked in this run
-            skip.add(provider)
-        if outcome == "loop":
-            # the same patch twice: the attempt stops and is recorded (tools/automat-route.py)
-            looped = used
-            result = "loop"
-            break
-        if outcome == "none":
-            # 1.1.18: one model's word is not enough (a weak free model gives up on
-            # a plain fix); the chain stops when two different models agree
-            said_none.append(used)
-            none_summary = said
-            # 1.1.19 (autofix trial 4): two models of one provider (Z.AI's two
-            # Flash models) stopped the chain before OpenRouter was asked
-            if len({u.split(" / ")[0] for u in said_none}) >= 2:
-                print("  two providers say it cannot be fixed in the code: no other model is asked", flush=True)
-                result = "none"
-                break
-            print("  says it cannot be fixed in the code: the next model is asked too", flush=True)
-        if outcome == "auth":
-            # final review of 1.1.18: a refused key read as "no fix found"; the
-            # message now says which key to check
-            refused_keys.append("%s (%s)" % (provider, next(p[2] for p in PROVIDERS if p[0] == provider)))
-        if outcome in ("auth", "toolarge"):
-            skip.add(provider)
-            outcome = "error"
-        if outcome == "config" and provider == "OpenRouter" and not discovered:
-            # a listed free model is gone: try the free ones OpenRouter has now (never Kilo's: a model is admitted
-            # there after the bench only, REGISTRY.KILO_CANDIDATES)
-            discovered = True
-            tried = {m for _p, _u, _k, m, _b, _t in plan}
-            for m in free_models(key, opener, exclude=tried):
-                print("  OpenRouter now offers %s: it is asked too" % for_log(m), flush=True)
-                plan.append((provider, url, key, m, budget, tokens))
-        if outcome == "config":
-            outcome = "error"
-        result = outcome or "error"
-    no_provider = bool(outcomes) and all(o in ("quota", "unavailable", "budget", "policy") for o in outcomes)
-    if no_provider and not_free and result != "quota":
-        result = "unavailable"
-    if no_provider and outcomes and all(o == "budget" for o in outcomes):
-        result = "budget"
-    if looped:
-        result, used = "loop", looped
-    if result != "ok" and result != "refused" and said_none:
+            outcome, said, ch.refused = one_model(url, key, model, base, tokens, asking["deadline"],
+                                                  asking["opener"], workdir, asking["editable"], asking["a"],
+                                                  ch.refused, applied, extra)
+        except Exception as e:                    # 1.1.18: a malformed answer never ends the chain
+            if applied:
+                undo(workdir, applied)
+            print("  answer not usable (%s): the next model goes on" % type(e).__name__, flush=True)
+            outcome, said = "error", ""
+        if outcome == "refit":
+            if extra.get("refitted"):
+                outcome = "toolarge"
+            else:
+                extra["refitted"] = True
+                print("  too large for the limit per minute it just told: fitted and asked again", flush=True)
+    return outcome, said, tokens
+
+
+def _after_outcome(ch, outcome, said, entry, plan, spend, opener):
+    """The chain after one model's outcome: True when it stops here (a fix, a refusal for safety, a loop, two
+    providers that say it cannot be fixed)."""
+    provider, url, key, _model, budget, tokens = entry
+    ch.outcomes.append(outcome)
+    if outcome in ("ok", "refused"):
+        ch.result, ch.summary = outcome, said
+        return True
+    if outcome == "unavailable":
+        # a billing error, a paid tier or a cost in the answer: this provider is
+        # not free here; none of its models is asked again in this run
+        ch.not_free.append(provider)
+        ch.skip.add(provider)
+        if spend is not None:
+            spend.mark_spent(provider, "not free (billing, or a cost in the answer)")
+    if outcome == "policy":
+        # an owner's setting of the account, said plainly; the other providers go on
+        ch.policy_blocked.append(provider)
+        ch.skip.add(provider)
+        outcome = "unavailable"
+    if outcome == "budget":
+        # the provider said its quota is over (spent until its reset), real work comes first, or even the
+        # smallest request is larger than its limit per minute: none of its models is asked in this run
+        ch.skip.add(provider)
+    if outcome == "loop":
+        # the same patch twice: the attempt stops and is recorded (tools/automat-route.py)
+        ch.looped = ch.used
+        ch.result = "loop"
+        return True
+    if outcome == "none":
+        # 1.1.18: one model's word is not enough (a weak free model gives up on
+        # a plain fix); the chain stops when two different models agree
+        ch.said_none.append(ch.used)
+        ch.none_summary = said
+        # 1.1.19 (autofix trial 4): two models of one provider (Z.AI's two
+        # Flash models) stopped the chain before OpenRouter was asked
+        if len({u.split(" / ")[0] for u in ch.said_none}) >= 2:
+            print("  two providers say it cannot be fixed in the code: no other model is asked", flush=True)
+            ch.result = "none"
+            return True
+        print("  says it cannot be fixed in the code: the next model is asked too", flush=True)
+    if outcome == "auth":
+        # final review of 1.1.18: a refused key read as "no fix found"; the
+        # message now says which key to check
+        ch.refused_keys.append("%s (%s)" % (provider, next(p[2] for p in PROVIDERS if p[0] == provider)))
+    if outcome in ("auth", "toolarge"):
+        ch.skip.add(provider)
+        outcome = "error"
+    if outcome == "config" and provider == "OpenRouter" and not ch.discovered:
+        # a listed free model is gone: try the free ones OpenRouter has now (never Kilo's: a model is admitted
+        # there after the bench only, REGISTRY.KILO_CANDIDATES)
+        ch.discovered = True
+        asked = {m for _p, _u, _k, m, _b, _t in plan}
+        for m in free_models(key, opener, exclude=asked):
+            print("  OpenRouter now offers %s: it is asked too" % for_log(m), flush=True)
+            plan.append((provider, url, key, m, budget, tokens))
+    if outcome == "config":
+        outcome = "error"
+    ch.result = outcome or "error"
+    return False
+
+
+def _final_status(ch, a, keys, spend, loop, auto):
+    """The reserves' status (result, model, message for the owner, quota use), with the summary written for a
+    fix, a refusal or a "cannot be fixed"."""
+    no_provider = bool(ch.outcomes) and all(o in ("quota", "unavailable", "budget", "policy") for o in ch.outcomes)
+    if no_provider and ch.not_free and ch.result != "quota":
+        ch.result = "unavailable"
+    if no_provider and ch.outcomes and all(o == "budget" for o in ch.outcomes):
+        ch.result = "budget"
+    if ch.looped:
+        ch.result, ch.used = "loop", ch.looped
+    if ch.result != "ok" and ch.result != "refused" and ch.said_none:
         # nobody fixed it, and at least one model said it cannot be fixed in the code
-        result, used, summary = "none", said_none[-1], none_summary
-    message = MESSAGES[result] % used if "%s" in MESSAGES[result] else MESSAGES[result]
-    if refused_keys:
-        message += " Chiave rifiutata (401/403), va controllata: %s." % ", ".join(refused_keys)
+        ch.result, ch.used, ch.summary = "none", ch.said_none[-1], ch.none_summary
+    result = ch.result
+    message = MESSAGES[result] % ch.used if "%s" in MESSAGES[result] else MESSAGES[result]
+    if ch.refused_keys:
+        message += " Chiave rifiutata (401/403), va controllata: %s." % ", ".join(ch.refused_keys)
     if result in ("ok", "none", "refused"):
-        text = redact(summary.strip()[:3000], keys) or "La riserva non ha scritto un riassunto."
+        text = redact(ch.summary.strip()[:3000], keys) or "La riserva non ha scritto un riassunto."
         (auto / "summary.md").write_text("%s\n\n_(%s)_\n" % (text, message), "utf-8")
-    if policy_blocked:
+    if ch.policy_blocked:
         message += POLICY
-    if not_free:
+    if ch.not_free:
         message += " Non gratuite in questo run (fatturazione o costo nella risposta): %s." % ", ".join(
-            sorted(set(not_free)))
-    status = {"result": result, "model": used, "message": message, "why": LAST["why"],
+            sorted(set(ch.not_free)))
+    status = {"result": result, "model": ch.used, "message": message, "why": LAST["why"],
               "no_provider": no_provider and result not in ("ok", "refused", "none", "loop"),
-              "not_free": sorted(set(not_free))}
+              "not_free": sorted(set(ch.not_free))}
     if spend is not None:
-        # the run's use of the free quotas, as numbers, for the job that writes the data branch
-        spend.result = "no-provider" if status["no_provider"] else ("answered" if outcomes else "")
-        status["budget"] = {n: for_log(w, 200) for n, w in sorted(spend.skipped.items())}
-        if spend.skipped:
-            message += " Non interpellati per la quota gratuita: %s." % "; ".join(
-                "%s (%s)" % (n, for_log(w, 160)) for n, w in sorted(spend.skipped.items()))
-            status["message"] = message
-        if status["no_provider"] and a.candidate:
-            # the watchdog (2026-11-25): this run asked nobody either; said plainly when it is the second day or more
-            quota = _tool("ai-quota")
-            seen = json.loads(json.dumps(spend.state))
-            quota.ran(seen, "no-provider", now=spend.now, component=a.candidate if a.candidate.startswith(
-                "automation/") else "automation/update/" + a.candidate)
-            warn = quota.stuck_text(seen, spend.now)
-            if warn:
-                status["watchdog"] = warn
-                status["message"] = message = message + " " + warn
-                print("::warning title=AUTOMAT watchdog::%s" % for_log(warn, 400), flush=True)
-        if a.quota_usage:
-            Path(a.quota_usage).write_text(json.dumps(spend.delta()) + "\n", "utf-8")
+        _quota_status(status, spend, a, bool(ch.outcomes))
     if loop is not None and loop.stopped:
         status["loop"] = loop.stopped
-    Path(a.status).write_text(json.dumps(status, ensure_ascii=False), "utf-8")
-    print("Reserves: %s (%s)" % (result, for_log(used or "none")), flush=True)
-    return 0
+    return status
 
+
+def _quota_status(status, spend, a, answered):
+    """The run's use of the free quotas in the status, as numbers for the job that writes the data branch, and
+    the watchdog when this run asked nobody either."""
+    message = status["message"]
+    spend.result = "no-provider" if status["no_provider"] else ("answered" if answered else "")
+    status["budget"] = {n: for_log(w, 200) for n, w in sorted(spend.skipped.items())}
+    if spend.skipped:
+        message += " Non interpellati per la quota gratuita: %s." % "; ".join(
+            "%s (%s)" % (n, for_log(w, 160)) for n, w in sorted(spend.skipped.items()))
+        status["message"] = message
+    if status["no_provider"] and a.candidate:
+        # the watchdog (2026-11-25): this run asked nobody either; said plainly when it is the second day or more
+        quota = _tool("ai-quota")
+        seen = json.loads(json.dumps(spend.state))
+        quota.ran(seen, "no-provider", now=spend.now, component=a.candidate if a.candidate.startswith(
+            "automation/") else "automation/update/" + a.candidate)
+        warn = quota.stuck_text(seen, spend.now)
+        if warn:
+            status["watchdog"] = warn
+            status["message"] = message = message + " " + warn
+            print("::warning title=AUTOMAT watchdog::%s" % for_log(warn, 400), flush=True)
+    if a.quota_usage:
+        Path(a.quota_usage).write_text(json.dumps(spend.delta()) + "\n", "utf-8")
 
 if __name__ == "__main__":
     sys.exit(main())

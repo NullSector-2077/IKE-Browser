@@ -128,8 +128,17 @@ The steps, the least risky first. A guard that judges the AIs comes last, after 
    first run, no status, half the components gone, many updates (vulnerable, refused, a new dependency),
    main moved with Arch failed, every source unreachable, long retries with their notes, and failing
    checks. Every ledger and every notice came out identical.
-3. **`autofix-reserve.main`** (236) and **`one_model`** (167): asking a provider, reading its answer,
-   recording it.
+3. **`autofix-reserve.main`** (236) and **`one_model`** (167): done. `one_model` asks one model in named
+   steps: within the provider's budget, after a request that stopped (reasoning off, busy, a limit per
+   minute, too large), and the answer applied and checked; its counters are one small class, `_Asking`.
+   `main` is the command line, the failure's files, the quota's budget, one provider asked (fitted to its
+   limit), the chain after each outcome and the final status; the chain's state is one small class,
+   `_Chain`. The old and new tools were compared with every provider, quota and answer scripted the same:
+   `one_model` on 30,000 random runs (every outcome: a fix, refused, cannot be fixed, a loop, refit, each
+   stop), `main` on 6,000 chains (each provider and outcome, OpenRouter's new free models, quotas or none,
+   the watchdog, earlier patches, files missing or a link): the same results, logs, requests and files,
+   all identical. A first version of `main` gave OpenRouter's new models the request's size before it was
+   fitted; the comparison caught it, as it catches that change put back on purpose.
 4. **`autofix-plan.decide`** (215) and **`main`** (151): done. `decide` keeps its first checks and then
    three named steps: a failure the plan handles by itself (rerun, wait, skip), the branch a fix goes to,
    and the fix's plan. `main` is the run read with what `decide` needs, the plan, the text the fixing
