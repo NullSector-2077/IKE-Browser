@@ -1861,6 +1861,22 @@
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "პაკეტი %s მოდის AUR-იდან, რომელსაც Arch Linux არ ამოწმებს: წაიკითხეთ მისი აწყობის ფაილი (PKGBUILD), როცა AUR-ის დამხმარე მას გაჩვენებთ.",
 "Press Enter to close this window.": "ამ ფანჯრის დასახურად დააჭირეთ Enter-ს.",
 "old copy, no longer updated": "ძველი ასლი, აღარ ახლდება",
-"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "%s-ის სერტიფიკატი გაუქმდა მისი გამცემი ორგანოს მიერ (შესაძლოა მოპარულია ან შეცდომით გაიცა): ეს კავშირი შეიძლება არ იყოს პირადი."
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "%s-ის სერტიფიკატი გაუქმდა მისი გამცემი ორგანოს მიერ (შესაძლოა მოპარულია ან შეცდომით გაიცა): ეს კავშირი შეიძლება არ იყოს პირადი.",
+"Synchronization": "სინქრონიზაცია",
+"Choose a folder…": "საქაღალდის არჩევა…",
+"Stop synchronizing": "სინქრონიზაციის შეწყვეტა",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "ინახავს სანიშნებს, პაროლებს, პარამეტრებსა და ისტორიას ერთნაირად თქვენს კომპიუტერებზე, მათ მიერ გაზიარებულ საქაღალდეში არსებული ერთი დაშიფრული ფაილის მეშვეობით (Nextcloud, Syncthing, USB ფლეშკა…).",
+"Wrong password for this sync file.": "ამ სინქრონიზაციის ფაილის პაროლი არასწორია.",
+"The folder cannot be reached: %s": "საქაღალდე მიუწვდომელია: %s",
+"The folder could not be used: %s": "საქაღალდის გამოყენება ვერ მოხერხდა: %s",
+"%d files of other computers could not be read.": "სხვა კომპიუტერების %d ფაილის წაკითხვა ვერ მოხერხდა.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "სხვა კომპიუტერის საცავს განსხვავებული მთავარი პაროლი აქვს: მისი პაროლები არ სინქრონიზდება.",
+"On: %s": "ჩართულია: %s",
+"Last synchronized: %s": "ბოლო სინქრონიზაცია: %s",
+"Passwords are synchronized while the password vault is open.": "პაროლები სინქრონიზდება, სანამ პაროლების საცავი ღიაა.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "აირჩიეთ პაროლი სინქრონიზაციის ფაილისთვის. გამოიყენეთ იგივე თქვენს სხვა კომპიუტერებზე: მისი აღდგენა შეუძლებელია.",
+"Password of the sync file in this folder:": "ამ საქაღალდეში არსებული სინქრონიზაციის ფაილის პაროლი:",
+"The password must have at least 8 characters.": "პაროლი უნდა შეიცავდეს მინიმუმ 8 სიმბოლოს.",
+"Repeat the password:": "გაიმეორეთ პაროლი:"
 }
 }

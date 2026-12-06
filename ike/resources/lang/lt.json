@@ -1861,6 +1861,22 @@
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "Paketas %s yra iš AUR, kurios Arch Linux netikrina: perskaitykite jo kūrimo failą (PKGBUILD), kai AUR pagalbinė programa jį parodys.",
 "Press Enter to close this window.": "Paspauskite Enter, kad uždarytumėte šį langą.",
 "old copy, no longer updated": "sena kopija, nebeatnaujinama",
-"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "%s sertifikatą atšaukė jį išdavusi institucija (jis galėjo būti pavogtas arba išduotas per klaidą): šis ryšys gali būti neprivatus."
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "%s sertifikatą atšaukė jį išdavusi institucija (jis galėjo būti pavogtas arba išduotas per klaidą): šis ryšys gali būti neprivatus.",
+"Synchronization": "Sinchronizavimas",
+"Choose a folder…": "Pasirinkti aplanką…",
+"Stop synchronizing": "Nutraukti sinchronizavimą",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "Palaiko vienodas žymes, slaptažodžius, nustatymus ir istoriją jūsų kompiuteriuose per vieną šifruotą failą jų bendrame aplanke (Nextcloud, Syncthing, USB atmintukas…).",
+"Wrong password for this sync file.": "Neteisingas šio sinchronizavimo failo slaptažodis.",
+"The folder cannot be reached: %s": "Aplankas nepasiekiamas: %s",
+"The folder could not be used: %s": "Nepavyko naudoti aplanko: %s",
+"%d files of other computers could not be read.": "Nepavyko perskaityti kitų kompiuterių failų: %d.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "Kito kompiuterio saugykla turi kitą pagrindinį slaptažodį: jos slaptažodžiai nesinchronizuojami.",
+"On: %s": "Įjungta: %s",
+"Last synchronized: %s": "Paskutinį kartą sinchronizuota: %s",
+"Passwords are synchronized while the password vault is open.": "Slaptažodžiai sinchronizuojami, kol slaptažodžių saugykla atidaryta.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Pasirinkite sinchronizavimo failo slaptažodį. Naudokite tą patį kituose savo kompiuteriuose: jo atkurti neįmanoma.",
+"Password of the sync file in this folder:": "Šiame aplanke esančio sinchronizavimo failo slaptažodis:",
+"The password must have at least 8 characters.": "Slaptažodį turi sudaryti bent 8 simboliai.",
+"Repeat the password:": "Pakartokite slaptažodį:"
 }
 }

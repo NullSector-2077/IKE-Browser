@@ -1861,6 +1861,22 @@
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s מגיעה מה-AUR, ש-Arch Linux לא בודקת: קראו את קובץ הבנייה שלה (PKGBUILD) כשעוזר ה-AUR מציג אותו.",
 "Press Enter to close this window.": "הקישו Enter כדי לסגור חלון זה.",
 "old copy, no longer updated": "עותק ישן, כבר לא מתעדכן",
-"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "האישור של %s בוטל על ידי הרשות שהנפיקה אותו (ייתכן שנגנב או הונפק בטעות): ייתכן שהחיבור הזה אינו פרטי."
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "האישור של %s בוטל על ידי הרשות שהנפיקה אותו (ייתכן שנגנב או הונפק בטעות): ייתכן שהחיבור הזה אינו פרטי.",
+"Synchronization": "סנכרון",
+"Choose a folder…": "בחירת תיקייה…",
+"Stop synchronizing": "הפסקת הסנכרון",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "שומר על הסימניות, הסיסמאות, ההגדרות וההיסטוריה זהות במחשבים שלכם, באמצעות קובץ מוצפן אחד בתיקייה שהם משתפים (Nextcloud, Syncthing, דיסק USB…).",
+"Wrong password for this sync file.": "סיסמה שגויה לקובץ הסנכרון הזה.",
+"The folder cannot be reached: %s": "אין גישה לתיקייה: %s",
+"The folder could not be used: %s": "לא ניתן היה להשתמש בתיקייה: %s",
+"%d files of other computers could not be read.": "לא ניתן היה לקרוא %d קבצים של מחשבים אחרים.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "לכספת של מחשב אחר יש סיסמה ראשית שונה: הסיסמאות שלה אינן מסונכרנות.",
+"On: %s": "פעיל: %s",
+"Last synchronized: %s": "סנכרון אחרון: %s",
+"Passwords are synchronized while the password vault is open.": "הסיסמאות מסונכרנות כל עוד כספת הסיסמאות פתוחה.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "בחרו סיסמה לקובץ הסנכרון. השתמשו באותה סיסמה במחשבים האחרים שלכם: אי אפשר לשחזר אותה.",
+"Password of the sync file in this folder:": "הסיסמה של קובץ הסנכרון בתיקייה זו:",
+"The password must have at least 8 characters.": "הסיסמה חייבת להכיל לפחות 8 תווים.",
+"Repeat the password:": "הקלידו שוב את הסיסמה:"
 }
 }

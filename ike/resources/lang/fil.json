@@ -1861,6 +1861,22 @@
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "Galing ang %s sa AUR, na hindi sinusuri ng Arch Linux: basahin ang build file nito (PKGBUILD) kapag ipinakita ito ng AUR helper.",
 "Press Enter to close this window.": "Pindutin ang Enter para isara ang window na ito.",
 "old copy, no longer updated": "lumang kopya, hindi na ina-update",
-"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Binawi ng awtoridad na naglabas nito ang sertipiko ng %s (maaaring ninakaw ito o nailabas nang hindi sinasadya): maaaring hindi pribado ang koneksyong ito."
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Binawi ng awtoridad na naglabas nito ang sertipiko ng %s (maaaring ninakaw ito o nailabas nang hindi sinasadya): maaaring hindi pribado ang koneksyong ito.",
+"Synchronization": "Pag-sync",
+"Choose a folder…": "Pumili ng folder…",
+"Stop synchronizing": "Itigil ang pag-sync",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "Pinapanatiling pareho ang mga bookmark, password, setting at history sa iyong mga computer, sa pamamagitan ng iisang naka-encrypt na file sa folder na pinaghahatian nila (Nextcloud, Syncthing, isang USB stick…).",
+"Wrong password for this sync file.": "Maling password para sa sync file na ito.",
+"The folder cannot be reached: %s": "Hindi maabot ang folder: %s",
+"The folder could not be used: %s": "Hindi magamit ang folder: %s",
+"%d files of other computers could not be read.": "Hindi mabasa ang %d file ng ibang mga computer.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "Iba ang master password ng vault ng ibang computer: hindi naka-sync ang mga password nito.",
+"On: %s": "Naka-on: %s",
+"Last synchronized: %s": "Huling na-sync: %s",
+"Passwords are synchronized while the password vault is open.": "Naka-sync ang mga password habang bukas ang password vault.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Pumili ng password para sa sync file. Gamitin din ito sa iba mo pang computer: hindi na ito mababawi.",
+"Password of the sync file in this folder:": "Password ng sync file sa folder na ito:",
+"The password must have at least 8 characters.": "Dapat may hindi bababa sa 8 character ang password.",
+"Repeat the password:": "Ulitin ang password:"
 }
 }

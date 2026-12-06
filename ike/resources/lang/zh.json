@@ -1861,6 +1861,22 @@
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s 来自 AUR，而 Arch Linux 不检查 AUR：当 AUR 助手显示其构建文件 (PKGBUILD) 时，请阅读它。",
 "Press Enter to close this window.": "按 Enter 关闭此窗口。",
 "old copy, no longer updated": "旧副本，不再更新",
-"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "%s 的证书已被签发机构吊销（可能已被盗或被误签发）：此连接可能不是私密的。"
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "%s 的证书已被签发机构吊销（可能已被盗或被误签发）：此连接可能不是私密的。",
+"Synchronization": "同步",
+"Choose a folder…": "选择文件夹…",
+"Stop synchronizing": "停止同步",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "通过各台电脑共享的文件夹（Nextcloud、Syncthing、USB 闪存盘…）中的一个加密文件，让书签、密码、设置和历史记录在你的各台电脑上保持一致。",
+"Wrong password for this sync file.": "此同步文件的密码错误。",
+"The folder cannot be reached: %s": "无法访问文件夹：%s",
+"The folder could not be used: %s": "无法使用文件夹：%s",
+"%d files of other computers could not be read.": "有 %d 个来自其他电脑的文件无法读取。",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "另一台电脑的密码库使用了不同的主密码：其中的密码不会同步。",
+"On: %s": "已开启：%s",
+"Last synchronized: %s": "上次同步：%s",
+"Passwords are synchronized while the password vault is open.": "仅在密码库打开时同步密码。",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "为同步文件设置密码。在其他电脑上请使用同一个密码：密码无法找回。",
+"Password of the sync file in this folder:": "此文件夹中同步文件的密码:",
+"The password must have at least 8 characters.": "密码至少需要 8 个字符。",
+"Repeat the password:": "再次输入密码:"
 }
 }

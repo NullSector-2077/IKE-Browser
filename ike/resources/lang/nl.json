@@ -1861,6 +1861,22 @@
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s komt uit de AUR, die Arch Linux niet controleert: lees het buildbestand (PKGBUILD) wanneer de AUR-helper het toont.",
 "Press Enter to close this window.": "Druk op Enter om dit venster te sluiten.",
 "old copy, no longer updated": "oude kopie, wordt niet meer bijgewerkt",
-"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Het certificaat van %s is ingetrokken door de instantie die het heeft uitgegeven (het kan gestolen zijn of per vergissing uitgegeven): deze verbinding is mogelijk niet privé."
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Het certificaat van %s is ingetrokken door de instantie die het heeft uitgegeven (het kan gestolen zijn of per vergissing uitgegeven): deze verbinding is mogelijk niet privé.",
+"Synchronization": "Synchronisatie",
+"Choose a folder…": "Map kiezen…",
+"Stop synchronizing": "Synchronisatie stoppen",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "Houdt bladwijzers, wachtwoorden, instellingen en geschiedenis gelijk op je computers, via één versleuteld bestand in een map die ze delen (Nextcloud, Syncthing, een USB-stick…).",
+"Wrong password for this sync file.": "Verkeerd wachtwoord voor dit synchronisatiebestand.",
+"The folder cannot be reached: %s": "De map is niet bereikbaar: %s",
+"The folder could not be used: %s": "De map kon niet worden gebruikt: %s",
+"%d files of other computers could not be read.": "%d bestanden van andere computers konden niet worden gelezen.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "De kluis van een andere computer heeft een ander hoofdwachtwoord: de wachtwoorden daarvan worden niet gesynchroniseerd.",
+"On: %s": "Aan: %s",
+"Last synchronized: %s": "Laatst gesynchroniseerd: %s",
+"Passwords are synchronized while the password vault is open.": "Wachtwoorden worden gesynchroniseerd terwijl de wachtwoordkluis open is.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Kies een wachtwoord voor het synchronisatiebestand. Gebruik hetzelfde op je andere computers: het kan niet worden hersteld.",
+"Password of the sync file in this folder:": "Wachtwoord van het synchronisatiebestand in deze map:",
+"The password must have at least 8 characters.": "Het wachtwoord moet minstens 8 tekens bevatten.",
+"Repeat the password:": "Herhaal het wachtwoord:"
 }
 }

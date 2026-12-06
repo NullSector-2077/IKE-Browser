@@ -1861,6 +1861,22 @@
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s kommer från AUR, som Arch Linux inte granskar: läs dess byggfil (PKGBUILD) när AUR-hjälparen visar den.",
 "Press Enter to close this window.": "Tryck på Enter för att stänga det här fönstret.",
 "old copy, no longer updated": "gammal kopia, uppdateras inte längre",
-"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Certifikatet för %s har återkallats av utfärdaren (det kan ha stulits eller utfärdats av misstag): den här anslutningen kanske inte är privat."
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Certifikatet för %s har återkallats av utfärdaren (det kan ha stulits eller utfärdats av misstag): den här anslutningen kanske inte är privat.",
+"Synchronization": "Synkronisering",
+"Choose a folder…": "Välj en mapp…",
+"Stop synchronizing": "Sluta synkronisera",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "Håller bokmärken, lösenord, inställningar och historik likadana på dina datorer, genom en enda krypterad fil i en mapp som de delar (Nextcloud, Syncthing, ett USB-minne…).",
+"Wrong password for this sync file.": "Fel lösenord för den här synkroniseringsfilen.",
+"The folder cannot be reached: %s": "Mappen kan inte nås: %s",
+"The folder could not be used: %s": "Mappen kunde inte användas: %s",
+"%d files of other computers could not be read.": "%d filer från andra datorer kunde inte läsas.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "En annan dators valv har ett annat huvudlösenord: dess lösenord synkroniseras inte.",
+"On: %s": "På: %s",
+"Last synchronized: %s": "Senast synkroniserad: %s",
+"Passwords are synchronized while the password vault is open.": "Lösenord synkroniseras medan lösenordsvalvet är öppet.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Välj ett lösenord för synkroniseringsfilen. Använd samma på dina andra datorer: det kan inte återställas.",
+"Password of the sync file in this folder:": "Lösenord för synkroniseringsfilen i den här mappen:",
+"The password must have at least 8 characters.": "Lösenordet måste ha minst 8 tecken.",
+"Repeat the password:": "Upprepa lösenordet:"
 }
 }

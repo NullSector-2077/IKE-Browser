@@ -1861,6 +1861,22 @@
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s AUR-etik dator, eta Arch Linux-ek ez du AUR egiaztatzen: irakurri bere eraikitze-fitxategia (PKGBUILD) AUR laguntzaileak erakusten duenean.",
 "Press Enter to close this window.": "Sakatu Enter leiho hau ixteko.",
 "old copy, no longer updated": "kopia zaharra, ez da gehiago eguneratzen",
-"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "%s gunearen ziurtagiria jaulki zuen erakundeak baliogabetu du (lapurtua edo akatsez jaulkia izan daiteke): baliteke konexio hau pribatua ez izatea."
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "%s gunearen ziurtagiria jaulki zuen erakundeak baliogabetu du (lapurtua edo akatsez jaulkia izan daiteke): baliteke konexio hau pribatua ez izatea.",
+"Synchronization": "Sinkronizazioa",
+"Choose a folder…": "Aukeratu karpeta bat…",
+"Stop synchronizing": "Utzi sinkronizatzeari",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "Laster-markak, pasahitzak, ezarpenak eta historia berdin mantentzen ditu zure ordenagailuetan, partekatzen duten karpeta bateko fitxategi zifratu bakar baten bidez (Nextcloud, Syncthing, USB memoria bat…).",
+"Wrong password for this sync file.": "Pasahitz okerra sinkronizazio-fitxategi honetarako.",
+"The folder cannot be reached: %s": "Ezin da karpetara iritsi: %s",
+"The folder could not be used: %s": "Ezin izan da karpeta erabili: %s",
+"%d files of other computers could not be read.": "Ezin izan dira beste ordenagailuen %d fitxategi irakurri.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "Beste ordenagailu baten kutxa gotorrak beste pasahitz nagusi bat du: haren pasahitzak ez dira sinkronizatzen.",
+"On: %s": "Aktibatuta: %s",
+"Last synchronized: %s": "Azken sinkronizazioa: %s",
+"Passwords are synchronized while the password vault is open.": "Pasahitzak pasahitzen kutxa gotorra irekita dagoen bitartean sinkronizatzen dira.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Aukeratu pasahitz bat sinkronizazio-fitxategirako. Erabili bera beste ordenagailuetan: ezin da berreskuratu.",
+"Password of the sync file in this folder:": "Karpeta honetako sinkronizazio-fitxategiaren pasahitza:",
+"The password must have at least 8 characters.": "Pasahitzak gutxienez 8 karaktere izan behar ditu.",
+"Repeat the password:": "Errepikatu pasahitza:"
 }
 }

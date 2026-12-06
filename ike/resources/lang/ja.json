@@ -1861,6 +1861,22 @@
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s は AUR から提供されており、Arch Linux はこれを確認していません。AUR ヘルパーがビルドファイル (PKGBUILD) を表示したら読んでください。",
 "Press Enter to close this window.": "Enter キーを押してこのウィンドウを閉じてください。",
 "old copy, no longer updated": "古いコピー、今後は更新されません",
-"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "%s の証明書は発行元の認証局によって失効されています（盗まれたか、誤って発行された可能性があります）。この接続は安全でない可能性があります。"
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "%s の証明書は発行元の認証局によって失効されています（盗まれたか、誤って発行された可能性があります）。この接続は安全でない可能性があります。",
+"Synchronization": "同期",
+"Choose a folder…": "フォルダーを選択…",
+"Stop synchronizing": "同期を停止",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "共有フォルダー（Nextcloud、Syncthing、USB メモリー…）内の暗号化された 1 つのファイルを通じて、ブックマーク、パスワード、設定、履歴をお使いのコンピューター間で同じに保ちます。",
+"Wrong password for this sync file.": "この同期ファイルのパスワードが違います。",
+"The folder cannot be reached: %s": "フォルダーにアクセスできません: %s",
+"The folder could not be used: %s": "フォルダーを使用できませんでした: %s",
+"%d files of other computers could not be read.": "他のコンピューターの %d 個のファイルを読み込めませんでした。",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "別のコンピューターの保管庫はマスターパスワードが異なります: そのパスワードは同期されません。",
+"On: %s": "オン: %s",
+"Last synchronized: %s": "最終同期: %s",
+"Passwords are synchronized while the password vault is open.": "パスワードは、パスワード保管庫が開いている間に同期されます。",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "同期ファイルのパスワードを選んでください。他のコンピューターでも同じパスワードを使ってください: 復元はできません。",
+"Password of the sync file in this folder:": "このフォルダーにある同期ファイルのパスワード:",
+"The password must have at least 8 characters.": "パスワードは 8 文字以上必要です。",
+"Repeat the password:": "パスワードをもう一度入力:"
 }
 }

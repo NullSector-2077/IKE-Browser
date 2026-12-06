@@ -1861,6 +1861,22 @@
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s paketi Arch Linux tekshirmaydigan AUR’dan keladi: AUR yordamchisi koʻrsatganda uning yigʻish faylini (PKGBUILD) oʻqing.",
 "Press Enter to close this window.": "Bu oynani yopish uchun Enter tugmasini bosing.",
 "old copy, no longer updated": "eski nusxa, endi yangilanmaydi",
-"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "%s sertifikati uni bergan tashkilot tomonidan bekor qilingan (u o‘g‘irlangan yoki xato bilan berilgan bo‘lishi mumkin): bu ulanish maxfiy bo‘lmasligi mumkin."
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "%s sertifikati uni bergan tashkilot tomonidan bekor qilingan (u o‘g‘irlangan yoki xato bilan berilgan bo‘lishi mumkin): bu ulanish maxfiy bo‘lmasligi mumkin.",
+"Synchronization": "Sinxronlash",
+"Choose a folder…": "Jild tanlash…",
+"Stop synchronizing": "Sinxronlashni toʻxtatish",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "Kompyuterlaringiz ulashadigan jilddagi (Nextcloud, Syncthing, USB fleshka…) bitta shifrlangan fayl orqali xatchoʻplar, parollar, sozlamalar va tarixni barcha kompyuterlaringizda bir xil saqlaydi.",
+"Wrong password for this sync file.": "Bu sinxronlash fayli uchun parol notoʻgʻri.",
+"The folder cannot be reached: %s": "Jildga kirib boʻlmayapti: %s",
+"The folder could not be used: %s": "Jilddan foydalanib boʻlmadi: %s",
+"%d files of other computers could not be read.": "Boshqa kompyuterlarning %d ta faylini oʻqib boʻlmadi.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "Boshqa kompyuter xazinasining asosiy paroli boshqacha: uning parollari sinxronlanmaydi.",
+"On: %s": "Yoniq: %s",
+"Last synchronized: %s": "Oxirgi sinxronlash: %s",
+"Passwords are synchronized while the password vault is open.": "Parollar xazinasi ochiq turganda parollar sinxronlanadi.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Sinxronlash fayli uchun parol tanlang. Boshqa kompyuterlaringizda ham xuddi shu paroldan foydalaning: uni tiklab boʻlmaydi.",
+"Password of the sync file in this folder:": "Bu jilddagi sinxronlash faylining paroli:",
+"The password must have at least 8 characters.": "Parol kamida 8 belgidan iborat boʻlishi kerak.",
+"Repeat the password:": "Parolni takrorlang:"
 }
 }

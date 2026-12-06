@@ -1861,6 +1861,22 @@
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s kemur úr AUR, sem Arch Linux yfirfer ekki: lestu byggingarskrána hans (PKGBUILD) þegar AUR-hjálparinn sýnir hana.",
 "Press Enter to close this window.": "Ýttu á Enter til að loka þessum glugga.",
 "old copy, no longer updated": "gamalt eintak, ekki lengur uppfært",
-"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Vottorð %s hefur verið afturkallað af þeim sem gaf það út (því gæti hafa verið stolið eða það gefið út fyrir mistök): þessi tenging er hugsanlega ekki einkamál."
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Vottorð %s hefur verið afturkallað af þeim sem gaf það út (því gæti hafa verið stolið eða það gefið út fyrir mistök): þessi tenging er hugsanlega ekki einkamál.",
+"Synchronization": "Samstilling",
+"Choose a folder…": "Velja möppu…",
+"Stop synchronizing": "Hætta samstillingu",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "Heldur bókamerkjum, lykilorðum, stillingum og ferli eins á tölvunum þínum, í gegnum eina dulkóðaða skrá í möppu sem þær deila (Nextcloud, Syncthing, USB-lykill…).",
+"Wrong password for this sync file.": "Rangt lykilorð fyrir þessa samstillingarskrá.",
+"The folder cannot be reached: %s": "Ekki næst í möppuna: %s",
+"The folder could not be used: %s": "Ekki var hægt að nota möppuna: %s",
+"%d files of other computers could not be read.": "Ekki var hægt að lesa skrár frá öðrum tölvum: %d.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "Hvelfing annarrar tölvu er með annað aðallykilorð: lykilorð hennar eru ekki samstillt.",
+"On: %s": "Kveikt: %s",
+"Last synchronized: %s": "Síðast samstillt: %s",
+"Passwords are synchronized while the password vault is open.": "Lykilorð eru samstillt á meðan lykilorðahvelfingin er opin.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Veldu lykilorð fyrir samstillingarskrána. Notaðu það sama á hinum tölvunum þínum: ekki er hægt að endurheimta það.",
+"Password of the sync file in this folder:": "Lykilorð samstillingarskrárinnar í þessari möppu:",
+"The password must have at least 8 characters.": "Lykilorðið verður að vera að minnsta kosti 8 stafir.",
+"Repeat the password:": "Endurtaktu lykilorðið:"
 }
 }

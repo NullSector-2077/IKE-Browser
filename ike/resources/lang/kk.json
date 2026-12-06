@@ -1861,6 +1861,22 @@
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s бумасы Arch Linux тексермейтін AUR-дан келеді: AUR көмекшісі көрсеткенде оның жинау файлын (PKGBUILD) оқыңыз.",
 "Press Enter to close this window.": "Бұл терезені жабу үшін Enter пернесін басыңыз.",
 "old copy, no longer updated": "ескі көшірме, енді жаңартылмайды",
-"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "%s сертификатын оны берген орган кері қайтарып алды (ол ұрланған немесе қателесіп берілген болуы мүмкін): бұл байланыс жеке болмауы мүмкін."
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "%s сертификатын оны берген орган кері қайтарып алды (ол ұрланған немесе қателесіп берілген болуы мүмкін): бұл байланыс жеке болмауы мүмкін.",
+"Synchronization": "Синхрондау",
+"Choose a folder…": "Қалтаны таңдау…",
+"Stop synchronizing": "Синхрондауды тоқтату",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "Компьютерлеріңіз ортақ пайдаланатын қалтадағы (Nextcloud, Syncthing, USB флеш-жад…) бір шифрланған файл арқылы бетбелгілерді, құпиясөздерді, баптауларды және тарихты барлық компьютерлеріңізде бірдей сақтайды.",
+"Wrong password for this sync file.": "Бұл синхрондау файлының құпиясөзі қате.",
+"The folder cannot be reached: %s": "Қалтаға қол жеткізу мүмкін емес: %s",
+"The folder could not be used: %s": "Қалтаны пайдалану мүмкін болмады: %s",
+"%d files of other computers could not be read.": "Басқа компьютерлердің %d файлын оқу мүмкін болмады.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "Басқа компьютер қоймасының басты құпиясөзі өзгеше: оның құпиясөздері синхрондалмайды.",
+"On: %s": "Қосулы: %s",
+"Last synchronized: %s": "Соңғы синхрондау: %s",
+"Passwords are synchronized while the password vault is open.": "Құпиясөздер құпиясөздер қоймасы ашық тұрғанда синхрондалады.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Синхрондау файлы үшін құпиясөз таңдаңыз. Басқа компьютерлеріңізде де дәл соны пайдаланыңыз: оны қалпына келтіру мүмкін емес.",
+"Password of the sync file in this folder:": "Осы қалтадағы синхрондау файлының құпиясөзі:",
+"The password must have at least 8 characters.": "Құпиясөз кемінде 8 таңбадан тұруы керек.",
+"Repeat the password:": "Құпиясөзді қайталаңыз:"
 }
 }

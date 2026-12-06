@@ -1861,6 +1861,22 @@
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s، AUR سے آتا ہے، جسے Arch Linux نہیں جانچتا: جب AUR ہیلپر اس کی بلڈ فائل (PKGBUILD) دکھائے تو اسے پڑھیں۔",
 "Press Enter to close this window.": "یہ ونڈو بند کرنے کے لیے Enter دبائیں۔",
 "old copy, no longer updated": "پرانی کاپی، اب اپ ڈیٹ نہیں ہوتی",
-"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "%s کا سرٹیفکیٹ جاری کرنے والے ادارے نے منسوخ کر دیا ہے (ہو سکتا ہے یہ چوری ہوا ہو یا غلطی سے جاری ہوا ہو): یہ کنکشن شاید نجی نہ ہو۔"
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "%s کا سرٹیفکیٹ جاری کرنے والے ادارے نے منسوخ کر دیا ہے (ہو سکتا ہے یہ چوری ہوا ہو یا غلطی سے جاری ہوا ہو): یہ کنکشن شاید نجی نہ ہو۔",
+"Synchronization": "ہم آہنگی",
+"Choose a folder…": "فولڈر منتخب کریں…",
+"Stop synchronizing": "ہم آہنگی بند کریں",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "آپ کے کمپیوٹرز کے مشترکہ فولڈر (Nextcloud، Syncthing، کوئی USB اسٹک…) میں ایک خفیہ کردہ فائل کے ذریعے بک مارکس، پاس ورڈز، ترتیبات اور ہسٹری کو آپ کے تمام کمپیوٹرز پر ایک جیسا رکھتا ہے۔",
+"Wrong password for this sync file.": "اس ہم آہنگی فائل کا پاس ورڈ غلط ہے۔",
+"The folder cannot be reached: %s": "فولڈر تک رسائی نہیں ہو سکتی: %s",
+"The folder could not be used: %s": "فولڈر استعمال نہیں ہو سکا: %s",
+"%d files of other computers could not be read.": "دوسرے کمپیوٹرز کی %d فائلیں پڑھی نہیں جا سکیں۔",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "کسی دوسرے کمپیوٹر کے والٹ کا ماسٹر پاس ورڈ مختلف ہے: اس کے پاس ورڈز ہم آہنگ نہیں ہوتے۔",
+"On: %s": "آن: %s",
+"Last synchronized: %s": "آخری ہم آہنگی: %s",
+"Passwords are synchronized while the password vault is open.": "پاس ورڈ والٹ کھلا ہونے کے دوران پاس ورڈز ہم آہنگ ہوتے ہیں۔",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "ہم آہنگی فائل کے لیے ایک پاس ورڈ منتخب کریں۔ اپنے دوسرے کمپیوٹرز پر بھی یہی پاس ورڈ استعمال کریں: اسے بحال نہیں کیا جا سکتا۔",
+"Password of the sync file in this folder:": "اس فولڈر میں ہم آہنگی فائل کا پاس ورڈ:",
+"The password must have at least 8 characters.": "پاس ورڈ کم از کم 8 حروف کا ہونا چاہیے۔",
+"Repeat the password:": "پاس ورڈ دوبارہ درج کریں:"
 }
 }

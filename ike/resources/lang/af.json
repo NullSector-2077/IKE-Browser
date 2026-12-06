@@ -1861,6 +1861,22 @@
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s kom uit die AUR, wat Arch Linux nie nagaan nie: lees sy bou-lêer (PKGBUILD) wanneer die AUR-helper dit wys.",
 "Press Enter to close this window.": "Druk Enter om hierdie venster toe te maak.",
 "old copy, no longer updated": "ou kopie, word nie meer bygewerk nie",
-"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Die sertifikaat van %s is herroep deur die owerheid wat dit uitgereik het (dit is dalk gesteel of per ongeluk uitgereik): hierdie verbinding is dalk nie privaat nie."
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Die sertifikaat van %s is herroep deur die owerheid wat dit uitgereik het (dit is dalk gesteel of per ongeluk uitgereik): hierdie verbinding is dalk nie privaat nie.",
+"Synchronization": "Sinchronisasie",
+"Choose a folder…": "Kies 'n gids…",
+"Stop synchronizing": "Hou op sinchroniseer",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "Hou boekmerke, wagwoorde, instellings en geskiedenis dieselfde op jou rekenaars, deur een geënkripteerde lêer in 'n gids wat hulle deel (Nextcloud, Syncthing, 'n USB-stokkie…).",
+"Wrong password for this sync file.": "Verkeerde wagwoord vir hierdie sinchronisasielêer.",
+"The folder cannot be reached: %s": "Die gids kan nie bereik word nie: %s",
+"The folder could not be used: %s": "Die gids kon nie gebruik word nie: %s",
+"%d files of other computers could not be read.": "%d lêers van ander rekenaars kon nie gelees word nie.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "Die kluis van 'n ander rekenaar het 'n ander hoofwagwoord: sy wagwoorde word nie gesinchroniseer nie.",
+"On: %s": "Aan: %s",
+"Last synchronized: %s": "Laas gesinchroniseer: %s",
+"Passwords are synchronized while the password vault is open.": "Wagwoorde word gesinchroniseer terwyl die wagwoordkluis oop is.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Kies 'n wagwoord vir die sinchronisasielêer. Gebruik dieselfde een op jou ander rekenaars: dit kan nie herwin word nie.",
+"Password of the sync file in this folder:": "Wagwoord van die sinchronisasielêer in hierdie gids:",
+"The password must have at least 8 characters.": "Die wagwoord moet minstens 8 karakters hê.",
+"Repeat the password:": "Herhaal die wagwoord:"
 }
 }

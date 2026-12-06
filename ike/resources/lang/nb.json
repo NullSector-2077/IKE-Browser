@@ -1861,6 +1861,22 @@
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s kommer fra AUR, som Arch Linux ikke kontrollerer: les byggefilen (PKGBUILD) når AUR-hjelperen viser den.",
 "Press Enter to close this window.": "Trykk Enter for å lukke dette vinduet.",
 "old copy, no longer updated": "gammel kopi, oppdateres ikke lenger",
-"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Sertifikatet til %s er tilbakekalt av myndigheten som utstedte det (det kan være stjålet eller utstedt ved en feil): denne tilkoblingen er kanskje ikke privat."
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Sertifikatet til %s er tilbakekalt av myndigheten som utstedte det (det kan være stjålet eller utstedt ved en feil): denne tilkoblingen er kanskje ikke privat.",
+"Synchronization": "Synkronisering",
+"Choose a folder…": "Velg en mappe…",
+"Stop synchronizing": "Stopp synkronisering",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "Holder bokmerker, passord, innstillinger og historikk like på datamaskinene dine, gjennom én kryptert fil i en mappe de deler (Nextcloud, Syncthing, en USB-pinne…).",
+"Wrong password for this sync file.": "Feil passord for denne synkroniseringsfilen.",
+"The folder cannot be reached: %s": "Mappen kan ikke nås: %s",
+"The folder could not be used: %s": "Mappen kunne ikke brukes: %s",
+"%d files of other computers could not be read.": "%d filer fra andre datamaskiner kunne ikke leses.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "Hvelvet på en annen datamaskin har et annet hovedpassord: passordene der synkroniseres ikke.",
+"On: %s": "På: %s",
+"Last synchronized: %s": "Sist synkronisert: %s",
+"Passwords are synchronized while the password vault is open.": "Passord synkroniseres mens passordhvelvet er åpent.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Velg et passord for synkroniseringsfilen. Bruk det samme på de andre datamaskinene dine: det kan ikke gjenopprettes.",
+"Password of the sync file in this folder:": "Passordet til synkroniseringsfilen i denne mappen:",
+"The password must have at least 8 characters.": "Passordet må ha minst 8 tegn.",
+"Repeat the password:": "Gjenta passordet:"
 }
 }

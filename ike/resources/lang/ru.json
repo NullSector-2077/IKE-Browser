@@ -1861,6 +1861,22 @@
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s взят из AUR, который Arch Linux не проверяет: прочитайте его файл сборки (PKGBUILD), когда помощник AUR его покажет.",
 "Press Enter to close this window.": "Нажмите Enter, чтобы закрыть это окно.",
 "old copy, no longer updated": "старая копия, больше не обновляется",
-"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Сертификат %s отозван выдавшим его центром (он мог быть украден или выдан по ошибке): это соединение может быть не защищено."
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Сертификат %s отозван выдавшим его центром (он мог быть украден или выдан по ошибке): это соединение может быть не защищено.",
+"Synchronization": "Синхронизация",
+"Choose a folder…": "Выбрать папку…",
+"Stop synchronizing": "Остановить синхронизацию",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "Поддерживает одинаковыми закладки, пароли, настройки и историю на ваших компьютерах с помощью одного зашифрованного файла в общей для них папке (Nextcloud, Syncthing, USB-флешка…).",
+"Wrong password for this sync file.": "Неверный пароль для этого файла синхронизации.",
+"The folder cannot be reached: %s": "Папка недоступна: %s",
+"The folder could not be used: %s": "Не удалось использовать папку: %s",
+"%d files of other computers could not be read.": "Не удалось прочитать файлы других компьютеров: %d.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "Хранилище другого компьютера защищено другим мастер-паролем: его пароли не синхронизируются.",
+"On: %s": "Включена: %s",
+"Last synchronized: %s": "Последняя синхронизация: %s",
+"Passwords are synchronized while the password vault is open.": "Пароли синхронизируются, пока хранилище паролей открыто.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Выберите пароль для файла синхронизации. Используйте тот же пароль на других компьютерах: восстановить его невозможно.",
+"Password of the sync file in this folder:": "Пароль файла синхронизации в этой папке:",
+"The password must have at least 8 characters.": "Пароль должен содержать не менее 8 символов.",
+"Repeat the password:": "Повторите пароль:"
 }
 }
