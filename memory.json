@@ -2773,6 +2773,78 @@
     "summary": "Fallivano i collegamenti email, i salti dei tracker e una prova sulle pagine locali: il nuovo Python non ha pi\u00f9 la funzione con il nome parse_qsl. Ho aggiornato mailto.py, debounce.py e shields.py in modo da usare il nome nuovo parse_pairs quando c'\u00e8 e il nome vecchio quando c'\u00e8 "
    }
   ],
+  "automation/bench/sistema-s3@1eaae778895bdd31": [
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - ike/app.py: the change adds from PyQt6.QtWebEngineCore import QWebEngineDownloadRequest (nothing new may reach the network, the system, files or other code) - ike/downloadlist.py: t",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "1eaae778895bdd31",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "name = item.fileName() if hasattr(item, 'fileName') else item.downloadFileName(); item.setFileName(name) if hasattr(item, 'setFileName') else item.setDownloadFi",
+    "date": "2026-12-06",
+    "detail": "tests-new: with the new release: IndexError: list index out of range; FAILED tests/test_safe_downloads.py: :test_a_program_from_a_new_site_asks_first - AssertionError: Traceback (most recent call last)",
+    "files": [
+     "ike/app.py",
+     "ike/downloadlist.py"
+    ],
+    "model": "glm-4.5-flash",
+    "outcome": "tests-failed",
+    "ph": "6d7f8d18b2c279a3",
+    "provider": "Z.AI",
+    "sig": "1eaae778895bdd31",
+    "summary": "I.K.E. falliva perch\u00e9 Qt ha rinominato i metodi di download. Ho corretto i nomi dei metodi in ike/app.py e ike/downloadlist.py per usare i nuovi nomi di Qt 7.1, mantenendo i vecchi nomi come fallback per compatibilit\u00e0. _(Una riserva (Z.AI / glm-4.5-flash) ha preparato una correzi"
+   },
+   {
+    "attempt": 0,
+    "change": "name = item.fileName() if hasattr(item, \"fileName\") else item.downloadFileName(); set_file_name = getattr(item, \"setFileName\", None) or getattr(item, \"setDownlo",
+    "date": "2026-12-06",
+    "detail": "tests-new: with the new release: IndexError: list index out of range; FAILED tests/test_safe_downloads.py: :test_a_program_from_a_new_site_asks_first - AssertionError: Traceback (most recent call last)",
+    "files": [
+     "ike/app.py",
+     "ike/downloadlist.py"
+    ],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "tests-failed",
+    "ph": "404d666826d39621",
+    "provider": "OpenRouter",
+    "sig": "1eaae778895bdd31",
+    "summary": "Il fallimento \u00e8 causato dal rinominamento delle API Qt 7.1: downloadFileName() \u2192 fileName() e setDownloadFileName() \u2192 setFileName() . Il codice in ike/app.py e ike/downloadlist.py usa ancora i vecchi nomi, causando AttributeError che bloccano i download e i test. _(Una riserva (O"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 0 times in ike/app.py (must be exactly once, copied without the line numbers); it began with 'from PyQt6.QtWebEngineCore import QWebEngineProfile, QWebEngineScript'",
+    "files": [],
+    "model": "recursive/flint-v1.1:free",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "1eaae778895bdd31",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "if not hasattr(item, \"downloadFileName\"):; item.downloadFileName = item.fileName; if not hasattr(item, \"setDownloadFileName\"):; item.setDownloadFileName = item.",
+    "date": "2026-12-06",
+    "detail": "merged into main",
+    "files": [
+     "ike/app.py",
+     "ike/downloadlist.py"
+    ],
+    "model": "big-pickle",
+    "outcome": "merged",
+    "ph": "767f2c98057795f8",
+    "provider": "OpenCode",
+    "sig": "1eaae778895bdd31",
+    "summary": "Con l'aggiornamento del sistema sono cambiati i nomi che il programma usa per leggere e dare il nome a un file da scaricare. Per questo, quando partiva uno scaricamento, il browser cercava il nome vecchio e si bloccava con un errore. Ho aggiunto un controllo che usa il nome nuovo"
+   }
+  ],
   "automation/update/crates@12c104ff9231a16b": [
    {
     "attempt": 1,
