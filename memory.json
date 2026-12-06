@@ -1160,6 +1160,47 @@
     "provider": "Cloudflare",
     "sig": "8e7684314e782db6",
     "summary": "Il test falliva perch\u00e9 ogni chiamata a set_marks() cancellava le azioni e poi ne creava di nuove, lasciando 410 widget figli in pi\u00f9 (5 aggiornamenti * 5 ricreazioni). Ho aggiunto un controllo per evitare di ricreare le azioni se i segnalibri sono identici, mantenendo il vecchio c"
+   },
+   {
+    "attempt": 0,
+    "change": "new_data = [(title, url) for _, title, url in entries]; if getattr(self, \"_marks_data\", None) == new_data and getattr(self, \"_marks_hint\", None) == hint:; self.",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [3, True, True]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [3, True, True]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "tests-failed",
+    "ph": "ec6b9b69ab50329f",
+    "provider": "Antigravity",
+    "sig": "8e7684314e782db6",
+    "summary": "Nella barra dei segnalibri (BookmarksBar), il metodo set_marks non controllava se la lista dei segnalibri era cambiata, ricreando da zero tutte le azioni e i pulsanti e accumulando widget. Inoltre, quando i segnalibri cambiano, la barra deve svuotare le vecchie azioni distruggend"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: it wrote again a patch that had already failed",
+    "files": [],
+    "model": "glm-4.7-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "8e7684314e782db6",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "old = getattr(self, \"_marks\", []); same = len(old) == len(entries) and all(; a.data() == title and a.text() == title[:24] and a.toolTip() == url and a.icon().ca",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [3, True, True]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [3, True, True]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "tests-failed",
+    "ph": "bd20dccf812ba959",
+    "provider": "Kilo",
+    "sig": "8e7684314e782db6",
+    "summary": "Il test dei preferiti falliva perch\u00e9, ricaricando gli stessi preferiti, la barra buttava via e ricreava tutto: restavano i vecchi pulsanti e il bottone \u00abaltro\u00bb cambiava posto. Ho cambiato il modo in cui la barra aggiorna i preferiti: se sono gli stessi non tocca nulla e riusa i p"
    }
   ],
   "automation/bench/real-cache-partition@7e1047899fcb8937": [
@@ -9310,9 +9351,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-bookmarks-bar": {
-   "at": "2026-12-06T15:27:27Z",
+   "at": "2026-12-06T21:37:33Z",
    "date": "2026-12-06",
-   "n": 44,
+   "n": 47,
    "sig": "8e7684314e782db6",
    "since": "2026-12-02"
   },
