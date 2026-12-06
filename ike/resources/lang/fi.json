@@ -1788,7 +1788,6 @@
 "the web engine turned it off for this card even when asked": "verkkomoottori on kytkenyt sen pois tältä näytönohjaimelta pyydettäessäkin",
 "the web engine says: %s": "verkkomoottori ilmoittaa: %s",
 "Not known: the web engine's report could not be read": "Ei tiedossa: verkkomoottorin raporttia ei voitu lukea",
-"Graphics card; the name's light only with the switch above": "Näytönohjain; nimen valo vain yllä olevalla kytkimellä",
 "Graphics card: %s": "Näytönohjain: %s",
 "Graphics card": "Näytönohjain",
 "Processor: %s": "Suoritin: %s",

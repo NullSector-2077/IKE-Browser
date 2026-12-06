@@ -1788,7 +1788,6 @@
 "the web engine turned it off for this card even when asked": "уеб двигателят го е изключил за тази карта дори при поискване",
 "the web engine says: %s": "уеб двигателят казва: %s",
 "Not known: the web engine's report could not be read": "Неизвестно: отчетът на уеб двигателя не можа да бъде прочетен",
-"Graphics card; the name's light only with the switch above": "Видеокарта; светлината на името само с превключвателя по-горе",
 "Graphics card: %s": "Видеокарта: %s",
 "Graphics card": "Видеокарта",
 "Processor: %s": "Процесор: %s",

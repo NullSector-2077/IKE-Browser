@@ -1788,7 +1788,6 @@
 "the web engine turned it off for this card even when asked": "el motor web l'ha desactivat per a aquesta targeta fins i tot quan s'ha demanat",
 "the web engine says: %s": "el motor web diu: %s",
 "Not known: the web engine's report could not be read": "Desconegut: no s'ha pogut llegir l'informe del motor web",
-"Graphics card; the name's light only with the switch above": "Targeta gràfica; la llum del nom només amb l'interruptor de dalt",
 "Graphics card: %s": "Targeta gràfica: %s",
 "Graphics card": "Targeta gràfica",
 "Processor: %s": "Processador: %s",

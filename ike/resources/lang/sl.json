@@ -1788,7 +1788,6 @@
 "the web engine turned it off for this card even when asked": "spletni pogon je to za to kartico izklopil, tudi ko je bilo zahtevano",
 "the web engine says: %s": "spletni pogon pravi: %s",
 "Not known: the web engine's report could not be read": "Neznano: poročila spletnega pogona ni bilo mogoče prebrati",
-"Graphics card; the name's light only with the switch above": "Grafična kartica; luč imena le s stikalom zgoraj",
 "Graphics card: %s": "Grafična kartica: %s",
 "Graphics card": "Grafična kartica",
 "Processor: %s": "Procesor: %s",

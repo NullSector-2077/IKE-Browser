@@ -1788,7 +1788,6 @@
 "the web engine turned it off for this card even when asked": "webmotoren slog det fra for dette kort, selv når der blev bedt om det",
 "the web engine says: %s": "webmotoren siger: %s",
 "Not known: the web engine's report could not be read": "Ukendt: webmotorens rapport kunne ikke læses",
-"Graphics card; the name's light only with the switch above": "Grafikkort; navnets lys kun med kontakten ovenfor",
 "Graphics card: %s": "Grafikkort: %s",
 "Graphics card": "Grafikkort",
 "Processor: %s": "Processor: %s",

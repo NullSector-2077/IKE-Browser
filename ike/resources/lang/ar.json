@@ -1788,7 +1788,6 @@
 "the web engine turned it off for this card even when asked": "أوقفه محرّك الويب لهذه البطاقة حتى عند طلبه",
 "the web engine says: %s": "يقول محرّك الويب: %s",
 "Not known: the web engine's report could not be read": "غير معروف: تعذّرت قراءة تقرير محرّك الويب",
-"Graphics card; the name's light only with the switch above": "بطاقة الرسوميات؛ ضوء الاسم فقط مع المفتاح أعلاه",
 "Graphics card: %s": "بطاقة الرسوميات: %s",
 "Graphics card": "بطاقة الرسوميات",
 "Processor: %s": "المعالج: %s",

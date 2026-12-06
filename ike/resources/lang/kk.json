@@ -1788,7 +1788,6 @@
 "the web engine turned it off for this card even when asked": "веб қозғалтқыш мұны бұл карта үшін сұралғанда да өшірді",
 "the web engine says: %s": "веб қозғалтқыш хабары: %s",
 "Not known: the web engine's report could not be read": "Белгісіз: веб қозғалтқыштың есебін оқу мүмкін болмады",
-"Graphics card; the name's light only with the switch above": "Бейнекарта; атаудың жарығы тек жоғарыдағы қосқышпен",
 "Graphics card: %s": "Бейнекарта: %s",
 "Graphics card": "Бейнекарта",
 "Processor: %s": "Процессор: %s",

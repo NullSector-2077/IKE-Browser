@@ -1788,7 +1788,6 @@
 "the web engine turned it off for this card even when asked": "վեբ շարժիչն անջատել է այն այս քարտի համար նույնիսկ խնդրելու դեպքում",
 "the web engine says: %s": "վեբ շարժիչն ասում է՝ %s",
 "Not known: the web engine's report could not be read": "Անհայտ է․ վեբ շարժիչի զեկույցը հնարավոր չեղավ կարդալ",
-"Graphics card; the name's light only with the switch above": "Վիդեոքարտ․ անվան լույսը միայն վերևի անջատիչով",
 "Graphics card: %s": "Վիդեոքարտ՝ %s",
 "Graphics card": "Վիդեոքարտ",
 "Processor: %s": "Պրոցեսոր՝ %s",

@@ -1788,7 +1788,6 @@
 "the web engine turned it off for this card even when asked": "网页引擎已为此显卡关闭此项，即使已请求",
 "the web engine says: %s": "网页引擎提示：%s",
 "Not known: the web engine's report could not be read": "未知：无法读取网页引擎的报告",
-"Graphics card; the name's light only with the switch above": "显卡；名称的光效仅在开启上方开关时显示",
 "Graphics card: %s": "显卡：%s",
 "Graphics card": "显卡",
 "Processor: %s": "处理器：%s",

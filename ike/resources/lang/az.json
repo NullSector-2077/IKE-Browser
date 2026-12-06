@@ -1788,7 +1788,6 @@
 "the web engine turned it off for this card even when asked": "veb mühərrik bunu bu kart üçün hətta tələb olunanda da söndürüb",
 "the web engine says: %s": "veb mühərrik deyir: %s",
 "Not known: the web engine's report could not be read": "Məlum deyil: veb mühərrikin hesabatı oxuna bilmədi",
-"Graphics card; the name's light only with the switch above": "Video kart; adın işığı yalnız yuxarıdakı açarla",
 "Graphics card: %s": "Video kart: %s",
 "Graphics card": "Video kart",
 "Processor: %s": "Prosessor: %s",

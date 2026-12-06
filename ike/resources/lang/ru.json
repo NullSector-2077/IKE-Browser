@@ -1788,7 +1788,6 @@
 "the web engine turned it off for this card even when asked": "веб-движок отключил это для этой видеокарты даже по запросу",
 "the web engine says: %s": "веб-движок сообщает: %s",
 "Not known: the web engine's report could not be read": "Неизвестно: не удалось прочитать отчёт веб-движка",
-"Graphics card; the name's light only with the switch above": "Видеокарта; свет названия только с переключателем выше",
 "Graphics card: %s": "Видеокарта: %s",
 "Graphics card": "Видеокарта",
 "Processor: %s": "Процессор: %s",

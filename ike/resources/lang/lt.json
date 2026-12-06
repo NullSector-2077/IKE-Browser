@@ -1788,7 +1788,6 @@
 "the web engine turned it off for this card even when asked": "žiniatinklio variklis tai išjungė šiai plokštei net paprašius",
 "the web engine says: %s": "žiniatinklio variklis sako: %s",
 "Not known: the web engine's report could not be read": "Nežinoma: nepavyko perskaityti žiniatinklio variklio ataskaitos",
-"Graphics card; the name's light only with the switch above": "Vaizdo plokštė; pavadinimo šviesa tik su aukščiau esančiu jungikliu",
 "Graphics card: %s": "Vaizdo plokštė: %s",
 "Graphics card": "Vaizdo plokštė",
 "Processor: %s": "Procesorius: %s",

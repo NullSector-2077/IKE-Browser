@@ -1788,7 +1788,6 @@
 "the web engine turned it off for this card even when asked": "il motore web l'ha spenta per questa scheda anche se richiesta",
 "the web engine says: %s": "il motore web dice: %s",
 "Not known: the web engine's report could not be read": "Non si sa: non è stato possibile leggere il rapporto del motore web",
-"Graphics card; the name's light only with the switch above": "Scheda grafica; la luce della scritta solo con l'interruttore qui sopra",
 "Graphics card: %s": "Scheda grafica: %s",
 "Graphics card": "Scheda grafica",
 "Processor: %s": "Processore: %s",

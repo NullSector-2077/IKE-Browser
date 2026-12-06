@@ -1788,7 +1788,6 @@
 "the web engine turned it off for this card even when asked": "เอนจินเว็บปิดสิ่งนี้สำหรับการ์ดนี้แม้จะขอแล้ว",
 "the web engine says: %s": "เอนจินเว็บแจ้งว่า: %s",
 "Not known: the web engine's report could not be read": "ไม่ทราบ: อ่านรายงานของเอนจินเว็บไม่ได้",
-"Graphics card; the name's light only with the switch above": "การ์ดจอ; แสงของชื่อเฉพาะเมื่อเปิดสวิตช์ด้านบน",
 "Graphics card: %s": "การ์ดจอ: %s",
 "Graphics card": "การ์ดจอ",
 "Processor: %s": "ตัวประมวลผล: %s",
