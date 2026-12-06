@@ -1885,6 +1885,15 @@ PRIVACY_FEATURES = ("StaticStorageQuota", "ReduceUserAgentDataLinuxPlatformVersi
 # document.browsingTopics), the engine features the machinery behind them.
 PRIVACY_OFF_FEATURES = ("ConversionMeasurement", "BrowsingTopics")
 PRIVACY_OFF_BLINK = ("AttributionReporting", "TopicsAPI")
+# Federated sign-in (FedCM) off (native compatibility layer, experimental):
+# Qt WebEngine has no FedCM account chooser, so a FedCM sign-in never gives a
+# token (measured with a local identity provider: rejected as soon as the
+# accounts are read; with no account, after the random delay of up to a
+# minute Chromium adds), and Google's sign-in library takes that path wherever
+# window.IdentityCredential exists. Without the interface the library uses its
+# popup and redirect flows, as in a browser without FedCM
+# (docs/review/web-compat-deep-2026-12.md).
+COMPAT_OFF_BLINK = ("FedCm",)
 
 
 def split_flags(text):
@@ -2046,7 +2055,7 @@ def _chromium_flags(config):
     on = {x.split(":")[0].split("<")[0].lower() for f in flags if f.startswith("--enable-features=")
           for x in f.split("=", 1)[1].split(",")}
     flags = _feature_flags(flags, disable=[x for x in PRIVACY_OFF_FEATURES if x.lower() not in on])
-    flags = _blink_off(flags, PRIVACY_OFF_BLINK)
+    flags = _blink_off(flags, PRIVACY_OFF_BLINK + COMPAT_OFF_BLINK)
     flags = _gpu_flags(flags, config, CONFIG_DIR)
     os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = join_flags(flags)
 
