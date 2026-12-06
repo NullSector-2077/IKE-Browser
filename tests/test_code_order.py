@@ -226,7 +226,6 @@ LONG_KNOWN = {
     "tools.js-parse:Parser.statement": 103,
     "tools.no-regression:_judge_part": 113,
     "tools.no-regression:compare": 114,
-    "tools.no-regression:observations": 220,
     "tools.no-regression:run_browser": 108,
     "tools.publish:publish": 133,
     "tools.shard-tests:verify": 131,
