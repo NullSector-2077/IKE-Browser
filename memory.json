@@ -3077,6 +3077,73 @@
     "provider": "OpenCode",
     "sig": "44c5653433844446",
     "summary": "All'avvio il browser si fermava con un errore perch\u00e9, dopo un aggiornamento, il nome usato per far partire gli script delle pagine al momento giusto \u00e8 stato cambiato (da DocumentCreation a DocumentCreated) e il programma cercava ancora quello vecchio. Ho cambiato shields.py nei d"
+   },
+   {
+    "attempt": 0,
+    "change": "inj_doc = getattr(QWebEngineScript.InjectionPoint, \"DocumentCreation\", None) or getattr(QWebEngineScript.InjectionPoint, \"DocumentCreated\"); m.setInjectionPoint",
+    "date": "2026-12-06",
+    "detail": "tests-new: with the new release: AttributeError: type object 'InjectionPoint' has no attribute 'DocumentCreation'; FAILED tests/test_userscripts.py: :test_common_patterns - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "gemini-3.6-flash",
+    "outcome": "tests-failed",
+    "ph": "68acf69cb564758c",
+    "provider": "Antigravity",
+    "sig": "44c5653433844446",
+    "summary": "Impostato fallback dinamico per InjectionPoint (DocumentCreation / DocumentCreated) in ike/shields.py per compatibilit\u00e0 con le versioni PyQt6. _(Una riserva (Antigravity / gemini-3.6-flash) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "change": "s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreated)",
+    "date": "2026-12-06",
+    "detail": "tests-new: with the new release: AttributeError: type object 'InjectionPoint' has no attribute 'DocumentCreation'; FAILED tests/test_userscripts.py: :test_common_patterns - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "tests-failed",
+    "ph": "5ced9cf321f08c0e",
+    "provider": "Groq",
+    "sig": "44c5653433844446",
+    "summary": "Il test falliva perch\u00e9 QWebEngineScript.InjectionPoint non ha pi\u00f9 l'attributo DocumentCreation, rinominato in DocumentCreated. Ho aggiornato il punto di iniezione nello script di shields.py. _(Una riserva (Groq / openai/gpt-oss-120b) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix: the answer could not be applied: the text to replace appears 2 times in ike/shields.py (must be exactly once, copied without the line numbers); it began with 's.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)'",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "44c5653433844446",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 0 times in ike/shields.py (must be exactly once, copied without the line numbers); it began with 'from PyQt6.QtWebEngineCore import QWebEngineScript, QWebEngineSettings, QWebEngin",
+    "files": [],
+    "model": "reflection/beam-contributor",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "44c5653433844446",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "from urllib.parse import quote, urlencode, urlsplit, urlunsplit; try:; from urllib.parse import parse_pairs as _parse_pairs; except ImportError:; from urllib.pa",
+    "date": "2026-12-06",
+    "detail": "tests-new: with the new release: AttributeError: type object 'InjectionPoint' has no attribute 'DocumentCreation'; FAILED tests/test_userscripts.py: :test_common_patterns - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "hy4-flash-free",
+    "outcome": "tests-failed",
+    "ph": "3acfb9bf290b7f73",
+    "provider": "OpenCode",
+    "sig": "44c5653433844446",
+    "summary": "Con l'aggiornamento di Qt il vecchio nome DocumentCreation non esiste pi\u00f9: il browser si fermava all'avvio e tutti i test fallivano. Ho fatto usare il nuovo nome DocumentCreated quando quello vecchio manca, cos\u00ec gli script partono con entrambe le versioni. Ho coperto anche due pi"
    }
   ],
   "automation/update/crates@12c104ff9231a16b": [
@@ -7068,9 +7135,9 @@
    "since": "2026-12-06"
   },
   "automation/bench/sistema-s4": {
-   "at": "2026-12-06T03:20:16Z",
+   "at": "2026-12-06T03:35:56Z",
    "date": "2026-12-06",
-   "n": 9,
+   "n": 14,
    "sig": "44c5653433844446",
    "since": "2026-12-06"
   },
