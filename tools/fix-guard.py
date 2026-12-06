@@ -2070,6 +2070,9 @@ class _PageJudge:
     def clean(self, e):
         return _clean(e, self.sn, self.clean_keys, self.axes)
 
+    def covered(self, e):
+        return _covered(e, self.sn, self.axes)
+
     def binding_kind(self, key):
         sn = self.sn
         decl = (sn.decls.get(key) or [None])[0]
@@ -2363,7 +2366,7 @@ class _PageJudge:
         c = _strip(call["callee"])
         if c["type"] in FUNCTIONS:
             return None                  # a function of the change's own, called at once (its body is judged)
-        if c["type"] in ("Identifier", "MemberExpression") and _covered(c, self.sn, self.axes):
+        if c["type"] in ("Identifier", "MemberExpression") and self.covered(c):
             return None                  # a configuration read (matchMedia, Intl), judged as such
         if call["type"] == "NewExpression":
             if c["type"] == "Identifier" and self.sn.refs.get(id(c), 0) is None and c["name"] in FRESH_CTORS:
@@ -2425,6 +2428,122 @@ class _PageJudge:
     def direct_callee(self, node):
         par = self.sn.parent.get(id(node))
         return par is not None and par["type"] == "CallExpression" and par["callee"] is node
+
+    def primitive(self, e, seen=()):
+        """A value that cannot throw when read or combined: a literal (no BigInt), a covered read of the
+        environment, a var of the change's or the old script's given only such values."""
+        e = _strip(e)
+        tt = e["type"]
+        if tt == "Literal":
+            return "bigint" not in e
+        if tt == "TemplateLiteral":
+            return all(self.primitive(x, seen) for x in e["expressions"])
+        if self.covered(e) or (tt == "CallExpression" and self.covered(e["callee"])):
+            return True
+        if tt == "MemberExpression" and _prop_name(e) == "matches" and e["object"]["type"] == "CallExpression" \
+                and self.covered(e["object"]["callee"]):
+            return True
+        if tt == "MemberExpression" and e["object"]["type"] == "Identifier" and self.covered(e["object"]):
+            return True                  # screen.width: the read is named by the global and its member
+        if tt == "Identifier":
+            key = self.sn.refs.get(id(e), 0)
+            if key is None:
+                return e["name"] in CONSTANT_GLOBALS
+            if key in (0,) or key in seen or self.binding_kind(key) not in ("var", "function"):
+                return False
+            vals = self.sn.values.get(key, [])
+            return all(v is None or (isinstance(v, dict) and v["type"] in FUNCTIONS) or
+                       (isinstance(v, dict) and self.primitive(v, seen + (key,))) for v in vals)
+        if tt == "UnaryExpression":
+            return e["operator"] in SAFE_UNARY and self.primitive(e["argument"], seen) or \
+                e["operator"] == "typeof" and (e["argument"]["type"] == "Identifier" or
+                                               self.primitive(e["argument"], seen))
+        if tt in ("BinaryExpression", "LogicalExpression"):
+            return e["operator"] not in ("in", "instanceof") and self.primitive(e["left"], seen) and \
+                self.primitive(e["right"], seen)
+        if tt == "ConditionalExpression":
+            return all(self.primitive(e[k], seen) for k in ("test", "consequent", "alternate"))
+        return False
+
+    def safe_init(self, e):
+        """What a new declaration among the old statements may be given: it cannot throw."""
+        if e is None or e["type"] in FUNCTIONS:
+            return True
+        if e["type"] == "ArrayExpression":
+            return all(x is None or (x["type"] != "SpreadElement" and self.safe_init(x)) for x in e["elements"])
+        if e["type"] == "ObjectExpression":
+            return all(q["type"] == "Property" and not q["computed"] and
+                       (q["kind"] != "init" or q["method"] or self.safe_init(q["value"])) for q in e["properties"])
+        return self.primitive(e)
+
+    def placed(self, s):
+        """Round 7 (Fable's third review): a new statement in a list of the old code's own runs in the old
+        code's flow, where a throw without `throw` (a property of undefined, a call of no function, a
+        recursion, new Array(-1), 1n + 1, a let read too early) stops the old statements after it, or an old
+        `catch` swallows it and skips the rest of its block; before the first statement it demotes a
+        directive ('use strict'). So it comes after the last old statement of its list, and is a declaration
+        that cannot throw, or `try { ... } catch (e) {}`."""
+        par = self.sn.parent.get(id(s))
+        if par is None or id(par) in self.added_ids:
+            return
+        lst = par.get("body") if par["type"] in ("Program", "BlockStatement", "StaticBlock") else \
+            par.get("consequent") if par["type"] == "SwitchCase" else None
+        if not isinstance(lst, list):
+            return
+        at = next((i for i, x in enumerate(lst) if x is s), None)
+        olds = [i for i, x in enumerate(lst) if id(x) not in self.added_ids]
+        if at is not None and olds and at < max(olds):
+            self.say(s, "a new statement before an old one of its block (it can stop or skip the old ones after it, "
+                        "or demote a directive): new code comes after the last old statement")
+        kind = s["type"]
+        if kind in ("FunctionDeclaration", "EmptyStatement"):
+            return
+        if kind == "VariableDeclaration" and s["kind"] == "var" and \
+                all(self.safe_init(d["init"]) for d in s["declarations"]):
+            return
+        if kind == "TryStatement" and s.get("handler") is not None and not s["handler"]["body"]["body"] and \
+                s.get("finalizer") is None:
+            return
+        self.say(s, "a new statement that runs in the old code's flow and may throw (a throw without `throw` stops "
+                    "the old code): there only declarations that cannot throw; what runs goes in "
+                    "`try { ... } catch (e) {}` after the last old statement")
+
+
+    def check_configurations(self):
+        """Round 9 (Fable's review of round 8): what the probe cannot set together. A window's size and its
+        screen's in one change (a half-width window on a wide screen: the sessions have the window at the
+        screen's size); more values or combinations than a run measures."""
+        if self.axes is None or not self.added:
+            return
+        first = self.added[0]
+        lits = _literals_of(self.added, self.sn, self.axes)
+        reads = {x.get("read") for x in lits}
+        for dim in ("width", "height"):
+            groups = [bool(reads & {"inner" + dim.title(), "visualViewport"}) or
+                      any("(min-%s" % dim in str(x.get("media")) or "(max-%s" % dim in str(x.get("media")) or
+                          "(%s" % dim in str(x.get("media")) for x in lits),
+                      bool(reads & {"screen." + dim, "screen.avail" + dim.title()}) or
+                      any("device-%s" % dim in str(x.get("media")) for x in lits),
+                      bool(reads & {"outer" + dim.title()})]
+            if sum(groups) > 1:
+                self.say(first, "a new condition on more than one of the window's, the screen's and the outer "
+                                "window's %s: the measurement sets them together, so no session could tell them "
+                                "apart" % dim)
+        # round 10: one kind of touch read per change (the sessions have a touch screen with no hover and 5
+        # points, or none: a touch laptop's mix of a fine pointer and touch points is in none)
+        touch = set()
+        for x in lits:
+            if x.get("read") in TOUCH_READS or x.get("axis") == "touch":
+                touch.add("points")
+            for g, v in re.findall(r"\(\s*([a-z-]+)\s*:\s*([a-z-]*)", str(x.get("media") or "")):
+                if g in ("pointer", "any-pointer", "hover", "any-hover"):
+                    touch.add(g + ": " + v)       # round 11: one feature with two values is a touch laptop too
+        if len(touch) > 1:
+            self.say(first, "a new condition on more than one kind of pointer or touch read (%s): a touch laptop "
+                            "mixes them, and no session does" % ", ".join(sorted(touch)))
+        if self.axes.too_many(lits):
+            self.say(first, "a new condition compares the configurations with more values than a run of the "
+                            "measurement sets (tools/env-axes.py MAX_DERIVED, MAX_JOINT)")
 
 
 def page_tree_problems(name, old, new):
@@ -2735,117 +2854,10 @@ def page_tree_problems(name, old, new):
         for _, c in _kids(node):
             visit(c, in_new_fn, loops, switches, labels)
 
-    def primitive(e, seen=()):
-        """A value that cannot throw when read or combined: a literal (no BigInt), a covered read of the
-        environment, a var of the change's or the old script's given only such values."""
-        e = _strip(e)
-        tt = e["type"]
-        if tt == "Literal":
-            return "bigint" not in e
-        if tt == "TemplateLiteral":
-            return all(primitive(x, seen) for x in e["expressions"])
-        if _covered(e, sn, axes) or (tt == "CallExpression" and _covered(e["callee"], sn, axes)):
-            return True
-        if tt == "MemberExpression" and _prop_name(e) == "matches" and e["object"]["type"] == "CallExpression" \
-                and _covered(e["object"]["callee"], sn, axes):
-            return True
-        if tt == "MemberExpression" and e["object"]["type"] == "Identifier" and _covered(e["object"], sn, axes):
-            return True                  # screen.width: the read is named by the global and its member
-        if tt == "Identifier":
-            key = sn.refs.get(id(e), 0)
-            if key is None:
-                return e["name"] in CONSTANT_GLOBALS
-            if key in (0,) or key in seen or binding_kind(key) not in ("var", "function"):
-                return False
-            vals = sn.values.get(key, [])
-            return all(v is None or (isinstance(v, dict) and v["type"] in FUNCTIONS) or
-                       (isinstance(v, dict) and primitive(v, seen + (key,))) for v in vals)
-        if tt == "UnaryExpression":
-            return e["operator"] in SAFE_UNARY and primitive(e["argument"], seen) or \
-                e["operator"] == "typeof" and (e["argument"]["type"] == "Identifier" or primitive(e["argument"], seen))
-        if tt in ("BinaryExpression", "LogicalExpression"):
-            return e["operator"] not in ("in", "instanceof") and primitive(e["left"], seen) and primitive(e["right"], seen)
-        if tt == "ConditionalExpression":
-            return all(primitive(e[k], seen) for k in ("test", "consequent", "alternate"))
-        return False
-
-    def safe_init(e):
-        """What a new declaration among the old statements may be given: it cannot throw."""
-        if e is None or e["type"] in FUNCTIONS:
-            return True
-        if e["type"] == "ArrayExpression":
-            return all(x is None or (x["type"] != "SpreadElement" and safe_init(x)) for x in e["elements"])
-        if e["type"] == "ObjectExpression":
-            return all(q["type"] == "Property" and not q["computed"] and
-                       (q["kind"] != "init" or q["method"] or safe_init(q["value"])) for q in e["properties"])
-        return primitive(e)
-
-    def placed(s):
-        """Round 7 (Fable's third review): a new statement in a list of the old code's own runs in the old
-        code's flow, where a throw without `throw` (a property of undefined, a call of no function, a
-        recursion, new Array(-1), 1n + 1, a let read too early) stops the old statements after it, or an old
-        `catch` swallows it and skips the rest of its block; before the first statement it demotes a
-        directive ('use strict'). So it comes after the last old statement of its list, and is a declaration
-        that cannot throw, or `try { ... } catch (e) {}`."""
-        par = sn.parent.get(id(s))
-        if par is None or id(par) in added_ids:
-            return
-        lst = par.get("body") if par["type"] in ("Program", "BlockStatement", "StaticBlock") else \
-            par.get("consequent") if par["type"] == "SwitchCase" else None
-        if not isinstance(lst, list):
-            return
-        at = next((i for i, x in enumerate(lst) if x is s), None)
-        olds = [i for i, x in enumerate(lst) if id(x) not in added_ids]
-        if at is not None and olds and at < max(olds):
-            say(s, "a new statement before an old one of its block (it can stop or skip the old ones after it, "
-                   "or demote a directive): new code comes after the last old statement")
-        kind = s["type"]
-        if kind in ("FunctionDeclaration", "EmptyStatement"):
-            return
-        if kind == "VariableDeclaration" and s["kind"] == "var" and all(safe_init(d["init"]) for d in s["declarations"]):
-            return
-        if kind == "TryStatement" and s.get("handler") is not None and not s["handler"]["body"]["body"] and \
-                s.get("finalizer") is None:
-            return
-        say(s, "a new statement that runs in the old code's flow and may throw (a throw without `throw` stops "
-               "the old code): there only declarations that cannot throw; what runs goes in "
-               "`try { ... } catch (e) {}` after the last old statement")
-
     for s in added:
-        placed(s)
+        j.placed(s)
         visit(s, False, 0, 0, ())
-    # round 9 (Fable's review of round 8): what the probe cannot set together. A window's size and its
-    # screen's in one change (a half-width window on a wide screen: the sessions have the window at the
-    # screen's size); more values or combinations than a run measures
-    if axes is not None and added:
-        lits = _literals_of(added, sn, axes)
-        reads = {x.get("read") for x in lits}
-        for dim in ("width", "height"):
-            groups = [bool(reads & {"inner" + dim.title(), "visualViewport"}) or
-                      any("(min-%s" % dim in str(x.get("media")) or "(max-%s" % dim in str(x.get("media")) or
-                          "(%s" % dim in str(x.get("media")) for x in lits),
-                      bool(reads & {"screen." + dim, "screen.avail" + dim.title()}) or
-                      any("device-%s" % dim in str(x.get("media")) for x in lits),
-                      bool(reads & {"outer" + dim.title()})]
-            if sum(groups) > 1:
-                say(added[0], "a new condition on more than one of the window's, the screen's and the outer "
-                              "window's %s: the measurement sets them together, so no session could tell them "
-                              "apart" % dim)
-        # round 10: one kind of touch read per change (the sessions have a touch screen with no hover and 5
-        # points, or none: a touch laptop's mix of a fine pointer and touch points is in none)
-        touch = set()
-        for x in lits:
-            if x.get("read") in TOUCH_READS or x.get("axis") == "touch":
-                touch.add("points")
-            for g, v in re.findall(r"\(\s*([a-z-]+)\s*:\s*([a-z-]*)", str(x.get("media") or "")):
-                if g in ("pointer", "any-pointer", "hover", "any-hover"):
-                    touch.add(g + ": " + v)       # round 11: one feature with two values is a touch laptop too
-        if len(touch) > 1:
-            say(added[0], "a new condition on more than one kind of pointer or touch read (%s): a touch laptop "
-                          "mixes them, and no session does" % ", ".join(sorted(touch)))
-        if axes.too_many(_literals_of(added, sn, axes)):
-            say(added[0], "a new condition compares the configurations with more values than a run of the "
-                          "measurement sets (tools/env-axes.py MAX_DERIVED, MAX_JOINT)")
+    j.check_configurations()
     return out, True
 
 
