@@ -3488,6 +3488,64 @@
     "provider": "OpenCode",
     "sig": "44c5653433844446",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "inj = getattr(QWebEngineScript.InjectionPoint, \"DocumentCreated\", None); if inj is None:; inj = getattr(QWebEngineScript.InjectionPoint, \"DocumentCreation\"); s.",
+    "date": "2026-12-06",
+    "detail": "tests-new: with the new release: AttributeError: type object 'InjectionPoint' has no attribute 'DocumentCreation'; FAILED tests/test_userscripts.py: :test_common_patterns - AssertionError: Traceback (most recent call last)",
+    "files": [
+     "ike/darkengine.py",
+     "ike/searchtheme.py",
+     "ike/shields.py",
+     "ike/tabmemory.py"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "tests-failed",
+    "ph": "3f26e748cb3482f7",
+    "provider": "Antigravity",
+    "sig": "44c5653433844446",
+    "summary": "Nei test con la nuova versione di PyQt6/QtWebEngine, l'enumeratore QWebEngineScript.InjectionPoint.DocumentCreation \u00e8 stato rinominato in DocumentCreated. \u00c8 stato usato getattr per supportare sia DocumentCreated che DocumentCreation in ike/shields.py, ike/darkengine.py, ike/searc"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix: the answer could not be applied: the text to replace appears 2 times in ike/shields.py (must be exactly once, copied without the line numbers); it began with ' s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)'",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "44c5653433844446",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - ike/shields.py: the file does not parse (unexpected indent, line 1838)",
+    "files": [],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "44c5653433844446",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "point = getattr(QWebEngineScript.InjectionPoint, \"DocumentCreated\", None); if point is None:; point = getattr(QWebEngineScript.InjectionPoint, \"DocumentCreation",
+    "date": "2026-12-06",
+    "detail": "tests-new: with the new release: AttributeError: type object 'InjectionPoint' has no attribute 'DocumentCreation'; FAILED tests/test_userscripts.py: :test_common_patterns - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/darkengine.py",
+     "ike/searchtheme.py",
+     "ike/shields.py",
+     "ike/tabmemory.py"
+    ],
+    "model": "big-pickle",
+    "outcome": "tests-failed",
+    "ph": "d1fcafd167965b16",
+    "provider": "OpenCode",
+    "sig": "44c5653433844446",
+    "summary": "Dopo l'aggiornamento di Qt, I.K.E. non si avviava: il punto di iniezione degli script ora si chiama DocumentCreated, ma il programma usava ancora il vecchio nome DocumentCreation. Ho corretto tutti i punti che lo impostano (due in shields.py e uno ciascuno in darkengine.py, searc"
    }
   ],
   "automation/update/crates@12c104ff9231a16b": [
@@ -8370,9 +8428,9 @@
    "since": "2026-12-06"
   },
   "automation/bench/sistema-s4": {
-   "at": "2026-12-06T11:13:07Z",
+   "at": "2026-12-06T11:58:13Z",
    "date": "2026-12-06",
-   "n": 23,
+   "n": 27,
    "sig": "44c5653433844446",
    "since": "2026-12-06"
   },
