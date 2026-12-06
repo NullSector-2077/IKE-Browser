@@ -1549,9 +1549,13 @@ class SettingsDialog(QDialog):
         custom = QPushButton(T("Customize…"))
         custom.setToolTip(T("Colours and font of the interface"))
         custom.clicked.connect(self._edit_theme)
+        picture = QPushButton(T("From a picture…"))       # 1.1.48: a theme made from a picture (picturetheme.py)
+        picture.setToolTip(T("A theme of your own made from a picture"))
+        picture.clicked.connect(lambda: self._edit_picture_theme(""))
         scheme_row = QHBoxLayout()
         scheme_row.addWidget(self.ui_scheme, 1)
         scheme_row.addWidget(custom)
+        scheme_row.addWidget(picture)
         _row(f, T("Interface colours"), scheme_row,
              T("With “Follow the system” colours, icons and fonts are those of your desktop. "
                "A different icon choice is fully applied when I.K.E. is restarted."))
@@ -2022,8 +2026,17 @@ class SettingsDialog(QDialog):
         self._whole_list(combo)
 
     def _edit_theme(self):
-        dlg = ThemeEditor(self.app, self.ui_scheme.currentData(), self)
-        dlg.exec()
+        choice = self.ui_scheme.currentData() or ""
+        mine = (self.cfg["ui_themes"] or {}).get(choice[5:]) if choice.startswith("user:") else None
+        if isinstance(mine, dict) and mine.get("image"):
+            self._edit_picture_theme(choice[5:])          # a theme made from a picture: its own editor
+            return
+        ThemeEditor(self.app, choice, self).exec()
+        self._fill_schemes(self.cfg["ui_scheme"])
+
+    def _edit_picture_theme(self, name):
+        from .picturetheme import PictureThemeEditor
+        PictureThemeEditor(self.app, name, self).exec()
         self._fill_schemes(self.cfg["ui_scheme"])
 
     def _search(self):
@@ -3046,48 +3059,61 @@ class ThemeEditor(QDialog):
         themes.apply(self.cfg, preview=dict(self.theme))      # live preview
 
     def _save(self):
-        from . import themes
-        builtin = {label.lower() for _k, label in themes.names()}
         name, ok = QInputDialog.getText(self, T("Save as…"), T("Theme name:"), text=self.user_name)
-        name = name.strip()[:60]
-        if not ok or not name:
-            return
-        mine = dict(self.cfg["ui_themes"] or {})
-        if name.lower() in builtin:
-            QMessageBox.warning(self, T("Customize the interface"),
-                                T("This name belongs to a ready-made theme. Choose another one."))
-            return
-        if name in mine and name != self.user_name and QMessageBox.question(
-                self, T("Customize the interface"),
-                T("A theme called “%s” already exists. Replace it?") % name) \
-                != QMessageBox.StandardButton.Yes:
-            return
-        mine[name] = dict(self.theme)
-        self.cfg["ui_themes"] = mine
-        self.cfg["ui_scheme"] = "user:" + name
-        self.cfg.save()
-        themes.apply(self.cfg)
-        self.accept()
+        if ok and store_user_theme(self, self.cfg, name, self.user_name, dict(self.theme)):
+            self.accept()
 
     def _delete(self):
-        from . import themes
-        if QMessageBox.question(self, T("Customize the interface"),
-                                T("Delete the theme “%s”?") % self.user_name) \
-                != QMessageBox.StandardButton.Yes:
-            return
-        mine = dict(self.cfg["ui_themes"] or {})
-        mine.pop(self.user_name, None)
-        self.cfg["ui_themes"] = mine
-        if self.cfg["ui_scheme"] == "user:" + self.user_name:
-            self.cfg["ui_scheme"] = "system"
-        self.cfg.save()
-        themes.apply(self.cfg)
-        self.accept()
+        if delete_user_theme(self, self.cfg, self.user_name):
+            self.accept()
 
     def reject(self):
         from . import themes
         themes.apply(self.cfg)          # undo the preview
         super().reject()
+
+
+def store_user_theme(parent, cfg, name, old, theme):
+    """Save theme as the user's theme name (old: the name it is edited under) and use it, once the
+    name is checked: not a ready-made theme's, another of the user's only if they agree.
+    True when saved. Shared by the two theme editors (ThemeEditor, picturetheme.py)."""
+    from . import themeart, themes
+    name = (name or "").strip()[:60]
+    if not name:
+        return False
+    mine = dict(cfg["ui_themes"] or {})
+    if name.lower() in {label.lower() for _k, label in themes.names()}:
+        QMessageBox.warning(parent, T("Customize the interface"),
+                            T("This name belongs to a ready-made theme. Choose another one."))
+        return False
+    if name in mine and name != old and QMessageBox.question(
+            parent, T("Customize the interface"),
+            T("A theme called “%s” already exists. Replace it?") % name) != QMessageBox.StandardButton.Yes:
+        return False
+    mine[name] = theme
+    cfg["ui_themes"] = mine
+    cfg["ui_scheme"] = "user:" + name
+    cfg.save()
+    themeart.forget_unused(cfg)          # a picture the theme used before and no theme uses now
+    themes.apply(cfg)
+    return True
+
+
+def delete_user_theme(parent, cfg, name):
+    """Delete the user's theme name, once they agree, with I.K.E.'s copy of its picture. True when deleted."""
+    from . import themeart, themes
+    if QMessageBox.question(parent, T("Customize the interface"),
+                            T("Delete the theme “%s”?") % name) != QMessageBox.StandardButton.Yes:
+        return False
+    mine = dict(cfg["ui_themes"] or {})
+    mine.pop(name, None)
+    cfg["ui_themes"] = mine
+    if cfg["ui_scheme"] == "user:" + name:
+        cfg["ui_scheme"] = "system"
+    cfg.save()
+    themeart.forget_unused(cfg)
+    themes.apply(cfg)
+    return True
 
 
 class LanguageDownloadDialog(QDialog):

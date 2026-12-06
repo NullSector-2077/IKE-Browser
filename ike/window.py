@@ -31,7 +31,7 @@ from PyQt6.QtWidgets import (
     QWidgetAction,
 )
 
-from . import APP_LONG_NAME, APP_NAME, __version__, effects, polish, tabmemory, toolpress
+from . import APP_LONG_NAME, APP_NAME, __version__, effects, polish, tabmemory, themeart, toolpress
 from .config import LEVEL_NAMES, LEVELS, rank
 from .features import WindowFeatures, tab_icon
 from .i18n import T
@@ -269,6 +269,7 @@ class NavBar(QToolBar):
             p.fillRect(event.rect(), self.palette().brush(QPalette.ColorRole.Window))
             p.end()
         super().paintEvent(event)
+        themeart.paint(self, event.rect())      # the theme's picture, if it has one (1.1.48)
         tint = self.tint()
         if tint is not None:
             # over the style's own toolbar (a gradient in some), under the buttons
@@ -453,6 +454,7 @@ class BookmarksBar(QToolBar):
 
     def paintEvent(self, event):
         super().paintEvent(event)
+        themeart.paint(self, event.rect())      # the theme's picture, if it has one (1.1.48)
         if self.private:
             from PyQt6.QtGui import QPainter
 
@@ -4026,9 +4028,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
 
     def _private_fields(self):
         """A private window's text fields: the theme's own ground in purple (1.1.34)."""
-        if self.urlbar._pill is None:            # the rounded field paints its own (polish.paint_pill)
-            polish.private_field(self.urlbar)
-        polish.private_field(self.findbar.edit)
+        polish.private_field(self.findbar.edit)      # the address field paints its own (polish.paint_field)
 
     def show_reader_menu(self, *_):
         """The Reader mode button's menu (readermenu.py)."""
