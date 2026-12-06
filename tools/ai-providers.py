@@ -3,8 +3,8 @@
 
 Only free providers (the owner's decision of 2026-11-22: no billing on Gemini,
 Groq, Z.AI, OpenRouter or Antigravity; Kilo Gateway's free models since
-2026-12-03, OpenCode's since 2026-12-05), no local inference. This file is read,
-never run, by:
+2026-12-03, OpenCode's since 2026-12-05, Cline's since 2026-12-06), no local
+inference. This file is read, never run, by:
 
 - tools/autofix-agent.py      the Antigravity agent (Gemini), always first: it
                               runs in its own closed room (autofix.yml);
@@ -21,8 +21,8 @@ retry cap, change it here (a person's change: the automatic fix's guard
 refuses this file, tools/check-autofix-patch.py). The models can also be set
 without a change of code, in the repository variables named below
 (AUTOFIX_MODEL, AUTOFIX_GROQ_MODELS, AUTOFIX_ZAI_MODELS,
-AUTOFIX_OPENROUTER_MODELS, AUTOFIX_KILO_MODELS, AUTOFIX_OPENCODE_MODELS; names
-separated by commas, in order).
+AUTOFIX_OPENROUTER_MODELS, AUTOFIX_KILO_MODELS, AUTOFIX_OPENCODE_MODELS,
+AUTOFIX_CLINE_MODELS; names separated by commas, in order).
 """
 
 # Antigravity (the `agy` CLI with GEMINI_API_KEY): the first to work on a fix.
@@ -92,15 +92,24 @@ RESERVES = (
                                  "flint-40b-free", "seaglass-alpha-free", "iceman-free", "hy4-flash-free",
                                  "mimo-v2.6-flash-free", "subq-savant-1.4-free", "tinsel-alpha-free",
                                  "nemotron-3.5-lightning-free"), 120_000, 12_000),
+    # Cline's free models (a seventh free provider, 2026-12-06), OpenAI-compatible with two needs of its own
+    # (ENDPOINT_NEEDS). Its public list gives each model its prices and no word of its own for "free": a model is
+    # asked only while the list of the run shows it at price zero AND its name ends in ":free" (CATALOGS,
+    # FREE_SUFFIX; no list, no Cline), never a router, an anonymous model, an alias or a model that is not a text
+    # chat model (CLINE_NEVER). No model is admitted yet: the candidates are tried on the bench first
+    # (CLINE_CANDIDATES), so the automatic fix starts no runner for Cline. Whether a key is served its free
+    # models at all is not verified (docs/automat/CLINE.md). The sizes are Kilo's: the same models, by their names
+    ("Cline", "https://api.cline.bot/api/v1/chat/completions", "CLINE_API_KEY",
+     "AUTOFIX_CLINE_MODELS", (), 120_000, 12_000),
 )
 RESERVES_TIMEOUT = 12 * 60      # seconds for all reserves together
 
-# OpenRouter sells most models: only its ":free" variants may be used. A model
-# without the suffix, also one set in AUTOFIX_OPENROUTER_MODELS, is refused
-# (tools/autofix-reserve.py chain(), tools/provider-check.py), and the weekly
+# OpenRouter and Cline sell most models: only their ":free" variants may be used. A model
+# without the suffix, also one set in AUTOFIX_OPENROUTER_MODELS or AUTOFIX_CLINE_MODELS, is
+# refused (tools/autofix-reserve.py chain(), tools/provider-check.py), and the weekly
 # check also asks OpenRouter's own price list and key (a name alone proves
-# nothing).
-FREE_SUFFIX = {"OpenRouter": ":free"}
+# nothing; Cline's price list is read at every run: CLOSED).
+FREE_SUFFIX = {"OpenRouter": ":free", "Cline": ":free"}
 # OpenRouter's Free Models Router "falls back only to other free models"
 # (openrouter.ai/docs/guides/routing/model-variants/free). It picks a free model at random,
 # so a fix is not reproducible: only the last resort, and only when the run's own listing of
@@ -110,14 +119,18 @@ OPENROUTER_MODELS = "https://openrouter.ai/api/v1/models"
 OPENROUTER_KEY_INFO = "https://openrouter.ai/api/v1/key"
 KILO_MODELS = "https://ai-gateway.kilo.ai/api/v1/models"
 OPENCODE_MODELS = "https://opencode.ai/zen/v1/models"       # public: read without a key
+CLINE_MODELS = "https://api.cline.bot/api/v1/ai/cline/models"
 
 # The providers whose own price list is read at every run (tools/autofix-reserve.py refreshed) and every week
 # (tools/provider-check.py): a model is asked only while that list shows it free. Kilo fails closed: when its list
 # cannot be read, no Kilo model is asked (its free models carry no common suffix: "reflection/beam-contributor" is
 # free by its list, "recursive/flint-v1.1" is the paid twin of "recursive/flint-v1.1:free"), and so does OpenCode
-# ("big-pickle" is free, most of its list is sold).
-CATALOGS = {"OpenRouter": OPENROUTER_MODELS, "Kilo": KILO_MODELS, "OpenCode": OPENCODE_MODELS}
-CLOSED = ("Kilo", "OpenCode")
+# ("big-pickle" is free, most of its list is sold) and Cline (16 of its 447 models were at price zero on 2026-12-06).
+CATALOGS = {"OpenRouter": OPENROUTER_MODELS, "Kilo": KILO_MODELS, "OpenCode": OPENCODE_MODELS, "Cline": CLINE_MODELS}
+CLOSED = ("Kilo", "OpenCode", "Cline")
+# The lists the reserves read without the key: Cline's is public (read so on 2026-12-06), and a key is sent only
+# where it is needed (OpenCode's public list is read by its own tool, without the key too)
+KEYLESS = ("Cline",)
 # The providers whose every free model is asked, the ones their list gains included (OpenRouter: two of them at
 # most; Kilo: none that was not admitted)
 ALL_FREE = ("OpenCode",)
@@ -130,6 +143,36 @@ KILO_NEVER = ("kilo-auto/", "openrouter/")
 KILO_CANDIDATES = ("reflection/beam-contributor", "baidu/ernie-5.5-flash-preview:free",
                    "nvidia/nemotron-3-ultra-550b-a55b:free", "recursive/flint-v1.1:free",
                    "nvidia/nemotron-3.5-super-vl:free")
+# Never asked of Cline, by name, whatever its list or the variable says: OpenRouter's routers pick a model by
+# themselves ("openrouter/free" is in its list at price zero), a "stealth/" model is anonymous (no maker answers
+# for it, and it is at price zero without ":free"), a "~" name is an alias that changes model
+# ("~recursive/flint-latest:free"), and Lyria makes music (at price zero too)
+CLINE_NEVER = ("openrouter/", "stealth/", "~", "google/lyria-")
+# Cline's free models on trial: every model of its list of 2026-12-06 that is at price zero, ends in ":free" and
+# can write a fix (tools/autofix-reserve.py cline_free), in the order of that list, which is no ranking. The bench
+# asks them one at a time (automat-bench.yml, the input "cline_models"); the weekly check asks the first free one
+# a tiny question while none is admitted. Not asked by the automatic fix until moved into RESERVES.
+CLINE_CANDIDATES = ("recursive/flint-v1.1:free", "baidu/ernie-5.5-flash-preview:free",
+                    "particle-ai/particle-1:free", "nvidia/nemotron-3.5-super-vl:free",
+                    "nvidia/nemotron-3.5-lightning:free", "nvidia/nemotron-3-ultra-550b-a55b:free",
+                    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "google/gemma-4-26b-a4b-it:free",
+                    "google/gemma-4-31b-it:free")
+NEVER = {"Kilo": KILO_NEVER, "Cline": CLINE_NEVER}
+CANDIDATES = {"Kilo": KILO_CANDIDATES, "Cline": CLINE_CANDIDATES}
+
+# What one endpoint needs that the others do not, in one place (read by tools/autofix-reserve.py ask and
+# tools/provider-check.py tiny; an endpoint that is not here needs nothing). Cline (its API's documentation, read
+# on 2026-12-06): "stream" is true unless the request says false, and the answer would then be a stream of events,
+# not the one JSON object that is read; an answer in one piece has the OpenAI shape only with the documented
+# header "X-Response-Format: openai" (without it the completion is inside "data", next to a field "success").
+# "free_refused": the statuses that say its free models are not served to a key (one page of its documentation:
+# "Free model usage is not supported through the Cline API"; another shows a key asking a free model): Cline is
+# then left alone as not free here, never asked for a new key (a refused key is 401)
+ENDPOINT_NEEDS = {
+    "api.cline.bot/": {"body": {"stream": False}, "headers": {"X-Response-Format": "openai"},
+                       "free_refused": (403,)},
+}
+NO_NEEDS = {"body": {}, "headers": {}, "free_refused": ()}
 
 # Work that found no free provider at all (every one busy, out of quota, or
 # unavailable): it stays in the maintenance ledger as "retry-later", with its
@@ -171,13 +214,18 @@ def all_names():
     return ("Antigravity",) + reserve_names()
 
 
+def endpoint_needs(url):
+    """What the endpoint of this address needs of its own (ENDPOINT_NEEDS): "body", "headers", "free_refused"."""
+    return next((needs for host, needs in ENDPOINT_NEEDS.items() if host in str(url)), NO_NEEDS)
+
+
 def is_free_model(provider, model):
     """False for a model the provider would charge for, by the rule above
     (a name: the weekly check verifies the price too)."""
     suffix = FREE_SUFFIX.get(provider)
     if provider == "OpenRouter" and model == FREE_ROUTER:
         return True
-    if provider == "Kilo" and str(model).startswith(KILO_NEVER):
+    if str(model).startswith(NEVER.get(provider, ())):
         return False
     return bool(model) and (not suffix or model.endswith(suffix))
 
