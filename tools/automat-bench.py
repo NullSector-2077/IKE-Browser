@@ -528,8 +528,8 @@ def main(argv=None):
         print(" ".join(found_in(a.workdir)))
         return 0
     if a.cmd == "others":
-        # every provider of the registry, not the round's: 2026-12-06, a round started by hand for Cline alone
-        # listed nobody else, so the job asked Antigravity first and recorded its answer as Cline's
+        # every provider of the registry, not the round's: a round started by hand for one provider alone
+        # listed nobody else, so the job asked Antigravity first and recorded its answer as that provider's
         print(",".join(n for n in _tool("ai-providers", root).all_names() if n != a.provider))
         return 0
     all_cases = cases(root)

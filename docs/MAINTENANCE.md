@@ -1314,18 +1314,19 @@ that a person verifies a number.
 - **OpenCode** (`opencode.ai/docs`, read on 2026-12-05, the sixth provider): no number is published; the
   limit of the free use answers 429 "Free usage limit reached" with a wait of hours, so OpenCode is left
   alone and asked again after `SPENT_RECHECK`. See `docs/automat/OPENCODE.md`.
-- **Cline** (its API's documentation and its public list of models, read on 2026-12-06, the seventh
-  provider): no number is published for its free models and none is written as Cline's; a 429 that says
-  nothing is waited out as a minute's, at most twice a model. 402 "Insufficient credits" asks for money
-  (never again), and so does a 403 to a model its list shows free (its free models are then not served
-  to a key). No request with a key was made yet. See `docs/automat/CLINE.md`.
+- **Cline** (tried and taken out, 2026-12-06): its free models were added on the owner's order and tried the
+  same day. The weekly check's tiny question was answered by one free model of three; on the bench, with a real
+  question, of three models its own list showed free (price zero, ":free") one gave no answer (HTTP 500, then no
+  answer in time), one was not served (HTTP 404) and one asked for payment (HTTP 402). Nothing was spent: AUTOMAT
+  stops at the first request for payment. A provider whose own list of free models does not prove them free
+  cannot be kept under the owner's rule of zero cost.
 - **The default models** (`tools/ai-providers.py`): Antigravity and the Gemini API `Gemini 4 Hydrogen`,
   then 3.8 Flash, 3.6 Flash, 3.5 Flash Lite (Antigravity's free plan keeps only Gemini 4 Hydrogen after
   2026-11-30; a model that is no longer offered, `MODEL_GONE`, makes way for the next one instead of
   stopping the agent); Groq `openai/gpt-oss-120b`, `qwen/qwen3.8-27b`, `openai/gpt-oss-20b`; Z.AI
   `glm-4.7-flash`, `glm-4.5-flash`; OpenRouter rebuilt from its own list each run (see "Reserves" below);
   Kilo none until the bench admits one (`KILO_CANDIDATES` are tried there); OpenCode every free chat model
-  of its public list, the listed ones first; Cline none until the bench admits one (`CLINE_CANDIDATES`).
+  of its public list, the listed ones first.
 
 ### PyQt's API compared from its wheels (2026-11-27)
 
@@ -2078,11 +2079,11 @@ provider's change of its free plan that keeps the model listed (the answers' bil
 **One place** for the providers: `tools/ai-providers.py` (protected, read by
 the agent, the reserves, the weekly check and the queue). It holds the order
 (Antigravity first, then `RESERVES` in order: Groq, Z.AI, OpenRouter, Kilo,
-OpenCode, Cline),
+OpenCode),
 the default models, the time limits, the free-model rule and the retry cap.
 The models can still be chosen in the repository variables (`AUTOFIX_MODEL`,
 `AUTOFIX_GROQ_MODELS`, `AUTOFIX_ZAI_MODELS`, `AUTOFIX_OPENROUTER_MODELS`,
-`AUTOFIX_KILO_MODELS`, `AUTOFIX_OPENCODE_MODELS`, `AUTOFIX_CLINE_MODELS`).
+`AUTOFIX_KILO_MODELS`, `AUTOFIX_OPENCODE_MODELS`).
 `MAX_ATTEMPTS` of a fix (`tools/autofix-plan.py`) and the guard's size limits
 stay where they were.
 
@@ -2124,24 +2125,6 @@ to one request, to the chosen model. It is installed by
 OpenCode's machine alone in the fix and the bench. `docs/automat/OPENCODE.md`
 tells how each of these was verified.
 
-**Cline: free by its own list of the run and by its name, or not asked.**
-Cline's public list (`GET /api/v1/ai/cline/models`, read without the key,
-`KEYLESS`) has prices and no word for "free": a Cline model is asked only while
-the list of that run shows it at a price of exactly zero **and** its name ends
-in `:free` (`cline_free`: also text alone out, no router, a model that can
-write a fix). No list, no Cline (`CLOSED`). Never asked, by name
-(`CLINE_NEVER`): `openrouter/*` (routers), `stealth/*` (anonymous models, at
-price zero without `:free`), `~*` (aliases that change model) and
-`google/lyria-*` (music). Its endpoint is OpenAI-compatible with two needs of
-its own, kept in one table (`ENDPOINT_NEEDS`): `"stream": false` and the header
-`X-Response-Format: openai`, sent to Cline alone; an answer of another shape is
-never taken. No model is admitted yet: the candidates (`CLINE_CANDIDATES`) are
-tried by a bench run started by hand (input `cline_models`), and the automatic
-fix starts no runner for Cline. Whether a key is served the free models at all
-is not verified: if they answer 402 or 403, Cline is marked not free and left
-alone by itself. `docs/automat/CLINE.md` tells what was read and what is not
-verified yet.
-
 **The weekly check** (`health.yml`, step "The AI providers answer and are
 free", `tools/provider-check.py`, with the four keys in that step only):
 
@@ -2162,9 +2145,6 @@ free", `tools/provider-check.py`, with the four keys in that step only):
   "failing";
 - OpenCode: the same with its public list, and the tiny request goes through
   its own program;
-- Cline: the same with its public list (none configured: the candidates); a
-  402 or a 403 to a model that list shows free marks it **unavailable**, and
-  the report says its free models are not served to a key;
 - a refused key or an unknown model is reported as before; a busy provider
   (429, 5xx) is not a fault.
 
