@@ -11,7 +11,8 @@ data, no account, no key, nothing about I.K.E.'s users:
   versions. Ecosystems: PyPI (the test and CI packages of the workflows,
   pinned in tools/test-requirements.txt, and CTranslate2 and SentencePiece of
   the Translation Engine's runtime), npm (the modules of tools/*.mjs
-  when a version is known) and GitHub Actions (each
+  when a version is known, and the programs of the repository's own actions
+  at their package-lock.json's version) and GitHub Actions (each
   ``uses:`` pinned to a commit, by the release its comment names);
 - the Arch Linux security tracker (https://security.archlinux.org,
   ``/issues/all.json``: every advisory group, AVG, with its packages, status,
@@ -72,7 +73,7 @@ def osv_targets(records):
                 asked.append((rec, "PyPI", rec["name"], ver))
             else:
                 skipped[rec["id"]] = "no pinned version to ask about"
-        elif kind == "npm":
+        elif kind in ("npm", "npm-ci"):
             ver = _version(rec.get("installed"))
             if ver and re.match(r"^\d", ver):
                 asked.append((rec, "npm", rec["name"], ver))

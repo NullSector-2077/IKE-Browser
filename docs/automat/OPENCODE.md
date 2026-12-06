@@ -67,7 +67,10 @@ ask are given no token of GitHub, as before.
 The program is installed by `.github/actions/opencode-cli` at one exact version, with the checksum of every
 package fixed in `package-lock.json` (`npm ci`), and only its own install script is run. A new version is a
 person's change: before it, the three checks above are run again (the refusal of actions, one request for a
-question, the tools declared), because they rest on the program's behaviour.
+question, the tools declared), because they rest on the program's behaviour. Since 2026-12-06 the daily
+inventory follows it (`tools/inventory.py` `action_packages`): a newer version on npm is reported for a
+person in the maintenance ledger, and an OSV advisory of the version in use blocks the verified merges and
+tells the owner until a person moves the pin.
 
 ## The free models of 2026-12-05
 
