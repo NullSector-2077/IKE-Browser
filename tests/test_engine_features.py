@@ -19,7 +19,7 @@ def tool():
 def test_the_names_are_read_from_the_browser_itself():
     names = tool().feature_names((ROOT / "ike" / "app.py").read_text("utf-8"))
     assert "LocalNetworkAccessChecks" in names and "StaticStorageQuota" in names
-    assert "AcceleratedVideoDecodeLinux" in names
+    assert "AcceleratedVideoDecoder" in names
     assert all(":" not in n and "/" not in n for n in names)
 
 
