@@ -537,6 +537,37 @@ def strip_tracking(url):
     return urlunsplit(parts._replace(query=urlencode(kept, quote_via=quote)))
 
 
+class _Request:
+    """One request as the steps of Interceptor._intercept read it: the address asked for, the
+    page it belongs to and that page's protection level."""
+    __slots__ = ("info", "url", "scheme", "rtype", "main", "first", "first_known", "first_host", "first_site",
+                 "level", "host", "host_site", "method", "get")
+
+    def __init__(self, info, url, scheme, rtype, main):
+        self.info, self.url, self.scheme, self.rtype, self.main = info, url, scheme, rtype, main
+        first = url if main else info.firstPartyUrl()
+        # the page the request belongs to is known (not a service worker's own
+        # request, which has none): only then can it go the "free way"
+        self.first_known = main or not first.isEmpty()
+        if not main and first.isEmpty():
+            try:
+                first = info.initiator()
+            except AttributeError:
+                pass
+        if first.isEmpty():
+            first = url
+        self.first = first
+        self.first_host = first.host().lower()
+        self.first_site = site_of(self.first_host)
+
+    def read_target(self):
+        """The host asked for, its site and the method: read once the page's level is not Off."""
+        self.host = self.url.host().lower()
+        self.host_site = site_of(self.host)
+        self.method = bytes(self.info.requestMethod())
+        self.get = self.method == b"GET"
+
+
 class Interceptor(QWebEngineUrlRequestInterceptor):
     def __init__(self, shields, quiet=False, private=False):
         super().__init__(shields)
@@ -722,8 +753,11 @@ class Interceptor(QWebEngineUrlRequestInterceptor):
                 pass
 
     def _intercept(self, info):
+        """One request of a page, judged step by step; the first step that decides it ends the
+        judgement: a file of the computer, an address of the home network, the level Off and
+        "hands off" (sensitive services, payments), the workers, the page's own address
+        rewritten, the "free way", the filter lists, and last the headers of the protection."""
         s = self.s
-        cfg = s.config
         url = info.requestUrl()
         scheme = url.scheme()
         if scheme == "file":
@@ -736,185 +770,222 @@ class Interceptor(QWebEngineUrlRequestInterceptor):
         main = rtype == _RT.ResourceTypeMainFrame
         if self._lan_refused(info, url, main):
             return
-        first = url if main else info.firstPartyUrl()
-        # the page the request belongs to is known (not a service worker's own
-        # request, which has none): only then can it go the "free way"
-        first_known = main or not first.isEmpty()
-        if not main and first.isEmpty():
-            try:
-                first = info.initiator()
-            except AttributeError:
-                pass
-        if first.isEmpty():
-            first = url
-        first_host = first.host().lower()
-        first_site = site_of(first_host)
+        r = _Request(info, url, scheme, rtype, main)
         if not self.quiet:
-            s.requests[first_site] = s.requests.get(first_site, 0) + 1      # per-site resources
-        lv = rank(cfg.level_for(first_host))
-        if lv == 0:
+            s.requests[r.first_site] = s.requests.get(r.first_site, 0) + 1      # per-site resources
+        r.level = rank(s.config.level_for(r.first_host))
+        if r.level == 0:
             return
-        host = url.host().lower()
-        host_site = site_of(host)
-        if host_site != first_site and host_site and not self.quiet:
-            # the other sites a page of first_site loaded (cleanpanel.py), a few hundred at most
-            seen = s.page_sites.get(first_site)
-            if seen is None and len(s.page_sites) < 500:
-                seen = s.page_sites[first_site] = set()
-            if seen is not None and len(seen) < 200:
-                seen.add(host_site)
-        method = bytes(info.requestMethod())
-        get = method == b"GET"
-        if cfg.sensitive_hands_off(first_host, host):
-            # a sensitive Google service (AI Studio, Cloud Console, account,
-            # payments): Google's own requests go through untouched - no filter
-            # list, no address clean-up, no changed header (1.1.14); the
-            # connection is still made secure (1.1.18, independent review: an
-            # http address of such a service was not upgraded)
-            if main and get and self._https_upgrade(info, url, host, scheme):
-                return
-            if main and not self.quiet:
-                key = url.toString()
-                if key in s.redirected:
-                    s.redirected.discard(key)
-                else:
-                    s.reset_count(host)
+        r.read_target()
+        self._note_page_site(r)
+        if self._hands_off(r):
             return
-        if not main and payment_owned(host):
+        if not main and payment_owned(r.host):
             # PayPal's and Stripe's own parts of a shop (payment buttons and
             # fields, anti-fraud checks): never blocked or changed (1.1.14)
             return
-        if lv >= 3 and rtype in _WORKER_SCRIPTS:
-            # only the visited site's own file (1.1.32, the independent review:
-            # a frame of another site, an embedded widget, an ad, stays out at
-            # Kontrol too, and is never counted for the site nor offered to it).
-            # Kontrol (1.1.32): the site's own run, except where the user
-            # blocked them on the site (the shield) or on a page I.K.E.'s safety
-            # warnings call dangerous; there whatever the repairs left (the
-            # fingerprinting protection off too: the review)
-            # Maximum (the owner's decision of 2026-11-28, after the worker
-            # guard study): a worker script asked for as a worker is one the
-            # protection could not wrap (the protected copy loads the site's
-            # file as a script), so it never runs at Maximum: no exception
-            # there, neither the site's choice made at Kontrol nor the
-            # fingerprinting switch of the site (1.1.31 let the latter in);
-            # the user who wants such workers chooses Kontrol for the site
-            own = host_site == first_site
-            fp_on = cfg.site_opt(first_host, "fp") is not False
-            if lv >= 4 or self.s.worker_danger(first_host) or (
-                    fp_on and (not own or cfg.site_opt(first_host, "workers") is True)):
-                info.block(True)       # no worker from a file without the protection (1.1.25)
-                if own:
-                    self._count(first_host, "workers")
-                    self._note(first_host, "worker:" + _WORKER_KIND.get(rtype, "dedicated"))
-                return
-            if fp_on:                  # (the protection off on the site: as Balanced, not counted)
-                self._count(first_host, "workers_open")     # the site's own, with the engine's values (1.1.32)
-                # for the rest of the session: a service or shared worker
-                # started now keeps running across this site's later pages
-                # without asking for its script again (no green there)
-                (self.s.workers_open_private if self.private else self.s.workers_open_sites).add(first_site)
-        if cfg["login_compat"]:
-            try:
-                init_host = info.initiator().host().lower()
-            except AttributeError:
-                init_host = ""
-            if firefox_request(first_host, host, init_host):
-                # Google refuses sign-in from Qt WebEngine's Chromium; it accepts
-                # the same request from a current Firefox (1.1.27: on all of
-                # Google's sites, the engine's own client hints emptied; until
-                # 1.1.26 only accounts.google.com got an old Firefox 140 with
-                # the hints still saying "Chromium")
-                info.setHttpHeader(b"User-Agent", FIREFOX_UA.encode())
-                for name in CHROMIUM_HINTS:
-                    info.setHttpHeader(name, b"")
-
+        if r.level >= 3 and rtype in _WORKER_SCRIPTS and self._worker_refused(r):
+            return
+        self._sign_in_as_firefox(r)
         if main:
-            # a new page starts: restart the per-site counters, except when this
-            # request is the continuation of our own redirect
-            key = url.toString()
+            self._page_starts(r)
+            if r.get and self._page_address_changed(r):
+                return
+        if self._free_way(r) or self._filtered(r):
+            return
+        self._protection_headers(r)
+
+    def _note_page_site(self, r):
+        """The other sites a page of first_site loaded (cleanpanel.py), a few hundred at most."""
+        if r.host_site != r.first_site and r.host_site and not self.quiet:
+            page_sites = self.s.page_sites
+            seen = page_sites.get(r.first_site)
+            if seen is None and len(page_sites) < 500:
+                seen = page_sites[r.first_site] = set()
+            if seen is not None and len(seen) < 200:
+                seen.add(r.host_site)
+
+    def _hands_off(self, r):
+        """A sensitive Google service (AI Studio, Cloud Console, account,
+        payments): Google's own requests go through untouched - no filter
+        list, no address clean-up, no changed header (1.1.14); the
+        connection is still made secure (1.1.18, independent review: an
+        http address of such a service was not upgraded). True when it is one."""
+        s = self.s
+        if not s.config.sensitive_hands_off(r.first_host, r.host):
+            return False
+        if r.main and r.get and self._https_upgrade(r.info, r.url, r.host, r.scheme):
+            return True
+        if r.main and not self.quiet:
+            key = r.url.toString()
             if key in s.redirected:
                 s.redirected.discard(key)
-            elif not self.quiet:
-                s.reset_count(host)
-                d = getattr(s, "diagnosis", None)
-                if d is not None:
-                    d.page_started(id(self), host)          # a new page: its own evidence (incompat.py)
-        if main and get:
-            if lv >= 2 and cfg["strip_tracking_params"] and self._skip_tracker(info, url, host):
-                return
-            if self._https_upgrade(info, url, host, scheme):
-                return
-            if cfg["strip_tracking_params"] and cfg.site_opt(host, "params") is not False:
-                clean = strip_tracking(url.toString())
-                if clean:
-                    self._count(host, "params")
-                    s.redirected.add(QUrl(clean).toString())
-                    info.redirect(QUrl(clean))
-                    return
+            else:
+                s.reset_count(r.host)
+        return True
 
-        if (not main and lv <= 2 and first_known
-                and (host_site == first_site or (google_owned(host) and google_site(first_host)))
-                and first_site not in s.full_blocking_sites()):
-            # "Same site, free way" (1.1.15): at Balanced and below, what a site
-            # asks of itself is not checked against the filter lists - faster
-            # (most requests of a page are the site's own) and fewer broken sites. The ads and trackers of
-            # other companies stay blocked, element hiding stays on, Strict and
-            # Maximum block everything, and the video sites always do. On
-            # Google's sites (1.1.27) Google's own domains (gstatic.com,
-            # googleapis.com...) count as the site, as Firefox's entity list
-            # counts them; its ad and analytics domains are not among them.
-            if cfg["send_gpc"]:
-                info.setHttpHeader(b"Sec-GPC", b"1")
+    def _worker_refused(self, r):
+        """A worker's script at Kontrol and Maximum; True when it is refused.
+
+        Only the visited site's own file (1.1.32, the independent review:
+        a frame of another site, an embedded widget, an ad, stays out at
+        Kontrol too, and is never counted for the site nor offered to it).
+        Kontrol (1.1.32): the site's own run, except where the user
+        blocked them on the site (the shield) or on a page I.K.E.'s safety
+        warnings call dangerous; there whatever the repairs left (the
+        fingerprinting protection off too: the review)
+        Maximum (the owner's decision of 2026-11-28, after the worker
+        guard study): a worker script asked for as a worker is one the
+        protection could not wrap (the protected copy loads the site's
+        file as a script), so it never runs at Maximum: no exception
+        there, neither the site's choice made at Kontrol nor the
+        fingerprinting switch of the site (1.1.31 let the latter in);
+        the user who wants such workers chooses Kontrol for the site"""
+        s, cfg = self.s, self.s.config
+        own = r.host_site == r.first_site
+        fp_on = cfg.site_opt(r.first_host, "fp") is not False
+        if r.level >= 4 or s.worker_danger(r.first_host) or (
+                fp_on and (not own or cfg.site_opt(r.first_host, "workers") is True)):
+            r.info.block(True)       # no worker from a file without the protection (1.1.25)
+            if own:
+                self._count(r.first_host, "workers")
+                self._note(r.first_host, "worker:" + _WORKER_KIND.get(r.rtype, "dedicated"))
+            return True
+        if fp_on:                  # (the protection off on the site: as Balanced, not counted)
+            self._count(r.first_host, "workers_open")     # the site's own, with the engine's values (1.1.32)
+            # for the rest of the session: a service or shared worker
+            # started now keeps running across this site's later pages
+            # without asking for its script again (no green there)
+            (s.workers_open_private if self.private else s.workers_open_sites).add(r.first_site)
+        return False
+
+    def _sign_in_as_firefox(self, r):
+        """Google refuses sign-in from Qt WebEngine's Chromium; it accepts
+        the same request from a current Firefox (1.1.27: on all of
+        Google's sites, the engine's own client hints emptied; until
+        1.1.26 only accounts.google.com got an old Firefox 140 with
+        the hints still saying "Chromium")"""
+        if not self.s.config["login_compat"]:
             return
+        try:
+            init_host = r.info.initiator().host().lower()
+        except AttributeError:
+            init_host = ""
+        if firefox_request(r.first_host, r.host, init_host):
+            r.info.setHttpHeader(b"User-Agent", FIREFOX_UA.encode())
+            for name in CHROMIUM_HINTS:
+                r.info.setHttpHeader(name, b"")
 
-        # Main-frame GET requests must also be evaluated by the filter engine.
-        # Previously the `elif` paired with the main-frame URL rewriting branch
-        # skipped network filters for every normal top-level navigation.
-        if ((cfg["comp_adblock"] or cfg["comp_consent"])
-                and cfg.site_opt(first_host, "ads") is not False
-                and not (main and host in s.pages_allowed)):
-            method = method.decode("ascii", "ignore").upper() or "GET"
-            action, target = s.blocker.request_action(
-                url.toString(), first.toString(), _TYPES.get(rtype, "other"), method)
-            if action == "redirect" and target:
-                # Redirect resources supplied by adblock-rust are data: URLs.
-                # Do not let a filter list turn the interceptor into an
-                # unrestricted redirector.
-                if target.startswith("data:"):
-                    info.redirect(QUrl(target))
-                else:
-                    info.block(True)
-                self._count(first_host, "scripts" if rtype == _RT.ResourceTypeScript else "ads")
-                return
-            if action == "block":
+    def _page_starts(self, r):
+        """A new page starts: restart the per-site counters, except when this
+        request is the continuation of our own redirect."""
+        s = self.s
+        key = r.url.toString()
+        if key in s.redirected:
+            s.redirected.discard(key)
+        elif not self.quiet:
+            s.reset_count(r.host)
+            d = getattr(s, "diagnosis", None)
+            if d is not None:
+                d.page_started(id(self), r.host)          # a new page: its own evidence (incompat.py)
+
+    def _page_address_changed(self, r):
+        """A page opened by GET: past a tracker's link, to its https address, or
+        without the tracking parameters of its address. True when it was sent there."""
+        s, cfg, info, url, host = self.s, self.s.config, r.info, r.url, r.host
+        if r.level >= 2 and cfg["strip_tracking_params"] and self._skip_tracker(info, url, host):
+            return True
+        if self._https_upgrade(info, url, host, r.scheme):
+            return True
+        if cfg["strip_tracking_params"] and cfg.site_opt(host, "params") is not False:
+            clean = strip_tracking(url.toString())
+            if clean:
+                self._count(host, "params")
+                s.redirected.add(QUrl(clean).toString())
+                info.redirect(QUrl(clean))
+                return True
+        return False
+
+    def _free_way(self, r):
+        """"Same site, free way" (1.1.15): at Balanced and below, what a site
+        asks of itself is not checked against the filter lists - faster
+        (most requests of a page are the site's own) and fewer broken sites. The ads and trackers of
+        other companies stay blocked, element hiding stays on, Strict and
+        Maximum block everything, and the video sites always do. On
+        Google's sites (1.1.27) Google's own domains (gstatic.com,
+        googleapis.com...) count as the site, as Firefox's entity list
+        counts them; its ad and analytics domains are not among them.
+        True when the request goes that way."""
+        s, cfg = self.s, self.s.config
+        if (not r.main and r.level <= 2 and r.first_known
+                and (r.host_site == r.first_site or (google_owned(r.host) and google_site(r.first_host)))
+                and r.first_site not in s.full_blocking_sites()):
+            if cfg["send_gpc"]:
+                r.info.setHttpHeader(b"Sec-GPC", b"1")
+            return True
+        return False
+
+    def _filtered(self, r):
+        """The filter lists' verdict on the request; True when they blocked,
+        redirected or rewrote it.
+
+        Main-frame GET requests must also be evaluated by the filter engine.
+        Previously the `elif` paired with the main-frame URL rewriting branch
+        skipped network filters for every normal top-level navigation."""
+        s, cfg, info, url = self.s, self.s.config, r.info, r.url
+        if not ((cfg["comp_adblock"] or cfg["comp_consent"])
+                and cfg.site_opt(r.first_host, "ads") is not False
+                and not (r.main and r.host in s.pages_allowed)):
+            return False
+        method = r.method.decode("ascii", "ignore").upper() or "GET"
+        action, target = s.blocker.request_action(
+            url.toString(), r.first.toString(), _TYPES.get(r.rtype, "other"), method)
+        kind = "scripts" if r.rtype == _RT.ResourceTypeScript else "ads"
+        if action == "redirect" and target:
+            # Redirect resources supplied by adblock-rust are data: URLs.
+            # Do not let a filter list turn the interceptor into an
+            # unrestricted redirector.
+            if target.startswith("data:"):
+                info.redirect(QUrl(target))
+            else:
                 info.block(True)
-                if host_site == first_site and rtype in _OWN_KINDS:
-                    # the site's own request blocked by the lists (Kontrol and
-                    # Maximum): evidence for the diagnosis (incompat.py)
-                    self._note(first_host, "own:" + _OWN_KINDS[rtype])
-                if main and not self.quiet:
-                    if len(s.blocked_pages) > 100:
-                        s.blocked_pages.clear()
-                    s.blocked_pages.add(url.toString())   # the window explains it (securebar.py)
-                self._count(first_host, "scripts" if rtype == _RT.ResourceTypeScript else "ads")
-                return
-            if action == "rewrite" and target and method == "GET":
-                # A list rule removed tracking parameters from the address. Only
-                # the query may differ: same scheme, host and path.
-                new = QUrl(target)
-                if (new.isValid() and new.scheme() == url.scheme() and new.host() == url.host()
-                        and new.path() == url.path() and new != url):
-                    info.redirect(new)
-                    self._count(first_host, "params")
-                    return
+            self._count(r.first_host, kind)
+            return True
+        if action == "block":
+            info.block(True)
+            if r.host_site == r.first_site and r.rtype in _OWN_KINDS:
+                # the site's own request blocked by the lists (Kontrol and
+                # Maximum): evidence for the diagnosis (incompat.py)
+                self._note(r.first_host, "own:" + _OWN_KINDS[r.rtype])
+            if r.main and not self.quiet:
+                if len(s.blocked_pages) > 100:
+                    s.blocked_pages.clear()
+                s.blocked_pages.add(url.toString())   # the window explains it (securebar.py)
+            self._count(r.first_host, kind)
+            return True
+        if action == "rewrite" and target and method == "GET":
+            # A list rule removed tracking parameters from the address. Only
+            # the query may differ: same scheme, host and path.
+            new = QUrl(target)
+            if (new.isValid() and new.scheme() == url.scheme() and new.host() == url.host()
+                    and new.path() == url.path() and new != url):
+                info.redirect(new)
+                self._count(r.first_host, "params")
+                return True
+        return False
 
+    def _protection_headers(self, r):
+        """The headers of a request that goes on: the user's "do not sell", what the
+        fingerprinting protection says of the network, the browser and the language, and
+        the Referer cut to its origin."""
+        cfg, info, lv = self.s.config, r.info, r.level
         if cfg["send_gpc"]:
             info.setHttpHeader(b"Sec-GPC", b"1")
-        if lv >= 2 and cfg.site_opt(first_host, "fp") is not False:
+        fp = lv >= 2 and cfg.site_opt(r.first_host, "fp") is not False
+        if fp:
             # the common network of the page (Balanced too since 1.1.30)
             _common_network(info)
-        if lv >= 3 and cfg.site_opt(first_host, "fp") is not False:
+        if fp and lv >= 3:
             _reduce_full_version(info)
             # Maximum: en-US; Strict: the one language navigator.languages
             # shows, as Chrome writes it; the full list in the header
@@ -924,23 +995,27 @@ class Interceptor(QWebEngineUrlRequestInterceptor):
             want = b"en-US,en;q=0.9" if lv >= 4 else one_language(cfg)
             if want != _profile_language(cfg):
                 info.setHttpHeader(b"Accept-Language", want)
-        if (lv >= 2 and cfg["trim_referrer"] and not main
-                and host_site != first_site
-                and cfg.site_opt(first_host, "params") is not False):
-            # Only a Referer the request already carries is cut to its origin
-            # (1.1.18, independent review): adding one where the page's
-            # referrer policy sends none (no-referrer, same-origin) made the
-            # engine cancel the request, and a frame's own requests got the
-            # top site's origin instead of the frame's.
-            ref = _referer(info)
-            if ref:
-                r = QUrl(ref)
-                if r.scheme() in ("http", "https") and r.host():
-                    origin = "%s://%s/" % (r.scheme(), r.host())
-                    if r.port() > 0:
-                        origin = "%s://%s:%d/" % (r.scheme(), r.host(), r.port())
-                    if origin != ref:
-                        info.setHttpHeader(b"Referer", origin.encode())
+        if (lv >= 2 and cfg["trim_referrer"] and not r.main
+                and r.host_site != r.first_site
+                and cfg.site_opt(r.first_host, "params") is not False):
+            self._trim_referrer(info)
+
+    @staticmethod
+    def _trim_referrer(info):
+        """Only a Referer the request already carries is cut to its origin
+        (1.1.18, independent review): adding one where the page's
+        referrer policy sends none (no-referrer, same-origin) made the
+        engine cancel the request, and a frame's own requests got the
+        top site's origin instead of the frame's."""
+        ref = _referer(info)
+        if ref:
+            r = QUrl(ref)
+            if r.scheme() in ("http", "https") and r.host():
+                origin = "%s://%s/" % (r.scheme(), r.host())
+                if r.port() > 0:
+                    origin = "%s://%s:%d/" % (r.scheme(), r.host(), r.port())
+                if origin != ref:
+                    info.setHttpHeader(b"Referer", origin.encode())
 
 
 class IkeSchemeHandler(QWebEngineUrlSchemeHandler):
