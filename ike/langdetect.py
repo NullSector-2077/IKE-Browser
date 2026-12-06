@@ -264,6 +264,13 @@ _SCRIPTS = tuple((langs, re.compile("[%s]" % letters)) for langs, letters in (
     (("ar", "ur"), "\u0600-\u06ff"), (("hi", "mr"), "\u0900-\u097f"),
     (("ru", "uk", "bg", "be", "mk", "sr"), "\u0400-\u04ff"),
 ))
+# The letters each Cyrillic language writes (1.1.49): a text with others is not in it. Trigrams of
+# Russian and Bulgarian were within 0.01 of each other on a short sentence, while "ы" settles it.
+_ALPHABETS = {
+    "ru": "абвгдеёжзийклмнопрстуфхцчшщъыьэюя", "uk": "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя",
+    "be": "абвгдеёжзійклмнопрстуўфхцчшыьэюя", "bg": "абвгдежзийклмнопрстуфхцчшщъьюяѝ",
+    "mk": "абвгдѓежзѕијклљмнњопрстќуфхцчџш", "sr": "абвгдђежзијклљмнњопрстћуфхцчџш",
+}
 _NOT_LATIN = frozenset(lang for langs, _ in _SCRIPTS for lang in langs) | {"ja", "zh"}
 _HAN = re.compile(r"[\u4e00-\u9fff]")
 _KANA = re.compile(r"[\u3040-\u30ff]")
@@ -286,6 +293,15 @@ def _by_script(text, options):
     return "", None
 
 
+def _written_with(text, candidates):
+    """The candidates whose alphabet has the text's letters, more than one in a hundred of them
+    foreign excluding a language (a quoted name stays allowed); all of them if none is left."""
+    letters = [c for c in text.lower() if "\u0400" <= c <= "\u04ff"]
+    fit = {lang for lang in candidates if lang not in _ALPHABETS
+           or sum(c not in _ALPHABETS[lang] for c in letters) <= len(letters) / 100}
+    return fit or candidates
+
+
 def detect_language(declared, text, supported=()):
     """Return a language tag or an empty string when the sample is inconclusive."""
     declared = language_code(declared)
@@ -297,7 +313,7 @@ def detect_language(declared, text, supported=()):
     by_script, candidates = _by_script(text[:2048], options)
     if by_script:
         return by_script
-    options = candidates if candidates is not None else options - _NOT_LATIN
+    options = _written_with(text[:2048], candidates) if candidates is not None else options - _NOT_LATIN
     if len(text.strip()) < 36:
         return ""
     sample = _trigrams(text[:2048])
