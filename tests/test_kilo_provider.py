@@ -296,6 +296,32 @@ def test_the_weekly_check_proves_kilo_free_from_its_own_list():
     assert check.unavailable_of(rows) == ["Kilo"]
 
 
+def test_the_weekly_check_asks_the_next_free_model_when_one_gives_no_answer():
+    check = load("provider-check")
+    env = {"KILO_API_KEY": KEY}
+    # the first free candidate answers HTTP 500 (2026-12-06, on another provider): that says nothing of the
+    # provider, the next one is asked
+    seen, served = [], kilo([])
+
+    def first_broken(req, timeout=0):
+        if req.full_url == CHAT and not [u for u, _d in seen if u == CHAT]:
+            seen.append((CHAT, req.data))
+            raise urllib.error.HTTPError(CHAT, 500, "error", {}, io.BytesIO(b"{}"))
+        seen.append((req.full_url, req.data))
+        return served(req, timeout)
+    rows = [r for r in check.check(env, first_broken) if r["state"] != "unavailable"]
+    assert [r["state"] for r in rows] == ["busy", "available"]
+    assert [json.loads(d)["model"] for u, d in seen if u == CHAT] == [r["model"] for r in rows]
+    # none answers: a few are asked, never the whole list, and money asked stops at once
+    seen = []
+    rows = check.check(env, kilo(seen, chat=(500, {})))
+    assert len([u for u, _h, _d in seen if u == CHAT]) == check.LISTED_TRIES == 3
+    assert check.unavailable_of(rows) == []
+    seen = []
+    rows = check.check(env, kilo(seen, chat=(402, {"error": {"message": "no", "code": 402}})))
+    assert len([u for u, _h, _d in seen if u == CHAT]) == 1 and check.unavailable_of(rows) == ["Kilo"]
+
+
 def test_the_reviewer_reads_kilos_list_too():
     review = load("ai-review")
     reserve = load("autofix-reserve")

@@ -119,14 +119,12 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           KILO_API_KEY: ${{ secrets.KILO_API_KEY }}
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
-          CLINE_API_KEY: ${{ secrets.CLINE_API_KEY }}
           AUTOFIX_MODEL: ${{ vars.AUTOFIX_MODEL }}
           AUTOFIX_GROQ_MODELS: ${{ vars.AUTOFIX_GROQ_MODELS }}
           AUTOFIX_ZAI_MODELS: ${{ vars.AUTOFIX_ZAI_MODELS }}
           AUTOFIX_OPENROUTER_MODELS: ${{ vars.AUTOFIX_OPENROUTER_MODELS }}
           AUTOFIX_KILO_MODELS: ${{ vars.AUTOFIX_KILO_MODELS }}
           AUTOFIX_OPENCODE_MODELS: ${{ vars.AUTOFIX_OPENCODE_MODELS }}
-          AUTOFIX_CLINE_MODELS: ${{ vars.AUTOFIX_CLINE_MODELS }}
         run: |
           python3 -I tools/ai-review.py review --dir "$RUNNER_TEMP/review" --quota-state "$RUNNER_TEMP/quota.json" \
             --quota-pending "$RUNNER_TEMP/review/pending"
@@ -139,7 +137,7 @@ jobs:
                   continue
               data = open(path, "rb").read()
               for name in ("GEMINI_API_KEY", "GROQ_API_KEY", "ZAI_API_KEY", "OPENROUTER_API_KEY", "KILO_API_KEY",
-                           "OPENCODE_API_KEY", "CLINE_API_KEY"):
+                           "OPENCODE_API_KEY"):
                   key = os.environ.get(name, "").encode()
                   if key and key in data:
                       os.unlink(path)
