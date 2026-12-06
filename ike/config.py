@@ -297,6 +297,8 @@ DEFAULTS = {
     "lookalike_ok": [],                 # sites the user marked as fine
     "gpu_all": False,                   # "Use the graphics card for everything possible" (1.1.46, app.py)
     "gpu_all_fell_back": False,         # it was turned off after a bad exit: say so once
+    "gpu_nvidia_video": True,           # under it, an NVIDIA card decodes videos (experimental, 1.1.48, app.py)
+    "gpu_nvidia_video_fell_back": False,  # that was turned off after a bad exit while it decoded: say so once
     "mail_handler": "ask",              # email links: ask | system | gmail | outlook | proton | yahoo (1.1.16, mailto.py)
     "site_tint": True,                  # the toolbar takes a light tint of the site's colour (1.1.14)
     "https_only": True,

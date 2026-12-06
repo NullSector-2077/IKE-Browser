@@ -1444,6 +1444,7 @@ class SettingsDialog(QDialog):
             "videos, the new tab page's lights) and puts the bars' lights on it in every window; on a computer "
             "without a graphics card nothing changes. If I.K.E. then does not close normally, this turns itself off. The lines below say who draws now and "
             "why; the address chrome://gpu shows the web engine's own report."))
+        self._nvidia_video(f)
         card, why, name = cardlight.who_draws(self.app.active_window())
         lines = {"bars": _WrapLabel(_who(card, T(why) % name if name else T(why)))}
         lines.update((key, _WrapLabel(T("Asking the web engine…"))) for key in gpustatus.ITEMS)
@@ -1454,6 +1455,22 @@ class SettingsDialog(QDialog):
             row.addWidget(lines[key], 1)  # when they ask to, gave a lone wrapped text one line's height
             _row(f, label, row)
         gpustatus.ask(self, lambda report: self._engine_said(lines, report))
+
+    def _nvidia_video(self, f):
+        """1.1.48 (the owner): an NVIDIA card's video decoding as a choice of its own under the switch,
+        shown only with such a card: it goes through a translator the web engine does not support
+        (app.NVIDIA_TRIAL), so it turns itself off after a bad end while the card decoded."""
+        from .app import nvidia_card
+        self.nvidia_video = Switch(T("Videos decoded by the NVIDIA card (experimental, after a restart)"))
+        self.nvidia_video.setChecked(bool(self.cfg["gpu_nvidia_video"]))
+        self.nvidia_video.setEnabled(self.gpu_all.isChecked())
+        self.gpu_all.toggled.connect(self.nvidia_video.setEnabled)
+        if not nvidia_card():
+            return
+        _row(f, "", _wrapping(self.nvidia_video), T(
+            "The NVIDIA card decodes videos through a translator the web engine does not officially support: "
+            "with many videos open for a long time I.K.E. may close by itself. Then this turns itself off and "
+            "the processor decodes the videos; the rest of the switch above stays."))
 
     def _engine_said(self, lines, report):
         """The web engine's report (gpustatus.ask) in the lines left to it."""
@@ -2660,6 +2677,7 @@ class SettingsDialog(QDialog):
         cfg["startup"] = self.startup.currentData()
         cfg["mail_handler"] = self.mail.currentData()
         cfg["gpu_all"] = self.gpu_all.isChecked()
+        cfg["gpu_nvidia_video"] = self.nvidia_video.isChecked()
         cfg["homepage"] = self.homepage.text().strip() or "ike:newtab"
         cfg["tabs_position"] = self.tabs_pos.currentData()
         def looks():

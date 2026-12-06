@@ -61,6 +61,8 @@
  "filter_lists",
  "gpu_all",
  "gpu_all_fell_back",
+ "gpu_nvidia_video",
+ "gpu_nvidia_video_fell_back",
  "greeting_holidays",
  "greeting_state",
  "history_keep_days",

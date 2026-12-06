@@ -181,6 +181,16 @@ the card in every window. On a computer that shows no graphics card nothing
 is asked. If I.K.E. then does not close normally (a crash, a freeze), the
 switch turns itself off at the next start and a notice says so.
 
+With an NVIDIA card a second switch appears under it: "Videos decoded by the
+NVIDIA card (experimental)", on with the first. NVIDIA's cards decode videos
+for the web engine through a translator (`libva-nvidia-driver`) the engine
+does not officially support, and with many videos open for a long time it can
+make I.K.E. close by itself (the card's work runs in I.K.E.'s own process). So
+while the card decodes, the check lasts the whole run, not only the first half
+hour: after a bad end only this second switch turns off (the processor then
+decodes the videos, the rest stays on the card) and a notice says so; it can be
+turned on again in Settings.
+
 Under the switch, a line for the bars' lights, the new tab page (logo, name
 and planet), videos and web pages says "Graphics card" or "Processor" and why.
 To check them yourself:
