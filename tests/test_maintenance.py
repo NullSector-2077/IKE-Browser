@@ -816,12 +816,12 @@ def test_the_tests_report_what_they_did_not_verify():
     jobs = _jobs((WORKFLOWS / "tests.yml").read_text())
     tests = jobs["tests"]
     # since 2026-11-24 each shard writes the junit of its part (tools/shard-tests.py run), and the gate
-    # "tests" writes the run's two files from all of them, only when every shard's is there
+    # "tests" writes the run's file from all of them, only when every shard's is there; since 2026-12-06
+    # the installed package's is arch.yml's gate's, kept in its own "test-results" (test_shards.py)
     assert "tools/shard-tests.py run --kind source" in jobs["shard"]
-    assert "tools/shard-tests.py run --kind installed" in jobs["installed"]
+    assert "tools/shard-tests.py run --kind installed" in _jobs((WORKFLOWS / "arch.yml").read_text())["part"]
     assert '"--junitxml=%s" % junit' in (ROOT / "tools/shard-tests.py").read_text()
     assert '--merged-junit "$RUNNER_TEMP/test-results/junit.xml"' in tests
-    assert '--merged-junit "$RUNNER_TEMP/test-results/junit-installed.xml"' in tests
     summary = tests.split("- name: What the tests verified", 1)[1]
     assert summary.lstrip().startswith("if: always()") and "tools/test-categories.py" in summary
     assert '>> "$GITHUB_STEP_SUMMARY" || true' in summary
@@ -1434,3 +1434,27 @@ def test_the_ledger_closes_what_is_gone_or_superseded():
     assert e["crate:psl@2.1.266"]["state"] in ledger_tool.OPEN_STATES
     assert e["crate:gone@1.1.0"]["state"] == "passed" and "no longer part of I.K.E." in e["crate:gone@1.1.0"]["reason"]
     assert e["crate:still@3.1.0"]["state"] in ledger_tool.OPEN_STATES                # reported today: kept open
+
+
+def test_the_installed_packages_skips_come_from_arch(monkeypatch):
+    """Since 2026-12-06 the installed package's suite runs on Arch Linux only: a commit's skipped tests are its
+    Tests run's and its Arch Linux run's ("test-results" of each), and the category "installed" counts Arch's."""
+    kept = {1: [{"test": "a", "reason": "x", "junit": "junit.xml"}],
+            2: [{"test": "b", "reason": "y", "junit": "junit-installed.xml"}]}
+    monkeypatch.setattr(ledger_tool, "run_skips", lambda repo, run_id, api: kept.get(run_id))
+    done = {"tests.yml": {"id": 1, "status": "completed"}, "arch.yml": {"id": 2, "status": "completed"}}
+    skips = ledger_tool.commit_skips("o/r", done, None)
+    assert skips == kept[1] + kept[2]
+    rows = {r["category"]: r for r in tc.verify(["unit-integration", "installed"],
+                                                {"unit-integration": "success", "installed": "success"}, skips)}
+    assert "1 skipped tests not verified" in rows["installed"]["detail"]
+    assert "1 skipped tests not verified" in rows["unit-integration"]["detail"]
+    # Arch still running: the Tests run's alone (its category is "running", not verified, anyway)
+    assert ledger_tool.commit_skips("o/r", dict(done, **{"arch.yml": {"id": 2, "status": "in_progress"}}), None) \
+        == kept[1]
+    # Arch's results unreadable, or Tests not finished: nothing is passed with skips unseen
+    assert ledger_tool.commit_skips("o/r", dict(done, **{"arch.yml": {"id": 3, "status": "completed"}}), None) is None
+    assert ledger_tool.commit_skips("o/r", dict(done, **{"tests.yml": {"id": 1, "status": "queued"}}), None) is None
+    assert ledger_tool.commit_skips("o/r", {}, None) is None
+    assert tc.results_from_runs({"arch.yml": {"status": "completed", "jobs": {"Arch Linux": {
+        "status": "completed", "steps": {"Tests of the installed package (Arch)": "success"}}}}})["installed"] == "success"

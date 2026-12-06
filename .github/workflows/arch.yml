@@ -82,8 +82,10 @@ concurrency:
 
 env:
   # how many parallel jobs run the suite as installed: the one number to change (the gate checks every one
-  # of them). 5 since 2026-11-29 (the owner): a release round then fills GitHub's 20 machines, no more
-  SHARDS: "5"
+  # of them). 5 since 2026-11-29 (the owner): a release round then fills GitHub's 20 machines, no more.
+  # 7 since 2026-12-06 (the owner: shorter rounds): Ubuntu no longer runs the installed package, so its
+  # machines go here, still 20 at most (tests.yml's 8 shards and 3 other jobs, these 7 and the styles, the sandbox)
+  SHARDS: "7"
 
 jobs:
   # A push to main of code that already passed this workflow on its pull request (the owner's order of
@@ -589,9 +591,31 @@ jobs:
         if: ${{ !cancelled() && needs.adopt.outputs.run == '' && needs.scope.outputs.scope != 'automat' }}
         run: |
           set -o pipefail
+          mkdir -p "$RUNNER_TEMP/test-results"
           python3 tools/shard-tests.py verify --kind installed --profile arch --shards "$SHARDS" \
               --dir "$RUNNER_TEMP/parts" --timings "$RUNNER_TEMP/parts/arch-timings/timings.json" --collected "$RUNNER_TEMP/parts/arch-styles-0/collected.txt" --sha "$GITHUB_SHA" \
-              --run-id "$GITHUB_RUN_ID" | tee -a "$GITHUB_STEP_SUMMARY"
+              --run-id "$GITHUB_RUN_ID" \
+              --merged-junit "$RUNNER_TEMP/test-results/junit-installed.xml" | tee -a "$GITHUB_STEP_SUMMARY"
+      # A skipped test is NOT VERIFIED, never passed (as tests.yml's "What the tests verified"): since
+      # 2026-12-06 the one suite of the installed package is this one, so its skipped tests are kept here
+      # (artifact "test-results", read by tools/maintenance-ledger.py commit_skips for the category
+      # "installed"). It only reports: the steps above decide the run.
+      - name: What the tests verified
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/test-results"
+          python3 tools/test-categories.py --junit "$RUNNER_TEMP/test-results/junit-installed.xml" \
+              --json "$RUNNER_TEMP/test-results/summary.json" --markdown "$RUNNER_TEMP/test-results/summary.md" \
+              >> "$GITHUB_STEP_SUMMARY" || true
+          cat "$RUNNER_TEMP/test-results/summary.md" 2> /dev/null || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: test-results
+          path: ${{ runner.temp }}/test-results/
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 30
       # each part installed Arch's packages itself (from the plan's snapshot):
       # the run tested one set of packages only when every part recorded the same
       # (the record kept for the daily check is the styles' part's). A difference
