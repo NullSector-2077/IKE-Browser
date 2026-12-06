@@ -1,0 +1,36 @@
+# Throw-away probe of Cloudflare Workers AI (2026-12-06): one run on the experimental branch, then removed.
+# It never runs on main and touches nothing of AUTOMAT; its report has the token and the account id redacted.
+name: Cloudflare probe
+
+on:
+  push:
+    branches: [claude/magical-galileo-c5n0ng]
+    paths: [".github/cloudflare-probe/**", ".github/workflows/cloudflare-probe.yml"]
+
+permissions: {}
+
+concurrency:
+  group: cloudflare-probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Probe
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 -I .github/cloudflare-probe/probe.py "$RUNNER_TEMP/cloudflare-probe.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: cloudflare-probe
+          path: ${{ runner.temp }}/cloudflare-probe.json
+          retention-days: 7
