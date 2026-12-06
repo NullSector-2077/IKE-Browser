@@ -7,6 +7,8 @@ import time
 
 import pytest
 
+from ike import themes
+
 SHOTS = os.environ.get("IKE_TEST_SHOTS", "")   # folder for screenshots, optional
 
 
@@ -315,7 +317,7 @@ def test_loading_line(run_ike, slow_page):
     shown = [v for vis, v in out["seen"] if vis]
     assert shown, out["seen"]
     assert out["geometry"] == [True, True, 6]
-    assert out["colour"] == "#19c3e6" and out["flat"] is True
+    assert out["colour"] == themes.BUILTIN["ike"]["accent"] and out["flat"] is True  # the theme's accent
     assert out["other_tab"] is False and out["back_tab"] is True
     assert out["after"] is False and out["title"] == "slow"
 
