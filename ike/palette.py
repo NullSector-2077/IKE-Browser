@@ -90,9 +90,10 @@ class CommandBar(QDialog):
             out.append((T("Bookmark"), title or url, url, None, lambda u=url: win.navigate(u)))
         from .dialogs import SettingsDialog
         names = SettingsDialog.page_names()
-        for key in SettingsDialog.PAGES:
-            if key in names:
-                out.append((T("Settings"), names[key], "", None, lambda k=key: win.open_settings(k)))
+        for key in SettingsDialog.ENTRIES:
+            out.append((T("Settings"), names[key], "", None, lambda k=key: win.open_settings(k)))
+            for page in SettingsDialog.SECTIONS.get(key, ()):          # Protection's tabs (1.1.48)
+                out.append((T("Settings"), names[page], names[key], None, lambda k=page: win.open_settings(k)))
         return out
 
     def _show_tab(self, w, v):

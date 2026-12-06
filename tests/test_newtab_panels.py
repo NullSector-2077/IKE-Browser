@@ -56,7 +56,8 @@ def test_the_layout_keeps_only_the_pages_elements_and_sane_values():
     assert not newtab.hide_element(cfg, "logo") and not newtab.hide_element(cfg, "evil")
 
 
-STEPS = JS + r'''
+# an element's own menu opened with a right click on it, and its texts (shared with test_newtab_places.py)
+MENU = r'''
 def menu_of(ike, view, which):
     win = ike.windows[0]
     yield from js(view, "var n = document.querySelector('[data-el=%s]'), r = n.getBoundingClientRect();"
@@ -76,7 +77,8 @@ def texts(m):
         if a.menu() is not None:
             out.append([b.text() for b in a.menu().actions()])
     return out
-
+'''
+STEPS = JS + MENU + r'''
 def steps(ike, qapp, out):
     import time
     from PyQt6.QtCore import QUrl
@@ -220,7 +222,7 @@ def test_the_widgets_menus_on_the_page(run_ike):
     f = out["first"]
     assert f["gears"] == 0 and f["panels"] == 0, f                     # no gear inside the widgets
     assert f["menus"] == ["ike:menu?w=photo&k"], f                      # only the photo's button, on a click
-    assert sorted(f["elements"]) == sorted(["clock", "settings", "photo", "greet", "logo", "name", "search",
+    assert sorted(f["elements"]) == sorted(["clock", "settings", "photo", "robot", "greet", "logo", "name", "search",
                                             "tiles", "stats"]), f
     assert f["name"] == f["body"] and int(f["weight"]) >= 500, f       # the names in the text colour
     c = out["corner"]

@@ -1,9 +1,9 @@
 """The name's light drawn by the graphics card (1.1.46, the owner: "logo, scritta e pianeta" on the
-card with "Use the graphics card for everything possible"). Under the new tab page's logo the name
-lights up in the logo's pulse: a band runs along it and its K turns. With the switch on, where a card
-draws the logo's light, the card draws the name's too, from the same CSS, and the name's lit copy and
-turning K stay unseen; with the switch off, or once the card is lost, the CSS's own animations draw it
-as before. Here a card drawn by the processor stands in for a real one (IKE_TEST_SOFT_CARD). Drawn for
+card; 1.1.48: every effect on the card wherever there is one, whatever "Use the graphics card for
+everything possible" says). Under the new tab page's logo the name lights up in the logo's pulse: a band
+runs along it and its K turns. Where a card draws the logo's light, the card draws the name's too, from
+the same CSS, and the name's lit copy and turning K stay unseen; without a card, or once it is lost, the
+CSS's own animations draw it as before. Here a card drawn by the processor stands in for a real one (IKE_TEST_SOFT_CARD). Drawn for
 real offscreen; nothing reaches the network."""
 
 import pytest
@@ -65,17 +65,16 @@ def steps(ike, qapp, out):
 
 
 @pytest.mark.parametrize("asked", [True, False])
-def test_the_card_draws_the_name_only_when_asked(run_ike, asked):
+def test_the_card_draws_the_name_with_or_without_the_switch(run_ike, asked):
     script = STEPS
     for name in ("PLACE", "LOSE", "SEEN", "MOMENTS"):
         script = script.replace(name, repr(globals()[name]))
     out = run_ike(script, settings={"ui_effects": True, "welcome_done": True, "newtab_weather": False,
                                     "gpu_all": asked},
                   env=dict(NO_NETWORK, **CARD), timeout=240)
-    assert out["seen"] == (["gl", True, ["hidden", "hidden"]] if asked else ["css", False, ["", ""]]), out
+    assert out["seen"] == ["gl", True, ["hidden", "hidden"]], out
     assert out["out"] == 0, out                                     # all out again after a moment's light
-    if asked:
-        assert out["after"] == ["css", False, ["", ""]], out        # the card lost: the CSS, seen again
+    assert out["after"] == ["css", False, ["", ""]], out            # the card lost: the CSS, seen again
     for first, css, far in out["lit"]:
         # each moment lit, and the card's drawing the CSS's light: as much of it, hardly a pixel far off
         assert css > 150 and abs(first - css) < css * 0.05 and far < css * 0.02, out

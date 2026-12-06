@@ -1,0 +1,1072 @@
+<style>
+/* I.K.E.'s robot on the new tab page (1.1.48, the owner's choice of the prototype "v2"): an original
+   mecha drawn for I.K.E., the logo on its chest and the logo's K as its crest (in the page's --k, the K's
+   own colour on a dark or a light page). It stands top left and says the greeting: the greeting's box
+   (.greet) becomes its speech box beside its head, a thin line from its mouth (the page's own box, text
+   and colours, only placed and framed here). The owner: "il robottino deve lavorare sulla gpu e non
+   appesantire il processore". The CSS below describes it: its pose in each mood, its loops (.live, .talk,
+   .go) and how it glides between poses; the graphics card draws them (the script below reads them once,
+   the processor then only tells the card the time) and the SVG only shows the mood's still pose, where no
+   card draws or it went away; the loops then never run on the processor */
+:root{--bs:clamp(200px,30vh,290px)}
+.nt-bot-small{--bs:100px}            /* a window too low for the column and the robot (newtab.html keep) */
+.mascot{position:fixed;top:4px;left:calc(var(--bs) * -.07);width:calc(var(--bs) * .84);height:calc(var(--bs) * .9);--top:calc(var(--bs) * -.052)}
+.mascot>svg{position:absolute;left:0;top:var(--top);width:var(--bs);height:var(--bs);overflow:visible;pointer-events:none}
+/* the card's canvas: the drawing's box and a tenth of it round it (EDGE, below), where its loops reach; as
+   wide as its whole pixels (a canvas the page stretches by a part of a pixel is blurred) */
+.mascot>canvas{position:absolute;left:calc(var(--bs) * -.1);top:calc(var(--top) - var(--bs) * .1);
+ width:round(calc(var(--bs) * 1.2),1px);height:round(calc(var(--bs) * 1.2),1px);pointer-events:none}
+.mascot.card>.bot{display:none}
+.bot{--lt:#2fd3ff}
+.fx .bot .j,.fx .bot .breath{transition:rotate .45s ease-in-out,translate .45s ease-in-out}
+
+/* while the page is new in front (.live): breathing, blinking and the core's slow glow; at rest the eyes
+   still blink now and then (.blink, the script below), nothing else moves */
+.live .breath{animation:bot-breath 4s ease-in-out infinite}
+@keyframes bot-breath{50%{translate:0 1.2px}}
+.bot .eyes{transform-origin:150px 73px;transition:scale .08s}
+.live .eyes{animation:bot-blink 5.2s infinite}
+.blink .eyes{scale:1 .12}
+@keyframes bot-blink{0%,92%,100%{scale:1 1}95%{scale:1 .12}}
+.bot .core-glow{transform-origin:150px 135px}
+.live .core-glow{animation:bot-core 3s ease-in-out infinite}
+@keyframes bot-core{50%{opacity:.55;scale:.94}}
+/* the eyes: normal, happy, asleep, narrowed; the hands: a fist, an open hand, a thumb up */
+.bot :is(.eye-h,.eye-s,.eye-x,.hand-o,.hand-t){opacity:0}
+/* the effects, hidden until a mood shows them */
+.bot :is(.scan,.ring,.spark,.k-glow,.confetti rect,.flame,.holo,.ha,.zz,.slat-on){opacity:0}
+
+/* talking: the mouth grill lights up while the message is said */
+.talk .slat-on{animation:bot-talk .42s steps(1) infinite}
+.talk .s1{animation-delay:-.1s}.talk .s2{animation-delay:-.21s}.talk .s3{animation-delay:-.31s}
+@keyframes bot-talk{0%{opacity:.95}50%{opacity:.15}}
+
+/* the joints: where each turns, the plain pose, then each mood's pose and loop */
+.bot .armL{transform-origin:112px 122px;rotate:8deg}
+.bot .armR{transform-origin:112px 122px;rotate:8deg}
+.bot .foreL{transform-origin:112.5px 161px;rotate:-10deg}
+.bot .foreR{transform-origin:112.5px 161px;rotate:-10deg}
+.bot .handL{transform-origin:112.5px 195px;rotate:0deg}
+.bot .handR{transform-origin:112.5px 195px;rotate:0deg}
+.bot .padL{transform-origin:112px 116px;rotate:0deg}
+.bot .padR{transform-origin:112px 116px;rotate:0deg}
+.bot .thighL{transform-origin:137px 190px;rotate:5deg}
+.bot .thighR{transform-origin:137px 190px;rotate:5deg}
+.bot .shinL{transform-origin:137px 226px;rotate:-2deg}
+.bot .shinR{transform-origin:137px 226px;rotate:-2deg}
+.bot .footL{transform-origin:137px 263px;rotate:-3deg}
+.bot .footR{transform-origin:137px 263px;rotate:-3deg}
+.bot .head{transform-origin:150px 108px;rotate:0deg}
+.bot .torso{transform-origin:150px 176px;rotate:0deg}
+.bot .rig{transform-origin:150px 279px;rotate:0deg;translate:0px 0px}
+.bot .liftL{translate:0px 0px}
+.bot .liftR{translate:0px 0px}
+.m-wave .armR{rotate:112deg}
+.m-wave .foreR{rotate:62deg}
+.m-wave .handR{rotate:-6deg}
+.m-wave .padR{rotate:18deg}
+.m-wave .head{rotate:5deg}
+@keyframes bot-wave-foreR{0%{rotate:62deg}50%{rotate:98deg}100%{rotate:62deg}}
+.go.m-wave .foreR{animation:bot-wave-foreR 1s ease-in-out infinite}
+@keyframes bot-wave-handR{0%{rotate:-6deg}50%{rotate:12deg}100%{rotate:-6deg}}
+.go.m-wave .handR{animation:bot-wave-handR 1s ease-in-out infinite}
+@keyframes bot-wave-rig{0%{rotate:0deg}50%{rotate:1.5deg}100%{rotate:0deg}}
+.go.m-wave .rig{animation:bot-wave-rig 2s ease-in-out infinite}
+.m-alert .armL{rotate:26deg}
+.m-alert .armR{rotate:26deg}
+.m-alert .foreL{rotate:-62deg}
+.m-alert .foreR{rotate:-62deg}
+.m-alert .padL{rotate:6deg}
+.m-alert .padR{rotate:6deg}
+.m-alert .thighL{rotate:14deg}
+.m-alert .thighR{rotate:14deg}
+.m-alert .shinL{rotate:-20deg}
+.m-alert .shinR{rotate:-20deg}
+.m-alert .footL{rotate:6deg}
+.m-alert .footR{rotate:6deg}
+.m-alert .rig{rotate:0deg;translate:0px 0.89px}
+@keyframes bot-alert-head{0%{rotate:0deg}25%{rotate:-6deg}45%{rotate:-6deg}70%{rotate:6deg}90%{rotate:6deg}100%{rotate:0deg}}
+.go.m-alert .head{animation:bot-alert-head 2.6s ease-in-out infinite}
+.m-party .armL{rotate:128deg}
+.m-party .armR{rotate:128deg}
+.m-party .foreL{rotate:22deg}
+.m-party .foreR{rotate:22deg}
+.m-party .handL{rotate:8deg}
+.m-party .handR{rotate:8deg}
+.m-party .padL{rotate:22deg}
+.m-party .padR{rotate:22deg}
+@keyframes bot-party-rig{0%{translate:0px 2.14px}18%{translate:0px 0px}50%{translate:0px -16px}82%{translate:0px 0px}100%{translate:0px 2.14px}}
+.go.m-party .rig{animation:bot-party-rig 0.9s ease-in-out infinite}
+@keyframes bot-party-thighL{0%{rotate:19deg}18%{rotate:5deg}50%{rotate:21deg}82%{rotate:5deg}100%{rotate:19deg}}
+.go.m-party .thighL{animation:bot-party-thighL 0.9s ease-in-out infinite}
+@keyframes bot-party-shinL{0%{rotate:-30deg}18%{rotate:-2deg}50%{rotate:-34deg}82%{rotate:-2deg}100%{rotate:-30deg}}
+.go.m-party .shinL{animation:bot-party-shinL 0.9s ease-in-out infinite}
+@keyframes bot-party-footL{0%{rotate:11deg}18%{rotate:-3deg}50%{rotate:13deg}82%{rotate:-3deg}100%{rotate:11deg}}
+.go.m-party .footL{animation:bot-party-footL 0.9s ease-in-out infinite}
+@keyframes bot-party-thighR{0%{rotate:19deg}18%{rotate:5deg}50%{rotate:21deg}82%{rotate:5deg}100%{rotate:19deg}}
+.go.m-party .thighR{animation:bot-party-thighR 0.9s ease-in-out infinite}
+@keyframes bot-party-shinR{0%{rotate:-30deg}18%{rotate:-2deg}50%{rotate:-34deg}82%{rotate:-2deg}100%{rotate:-30deg}}
+.go.m-party .shinR{animation:bot-party-shinR 0.9s ease-in-out infinite}
+@keyframes bot-party-footR{0%{rotate:11deg}18%{rotate:-3deg}50%{rotate:13deg}82%{rotate:-3deg}100%{rotate:11deg}}
+.go.m-party .footR{animation:bot-party-footR 0.9s ease-in-out infinite}
+@keyframes bot-party-armL{0%{rotate:122deg}50%{rotate:136deg}100%{rotate:122deg}}
+.go.m-party .armL{animation:bot-party-armL 0.9s ease-in-out infinite}
+@keyframes bot-party-armR{0%{rotate:122deg}50%{rotate:136deg}100%{rotate:122deg}}
+.go.m-party .armR{animation:bot-party-armR 0.9s ease-in-out infinite}
+@keyframes bot-party-head{0%{rotate:-4deg}50%{rotate:4deg}100%{rotate:-4deg}}
+.go.m-party .head{animation:bot-party-head 1.8s ease-in-out infinite}
+.m-dance .armL{rotate:42deg}
+.m-dance .armR{rotate:150deg}
+.m-dance .foreL{rotate:-112deg}
+.m-dance .foreR{rotate:4deg}
+.m-dance .handL{rotate:-10deg}
+.m-dance .padL{rotate:4deg}
+.m-dance .padR{rotate:24deg}
+.m-dance .thighL{rotate:23deg}
+.m-dance .thighR{rotate:23deg}
+.m-dance .shinL{rotate:-38deg}
+.m-dance .shinR{rotate:-38deg}
+.m-dance .footL{rotate:15deg}
+.m-dance .footR{rotate:15deg}
+.m-dance .head{rotate:-6deg}
+.m-dance .torso{rotate:3deg}
+.m-dance .rig{rotate:-3deg;translate:0px 3.52px}
+@keyframes bot-dance-armL{0%{rotate:42deg}15%{rotate:42deg}25%{rotate:70deg}40%{rotate:70deg}50%{rotate:150deg}65%{rotate:150deg}75%{rotate:34deg}90%{rotate:34deg}100%{rotate:42deg}}
+.go.m-dance .armL{animation:bot-dance-armL 2.4s ease-in-out infinite}
+@keyframes bot-dance-armR{0%{rotate:150deg}15%{rotate:150deg}25%{rotate:34deg}40%{rotate:34deg}50%{rotate:42deg}65%{rotate:42deg}75%{rotate:70deg}90%{rotate:70deg}100%{rotate:150deg}}
+.go.m-dance .armR{animation:bot-dance-armR 2.4s ease-in-out infinite}
+@keyframes bot-dance-foreL{0%{rotate:-112deg}15%{rotate:-112deg}25%{rotate:30deg}40%{rotate:30deg}50%{rotate:4deg}65%{rotate:4deg}75%{rotate:-76deg}90%{rotate:-76deg}100%{rotate:-112deg}}
+.go.m-dance .foreL{animation:bot-dance-foreL 2.4s ease-in-out infinite}
+@keyframes bot-dance-foreR{0%{rotate:4deg}15%{rotate:4deg}25%{rotate:-76deg}40%{rotate:-76deg}50%{rotate:-112deg}65%{rotate:-112deg}75%{rotate:30deg}90%{rotate:30deg}100%{rotate:4deg}}
+.go.m-dance .foreR{animation:bot-dance-foreR 2.4s ease-in-out infinite}
+@keyframes bot-dance-handL{0%{rotate:-10deg}15%{rotate:-10deg}25%{rotate:0deg}40%{rotate:0deg}50%{rotate:0deg}65%{rotate:0deg}75%{rotate:0deg}90%{rotate:0deg}100%{rotate:-10deg}}
+.go.m-dance .handL{animation:bot-dance-handL 2.4s ease-in-out infinite}
+@keyframes bot-dance-handR{0%{rotate:0deg}15%{rotate:0deg}25%{rotate:0deg}40%{rotate:0deg}50%{rotate:-10deg}65%{rotate:-10deg}75%{rotate:0deg}90%{rotate:0deg}100%{rotate:0deg}}
+.go.m-dance .handR{animation:bot-dance-handR 2.4s ease-in-out infinite}
+@keyframes bot-dance-padL{0%{rotate:4deg}15%{rotate:4deg}25%{rotate:10deg}40%{rotate:10deg}50%{rotate:24deg}65%{rotate:24deg}75%{rotate:2deg}90%{rotate:2deg}100%{rotate:4deg}}
+.go.m-dance .padL{animation:bot-dance-padL 2.4s ease-in-out infinite}
+@keyframes bot-dance-padR{0%{rotate:24deg}15%{rotate:24deg}25%{rotate:2deg}40%{rotate:2deg}50%{rotate:4deg}65%{rotate:4deg}75%{rotate:10deg}90%{rotate:10deg}100%{rotate:24deg}}
+.go.m-dance .padR{animation:bot-dance-padR 2.4s ease-in-out infinite}
+@keyframes bot-dance-thighL{0%{rotate:23deg}15%{rotate:23deg}25%{rotate:22deg}40%{rotate:22deg}50%{rotate:23deg}65%{rotate:23deg}75%{rotate:5deg}90%{rotate:5deg}100%{rotate:23deg}}
+.go.m-dance .thighL{animation:bot-dance-thighL 2.4s ease-in-out infinite}
+@keyframes bot-dance-thighR{0%{rotate:23deg}15%{rotate:23deg}25%{rotate:5deg}40%{rotate:5deg}50%{rotate:23deg}65%{rotate:23deg}75%{rotate:22deg}90%{rotate:22deg}100%{rotate:23deg}}
+.go.m-dance .thighR{animation:bot-dance-thighR 2.4s ease-in-out infinite}
+@keyframes bot-dance-shinL{0%{rotate:-38deg}15%{rotate:-38deg}25%{rotate:-30deg}40%{rotate:-30deg}50%{rotate:-38deg}65%{rotate:-38deg}75%{rotate:-2deg}90%{rotate:-2deg}100%{rotate:-38deg}}
+.go.m-dance .shinL{animation:bot-dance-shinL 2.4s ease-in-out infinite}
+@keyframes bot-dance-shinR{0%{rotate:-38deg}15%{rotate:-38deg}25%{rotate:-2deg}40%{rotate:-2deg}50%{rotate:-38deg}65%{rotate:-38deg}75%{rotate:-30deg}90%{rotate:-30deg}100%{rotate:-38deg}}
+.go.m-dance .shinR{animation:bot-dance-shinR 2.4s ease-in-out infinite}
+@keyframes bot-dance-footL{0%{rotate:15deg}15%{rotate:15deg}25%{rotate:8deg}40%{rotate:8deg}50%{rotate:15deg}65%{rotate:15deg}75%{rotate:-3deg}90%{rotate:-3deg}100%{rotate:15deg}}
+.go.m-dance .footL{animation:bot-dance-footL 2.4s ease-in-out infinite}
+@keyframes bot-dance-footR{0%{rotate:15deg}15%{rotate:15deg}25%{rotate:-3deg}40%{rotate:-3deg}50%{rotate:15deg}65%{rotate:15deg}75%{rotate:8deg}90%{rotate:8deg}100%{rotate:15deg}}
+.go.m-dance .footR{animation:bot-dance-footR 2.4s ease-in-out infinite}
+@keyframes bot-dance-head{0%{rotate:-6deg}15%{rotate:-6deg}25%{rotate:6deg}40%{rotate:6deg}50%{rotate:6deg}65%{rotate:6deg}75%{rotate:-6deg}90%{rotate:-6deg}100%{rotate:-6deg}}
+.go.m-dance .head{animation:bot-dance-head 2.4s ease-in-out infinite}
+@keyframes bot-dance-torso{0%{rotate:3deg}15%{rotate:3deg}25%{rotate:-4deg}40%{rotate:-4deg}50%{rotate:-3deg}65%{rotate:-3deg}75%{rotate:4deg}90%{rotate:4deg}100%{rotate:3deg}}
+.go.m-dance .torso{animation:bot-dance-torso 2.4s ease-in-out infinite}
+@keyframes bot-dance-rig{0%{rotate:-3deg;translate:0px 3.52px}15%{rotate:-3deg;translate:0px 3.52px}25%{rotate:3deg;translate:0px -1px}40%{rotate:3deg;translate:0px -1px}50%{rotate:3deg;translate:0px 3.52px}65%{rotate:3deg;translate:0px 3.52px}75%{rotate:-3deg;translate:0px -1px}90%{rotate:-3deg;translate:0px -1px}100%{rotate:-3deg;translate:0px 3.52px}}
+.go.m-dance .rig{animation:bot-dance-rig 2.4s ease-in-out infinite}
+@keyframes bot-dance-liftL{0%{translate:0px 0px}15%{translate:0px 0px}25%{translate:0px -9px}40%{translate:0px -9px}50%{translate:0px 0px}65%{translate:0px 0px}75%{translate:0px 0px}90%{translate:0px 0px}100%{translate:0px 0px}}
+.go.m-dance .liftL{animation:bot-dance-liftL 2.4s ease-in-out infinite}
+@keyframes bot-dance-liftR{0%{translate:0px 0px}15%{translate:0px 0px}25%{translate:0px 0px}40%{translate:0px 0px}50%{translate:0px 0px}65%{translate:0px 0px}75%{translate:0px -9px}90%{translate:0px -9px}100%{translate:0px 0px}}
+.go.m-dance .liftR{animation:bot-dance-liftR 2.4s ease-in-out infinite}
+.m-explain .armL{rotate:58deg}
+.m-explain .armR{rotate:12deg}
+.m-explain .foreL{rotate:64deg}
+.m-explain .foreR{rotate:-48deg}
+.m-explain .handL{rotate:16deg}
+.m-explain .padL{rotate:12deg}
+.m-explain .head{rotate:-7deg}
+@keyframes bot-explain-head{0%{rotate:-7deg}50%{rotate:-9deg}100%{rotate:-7deg}}
+.go.m-explain .head{animation:bot-explain-head 3.2s ease-in-out infinite}
+.m-friendly .armR{rotate:48deg}
+.m-friendly .foreR{rotate:104deg}
+.m-friendly .handR{rotate:4deg}
+.m-friendly .padR{rotate:14deg}
+.m-friendly .head{rotate:3deg}
+@keyframes bot-friendly-head{0%{rotate:3deg;translate:0px 0px}40%{rotate:3deg;translate:0px 2.2px}70%{rotate:3deg;translate:0px 0px}100%{rotate:3deg;translate:0px 0px}}
+.go.m-friendly .head{animation:bot-friendly-head 1.1s ease-in-out infinite}
+.m-step .armR{rotate:48deg}
+.m-step .foreR{rotate:104deg}
+.m-step .handR{rotate:4deg}
+.m-step .padR{rotate:14deg}
+.m-step .thighL{rotate:13deg}
+.m-step .thighR{rotate:13deg}
+.m-step .shinL{rotate:-18deg}
+.m-step .shinR{rotate:-18deg}
+.m-step .footL{rotate:5deg}
+.m-step .footR{rotate:5deg}
+.m-step .head{rotate:3deg}
+.m-step .rig{rotate:0deg;translate:0px 0.7px}
+@keyframes bot-step-armL{0%{rotate:8deg}25%{rotate:18deg}50%{rotate:8deg}75%{rotate:4deg}100%{rotate:8deg}}
+.go.m-step .armL{animation:bot-step-armL 1.6s ease-in-out infinite}
+@keyframes bot-step-thighL{0%{rotate:13deg}25%{rotate:5deg}50%{rotate:13deg}75%{rotate:16deg}100%{rotate:13deg}}
+.go.m-step .thighL{animation:bot-step-thighL 1.6s ease-in-out infinite}
+@keyframes bot-step-thighR{0%{rotate:13deg}25%{rotate:16deg}50%{rotate:13deg}75%{rotate:5deg}100%{rotate:13deg}}
+.go.m-step .thighR{animation:bot-step-thighR 1.6s ease-in-out infinite}
+@keyframes bot-step-shinL{0%{rotate:-18deg}25%{rotate:-2deg}50%{rotate:-18deg}75%{rotate:-22deg}100%{rotate:-18deg}}
+.go.m-step .shinL{animation:bot-step-shinL 1.6s ease-in-out infinite}
+@keyframes bot-step-shinR{0%{rotate:-18deg}25%{rotate:-22deg}50%{rotate:-18deg}75%{rotate:-2deg}100%{rotate:-18deg}}
+.go.m-step .shinR{animation:bot-step-shinR 1.6s ease-in-out infinite}
+@keyframes bot-step-footL{0%{rotate:5deg}25%{rotate:-3deg}50%{rotate:5deg}75%{rotate:6deg}100%{rotate:5deg}}
+.go.m-step .footL{animation:bot-step-footL 1.6s ease-in-out infinite}
+@keyframes bot-step-footR{0%{rotate:5deg}25%{rotate:6deg}50%{rotate:5deg}75%{rotate:-3deg}100%{rotate:5deg}}
+.go.m-step .footR{animation:bot-step-footR 1.6s ease-in-out infinite}
+@keyframes bot-step-head{0%{rotate:3deg}25%{rotate:7deg}50%{rotate:3deg}75%{rotate:-3deg}100%{rotate:3deg}}
+.go.m-step .head{animation:bot-step-head 1.6s ease-in-out infinite}
+@keyframes bot-step-rig{0%{rotate:0deg;translate:0px 0.7px}25%{rotate:2deg;translate:-3px 0px}50%{rotate:0deg;translate:0px 0.7px}75%{rotate:-2deg;translate:3px 0px}100%{rotate:0deg;translate:0px 0.7px}}
+.go.m-step .rig{animation:bot-step-rig 1.6s ease-in-out infinite}
+@keyframes bot-step-liftL{0%{translate:0px 0px}25%{translate:0px 0px}50%{translate:0px 0px}75%{translate:0px -6px}100%{translate:0px 0px}}
+.go.m-step .liftL{animation:bot-step-liftL 1.6s ease-in-out infinite}
+@keyframes bot-step-liftR{0%{translate:0px 0px}25%{translate:0px -6px}50%{translate:0px 0px}75%{translate:0px 0px}100%{translate:0px 0px}}
+.go.m-step .liftR{animation:bot-step-liftR 1.6s ease-in-out infinite}
+.m-rest .armL{rotate:3deg}
+.m-rest .armR{rotate:3deg}
+.m-rest .foreL{rotate:-4deg}
+.m-rest .foreR{rotate:-4deg}
+.m-rest .thighL{rotate:9deg}
+.m-rest .thighR{rotate:9deg}
+.m-rest .shinL{rotate:-10deg}
+.m-rest .shinR{rotate:-10deg}
+.m-rest .footL{rotate:1deg}
+.m-rest .footR{rotate:1deg}
+.m-rest .head{rotate:9deg}
+.m-rest .rig{rotate:0deg;translate:0px 0.18px}
+@keyframes bot-rest-head{0%{rotate:9deg;translate:0px 1px}50%{rotate:11deg;translate:0px 2.5px}100%{rotate:9deg;translate:0px 1px}}
+.go.m-rest .head{animation:bot-rest-head 6s ease-in-out infinite}
+.m-laugh .armL{rotate:14deg}
+.m-laugh .armR{rotate:14deg}
+.m-laugh .foreL{rotate:-86deg}
+.m-laugh .foreR{rotate:-86deg}
+.m-laugh .handL{rotate:-20deg}
+.m-laugh .handR{rotate:-20deg}
+.m-laugh .thighL{rotate:11deg}
+.m-laugh .thighR{rotate:11deg}
+.m-laugh .shinL{rotate:-14deg}
+.m-laugh .shinR{rotate:-14deg}
+.m-laugh .footL{rotate:3deg}
+.m-laugh .footR{rotate:3deg}
+.m-laugh .head{rotate:-4deg}
+.m-laugh .rig{rotate:0deg;translate:0px 0.39px}
+@keyframes bot-laugh-head{0%{rotate:-4deg;translate:0px -2.5px}50%{rotate:-6deg;translate:0px -1px}100%{rotate:-4deg;translate:0px -2.5px}}
+.go.m-laugh .head{animation:bot-laugh-head 0.36s ease-in-out infinite}
+@keyframes bot-laugh-torso{0%{rotate:-1.6deg}50%{rotate:1.6deg}100%{rotate:-1.6deg}}
+.go.m-laugh .torso{animation:bot-laugh-torso 0.24s ease-in-out infinite}
+@keyframes bot-laugh-padL{0%{rotate:0deg}50%{rotate:7deg}100%{rotate:0deg}}
+.go.m-laugh .padL{animation:bot-laugh-padL 0.24s ease-in-out infinite}
+@keyframes bot-laugh-padR{0%{rotate:7deg}50%{rotate:0deg}100%{rotate:7deg}}
+.go.m-laugh .padR{animation:bot-laugh-padR 0.24s ease-in-out infinite}
+.m-serious .armL{rotate:4deg}
+.m-serious .armR{rotate:4deg}
+.m-serious .foreL{rotate:-108deg}
+.m-serious .foreR{rotate:-100deg}
+.m-serious .handL{rotate:-10deg}
+.m-serious .handR{rotate:-12deg}
+.m-serious .padL{rotate:-4deg}
+.m-serious .padR{rotate:-4deg}
+.m-serious .thighL{rotate:8deg}
+.m-serious .thighR{rotate:8deg}
+.m-serious .shinL{rotate:-3deg}
+.m-serious .shinR{rotate:-3deg}
+.m-serious .footL{rotate:-5deg}
+.m-serious .footR{rotate:-5deg}
+
+/* wave: a greeting (welcome back, away a while, good morning) */
+.m-wave .handR .hand-f{opacity:0}.m-wave .handR .hand-o{opacity:1}
+.m-wave .eye-n{opacity:0}.m-wave .eye-h{opacity:1}
+
+/* alert: attention (the late hour, rain, snow, fog, wind, heat, cold) */
+.m-alert{--lt:#ff9b2f}
+.go.m-alert .scan{opacity:1;animation:bot-scan 1.3s ease-in-out infinite alternate}
+@keyframes bot-scan{from{translate:0 0}to{translate:36px 0}}
+.bot .ring{transform-origin:150px 135px}
+.go.m-alert .ring{animation:bot-ring 1.6s ease-out infinite}
+.go.m-alert .r2{animation-delay:.8s}
+@keyframes bot-ring{0%{opacity:.9;scale:1}100%{opacity:0;scale:1.9}}
+.go.m-alert :is(.ear,.logo-rim){animation:bot-warn .8s steps(1) infinite}
+@keyframes bot-warn{50%{opacity:.25}}
+.live .go.m-alert .core-glow{animation-duration:.8s}
+
+/* party: a celebration (a holiday, a streak, an update, a new season or month) */
+.m-party .hand .hand-f{opacity:0}.m-party .hand .hand-o{opacity:1}
+.m-party .eye-n{opacity:0}.m-party .eye-h{opacity:1}
+.go.m-party .spark{animation:bot-spark 1.2s ease-out infinite}
+.bot .spark{transform-origin:150px 41px}
+@keyframes bot-spark{0%{opacity:1;translate:0 0;scale:.3}70%{opacity:1}100%{opacity:0;translate:var(--dx) var(--dy);scale:1.1}}
+.go:is(.m-party,.m-dance) .k-glow{animation:bot-kglow .9s ease-in-out infinite}
+@keyframes bot-kglow{50%{opacity:1}}
+.go:is(.m-party,.m-dance) .confetti rect{animation:bot-fall 2.8s linear infinite}
+@keyframes bot-fall{0%{opacity:0;translate:0 0;rotate:0deg}10%{opacity:1}85%{opacity:1}100%{opacity:0;translate:0 250px;rotate:var(--r)}}
+.bot .confetti rect{transform-box:fill-box;transform-origin:center}
+.bot .flame{transform-origin:137px 279px}
+.go.m-party .flame{animation:bot-flame .9s ease-in-out infinite}
+@keyframes bot-flame{0%,10%{opacity:0;scale:1 .3}30%,60%{opacity:.95;scale:1 1}80%,100%{opacity:0;scale:1 .3}}
+.bot .shadow{transform-origin:150px 280px}
+.go.m-party .shadow{animation:bot-shadow .9s ease-in-out infinite}
+@keyframes bot-shadow{50%{scale:.7;opacity:.6}}
+
+/* dance: now and then, on a celebration */
+.m-dance .eye-n{opacity:0}.m-dance .eye-h{opacity:1}
+.go.m-dance .shadow{animation:bot-shadow 1.2s ease-in-out infinite}
+
+/* explain: a tip or one of I.K.E.'s thoughts; a holographic panel and a look at it */
+.bot .holo{transition:opacity .3s}
+.bot .holo-in{transform-origin:58px 124px;scale:1 .1;transition:scale .35s ease-out}
+/* (.bot: above the effects hidden until a mood shows them, whose list's ".confetti rect" weighs more) */
+.bot.m-explain .holo{opacity:1}.m-explain .holo-in{scale:1 1}
+.m-explain .handL .hand-f{opacity:0}.m-explain .handL .hand-o{opacity:1}
+.go.m-explain .h-scan{animation:bot-hscan 2.2s linear infinite}
+@keyframes bot-hscan{to{translate:0 43px}}
+.go.m-explain .holo-in{animation:bot-flick 3.1s steps(1) infinite}
+@keyframes bot-flick{0%,100%{opacity:1}47%{opacity:.75}49%{opacity:1}}
+.bot .eye-n{transition:translate .4s}
+.m-explain .eye-n{translate:-2px 0}
+
+/* friendly: a kind word, a quote, the sun, the week; thumbs up and a nod, now and then a step */
+.bot:is(.m-friendly,.m-step) .handR .hand-f{opacity:0}
+.bot:is(.m-friendly,.m-step) .handR .hand-t{opacity:1}
+.bot:is(.m-friendly,.m-step) .eye-n{opacity:0}.bot:is(.m-friendly,.m-step) .eye-h{opacity:1}
+
+/* rest: the night; dim visor, slow breathing, a few z */
+.m-rest{--lt:#2aa9cf}
+.m-rest .eye-n{opacity:0}.m-rest .eye-s{opacity:.7}
+.live .m-rest .breath{animation-duration:7s}
+.m-rest .core-glow{opacity:.4}
+.live .m-rest .core-glow{animation-duration:7s}
+.live .m-rest .eyes{animation:none}
+.go.m-rest .zz{animation:bot-zz 4.2s ease-out infinite}
+.go.m-rest .z2{animation-delay:1.4s}.go.m-rest .z3{animation-delay:2.8s}
+@keyframes bot-zz{0%{opacity:0;translate:0 0}25%{opacity:.9}100%{opacity:0;translate:14px -22px}}
+
+/* laugh: a fun fact; head back, shaking shoulders, bursts from the grill, "HA HA" */
+.m-laugh .eye-n{opacity:0}.m-laugh .eye-h{opacity:1}
+.go.m-laugh .ha{animation:bot-ha 1.2s ease-out infinite}
+.go.m-laugh .h2{animation-delay:.6s}
+@keyframes bot-ha{0%{opacity:0;translate:0 4px}20%{opacity:1}70%{opacity:1}100%{opacity:0;translate:6px -8px}}
+.go.m-laugh .slat-on{animation:bot-burst 1.2s steps(1) infinite}
+@keyframes bot-burst{0%,10%,20%,30%{opacity:1}5%,15%,25%,35%,100%{opacity:.1}}
+
+/* serious: an important notice (the clocks change tonight); upright, arms folded, narrowed visor */
+.m-serious{--lt:#b8f0ff}
+.m-serious .eye-n{opacity:0}.m-serious .eye-x{opacity:1}
+.live .m-serious .breath{animation-duration:6s}
+.live .m-serious .eyes{animation-duration:9s}
+.live .m-serious .core-glow{animation:none}
+
+/* the greeting's box as the robot's speech, while both are where the page puts them: beside its head, a
+   sober panel with the logo's cut corners (the outer layer the fill, ::before the 1px edge), a thin line
+   from the mouth to it; it comes out of the mouth, the line first */
+.mascot:not(.el-free,.el-gone)~.greet:not(.el-free){--c:8px;top:16px;left:calc(var(--bs) * .8);
+ max-width:max(96px,min(440px,calc(100vw - var(--bs) * .8 - 166px)));padding:9px 16px 10px;margin:0;border:0;
+ border-radius:0;transform-origin:0 75%;background:color-mix(in srgb,var(--bg) 88%,transparent);
+ clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c))}
+.glass .mascot:not(.el-free,.el-gone)~.greet:not(.el-free){background:color-mix(in srgb,var(--bg) var(--scrim),transparent)}
+.mascot:not(.el-free,.el-gone)~.greet:not(.el-free)::before{content:"";position:absolute;inset:0;pointer-events:none;
+ background:color-mix(in srgb,var(--fg) 22%,transparent);
+ clip-path:polygon(evenodd,var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,var(--c) 100%,0 calc(100% - var(--c)),0 var(--c),
+  calc(var(--c) + .41px) 1px,calc(100% - var(--c) - .41px) 1px,calc(100% - 1px) calc(var(--c) + .41px),calc(100% - 1px) calc(100% - var(--c) - .41px),
+  calc(100% - var(--c) - .41px) calc(100% - 1px),calc(var(--c) + .41px) calc(100% - 1px),1px calc(100% - var(--c) - .41px),1px calc(var(--c) + .41px))}
+.mascot:not(.el-free,.el-gone)~.greet.plain:not(.el-free){background:none;clip-path:none}
+.mascot:not(.el-free,.el-gone)~.greet.plain:not(.el-free)::before{display:none}
+.callout{display:none}
+.mascot:not(.el-free):has(~.greet:not(.el-free,.el-gone,.plain)) .callout{display:block}
+.callout path{fill:none;stroke:color-mix(in srgb,var(--fg) 30%,transparent);stroke-width:1.1}
+.callout circle{fill:var(--bg);stroke:var(--k);stroke-width:1.3}
+.callout g{transform-origin:201px 90px}
+.fx .mascot:not(.el-free,.el-gone)~.greet:not(.el-free){animation:bot-say .3s .12s cubic-bezier(.2,.9,.3,1.2) backwards}
+@keyframes bot-say{from{opacity:0;transform:translate(-20px,10px) scale(.55)}}
+.fx .callout g{animation:bot-line .25s ease-out backwards}
+@keyframes bot-line{from{opacity:0;scale:.2 1}}
+
+/* still: no "Interface effects" (also off with reduced motion asked), or reduced motion asked */
+body:not(.fx) :is(.mascot,.mascot *){animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){:is(.mascot,.mascot *,.mascot~.greet){animation:none!important;transition:none!important}}
+</style>
+<div class="mascot" id="mascot" data-el="robot" data-off="{{robot_off}}" data-dance="{{robot_dance}}" data-calm="{{robot_calm}}" aria-hidden="true">
+<svg class="bot m-idle" viewBox="0 0 300 300" aria-hidden="true">
+<defs>
+<style>
+/* how its shapes are painted, kept in the drawing (the card paints its pictures from it) */
+.bot .w{fill:url(#bot-gW);stroke:#0e1524;stroke-width:1.1;stroke-linejoin:round}
+.bot .ws{fill:url(#bot-gWs);stroke:none}
+.bot .b{fill:url(#bot-gB);stroke:#0e1524;stroke-width:.9;stroke-linejoin:round}
+.bot .f{fill:url(#bot-gF);stroke:#0a0f19;stroke-width:1;stroke-linejoin:round}
+.bot .f2{fill:#0a0f19}
+.bot .pl{fill:none;stroke:#8592a6;stroke-width:.65;stroke-linecap:round}
+.bot .pl2{fill:none;stroke:#3d4b63;stroke-width:.8}
+.bot .hl{fill:none;stroke:#fff;stroke-width:.9;stroke-linecap:round}
+.bot .vent{fill:none;stroke:#46546b;stroke-width:1.3;stroke-linecap:round}
+.bot .visor{fill:url(#bot-gVis);stroke:#0a0f19;stroke-width:1}
+.bot .lt{fill:var(--lt)}
+.bot .halo{fill:var(--lt);opacity:.2}
+.bot .eglow{fill:none;stroke:var(--lt);stroke-width:3.4;stroke-linejoin:round;opacity:.3}
+.bot .glint{fill:none;stroke:#fff;stroke-width:.9;stroke-linecap:round;opacity:.85}
+.bot .earc{fill:none;stroke:var(--lt);stroke-width:2.6;stroke-linecap:round}
+.bot .earc.thin{stroke-width:1.8}
+.bot .k-fill{fill:url(#bot-gK)}
+.bot .logo-rim{fill:none;stroke:var(--lt);stroke-width:1.1;opacity:.75}
+.bot .slat{fill:#28344a}.bot .slat-on{fill:var(--lt)}
+.bot .thr{opacity:.9}
+.bot .ring{fill:none;stroke:var(--lt);stroke-width:1.6}
+.bot .sp-k{fill:var(--k)}.bot .sp-c{fill:#2fd3ff}.bot .sp-w{fill:#fff}
+.bot .h-frame{fill:#2fd3ff;fill-opacity:.1;stroke:#2fd3ff;stroke-width:1;stroke-opacity:.8}
+.bot .h-line{fill:none;stroke:#8be6ff;stroke-width:1.6;stroke-linecap:round;opacity:.7}
+.bot .h-chart{fill:none;stroke:#65c2ef;stroke-width:1.2;stroke-linejoin:round}
+.bot .h-scan{fill:#8be6ff;opacity:.35}
+.bot .h-beam{fill:none;stroke:#2fd3ff;stroke-width:.7;stroke-dasharray:2 2;opacity:.6}
+.bot .zz{font:700 11px "IKE Cyber",sans-serif;fill:var(--k)}
+.bot .z2{font-size:13px}.bot .z3{font-size:16px}
+.bot .ha{font:700 12px "IKE Cyber",sans-serif;fill:var(--k)}
+.bot .h2{font-size:10px}
+</style>
+<linearGradient id="bot-gW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfdff"/><stop offset="1" stop-color="#d9e1eb"/></linearGradient>
+<linearGradient id="bot-gWs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9c4d2"/><stop offset="1" stop-color="#97a4b6"/></linearGradient>
+<linearGradient id="bot-gB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4bb9ee"/><stop offset="1" stop-color="#2386c0"/></linearGradient>
+<linearGradient id="bot-gF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b374b"/><stop offset="1" stop-color="#161e2c"/></linearGradient>
+<linearGradient id="bot-gVis" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1a2c"/><stop offset=".6" stop-color="#07101c"/><stop offset="1" stop-color="#132338"/></linearGradient>
+<linearGradient id="bot-gK" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:color-mix(in srgb,var(--k),#fff 35%)"/><stop offset=".5" style="stop-color:var(--k)"/><stop offset="1" style="stop-color:color-mix(in srgb,var(--k),#000 12%)"/></linearGradient>
+<linearGradient id="bot-gScan" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffb35c" stop-opacity="0"/><stop offset=".5" stop-color="#ffd29a" stop-opacity=".95"/><stop offset="1" stop-color="#ffb35c" stop-opacity="0"/></linearGradient>
+<linearGradient id="bot-gFlame" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9fbff"/><stop offset=".35" stop-color="#2fd3ff" stop-opacity=".85"/><stop offset="1" stop-color="#2fd3ff" stop-opacity="0"/></linearGradient>
+<radialGradient id="bot-gCore"><stop offset=".55" style="stop-color:var(--lt)" stop-opacity=".55"/><stop offset="1" style="stop-color:var(--lt)" stop-opacity="0"/></radialGradient>
+<radialGradient id="bot-gKglow"><stop offset="0" stop-color="#bfeaff" stop-opacity=".9"/><stop offset=".45" stop-color="#65c2ef" stop-opacity=".45"/><stop offset="1" stop-color="#65c2ef" stop-opacity="0"/></radialGradient>
+<radialGradient id="bot-gShadow"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+<clipPath id="bot-visorClip"><path d="M150 64 L129.5 64 L127.5 70 L131 83 L169 83 L172.5 70 L170.5 64 Z"/></clipPath>
+</defs>
+<ellipse class="shadow" cx="150" cy="280" rx="44" ry="5.5" fill="url(#bot-gShadow)"/>
+<g class="j rig">
+<g class="j lift liftL"><g transform="translate(-2 0)"><g class="j thigh thighL">
+<circle cx="137" cy="190" r="7.5" class="f"/>
+<path class="f" d="M131 190 L143 190 L143 224 L131 224 Z"/>
+<path class="w" d="M127.5 197 L146 196 L146.5 219 L129 221 Z"/>
+<path class="ws" d="M127.5 197 L131.5 197 L132.5 220.6 L129 221 Z"/>
+<path class="pl" d="M129 208 L146 207.5"/>
+<path class="b" d="M140 210.5 L146.2 210.3 L146.4 216 L140.5 216.4 Z"/>
+<g class="j shin shinL">
+<circle cx="137" cy="226" r="6.5" class="f"/>
+<path class="f" d="M130 232 L144 232 L144 262 L130 262 Z"/>
+<path class="w" d="M126 231 L148 231 L152.5 251 L150 262 L124 262 L121.5 251 Z"/>
+<path class="ws" d="M126 231 L121.5 251 L124 262 L128.5 262 L126.5 251 L129.5 231 Z"/>
+<path class="b" d="M122.4 252 L152.2 252 L151 258 L123.4 258 Z"/>
+<path class="f" d="M140.5 236 L147.5 236 L149.5 247 L142.5 247 Z"/>
+<path class="vent" d="M141.6 239 L147.8 239 M142.1 242 L148.4 242 M142.6 245 L149 245"/>
+<path class="pl" d="M126.4 244 L137 244 L139.5 236"/>
+<path class="w" d="M129 217.5 L145 217.5 L148.5 227 L137 236 L125.5 227 Z"/>
+<path class="ws" d="M125.5 227 L137 236 L137 232 L128.5 226 Z"/>
+<path class="hl" d="M130 218.6 L144 218.6"/>
+<circle cx="137" cy="225" r="1.8" class="lt knee-lt"/>
+<g class="j foot footL">
+<path class="f" d="M131 258 L143 258 L144 266 L130 266 Z"/>
+<path class="f" d="M121 271.5 L153 271.5 L154.5 279 L119.5 279 Z"/>
+<path class="w" d="M128.5 261 L145.5 261 L151 272 L123 272 Z"/>
+<path class="ws" d="M128.5 261 L123 272 L127.5 272 L131.5 261 Z"/>
+<path class="b" d="M124.4 268.4 L149.6 268.4 L151 272 L123 272 Z"/>
+<path class="pl" d="M137 261.5 L137 268"/>
+<path class="pl2" d="M122 275.5 L152 275.5"/>
+<path class="flame" d="M128 279 Q131 288 137 299 Q143 288 146 279 Z" fill="url(#bot-gFlame)"/>
+</g>
+</g>
+</g></g></g><g transform="matrix(-1 0 0 1 300 0)"><g class="j lift liftR"><g transform="translate(-2 0)"><g class="j thigh thighR">
+<circle cx="137" cy="190" r="7.5" class="f"/>
+<path class="f" d="M131 190 L143 190 L143 224 L131 224 Z"/>
+<path class="w" d="M127.5 197 L146 196 L146.5 219 L129 221 Z"/>
+<path class="ws" d="M127.5 197 L131.5 197 L132.5 220.6 L129 221 Z"/>
+<path class="pl" d="M129 208 L146 207.5"/>
+<path class="b" d="M140 210.5 L146.2 210.3 L146.4 216 L140.5 216.4 Z"/>
+<g class="j shin shinR">
+<circle cx="137" cy="226" r="6.5" class="f"/>
+<path class="f" d="M130 232 L144 232 L144 262 L130 262 Z"/>
+<path class="w" d="M126 231 L148 231 L152.5 251 L150 262 L124 262 L121.5 251 Z"/>
+<path class="ws" d="M126 231 L121.5 251 L124 262 L128.5 262 L126.5 251 L129.5 231 Z"/>
+<path class="b" d="M122.4 252 L152.2 252 L151 258 L123.4 258 Z"/>
+<path class="f" d="M140.5 236 L147.5 236 L149.5 247 L142.5 247 Z"/>
+<path class="vent" d="M141.6 239 L147.8 239 M142.1 242 L148.4 242 M142.6 245 L149 245"/>
+<path class="pl" d="M126.4 244 L137 244 L139.5 236"/>
+<path class="w" d="M129 217.5 L145 217.5 L148.5 227 L137 236 L125.5 227 Z"/>
+<path class="ws" d="M125.5 227 L137 236 L137 232 L128.5 226 Z"/>
+<path class="hl" d="M130 218.6 L144 218.6"/>
+<circle cx="137" cy="225" r="1.8" class="lt knee-lt"/>
+<g class="j foot footR">
+<path class="f" d="M131 258 L143 258 L144 266 L130 266 Z"/>
+<path class="f" d="M121 271.5 L153 271.5 L154.5 279 L119.5 279 Z"/>
+<path class="w" d="M128.5 261 L145.5 261 L151 272 L123 272 Z"/>
+<path class="ws" d="M128.5 261 L123 272 L127.5 272 L131.5 261 Z"/>
+<path class="b" d="M124.4 268.4 L149.6 268.4 L151 272 L123 272 Z"/>
+<path class="pl" d="M137 261.5 L137 268"/>
+<path class="pl2" d="M122 275.5 L152 275.5"/>
+<path class="flame" d="M128 279 Q131 288 137 299 Q143 288 146 279 Z" fill="url(#bot-gFlame)"/>
+</g>
+</g>
+</g></g></g></g>
+<g class="pelvis"><path class="f" d="M150 154 L136 154 L138.5 178 L150 178 L161.5 178 L164 154 Z"/><path class="pl2" d="M137 160 L150 160 M137.6 166 L150 166 M138.1 172 L150 172"/><g transform="matrix(-1 0 0 1 300 0)"><path class="pl2" d="M137 160 L150 160 M137.6 166 L150 166 M138.1 172 L150 172"/></g><path class="w" d="M132 179 L121 183.5 L117.5 205 L125.5 209.5 L133.5 190 Z"/><path class="ws" d="M121 183.5 L117.5 205 L125.5 209.5 L126.5 206 L121.5 203 L124 185 Z"/><path class="b" d="M119 196 L128.5 194 L127 199.5 L118.4 201 Z"/><g transform="matrix(-1 0 0 1 300 0)"><path class="w" d="M132 179 L121 183.5 L117.5 205 L125.5 209.5 L133.5 190 Z"/><path class="ws" d="M121 183.5 L117.5 205 L125.5 209.5 L126.5 206 L121.5 203 L124 185 Z"/><path class="b" d="M119 196 L128.5 194 L127 199.5 L118.4 201 Z"/></g><path class="w" d="M150 172 L133 172 L128.5 181 L133 189 L150 189 L167 189 L171.5 181 L167 172 Z"/><path class="ws" d="M128.5 181 L133 189 L150 189 L150 186 L135 186 L131.5 181 Z"/><path class="hl" d="M133.5 173.3 L149 173.3"/><g transform="matrix(-1 0 0 1 300 0)"><path class="ws" d="M128.5 181 L133 189 L150 189 L150 186 L135 186 L131.5 181 Z"/><path class="hl" d="M133.5 173.3 L149 173.3"/></g><path class="f" d="M150 174.5 L143 174.5 L144.5 187 L150 189 L155.5 187 L157 174.5 Z"/><path class="w" d="M150 189 L141.5 189 L143.5 198 L150 201 L156.5 198 L158.5 189 Z"/><circle cx="150" cy="181" r="2.3" class="lt belt-lt"/></g>
+<g class="j torso"><g class="breath">
+<path class="f" d="M121 100 L113 102 L111 118 L121 120 Z"/>
+<path class="w" d="M123 96 L112 98.5 L110.5 104 L122 103 Z"/>
+<ellipse cx="116.5" cy="99.5" rx="3.5" ry="1.4" class="lt thr"/><g transform="matrix(-1 0 0 1 300 0)">
+<path class="f" d="M121 100 L113 102 L111 118 L121 120 Z"/>
+<path class="w" d="M123 96 L112 98.5 L110.5 104 L122 103 Z"/>
+<ellipse cx="116.5" cy="99.5" rx="3.5" ry="1.4" class="lt thr"/></g><path class="f" d="M143 102 L157 102 L159 114 L141 114 Z"/><path class="pl2" d="M143 106 L157 106 M142.5 110 L157.5 110"/><path class="w" d="M150 111 L128 111 L116 118 L114 133 L121 149 L136 158 L150 158 L164 158 L179 149 L186 133 L184 118 L172 111 Z"/><path class="ws" d="M114 133 L121 149 L136 158 L150 158 L150 154.5 L137.5 154.5 L124 146 L118.5 132 Z"/><path class="hl" d="M128.5 112.4 L117.4 118.6"/><g transform="matrix(-1 0 0 1 300 0)"><path class="ws" d="M114 133 L121 149 L136 158 L150 158 L150 154.5 L137.5 154.5 L124 146 L118.5 132 Z"/><path class="hl" d="M128.5 112.4 L117.4 118.6"/></g><path class="b" d="M150 111 L135 111 L141 116 L150 116 L159 116 L165 111 Z"/><path class="f" d="M118.5 121 L128 117 L129 132 L120 134 Z"/><path class="vent" d="M120.2 123.5 L127.6 120.8 M120.4 127 L127.9 124.5 M120.6 130.5 L128.2 128.3"/><path class="pl" d="M114 133 L120 134 L129 132 M121 149 L131 143"/><g transform="matrix(-1 0 0 1 300 0)"><path class="f" d="M118.5 121 L128 117 L129 132 L120 134 Z"/><path class="vent" d="M120.2 123.5 L127.6 120.8 M120.4 127 L127.9 124.5 M120.6 130.5 L128.2 128.3"/><path class="pl" d="M114 133 L120 134 L129 132 M121 149 L131 143"/></g>
+<g class="core-glow"><circle cx="150" cy="135" r="25" fill="url(#bot-gCore)"/></g>
+<g class="rings"><circle class="ring" cx="150" cy="135" r="21"/><circle class="ring r2" cx="150" cy="135" r="21"/></g>
+<path d="M136.3 112 L163.7 112 L173 121.3 L173 148.7 L163.7 158 L136.3 158 L127 148.7 L127 121.3 Z" class="f2 logo-seat"/>
+<g class="emblem" transform="translate(129.5 114.5) scale(0.03269537480063796)"><defs><linearGradient id="bot-lg-rim" x2="0" y2="1"><stop stop-color="#65c2ef"/><stop offset=".48" stop-color="#3daee9"/><stop offset="1" stop-color="#299bd4"/></linearGradient><linearGradient id="bot-lg-face" x2="0" y2="1"><stop stop-color="#092a46"/><stop offset="1" stop-color="#041a32"/></linearGradient><linearGradient id="bot-lg-silver" x2="0" y2="1"><stop stop-color="#f1f3f6"/><stop offset="1" stop-color="#cbd4df"/></linearGradient></defs><path d="M364.823630,10.949747 Q369.773378,6.000000 376.773378,6.000000 L877.226622,6.000000 Q884.226622,6.000000 889.176370,10.949747 L1243.050253,364.823630 Q1248.000000,369.773378 1248.000000,376.773378 L1248.000000,877.226622 Q1248.000000,884.226622 1243.050253,889.176370 L889.176370,1243.050253 Q884.226622,1248.000000 877.226622,1248.000000 L376.773378,1248.000000 Q369.773378,1248.000000 364.823630,1243.050253 L10.949747,889.176370 Q6.000000,884.226622 6.000000,877.226622 L6.000000,376.773378 Q6.000000,369.773378 10.949747,364.823630 L364.823630,10.949747 Z" fill="url(#bot-lg-rim)" /><path d="M369.137339,16.535534 Q372.672873,13.000000 377.672873,13.000000 L876.327127,13.000000 Q881.327127,13.000000 884.862661,16.535534 L1237.464466,369.137339 Q1241.000000,372.672873 1241.000000,377.672873 L1241.000000,876.327127 Q1241.000000,881.327127 1237.464466,884.862661 L884.862661,1237.464466 Q881.327127,1241.000000 876.327127,1241.000000 L377.672873,1241.000000 Q372.672873,1241.000000 369.137339,1237.464466 L16.535534,884.862661 Q13.000000,881.327127 13.000000,876.327127 L13.000000,377.672873 Q13.000000,372.672873 16.535534,369.137339 L369.137339,16.535534 Z" fill="none" stroke="#91d6f5" stroke-width="2" opacity=".8"/><path d="M387.362736,60.535534 Q390.898269,57.000000 395.898269,57.000000 L858.101731,57.000000 Q863.101731,57.000000 866.637264,60.535534 L1193.464466,387.362736 Q1197.000000,390.898269 1197.000000,395.898269 L1197.000000,858.101731 Q1197.000000,863.101731 1193.464466,866.637264 L866.637264,1193.464466 Q863.101731,1197.000000 858.101731,1197.000000 L395.898269,1197.000000 Q390.898269,1197.000000 387.362736,1193.464466 L60.535534,866.637264 Q57.000000,863.101731 57.000000,858.101731 L57.000000,395.898269 Q57.000000,390.898269 60.535534,387.362736 L387.362736,60.535534 Z" fill="#175477" /><path d="M390.555124,65.828427 Q393.383551,63.000000 397.383551,63.000000 L856.616449,63.000000 Q860.616449,63.000000 863.444876,65.828427 L1188.171573,390.555124 Q1191.000000,393.383551 1191.000000,397.383551 L1191.000000,856.616449 Q1191.000000,860.616449 1188.171573,863.444876 L863.444876,1188.171573 Q860.616449,1191.000000 856.616449,1191.000000 L397.383551,1191.000000 Q393.383551,1191.000000 390.555124,1188.171573 L65.828427,863.444876 Q63.000000,860.616449 63.000000,856.616449 L63.000000,397.383551 Q63.000000,393.383551 65.828427,390.555124 L390.555124,65.828427 Z" fill="url(#bot-lg-face)" /><path d="M132 384 H230 L263 352 H981 L1014 384 H1122 M505 352 V309 L456 264 H365 M643 352 V259 L624 235 V175 M777 352 V310 L826 263 H886 M132 869 H230 L263 901 H981 L1014 869 H1122 M465 901 V936 L390 1008 M625 901 V1007 L643 1032 V1086 M783 901 V936 L852 1003" stroke="#000e20" stroke-width="24" opacity=".4" fill="none" transform="translate(0 3)"/><path d="M132 384 H230 L263 352 H981 L1014 384 H1122 M505 352 V309 L456 264 H365 M643 352 V259 L624 235 V175 M777 352 V310 L826 263 H886 M132 869 H230 L263 901 H981 L1014 869 H1122 M465 901 V936 L390 1008 M625 901 V1007 L643 1032 V1086 M783 901 V936 L852 1003" stroke="url(#bot-lg-silver)" stroke-width="18" fill="none" stroke-linejoin="miter"/><path d="M330.745166,232.000000 L357.254834,232.000000 L376.000000,250.745166 L376.000000,277.254834 L357.254834,296.000000 L330.745166,296.000000 L312.000000,277.254834 L312.000000,250.745166 Z" fill="url(#bot-lg-silver)" /><path d="M610.745166,121.000000 L637.254834,121.000000 L656.000000,139.745166 L656.000000,166.254834 L637.254834,185.000000 L610.745166,185.000000 L592.000000,166.254834 L592.000000,139.745166 Z" fill="url(#bot-lg-silver)" /><path d="M894.745166,231.000000 L921.254834,231.000000 L940.000000,249.745166 L940.000000,276.254834 L921.254834,295.000000 L894.745166,295.000000 L876.000000,276.254834 L876.000000,249.745166 Z" fill="url(#bot-lg-silver)" /><path d="M364.745166,988.000000 L391.254834,988.000000 L410.000000,1006.745166 L410.000000,1033.254834 L391.254834,1052.000000 L364.745166,1052.000000 L346.000000,1033.254834 L346.000000,1006.745166 Z" fill="url(#bot-lg-silver)" /><path d="M629.745166,1068.000000 L656.254834,1068.000000 L675.000000,1086.745166 L675.000000,1113.254834 L656.254834,1132.000000 L629.745166,1132.000000 L611.000000,1113.254834 L611.000000,1086.745166 Z" fill="url(#bot-lg-silver)" /><path d="M851.745166,984.000000 L878.254834,984.000000 L897.000000,1002.745166 L897.000000,1029.254834 L878.254834,1048.000000 L851.745166,1048.000000 L833.000000,1029.254834 L833.000000,1002.745166 Z" fill="url(#bot-lg-silver)" /><g transform="translate(627 624) scale(.96 1.035) translate(-627 -624)"><path d="M84 450 L161 450 L219 513 L274 513 L338 450 L413 450 L350 522 L317 522 L294 544 L294 718 L307 729 L344 729 L397 798 L326 798 L272 742 L219 742 L171 798 L98 798 L156 729 L195 729 L208 718 L208 545 L195 522 L147 522 Z M182 450 L318 450 L273 499 L227 499 Z M228 755 L274 755 L310 798 L191 798 Z" fill="#001324" transform="translate(0 4)" opacity=".6"/><path d="M84 450 L161 450 L219 513 L274 513 L338 450 L413 450 L350 522 L317 522 L294 544 L294 718 L307 729 L344 729 L397 798 L326 798 L272 742 L219 742 L171 798 L98 798 L156 729 L195 729 L208 718 L208 545 L195 522 L147 522 Z M182 450 L318 450 L273 499 L227 499 Z M228 755 L274 755 L310 798 L191 798 Z" fill="url(#bot-lg-silver)" /><path d="M453 485 L488 450 L545 450 L545 587 L641 487 L700 548 L623 627 L754 798 L661 798 L563 670 L540 693 L540 771 L514 798 L453 798 Z M651 477 L676 450 L799 450 L711 537 Z" fill="#001324" transform="translate(0 4)" opacity=".6"/><path d="M453 485 L488 450 L545 450 L545 587 L641 487 L700 548 L623 627 L754 798 L661 798 L563 670 L540 693 L540 771 L514 798 L453 798 Z M651 477 L676 450 L799 450 L711 537 Z" fill="url(#bot-lg-rim)" /><path d="M807 531 L886 450 L1167 450 L1104 521 L935 521 L807 650 Z M807 674 L903 574 L1159 574 L1090 655 L933 655 L881 718 L1170 718 L1104 798 L831 798 L807 776 Z" fill="#001324" transform="translate(0 4)" opacity=".6"/><path d="M807 531 L886 450 L1167 450 L1104 521 L935 521 L807 650 Z M807 674 L903 574 L1159 574 L1090 655 L933 655 L881 718 L1170 718 L1104 798 L831 798 L807 776 Z" fill="url(#bot-lg-silver)" /><path d="M418.615224,772.000000 L429.384776,772.000000 L437.000000,779.615224 L437.000000,790.384776 L429.384776,798.000000 L418.615224,798.000000 L411.000000,790.384776 L411.000000,779.615224 Z" fill="url(#bot-lg-silver)" /><path d="M774.615224,772.000000 L785.384776,772.000000 L793.000000,779.615224 L793.000000,790.384776 L785.384776,798.000000 L774.615224,798.000000 L767.000000,790.384776 L767.000000,779.615224 Z" fill="url(#bot-lg-silver)" /></g></g>
+<path class="logo-rim" d="M136.3 112 L163.7 112 L173 121.3 L173 148.7 L163.7 158 L136.3 158 L127 148.7 L127 121.3 Z"/>
+<g class="holo"><g class="holo-in">
+<path class="h-frame" d="M30 70 L94 70 L100 76 L100 116 L36 116 L30 110 Z"/>
+<path class="h-line" d="M38 80 L72 80 M38 88 L88 88 M38 96 L80 96"/>
+<path class="h-chart" d="M40 110 L50 104 L58 107 L68 99 L78 102 L90 94"/>
+<rect class="h-scan" x="31" y="70" width="68" height="3"/>
+<path class="h-beam" d="M58 124 L36 116 M58 124 L100 116"/>
+</g></g>
+<g class="j head"><g transform="translate(150 108) scale(1.08) translate(-150 -108)"><path class="f" d="M119 62 L109 66 L107 87 L112 93 L121 90 Z"/><path class="ws" d="M109 66 L104 50 L107.5 49 L115 63 Z"/><circle cx="113" cy="77" r="4.6" class="f2"/><circle cx="113" cy="77" r="6.5" class="halo"/><circle cx="113" cy="77" r="2.6" class="lt ear"/><g transform="matrix(-1 0 0 1 300 0)"><path class="f" d="M119 62 L109 66 L107 87 L112 93 L121 90 Z"/><path class="ws" d="M109 66 L104 50 L107.5 49 L115 63 Z"/><circle cx="113" cy="77" r="4.6" class="f2"/><circle cx="113" cy="77" r="6.5" class="halo"/><circle cx="113" cy="77" r="2.6" class="lt ear"/></g><path class="f" d="M150 58 L128 58 L126 96 L136 105 L150 107 L164 105 L174 96 L172 58 Z"/><path class="visor" d="M150 64 L129.5 64 L127.5 70 L131 83 L150 83 L169 83 L172.5 70 L170.5 64 Z"/><path class="w" d="M150 34 L137 36.5 L125.5 43 L118.5 53 L115.5 65 L116.5 84 L120 96 L128 105 L134 103 L129.5 93 L127.5 66 L131 59 L150 57.5 L169 59 L172.5 66 L170.5 93 L166 103 L172 105 L180 96 L183.5 84 L184.5 65 L181.5 53 L174.5 43 L163 36.5 Z"/><path class="ws" d="M118.5 53 L115.5 65 L116.5 84 L120 96 L128 105 L131 102 L124 93 L121 80 L121 62 Z"/><path class="pl" d="M125.5 43 L131 59 M121 62 L127.5 66"/><path class="hl" d="M137 37.5 L126.5 43.5 L120 53"/><path class="b" d="M121.5 84 L125 84 L127 95 L124 96 Z"/><path class="vent" d="M118.6 68 L121.5 68 M118.4 72 L121.5 72 M118.4 76 L121.5 76"/><g transform="matrix(-1 0 0 1 300 0)"><path class="ws" d="M118.5 53 L115.5 65 L116.5 84 L120 96 L128 105 L131 102 L124 93 L121 80 L121 62 Z"/><path class="pl" d="M125.5 43 L131 59 M121 62 L127.5 66"/><path class="hl" d="M137 37.5 L126.5 43.5 L120 53"/><path class="b" d="M121.5 84 L125 84 L127 95 L124 96 Z"/><path class="vent" d="M118.6 68 L121.5 68 M118.4 72 L121.5 72 M118.4 76 L121.5 76"/></g><path class="pl" d="M150 35.5 L150 46"/><path class="w" d="M150 83.5 L131.5 83.5 L133.5 94.5 L141.5 103.5 L150 105.5 L158.5 103.5 L166.5 94.5 L168.5 83.5 Z"/><path class="ws" d="M131.5 83.5 L133.5 94.5 L141.5 103.5 L143.5 100.5 L137 93 L135.5 83.5 Z"/><g transform="matrix(-1 0 0 1 300 0)"><path class="ws" d="M131.5 83.5 L133.5 94.5 L141.5 103.5 L143.5 100.5 L137 93 L135.5 83.5 Z"/></g><path class="f" d="M150 104.5 L144 103 L145.5 109 L150 110 L154.5 109 L156 103 Z"/><path class="w" d="M150 46 L139.5 48 L135 59.5 L137 63.5 L150 63.5 L163 63.5 L165 59.5 L160.5 48 Z"/><path class="hl" d="M139.8 49 L149 47.2"/><g transform="matrix(-1 0 0 1 300 0)"><path class="hl" d="M139.8 49 L149 47.2"/></g><path class="b" d="M150 63.5 L137 63.5 L136.3 61.2 L150 61.2 L163.7 61.2 L163 63.5 Z"/>
+<g class="eyes">
+<g class="eye-n"><path class="eglow" d="M132.5 69.5 L146 70.5 L145 77.5 L134.5 76.6 Z"/><path class="lt" d="M132.5 69.5 L146 70.5 L145 77.5 L134.5 76.6 Z"/><path class="glint" d="M134.5 71 L139.5 71.4"/><g transform="matrix(-1 0 0 1 300 0)"><path class="eglow" d="M132.5 69.5 L146 70.5 L145 77.5 L134.5 76.6 Z"/><path class="lt" d="M132.5 69.5 L146 70.5 L145 77.5 L134.5 76.6 Z"/><path class="glint" d="M134.5 71 L139.5 71.4"/></g></g>
+<g class="eye-h"><path class="earc" d="M133.5 77 Q139.5 67.5 145.5 77"/><g transform="matrix(-1 0 0 1 300 0)"><path class="earc" d="M133.5 77 Q139.5 67.5 145.5 77"/></g></g>
+<g class="eye-s"><path class="earc thin" d="M133.5 75 Q139.5 77.5 145.5 75"/><g transform="matrix(-1 0 0 1 300 0)"><path class="earc thin" d="M133.5 75 Q139.5 77.5 145.5 75"/></g></g>
+<g class="eye-x"><path class="eglow" d="M132.5 72 L146 72.5 L145.4 76 L134 75.4 Z"/><path class="lt" d="M132.5 72 L146 72.5 L145.4 76 L134 75.4 Z"/><g transform="matrix(-1 0 0 1 300 0)"><path class="eglow" d="M132.5 72 L146 72.5 L145.4 76 L134 75.4 Z"/><path class="lt" d="M132.5 72 L146 72.5 L145.4 76 L134 75.4 Z"/></g></g>
+</g><path d="M132 65.6 L168 65.6" stroke="#fff" stroke-width=".8" opacity=".22"/><g clip-path="url(#bot-visorClip)"><rect class="scan" x="126" y="62" width="9" height="24" fill="url(#bot-gScan)"/></g><g class="grill"><rect class="slat" x="143" y="88" width="14" height="2" rx="1"/><rect class="slat-on s0" x="143" y="88" width="14" height="2" rx="1"/><rect class="slat" x="144.2" y="91.6" width="11.6" height="2" rx="1"/><rect class="slat-on s1" x="144.2" y="91.6" width="11.6" height="2" rx="1"/><rect class="slat" x="145.4" y="95.2" width="9.2" height="2" rx="1"/><rect class="slat-on s2" x="145.4" y="95.2" width="9.2" height="2" rx="1"/><rect class="slat" x="146.6" y="98.8" width="6.800000000000001" height="2" rx="1"/><rect class="slat-on s3" x="146.6" y="98.8" width="6.800000000000001" height="2" rx="1"/></g>
+<g class="sparks"><g class="spark" style="--dx:-30px;--dy:-26px;animation-delay:0.00s"><path class="sp-k" d="M150 37 l1.3 3.4 3.4 1.3 -3.4 1.3 -1.3 3.4 -1.3 -3.4 -3.4 -1.3 3.4 -1.3 Z"/></g><g class="spark" style="--dx:28px;--dy:-30px;animation-delay:0.17s"><path class="sp-c" d="M150 37 l1.3 3.4 3.4 1.3 -3.4 1.3 -1.3 3.4 -1.3 -3.4 -3.4 -1.3 3.4 -1.3 Z"/></g><g class="spark" style="--dx:2px;--dy:-40px;animation-delay:0.34s"><path class="sp-w" d="M150 37 l1.3 3.4 3.4 1.3 -3.4 1.3 -1.3 3.4 -1.3 -3.4 -3.4 -1.3 3.4 -1.3 Z"/></g><g class="spark" style="--dx:38px;--dy:-8px;animation-delay:0.51s"><path class="sp-k" d="M150 37 l1.3 3.4 3.4 1.3 -3.4 1.3 -1.3 3.4 -1.3 -3.4 -3.4 -1.3 3.4 -1.3 Z"/></g><g class="spark" style="--dx:-40px;--dy:-6px;animation-delay:0.68s"><path class="sp-c" d="M150 37 l1.3 3.4 3.4 1.3 -3.4 1.3 -1.3 3.4 -1.3 -3.4 -3.4 -1.3 3.4 -1.3 Z"/></g><g class="spark" style="--dx:-16px;--dy:-40px;animation-delay:0.85s"><path class="sp-w" d="M150 37 l1.3 3.4 3.4 1.3 -3.4 1.3 -1.3 3.4 -1.3 -3.4 -3.4 -1.3 3.4 -1.3 Z"/></g><g class="spark" style="--dx:18px;--dy:-18px;animation-delay:1.02s"><path class="sp-k" d="M150 37 l1.3 3.4 3.4 1.3 -3.4 1.3 -1.3 3.4 -1.3 -3.4 -3.4 -1.3 3.4 -1.3 Z"/></g></g>
+<circle class="k-glow" cx="150" cy="40" r="15" fill="url(#bot-gKglow)"/>
+<g class="crest" transform="translate(110.87 -1.74) scale(0.06609)">
+<path d="M453 485 L488 450 L545 450 L545 587 L641 487 L700 548 L623 627 L754 798 L661 798 L563 670 L540 693 L540 771 L514 798 L453 798 Z M651 477 L676 450 L799 450 L711 537 Z" fill="#07243a" transform="translate(0 26)"/>
+<path class="k-fill" d="M453 485 L488 450 L545 450 L545 587 L641 487 L700 548 L623 627 L754 798 L661 798 L563 670 L540 693 L540 771 L514 798 L453 798 Z M651 477 L676 450 L799 450 L711 537 Z" stroke="#0a2c45" stroke-width="16" stroke-linejoin="round"/>
+<path class="k-shine" d="M470 488 L494 462 L531 462 M664 470 L680 462 L770 462" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity=".75"/>
+</g>
+</g></g>
+<text class="ha" x="190" y="46">HA</text><text class="ha h2" x="204" y="62">HA</text>
+<text class="zz" x="186" y="54">z</text><text class="zz z2" x="194" y="44">z</text><text class="zz z3" x="203" y="34">Z</text>
+<g class="j arm armL">
+<circle cx="112" cy="122" r="7.5" class="f"/>
+<path class="f" d="M108 126 L117 126 L117 160 L108 160 Z"/>
+<path class="w" d="M104.5 131 L117 129 L118 155 L105.5 157 Z"/>
+<path class="ws" d="M104.5 131 L108 130.5 L109 156.5 L105.5 157 Z"/>
+<path class="pl" d="M105 143 L117.5 141.5"/>
+<g class="j fore foreL">
+<circle cx="112.5" cy="161" r="5" class="f"/>
+<path class="w" d="M101.5 157 L107.5 154.5 L109.5 166 L102.5 168.5 Z"/><path class="ws" d="M101.5 157 L102.5 168.5 L104.5 167.8 L104 156 Z"/>
+<path class="w" d="M103.5 165 L121.5 165 L124.5 172 L123.5 190 L119.5 195 L105.5 195 L101.5 190 L100.5 172 Z"/>
+<path class="ws" d="M100.5 172 L101.5 190 L105.5 195 L108.5 195 L106 189 L105 172 L103.5 165 Z"/>
+<path class="b" d="M101 177 L124.2 177 L124 182 L101.2 182 Z"/>
+<path class="pl" d="M104 186 L121.5 186 M112.5 165 L112.5 177"/>
+<path class="hl" d="M104.5 166.2 L120.8 166.2"/>
+<g class="j hand handL"><g transform="translate(112.5 195) scale(1.15) translate(-112.5 -195)">
+<g class="hand-f"><path class="f" d="M106 195 L119 195 L120.5 206 L117 210 L107.5 210 L104.5 205 Z"/><path class="w" d="M105.5 196 L119.5 196 L120 201.5 L105 202 Z"/><path class="pl2" d="M107 203 L119 203 M110 203 L110 209 M113.5 203 L113.5 210 M116.8 203 L116.8 209"/><path class="f" d="M118 196 L123 199 L122 204 L119 203 Z"/></g>
+<g class="hand-o"><path class="f" d="M106 195 L119 195 L120 203 L106 203 Z"/><path class="w" d="M105.5 195.5 L119.5 195.5 L119.8 200 L105.3 200.3 Z"/><path class="f" d="M106.3 203 L109 203 L108.8 212 L106.5 212 Z M109.8 203 L112.6 203 L112.6 214 L110 214 Z M113.4 203 L116.2 203 L116.4 213.5 L113.6 213.5 Z M117 203 L119.6 203 L119.4 211 L117.2 211 Z"/><path class="f" d="M119.5 196 L125.5 200.5 L124 203.5 L119 201 Z"/></g>
+<g class="hand-t"><path class="f" d="M106 195 L119 195 L120.5 206 L117 210 L107.5 210 L104.5 205 Z"/><path class="w" d="M105.5 196 L119.5 196 L120 201.5 L105 202 Z"/><path class="pl2" d="M107 203 L119 203 M110 203 L110 209 M113.5 203 L113.5 210"/><path class="f" d="M116 207 L121.5 206 L123 219.5 L117.5 220 Z"/><path class="hl" d="M119.5 218.6 L122 218.4"/></g></g></g>
+</g>
+</g>
+<g class="j pad padL">
+<path class="w" d="M91 112 L111 106 L126 111 L127 122 L120 136 L98 140 L89 133 Z"/>
+<path class="ws" d="M89 133 L98 140 L120 136 L121.5 132.5 L99 136 L92 125 Z"/>
+<path class="b" d="M90.5 124 L101 120 L103.5 127 L91.6 131.3 Z"/>
+<path class="hl" d="M92 112.6 L110.8 107.2 L124.8 111.6"/>
+<path class="pl" d="M101 120 L111 106 M103.5 127 L120 136 M111 117 L126 116"/>
+<circle cx="117" cy="125.5" r="1.6" class="lt pad-lt"/>
+</g><g transform="matrix(-1 0 0 1 300 0)"><g class="j arm armR">
+<circle cx="112" cy="122" r="7.5" class="f"/>
+<path class="f" d="M108 126 L117 126 L117 160 L108 160 Z"/>
+<path class="w" d="M104.5 131 L117 129 L118 155 L105.5 157 Z"/>
+<path class="ws" d="M104.5 131 L108 130.5 L109 156.5 L105.5 157 Z"/>
+<path class="pl" d="M105 143 L117.5 141.5"/>
+<g class="j fore foreR">
+<circle cx="112.5" cy="161" r="5" class="f"/>
+<path class="w" d="M101.5 157 L107.5 154.5 L109.5 166 L102.5 168.5 Z"/><path class="ws" d="M101.5 157 L102.5 168.5 L104.5 167.8 L104 156 Z"/>
+<path class="w" d="M103.5 165 L121.5 165 L124.5 172 L123.5 190 L119.5 195 L105.5 195 L101.5 190 L100.5 172 Z"/>
+<path class="ws" d="M100.5 172 L101.5 190 L105.5 195 L108.5 195 L106 189 L105 172 L103.5 165 Z"/>
+<path class="b" d="M101 177 L124.2 177 L124 182 L101.2 182 Z"/>
+<path class="pl" d="M104 186 L121.5 186 M112.5 165 L112.5 177"/>
+<path class="hl" d="M104.5 166.2 L120.8 166.2"/>
+<g class="j hand handR"><g transform="translate(112.5 195) scale(1.15) translate(-112.5 -195)">
+<g class="hand-f"><path class="f" d="M106 195 L119 195 L120.5 206 L117 210 L107.5 210 L104.5 205 Z"/><path class="w" d="M105.5 196 L119.5 196 L120 201.5 L105 202 Z"/><path class="pl2" d="M107 203 L119 203 M110 203 L110 209 M113.5 203 L113.5 210 M116.8 203 L116.8 209"/><path class="f" d="M118 196 L123 199 L122 204 L119 203 Z"/></g>
+<g class="hand-o"><path class="f" d="M106 195 L119 195 L120 203 L106 203 Z"/><path class="w" d="M105.5 195.5 L119.5 195.5 L119.8 200 L105.3 200.3 Z"/><path class="f" d="M106.3 203 L109 203 L108.8 212 L106.5 212 Z M109.8 203 L112.6 203 L112.6 214 L110 214 Z M113.4 203 L116.2 203 L116.4 213.5 L113.6 213.5 Z M117 203 L119.6 203 L119.4 211 L117.2 211 Z"/><path class="f" d="M119.5 196 L125.5 200.5 L124 203.5 L119 201 Z"/></g>
+<g class="hand-t"><path class="f" d="M106 195 L119 195 L120.5 206 L117 210 L107.5 210 L104.5 205 Z"/><path class="w" d="M105.5 196 L119.5 196 L120 201.5 L105 202 Z"/><path class="pl2" d="M107 203 L119 203 M110 203 L110 209 M113.5 203 L113.5 210"/><path class="f" d="M116 207 L121.5 206 L123 219.5 L117.5 220 Z"/><path class="hl" d="M119.5 218.6 L122 218.4"/></g></g></g>
+</g>
+</g>
+<g class="j pad padR">
+<path class="w" d="M91 112 L111 106 L126 111 L127 122 L120 136 L98 140 L89 133 Z"/>
+<path class="ws" d="M89 133 L98 140 L120 136 L121.5 132.5 L99 136 L92 125 Z"/>
+<path class="b" d="M90.5 124 L101 120 L103.5 127 L91.6 131.3 Z"/>
+<path class="hl" d="M92 112.6 L110.8 107.2 L124.8 111.6"/>
+<path class="pl" d="M101 120 L111 106 M103.5 127 L120 136 M111 117 L126 116"/>
+<circle cx="117" cy="125.5" r="1.6" class="lt pad-lt"/>
+</g></g>
+</g></g>
+</g>
+<g class="confetti"><rect x="40" y="-8" width="4" height="7" rx="1" fill="#65c2ef" style="animation-delay:0.00s;--r:-200deg"/><rect x="93" y="-8" width="4" height="7" rx="1" fill="#2fd3ff" style="animation-delay:0.23s;--r:240deg"/><rect x="146" y="-8" width="4" height="7" rx="1" fill="#ffffff" style="animation-delay:0.46s;--r:-280deg"/><rect x="199" y="-8" width="4" height="7" rx="1" fill="#ffc857" style="animation-delay:0.69s;--r:320deg"/><rect x="252" y="-8" width="4" height="7" rx="1" fill="#9b8cff" style="animation-delay:0.92s;--r:-360deg"/><rect x="85" y="-8" width="4" height="7" rx="1" fill="#65c2ef" style="animation-delay:1.15s;--r:400deg"/><rect x="138" y="-8" width="4" height="7" rx="1" fill="#2fd3ff" style="animation-delay:1.38s;--r:-440deg"/><rect x="191" y="-8" width="4" height="7" rx="1" fill="#ffffff" style="animation-delay:1.61s;--r:480deg"/><rect x="244" y="-8" width="4" height="7" rx="1" fill="#ffc857" style="animation-delay:1.84s;--r:-520deg"/><rect x="77" y="-8" width="4" height="7" rx="1" fill="#9b8cff" style="animation-delay:2.07s;--r:560deg"/><rect x="130" y="-8" width="4" height="7" rx="1" fill="#65c2ef" style="animation-delay:2.30s;--r:-600deg"/><rect x="183" y="-8" width="4" height="7" rx="1" fill="#2fd3ff" style="animation-delay:2.53s;--r:640deg"/></g>
+</svg>
+<svg class="callout" viewBox="0 0 300 300"><g><path d="M204.5 90H248L263 75"/><circle cx="201" cy="90" r="3.2"/></g></svg>
+</div>
+<script>
+// The robot's moods (1.1.48). The greeting's line chooses one (greeting.js, IkeGreeting.mood) and the page
+// has the robot say it (window.ikeRobot.say); with the greeting off it waves once. A mood is a still pose,
+// reached in 0.45 s from wherever the joints are, then its loop; now and then a celebration or a kind word
+// turns into a short dance. After the calm time (data-calm, ms; 0: never) the loops and the breathing stop
+// where they are and only the eyes blink now and then; a tab not shown runs nothing, and shown again (or
+// the pointer on the robot) it moves again for the calm time. The loops are the graphics card's
+// (robotCard, below): where no card draws, or it is lost, the SVG shows the mood's still pose and at rest
+// the eyes blink now and then. Without the interface's effects, or with reduced motion asked, the mood's
+// still pose only
+(function () {
+  var box = document.getElementById("mascot");
+  if (!box) return;
+  var bot = box.querySelector(".bot");
+  var moving = document.body.classList.contains("fx") &&
+    !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var off = box.getAttribute("data-off").split(" "), dance = box.getAttribute("data-dance") === "1";
+  var calm = Number(box.getAttribute("data-calm")) || 0, STEPS = {party: "dance", friendly: "step"};
+  // what runs on the card, from when to when (ms of the page's clock): the breathing and the blinking
+  // ("live", the CSS's .live), the words (.talk), the mood's loop (.go), one blink at rest (.blink)
+  var NEVER = 1e12, GATES = ["live", "talk", "go", "blink"], clock = {};
+  var mood = "", shown = "idle", timers = [], resting = false, card = null, tried = false;
+  function later(f, ms) { timers.push(setTimeout(f, ms)); }
+  function clear() { timers.forEach(clearTimeout); timers = []; }
+  function run(gate, from, to) { clock[gate] = [from, to]; }
+  // what runs stops now, what was to start does not
+  function still() {
+    var now = performance.now();
+    GATES.forEach(function (g) { run(g, clock[g][0], Math.min(clock[g][1], now)); });
+  }
+  GATES.forEach(function (g) { run(g, NEVER, NEVER); });
+  // the card is told what runs now; it is made at the first picture after the first mood, when the
+  // whole page is there (its tools: newtab.html)
+  function tell() {
+    if (card) card.set(shown, clock);
+    else if (moving && !tried) requestAnimationFrame(function () {
+      if (tried || !bot.getScreenCTM()) return;
+      tried = true;
+      card = robotCard(function () { card = null; box.classList.remove("card"); });
+      tell();
+    });
+  }
+  // a mood's pose: the SVG's at once (its joints glide there by the CSS's transitions), the card's glides too
+  function pose(name) {
+    shown = name;
+    bot.setAttribute("class", "bot m-" + name);
+    tell();
+  }
+  // a pose and its loop after the glide (the dance and the step, and back)
+  function turn(name) {
+    run("go", performance.now() + 470, NEVER);
+    pose(name);
+  }
+  // the calm time over: the pose stays, the eyes blink about every 4 to 8 s
+  function rest() {
+    clear();
+    resting = true;
+    still();
+    tell();
+    (function blink() {
+      later(function () {
+        box.classList.add("blink");
+        run("blink", performance.now(), NEVER);
+        tell();
+        later(function () { box.classList.remove("blink"); still(); tell(); blink(); }, 160);
+      }, 4000 + Math.random() * 4000);
+    })();
+  }
+  // a mood (one the user switched off: the plain pose); quiet: no words to say (the robot alone, or shown again)
+  function say(name, quiet) {
+    mood = off.indexOf(name) < 0 ? name : "idle";
+    clear();
+    resting = false;
+    still();
+    if (!moving || document.hidden) return pose(mood);
+    var now = performance.now();
+    run("live", now, NEVER);
+    if (!quiet) run("talk", now, now + 2400);
+    turn(mood);
+    var step = STEPS[mood];
+    if (dance && step && Math.random() < 0.35) {
+      later(function () { turn(step); later(function () { turn(mood); }, 4800); }, 3200);
+    }
+    if (calm) later(rest, calm);
+  }
+  document.addEventListener("visibilitychange", function () {
+    clear();
+    if (!document.hidden && mood) say(mood, true);
+  });
+  box.addEventListener("pointerenter", function () { if (resting) say(mood, true); });
+  document.addEventListener("DOMContentLoaded", function () { if (!mood) say("wave", true); });
+  // the box grown from the mouth to its size: the page keeps its room again (it measured the box small)
+  document.addEventListener("animationend", function (e) {
+    if (e.animationName === "bot-say" && window.ikeRoom) ikeRoom();
+  });
+  window.ikeRobot = {
+    say: say,
+    // who draws it: the card ("gl") or the SVG
+    kind: function () { return card && card.drawn() ? "gl" : "svg"; },
+    // a mood ms into its loop, held (the tests)
+    show: function (name, ms) {
+      var now = performance.now(), held = {};
+      clear();
+      GATES.forEach(function (g) { held[g] = g === "live" || g === "go" ? [now - ms, NEVER] : [NEVER, NEVER]; });
+      bot.setAttribute("class", "bot m-" + name);
+      if (card) card.set(name, held, true);
+    }
+  };
+
+  // --- drawn by the graphics card (WebGL, with the page's own tools: newtab.html, window.ikeCard) ---
+  // Once, the drawing is read into its parts (skeleton) and each layer of it painted into one picture
+  // (paint: again only for another size, or a mood of another light). A mood, the first time it is
+  // shown, is read from the CSS above as the engine resolves it (learn): each part's pose, its
+  // animations, their keyframes. The card keeps all that in a small table (a texture), and for each
+  // picture the page tells it only the time: from the table the card works out every part's turn,
+  // place, size and strength, as the CSS would, adds up each part's own and its parents', and draws
+  // the whole robot at once (one draw call). null without a real card (the page's card())
+  var EDGE = 30;                     // the canvas reaches this far round the drawing's 300 units (.mascot>canvas)
+  var PAD = 4;                       // round each layer's shapes in its picture: their strokes and soft lights
+  var SHEET = 400;                   // the picture's width, in the drawing's units
+  var W = 256;                       // the table's width, in texels
+  var SHARP = 2;                     // the picture at twice the canvas's pixels: as sharp as the SVG where the card lays it between them
+  // the parts that move, or show and hide (the CSS above)
+  var MOVES = ".j,.breath,.eyes,.eyes>g,.hand>g>g,.core-glow,.ring,.spark,.k-glow,.confetti rect,.flame,.shadow," +
+              ".holo,.holo-in,.h-scan,.scan,.zz,.ha,.slat-on,.ear,.logo-rim";
+  // what the card reads of a part, in this order: turn (deg), move x, y, strength, size x, y
+  var CHANNELS = [["rotate", 0], ["translate", 0], ["translate", 1], ["opacity", 0], ["scale", 0], ["scale", 1]];
+  // the CSS's classes for each of the gates (GATES): on the robot's box, on the drawing
+  var STATES = [["live", ""], ["", "talk"], ["live", "go"], ["blink", ""]];
+  // each corner: its place in its part (the drawing's units), in the picture, its part; and a mask: its
+  // place in the picture (none: 0) and its box in the part's parent (the visor's light, in the visor)
+  var VS = "attribute vec2 aP,aT;attribute float aN;attribute vec4 aM,aB;" +
+    "uniform highp sampler2D uD;uniform vec2 uDS;uniform float uT,uE,uMood,uPMood;uniform vec4 uOn,uOff,uPOn,uPOff;" +
+    "varying vec2 vT,vM;varying float vA;varying vec4 vR;" +
+    "vec4 at(float i){return texture2D(uD,(vec2(mod(i,uDS.x),floor(i/uDS.x))+.5)/uDS);}" +
+    // an easing curve (CSS's cubic-bezier; x < 0: steps(1), held to the next keyframe)
+    "float bez(float u,float a,float b){float v=1.-u;return 3.*v*v*u*a+3.*v*u*u*b+u*u*u;}" +
+    "float eased(float p,vec4 c){if(c.x<0.)return 0.;float lo=0.,hi=1.,u=p;" +
+    "for(int i=0;i<14;i++){u=(lo+hi)*.5;if(bez(u,c.x,c.z)<p)lo=u;else hi=u;}return bez(u,c.y,c.w);}" +
+    // a track's keyframes from texel k: n pairs of (offset, value), two to a texel; its value at p
+    "vec2 key(float k,float j){vec4 t=at(k+floor(j*.5));return mod(j,2.)<.5?t.xy:t.zw;}" +
+    "float keyed(float k,float n,float p,vec4 c){vec2 a=key(k,0.),b=a;" +
+    "for(int j=1;j<16;j++){if(float(j)>=n)break;b=key(k,float(j));if(p<b.x)break;a=b;}" +
+    "return b.x>a.x?mix(a.y,b.y,eased((p-a.x)/(b.x-a.x),c)):a.y;}" +
+    "float gate(vec4 g,float i){return i<.5?g.x:i<1.5?g.y:i<2.5?g.z:g.w;}" +
+    // part n's values in the mood at texel m, at t, with its gates on and off: its own, or what the last
+    // of its animations in effect says (r: turn, move x, y, strength; s: size)
+    "void values(float m,float n,float t,vec4 on,vec4 off,out vec4 r,out vec2 s){" +
+    "vec4 e=at(m+2.*n),f=at(m+2.*n+1.);float k=f.z;r=e;s=f.xy;" +
+    "for(int i=0;i<16;i++){if(float(i)>=f.w)break;" +
+    "vec4 h=at(k),c=at(k+1.),q=at(k+2.);float from=gate(on,h.y),p=(t-from-h.w)/h.z;" +
+    "if(t>=from&&t<gate(off,h.y)&&p>=0.){float l=floor(p);p-=l;if(q.y>.5&&mod(l,2.)>.5)p=1.-p;" +
+    "float v=keyed(k+3.,q.x,p,c);" +
+    "if(h.x<.5)r.x=v;else if(h.x<1.5)r.y=v;else if(h.x<2.5)r.z=v;else if(h.x<3.5)r.w=v;else if(h.x<4.5)s.x=v;else s.y=v;}" +
+    "k+=3.+ceil(q.x*.5);}}" +
+    // since the last change (uE), from what was then to what is now, over each part's transition
+    "float glide(float d){return d>0.?eased(clamp((uT-uE)/d,0.,1.),vec4(.42,0.,.58,1.)):1.;}" +
+    "void main(){vec2 p=aP;float a=1.,n=aN;" +
+    "for(int d=0;d<10;d++){if(n<0.)break;" +
+    "vec4 s0=at(3.*n),s1=at(3.*n+1.),s2=at(3.*n+2.),r,r0;vec2 s,z0;" +
+    "values(uMood,n,uT,uOn,uOff,r,s);" +
+    "if(uT<uE+max(s2.y,max(s2.z,s2.w))){values(uPMood,n,uE,uPOn,uPOff,r0,z0);" +
+    "r=vec4(mix(r0.xyz,r.xyz,glide(s2.y)),mix(r0.w,r.w,glide(s2.w)));s=mix(z0,s,glide(s2.z));}" +
+    "float c=cos(radians(r.x)),si=sin(radians(r.x));vec2 q=(p-s1.zw)*s;" +
+    "q=vec2(c*q.x-si*q.y,si*q.x+c*q.y)+s1.zw+r.yz;if(d==0)vM=(q-aB.xy)/aB.zw;" +
+    "p=vec2(s0.x*q.x+s0.z*q.y+s1.x,s0.y*q.x+s0.w*q.y+s1.y);a*=r.w;n=s2.x;}" +
+    "vT=aT;vA=a;vR=aM;" +
+    "gl_Position=place(p);}";
+  var FS = "uniform sampler2D uPic;varying vec2 vT,vM;varying float vA;varying vec4 vR;void main(){float m=1.;" +
+    "if(vR.z>0.){vec2 i=step(vec2(0.),vM)*step(vM,vec2(1.));m=i.x*i.y*texture2D(uPic,mix(vR.xy,vR.zw,vM)).a;}" +
+    "gl_FragColor=texture2D(uPic,vT)*vA*m;}";
+
+  function robotCard(lost) {
+    var tools = window.ikeCard, alive = true, raf = 0;
+    var made = tools && tools.canvas("", function () { alive = false; cancelAnimationFrame(raf); lost(); });
+    var gl = made && made.gl;
+    if (!gl || !gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) || !gl.getExtension("OES_texture_float")) return null;
+    var cv = made.cv, rig = skeleton(), size = sheet(rig);
+    var prog = tools.part(gl, tools.place + VS, FS, {aP: 2, aT: 2, aN: 1, aM: 4, aB: 4}, corners(rig));
+    if (!prog) return null;
+    var table = [], moods = {}, now = null, painted = {}, pic = false, held = false, since = 0, glides = 0, lasts = 0;
+    var biggest = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+    rig.parts.forEach(function (p) {
+      table.push(p.m[0], p.m[1], p.m[2], p.m[3], p.m[4], p.m[5], p.o[0], p.o[1], p.up, p.glide[0], p.glide[1], p.glide[2]);
+      glides = Math.max(glides, p.glide[0], p.glide[1], p.glide[2]);
+    });
+    prog.use();
+    gl.uniform1i(prog.u("uPic"), 0);
+    gl.uniform1i(prog.u("uD"), 1);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(function (f) { gl.texParameteri(gl.TEXTURE_2D, f, gl.NEAREST); });
+    [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(function (w) { gl.texParameteri(gl.TEXTURE_2D, w, gl.CLAMP_TO_EDGE); });
+    gl.activeTexture(gl.TEXTURE0);
+    bot.after(cv);
+
+    // the table again, with a mood more
+    function upload() {
+      var h = Math.ceil(table.length / 4 / W), f = new Float32Array(W * h * 4);
+      f.set(table);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, h, 0, gl.RGBA, gl.FLOAT, f);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.uniform2f(prog.u("uDS"), W, h);
+    }
+    // a mood into the table: each part's own values, then its animations, each with its gate, timing,
+    // easing and keyframes; and for each gate how long the parts it moves glide (wait)
+    function keep(name) {
+      var read = learn(name, rig), at = table.length / 4, first = at + rig.parts.length * 2, tracks = [];
+      var wait = GATES.map(function () { return 0; });
+      read.base.forEach(function (v, i) {
+        table.push(v[0], v[1], v[2], v[3], v[4], v[5], first + tracks.length / 4, read.tracks[i].length);
+        read.tracks[i].forEach(function (k) {
+          wait[k.gate] = Math.max.apply(null, [wait[k.gate]].concat(rig.parts[i].glide));
+          tracks.push(k.ch, k.gate, k.dur, k.delay, k.ease[0], k.ease[1], k.ease[2], k.ease[3], k.keys.length, k.alt, 0, 0);
+          k.keys.forEach(function (kv) { tracks.push(kv[0], kv[1]); });
+          if (k.keys.length % 2) tracks.push(0, 0);
+        });
+      });
+      Array.prototype.push.apply(table, tracks);
+      upload();
+      return {at: at, lt: read.lt, wait: wait};
+    }
+    // how long what changed glides: another mood, all its parts; the same, only the parts of the gates
+    // that changed (a blink at rest: the eyes alone, not the whole robot's longest glide)
+    function glide(m, was, c) {
+      if (was.at !== m.at) return glides;
+      return Math.max.apply(null, GATES.map(function (g, i) { return String(was.clock[g]) === String(c[g]) ? 0 : m.wait[i]; }));
+    }
+    // the gates' times (s): when each starts, when each ends
+    function gates(c) {
+      return [0, 1].map(function (i) { return GATES.map(function (g) { return c[g][i] / 1000; }); });
+    }
+    // the layers' picture for the canvas's size and the mood's light (it comes a little later: the
+    // engine paints the drawing as an image)
+    function paint() {
+      var z = Math.min(SHARP * cv.width / (300 + 2 * EDGE), biggest / Math.max(SHEET, size));
+      var want = {z: z, lt: now.lt};
+      if (painted.z === z && painted.lt === now.lt) return;
+      painted = want;
+      picture(rig, z, now.lt, SHEET, size).then(function (c) {
+        if (!alive || painted !== want) return;
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+        pic = true;
+        box.classList.add("card");
+        wake();
+      });
+    }
+    // where the drawing's units fall on the canvas's pixels (the page's place(), uMap): a tenth of the drawing
+    // round it (the CSS), less what the page moved the canvas by to lay it on whole pixels of the screen
+    function map() {
+      var r = cv.getBoundingClientRect(), d = devicePixelRatio, k = parseFloat(getComputedStyle(bot).width) / 300 * d;
+      var sx = Math.round(r.left * d) - r.left * d, sy = Math.round(r.top * d) - r.top * d;
+      gl.uniform4f(prog.u("uMap"), 2 * k / cv.width, 2 * (EDGE * k - sx) / cv.width - 1,
+                   -2 * k / cv.height, 1 - 2 * (EDGE * k - sy) / cv.height);
+    }
+    function wake() { if (!raf && alive) raf = requestAnimationFrame(frame); }
+    // one picture; then the next one while something moves: a gate open or to open, or a glide
+    function frame() {
+      raf = 0;
+      var fit = tools.fit(cv, gl), t = held ? since : performance.now();
+      if (fit === "none" || document.hidden) return;
+      if (fit === "new") map();
+      paint();
+      if (!pic) return;
+      gl.uniform1f(prog.u("uT"), t / 1000);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.drawArrays(gl.TRIANGLES, 0, prog.count);
+      var open = GATES.some(function (g) { return now.clock[g][0] < NEVER && now.clock[g][1] > t; });
+      if (!held && (open || t < since + lasts * 1000)) wake();
+    }
+    // still: no glide from what was (a held moment)
+    function set(name, c, still) {
+      var m = moods[name] || (moods[name] = keep(name)), was = now, g = gates(c);
+      since = performance.now();
+      lasts = was ? glide(m, was, c) : 0;
+      now = {at: m.at, lt: m.lt, clock: JSON.parse(JSON.stringify(c)), g: g};
+      held = !!still;
+      was = still || !was ? now : was;
+      gl.uniform1f(prog.u("uMood"), now.at);
+      gl.uniform1f(prog.u("uPMood"), was.at);
+      gl.uniform1f(prog.u("uE"), still ? -1e9 : since / 1000);
+      gl.uniform4fv(prog.u("uOn"), g[0]); gl.uniform4fv(prog.u("uOff"), g[1]);
+      gl.uniform4fv(prog.u("uPOn"), was.g[0]); gl.uniform4fv(prog.u("uPOff"), was.g[1]);
+      map();
+      wake();
+    }
+    return {set: set, drawn: function () { return pic && alive; }};
+  }
+
+  // the drawing's parts that move (MOVES), each with the part it hangs from (up: its index, -1: none),
+  // how it sits in it (m: from its parent element to that part's own units), where it turns (o) and how
+  // long its transitions glide (moves, sizes, strength); and the drawing in layers, in the page's order:
+  // each a run of shapes of one part, their box in its units. Read from the drawing as the engine lays it
+  function skeleton() {
+    var parts = [], layers = [];
+    function rel(from, to) { return from.getScreenCTM().inverse().multiply(to.getScreenCTM()); }
+    function part(el, up, upEl) {
+      var cs = getComputedStyle(el), m = rel(upEl, el.parentElement), o = cs.transformOrigin.split(" ").map(parseFloat);
+      var times = {}, dur = cs.transitionDuration.split(", ");
+      cs.transitionProperty.split(", ").forEach(function (p, i) { times[p] = parseFloat(dur[i % dur.length]) || 0; });
+      if (cs.transformBox === "fill-box") { var b = el.getBBox(); o = [b.x + o[0], b.y + o[1]]; }
+      var clip = el.parentElement.getAttribute("clip-path");
+      return {el: el, up: up, m: [m.a, m.b, m.c, m.d, m.e, m.f], o: o,
+              glide: [Math.max(times.rotate || 0, times.translate || 0), times.scale || 0, times.opacity || 0],
+              clip: clip && document.querySelector(/#[\w-]+/.exec(clip)[0] + ">*")};
+    }
+    // a shape of part n (upEl: its element, or the drawing's): m from the shape's parent to the part (the
+    // shape keeps its own transform), its box from the shape's own units; a part's own shape (node) as it is
+    function shape(el, n, upEl) {
+      var last = layers[layers.length - 1], text = el.tagName === "text", b = el.getBBox(), node = upEl === el;
+      var m = node ? new DOMMatrix() : rel(upEl, el.parentElement), own = node ? m : rel(upEl, el);
+      if (!last || last.n !== n || text || last.text) layers.push(last = {n: n, shapes: [], text: text, box: [1e9, 1e9, -1e9, -1e9]});
+      last.shapes.push({el: el, m: m, node: node});
+      [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]].forEach(function (c) {
+        var x = own.a * c[0] + own.c * c[1] + own.e, y = own.b * c[0] + own.d * c[1] + own.f, box = last.box;
+        box[0] = Math.min(box[0], x - PAD); box[1] = Math.min(box[1], y - PAD);
+        box[2] = Math.max(box[2], x + PAD); box[3] = Math.max(box[3], y + PAD);
+      });
+    }
+    function walk(el, n, upEl) {
+      Array.prototype.forEach.call(el.children, function (c) {
+        if (c.tagName === "defs") return;
+        if (c.matches(MOVES)) {
+          parts.push(part(c, n, upEl));
+          if (c.tagName === "g") walk(c, parts.length - 1, c); else shape(c, parts.length - 1, c);
+        } else if (c.querySelector(MOVES)) walk(c, n, upEl);
+        else shape(c, n, upEl);
+      });
+    }
+    walk(bot, -1, bot);
+    // a part's clip (the visor's light): its shape painted as a layer of its own, the mask of the part's layers
+    parts.forEach(function (p) {
+      if (!p.clip) return;
+      var b = p.clip.getBBox(), mask = {clip: true, shapes: [{el: p.clip, m: new DOMMatrix()}],
+                                       box: [b.x - PAD, b.y - PAD, b.x + b.width + PAD, b.y + b.height + PAD]};
+      layers.forEach(function (l) { if (parts[l.n] === p) l.mask = mask; });
+      layers.push(mask);
+    });
+    return {parts: parts, layers: layers};
+  }
+  // each layer's place in the picture (in the drawing's units, SHEET wide): its height
+  function sheet(rig) {
+    var x = 0, y = 0, row = 0;
+    rig.layers.forEach(function (l) {
+      var w = l.box[2] - l.box[0], h = l.box[3] - l.box[1];
+      if (x + w > SHEET) { x = 0; y += row + 2; row = 0; }
+      l.at = [x, y];
+      x += w + 2; row = Math.max(row, h);
+    });
+    var tall = y + row;
+    rig.layers.forEach(function (l) {
+      l.uv = [l.at[0] / SHEET, l.at[1] / tall, (l.at[0] + l.box[2] - l.box[0]) / SHEET, (l.at[1] + l.box[3] - l.box[1]) / tall];
+    });
+    return tall;
+  }
+  // the six corners of each layer's two triangles (VS's attributes); the masks are not drawn by themselves
+  function corners(rig) {
+    var out = [];
+    rig.layers.forEach(function (l) {
+      if (l.clip) return;
+      var b = l.box, k = l.mask, M = k ? k.uv : [0, 0, 0, 0];
+      var B = k ? [k.box[0], k.box[1], k.box[2] - k.box[0], k.box[3] - k.box[1]] : [0, 0, 1, 1];
+      [[0, 0], [1, 0], [0, 1], [0, 1], [1, 0], [1, 1]].forEach(function (c) {
+        out.push(b[c[0] * 2], b[c[1] * 2 + 1], l.uv[c[0] * 2], l.uv[c[1] * 2 + 1], l.n);
+        Array.prototype.push.apply(out, M.concat(B));
+      });
+    });
+    return out;
+  }
+  // the layers painted by the engine from the drawing itself (its own <style> and gradients, the mood's
+  // light): one image of them all, each in its place (a nested <svg> clips it there), the texts written
+  // over it in the page's own type (an image has no page fonts); z: the picture's pixels in one unit
+  function picture(rig, z, lt, wide, tall) {
+    var k = getComputedStyle(bot).getPropertyValue("--k"), fonts = [];
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" class="bot" width="' + wide * z + '" height="' + tall * z +
+      '" viewBox="0 0 ' + wide + " " + tall + '" style="--lt:' + lt + ";--k:" + k + '">' + bot.querySelector("defs").outerHTML;
+    rig.layers.forEach(function (l) {
+      if (l.text) return fonts.push(document.fonts.load(font(l.shapes[0].el)));
+      var b = l.box;
+      svg += '<svg x="' + l.at[0] + '" y="' + l.at[1] + '" width="' + (b[2] - b[0]) + '" height="' + (b[3] - b[1]) +
+        '" viewBox="' + b[0] + " " + b[1] + " " + (b[2] - b[0]) + " " + (b[3] - b[1]) + '">';
+      l.shapes.forEach(function (s) {
+        // a part's own strength is the card's to give (it changes): painted at its full
+        var el = s.node ? s.el.cloneNode(true) : s.el, m = s.m;
+        if (s.node) el.style.opacity = 1;
+        if (l.clip) el = '<path fill="#fff" d="' + el.getAttribute("d") + '"/>';
+        svg += '<g transform="matrix(' + [m.a, m.b, m.c, m.d, m.e, m.f].join(" ") + ')">' + (el.outerHTML || el) + "</g>";
+      });
+      svg += "</svg>";
+    });
+    var img = new Image();
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg + "</svg>");
+    return Promise.all([img.decode()].concat(fonts)).then(function () {
+      var c = document.createElement("canvas"), ctx;
+      c.width = Math.ceil(wide * z); c.height = Math.ceil(tall * z);
+      ctx = c.getContext("2d");
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      rig.layers.forEach(function (l) {
+        if (!l.text) return;
+        var el = l.shapes[0].el, m = l.shapes[0].m;
+        ctx.setTransform(z, 0, 0, z, (l.at[0] - l.box[0]) * z, (l.at[1] - l.box[1]) * z);
+        ctx.transform(m.a, m.b, m.c, m.d, m.e, m.f);
+        ctx.font = font(el);
+        ctx.fillStyle = getComputedStyle(el).fill;
+        ctx.fillText(el.textContent, +el.getAttribute("x"), +el.getAttribute("y"));
+      });
+      return c;
+    });
+  }
+  function font(el) { var cs = getComputedStyle(el); return cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily; }
+  // a mood as the CSS above describes it, read from the engine: each part's own values (base: CHANNELS)
+  // in its pose, its light (--lt), and for each part the animations that run on it in each gate
+  // (STATES), each as a few tracks of keyframes; a value a gate only sets (the visor's light seen in the
+  // alert's loop, the eyes shut in a blink) is a track of one keyframe. The classes are put on only to
+  // read them, and every animation and transition they start is cancelled at once
+  function learn(name, rig) {
+    var keep = [bot.getAttribute("class"), box.className], index = new Map(), seen = {};
+    rig.parts.forEach(function (p, i) { index.set(p.el, i); });
+    function classes(boxClass, botClass) {
+      box.className = keep[1].replace(/\b(card|live|blink)\b/g, "") + " " + boxClass;
+      bot.setAttribute("class", "bot m-" + name + " " + botClass);
+      var found = bot.getAnimations({subtree: true}).filter(function (a) { return a.animationName; });
+      bot.getAnimations({subtree: true}).forEach(function (a) { a.cancel(); });
+      return found;
+    }
+    function values() { return rig.parts.map(function (p) { return own(getComputedStyle(p.el)); }); }
+    classes("", "");
+    var base = values(), lt = getComputedStyle(bot).getPropertyValue("--lt").trim(), tracks = base.map(function () { return []; });
+    STATES.forEach(function (s, gate) {
+      var found = classes(s[0], s[1]), now = values(), moved = {};
+      found.forEach(function (a) {
+        var i = index.get(a.effect.target), tm = a.effect.getComputedTiming(), id = [i, a.animationName, tm.duration, tm.delay].join();
+        if (i === undefined || seen[id]) return;
+        seen[id] = true;
+        motion(a, gate).forEach(function (k) { tracks[i].push(k); moved[i + "/" + k.ch] = true; });
+      });
+      now.forEach(function (v, i) {
+        v.forEach(function (x, ch) {
+          if (Math.abs(x - base[i][ch]) > 1e-4 && !moved[i + "/" + ch])
+            tracks[i].push({ch: ch, gate: gate, dur: 1, delay: 0, ease: [0, 0, 1, 1], alt: 0, keys: [[0, x]]});
+        });
+      });
+    });
+    bot.setAttribute("class", keep[0]);
+    box.className = keep[1];
+    bot.getAnimations({subtree: true}).forEach(function (a) { a.cancel(); });
+    return {base: base, tracks: tracks, lt: lt};
+  }
+  // a CSS value as the card's numbers (CHANNELS): a turn, a move, a strength, a size; "none": nothing done
+  function number(prop, text, i) {
+    if (prop === "opacity") return +text;
+    var v = text === "none" ? [] : text.split(" ").map(parseFloat), one = prop === "scale" ? 1 : 0;
+    return prop === "rotate" ? v[0] || 0 : i < v.length ? v[i] : prop === "scale" && v.length ? v[0] : one;
+  }
+  function own(cs) { return CHANNELS.map(function (c) { return number(c[0], cs[c[0]], c[1]); }); }
+  // an animation as the engine resolved it, one track for each value it moves: its gate, length and
+  // delay (s), easing (a cubic-bezier; x < 0: steps), direction and keyframes (offset, value)
+  function motion(a, gate) {
+    var tm = a.effect.getComputedTiming(), frames = a.effect.getKeyframes(), name = frames[0].easing;
+    var bez = /cubic-bezier\(([^)]+)\)/.exec(name), ease = /^step/.test(name) ? [-1, 0, 0, 0] :
+      bez ? bez[1].split(",").map(Number) : window.ikeCard.ease[name] || [0, 0, 1, 1];
+    var out = [];
+    CHANNELS.forEach(function (c, ch) {
+      var keys = frames.filter(function (f) { return f[c[0]] != null; }).map(function (f) {
+        return [f.computedOffset, number(c[0], f[c[0]], c[1])];
+      });
+      if (keys.length) out.push({ch: ch, gate: gate, dur: tm.duration / 1000, delay: tm.delay / 1000, ease: ease,
+                                 alt: /alternate/.test(a.effect.getTiming().direction) ? 1 : 0, keys: keys});
+    });
+    return out;
+  }
+})();
+</script>

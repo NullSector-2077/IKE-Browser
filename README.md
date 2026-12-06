@@ -12,7 +12,7 @@ The interface, the protections, the password manager and the updater are
 I.K.E.'s own code (Python and Qt). Pages are drawn by Qt WebEngine, the
 Chromium engine, which Arch Linux provides and keeps up to date.
 
-**Version 1.1.47** - see [CHANGELOG.md](CHANGELOG.md).
+**Version 1.1.48** - see [CHANGELOG.md](CHANGELOG.md).
 
 ## What makes I.K.E. special
 
@@ -150,7 +150,7 @@ Install a ready-made package from the
 [releases page](https://github.com/NullSector-2077/IKE-Browser/releases):
 
 ```bash
-sudo pacman -U ike-browser-1.1.47-1-x86_64.pkg.tar.zst
+sudo pacman -U ike-browser-1.1.48-1-x86_64.pkg.tar.zst
 ```
 
 or build it from a clone of this repository:
@@ -180,6 +180,16 @@ decode videos, for the new tab page's lights; and the bars' lights are put on
 the card in every window. On a computer that shows no graphics card nothing
 is asked. If I.K.E. then does not close normally (a crash, a freeze), the
 switch turns itself off at the next start and a notice says so.
+
+With an NVIDIA card a second switch appears under it: "Videos decoded by the
+NVIDIA card (experimental)", on with the first. NVIDIA's cards decode videos
+for the web engine through a translator (`libva-nvidia-driver`) the engine
+does not officially support, and with many videos open for a long time it can
+make I.K.E. close by itself (the card's work runs in I.K.E.'s own process). So
+while the card decodes, the check lasts the whole run, not only the first half
+hour: after a bad end only this second switch turns off (the processor then
+decodes the videos, the rest stays on the card) and a notice says so; it can be
+turned on again in Settings.
 
 Under the switch, a line for the bars' lights, the new tab page (logo, name
 and planet), videos and web pages says "Graphics card" or "Processor" and why.
@@ -335,16 +345,23 @@ sudo pacman -S --needed intel-media-driver
 - I.K.E. extensions (☰ → I.K.E. extensions): the features that come with
   I.K.E., each with its own on/off switch, grouped under Privacy and
   security, Browsing and appearance, Audio and video, Productivity, and
-  System and resources. In Settings each switch is in one place: on the page
-  that holds the feature's options (passwords, dark mode, translation,
-  containers, weather, Plasma integration), or in "I.K.E. extensions" for the
-  features with no page of their own.
+  System and resources. In Settings each switch is in one place, on the page
+  where the feature is used (split view in Tabs and windows, the ads in
+  videos in Protection → Ads and trackers, the command bar in General...);
+  Settings → Extensions holds only the real extensions: dark mode for pages
+  (the I.K.E. Dark Engine), cookie banners, user scripts and the
+  experimental extensions in Chrome format.
 
 ### Interface
 
-- Follows the system theme; light or dark interface; five ready-made
-  interface themes (I.K.E., Night, Paper, Forest, High contrast) and your
-  own colours and font; icon sets (I.K.E., Lucide, Phosphor, Phosphor Bold,
+- Follows the system theme; light or dark interface; six ready-made
+  interface themes (I.K.E. Cyber, Neon city, Carbon, Aurora, Porcelain,
+  High contrast), most with a picture painted once in their bars (circuit
+  traces, a neon floor grid, carbon fibre, northern lights, a dot grid);
+  your own colours and font, or a theme of your own made from a picture
+  (its colours suggested from it, a veil that keeps the text readable,
+  I.K.E.'s own copy of the picture without the file's other data); the
+  address bar's corners cut as the logo's octagon in every theme; icon sets (I.K.E., Lucide, Phosphor, Phosphor Bold,
   Breeze) or the icon theme of your system.
 - The ten default search engines as clean KDE Breeze pages, light or dark
   like the page (Settings > Appearance, off until you turn it on): KDE's
@@ -358,18 +375,20 @@ sudo pacman -S --needed intel-media-driver
 - A toolbar you can arrange: buttons shown, hidden and moved to either side
   of the address bar; the buttons that do not fit a narrow window are listed
   under a double-arrow button.
-- The ☰ menu, the menu bar and Settings (15 pages in four areas, with a
-  search field that finds an option by its name or its explanation).
+- The ☰ menu, the menu bar and Settings (12 pages in four areas, Protection's
+  five parts as tabs of one page, with a search field that finds an option by
+  its name or its explanation).
 - A modern finish in the theme's colours: a gliding line under the current
   tab, tab previews, a light tint of the site's colour on the toolbar, no
   white flash between pages, and light effects that follow the desktop's
   reduced-motion setting.
-- I.K.E. Cyber Effects (experimental, Settings > Appearance): 18 short
-  effects for real browser events (a frozen tab reopened, the password vault
-  unlocked, a bookmark saved, a workspace changed...), each with a preview
-  and its own switch, all off until you turn them on; they follow the
-  interface effects setting, the desktop's reduced motion and the battery
-  saver.
+- I.K.E. Cyber Effects (experimental, Settings > Appearance): 19 short
+  effects of light for real browser events (a frozen tab reopened, the
+  password vault unlocked, a bookmark saved, a download started, a tracker
+  blocked...), each with a preview, a line saying what it shows and its own
+  switch, all off until you turn them on, with their own speed. The graphics
+  card draws them: without one they do not play. They follow the interface
+  effects setting, the desktop's reduced motion and the battery saver.
 - A short welcome at the first start: the language, how much I.K.E. blocks,
   the search engine and, if you want, I.K.E. as the default browser.
 
@@ -439,7 +458,7 @@ I.K.E. has no servers of its own and sends no telemetry. It contacts only:
 | The sites of your user scripts | once a day, if automatic updates are on | a plain download of each script |
 | GitHub (github.com and its download servers) | once a day, unless I.K.E. updates are off | a plain download of the latest release's signed manifest, and of the update when you install it |
 | Chrome Web Store (chromewebstore.google.com, clients2.google.com) | only if you install an experimental Chrome extension | the extension's id; the package is downloaded |
-| Have I Been Pwned's password range service (api.pwnedpasswords.com), free, no account | only if you turn the breach check on (Settings → Passwords), when a password is saved or filled in, once per password and session | the first 5 hexadecimal characters of the password's SHA-1 fingerprint, with the padding header (every answer about the same size); the comparison is made on your computer |
+| Have I Been Pwned's password range service (api.pwnedpasswords.com), free, no account | only if you turn the breach check on (Settings → Protection → Passwords), when a password is saved or filled in, once per password and session | the first 5 hexadecimal characters of the password's SHA-1 fingerprint, with the padding header (every answer about the same size); the comparison is made on your computer |
 
 The project's own checks run in GitHub Actions only, never in the browser
 and never with anything about its users ([docs/MAINTENANCE.md](docs/MAINTENANCE.md)):

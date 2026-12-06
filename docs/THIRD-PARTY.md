@@ -48,7 +48,8 @@ release (`v<version>`).
 
 Nothing else of other projects is in the package: the other files of
 `ike/resources/` (page scripts, the new tab page and its greeting
-(`greeting.js`, `holidays.json`, `holidays-national.json`), the language
+(`greeting.js`, `holidays.json`, `holidays-national.json`) and its robot
+(`robot.html`, drawn for I.K.E. with I.K.E.'s own logo), the language
 files, the logo, `lookalike.json`, the translation catalog), the Cyber
 Effects' artwork (`ike/cyber-trial.dat`) and their QR encoder
 (`ike/trialqr.py`), and the files of `data/` are I.K.E.'s own.
@@ -57,7 +58,7 @@ Effects' artwork (`ike/cyber-trial.dat`) and their QR encoder
 
 The filter lists are **not shipped** with I.K.E.: each user's browser downloads
 them from their maintainers' own servers and keeps them in its cache. I.K.E.
-uses them unchanged and only reads them. Defaults (Settings → Ads and trackers):
+uses them unchanged and only reads them. Defaults (Settings → Protection → Ads and trackers):
 
 | List | Maintainer, address | Licence | Checked on 2026-11-20 | Default |
 |---|---|---|---|---|

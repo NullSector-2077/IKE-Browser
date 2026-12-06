@@ -9,6 +9,11 @@ The choice is stored in config["ui_scheme"]:
 A theme is a dict with five colours and an optional font:
   background, text, accent, toolbar, tabs   ("#rrggbb")
   font_family ("" = system font), font_size (0 = system size, in points)
+1.1.48, optional keys for the pictures painted in the bars (themeart.py, which reads
+and clamps them): art (a picture painted by code: circuit, neon, carbon, aurora, dots),
+glow (0..1, the light under the toolbar), second (a second accent, used sparingly);
+a user's theme made from a picture: image (I.K.E.'s own copy, by name), image_bars,
+image_mode (span | tile), image_pos (0..1), veil and veil_alpha (0..0.9).
 Web pages are not affected (page dark mode is a separate setting).
 """
 
@@ -21,14 +26,19 @@ COLOURS = ("background", "text", "accent", "toolbar", "tabs")
 
 # names are translated when shown (see names())
 BUILTIN = {
-    "ike": {"name": "I.K.E.", "background": "#0f1d2b", "text": "#e6f4ff", "accent": "#19c3e6",
-            "toolbar": "#0a1622", "tabs": "#12324a"},
-    "night": {"name": "Night", "background": "#1f2023", "text": "#e4e4e7", "accent": "#7aa2f7",
-              "toolbar": "#18191b", "tabs": "#2a2b30"},
-    "paper": {"name": "Paper", "background": "#f7f4ed", "text": "#2b2a27", "accent": "#b5651d",
-              "toolbar": "#ece6d9", "tabs": "#e2dac9"},
-    "forest": {"name": "Forest", "background": "#1c2620", "text": "#e3ece4", "accent": "#6fbf73",
-               "toolbar": "#151d18", "tabs": "#26342b"},
+    # 1.1.48 (the owner): "I.K.E." became I.K.E. Cyber under the same key; Neon city is new;
+    # Carbon, Aurora and Porcelain took the places of Night, Forest and Paper (config.py moves
+    # whoever had one of those to its successor)
+    "ike": {"name": "I.K.E. Cyber", "background": "#0b1626", "text": "#e6f4ff", "accent": "#2fd3ff",
+            "toolbar": "#0a1a2c", "tabs": "#06101c", "second": "#ffc83d", "art": "circuit", "glow": 1.0},
+    "neon": {"name": "Neon city", "background": "#140a24", "text": "#f4eaff", "accent": "#ff3fd8",
+             "toolbar": "#160929", "tabs": "#120720", "second": "#22e4ff", "art": "neon", "glow": 1.0},
+    "carbon": {"name": "Carbon", "background": "#141414", "text": "#ececec", "accent": "#ffb020",
+               "toolbar": "#171717", "tabs": "#101010", "art": "carbon", "glow": 0.45},
+    "aurora": {"name": "Aurora", "background": "#0e1528", "text": "#eef4ff", "accent": "#6ee7c8",
+               "toolbar": "#111a30", "tabs": "#0c1324", "second": "#a78bfa", "art": "aurora"},
+    "porcelain": {"name": "Porcelain", "background": "#f4f6f9", "text": "#1d2532", "accent": "#1a6fae",
+                  "toolbar": "#ffffff", "tabs": "#e8ecf1", "art": "dots"},
     "contrast": {"name": "High contrast", "background": "#000000", "text": "#ffffff",
                  "accent": "#ffd400", "toolbar": "#000000", "tabs": "#000000"},
 }
@@ -173,7 +183,9 @@ def colour_scheme(config):
 
 
 def style_window(win, theme):
-    """Toolbars and tabs of a browser window in the theme's colours."""
+    """Toolbars and tabs of a browser window in the theme's colours, and the theme's
+    pictures in its bars (themeart.py)."""
+    from . import themeart
     bars = [win.nav, win.menuBar(), getattr(win, "bookbar", None), getattr(win, "custom_bar", None)]
     tabs = [getattr(win, n, None) for n in ("htab_row", "tabbar", "vtab_panel", "vtabs")]
     for widgets, key in ((bars, "toolbar"), (tabs, "tabs")):
@@ -186,4 +198,6 @@ def style_window(win, theme):
                     w.setAutoFillBackground(False)
             else:
                 w.setPalette(palette(theme, window=theme[key], list_base=w is win.vtabs))
-                w.setAutoFillBackground(True)
+                # the tab bar shows its row's ground, and with it the row's picture (1.1.48)
+                w.setAutoFillBackground(w is not getattr(win, "tabbar", None))
+    themeart.attach(win, theme)

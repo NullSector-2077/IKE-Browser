@@ -655,33 +655,46 @@ class _SettingsNav(QListWidget):
 
 
 class SettingsDialog(QDialog):
-    # The pages, in the order of the sidebar (1.1.20). Their names are what
-    # open_settings(page) takes; the names of earlier versions still work.
+    """I.K.E.'s Settings: a list of entries in areas on one side, the page of the entry chosen on the
+    other; an entry made of several pages shows them as tabs (1.1.48: Protection)."""
     WIDE_COMBO = 300      # px: a combo box with an entry wider than this is narrowed (_narrow)
-    # 1.1.30 (the owner's reorganisation): the crowded pages split, and the
-    # pages in four areas, each with its name in the list: I.K.E.'s basics,
-    # how it looks and browses, privacy and security, the computer and the
-    # extensions (their names: area_names). (key, its pages)
-    AREAS = (("basics", ("general", "language", "downloads", "updates")),
-             ("browsing", ("appearance", "newtab", "search", "sites")),
-             ("privacy", ("protection", "blocker", "privacy", "passwords", "permissions")),
-             ("system", ("system", "extensions")))
-    PAGES = [p for _k, pages in AREAS for p in pages]
-    # the names of earlier versions, and other words for a page, still open it
+    # 1.1.48 (the owner's scheme, after a study of how the most widespread browsers order theirs):
+    # twelve entries in four areas, each area with its name in the list (area_names). The names of
+    # the entries and pages are what open_settings(page) takes. (key, its entries)
+    AREAS = (("basics", ("general", "language")),
+             ("browsing", ("appearance", "newtab", "search", "sites", "tabs")),
+             ("privacy", ("protection",)),
+             ("system", ("downloads", "updates", "system", "extensions")))
+    ENTRIES = [e for _k, entries in AREAS for e in entries]
+    # an entry made of several pages, shown as tabs of its page: {entry: its pages, in order}
+    SECTIONS = {"protection": ("level", "blocker", "privacy", "passwords", "permissions")}
+    # every page, in the order of the list (an entry's own page, or its tabs); SECTIONS.get as
+    # map's function: a class's names cannot be read inside a comprehension of its body
+    PAGES = [p for pages in map(SECTIONS.get, ENTRIES, [(e,) for e in ENTRIES]) for p in pages]
+    # the names of earlier versions, and other words for a page, still open it; an extension's name
+    # opens the page that holds its switch
     ALIASES = {"components": "extensions", "userscripts": "extensions", "translation": "language",
-               "toolbar": "appearance", "dark": "sites", "media": "sites", "adblock": "blocker",
-               "filters": "blocker", "cookies": "privacy", "desktop": "system", "performance": "system"}
+               "toolbar": "appearance", "dark": "extensions", "media": "sites", "adblock": "blocker",
+               "filters": "blocker", "cookies": "privacy", "desktop": "system", "performance": "system",
+               "consent": "extensions", "videoads": "blocker", "containers": "privacy", "weather": "newtab",
+               "translate": "language", "plasma": "system", "split": "tabs", "pip": "sites",
+               "watcher": "sites", "resources": "sites", "commandbar": "general", "autoscroll": "general",
+               "middleclick": "general"}
+    # the extensions with a card of their own on the page Extensions; every other extension's switch
+    # is on the page where its feature is used (_ext_row)
+    EXTENSION_CARDS = ("dark", "consent", "userscripts")
 
     @staticmethod
     def page_names():
-        """{page: name shown in the sidebar} (also used by the command bar)."""
+        """{entry or page: its name in the list or on its tab} (also used by the command bar)."""
         return {"general": T("General"), "language": T("Language and translation"),
-                "downloads": T("Downloads"), "updates": T("Updates"),
                 "appearance": T("Appearance"), "newtab": T("New tab page"), "search": T("Search"),
-                "sites": T("Web pages"),
-                "protection": T("Protection"), "blocker": T("Ads and trackers"), "privacy": T("Privacy"),
-                "passwords": T("Passwords"), "permissions": T("Site permissions"),
-                "system": T("System"), "extensions": T("I.K.E. extensions")}
+                "sites": T("Web pages"), "tabs": T("Tabs and windows"),
+                "protection": T("Protection"), "level": T("Level"), "blocker": T("Ads and trackers"),
+                "privacy": T("Privacy and data"), "passwords": T("Passwords"),
+                "permissions": T("Site permissions"),
+                "downloads": T("Downloads"), "updates": T("Updates"), "system": T("System"),
+                "extensions": T("Extensions")}
 
     @classmethod
     def area_names(cls):
@@ -691,8 +704,18 @@ class SettingsDialog(QDialog):
         return {key: names[key] for key, _p in cls.AREAS}
 
     @classmethod
-    def area_of(cls, page):
-        return next(key for key, pages in cls.AREAS if page in pages)
+    def area_of(cls, entry):
+        return next(key for key, entries in cls.AREAS if entry in entries)
+
+    @classmethod
+    def pages_of(cls, entry):
+        """The pages of an entry of the list: its tabs, or its own page."""
+        return cls.SECTIONS.get(entry, (entry,))
+
+    @classmethod
+    def entry_of(cls, page):
+        """The entry of the list that shows a page."""
+        return next(e for e in cls.ENTRIES if page in cls.pages_of(e))
 
     def __init__(self, app, parent=None, page=None):
         super().__init__(parent)
@@ -701,9 +724,9 @@ class SettingsDialog(QDialog):
         self.setWindowTitle(T("Settings") + " — I.K.E.")
         from .uistyle import fit_window
         fit_window(self, 1100, 720)  # room for a scroll bar beside the widest page; never past the screen
-        from PyQt6.QtWidgets import QScrollArea, QStackedWidget
+        from PyQt6.QtWidgets import QStackedWidget
 
-        from .icons import coloured, themed
+        from .icons import themed
         lay = QVBoxLayout(self)
         body = QHBoxLayout()
         lay.addLayout(body, 1)
@@ -735,33 +758,12 @@ class SettingsDialog(QDialog):
         side.addWidget(self.nav, 1)
         side.addWidget(self.search_none)
         body.addLayout(side)
-        body.addWidget(self.stack, 1)
+        pages = QVBoxLayout()
+        pages.setSpacing(0)
+        body.addLayout(pages, 1)
         self._marks = {}
-        self.ext_switch = {}             # extension: its switch, on the page that holds its options (_ext_row)
-        names = self.page_names()
-        sections = self._sections()
-        widest = 0
-        areas = self.area_names()
-        for key in self.PAGES:
-            build, icons, about = sections[key]
-            label = names[key]
-            with coloured():              # the one list that keeps Breeze's coloured icons (1.1.38)
-                item = QListWidgetItem(themed(icons), label)
-            item.setToolTip(about)
-            item.setData(Qt.ItemDataRole.AccessibleDescriptionRole, areas[self.area_of(key)] + ": " + about)
-            self.nav.addItem(item)
-            widest = max(widest, self.nav.fontMetrics().horizontalAdvance(label))
-            area = QScrollArea(self)          # a long page scrolls instead of stretching the window
-            area.setWidgetResizable(True)
-            area.setFrameShape(QFrame.Shape.NoFrame)
-            page_widget = self._page(label, about, build())
-            _align_forms(page_widget)
-            area.setWidget(page_widget)
-            self.stack.addWidget(area)
-        head = QFontMetrics(_NavDelegate.head_font(self.nav.font()))
-        widest_area = max(head.horizontalAdvance(n) for n in areas.values())
-        self.nav.setFixedWidth(max(widest + 28 + 46, widest_area + 30))
-        self._mark_areas()
+        self.ext_switch = {}             # extension: its switch, where its feature is used (_ext_row)
+        self._build_pages(pages)
         self.search.setFixedWidth(self.nav.width())
         self.search_none.setFixedWidth(self.nav.width())
         self.search.textChanged.connect(self.find_options)
@@ -778,7 +780,7 @@ class SettingsDialog(QDialog):
                     self._narrow(combo)
             if combo.property("ike_elides"):
                 self._whole_list(combo)
-        self.nav.currentRowChanged.connect(self._show_page)
+        self.nav.currentRowChanged.connect(self._entry_chosen)
         self.show_page(page)
         bb = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok
                               | QDialogButtonBox.StandardButton.Apply
@@ -788,29 +790,91 @@ class SettingsDialog(QDialog):
         bb.button(QDialogButtonBox.StandardButton.Apply).clicked.connect(self.apply)
         lay.addWidget(bb)
 
+    def _build_pages(self, column):
+        """The list's entries, the tabs of an entry made of several pages, and every page, each in
+        its own scrolling area of the stack (in the order of PAGES), in column."""
+        from PyQt6.QtWidgets import QScrollArea
+
+        from .icons import coloured, themed
+        names = self.page_names()
+        sections = self._sections()
+        areas = self.area_names()
+        widest = 0
+        for key in self.ENTRIES:
+            _build, icons, about = sections[key]
+            with coloured():              # the one list that keeps Breeze's coloured icons (1.1.38)
+                item = QListWidgetItem(themed(icons), names[key])
+            item.setToolTip(about)
+            item.setData(Qt.ItemDataRole.AccessibleDescriptionRole, areas[self.area_of(key)] + ": " + about)
+            self.nav.addItem(item)
+            widest = max(widest, self.nav.fontMetrics().horizontalAdvance(names[key]))
+        self._bars = {entry: self._section_bar(pages, names, sections) for entry, pages in self.SECTIONS.items()}
+        for bar in self._bars.values():
+            column.addWidget(bar)
+        column.addWidget(self.stack, 1)
+        for key in self.PAGES:
+            build, _icons, about = sections[key]
+            area = QScrollArea(self)          # a long page scrolls instead of stretching the window
+            area.setWidgetResizable(True)
+            area.setFrameShape(QFrame.Shape.NoFrame)
+            page_widget = self._page(names[key], about, build())
+            _align_forms(page_widget)
+            area.setWidget(page_widget)
+            self.stack.addWidget(area)
+        head = QFontMetrics(_NavDelegate.head_font(self.nav.font()))
+        widest_area = max(head.horizontalAdvance(n) for n in areas.values())
+        self.nav.setFixedWidth(max(widest + 28 + 46, widest_area + 30))
+        self._mark_areas()
+
+    def _section_bar(self, pages, names, sections):
+        """The tabs of an entry made of several pages (1.1.48, Protection's five), above its pages;
+        shown while the entry is."""
+        from PyQt6.QtWidgets import QTabBar
+
+        from .icons import coloured, themed
+        bar = QTabBar(self)
+        bar.setObjectName("ike_settings_sections")
+        bar.setDocumentMode(True)
+        bar.setExpanding(False)
+        for key in pages:
+            with coloured():
+                i = bar.addTab(themed(sections[key][1]), names[key])
+            bar.setTabData(i, key)
+            bar.setTabToolTip(i, sections[key][2])
+        bar.currentChanged.connect(lambda i, b=bar: self._section_chosen(b, i))
+        bar.hide()
+        return bar
+
     def _sections(self):
-        """{page: (its builder, icon names, what the page holds in one sentence)}."""
+        """{entry or page: (its builder, icon names, what it holds in one sentence)}."""
         from .ikeextensions import BY_ID
         return {
             "general": (self._general, ("configure", "preferences-system"),
-                        T("What I.K.E. opens when it starts, your home page, and how links of other "
-                          "programs open.")),
+                        T("What I.K.E. opens when it starts, your home page, how links of other programs "
+                          "open, mouse gestures, the command bar and automatic scrolling.")),
             "language": (self._language, ("preferences-desktop-locale", "globe"),
                          T("The language of I.K.E., the languages websites are asked for, and the "
                            "translation of pages.")),
             "appearance": (self._appearance, ("preferences-desktop-theme", "preferences-desktop"),
                            T("Colours and icons of I.K.E., the window's bars and the toolbar's buttons.")),
-            "sites": (self._sites, ("internet-web-browser", "applications-internet", "text-html", "view-readermode"),
-                      T("How pages are shown: their size, dark mode, sound and protected videos.")),
             "newtab": (self._newtab_page, ("tab-new", "document-new"),
                        T("What the page of a new tab shows: tiles, clock, weather and a photo.")),
             "search": (self._search, ("edit-find", "system-search"),
                        T("The search engines of the address bar and of the new tab page.")),
-            "protection": (self._protection, ("security-high", "preferences-security"),
-                           T("How much I.K.E. protects you: the level, the connections and the warnings.")),
+            "sites": (self._sites, ("internet-web-browser", "applications-internet", "text-html", "view-readermode"),
+                      T("How pages are shown: their size, sound and videos, the pages you watch for "
+                        "changes and what each site uses.")),
+            "tabs": (self._tabs, ("tab-duplicate", "window-duplicate", "tab-new"),
+                     T("Where the tabs are, split view, and how windows open.")),
+            "protection": (None, ("security-high", "preferences-security"),
+                           T("How much I.K.E. protects you: the level, what it blocks, your data, your "
+                             "passwords and what sites may use.")),
+            "level": (self._level, ("security-high", "preferences-security"),
+                      T("How much I.K.E. protects you: the level, the connections and the warnings.")),
             "blocker": (self._blocker, ("preferences-web-browser-adblock", "edit-delete-shred", "process-stop",
                                      "security-medium"),
-                        T("The ad and tracker blocker, its filter lists and your own rules.")),
+                        T("The ad and tracker blocker, its filter lists, your own rules and the ads "
+                          "inside videos.")),
             "privacy": (self._privacy, ("preferences-web-browser-cookies", "view-private", "preferences-system-privacy"),
                         T("Encrypted DNS, containers and the data kept on this computer.")),
             # the icon theme's own picture of a password (the owner: "non uscire dal tema")
@@ -819,8 +883,6 @@ class SettingsDialog(QDialog):
             # a camera, the first thing a site asks for (1.1.45, the owner: not the padlock of Passwords)
             "permissions": (self._permissions, ("camera-web", "camera-photo"),
                             T("What sites may use: camera, microphone, location, notifications and more.")),
-            "extensions": (self._extensions, ("preferences-plugin", "application-x-addon"),
-                           T("Features that come with I.K.E. Switch on only the ones you want.")),
             "downloads": (self._downloads, ("download", "folder-download"),
                           T("Where downloaded files are saved.")),
             "updates": (self._updates, ("system-software-update", "view-refresh"),
@@ -828,12 +890,39 @@ class SettingsDialog(QDialog):
                           "it is installed.")),
             "system": (self._system, ("computer", "preferences-system", "window-new"),
                        T("How I.K.E. works with your computer: the desktop, speed and memory.")),
+            "extensions": (self._extensions, ("preferences-plugin", "application-x-addon"),
+                           T("Dark mode for pages, cookie banners, your user scripts and extensions in "
+                             "Chrome format.")),
         }
 
     def show_page(self, page):
-        """Go to a page by its name (an earlier version's name too); unknown: the first."""
-        page = self.ALIASES.get(page, page)
-        self.nav.setCurrentRow(self.PAGES.index(page) if page in self.PAGES else 0)
+        """Go to an entry or a page by its name (an earlier version's name too, another word for it,
+        an extension's name); an entry made of several pages opens on the first; unknown: the first."""
+        page = self.pages_of(self.ALIASES.get(page, page))[0]
+        page = page if page in self.PAGES else self.PAGES[0]
+        entry = self.entry_of(page)
+        bar = self._bars.get(entry)
+        if bar is not None:
+            bar.setCurrentIndex(self.pages_of(entry).index(page))
+        row = self.ENTRIES.index(entry)
+        if self.nav.currentRow() != row:
+            self.nav.setCurrentRow(row)
+        else:
+            self._entry_chosen(row)
+
+    def _entry_chosen(self, row):
+        """An entry of the list chosen: its page, or the page of the tab chosen in it."""
+        entry = self.ENTRIES[row]
+        for key, bar in self._bars.items():
+            bar.setVisible(key == entry)
+        bar = self._bars.get(entry)
+        self._show_page(self.PAGES.index(bar.tabData(bar.currentIndex()) if bar is not None else entry))
+
+    def _section_chosen(self, bar, index):
+        """A tab of an entry made of several pages chosen (a click, or the search hiding the tab in
+        view): its page, while that entry is the one in view."""
+        if index >= 0 and self._bars.get(self.ENTRIES[self.nav.currentRow()]) is bar:
+            self._show_page(self.PAGES.index(bar.tabData(index)))
 
     @staticmethod
     def _page(title, about, content):
@@ -879,6 +968,16 @@ class SettingsDialog(QDialog):
         if marks is not None and marks.targets:
             QTimer.singleShot(0, lambda m=marks, r=row: self._reveal(r, m))
 
+    def done(self, result):
+        """Closed: the window and its pages are freed (1.1.48: about 17 MiB that stayed until Settings
+        was opened again), once a Widevine download it started has ended (its thread is its child)."""
+        super().done(result)
+        job = getattr(self, "_drm_job", None)
+        if job is not None and job.isRunning():
+            job.finished.connect(self.deleteLater)
+        else:
+            self.deleteLater()
+
     # --- the search field (1.1.24) ------------------------------------
     def eventFilter(self, obj, event):
         # Esc in the search field empties it first; once empty, Esc closes the window as usual
@@ -889,17 +988,18 @@ class SettingsDialog(QDialog):
         return super().eventFilter(obj, event)
 
     def find_options(self, text=None):
-        """Keep the pages that have the words typed (in their names, options,
+        """Keep the entries and tabs whose pages have the words typed (in their names, options,
         explanations or choices) and mark those options; nothing typed: all.
         Returns {page: number of options found}."""
         query = fold(self.search.text() if text is None else text)
+        names, areas = self.page_names(), self.area_names()
         found = {}
-        first = None
         for row, key in enumerate(self.PAGES):
             page = self.stack.widget(row).widget()
             targets = _search_targets(page, query) if query else []
-            in_name = bool(query) and (query in fold(self.nav.item(row).text())
-                                       or query in fold(self.area_names()[self.area_of(key)]))
+            entry = self.entry_of(key)
+            in_name = bool(query) and any(query in fold(n) for n in (names[key], names[entry],
+                                                                     areas[self.area_of(entry)]))
             marks = self._marks.get(row)
             if marks is None and targets:
                 marks = self._marks[row] = _Marks(page)
@@ -907,24 +1007,26 @@ class SettingsDialog(QDialog):
                 marks.show_targets(targets)
             if targets or in_name:
                 found[key] = len(targets)
-                if first is None:
-                    first = row
-        nothing = bool(query) and first is None
-        for row in range(self.nav.count()):
-            self.nav.item(row).setHidden(bool(query) and not nothing and self.PAGES[row] not in found)
+        nothing = bool(query) and not found
+        shown = set(found) if query and not nothing else set(self.PAGES)
+        for row, entry in enumerate(self.ENTRIES):
+            self.nav.item(row).setHidden(not shown.intersection(self.pages_of(entry)))
+        for bar in self._bars.values():
+            for i in range(bar.count()):
+                bar.setTabVisible(i, bar.tabData(i) in shown)
         self._mark_areas()
         self.search_none.setVisible(nothing)
-        if first is not None and self.PAGES[self.nav.currentRow()] not in found:
-            self.nav.setCurrentRow(first)
-        elif first is not None:
-            self._show_page(self.nav.currentRow())
+        if found and self.PAGES[self.stack.currentIndex()] not in found:
+            self.show_page(next(p for p in self.PAGES if p in found))
+        elif found:
+            self._show_page(self.stack.currentIndex())
         return found
 
     def _mark_areas(self):
-        """Each area's name over the first of its pages the list shows."""
+        """Each area's name over the first of its entries the list shows."""
         names = self.area_names()
         seen = set()
-        for row, key in enumerate(self.PAGES):
+        for row, key in enumerate(self.ENTRIES):
             item = self.nav.item(row)
             area = self.area_of(key)
             first = not item.isHidden() and area not in seen
@@ -986,6 +1088,8 @@ class SettingsDialog(QDialog):
                                     "↑ reload, ↓→ close the tab"))
         self.gestures.setChecked(bool(self.cfg["mouse_gestures"]))
         _row(g, "", _wrapping(self.gestures), T("A right click without moving the mouse still opens the menu."))
+        for ext_id in ("autoscroll", "middleclick", "commandbar"):       # (1.1.48: from I.K.E. extensions)
+            self._ext_row(g, ext_id)
         lay.addWidget(box)
         lay.addStretch(1)
         return w
@@ -1340,6 +1444,7 @@ class SettingsDialog(QDialog):
             "videos, the new tab page's lights) and puts the bars' lights on it in every window; on a computer "
             "without a graphics card nothing changes. If I.K.E. then does not close normally, this turns itself off. The lines below say who draws now and "
             "why; the address chrome://gpu shows the web engine's own report."))
+        self._nvidia_video(f)
         card, why, name = cardlight.who_draws(self.app.active_window())
         lines = {"bars": _WrapLabel(_who(card, T(why) % name if name else T(why)))}
         lines.update((key, _WrapLabel(T("Asking the web engine…"))) for key in gpustatus.ITEMS)
@@ -1350,6 +1455,22 @@ class SettingsDialog(QDialog):
             row.addWidget(lines[key], 1)  # when they ask to, gave a lone wrapped text one line's height
             _row(f, label, row)
         gpustatus.ask(self, lambda report: self._engine_said(lines, report))
+
+    def _nvidia_video(self, f):
+        """1.1.48 (the owner): an NVIDIA card's video decoding as a choice of its own under the switch,
+        shown only with such a card: it goes through a translator the web engine does not support
+        (app.NVIDIA_TRIAL), so it turns itself off after a bad end while the card decoded."""
+        from .app import nvidia_card
+        self.nvidia_video = Switch(T("Videos decoded by the NVIDIA card (experimental, after a restart)"))
+        self.nvidia_video.setChecked(bool(self.cfg["gpu_nvidia_video"]))
+        self.nvidia_video.setEnabled(self.gpu_all.isChecked())
+        self.gpu_all.toggled.connect(self.nvidia_video.setEnabled)
+        if not nvidia_card():
+            return
+        _row(f, "", _wrapping(self.nvidia_video), T(
+            "The NVIDIA card decodes videos through a translator the web engine does not officially support: "
+            "with many videos open for a long time I.K.E. may close by itself. Then this turns itself off and "
+            "the processor decodes the videos; the rest of the switch above stays."))
 
     def _engine_said(self, lines, report):
         """The web engine's report (gpustatus.ask) in the lines left to it."""
@@ -1364,8 +1485,6 @@ class SettingsDialog(QDialog):
             card, why, words = gpustatus.verdict(parsed, key, cardlight.everything)
             if why == "unread":
                 text = T("Not known: the web engine's report could not be read")
-            elif card and key == "newtab" and not cardlight.everything:
-                text = T("Graphics card; the name's light only with the switch above")
             elif card:
                 text = T("Graphics card: %s") % words if words else T("Graphics card")
             else:
@@ -1377,16 +1496,12 @@ class SettingsDialog(QDialog):
 
     def _appearance(self):
         """1.1.24: grouped as one looks for it: the interface's colours, the
-        window and its tabs, the toolbar's buttons, then the pages."""
+        bars, the toolbar's buttons (1.1.48: the tabs and the window on a page of their own)."""
         w = QWidget()
         lay = QVBoxLayout(w)
         lay.setContentsMargins(0, 0, 0, 0)
         f = QFormLayout()
         lay.addLayout(f)
-        self.tabs_pos = QComboBox()
-        self.tabs_pos.addItem(T("Horizontal (top bar)"), "horizontal")
-        self.tabs_pos.addItem(T("Vertical (side panel)"), "vertical")
-        self.tabs_pos.setCurrentIndex(max(0, self.tabs_pos.findData(self.cfg["tabs_position"])))
         self.menubar = Switch(T("Show the menu bar"))
         self.menubar.setChecked(self.cfg["show_menubar"])
         self.bookbar = QComboBox()
@@ -1394,10 +1509,6 @@ class SettingsDialog(QDialog):
                            ("never", T("Never"))):
             self.bookbar.addItem(label, key)
         self.bookbar.setCurrentIndex(max(0, self.bookbar.findData(self.cfg["bookmarks_bar"])))
-        self.titlebar = Switch(T("Use the system title bar (untick for more room: the window "
-                                    "buttons move next to the address bar)"))
-        self.titlebar.setChecked(bool(self.cfg["system_titlebar"]))
-        self.maximized = Switch(T("Open windows maximized"))
         self.effects = Switch(T("Interface effects: short fades and the mark on tabs that are loading"))
         self.effects.setChecked(bool(self.cfg["ui_effects"]))
         self.site_tint = Switch(T("Colour the edge of the address bar with the colour of the site"))
@@ -1405,9 +1516,6 @@ class SettingsDialog(QDialog):
         # 1.1.40: the default search engines in KDE's style (searchtheme.py); in Appearance (the owner)
         self.search_theme = Switch(T("Search engines in KDE Breeze colours"))
         self.search_theme.setChecked(bool(self.cfg["search_theme"]))
-        self.maximized.setChecked(bool(self.cfg["start_maximized"]))
-        self.vauto = Switch(T("Hide vertical tabs; show them when the mouse touches the left edge"))
-        self.vauto.setChecked(bool(self.cfg["vtabs_autohide"]))
         self.tb_btns = {}
         from PyQt6.QtWidgets import QGridLayout
         tb_row = QGridLayout()
@@ -1439,9 +1547,13 @@ class SettingsDialog(QDialog):
         custom = QPushButton(T("Customize…"))
         custom.setToolTip(T("Colours and font of the interface"))
         custom.clicked.connect(self._edit_theme)
+        picture = QPushButton(T("From a picture…"))       # 1.1.48: a theme made from a picture (picturetheme.py)
+        picture.setToolTip(T("A theme of your own made from a picture"))
+        picture.clicked.connect(lambda: self._edit_picture_theme(""))
         scheme_row = QHBoxLayout()
         scheme_row.addWidget(self.ui_scheme, 1)
         scheme_row.addWidget(custom)
+        scheme_row.addWidget(picture)
         _row(f, T("Interface colours"), scheme_row,
              T("With “Follow the system” colours, icons and fonts are those of your desktop. "
                "A different icon choice is fully applied when I.K.E. is restarted."))
@@ -1456,13 +1568,9 @@ class SettingsDialog(QDialog):
             "The ten default search engines as clean KDE pages, light or dark like the page: KDE's shapes, "
             "results in cards, the engine's name instead of its logo, no pop-ups or self-promotion. "
             "The results stay as they are."))
-        box, g = self._group(T("Window"))
-        _row(g, T("Tabs"), self.tabs_pos, T("Tabs in a bar at the top, or in a list at the side."))
-        _row(g, "", _wrapping(self.vauto), T("Only with vertical tabs: more room for pages."))
+        box, g = self._group(T("Toolbars"))
         _row(g, T("Bookmarks bar"), self.bookbar, T("The bar of your bookmarks under the address bar."))
         _row(g, "", self.menubar, T("The classic menus above the toolbar. Everything is also in the ☰ menu."))
-        _row(g, "", _wrapping(self.titlebar), T("The bar with the window's name, drawn by the desktop."))
-        _row(g, "", self.maximized, T("New windows fill the screen."))
         lay.addWidget(box)
         box, g = self._group(T("Toolbar buttons"))
         g.addRow(_with_hint(tb_row, T("Which buttons the toolbar shows. To move them, right-click the toolbar."),
@@ -1471,9 +1579,39 @@ class SettingsDialog(QDialog):
         lay.addStretch(1)
         return w
 
+    def _tabs(self):
+        """Tabs and windows (1.1.48, from Appearance and I.K.E. extensions): where the tabs are,
+        split view, and how windows open."""
+        w = QWidget()
+        lay = QVBoxLayout(w)
+        lay.setContentsMargins(0, 0, 0, 0)
+        self.tabs_pos = QComboBox()
+        self.tabs_pos.addItem(T("Horizontal (top bar)"), "horizontal")
+        self.tabs_pos.addItem(T("Vertical (side panel)"), "vertical")
+        self.tabs_pos.setCurrentIndex(max(0, self.tabs_pos.findData(self.cfg["tabs_position"])))
+        self.vauto = Switch(T("Hide vertical tabs; show them when the mouse touches the left edge"))
+        self.vauto.setChecked(bool(self.cfg["vtabs_autohide"]))
+        box, g = self._group(T("Tabs"))
+        _row(g, T("Tabs"), self.tabs_pos, T("Tabs in a bar at the top, or in a list at the side."))
+        _row(g, "", _wrapping(self.vauto), T("Only with vertical tabs: more room for pages."))
+        self._ext_row(g, "split")
+        lay.addWidget(box)
+        self.titlebar = Switch(T("Use the system title bar (untick for more room: the window "
+                                    "buttons move next to the address bar)"))
+        self.titlebar.setChecked(bool(self.cfg["system_titlebar"]))
+        self.maximized = Switch(T("Open windows maximized"))
+        self.maximized.setChecked(bool(self.cfg["start_maximized"]))
+        box, g = self._group(T("Window"))
+        _row(g, "", _wrapping(self.titlebar), T("The bar with the window's name, drawn by the desktop."))
+        _row(g, "", self.maximized, T("New windows fill the screen."))
+        lay.addWidget(box)
+        lay.addStretch(1)
+        return w
+
     def _sites(self):
-        """Web pages (1.1.30, from Appearance and System): how pages are
-        shown, their dark mode, their sound and their protected videos."""
+        """Web pages (1.1.30, from Appearance and System): how pages are shown and played (1.1.48:
+        with the floating video, the pages watched and the sites' resources; dark mode with the
+        extensions)."""
         w = QWidget()
         lay = QVBoxLayout(w)
         lay.setContentsMargins(0, 0, 0, 0)
@@ -1481,6 +1619,26 @@ class SettingsDialog(QDialog):
         self.zoom.setRange(0.5, 3.0)
         self.zoom.setSingleStep(0.1)
         self.zoom.setValue(self.cfg["default_zoom"])
+        box, g = self._group(T("Web pages"))
+        _row(g, T("Default zoom"), self.zoom,
+             T("The size of the pages you have not zoomed yourself. 1.0 is the normal size."))
+        self._ext_row(g, "watcher")
+        self._ext_row(g, "resources")
+        lay.addWidget(box)
+        box, g = self._group(T("Sound and video"))
+        self.autoplay = Switch(T("Do not let videos and sounds start by themselves (single sites: the lock "
+                                    "in the address bar)"))
+        self.autoplay.setChecked(bool(self.cfg["autoplay_block"]))
+        _row(g, "", _wrapping(self.autoplay), T("Pages stay quiet until you press play."))
+        self._ext_row(g, "pip")
+        lay.addWidget(box)
+        lay.addWidget(self._drm_box())
+        lay.addStretch(1)
+        return w
+
+    def _dark_boxes(self, lay):
+        """Dark mode for pages and the I.K.E. Dark Engine's look (1.1.28), two boxes added to lay
+        (1.1.48: on the page Extensions, from Web pages)."""
         self.dark = QComboBox()
         for key, label in (("on", T("On")), ("off", T("Off"))):
             self.dark.addItem(label, key)
@@ -1518,10 +1676,7 @@ class SettingsDialog(QDialog):
         self.de_detect.setChecked(look["detect"])
         self.dark_pdf = Switch(T("Show PDFs with dark colours"))
         self.dark_pdf.setChecked(bool(self.cfg["dark_pdf"]))
-        box, g = self._group(T("Web pages"))
-        _row(g, T("Default zoom"), self.zoom,
-             T("The size of the pages you have not zoomed yourself. 1.0 is the normal size."))
-        self._ext_row(g, "dark")
+        box, g = self._group(T("Dark mode for pages"))
         _row(g, T("Default for all sites"), self.dark,
              T("Makes bright pages dark. Single sites: ☰ → Web page → Dark mode for pages. Part of the "
                "“Dark mode for pages” extension."))
@@ -1542,15 +1697,6 @@ class SettingsDialog(QDialog):
         _row(g, "", _wrapping(self.de_detect),
              T("Sites with a dark theme of their own keep it, also when they do not declare it."))
         lay.addWidget(box)
-        box, g = self._group(T("Sound and video"))
-        self.autoplay = Switch(T("Do not let videos and sounds start by themselves (single sites: the lock "
-                                    "in the address bar)"))
-        self.autoplay.setChecked(bool(self.cfg["autoplay_block"]))
-        _row(g, "", _wrapping(self.autoplay), T("Pages stay quiet until you press play."))
-        lay.addWidget(box)
-        lay.addWidget(self._drm_box())
-        lay.addStretch(1)
-        return w
 
     def _greeting_rows(self, f):
         """New tab page: the greeting and its tone, in a box of their own (greeting.py)."""
@@ -1878,8 +2024,17 @@ class SettingsDialog(QDialog):
         self._whole_list(combo)
 
     def _edit_theme(self):
-        dlg = ThemeEditor(self.app, self.ui_scheme.currentData(), self)
-        dlg.exec()
+        choice = self.ui_scheme.currentData() or ""
+        mine = (self.cfg["ui_themes"] or {}).get(choice[5:]) if choice.startswith("user:") else None
+        if isinstance(mine, dict) and mine.get("image"):
+            self._edit_picture_theme(choice[5:])          # a theme made from a picture: its own editor
+            return
+        ThemeEditor(self.app, choice, self).exec()
+        self._fill_schemes(self.cfg["ui_scheme"])
+
+    def _edit_picture_theme(self, name):
+        from .picturetheme import PictureThemeEditor
+        PictureThemeEditor(self.app, name, self).exec()
         self._fill_schemes(self.cfg["ui_scheme"])
 
     def _search(self):
@@ -1955,7 +2110,8 @@ class SettingsDialog(QDialog):
             self.default_engine.setCurrentText(want)
         self.default_engine.blockSignals(False)
 
-    def _protection(self):
+    def _level(self):
+        """Protection → Level: the protection level, the connections and the warnings."""
         w = QWidget()
         lay = QVBoxLayout(w)
         f = QFormLayout()
@@ -2026,6 +2182,9 @@ class SettingsDialog(QDialog):
         c.setChecked(bool(self.cfg["comp_adblock"]))
         self.comp["comp_adblock"] = c
         fl.addWidget(_with_hint(_wrapping(c), T("Turn it off only to see whether it is what breaks a page.")))
+        videos = QFormLayout()                    # (1.1.48: from I.K.E. extensions)
+        self._ext_row(videos, "videoads")
+        fl.addLayout(videos)
         if not self.app.blocker.native:
             warn = QLabel(T("The I.K.E. AdBlock engine could not be loaded: only basic domain blocking is active."))
             warn.setStyleSheet("color:#c0392b")
@@ -2045,10 +2204,14 @@ class SettingsDialog(QDialog):
         add.clicked.connect(self._add_list)
         rem.clicked.connect(lambda: self.lists.takeItem(self.lists.currentRow()))
         reset.clicked.connect(self._reset_lists)
-        for b in (add, rem, reset):
+        for b in (add, rem):
             row.addWidget(b)
         row.addStretch(1)
         fl.addLayout(row)
+        again = QHBoxLayout()                 # its own line: the three side by side are too wide in Armenian
+        again.addWidget(reset)                # within Protection's tab (1.1.48)
+        again.addStretch(1)
+        fl.addLayout(again)
         fl.addLayout(self._lists_update())
         fl.addLayout(_info_row(QLabel(T("Your own filters (uBlock Origin / Adblock Plus syntax)")),
                                T("One rule per line. Your own rules are added to those of the lists.")))
@@ -2223,15 +2386,26 @@ class SettingsDialog(QDialog):
         return w
 
     def _ext_row(self, form, ext_id, text=""):
-        """The switch of an I.K.E. extension in a row of form, on the page that holds its options
-        (1.1.45, the owner: each feature on its own page, no option twice); text: its name there."""
+        """The switch of an I.K.E. extension in a row of form, on the page where its feature is used
+        (1.1.45, the owner: each feature on its own page, no option twice; 1.1.48: every one but
+        EXTENSION_CARDS), with the button of its own window's options; text: its name there."""
         from . import ikeextensions
         e = ikeextensions.BY_ID[ext_id]
         sw = Switch(text or T(e.name))
         sw.setChecked(ikeextensions.on(self.cfg, ext_id))
         self.ext_switch[ext_id] = sw
-        _row(form, "", _wrapping(sw), T(e.description))
+        field = _wrapping(sw)
+        _row(form, "", field, T(e.description))
+        if e.options:                             # after the ⓘ, before the room at the end
+            field.layout().insertWidget(field.layout().count() - 1, self._options_button(e))
         return sw
+
+    def _options_button(self, e):
+        """"Options…" of an extension with a window of its own options (ikeextensions.Ext.options)."""
+        b = QPushButton(T("Options…"))
+        b.setToolTip(T("The options of “%s”") % T(e.name))
+        b.clicked.connect(lambda _c=False, o=e.options: getattr(self.app, o)())
+        return b
 
     def _check(self, form, key, text, hint=None):
         """A switch of a setting that is on or off, in a row of form; saved with the others (apply)."""
@@ -2241,43 +2415,19 @@ class SettingsDialog(QDialog):
         _row(form, "", _wrapping(c), hint)
 
     def _extensions(self):
-        """I.K.E. extensions: a card for each that has no page of its own (ikeextensions.py), then the
-        experimental Chrome ones."""
+        """Extensions (1.1.48, the owner: only the real ones): a card for each of EXTENSION_CARDS,
+        the options of dark mode for pages, then the experimental Chrome ones."""
         from . import ikeextensions
         w = QWidget()
         lay = QVBoxLayout(w)
         lay.setSpacing(6)
-        # 1.1.30: under the owner's five headings, as in the menus. 1.1.45 (the owner: no option
-        # twice): an extension with a page that holds its options has its switch there (_ext_row)
-        elsewhere = set(self.ext_switch)
-        for key, name, icons, exts in ikeextensions.by_category():
-            lay.addWidget(self._ext_heading(T(name), icons, key))
-            for e in exts:
-                if e.id not in elsewhere:
-                    lay.addWidget(self._ext_card(e))
+        for ext_id in self.EXTENSION_CARDS:
+            lay.addWidget(self._ext_card(ikeextensions.BY_ID[ext_id]))
         lay.addSpacing(8)
+        self._dark_boxes(lay)
         lay.addWidget(self._chrome_box())
         lay.addStretch(1)
         return w
-
-    def _ext_heading(self, name, icons, key):
-        """The name of a group of extensions, with its icon."""
-        from .icons import themed
-        head = QWidget()
-        head.setObjectName("ike_ext_category")
-        head.setProperty("category", key)
-        row = QHBoxLayout(head)
-        row.setContentsMargins(2, 8, 2, 0)
-        row.setSpacing(6)
-        pic = QLabel()
-        pic.setPixmap(themed(icons).pixmap(QSize(16, 16), self.devicePixelRatioF()))
-        title = QLabel(name)
-        f = title.font()
-        f.setBold(True)
-        title.setFont(f)
-        row.addWidget(pic)
-        row.addWidget(title, 1)
-        return head
 
     def _ext_card(self, e):
         from . import ikeextensions
@@ -2306,10 +2456,7 @@ class SettingsDialog(QDialog):
         text.addStretch(1)
         row.addLayout(text, 1)
         if e.options:
-            b = QPushButton(T("Options…"))
-            b.setToolTip(T("The options of “%s”") % T(e.name))
-            b.clicked.connect(lambda _c=False, o=e.options: getattr(self.app, o)())
-            row.addWidget(b, 0, Qt.AlignmentFlag.AlignVCenter)
+            row.addWidget(self._options_button(e), 0, Qt.AlignmentFlag.AlignVCenter)
         sw = Switch()
         sw.setChecked(ikeextensions.on(self.cfg, e.id))
         sw.setAccessibleName(T(e.name))
@@ -2545,6 +2692,7 @@ class SettingsDialog(QDialog):
         cfg["startup"] = self.startup.currentData()
         cfg["mail_handler"] = self.mail.currentData()
         cfg["gpu_all"] = self.gpu_all.isChecked()
+        cfg["gpu_nvidia_video"] = self.nvidia_video.isChecked()
         cfg["homepage"] = self.homepage.text().strip() or "ike:newtab"
         cfg["tabs_position"] = self.tabs_pos.currentData()
         def looks():
@@ -2581,18 +2729,10 @@ class SettingsDialog(QDialog):
         cfg["start_maximized"] = self.maximized.isChecked()
         previous_effects = cfg["ui_effects"]
         cfg["ui_effects"] = self.effects.isChecked()
-        changed_trials = set()
-        for key, on in getattr(self, "_cyber_choices", {}).items():
-            name = "cyber_" + key
-            if on != bool(cfg.get(name)):
-                cfg[name] = on
-                changed_trials.add(key)
-        if changed_trials or previous_effects != cfg["ui_effects"]:
-            from .cybereffects import cancel, stop_internal
+        from . import cybereffects
+        if cybereffects.store(cfg, getattr(self, "_cyber_choices", {})) or previous_effects != cfg["ui_effects"]:
             for win in self.app.windows:
-                cancel(win)
-                if changed_trials.intersection("HNR") or not cfg["ui_effects"]:
-                    stop_internal(win)
+                cybereffects.cancel(win)
         cfg["site_tint"] = self.site_tint.isChecked()
         cfg["toolbar_hidden"] = [k for k, c in self.tb_btns.items() if not c.isChecked()]
         cfg["default_zoom"] = round(self.zoom.value(), 2)
@@ -2604,8 +2744,8 @@ class SettingsDialog(QDialog):
                     dark_pdf(view, cfg["dark_pdf"])
         dark_choice, dark_engine = self.dark.currentData(), self.dark_engine.currentData()
         if dark_choice != cfg["dark_mode"] or dark_engine != cfg["dark_engine"]:
-            from PyQt6.QtCore import QTimer
-            QTimer.singleShot(0, lambda: self.app.set_dark_mode(dark_choice, self.parent(), dark_engine))
+            app, win = self.app, self.parent()          # after OK the window is gone (done)
+            QTimer.singleShot(0, lambda: app.set_dark_mode(dark_choice, win, dark_engine))
         from . import darkengine
         look = darkengine.clean_look({"style": self.de_style.currentData(), "detect": self.de_detect.isChecked(),
                                       **{k: sl.value() for k, (sl, _r) in self.de_sliders.items()}})
@@ -2707,7 +2847,7 @@ class SettingsDialog(QDialog):
 
 
 class UserScriptsDialog(QDialog):
-    """The installed user scripts (I.K.E. extensions → User scripts → Options…).
+    """The installed user scripts (Settings → Extensions → User scripts → Options…).
     Whether they run at all is the extension's switch (userscripts_enabled)."""
 
     def __init__(self, app, parent=None):
@@ -2732,7 +2872,7 @@ class UserScriptsDialog(QDialog):
             "Installed scripts are checked for new versions once a day."))
         info.setWordWrap(True)
         lay.addLayout(_info_row(info, T("Whether they run at all: the “User scripts” switch in "
-                                        "Settings → I.K.E. extensions."), stretch=True))
+                                        "Settings → Extensions."), stretch=True))
         self.us_list = QTreeWidget()
         self.us_list.setItemDelegate(SwitchDelegate(self.us_list))   # a switch in place of the tick (1.1.21)
         self.us_list.setRootIsDecorated(False)
@@ -2921,48 +3061,61 @@ class ThemeEditor(QDialog):
         themes.apply(self.cfg, preview=dict(self.theme))      # live preview
 
     def _save(self):
-        from . import themes
-        builtin = {label.lower() for _k, label in themes.names()}
         name, ok = QInputDialog.getText(self, T("Save as…"), T("Theme name:"), text=self.user_name)
-        name = name.strip()[:60]
-        if not ok or not name:
-            return
-        mine = dict(self.cfg["ui_themes"] or {})
-        if name.lower() in builtin:
-            QMessageBox.warning(self, T("Customize the interface"),
-                                T("This name belongs to a ready-made theme. Choose another one."))
-            return
-        if name in mine and name != self.user_name and QMessageBox.question(
-                self, T("Customize the interface"),
-                T("A theme called “%s” already exists. Replace it?") % name) \
-                != QMessageBox.StandardButton.Yes:
-            return
-        mine[name] = dict(self.theme)
-        self.cfg["ui_themes"] = mine
-        self.cfg["ui_scheme"] = "user:" + name
-        self.cfg.save()
-        themes.apply(self.cfg)
-        self.accept()
+        if ok and store_user_theme(self, self.cfg, name, self.user_name, dict(self.theme)):
+            self.accept()
 
     def _delete(self):
-        from . import themes
-        if QMessageBox.question(self, T("Customize the interface"),
-                                T("Delete the theme “%s”?") % self.user_name) \
-                != QMessageBox.StandardButton.Yes:
-            return
-        mine = dict(self.cfg["ui_themes"] or {})
-        mine.pop(self.user_name, None)
-        self.cfg["ui_themes"] = mine
-        if self.cfg["ui_scheme"] == "user:" + self.user_name:
-            self.cfg["ui_scheme"] = "system"
-        self.cfg.save()
-        themes.apply(self.cfg)
-        self.accept()
+        if delete_user_theme(self, self.cfg, self.user_name):
+            self.accept()
 
     def reject(self):
         from . import themes
         themes.apply(self.cfg)          # undo the preview
         super().reject()
+
+
+def store_user_theme(parent, cfg, name, old, theme):
+    """Save theme as the user's theme name (old: the name it is edited under) and use it, once the
+    name is checked: not a ready-made theme's, another of the user's only if they agree.
+    True when saved. Shared by the two theme editors (ThemeEditor, picturetheme.py)."""
+    from . import themeart, themes
+    name = (name or "").strip()[:60]
+    if not name:
+        return False
+    mine = dict(cfg["ui_themes"] or {})
+    if name.lower() in {label.lower() for _k, label in themes.names()}:
+        QMessageBox.warning(parent, T("Customize the interface"),
+                            T("This name belongs to a ready-made theme. Choose another one."))
+        return False
+    if name in mine and name != old and QMessageBox.question(
+            parent, T("Customize the interface"),
+            T("A theme called “%s” already exists. Replace it?") % name) != QMessageBox.StandardButton.Yes:
+        return False
+    mine[name] = theme
+    cfg["ui_themes"] = mine
+    cfg["ui_scheme"] = "user:" + name
+    cfg.save()
+    themeart.forget_unused(cfg)          # a picture the theme used before and no theme uses now
+    themes.apply(cfg)
+    return True
+
+
+def delete_user_theme(parent, cfg, name):
+    """Delete the user's theme name, once they agree, with I.K.E.'s copy of its picture. True when deleted."""
+    from . import themeart, themes
+    if QMessageBox.question(parent, T("Customize the interface"),
+                            T("Delete the theme “%s”?") % name) != QMessageBox.StandardButton.Yes:
+        return False
+    mine = dict(cfg["ui_themes"] or {})
+    mine.pop(name, None)
+    cfg["ui_themes"] = mine
+    if cfg["ui_scheme"] == "user:" + name:
+        cfg["ui_scheme"] = "system"
+    cfg.save()
+    themeart.forget_unused(cfg)
+    themes.apply(cfg)
+    return True
 
 
 class LanguageDownloadDialog(QDialog):

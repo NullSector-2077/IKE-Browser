@@ -223,6 +223,7 @@ DEFAULTS = {
     "vtabs_icons_only": False,          # vertical tabs: only their icons, a narrow panel (1.1.16)
     "vtabs_anim_ms": 200,               # slide of the auto-hidden tab panel (0 = none)
     "ui_effects": True,                 # short fades and the loading mark of tabs (see effects.py)
+    "cyber_speed": 0.85,                # the Cyber Effects' speed, times the desktop's (CYBER_SPEEDS, cybereffects.py)
     "button_press_s": 1.0,              # toolbar buttons' movement when clicked: 0 (none), 0.5, 1, 2 s (toolpress)
     "toolbar_hidden": [],               # keys of TOOLBAR_ITEMS the user does not want
     "toolbar_known": ["back", "forward", "reload", "home", "downloads"],
@@ -237,9 +238,16 @@ DEFAULTS = {
     "newtab_clock": True,               # clock and date on the new tab page
     "newtab_greeting": True,            # a greeting top left on the new tab page (see greeting.py)
     "newtab_logo_fx": "full",           # the logo's light: full (rim, circuit, grid, letters) | circuits | off (1.1.34)
-    "newtab_logo_calm": True,           # after three pulses, a rest of 3 s between pulses (1.1.34: light on the computer)
+    "newtab_logo_calm": True,           # the light rests after the page's calm time (1.1.48, newtab.calm_ms)
     "newtab_greeting_tone": "friendly",  # "friendly" (also short friendly lines) or "greetings" (only the greeting)
     "newtab_greeting_every": 120,       # how long a friendly line stays, minutes: 0 (every new tab), 60, 120, 1440
+    # 1.1.48: I.K.E.'s robot top left, who says the greeting (ike/resources/robot.html); on where the greeting
+    # is on (a profile of before: as its greeting, _robot_settings), a short dance now and then, its loops
+    # at rest after the calm time, and the moods (ROBOT_MOODS) the user switched off
+    "newtab_robot": True,
+    "newtab_robot_dance": True,
+    "newtab_robot_calm": True,
+    "newtab_robot_off": [],
     # 1.1.34: the page's own layout, set in "Edit page" (made after KDE Plasma's edit mode, newtab.layout):
     # where each element moved sits on the page's grid, the elements removed, their sizes, those without
     # their own background; nothing set: the page as it always was
@@ -289,6 +297,8 @@ DEFAULTS = {
     "lookalike_ok": [],                 # sites the user marked as fine
     "gpu_all": False,                   # "Use the graphics card for everything possible" (1.1.46, app.py)
     "gpu_all_fell_back": False,         # it was turned off after a bad exit: say so once
+    "gpu_nvidia_video": True,           # under it, an NVIDIA card decodes videos (experimental, 1.1.48, app.py)
+    "gpu_nvidia_video_fell_back": False,  # that was turned off after a bad exit while it decoded: say so once
     "mail_handler": "ask",              # email links: ask | system | gmail | outlook | proton | yahoo (1.1.16, mailto.py)
     "site_tint": True,                  # the toolbar takes a light tint of the site's colour (1.1.14)
     "https_only": True,
@@ -448,10 +458,31 @@ TOOLBAR_ITEMS = (("back", False), ("forward", False),
                  ("zoom", True), ("bookmarks", True), ("print", True), ("send", True), ("resources", True))
 
 
-# settings of the Cyber theme, removed in 1.1.2: dropped from settings.json when it is read
+# settings of the Cyber theme, removed in 1.1.2, and of the three Cyber Effects removed in 1.1.48 (the
+# new tab's "Network" and "Circuit Rest", Kontrol's "HUD"): dropped from settings.json when it is read
 _REMOVED = ("cyber_accent", "cyber_shape", "cyber_glow", "cyber_corners", "cyber_hint", "newtab_grid",
-            "video_hw", "video_hw_fell_back")
+            "video_hw", "video_hw_fell_back", "cyber_H", "cyber_N", "cyber_R")
+CYBER_SPEEDS = (0.5, 2.0)        # the Cyber Effects' speed: from half to twice the desktop's
+
+
+def cyber_speed(value):
+    """The Cyber Effects' speed in value, or the default where it is not one of CYBER_SPEEDS."""
+    lo, hi = CYBER_SPEEDS
+    ok = isinstance(value, (int, float)) and not isinstance(value, bool) and lo <= value <= hi
+    return float(value) if ok else DEFAULTS["cyber_speed"]
+
+
 _LISTS_OF_DICTS = ("search_engines", "filter_lists", "containers", "page_watches")
+
+
+ROBOT_MOODS = ("wave", "alert", "serious", "party", "laugh", "explain", "friendly", "rest")
+
+
+def _robot_settings(d, stored):
+    """1.1.48: the robot comes on a profile of before as its greeting is; only real moods are kept off."""
+    if isinstance(stored, dict) and "newtab_robot" not in stored:
+        d["newtab_robot"] = bool(d.get("newtab_greeting"))
+    d["newtab_robot_off"] = [m for m in ROBOT_MOODS if m in d["newtab_robot_off"]]
 
 
 WEATHER_CHOICES = {"weather_unit": ("celsius", "fahrenheit"),
@@ -493,6 +524,10 @@ def sound_settings(stored):
                     value = {k: v for k, v in value.items() if isinstance(k, str) and isinstance(v, want)}
                 clean[key] = value
     return clean
+
+
+# 1.1.48: the interface themes that took the place of older ones (the owner's choice)
+RENAMED_THEMES = {"theme:night": "theme:carbon", "theme:forest": "theme:aurora", "theme:paper": "theme:porcelain"}
 
 
 # Filter lists I.K.E. no longer offers because their terms do not allow it to
@@ -540,6 +575,7 @@ class Config:
         for key, choices in WEATHER_CHOICES.items():
             if d.get(key) not in choices:
                 d[key] = DEFAULTS[key]
+        _robot_settings(d, stored)
         # 1.1.24: the welcome is for a first start only: a profile that already
         # has settings never sees it
         if isinstance(stored, dict) and "welcome_done" not in stored:
@@ -585,6 +621,8 @@ class Config:
         # the Cyber theme is gone (1.1.2): whoever used it follows the system again
         if d.get("ui_scheme") == "theme:cyber":
             d["ui_scheme"] = "system"
+        # 1.1.48: three themes made anew (themes.py): whoever used one has its successor
+        d["ui_scheme"] = RENAMED_THEMES.get(d.get("ui_scheme"), d.get("ui_scheme"))
         # 1.1.46: video decoding "on" (1.1.16) is part of "Use the graphics card for everything possible";
         # "auto" and "off" leave it to the engine, as the switch off does
         if isinstance(stored, dict) and stored.get("video_hw") == "on" and "gpu_all" not in stored:
@@ -664,6 +702,7 @@ class Config:
         d.pop("dark_engine_experiment", None)
         if d.get("dark_engine") not in ("ike", "engine"):
             d["dark_engine"] = "ike"          # Dark Reader (1.1.30: no longer in I.K.E.) or anything unknown
+        d["cyber_speed"] = cyber_speed(d.get("cyber_speed"))
 
     def save(self):
         """Write the settings, unless the file already holds exactly them: the

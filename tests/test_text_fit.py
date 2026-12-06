@@ -213,8 +213,8 @@ def steps(ike, qapp, out):
             del ike.download_log.entries[:len(samples)]
         dlg = win.open_settings()
         settle()
-        for i, page in enumerate(dlg.PAGES):
-            dlg.nav.setCurrentRow(i)
+        for page in dlg.PAGES:
+            dlg.show_page(page)
             settle()
             log("settings", page)
             problems.extend(textfit.check(dlg, code + ": Settings > " + page))

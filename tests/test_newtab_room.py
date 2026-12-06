@@ -3,7 +3,7 @@
 resized in "Edit page" is placed again whenever its own size changes (the weather, its details or the
 fonts arrive after the page is drawn; a window resized shows or hides the details): never half out of
 the window, never left where its old size put it. As KDE's panels keep their room, the elements in
-the corners (the greeting, Settings, the background photo's button, the clock and the weather) keep
+the corners (the robot, the greeting, Settings, the background photo's button, the clock and the weather) keep
 theirs: the column in the middle moves away from them instead of running under them, and in a window
 too small for both the clock and the weather go under the column, which scrolls. Measured in the page
 drawn for real, offscreen; no test here reaches the network (the weather is put in place first)."""
@@ -20,14 +20,14 @@ FULL = {"current": {"temperature_2m": 12.4, "weather_code": 2, "wind_speed_10m":
                     "precipitation_probability": 20}}
 NO_NETWORK = {"IKE_TEST_WEATHER": "http://127.0.0.1:9", "QT_SCALE_FACTOR": "1"}
 COLUMN = (".logo-wrap", "h1", ".search", ".stats")
-CORNERS = (".greet", ".nt-settings", ".nt-photo")
+CORNERS = (".mascot", ".greet", ".nt-settings", ".nt-photo")
 
 MEASURE = """(function () {
   function box(e) { var r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }
   var r = {vw: innerWidth, vh: document.documentElement.clientHeight, cw: document.documentElement.clientWidth,
            body: document.body.className, pad: document.body.style.cssText,
            more: getComputedStyle(document.getElementById('weather-more')).display, tiles: []};
-  ['.greet', '.logo-wrap', 'h1', '.search', '.stats', '.corner', '.nt-settings', '.nt-photo'].forEach(function (s) {
+  ['.mascot', '.greet', '.logo-wrap', 'h1', '.search', '.stats', '.corner', '.nt-settings', '.nt-photo'].forEach(function (s) {
     var e = document.querySelector(s); r[s] = e && e.offsetWidth ? box(e) : null; });
   Array.prototype.forEach.call(document.querySelectorAll('.tile'), function (t) { r.tiles.push(box(t)); });
   return r;
