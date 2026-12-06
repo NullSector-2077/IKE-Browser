@@ -119,7 +119,7 @@ def test_the_keys_never_meet_the_ais_code_and_main_is_never_pushed():
     assert set(jobs) == {"resume", "prep", "ask", "check", "decide"}
     assert "matrix.provider" in jobs["ask"] and "matrix.provider" in jobs["check"]   # every AI at once
     for name in ("check", "decide", "resume"):
-        assert not re.search(r"secrets\.(GEMINI|GROQ|ZAI|OPENROUTER|KILO)", jobs[name])
+        assert not re.search(r"secrets\.(GEMINI|GROQ|ZAI|OPENROUTER|KILO|OPENCODE|CLINE)", jobs[name])
     assert "automat-fix.py judge" in jobs["check"] and "contents: read" in jobs["check"]
     assert "refs/heads/main" not in jobs["decide"].replace("github.ref == 'refs/heads/main'", "")
     assert "Chain: AUTOMAT" in jobs["decide"] and "automerge.yml" in jobs["decide"]
