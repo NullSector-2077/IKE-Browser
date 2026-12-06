@@ -69,7 +69,7 @@ MARK = "<!-- ai-review: %s %s -->"
 MARK_RE = re.compile(r"<!-- ai-review: ([0-9a-f]{40}) (approve|reject|no-answer) -->")
 DATA_RE = re.compile(r"<!-- ai-review-data: (\{.*?\}) -->", re.S)
 AUTOFIX_COMMIT = re.compile(r"^autofix: attempt \d+ after a failure of ")
-AUTHOR = re.compile(r"^Author: (Antigravity|Groq|Z\.AI|OpenRouter|Kilo|OpenCode|ChatGPT|Recipe)(?: / ([^\n]{1,120}))?$", re.M)
+AUTHOR = re.compile(r"^Author: (Antigravity|Groq|Z\.AI|OpenRouter|Kilo|OpenCode|Cloudflare|ChatGPT|Recipe)(?: / ([^\n]{1,120}))?$", re.M)
 # authors that are none of the free providers: every one of them is independent of such an author
 EXTERNAL = ("ChatGPT", "Recipe")
 MOST = 3                        # never more reviewers than this
