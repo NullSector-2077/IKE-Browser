@@ -97,6 +97,7 @@ REQUIRED = {
     "filter-list": ["filter-lists", "no-regression"],
     "github-action": ["lint", "unit-integration", "build"],
     "ci-tool": ["licences", "advisories"],
+    "npm-ci": ["licences", "advisories"],
     "ci-runtime": ["lint", "unit-integration", "build"],
     "runtime-tool": ["desktop"],
     "build-tool": ["build", "old-cpu", "arch-packaging"],

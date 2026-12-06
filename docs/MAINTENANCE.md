@@ -1314,6 +1314,11 @@ that a person verifies a number.
 - **OpenCode** (`opencode.ai/docs`, read on 2026-12-05, the sixth provider): no number is published; the
   limit of the free use answers 429 "Free usage limit reached" with a wait of hours, so OpenCode is left
   alone and asked again after `SPENT_RECHECK`. See `docs/automat/OPENCODE.md`.
+- **Cloudflare Workers AI** (`developers.cloudflare.com/workers-ai/platform/pricing`, `/limits`, `/errors`, read on
+  2026-12-06, the seventh provider): 10,000 neurons a day for every model together, reset at 00:00 UTC; on the
+  Workers Free plan nothing more can be bought. Neurons are priced per model and per token, so the day holds
+  from about 8 requests (Qwen 3.8) to about 60 (GLM 4.7 Flash). 429 code 3036 is the day's (left alone until the
+  reset), code 3040 one model's capacity (the next model). See `docs/automat/CLOUDFLARE.md`.
 - **Cline** (tried and taken out, 2026-12-06): its free models were added on the owner's order and tried the
   same day. The weekly check's tiny question was answered by one free model of three; on the bench, with a real
   question, of three models its own list showed free (price zero, ":free") one gave no answer (HTTP 500, then no
@@ -1326,7 +1331,8 @@ that a person verifies a number.
   stopping the agent); Groq `openai/gpt-oss-120b`, `qwen/qwen3.8-27b`, `openai/gpt-oss-20b`; Z.AI
   `glm-4.7-flash`, `glm-4.5-flash`; OpenRouter rebuilt from its own list each run (see "Reserves" below);
   Kilo none until the bench admits one (`KILO_CANDIDATES` are tried there); OpenCode every free chat model
-  of its public list, the listed ones first.
+  of its public list, the listed ones first; Cloudflare `CLOUDFLARE_MODELS` while the account's own list shows
+  them on its free allocation.
 
 ### PyQt's API compared from its wheels (2026-11-27)
 
@@ -1812,6 +1818,10 @@ no change of the tool:
   advisory AVG-1420 has no fix, is no longer used or declared);
 - every crate of `ike-adblock/Cargo.lock`, direct or transitive;
 - the Node.js modules of `tools/*.mjs`;
+- the npm programs a workflow's own action installs with `npm ci`, at the
+  version of its `package-lock.json` (`.github/actions/*/`: OpenCode's
+  program; since 2026-12-06), compared with npm's newest: a newer one is a
+  person's change, never a candidate;
 - the PyPI packages the workflows install (`-r tools/test-requirements.txt`
   and single packages), `cargo install` tools (cargo-deny), the Rust,
   Python and Node.js versions, the runner images and apt packages;
@@ -2079,11 +2089,11 @@ provider's change of its free plan that keeps the model listed (the answers' bil
 **One place** for the providers: `tools/ai-providers.py` (protected, read by
 the agent, the reserves, the weekly check and the queue). It holds the order
 (Antigravity first, then `RESERVES` in order: Groq, Z.AI, OpenRouter, Kilo,
-OpenCode),
+OpenCode, Cloudflare),
 the default models, the time limits, the free-model rule and the retry cap.
 The models can still be chosen in the repository variables (`AUTOFIX_MODEL`,
 `AUTOFIX_GROQ_MODELS`, `AUTOFIX_ZAI_MODELS`, `AUTOFIX_OPENROUTER_MODELS`,
-`AUTOFIX_KILO_MODELS`, `AUTOFIX_OPENCODE_MODELS`).
+`AUTOFIX_KILO_MODELS`, `AUTOFIX_OPENCODE_MODELS`, `AUTOFIX_CLOUDFLARE_MODELS`).
 `MAX_ATTEMPTS` of a fix (`tools/autofix-plan.py`) and the guard's size limits
 stay where they were.
 
@@ -2125,6 +2135,20 @@ to one request, to the chosen model. It is installed by
 OpenCode's machine alone in the fix and the bench. `docs/automat/OPENCODE.md`
 tells how each of these was verified.
 
+**Cloudflare: the free plan proven at every run, or not asked.** Cloudflare
+Workers AI gives 10,000 neurons a day; only on its paid plan is more billed.
+The token cannot read the account's plan, so each run proves it: a model that
+the account's own list marks `require_workers_paid` is asked a question with
+no message, and must refuse with 403 code 5035 ("not available on the Workers
+Free plan"); the plan is checked before the messages, so no model runs on any
+plan (`cloudflare_free_plan`). No list, no such model, or any other answer: no
+Cloudflare (`CLOSED`). Only admitted models (`CLOUDFLARE_MODELS`) that the list
+of the run shows on the free allocation are asked (`cloudflare_free`: not of
+the paid plan, priced per token, 32,000 tokens of context at least). The
+address names the account (`CLOUDFLARE_ACCOUNT_ID`, `endpoint`), which is kept
+out of every log and file like the token. `docs/automat/CLOUDFLARE.md` tells
+how each of these was verified.
+
 **The weekly check** (`health.yml`, step "The AI providers answer and are
 free", `tools/provider-check.py`, with the four keys in that step only):
 
@@ -2145,6 +2169,8 @@ free", `tools/provider-check.py`, with the four keys in that step only):
   "failing";
 - OpenCode: the same with its public list, and the tiny request goes through
   its own program;
+- Cloudflare: the same with the account's own list, read only while the
+  account is proven on the free plan (a model of the paid plan refuses it);
 - a refused key or an unknown model is reported as before; a busy provider
   (429, 5xx) is not a fault.
 
@@ -2253,6 +2279,7 @@ GitHub Actions, never in the browser (README, "External services"):
 |---|---|---|
 | Python test and CI packages (pinned in `tools/test-requirements.txt` or a workflow) | The OSV database: `POST https://api.osv.dev/v1/querybatch` (ecosystem PyPI), then `GET /v1/vulns/<id>` once per advisory found | The name and version only, in batches of 500 |
 | npm: the modules of `tools/*.mjs` when a version is pinned (today none: "not checked"; Dark Reader's engine, asked until 1.1.28, left I.K.E., and its lists are data no advisory database covers) | OSV, ecosystem npm | The same |
+| npm: the programs of the repository's own actions, by their `package-lock.json` (OpenCode's program) | OSV, ecosystem npm | The same |
 | GitHub Actions pinned to a commit | OSV, ecosystem "GitHub Actions", by the release the pin's comment names (`# v7.0.1`: 7.0.1) | The same; an action with no release named is "not checked" |
 | Arch packages (depends, makedepends, optdepends, `ARCH_PACKAGES`) | Arch's security tracker, `GET https://security.archlinux.org/issues/all.json` (every advisory group, AVG, with its packages, status, affected and fixed versions: the JSON `arch-audit` reads) | By the version the last green `arch.yml` run on `main` tested (else the repositories' one), compared as pacman's `vercmp`: "Vulnerable" (no fix yet), "Testing" (a fix in [testing]), "Fixed" with a newer version |
 | Rust crates | RustSec through cargo-deny (`security.yml`), as before | The findings of `main`'s last run, read from its job's log |
@@ -2268,7 +2295,9 @@ the owner told, while the automatic fix finds no safe fix, tried again every
 day under the security rules); an Arch package is "detected" (users get the
 fix with `pacman -Syu`, `arch.yml` verifies it); PyPI and npm are "detected"
 (the daily candidate takes the newer version: its own candidate per
-component); a GitHub Action is "detected" too (its pin moves by
+component); a program of the repository's own actions (OpenCode's) is
+"blocked" and the owner told (a person moves its pin, after the program's
+own checks: `docs/automat/OPENCODE.md`); a GitHub Action is "detected" too (its pin moves by
 `tools/ci-pins.py`'s own candidate, no AI: an AI's workflow change is only a
 proposal). A failed sandbox test on `main` is the entry
 `security:sandbox@failing on main`. An advisory a source that answered no longer reports is

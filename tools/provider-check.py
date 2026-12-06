@@ -3,7 +3,7 @@
 
 Run weekly by .github/workflows/health.yml, with the providers' keys in that
 one step only. For each provider that has a key (tools/ai-providers.py: the
-Gemini API of Antigravity, then the reserves Groq, Z.AI, OpenRouter, Kilo and OpenCode):
+Gemini API of Antigravity, then the reserves Groq, Z.AI, OpenRouter, Kilo, OpenCode and Cloudflare):
 
 - the endpoint and the first configured model answer one tiny request
   ("Answer with the word OK.", at most 16 tokens);
@@ -17,6 +17,9 @@ Gemini API of Antigravity, then the reserves Groq, Z.AI, OpenRouter, Kilo and Op
   price zero, or it is never asked; no list, no Kilo;
 - OpenCode: the same with its public list (a chat model at price zero), and
   the tiny request goes through OpenCode's own program (tools/opencode-cli.py);
+- Cloudflare: the same with the account's own list of text models (none that
+  requires the paid plan), read only while a model that requires it refuses the
+  account (code 5035: the Workers Free plan, where nothing can be charged);
 - any answer that reports a cost, a paid tier or a billing error (HTTP 402,
   "payment required", "insufficient balance", Z.AI's code 1113, Gemini's
   BILLING_DISABLED...) marks the provider **unavailable**: the automatic fix
@@ -206,6 +209,9 @@ PING = {"ok": ("available", "answered"),
         "quota": ("busy", "rate limit or quota of today: not a fault")}
 
 
+# what proves a listed provider's model free, when it is not a price of zero
+LISTED_FREE = {"Cloudflare": "the Workers Free plan proven today (a model of the paid plan refused), and the model "
+                             "in Cloudflare's own list of today"}
 # how many free models of one listed provider are asked while each gives no answer now (a provider's first
 # candidate answered HTTP 500, and its state stayed unknown for the week)
 LISTED_TRIES = 3
@@ -218,17 +224,18 @@ def tiny_cli(url, key, model, opener):
 
 
 def check_listed(name, url, key, models, opener):
-    """Kilo and OpenCode (REGISTRY.CLOSED): the provider's own list of models read now (the same reading as the
-    automatic fix's, tools/autofix-reserve.py free_catalog: Kilo isFree, every price zero, no router; OpenCode a
-    chat model at price zero); each configured model must be free there (Kilo with none configured: the
+    """Kilo, OpenCode and Cloudflare (REGISTRY.CLOSED): the provider's own list of models read now (the same reading
+    as the automatic fix's, tools/autofix-reserve.py free_catalog: Kilo isFree, every price zero, no router; OpenCode
+    a chat model at price zero; Cloudflare a model of its free plan, the plan proven); each configured model must be free there (Kilo with none configured: the
     candidates the bench tries, REGISTRY.KILO_CANDIDATES), and the first free one answers a tiny question; one
     that gives no answer now says nothing of the provider, so the next free one is asked (LISTED_TRIES at most).
     No list, no model of it asked: free unproven."""
     models = models or list(REGISTRY.KILO_CANDIDATES)
-    found = RESERVE.free_catalog(key, opener, name)
+    found = RESERVE.free_catalog(key, opener, name, url)
     if found is None:
         return [{"provider": name, "model": models[0], "state": "failing", "free": "unknown",
-                 "reason": "its own list of models could not be read: no %s model is asked (free unproven)" % name}]
+                 "reason": "its own list of models could not be read%s: no %s model is asked (free unproven)" % (
+                     ", or the account is not proven on the free plan" if name == "Cloudflare" else "", name)}]
     free = {mid for mid, _ctx in found}
     rows, usable = [], []
     for m in models:
@@ -242,7 +249,8 @@ def check_listed(name, url, key, models, opener):
     for model in usable[:LISTED_TRIES]:
         state, reason = (tiny_cli if url == REGISTRY.OPENCODE_CLI else tiny)(url, key, model, opener)
         rows.append({"provider": name, "model": model, "state": state, "reason": reason,
-                     "free": "proven: priced 0 in %s's own list of today" % name if state != "unavailable" else "no"})
+                     "free": ("proven: " + LISTED_FREE.get(name, "priced 0 in %s's own list of today" % name))
+                     if state != "unavailable" else "no"})
         if state != "busy":
             break
     return rows
@@ -263,7 +271,8 @@ def check(env=os.environ, opener=urllib.request.urlopen):
         rows += check_gemini(key, env, opener)
     for name, url, key_var, models_var, default, _budget, _tokens in REGISTRY.RESERVES:
         key = (env.get(key_var) or "").strip()
-        if not key:
+        url = REGISTRY.endpoint(name, url, env)
+        if not key or not url:
             continue
         models = [m.strip() for m in (env.get(models_var) or "").split(",") if m.strip()] or list(default)
         if name in REGISTRY.FREE_SUFFIX:
@@ -275,7 +284,8 @@ def check(env=os.environ, opener=urllib.request.urlopen):
         state, reason = tiny(url, key, models[0], opener)
         rows.append({"provider": name, "model": models[0], "state": state, "reason": reason,
                      "free": FREE_NOT_PROVABLE if state != "unavailable" else "no"})
-    keys = [(env.get(k) or "").strip() for k in [REGISTRY.GEMINI_KEY] + [r[2] for r in REGISTRY.RESERVES]]
+    keys = [(env.get(k) or "").strip() for k in [REGISTRY.GEMINI_KEY] + [r[2] for r in REGISTRY.RESERVES] +
+            list(REGISTRY.ACCOUNTS.values())]
     for row in rows:                        # nothing of a key, ever
         for k in keys:
             if k:
@@ -399,11 +409,6 @@ def discovered_line(info):
             if ok:
                 parts.append("%s:%s" % (name, "|".join(ok)))
     return ";".join(parts)
-
-
-def parse_discovered(text):
-    """{provider: [ids]} of AUTOFIX_DISCOVERED (anything else ignored): tools/ai-providers.py discovered."""
-    return REGISTRY.discovered({REGISTRY.DISCOVERED_VAR: text})
 
 
 def unavailable_of(rows):
