@@ -8378,6 +8378,61 @@
     "provider": "Kilo",
     "sig": "461ad9be6c6795a7",
     "summary": "Il controllo automatico ha trovato un errore in tre file: in Python 3.14 la vecchia funzione per leggere i parametri degli indirizzi non c'\u00e8 pi\u00f9. Avevano provato a sostituirla, ma la definizione finiva dentro un blocco che non serve e cos\u00ec non veniva vista. Ho spostato la definiz"
+   },
+   {
+    "attempt": 0,
+    "change": "pt = getattr(QWebEngineScript.InjectionPoint, \"DocumentCreation\", None); if pt is None:; try:; pt = QWebEngineScript.InjectionPoint(0); except Exception:; pt = ",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_dark_engine_detect.py: :test_a_dark_page_on_no_list_is_made_dark_and_readable - AssertionError: ['loading', 'rgb(255, 255, 255)']; FAILED tests/test_fingerprint_gpu.py: :test_the_same_card_everywhere[maximum] - AssertionError: ('the real renderer reached the page', 'ANGLE",
+    "files": [
+     "ike/darkengine.py",
+     "ike/searchtheme.py",
+     "ike/shields.py",
+     "ike/tabmemory.py"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "tests-failed",
+    "ph": "666da1cc41c1d9f0",
+    "provider": "Antigravity",
+    "sig": "461ad9be6c6795a7",
+    "summary": "Nei log dei test si nota che su Python 3.14 o PyQt6 aggiornato, InjectionPoint.DocumentCreation pu\u00f2 non esistere (o sollevare AttributeError / non essere presente), ma in PyQt6 QWebEngineScript.InjectionPoint ha il valore intero 0 (DocumentCreation) oppure \u00e8 un enum il cui Docume"
+   },
+   {
+    "attempt": 0,
+    "change": "try:; _DOC_CREATION = QWebEngineScript.InjectionPoint.DocumentCreation; except AttributeError:; _DOC_CREATION = QWebEngineScript.InjectionPoint.DocumentReady; s",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_dark_engine_detect.py: :test_a_dark_page_on_no_list_is_made_dark_and_readable - AssertionError: ['loading', 'rgb(255, 255, 255)']; FAILED tests/test_fingerprint_gpu.py: :test_the_same_card_everywhere[strict] - AssertionError: ('the real renderer reached the page', 'ANGLE (",
+    "files": [
+     "ike/darkengine.py"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "tests-failed",
+    "ph": "be3089fbd16ab407",
+    "provider": "Groq",
+    "sig": "461ad9be6c6795a7",
+    "summary": "I test fallivano perch\u00e9 il punto di iniezione degli script usava DocumentCreation, rimosso in Qt6. Ho aggiunto un fallback a DocumentReady e usato la costante _DOC_CREATION in darkengine.py, cos\u00ec lo script si inietta correttamente e la pagina diventa scura. _(Una riserva (Groq / "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (ok): Una riserva (Z.AI / glm-4.7-flash) ha preparato una correzione.",
+    "files": [],
+    "model": "glm-4.7-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "461ad9be6c6795a7",
+    "summary": "La versione di Python 3.14 ha rimosso parse_qsl da urllib.parse. Ho aggiunto una funzione di fallback in ike/shields.py, ike/mailto.py e ike/debounce.py. Inoltre, ho aggiornato ike/tabmemory.py, ike/darkengine.py, ike/searchtheme.py e ike/userscripts.py per gestire l'assenza di D"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the lint refused it: F821 Undefined name _injection_point -- ike/darkengine.py:107:25 | 105 | s.setName(name) 106 | s.setSourceCode(source) 107 | s.setInjectionPoint(_injection_point()) | ^^^^^^^^^^^^^^^^ 108 | s.setWorldId(QWebEngineScr",
+    "files": [],
+    "model": "reflection/beam-contributor",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "461ad9be6c6795a7",
+    "summary": "Non riesco a correggere solo nel codice: il componente aggiornato (Qt WebEngine) ha rimosso InjectionPoint.DocumentCreation e parse_qsl non \u00e8 pi\u00f9 importabile come prima; i test dipendono dal vecchio comportamento di iniezione e vanno adattati al nuovo componente, ma i file di tes"
    }
   ],
   "automation/update/drill-sistema@476a513ec259f718": [
@@ -9735,9 +9790,9 @@
    "since": "2026-12-04"
   },
   "automation/update/drill-sistema": {
-   "at": "2026-12-06T22:44:02Z",
+   "at": "2026-12-06T23:16:50Z",
    "date": "2026-12-06",
-   "n": 8,
+   "n": 12,
    "sig": "461ad9be6c6795a7",
    "since": "2026-12-06"
   },
