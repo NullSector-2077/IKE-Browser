@@ -360,7 +360,8 @@ ALLOWED = {"angle_instanced_arrays", "ext_blend_minmax", "ext_color_buffer_float
            "khr_parallel_shader_compile", "oes_element_index_uint", "oes_fbo_render_mipmap", "oes_standard_derivatives",
            "oes_texture_float", "oes_texture_float_linear", "oes_texture_half_float", "oes_texture_half_float_linear",
            "oes_vertex_array_object", "webgl_color_buffer_float", "webgl_compressed_texture_s3tc",
-           "webgl_depth_texture", "webgl_draw_buffers", "webgl_lose_context", "webgl_multi_draw"}
+           "webgl_debug_renderer_info", "webgl_depth_texture", "webgl_draw_buffers", "webgl_lose_context",
+           "webgl_multi_draw"}
 
 
 def _floor(kind, real, a, b=None):
@@ -415,11 +416,13 @@ def test_strict_webgl_is_one_identity(run_ike, gl_site):
                  "worker": real["worker"][0], "worker2": real["worker"][1]}
         for name, g in places.items():
             r = reals[name]
-            # no card name: the extension is not offered, the engine's own answer without it
-            # (Chrome's: INVALID_ENUM and null)
+            # the card's name before the extension is on: the engine's own answer (Chrome's:
+            # INVALID_ENUM and null); once on, a common model, never the real card (P2)
             assert g["before"] == r["before"] == [None, 0x0500], (name, g["before"], r["before"])
-            assert g["card"] is None and r["card"] is not None, (name, g["card"])
-            assert "WEBGL_debug_renderer_info" not in g["exts"] and "WEBGL_debug_shaders" not in g["exts"], name
+            assert g["card"] and g["card"] != r["card"], (name, g["card"])
+            assert g["card"][0].startswith("Google Inc. (") and g["card"][1].startswith("ANGLE ("), (name, g["card"])
+            assert g["card"] == places["webgl"]["card"], (name, g["card"])  # the same model everywhere
+            assert "WEBGL_debug_renderer_info" in g["exts"] and "WEBGL_debug_shaders" not in g["exts"], name
             assert g["flat"] is True and r["flat"] is True, name
             # the fixed list of extensions, never one the real context lacks, in the engine's order
             assert g["exts"] == [e for e in r["exts"] if e.lower() in ALLOWED], (name, g["exts"], r["exts"])
