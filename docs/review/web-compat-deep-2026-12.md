@@ -257,6 +257,14 @@ per month.
 | permissions `persistent-storage`, `storage-access`, `payment-handler`, `background-sync`, `idle-detection`, `midi`, `screen-wake-lock` | denied | `prompt`/`granted` for the first two, denied for the rest | prompt |
 | Permissions-Policy features `payment`, `usb` | "Unrecognized feature" in the console (Turnstile's frame sends them) | same | recognised |
 
+**Correction (experimental branch,
+[web-compat-deep-2026-12-results.md](web-compat-deep-2026-12-results.md)
+section 3):** "never settles" above is wrong: the 6-second window was shorter
+than Chromium's random delay before a failure is reported (4 to 52 s
+measured). In Qt WebEngine a FedCM sign-in never gives a token: with a working
+provider it is rejected at once (no account chooser), otherwise after that
+delay. The conclusion of C5 and N2 stands.
+
 Google's sign-in library (`accounts.google.com/gsi/client`, read on
 2026-12-06) starts FedCM calls ("Starting FedCM call. Mode: ...") whenever
 `"IdentityCredential" in window` and the Chromium version is 123 or later.
