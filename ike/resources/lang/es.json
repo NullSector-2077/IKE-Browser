@@ -1688,7 +1688,6 @@
 "Outline, grid and letters too": "También el contorno, la cuadrícula y las letras",
 "Only the circuit": "Solo el circuito",
 "Calm after a while": "Más calmado tras un rato",
-"Three pulses, then one about every 3 seconds: lighter on the computer": "Tres pulsos y luego uno cada 3 segundos aproximadamente: más ligero para el ordenador",
 "A new message": "Un mensaje nuevo",
 "At every new tab": "En cada pestaña nueva",
 "Every two hours": "Cada dos horas",
@@ -1800,6 +1799,20 @@
 "Graphics card; the name's light only with the switch above": "Tarjeta gráfica; la luz del nombre solo con el interruptor de arriba",
 "Graphics card: %s": "Tarjeta gráfica: %s",
 "Graphics card": "Tarjeta gráfica",
-"Processor: %s": "Procesador: %s"
+"Processor: %s": "Procesador: %s",
+"Robot": "Robot",
+"I.K.E.'s robot, who says the greeting": "El robot de I.K.E., que dice el saludo",
+"Show the robot": "Mostrar el robot",
+"Dance now and then": "Baila de vez en cuando",
+"Moods": "Estados de ánimo",
+"Waving, for greetings": "Saluda, para los saludos",
+"On guard, for warnings": "En guardia, para los avisos",
+"Serious, for important notices": "Serio, para los avisos importantes",
+"Party, for celebrations": "Fiesta, para las celebraciones",
+"Laughing, for fun facts": "Se ríe, para las curiosidades",
+"Explaining, for tips and thoughts": "Explica, para los consejos y los pensamientos",
+"Friendly, for kind words": "Amable, para las palabras amables",
+"Sleepy, at night": "Somnoliento, de noche",
+"Rests after about 20 seconds, until the page is used again: lighter on the computer": "Descansa tras unos 20 segundos, hasta que se vuelve a usar la página: más ligero para el ordenador"
 }
 }

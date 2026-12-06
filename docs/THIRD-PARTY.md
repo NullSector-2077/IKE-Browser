@@ -48,7 +48,8 @@ release (`v<version>`).
 
 Nothing else of other projects is in the package: the other files of
 `ike/resources/` (page scripts, the new tab page and its greeting
-(`greeting.js`, `holidays.json`, `holidays-national.json`), the language
+(`greeting.js`, `holidays.json`, `holidays-national.json`) and its robot
+(`robot.html`, drawn for I.K.E. with I.K.E.'s own logo), the language
 files, the logo, `lookalike.json`, the translation catalog), the Cyber
 Effects' artwork (`ike/cyber-trial.dat`) and their QR encoder
 (`ike/trialqr.py`), and the files of `data/` are I.K.E.'s own.

@@ -1688,7 +1688,6 @@
 "Outline, grid and letters too": "রূপরেখা, গ্রিড ও অক্ষরও",
 "Only the circuit": "শুধু সার্কিট",
 "Calm after a while": "কিছুক্ষণ পরে শান্ত",
-"Three pulses, then one about every 3 seconds: lighter on the computer": "তিনটি স্পন্দন, তারপর প্রায় প্রতি ৩ সেকেন্ডে একটি: কম্পিউটারের ওপর হালকা",
 "A new message": "নতুন বার্তা",
 "At every new tab": "প্রতিটি নতুন ট্যাবে",
 "Every two hours": "প্রতি দুই ঘণ্টায়",
@@ -1800,6 +1799,20 @@
 "Graphics card; the name's light only with the switch above": "গ্রাফিক্স কার্ড; নামের আলো কেবল উপরের সুইচ চালু থাকলে",
 "Graphics card: %s": "গ্রাফিক্স কার্ড: %s",
 "Graphics card": "গ্রাফিক্স কার্ড",
-"Processor: %s": "প্রসেসর: %s"
+"Processor: %s": "প্রসেসর: %s",
+"Robot": "রোবট",
+"I.K.E.'s robot, who says the greeting": "I.K.E.-এর রোবট, যে শুভেচ্ছা জানায়",
+"Show the robot": "রোবট দেখান",
+"Dance now and then": "মাঝে মাঝে নাচে",
+"Moods": "মেজাজ",
+"Waving, for greetings": "হাত নাড়ে, শুভেচ্ছার জন্য",
+"On guard, for warnings": "সতর্ক, সতর্কবার্তার জন্য",
+"Serious, for important notices": "গম্ভীর, গুরুত্বপূর্ণ বিজ্ঞপ্তির জন্য",
+"Party, for celebrations": "উৎসব, উদযাপনের জন্য",
+"Laughing, for fun facts": "হাসে, মজার তথ্যের জন্য",
+"Explaining, for tips and thoughts": "ব্যাখ্যা করে, পরামর্শ ও ভাবনার জন্য",
+"Friendly, for kind words": "বন্ধুসুলভ, মিষ্টি কথার জন্য",
+"Sleepy, at night": "ঘুমঘুম, রাতে",
+"Rests after about 20 seconds, until the page is used again: lighter on the computer": "প্রায় ২০ সেকেন্ড পরে বিশ্রাম নেয়, পৃষ্ঠাটি আবার ব্যবহার না হওয়া পর্যন্ত: কম্পিউটারের জন্য হালকা"
 }
 }

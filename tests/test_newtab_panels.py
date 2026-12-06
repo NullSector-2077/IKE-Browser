@@ -220,7 +220,7 @@ def test_the_widgets_menus_on_the_page(run_ike):
     f = out["first"]
     assert f["gears"] == 0 and f["panels"] == 0, f                     # no gear inside the widgets
     assert f["menus"] == ["ike:menu?w=photo&k"], f                      # only the photo's button, on a click
-    assert sorted(f["elements"]) == sorted(["clock", "settings", "photo", "greet", "logo", "name", "search",
+    assert sorted(f["elements"]) == sorted(["clock", "settings", "photo", "robot", "greet", "logo", "name", "search",
                                             "tiles", "stats"]), f
     assert f["name"] == f["body"] and int(f["weight"]) >= 500, f       # the names in the text colour
     c = out["corner"]

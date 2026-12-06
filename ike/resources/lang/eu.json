@@ -1688,7 +1688,6 @@
 "Outline, grid and letters too": "Ingerada, sareta eta letrak ere",
 "Only the circuit": "Zirkuitua soilik",
 "Calm after a while": "Lasaiago pixka baten ondoren",
-"Three pulses, then one about every 3 seconds: lighter on the computer": "Hiru pultsu, gero bat 3 segundoro gutxi gorabehera: arinagoa ordenagailuarentzat",
 "A new message": "Mezu berri bat",
 "At every new tab": "Fitxa berri bakoitzean",
 "Every two hours": "Bi orduro",
@@ -1800,6 +1799,20 @@
 "Graphics card; the name's light only with the switch above": "Txartel grafikoa; izenaren argia goiko etengailuarekin bakarrik",
 "Graphics card: %s": "Txartel grafikoa: %s",
 "Graphics card": "Txartel grafikoa",
-"Processor: %s": "Prozesadorea: %s"
+"Processor: %s": "Prozesadorea: %s",
+"Robot": "Robota",
+"I.K.E.'s robot, who says the greeting": "I.K.E.-ren robota, agurra esaten duena",
+"Show the robot": "Erakutsi robota",
+"Dance now and then": "Noizean behin dantza egiten du",
+"Moods": "Aldarteak",
+"Waving, for greetings": "Eskua astintzen du, agurretarako",
+"On guard, for warnings": "Erne, abisuetarako",
+"Serious, for important notices": "Serio, ohar garrantzitsuetarako",
+"Party, for celebrations": "Festa, ospakizunetarako",
+"Laughing, for fun facts": "Barre egiten du, datu bitxietarako",
+"Explaining, for tips and thoughts": "Azaltzen du, aholku eta pentsamenduetarako",
+"Friendly, for kind words": "Atsegina, hitz goxoetarako",
+"Sleepy, at night": "Logalez, gauez",
+"Rests after about 20 seconds, until the page is used again: lighter on the computer": "20 segundo inguru igarotakoan atseden hartzen du, orria berriro erabili arte: arinagoa ordenagailuarentzat"
 }
 }

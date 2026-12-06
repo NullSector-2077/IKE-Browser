@@ -1688,7 +1688,6 @@
 "Outline, grid and letters too": "Ook die buitelyn, rooster en letters",
 "Only the circuit": "Net die stroombaan",
 "Calm after a while": "Kalmer ná 'n rukkie",
-"Three pulses, then one about every 3 seconds: lighter on the computer": "Drie pulse, dan een omtrent elke 3 sekondes: ligter op die rekenaar",
 "A new message": "'n Nuwe boodskap",
 "At every new tab": "By elke nuwe oortjie",
 "Every two hours": "Elke twee uur",
@@ -1800,6 +1799,20 @@
 "Graphics card; the name's light only with the switch above": "Grafiese kaart; die naam se lig net met die skakelaar hierbo",
 "Graphics card: %s": "Grafiese kaart: %s",
 "Graphics card": "Grafiese kaart",
-"Processor: %s": "Verwerker: %s"
+"Processor: %s": "Verwerker: %s",
+"Robot": "Robot",
+"I.K.E.'s robot, who says the greeting": "I.K.E. se robot, wat die groet sê",
+"Show the robot": "Wys die robot",
+"Dance now and then": "Dans so nou en dan",
+"Moods": "Buie",
+"Waving, for greetings": "Waai, vir groete",
+"On guard, for warnings": "Op die uitkyk, vir waarskuwings",
+"Serious, for important notices": "Ernstig, vir belangrike kennisgewings",
+"Party, for celebrations": "Partytjie, vir vieringe",
+"Laughing, for fun facts": "Lag, vir prettige feite",
+"Explaining, for tips and thoughts": "Verduidelik, vir wenke en gedagtes",
+"Friendly, for kind words": "Vriendelik, vir vriendelike woorde",
+"Sleepy, at night": "Slaperig, in die nag",
+"Rests after about 20 seconds, until the page is used again: lighter on the computer": "Rus ná sowat 20 sekondes, totdat die bladsy weer gebruik word: ligter vir die rekenaar"
 }
 }

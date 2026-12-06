@@ -1688,7 +1688,6 @@
 "Outline, grid and letters too": "И контура, мрежа и букви",
 "Only the circuit": "Само колото",
 "Calm after a while": "Помирно по некое време",
-"Three pulses, then one about every 3 seconds: lighter on the computer": "Три импулси, потоа еден на околу 3 секунди: полесно за компјутерот",
 "A new message": "Нова порака",
 "At every new tab": "При секоја нова картичка",
 "Every two hours": "На секои два часа",
@@ -1800,6 +1799,20 @@
 "Graphics card; the name's light only with the switch above": "Графичка картичка; светлото на името само со прекинувачот погоре",
 "Graphics card: %s": "Графичка картичка: %s",
 "Graphics card": "Графичка картичка",
-"Processor: %s": "Процесор: %s"
+"Processor: %s": "Процесор: %s",
+"Robot": "Робот",
+"I.K.E.'s robot, who says the greeting": "Роботот на I.K.E., кој го кажува поздравот",
+"Show the robot": "Прикажи го роботот",
+"Dance now and then": "Повремено танцува",
+"Moods": "Расположенија",
+"Waving, for greetings": "Мавта, за поздрави",
+"On guard, for warnings": "Внимателен, за предупредувања",
+"Serious, for important notices": "Сериозен, за важни известувања",
+"Party, for celebrations": "Забава, за прослави",
+"Laughing, for fun facts": "Се смее, за забавни факти",
+"Explaining, for tips and thoughts": "Објаснува, за совети и мисли",
+"Friendly, for kind words": "Пријателски, за убави зборови",
+"Sleepy, at night": "Поспан, ноќе",
+"Rests after about 20 seconds, until the page is used again: lighter on the computer": "Се одмора по околу 20 секунди, додека страницата не се користи повторно: полесно за компјутерот"
 }
 }
