@@ -120,7 +120,14 @@ The steps, the least risky first. A guard that judges the AIs comes last, after 
    `_Found` (`add`, `finding`, `covered`). The same 221 records on the repository, and the same 225
    records and 6 findings on a copy with an undeclared module, an unknown build tool and an unknown
    program.
-2. **`maintenance-ledger.update`** (237): one step for each state an entry can move through.
+2. **`maintenance-ledger.update`** (237 lines): done. It is now ten named steps, in the order of its old
+   numbered sections (main moved, new dependencies, updates, sources unreachable, retries, the candidate,
+   each component's branch, Arch on main, finished, housekeeping). Their shared state is one small class,
+   `_Day`. The old and new tools were compared on the real inputs of a daily check (run 47617002569: its
+   ledger of 97 entries, inventory, status, report and AI work) and on twelve variants: days later, the
+   first run, no status, half the components gone, many updates (vulnerable, refused, a new dependency),
+   main moved with Arch failed, every source unreachable, long retries with their notes, and failing
+   checks. Every ledger and every notice came out identical.
 3. **`autofix-reserve.main`** (236) and **`one_model`** (167): asking a provider, reading its answer,
    recording it.
 4. **`autofix-plan.decide`** (215) and **`main`** (151): which part failed, infrastructure or code, rerun
