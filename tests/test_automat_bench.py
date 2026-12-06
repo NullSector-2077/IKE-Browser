@@ -268,6 +268,18 @@ def test_an_exercises_solution_is_never_a_hint():
     assert "SOLVED BEFORE" in mem.prompt_section(memory, "automation/update/drill-python", sig)   # a real one: a hint
 
 
+def test_a_job_asks_its_own_provider_whoever_the_round_names(capsys):
+    """2026-12-06: a round started by hand for Cline alone listed nobody else as "the others", so its job asked
+    Antigravity first and recorded that answer as Cline's. The others are the registry's, not the round's."""
+    assert bench.main(["others", "--provider", "Cline"]) == 0
+    others = capsys.readouterr().out.strip().split(",")
+    names = list(load("ai-providers").all_names())
+    assert "Cline" in names and others == [n for n in names if n != "Cline"] and "Antigravity" in others
+    line = 'automat-bench.py others --provider "$PROVIDER" > "$RUNNER_TEMP/unavailable"'
+    for workflow in (WORKFLOW, WORKFLOW.with_name("automat-fix.yml")):
+        assert workflow.read_text().count(line) == 1, workflow.name
+
+
 def test_the_bench_runs_during_a_release_only_by_hand_when_the_owner_allowed_it():
     """The owner's rule (2026-12-01): the bench waits while a release is prepared or unsigned. On 2026-12-02 the owner
     allowed the bench to run anyway that night; a run started by hand with during_release=yes does, and hands it on

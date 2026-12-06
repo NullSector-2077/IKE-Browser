@@ -187,7 +187,6 @@ jobs:
         env:
           CASE: ${{ needs.pick.outputs.case }}
           PROVIDER: ${{ matrix.provider }}
-          NAMES: ${{ needs.pick.outputs.providers }}
         run: |
           mkdir -p "$RUNNER_TEMP/bench"
           git worktree add -q --detach "$RUNNER_TEMP/copy" HEAD
@@ -196,8 +195,7 @@ jobs:
           cp "$RUNNER_TEMP/copy/.autofix/failure.md" "$RUNNER_TEMP/copy/.autofix/failure-core.md" "$RUNNER_TEMP/bench/"
           echo "$PROVIDER" > "$RUNNER_TEMP/bench/provider.txt"
           # this job asks its provider only: the others are asked by their own jobs at the same time
-          printf '%s' "$NAMES" | python3 -c 'import json,sys; print(",".join(n for n in json.load(sys.stdin) if n != sys.argv[1]))' \
-              "$PROVIDER" > "$RUNNER_TEMP/unavailable"
+          python3 tools/automat-bench.py others --provider "$PROVIDER" > "$RUNNER_TEMP/unavailable"
           python3 tools/automat-bench.py found --workdir "$RUNNER_TEMP/copy" > "$RUNNER_TEMP/found"
       - name: The AI's answer
         timeout-minutes: 15

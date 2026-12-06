@@ -39,6 +39,7 @@ automat-bench.yml takes the next case not solved yet:
     automat-bench.py report --memory FILE --out FILE [--repo DIR]
     automat-bench.py verify --case ID --workdir DIR [--repo DIR]     (a real fault, before it is listed)
     automat-bench.py found --workdir DIR          (prints --youtube, --own: where AUTOMAT found the error)
+    automat-bench.py others --provider NAME       (prints every other provider: a job asks its own only)
     automat-bench.py record --memory FILE --quota FILE --case ID --answers DIR --verdicts DIR --names JSON --out FILE
 """
 
@@ -507,7 +508,8 @@ def report(memory, all_cases):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("cmd", choices=("cases", "pick", "prepare", "provider", "check", "report", "verify", "found",
-                                     "record"))
+                                     "others", "record"))
+    ap.add_argument("--provider", default="", help="others: this job's provider")
     ap.add_argument("--repo", default=str(ROOT))
     ap.add_argument("--memory")
     ap.add_argument("--case", default="")
@@ -524,6 +526,11 @@ def main(argv=None):
     root = Path(a.repo)
     if a.cmd == "found":                        # where AUTOMAT found the error, for the reserves and the rules
         print(" ".join(found_in(a.workdir)))
+        return 0
+    if a.cmd == "others":
+        # every provider of the registry, not the round's: 2026-12-06, a round started by hand for Cline alone
+        # listed nobody else, so the job asked Antigravity first and recorded its answer as Cline's
+        print(",".join(n for n in _tool("ai-providers", root).all_names() if n != a.provider))
         return 0
     all_cases = cases(root)
     if a.cmd == "record":
