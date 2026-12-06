@@ -275,6 +275,9 @@ def test_the_bench_runs_during_a_release_only_by_hand_when_the_owner_allowed_it(
     text = WORKFLOW.read_text()
     assert "github.event_name == 'workflow_dispatch' && github.event.inputs.during_release" in text
     assert '[ "$DURING_RELEASE" != "yes" ]' in text and 'inputs[during_release]' in text
+    # a round that already waits is the next one: a new one would take its place in the queue
+    step = text[text.index("- name: The next round at once"):]
+    assert step.index("a round already waits") < step.index("/dispatches") and '.id != $GITHUB_RUN_ID' in step
 
 
 def test_the_memory_says_the_tests_error_not_a_line_of_the_watch():
