@@ -1688,7 +1688,6 @@
 "Outline, grid and letters too": "Även kontur, rutnät och bokstäver",
 "Only the circuit": "Bara kretsen",
 "Calm after a while": "Lugnare efter en stund",
-"Three pulses, then one about every 3 seconds: lighter on the computer": "Tre pulser, sedan en ungefär var 3:e sekund: lättare för datorn",
 "A new message": "Ett nytt meddelande",
 "At every new tab": "Vid varje ny flik",
 "Every two hours": "Varannan timme",
@@ -1800,6 +1799,20 @@
 "Graphics card; the name's light only with the switch above": "Grafikkort; namnets ljus bara med reglaget ovan",
 "Graphics card: %s": "Grafikkort: %s",
 "Graphics card": "Grafikkort",
-"Processor: %s": "Processor: %s"
+"Processor: %s": "Processor: %s",
+"Robot": "Robot",
+"I.K.E.'s robot, who says the greeting": "I.K.E:s robot, som säger hälsningen",
+"Show the robot": "Visa roboten",
+"Dance now and then": "Dansar då och då",
+"Moods": "Humör",
+"Waving, for greetings": "Vinkar, vid hälsningar",
+"On guard, for warnings": "På sin vakt, vid varningar",
+"Serious, for important notices": "Allvarlig, vid viktiga meddelanden",
+"Party, for celebrations": "Fest, vid firanden",
+"Laughing, for fun facts": "Skrattar, vid roliga fakta",
+"Explaining, for tips and thoughts": "Förklarar, vid tips och tankar",
+"Friendly, for kind words": "Vänlig, vid vänliga ord",
+"Sleepy, at night": "Sömnig, på natten",
+"Rests after about 20 seconds, until the page is used again: lighter on the computer": "Vilar efter ungefär 20 sekunder, tills sidan används igen: lättare för datorn"
 }
 }

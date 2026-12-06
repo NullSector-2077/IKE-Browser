@@ -1688,7 +1688,6 @@
 "Outline, grid and letters too": "வெளிக்கோடு, கட்டம், எழுத்துகளும்",
 "Only the circuit": "சுற்று மட்டும்",
 "Calm after a while": "சிறிது நேரத்தில் அமைதியாக",
-"Three pulses, then one about every 3 seconds: lighter on the computer": "மூன்று துடிப்புகள், பிறகு சுமார் 3 வினாடிகளுக்கு ஒருமுறை: கணினிக்கு இலகுவானது",
 "A new message": "ஒரு புதிய செய்தி",
 "At every new tab": "ஒவ்வொரு புதிய தாவலிலும்",
 "Every two hours": "இரண்டு மணிநேரத்திற்கு ஒருமுறை",
@@ -1800,6 +1799,20 @@
 "Graphics card; the name's light only with the switch above": "வரைகலை அட்டை; பெயரின் ஒளி மேலே உள்ள சுவிட்சுடன் மட்டும்",
 "Graphics card: %s": "வரைகலை அட்டை: %s",
 "Graphics card": "வரைகலை அட்டை",
-"Processor: %s": "செயலி: %s"
+"Processor: %s": "செயலி: %s",
+"Robot": "ரோபோ",
+"I.K.E.'s robot, who says the greeting": "வாழ்த்து சொல்லும் I.K.E. ரோபோ",
+"Show the robot": "ரோபோவைக் காட்டு",
+"Dance now and then": "அவ்வப்போது நடனமாடும்",
+"Moods": "மனநிலைகள்",
+"Waving, for greetings": "கை அசைக்கும், வாழ்த்துகளுக்கு",
+"On guard, for warnings": "எச்சரிக்கையாக, எச்சரிக்கைகளுக்கு",
+"Serious, for important notices": "தீவிரமாக, முக்கிய அறிவிப்புகளுக்கு",
+"Party, for celebrations": "கொண்டாட்டம், விழாக்களுக்கு",
+"Laughing, for fun facts": "சிரிக்கும், சுவையான தகவல்களுக்கு",
+"Explaining, for tips and thoughts": "விளக்கும், குறிப்புகள் மற்றும் எண்ணங்களுக்கு",
+"Friendly, for kind words": "நட்பாக, அன்பான சொற்களுக்கு",
+"Sleepy, at night": "தூக்கக் கலக்கத்தில், இரவில்",
+"Rests after about 20 seconds, until the page is used again: lighter on the computer": "சுமார் 20 விநாடிகளுக்குப் பிறகு ஓய்வெடுக்கும், பக்கம் மீண்டும் பயன்படுத்தப்படும் வரை: கணினிக்கு இலகுவானது"
 }
 }

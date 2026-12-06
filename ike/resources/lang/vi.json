@@ -1688,7 +1688,6 @@
 "Outline, grid and letters too": "Cả đường viền, lưới và chữ",
 "Only the circuit": "Chỉ mạch điện",
 "Calm after a while": "Dịu lại sau một lúc",
-"Three pulses, then one about every 3 seconds: lighter on the computer": "Ba nhịp sáng, sau đó khoảng 3 giây một lần: nhẹ hơn cho máy tính",
 "A new message": "Một tin nhắn mới",
 "At every new tab": "Mỗi khi mở thẻ mới",
 "Every two hours": "Mỗi hai giờ",
@@ -1800,6 +1799,20 @@
 "Graphics card; the name's light only with the switch above": "Card đồ họa; ánh sáng của tên chỉ khi bật công tắc ở trên",
 "Graphics card: %s": "Card đồ họa: %s",
 "Graphics card": "Card đồ họa",
-"Processor: %s": "Bộ xử lý: %s"
+"Processor: %s": "Bộ xử lý: %s",
+"Robot": "Rô-bốt",
+"I.K.E.'s robot, who says the greeting": "Rô-bốt của I.K.E., người nói lời chào",
+"Show the robot": "Hiện rô-bốt",
+"Dance now and then": "Thỉnh thoảng nhảy múa",
+"Moods": "Tâm trạng",
+"Waving, for greetings": "Vẫy tay, cho lời chào",
+"On guard, for warnings": "Cảnh giác, cho cảnh báo",
+"Serious, for important notices": "Nghiêm túc, cho thông báo quan trọng",
+"Party, for celebrations": "Tiệc tùng, cho dịp kỷ niệm",
+"Laughing, for fun facts": "Cười, cho sự thật thú vị",
+"Explaining, for tips and thoughts": "Giải thích, cho mẹo và suy nghĩ",
+"Friendly, for kind words": "Thân thiện, cho lời tốt đẹp",
+"Sleepy, at night": "Buồn ngủ, vào ban đêm",
+"Rests after about 20 seconds, until the page is used again: lighter on the computer": "Nghỉ sau khoảng 20 giây, cho đến khi trang được dùng lại: nhẹ hơn cho máy tính"
 }
 }

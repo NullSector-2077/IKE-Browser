@@ -1688,7 +1688,6 @@
 "Outline, grid and letters too": "Также контур, сетка и буквы",
 "Only the circuit": "Только схема",
 "Calm after a while": "Спокойнее через некоторое время",
-"Three pulses, then one about every 3 seconds: lighter on the computer": "Три импульса, затем один примерно каждые 3 секунды: легче для компьютера",
 "A new message": "Новое сообщение",
 "At every new tab": "При каждой новой вкладке",
 "Every two hours": "Каждые два часа",
@@ -1800,6 +1799,20 @@
 "Graphics card; the name's light only with the switch above": "Видеокарта; свет названия только с переключателем выше",
 "Graphics card: %s": "Видеокарта: %s",
 "Graphics card": "Видеокарта",
-"Processor: %s": "Процессор: %s"
+"Processor: %s": "Процессор: %s",
+"Robot": "Робот",
+"I.K.E.'s robot, who says the greeting": "Робот I.K.E., который говорит приветствие",
+"Show the robot": "Показывать робота",
+"Dance now and then": "Иногда танцует",
+"Moods": "Настроения",
+"Waving, for greetings": "Машет, для приветствий",
+"On guard, for warnings": "Начеку, для предупреждений",
+"Serious, for important notices": "Серьёзный, для важных уведомлений",
+"Party, for celebrations": "Праздник, для торжеств",
+"Laughing, for fun facts": "Смеётся, для забавных фактов",
+"Explaining, for tips and thoughts": "Объясняет, для советов и мыслей",
+"Friendly, for kind words": "Дружелюбный, для добрых слов",
+"Sleepy, at night": "Сонный, ночью",
+"Rests after about 20 seconds, until the page is used again: lighter on the computer": "Отдыхает примерно через 20 секунд, пока страницей снова не воспользуются: легче для компьютера"
 }
 }

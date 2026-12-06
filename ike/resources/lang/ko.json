@@ -1688,7 +1688,6 @@
 "Outline, grid and letters too": "윤곽선, 격자, 글자까지",
 "Only the circuit": "회로만",
 "Calm after a while": "잠시 후 차분하게",
-"Three pulses, then one about every 3 seconds: lighter on the computer": "세 번 깜박인 뒤 약 3초마다 한 번: 컴퓨터 부담이 적음",
 "A new message": "새 메시지",
 "At every new tab": "새 탭을 열 때마다",
 "Every two hours": "2시간마다",
@@ -1800,6 +1799,20 @@
 "Graphics card; the name's light only with the switch above": "그래픽 카드, 이름의 빛은 위의 스위치를 켰을 때만",
 "Graphics card: %s": "그래픽 카드: %s",
 "Graphics card": "그래픽 카드",
-"Processor: %s": "프로세서: %s"
+"Processor: %s": "프로세서: %s",
+"Robot": "로봇",
+"I.K.E.'s robot, who says the greeting": "인사를 건네는 I.K.E.의 로봇",
+"Show the robot": "로봇 표시",
+"Dance now and then": "가끔 춤추기",
+"Moods": "기분",
+"Waving, for greetings": "손 흔들기, 인사할 때",
+"On guard, for warnings": "경계, 경고할 때",
+"Serious, for important notices": "진지함, 중요한 알림일 때",
+"Party, for celebrations": "파티, 기념일일 때",
+"Laughing, for fun facts": "웃음, 재미있는 사실일 때",
+"Explaining, for tips and thoughts": "설명, 팁과 생각일 때",
+"Friendly, for kind words": "다정함, 친절한 말일 때",
+"Sleepy, at night": "졸림, 밤에",
+"Rests after about 20 seconds, until the page is used again: lighter on the computer": "약 20초 뒤에 쉬고, 페이지를 다시 사용할 때까지 멈춥니다: 컴퓨터에 더 가볍게"
 }
 }

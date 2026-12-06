@@ -1688,7 +1688,6 @@
 "Outline, grid and letters too": "అవుట్‌లైన్, గ్రిడ్, అక్షరాలు కూడా",
 "Only the circuit": "సర్క్యూట్ మాత్రమే",
 "Calm after a while": "కొంతసేపటి తర్వాత నెమ్మదిగా",
-"Three pulses, then one about every 3 seconds: lighter on the computer": "మూడు స్పందనలు, తర్వాత సుమారు ప్రతి 3 సెకన్లకు ఒకటి: కంప్యూటర్‌పై తేలిక",
 "A new message": "ఒక కొత్త సందేశం",
 "At every new tab": "ప్రతి కొత్త ట్యాబ్‌కు",
 "Every two hours": "ప్రతి రెండు గంటలకు",
@@ -1800,6 +1799,20 @@
 "Graphics card; the name's light only with the switch above": "గ్రాఫిక్స్ కార్డ్; పేరు కాంతి పైన ఉన్న స్విచ్‌తో మాత్రమే",
 "Graphics card: %s": "గ్రాఫిక్స్ కార్డ్: %s",
 "Graphics card": "గ్రాఫిక్స్ కార్డ్",
-"Processor: %s": "ప్రాసెసర్: %s"
+"Processor: %s": "ప్రాసెసర్: %s",
+"Robot": "రోబో",
+"I.K.E.'s robot, who says the greeting": "శుభాకాంక్ష చెప్పే I.K.E. రోబో",
+"Show the robot": "రోబోను చూపించు",
+"Dance now and then": "అప్పుడప్పుడు నాట్యం చేస్తుంది",
+"Moods": "మనోభావాలు",
+"Waving, for greetings": "చేయి ఊపుతుంది, శుభాకాంక్షలకు",
+"On guard, for warnings": "అప్రమత్తంగా, హెచ్చరికలకు",
+"Serious, for important notices": "గంభీరంగా, ముఖ్యమైన ప్రకటనలకు",
+"Party, for celebrations": "వేడుక, ఉత్సవాలకు",
+"Laughing, for fun facts": "నవ్వుతుంది, సరదా విషయాలకు",
+"Explaining, for tips and thoughts": "వివరిస్తుంది, చిట్కాలు మరియు ఆలోచనలకు",
+"Friendly, for kind words": "స్నేహపూర్వకంగా, మంచి మాటలకు",
+"Sleepy, at night": "నిద్రమత్తుగా, రాత్రి",
+"Rests after about 20 seconds, until the page is used again: lighter on the computer": "సుమారు 20 సెకన్ల తర్వాత విశ్రాంతి తీసుకుంటుంది, పేజీని మళ్లీ ఉపయోగించే వరకు: కంప్యూటర్‌కు తేలిక"
 }
 }

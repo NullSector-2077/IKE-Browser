@@ -1688,7 +1688,6 @@
 "Outline, grid and letters too": "รวมถึงเส้นขอบ ตาราง และตัวอักษร",
 "Only the circuit": "เฉพาะวงจร",
 "Calm after a while": "สงบลงหลังสักพัก",
-"Three pulses, then one about every 3 seconds: lighter on the computer": "กะพริบสามครั้ง แล้วครั้งเดียวราวทุก 3 วินาที: เบาเครื่องกว่า",
 "A new message": "ข้อความใหม่",
 "At every new tab": "ทุกครั้งที่เปิดแท็บใหม่",
 "Every two hours": "ทุกสองชั่วโมง",
@@ -1800,6 +1799,20 @@
 "Graphics card; the name's light only with the switch above": "การ์ดจอ; แสงของชื่อเฉพาะเมื่อเปิดสวิตช์ด้านบน",
 "Graphics card: %s": "การ์ดจอ: %s",
 "Graphics card": "การ์ดจอ",
-"Processor: %s": "ตัวประมวลผล: %s"
+"Processor: %s": "ตัวประมวลผล: %s",
+"Robot": "หุ่นยนต์",
+"I.K.E.'s robot, who says the greeting": "หุ่นยนต์ของ I.K.E. ที่กล่าวคำทักทาย",
+"Show the robot": "แสดงหุ่นยนต์",
+"Dance now and then": "เต้นเป็นครั้งคราว",
+"Moods": "อารมณ์",
+"Waving, for greetings": "โบกมือ สำหรับคำทักทาย",
+"On guard, for warnings": "ระวังภัย สำหรับคำเตือน",
+"Serious, for important notices": "จริงจัง สำหรับประกาศสำคัญ",
+"Party, for celebrations": "ปาร์ตี้ สำหรับการเฉลิมฉลอง",
+"Laughing, for fun facts": "หัวเราะ สำหรับเรื่องน่ารู้ขำ ๆ",
+"Explaining, for tips and thoughts": "อธิบาย สำหรับเคล็ดลับและความคิด",
+"Friendly, for kind words": "เป็นมิตร สำหรับคำพูดดี ๆ",
+"Sleepy, at night": "ง่วงนอน ตอนกลางคืน",
+"Rests after about 20 seconds, until the page is used again: lighter on the computer": "พักหลังจากประมาณ 20 วินาที จนกว่าจะใช้หน้านี้อีกครั้ง: เบากว่าสำหรับคอมพิวเตอร์"
 }
 }

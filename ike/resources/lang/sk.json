@@ -1688,7 +1688,6 @@
 "Outline, grid and letters too": "Aj obrys, mriežka a písmená",
 "Only the circuit": "Len obvod",
 "Calm after a while": "Po chvíli pokojnejšie",
-"Three pulses, then one about every 3 seconds: lighter on the computer": "Tri impulzy, potom jeden približne každé 3 sekundy: šetrnejšie k počítaču",
 "A new message": "Nová správa",
 "At every new tab": "Pri každej novej karte",
 "Every two hours": "Každé dve hodiny",
@@ -1800,6 +1799,20 @@
 "Graphics card; the name's light only with the switch above": "Grafická karta; svetlo názvu len s prepínačom vyššie",
 "Graphics card: %s": "Grafická karta: %s",
 "Graphics card": "Grafická karta",
-"Processor: %s": "Procesor: %s"
+"Processor: %s": "Procesor: %s",
+"Robot": "Robot",
+"I.K.E.'s robot, who says the greeting": "Robot I.K.E., ktorý hovorí pozdrav",
+"Show the robot": "Zobraziť robota",
+"Dance now and then": "Občas si zatancuje",
+"Moods": "Nálady",
+"Waving, for greetings": "Máva, pri pozdravoch",
+"On guard, for warnings": "V strehu, pri varovaniach",
+"Serious, for important notices": "Vážny, pri dôležitých oznámeniach",
+"Party, for celebrations": "Oslava, pri sviatkoch",
+"Laughing, for fun facts": "Smeje sa, pri zaujímavostiach",
+"Explaining, for tips and thoughts": "Vysvetľuje, pri tipoch a myšlienkach",
+"Friendly, for kind words": "Priateľský, pri milých slovách",
+"Sleepy, at night": "Ospalý, v noci",
+"Rests after about 20 seconds, until the page is used again: lighter on the computer": "Po približne 20 sekundách odpočíva, kým stránku znova nepoužijete: šetrnejšie k počítaču"
 }
 }

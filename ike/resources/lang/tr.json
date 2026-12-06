@@ -1688,7 +1688,6 @@
 "Outline, grid and letters too": "Kontur, ızgara ve harfler de",
 "Only the circuit": "Yalnızca devre",
 "Calm after a while": "Bir süre sonra daha sakin",
-"Three pulses, then one about every 3 seconds: lighter on the computer": "Üç atım, sonra yaklaşık her 3 saniyede bir: bilgisayarı daha az yorar",
 "A new message": "Yeni bir ileti",
 "At every new tab": "Her yeni sekmede",
 "Every two hours": "İki saatte bir",
@@ -1800,6 +1799,20 @@
 "Graphics card; the name's light only with the switch above": "Ekran kartı; adın ışığı yalnızca yukarıdaki anahtarla",
 "Graphics card: %s": "Ekran kartı: %s",
 "Graphics card": "Ekran kartı",
-"Processor: %s": "İşlemci: %s"
+"Processor: %s": "İşlemci: %s",
+"Robot": "Robot",
+"I.K.E.'s robot, who says the greeting": "I.K.E.'nin selamı söyleyen robotu",
+"Show the robot": "Robotu göster",
+"Dance now and then": "Arada bir dans etsin",
+"Moods": "Ruh halleri",
+"Waving, for greetings": "El sallar, selamlar için",
+"On guard, for warnings": "Tetikte, uyarılar için",
+"Serious, for important notices": "Ciddi, önemli bildirimler için",
+"Party, for celebrations": "Parti, kutlamalar için",
+"Laughing, for fun facts": "Güler, eğlenceli bilgiler için",
+"Explaining, for tips and thoughts": "Açıklar, ipuçları ve düşünceler için",
+"Friendly, for kind words": "Dostça, güzel sözler için",
+"Sleepy, at night": "Uykulu, gece",
+"Rests after about 20 seconds, until the page is used again: lighter on the computer": "Yaklaşık 20 saniye sonra dinlenir, sayfa yeniden kullanılana kadar: bilgisayar için daha hafif"
 }
 }

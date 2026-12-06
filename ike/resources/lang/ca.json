@@ -1688,7 +1688,6 @@
 "Outline, grid and letters too": "També el contorn, la graella i les lletres",
 "Only the circuit": "Només el circuit",
 "Calm after a while": "Més calmat al cap d'una estona",
-"Three pulses, then one about every 3 seconds: lighter on the computer": "Tres pulsacions i després una cada 3 segons aproximadament: més lleuger per a l'ordinador",
 "A new message": "Un missatge nou",
 "At every new tab": "A cada pestanya nova",
 "Every two hours": "Cada dues hores",
@@ -1800,6 +1799,20 @@
 "Graphics card; the name's light only with the switch above": "Targeta gràfica; la llum del nom només amb l'interruptor de dalt",
 "Graphics card: %s": "Targeta gràfica: %s",
 "Graphics card": "Targeta gràfica",
-"Processor: %s": "Processador: %s"
+"Processor: %s": "Processador: %s",
+"Robot": "Robot",
+"I.K.E.'s robot, who says the greeting": "El robot d'I.K.E., que diu la salutació",
+"Show the robot": "Mostra el robot",
+"Dance now and then": "Balla de tant en tant",
+"Moods": "Estats d'ànim",
+"Waving, for greetings": "Saluda, per a les salutacions",
+"On guard, for warnings": "En guàrdia, per als avisos",
+"Serious, for important notices": "Seriós, per als avisos importants",
+"Party, for celebrations": "Festa, per a les celebracions",
+"Laughing, for fun facts": "Riu, per a les curiositats",
+"Explaining, for tips and thoughts": "Explica, per als consells i els pensaments",
+"Friendly, for kind words": "Amable, per a les paraules amables",
+"Sleepy, at night": "Endormiscat, de nit",
+"Rests after about 20 seconds, until the page is used again: lighter on the computer": "Descansa al cap d'uns 20 segons, fins que es torna a fer servir la pàgina: més lleuger per a l'ordinador"
 }
 }

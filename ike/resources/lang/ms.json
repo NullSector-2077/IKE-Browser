@@ -1688,7 +1688,6 @@
 "Outline, grid and letters too": "Juga garis luar, grid dan huruf",
 "Only the circuit": "Litar sahaja",
 "Calm after a while": "Lebih tenang selepas seketika",
-"Three pulses, then one about every 3 seconds: lighter on the computer": "Tiga denyutan, kemudian satu kira-kira setiap 3 saat: lebih ringan untuk komputer",
 "A new message": "Mesej baharu",
 "At every new tab": "Pada setiap tab baharu",
 "Every two hours": "Setiap dua jam",
@@ -1800,6 +1799,20 @@
 "Graphics card; the name's light only with the switch above": "Kad grafik; cahaya nama hanya dengan suis di atas",
 "Graphics card: %s": "Kad grafik: %s",
 "Graphics card": "Kad grafik",
-"Processor: %s": "Pemproses: %s"
+"Processor: %s": "Pemproses: %s",
+"Robot": "Robot",
+"I.K.E.'s robot, who says the greeting": "Robot I.K.E., yang mengucapkan salam",
+"Show the robot": "Tunjukkan robot",
+"Dance now and then": "Menari sekali-sekala",
+"Moods": "Mood",
+"Waving, for greetings": "Melambai, untuk ucapan salam",
+"On guard, for warnings": "Berjaga-jaga, untuk amaran",
+"Serious, for important notices": "Serius, untuk notis penting",
+"Party, for celebrations": "Parti, untuk sambutan",
+"Laughing, for fun facts": "Ketawa, untuk fakta menarik",
+"Explaining, for tips and thoughts": "Menerangkan, untuk petua dan fikiran",
+"Friendly, for kind words": "Mesra, untuk kata-kata baik",
+"Sleepy, at night": "Mengantuk, pada waktu malam",
+"Rests after about 20 seconds, until the page is used again: lighter on the computer": "Berehat selepas kira-kira 20 saat, sehingga halaman digunakan semula: lebih ringan untuk komputer"
 }
 }

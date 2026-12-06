@@ -1133,6 +1133,7 @@ class Shields(QObject):
         self._media_src = (RES_DIR / "mediahook.js").read_text("utf-8")
         self._consent_src = (RES_DIR / "consent.js").read_text("utf-8")
         self._greeting_js = None
+        self._robot_html = None
         self._newtab_src = (RES_DIR / "newtab.html").read_text("utf-8")
         self._videoads_src = (RES_DIR / "videoads.js").read_text("utf-8")
         self._videorelay_src = (RES_DIR / "videorelay.js").read_text("utf-8")
@@ -1347,7 +1348,7 @@ class Shields(QObject):
             "{{cyber_delay}}": "0",
             "{{cyber_speed}}": str(effects.speed()) if rest else "1",
             "{{logofx}}": self.config["newtab_logo_fx"] if self.config["newtab_logo_fx"] in ("full", "circuits", "off") else "full",
-            "{{logocalm}}": "1" if self.config["newtab_logo_calm"] else "0",
+            "{{logocalm}}": newtab.calm_ms(self.config["newtab_logo_calm"]),
             # no real graphics card, as far as the browser knows by now (newtab.html, "card")
             "{{nocard}}": "none" if cardlight.known_soft() else "",
             # the name's light on the card too: "Use the graphics card for everything possible" (1.1.46)
@@ -1355,6 +1356,7 @@ class Shields(QObject):
             "{{photo}}": " photo glass" if photo else "",
             "{{again}}": self._panel_open_again(),
             "{{buttons}}": self._newtab_buttons(),
+            "{{robot}}": self._newtab_robot(),
             "{{greeting}}": self._newtab_greeting(),
             "{{engines}}": newtab.engines_html(self.config),
             "{{tiles}}": newtab.tiles_html(self.config, getattr(app, "storage", None), self.favicon_png, self.tile_icon),
@@ -1550,6 +1552,19 @@ class Shields(QObject):
         except (TypeError, ValueError):
             return 0
         return 1 if lat > 0 else -1 if lat < 0 else 0
+
+    def _newtab_robot(self):
+        """I.K.E.'s robot on the new tab page (1.1.48, resources/robot.html): empty when it is switched off.
+        The greeting's line chooses its mood (greeting.js); here its own switches."""
+        cfg = self.config
+        if not cfg["newtab_robot"]:
+            return ""
+        from . import newtab
+        if self._robot_html is None:
+            self._robot_html = (RES_DIR / "robot.html").read_text("utf-8")
+        return (self._robot_html.replace("{{robot_off}}", " ".join(cfg["newtab_robot_off"]))
+                .replace("{{robot_dance}}", "1" if cfg["newtab_robot_dance"] else "0")
+                .replace("{{robot_calm}}", newtab.calm_ms(cfg["newtab_robot_calm"])))
 
     def _newtab_greeting(self):
         """The greeting of the new tab page (1.1.24): empty when it is switched off. The page

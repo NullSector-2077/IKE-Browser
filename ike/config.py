@@ -237,9 +237,16 @@ DEFAULTS = {
     "newtab_clock": True,               # clock and date on the new tab page
     "newtab_greeting": True,            # a greeting top left on the new tab page (see greeting.py)
     "newtab_logo_fx": "full",           # the logo's light: full (rim, circuit, grid, letters) | circuits | off (1.1.34)
-    "newtab_logo_calm": True,           # after three pulses, a rest of 3 s between pulses (1.1.34: light on the computer)
+    "newtab_logo_calm": True,           # the light rests after the page's calm time (1.1.48, newtab.calm_ms)
     "newtab_greeting_tone": "friendly",  # "friendly" (also short friendly lines) or "greetings" (only the greeting)
     "newtab_greeting_every": 120,       # how long a friendly line stays, minutes: 0 (every new tab), 60, 120, 1440
+    # 1.1.48: I.K.E.'s robot top left, who says the greeting (ike/resources/robot.html); on where the greeting
+    # is on (a profile of before: as its greeting, _robot_settings), a short dance now and then, its loops
+    # at rest after the calm time, and the moods (ROBOT_MOODS) the user switched off
+    "newtab_robot": True,
+    "newtab_robot_dance": True,
+    "newtab_robot_calm": True,
+    "newtab_robot_off": [],
     # 1.1.34: the page's own layout, set in "Edit page" (made after KDE Plasma's edit mode, newtab.layout):
     # where each element moved sits on the page's grid, the elements removed, their sizes, those without
     # their own background; nothing set: the page as it always was
@@ -454,6 +461,16 @@ _REMOVED = ("cyber_accent", "cyber_shape", "cyber_glow", "cyber_corners", "cyber
 _LISTS_OF_DICTS = ("search_engines", "filter_lists", "containers", "page_watches")
 
 
+ROBOT_MOODS = ("wave", "alert", "serious", "party", "laugh", "explain", "friendly", "rest")
+
+
+def _robot_settings(d, stored):
+    """1.1.48: the robot comes on a profile of before as its greeting is; only real moods are kept off."""
+    if isinstance(stored, dict) and "newtab_robot" not in stored:
+        d["newtab_robot"] = bool(d.get("newtab_greeting"))
+    d["newtab_robot_off"] = [m for m in ROBOT_MOODS if m in d["newtab_robot_off"]]
+
+
 WEATHER_CHOICES = {"weather_unit": ("celsius", "fahrenheit"),
                    "weather_wind_unit": ("auto", "kmh", "mph", "ms", "kn"),
                    "weather_pressure_unit": ("auto", "hpa", "mbar", "inhg", "mmhg")}
@@ -540,6 +557,7 @@ class Config:
         for key, choices in WEATHER_CHOICES.items():
             if d.get(key) not in choices:
                 d[key] = DEFAULTS[key]
+        _robot_settings(d, stored)
         # 1.1.24: the welcome is for a first start only: a profile that already
         # has settings never sees it
         if isinstance(stored, dict) and "welcome_done" not in stored:

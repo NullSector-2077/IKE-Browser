@@ -1688,7 +1688,6 @@
 "Outline, grid and letters too": "輪郭、グリッド、文字も",
 "Only the circuit": "回路のみ",
 "Calm after a while": "しばらくすると控えめに",
-"Three pulses, then one about every 3 seconds: lighter on the computer": "3 回光ったあとは約 3 秒ごとに 1 回：コンピューターへの負担が軽くなります",
 "A new message": "新しいメッセージ",
 "At every new tab": "新しいタブを開くたび",
 "Every two hours": "2 時間ごと",
@@ -1800,6 +1799,20 @@
 "Graphics card; the name's light only with the switch above": "グラフィックカード（名前の光は上のスイッチがオンのときのみ）",
 "Graphics card: %s": "グラフィックカード: %s",
 "Graphics card": "グラフィックカード",
-"Processor: %s": "プロセッサー: %s"
+"Processor: %s": "プロセッサー: %s",
+"Robot": "ロボット",
+"I.K.E.'s robot, who says the greeting": "あいさつを話す I.K.E. のロボット",
+"Show the robot": "ロボットを表示",
+"Dance now and then": "ときどき踊る",
+"Moods": "ムード",
+"Waving, for greetings": "手を振る（あいさつ）",
+"On guard, for warnings": "警戒（注意）",
+"Serious, for important notices": "真剣（大事なお知らせ）",
+"Party, for celebrations": "パーティー（お祝い）",
+"Laughing, for fun facts": "笑う（おもしろい豆知識）",
+"Explaining, for tips and thoughts": "説明（ヒントと考え）",
+"Friendly, for kind words": "フレンドリー（やさしい言葉）",
+"Sleepy, at night": "眠そう（夜）",
+"Rests after about 20 seconds, until the page is used again: lighter on the computer": "約20秒後に休み、ページがまた使われるまで止まります: コンピューターに軽い"
 }
 }
