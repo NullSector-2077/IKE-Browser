@@ -1651,12 +1651,15 @@ VIDEO_ON = ("AcceleratedVideoDecoder", "AcceleratedVideoDecodeLinuxGL",
 # GBM works on NVIDIA's cards only through NVIDIA's own GBM piece (in its driver from 495 on): without
 # it, videos are left to the processor rather than asked of a card whose frames could not be drawn.
 FORCE_GBM = "QTWEBENGINE_FORCE_USE_GBM"
+GBM_OURS = "IKE_GBM_ASKED"      # FORCE_GBM was I.K.E.'s, not the user's: a restarted I.K.E. decides it again
 NVIDIA = "0x10de"
 NVIDIA_GBM = "/usr/lib/gbm/nvidia-drm_gbm.so"
 SYS_DRM = "/sys/class/drm"
 # in the profile's folder while the switch is on (removed at a good exit, or after half an hour without
-# trouble): still there at a start, the last one went badly and the switch is turned off. 1.1.16's name
-# for video decoding "on", kept: a bad start with it, before this version, is still seen
+# trouble): still there at a start, the last one went badly and the switch is turned off. It holds the
+# I.K.E. that wrote it (_process_mark): while that one still runs (still closing, or this start only
+# hands it its pages) nothing went badly. 1.1.16's name for video decoding "on", kept: a bad start with
+# it, before this version, is still seen
 GPU_TRIAL = "video-gpu-trial"
 GPU_TRIAL_OK_MS = 30 * 60 * 1000
 # where the kernel shows the graphics cards one can draw with (their render nodes). With none there is
@@ -1712,26 +1715,50 @@ def _video_ask():
     return (), False
 
 
+def _process_mark(pid):
+    """A process as the kernel knows it for its whole life: its number and the moment it started (a
+    number given again to a later process comes with another moment). "" when it does not run."""
+    try:
+        return "%d %s" % (pid, Path("/proc/%d/stat" % pid).read_text("ascii").rsplit(")", 1)[1].split()[19])
+    except (OSError, IndexError):
+        return ""
+
+
+def _trial_held(trial):
+    """The I.K.E. that wrote the trial mark still runs."""
+    try:
+        mark = trial.read_text("utf-8").strip()
+        return bool(mark) and mark == _process_mark(int(mark.split()[0]))
+    except (OSError, ValueError):
+        return False
+
+
 def _gpu_flags(flags, config, folder):
     """Flags for "Use the graphics card for everything possible": nothing more while it is off; on,
     turned off by itself when the previous start with it on did not end well."""
+    if os.environ.pop(GBM_OURS, None):
+        os.environ.pop(FORCE_GBM, None)
     trial = Path(folder) / GPU_TRIAL
-    if config["gpu_all"] and trial.exists():
+    held = _trial_held(trial)
+    if config["gpu_all"] and trial.exists() and not held:
         config["gpu_all"] = False
         config["gpu_all_fell_back"] = True
         config.save()
         sys.stderr.write("I.K.E.: the graphics card for everything is off again: I.K.E. did not close "
                          "normally while it was on\n")
     if not config["gpu_all"]:
-        trial.unlink(missing_ok=True)
+        if not held:
+            trial.unlink(missing_ok=True)
         return flags
     if not any(Path(DRI).glob("renderD*")):
-        trial.unlink(missing_ok=True)
+        if not held:
+            trial.unlink(missing_ok=True)
         sys.stderr.write("I.K.E.: the graphics card for everything is on, but this computer shows no graphics "
                          "card (%s): nothing is asked of the engine\n" % DRI)
         return flags
     try:
-        trial.write_text("on\n", "utf-8")
+        if not held:
+            trial.write_text(_process_mark(os.getpid()) + "\n", "utf-8")
     except OSError:
         pass
     names = {switch_name(f) for f in flags}
@@ -1741,14 +1768,46 @@ def _gpu_flags(flags, config, folder):
     told = asked + (["--enable-features=" + ",".join(video)] if video else
                     ["nothing for videos (NVIDIA's driver here has no GBM: %s)" % NVIDIA_GBM])
     if gbm:
-        os.environ[FORCE_GBM] = "1"
+        os.environ[FORCE_GBM] = os.environ[GBM_OURS] = "1"
         told.append(FORCE_GBM + "=1")
     sys.stderr.write("I.K.E.: the graphics card for everything is on: asked of the engine: %s\n" % " ".join(told))
     return out
 
 
 def _gpu_trial_done(folder):
-    (Path(folder) / GPU_TRIAL).unlink(missing_ok=True)
+    """A good end, or half an hour without trouble: this I.K.E.'s trial mark goes (another's stays)."""
+    trial = Path(folder) / GPU_TRIAL
+    try:
+        if trial.read_text("utf-8").strip() == _process_mark(os.getpid()):
+            trial.unlink()
+    except OSError:
+        pass
+
+
+def _quit_on_signals(ike):
+    """Ctrl+C in a terminal, a terminal closed and the computer shutting down end I.K.E. as closing its
+    windows does: the session saved, and the graphics card's trial mark not taken for a crash. Python
+    runs a signal's handler only between its own steps, so the signal wakes Qt's loop through a socket."""
+    import signal
+    import socket
+
+    from PyQt6.QtCore import QSocketNotifier
+    inside, outside = socket.socketpair()
+    for end in (inside, outside):
+        end.setblocking(False)
+    signal.set_wakeup_fd(outside.fileno())
+    for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+        signal.signal(sig, lambda *_: None)
+    notifier = QSocketNotifier(inside.fileno(), QSocketNotifier.Type.Read, ike)
+
+    def woken():
+        inside.recv(64)
+        if getattr(ike, "_quitting", False) or not ike.windows:
+            QApplication.quit()          # asked twice, or no window to close: now
+        else:
+            ike.quit()
+    notifier.activated.connect(woken)
+    ike._signal_ends = (inside, outside)
 
 
 # Engine switches that take away a protection of the engine (1.1.18, security
@@ -2315,6 +2374,7 @@ def main(argv=None):
     if hook:
         import runpy
         runpy.run_path(hook, init_globals={"ike": ike, "qapp": qapp})
+    _quit_on_signals(ike)
     code = qapp.exec()
     ike.blocker.close()                  # a filter engine still being built finishes first
     _gpu_trial_done(CONFIG_DIR)            # a normal exit: the graphics card for everything did no harm

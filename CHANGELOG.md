@@ -30,6 +30,28 @@ card's video driver answered (`vainfo`).
   processor instead of a card whose frames could not be drawn. Not tried on a
   real card without it.
 
+### The switch's safety net: no more false alarms
+
+The switch turned itself off at a start after a session that had not
+crashed: nothing was recorded by the system (`coredumpctl`, the journal).
+The trial mark of the session before was still there, and was taken for a
+bad end, when:
+
+- **I.K.E. was started while another still ran**: still closing, or a
+  second start that only hands its pages to the one running (it reads the
+  mark before it knows another runs). The mark now holds the I.K.E. that
+  wrote it (its process number and the moment it started, as `/proc` shows
+  them): while that one runs, nothing went badly, and only it removes its
+  mark at its end.
+- **I.K.E. was ended by a signal**: Ctrl+C in a terminal, the terminal
+  closed, the computer shutting down (`SIGINT`, `SIGHUP`, `SIGTERM`). These
+  now close I.K.E. as closing its windows does: the session is saved and
+  the mark removed. A crash sends none of them, and still turns the switch
+  off.
+- **A restart from I.K.E. kept GBM**: the restarted I.K.E. inherited
+  `QTWEBENGINE_FORCE_USE_GBM` as if the user had set it, the switch turned
+  off included. I.K.E. now marks its own value and decides it again.
+
 ## 1.1.46
 
 ### Use the graphics card for everything possible
