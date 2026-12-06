@@ -148,6 +148,7 @@ class IkeApp(QObject):
         QTimer.singleShot(5000, self.advisory_notice)
         # progress ring of the Downloads button (see downloadring)
         self._dl_state = ("idle", None)
+        self._risk_box = None
         self._dl_done = False
         self._dl_timer = QTimer(self)
         self._dl_timer.setInterval(400)
@@ -930,6 +931,8 @@ class IkeApp(QObject):
         dialog inside this handler made downloads fail on some desktops.
         private: it comes from a private window (listed there only, never written)."""
         from .i18n import T
+        if not hasattr(item, "downloadFileName"):
+            item.downloadFileName = lambda _i=item: ((_i.suggestedFileName() if hasattr(_i, "suggestedFileName") else _i.url().fileName()) or _i.url().fileName() or "download")
         if self._handoff_download(item):
             return                        # a copy for a desktop app (hand_off), not the user's download
         passed = self._download_passed(item)
