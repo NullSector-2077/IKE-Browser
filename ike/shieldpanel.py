@@ -48,7 +48,9 @@ CENTRE_COLOUR = "#061E37"
 # the octagon in the address bar (1.1.30, the owner: a little smaller, so its
 # rim no longer nearly touches the bar's border, and its letter a little
 # smaller inside it; it was 1.15 and the letter half the octagon)
-TOOLBAR_SHIELD_GROW = 1.08
+# 1.1.48 (the owner): a little smaller again, so it sits in the cut end of the address field with the same
+# room on every side (its rails, number and lights follow it: they are measured on it)
+TOOLBAR_SHIELD_GROW = 0.96
 TOOLBAR_LETTER = 0.92
 
 

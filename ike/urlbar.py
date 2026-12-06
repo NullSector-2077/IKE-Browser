@@ -137,9 +137,11 @@ class UrlBar(QLineEdit):
         self.textChanged.connect(lambda _t: None if self.hasFocus() else self.highlight_domain())
 
     # --- the shield inside the field, at its right end (1.1.10) ---------------
-    # 1.1.48 (the owner: "non proprio attaccato ma nemmeno così lontano"): the octagon's slanted sides run
-    # along the field's cut corners, about 4 px from them and from its right edge (tests/test_themes_art.py)
-    END_MARGIN = 5
+    # 1.1.48 (the owner: "non proprio attaccato ma nemmeno così lontano", and its sides matching the field's):
+    # the octagon's square as far from the field's end as from its top and bottom, so the octagon and the
+    # field's end (half a regular octagon, polish.CHAMFER_SHARE) share their centre and every side keeps
+    # one distance from the field's (tests/test_themes_art.py)
+    END_MARGIN = 2
     END_VERTICAL_MARGIN = 2
 
     def set_end_widget(self, widget):
