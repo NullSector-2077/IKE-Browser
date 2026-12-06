@@ -12,8 +12,10 @@ the site's noise, every time:
   the little noise at the edges of the drawing that exports alone had from
   1.1.27 to 1.1.47 is in every read since the native compatibility layer);
 - the round trip holds: an export drawn back into a canvas reads and exports
-  as the export itself (a canvas check that compares them found a changed
-  picture before);
+  as the export itself, and a read written back (putImageData) exports what
+  the canvas exports, a transparent background included (a canvas check that
+  compares them found a changed picture before; only opaque pixels get the
+  noise of a 2D picture, at Balanced too);
 - the noise touches the lowest bit only;
 - flat colours are never changed: a canvas of solid rectangles exports the
   same picture every time at Strict (1.1.25's exact canvases);
@@ -70,6 +72,14 @@ window.run = async function () {
   r.majorityIsNoised = major.join() === g1.join();
   r.exportIsNoised = dec[0].join() === g1.join();
   r.roundTrip = (await decode(urls[0], true)) === urls[0];
+  // a transparent background (antialiased text: partly transparent pixels),
+  // read and written back with putImageData: it exports the same picture
+  var t = document.createElement('canvas'); t.width = 220; t.height = 40;
+  var tx = t.getContext('2d'); tx.fillStyle = '#f60'; tx.fillRect(10, 5, 60, 20);
+  tx.fillStyle = '#069'; tx.font = '16px Arial'; tx.fillText('Cwm fjordbank glyphs', 4, 30);
+  var tUrl = t.toDataURL(), t2 = document.createElement('canvas'); t2.width = 220; t2.height = 40;
+  t2.getContext('2d').putImageData(tx.getImageData(0, 0, 220, 40), 0, 0);
+  r.writtenBack = t2.toDataURL() === tUrl;
   // how much an export differs from the site's picture: lowest bits only
   var worst = 0;
   for (var b = 0; b < g1.length; b++) worst = Math.max(worst, Math.abs(dec[0][b] - g1[b]));
@@ -150,6 +160,7 @@ def test_every_export_is_the_sites_own_picture(run_ike, site, level):
     assert not r["blobsDiffer"] and not r["workerDiffer"], r
     assert r["readsSame"], r                                   # getImageData: the same at every read
     assert r["exportIsNoised"] and r["roundTrip"], r           # export == read, drawn back == export
+    assert r["writtenBack"], r                                 # a read written back exports the same
     assert r["worst"] <= 1, r                                  # the lowest bit only
     if level == "strict":
         assert r["plainSame"], r                               # solid rectangles stay exact (1.1.25)
