@@ -109,7 +109,7 @@ def rerun_only(repo, api, since):
 # the longest part of a whole round, the owner's alarm (2026-11-30): over this, the rounds grew and someone must make
 # the tests lighter (an AI never changes a test: a Claude session does, from the issue below)
 PART_LIMITS = {"Tests": 18, "Arch Linux": 24}           # minutes: about 15% over the times of 2026-11-30
-PARTS = ("tests shard ", "tests installed ", "Arch Linux installed ", "Arch Linux styles")
+PARTS = ("tests shard ", "Arch Linux installed ", "Arch Linux styles")
 SLOW_TITLE = "AUTOMAT: le prove si sono allungate"
 SLOW_LABEL = "automat-tests-slow"
 

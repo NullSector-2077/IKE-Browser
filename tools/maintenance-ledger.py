@@ -409,21 +409,55 @@ def security_entries(ledger, inv, status, now):
     return notices
 
 
+class _Day:
+    """Today's facts as update() reads them, shared by its steps."""
+
+    def __init__(self, ledger, inv, status, report, cand_inv, now, notices):
+        self.ledger, self.status, self.report, self.now, self.notices = ledger, status or {}, report, now, notices
+        self.entries, self.known = ledger["entries"], ledger["known"]
+        self.records = {r["id"]: r for r in inv.get("components", [])}
+        self.findings = {}
+        for f in inv.get("findings", []):
+            self.findings.setdefault(f["component"], []).append(f)
+        self.main_sha = self.status.get("main_sha", "")
+        self.cand_installed = {r["id"]: r.get("installed") for r in (cand_inv or {}).get("components", [])}
+        self.seen = set()                       # the keys of the updates reported today (_updates)
+
+
 def update(ledger, inv, status=None, report=None, cand_inv=None, now=None, notices=None, work=None):
     """Today's facts into the ledger (returns it). Pure: no network. work: the
     AI work of the day (tools/ai-work.py gather), or None."""
     now = now or utcnow()
     ledger = ledger if isinstance(ledger, dict) and ledger.get("schema") == SCHEMA else empty()
-    entries, known = ledger["entries"], ledger["known"]
-    first_run = not known
-    records = {r["id"]: r for r in inv.get("components", [])}
-    findings = {}
-    for f in inv.get("findings", []):
-        findings.setdefault(f["component"], []).append(f)
-    main_sha = (status or {}).get("main_sha", "")
-    cand_installed = {r["id"]: r.get("installed") for r in (cand_inv or {}).get("components", [])}
+    day = _Day(ledger, inv, status, report, cand_inv, now, notices)
+    _main_moved(day)
+    _new_dependencies(day)
+    _updates(day)
+    _unreachable(day)
+    _retries(day)
+    _candidate_flow(day)
+    _branch_flow(day)
+    _arch_main(day)
+    # 6b. security findings (WP6, WP7): one entry per advisory of a component, and the sandbox;
+    # what became blocked or needs a person is said to the owner (main() comments, once)
+    told = security_entries(ledger, inv, status, now)
+    if notices is not None:
+        notices.extend(told)
+    _finished(day)
+    _housekeeping(day)
+    if work is not None:            # WP8, WP9: the filter lists' findings and the AI work
+        _tool("ai-work").merge(ledger, work, now, set_state)
 
-    # 1. new dependencies (a component id never seen) and changes of what main uses
+    ledger["known"] = {rid: rec.get("installed", "") for rid, rec in sorted(day.records.items())}
+    ledger["main"] = day.main_sha or ledger.get("main", "")
+    ledger["updated"] = stamp(now)
+    return ledger
+
+
+def _main_moved(day):
+    """1. New dependencies (a component id never seen) and changes of what main uses."""
+    entries, records, now = day.entries, day.records, day.now
+    known, findings, first_run = day.known, day.findings, not day.known
     for rid, rec in records.items():
         inst = rec.get("installed", "")
         if rid not in known and not first_run:
@@ -447,7 +481,12 @@ def update(ledger, inv, status=None, report=None, cand_inv=None, now=None, notic
                 elif e["state"] != "passed" and not (commit(e["to"]) or commit(inst)) \
                         and vkey(e["to"]) and vkey(e["to"]) <= vkey(inst):
                     del entries[key]
-    # a new dependency is passed once main's tests are green with it
+
+
+def _new_dependencies(day):
+    """A new dependency is passed once main's tests are green with it."""
+    entries, records, now = day.entries, day.records, day.now
+    status, findings = day.status, day.findings
     tests_main = (status or {}).get("main_tests") or {}
     for e in entries.values():
         if e.get("new_dependency") and e["state"] == "detected" and e["component"] in records:
@@ -459,8 +498,11 @@ def update(ledger, inv, status=None, report=None, cand_inv=None, now=None, notic
                 and e["component"] not in findings:
             set_state(e, "detected", "the inventory's finding is gone: waits for the tests of main", now)
 
-    # 2. updates: one entry per component and new version
-    seen = set()
+
+def _updates(day):
+    """2. Updates: one entry per component and new version (day.seen: their keys)."""
+    entries, records, now = day.entries, day.records, day.now
+    seen = day.seen
     for rid, rec in records.items():
         if rec.get("result") not in UPDATE_RESULTS:
             continue
@@ -484,7 +526,10 @@ def update(ledger, inv, status=None, report=None, cand_inv=None, now=None, notic
         elif rec.get("result") == "vulnerable":
             set_state(e, "blocked", _update_reason(rec), now)
 
-    # 3. source unreachable today (tools/check-components.py): those components wait for tomorrow
+
+def _unreachable(day):
+    """3. Source unreachable today (tools/check-components.py): those components wait for tomorrow."""
+    entries, report, now = day.entries, day.report, day.now
     for comp in (report or {}).get("components", []):
         if not comp.get("error"):
             continue
@@ -493,7 +538,11 @@ def update(ledger, inv, status=None, report=None, cand_inv=None, now=None, notic
                 set_state(e, "retry-later", "source unreachable today: %s" % comp["error"][:160], now)
                 e["next_retry"] = stamp(now + dt.timedelta(days=RETRY_DAYS))
 
-    # 4. retries that are due, and failures to try again because main changed
+
+def _retries(day):
+    """4. Retries that are due, and failures to try again because main changed."""
+    entries, records, now = day.entries, day.records, day.now
+    main_sha, seen = day.main_sha, day.seen
     for e in entries.values():
         if e.get("kind") in WORK_KINDS:
             continue
@@ -509,7 +558,10 @@ def update(ledger, inv, status=None, report=None, cand_inv=None, now=None, notic
             set_state(e, "detected", "main changed since it was blocked: tried again (attempt %d)" % e["attempts"],
                       now)
 
-    # 5. the candidate flow: updates the candidate carries, and the result of its checks
+
+def _candidate_flow(day):
+    """5. The candidate flow: the updates the candidate carries, and the result of its checks."""
+    entries, status, cand_installed, now = day.entries, day.status, day.cand_installed, day.now
     # (an entry the candidate's checks decided is decided again by today's checks)
     by_kind = {}
     for e in entries.values():
@@ -527,6 +579,11 @@ def update(ledger, inv, status=None, report=None, cand_inv=None, now=None, notic
                     set_state(e, state, reason, now, url)
                     e["via"] = "candidate"
 
+
+def _branch_flow(day):
+    """5b. Each component's own candidate branch, decided by the checks of its last commit."""
+    entries, records, now = day.entries, day.records, day.now
+    status, notices = day.status, day.notices
     # 5b. the full chain (2026-11-22): one candidate per component, each on its own branch
     # (automation/update/<id>, automation/builder/<id>; tools/update-candidates.py), decided by the
     # checks of that branch's last commit; at the automatic fix's cap the branch is kept, the entry
@@ -557,7 +614,11 @@ def update(ledger, inv, status=None, report=None, cand_inv=None, now=None, notic
                 notices.append("**%s** %s → %s: %s" % (e["name"], e["from"], e["to"], e["reason"]))
             e["via"] = info.get("branch")
 
-    # 6. Arch: arch.yml on main after the change was seen
+
+def _arch_main(day):
+    """6. Arch: arch.yml on main after the change was seen."""
+    entries, records, now = day.entries, day.records, day.now
+    status = day.status
     arch = (status or {}).get("arch_main") or {}
     for e in entries.values():
         if e["kind"] not in ARCH_KINDS or e["state"] not in ("detected", "testing", "fixing"):
@@ -577,12 +638,11 @@ def update(ledger, inv, status=None, report=None, cand_inv=None, now=None, notic
             set_state(e, "fixing", "arch.yml failed on main: the automatic fix looks at it (an issue when it "
                       "cannot)", now, arch.get("url"))
 
-    # 6b. security findings (WP6, WP7): one entry per advisory of a component, and the sandbox;
-    # what became blocked or needs a person is said to the owner (main() comments, once)
-    told = security_entries(ledger, inv, status, now)
-    if notices is not None:
-        notices.extend(told)
 
+def _finished(day):
+    """6c. Updates of a component no longer in I.K.E., or superseded, are finished."""
+    entries, records, now = day.entries, day.records, day.now
+    seen = day.seen
     # 6c. the ledger as things really are (the audit of 2026-11-29, I): an update of a component that is no longer
     # part of I.K.E. (not in today's inventory, e.g. Dark Reader's engine since 1.1.30), and an older version of
     # a component whose newer version is the one reported today, are finished, with the reason, not left open
@@ -606,7 +666,10 @@ def update(ledger, inv, status=None, report=None, cand_inv=None, now=None, notic
             if newer:
                 set_state(e, "passed", "superseded by %s, the version reported today" % newer[0]["to"], now)
 
-    # 7. what blocked is tied to main's commit of today; old entries leave
+
+def _housekeeping(day):
+    """7. What blocked is tied to main's commit of today; the retrying notes; old entries leave."""
+    entries, now, main_sha, seen, notices = day.entries, day.now, day.main_sha, day.seen, day.notices
     for key in list(entries):
         e = entries[key]
         if e["state"] in ("blocked", "needs-person") and not e.get("basis"):
@@ -638,14 +701,6 @@ def update(ledger, inv, status=None, report=None, cand_inv=None, now=None, notic
     if len(entries) > MAX_ENTRIES:
         for key in sorted(entries, key=lambda k: entries[k].get("changed", ""))[:len(entries) - MAX_ENTRIES]:
             del entries[key]
-
-    if work is not None:            # WP8, WP9: the filter lists' findings and the AI work
-        _tool("ai-work").merge(ledger, work, now, set_state)
-
-    ledger["known"] = {rid: rec.get("installed", "") for rid, rec in sorted(records.items())}
-    ledger["main"] = main_sha or ledger.get("main", "")
-    ledger["updated"] = stamp(now)
-    return ledger
 
 
 # --- the issue body -----------------------------------------------------------------------
@@ -859,7 +914,7 @@ def run_info(repo, workflow, api, sha=None, branch=None, completed=False):
 
 
 def run_skips(repo, run_id, api):
-    """The skipped tests a Tests run recorded (its artifact "test-results"), or None."""
+    """The skipped tests a Tests or Arch Linux run recorded (its artifact "test-results"), or None."""
     try:
         arts = api("repos/%s/actions/runs/%s/artifacts?name=test-results" % (repo, run_id)).get("artifacts", [])
         for art in arts:
@@ -876,6 +931,20 @@ def run_skips(repo, run_id, api):
     except Exception as e:
         print("::warning::the skipped tests could not be read: %s" % str(e)[:200].replace("::", ": "))
     return None
+
+
+def commit_skips(repo, runs, api):
+    """The skipped tests of a commit's finished Tests run and, when it has finished, its Arch Linux run
+    (since 2026-12-06 the installed package's suite runs on Arch only): None while Tests has not finished or
+    when either cannot be read, so its suites are "not verified", never passed with skips unseen."""
+    tests, arch = (runs or {}).get("tests.yml"), (runs or {}).get("arch.yml")
+    if not tests or tests.get("status") != "completed":
+        return None
+    out = run_skips(repo, tests["id"], api)
+    if out is not None and arch and arch.get("status") == "completed":
+        more = run_skips(repo, arch["id"], api)
+        out = None if more is None else out + more
+    return out
 
 
 def open_reports(repo, api):
@@ -928,8 +997,7 @@ def gather(repo, api=None, candidate_sha=None):
             return {}
         cand = {"sha": sha, "pr": prs[0]["number"] if prs else "", "url": prs[0].get("html_url", "") if prs else ""}
         cand["runs"] = {wf: run_info(repo, wf, api, sha=sha) for wf in ("tests.yml", "arch.yml", "security.yml")}
-        tests = cand["runs"].get("tests.yml")
-        cand["skips"] = run_skips(repo, tests["id"], api) if tests and tests.get("status") == "completed" else None
+        cand["skips"] = commit_skips(repo, cand["runs"], api)
         try:
             cmp = api("repos/%s/compare/main...%s" % (repo, sha))
             cand["autofix_commits"] = sum(1 for c in cmp.get("commits", [])
@@ -1026,8 +1094,7 @@ def update_branches(repo, api):
             continue                 # an AUTOMAT drill (tools/automat-drill.py): no update, never an entry here
         info = {"branch": ref, "sha": sha, "pr": pr.get("number"), "url": pr.get("html_url", ""),
                 "runs": {wf: run_info(repo, wf, api, sha=sha) for wf in ("tests.yml", "arch.yml", "security.yml")}}
-        tests = info["runs"].get("tests.yml")
-        info["skips"] = run_skips(repo, tests["id"], api) if tests and tests.get("status") == "completed" else None
+        info["skips"] = commit_skips(repo, info["runs"], api)
         try:
             cmp = api("repos/%s/compare/main...%s" % (repo, sha))
             info["autofix_commits"] = sum(1 for c in cmp.get("commits", [])
