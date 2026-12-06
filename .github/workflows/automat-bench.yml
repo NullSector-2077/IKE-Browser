@@ -378,7 +378,13 @@ jobs:
           # next case; every case solved: pick finds none and nothing runs; nobody
           # could be asked (quotas, real work, a release): the hourly run tries again
           next=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("next", ""))' "$RUNNER_TEMP/round.json" 2> /dev/null || true)
-          if [ "$next" = "again" ]; then
+          # a round that already waits (started by hand, for one provider's candidates, or by the clock) is the next
+          # one: a new one would take its place in the queue (2026-12-06: a round for Cline alone never ran)
+          waiting=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/automat-bench.yml/runs?per_page=20" \
+              --jq "[.workflow_runs[] | select(.status != \"completed\" and .id != $GITHUB_RUN_ID)] | length" 2> /dev/null || echo 0)
+          if [ "$next" = "again" ] && [ "${waiting:-0}" != "0" ]; then
+            echo "a round already waits: it is the next one" | tee -a "$GITHUB_STEP_SUMMARY"
+          elif [ "$next" = "again" ]; then
             # (a run the owner allowed during a release hands that on to its next round, by hand as it began)
             gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/automat-bench.yml/dispatches" -f ref=main \
                 -f "inputs[during_release]=$([ "$DURING_RELEASE" = yes ] && echo yes)" > /dev/null \
