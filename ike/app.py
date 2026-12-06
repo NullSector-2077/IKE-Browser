@@ -956,7 +956,10 @@ class IkeApp(QObject):
             except OSError:
                 folder = Path.home()
             item.setDownloadDirectory(str(folder))
-        item.setDownloadFileName(name)
+        if hasattr(item, "setDownloadFileName"):
+            item.setDownloadFileName(name)
+        elif hasattr(item, "setSuggestedFileName"):
+            item.setSuggestedFileName(name)
         item.accept()
         self.downloads.insert(0, item)
         # the downloads panel's list (1.1.25): a program that passed the checks comes from a site visited before
@@ -1282,7 +1285,10 @@ class IkeApp(QObject):
         self._handoff_n = getattr(self, "_handoff_n", 0) + 1
         name = "%d-%d-%s" % (int(time.time()), self._handoff_n, handoff.safe_name(item.downloadFileName(), want[1]))
         item.setDownloadDirectory(str(folder))
-        item.setDownloadFileName(name)
+        if hasattr(item, "setDownloadFileName"):
+            item.setDownloadFileName(name)
+        elif hasattr(item, "setSuggestedFileName"):
+            item.setSuggestedFileName(name)
         item.isFinishedChanged.connect(lambda i=item, k=want[1]: self._handoff_finished(i, k))
         item.accept()
         return True
