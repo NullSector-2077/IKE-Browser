@@ -211,8 +211,6 @@ LONG_KNOWN = {
     "ike.window:BrowserWindow._build_toolbar_buttons": 258,
     # AUTOMAT's tools, when the rule reached them (2026-12-06)
     "tools.ai-work:merge": 159,
-    "tools.autofix-plan:decide": 215,
-    "tools.autofix-plan:main": 151,
     "tools.autofix-reserve:main": 236,
     "tools.autofix-reserve:one_model": 167,
     "tools.automat-drill:gather": 137,
@@ -225,10 +223,6 @@ LONG_KNOWN = {
     "tools.fix-guard:page_tree_problems": 802,
     "tools.fix-guard:page_tree_problems.visit": 282,
     "tools.js-parse:Parser.statement": 103,
-    "tools.no-regression:_judge_part": 113,
-    "tools.no-regression:compare": 114,
-    "tools.no-regression:observations": 220,
-    "tools.no-regression:run_browser": 108,
     "tools.publish:publish": 133,
     "tools.shard-tests:verify": 131,
 }
