@@ -1384,10 +1384,12 @@ parallel jobs, with no test lost and no gate weakened:
 - `tools/shard-tests.py` splits it by whole test files, balanced by the
   durations in `tools/test-timings.json`, the same way for the same files;
   each file in exactly one shard. The number of shards is `SHARDS` at the top
-  of each workflow (4), for the sources and for the installed package each.
-- `tests.yml`: `tests shard k/N` (the suite on the sources), `tests installed
-  k/N` (the suite against the package of `tests package`, checked by its
-  sha256 before any test runs), `tests checks` (lint, the licences, the Rust
+  of each workflow (since 2026-12-06: 8 for the sources in `tests.yml`, 7 for
+  the installed package in `arch.yml`).
+- `tests.yml`: `tests shard k/N` (the suite on the sources; until 2026-12-06
+  also `tests installed k/N`, the same suite again against the package on
+  Ubuntu, a copy no user runs: since then the installed package runs on Arch
+  Linux only, the copy Arch's users run), `tests checks` (lint, the licences, the Rust
   tests, the test that must fail, "No tests lost", the filter lists, "Nothing
   gets worse", once per commit), `tests of the starting commit` (on the
   automation's and ChatGPT's branches) and **`tests`, the gate**: main's
@@ -1399,13 +1401,14 @@ parallel jobs, with no test lost and no gate weakened:
   shard or not collected, a shard missing, failed, cancelled or of another
   commit all fail it; passed, failed and skipped all count as run). The steps
   `tools/test-categories.py` reads keep their names on the job `tests`:
-  "Tests" and "Tests of the installed package" are the gate's completeness
-  checks, and every other one ("Lint", "Licences", "No tests lost", "Arch
+  "Tests" is the gate's completeness check, and every other one ("Lint", "Licences", "No tests lost", "Arch
   package", "Nothing gets worse"...) restates the outcome of that very step in
   the job that ran it (skipped there, skipped here: not verified). The gate
-  writes the run's `test-results` (the merged `junit.xml`,
-  `junit-installed.xml`, `summary.json`, "Nothing gets worse"'s report) as
-  before, and only from every shard's results.
+  writes the run's `test-results` (the merged `junit.xml`, `summary.json`,
+  "Nothing gets worse"'s report) as before, and only from every shard's
+  results; `arch.yml`'s gate writes its own (the merged
+  `junit-installed.xml` and its `summary.json`), whose skipped tests the
+  category "installed" reads (`tools/maintenance-ledger.py` `commit_skips`).
 - `arch.yml`: in Arch's container, `Arch Linux installed k/N` (each builds the
   package with makepkg and installs it with pacman; since 2026-11-29 the one
   suite on Arch: the sources run in `tests.yml`) and `Arch Linux styles` (the widget styles, an independent
@@ -1903,7 +1906,7 @@ candidate passes "Licences" and "No tests lost".
 
 **What is verified** (`tools/test-categories.py`). A skipped test, or a check
 that did not run, is **not verified**, never passed. `tests.yml` writes
-pytest's junit for the suite and for the installed package; the step "What
+pytest's junit for the suite, `arch.yml` for the installed package; the step "What
 the tests verified" (always, never failing the run) puts the counts and every
 skipped test, by area and with its reason, in the run's summary, and keeps
 them in the artifact `test-results` for the ledger and the candidate's pull
@@ -2726,7 +2729,7 @@ point was checked before it was changed, and each change has a test in
 `tests/test_automation.py`.
 
 - **A test that failed once runs again first.** A failure only in a pytest
-  step (`Tests`, `Tests of the installed package`) on its first attempt is
+  step (`Tests`, `Tests of the installed package (Arch)`) on its first attempt is
   not given to an AI: the job `rerun` of `autofix.yml` runs the failed jobs
   again (`gh run rerun --failed`). If they fail again, the tests hand that
   failure over (job `hand-over`, now also on `main` for a run the

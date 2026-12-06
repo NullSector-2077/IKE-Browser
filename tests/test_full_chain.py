@@ -812,6 +812,44 @@ def test_the_expected_skips_are_environmental_and_an_unexpected_one_still_blocks
     assert all(isinstance(p, str) and why for p, why in tc.EXPECTED_SKIPS)
 
 
+# the skips of a real Arch run of the installed package (arch.yml run 47650684879, PR #499's head 8588743): 21 of
+# 2797 tests, reason -> how many
+ARCH_INSTALLED_SKIPS = {
+    "CTranslate2 and SentencePiece are not installed": 1,
+    "IKE_TEST_CT2_RUNTIME (a runtime archive) and IKE_TEST_CT2_MODEL are not set": 1,
+    "optional dependency chromium-widevine is not installed here (an AUR package: no check of GitHub installs it): "
+    "not verified": 1,
+    "the sources are checked once, not for the installed copy": 3,
+    "IKE_TEST_NETWORK=1 to use the real sources": 1,
+    "IKE_TEST_NETWORK=1 to use the real lists": 1,
+    "jq is not installed (GitHub's runners have it)": 6,
+    "IKE_TEST_SANDBOX=1 only (needs a system where the sandbox works)": 2,
+    "ruff is not installed here": 1,
+    "IKE_TEST_NETWORK=1 to rebuild the bundled copy from Dark Reader's repository": 1,
+    "IKE_UI_SHOTS=<folder> takes the pictures": 3,
+}
+
+
+def test_the_installed_suite_on_arch_skips_nothing_unexpected():
+    """Since 2026-12-06 the installed package's suite runs on Arch Linux only, and its skips reach the verified
+    merge (tools/maintenance-ledger.py commit_skips). Arch's skips of today hold nothing back; jq and ruff
+    (Ubuntu's runners have both, Arch's container neither) are expected in the installed suite only: the same
+    skips in the sources' suite, which runs them, still block."""
+    skips = [{"test": "t%d" % i, "reason": r, "junit": tc.INSTALLED_JUNIT}
+             for r, n in ARCH_INSTALLED_SKIPS.items() for i in range(n)]
+    assert len(skips) == 21 and tc.unexpected_skips(skips) == []
+    for reason in ("jq is not installed (GitHub's runners have it)", "ruff is not installed here"):
+        assert tc.unexpected_skips([{"test": "t", "reason": reason, "junit": "junit.xml"}]), reason
+        assert tc.unexpected_skips([{"test": "t", "reason": reason}]), reason            # no junit named: strict
+        assert tc.unexpected_skips([{"test": "t", "reason": reason + ", so", "junit": tc.INSTALLED_JUNIT}]), reason
+    as_sources = [dict(s, junit="junit.xml") for s in skips]
+    assert len(tc.unexpected_skips(as_sources)) == 7
+    # only these two, and each where another check of the same commit runs it
+    assert [p for p, _ in tc.INSTALLED_ONLY_SKIPS] == [r"^jq is not installed \(GitHub's runners have it\)$",
+                                                       r"^ruff is not installed here$"]
+    assert all("the tests of the sources" in why for _, why in tc.INSTALLED_ONLY_SKIPS)
+
+
 def test_no_agent_may_change_the_chains_own_tools():
     ctx = load("autofix-context")
     for path in ("tools/update-candidates.py", "tools/ci-pins.py", "tools/builder-anchor.py",

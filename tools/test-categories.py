@@ -37,10 +37,11 @@ from pathlib import Path
 
 # category -> (what it checks, where its result comes from: (workflow, job, step))
 # step None: the job's own conclusion. Since 2026-11-24 tests.yml runs the suite in parallel jobs
-# and its job "tests" is their gate: "Tests" and "Tests of the installed package" there are the
-# completeness check of every shard (tools/shard-tests.py verify), and each other step named here
-# restates, under the same name, the outcome of that very step in the job that ran it once ("tests
-# checks", "tests package"): skipped there, skipped here. arch.yml's job "Arch Linux" is its gate.
+# and its job "tests" is their gate: "Tests" there is the completeness check of every shard
+# (tools/shard-tests.py verify), and each other step named here restates, under the same name, the
+# outcome of that very step in the job that ran it once ("tests checks", "tests package"): skipped
+# there, skipped here. arch.yml's job "Arch Linux" is its gate; since 2026-12-06 its "Tests of the
+# installed package (Arch)" is the one suite of the installed package (Ubuntu's ran the same again).
 CATEGORIES = {
     "lint": ("ruff on the whole repository", ("tests.yml", "tests", "Lint")),
     "unit-integration": ("the whole Python suite with the real Qt WebEngine (headless): unit, integration, "
@@ -54,7 +55,7 @@ CATEGORIES = {
     "old-cpu": ("the package runs on an emulated Ivy Bridge processor",
                 ("tests.yml", "tests", "The package runs on an old processor")),
     "installed": ("the whole suite against the installed package (install and start)",
-                  ("tests.yml", "tests", "Tests of the installed package")),
+                  ("arch.yml", "Arch Linux", "Tests of the installed package (Arch)")),
     "arch-packaging": ("Arch Linux's own Python, Qt and Qt WebEngine: suite, makepkg, pacman -U, suite as installed",
                        ("arch.yml", "Arch Linux", None)),
     "sandbox": ("the security tests with the engine's sandbox really on", ("security.yml", "sandbox", None)),
@@ -200,6 +201,17 @@ EXPECTED_SKIPS = (
 )
 
 
+# Skipped only by the installed package's suite (junit-installed.xml, Arch Linux since 2026-12-06) and run
+# by the sources' suite of the same commit (tests.yml): expected there, never in the sources' own junit.
+# Measured on a real Arch run (47650684879): its only skips no other entry explains. Arch's ruff is a rolling
+# version, not tools/test-requirements.txt's pin, so it is not installed there on purpose.
+INSTALLED_ONLY_SKIPS = (
+    (r"^jq is not installed \(GitHub's runners have it\)$", "the tests of the sources (Ubuntu's runners have jq)"),
+    (r"^ruff is not installed here$", "the tests of the sources (tools/test-requirements.txt pins ruff)"),
+)
+INSTALLED_JUNIT = "junit-installed.xml"
+
+
 def merge_required(kinds):
     """The categories a merge by itself needs for components of these kinds, in CATEGORIES' order."""
     need = set(required_for(kinds)) | set(MERGE_ALWAYS)
@@ -207,8 +219,12 @@ def merge_required(kinds):
 
 
 def unexpected_skips(skips):
-    """The skipped tests that no other check of the commit runs (EXPECTED_SKIPS): required tests not run."""
-    return [s for s in skips or () if not any(re.search(p, s.get("reason") or "") for p, _ in EXPECTED_SKIPS)]
+    """The skipped tests that no other check of the commit runs (EXPECTED_SKIPS, and INSTALLED_ONLY_SKIPS in
+    the installed package's suite only): required tests not run."""
+    def expected(s):
+        known = EXPECTED_SKIPS + (INSTALLED_ONLY_SKIPS if s.get("junit") == INSTALLED_JUNIT else ())
+        return any(re.search(p, s.get("reason") or "") for p, _ in known)
+    return [s for s in skips or () if not expected(s)]
 
 
 def area_of(test_file):
@@ -328,7 +344,7 @@ def verify(required, results, skips=None):
                              "detail": "the step passed, but its test results could not be read"})
                 continue
             if cat in ("unit-integration", "installed") and skips:
-                mine = [s for s in skips if (s.get("junit") == "junit-installed.xml") == (cat == "installed")]
+                mine = [s for s in skips if (s.get("junit") == INSTALLED_JUNIT) == (cat == "installed")]
                 if mine:
                     detail = "%s; %d skipped tests not verified" % (desc, len(mine))
             rows.append({"category": cat, "state": "passed", "detail": detail})
