@@ -7002,6 +7002,57 @@
     "provider": "OpenCode",
     "sig": "dbaccd62663a2920",
     "summary": "_(Una riserva (OpenCode / seaglass-alpha-free) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the lint refused it: F507 % -format string has 0 placeholder(s) but 1 substitution(s) -- ike/shields.py:1129:55 | 1127 | except AttributeError: 1128 | import random 1129 | token_hex = lambda n: \"%0\" + str(n * 2) + \"x\" % random.SystemRando",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "dbaccd62663a2920",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - ike/shields.py: the change adds weak randomness (random.choice; only random.SystemRandom or secrets) (nothing new may reach the network, the system, files or other code)",
+    "files": [],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "dbaccd62663a2920",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "tests-new: AttributeError: module 'secrets' has no attribute 'token_hex'; FAILED tests/test_vtabs_edge.py: :test_the_panel_has_its_separator_line - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "tests-failed",
+    "ph": "c58a150606f230a1",
+    "provider": "Kilo",
+    "sig": "dbaccd62663a2920",
+    "summary": "Il browser si fermava all'avvio perch\u00e9 il codice dei gettoni di protezione usava una funzione non disponibile in quell'ambiente. Ho cambiato solo ike/shields.py: i due gettoni (quello dei rapporti e quello dei link della pagina nuova) ora nascono con la funzione di numeri casuali"
+   },
+   {
+    "attempt": 0,
+    "change": "import random; def _secure_token_hex(nbytes):; return random.SystemRandom().randbytes(nbytes).hex(); self.report_key = \"ike-rk-\" + _secure_token_hex(16); self.a",
+    "date": "2026-12-06",
+    "detail": "tests-new: AttributeError: module 'secrets' has no attribute 'token_hex'; FAILED tests/test_vtabs_edge.py: :test_the_panel_has_its_separator_line - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "seaglass-alpha-free",
+    "outcome": "tests-failed",
+    "ph": "5f0cff9cddb3428b",
+    "provider": "OpenCode",
+    "sig": "dbaccd62663a2920",
+    "summary": "_(Una riserva (OpenCode / seaglass-alpha-free) ha preparato una correzione.)_"
    }
   ],
   "automation/update/lists-2026-11-22@bf8bb9289850a76b": [
@@ -7293,9 +7344,9 @@
    "since": "2026-12-04"
   },
   "automation/update/drill-sistema": {
-   "at": "2026-12-06T03:36:34Z",
+   "at": "2026-12-06T03:56:33Z",
    "date": "2026-12-06",
-   "n": 13,
+   "n": 17,
    "sig": "dbaccd62663a2920",
    "since": "2026-12-06"
   },
