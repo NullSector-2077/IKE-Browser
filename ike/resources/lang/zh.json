@@ -1860,6 +1860,7 @@
 "Widevine %s, downloaded by an earlier I.K.E. into its own folder, is in use. I.K.E. no longer downloads or updates it: install the system package, which the package manager keeps up to date.": "正在使用早期版本的 I.K.E. 下载到其自己文件夹中的 Widevine %s。I.K.E. 不再下载或更新它：请安装系统软件包，由软件包管理器使其保持最新。",
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s 来自 AUR，而 Arch Linux 不检查 AUR：当 AUR 助手显示其构建文件 (PKGBUILD) 时，请阅读它。",
 "Press Enter to close this window.": "按 Enter 关闭此窗口。",
-"old copy, no longer updated": "旧副本，不再更新"
+"old copy, no longer updated": "旧副本，不再更新",
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "%s 的证书已被签发机构吊销（可能已被盗或被误签发）：此连接可能不是私密的。"
 }
 }

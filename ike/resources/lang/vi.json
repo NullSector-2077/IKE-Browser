@@ -1860,6 +1860,7 @@
 "Widevine %s, downloaded by an earlier I.K.E. into its own folder, is in use. I.K.E. no longer downloads or updates it: install the system package, which the package manager keeps up to date.": "Đang dùng Widevine %s do một phiên bản I.K.E. trước đây tải vào thư mục riêng của mình. I.K.E. không còn tải về hay cập nhật nó nữa: hãy cài gói hệ thống, được trình quản lý gói giữ luôn cập nhật.",
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s đến từ AUR, nơi Arch Linux không kiểm tra: hãy đọc tệp build của nó (PKGBUILD) khi trình trợ giúp AUR hiển thị.",
 "Press Enter to close this window.": "Nhấn Enter để đóng cửa sổ này.",
-"old copy, no longer updated": "bản sao cũ, không còn được cập nhật"
+"old copy, no longer updated": "bản sao cũ, không còn được cập nhật",
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Chứng chỉ của %s đã bị cơ quan cấp nó thu hồi (có thể đã bị đánh cắp hoặc cấp nhầm): kết nối này có thể không riêng tư."
 }
 }

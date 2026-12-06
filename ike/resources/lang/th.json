@@ -1860,6 +1860,7 @@
 "Widevine %s, downloaded by an earlier I.K.E. into its own folder, is in use. I.K.E. no longer downloads or updates it: install the system package, which the package manager keeps up to date.": "กำลังใช้ Widevine %s ที่ I.K.E. รุ่นก่อนหน้าดาวน์โหลดไว้ในโฟลเดอร์ของตัวเอง I.K.E. ไม่ดาวน์โหลดหรืออัปเดตอีกต่อไป: ติดตั้งแพ็กเกจของระบบ ซึ่งตัวจัดการแพ็กเกจจะคอยอัปเดตให้เป็นปัจจุบัน",
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s มาจาก AUR ซึ่ง Arch Linux ไม่ได้ตรวจสอบ: อ่านไฟล์บิลด์ (PKGBUILD) ของแพ็กเกจเมื่อตัวช่วย AUR แสดงขึ้นมา",
 "Press Enter to close this window.": "กด Enter เพื่อปิดหน้าต่างนี้",
-"old copy, no longer updated": "สำเนาเก่า ไม่ได้อัปเดตแล้ว"
+"old copy, no longer updated": "สำเนาเก่า ไม่ได้อัปเดตแล้ว",
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "หน่วยงานที่ออกใบรับรองของ %s ได้เพิกถอนใบรับรองนั้นแล้ว (อาจถูกขโมยหรือออกให้โดยผิดพลาด): การเชื่อมต่อนี้อาจไม่เป็นส่วนตัว"
 }
 }

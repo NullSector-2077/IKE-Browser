@@ -1860,6 +1860,7 @@
 "Widevine %s, downloaded by an earlier I.K.E. into its own folder, is in use. I.K.E. no longer downloads or updates it: install the system package, which the package manager keeps up to date.": "Používá se Widevine %s, který starší verze I.K.E. stáhla do vlastní složky. I.K.E. ho už nestahuje ani neaktualizuje: nainstalujte systémový balíček, který správce balíčků udržuje aktuální.",
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s pochází z AUR, který Arch Linux nekontroluje: přečtěte si jeho sestavovací soubor (PKGBUILD), až ho pomocník AUR zobrazí.",
 "Press Enter to close this window.": "Stiskněte Enter pro zavření tohoto okna.",
-"old copy, no longer updated": "stará kopie, už se neaktualizuje"
+"old copy, no longer updated": "stará kopie, už se neaktualizuje",
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Certifikát %s byl zneplatněn autoritou, která ho vydala (mohl být ukraden nebo vydán omylem): toto spojení nemusí být soukromé."
 }
 }
