@@ -413,8 +413,11 @@ Known limits, not solved:
 ## Google's sites and Cover Your Tracks
 
 The owner's decisions of 2026-11-27, each with its tests
-(`tests/test_google_firefox.py`, `tests/test_canvas_exports.py`,
-`tests/test_cover_your_tracks.py`).
+(`tests/test_canvas_exports.py`, `tests/test_cover_your_tracks.py`). On the
+experimental branch of the native compatibility layer the Firefox identity
+below is gone: Google's sites see the engine's own identity, as every site
+does (`tests/test_google_identity.py`,
+[review/web-compat-deep-2026-12-results.md](review/web-compat-deep-2026-12-results.md)).
 
 | Point | Was | Now |
 |---|---|---|

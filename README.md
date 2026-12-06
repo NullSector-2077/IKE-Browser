@@ -267,10 +267,8 @@ sudo pacman -S --needed intel-media-driver
 - Fingerprinting protection per site, as described above, in pages, frames
   and the workers a page starts.
 - Sites see Chrome on Linux with the version of I.K.E.'s own engine, the
-  same in headers, Client Hints and JavaScript, without the kernel version.
-  Google's sites see a current Firefox, because Google refuses sign-in from
-  Qt WebEngine's Chromium; the protections stay on there (Settings →
-  Protection).
+  same in headers, Client Hints, JavaScript and workers, without the kernel
+  version, Google's sites included (the protections stay on there).
 - Protected time zone (in the shield, off by default): every site sees the
   time zone UTC, while I.K.E.'s own menus and clock keep yours.
 - Common English language (in the shield, off by default): sites are told
