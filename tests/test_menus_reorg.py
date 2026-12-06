@@ -27,7 +27,10 @@ BEFORE = json.loads((Path(__file__).parent / "data" / "ui-inventory-before.json"
 GONE_MENUS = {"More", "File", "Edit", "View", "Tools", "History", "Bookmarks", "Protection", "Zoom"}
 # choices taken out on purpose in 1.1.30 itself (the owner: Dark Reader left
 # I.K.E., the I.K.E. Dark Engine is the dark mode for pages)
-GONE_CHOICES = {"Dark Reader (can be set per site, immediate)"}
+GONE_CHOICES = {"Dark Reader (can be set per site, immediate)",
+                # 1.1.48 (the owner: "sostituisci e aggiungi"): the built-in themes renewed, the old names and
+                # the new ones (a stored old theme leads to its successor, config.RENAMED_THEMES)
+                "I.K.E.", "Night", "Forest", "Paper", "I.K.E. Cyber", "Neon city", "Carbon", "Aurora", "Porcelain"}
 # the one-line descriptions of the pages that were split (new ones replace them)
 # shown only when the AdBlock engine could not be loaded: the inventory was recorded on a computer
 # without the engine, the test runs with it too (GitHub Actions, the installed package, Arch)
