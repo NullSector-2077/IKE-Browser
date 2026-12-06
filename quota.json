@@ -1518,7 +1518,7 @@
     "automation/bench/sistema-s4": 7,
     "automation/update/drill-sistema": 19
    },
-   "no_provider": 3,
+   "no_provider": 4,
    "providers": {
     "Antigravity": {
      "by": {
@@ -1836,9 +1836,9 @@
      "tokens": 3098694
     }
    },
-   "runs": 44,
+   "runs": 45,
    "unasked": {
-    "automation/update/drill-sistema": 3
+    "automation/update/drill-sistema": 4
    }
   }
  },
