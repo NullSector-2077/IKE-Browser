@@ -1683,7 +1683,6 @@
 "Outline, grid and letters too": "रूपरेखा, ग्रिड और अक्षर भी",
 "Only the circuit": "सिर्फ़ सर्किट",
 "Calm after a while": "कुछ देर बाद शांत",
-"Three pulses, then one about every 3 seconds: lighter on the computer": "तीन स्पंदन, फिर लगभग हर 3 सेकंड में एक: कंप्यूटर पर हल्का",
 "A new message": "एक नया संदेश",
 "At every new tab": "हर नए टैब पर",
 "Every two hours": "हर दो घंटे",
@@ -1824,6 +1823,20 @@
 "A page loaded over HTTPS: light traces the padlock": "HTTPS पर लोड हुआ पेज: रोशनी ताले की रेखा खींचती है",
 "A tab closed: it breaks into circuit lines": "एक टैब बंद हुआ: वह सर्किट की रेखाओं में टूट जाता है",
 "A new window: light runs once round its border": "एक नई विंडो: रोशनी एक बार उसके किनारे के चारों ओर दौड़ती है",
-"A tracker blocked: a spark flies to the shield": "एक ट्रैकर रोका गया: एक चिंगारी ढाल की ओर उड़ती है"
+"A tracker blocked: a spark flies to the shield": "एक ट्रैकर रोका गया: एक चिंगारी ढाल की ओर उड़ती है",
+"Robot": "रोबोट",
+"I.K.E.'s robot, who says the greeting": "I.K.E. का रोबोट, जो अभिवादन कहता है",
+"Show the robot": "रोबोट दिखाएँ",
+"Dance now and then": "कभी-कभी नाचे",
+"Moods": "मूड",
+"Waving, for greetings": "हाथ हिलाता है, अभिवादन के लिए",
+"On guard, for warnings": "चौकन्ना, चेतावनियों के लिए",
+"Serious, for important notices": "गंभीर, ज़रूरी सूचनाओं के लिए",
+"Party, for celebrations": "जश्न, उत्सवों के लिए",
+"Laughing, for fun facts": "हँसता है, मज़ेदार तथ्यों के लिए",
+"Explaining, for tips and thoughts": "समझाता है, सुझावों और विचारों के लिए",
+"Friendly, for kind words": "दोस्ताना, अच्छे शब्दों के लिए",
+"Sleepy, at night": "उनींदा, रात में",
+"Rests after about 20 seconds, until the page is used again: lighter on the computer": "लगभग 20 सेकंड बाद आराम करता है, जब तक पेज फिर से इस्तेमाल न हो: कंप्यूटर के लिए हल्का"
 }
 }

@@ -1683,7 +1683,6 @@
 "Outline, grid and letters too": "Таксама контур, сетка і літары",
 "Only the circuit": "Толькі схема",
 "Calm after a while": "Спакайней праз некаторы час",
-"Three pulses, then one about every 3 seconds: lighter on the computer": "Тры імпульсы, потым адзін прыблізна кожныя 3 секунды: лягчэй для камп'ютара",
 "A new message": "Новае паведамленне",
 "At every new tab": "Пры кожнай новай укладцы",
 "Every two hours": "Кожныя дзве гадзіны",
@@ -1824,6 +1823,20 @@
 "A page loaded over HTTPS: light traces the padlock": "Старонка загружана праз HTTPS: святло абводзіць замок",
 "A tab closed: it breaks into circuit lines": "Картка закрыта: яна распадаецца на лініі схемы",
 "A new window: light runs once round its border": "Новае акно: святло адзін раз абягае яго край",
-"A tracker blocked: a spark flies to the shield": "Трэкер заблакаваны: іскра ляціць да шчыта"
+"A tracker blocked: a spark flies to the shield": "Трэкер заблакаваны: іскра ляціць да шчыта",
+"Robot": "Робат",
+"I.K.E.'s robot, who says the greeting": "Робат I.K.E., які вітаецца",
+"Show the robot": "Паказваць робата",
+"Dance now and then": "Часам танцуе",
+"Moods": "Настроі",
+"Waving, for greetings": "Махае рукой, для прывітанняў",
+"On guard, for warnings": "Напагатове, для папярэджанняў",
+"Serious, for important notices": "Сур'ёзны, для важных паведамленняў",
+"Party, for celebrations": "Свята, для ўрачыстасцяў",
+"Laughing, for fun facts": "Смяецца, для цікавых фактаў",
+"Explaining, for tips and thoughts": "Тлумачыць, для парад і думак",
+"Friendly, for kind words": "Прыязны, для добрых слоў",
+"Sleepy, at night": "Санлівы, уначы",
+"Rests after about 20 seconds, until the page is used again: lighter on the computer": "Адпачывае праз каля 20 секунд, пакуль старонкай не скарыстаюцца зноў: лягчэй для камп'ютара"
 }
 }

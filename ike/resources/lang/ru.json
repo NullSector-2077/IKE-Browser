@@ -1683,7 +1683,6 @@
 "Outline, grid and letters too": "Также контур, сетка и буквы",
 "Only the circuit": "Только схема",
 "Calm after a while": "Спокойнее через некоторое время",
-"Three pulses, then one about every 3 seconds: lighter on the computer": "Три импульса, затем один примерно каждые 3 секунды: легче для компьютера",
 "A new message": "Новое сообщение",
 "At every new tab": "При каждой новой вкладке",
 "Every two hours": "Каждые два часа",
@@ -1824,6 +1823,20 @@
 "A page loaded over HTTPS: light traces the padlock": "Страница загружена по HTTPS: свет обводит замок",
 "A tab closed: it breaks into circuit lines": "Вкладка закрыта: она распадается на линии схемы",
 "A new window: light runs once round its border": "Новое окно: свет один раз обегает его край",
-"A tracker blocked: a spark flies to the shield": "Трекер заблокирован: искра летит к щиту"
+"A tracker blocked: a spark flies to the shield": "Трекер заблокирован: искра летит к щиту",
+"Robot": "Робот",
+"I.K.E.'s robot, who says the greeting": "Робот I.K.E., который говорит приветствие",
+"Show the robot": "Показывать робота",
+"Dance now and then": "Иногда танцует",
+"Moods": "Настроения",
+"Waving, for greetings": "Машет, для приветствий",
+"On guard, for warnings": "Начеку, для предупреждений",
+"Serious, for important notices": "Серьёзный, для важных уведомлений",
+"Party, for celebrations": "Праздник, для торжеств",
+"Laughing, for fun facts": "Смеётся, для забавных фактов",
+"Explaining, for tips and thoughts": "Объясняет, для советов и мыслей",
+"Friendly, for kind words": "Дружелюбный, для добрых слов",
+"Sleepy, at night": "Сонный, ночью",
+"Rests after about 20 seconds, until the page is used again: lighter on the computer": "Отдыхает примерно через 20 секунд, пока страницей снова не воспользуются: легче для компьютера"
 }
 }

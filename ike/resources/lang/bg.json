@@ -1683,7 +1683,6 @@
 "Outline, grid and letters too": "Също контур, мрежа и букви",
 "Only the circuit": "Само веригата",
 "Calm after a while": "По-спокойно след малко",
-"Three pulses, then one about every 3 seconds: lighter on the computer": "Три импулса, после един на около 3 секунди: по-леко за компютъра",
 "A new message": "Ново съобщение",
 "At every new tab": "При всеки нов раздел",
 "Every two hours": "На всеки два часа",
@@ -1824,6 +1823,20 @@
 "A page loaded over HTTPS: light traces the padlock": "Страница, заредена през HTTPS: светлина очертава катинара",
 "A tab closed: it breaks into circuit lines": "Затворен раздел: разпада се на линии от верига",
 "A new window: light runs once round its border": "Нов прозорец: светлина веднъж обикаля ръба му",
-"A tracker blocked: a spark flies to the shield": "Блокиран тракер: искра лети към щита"
+"A tracker blocked: a spark flies to the shield": "Блокиран тракер: искра лети към щита",
+"Robot": "Робот",
+"I.K.E.'s robot, who says the greeting": "Роботът на I.K.E., който казва поздрава",
+"Show the robot": "Показване на робота",
+"Dance now and then": "Танцува от време на време",
+"Moods": "Настроения",
+"Waving, for greetings": "Маха, за поздрави",
+"On guard, for warnings": "Нащрек, за предупреждения",
+"Serious, for important notices": "Сериозен, за важни известия",
+"Party, for celebrations": "Празник, за празненства",
+"Laughing, for fun facts": "Смее се, за забавни факти",
+"Explaining, for tips and thoughts": "Обяснява, за съвети и мисли",
+"Friendly, for kind words": "Приятелски, за мили думи",
+"Sleepy, at night": "Сънлив, през нощта",
+"Rests after about 20 seconds, until the page is used again: lighter on the computer": "Почива след около 20 секунди, докато страницата не се използва отново: по-леко за компютъра"
 }
 }

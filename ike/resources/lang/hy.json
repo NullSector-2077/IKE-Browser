@@ -1683,7 +1683,6 @@
 "Outline, grid and letters too": "Նաև եզրագիծը, ցանցը և տառերը",
 "Only the circuit": "Միայն շղթան",
 "Calm after a while": "Որոշ ժամանակ անց ավելի հանգիստ",
-"Three pulses, then one about every 3 seconds: lighter on the computer": "Երեք զարկ, հետո մեկը մոտավորապես 3 վայրկյանը մեկ՝ ավելի թեթև համակարգչի համար",
 "A new message": "Նոր հաղորդագրություն",
 "At every new tab": "Յուրաքանչյուր նոր ներդիրում",
 "Every two hours": "Երկու ժամը մեկ",
@@ -1824,6 +1823,20 @@
 "A page loaded over HTTPS: light traces the padlock": "HTTPS-ով բեռնված էջ. լույսը գծում է կողպեքը",
 "A tab closed: it breaks into circuit lines": "Փակված ներդիր. այն փշրվում է սխեմայի գծերի",
 "A new window: light runs once round its border": "Նոր պատուհան. լույսը մեկ անգամ պտտվում է նրա եզրով",
-"A tracker blocked: a spark flies to the shield": "Արգելափակված հետագծիչ. կայծը թռչում է դեպի վահանը"
+"A tracker blocked: a spark flies to the shield": "Արգելափակված հետագծիչ. կայծը թռչում է դեպի վահանը",
+"Robot": "Ռոբոտ",
+"I.K.E.'s robot, who says the greeting": "I.K.E.-ի ռոբոտը, որը ողջունում է",
+"Show the robot": "Ցույց տալ ռոբոտին",
+"Dance now and then": "Երբեմն պարում է",
+"Moods": "Տրամադրություններ",
+"Waving, for greetings": "Ձեռքով անում է, ողջույնների համար",
+"On guard, for warnings": "Զգոն, զգուշացումների համար",
+"Serious, for important notices": "Լուրջ, կարևոր ծանուցումների համար",
+"Party, for celebrations": "Տոն, տոնակատարությունների համար",
+"Laughing, for fun facts": "Ծիծաղում է, զվարճալի փաստերի համար",
+"Explaining, for tips and thoughts": "Բացատրում է, խորհուրդների և մտքերի համար",
+"Friendly, for kind words": "Ընկերական, բարի խոսքերի համար",
+"Sleepy, at night": "Քնկոտ, գիշերը",
+"Rests after about 20 seconds, until the page is used again: lighter on the computer": "Մոտ 20 վայրկյան հետո հանգստանում է, մինչև էջը կրկին օգտագործվի. ավելի թեթև համակարգչի համար"
 }
 }

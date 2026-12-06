@@ -340,7 +340,7 @@
         shown = p;
         r = decide(D, now, rng);
         els.title(D.s[r.p] || "");
-        els.line(r.key ? words(r.key, r.n) : "", r.key || "");
+        els.line(r.key ? words(r.key, r.n) : "", r.key || "", r.p);
         if (r.changed && save) save(D.st);
       },
       setWeather: function (w) { D.w = w || {}; }
@@ -356,7 +356,21 @@
     });
     return out;
   }
-  window.IkeGreeting = {create: create, decide: decide, holidayOn: holidayOn, nationalOn: nationalOn, easter: easter, keys: allKeys,
+  // 1.1.48: the robot's mood for a line (robot.html), by the line's group: attention is alert, the clocks
+  // changing an important notice, a celebration a party, a greeting a wave, a fun fact a laugh, a tip or a
+  // thought an explanation, the other kind words friendly; the night's lines and the night's greeting a
+  // rest. A key of no group is a holiday's
+  var MOODS = {updated: "party", streak: "party", season: "party", newmonth: "party", away: "wave", welcome: "wave",
+               period: "wave", late: "alert", weather: "alert", dst: "serious", week: "friendly", weekday: "friendly",
+               moment: "friendly", cheer: "friendly", quote: "friendly", fact: "laugh", thought: "explain", tip: "explain"};
+  function mood(key, p) {
+    if (!key) return p === "night" ? "rest" : "wave";
+    if (key === "sun") return "friendly";
+    if (/^(night\d|latenight|deep)/.test(key)) return "rest";
+    var g = GROUPS.filter(function (x) { return groupKeys(x).indexOf(key) >= 0; })[0];
+    return g ? MOODS[g[0]] : "party";
+  }
+  window.IkeGreeting = {create: create, decide: decide, mood: mood, holidayOn: holidayOn, nationalOn: nationalOn, easter: easter, keys: allKeys,
                         groups: function () { return GROUPS.map(function (g) { return [g[0], groupKeys(g)]; }); },
                         options: options, context: context, bag: function (name, st, c, today, rng) {
                           return fromBag(GROUPS.filter(function (g) { return g[0] === name; })[0], st, c, today, rng);
