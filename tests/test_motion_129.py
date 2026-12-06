@@ -62,7 +62,7 @@ def test_download_fly_and_swipe_arrow(run_ike):
 def test_the_thoughts_are_written_letter_by_letter_only_with_effects():
     page = (APP / "ike" / "resources" / "newtab.html").read_text("utf-8")
     js = (APP / "ike" / "resources" / "greeting.js").read_text("utf-8")
-    assert 'els.line(r.key ? words(r.key, r.n) : "", r.key || "")' in js
+    assert 'els.line(r.key ? words(r.key, r.n) : "", r.key || "", r.p)' in js
     body = page[page.index("function think("):page.index("function tick()")]
     assert 'key.indexOf("thought") !== 0' in body                     # only I.K.E.'s own thoughts
     assert 'classList.contains("fx")' in body and "prefers-reduced-motion: reduce" in body

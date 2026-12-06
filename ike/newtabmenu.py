@@ -11,8 +11,10 @@ at the pointer; a choice is saved and the new tab pages are shown again.
   photo, its effects (the arcs and the planet's grid);
 - "logo": its light on or off, the whole show or the circuit's only, calm after a while;
 - "greet": on or off, its tone, how often its line changes, the holidays;
+- "robot" (1.1.48): on or off, its dance, calm after a while, its moods;
 - "search", "name", "settings": nothing of their own.
-Out of "Edit page" each ends with "Remove" and "Enter Edit Mode", as a widget of KDE's.
+One moved in "Edit page" has "Back to its place" (1.1.48). Out of "Edit page" each ends with "Remove" and
+"Enter Edit Mode", as a widget of KDE's.
 """
 
 from PyQt6.QtGui import QAction
@@ -21,7 +23,7 @@ from PyQt6.QtWidgets import QMenu
 from . import polish
 from .i18n import T
 
-MENUS = ("clock", "stats", "tiles", "photo", "logo", "greet", "search", "name", "settings")
+MENUS = ("clock", "stats", "tiles", "photo", "logo", "greet", "robot", "search", "name", "settings")
 
 TEMPERATURE = (("celsius", "°C"), ("fahrenheit", "°F"))
 WIND = (("auto", "Automatic"), ("kmh", "km/h"), ("mph", "mph"), ("ms", "m/s"), ("kn", "kn"))
@@ -147,6 +149,29 @@ def _photo_menu(win, m):
 ARCS = (("off", "No arcs"), ("light", "Light arcs"), ("smooth", "Smooth arcs"))
 
 
+def _toggle(win, menu, name, text):
+    """A switch of one on/off setting of the page (text already translated): saved, the pages shown again."""
+    a = QAction(text, menu)
+    a.setCheckable(True)
+    a.setChecked(bool(win.app.config.data.get(name, True)))
+    a.triggered.connect(lambda on, n=name: _look(win, n, bool(on)))
+    menu.addAction(a)
+    return a
+
+
+def _list_switches(win, menu, name, items, on_when_listed=True):
+    """A switch for each item (key, text) of a list setting: each puts its key in the list or takes it out;
+    the list keeps the items' order. on_when_listed=False: the list names those switched off."""
+    now = list(win.app.config.data.get(name) or [])
+    for key, text in items:
+        a = QAction(text, menu)
+        a.setCheckable(True)
+        a.setChecked((key in now) == on_when_listed)
+        a.triggered.connect(lambda v, k=key: _look(win, name, [i for i, _t in items if i != k and i in now
+                                                               or i == k and bool(v) == on_when_listed]))
+        menu.addAction(a)
+
+
 def _earth_menu(win, m, shown):
     """I.K.E.'s own photo: its arcs and the grid on its planet, lit with the logo's light (1.1.44, the
     owner: a submenu to choose them; newtabbg.earth). Only with that photo filling the page."""
@@ -157,17 +182,15 @@ def _earth_menu(win, m, shown):
     _switches(sub, [(k, T(t)) for k, t in ARCS], cfg.data.get("newtab_arcs", "light"),
               lambda k: _look(win, "newtab_arcs", k))
     sub.addSeparator()
-    g = QAction(T("Grid on the planet"), sub)
-    g.setCheckable(True)
-    g.setChecked(bool(cfg.data.get("newtab_earth_grid", True)))
-    g.triggered.connect(lambda on: _look(win, "newtab_earth_grid", bool(on)))
-    sub.addAction(g)
+    _toggle(win, sub, "newtab_earth_grid", T("Grid on the planet"))
     m.addMenu(sub)
 
 
 LOGO_FX = (("full", "Outline, grid and letters too"), ("circuits", "Only the circuit"))
 EVERY = ((0, "At every new tab"), (60, "Every hour"), (120, "Every two hours"), (1440, "Once a day"))
 TONES = (("greetings", "Greetings only"), ("friendly", "Also friendly messages"))
+# "Calm after a while" of the logo and of the robot (1.1.48: newtab.calm_ms)
+CALM_TIP = "Rests after about 20 seconds, until the page is used again: lighter on the computer"
 
 
 def _logo_menu(win, m):
@@ -181,13 +204,9 @@ def _logo_menu(win, m):
     m.addAction(a)
     for b in _switches(m, [(k, T(t)) for k, t in LOGO_FX], fx, lambda k: _look(win, "newtab_logo_fx", k)):
         b.setEnabled(fx != "off")
-    c = QAction(T("Calm after a while"), m)
-    c.setCheckable(True)
-    c.setChecked(bool(cfg.data.get("newtab_logo_calm", True)))
+    c = _toggle(win, m, "newtab_logo_calm", T("Calm after a while"))
     c.setEnabled(fx != "off")
-    c.setToolTip(T("Three pulses, then one about every 3 seconds: lighter on the computer"))
-    c.triggered.connect(lambda on: _look(win, "newtab_logo_calm", bool(on)))
-    m.addAction(c)
+    c.setToolTip(T(CALM_TIP))
 
 
 def _greet_menu(win, m):
@@ -195,11 +214,7 @@ def _greet_menu(win, m):
     cfg = win.app.config
     on = bool(cfg.data.get("newtab_greeting", True))
     m.addSection(T("Greeting on the new tab page"))
-    a = QAction(T("Greeting on the new tab page"), m)
-    a.setCheckable(True)
-    a.setChecked(on)
-    a.triggered.connect(lambda v: _look(win, "newtab_greeting", bool(v)))
-    m.addAction(a)
+    _toggle(win, m, "newtab_greeting", T("Greeting on the new tab page"))
     m.addSection(T("Tone"))
     tone = cfg.data.get("newtab_greeting_tone", "friendly")
     for b in _switches(m, [(k, T(t)) for k, t in TONES], tone, lambda k: _look(win, "newtab_greeting_tone", k)):
@@ -210,17 +225,31 @@ def _greet_menu(win, m):
         b.setEnabled(on and tone == "friendly")
     sub = polish.round_menu(QMenu(T("Holidays to remember"), m))
     sub.setEnabled(on)
-    chosen = list(cfg.data.get("greeting_holidays") or [])
+    _list_switches(win, sub, "greeting_holidays", [(ident, T(name)) for ident, name, _hint in greeting.TRADITIONS])
+    m.addMenu(sub)
 
-    def holiday(ident, v):
-        now = [h for h in chosen if h != ident] + ([ident] if v else [])
-        _look(win, "greeting_holidays", [h for h in greeting.TRADITION_IDS if h in now])
-    for ident, name, _hint in greeting.TRADITIONS:
-        b = QAction(T(name), sub)
-        b.setCheckable(True)
-        b.setChecked(ident in chosen)
-        b.triggered.connect(lambda v, i=ident: holiday(i, bool(v)))
-        sub.addAction(b)
+
+# the robot's moods (config.ROBOT_MOODS), each with the lines it answers (greeting.js, IkeGreeting.mood)
+MOOD_NAMES = {"wave": "Waving, for greetings", "alert": "On guard, for warnings",
+              "serious": "Serious, for important notices", "party": "Party, for celebrations",
+              "laugh": "Laughing, for fun facts", "explain": "Explaining, for tips and thoughts",
+              "friendly": "Friendly, for kind words", "rest": "Sleepy, at night"}
+
+
+def _robot_menu(win, m):
+    """I.K.E.'s robot (1.1.48): on or off, its dance now and then, calm after a while, and each mood: one
+    switched off, the robot only stands for its lines."""
+    from .config import ROBOT_MOODS
+    on = bool(win.app.config.data.get("newtab_robot", True))
+    m.addSection(T("Robot"))
+    _toggle(win, m, "newtab_robot", T("Show the robot"))
+    _toggle(win, m, "newtab_robot_dance", T("Dance now and then")).setEnabled(on)
+    c = _toggle(win, m, "newtab_robot_calm", T("Calm after a while"))
+    c.setEnabled(on)
+    c.setToolTip(T(CALM_TIP))
+    sub = polish.round_menu(QMenu(T("Moods"), m))
+    sub.setEnabled(on)
+    _list_switches(win, sub, "newtab_robot_off", [(k, T(MOOD_NAMES[k])) for k in ROBOT_MOODS], on_when_listed=False)
     m.addMenu(sub)
 
 
@@ -233,12 +262,23 @@ def _remove(win, el):
         win.app.reload_newtabs()
 
 
-def enter_edit(win):
-    """"Edit page" on the new tab page in front (the page's own ikeEdit, newtab.html)."""
+def _in_page(win, code):
+    """code run in the new tab page in front (its own functions, newtab.html)."""
     from .webview import is_newtab
     view = win.current_view()
     if view is not None and is_newtab(view.url()):
-        view.page().runJavaScript("window.ikeEdit && window.ikeEdit(true)", 0)
+        view.page().runJavaScript(code, 0)
+
+
+def enter_edit(win):
+    """"Edit page" on the new tab page in front (the page's own ikeEdit)."""
+    _in_page(win, "window.ikeEdit && window.ikeEdit(true)")
+
+
+def _back(win, el):
+    """"Back to its place" (1.1.48, the owner: an element moved never went back): the page's own ikeHome
+    puts it where the page has it, its size kept, and saves the layout as "Edit page" does."""
+    _in_page(win, "window.ikeHome && window.ikeHome('%s')" % el)
 
 
 def build(win, which, editing=False):
@@ -256,6 +296,8 @@ def build(win, which, editing=False):
         _logo_menu(win, m)
     elif which == "greet":
         _greet_menu(win, m)
+    elif which == "robot":
+        _robot_menu(win, m)
     elif which == "clock":
         m.addSection(T("New tab page"))
         _switch(win, m, "newtab_clock", "Show the clock and the date")
@@ -281,10 +323,14 @@ def build(win, which, editing=False):
         if isinstance(hidden, list) and hidden:
             a = m.addAction(T("Show the hidden tiles again"))
             a.triggered.connect(lambda _c=False: _set(win, "newtab_tiles_hidden", "clear"))
+    from . import newtab
+    moved = which in newtab.layout(cfg)["at"]
+    if m.actions() and (moved or not editing):
+        m.addSeparator()
+    if moved:
+        a = m.addAction(_icon(("edit-undo",)), T("Back to its place"))
+        a.triggered.connect(lambda _c=False, el=which: _back(win, el))
     if not editing:
-        from . import newtab
-        if m.actions():
-            m.addSeparator()
         if which in newtab.ELEMENTS:
             a = m.addAction(_icon(("edit-delete-remove", "edit-delete")), T("Remove"))
             a.triggered.connect(lambda _c=False, el=which: _remove(win, el))

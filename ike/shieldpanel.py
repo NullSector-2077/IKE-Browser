@@ -31,7 +31,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from . import APP_NAME
+from . import APP_NAME, polish
 from .config import LEVEL_NAMES, LEVELS, rank
 from .i18n import T
 from .uistyle import Switch
@@ -48,7 +48,9 @@ CENTRE_COLOUR = "#061E37"
 # the octagon in the address bar (1.1.30, the owner: a little smaller, so its
 # rim no longer nearly touches the bar's border, and its letter a little
 # smaller inside it; it was 1.15 and the letter half the octagon)
-TOOLBAR_SHIELD_GROW = 1.08
+# 1.1.48 (the owner): a little smaller again, so it sits in the cut end of the address field with the same
+# room on every side (its rails, number and lights follow it: they are measured on it)
+TOOLBAR_SHIELD_GROW = 0.96
 TOOLBAR_LETTER = 0.92
 
 
@@ -285,8 +287,8 @@ class ShieldButton(QToolButton):
     def count_colour(self):
         from . import cyberfont
         field = self.parentWidget() or self
-        pal = field.palette()
-        return cyberfont.k_colour(pal.color(QPalette.ColorRole.Base), pal.color(QPalette.ColorRole.Text))
+        # the address field paints its own ground (polish.paint_field): its own Base is see-through
+        return cyberfont.k_colour(polish.field_ground(field), field.palette().color(QPalette.ColorRole.Text))
 
     def _count_area(self, x, side, rtl):
         """Where the number is drawn: beside the octagon, the whole height."""
@@ -719,7 +721,7 @@ class ShieldButton(QToolButton):
         option.text = ""
         p = QPainter(self)
         field = self.parentWidget() or self
-        p.fillRect(event.rect(), field.palette().brush(QPalette.ColorRole.Base))
+        p.fillRect(event.rect(), polish.field_ground(field))      # the field paints its own ground (polish.paint_field)
         self.style().drawComplexControl(QStyle.ComplexControl.CC_ToolButton, option, p, self)
         side = min(self.width(), self.height(), self.iconSize().height())
         rtl = self.isRightToLeft()

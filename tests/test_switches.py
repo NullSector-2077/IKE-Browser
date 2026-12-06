@@ -113,8 +113,8 @@ def steps(ike, qapp, out):
         win.shield_menu.hide()
         dlg = win.open_settings()
         settle()
-        for i, page in enumerate(dlg.PAGES):
-            dlg.nav.setCurrentRow(i)
+        for page in dlg.PAGES:
+            dlg.show_page(page)
             settle()
             look(dlg, code + ": Settings > " + page)
         dlg.close()

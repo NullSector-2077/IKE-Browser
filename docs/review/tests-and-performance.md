@@ -28,6 +28,37 @@
   `measure_smooth.py`, `measure_fp125.py`; Speedometer 3.0 / 3.1
   (WebKit/Speedometer, served locally).
 
+## 1.1.48, the AdBlock engine built for AVX2: not worth a second copy
+
+The question: where the processor has AVX2, I.K.E. must use it, and old
+processors without it must keep working. The web engine, Qt's own drawing and
+the local translation runtime choose SSE, AVX or AVX2 at run time already. The
+one piece I.K.E. compiles itself for a fixed processor level is the AdBlock
+engine (`PKGBUILD`: `-C target-cpu=x86-64`). It was built twice, as shipped and
+with `-C target-cpu=x86-64-v3` (AVX2, BMI2, FMA), and measured on a 4-core
+virtual machine with AVX2, with the 12 default lists as `Blocker` gives them to
+the engine (24.3 MB of rules) and 4,025 made-up requests; 31 fresh processes
+per build, builds alternated, medians:
+
+| Measure | x86-64 (shipped) | x86-64-v3 | Difference |
+|---|---|---|---|
+| Engine built from the lists | 341.1 ms | 338.2 ms | -0.8 % |
+| Engine loaded from its cache at start | 45.1 ms | 45.7 ms | +1.3 % |
+| One request matched | 8.58 µs | 8.37 µs | -2.4 % |
+| Cosmetic rules of one page | 162.1 µs | 161.2 µs | -0.5 % |
+| Library size (gzip) | 1.46 MB | 1.47 MB | +6 KB |
+
+Both builds block the same requests, return the same selectors and write the
+same cache. There is no gain because the engine's text searches (the
+`memchr` and `aho-corasick` crates) already check the processor at run time
+and take their AVX2 code where it exists: every AVX2 instruction of the
+shipped library is theirs. The rest of the engine is hashing and table
+lookups, which wider registers do not speed up. The best case, 0.2 µs a
+request, is about 0.06 ms on a page of 300 requests, against a second copy of
+the library in every package and update, a start-time choice that must never
+pick it wrongly (an "illegal instruction" is a crash, not an error to catch)
+and tests on two processor levels. So the shipped build stays as it is.
+
 ## 1.1.44, real sites
 
 The owner asked for faster page loads only if the Dark Engine and the
