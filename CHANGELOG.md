@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.50
+
+### The toolbar's buttons no longer turn black after a Cyber Effect
+
+With "Use the graphics card for everything possible" and the Cyber Effects
+on, the buttons that can be moved (Downloads, Bookmarks, Workspaces, the
+private window's...) sometimes turned black and came back only when the
+mouse passed over them or another program came to the front. Those are the
+buttons the effects play on: the card draws each effect on a see-through
+sheet laid over the button, and when the sheet went the card could keep its
+last empty picture there. Now, once an effect's sheet is gone, I.K.E. asks
+for the place it covered to be drawn again, once: one small rectangle at the
+end of each effect, nothing at every picture (`ike/cybereffects.py`). The
+test of the effects on a card checks it for every effect.
+
 ## 1.1.49
 
 ### Widevine: a system package, installed and updated by the package manager
