@@ -315,7 +315,8 @@ def _junit(path, seconds):
 
 
 def test_each_kind_of_machine_has_its_own_durations_the_median_of_five_runs(tmp_path):
-    # 2026-12-01 (the owner): Arch, Ubuntu's sources and Ubuntu's installed package apart; the median of the newest
+    # 2026-12-01 (the owner): Arch and Ubuntu's sources apart (Ubuntu's installed package too, until 2026-12-06,
+    # when it left Ubuntu: tests.yml runs the sources only); the median of the newest
     # five runs (one slow run moves nothing); the tests' own time from junit (no machine's preparation in it)
     runs = []
     for n, (a, b) in enumerate([(10, 1), (11, 1), (500, 1), (12, 1), (9, 1), (900, 900)], 1):
@@ -332,7 +333,7 @@ def test_each_kind_of_machine_has_its_own_durations_the_median_of_five_runs(tmp_
     assert shards.load_timings(timings, "arch") == ({"tests/test_a.py": 11.0, "tests/test_b.py": 1.0}, 6.0)
     # another kind with none of its own: the shared durations, as before
     assert shards.load_timings(timings, "source") == ({"tests/test_a.py": 1.0, "tests/test_b.py": 100.0}, 5.0)
-    assert shards.load_timings(timings) == shards.load_timings(timings, "installed")
+    assert shards.load_timings(timings) == shards.load_timings(timings, "unrecorded")
     # the shared durations, brought up to date, keep every profile
     shards.write_timings({"tests/test_c.py": 3}, timings)
     assert shards.load_timings(timings, "arch")[0] == {"tests/test_a.py": 11.0, "tests/test_b.py": 1.0}
@@ -356,7 +357,7 @@ def test_the_shards_and_the_gate_plan_by_the_same_kind_of_durations(tmp_path):
         "default": 1, "files": {"tests/test_a.py": 1000}}}}))
     files = ["tests/test_a.py::t", "tests/test_b.py::t", "tests/test_c.py::t"]
     assert shards.plan(files, 2, *shards.load_timings(timings, "arch"))[0] == ["tests/test_a.py"]
-    assert shards.plan(files, 2, *shards.load_timings(timings, "installed"))[0] == ["tests/test_b.py"]
+    assert shards.plan(files, 2, *shards.load_timings(timings, "source"))[0] == ["tests/test_b.py"]
     # a shard and the gate really plan by the profile they are given
     root = tmp_path / "suite"
     (root / "tests").mkdir(parents=True)
@@ -369,8 +370,11 @@ def test_the_shards_and_the_gate_plan_by_the_same_kind_of_durations(tmp_path):
     assert record["files"] == ["tests/test_a.py"] and record["profile"] == "arch"
     common = dict(sha="", run_id="", timings_path=timings)
     arch = shards.verify("installed", 2, tmp_path / "parts", profile="arch", **common)[0]
-    shared = shards.verify("installed", 2, tmp_path / "parts", **common)[0]
+    shared = shards.verify("installed", 2, tmp_path / "parts", profile="source", **common)[0]
     assert not any("other files" in p for p in arch)
+    # the installed package runs on Arch only (2026-12-06): Arch's durations are its own
+    assert shards.KIND_PROFILE["installed"] == "arch" and shards.PROFILES == ("source", "arch")
+    assert shards.verify("installed", 2, tmp_path / "parts", **common)[0] == arch
     assert any("ran other files than its part of the plan" in p for p in shared)
     for call in (lambda: shards.run_shard("installed", 1, 2, tmp_path / "out", timings_path=timings, profile="x"),
                  lambda: shards.verify("installed", 2, tmp_path, sha="s", run_id="r", timings_path=timings,
@@ -396,7 +400,8 @@ def test_tests_yml_gate_is_the_required_check_and_fails_on_anything_missing():
     # it never fails (anything unread is a notice), and has no if either
     # "adopt" (2026-11-29): a push to main of files that already passed takes that run (test_same_tree.py)
     # "scope" and "automat" (2026-12-01, test_ci_scope.py): a pull request of AUTOMAT's own files runs AUTOMAT's tests
-    assert set(jobs) == {"adopt", "scope", "automat", "main-results", "plan", "package", "shard", "installed", "checks",
+    # (since 2026-12-06 no "installed": the installed package's suite runs on Arch Linux only, arch.yml)
+    assert set(jobs) == {"adopt", "scope", "automat", "main-results", "plan", "package", "shard", "checks",
                          "base-tests", "tests", "hand-over", "merge-ready"}
     # (since 2026-11-29 its one condition skips the whole chain for a draft of a Claude session, draft-tests.yml)
     head = jobs["main-results"].split("steps:", 1)[0]
@@ -405,19 +410,18 @@ def test_tests_yml_gate_is_the_required_check_and_fails_on_anything_missing():
         "!(github.event_name == 'pull_request' && github.event.pull_request.draft && " \
         "startsWith(github.head_ref, 'claude/')) }}\n" in head
     assert "exit 1" not in jobs["main-results"] and "if-no-files-found: ignore" in jobs["main-results"]
-    # one number of shards, for both kinds of shard, read by the plan, the shards and the gate
+    # one number of shards, read by the plan, the shards and the gate
     assert len(re.findall(r'^  SHARDS: "(\d+)"$', text, re.M)) == 1 and text.count("SHARDS:") == 1
     assert 'echo "list=[$(seq -s, 1 "$SHARDS")]"' in jobs["plan"]
-    for name in ("shard", "installed"):
-        assert "shard: ${{ fromJSON(needs.plan.outputs.shards) }}" in jobs[name] and "fail-fast: false" in jobs[name]
-        assert 'name: tests %s${{ matrix.shard }}/${{ strategy.job-total }}' % (
-            "shard " if name == "shard" else "installed ") in jobs[name]
-        assert "overwrite: true" in jobs[name] and "if: always()" in jobs[name]
+    shard = jobs["shard"]
+    assert "shard: ${{ fromJSON(needs.plan.outputs.shards) }}" in shard and "fail-fast: false" in shard
+    assert 'name: tests shard ${{ matrix.shard }}/${{ strategy.job-total }}' in shard
+    assert "overwrite: true" in shard and "if: always()" in shard
     gate = jobs["tests"]
     # the job's name is "tests": no other name (main's protection asks for the check "tests")
     assert "\n    name:" not in gate.split("steps:", 1)[0]
     # always(), but for a draft of a Claude session (2026-11-29, draft-tests.yml): then no part runs at all
-    assert "needs: [adopt, scope, automat, plan, package, shard, installed, checks, base-tests]" in gate and \
+    assert "needs: [adopt, scope, automat, plan, package, shard, checks, base-tests]" in gate and \
         "\n    if: ${{ always() && !(github.event_name == 'pull_request' && github.event.pull_request.draft && " \
         "startsWith(github.head_ref, 'claude/')) }}\n" in gate
     source = gate.split("- name: Tests\n", 1)[1].split("\n      - ", 1)[0]
@@ -426,14 +430,13 @@ def test_tests_yml_gate_is_the_required_check_and_fails_on_anything_missing():
     assert "tools/shard-tests.py verify --kind source" in source and "--jobs-result \"$RESULT\"" in source
     assert "RESULT: ${{ needs.shard.result }}" in source and '--sha "$GITHUB_SHA"' in source
     assert '--collected "$RUNNER_TEMP/parts/tests-checks/collected.txt"' in source        # the independent one
-    installed = gate.split("- name: Tests of the installed package\n", 1)[1].split("\n      - ", 1)[0]
-    assert "tools/shard-tests.py verify --kind installed" in installed
-    assert "RESULT: ${{ needs.installed.result }}" in installed
+    assert "- name: Tests of the installed package\n" not in gate and "--kind installed" not in text
+    assert "junit-installed.xml" not in text
     assert "tools/shard-tests.py collect" in jobs["checks"]
     # the gate's own verdict: every part, whatever happened
     final = gate.split("- name: Every part of the tests passed\n", 1)[1]
     assert final.lstrip().startswith("if: always()") and "toJSON(needs)" in final
-    for job in ("plan", "package", "shard", "installed", "checks", "base-tests"):
+    for job in ("plan", "package", "shard", "checks", "base-tests"):
         assert '"%s"' % job in final, job
     assert 'if result != "success":' in final
     # nothing on the way can be skipped (a skipped need would skip merge-ready): only the gate has an if, and the
@@ -444,7 +447,7 @@ def test_tests_yml_gate_is_the_required_check_and_fails_on_anything_missing():
              "needs.scope.outputs.scope != 'automat' && "
              "!(github.event_name == 'pull_request' && github.event.pull_request.draft && "
              "startsWith(github.head_ref, 'claude/')) }}\n")
-    for name in ("plan", "package", "shard", "installed", "checks", "base-tests"):
+    for name in ("plan", "package", "shard", "checks", "base-tests"):
         head = jobs[name].split("steps:", 1)[0]
         assert head.count("\n    if:") == (1 if name in ("plan", "package", "base-tests") else 0), name
         # the plan also waits for main's results: the durations it balances the shards by (2026-11-29)
@@ -452,23 +455,23 @@ def test_tests_yml_gate_is_the_required_check_and_fails_on_anything_missing():
             else draft
         assert name not in ("plan", "package", "base-tests") or want in head, name
     # every shard and the gate use the plan's durations (the same plan everywhere, else the gate fails)
-    for name in ("shard", "installed"):
-        assert "name: tests-timings" in jobs[name] and '--timings "$RUNNER_TEMP/timings/timings.json"' in jobs[name]
-    assert gate.count('--timings "$RUNNER_TEMP/parts/tests-timings/timings.json"') == 2
+    assert "name: tests-timings" in shard and '--timings "$RUNNER_TEMP/timings/timings.json"' in shard
+    assert gate.count('--timings "$RUNNER_TEMP/parts/tests-timings/timings.json"') == 1
     assert "name: main-test-results" in jobs["plan"] and "continue-on-error: true" in jobs["plan"]
     assert "tools/shard-tests.py timings" in jobs["plan"] and "name: tests-timings" in jobs["plan"]
-    # (2026-12-01) the sources' and the installed package's own durations, the median of main's five newest runs
-    assert "timings --profile source" in jobs["plan"] and "timings --profile installed" in jobs["plan"]
-    assert "--glob junit-installed.xml" in jobs["plan"] and "name: main-test-durations" in jobs["plan"]
+    # (2026-12-01) the sources' own durations, the median of main's five newest runs (Arch's are arch.yml's)
+    assert "timings --profile source" in jobs["plan"] and "--glob junit.xml" in jobs["plan"]
+    assert "name: main-test-durations" in jobs["plan"]
     assert "name: main-test-durations" in jobs["main-results"] and "[ \"$n\" -lt 5 ] || break" in jobs["main-results"]
-    assert "--profile" not in jobs["shard"] + jobs["installed"] + gate        # each kind's own: the default
+    assert "--profile" not in shard + gate        # the kind's own: the default
     assert "needs: tests" in jobs["hand-over"] and "needs: tests" in jobs["merge-ready"]
 
 
 def test_the_categories_read_the_step_itself_restated_by_the_gate():
     """tools/test-categories.py reads tests.yml's job "tests", by step name: each step it names is in the
-    gate, and (but "Tests" and "Tests of the installed package", the completeness itself) restates the
-    outcome of the step of that very name, in the job that runs it."""
+    gate, and (but "Tests", the completeness itself) restates the outcome of the step of that very name,
+    in the job that runs it. The installed package's suite is Arch's (since 2026-12-06): arch.yml's gate
+    runs it, merges its junit and keeps its skipped tests for the category "installed"."""
     text = (WORKFLOWS / "tests.yml").read_text()
     jobs = _jobs(text)
     gate = jobs["tests"]
@@ -476,7 +479,7 @@ def test_the_categories_read_the_step_itself_restated_by_the_gate():
         if workflow != "tests.yml":
             continue
         assert job == "tests" and step in _steps(gate), (cat, step)
-        if step in ("Tests", "Tests of the installed package"):
+        if step == "Tests":
             continue
         mirror = gate.split("- name: %s\n" % step, 1)[1].split("\n      - ", 1)[0]
         where, output = re.search(r"OUTCOME: \$\{\{ needs\.([a-z-]+)\.outputs\.([a-z-]+) \}\}", mirror).groups()
@@ -488,15 +491,24 @@ def test_the_categories_read_the_step_itself_restated_by_the_gate():
         ident = re.search(r"- name: %s\n        id: ([a-z-]+)\n" % re.escape(step), source).group(1)
         assert "      %s: ${{ steps.%s.outcome }}\n" % (output, ident) in source, (step, output, ident)
     # every other step of tests.yml runs once per commit: in no shard
-    for name in ("shard", "installed"):
-        assert _steps(jobs[name]) in (["Test environment", "Tests"],
-                                      ["Test environment", "The package, as built", "Tests of the installed package"])
+    assert _steps(jobs["shard"]) == ["Test environment", "Tests"]
     once = [s for name in ("package", "checks", "base-tests") for s in _steps(jobs[name]) if s != "Test environment"]
     assert len(once) == len(set(once))
     for step in ("Lint", "Licences", "AdBlock engine (Rust tests)", "A test that must fail still fails", "No tests lost",
                  "The starting commit's tests on this code", "Arch package", "The package runs on an old processor",
                  "Filter lists in this engine", "Nothing gets worse"):
         assert step in once, step
+    # the category "installed": arch.yml's gate, its whole suite merged into the junit the skips are read from
+    assert tc.CATEGORIES["installed"][1] == ("arch.yml", "Arch Linux", "Tests of the installed package (Arch)")
+    arch = _jobs((WORKFLOWS / "arch.yml").read_text())["arch"]
+    assert "Tests of the installed package (Arch)" in _steps(arch)
+    installed = arch.split("- name: Tests of the installed package (Arch)\n", 1)[1].split("\n      - ", 1)[0]
+    assert '--merged-junit "$RUNNER_TEMP/test-results/junit-installed.xml"' in installed
+    said = arch.split("- name: What the tests verified\n", 1)[1]
+    assert said.lstrip().startswith("if: always()")
+    assert 'tools/test-categories.py --junit "$RUNNER_TEMP/test-results/junit-installed.xml"' in said
+    assert '--json "$RUNNER_TEMP/test-results/summary.json"' in said
+    assert "name: test-results\n          path: ${{ runner.temp }}/test-results/" in said
 
 
 def test_arch_yml_gate_is_arch_linux_and_fails_on_anything_missing():
@@ -548,7 +560,7 @@ def test_arch_yml_gate_is_arch_linux_and_fails_on_anything_missing():
     assert "--kind installed --profile arch" in part and "verify --kind installed --profile arch" in gate
     assert "tests.yml" not in jobs["plan"].split("- name: The durations", 1)[1]
     assert '--timings "$RUNNER_TEMP/parts/arch-timings/timings.json"' in gate
-    assert re.findall(r'^  SHARDS: "(\d+)"$', text, re.M) == ["5"]
+    assert re.findall(r'^  SHARDS: "(\d+)"$', text, re.M) == ["7"]
 
 
 # --- the automatic fix reads the part that failed, not the gate ------------------------------------
@@ -568,12 +580,10 @@ def _job(name, *steps):
     # a runner shut down) the failed jobs run once more by themselves, an issue only when they fail again
     ("Tests", [_job("tests shard 2/4", "Test environment"), _job("tests", "Tests", "Every part of the tests passed")],
      "rerun", "infra"),
-    ("Tests", [_job("tests package", "Packaging tools"), _job("tests", "Tests of the installed package")],
+    ("Tests", [_job("tests package", "Packaging tools"), _job("tests", "Every part of the tests passed")],
      "rerun", "infra"),
     # a test failed in a shard: run once more first, as the one job's "Tests" was
     ("Tests", [_job("tests shard 3/4", "Tests"), _job("tests", "Tests")], "rerun", ""),
-    ("Tests", [_job("tests installed 1/4", "Tests of the installed package"), _job("tests", "Tests of the installed "
-                                                                                      "package")], "rerun", ""),
     # with a lint error too: never "only sometimes"
     ("Tests", [_job("tests shard 3/4", "Tests"), _job("tests checks", "Lint"), _job("tests", "Tests", "Lint")],
      "fix", "main"),
@@ -732,21 +742,15 @@ def test_a_cancelled_run_is_not_handed_over_nor_planned():
 
 
 def test_the_installed_suite_is_held_to_the_sources_collection():
-    """Finding 6: the installed shards' ids are compared with an independent collection of the sources."""
-    tests = _jobs((WORKFLOWS / "tests.yml").read_text())["tests"]
-    installed = tests.split("- name: Tests of the installed package\n", 1)[1].split("\n      - ", 1)[0]
-    assert '--collected "$RUNNER_TEMP/parts/tests-checks/collected.txt"' in installed
-    assert '--package-sha256 "$PACKAGE"' in installed and "PACKAGE: ${{ needs.package.outputs.sha256 }}" in installed
-    shard = _jobs((WORKFLOWS / "tests.yml").read_text())["installed"]
-    assert "IKE_PACKAGE_SHA256: ${{ needs.package.outputs.sha256 }}" in shard
+    """Finding 6: the installed shards' ids are compared with an independent collection of the sources
+    (since 2026-12-06 Arch's alone: tests.yml runs the sources only)."""
+    assert "installed" not in _jobs((WORKFLOWS / "tests.yml").read_text())
     arch = _jobs((WORKFLOWS / "arch.yml").read_text())
     collect = arch["part"].split("- name: The tests to run\n", 1)[1].split("\n      - ", 1)[0]
     assert "if: matrix.kind == 'styles'" in collect and "tools/shard-tests.py collect --out out/collected.txt" in collect
-    for kind in ("source", "installed"):
-        if kind == "source":
-            continue                       # (2026-11-29) no shard of the sources on Arch
-        step = arch["arch"].split("verify --kind %s" % kind, 1)[1].split("\n      - ", 1)[0]
-        assert '--collected "$RUNNER_TEMP/parts/arch-styles-0/collected.txt"' in step and "--run-id" in step, kind
+    step = arch["arch"].split("verify --kind installed", 1)[1].split("\n      - ", 1)[0]
+    assert '--collected "$RUNNER_TEMP/parts/arch-styles-0/collected.txt"' in step and "--run-id" in step
+    assert "verify --kind source" not in arch["arch"]                  # (2026-11-29) no shard of the sources on Arch
     assert "IKE_PACKAGE_SHA256=$(sha256sum out/ike-browser-" in arch["part"]
 
 

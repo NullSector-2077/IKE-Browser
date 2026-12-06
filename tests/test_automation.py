@@ -2499,7 +2499,7 @@ def test_a_published_candidate_is_always_tested(tmp_path, push, runs, pushed, di
 
 @pytest.mark.parametrize("steps, attempt, event, actor, action", [
     (["Tests"], 1, "workflow_run", "owner", "rerun"),                      # once: run again, no AI yet
-    (["Tests of the installed package"], 1, "workflow_dispatch", "github-actions[bot]", "rerun"),
+    (["Tests"], 1, "workflow_dispatch", "github-actions[bot]", "rerun"),     # (the installed package: Arch's)
     (["Tests"], 2, "workflow_dispatch", "github-actions[bot]", "fix"),     # failed again: the AI
     (["Lint"], 1, "workflow_run", "owner", "fix"),                         # never "only sometimes"
     (["Tests", "Lint"], 1, "workflow_run", "owner", "fix"),
@@ -2679,16 +2679,15 @@ def test_the_package_is_kept_before_any_test_runs_against_it():
     installed package, which run code of the branch against that very file."""
     text = (WORKFLOWS / "tests.yml").read_text()
     # since 2026-11-24 the package is built and kept by its own job ("tests package"), before any
-    # test runs: the installed shards need that job, and test the very file it kept, by its sha256
+    # test runs; since 2026-12-06 no job of tests.yml tests it as installed (Arch Linux builds and
+    # installs its own, arch.yml): it is the run's download, kept with its sha256
     jobs = jobs_of(text)
-    package, installed = jobs["package"], jobs["installed"]
+    package = jobs["package"]
     assert package.index('sha256sum "$RUNNER_TEMP"/pkg/') < package.index("name: ike-browser-package")
     steps = package.split("\n\n", 1)[0]                                    # the job, not the next one's comment
     assert "pytest" not in steps and "shard-tests.py" not in steps         # no test runs where it is built
-    assert re.search(r"needs: \[[^\]]*\bpackage\b", installed)
-    assert "name: ike-browser-package" in installed and "SHA256: ${{ needs.package.outputs.sha256 }}" in installed
-    assert installed.index('sha256sum -c -') < installed.index("name: Tests of the installed package")
-    assert "sha256: ${{ steps.sha256.outputs.sha256 }}" in package and "id: sha256" in package
+    assert "installed" not in jobs and not [j for j in jobs.values() if "IKE_TEST_APP" in j]
+    assert "- name: The package's sha256\n" in package
 
 
 def test_the_weekly_check_watches_every_scheduled_check_and_asks_the_reserves():

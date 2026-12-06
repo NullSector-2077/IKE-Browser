@@ -1391,16 +1391,14 @@ def commit_files(repo, commits):
 
 def gather_evidence(repo, sha):
     """The runs of Tests, Arch Linux and Security on this commit, with their jobs and steps, and the
-    skipped tests of its Tests run (tools/maintenance-ledger.py, GET calls only), or None."""
+    skipped tests of its Tests and Arch Linux runs (tools/maintenance-ledger.py, GET calls only), or None."""
     led = _tool("maintenance-ledger")
     try:
         runs = {wf: led.run_info(repo, wf, led.gh_api, sha=sha) for wf in ("tests.yml", "arch.yml", "security.yml")}
     except (RuntimeError, ValueError, KeyError) as e:
         print("the runs of the commit could not be read: %s" % str(e)[:200])
         return None
-    tests = runs.get("tests.yml")
-    skips = led.run_skips(repo, tests["id"], led.gh_api) if tests and tests.get("status") == "completed" else None
-    return {"runs": runs, "skips": skips}
+    return {"runs": runs, "skips": led.commit_skips(repo, runs, led.gh_api)}
 
 
 def gather_findings(repo, advisories_passed):

@@ -34,8 +34,8 @@ main (old -> new, from the versions both runs recorded), the failed tests and
 the files the logs name.
 
 Since 2026-11-24 both run the suite in parallel jobs (tools/shard-tests.py):
-"Tests" in "tests shard k/N", "tests installed k/N", "tests checks", "tests
-package"..., "Arch Linux" in "Arch Linux shard k/N" and the other parts; the
+"Tests" in "tests shard k/N", "tests checks", "tests package"..., "Arch
+Linux" in "Arch Linux installed k/N" and the other parts; the
 job named as before ("tests", "Arch Linux": GATES) is the gate, which fails
 whenever a part fails. When a part failed, the gate's own failure only says so
 again: it is set aside (without_gate), and the plan reads the part's failed
@@ -208,7 +208,7 @@ GIT_NETWORK = re.compile(
 LOG_TRIES = 3
 # Steps where a test may fail only sometimes (Qt WebEngine under load): failed
 # there once, the tests run once more before any AI is asked (audit of #65, M5)
-RERUN_STEPS = ("Tests", "Tests of the installed package")
+RERUN_STEPS = ("Tests",)
 # (since 2026-11-29 the one suite on Arch is the installed package's: no "Tests (Arch's Qt)" any more)
 ARCH_RERUN_STEPS = ("Tests of the installed package (Arch)",)
 # An Arch failure is fixed only when "Tests" passed on the same commit: its

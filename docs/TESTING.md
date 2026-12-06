@@ -244,6 +244,7 @@ Landlock TCP restrictions.
 | `test_motion_129.py` | Three moving touches: a download flies to the Downloads button, a round arrow follows a touchpad swipe, the new tab page's thoughts are written letter by letter; all follow "Interface effects" and reduced motion. |
 | `test_newtab_readability.py` | Every text of the new tab page reads over any photo: a white one, a black one, a busy one of large black and white squares and I.K.E.'s own. The page is drawn for real (offscreen) and, under each group of text, the colour that is really there is measured against the colour of the text: 4.5:1 for small text, 3:1 for the large figures and the K of the wordmark (WCAG level AA). Without a photo nothing of it is … |
 | `test_no_regression.py` | Nothing gets worse (tools/no-regression.py): the comparison, and that it really sees a weakening. |
+| `test_no_regression_real.py` | Nothing gets worse (tools/no-regression.py) for real: the check runs on this repository and on a copy weakened as an AI fix could weaken it (the AdBlock path letting one rule through, fingerprint.js with its canvas noise off, site isolation dropped, a new host contacted at start), and must catch every one of them; and on copies with the audio noise ten times larger (passes) and off (fails). |
 | `test_optional_deps.py` | The PKGBUILD's optional dependencies, each with a targeted test (WP10 (e), 2026-11-22). |
 | `test_qt_stubdiff.py` | AUTOMAT block 2 (2026-11-27): PyQt's API compared from the type stubs of its wheels (tools/upstream-diff.py). |
 | `test_runtime_paths.py` | The quicker ways in fingerprint.js give pages exactly what the longer ways gave (the Speedometer study of 1.1.23). |
@@ -283,12 +284,13 @@ ruff check .
 GitHub runs both on every pull request to `main` and every push to `main`
 (`.github/workflows/tests.yml`, Ubuntu 24.04 with the packages of
 `tools/test-requirements.txt`, the Chromium sandbox off as on the runner it
-cannot start), then builds the Arch package with `makepkg`, runs the whole
-suite again against the installed copy and keeps the package as the run's
-`ike-browser-package` download.
+cannot start), then builds the Arch package with `makepkg`, checks that it
+runs on an old processor and keeps it as the run's `ike-browser-package`
+download. The whole suite against the installed copy runs on Arch Linux
+(`.github/workflows/arch.yml`), the copy Arch's users run.
 
 The suite runs in parallel jobs on GitHub (both `tests.yml`
-and `arch.yml`, four of each kind: the number `SHARDS` at the top of each
+and `arch.yml`, as many as the number `SHARDS` at the top of each
 workflow). `tools/shard-tests.py` splits it by whole test files, balanced by
 the durations recorded in `tools/test-timings.json` (a file not listed counts
 as the `default`), always the same way for the same files. The job `tests`
@@ -361,7 +363,8 @@ pull request to `main`, not a draft and not AUTOMAT's own, that carries another 
 Tests are running. While one runs, every round of `tests.yml` and `arch.yml` on an AUTOMAT branch
 (`automation/*`) waits in its first job ("A release round first", `tools/release-round.py`, read from `main`),
 for at most 90 minutes, then goes on. AUTOMAT is delayed, never stopped. So `tests.yml` runs in 6 shards
-(`SHARDS`) for the sources and 6 for the installed package. Arch Linux runs 5 parts plus the styles (since 1.1.35, balanced by
+(`SHARDS`) for the sources and 6 for the installed package (8 for the sources and none for the installed package
+since 2026-12-06, below). Arch Linux runs 5 parts plus the styles (7 since 2026-12-06) (since 1.1.35, balanced by
 the same durations: `arch.yml`'s plan reads main's last results with main's own `tools/shard-tests.py`), and a
 release round uses the 20 machines GitHub gives.
 
@@ -384,7 +387,7 @@ are the ones to shorten.
 
 Since 2026-12-01 (the owner: even shards on every machine) each kind of machine has durations of its own, in
 `tools/test-timings.json` under `profiles`: `source` (Ubuntu, `tests shard k/N`), `installed` (Ubuntu, `tests
-installed k/N`) and `arch` (`Arch Linux installed k/N`). Before, all three used Ubuntu's durations, the longest of
+installed k/N`, until 2026-12-06) and `arch` (`Arch Linux installed k/N`). Before, all three used Ubuntu's durations, the longest of
 the sources and the installed package: a file slow on the sources and quick when installed
 (`test_no_regression.py`, 12 minutes on the sources, under 3 installed) left one installed shard with 3 to 6 minutes of tests and
 the others with 13 to 14, and Arch's parts ranged from 6 to 19 minutes. Each file's duration is now the median of
@@ -405,6 +408,21 @@ closes by itself when the times are back under the limits.
 
 Since 2026-11-30 Arch Linux runs on every pull request that is ready, not only on a change of the PKGBUILD, so
 main takes its results too and a release can be signed as soon as it is merged.
+
+## The installed package runs on Arch only (2026-12-06)
+
+The owner: shorter rounds, machines used safely and well. `tests.yml` ran the whole suite twice on Ubuntu: on
+the sources (`tests shard k/N`) and again on the package extracted on Ubuntu (`tests installed k/N`), a copy no
+user runs, while `arch.yml` ran it on the package pacman installed, the copy Arch's users run. The second Ubuntu
+round (6 machines, about 85 of a round's 300 machine-minutes) is gone: the category "installed" is now Arch's
+"Tests of the installed package (Arch)", whose gate merges its results into `junit-installed.xml` and keeps its
+skipped tests in the run's `test-results` (`tools/maintenance-ledger.py` `commit_skips` reads them with the
+Tests run's, so a skipped test is still "not verified"). The machines it left free run more shards: 8 for the
+sources, 7 on Arch, still 20 machines at most at once. The two real checks of "Nothing gets worse" (8 of the 12
+minutes of `test_no_regression.py`, on the sources only) are a file of their own, `test_no_regression_real.py`,
+so a shard is no longer held to one 12-minute file. A round goes from about 35 minutes to about 20, with about a
+fifth fewer machine-minutes. The package built on Ubuntu is still built and started on an old processor
+(`tests package`).
 
 ## One whole round per version (2026-11-29)
 
