@@ -3227,6 +3227,61 @@
     "provider": "Antigravity",
     "sig": "44c5653433844446",
     "summary": "DocumentCreation \u00e8 stato rinominato in DocumentCreated nelle nuove versioni di PyQt6. Per mantenere la compatibilit\u00e0 sia con le vecchie sia con le nuove versioni, abbiamo definito una costante dinamica che seleziona l'attributo corretto da QWebEngineScript.InjectionPoint e la usi"
+   },
+   {
+    "attempt": 0,
+    "change": "s.setInjectionPoint(getattr(QWebEngineScript.InjectionPoint, \"DocumentCreation\", None) or getattr(QWebEngineScript.InjectionPoint, \"DocumentCreated\"))",
+    "date": "2026-12-06",
+    "detail": "tests-new: with the new release: AttributeError: type object 'InjectionPoint' has no attribute 'DocumentCreation'; FAILED tests/test_userscripts.py: :test_common_patterns - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "tests-failed",
+    "ph": "8013ebe0864613c7",
+    "provider": "Antigravity",
+    "sig": "44c5653433844446",
+    "summary": "L'aggiornamento di Qt ha rinominato DocumentCreation in DocumentCreated. Poich\u00e9 il testo da sostituire compariva pi\u00f9 volte in ike/shields.py, ho corretto solo la prima occorrenza usando un controllo di compatibilit\u00e0. _(Una riserva (Antigravity / gemini-3.5-flash-lite) ha preparat"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix: the answer could not be applied: the text to replace appears 2 times in ike/shields.py (must be exactly once, copied without the line numbers); it began with 's.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)'",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "44c5653433844446",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 2 times in ike/shields.py (must be exactly once, copied without the line numbers); it began with 's.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)'",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "44c5653433844446",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation; if hasattr(QWebEngineScript.InjectionPoint, \"DocumentCreation\"); else QWebEngineScript.Inj",
+    "date": "2026-12-06",
+    "detail": "tests-new: with the new release: AttributeError: type object 'InjectionPoint' has no attribute 'DocumentCreation'; FAILED tests/test_userscripts.py: :test_common_patterns - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/darkengine.py",
+     "ike/searchtheme.py",
+     "ike/shields.py",
+     "ike/tabmemory.py"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "tests-failed",
+    "ph": "e734881d0194028e",
+    "provider": "Kilo",
+    "sig": "44c5653433844446",
+    "summary": "Qt 7.1 ha rinominato DocumentCreation in DocumentCreated, Python 3.15 ha rimosso token_hex e parse_qsl. Ho reso il codice compatibile con entrambe le versioni: uso il nome vecchio se esiste, altrimenti il nuovo; token_bytes(...).hex() al posto di token_hex; parse_pairs con fallba"
    }
   ],
   "automation/update/crates@12c104ff9231a16b": [
@@ -7815,9 +7870,9 @@
    "since": "2026-12-06"
   },
   "automation/bench/sistema-s4": {
-   "at": "2026-12-06T05:44:40Z",
+   "at": "2026-12-06T06:36:40Z",
    "date": "2026-12-06",
-   "n": 15,
+   "n": 19,
    "sig": "44c5653433844446",
    "since": "2026-12-06"
   },
