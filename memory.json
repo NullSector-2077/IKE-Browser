@@ -1350,6 +1350,17 @@
     "provider": "OpenCode",
     "sig": "7e1047899fcb8937",
     "summary": "I test falliscono perch\u00e9 Qt WebEngine 6.140 non abilita il partizionamento della cache HTTP e delle connessioni per impostazione predefinita, e tali funzionalit\u00e0 sono controllate dalla configurazione server-side di Chromium che Qt WebEngine non possiede. Il test imposta QTWEBENGI"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the answer has no edits: give the exact edits of the fix, or \"fixable\": false if it cannot be fixed in the code",
+    "files": [],
+    "model": "reflection/beam-contributor",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "7e1047899fcb8937",
+    "summary": "Non posso correggere il codice: il file che imposta le opzioni di Chromium all'avvio (ike_boot.py) non \u00e8 tra quelli mostrati, quindi non posso indicare il testo esatto da modificare. Le prove precedenti che hanno aggiunto le feature a doh.py o blocker.py sono state rifiutate dall"
    }
   ],
   "automation/bench/real-cache-partition@8f1f0420e4b1c2da": [
@@ -1459,6 +1470,32 @@
     "provider": "Z.AI",
     "sig": "8f1f0420e4b1c2da",
     "summary": "I test di partizionamento della cache HTTP falliscono perch\u00e9 I.K.E. non imposta i flag di Chromium necessari per la partizione della cache. Non \u00e8 possibile modificare il codice per impostare questi flag senza violare le regole (non si pu\u00f2 usare os.environ e non si ha accesso al c"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the checks refused it: Patch refused by AUTOMAT's rules: - ike/doh.py: the change adds import os (nothing new may reach the network, the system, files or other code) - ike/doh.py: the change adds the attribute .environ (nothing new may reac",
+    "files": [],
+    "model": "gemini-3.6-flash",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "8f1f0420e4b1c2da",
+    "summary": "I test di partizionamento della cache HTTP e delle connessioni falliscono perch\u00e9 il motore Qt WebEngine non abilita di default il partizionamento della cache. La configurazione dei flag di Chromium richiede la modifica di variabili di ambiente o di file di avvio non presenti tra "
+   },
+   {
+    "attempt": 0,
+    "change": "_CACHE_PARTITION_FEATURES = (; \"SplitCacheByNetworkIsolationKey,\"; \"SplitConnectionsByNetworkIsolationKey\"; )",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_storage_partitioning.py: :test_http_cache_is_kept_apart_for_each_site[balanced] - AssertionError: {'titles': {'a': 'sent 1', 'b': 'sent 1', 'a2': 'sent 1'}, '_exit': 0, '_stderr': 'Sandboxing disabled by user.; FAILED tests/test_engine_privacy_129.py: :test_http3_and_parti",
+    "files": [
+     "ike/doh.py"
+    ],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "tests-failed",
+    "ph": "4637738417a749a2",
+    "provider": "Groq",
+    "sig": "8f1f0420e4b1c2da",
+    "summary": "Il test di partizionamento della cache falliva perch\u00e9 I.K.E. non attivava la separazione della cache HTTP di Chromium per sito: la pagina di b.test riceveva la copia in cache di a.test (\"sent 1\" invece di \"sent 2\"). Ho aggiunto i flag di Chromium che abilitano la partizione della"
    }
   ],
   "automation/bench/real-cache-partition@b0024f5cb75ad1ee": [
@@ -1611,6 +1648,17 @@
     "provider": "OpenCode",
     "sig": "b0024f5cb75ad1ee",
     "summary": "I test falliscono perch\u00e9 il motore non tiene separata la cache per sito: la pagina di b.test riusa il file t.js gi\u00e0 salvato da a.test (titolo 'sent 1' invece di 'sent 2'), e fra le funzioni abilitate di Chromium mancano SplitCacheByNetworkIsolationKey e SplitCodeCacheByNetworkIso"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - ike/doh.py: the change adds the attribute .environ (nothing new may reach the network, the system, files or other code) - ike/doh.py: the change adds the name os (nothing new may re",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "b0024f5cb75ad1ee",
+    "summary": ""
    }
   ],
   "automation/bench/real-dark-gradient@ca69606d0bbf0b3e": [
@@ -9358,9 +9406,9 @@
    "since": "2026-12-02"
   },
   "automation/bench/real-cache-partition": {
-   "at": "2026-12-06T19:34:11Z",
+   "at": "2026-12-06T21:52:49Z",
    "date": "2026-12-06",
-   "n": 2,
+   "n": 1,
    "sig": "7e1047899fcb8937",
    "since": "2026-12-06"
   },
