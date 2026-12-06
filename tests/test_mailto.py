@@ -92,8 +92,13 @@ def steps(ike, qapp, out):
 
     # the link given at start-up by another program (I.K.E. as the system's handler),
     # with Proton Mail chosen in the settings
-    yield 1200
-    out["start"] = [v.url().toString() for v in win.views]
+    # (until the tab is there with its address, at most 10 s: on a busy machine the start takes longer
+    # than the 1.2 s once waited, and the tab was there still without its address)
+    for _ in range(50):
+        yield 200
+        out["start"] = [v.url().toString() for v in win.views]
+        if any(u.startswith("https://mail.proton.me/") for u in out["start"]):
+            break
     for v in list(win.views):
         if v.url().host() == "mail.proton.me":
             win.close_tab(v)
