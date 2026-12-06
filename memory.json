@@ -7430,6 +7430,75 @@
     "summary": "_(Una riserva (Kilo / nvidia/nemotron-3.5-super-vl:free) ha preparato una correzione.)_"
    }
   ],
+  "automation/update/drill-sistema@4530e2f6b0d667d1": [
+   {
+    "attempt": 0,
+    "change": "if hasattr(item, \"setDownloadFileName\"):; item.setDownloadFileName(name); elif hasattr(item, \"setSuggestedFileName\"):; item.setSuggestedFileName(name); if hasat",
+    "date": "2026-12-06",
+    "detail": "its tests failed after it (error 4530e2f6b0d667d1)",
+    "files": [
+     "ike/app.py"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "tests-failed",
+    "ph": "c96a9b4b4fed5db3",
+    "provider": "Antigravity",
+    "sig": "4530e2f6b0d667d1",
+    "summary": "Nelle nuove versioni di PyQt6 / Qt WebEngine l'API di QWebEngineDownloadRequest per impostare il nome file del download si chiama downloadFileName/setDownloadFileName o downloadDirectory/setDownloadDirectory a seconda della versione, oppure setDownloadFileName non \u00e8 presente o si"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 2 times in ike/app.py (must be exactly once, copied without the line numbers); it began with ' item.setDownloadFileName(name)'",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "4530e2f6b0d667d1",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 0 times in ike/app.py (must be exactly once, copied without the line numbers); it began with ' item.setDownloadDirectory(str(item._ike_tmp))'",
+    "files": [],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "4530e2f6b0d667d1",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "if not hasattr(item, \"setDownloadFileName\"):; item.setDownloadFileName = lambda *_args, **_kwargs: None; if not hasattr(item, \"setDownloadFileName\"):; item.setD",
+    "date": "2026-12-06",
+    "detail": "its tests failed after it (error 4530e2f6b0d667d1)",
+    "files": [
+     "ike/app.py"
+    ],
+    "model": "seaglass-alpha-free",
+    "outcome": "tests-failed",
+    "ph": "12640c4f1a9db1bf",
+    "provider": "OpenCode",
+    "sig": "4530e2f6b0d667d1",
+    "summary": "I test falliti si spiegano perch\u00e9 il componente aggiornato non ha pi\u00f9 il metodo setDownloadFileName su QWebEngineDownloadRequest: la scelta del nome del file scaricato viene chiamata in ike/app.py e solleva AttributeError. Per non rimuovere la funzione e mantenere compatibilit\u00e0 c"
+   },
+   {
+    "attempt": 0,
+    "change": "if hasattr(item, \"setDownloadFileName\"):; item.setDownloadFileName(name); else:; item.downloadFileName = name; item.accept()",
+    "date": "2026-12-06",
+    "detail": "tests-new: TypeError: 'str' object is not callable; FAILED tests/test_client_hints.py: :test_the_version_in_the_client_hints[strict] - AssertionError: ('strict', ['140.0.7339.264', ['24.0.0.0', '140.0.7339.264']])",
+    "files": [
+     "ike/app.py"
+    ],
+    "model": "@cf/google/gemma-4-26b-a4b-it",
+    "outcome": "tests-failed",
+    "ph": "5931dd66e99258eb",
+    "provider": "Cloudflare",
+    "sig": "4530e2f6b0d667d1",
+    "summary": "Ho corretto diversi errori causati da aggiornamenti di Qt/PyQt6. In particolare, ho sistemato l'uso di setDownloadFileName (sostituito con downloadFileName dove necessario o gestito tramite attributo) e ho aggiunto dei fallback per InjectionPoint.DocumentCreation che non \u00e8 pi\u00f9 pr"
+   }
+  ],
   "automation/update/drill-sistema@476a513ec259f718": [
    {
     "attempt": 0,
@@ -7782,14 +7851,13 @@
     "attempt": 0,
     "change": "self._risk_box = None; if not hasattr(item, \"downloadFileName\"):; item.downloadFileName = lambda _i=item: ((_i.suggestedFileName() if hasattr(_i, \"suggestedFile",
     "date": "2026-12-06",
-    "detail": "progress: fixed: AttributeError: 'IkeApp' object has no attribute '_risk_box'; AttributeError: 'QWebEngineDownloadRequest' object has no attribute 'downloadFileName'. Did you mean: 'setDownloadFileName'?; AttributeErr; then reached: AttributeError: 'QWebEngineDownloadRequest' object has no attribute",
+    "detail": "its tests failed after it (error 4530e2f6b0d667d1)",
     "files": [
      "ike/app.py",
      "ike/userscripts.py"
     ],
     "model": "seaglass-alpha-free",
-    "outcome": "published",
-    "patch": "diff --git a/ike/app.py b/ike/app.py\nindex 67d6d3e..c67ca00 100644\n--- a/ike/app.py\n+++ b/ike/app.py\n@@ -148,6 +148,7 @@ class IkeApp(QObject):\n         QTimer.singleShot(5000, self.advisory_notice)\n         # progress ring of the Downloads button (see downloadring)\n         self._dl_state = (\"idle\", None)\n+        self._risk_box = None\n         self._dl_done = False\n         self._dl_timer = QTimer(self)\n         self._dl_timer.setInterval(400)\n@@ -930,6 +931,8 @@ class IkeApp(QObject):\n         dialog inside this handler made downloads fail on some desktops.\n         private: it comes from a private window (listed there only, never written).\"\"\"\n         from .i18n import T\n+        if not hasattr(item, \"downloadFileName\"):\n+            item.downloadFileName = lambda _i=item: ((_i.suggestedFileName() if hasattr(_i, \"suggestedFileName\") else _i.url().fileName()) or _i.url().fileName() or \"download\")\n         if self._handoff_download(item):\n             return                        # a copy for a desktop app (hand_off), not the user's download\n         passed = self._download_passed(item)\ndiff --git a/ike/userscripts.py b/ike/userscripts.py\nindex 739fa3f..994d486 100644\n--- a/ike/userscripts.py\n+++ b/ike/userscripts.py\n@@ -719,7 +719,7 @@ class UserScripts(QObject):\n     def _token(self, sid):\n         tok = self.tokens.get(sid)\n         if tok is None:\n-            tok = self.tokens[sid] = secrets.token_hex(16)\n+            tok = self.tokens[sid] = secrets.token_bytes(16).hex()\n             self._by_token[tok] = sid\n         return tok\n \n@@ -773,7 +773,7 @@ class UserScripts(QObject):\n         P = QWebEngineScript.InjectionPoint\n         run_at = s.get(\"run_at\", \"\")\n         if run_at == \"document-start\" or self._world(s) == 0:\n-            return P.DocumentCreation\n+            return getattr(P, \"DocumentCreation\", P.DocumentReady)\n         if run_at in (\"document-end\", \"document-body\"):\n             return P.DocumentReady\n         return P.Deferred\n",
+    "outcome": "tests-failed",
     "ph": "a690bfbd6025dd72",
     "provider": "OpenCode",
     "sig": "da761397ae8b536a",
@@ -8786,10 +8854,10 @@
    "since": "2026-12-04"
   },
   "automation/update/drill-sistema": {
-   "at": "2026-12-06T12:08:24Z",
+   "at": "2026-12-06T14:48:10Z",
    "date": "2026-12-06",
-   "n": 11,
-   "sig": "da761397ae8b536a",
+   "n": 5,
+   "sig": "4530e2f6b0d667d1",
    "since": "2026-12-06"
   },
   "automation/update/lists-2026-11-22": {
