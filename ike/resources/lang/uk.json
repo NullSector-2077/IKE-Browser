@@ -1861,6 +1861,22 @@
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "Пакет %s походить з AUR, який Arch Linux не перевіряє: прочитайте його файл збирання (PKGBUILD), коли помічник AUR його покаже.",
 "Press Enter to close this window.": "Натисніть Enter, щоб закрити це вікно.",
 "old copy, no longer updated": "стара копія, більше не оновлюється",
-"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Сертифікат %s відкликано установою, яка його видала (його могли викрасти або видати помилково): це з'єднання може бути не приватним."
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Сертифікат %s відкликано установою, яка його видала (його могли викрасти або видати помилково): це з'єднання може бути не приватним.",
+"Synchronization": "Синхронізація",
+"Choose a folder…": "Вибрати теку…",
+"Stop synchronizing": "Зупинити синхронізацію",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "Підтримує однаковими закладки, паролі, налаштування та історію на ваших комп'ютерах за допомогою одного зашифрованого файлу в спільній для них теці (Nextcloud, Syncthing, USB-флешка…).",
+"Wrong password for this sync file.": "Неправильний пароль для цього файлу синхронізації.",
+"The folder cannot be reached: %s": "Тека недоступна: %s",
+"The folder could not be used: %s": "Не вдалося використати теку: %s",
+"%d files of other computers could not be read.": "Не вдалося прочитати файли інших комп'ютерів: %d.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "Сховище іншого комп'ютера має інший основний пароль: його паролі не синхронізуються.",
+"On: %s": "Увімкнено: %s",
+"Last synchronized: %s": "Остання синхронізація: %s",
+"Passwords are synchronized while the password vault is open.": "Паролі синхронізуються, поки сховище паролів відкрите.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Виберіть пароль для файлу синхронізації. Використовуйте той самий на інших комп'ютерах: його неможливо відновити.",
+"Password of the sync file in this folder:": "Пароль файлу синхронізації в цій теці:",
+"The password must have at least 8 characters.": "Пароль має містити щонайменше 8 символів.",
+"Repeat the password:": "Повторіть пароль:"
 }
 }

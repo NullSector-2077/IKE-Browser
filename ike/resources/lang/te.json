@@ -1861,6 +1861,22 @@
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s AUR నుండి వస్తుంది, దాన్ని Arch Linux తనిఖీ చేయదు: AUR హెల్పర్ దాని బిల్డ్ ఫైల్‌ను (PKGBUILD) చూపినప్పుడు దాన్ని చదవండి.",
 "Press Enter to close this window.": "ఈ విండోను మూసివేయడానికి Enter నొక్కండి.",
 "old copy, no longer updated": "పాత కాపీ, ఇక అప్‌డేట్ కాదు",
-"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "%s యొక్క సర్టిఫికెట్‌ను జారీ చేసిన అధికార సంస్థ దానిని రద్దు చేసింది (అది దొంగిలించబడి ఉండవచ్చు లేదా పొరపాటున జారీ చేయబడి ఉండవచ్చు): ఈ కనెక్షన్ ప్రైవేట్ కాకపోవచ్చు."
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "%s యొక్క సర్టిఫికెట్‌ను జారీ చేసిన అధికార సంస్థ దానిని రద్దు చేసింది (అది దొంగిలించబడి ఉండవచ్చు లేదా పొరపాటున జారీ చేయబడి ఉండవచ్చు): ఈ కనెక్షన్ ప్రైవేట్ కాకపోవచ్చు.",
+"Synchronization": "సింక్రొనైజేషన్",
+"Choose a folder…": "ఫోల్డర్‌ను ఎంచుకోండి…",
+"Stop synchronizing": "సింక్ చేయడం ఆపివేయి",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "మీ కంప్యూటర్లు పంచుకునే ఫోల్డర్‌లోని (Nextcloud, Syncthing, ఒక USB స్టిక్…) ఒకే ఎన్‌క్రిప్ట్ చేసిన ఫైల్ ద్వారా బుక్‌మార్క్‌లు, పాస్‌వర్డ్‌లు, సెట్టింగ్‌లు, చరిత్రను మీ కంప్యూటర్లన్నింటిలో ఒకేలా ఉంచుతుంది.",
+"Wrong password for this sync file.": "ఈ సింక్ ఫైల్‌కు పాస్‌వర్డ్ తప్పు.",
+"The folder cannot be reached: %s": "ఫోల్డర్‌ను చేరుకోలేకపోతున్నాం: %s",
+"The folder could not be used: %s": "ఫోల్డర్‌ను ఉపయోగించలేకపోయాం: %s",
+"%d files of other computers could not be read.": "ఇతర కంప్యూటర్ల %d ఫైల్‌లను చదవలేకపోయాం.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "మరో కంప్యూటర్ వాల్ట్‌కు వేరే మాస్టర్ పాస్‌వర్డ్ ఉంది: దాని పాస్‌వర్డ్‌లు సింక్ కావు.",
+"On: %s": "ఆన్: %s",
+"Last synchronized: %s": "చివరి సింక్: %s",
+"Passwords are synchronized while the password vault is open.": "పాస్‌వర్డ్ వాల్ట్ తెరిచి ఉన్నప్పుడు పాస్‌వర్డ్‌లు సింక్ అవుతాయి.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "సింక్ ఫైల్ కోసం ఒక పాస్‌వర్డ్‌ను ఎంచుకోండి. మీ ఇతర కంప్యూటర్లలోనూ అదే ఉపయోగించండి: దాన్ని తిరిగి పొందలేరు.",
+"Password of the sync file in this folder:": "ఈ ఫోల్డర్‌లోని సింక్ ఫైల్ పాస్‌వర్డ్:",
+"The password must have at least 8 characters.": "పాస్‌వర్డ్‌లో కనీసం 8 అక్షరాలు ఉండాలి.",
+"Repeat the password:": "పాస్‌వర్డ్‌ను మళ్ళీ నమోదు చేయండి:"
 }
 }

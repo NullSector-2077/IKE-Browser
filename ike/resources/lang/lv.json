@@ -1861,6 +1861,22 @@
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "Pakotne %s ir no AUR, ko Arch Linux nepārbauda: izlasiet tās būvēšanas failu (PKGBUILD), kad AUR palīgs to parāda.",
 "Press Enter to close this window.": "Nospiediet Enter, lai aizvērtu šo logu.",
 "old copy, no longer updated": "veca kopija, vairs netiek atjaunināta",
-"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "%s sertifikātu ir atsaukusi iestāde, kas to izsniedza (tas var būt nozagts vai izsniegts kļūdas pēc): šis savienojums var nebūt privāts."
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "%s sertifikātu ir atsaukusi iestāde, kas to izsniedza (tas var būt nozagts vai izsniegts kļūdas pēc): šis savienojums var nebūt privāts.",
+"Synchronization": "Sinhronizācija",
+"Choose a folder…": "Izvēlēties mapi…",
+"Stop synchronizing": "Pārtraukt sinhronizāciju",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "Uztur vienādas grāmatzīmes, paroles, iestatījumus un vēsturi jūsu datoros, izmantojot vienu šifrētu failu mapē, ko tie koplieto (Nextcloud, Syncthing, USB zibatmiņa…).",
+"Wrong password for this sync file.": "Nepareiza parole šim sinhronizācijas failam.",
+"The folder cannot be reached: %s": "Mape nav sasniedzama: %s",
+"The folder could not be used: %s": "Mapi nevarēja izmantot: %s",
+"%d files of other computers could not be read.": "Neizdevās nolasīt citu datoru failus: %d.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "Cita datora glabātuvei ir cita galvenā parole: tās paroles netiek sinhronizētas.",
+"On: %s": "Ieslēgta: %s",
+"Last synchronized: %s": "Pēdējā sinhronizācija: %s",
+"Passwords are synchronized while the password vault is open.": "Paroles tiek sinhronizētas, kamēr paroļu glabātuve ir atvērta.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Izvēlieties paroli sinhronizācijas failam. Izmantojiet to pašu arī citos datoros: to nevar atgūt.",
+"Password of the sync file in this folder:": "Šīs mapes sinhronizācijas faila parole:",
+"The password must have at least 8 characters.": "Parolei jābūt vismaz 8 rakstzīmēm.",
+"Repeat the password:": "Atkārtojiet paroli:"
 }
 }

@@ -1861,6 +1861,22 @@
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s berasal dari AUR, yang tidak diperiksa oleh Arch Linux: baca file build-nya (PKGBUILD) saat helper AUR menampilkannya.",
 "Press Enter to close this window.": "Tekan Enter untuk menutup jendela ini.",
 "old copy, no longer updated": "salinan lama, tidak diperbarui lagi",
-"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Sertifikat %s telah dicabut oleh otoritas yang menerbitkannya (mungkin dicuri atau diterbitkan karena kesalahan): koneksi ini mungkin tidak pribadi."
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Sertifikat %s telah dicabut oleh otoritas yang menerbitkannya (mungkin dicuri atau diterbitkan karena kesalahan): koneksi ini mungkin tidak pribadi.",
+"Synchronization": "Sinkronisasi",
+"Choose a folder…": "Pilih folder…",
+"Stop synchronizing": "Hentikan sinkronisasi",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "Menjaga markah, kata sandi, pengaturan, dan riwayat tetap sama di komputer-komputer Anda, melalui satu berkas terenkripsi di folder yang mereka bagikan (Nextcloud, Syncthing, flashdisk USB…).",
+"Wrong password for this sync file.": "Kata sandi salah untuk berkas sinkronisasi ini.",
+"The folder cannot be reached: %s": "Folder tidak dapat dijangkau: %s",
+"The folder could not be used: %s": "Folder tidak dapat digunakan: %s",
+"%d files of other computers could not be read.": "%d berkas dari komputer lain tidak dapat dibaca.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "Brankas komputer lain memiliki kata sandi utama yang berbeda: kata sandinya tidak disinkronkan.",
+"On: %s": "Aktif: %s",
+"Last synchronized: %s": "Terakhir disinkronkan: %s",
+"Passwords are synchronized while the password vault is open.": "Kata sandi disinkronkan selama brankas kata sandi terbuka.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Pilih kata sandi untuk berkas sinkronisasi. Gunakan kata sandi yang sama di komputer Anda yang lain: kata sandi ini tidak dapat dipulihkan.",
+"Password of the sync file in this folder:": "Kata sandi berkas sinkronisasi di folder ini:",
+"The password must have at least 8 characters.": "Kata sandi minimal harus 8 karakter.",
+"Repeat the password:": "Ulangi kata sandi:"
 }
 }

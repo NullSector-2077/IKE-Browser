@@ -1861,6 +1861,22 @@
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s dolazi iz AUR-a, koji Arch Linux ne provjerava: pročitajte njegovu datoteku za izgradnju (PKGBUILD) kad je AUR pomoćnik prikaže.",
 "Press Enter to close this window.": "Pritisnite Enter za zatvaranje ovog prozora.",
 "old copy, no longer updated": "stara kopija, više se ne ažurira",
-"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Certifikat za %s opozvalo je tijelo koje ga je izdalo (možda je ukraden ili izdan greškom): ova veza možda nije privatna."
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Certifikat za %s opozvalo je tijelo koje ga je izdalo (možda je ukraden ili izdan greškom): ova veza možda nije privatna.",
+"Synchronization": "Sinkronizacija",
+"Choose a folder…": "Odaberi mapu…",
+"Stop synchronizing": "Zaustavi sinkronizaciju",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "Održava oznake, lozinke, postavke i povijest jednakima na vašim računalima, putem jedne šifrirane datoteke u mapi koju dijele (Nextcloud, Syncthing, USB stick…).",
+"Wrong password for this sync file.": "Pogrešna lozinka za ovu datoteku sinkronizacije.",
+"The folder cannot be reached: %s": "Mapa nije dostupna: %s",
+"The folder could not be used: %s": "Mapu nije moguće koristiti: %s",
+"%d files of other computers could not be read.": "Datoteke drugih računala koje nije moguće pročitati: %d.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "Trezor drugog računala ima drugačiju glavnu lozinku: njegove lozinke se ne sinkroniziraju.",
+"On: %s": "Uključeno: %s",
+"Last synchronized: %s": "Zadnja sinkronizacija: %s",
+"Passwords are synchronized while the password vault is open.": "Lozinke se sinkroniziraju dok je trezor lozinki otvoren.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Odaberite lozinku za datoteku sinkronizacije. Koristite istu na drugim računalima: ne može se vratiti.",
+"Password of the sync file in this folder:": "Lozinka datoteke sinkronizacije u ovoj mapi:",
+"The password must have at least 8 characters.": "Lozinka mora imati najmanje 8 znakova.",
+"Repeat the password:": "Ponovite lozinku:"
 }
 }

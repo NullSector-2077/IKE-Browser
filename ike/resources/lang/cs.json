@@ -1861,6 +1861,22 @@
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s pochází z AUR, který Arch Linux nekontroluje: přečtěte si jeho sestavovací soubor (PKGBUILD), až ho pomocník AUR zobrazí.",
 "Press Enter to close this window.": "Stiskněte Enter pro zavření tohoto okna.",
 "old copy, no longer updated": "stará kopie, už se neaktualizuje",
-"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Certifikát %s byl zneplatněn autoritou, která ho vydala (mohl být ukraden nebo vydán omylem): toto spojení nemusí být soukromé."
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Certifikát %s byl zneplatněn autoritou, která ho vydala (mohl být ukraden nebo vydán omylem): toto spojení nemusí být soukromé.",
+"Synchronization": "Synchronizace",
+"Choose a folder…": "Vybrat složku…",
+"Stop synchronizing": "Zastavit synchronizaci",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "Udržuje záložky, hesla, nastavení a historii stejné na všech vašich počítačích pomocí jednoho šifrovaného souboru ve složce, kterou sdílejí (Nextcloud, Syncthing, USB flash disk…).",
+"Wrong password for this sync file.": "Nesprávné heslo pro tento synchronizační soubor.",
+"The folder cannot be reached: %s": "Složka není dostupná: %s",
+"The folder could not be used: %s": "Složku nelze použít: %s",
+"%d files of other computers could not be read.": "Soubory jiných počítačů, které nelze přečíst: %d.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "Trezor jiného počítače má jiné hlavní heslo: jeho hesla se nesynchronizují.",
+"On: %s": "Zapnuto: %s",
+"Last synchronized: %s": "Naposledy synchronizováno: %s",
+"Passwords are synchronized while the password vault is open.": "Hesla se synchronizují, dokud je trezor hesel otevřený.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Zvolte heslo pro synchronizační soubor. Na ostatních počítačích použijte stejné: nelze ho obnovit.",
+"Password of the sync file in this folder:": "Heslo synchronizačního souboru v této složce:",
+"The password must have at least 8 characters.": "Heslo musí mít alespoň 8 znaků.",
+"Repeat the password:": "Zopakujte heslo:"
 }
 }

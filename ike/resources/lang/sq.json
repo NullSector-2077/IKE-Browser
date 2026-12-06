@@ -1861,6 +1861,22 @@
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s vjen nga AUR, të cilin Arch Linux nuk e kontrollon: lexoni kartelën e tij të montimit (PKGBUILD) kur ndihmësi AUR jua shfaq.",
 "Press Enter to close this window.": "Shtypni Enter që të mbyllet kjo dritare.",
 "old copy, no longer updated": "kopje e vjetër, s’përditësohet më",
-"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Certifikata e %s është revokuar nga autoriteti që e lëshoi (mund të jetë vjedhur ose lëshuar gabimisht): kjo lidhje mund të mos jetë private."
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Certifikata e %s është revokuar nga autoriteti që e lëshoi (mund të jetë vjedhur ose lëshuar gabimisht): kjo lidhje mund të mos jetë private.",
+"Synchronization": "Njëkohësim",
+"Choose a folder…": "Zgjidhni një dosje…",
+"Stop synchronizing": "Ndalni njëkohësimin",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "I mban njësoj faqeshënuesit, fjalëkalimet, rregullimet dhe historikun në kompjuterët tuaj, nëpërmjet një kartele të vetme të fshehtëzuar në një dosje që ata ndajnë (Nextcloud, Syncthing, një çelës USB…).",
+"Wrong password for this sync file.": "Fjalëkalim i gabuar për këtë kartelë njëkohësimi.",
+"The folder cannot be reached: %s": "Dosja s’mund të arrihet: %s",
+"The folder could not be used: %s": "Dosja s’u përdor dot: %s",
+"%d files of other computers could not be read.": "%d kartela nga kompjuterë të tjerë s’u lexuan dot.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "Kasaforta e një kompjuteri tjetër ka fjalëkalim kryesor të ndryshëm: fjalëkalimet e saj nuk njëkohësohen.",
+"On: %s": "Aktiv: %s",
+"Last synchronized: %s": "Njëkohësimi i fundit: %s",
+"Passwords are synchronized while the password vault is open.": "Fjalëkalimet njëkohësohen kur kasaforta e fjalëkalimeve është e hapur.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Zgjidhni një fjalëkalim për kartelën e njëkohësimit. Përdorni të njëjtin në kompjuterët tuaj të tjerë: s’mund të rikthehet.",
+"Password of the sync file in this folder:": "Fjalëkalimi i kartelës së njëkohësimit në këtë dosje:",
+"The password must have at least 8 characters.": "Fjalëkalimi duhet të ketë të paktën 8 shenja.",
+"Repeat the password:": "Përsëritni fjalëkalimin:"
 }
 }

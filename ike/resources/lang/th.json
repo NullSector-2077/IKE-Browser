@@ -1861,6 +1861,22 @@
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s มาจาก AUR ซึ่ง Arch Linux ไม่ได้ตรวจสอบ: อ่านไฟล์บิลด์ (PKGBUILD) ของแพ็กเกจเมื่อตัวช่วย AUR แสดงขึ้นมา",
 "Press Enter to close this window.": "กด Enter เพื่อปิดหน้าต่างนี้",
 "old copy, no longer updated": "สำเนาเก่า ไม่ได้อัปเดตแล้ว",
-"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "หน่วยงานที่ออกใบรับรองของ %s ได้เพิกถอนใบรับรองนั้นแล้ว (อาจถูกขโมยหรือออกให้โดยผิดพลาด): การเชื่อมต่อนี้อาจไม่เป็นส่วนตัว"
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "หน่วยงานที่ออกใบรับรองของ %s ได้เพิกถอนใบรับรองนั้นแล้ว (อาจถูกขโมยหรือออกให้โดยผิดพลาด): การเชื่อมต่อนี้อาจไม่เป็นส่วนตัว",
+"Synchronization": "การซิงค์",
+"Choose a folder…": "เลือกโฟลเดอร์…",
+"Stop synchronizing": "หยุดซิงค์",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "ทำให้บุ๊กมาร์ก รหัสผ่าน การตั้งค่า และประวัติเหมือนกันในคอมพิวเตอร์ทุกเครื่องของคุณ ผ่านไฟล์ที่เข้ารหัสไฟล์เดียวในโฟลเดอร์ที่ใช้ร่วมกัน (Nextcloud, Syncthing, แฟลชไดรฟ์ USB…)",
+"Wrong password for this sync file.": "รหัสผ่านของไฟล์ซิงค์นี้ไม่ถูกต้อง",
+"The folder cannot be reached: %s": "ไม่สามารถเข้าถึงโฟลเดอร์ได้: %s",
+"The folder could not be used: %s": "ไม่สามารถใช้โฟลเดอร์ได้: %s",
+"%d files of other computers could not be read.": "ไม่สามารถอ่านไฟล์ %d ไฟล์จากคอมพิวเตอร์เครื่องอื่นได้",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "คลังของคอมพิวเตอร์อีกเครื่องใช้รหัสผ่านหลักต่างกัน: รหัสผ่านของเครื่องนั้นจะไม่ถูกซิงค์",
+"On: %s": "เปิด: %s",
+"Last synchronized: %s": "ซิงค์ล่าสุด: %s",
+"Passwords are synchronized while the password vault is open.": "รหัสผ่านจะถูกซิงค์ขณะที่คลังรหัสผ่านเปิดอยู่",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "เลือกรหัสผ่านสำหรับไฟล์ซิงค์ ใช้รหัสผ่านเดียวกันในคอมพิวเตอร์เครื่องอื่นของคุณ: ไม่สามารถกู้คืนได้",
+"Password of the sync file in this folder:": "รหัสผ่านของไฟล์ซิงค์ในโฟลเดอร์นี้:",
+"The password must have at least 8 characters.": "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร",
+"Repeat the password:": "ป้อนรหัสผ่านอีกครั้ง:"
 }
 }

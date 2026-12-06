@@ -1861,6 +1861,22 @@
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s paketi, Arch Linux'un denetlemediği AUR'dan gelir: AUR yardımcısı gösterdiğinde derleme dosyasını (PKGBUILD) okuyun.",
 "Press Enter to close this window.": "Bu pencereyi kapatmak için Enter'a basın.",
 "old copy, no longer updated": "eski kopya, artık güncellenmiyor",
-"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "%s sertifikası, onu veren kuruluş tarafından iptal edildi (çalınmış ya da yanlışlıkla verilmiş olabilir): bu bağlantı gizli olmayabilir."
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "%s sertifikası, onu veren kuruluş tarafından iptal edildi (çalınmış ya da yanlışlıkla verilmiş olabilir): bu bağlantı gizli olmayabilir.",
+"Synchronization": "Eşitleme",
+"Choose a folder…": "Bir klasör seçin…",
+"Stop synchronizing": "Eşitlemeyi durdur",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "Bilgisayarlarınızın paylaştığı bir klasördeki (Nextcloud, Syncthing, bir USB bellek…) tek bir şifreli dosya aracılığıyla yer imlerini, parolaları, ayarları ve geçmişi tüm bilgisayarlarınızda aynı tutar.",
+"Wrong password for this sync file.": "Bu eşitleme dosyası için parola yanlış.",
+"The folder cannot be reached: %s": "Klasöre ulaşılamıyor: %s",
+"The folder could not be used: %s": "Klasör kullanılamadı: %s",
+"%d files of other computers could not be read.": "Diğer bilgisayarlara ait %d dosya okunamadı.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "Başka bir bilgisayarın kasasının ana parolası farklı: o kasanın parolaları eşitlenmiyor.",
+"On: %s": "Açık: %s",
+"Last synchronized: %s": "Son eşitleme: %s",
+"Passwords are synchronized while the password vault is open.": "Parolalar, parola kasası açıkken eşitlenir.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Eşitleme dosyası için bir parola seçin. Diğer bilgisayarlarınızda da aynısını kullanın: kurtarılamaz.",
+"Password of the sync file in this folder:": "Bu klasördeki eşitleme dosyasının parolası:",
+"The password must have at least 8 characters.": "Parola en az 8 karakter olmalıdır.",
+"Repeat the password:": "Parolayı tekrarlayın:"
 }
 }

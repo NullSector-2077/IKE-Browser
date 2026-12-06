@@ -1861,6 +1861,22 @@
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s փաթեթը գալիս է AUR-ից, որը Arch Linux-ը չի ստուգում․ կարդացեք դրա կառուցման ֆայլը (PKGBUILD), երբ AUR-ի օգնականը այն ցույց տա։",
 "Press Enter to close this window.": "Սեղմեք Enter՝ այս պատուհանը փակելու համար։",
 "old copy, no longer updated": "հին պատճեն, այլևս չի թարմացվում",
-"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "%s-ի վկայականը չեղարկվել է այն թողարկած մարմնի կողմից (այն կարող է գողացված լինել կամ սխալմամբ թողարկված). այս կապը կարող է մասնավոր չլինել։"
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "%s-ի վկայականը չեղարկվել է այն թողարկած մարմնի կողմից (այն կարող է գողացված լինել կամ սխալմամբ թողարկված). այս կապը կարող է մասնավոր չլինել։",
+"Synchronization": "Համաժամացում",
+"Choose a folder…": "Ընտրել պանակ…",
+"Stop synchronizing": "Դադարեցնել համաժամացումը",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "Էջանիշները, գաղտնաբառերը, կարգավորումները և պատմությունը նույնն է պահում ձեր համակարգիչներում՝ նրանց ընդհանուր պանակում գտնվող մեկ գաղտնագրված ֆայլի միջոցով (Nextcloud, Syncthing, USB կրիչ…)։",
+"Wrong password for this sync file.": "Այս համաժամացման ֆայլի գաղտնաբառը սխալ է։",
+"The folder cannot be reached: %s": "Պանակը հասանելի չէ: %s",
+"The folder could not be used: %s": "Չհաջողվեց օգտագործել պանակը: %s",
+"%d files of other computers could not be read.": "Այլ համակարգիչների %d ֆայլ չհաջողվեց կարդալ։",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "Մեկ այլ համակարգչի պահոցն ունի այլ գլխավոր գաղտնաբառ: նրա գաղտնաբառերը չեն համաժամացվում։",
+"On: %s": "Միացված: %s",
+"Last synchronized: %s": "Վերջին համաժամացում: %s",
+"Passwords are synchronized while the password vault is open.": "Գաղտնաբառերը համաժամացվում են, քանի դեռ գաղտնաբառերի պահոցը բաց է։",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Ընտրեք գաղտնաբառ համաժամացման ֆայլի համար։ Օգտագործեք նույնը ձեր մյուս համակարգիչներում: այն հնարավոր չէ վերականգնել։",
+"Password of the sync file in this folder:": "Այս պանակի համաժամացման ֆայլի գաղտնաբառը:",
+"The password must have at least 8 characters.": "Գաղտնաբառը պետք է ունենա առնվազն 8 նիշ։",
+"Repeat the password:": "Կրկնեք գաղտնաբառը:"
 }
 }
