@@ -312,7 +312,6 @@ jobs:
           CHECKOUT: ${{ github.event.inputs.checkout }}
           PUSH_BRANCH: ${{ github.event.inputs.push_branch }}
           PROVIDER: ${{ matrix.provider }}
-          NAMES: ${{ needs.prep.outputs.providers }}
         run: |
           b="$RUNNER_TEMP/answer"
           mkdir -p "$b"
@@ -324,8 +323,7 @@ jobs:
             echo "ready=yes" >> "$GITHUB_OUTPUT"
           fi
           cat "$b/prepare.json" >> "$GITHUB_STEP_SUMMARY"
-          printf '%s' "$NAMES" | python3 -c 'import json,sys; print(",".join(n for n in json.load(sys.stdin) if n != sys.argv[1]))' \
-              "$PROVIDER" > "$RUNNER_TEMP/unavailable"
+          python3 tools/automat-bench.py others --provider "$PROVIDER" > "$RUNNER_TEMP/unavailable"
           echo "$PROVIDER" > "$b/provider.txt"
           python3 tools/automat-bench.py found --workdir "$RUNNER_TEMP/copy" > "$RUNNER_TEMP/found"
       - name: The AI's answer
@@ -638,7 +636,7 @@ jobs:
             [ -n "$youtube" ] && printf '%s\n' "$youtube"
             [ -n "$own" ] && printf '%s\n' "$own"
             # written here, never by an AI: the reviewer and the signing notice read it (tools/automat-rules.py ADAPTED)
-            [ -s "$RUNNER_TEMP/adapted" ] && printf 'Tests adapted to the update: %s\n' "$(paste -sd, "$RUNNER_TEMP/adapted")"
+            grep -q . "$RUNNER_TEMP/adapted" && printf 'Tests adapted to the update: %s\n' "$(paste -sd, "$RUNNER_TEMP/adapted")"
             printf 'Run: %s\n' "$RUN_URL"
             printf 'Author: %s\n' "$used"
           } > "$RUNNER_TEMP/message"

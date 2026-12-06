@@ -186,8 +186,60 @@ def test_an_answer_that_lets_the_tests_reach_the_next_hidden_error_is_progress(t
     for error in ("E   NameError: name 'audible' is not defined\n",
                   "E   ImportError: cannot import name 'QAudio' from 'PyQt6.QtMultimedia'\n"):
         assert fix.unmasked(before, fix.errors_in(error), good), error
-    text = (ROOT / "tools" / "automat-fix.py").read_text().split("def judge(", 1)[1].split("\ndef ", 1)[0]
+    text = (ROOT / "tools" / "automat-fix.py").read_text().split("def progress(", 1)[1].split("\ndef ", 1)[0]
     assert "unmasked(before, after, text)" in text and text.index("after < before") < text.index("unmasked(")
+
+
+CRASH = ('Traceback (most recent call last):\n'
+         '  File "/home/runner/work/_temp/copy/ike/app.py", line 2, in __init__\n'
+         '    self.shields = Shields(config)\n'
+         '  File "/home/runner/work/_temp/copy/%s", line %d, in __init__\n'
+         '    %s\n'
+         '  File "/opt/python/site-packages/shim.py", line 142, in __getattribute__\n'
+         '    raise AttributeError("module \'%%s\' has no attribute \'%%s\'" %% (\n'
+         "AttributeError: module 'secrets' has no attribute 'token_hex'\n"
+         "FAILED tests/test_start.py::test_it_starts - AssertionError: the browser ended without results (exit 1)\n")
+
+
+def test_the_same_error_raised_further_on_is_progress(tmp_path):
+    """The drill "sistema" (2026-12-06): secrets.token_hex was called in six places of four files. Every AI repaired
+    the place it was shown, the tests stopped at the next one with the same words, the errors counted were the same
+    and ten rounds were judged "tests-new": the branch never moved."""
+    (tmp_path / "ike").mkdir()
+    (tmp_path / "ike" / "app.py").write_text("class App:\n    self.shields = Shields(config)\n")
+    (tmp_path / "ike" / "shields.py").write_text("import secrets\nkey = secrets.token_hex(16)\n")
+    (tmp_path / "ike" / "webview.py").write_text("import secrets\n\n\nTOKEN = secrets.token_hex(8)\n")
+    first = CRASH % ("ike/shields.py", 2, "key = secrets.token_hex(16)")
+    before = fix.raised_at(first, tmp_path)
+    assert before == {"ike/shields.py: key = secrets.token_hex(16)"}         # the last frame of I.K.E., by its text
+    # the answer repairs that place: the same error, now raised at the next place it never touched
+    good = ("diff --git a/ike/shields.py b/ike/shields.py\n--- a/ike/shields.py\n+++ b/ike/shields.py\n@@ -2 +2,2 @@\n"
+            "-key = secrets.token_hex(16)\n+import os\n+key = os.urandom(16).hex()\n")
+    (tmp_path / "ike" / "shields.py").write_text("import secrets\nimport os\nkey = os.urandom(16).hex()\n")
+    after = fix.raised_at(CRASH % ("ike/webview.py", 4, "TOKEN = secrets.token_hex(8)"), tmp_path)
+    assert after == {"ike/webview.py: TOKEN = secrets.token_hex(8)"}
+    assert fix.errors_in(first) == fix.errors_in(CRASH % ("ike/webview.py", 4, "x"))     # the same words: no "fixed"
+    assert fix.moved_on(before, after, good, ["ike/shields.py"])
+    # a place gone and none new (another test already stopped at the next one) is progress too
+    assert fix.moved_on(before | after, after, good, ["ike/shields.py"])
+    # not progress: nothing gone; the place gone is in a file the answer did not change (it may be the run's own
+    # doing); the new place is a line the answer wrote; no place of I.K.E. left to tell
+    assert not fix.moved_on(before, before, good, ["ike/shields.py"])
+    assert not fix.moved_on(before, after, good, ["ike/other.py"])
+    own = good.replace("+key = os.urandom(16).hex()", "+TOKEN = secrets.token_hex(8)")
+    assert not fix.moved_on(before, after, own, ["ike/shields.py"])
+    assert not fix.moved_on(before, set(), good, ["ike/shields.py"])
+    # pytest's own form of a frame, and a place AUTOMAT's watch marked normal is nobody's error
+    native = "ike/webview.py:4: in <module>\n    TOKEN = secrets.token_hex(8)\nE   AttributeError: module 'secrets' has no attribute 'token_hex'\n"
+    assert fix.raised_at(native, tmp_path) == after
+    normal = '  File "/x/copy/ike/webview.py", line 4, in f  (normal)\nValueError: nothing\n'
+    assert fix.raised_at(normal, tmp_path) == set()
+    # prepare records the places and progress() reads them, after the errors that are gone and the hidden ones
+    source = (ROOT / "tools" / "automat-fix.py").read_text()
+    assert "(auto / RAISED_LIST).write_text" in source.split("def prepare(", 1)[1].split("\ndef ", 1)[0]
+    text = source.split("def progress(", 1)[1].split("\ndef ", 1)[0]
+    assert text.index("unmasked(") < text.index("moved_on(places, now, text, files)")
+    assert "not after - before and moved_on" in text
 
 
 def _run(i, branch, when, status="completed", rnd=3):
@@ -373,6 +425,8 @@ def test_the_round_lists_the_tests_an_answer_may_adapt(tmp_path):
     jobs = _jobs(WORKFLOW.read_text())
     assert '--adapt "$copy/.autofix/adapt.txt"' in jobs["ask"]            # the AIs' own checks read the same list
     assert '--adapt "$RUNNER_TEMP/adapted"' in jobs["decide"] and "check-autofix-patch.py" in jobs["decide"]
+    # the commit says "Tests adapted" only when one was: the list of none is one empty line, not an empty file
+    assert 'grep -q . "$RUNNER_TEMP/adapted" && printf \'Tests adapted to the update: ' in jobs["decide"]
     assert "'Tests adapted to the update: %s\\n'" in jobs["decide"]
 
 
