@@ -7158,17 +7158,94 @@
     "attempt": 0,
     "change": "READER_PREFIX = \"\\u0001ike-reader:%s:\" % __import__(\"secrets\").token_bytes(8).hex()",
     "date": "2026-12-06",
-    "detail": "progress: now passing: tests/test_themes.py: :test_builtin_themes_and_back_to_system; tests/test_themes.py: :test_system_theme_touches_nothing; tests/test_themes.py: :test_user_theme_saved_restored_and_deleted; tests/test_tran; still failing: tests/test_userscript_bridge.py: :test_the_script_still_works",
+    "detail": "its tests failed after it (error da761397ae8b536a)",
     "files": [
      "ike/webview.py"
     ],
     "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
-    "outcome": "published",
-    "patch": "diff --git a/ike/webview.py b/ike/webview.py\nindex d190694..4ca9126 100644\n--- a/ike/webview.py\n+++ b/ike/webview.py\n@@ -75,7 +75,7 @@ def is_newtab(url):\n \n # reader mode reports the reader settings chosen on the page with this console prefix\n # (with a token of the session: a site cannot change them)\n-READER_PREFIX = \"\\u0001ike-reader:%s:\" % __import__(\"secrets\").token_hex(8)\n+READER_PREFIX = \"\\u0001ike-reader:%s:\" % __import__(\"secrets\").token_bytes(8).hex()\n \n \n # A page can ask for something exactly when the user presses Enter or Space\n",
+    "outcome": "tests-failed",
     "ph": "a356b8c99cadd4dc",
     "provider": "Kilo",
     "sig": "d08667b0498512b6",
     "summary": "_(Una riserva (Kilo / nvidia/nemotron-3-ultra-550b-a55b:free) ha preparato una correzione.)_"
+   }
+  ],
+  "automation/update/drill-sistema@da761397ae8b536a": [
+   {
+    "attempt": 0,
+    "change": "doc_create = getattr(P, \"DocumentCreation\", None) or getattr(P, \"DocumentReady\"); return doc_create",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_userscripts.py: :test_grants - KeyError: 'clipboard'; FAILED tests/test_fingerprint_125_workers.py: :test_a_frame_is_protected_once[strict] - AssertionError: {'before': ['function getParameter() { [native code] }', 'function toDataURL() { [native code] }', 'function toStri",
+    "files": [
+     "ike/userscripts.py"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "tests-failed",
+    "ph": "973e9a32826c7419",
+    "provider": "Antigravity",
+    "sig": "da761397ae8b536a",
+    "summary": "Corretto l'errore AttributeError dovuto alla rimozione o mancata presenza di DocumentCreation in InjectionPoint su versioni recenti o shim di Qt WebEngine. In userscripts.py \u00e8 stato aggiunto un fallback a DocumentReady per l'iniezione degli user script se DocumentCreation non \u00e8 d"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix: the checks refused it: Patch refused by AUTOMAT's rules: - ike/userscripts.py: the file does not parse (expected an indented block after 'except' statement on line 778, line 779)",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "da761397ae8b536a",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "name = item.downloadFileName; found = safedownload.risk(item.url().toString(), page_url, item.downloadFileName, item.mimeType(),; try:; return P.DocumentCreatio",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_userscripts.py: :test_grants - KeyError: 'clipboard'; FAILED tests/test_fingerprint_125_workers.py: :test_a_frame_is_protected_once[strict] - AssertionError: {'before': ['function getParameter() { [native code] }', 'function toDataURL() { [native code] }', 'function toStri",
+    "files": [
+     "ike/app.py",
+     "ike/userscripts.py"
+    ],
+    "model": "glm-4.5-flash",
+    "outcome": "tests-failed",
+    "ph": "b59c954d48749b5e",
+    "provider": "Z.AI",
+    "sig": "da761397ae8b536a",
+    "summary": "I.K.E. ha fallito perch\u00e9 alcuni metodi Qt WebEngine sono stati rinominati o rimossi. Ho corretto l'accesso al nome del file di download in app.py e gestito l'assenza di DocumentCreation in userscripts.py con un fallback a DocumentReady. _(Una riserva (Z.AI / glm-4.5-flash) ha pre"
+   },
+   {
+    "attempt": 0,
+    "change": "name = item.downloadFileName() if hasattr(item, \"downloadFileName\") else item.url().toFileName(); from urllib.parse import parse_qs as _parse_qs; return [(k, v)",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_userscripts.py: :test_grants - KeyError: 'clipboard'; FAILED tests/test_fingerprint_125_workers.py: :test_a_frame_is_protected_once[strict] - AssertionError: {'before': ['function getParameter() { [native code] }', 'function toDataURL() { [native code] }', 'function toStri",
+    "files": [
+     "ike/app.py",
+     "ike/mailto.py",
+     "ike/shields.py",
+     "ike/userscripts.py"
+    ],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "tests-failed",
+    "ph": "08a2900713d7d7e3",
+    "provider": "Kilo",
+    "sig": "da761397ae8b536a",
+    "summary": "Il browser si rompe perch\u00e9 una versione pi\u00f9 recente di PyQt6 ha rinominato o rimosso alcuni nomi: InjectionPoint.DocumentCreation non esiste pi\u00f9, downloadFileName non esiste pi\u00f9 su QWebEngineDownloadRequest e parse_qsl non sta pi\u00f9 in urllib.parse. Ho aggiunto in ogni modulo un fa"
+   },
+   {
+    "attempt": 0,
+    "change": "try:; name = item.downloadFileName(); except AttributeError:; url = item.url().toString(); name = url.split(\"/\")[-1] or \"download\"; try:; return P.DocumentCreat",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_userscripts.py: :test_grants - KeyError: 'clipboard'; FAILED tests/test_fingerprint_125_workers.py: :test_a_frame_is_protected_once[strict] - AssertionError: {'before': ['function getParameter() { [native code] }', 'function toDataURL() { [native code] }', 'function toStri",
+    "files": [
+     "ike/app.py",
+     "ike/userscripts.py"
+    ],
+    "model": "nemotron-3.5-lightning-free",
+    "outcome": "tests-failed",
+    "ph": "ee31583867006a88",
+    "provider": "OpenCode",
+    "sig": "da761397ae8b536a",
+    "summary": "Fix two Qt API changes: 1) InjectionPoint.DocumentCreation may not exist in newer PyQt6, causing AttributeError in _point(). 2) QWebEngineDownloadRequest.downloadFileName() may not exist, causing AttributeError in _download(). Add try/except fallbacks in both methods, consistent "
    }
   ],
   "automation/update/drill-sistema@dbaccd62663a2920": [
@@ -8161,10 +8238,10 @@
    "since": "2026-12-04"
   },
   "automation/update/drill-sistema": {
-   "at": "2026-12-06T09:38:45Z",
+   "at": "2026-12-06T11:11:19Z",
    "date": "2026-12-06",
-   "n": 3,
-   "sig": "d08667b0498512b6",
+   "n": 5,
+   "sig": "da761397ae8b536a",
    "since": "2026-12-06"
   },
   "automation/update/lists-2026-11-22": {
