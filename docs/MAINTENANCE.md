@@ -2157,7 +2157,8 @@ free", `tools/provider-check.py`, with the four keys in that step only):
   only) and the agent and the reserves skip that provider
   (`AUTOFIX_UNAVAILABLE`); the issue "Automation health" tells the owner;
 - Kilo: its own list is read; each configured model (none yet: the
-  candidates) must be free there, and the first free one is asked; no list,
+  candidates) must be free there, and the first free one is asked (the next
+  when it gives no answer now, three at most); no list,
   "failing";
 - OpenCode: the same with its public list, and the tiny request goes through
   its own program;

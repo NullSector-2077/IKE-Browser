@@ -217,6 +217,11 @@ PING = {"ok": ("available", "answered"),
         "quota": ("busy", "rate limit or quota of today: not a fault")}
 
 
+# how many free models of one listed provider are asked while each gives no answer now (2026-12-06: Cline's first
+# candidate answered HTTP 500, and the provider's state stayed unknown for the week)
+LISTED_TRIES = 3
+
+
 def tiny_cli(url, key, model, opener):
     """tiny, for a provider asked through its own program (OpenCode): the reserves' own question."""
     kind = RESERVE._ping_one(url, key, model, opener)
@@ -228,8 +233,9 @@ def check_listed(name, url, key, models, opener):
     as the automatic fix's, tools/autofix-reserve.py free_catalog: Kilo isFree, every price zero, no router;
     OpenCode a chat model at price zero; Cline every price zero and a name that ends in ":free"); each configured
     model must be free there (Kilo or Cline with none configured: the candidates the bench tries,
-    REGISTRY.CANDIDATES), and the first free one answers a tiny question. No list, no model of it asked: free
-    unproven."""
+    REGISTRY.CANDIDATES), and the first free one answers a tiny question; one that gives no answer now says
+    nothing of the provider, so the next free one is asked (LISTED_TRIES at most). No list, no model of it asked:
+    free unproven."""
     models = models or list(REGISTRY.CANDIDATES[name])
     found = RESERVE.free_catalog(key, opener, name)
     if found is None:
@@ -245,9 +251,12 @@ def check_listed(name, url, key, models, opener):
                          "reason": "not free in %s's own list of today (or gone, or a router): never asked" % name})
     if not usable:
         return rows
-    state, reason = (tiny_cli if url == REGISTRY.OPENCODE_CLI else tiny)(url, key, usable[0], opener)
-    rows.append({"provider": name, "model": usable[0], "state": state, "reason": reason,
-                 "free": "proven: priced 0 in %s's own list of today" % name if state != "unavailable" else "no"})
+    for model in usable[:LISTED_TRIES]:
+        state, reason = (tiny_cli if url == REGISTRY.OPENCODE_CLI else tiny)(url, key, model, opener)
+        rows.append({"provider": name, "model": model, "state": state, "reason": reason,
+                     "free": "proven: priced 0 in %s's own list of today" % name if state != "unavailable" else "no"})
+        if state != "busy":
+            break
     return rows
 
 
