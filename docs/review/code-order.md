@@ -128,8 +128,17 @@ The steps, the least risky first. A guard that judges the AIs comes last, after 
    first run, no status, half the components gone, many updates (vulnerable, refused, a new dependency),
    main moved with Arch failed, every source unreachable, long retries with their notes, and failing
    checks. Every ledger and every notice came out identical.
-3. **`autofix-reserve.main`** (236) and **`one_model`** (167): asking a provider, reading its answer,
-   recording it.
+3. **`autofix-reserve.main`** (236) and **`one_model`** (167): done. `one_model` asks one model in named
+   steps: within the provider's budget, after a request that stopped (reasoning off, busy, a limit per
+   minute, too large), and the answer applied and checked; its counters are one small class, `_Asking`.
+   `main` is the command line, the failure's files, the quota's budget, one provider asked (fitted to its
+   limit), the chain after each outcome and the final status; the chain's state is one small class,
+   `_Chain`. The old and new tools were compared with every provider, quota and answer scripted the same:
+   `one_model` on 30,000 random runs (every outcome: a fix, refused, cannot be fixed, a loop, refit, each
+   stop), `main` on 6,000 chains (each provider and outcome, OpenRouter's new free models, quotas or none,
+   the watchdog, earlier patches, files missing or a link): the same results, logs, requests and files,
+   all identical. A first version of `main` gave OpenRouter's new models the request's size before it was
+   fitted; the comparison caught it, as it catches that change put back on purpose.
 4. **`autofix-plan.decide`** (215) and **`main`** (151): done. `decide` keeps its first checks and then
    three named steps: a failure the plan handles by itself (rerun, wait, skip), the branch a fix goes to,
    and the fix's plan. `main` is the run read with what `decide` needs, the plan, the text the fixing
@@ -167,7 +176,26 @@ The steps, the least risky first. A guard that judges the AIs comes last, after 
    other machine's library, the other machine and the users' configurations); the real check, started
    twice on the browser, passes.
 6. **`ai-work.merge`** (159), **`automerge.decide`** (126) and **`main`** (161), and
-   **`automat-drill.gather`** (137).
+   **`automat-drill.gather`** (137). `ai-work.merge` is done: its four numbered sections are named steps
+   (the autofix runs' outcomes, today's filter-list findings, the work in flight, a new lists analysis).
+   The old and new tools were compared on the real ledger and AI work of a daily check (run 47617002569)
+   and on variants: days later, lists missing or every list failed, no run, retry caps, random outcomes of
+   real and unknown work, an empty ledger, retries due, work stuck or testing too long, and one or two
+   lists analyses allowed at once: all 5,832 ledgers identical (2,635 of them starting work again, 1,511
+   telling the owner). `automerge.decide` is done: the pull request's own checks, its commits' messages,
+   its files (tests, workflows, protected), the automatic fix of main or a candidate's branch, and the
+   checks of its last commit. Compared on 90 real pull requests of the automation with their commits,
+   files and checks (19,866 variants) and on the 181 calls the tests make, with 14 variants each (2,715:
+   351 merge, 386 wait, 1,978 person): all identical. `automerge.main` is done: the pull request's
+   contents, the refresh of one in conflict, the verdict read again while a check runs, the refresh of one
+   behind main and what follows a merge; the allowed-branch filter and the one merge call stay in `main`
+   itself, where its structural test reads them. With GitHub, git and the judge scripted the same, 4,000
+   runs of 4,000 made the same calls, prints and outputs (a version that kept one round's evidence for the
+   next was caught on purpose). `automat-drill.gather` is done: the newest drill pull requests, one drill's
+   row, its AI commits and reviews, the bot's comments, each break's state with the tests of a commit read
+   once, and AUTOMAT's attempts and quota. Every GitHub answer of a real report (114 calls, three drills)
+   was recorded once and replayed: the recorded report came back, and with answers failing one at a time
+   or in random groups, with and without memory and quota, 446 reports of 446 were identical.
 7. **`fix-guard.page_tree_problems`** (802 lines; its inner `visit` alone is 282), the checker of I.K.E.'s
    page scripts. First a corpus: every past change of `ike/resources/*.js` in git and every fix the AIs
    wrote in the drills, judged by the old checker and the new, with the same verdicts required. Then its

@@ -210,13 +210,7 @@ LONG_KNOWN = {
     "ike.window:BrowserWindow._build_menus": 235,
     "ike.window:BrowserWindow._build_toolbar_buttons": 258,
     # AUTOMAT's tools, when the rule reached them (2026-12-06)
-    "tools.ai-work:merge": 159,
-    "tools.autofix-reserve:main": 236,
-    "tools.autofix-reserve:one_model": 167,
-    "tools.automat-drill:gather": 137,
     "tools.automation-health:main": 103,
-    "tools.automerge:decide": 126,
-    "tools.automerge:main": 161,
     "tools.check-components:check_filter_lists": 101,
     "tools.check-components:main": 112,
     "tools.fix-guard:_Scopes._visit": 132,

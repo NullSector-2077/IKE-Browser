@@ -899,12 +899,9 @@ def decide(repo, pr, commits, files, checks, published=False, evidence=None,
     rules leaves it out. A refresh commit counts only with its "refresh" verdict "" (refresh_problem)."""
     head = pr.get("head") or {}
     ref = head.get("ref", "")
-    if pr.get("state") != "open" or (pr.get("base") or {}).get("ref") != "main":
-        return "person", "not an open pull request into main"
-    if (head.get("repo") or {}).get("full_name") != repo:
-        return "person", "not a branch of this repository"
-    if not verified_branch(ref):
-        return "person", "not a pull request of the automation"
+    why = _pr_problem(repo, pr, head, ref)
+    if why:
+        return "person", why
     # the refresh: main merged into the branch, checked again from git; the rest judges the others
     refreshes = [c for c in commits if is_refresh(_first(c))]
     for c in refreshes:
@@ -913,82 +910,137 @@ def decide(repo, pr, commits, files, checks, published=False, evidence=None,
                 c.get("refresh") or "not checked")
     commits = [c for c in commits if c not in refreshes]
     messages = [((c.get("commit") or {}).get("message") or "") for c in commits]
-    if not messages:
-        return "person", "no commits"
-    if ref == FIX_MAIN and not all(AUTOFIX_COMMIT.match(m) for m in messages):
-        return "person", "a commit the automatic fix did not write (a trial?)"
-    if any(TRIAL.search(m.split("\n", 1)[0]) for m in messages) or \
-            (ref != CANDIDATE and any(m.startswith("maintenance:") for m in messages)):
-        return "person", "a trial or a maintenance candidate"
-    if not files or len(files) >= 100:
-        return "person", "no files, or too many to read"
+    why = _messages_problem(ref, messages) or ("no files, or too many to read" if not files or len(files) >= 100
+                                                else "")
+    if why:
+        return "person", why
     if protected is None:
         protected = _guard().FORBIDDEN_FILES
-    cid = candidate_id(ref)
-    own = (_candidates().spec(cid) or {}).get("files", ()) if cid else ()
-    # the CI pins' candidate: its workflow edits are judged below, line by line (tools/ci-pins.py)
-    ci_branch = cid.startswith("ci-") and ref.startswith(UPDATE_PREFIX) and all(
-        _tool("ci-pins").COMMIT.match(m.split("\n", 1)[0]) for m in messages)
-    # no test file changed or removed, no protected file, no workflow (the owner's rule)
-    whose = origins(commits)
     # AUTOMAT's simple chain (2026-12-02): its AI's files are judged by the same rules as its quick check
     # (simple_requirements: tools/automat-rules.py and fix-guard's danger_problems), never by the rules of the
     # old fix, which refused at the merge what the quick check had accepted after the whole tests had run
     simple = bool(ai_commits(commits)) and all(
         SIMPLE_CHAIN in ((c.get("commit") or {}).get("message") or "") for c in ai_commits(commits))
+    why = _files_problem(files, commits, messages, ref, protected, simple)
+    if not why and ref == FIX_MAIN:
+        why = _fix_main_problem(files, repo, simple, published)
+    elif not why:
+        why = _branch_problem(files, commits, repo, ref, simple, published, tags, sha_of)
+    if not why and main_version is not None:
+        # since 2026-11-22 several verified merges share one unpublished version (M9 dropped for them)
+        why = version_rule(files, main_version, published)
+    if why:
+        return "person", why
+    found = _checks_verdict(checks, ref)
+    if found:
+        return found
+    if evidence is None:
+        return "wait", NO_EVIDENCE
+    problems = verification_problems(evidence, kinds_of(files, ref))
+    if problems:
+        return "person", "not fully verified: %s" % "; ".join(problems[:6])
+    if findings:
+        return "person", "%s: %s" % (SECURITY_WHY, "; ".join(list(findings)[:6]))
+    return "merge", ""
 
-    def simple_file(n):
-        if not simple or (ref != FIX_MAIN and whose.get(n) != {"autofix"}):
-            return False
-        return found_there(n, commits)
+
+def _pr_problem(repo, pr, head, ref):
+    """Why this is not an open pull request of the automation into main, or ""."""
+    if pr.get("state") != "open" or (pr.get("base") or {}).get("ref") != "main":
+        return "not an open pull request into main"
+    if (head.get("repo") or {}).get("full_name") != repo:
+        return "not a branch of this repository"
+    if not verified_branch(ref):
+        return "not a pull request of the automation"
+    return ""
+
+
+def _messages_problem(ref, messages):
+    """Why these commits are not the automation's own (none, a trial, a commit the fix did not write), or ""."""
+    if not messages:
+        return "no commits"
+    if ref == FIX_MAIN and not all(AUTOFIX_COMMIT.match(m) for m in messages):
+        return "a commit the automatic fix did not write (a trial?)"
+    if any(TRIAL.search(m.split("\n", 1)[0]) for m in messages) or \
+            (ref != CANDIDATE and any(m.startswith("maintenance:") for m in messages)):
+        return "a trial or a maintenance candidate"
+    return ""
+
+
+def _simple_file(name, simple, ref, whose, commits):
+    """Whether AUTOMAT's simple chain wrote this file, for an error it found there (its own rules judge it)."""
+    if not simple or (ref != FIX_MAIN and whose.get(name) != {"autofix"}):
+        return False
+    return found_there(name, commits)
+
+
+def _files_problem(files, commits, messages, ref, protected, simple):
+    """No test file changed or removed, no protected file, no workflow (the owner's rule): why not, or ""."""
+    cid = candidate_id(ref)
+    own = (_candidates().spec(cid) or {}).get("files", ()) if cid else ()
+    # the CI pins' candidate: its workflow edits are judged below, line by line (tools/ci-pins.py)
+    ci_branch = cid.startswith("ci-") and ref.startswith(UPDATE_PREFIX) and all(
+        _tool("ci-pins").COMMIT.match(m.split("\n", 1)[0]) for m in messages)
+    whose = origins(commits)
     for f in files:
         for n in (f.get("filename", ""), f.get("previous_filename") or ""):
             if n and TEST_FILE.search(n) and not recorded_evidence(f) and not ai_test(f, commits, ref):
-                return "person", "%s: a test file changed or removed" % n
+                return "%s: a test file changed or removed" % n
             if n.startswith(".github/") and not ci_branch:
-                return "person", "%s: a workflow" % n
+                return "%s: a workflow" % n
             if n in protected and n not in VERSION_FILES and not (ref == CANDIDATE and n.startswith(UPDATE_FILES)) \
                     and not (own and n.startswith(own)) \
-                    and not (simple_file(n) and found_mark(n)):
-                return "person", "%s: a protected file" % n
-    if ref == FIX_MAIN:
-        for f in files:
-            if recorded_evidence(f):
-                continue                         # the workflow's own recorded rules (a lists fix of main's branch)
-            name = f.get("filename", "")
-            if name in VERSION_LINES or name == "CHANGELOG.md":
-                why = version_problem(name, f["patch"], repo) if f.get("patch") is not None \
-                    else "%s: change not readable" % name
-            elif not simple:
-                why = "%s: an AI's change that AUTOMAT's simple chain did not write" % name
-            else:
-                continue                         # the simple chain's own rules (simple_requirements)
-            if why:
-                return "person", why
-        if published and not any(f.get("filename") == "ike/__init__.py" for f in files):
-            # the fix would never reach users: the version must be raised (M5)
-            return "person", "main's version is published already: the version must be raised"
-    else:
-        why = commit_problem(ref, commits)
+                    and not (_simple_file(n, simple, ref, whose, commits) and found_mark(n)):
+                return "%s: a protected file" % n
+    return ""
+
+
+def _fix_main_problem(files, repo, simple, published):
+    """The automatic fix of main: its version lines, its AI's files from the simple chain only, and a version
+    raised when main's is published; why not, or ""."""
+    for f in files:
+        if recorded_evidence(f):
+            continue                         # the workflow's own recorded rules (a lists fix of main's branch)
+        name = f.get("filename", "")
+        if name in VERSION_LINES or name == "CHANGELOG.md":
+            why = version_problem(name, f["patch"], repo) if f.get("patch") is not None \
+                else "%s: change not readable" % name
+        elif not simple:
+            why = "%s: an AI's change that AUTOMAT's simple chain did not write" % name
+        else:
+            continue                         # the simple chain's own rules (simple_requirements)
         if why:
-            return "person", why
-        by = origins(commits)
-        for f in files:
-            if recorded_evidence(f) and by.get(f.get("filename", "")) == {"autofix"}:
-                continue                         # the recorded rules the workflow wrote with the AI's commit
-            if simple_file(f.get("filename", "")):
-                continue                         # the simple chain's own rules (simple_requirements)
-            why = verified_file_problem(f, by.get(f.get("filename", "")), repo, ref, tags, sha_of)
-            if why:
-                return "person", why
-        names = [f.get("filename", "") for f in files]
-        if published and "ike/__init__.py" not in names and any(not n.startswith(NOT_SHIPPED) for n in names):
-            return "person", "main's version is published already: the version must be raised"
-    if main_version is not None:
-        # since 2026-11-22 several verified merges share one unpublished version (M9 dropped for them)
-        why = version_rule(files, main_version, published)
+            return why
+    if published and not any(f.get("filename") == "ike/__init__.py" for f in files):
+        # the fix would never reach users: the version must be raised (M5)
+        return "main's version is published already: the version must be raised"
+    return ""
+
+
+def _branch_problem(files, commits, repo, ref, simple, published, tags, sha_of):
+    """A candidate's branch: its commits, each file by who wrote it, and a version raised when main's is
+    published and something shipped changes; why not, or ""."""
+    why = commit_problem(ref, commits)
+    if why:
+        return why
+    by = origins(commits)
+    for f in files:
+        if recorded_evidence(f) and by.get(f.get("filename", "")) == {"autofix"}:
+            continue                         # the recorded rules the workflow wrote with the AI's commit
+        if _simple_file(f.get("filename", ""), simple, ref, by, commits):
+            continue                         # the simple chain's own rules (simple_requirements)
+        why = verified_file_problem(f, by.get(f.get("filename", "")), repo, ref, tags, sha_of)
         if why:
-            return "person", why
+            return why
+    names = [f.get("filename", "") for f in files]
+    if published and "ike/__init__.py" not in names and any(not n.startswith(NOT_SHIPPED) for n in names):
+        return "main's version is published already: the version must be raised"
+    return ""
+
+
+def _checks_verdict(checks, ref):
+    """("wait", why) while a check runs or has not run, ("person", why) when one did not pass, or None when
+    every check the merge needs passed."""
     names = {}
     for c in checks:
         if c.get("name") in OWN_JOBS or (c.get("name") or "").split(" / ")[-1] in OWN_JOBS:
@@ -1010,14 +1062,7 @@ def decide(repo, pr, commits, files, checks, published=False, evidence=None,
             return "wait", "the check %s has not run on this commit yet" % n
         if names[n] != "success":
             return "person", "the check %s did not pass (%s)" % (n, names[n])
-    if evidence is None:
-        return "wait", NO_EVIDENCE
-    problems = verification_problems(evidence, kinds_of(files, ref))
-    if problems:
-        return "person", "not fully verified: %s" % "; ".join(problems[:6])
-    if findings:
-        return "person", "%s: %s" % (SECURITY_WHY, "; ".join(list(findings)[:6]))
-    return "merge", ""
+    return None
 
 
 # --- the full automation (2026-11-22): what a commit of an AI needs, and what happens next ----------
@@ -1739,34 +1784,7 @@ def main(argv=None):
         return 0
     pr = prs[0]
     n, ref = pr["number"], pr["head"]["ref"]
-    commits = api("repos/%s/pulls/%d/commits?per_page=100" % (a.repo, n))
-    if ref != FIX_MAIN:
-        commit_files(a.repo, commits)
-    files = api("repos/%s/pulls/%d/files?per_page=100" % (a.repo, n))
-    base = (pr.get("base") or {}).get("sha", "")
-    fg = _fix_guard()
-    for f in files:                       # the whole files, before and after (N1)
-        name = f.get("filename", "")
-        whole = name.endswith((".py", ".rs")) or name == "PKGBUILD" or name.startswith((".github/", "tools/build-")) \
-            or fg.tier(name) == "A" \
-            or name.startswith(("ike/", "launcher/", "ike_boot.py", "vendor/"))  # the danger checks
-        if whole and f.get("status") in ("modified", "added"):
-            try:
-                if f.get("status") == "modified":
-                    f["old_source"] = file_at(a.repo, name, base)
-                f["new_source"] = file_at(a.repo, name, a.sha)
-            except (RuntimeError, ValueError, KeyError):
-                pass
-
-    def sha_of(path):
-        """The sha256 of a file of the pull request's commit, or "" (the component manifest's entries)."""
-        import base64
-        import hashlib
-        try:
-            data = api("repos/%s/contents/%s?ref=%s" % (a.repo, path, a.sha))
-            return hashlib.sha256(base64.b64decode(data["content"])).hexdigest()
-        except (RuntimeError, ValueError, KeyError, TypeError):
-            return ""
+    commits, files = _pr_contents(a.repo, pr, a.sha)
     guard = _guard()
     main_version = version_of_main()
     published = released(a.repo, "v" + main_version)
@@ -1782,49 +1800,16 @@ def main(argv=None):
             ensure_arch(a.repo, ref, a.sha, workflow="arch-testing.yml")
     has_ai = bool(ai_commits(commits))
     if not a.dry_run and conflicts_with_main(a.repo, n):
-        # GitHub starts no pull_request run on a pull request in conflict with main, so nothing would ever judge
-        # it (the drill, 2026-11-28: the fix's CHANGELOG line against main's 1.1.31 notes). main merged in first,
-        # as the refresh of a verified candidate does; the refreshed commit is then tested and judged in full
-        commit, why = refresh_branch(a.repo, ref, a.sha)
-        if why and CONFLICT in why and not rebuilt_daily(ref):
-            commit, why = refresh_branch(a.repo, ref, a.sha, reset=True)
-        if why:
-            step = follow(a.repo, pr, a.sha, "it conflicts with main, and the refresh stopped: %s" % why,
-                          "rebuild" if rebuilt_daily(ref) else "judge")
-            print("#%d (%s): in conflict with main, not refreshed: %s; next: %s" % (n, ref, why, step))
-            return 0
-        print("#%d in conflict with main: refreshed (%s); its tests run now, then it is judged" % (n, commit[:10]))
+        _refresh_conflicting(a.repo, pr, a.sha)
         return 0
-    # a check still running (another workflow's last job): read again for a
-    # while, so that the deciding run does not end on "wait" for good (N7)
-    for _round in range(16):
-        checks = api("repos/%s/commits/%s/check-runs?per_page=100" % (a.repo, a.sha)).get("check_runs", [])
-        args = (a.repo, pr, commits, files, checks)
-        kw = dict(published=published, protected=guard.FORBIDDEN_FILES, main_version=main_version, sha_of=sha_of)
-        kind, why = judge(*args, **kw)
-        if kind == "wait" and why == NO_EVIDENCE:
-            # every check passed: what they verified, and the open security findings
-            passed = any(c.get("name") == "rust-advisories" and c.get("conclusion") == "success" for c in checks)
-            kw.update(evidence=gather_evidence(a.repo, a.sha), findings=gather_findings(a.repo, passed))
-            kind, why = judge(*args, **kw)
-            if kind == "wait" and why == NO_REVIEW:
-                # everything else holds: the AI reviewer (asked once per commit)
-                review = gather_review(a.repo, n, a.sha)
-                kind, why = judge(*args, review=review or {}, **kw)
-                # asked once per commit; when the reviewers did not answer (busy, out of quota), again
-                # after REVIEW_AGAIN_HOURS (the daily check judges every open pull request again)
-                stale = why.startswith(NO_ANSWER) and review is not None and _hours_since(review.get("when")) \
-                    >= REVIEW_AGAIN_HOURS
-                if kind == "wait" and (why == NO_REVIEW or stale) and not a.dry_run and review is not None:
-                    start(a.repo, "ai-review.yml", "main", "sha=" + a.sha)
-                    print("#%d (%s): the AI review is asked for %s" % (n, ref, a.sha[:10]))
-                    return 0
-        # Arch Linux takes an hour: its own merge-ready job asks again when it ends
-        if kind != "wait" or a.dry_run or "Arch Linux" in why or why.startswith(("the AI review", "the status")) \
-                or why == NO_REVIEW or NO_REGRESSION in why or why.startswith(NO_ANSWER):
-            break
-        time.sleep(30)
-    print("#%d (%s): %s" % (n, ref, {"merge": "fully verified: merge", "wait": "waiting: ", "person": "not merged: ", "drill": "not merged: "}[kind] + why))
+    given = dict(published=published, protected=guard.FORBIDDEN_FILES, main_version=main_version,
+                 sha_of=lambda path: _sha_at(a.repo, a.sha, path))
+    verdict = _judged(a.repo, pr, a.sha, commits, files, given, a.dry_run)
+    if verdict is None:
+        return 0
+    kind, why = verdict
+    print("#%d (%s): %s" % (n, ref, {"merge": "fully verified: merge", "wait": "waiting: ", "person": "not merged: ",
+                                     "drill": "not merged: "}[kind] + why))
     if kind == "drill":
         drill_complete(a.repo, pr, a.sha, a.dry_run)
         return 0
@@ -1835,48 +1820,151 @@ def main(argv=None):
         print("#%d (%s): next: %s" % (n, ref, step))
         return 0
     if behind_main(a.repo, a.sha):
-        # verified, but on an older main: main merged in (the refresh), then its tests again
-        commit, why = refresh_branch(a.repo, ref, a.sha)
-        if why and CONFLICT in why and not rebuilt_daily(ref):
-            # a real conflict on a branch nothing rebuilds: the files in conflict as main's, its tests
-            # again, and the automatic fix goes on from there (nothing is parked)
-            commit, why = refresh_branch(a.repo, ref, a.sha, reset=True)
-        if why:
-            step = follow(a.repo, pr, a.sha, "it is verified but behind main, and the refresh stopped: %s" % why,
-                          "rebuild" if rebuilt_daily(ref) else "judge")
-            print("#%d (%s): not merged: %s; next: %s" % (n, ref, why, step))
-            return 0
-        gh("pr", "comment", str(n), "--repo", a.repo, "--body",
-           "Verificata, ma indietro rispetto a `main`: `main` è stato unito nel ramo (%s, nessuna AI; CHANGELOG e "
-           "versione risolti come deciso). Ripartono test, Security e Arch Linux; quando passano entra in `main` da "
-           "sola." % commit[:10])
-        print("#%d refreshed with main (%s): its tests run again, then it is judged again" % (n, commit[:10]))
+        _refresh_behind(a.repo, pr, a.sha)
         return 0
     try:
         merge_it(a.repo, pr, a.sha)
     except RuntimeError as e:
         if not EXPECTED_CHECK.search(str(e)):
             raise
-        # verified, but its checks are not the pull request's own (see EXPECTED_CHECK): with the owner's
-        # token its own runs are started and it merges when they pass; without it: retrying, one note
-        if retrigger(a.repo, n):
-            print("#%d: verified; its own pull request runs were started with the owner's token" % n)
-            return 0
-        tell_person(a.repo, n, "%s (%s): the secret IKE_WORKFLOW_TOKEN is not set" % (
-            TOKEN_WHY, "Required status check is expected"), a.repo.split("/")[0], a.sha)
-        print("#%d (%s): verified, not merged: %s; retrying (the owner is told once)" % (n, ref, TOKEN_WHY))
+        _not_its_own_checks(a.repo, pr, a.sha)
         return 0
+    _merged(a.repo, pr)
+    return 0
+
+
+def _pr_contents(repo, pr, sha):
+    """The pull request's commits (with their files, but for the automatic fix of main's) and files, with the
+    whole files the danger checks read, before and after (N1)."""
+    n, ref = pr["number"], pr["head"]["ref"]
+    commits = api("repos/%s/pulls/%d/commits?per_page=100" % (repo, n))
+    if ref != FIX_MAIN:
+        commit_files(repo, commits)
+    files = api("repos/%s/pulls/%d/files?per_page=100" % (repo, n))
+    base = (pr.get("base") or {}).get("sha", "")
+    fg = _fix_guard()
+    for f in files:                       # the whole files, before and after (N1)
+        name = f.get("filename", "")
+        whole = name.endswith((".py", ".rs")) or name == "PKGBUILD" or name.startswith((".github/", "tools/build-")) \
+            or fg.tier(name) == "A" \
+            or name.startswith(("ike/", "launcher/", "ike_boot.py", "vendor/"))  # the danger checks
+        if whole and f.get("status") in ("modified", "added"):
+            try:
+                if f.get("status") == "modified":
+                    f["old_source"] = file_at(repo, name, base)
+                f["new_source"] = file_at(repo, name, sha)
+            except (RuntimeError, ValueError, KeyError):
+                pass
+    return commits, files
+
+
+def _sha_at(repo, sha, path):
+    """The sha256 of a file of the pull request's commit, or "" (the component manifest's entries)."""
+    import base64
+    import hashlib
+    try:
+        data = api("repos/%s/contents/%s?ref=%s" % (repo, path, sha))
+        return hashlib.sha256(base64.b64decode(data["content"])).hexdigest()
+    except (RuntimeError, ValueError, KeyError, TypeError):
+        return ""
+
+
+def _refresh_conflicting(repo, pr, sha):
+    """A pull request in conflict with main, refreshed (main merged in) or followed."""
+    # GitHub starts no pull_request run on a pull request in conflict with main, so nothing would ever judge
+    # it (the drill, 2026-11-28: the fix's CHANGELOG line against main's 1.1.31 notes). main merged in first,
+    # as the refresh of a verified candidate does; the refreshed commit is then tested and judged in full
+    n, ref = pr["number"], pr["head"]["ref"]
+    commit, why = refresh_branch(repo, ref, sha)
+    if why and CONFLICT in why and not rebuilt_daily(ref):
+        commit, why = refresh_branch(repo, ref, sha, reset=True)
+    if why:
+        step = follow(repo, pr, sha, "it conflicts with main, and the refresh stopped: %s" % why,
+                      "rebuild" if rebuilt_daily(ref) else "judge")
+        print("#%d (%s): in conflict with main, not refreshed: %s; next: %s" % (n, ref, why, step))
+        return
+    print("#%d in conflict with main: refreshed (%s); its tests run now, then it is judged" % (n, commit[:10]))
+
+
+def _judged(repo, pr, sha, commits, files, given, dry_run):
+    """The verdict (kind, why), read again for a while when a check still runs (another workflow's last job), so
+    that the deciding run does not end on "wait" for good (N7); None when the AI review was asked for. given:
+    judge()'s arguments, each round from them again (the evidence is read again too)."""
+    n, ref = pr["number"], pr["head"]["ref"]
+    for _round in range(16):
+        checks = api("repos/%s/commits/%s/check-runs?per_page=100" % (repo, sha)).get("check_runs", [])
+        args = (repo, pr, commits, files, checks)
+        kw = dict(given)
+        kind, why = judge(*args, **kw)
+        if kind == "wait" and why == NO_EVIDENCE:
+            # every check passed: what they verified, and the open security findings
+            passed = any(c.get("name") == "rust-advisories" and c.get("conclusion") == "success" for c in checks)
+            kw.update(evidence=gather_evidence(repo, sha), findings=gather_findings(repo, passed))
+            kind, why = judge(*args, **kw)
+            if kind == "wait" and why == NO_REVIEW:
+                # everything else holds: the AI reviewer (asked once per commit)
+                review = gather_review(repo, n, sha)
+                kind, why = judge(*args, review=review or {}, **kw)
+                # asked once per commit; when the reviewers did not answer (busy, out of quota), again
+                # after REVIEW_AGAIN_HOURS (the daily check judges every open pull request again)
+                stale = why.startswith(NO_ANSWER) and review is not None and _hours_since(review.get("when")) \
+                    >= REVIEW_AGAIN_HOURS
+                if kind == "wait" and (why == NO_REVIEW or stale) and not dry_run and review is not None:
+                    start(repo, "ai-review.yml", "main", "sha=" + sha)
+                    print("#%d (%s): the AI review is asked for %s" % (n, ref, sha[:10]))
+                    return None
+        # Arch Linux takes an hour: its own merge-ready job asks again when it ends
+        if kind != "wait" or dry_run or "Arch Linux" in why or why.startswith(("the AI review", "the status")) \
+                or why == NO_REVIEW or NO_REGRESSION in why or why.startswith(NO_ANSWER):
+            break
+        time.sleep(30)
+    return kind, why
+
+
+def _refresh_behind(repo, pr, sha):
+    """Verified, but on an older main: main merged in (the refresh), then its tests again."""
+    n, ref = pr["number"], pr["head"]["ref"]
+    commit, why = refresh_branch(repo, ref, sha)
+    if why and CONFLICT in why and not rebuilt_daily(ref):
+        # a real conflict on a branch nothing rebuilds: the files in conflict as main's, its tests
+        # again, and the automatic fix goes on from there (nothing is parked)
+        commit, why = refresh_branch(repo, ref, sha, reset=True)
+    if why:
+        step = follow(repo, pr, sha, "it is verified but behind main, and the refresh stopped: %s" % why,
+                      "rebuild" if rebuilt_daily(ref) else "judge")
+        print("#%d (%s): not merged: %s; next: %s" % (n, ref, why, step))
+        return
+    gh("pr", "comment", str(n), "--repo", repo, "--body",
+       "Verificata, ma indietro rispetto a `main`: `main` è stato unito nel ramo (%s, nessuna AI; CHANGELOG e "
+       "versione risolti come deciso). Ripartono test, Security e Arch Linux; quando passano entra in `main` da "
+       "sola." % commit[:10])
+    print("#%d refreshed with main (%s): its tests run again, then it is judged again" % (n, commit[:10]))
+
+
+def _not_its_own_checks(repo, pr, sha):
+    """Verified, but its checks are not the pull request's own (see EXPECTED_CHECK): with the owner's token its
+    own runs are started and it merges when they pass; without it: retrying, one note."""
+    n, ref = pr["number"], pr["head"]["ref"]
+    if retrigger(repo, n):
+        print("#%d: verified; its own pull request runs were started with the owner's token" % n)
+        return
+    tell_person(repo, n, "%s (%s): the secret IKE_WORKFLOW_TOKEN is not set" % (
+        TOKEN_WHY, "Required status check is expected"), repo.split("/")[0], sha)
+    print("#%d (%s): verified, not merged: %s; retrying (the owner is told once)" % (n, ref, TOKEN_WHY))
+
+
+def _merged(repo, pr):
+    """After the merge: AUTOMAT's memory told, and the other pull requests judged again."""
+    n, ref = pr["number"], pr["head"]["ref"]
     print("merged #%d; the tests of main started (then the signing notice)" % n)
     if os.environ.get("GITHUB_OUTPUT") and ref.startswith("automation/"):
         # AUTOMAT's memory: this branch's fix solved its error (an AI's), and its row of failures ends (any
         # merge: the work is no longer pending for the priority of the free quotas, tools/ai-quota.py)
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
             f.write("merged=%s\n" % ref)
-    asked = redispatch_others(a.repo, n)
+    asked = redispatch_others(repo, n)
     if asked:
         print("judged again: %s" % ", ".join("#%s" % x for x in asked))
-    return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

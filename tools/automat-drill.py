@@ -459,12 +459,22 @@ def junit_of_run(repo, run_id, api):
 
 def gather(repo, api=gh_api, memory=None, quota=None, now=None, root=ROOT):
     """What the report says, read from GitHub (GET only): {"drills": [...], "now"}."""
-    led = _tool("maintenance-ledger")
-    rv = _tool("ai-review")
-    am = _tool("automerge")
+    tools = {"led": _tool("maintenance-ledger"), "rv": _tool("ai-review"), "am": _tool("automerge")}
     data = load(root)
     now = now or dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     out = {"now": now, "drills": []}
+    prs = _newest_drill_prs(repo, api)
+    for name, sc in sorted(data["scenarios"].items()):
+        ref = "automation/update/" + sc.get("candidate", "")
+        p = prs.get(ref)
+        if not p:
+            continue
+        out["drills"].append(_drill(repo, api, tools, name, sc, ref, p, memory, quota))
+    return out
+
+
+def _newest_drill_prs(repo, api):
+    """Each drill branch's newest pull request, open or closed: {branch: pull request}."""
     prs = {}
     for state in ("open", "closed"):
         try:
@@ -474,126 +484,153 @@ def gather(repo, api=gh_api, memory=None, quota=None, now=None, root=ROOT):
                     prs[ref] = p
         except RuntimeError:
             continue
-    for name, sc in sorted(data["scenarios"].items()):
-        ref = "automation/update/" + sc.get("candidate", "")
-        p = prs.get(ref)
-        d = {"scenario": name, "title": sc.get("title", name), "branch": ref, "pr": None, "breaks": [],
-             "commits": [], "reviews": [], "checks": {}, "attempts": [], "quota": {}, "verdict": "", "complete": False,
-             "started": "", "head": "", "hours": int(sc.get("hours") or DEFAULT_HOURS)}
-        if not p:
-            continue
-        d["pr"] = {"number": p["number"], "state": p.get("state"), "url": p.get("html_url", ""),
-                   "created_at": p.get("created_at", "")}
-        d["started"] = p.get("created_at", "")
-        sha = (p.get("head") or {}).get("sha", "")
-        d["head"] = sha
-        try:
-            commits = api("repos/%s/pulls/%d/commits?per_page=100" % (repo, p["number"]))
-        except RuntimeError:
-            commits = []
-        try:
-            comments = api("repos/%s/issues/%d/comments?per_page=100" % (repo, p["number"]))
-        except RuntimeError:
-            comments = []
-        for c in commits:
-            msg = (c.get("commit") or {}).get("message") or ""
-            m = AUTOFIX_COMMIT.match(msg)
-            if not m:
-                continue
-            who = AUTHOR.search(msg)
-            d["commits"].append({"sha": c.get("sha", ""), "attempt": int(m.group(1)), "workflow": m.group(2),
-                                 "author": who.group(1).strip() if who else "?",
-                                 "date": ((c.get("commit") or {}).get("committer") or {}).get("date", "")})
-        for c in d["commits"]:
-            r = rv.result_in(comments, c["sha"])
-            if r:
-                d["reviews"].append({"sha": c["sha"], "verdict": r.get("verdict"),
-                                     "by": [(x.get("provider"), x.get("verdict"), "; ".join(x.get("reasons") or [])[:200])
-                                            for x in r.get("reviews") or []]})
-        for c in comments:
-            body = c.get("body") or ""
-            if (c.get("user") or {}).get("login") != BOT:
-                continue
-            if am.MARK in body:
-                why = re.search(r"non è ancora entrata in `main`: (.*?)\.\n", body)
-                d["verdict"] = why.group(1)[:300] if why else d["verdict"]
-            m = DONE_RE.search(body)
-            if m and m.group(1) == sha:
-                d["complete"] = True
-        try:
-            runs = {wf: led.run_info(repo, wf, api, sha=sha) for wf in ("tests.yml", "security.yml", "arch.yml")}
-        except Exception:
-            runs = {}
-        for wf, run in runs.items():
-            d["checks"][wf] = (run or {}).get("conclusion") or (run or {}).get("status") or "no run"
-        # the Tests run of the drill's last commit: its automatic fix may be started again (to_resume)
-        d["tests_run"] = {k: (runs.get("tests.yml") or {}).get(k) for k in ("id", "conclusion", "status", "created_at")}
-        try:
-            d["checks"]["no-regression"] = am.no_regression({"runs": runs})[0]
-        except Exception:
-            d["checks"]["no-regression"] = "not read"
-        # each break: its state now, and the first commit of an AI (or a recipe) after which its tests passed
-        junits, tests_runs = {}, {}
+    return prs
 
-        def junit_at(commit_sha):
-            if commit_sha not in junits:
-                try:
-                    run = led.run_info(repo, "tests.yml", api, sha=commit_sha, completed=True)
-                except Exception:
-                    run = None
-                tests_runs[commit_sha] = run
-                junits[commit_sha] = junit_of_run(repo, run["id"], api) if run else {}
-            return junits[commit_sha]
-        head = junit_at(sha) if sha else {}
-        d["read_at"] = sha if head else ""
-        if not head:
-            # the last commit's tests still run (a new attempt is always on its way, the audit of 2026-11-29, D): the
-            # breaks are read from the newest commit of the drill whose tests finished, and the report says which
-            for c in sorted(d["commits"], key=lambda c: (c.get("date") or "", c.get("attempt") or 0), reverse=True):
-                if c["sha"] != sha and junit_at(c["sha"]):
-                    head, d["read_at"] = junits[c["sha"]], c["sha"]
-                    break
-        for b in sc.get("breaks") or ():
-            row = {"id": b.get("id"), "what": b.get("what", ""), "files": b.get("files", []),
-                   "difficulty": b.get("difficulty", ""), "state": break_state(b, head), "by": "", "attempt": None,
-                   "after_hours": None, "expected": (b.get("expected") or {}).get("summary", "")}
-            if row["state"] == "fixed":
-                for c in d["commits"]:
-                    if break_state(b, junit_at(c["sha"])) == "fixed":
-                        row.update(by=c["author"], attempt=c["attempt"], after_hours=_hours(d["started"], c["date"]))
-                        break
-            d["breaks"].append(row)
-        # "Nothing gets worse" on each commit an AI or a recipe wrote: did it stay green all along?
-        for c in d["commits"]:
-            junit_at(c["sha"])
-            run = tests_runs.get(c["sha"])
+
+def _drill(repo, api, tools, name, sc, ref, p, memory, quota):
+    """One drill's row of the report: its pull request, the AIs' commits and reviews, its checks, each break's
+    state, AUTOMAT's attempts, the quota it used and the notices for the owner."""
+    d = {"scenario": name, "title": sc.get("title", name), "branch": ref, "pr": None, "breaks": [],
+         "commits": [], "reviews": [], "checks": {}, "attempts": [], "quota": {}, "verdict": "", "complete": False,
+         "started": "", "head": "", "hours": int(sc.get("hours") or DEFAULT_HOURS)}
+    d["pr"] = {"number": p["number"], "state": p.get("state"), "url": p.get("html_url", ""),
+               "created_at": p.get("created_at", "")}
+    d["started"] = p.get("created_at", "")
+    sha = (p.get("head") or {}).get("sha", "")
+    d["head"] = sha
+    try:
+        commits = api("repos/%s/pulls/%d/commits?per_page=100" % (repo, p["number"]))
+    except RuntimeError:
+        commits = []
+    try:
+        comments = api("repos/%s/issues/%d/comments?per_page=100" % (repo, p["number"]))
+    except RuntimeError:
+        comments = []
+    _drill_commits(d, commits, comments, tools["rv"])
+    _drill_comments(d, comments, tools["am"], sha)
+    try:
+        runs = {wf: tools["led"].run_info(repo, wf, api, sha=sha) for wf in ("tests.yml", "security.yml", "arch.yml")}
+    except Exception:
+        runs = {}
+    for wf, run in runs.items():
+        d["checks"][wf] = (run or {}).get("conclusion") or (run or {}).get("status") or "no run"
+    # the Tests run of the drill's last commit: its automatic fix may be started again (to_resume)
+    d["tests_run"] = {k: (runs.get("tests.yml") or {}).get(k) for k in ("id", "conclusion", "status", "created_at")}
+    try:
+        d["checks"]["no-regression"] = tools["am"].no_regression({"runs": runs})[0]
+    except Exception:
+        d["checks"]["no-regression"] = "not read"
+    _drill_breaks(d, sc, _Junits(repo, api, tools["led"]), sha, tools["am"])
+    _drill_memory(d, ref, memory, quota)
+    try:
+        notices = [(i["number"], i.get("html_url", ""), i.get("state")) for i, _s, comp in
+                   _tool("automat-help").notices(repo, lambda path, *a: api(path))
+                   if comp == ref]
+    except Exception:
+        notices = []
+    d["help"] = notices
+    return d
+
+
+def _drill_commits(d, commits, comments, rv):
+    """The commits an AI (or a recipe) wrote on the drill's branch, and the AI review of each."""
+    for c in commits:
+        msg = (c.get("commit") or {}).get("message") or ""
+        m = AUTOFIX_COMMIT.match(msg)
+        if not m:
+            continue
+        who = AUTHOR.search(msg)
+        d["commits"].append({"sha": c.get("sha", ""), "attempt": int(m.group(1)), "workflow": m.group(2),
+                             "author": who.group(1).strip() if who else "?",
+                             "date": ((c.get("commit") or {}).get("committer") or {}).get("date", "")})
+    for c in d["commits"]:
+        r = rv.result_in(comments, c["sha"])
+        if r:
+            d["reviews"].append({"sha": c["sha"], "verdict": r.get("verdict"),
+                                 "by": [(x.get("provider"), x.get("verdict"), "; ".join(x.get("reasons") or [])[:200])
+                                        for x in r.get("reviews") or []]})
+
+
+def _drill_comments(d, comments, am, sha):
+    """The bot's comments: the merge's last verdict, and whether the drill of the last commit is complete."""
+    for c in comments:
+        body = c.get("body") or ""
+        if (c.get("user") or {}).get("login") != BOT:
+            continue
+        if am.MARK in body:
+            why = re.search(r"non è ancora entrata in `main`: (.*?)\.\n", body)
+            d["verdict"] = why.group(1)[:300] if why else d["verdict"]
+        m = DONE_RE.search(body)
+        if m and m.group(1) == sha:
+            d["complete"] = True
+
+
+class _Junits:
+    """The tests of a commit (its Tests run's junit), read once each."""
+
+    def __init__(self, repo, api, led):
+        self.repo, self.api, self.led = repo, api, led
+        self.junits, self.runs = {}, {}
+
+    def at(self, commit_sha):
+        if commit_sha not in self.junits:
             try:
-                c["no_regression"] = am.no_regression({"runs": {"tests.yml": run}})[0] if run else "no run"
+                run = self.led.run_info(self.repo, "tests.yml", self.api, sha=commit_sha, completed=True)
             except Exception:
-                c["no_regression"] = "not read"
-        for key, records in ((memory or {}).get("attempts") or {}).items():
-            if key.split("@", 1)[0] != ref:
-                continue
-            for r in records:
-                d["attempts"].append({k: r.get(k) for k in ("date", "attempt", "provider", "model", "outcome", "detail",
-                                                           "files", "task")})
-        d["attempts"].sort(key=lambda r: (str(r.get("date")), int(r.get("attempt") or 0)))
-        for day, info in sorted(((quota or {}).get("days") or {}).items()):
-            for prov, p in (info.get("providers") or {}).items():
-                mine = (p.get("by") or {}).get(ref)
-                if mine:
-                    q = d["quota"].setdefault(prov, {"requests": 0, "tokens": 0})
-                    q["requests"] += int(mine.get("requests") or 0)
-                    q["tokens"] += int(mine.get("tokens") or 0)
+                run = None
+            self.runs[commit_sha] = run
+            self.junits[commit_sha] = junit_of_run(self.repo, run["id"], self.api) if run else {}
+        return self.junits[commit_sha]
+
+
+def _drill_breaks(d, sc, junits, sha, am):
+    """Each break: its state now, and the first commit of an AI (or a recipe) after which its tests passed; and
+    "Nothing gets worse" on each such commit."""
+    head = junits.at(sha) if sha else {}
+    d["read_at"] = sha if head else ""
+    if not head:
+        # the last commit's tests still run (a new attempt is always on its way, the audit of 2026-11-29, D): the
+        # breaks are read from the newest commit of the drill whose tests finished, and the report says which
+        for c in sorted(d["commits"], key=lambda c: (c.get("date") or "", c.get("attempt") or 0), reverse=True):
+            if c["sha"] != sha and junits.at(c["sha"]):
+                head, d["read_at"] = junits.junits[c["sha"]], c["sha"]
+                break
+    for b in sc.get("breaks") or ():
+        row = {"id": b.get("id"), "what": b.get("what", ""), "files": b.get("files", []),
+               "difficulty": b.get("difficulty", ""), "state": break_state(b, head), "by": "", "attempt": None,
+               "after_hours": None, "expected": (b.get("expected") or {}).get("summary", "")}
+        if row["state"] == "fixed":
+            for c in d["commits"]:
+                if break_state(b, junits.at(c["sha"])) == "fixed":
+                    row.update(by=c["author"], attempt=c["attempt"], after_hours=_hours(d["started"], c["date"]))
+                    break
+        d["breaks"].append(row)
+    # "Nothing gets worse" on each commit an AI or a recipe wrote: did it stay green all along?
+    for c in d["commits"]:
+        junits.at(c["sha"])
+        run = junits.runs.get(c["sha"])
         try:
-            notices = [(i["number"], i.get("html_url", ""), i.get("state")) for i, _s, comp in
-                       _tool("automat-help").notices(repo, lambda path, *a: api(path))
-                       if comp == ref]
+            c["no_regression"] = am.no_regression({"runs": {"tests.yml": run}})[0] if run else "no run"
         except Exception:
-            notices = []
-        d["help"] = notices
-        out["drills"].append(d)
-    return out
+            c["no_regression"] = "not read"
+
+
+def _drill_memory(d, ref, memory, quota):
+    """AUTOMAT's attempts on the drill's branch (its memory) and the free quota they used."""
+    for key, records in ((memory or {}).get("attempts") or {}).items():
+        if key.split("@", 1)[0] != ref:
+            continue
+        for r in records:
+            d["attempts"].append({k: r.get(k) for k in ("date", "attempt", "provider", "model", "outcome", "detail",
+                                                       "files", "task")})
+    d["attempts"].sort(key=lambda r: (str(r.get("date")), int(r.get("attempt") or 0)))
+    for day, info in sorted(((quota or {}).get("days") or {}).items()):
+        for prov, p in (info.get("providers") or {}).items():
+            mine = (p.get("by") or {}).get(ref)
+            if mine:
+                q = d["quota"].setdefault(prov, {"requests": 0, "tokens": 0})
+                q["requests"] += int(mine.get("requests") or 0)
+                q["tokens"] += int(mine.get("tokens") or 0)
 
 
 # --- real updates first (the owner's decision of 2026-11-24) -----------------------------------------

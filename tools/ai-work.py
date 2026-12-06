@@ -196,9 +196,29 @@ def merge(ledger, work, now, set_state, cap=None):
     done = done if isinstance(done, dict) else {}       # outcome -> day read
     dispatch, notify = [], []
     run_id = str(work.get("run_id") or "")
+    _merge_outcomes(entries, done, work.get("outcomes") or [], now, set_state, cap, notify)
+    old = (now - dt.timedelta(days=OUTCOME_DAYS + 1)).strftime("%Y-%m-%d")
+    ledger["outcomes_seen"] = {k: d for k, d in done.items() if d >= old}
+    lists = work.get("lists")
+    if lists is not None and any(r.get("state") == "ok" for r in lists.get("lists", [])):
+        _merge_findings(ledger, entries, seen, lists, now, set_state)
+    _work_in_flight(ledger, entries, run_id, now, set_state, cap, notify, dispatch)
+    if run_id:
+        _new_lists_work(ledger, entries, run_id, now, set_state, dispatch)
+    # real updates first (the owner's decision of 2026-11-24): security fixes, then the updates of what
+    # ships, then the CI's, then background work (tools/ai-quota.py priority_of); the same class keeps its order
+    quota = _tool("ai-quota")
+    limits = quota.load_limits()
+    dispatch.sort(key=lambda d: quota.priority_of(((entries.get(d.get("key")) or {}).get("work") or {})
+                                                  .get("branch") or "", limits))
+    ledger["dispatch"] = dispatch
+    ledger["notify"] = notify
+    return ledger
 
-    # 1. what the autofix runs did (each run's outcome once, oldest first)
-    for out in sorted(work.get("outcomes") or [], key=lambda o: o.get("created", "")):
+
+def _merge_outcomes(entries, done, outcomes, now, set_state, cap, notify):
+    """What the autofix runs did, each run's outcome once (done), the oldest first."""
+    for out in sorted(outcomes, key=lambda o: o.get("created", "")):
         wid, what = out.get("work", ""), out.get("outcome")
         mark = "%s:%s" % (out.get("run", ""), out.get("artifact", what))
         if not WORK_ID.match(wid or "") or what not in OUTCOMES or mark in done:
@@ -240,51 +260,51 @@ def merge(ledger, work, now, set_state, cap=None):
                    what="the AI could not do it today, or the checks refused its change")
         else:
             set_state(e, "passed", "nothing to do any more: %s" % (reason or "the plan skipped it"), now)
-    old = (now - dt.timedelta(days=OUTCOME_DAYS + 1)).strftime("%Y-%m-%d")
-    ledger["outcomes_seen"] = {k: d for k, d in done.items() if d >= old}
 
-    # 2. today's filter-list findings: each one an entry, once
-    lists = work.get("lists")
-    if lists is not None and any(r.get("state") == "ok" for r in lists.get("lists", [])):
-        fl = _tool("filter-lists")
-        result = fl.classify(lists, ledger.get("lists_baseline"))
-        ledger["lists_baseline"] = result["shares"]
-        today = set()
-        for f in result["findings"]:
-            key = f["key"]
-            today.add(key)
-            known = key in seen
-            seen[key] = stamp(now)[:10]
-            e = entries.get(key)
-            if e is None:
-                if known:
-                    continue                  # already had its entry (since pruned or folded): once
-                e = entries[key] = _entry(key, "Filter lists: %s (%s)" % (str(f["detail"])[:60], f["rule"]),
-                                          "filter-list", now)
-                e["ai"] = f["ai"]                 # the class is the entry's "to" (its key ends in it)
-                if f["youtube"]:
-                    e["youtube"] = True
-                set_state(e, *_first_state(f), now)
-            # one entry per group: its count, the lists concerned and at most three
-            # sample rules (all the rules: the artifact filter-lists of the run)
-            e["last_seen"] = stamp(now)
-            e["from"] = "%d rules" % f["count"]
-            if e["state"] != "passed":         # a finished one needs no more than its count
-                e["lists"] = ", ".join(_short_list(n) for n in f["lists"])[:90]
-                e["samples"] = [x["rule"][:80] for x in f["examples"][:3]]
-            else:
-                e.pop("lists", None)
-                e.pop("samples", None)
-        for key, e in entries.items():
-            branch = (e.get("work") or {}).get("branch")
-            if e.get("kind") == "filter-list" and key not in today and e["state"] != "passed":
-                set_state(e, "passed", "no longer reported by the lists check%s" % (
-                    " (the AI's change on %s, or the lists changed)" % branch if branch else ""), now)
-        limit = (now - dt.timedelta(days=SEEN_DAYS)).strftime("%Y-%m-%d")
-        for key in [k for k, day in seen.items() if day[:10] < limit]:
-            del seen[key]
 
-    # 3. work in flight: started but silent, published but still found, waiting for a provider
+def _merge_findings(ledger, entries, seen, lists, now, set_state):
+    """Today's filter-list findings: each one an entry, once (seen: the day each was last reported)."""
+    fl = _tool("filter-lists")
+    result = fl.classify(lists, ledger.get("lists_baseline"))
+    ledger["lists_baseline"] = result["shares"]
+    today = set()
+    for f in result["findings"]:
+        key = f["key"]
+        today.add(key)
+        known = key in seen
+        seen[key] = stamp(now)[:10]
+        e = entries.get(key)
+        if e is None:
+            if known:
+                continue                  # already had its entry (since pruned or folded): once
+            e = entries[key] = _entry(key, "Filter lists: %s (%s)" % (str(f["detail"])[:60], f["rule"]),
+                                      "filter-list", now)
+            e["ai"] = f["ai"]                 # the class is the entry's "to" (its key ends in it)
+            if f["youtube"]:
+                e["youtube"] = True
+            set_state(e, *_first_state(f), now)
+        # one entry per group: its count, the lists concerned and at most three
+        # sample rules (all the rules: the artifact filter-lists of the run)
+        e["last_seen"] = stamp(now)
+        e["from"] = "%d rules" % f["count"]
+        if e["state"] != "passed":         # a finished one needs no more than its count
+            e["lists"] = ", ".join(_short_list(n) for n in f["lists"])[:90]
+            e["samples"] = [x["rule"][:80] for x in f["examples"][:3]]
+        else:
+            e.pop("lists", None)
+            e.pop("samples", None)
+    for key, e in entries.items():
+        branch = (e.get("work") or {}).get("branch")
+        if e.get("kind") == "filter-list" and key not in today and e["state"] != "passed":
+            set_state(e, "passed", "no longer reported by the lists check%s" % (
+                " (the AI's change on %s, or the lists changed)" % branch if branch else ""), now)
+    limit = (now - dt.timedelta(days=SEEN_DAYS)).strftime("%Y-%m-%d")
+    for key in [k for k, day in seen.items() if day[:10] < limit]:
+        del seen[key]
+
+
+def _work_in_flight(ledger, entries, run_id, now, set_state, cap, notify, dispatch):
+    """Work started but silent, published but still found, or waiting for a provider whose time has come."""
     for e in entries.values():
         if e.get("kind") not in WORK_KINDS:
             continue
@@ -313,8 +333,10 @@ def merge(ledger, work, now, set_state, cap=None):
                                           "AI analysis started again on %s (try %d of %d)"
                                           % (w.get("branch"), w.get("retries", 0) + 1, cap)))
 
-    # 4. a new lists analysis: the most severe queued finding, one at a time (one that
-    # waits for a free provider counts: a new one would only wait too)
+
+def _new_lists_work(ledger, entries, run_id, now, set_state, dispatch):
+    """A new lists analysis: the most severe queued finding, one at a time (one that waits for a free provider
+    counts: a new one would only wait too)."""
     busy = sum(1 for e in entries.values() if e.get("kind") == "filter-list"
                and e["state"] in ("fixing", "testing", "retry-later"))
     queued = sorted((e for e in entries.values() if e.get("kind") == "filter-list" and e["state"] == "detected"
@@ -322,7 +344,7 @@ def merge(ledger, work, now, set_state, cap=None):
                     key=lambda e: (SEVERITY.get(e["to"], 9), e["first_seen"], e["key"]))
     if ledger.get("lists_started") == stamp(now)[:10]:
         busy = MAX_LIST_WORK                  # at most one analysis started a day
-    for e in queued[:max(0, MAX_LIST_WORK - busy)] if run_id else []:
+    for e in queued[:max(0, MAX_LIST_WORK - busy)]:
         date = now.strftime("%Y-%m-%d")
         ledger["lists_started"] = date
         w = _work(e)
@@ -331,15 +353,6 @@ def merge(ledger, work, now, set_state, cap=None):
         wid = "lists/%s/%s" % (w["date"], e["key"])
         dispatch.append(_dispatch(e, wid, run_id, now, set_state,
                                   "an AI analysis of I.K.E.'s adapter works on it on %s" % w["branch"]))
-    # real updates first (the owner's decision of 2026-11-24): security fixes, then the updates of what
-    # ships, then the CI's, then background work (tools/ai-quota.py priority_of); the same class keeps its order
-    quota = _tool("ai-quota")
-    limits = quota.load_limits()
-    dispatch.sort(key=lambda d: quota.priority_of(((entries.get(d.get("key")) or {}).get("work") or {})
-                                                  .get("branch") or "", limits))
-    ledger["dispatch"] = dispatch
-    ledger["notify"] = notify
-    return ledger
 
 
 # --- GitHub --------------------------------------------------------------------------------
