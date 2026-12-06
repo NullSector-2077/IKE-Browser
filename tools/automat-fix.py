@@ -55,6 +55,7 @@ WATCH_LINE = re.compile(r'^[ \t]*File "[^"\n]*", line \d+, in [^\n]*$', re.M)
 # build: its code and message, and the file without the line (an answer moves the lines)
 RUST_ERROR = re.compile(r"^\s*error(\[E\d{4}\])?: ([^\n]{1,200})\n\s*--> (src/[\w/.-]+\.rs):\d+", re.M)
 ENGINE = "ike-adblock/Cargo.toml"
+RAISED_LIST = "raised.txt"   # in .autofix/: where the errors are raised before any answer (raised_at)
 ADAPT_LIST = "adapt.txt"     # in .autofix/: the tests an answer may adapt (tools/automat-rules.py rule 6)
 
 
@@ -103,13 +104,57 @@ def unmasked(before, after, patch_text):
     gone, new = set(before) - set(after), set(after) - set(before)
     if not gone or not new:
         return False
-    added = "\n".join(ln[1:] for ln in (patch_text or "").splitlines()
-                      if ln.startswith("+") and not ln.startswith("+++"))
+    added = "\n".join(_added(patch_text))
     for error in new:
         names = [n for m in MISSING_NAME.finditer(error) for n in m.groups() if n]
         if not names or any(re.search(r"\b%s\b" % re.escape(n), added) for n in names):
             return False
     return True
+
+
+def _added(patch_text):
+    """The lines a patch adds, without their "+"."""
+    return [ln[1:] for ln in (patch_text or "").splitlines() if ln.startswith("+") and not ln.startswith("+++")]
+
+
+# a frame of I.K.E.'s own code in the tests' output: Python's ('File ".../ike/x.py", line 12, in f') or pytest's
+# ("ike/x.py:12: in f"), and the line that ends a traceback ("AttributeError: ...", pytest's "E   AttributeError: ...")
+OWN_FRAME = re.compile(r'File "(?:[^"\n]*/)?(ike/[\w./-]+\.py)", line (\d+)|^(ike/[\w./-]+\.py):(\d+): ')
+RAISED = re.compile(r"(?:E\s+)?[\w.]*(?:Error|Exception)\b: ")
+PLACE_SEP = ": "
+
+
+def raised_at(output, workdir):
+    """Where the errors of the tests' output were raised in I.K.E.'s own code, {"ike/x.py: the line's text"}: the
+    last frame of I.K.E. before each error. The text and not the number: an answer moves the lines."""
+    out, last = set(), None
+    for line in (output or "").splitlines():
+        m = OWN_FRAME.search(line)
+        if m:
+            last = None if line.rstrip().endswith("(normal)") else (m.group(1) or m.group(3),
+                                                                    int(m.group(2) or m.group(4)))
+        elif last and RAISED.match(line):
+            try:
+                text = (Path(workdir) / last[0]).read_text("utf-8", "replace").splitlines()[last[1] - 1].strip()
+            except (OSError, IndexError):
+                text = ""
+            if text:
+                out.add(last[0] + PLACE_SEP + text)
+            last = None
+    return out
+
+
+def moved_on(before, after, patch_text, files):
+    """The same error, raised further on: the drill "sistema" (2026-12-06), where a function Python no longer had
+    was called in six places of four files; every AI repaired the place it was shown, the tests then stopped at
+    the next one with the same words, and ten rounds were judged "tests-new" while the branch never moved. True
+    when a place of before is gone, each gone place is in a file the answer changed, and no new place is a line
+    the answer wrote itself."""
+    gone, new = set(before) - set(after), set(after) - set(before)
+    if not gone or not after or any(place.split(PLACE_SEP, 1)[0] not in files for place in gone):
+        return False
+    written = {line.strip() for line in _added(patch_text)}
+    return not any(place.split(PLACE_SEP, 1)[1] in written for place in new)
 
 
 def _tool(name, root=ROOT):
@@ -193,6 +238,8 @@ def prepare(workdir, failure_path, component, memory, root=ROOT):
     # the errors these tests show now: an answer that removes one of them and adds none is progress (several errors
     # at once: one a round, each judged by what it takes away)
     (auto / "errors.txt").write_text("".join(e + "\n" for e in sorted(errors_in(whole))), "utf-8")
+    # and where in I.K.E.'s code they are raised: the same error raised further on is progress too (moved_on)
+    (auto / RAISED_LIST).write_text("".join(place + "\n" for place in sorted(raised_at(whole, workdir))), "utf-8")
     # the tests that fail here again: a test that passes again without any answer is no answer's merit
     (auto / "failed.txt").write_text("".join(t + "\n" for t in sorted(tests_failed(whole))), "utf-8")
     return _context(workdir, auto, root, {"ok": True, "flaky": False, "tests": tests, "signature": sig, "why": ""})
@@ -259,6 +306,42 @@ def _context(workdir, auto, root, info):
     return info
 
 
+def _listed(workdir, name):
+    """The lines of one of .autofix/'s lists (none when it is not there)."""
+    try:
+        return {line for line in (Path(workdir) / ".autofix" / name).read_text("utf-8").splitlines() if line}
+    except OSError:
+        return set()
+
+
+def progress(workdir, bench, tests, whole, text, files):
+    """What an answer whose tests still fail took away ("" when nothing): the errors, the failing tests and the
+    places of before any answer (prepare) against the whole output with it."""
+    before, after = _listed(workdir, "errors.txt"), errors_in(whole)
+    if after and after < before:                   # one error gone, nothing new: progress, if I.K.E. starts
+        if bench.run_tests(workdir, [STARTUP])[0]:
+            return "fixed: %s; still: %s" % ("; ".join(sorted(before - after))[:200],
+                                             "; ".join(sorted(after))[:200])
+    # failing tests that pass now, none failing that passed and no new error: the Qt drill (2026-12-04), where
+    # Antigravity fixed the handoff's break and its two tests passed, but its error was named only in the
+    # lines of AUTOMAT's watch, the errors counted were the same before and after, and it was "tests-new"
+    # compared with the tests that failed again before any answer (2026-12-04: a test of the weather that
+    # passed again by itself counted as "now passing" for every answer, one that changed nothing included)
+    failed, was = tests_failed(whole), _listed(workdir, "failed.txt") or set(tests)
+    if failed and failed < was and not after - before:
+        if bench.run_tests(workdir, [STARTUP])[0]:
+            return "now passing: %s; still failing: %s" % ("; ".join(sorted(was - failed))[:200],
+                                                           "; ".join(sorted(failed))[:200])
+    if unmasked(before, after, text):              # an error gone, the next one it hid now reached
+        return "fixed: %s; then reached: %s" % ("; ".join(sorted(before - after))[:200],
+                                                "; ".join(sorted(after - before))[:200])
+    places, now = _listed(workdir, RAISED_LIST), raised_at(whole, workdir)
+    if not after - before and moved_on(places, now, text, files):     # no new error, a place of it gone
+        return "no longer raised at: %s; still raised at: %s" % ("; ".join(sorted(places - now))[:200],
+                                                                 "; ".join(sorted(now))[:200])
+    return ""
+
+
 def judge(workdir, patch, root=ROOT, status=None):
     """(verdict, detail, files) of one AI's answer on the branch's copy: AUTOMAT's simple rules, ruff, the failing
     tests, I.K.E.'s start. No key here."""
@@ -317,34 +400,9 @@ def judge(workdir, patch, root=ROOT, status=None):
             passed, whole = bench.run_tests(workdir, tests, full=True)
         out = whole[-bench.OUTPUT_TAIL:]
         if not passed:
-            try:
-                before = {e for e in (workdir / ".autofix" / "errors.txt").read_text("utf-8").splitlines() if e}
-            except OSError:
-                before = set()
-            after = errors_in(whole)
-            if after and after < before:                   # one error gone, nothing new: progress, if I.K.E. starts
-                ok, start = bench.run_tests(workdir, [STARTUP])
-                if ok:
-                    return "progress", "fixed: %s; still: %s" % ("; ".join(sorted(before - after))[:200],
-                                                                 "; ".join(sorted(after))[:200]), files
-            # failing tests that pass now, none failing that passed and no new error: the Qt drill (2026-12-04), where
-            # Antigravity fixed the handoff's break and its two tests passed, but its error was named only in the
-            # lines of AUTOMAT's watch, the errors counted were the same before and after, and it was "tests-new"
-            # compared with the tests that failed again before any answer (2026-12-04: a test of the weather that
-            # passed again by itself counted as "now passing" for every answer, one that changed nothing included)
-            failed = tests_failed(whole)
-            try:
-                was = set((workdir / ".autofix" / "failed.txt").read_text("utf-8").split()) or set(tests)
-            except OSError:
-                was = set(tests)
-            if failed and failed < was and not after - before:
-                ok, start = bench.run_tests(workdir, [STARTUP])
-                if ok:
-                    return "progress", "now passing: %s; still failing: %s" % (
-                        "; ".join(sorted(was - failed))[:200], "; ".join(sorted(failed))[:200]), files
-            if unmasked(before, after, text):              # an error gone, the next one it hid now reached
-                return "progress", "fixed: %s; then reached: %s" % ("; ".join(sorted(before - after))[:200],
-                                                                    "; ".join(sorted(after - before))[:200]), files
+            detail = progress(workdir, bench, tests, whole, text, files)
+            if detail:
+                return "progress", detail, files
             return "tests-new", bench._failed(out), files
     passed, out = bench.run_tests(workdir, [STARTUP])
     if not passed:
