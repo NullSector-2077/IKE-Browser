@@ -1803,6 +1803,27 @@
 "Where the tabs are, split view, and how windows open.": "Қойындылар қайда орналасқан, бөлінген көрініс және терезелер қалай ашылады.",
 "How much I.K.E. protects you: the level, what it blocks, your data, your passwords and what sites may use.": "I.K.E. сізді қаншалықты қорғайды: деңгей, нені бұғаттайды, деректеріңіз, құпиясөздеріңіз және сайттар нені пайдалана алады.",
 "The ad and tracker blocker, its filter lists, your own rules and the ads inside videos.": "Жарнама мен трекерлерді бұғаттаушы, оның сүзгі тізімдері, өз ережелеріңіз және бейнелердің ішіндегі жарнамалар.",
-"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "Беттерге арналған қараңғы режим, cookie баннерлері, пайдаланушы сценарийлеріңіз және Chrome пішіміндегі кеңейтімдер."
+"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "Беттерге арналған қараңғы режим, cookie баннерлері, пайдаланушы сценарийлеріңіз және Chrome пішіміндегі кеңейтімдер.",
+"These effects are drawn by the graphics card: without one they do not play.": "Бұл әсерлерді бейнекарта салады: онсыз олар ойнатылмайды.",
+"Effect speed": "Әсерлер жылдамдығы",
+"Browsing data cleared: a scan line dissolves the page into light": "Шолу деректері тазаланды: сканерлеу сызығы бетті жарыққа айналдырады",
+"An update check: light runs round the shield": "Жаңартуларды тексеру: жарық қалқанды айнала жүгіреді",
+"Repair this site: a scan line crosses its bar": "Бұл сайтты жөндеу: сканерлеу сызығы оның жолағын кесіп өтеді",
+"A private window: light spreads along its toolbar": "Жеке терезе: жарық оның құралдар тақтасы бойымен таралады",
+"A page translated: a scan line crosses the panel": "Аударылған бет: сканерлеу сызығы тақтаны кесіп өтеді",
+"Passwords unlocked or locked: a padlock opens or closes": "Құпиясөздер ашылды немесе құлыпталды: құлып ашылады немесе жабылады",
+"The address as a QR code: corners of light lock round it": "Мекенжай QR коды ретінде: жарық бұрыштары оны айнала жабылады",
+"A download starts: packets of light run into the Downloads button": "Жүктеп алу басталады: жарық пакеттері «Жүктеп алулар» батырмасына жүгіреді",
+"A switch turned on: light runs round it": "Ауыстырғыш қосылды: жарық оны айнала жүгіреді",
+"A sleeping tab woken: light runs round it": "Ұйықтап тұрған бет оятылды: жарық оны айнала жүгіреді",
+"A bookmark saved: two lights close round the star": "Бетбелгі сақталды: екі жарық жұлдызды айнала жабылады",
+"Bookmarks exported: two lights seal the button": "Бетбелгілер экспортталды: екі жарық батырманы мөрлейді",
+"Another workspace: light runs round its button": "Басқа жұмыс кеңістігі: жарық оның батырмасын айнала жүгіреді",
+"The split view: light runs along the divider": "Бөлінген көрініс: жарық бөлгіш бойымен жүгіреді",
+"A search finds its first match: light runs round the count": "Іздеу бірінші сәйкестікті табады: жарық санды айнала жүгіреді",
+"A page loaded over HTTPS: light traces the padlock": "HTTPS арқылы жүктелген бет: жарық құлыпты сызады",
+"A tab closed: it breaks into circuit lines": "Жабылған бет: ол схема сызықтарына ыдырайды",
+"A new window: light runs once round its border": "Жаңа терезе: жарық оның шетін бір рет айналып өтеді",
+"A tracker blocked: a spark flies to the shield": "Бақылаушы бұғатталды: ұшқын қалқанға ұшады"
 }
 }

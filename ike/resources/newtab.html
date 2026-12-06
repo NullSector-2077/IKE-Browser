@@ -466,8 +466,7 @@ function ikeIconLater(img) {
   setTimeout(function () { img.src = img.src + "&again=1"; }, 2500);
 }
 </script>{{background}}</head>
-<body class="{{fx}}{{photo}}{{again}}" data-logo="{{logofx}}" data-calm="{{logocalm}}" data-gl="{{nocard}}" data-gpu-all="{{gpuall}}" data-cyber-rest="{{cyber_rest}}"
- data-cyber-delay="{{cyber_delay}}" data-cyber-speed="{{cyber_speed}}">
+<body class="{{fx}}{{photo}}{{again}}" data-logo="{{logofx}}" data-calm="{{logocalm}}" data-gl="{{nocard}}" data-gpu-all="{{gpuall}}">
 <div class="corner" data-el="clock">{{corner}}</div>
 <svg class="wx-defs" aria-hidden="true" focusable="false">
 <symbol id="wx-feels" viewBox="0 0 16 16"><path d="M6.5 9.4V3.2a1.5 1.5 0 0 1 3 0v6.2a3 3 0 1 1-3 0z"/><path d="M8 6.2v5"/></symbol>
@@ -1674,14 +1673,6 @@ function ikeIconLater(img) {
   // the screen, and only the name's light is moved on here
   var glow = document.querySelector(".logo-glow");
   if (glow && document.body.classList.contains("fx") && getComputedStyle(glow).display !== "none") {
-    // Cyber Effect "Circuit Rest": the logo's and the name's light once only, its circuits alone. The
-    // photo's lights are not its matter and keep their rhythm (1.1.45: since 1.1.44 they stopped with
-    // it after one round, the owner)
-    var trialRest = document.body.dataset.cyberRest === "1", trialStarted = false;
-    var spent = function () { return trialRest && trialStarted && !earth; };       // nothing more to light
-    var trialDelay = Number(document.body.dataset.cyberDelay) || 0;
-    var trialSpeed = Number(document.body.dataset.cyberSpeed) || 1;
-    if (trialRest) document.body.dataset.logo = "circuits";
     var pulseAt = null, stepAt = null, REST = 2000, STEP = 60;    // the owner: a light of about 3 s, then 2 s of rest
     // 1.1.34: calm after a while (light on the computer): three pulses at that rhythm, then one about every
     // 3 s (the owner) while the page stays in front; a page shown again starts over
@@ -1750,24 +1741,16 @@ function ikeIconLater(img) {
       var id = logo ? requestAnimationFrame(next) : setTimeout(next, STEP);
       return logo ? function () { cancelAnimationFrame(id); } : function () { clearTimeout(id); };
     };
-    if (trialRest) addEventListener("ike-cyber-stop", function () { trialStarted = true; stop(); });
     // a pulse is over: the next one after the rest
     var over = function () {
       drop(); lit(false); stepAt = null; pulses++;
-      if (spent()) return;
       if (calm && pulses >= SLEEP_AFTER) asleep = true;
       else pulseAt = setTimeout(pulse, calm && pulses >= 3 ? CALM_REST : REST);
     };
     var pulse = function () {
       stop();
-      if (document.hidden || spent()) return;
+      if (document.hidden) return;
       if (earth) earth.start();
-      if (trialRest && trialStarted) {             // the photo's lights alone: one wait to their end
-        var id = setTimeout(over, earth.end);
-        stepAt = function () { clearTimeout(id); };
-        return;
-      }
-      trialStarted = true;
       var card = drawer();
       lit(true);
       // lighter on the computer (1.1.34): each step moves only the lights running at that moment (a
@@ -1775,7 +1758,7 @@ function ikeIconLater(img) {
       // at about 17 steps a second (the eye sees the same even run), between the card's pictures too
       var end = hold(), t0 = performance.now(), moved = -STEP;
       var step = function () {
-        var t = (performance.now() - t0) / trialSpeed, own = !card || t - moved >= STEP || t >= end;
+        var t = performance.now() - t0, own = !card || t - moved >= STEP || t >= end;
         if (card) card.draw(t);
         if (name) name.draw(t);
         for (var i = 0; own && i < live.length; i++) {
@@ -1792,7 +1775,7 @@ function ikeIconLater(img) {
     };
     document.addEventListener("visibilitychange", function () {
       stop();
-      if (!document.hidden && !spent()) { pulses = 0; asleep = false; pulseAt = setTimeout(pulse, Math.max(700, trialDelay)); }      // shown again: from the start
+      if (!document.hidden) { pulses = 0; asleep = false; pulseAt = setTimeout(pulse, 700); }      // shown again: from the start
     });
     var wake = function () {
       if (!asleep || document.hidden) return;
@@ -1802,7 +1785,7 @@ function ikeIconLater(img) {
     ["pointermove", "pointerdown", "keydown", "wheel", "touchstart", "focus"].forEach(function (t) {
       window.addEventListener(t, wake, {passive: true, capture: true});
     });
-    if (!document.hidden) pulseAt = setTimeout(pulse, Math.max(trialDelay, document.body.classList.contains("still") ? REST : 1100));
+    if (!document.hidden) pulseAt = setTimeout(pulse, document.body.classList.contains("still") ? REST : 1100);
     // for the tests: who draws the logo's light, and the light of one moment of the pulse, held
     // (plain: the card's drawing without its own additions, to set beside the SVG's)
     window.ikeLogo = {

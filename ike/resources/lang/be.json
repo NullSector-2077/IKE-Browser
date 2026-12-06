@@ -1803,6 +1803,27 @@
 "Where the tabs are, split view, and how windows open.": "Дзе знаходзяцца ўкладкі, падзелены выгляд і як адкрываюцца вокны.",
 "How much I.K.E. protects you: the level, what it blocks, your data, your passwords and what sites may use.": "Наколькі I.K.E. вас абараняе: узровень, што ён блакуе, вашы даныя, вашы паролі і што могуць выкарыстоўваць сайты.",
 "The ad and tracker blocker, its filter lists, your own rules and the ads inside videos.": "Блакіроўшчык рэкламы і трэкераў, яго спісы фільтраў, вашы ўласныя правілы і рэклама ўнутры відэа.",
-"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "Цёмны рэжым для старонак, банеры cookie, вашы карыстальніцкія скрыпты і пашырэнні ў фармаце Chrome."
+"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "Цёмны рэжым для старонак, банеры cookie, вашы карыстальніцкія скрыпты і пашырэнні ў фармаце Chrome.",
+"These effects are drawn by the graphics card: without one they do not play.": "Гэтыя эфекты малюе відэакарта: без яе яны не прайграюцца.",
+"Effect speed": "Хуткасць эфектаў",
+"Browsing data cleared: a scan line dissolves the page into light": "Даныя прагляду ачышчаны: лінія сканавання растварае старонку ў святле",
+"An update check: light runs round the shield": "Праверка абнаўленняў: святло бяжыць вакол шчыта",
+"Repair this site: a scan line crosses its bar": "Выправіць гэты сайт: лінія сканавання праходзіць па яго панэлі",
+"A private window: light spreads along its toolbar": "Прыватнае акно: святло расцякаецца па яго панэлі інструментаў",
+"A page translated: a scan line crosses the panel": "Перакладзеная старонка: лінія сканавання праходзіць па панэлі",
+"Passwords unlocked or locked: a padlock opens or closes": "Паролі разблакаваны або заблакаваны: замок адчыняецца або зачыняецца",
+"The address as a QR code: corners of light lock round it": "Адрас у выглядзе QR-кода: куты са святла змыкаюцца вакол яго",
+"A download starts: packets of light run into the Downloads button": "Пачынаецца спампоўка: пакеты святла бягуць у кнопку «Спампоўкі»",
+"A switch turned on: light runs round it": "Пераключальнік уключаны: святло бяжыць вакол яго",
+"A sleeping tab woken: light runs round it": "Сонная картка абуджана: святло бяжыць вакол яе",
+"A bookmark saved: two lights close round the star": "Закладка захавана: два агеньчыкі змыкаюцца вакол зоркі",
+"Bookmarks exported: two lights seal the button": "Закладкі экспартаваны: два агеньчыкі запячатваюць кнопку",
+"Another workspace: light runs round its button": "Іншая працоўная прастора: святло бяжыць вакол яе кнопкі",
+"The split view: light runs along the divider": "Падзелены выгляд: святло бяжыць уздоўж раздзяляльніка",
+"A search finds its first match: light runs round the count": "Пошук знаходзіць першае супадзенне: святло бяжыць вакол лічыльніка",
+"A page loaded over HTTPS: light traces the padlock": "Старонка загружана праз HTTPS: святло абводзіць замок",
+"A tab closed: it breaks into circuit lines": "Картка закрыта: яна распадаецца на лініі схемы",
+"A new window: light runs once round its border": "Новае акно: святло адзін раз абягае яго край",
+"A tracker blocked: a spark flies to the shield": "Трэкер заблакаваны: іскра ляціць да шчыта"
 }
 }

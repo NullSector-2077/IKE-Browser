@@ -1803,6 +1803,27 @@
 "Where the tabs are, split view, and how windows open.": "ٹیبز کہاں ہیں، اسپلٹ ویو، اور ونڈوز کیسے کھلتی ہیں۔",
 "How much I.K.E. protects you: the level, what it blocks, your data, your passwords and what sites may use.": "I.K.E. آپ کو کتنا تحفظ دیتا ہے: سطح، یہ کیا بلاک کرتا ہے، آپ کا ڈیٹا، آپ کے پاس ورڈز اور سائٹس کیا استعمال کر سکتی ہیں۔",
 "The ad and tracker blocker, its filter lists, your own rules and the ads inside videos.": "اشتہارات اور ٹریکرز کا بلاکر، اس کی فلٹر فہرستیں، آپ کے اپنے اصول اور ویڈیوز کے اندر کے اشتہارات۔",
-"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "صفحات کے لیے ڈارک موڈ، کوکی بینرز، آپ کی صارف اسکرپٹس اور Chrome فارمیٹ کی ایکسٹینشنز۔"
+"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "صفحات کے لیے ڈارک موڈ، کوکی بینرز، آپ کی صارف اسکرپٹس اور Chrome فارمیٹ کی ایکسٹینشنز۔",
+"These effects are drawn by the graphics card: without one they do not play.": "یہ اثرات گرافکس کارڈ بناتا ہے: اس کے بغیر یہ نہیں چلتے۔",
+"Effect speed": "اثرات کی رفتار",
+"Browsing data cleared: a scan line dissolves the page into light": "براؤزنگ ڈیٹا صاف ہو گیا: اسکین لائن صفحے کو روشنی میں گھول دیتی ہے",
+"An update check: light runs round the shield": "اپ ڈیٹس کی جانچ: روشنی ڈھال کے گرد دوڑتی ہے",
+"Repair this site: a scan line crosses its bar": "اس سائٹ کی مرمت: اسکین لائن اس کی بار کو پار کرتی ہے",
+"A private window: light spreads along its toolbar": "ایک نجی ونڈو: روشنی اس کی ٹول بار پر پھیلتی ہے",
+"A page translated: a scan line crosses the panel": "ایک ترجمہ شدہ صفحہ: اسکین لائن پینل کو پار کرتی ہے",
+"Passwords unlocked or locked: a padlock opens or closes": "پاس ورڈز کھلے یا مقفل ہوئے: ایک تالا کھلتا یا بند ہوتا ہے",
+"The address as a QR code: corners of light lock round it": "پتہ بطور QR کوڈ: روشنی کے کونے اس کے گرد بند ہوتے ہیں",
+"A download starts: packets of light run into the Downloads button": "ڈاؤن لوڈ شروع ہوتا ہے: روشنی کے پیکٹ ڈاؤن لوڈز بٹن میں دوڑتے ہیں",
+"A switch turned on: light runs round it": "ایک سوئچ آن ہوا: روشنی اس کے گرد دوڑتی ہے",
+"A sleeping tab woken: light runs round it": "ایک سویا ہوا ٹیب جاگا: روشنی اس کے گرد دوڑتی ہے",
+"A bookmark saved: two lights close round the star": "ایک بک مارک محفوظ ہوا: دو روشنیاں ستارے کے گرد بند ہوتی ہیں",
+"Bookmarks exported: two lights seal the button": "بک مارکس برآمد ہوئے: دو روشنیاں بٹن پر مہر لگاتی ہیں",
+"Another workspace: light runs round its button": "ایک اور ورک اسپیس: روشنی اس کے بٹن کے گرد دوڑتی ہے",
+"The split view: light runs along the divider": "تقسیم شدہ منظر: روشنی تقسیم کار کے ساتھ دوڑتی ہے",
+"A search finds its first match: light runs round the count": "تلاش پہلا میل پاتی ہے: روشنی گنتی کے گرد دوڑتی ہے",
+"A page loaded over HTTPS: light traces the padlock": "HTTPS پر لوڈ ہوا صفحہ: روشنی تالے کا خاکہ بناتی ہے",
+"A tab closed: it breaks into circuit lines": "ایک بند ٹیب: یہ سرکٹ کی لکیروں میں ٹوٹ جاتا ہے",
+"A new window: light runs once round its border": "ایک نئی ونڈو: روشنی ایک بار اس کے کنارے کے گرد دوڑتی ہے",
+"A tracker blocked: a spark flies to the shield": "ایک ٹریکر روکا گیا: ایک چنگاری ڈھال کی طرف اڑتی ہے"
 }
 }

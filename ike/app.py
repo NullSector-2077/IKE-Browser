@@ -884,11 +884,9 @@ class IkeApp(QObject):
 
     def _stop_cyber_for_battery(self, saving):
         if saving:
-            from .cybereffects import cancel, stop_internal
+            from .cybereffects import cancel
             for win in self.windows:
                 cancel(win)
-                if self.config.get("cyber_N") or self.config.get("cyber_R"):
-                    stop_internal(win)
 
     def _cyber_update(self, operation):
         """CE-B: a check started by hand: a light runs once round the shield (its lap is not cut
@@ -975,7 +973,7 @@ class IkeApp(QObject):
             dlg.open()
         else:
             win = self.active_window()
-            if win is not None:
+            if win is not None and not win.download_circuit():
                 win.download_fly(name)
             self._notify(T("Download started: %s") % name)
 
@@ -1318,6 +1316,9 @@ class IkeApp(QObject):
         if item.isFinished():
             self._download_finished(item)
         else:
+            win = self.active_window()
+            if win is not None:
+                win.download_circuit()
             self._notify(T("Download started: %s") % item._ike_target.name)
 
     def _download_rejected(self, item):
@@ -1464,9 +1465,19 @@ class IkeApp(QObject):
         if not self.passwords.ensure_unlocked(self.active_window()):
             return None
         dialog = self._show("passwords", lambda: PasswordsDialog(self, self.active_window()))
-        if was_locked and self.passwords.vault.unlocked and dialog is not None:
-            later(dialog, self.config, "F", 60, area=dialog.rect().adjusted(5, 5, -5, -5))
+        if dialog is not None:
+            if was_locked and self.passwords.vault.unlocked:
+                later(dialog, self.config, "F", 60, area=dialog.rect().adjusted(5, 5, -5, -5))
+            parent = self.active_window()
+            dialog.finished.connect(lambda _result: self._vault_closed(parent))
         return dialog
+
+    def _vault_closed(self, win):
+        """The Passwords window closed: when the vault was locked (its Lock button, or by itself while
+        the window was open), CE-F's padlock closes over the page of the window it was opened from."""
+        if not self.passwords.vault.unlocked:
+            from .cybereffects import page_view, play
+            play(page_view(win), self.config, "F", closing=True)
 
     def show_import(self):
         from .importer import ImportDialog

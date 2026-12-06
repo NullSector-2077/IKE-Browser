@@ -1803,6 +1803,27 @@
 "Where the tabs are, split view, and how windows open.": "Où sont les onglets, la vue partagée et comment s'ouvrent les fenêtres.",
 "How much I.K.E. protects you: the level, what it blocks, your data, your passwords and what sites may use.": "Comment I.K.E. vous protège : niveau, ce qu'il bloque, vos données, vos mots de passe et ce que les sites peuvent utiliser.",
 "The ad and tracker blocker, its filter lists, your own rules and the ads inside videos.": "Le bloqueur de publicités et de traqueurs, ses listes de filtres, vos propres règles et les publicités dans les vidéos.",
-"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "Mode sombre pour les pages, bannières de cookies, vos scripts utilisateur et extensions au format Chrome."
+"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "Mode sombre pour les pages, bannières de cookies, vos scripts utilisateur et extensions au format Chrome.",
+"These effects are drawn by the graphics card: without one they do not play.": "Ces effets sont dessinés par la carte graphique : sans elle, ils ne se lancent pas.",
+"Effect speed": "Vitesse des effets",
+"Browsing data cleared: a scan line dissolves the page into light": "Données de navigation effacées : une ligne de balayage dissout la page en lumière",
+"An update check: light runs round the shield": "Une recherche de mises à jour : la lumière court autour du bouclier",
+"Repair this site: a scan line crosses its bar": "Réparer ce site : une ligne de balayage traverse sa barre",
+"A private window: light spreads along its toolbar": "Une fenêtre privée : la lumière se répand le long de sa barre d'outils",
+"A page translated: a scan line crosses the panel": "Une page traduite : une ligne de balayage traverse le panneau",
+"Passwords unlocked or locked: a padlock opens or closes": "Mots de passe déverrouillés ou verrouillés : un cadenas s'ouvre ou se ferme",
+"The address as a QR code: corners of light lock round it": "L'adresse en code QR : des coins de lumière se referment autour",
+"A download starts: packets of light run into the Downloads button": "Un téléchargement commence : des paquets de lumière filent vers le bouton Téléchargements",
+"A switch turned on: light runs round it": "Un interrupteur activé : la lumière court autour",
+"A sleeping tab woken: light runs round it": "Un onglet endormi réveillé : la lumière court autour",
+"A bookmark saved: two lights close round the star": "Un marque-page enregistré : deux lumières se referment autour de l'étoile",
+"Bookmarks exported: two lights seal the button": "Marque-pages exportés : deux lumières scellent le bouton",
+"Another workspace: light runs round its button": "Un autre espace de travail : la lumière court autour de son bouton",
+"The split view: light runs along the divider": "La vue partagée : la lumière court le long du séparateur",
+"A search finds its first match: light runs round the count": "Une recherche trouve son premier résultat : la lumière court autour du compteur",
+"A page loaded over HTTPS: light traces the padlock": "Une page chargée en HTTPS : la lumière trace le cadenas",
+"A tab closed: it breaks into circuit lines": "Un onglet fermé : il se brise en lignes de circuit",
+"A new window: light runs once round its border": "Une nouvelle fenêtre : la lumière fait une fois le tour de sa bordure",
+"A tracker blocked: a spark flies to the shield": "Un traqueur bloqué : une étincelle vole vers le bouclier"
 }
 }

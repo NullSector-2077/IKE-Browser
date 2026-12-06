@@ -209,13 +209,17 @@ def test_the_cyber_theme_is_gone_and_its_users_follow_the_system(run_ike):
     the system", its settings leave settings.json, nothing is left of it on the
     new tab page, in the windows or in Settings, and its old addresses do nothing."""
     out = run_ike(JS + r'''
+def theme_key(k):
+    # the Cyber theme's own settings; "cyber_speed" is the Cyber Effects' (1.1.48), not the theme's
+    return (k.startswith("cyber_") and k != "cyber_speed") or k == "newtab_grid"
+
 def steps(ike, qapp, out):
     import pathlib
     from ike import themes
     win = ike.windows[0]
     view = win.current_view()
     out["scheme"] = ike.config["ui_scheme"]
-    out["left"] = sorted(k for k in ike.config.data if k.startswith("cyber_") or k == "newtab_grid")
+    out["left"] = sorted(k for k in ike.config.data if theme_key(k))
     out["themes"] = [k for k, _label in themes.names()]
     out["nav_sheet"] = win.nav.styleSheet()
     out["tab_style"] = type(win.tabbar.style()).__name__
@@ -227,7 +231,7 @@ def steps(ike, qapp, out):
     out["after_try"] = ike.config["ui_scheme"]
     ike.config.save()
     stored = json.loads(pathlib.Path(ike.config.path).read_text("utf-8"))
-    out["stored"] = sorted(k for k in stored if k.startswith("cyber_") or k == "newtab_grid")
+    out["stored"] = sorted(k for k in stored if theme_key(k))
     dlg = ike.show_settings(win)
     yield 300
     out["choices"] = [dlg.ui_scheme.itemData(i) for i in range(dlg.ui_scheme.count())]

@@ -1803,6 +1803,27 @@
 "Where the tabs are, split view, and how windows open.": "ট্যাব কোথায় থাকে, বিভক্ত দৃশ্য, এবং উইন্ডো কীভাবে খোলে।",
 "How much I.K.E. protects you: the level, what it blocks, your data, your passwords and what sites may use.": "I.K.E. আপনাকে কতটা সুরক্ষা দেয়: স্তর, এটি কী ব্লক করে, আপনার ডেটা, আপনার পাসওয়ার্ড এবং সাইটগুলো কী ব্যবহার করতে পারে।",
 "The ad and tracker blocker, its filter lists, your own rules and the ads inside videos.": "বিজ্ঞাপন ও ট্র্যাকার ব্লকার, এর ফিল্টার তালিকা, আপনার নিজের নিয়ম এবং ভিডিওর ভেতরের বিজ্ঞাপন।",
-"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "পেজের জন্য ডার্ক মোড, কুকি ব্যানার, আপনার ইউজার স্ক্রিপ্ট এবং Chrome ফরম্যাটের এক্সটেনশন।"
+"Dark mode for pages, cookie banners, your user scripts and extensions in Chrome format.": "পেজের জন্য ডার্ক মোড, কুকি ব্যানার, আপনার ইউজার স্ক্রিপ্ট এবং Chrome ফরম্যাটের এক্সটেনশন।",
+"These effects are drawn by the graphics card: without one they do not play.": "এই প্রভাবগুলি গ্রাফিক্স কার্ড আঁকে: সেটি ছাড়া এগুলি চলে না।",
+"Effect speed": "প্রভাবের গতি",
+"Browsing data cleared: a scan line dissolves the page into light": "ব্রাউজিং ডেটা মোছা হয়েছে: একটি স্ক্যান রেখা পৃষ্ঠাটিকে আলোয় গলিয়ে দেয়",
+"An update check: light runs round the shield": "আপডেটের খোঁজ: আলো ঢালের চারপাশে দৌড়ায়",
+"Repair this site: a scan line crosses its bar": "এই সাইট মেরামত: একটি স্ক্যান রেখা তার বার পেরোয়",
+"A private window: light spreads along its toolbar": "একটি ব্যক্তিগত উইন্ডো: আলো তার টুলবার বরাবর ছড়িয়ে পড়ে",
+"A page translated: a scan line crosses the panel": "একটি অনূদিত পৃষ্ঠা: একটি স্ক্যান রেখা প্যানেল পেরোয়",
+"Passwords unlocked or locked: a padlock opens or closes": "পাসওয়ার্ড খোলা বা লক হয়েছে: একটি তালা খোলে বা বন্ধ হয়",
+"The address as a QR code: corners of light lock round it": "QR কোড হিসেবে ঠিকানা: আলোর কোণগুলি তার চারপাশে বন্ধ হয়",
+"A download starts: packets of light run into the Downloads button": "একটি ডাউনলোড শুরু হয়: আলোর প্যাকেট ডাউনলোড বোতামে দৌড়ায়",
+"A switch turned on: light runs round it": "একটি সুইচ চালু হয়েছে: আলো তার চারপাশে দৌড়ায়",
+"A sleeping tab woken: light runs round it": "একটি ঘুমন্ত ট্যাব জাগানো হয়েছে: আলো তার চারপাশে দৌড়ায়",
+"A bookmark saved: two lights close round the star": "একটি বুকমার্ক সংরক্ষিত: দুটি আলো তারার চারপাশে বন্ধ হয়",
+"Bookmarks exported: two lights seal the button": "বুকমার্ক রপ্তানি হয়েছে: দুটি আলো বোতামে সিলমোহর দেয়",
+"Another workspace: light runs round its button": "আরেকটি কর্মক্ষেত্র: আলো তার বোতামের চারপাশে দৌড়ায়",
+"The split view: light runs along the divider": "বিভক্ত দৃশ্য: আলো বিভাজক বরাবর দৌড়ায়",
+"A search finds its first match: light runs round the count": "খোঁজ প্রথম মিল পায়: আলো গণনার চারপাশে দৌড়ায়",
+"A page loaded over HTTPS: light traces the padlock": "HTTPS দিয়ে লোড হওয়া পৃষ্ঠা: আলো তালার রেখা আঁকে",
+"A tab closed: it breaks into circuit lines": "একটি ট্যাব বন্ধ হয়েছে: সেটি সার্কিটের রেখায় ভেঙে যায়",
+"A new window: light runs once round its border": "একটি নতুন উইন্ডো: আলো একবার তার কিনারা ঘিরে দৌড়ায়",
+"A tracker blocked: a spark flies to the shield": "একটি ট্র্যাকার আটকানো হয়েছে: একটি স্ফুলিঙ্গ ঢালের দিকে উড়ে যায়"
 }
 }
