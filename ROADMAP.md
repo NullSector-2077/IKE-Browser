@@ -380,11 +380,13 @@ are agreed with the project owner; do not reopen them without asking.
 
 ## Status
 
-- **1.1.46** is the last published release (2026-12-06): the card draws the
-  bars' lights in every kind of OpenGL window, and the switch "Use the graphics
-  card for everything possible" with a line for each thing it concerns
-  (CHANGELOG.md, "1.1.46"). **1.1.47** is being prepared: videos really
-  decoded by the card with the switch on, NVIDIA's cards included. 1.1.44 redrew the Cyber
+- **1.1.47** is the last published release (2026-12-06): videos really
+  decoded by the card with the switch on, NVIDIA's cards included (CHANGELOG.md,
+  "1.1.47"). **1.1.48** is being prepared: every graphic effect on the card
+  wherever there is one (the Cyber Effects, four new, and the new tab page's
+  robot), NVIDIA's video decoding as its own experimental switch, renewed
+  themes and themes from a picture, Settings in four areas. 1.1.46 put the
+  bars' lights on the card in every kind of OpenGL window, 1.1.44 redrew the Cyber
   Effects and gave I.K.E.'s photo and the address bar's lights to the card,
   1.1.43 brought the
   experimental Cyber Effects, off until the user turns them on, 1.1.41 the
