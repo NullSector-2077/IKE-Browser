@@ -7012,7 +7012,7 @@
     "attempt": 0,
     "change": "s.setInjectionPoint(getattr(QWebEngineScript.InjectionPoint, \"DocumentCreation\", QWebEngineScript.InjectionPoint.DocumentReady)); s.setInjectionPoint(getattr(QW",
     "date": "2026-12-06",
-    "detail": "",
+    "detail": "its tests failed after it (error d08667b0498512b6)",
     "files": [
      "ike/darkengine.py",
      "ike/fontallow.py",
@@ -7021,12 +7021,74 @@
      "ike/tabmemory.py"
     ],
     "model": "reflection/beam-contributor",
-    "outcome": "published",
-    "patch": "diff --git a/ike/darkengine.py b/ike/darkengine.py\nindex 3b92ae0..de7d8be 100644\n--- a/ike/darkengine.py\n+++ b/ike/darkengine.py\n@@ -104,7 +104,7 @@ def _script(name, source):\n     s = QWebEngineScript()\n     s.setName(name)\n     s.setSourceCode(source)\n-    s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)\n+    s.setInjectionPoint(getattr(QWebEngineScript.InjectionPoint, \"DocumentCreation\", QWebEngineScript.InjectionPoint.DocumentReady))\n     s.setWorldId(QWebEngineScript.ScriptWorldId.ApplicationWorld)\n     s.setRunsOnSubFrames(True)\n     return s\ndiff --git a/ike/fontallow.py b/ike/fontallow.py\nindex 75f242d..0d08cf0 100644\n--- a/ike/fontallow.py\n+++ b/ike/fontallow.py\n@@ -248,7 +248,7 @@ def _key_of(path):\n         found = _KEY_IN_FILE.search(Path(path).read_text(\"utf-8\"))\n     except (OSError, ValueError):\n         found = None\n-    return found.group(1) if found else secrets.token_hex(16)\n+    return found.group(1) if found else secrets.token_bytes(16).hex()\n \n \n def hiding():\ndiff --git a/ike/searchtheme.py b/ike/searchtheme.py\nindex 3982b90..6cf590f 100644\n--- a/ike/searchtheme.py\n+++ b/ike/searchtheme.py\n@@ -663,7 +663,7 @@ def sync(profile, dark_for, enabled):\n         s = QWebEngineScript()\n         s.setName(key)\n         s.setSourceCode(source)          # reads the @match lines\n-        s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)\n+        s.setInjectionPoint(getattr(QWebEngineScript.InjectionPoint, \"DocumentCreation\", QWebEngineScript.InjectionPoint.DocumentReady))\n         s.setWorldId(QWebEngineScript.ScriptWorldId.ApplicationWorld)\n         s.setRunsOnSubFrames(False)\n         scripts.insert(s)\ndiff --git a/ike/shields.py b/ike/shields.py\nindex 3e0b273..5292454 100644\n--- a/ike/shields.py\n+++ b/ike/shields.py\n@@ -1855,7 +1855,7 @@ class Shields(QObject):\n                 sites = [str(h).lower().strip(\".\") for h in cfg.get(\"media_sites\") or [] if h]\n                 m.setSourceCode(limited(self._media_src.replace(\"__IKE_MEDIA_TOKEN__\", self.media_token(p))\n                                         .replace(\"__IKE_MEDIA_SITES__\", json.dumps(sites))))\n-                m.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)\n+                m.setInjectionPoint(getattr(QWebEngineScript.InjectionPoint, \"DocumentCreation\", QWebEngineScript.InjectionPoint.DocumentReady))\n                 m.setWorldId(QWebEngineScript.ScriptWorldId.MainWorld)\n                 m.setRunsOnSubFrames(True)\n                 scripts.insert(m)\n@@ -1959,7 +1959,7 @@ class Shields(QObject):\n         s = QWebEngineScript()\n         s.setName(name)\n         s.setSourceCode(limited(source, include))\n-        s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)\n+        s.setInjectionPoint(getattr(QWebEngineScript.InjectionPoint, \"DocumentCreation\", QWebEngineScript.InjectionPoint.DocumentReady))\n         s.setWorldId(QWebEngineScript.ScriptWorldId.MainWorld if main_world\n                      else QWebEngineScript.ScriptWorldId.ApplicationWorld)\n         s.setRunsOnSubFrames(bool(subframes))\ndiff --git a/ike/tabmemory.py b/ike/tabmemory.py\nindex 9b3955e..942dd0b 100644\n--- a/ike/tabmemory.py\n+++ b/ike/tabmemory.py\n@@ -136,7 +136,7 @@ def install(profile):\n     s = QWebEngineScript()\n     s.setName(TYPED_SCRIPT)\n     s.setSourceCode(TYPED_JS)\n-    s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)\n+    s.setInjectionPoint(getattr(QWebEngineScript.InjectionPoint, \"DocumentCreation\", QWebEngineScript.InjectionPoint.DocumentReady))\n     s.setWorldId(QWebEngineScript.ScriptWorldId.ApplicationWorld)\n     s.setRunsOnSubFrames(True)\n     scripts.insert(s)\n",
+    "outcome": "tests-failed",
     "ph": "28d7f97d95fc00b1",
     "provider": "Kilo",
     "sig": "7c1f1bb3f9c68c03",
     "summary": "_(Una riserva (Kilo / reflection/beam-contributor) ha preparato una correzione.)_"
+   }
+  ],
+  "automation/update/drill-sistema@d08667b0498512b6": [
+   {
+    "attempt": 0,
+    "change": "READER_PREFIX = \"\\u0001ike-reader:%s:\" % __import__(\"secrets\").token_bytes(8).hex()",
+    "date": "2026-12-06",
+    "detail": "its tests failed after it (error d08667b0498512b6)",
+    "files": [
+     "ike/webview.py"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "tests-failed",
+    "ph": "a356b8c99cadd4dc",
+    "provider": "Antigravity",
+    "sig": "d08667b0498512b6",
+    "summary": "_(Una riserva (Antigravity / gemini-3.8-flash) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "change": "READER_PREFIX = \"\\u0001ike-reader:%s:\" % __import__(\"secrets\").token_bytes(8).hex()",
+    "date": "2026-12-06",
+    "detail": "its tests failed after it (error d08667b0498512b6)",
+    "files": [
+     "ike/webview.py"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "tests-failed",
+    "ph": "a356b8c99cadd4dc",
+    "provider": "Groq",
+    "sig": "d08667b0498512b6",
+    "summary": "I test falliti perch\u00e9 il modulo secrets non aveva token_hex. Ho sostituito l'uso di token_hex con token_bytes().hex() in webview.py, cos\u00ec il prefisso del lettore viene generato correttamente senza dipendere da un attributo mancante. _(Una riserva (Groq / openai/gpt-oss-120b) ha p"
+   },
+   {
+    "attempt": 0,
+    "change": "READER_PREFIX = \"\\u0001ike-reader:%s:\" % __import__(\"secrets\").token_bytes(8).hex()",
+    "date": "2026-12-06",
+    "detail": "its tests failed after it (error d08667b0498512b6)",
+    "files": [
+     "ike/webview.py"
+    ],
+    "model": "glm-4.5-flash",
+    "outcome": "tests-failed",
+    "ph": "a356b8c99cadd4dc",
+    "provider": "Z.AI",
+    "sig": "d08667b0498512b6",
+    "summary": "Il browser I.K.E. non si avviava perch\u00e9 il modulo 'secrets' non ha la funzione 'token_hex'. Ho sostituito 'token_hex(8)' con 'token_bytes(8).hex()' per generare un token casuale in esadecimale. _(Una riserva (Z.AI / glm-4.5-flash) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "change": "READER_PREFIX = \"\\u0001ike-reader:%s:\" % __import__(\"secrets\").token_bytes(8).hex()",
+    "date": "2026-12-06",
+    "detail": "progress: now passing: tests/test_themes.py: :test_builtin_themes_and_back_to_system; tests/test_themes.py: :test_system_theme_touches_nothing; tests/test_themes.py: :test_user_theme_saved_restored_and_deleted; tests/test_tran; still failing: tests/test_userscript_bridge.py: :test_the_script_still_works",
+    "files": [
+     "ike/webview.py"
+    ],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "published",
+    "patch": "diff --git a/ike/webview.py b/ike/webview.py\nindex d190694..4ca9126 100644\n--- a/ike/webview.py\n+++ b/ike/webview.py\n@@ -75,7 +75,7 @@ def is_newtab(url):\n \n # reader mode reports the reader settings chosen on the page with this console prefix\n # (with a token of the session: a site cannot change them)\n-READER_PREFIX = \"\\u0001ike-reader:%s:\" % __import__(\"secrets\").token_hex(8)\n+READER_PREFIX = \"\\u0001ike-reader:%s:\" % __import__(\"secrets\").token_bytes(8).hex()\n \n \n # A page can ask for something exactly when the user presses Enter or Space\n",
+    "ph": "a356b8c99cadd4dc",
+    "provider": "Kilo",
+    "sig": "d08667b0498512b6",
+    "summary": "_(Una riserva (Kilo / nvidia/nemotron-3-ultra-550b-a55b:free) ha preparato una correzione.)_"
    }
   ],
   "automation/update/drill-sistema@dbaccd62663a2920": [
@@ -8019,10 +8081,10 @@
    "since": "2026-12-04"
   },
   "automation/update/drill-sistema": {
-   "at": "2026-12-06T08:49:27Z",
+   "at": "2026-12-06T09:38:45Z",
    "date": "2026-12-06",
-   "n": 2,
-   "sig": "7c1f1bb3f9c68c03",
+   "n": 3,
+   "sig": "d08667b0498512b6",
    "since": "2026-12-06"
   },
   "automation/update/lists-2026-11-22": {

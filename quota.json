@@ -1505,7 +1505,7 @@
    }
   },
   "2026-12-06": {
-   "answered": 32,
+   "answered": 33,
    "answered_for": {
     "automation/bench/real-bookmarks-bar": 1,
     "automation/bench/real-cache-partition": 1,
@@ -1516,27 +1516,27 @@
     "automation/bench/sistema-s3": 1,
     "automation/bench/sistema-s3b": 1,
     "automation/bench/sistema-s4": 5,
-    "automation/update/drill-sistema": 15
+    "automation/update/drill-sistema": 16
    },
    "no_provider": 3,
    "providers": {
     "Antigravity": {
      "by": {
       "automation/update/drill-sistema": {
-       "requests": 2,
-       "tokens": 148567
+       "requests": 3,
+       "tokens": 218669
       }
      },
      "classes": {
       "4": {
-       "requests": 2,
-       "tokens": 148567
+       "requests": 3,
+       "tokens": 218669
       }
      },
      "observed": {},
-     "requests": 2,
+     "requests": 3,
      "spent": "",
-     "tokens": 148567
+     "tokens": 218669
     },
     "Cline": {
      "by": {
@@ -1576,21 +1576,21 @@
        "tokens": 20296
       },
       "automation/update/drill-sistema": {
-       "requests": 25,
-       "tokens": 127944
+       "requests": 26,
+       "tokens": 132511
       }
      },
      "classes": {
       "4": {
-       "requests": 39,
-       "tokens": 198940
+       "requests": 40,
+       "tokens": 203507
       }
      },
      "observed": {
       "requests": {
        "at": 1796515557,
        "limit": 1000,
-       "mark": 39,
+       "mark": 40,
        "model": "openai/gpt-oss-20b",
        "remaining": 998,
        "reset": 173,
@@ -1599,18 +1599,18 @@
       "tokens": {
        "at": 1796515557,
        "limit": 8000,
-       "mark": 198940,
+       "mark": 203507,
        "model": "openai/gpt-oss-20b",
        "remaining": 2544,
        "reset": 41,
        "window": "minute"
       }
      },
-     "requests": 39,
+     "requests": 40,
      "spent": "",
      "spent_low": "429: the quota of the day (it says so)",
      "spent_low_at": 1796516246,
-     "tokens": 198940
+     "tokens": 203507
     },
     "Kilo": {
      "by": {
@@ -1647,20 +1647,20 @@
        "tokens": 364698
       },
       "automation/update/drill-sistema": {
-       "requests": 49,
-       "tokens": 883288
+       "requests": 50,
+       "tokens": 918675
       }
      },
      "classes": {
       "4": {
-       "requests": 116,
-       "tokens": 2045698
+       "requests": 117,
+       "tokens": 2081085
       }
      },
      "observed": {},
-     "requests": 116,
+     "requests": 117,
      "spent": "",
-     "tokens": 2045698
+     "tokens": 2081085
     },
     "OpenCode": {
      "by": {
@@ -1750,32 +1750,32 @@
        "tokens": 217275
       },
       "automation/update/drill-sistema": {
-       "requests": 20,
-       "tokens": 566246
+       "requests": 21,
+       "tokens": 613137
       }
      },
      "classes": {
       "4": {
-       "requests": 72,
-       "tokens": 1659048
+       "requests": 73,
+       "tokens": 1705939
       }
      },
      "observed": {
       "requests": {
        "at": 1796526564,
        "limit": 50,
-       "mark": 72,
+       "mark": 73,
        "model": "particle-ai/particle-1:free",
        "remaining": 0,
        "reset": 75035,
        "window": "minute"
       }
      },
-     "requests": 72,
+     "requests": 73,
      "spent": "",
      "spent_low": "429: the quota of the day (it says so)",
      "spent_low_at": 1796526564,
-     "tokens": 1659048
+     "tokens": 1705939
     },
     "Z.AI": {
      "by": {
@@ -1812,23 +1812,23 @@
        "tokens": 304328
       },
       "automation/update/drill-sistema": {
-       "requests": 74,
-       "tokens": 1158397
+       "requests": 80,
+       "tokens": 1300404
       }
      },
      "classes": {
       "4": {
-       "requests": 146,
-       "tokens": 2203080
+       "requests": 152,
+       "tokens": 2345087
       }
      },
      "observed": {},
-     "requests": 146,
+     "requests": 152,
      "spent": "",
-     "tokens": 2203080
+     "tokens": 2345087
     }
    },
-   "runs": 35,
+   "runs": 36,
    "unasked": {
     "automation/update/drill-sistema": 3
    }
