@@ -196,11 +196,22 @@ The steps, the least risky first. A guard that judges the AIs comes last, after 
    once, and AUTOMAT's attempts and quota. Every GitHub answer of a real report (114 calls, three drills)
    was recorded once and replayed: the recorded report came back, and with answers failing one at a time
    or in random groups, with and without memory and quota, 446 reports of 446 were identical.
-7. **`fix-guard.page_tree_problems`** (802 lines; its inner `visit` alone is 282), the checker of I.K.E.'s
-   page scripts. First a corpus: every past change of `ike/resources/*.js` in git and every fix the AIs
-   wrote in the drills, judged by the old checker and the new, with the same verdicts required. Then its
-   forty inner functions become the methods of one class, a group at a time (writes, calls, the walk),
-   one commit each.
+7. **`fix-guard.page_tree_problems`** (802 lines; its inner `visit` alone was 282): done. The checker of
+   I.K.E.'s page scripts is now a class, `_PageJudge`: the state every rule shares, the questions about
+   names and targets, rule (f) on definitions, what new code may call, a new statement's place and the
+   configurations' limits, and the walk, whose rules are eight named groups run in the same order as
+   before (none over 70 lines; `page_tree_problems` itself is 20). A closure never called (`constant`), an
+   argument never read and a second reading of the change's literals are gone. Five commits, one a group.
+   The corpus (kept outside the repository): every pair of versions of the ten page scripts in git (3,225),
+   the commits of every pull request off main that changed one (10), every patch of a page script the AIs
+   wrote in the bench of the last two weeks (71 from 1,254 artifacts), the 277 calls the tests make, 8,000
+   additions put at random in the scripts' blocks (their statements, AI-like wraps and a list of risky
+   lines), 2,463 additions aimed at the lines still unreached, and 204 copies of old wraps with names
+   renamed (judged with an engine-renames.json naming them). The old checker reached 543 of the 554
+   statements of page_tree_problems on it; old and new gave the same list of problems, text and order
+   included, in 14,250 cases out of 14,250 (7,714 + 2,440 refused by a rule, 818 accepted, 3,245 with an
+   old statement changed, 33 that do not parse), and so did each of the four commits before the last. A
+   first version of the last commit made `covered` call itself; the comparison caught it.
 8. **The five copied pairs** (`gh_api` three times, a JSON reader, a junit file name): one copy each,
    taken in the step that next touches them.
 
