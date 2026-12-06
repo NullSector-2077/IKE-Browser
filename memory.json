@@ -3373,6 +3373,64 @@
     "provider": "Kilo",
     "sig": "44c5653433844446",
     "summary": "Qt 7.1 ha rinominato DocumentCreation in DocumentCreated, Python 3.15 ha rimosso token_hex e parse_qsl. Ho reso il codice compatibile con entrambe le versioni: uso il nome vecchio se esiste, altrimenti il nuovo; token_bytes(...).hex() al posto di token_hex; parse_pairs con fallba"
+   },
+   {
+    "attempt": 0,
+    "change": "inj = getattr(QWebEngineScript.InjectionPoint, \"DocumentCreation\", None) or getattr(QWebEngineScript.InjectionPoint, \"DocumentCreated\", None); s.setInjectionPoi",
+    "date": "2026-12-06",
+    "detail": "tests-new: with the new release: AttributeError: type object 'InjectionPoint' has no attribute 'DocumentCreation'; FAILED tests/test_userscripts.py: :test_common_patterns - AssertionError: Traceback (most recent call last)",
+    "files": [
+     "ike/darkengine.py",
+     "ike/searchtheme.py",
+     "ike/shields.py",
+     "ike/tabmemory.py"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "tests-failed",
+    "ph": "791e4ea657656f43",
+    "provider": "Antigravity",
+    "sig": "44c5653433844446",
+    "summary": "Nei componenti di sistema aggiornati (PyQt6 7.1 / Qt 7.1), QWebEngineScript.InjectionPoint ha rinominato DocumentCreation in DocumentCreated. \u00c8 stato usato getattr per mantenere la compatibilit\u00e0 sia con il vecchio che con il nuovo nome. _(Una riserva (Antigravity / gemini-3.8-fla"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix: the answer could not be applied: the text to replace appears 2 times in ike/shields.py (must be exactly once, copied without the line numbers); it began with 's.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)'",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "44c5653433844446",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation if hasattr(QWebEngineScript.InjectionPoint, \"DocumentCreation\") else QWebEngineScript.Injec",
+    "date": "2026-12-06",
+    "detail": "tests-new: with the new release: AttributeError: type object 'InjectionPoint' has no attribute 'DocumentCreation'; FAILED tests/test_search_theme_browser.py: :test_off_by_default_then_light - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/darkengine.py",
+     "ike/searchtheme.py",
+     "ike/shields.py",
+     "ike/tabmemory.py"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "tests-failed",
+    "ph": "29fd5a22fb629f36",
+    "provider": "Kilo",
+    "sig": "44c5653433844446",
+    "summary": "L'aggiornamento ha rinominato alcune API: DocumentCreation \u00e8 diventato DocumentCreated, token_hex \u00e8 stato rimosso e parse_qsl \u00e8 diventato parse_pairs. Ho aggiornato tutti i punti di I.K.E. che usavano i vecchi nomi, mantenendo il fallback ai nomi vecchi per funzionare sia con la "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 2 times in ike/shields.py (must be exactly once, copied without the line numbers); it began with 's.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)'",
+    "files": [],
+    "model": "subq-savant-1.4-free",
+    "outcome": "no-fix",
+    "provider": "OpenCode",
+    "sig": "44c5653433844446",
+    "summary": ""
    }
   ],
   "automation/update/crates@12c104ff9231a16b": [
@@ -8210,9 +8268,9 @@
    "since": "2026-12-06"
   },
   "automation/bench/sistema-s4": {
-   "at": "2026-12-06T06:36:40Z",
+   "at": "2026-12-06T11:13:07Z",
    "date": "2026-12-06",
-   "n": 19,
+   "n": 23,
    "sig": "44c5653433844446",
    "since": "2026-12-06"
   },
