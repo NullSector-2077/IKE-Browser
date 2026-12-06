@@ -549,6 +549,71 @@ def _list_copy(url):
     return DATA_DIR / "lists" / (hashlib.sha1(url.encode()).hexdigest()[:16] + ".txt")
 
 
+def _new_defaults_once(d):
+    """A default the owner changed becomes the new one once on a profile that still had the old
+    default; a value the user chose stays, also when chosen again afterwards (each step's flag)."""
+    # 1.1.7: the address bar takes half of the window (the owner's choice); 60 was the old default
+    if d.get("urlbar_width") == 60 and not d.get("urlbar_width_117"):
+        d["urlbar_width"] = 50
+    d["urlbar_width_117"] = True
+    # 1.1.13: program updates install by themselves for everyone (the owner's rule);
+    # "ask" was the old default, so it becomes "auto" once; "off" stays the user's choice
+    if d.get("app_updates") == "ask" and not d.get("app_updates_1113"):
+        d["app_updates"] = "auto"
+    d["app_updates_1113"] = True
+    # 1.1.19: Startpage is the default search engine (the owner's choice);
+    # the old default, DuckDuckGo, becomes Startpage once, any other engine
+    # chosen stays (and DuckDuckGo chosen again afterwards stays too)
+    if d.get("default_engine") == "DuckDuckGo" and not d.get("engine_1119"):
+        d["default_engine"] = "Startpage"
+    d["engine_1119"] = True
+    # 1.1.23: background tabs are suspended after an hour (the owner's choice); 20
+    # minutes was the old default, so it becomes 60 once; any other value stays
+    if d.get("tab_sleep_minutes") == 20 and not d.get("tab_sleep_1123"):
+        d["tab_sleep_minutes"] = 60
+    d["tab_sleep_1123"] = True
+    # 1.1.8: the new tab page gets I.K.E.'s own photo; whoever had none before gets it once
+    if d.get("newtab_bg") == "" and not d.get("newtab_bg_118"):
+        d["newtab_bg"] = "default"
+    d["newtab_bg_118"] = True
+
+
+def _toolbar_moves(d):
+    """The toolbar's buttons that moved or became fixed, on a profile of before."""
+    # 1.1.6: "Translate page" moved into the address bar; "Bookmark this page" takes its place
+    for key in ("toolbar_order", "toolbar_left", "toolbar_hidden", "toolbar_known"):
+        if isinstance(d.get(key), list) and "translate" in d[key]:
+            items = [x for x in d[key] if x != "bookmark"]
+            d[key] = ["bookmark" if x == "translate" else x for x in items]
+    # These fixed controls are always shown, including on existing profiles.
+    for key in ("toolbar_order", "toolbar_left", "toolbar_hidden"):
+        if isinstance(d.get(key), list):
+            d[key] = [x for x in d[key] if x not in ("bookmark", "reload", "home")]
+
+
+def _old_choices(d, stored):
+    """Choices of a profile of before whose setting changed or went away: what takes their place."""
+    # 1.1.18: the old default asked every site for Italian whatever the
+    # system's language (a rare, identifying combination for everyone
+    # else): it follows the system now; a list the user typed stays
+    if d.get("accept_language") == "it-IT,it,en-US,en":
+        d["accept_language"] = ""
+    # the Cyber theme is gone (1.1.2): whoever used it follows the system again
+    if d.get("ui_scheme") == "theme:cyber":
+        d["ui_scheme"] = "system"
+    # 1.1.48: three themes made anew (themes.py): whoever used one has its successor
+    d["ui_scheme"] = RENAMED_THEMES.get(d.get("ui_scheme"), d.get("ui_scheme"))
+    # 1.1.46: video decoding "on" (1.1.16) is part of "Use the graphics card for everything possible";
+    # "auto" and "off" leave it to the engine, as the switch off does
+    if isinstance(stored, dict) and stored.get("video_hw") == "on" and "gpu_all" not in stored:
+        d["gpu_all"] = True
+    for key in _REMOVED:
+        d.pop(key, None)
+    if isinstance(stored, dict) and "bookmarks_bar" not in stored \
+            and stored.get("show_bookmarks_bar"):
+        d["bookmarks_bar"] = "always"       # keep what the user had chosen
+
+
 class Config:
     def __init__(self, path=None):
         self.path = Path(path) if path else CONFIG_DIR / "settings.json"
@@ -564,6 +629,7 @@ class Config:
         self.data["toolbar_known"], self.data["toolbar_hidden"] = known, hidden
 
     def load(self):
+        """The stored settings over the defaults, each older profile's choices brought up to date."""
         try:
             stored = json.loads(self.path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -580,58 +646,31 @@ class Config:
         # has settings never sees it
         if isinstance(stored, dict) and "welcome_done" not in stored:
             d["welcome_done"] = True
-        # 1.1.7: the address bar takes half of the window (the owner's choice); 60 was the old default
-        if d.get("urlbar_width") == 60 and not d.get("urlbar_width_117"):
-            d["urlbar_width"] = 50
-        d["urlbar_width_117"] = True
-        # 1.1.13: program updates install by themselves for everyone (the owner's rule);
-        # "ask" was the old default, so it becomes "auto" once; "off" stays the user's choice
-        if d.get("app_updates") == "ask" and not d.get("app_updates_1113"):
-            d["app_updates"] = "auto"
-        d["app_updates_1113"] = True
-        # 1.1.19: Startpage is the default search engine (the owner's choice);
-        # the old default, DuckDuckGo, becomes Startpage once, any other engine
-        # chosen stays (and DuckDuckGo chosen again afterwards stays too)
-        if d.get("default_engine") == "DuckDuckGo" and not d.get("engine_1119"):
-            d["default_engine"] = "Startpage"
-        d["engine_1119"] = True
-        # 1.1.23: background tabs are suspended after an hour (the owner's choice); 20
-        # minutes was the old default, so it becomes 60 once; any other value stays
-        if d.get("tab_sleep_minutes") == 20 and not d.get("tab_sleep_1123"):
-            d["tab_sleep_minutes"] = 60
-        d["tab_sleep_1123"] = True
-        # 1.1.8: the new tab page gets I.K.E.'s own photo; whoever had none before gets it once
-        if d.get("newtab_bg") == "" and not d.get("newtab_bg_118"):
-            d["newtab_bg"] = "default"
-        d["newtab_bg_118"] = True
-        # 1.1.6: "Translate page" moved into the address bar; "Bookmark this page" takes its place
-        for key in ("toolbar_order", "toolbar_left", "toolbar_hidden", "toolbar_known"):
-            if isinstance(d.get(key), list) and "translate" in d[key]:
-                items = [x for x in d[key] if x != "bookmark"]
-                d[key] = ["bookmark" if x == "translate" else x for x in items]
-        # These fixed controls are always shown, including on existing profiles.
-        for key in ("toolbar_order", "toolbar_left", "toolbar_hidden"):
-            if isinstance(d.get(key), list):
-                d[key] = [x for x in d[key] if x not in ("bookmark", "reload", "home")]
-        # 1.1.18: the old default asked every site for Italian whatever the
-        # system's language (a rare, identifying combination for everyone
-        # else): it follows the system now; a list the user typed stays
-        if d.get("accept_language") == "it-IT,it,en-US,en":
-            d["accept_language"] = ""
-        # the Cyber theme is gone (1.1.2): whoever used it follows the system again
-        if d.get("ui_scheme") == "theme:cyber":
-            d["ui_scheme"] = "system"
-        # 1.1.48: three themes made anew (themes.py): whoever used one has its successor
-        d["ui_scheme"] = RENAMED_THEMES.get(d.get("ui_scheme"), d.get("ui_scheme"))
-        # 1.1.46: video decoding "on" (1.1.16) is part of "Use the graphics card for everything possible";
-        # "auto" and "off" leave it to the engine, as the switch off does
-        if isinstance(stored, dict) and stored.get("video_hw") == "on" and "gpu_all" not in stored:
-            d["gpu_all"] = True
-        for key in _REMOVED:
-            d.pop(key, None)
-        if isinstance(stored, dict) and "bookmarks_bar" not in stored \
-                and stored.get("show_bookmarks_bar"):
-            d["bookmarks_bar"] = "always"       # keep what the user had chosen
+        _new_defaults_once(d)
+        _toolbar_moves(d)
+        _old_choices(d, stored)
+        self._lists_upgrade(d, stored)
+        d.pop("pgl_off_1116", None)             # the flag of 1.1.16, no longer used
+        # older level names ("standard" became "balanced")
+        d["shield_level"] = _LEVEL_ALIASES.get(d["shield_level"], d["shield_level"])
+        if d["shield_level"] not in LEVELS:
+            d["shield_level"] = "balanced"
+        d["site_levels"] = {h: _LEVEL_ALIASES.get(lv, lv) for h, lv in d["site_levels"].items()
+                            if _LEVEL_ALIASES.get(lv, lv) in LEVELS}
+        # 1.1.30: Dark Reader's colours have no use any more: they go from the profile
+        d.pop("dark_theme", None)
+        d.pop("dark_site_themes", None)
+        from . import darkengine
+        d["dark_engine_look"] = darkengine.clean_look(d.get("dark_engine_look"))
+        # the hidden switch of the experiment (1.1.26-27) becomes the choice in Settings (1.1.28)
+        d.pop("dark_engine_experiment", None)
+        if d.get("dark_engine") not in ("ike", "engine"):
+            d["dark_engine"] = "ike"          # Dark Reader (1.1.30: no longer in I.K.E.) or anything unknown
+        d["cyber_speed"] = cyber_speed(d.get("cyber_speed"))
+
+    def _lists_upgrade(self, d, stored):
+        """The filter lists of a profile of before, brought to this version's once per step
+        (lists_version): the lists each step added, and the ones withdrawn."""
         if isinstance(stored, dict) and stored.get("lists_version", 1) < 2:
             # older settings: add the list that carries the fast-moving video-ad rules
             have = {e.get("url") for e in d["filter_lists"]}
@@ -686,23 +725,6 @@ class Config:
                 d["filter_lists"].insert(at, dict(entry))
                 d["last_lists_update"] = 0      # fetch it at the next start
             d["lists_version"] = 6
-        d.pop("pgl_off_1116", None)             # the flag of 1.1.16, no longer used
-        # older level names ("standard" became "balanced")
-        d["shield_level"] = _LEVEL_ALIASES.get(d["shield_level"], d["shield_level"])
-        if d["shield_level"] not in LEVELS:
-            d["shield_level"] = "balanced"
-        d["site_levels"] = {h: _LEVEL_ALIASES.get(lv, lv) for h, lv in d["site_levels"].items()
-                            if _LEVEL_ALIASES.get(lv, lv) in LEVELS}
-        # 1.1.30: Dark Reader's colours have no use any more: they go from the profile
-        d.pop("dark_theme", None)
-        d.pop("dark_site_themes", None)
-        from . import darkengine
-        d["dark_engine_look"] = darkengine.clean_look(d.get("dark_engine_look"))
-        # the hidden switch of the experiment (1.1.26-27) becomes the choice in Settings (1.1.28)
-        d.pop("dark_engine_experiment", None)
-        if d.get("dark_engine") not in ("ike", "engine"):
-            d["dark_engine"] = "ike"          # Dark Reader (1.1.30: no longer in I.K.E.) or anything unknown
-        d["cyber_speed"] = cyber_speed(d.get("cyber_speed"))
 
     def save(self):
         """Write the settings, unless the file already holds exactly them: the
