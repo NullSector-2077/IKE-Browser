@@ -212,7 +212,6 @@ LONG_KNOWN = {
     # AUTOMAT's tools, when the rule reached them (2026-12-06)
     "tools.automat-drill:gather": 137,
     "tools.automation-health:main": 103,
-    "tools.automerge:decide": 126,
     "tools.automerge:main": 161,
     "tools.check-components:check_filter_lists": 101,
     "tools.check-components:main": 112,
