@@ -130,10 +130,42 @@ The steps, the least risky first. A guard that judges the AIs comes last, after 
    checks. Every ledger and every notice came out identical.
 3. **`autofix-reserve.main`** (236) and **`one_model`** (167): asking a provider, reading its answer,
    recording it.
-4. **`autofix-plan.decide`** (215) and **`main`** (151): which part failed, infrastructure or code, rerun
-   or fix.
+4. **`autofix-plan.decide`** (215) and **`main`** (151): done. `decide` keeps its first checks and then
+   three named steps: a failure the plan handles by itself (rerun, wait, skip), the branch a fix goes to,
+   and the fix's plan. `main` is the run read with what `decide` needs, the plan, the text the fixing
+   AI is given, and the two side entries (a refused fix, a builder's work); the plan's outputs are
+   written in one place (they were written three times) and the AdBlock engine's branch test is one
+   function (it was written twice). The old and new tools were compared on 129 real failed runs (Tests,
+   Arch Linux, Arch testing, Security, the daily candidate and check, with their jobs) and their
+   variants (branch, attempt, event, actor, tip, Tests' result, an open fix, the commit's message, open
+   reports): `decide` gave the same plan in 594,432 cases out of 594,432; `main`, with GitHub answering
+   the same for both (logs missing, an engine that did not compile, GitHub unreachable, earlier attempts,
+   Arch versions, a builder's and the engine's branch), wrote the same plan, outputs and failure text in
+   1,807 cases out of 1,807.
 5. **`no-regression.observations`** (220), **`compare`** (114), **`_judge_part`** (113) and
-   **`run_browser`** (108).
+   **`run_browser`** (108). `observations` is done: what each level recorded is now four named steps
+   (the requests, the pages' elements, the probe page, the engine's settings and headers) and the
+   switches one more. The old and new tools were compared on the raw records of a real run (main and
+   candidate, 4,776 observations each) and on variants: every section alone and every one left out,
+   each level set, a probe page with no result, no measure at all and a hook of an older copy. All 416
+   came out identical. `compare` is done too: the errors that make a comparison unreadable, one
+   observation judged, every observation judged into rows, the pending rows settled (necessity, a
+   person, worse) and the report. The old and new tools were compared on the same real snapshots, each
+   against the other and against itself, and on 48 copies with 5 to 1,000 observations removed, emptied
+   or changed, with and without evidence, with a person's allowlist and with the shared data missing:
+   all 416 came out identical (verdicts pass and fail, rows worse and accepted). `_judge_part`, the
+   judge of one part of a disguised value, is done: a part not read, the real value seen more often than
+   chance, a text, a list of names or a number closer to the real one, and how the disguise is drawn.
+   Every call `compare` made on those snapshots (548 distinct parts) and 16 variants of each (sessions
+   redrawn, the real value in every session, fewer sessions, Off not read or changing, a part that failed,
+   a part hidden on main) gave the same verdict in 9,316 cases out of 9,316. `run_browser` is done
+   too: the profile, the hook's plan, the run's certificate authority, I.K.E.'s environment, the other
+   machine's, the users' configurations and the run itself; an argument always left empty is gone. With
+   the browser and certutil answering the same for both, the old and new tools made the same calls, wrote
+   the same files and returned the same result in 1,296 cases out of 1,296 (each mode, settings or none,
+   a certificate authority or none, results, none, a time-out, certutil missing, no compiler for the
+   other machine's library, the other machine and the users' configurations); the real check, started
+   twice on the browser, passes.
 6. **`ai-work.merge`** (159), **`automerge.decide`** (126) and **`main`** (161), and
    **`automat-drill.gather`** (137).
 7. **`fix-guard.page_tree_problems`** (802 lines; its inner `visit` alone is 282), the checker of I.K.E.'s
