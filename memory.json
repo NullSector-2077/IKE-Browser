@@ -3734,6 +3734,32 @@
     "provider": "OpenCode",
     "sig": "b8f6f70f6f48559c",
     "summary": "_(Una riserva (OpenCode / seaglass-alpha-free) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: it wrote again a patch that had already failed",
+    "files": [],
+    "model": "glm-4.7-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "b8f6f70f6f48559c",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "def _random_hex(nbytes=16):; self.report_key = \"ike-rk-\" + _random_hex(16); self.action_key = _random_hex(16) # the new tab page's own links (IkeSchemeHandler)",
+    "date": "2026-12-06",
+    "detail": "tests-new: with the new release: AttributeError: module 'secrets' has no attribute 'token_hex'; FAILED tests/test_font_hidden_names.py: :test_the_key_is_made_once_and_kept - AttributeError: module 'secrets' has no attribute 'token_hex'",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "tests-failed",
+    "ph": "e35a18faf0e20e9e",
+    "provider": "Kilo",
+    "sig": "b8f6f70f6f48559c",
+    "summary": "Il programma si fermava all'avvio perch\u00e9 Python 3.15 ha tolto il vecchio modo di creare un codice segreto casuale. Serviva in due punti: per la chiave dei rapporti della protezione e per i link della pagina iniziale. Ho aggiunto un piccolo aiuto che usa il nuovo modo di prendere "
    }
   ],
   "automation/bench/sistema-s2@cef2ee3ac29d76e0": [
@@ -9617,9 +9643,9 @@
    "since": "2026-12-04"
   },
   "automation/bench/sistema-s1": {
-   "at": "2026-12-06T21:20:08Z",
+   "at": "2026-12-06T22:41:45Z",
    "date": "2026-12-06",
-   "n": 39,
+   "n": 41,
    "sig": "b8f6f70f6f48559c",
    "since": "2026-12-06"
   },
