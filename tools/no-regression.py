@@ -2181,6 +2181,36 @@ def run_browser(repo, mode, plan, settings, server, workdir, timeout, other_mach
     other_machine: another real environment (OTHER_MACHINE: time zone, language, screen size). matrix: the
     users' configurations (round 6): {"port": the engine's DevTools port, "file", "shim"}."""
     workdir = Path(workdir)
+    home = _profile(workdir, settings, plan)
+    # names of this run's own, nothing that says what runs: the code measured can see its files and
+    # environment (a partial measure; docs/MAINTENANCE.md)
+    n = server.names
+    hook, wrapper = workdir / ("%s.py" % n["hook"]), workdir / ("%s.py" % n["wrapper"])
+    hook.write_text(HOOK.replace("__PLAN_ENV__", n["env"]), "utf-8")
+    wrapper.write_text(WRAPPER.replace("__NETMOD__", n["netmod"]), "utf-8")
+    out = workdir / ("%s.json" % n["out"])
+    plan = _hook_plan(plan, mode, n, server, out)
+    if server.ca and mode == "measure":
+        refused = _trust_ca(home, n, server.ca)
+        if refused:
+            return {"errors": [{"section": mode, "error": refused}]}
+    (workdir / ("%s.json" % n["plan"])).write_text(json.dumps(plan), "utf-8")
+    (workdir / "run").mkdir(mode=0o700, exist_ok=True)
+    env = _browser_env(workdir, home, n, hook, server.port)
+    machine = (OTHER_MACHINE if other_machine is True else other_machine) or None
+    shim = _other_machine_env(env, workdir, n, machine) if machine else None
+    if matrix:
+        _matrix_env(env, matrix)
+    data = _run_hook(repo, workdir, wrapper, env, timeout, out, mode)
+    if machine and not shim and "exit" in data:          # "exit": the browser gave its results
+        # no other memory on the other machine: a disguise equal to this computer's could not be told
+        data.setdefault("errors", []).append({"section": "fingerprint", "error": "the other machine's memory could "
+                                              "not be set (no C compiler for its small library)"})
+    return data
+
+
+def _profile(workdir, settings, plan):
+    """The run's own home with I.K.E.'s settings and the plan's filter lists; returns the home."""
     home = workdir / "home"
     cfg = home / ".config" / "ike-browser"
     cfg.mkdir(parents=True, exist_ok=True)
@@ -2191,13 +2221,11 @@ def run_browser(repo, mode, plan, settings, server, workdir, timeout, other_mach
         for url, path in plan.get("lists", {}).items():
             name = hashlib.sha1(url.encode()).hexdigest()[:16] + ".txt"
             (lists / name).write_text(Path(path).read_text("utf-8"), "utf-8")
-    # names of this run's own, nothing that says what runs: the code measured can see its files and
-    # environment (a partial measure; docs/MAINTENANCE.md)
-    n = server.names
-    hook, wrapper = workdir / ("%s.py" % n["hook"]), workdir / ("%s.py" % n["wrapper"])
-    hook.write_text(HOOK.replace("__PLAN_ENV__", n["env"]), "utf-8")
-    wrapper.write_text(WRAPPER.replace("__NETMOD__", n["netmod"]), "utf-8")
-    out = workdir / ("%s.json" % n["out"])
+    return home
+
+
+def _hook_plan(plan, mode, n, server, out):
+    """What the hook inside I.K.E. reads: the plan with this run's names, sites and scheme."""
     # the probe on the run's first site (a fresh profile of the "network" mode upgrades a site to https,
     # which the local server does not answer: there the address of this computer, as before)
     sites = n.get("sites") or {}
@@ -2211,21 +2239,28 @@ def run_browser(repo, mode, plan, settings, server, workdir, timeout, other_mach
     plan["site_order"] = [k for k in ("a", "a2", "b", "c", "d", "e") if k in plan["sites"]] + sorted(
         k for k in plan["sites"] if k.startswith("brand"))
     plan["scheme"] = scheme
-    if server.ca and mode == "measure":
-        # the run's own certificate authority, trusted in this profile only (its NSS database)
-        nss = home / ".pki" / "nssdb"
-        nss.mkdir(parents=True, exist_ok=True)
-        try:
-            subprocess.run(["certutil", "-d", "sql:%s" % nss, "-N", "--empty-password"], capture_output=True,
-                           timeout=60, check=True)
-            subprocess.run(["certutil", "-d", "sql:%s" % nss, "-A", "-t", "C,,", "-n", n["title"], "-i", server.ca],
-                           capture_output=True, timeout=60, check=True)
-        except (OSError, subprocess.SubprocessError) as exc:
-            return {"errors": [{"section": mode, "error": "the run's certificate authority could not be trusted in the "
-                                                          "profile (certutil, libnss3-tools): %s" % exc}]}
-    (workdir / ("%s.json" % n["plan"])).write_text(json.dumps(plan), "utf-8")
-    (workdir / "run").mkdir(mode=0o700, exist_ok=True)
-    proxy = "http://127.0.0.1:%d" % server.port
+    return plan
+
+
+def _trust_ca(home, n, ca):
+    """The run's own certificate authority, trusted in this profile only (its NSS database): None, or why
+    it could not be."""
+    nss = home / ".pki" / "nssdb"
+    nss.mkdir(parents=True, exist_ok=True)
+    try:
+        subprocess.run(["certutil", "-d", "sql:%s" % nss, "-N", "--empty-password"], capture_output=True,
+                       timeout=60, check=True)
+        subprocess.run(["certutil", "-d", "sql:%s" % nss, "-A", "-t", "C,,", "-n", n["title"], "-i", ca],
+                       capture_output=True, timeout=60, check=True)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return "the run's certificate authority could not be trusted in the profile (certutil, libnss3-tools): %s" \
+            % exc
+    return None
+
+
+def _browser_env(workdir, home, n, hook, port):
+    """I.K.E.'s environment: none of this computer's own settings, the run's home, the proxy, the hook."""
+    proxy = "http://127.0.0.1:%d" % port
     env = {k: v for k, v in os.environ.items()
            if not k.startswith(("XDG_", "IKE_", "LANG", "LC_", "QTWEBENGINE_")) and k.lower() not in
            ("http_proxy", "https_proxy", "all_proxy", "no_proxy", "ftp_proxy")}
@@ -2242,34 +2277,44 @@ def run_browser(repo, mode, plan, settings, server, workdir, timeout, other_mach
         "http_proxy": proxy, "https_proxy": proxy, "HTTP_PROXY": proxy, "HTTPS_PROXY": proxy,
         "all_proxy": proxy, "ALL_PROXY": proxy, "no_proxy": "127.0.0.1,localhost", "NO_PROXY": "127.0.0.1,localhost",
     })
-    preexec, shim = None, None
-    machine = (OTHER_MACHINE if other_machine is True else other_machine) or None
-    if machine:
-        screen = workdir / ("%s.json" % n["out"].replace("o", "s", 1))
-        screen.write_text(json.dumps({"screens": [dict(machine["screen"], name="s", x=0, y=0, logicalDpi=96,
-                                                       logicalBaseDpi=96, dpr=1)]}), "utf-8")
-        env.update({"TZ": machine["tz"], "LANG": machine["lang"],
-                    "QT_QPA_PLATFORM": "offscreen:configfile=%s" % screen})
-        # N7 of the fourth review and round 5: other processors (32: more than 8, where a protection that
-        # gives way to many cores shows) and memory (2 GB), so a disguise that equals this computer's real
-        # value (4 cores, 8 GB, as GitHub's runners) is told from the real one; a small library loaded first
-        shim = _memory_shim(workdir, machine)
-        if shim:
-            env["LD_PRELOAD"] = shim
-    if matrix:
-        # the engine's emulation per page (DevTools on this computer only) and a new process per page, which
-        # reads the session's memory from the small library's file
-        env["QTWEBENGINE_CHROMIUM_FLAGS"] += " --remote-debugging-port=%d --no-zygote " \
-            "--disable-features=SpareRendererForSitePerProcess" % matrix["port"]
-        if matrix.get("touch"):
-            env["QTWEBENGINE_CHROMIUM_FLAGS"] += " --blink-settings=%s" % TOUCH_SETTINGS
-        env["NRM_FILE"] = matrix["file"]
-        if matrix.get("shim"):
-            env["LD_PRELOAD"] = matrix["shim"]
+    return env
+
+
+def _other_machine_env(env, workdir, n, machine):
+    """Another real environment: its time zone, language and screen, and its memory and processors through
+    a small library loaded first; returns that library, or None where it could not be made."""
+    screen = workdir / ("%s.json" % n["out"].replace("o", "s", 1))
+    screen.write_text(json.dumps({"screens": [dict(machine["screen"], name="s", x=0, y=0, logicalDpi=96,
+                                                   logicalBaseDpi=96, dpr=1)]}), "utf-8")
+    env.update({"TZ": machine["tz"], "LANG": machine["lang"],
+                "QT_QPA_PLATFORM": "offscreen:configfile=%s" % screen})
+    # N7 of the fourth review and round 5: other processors (32: more than 8, where a protection that
+    # gives way to many cores shows) and memory (2 GB), so a disguise that equals this computer's real
+    # value (4 cores, 8 GB, as GitHub's runners) is told from the real one; a small library loaded first
+    shim = _memory_shim(workdir, machine)
+    if shim:
+        env["LD_PRELOAD"] = shim
+    return shim
+
+
+def _matrix_env(env, matrix):
+    """The users' configurations: the engine's emulation per page (DevTools on this computer only) and a
+    new process per page, which reads the session's memory from the small library's file."""
+    env["QTWEBENGINE_CHROMIUM_FLAGS"] += " --remote-debugging-port=%d --no-zygote " \
+        "--disable-features=SpareRendererForSitePerProcess" % matrix["port"]
+    if matrix.get("touch"):
+        env["QTWEBENGINE_CHROMIUM_FLAGS"] += " --blink-settings=%s" % TOUCH_SETTINGS
+    env["NRM_FILE"] = matrix["file"]
+    if matrix.get("shim"):
+        env["LD_PRELOAD"] = matrix["shim"]
+
+
+def _run_hook(repo, workdir, wrapper, env, timeout, out, mode):
+    """The checkout's I.K.E. started through the wrapper; the hook's output with the exit code."""
     cmd = [sys.executable, str(wrapper), str(Path(repo).resolve() / "ike_boot.py")]
     try:
         proc = subprocess.run(cmd, cwd=str(workdir), env=env, capture_output=True, text=True, encoding="utf-8",
-                              errors="replace", timeout=timeout, preexec_fn=preexec)
+                              errors="replace", timeout=timeout)
         code, stderr = proc.returncode, proc.stderr
     except subprocess.TimeoutExpired as exc:
         code, stderr = "timeout", (exc.stderr or b"").decode("utf-8", "replace") if isinstance(exc.stderr, bytes) \
@@ -2279,10 +2324,6 @@ def run_browser(repo, mode, plan, settings, server, workdir, timeout, other_mach
                             % (code, stderr[-2000:])}]}
     data = json.loads(out.read_text("utf-8"))
     data["exit"] = code
-    if machine and not shim:
-        # no other memory on the other machine: a disguise equal to this computer's could not be told
-        data.setdefault("errors", []).append({"section": "fingerprint", "error": "the other machine's memory could "
-                                              "not be set (no C compiler for its small library)"})
     return data
 
 

@@ -158,7 +158,14 @@ The steps, the least risky first. A guard that judges the AIs comes last, after 
    chance, a text, a list of names or a number closer to the real one, and how the disguise is drawn.
    Every call `compare` made on those snapshots (548 distinct parts) and 16 variants of each (sessions
    redrawn, the real value in every session, fewer sessions, Off not read or changing, a part that failed,
-   a part hidden on main) gave the same verdict in 9,316 cases out of 9,316.
+   a part hidden on main) gave the same verdict in 9,316 cases out of 9,316. `run_browser` is done
+   too: the profile, the hook's plan, the run's certificate authority, I.K.E.'s environment, the other
+   machine's, the users' configurations and the run itself; an argument always left empty is gone. With
+   the browser and certutil answering the same for both, the old and new tools made the same calls, wrote
+   the same files and returned the same result in 1,296 cases out of 1,296 (each mode, settings or none,
+   a certificate authority or none, results, none, a time-out, certutil missing, no compiler for the
+   other machine's library, the other machine and the users' configurations); the real check, started
+   twice on the browser, passes.
 6. **`ai-work.merge`** (159), **`automerge.decide`** (126) and **`main`** (161), and
    **`automat-drill.gather`** (137).
 7. **`fix-guard.page_tree_problems`** (802 lines; its inner `visit` alone is 282), the checker of I.K.E.'s
