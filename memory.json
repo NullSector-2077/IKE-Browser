@@ -7414,6 +7414,73 @@
     "provider": "OpenCode",
     "sig": "dbaccd62663a2920",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "try:; except AttributeError:; import random; _th = random.SystemRandom().randbytes(16).hex(); self.report_key = \"ike-rk-\" + _th; try:; except AttributeError:; i",
+    "date": "2026-12-06",
+    "detail": "tests-new: AttributeError: module 'secrets' has no attribute 'token_hex'; FAILED tests/test_vtabs_edge.py: :test_the_panel_has_its_separator_line - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "tests-failed",
+    "ph": "59647dd63e404c04",
+    "provider": "Antigravity",
+    "sig": "dbaccd62663a2920",
+    "summary": "Nel modulo shields.py mancava la disponibilit\u00e0 di token_hex a causa di Python 3.14, risolto aggiungendo un fallback basato su random.SystemRandom. _(Una riserva (Antigravity / gemini-3.5-flash-lite) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "change": "if not hasattr(secrets, \"token_hex\"):; import random; def _token_hex(nbytes=16):; return random.SystemRandom().randbytes(nbytes).hex(); else:; self.report_key =",
+    "date": "2026-12-06",
+    "detail": "tests-new: AttributeError: module 'secrets' has no attribute 'token_hex'; FAILED tests/test_vtabs_edge.py: :test_the_panel_has_its_separator_line - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "tests-failed",
+    "ph": "74d55c0fa2db40d6",
+    "provider": "Groq",
+    "sig": "dbaccd62663a2920",
+    "summary": "Il browser non partiva perch\u00e9 il modulo 'secrets' non aveva la funzione token_hex e 'urllib.parse' non aveva parse_qsl. Ho aggiunto una funzione di riserva per generare i codici segreti e una per leggere gli indirizzi web, cos\u00ec il programma funziona anche senza quelle parti. _(Un"
+   },
+   {
+    "attempt": 0,
+    "change": "try:; from secrets import token_hex; except AttributeError:; import random; def token_hex(nbytes=16):; return random.SystemRandom().randbytes(nbytes).hex(); sel",
+    "date": "2026-12-06",
+    "detail": "",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "glm-4.5-flash",
+    "outcome": "tests-failed",
+    "ph": "f0854f825b9acf23",
+    "provider": "Z.AI",
+    "sig": "dbaccd62663a2920",
+    "summary": "Il browser si fermava all'avvio perch\u00e9 il modulo 'secrets' non aveva la funzione 'token_hex'. Ho aggiunto un controllo per usare un generatore di numeri casuali sicuro se la funzione manca. Ho modificato ike/shields.py per definire una funzione token_hex di fallback e l'ho usata "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: it wrote again a patch that had already failed",
+    "files": [],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "dbaccd62663a2920",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: Expecting value: line 7 column 15 (char 402)",
+    "files": [],
+    "model": "subq-savant-1.4-free",
+    "outcome": "no-fix",
+    "provider": "OpenCode",
+    "sig": "dbaccd62663a2920",
+    "summary": ""
    }
   ],
   "automation/update/lists-2026-11-22@bf8bb9289850a76b": [
@@ -7705,9 +7772,9 @@
    "since": "2026-12-04"
   },
   "automation/update/drill-sistema": {
-   "at": "2026-12-06T05:33:39Z",
+   "at": "2026-12-06T05:50:53Z",
    "date": "2026-12-06",
-   "n": 42,
+   "n": 47,
    "sig": "dbaccd62663a2920",
    "since": "2026-12-06"
   },
