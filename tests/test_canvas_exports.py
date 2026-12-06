@@ -8,10 +8,12 @@ sites, which it takes for the same value, so it never counted. Now an export
 the site's noise, every time:
 
 - every export of the same drawing is the same, at Balanced and at Strict:
-  what getImageData gives (the site's noise, never the real picture) with a
-  little noise of its own at the edges of the drawing, from a key of the
-  site's (as much as the variation of 1.1.27 to 1.1.29: "Nothing gets worse"
-  measures it), so it is the same at every export on a site;
+  exactly what getImageData gives (the site's noise, never the real picture;
+  the little noise at the edges of the drawing that exports alone had from
+  1.1.27 to 1.1.47 is in every read since the native compatibility layer);
+- the round trip holds: an export drawn back into a canvas reads and exports
+  as the export itself (a canvas check that compares them found a changed
+  picture before);
 - the noise touches the lowest bit only;
 - flat colours are never changed: a canvas of solid rectangles exports the
   same picture every time at Strict (1.1.25's exact canvases);
@@ -36,13 +38,13 @@ function draw(c) {
   x.fillStyle = '#069'; x.fillText('Cwm fjordbank glyphs vext quiz', 2, 12);
   x.strokeStyle = 'rgba(102,204,0,0.7)'; x.beginPath(); x.arc(250, 25, 18, 0, Math.PI * 2); x.stroke();
 }
-function decode(url) {
+function decode(url, again) {
   return new Promise(function (ok) {
     var im = new Image();
     im.onload = function () {
       var c = document.createElement('canvas'); c.width = 300; c.height = 50;
       var x = c.getContext('2d'); x.drawImage(im, 0, 0);
-      ok(Array.from(x.getImageData(0, 0, 300, 50).data));
+      ok(again ? c.toDataURL() : Array.from(x.getImageData(0, 0, 300, 50).data));
     };
     im.src = url;
   });
@@ -67,6 +69,7 @@ window.run = async function () {
   }
   r.majorityIsNoised = major.join() === g1.join();
   r.exportIsNoised = dec[0].join() === g1.join();
+  r.roundTrip = (await decode(urls[0], true)) === urls[0];
   // how much an export differs from the site's picture: lowest bits only
   var worst = 0;
   for (var b = 0; b < g1.length; b++) worst = Math.max(worst, Math.abs(dec[0][b] - g1[b]));
@@ -146,7 +149,7 @@ def test_every_export_is_the_sites_own_picture(run_ike, site, level):
     assert not r["twoDiffer"] and r["distinct"] == 1, r        # the same picture at every export
     assert not r["blobsDiffer"] and not r["workerDiffer"], r
     assert r["readsSame"], r                                   # getImageData: the same at every read
-    assert not r["exportIsNoised"], r                          # the export's own noise on top of it
+    assert r["exportIsNoised"] and r["roundTrip"], r           # export == read, drawn back == export
     assert r["worst"] <= 1, r                                  # the lowest bit only
     if level == "strict":
         assert r["plainSame"], r                               # solid rectangles stay exact (1.1.25)
