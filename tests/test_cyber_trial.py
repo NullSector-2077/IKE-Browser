@@ -5,8 +5,8 @@ ike/cybershaders.py).
 see-through sheet over its element, a page or a window ("living circuit": trails, a white-hot head,
 bloom, sparks, the octagon, gold for the final click). Where no real card draws, they do not play at
 all. Three effects that clashed with I.K.E.'s own page effects are gone (the new tab's "Network" and
-"Circuit Rest", Kontrol's "HUD"), four are new (Secure connection, Tab closed, New window, Tracker
-blocked). Each has its own switch, off until chosen; one at a time in a window; their speed is the
+"Circuit Rest", Kontrol's "HUD"), four are new (Secure Channel, Tab Shatter, Window Boot, Tracker
+Spark). Each has its own switch, off until chosen; one at a time in a window; their speed is the
 desktop's times the user's "Effect speed". The tests here have no card (offscreen): the sheet is
 replaced by a stand-in where what is tested is the choice to play; the card's own drawing is tested on
 an X display with Mesa standing in for a card (test_the_card_draws_every_effect).
@@ -71,7 +71,7 @@ def test_the_three_removed_effects_are_gone_with_their_settings_and_page_code(tm
     assert set(trial.EFFECTS) == set(trial.IDS) and len(trial.IDS) == 19
     assert not set("HNR") & set(trial.EFFECTS)
     names = [name for name, *_rest in trial.EFFECTS.values()]
-    assert {"Secure connection", "Tab closed", "New window", "Tracker blocked"} <= set(names)
+    assert {"Secure Channel", "Tab Shatter", "Window Boot", "Tracker Spark"} <= set(names)
     assert not {"Network", "Kontrol HUD", "Circuit Rest"} & set(names)
     stored = tmp_path / "settings.json"
     stored.write_text(json.dumps({"cyber_H": True, "cyber_N": True, "cyber_R": True, "cyber_A": True}))
@@ -325,14 +325,14 @@ def steps(ike, qapp, out):
     ce.play = play
     win = ike.windows[0]
     view = win.current_view()
-    # Secure connection: a page in view loaded over HTTPS
+    # Secure Channel: a page in view loaded over HTTPS
     view.setHtml("<p>x</p>", QUrl("https://example.org/"))
     yield 900
     out["secure"] = [c for c in calls if c[0] == "S"]
     view.setHtml("<p>x</p>", QUrl("http://example.org/"))
     yield 900
     out["plain"] = len([c for c in calls if c[0] == "S"])
-    # Tab closed: where the tab was, before it goes
+    # Tab Shatter: where the tab was, before it goes
     second = win.add_tab("about:blank")
     yield 300
     win.close_tab(second)
@@ -346,7 +346,7 @@ def steps(ike, qapp, out):
     # Data Transfer: a download starts
     calls.clear()
     out["download"] = [win.download_circuit(), calls[:]]
-    # Tracker blocked: the shield's count grows on the same page, at most once in a while
+    # Tracker Spark: the shield's count grows on the same page, at most once in a while
     calls.clear()
     counts = iter([1, 3, 7, 7, 9])
     ike.shields.total = lambda host: next(counts, 9)

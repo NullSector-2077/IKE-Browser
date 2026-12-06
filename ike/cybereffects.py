@@ -9,8 +9,8 @@ window; the processor hands it a few numbers once, then only the time. Where no 
 (_card) the effects do not play at all: there is no painted copy of them.
 
 Three effects that clashed with I.K.E.'s own page effects are gone since 1.1.48 (the new tab's
-"Network" and "Circuit Rest", Kontrol's "HUD"); four are new (Secure connection, Tab closed, New
-window, Tracker blocked). Each has its own switch, off until chosen; none plays with "Interface
+"Network" and "Circuit Rest", Kontrol's "HUD"); four are new (Secure Channel, Tab Shatter, Window
+Boot, Tracker Spark). Each has its own switch, off until chosen; none plays with "Interface
 effects" off, with reduced motion or in battery saver (effects.on); one at a time in a window; their
 length is the desktop's animation speed times the user's "Effect speed" (cyber_speed). Nothing is drawn
 into a page, no picture of anything is taken, no file is read.
@@ -63,10 +63,10 @@ EFFECTS = {
     "O": ("Workspace Coupler", _t("Another workspace: light runs round its button"), "ring", 1.1),
     "P": ("Split Link", _t("The split view: light runs along the divider"), "run", 1.1),
     "Q": ("Find Lock", _t("A search finds its first match: light runs round the count"), "ring", 0.9),
-    "S": ("Secure connection", _t("A page loaded over HTTPS: light traces the padlock"), "meet", 1.1),
-    "T": ("Tab closed", _t("A tab closed: it breaks into circuit lines"), "tear", 1.0),
-    "U": ("New window", _t("A new window: light runs once round its border"), "border", 1.5),
-    "V": ("Tracker blocked", _t("A tracker blocked: a spark flies to the shield"), "flight", 0.9),
+    "S": ("Secure Channel", _t("A page loaded over HTTPS: light traces the padlock"), "meet", 1.1),
+    "T": ("Tab Shatter", _t("A tab closed: it breaks into circuit lines"), "tear", 1.0),
+    "U": ("Window Boot", _t("A new window: light runs once round its border"), "border", 1.5),
+    "V": ("Tracker Spark", _t("A tracker blocked: a spark flies to the shield"), "flight", 0.9),
 }
 
 # the program each shape is drawn by, and for the outlines their kind (cybershaders "outline")
@@ -452,8 +452,9 @@ class TrialOptions(QDialog):
         super().__init__(parent)
         self.setWindowTitle("I.K.E. Cyber Effects")
         self.config = config
-        self.boxes = {}
+        self.boxes, self.notes = {}, []
         outer = QVBoxLayout(self)
+        self.setMinimumWidth(760)                    # room for most notes on one or two lines
         self.stage = QWidget(self)
         self.stage.setFixedSize(300, 130)
         self.mock = None
@@ -476,11 +477,25 @@ class TrialOptions(QDialog):
             column = QVBoxLayout()
             column.setSpacing(0)
             column.addWidget(box)
-            column.addWidget(_note(T(says)))
+            self.notes.append(_note(T(says)))
+            column.addWidget(self.notes[-1])
+            column.addStretch(1)                     # a short note keeps under its switch in a tall row
             row, col = divmod(i, 2)
             grid.addLayout(column, row, col * 2)
             grid.addWidget(button, row, col * 2 + 1, Qt.AlignmentFlag.AlignTop)
         return grid
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._fit_notes()
+
+    def _fit_notes(self):
+        """A grid gives a wrapped line the height of one: each note gets the height its width needs, or
+        it runs under the next switch."""
+        for note in self.notes:
+            need = note.heightForWidth(note.width())
+            if need > 0 and note.minimumHeight() != need:
+                note.setMinimumHeight(need)
 
     def _speed(self, chosen):
         lo, hi = CYBER_SPEEDS

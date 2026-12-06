@@ -34,7 +34,7 @@ from PyQt6.QtWidgets import (
 from . import themeart
 from .effects import blend
 from .i18n import T
-from .uistyle import contrast
+from .uistyle import contrast, screen_area
 
 WORK_SIDE = 1600         # px: the picture as the editor works on it (I.K.E.'s copy is larger)
 PREVIEW_WIDTH = 1280     # px: the window the preview shows, scaled down
@@ -314,7 +314,13 @@ class PictureThemeEditor(QDialog):
         self.view.image = image
         size = "%d × %d" % (image.width(), image.height())
         self.file_label.setText("%s · %s" % (label, size) if label else size)
+        self._grow_view()
         self._suggest()
+
+    def _grow_view(self):
+        """The picture as wide as the dialog, where the screen has room for its height (up to 40 %)."""
+        tall = self.view.width() * self.image.height() / max(1, self.image.width())
+        self.view.setMinimumHeight(max(180, round(min(tall, screen_area(self).height() * 0.4))))
 
     def _mode(self):
         return "tile" if self.tile.isChecked() else "span"
