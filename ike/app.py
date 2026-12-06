@@ -1635,11 +1635,22 @@ def _strip_dark_flags(flags):
 # chooses the graphics card's way by itself and nothing is asked of it. On, it is asked to use the card
 # where it would not by itself: with a driver its own list refuses (the pages, WebGL, so the new tab
 # page's lights too), to draw the pages' pictures on it, and to decode videos with it (1.1.16's
-# "On": where the engine cannot share the frames, NVIDIA's own driver, no GBM, it switches that off).
-# Forced, it can go wrong on a card: hence the safety net below.
+# "On"). Forced, it can go wrong on a card: hence the safety net below.
 GPU_SWITCHES = ("--ignore-gpu-blocklist", "--enable-gpu-rasterization")
-VIDEO_ON = ("AcceleratedVideoDecodeLinux", "AcceleratedVideoDecodeLinuxGL",
+# 1.1.47: Chromium names its video decoding on Linux (kAcceleratedVideoDecodeLinux) "AcceleratedVideoDecoder";
+# the name I.K.E. gave it from 1.1.16 to 1.1.46 was no name of the engine's and did nothing (seen by
+# tools/engine-features.py in the weekly "Automation health" issue). Qt WebEngine turns it off where it
+# leaves GBM off; the same name in --enable-features turns it on again.
+VIDEO_ON = ("AcceleratedVideoDecoder", "AcceleratedVideoDecodeLinuxGL",
             "VaapiIgnoreDriverChecks", "VaapiOnNvidiaGPUs")
+# GBM is how the engine hands a frame the card decoded to the screen. Qt WebEngine leaves it off for
+# NVIDIA's cards (an old fault of NVIDIA's driver) unless QTWEBENGINE_FORCE_USE_GBM asks for it: without
+# it, a video decoded by such a card drew no frame at all (the engine's "non-existent mailbox", over and
+# over); with it, the card decodes and the frames are drawn (1.1.47). Asked only with the switch on, for
+# an NVIDIA card (the PCI maker of a render node, as the kernel shows it), never over the user's own value.
+FORCE_GBM = "QTWEBENGINE_FORCE_USE_GBM"
+NVIDIA = "0x10de"
+SYS_DRM = "/sys/class/drm"
 # in the profile's folder while the switch is on (removed at a good exit, or after half an hour without
 # trouble): still there at a start, the last one went badly and the switch is turned off. 1.1.16's name
 # for video decoding "on", kept: a bad start with it, before this version, is still seen
@@ -1677,6 +1688,17 @@ def _feature_flags(flags, enable=(), disable=()):
     return out
 
 
+def _nvidia():
+    """A render node of an NVIDIA card among DRI's."""
+    for node in Path(DRI).glob("renderD*"):
+        try:
+            if (Path(SYS_DRM) / node.name / "device" / "vendor").read_text("ascii").strip().lower() == NVIDIA:
+                return True
+        except OSError:
+            pass
+    return False
+
+
 def _gpu_flags(flags, config, folder):
     """Flags for "Use the graphics card for everything possible": nothing more while it is off; on,
     turned off by itself when the previous start with it on did not end well."""
@@ -1702,8 +1724,11 @@ def _gpu_flags(flags, config, folder):
     names = {switch_name(f) for f in flags}
     asked = [f for f in GPU_SWITCHES if f not in names and "--disable" + f[len("--enable"):] not in names]
     out = _feature_flags(flags + asked, enable=VIDEO_ON)
-    sys.stderr.write("I.K.E.: the graphics card for everything is on: asked of the engine: %s\n"
-                     % " ".join(asked + ["--enable-features=" + ",".join(VIDEO_ON)]))
+    told = asked + ["--enable-features=" + ",".join(VIDEO_ON)]
+    if FORCE_GBM not in os.environ and _nvidia():
+        os.environ[FORCE_GBM] = "1"
+        told.append(FORCE_GBM + "=1")
+    sys.stderr.write("I.K.E.: the graphics card for everything is on: asked of the engine: %s\n" % " ".join(told))
     return out
 
 

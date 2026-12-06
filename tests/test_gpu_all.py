@@ -23,26 +23,34 @@ class Cfg(dict):
 
 
 def test_features_join_the_switches_the_engine_reads():
-    flags = ["--enable-smooth-scrolling", "--enable-features=A,B", "--disable-features=C,AcceleratedVideoDecodeLinux"]
+    flags = ["--enable-smooth-scrolling", "--enable-features=A,B", "--disable-features=C,AcceleratedVideoDecoder"]
     out = app._feature_flags(flags, enable=app.VIDEO_ON)
     assert out[0] == "--enable-smooth-scrolling"
     assert [f for f in out if f.startswith("--enable-features=")] == [
         "--enable-features=A,B," + ",".join(app.VIDEO_ON)]
     assert [f for f in out if f.startswith("--disable-features=")] == ["--disable-features=C"]
-    out = app._feature_flags(["--enable-features=AcceleratedVideoDecodeLinux"],
-                             disable=("AcceleratedVideoDecodeLinux",))
-    assert out == ["--disable-features=AcceleratedVideoDecodeLinux"]
+    out = app._feature_flags(["--enable-features=AcceleratedVideoDecoder"],
+                             disable=("AcceleratedVideoDecoder",))
+    assert out == ["--disable-features=AcceleratedVideoDecoder"]
     assert app._feature_flags(["--x"]) == ["--x"]
+
+
+def card_of(tmp_path, monkeypatch, maker):
+    """A computer that shows a graphics card (its render node and its PCI maker), as the kernel shows one."""
+    dri, sys_drm = tmp_path / "dri", tmp_path / "sys" / "renderD128" / "device"
+    dri.mkdir()
+    sys_drm.mkdir(parents=True)
+    (dri / "renderD128").touch()
+    (sys_drm / "vendor").write_text(maker + "\n")
+    monkeypatch.setattr(app, "DRI", str(dri))
+    monkeypatch.setattr(app, "SYS_DRM", str(tmp_path / "sys"))
+    monkeypatch.delenv(app.FORCE_GBM, raising=False)
+    return dri
 
 
 @pytest.fixture
 def a_card(tmp_path, monkeypatch):
-    """A computer that shows a graphics card (its render node), as the kernel shows one."""
-    dri = tmp_path / "dri"
-    dri.mkdir()
-    (dri / "renderD128").touch()
-    monkeypatch.setattr(app, "DRI", str(dri))
-    return dri
+    return card_of(tmp_path, monkeypatch, "0x8086")
 
 
 def test_off_asks_nothing_on_asks_and_the_safety_net(tmp_path, a_card):
@@ -60,6 +68,27 @@ def test_off_asks_nothing_on_asks_and_the_safety_net(tmp_path, a_card):
     assert app._gpu_flags([], cfg, tmp_path) == []
     assert cfg["gpu_all"] is False and cfg["gpu_all_fell_back"] is True and cfg.saved == 1
     assert not trial.exists()
+
+
+def test_nvidia_is_asked_for_gbm(tmp_path, monkeypatch, capsys):
+    # Qt leaves GBM off for NVIDIA's cards, and the frames their decoder made never reached the screen
+    card_of(tmp_path, monkeypatch, "0x10de")
+    cfg = Cfg(gpu_all=True, gpu_all_fell_back=False)
+    assert app._gpu_flags([], cfg, tmp_path)[-1] == "--enable-features=" + ",".join(app.VIDEO_ON)
+    assert app.os.environ[app.FORCE_GBM] == "1" and app.FORCE_GBM + "=1" in capsys.readouterr().err
+    monkeypatch.setenv(app.FORCE_GBM, "0")                # the user's own word stays
+    app._gpu_flags([], cfg, tmp_path)
+    assert app.os.environ[app.FORCE_GBM] == "0"
+
+
+def test_not_asked_for_another_card_or_switched_off(tmp_path, a_card, capsys):
+    cfg = Cfg(gpu_all=True, gpu_all_fell_back=False)
+    app._gpu_flags([], cfg, tmp_path)
+    assert app.FORCE_GBM not in app.os.environ and app.FORCE_GBM not in capsys.readouterr().err
+    (a_card.parent / "sys" / "renderD128" / "device" / "vendor").write_text("0x10de\n")
+    app._gpu_trial_done(tmp_path)
+    app._gpu_flags([], Cfg(gpu_all=False, gpu_all_fell_back=False), tmp_path)
+    assert app.FORCE_GBM not in app.os.environ
 
 
 def test_nothing_is_forced_without_a_card(tmp_path, monkeypatch, capsys):
@@ -164,6 +193,6 @@ def test_in_the_browser(run_ike, tmp_path, a_card):
             out["told"] = told
             out["once"] = ike.config["gpu_all_fell_back"]
     """, settings={"gpu_all": True}, env={"IKE_TEST_DRI": str(a_card)})
-    assert "ignore-gpu-blocklist" not in out["flags"] and "AcceleratedVideoDecodeLinux" not in out["flags"]
+    assert "ignore-gpu-blocklist" not in out["flags"] and "AcceleratedVideoDecoder" not in out["flags"]
     assert out["on"] is False and len(out["told"]) == 1 and "turned off" in out["told"][0] and out["once"] is False
     assert "the graphics card for everything is off again" in out["_stderr"]
