@@ -498,7 +498,7 @@ def test_openrouters_free_models_are_one_provider_of_the_account():
     b.note("OpenRouter", 0, "fix", status=429, body='{"error": {"message": "Rate limit exceeded: free-models-per-day"}}')
     assert "spent today" in b.allows("OpenRouter", 100)[1]
     # no model is a budget of its own
-    assert set(quota.NAMES) == {"Antigravity", "Groq", "Z.AI", "OpenRouter", "Kilo", "OpenCode", "Cline"}
+    assert set(quota.NAMES) == {"Antigravity", "Groq", "Z.AI", "OpenRouter", "Kilo", "OpenCode"}
 
 
 @pytest.mark.parametrize("answer, tier", [

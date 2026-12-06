@@ -322,38 +322,6 @@
     "https://opencode.ai/zen/v1/models",
     "https://github.com/anomalyco/opencode/issues/59387"
    ]
-  },
-  "Cline": {
-   "what": "Cline's free models (price zero and a name that ends in ':free' in its own list of the run; OpenAI-compatible)",
-   "requests_per_minute": 3,
-   "tokens_per_minute": null,
-   "verified": false,
-   "source": "Cline's API documentation, read on 2026-12-06: no number of requests or tokens is published for its free models, so nothing of Cline's is written here (a conservative 3 requests a minute, AUTOMAT's own pace as for Kilo and OpenCode, not a limit Cline names). What its answers say is believed: its 429 and any Retry-After. Only models its own list shows at price zero with ':free' are asked (tools/ai-providers.py CATALOGS, FREE_SUFFIX). No request was made with a key yet: whether a key is served the free models at all is not verified (docs/automat/CLINE.md)",
-   "headers": {},
-   "day_words": [
-    "per day",
-    "daily",
-    "per hour",
-    "hourly"
-   ],
-   "minute_words": [
-    "per minute",
-    "concurrency"
-   ],
-   "model_words": [],
-   "words_source": "Cline documents the statuses 401, 402 ('Insufficient credits'), 403, 404, 429 and 5xx, and no text of its 429: these are the general words of a day and of a minute, none of them Cline's own, and no header of a limit is known. A 429 that says nothing is waited out as a minute's (tools/ai-quota.py rate_limit_scope), at most MINUTE_RETRIES times a model. 402, billing words or a cost in an answer ask for money (tools/autofix-reserve.py BILLING, cost_of: never again); a 403 to a free model says the free models are not served to a key (tools/ai-providers.py ENDPOINT_NEEDS: left alone as not free). To be replaced by what the first real answers show",
-   "reset": {
-    "time": "00:00",
-    "zone": "UTC",
-    "verified": false,
-    "source": "no reset is published, not checked by a person: the repository's own day (UTC), the mark checked again after SPENT_RECHECK"
-   },
-   "shared_free_models": true,
-   "source_verified_on": "2026-12-06",
-   "source_urls": [
-    "https://docs.cline.bot",
-    "https://api.cline.bot/api/v1/ai/cline/models"
-   ]
   }
  }
 }
