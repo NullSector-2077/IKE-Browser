@@ -7464,6 +7464,61 @@
     "provider": "OpenCode",
     "sig": "da761397ae8b536a",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "name = getattr(item, \"downloadFileName\", None)() if hasattr(item, \"downloadFileName\") else (getattr(item, \"suggestedFileName\", None)() if hasattr(item, \"suggest",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_userscripts.py: :test_grants - KeyError: 'clipboard'; FAILED tests/test_fingerprint_125_workers.py: :test_a_frame_is_protected_once[strict] - AssertionError: {'before': ['function getParameter() { [native code] }', 'function toDataURL() { [native code] }', 'function toStri",
+    "files": [
+     "ike/app.py",
+     "ike/userscripts.py"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "tests-failed",
+    "ph": "194847f5e7fac45b",
+    "provider": "Antigravity",
+    "sig": "da761397ae8b536a",
+    "summary": "Risolti due errori dovuti a modifiche delle API di Qt WebEngine: il metodo downloadFileName su QWebEngineDownloadRequest pu\u00f2 non essere presente o essere sostituito da suggerimenti alternativi, e InjectionPoint.DocumentCreation pu\u00f2 non essere presente. Aggiunto fallback compatibi"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 0 times in ike/userscripts.py (must be exactly once, copied without the line numbers); it began with 'from PyQt6.QtWebEngineCore import ('",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "da761397ae8b536a",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - ike/app.py: the file does not parse (unindent does not match any outer indentation level, line 1099)",
+    "files": [],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "da761397ae8b536a",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "self._risk_box = None; if not hasattr(item, \"downloadFileName\"):; item.downloadFileName = lambda _i=item: ((_i.suggestedFileName() if hasattr(_i, \"suggestedFile",
+    "date": "2026-12-06",
+    "detail": "progress: fixed: AttributeError: 'IkeApp' object has no attribute '_risk_box'; AttributeError: 'QWebEngineDownloadRequest' object has no attribute 'downloadFileName'. Did you mean: 'setDownloadFileName'?; AttributeErr; then reached: AttributeError: 'QWebEngineDownloadRequest' object has no attribute",
+    "files": [
+     "ike/app.py",
+     "ike/userscripts.py"
+    ],
+    "model": "seaglass-alpha-free",
+    "outcome": "published",
+    "patch": "diff --git a/ike/app.py b/ike/app.py\nindex 67d6d3e..c67ca00 100644\n--- a/ike/app.py\n+++ b/ike/app.py\n@@ -148,6 +148,7 @@ class IkeApp(QObject):\n         QTimer.singleShot(5000, self.advisory_notice)\n         # progress ring of the Downloads button (see downloadring)\n         self._dl_state = (\"idle\", None)\n+        self._risk_box = None\n         self._dl_done = False\n         self._dl_timer = QTimer(self)\n         self._dl_timer.setInterval(400)\n@@ -930,6 +931,8 @@ class IkeApp(QObject):\n         dialog inside this handler made downloads fail on some desktops.\n         private: it comes from a private window (listed there only, never written).\"\"\"\n         from .i18n import T\n+        if not hasattr(item, \"downloadFileName\"):\n+            item.downloadFileName = lambda _i=item: ((_i.suggestedFileName() if hasattr(_i, \"suggestedFileName\") else _i.url().fileName()) or _i.url().fileName() or \"download\")\n         if self._handoff_download(item):\n             return                        # a copy for a desktop app (hand_off), not the user's download\n         passed = self._download_passed(item)\ndiff --git a/ike/userscripts.py b/ike/userscripts.py\nindex 739fa3f..994d486 100644\n--- a/ike/userscripts.py\n+++ b/ike/userscripts.py\n@@ -719,7 +719,7 @@ class UserScripts(QObject):\n     def _token(self, sid):\n         tok = self.tokens.get(sid)\n         if tok is None:\n-            tok = self.tokens[sid] = secrets.token_hex(16)\n+            tok = self.tokens[sid] = secrets.token_bytes(16).hex()\n             self._by_token[tok] = sid\n         return tok\n \n@@ -773,7 +773,7 @@ class UserScripts(QObject):\n         P = QWebEngineScript.InjectionPoint\n         run_at = s.get(\"run_at\", \"\")\n         if run_at == \"document-start\" or self._world(s) == 0:\n-            return P.DocumentCreation\n+            return getattr(P, \"DocumentCreation\", P.DocumentReady)\n         if run_at in (\"document-end\", \"document-body\"):\n             return P.DocumentReady\n         return P.Deferred\n",
+    "ph": "a690bfbd6025dd72",
+    "provider": "OpenCode",
+    "sig": "da761397ae8b536a",
+    "summary": "_(Una riserva (OpenCode / seaglass-alpha-free) ha preparato una correzione.)_"
    }
   ],
   "automation/update/drill-sistema@dbaccd62663a2920": [
@@ -8456,9 +8511,9 @@
    "since": "2026-12-04"
   },
   "automation/update/drill-sistema": {
-   "at": "2026-12-06T11:42:23Z",
+   "at": "2026-12-06T12:08:24Z",
    "date": "2026-12-06",
-   "n": 8,
+   "n": 11,
    "sig": "da761397ae8b536a",
    "since": "2026-12-06"
   },
