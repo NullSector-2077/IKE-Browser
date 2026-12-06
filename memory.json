@@ -8335,6 +8335,49 @@
     "provider": "OpenCode",
     "sig": "461ad9be6c6795a7",
     "summary": "I test fallivano perch\u00e9 gli script di protezione (impronta, motore scuro, memoria schede) venivano agganciati troppo tardi: su questa versione di PyQt6 il punto \"DocumentCreation\" non si trova con quel nome, cos\u00ec il codice ripiegava su \"DocumentReady\" e la pagina leggeva i valori"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-4-hydrogen) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "gemini-4-hydrogen",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "461ad9be6c6795a7",
+    "summary": "I test falliscono perch\u00e9 nella versione aggiornata di PyQt6/QtWebEngine manca DocumentCreation in QWebEngineScript.InjectionPoint (e in Python 3.14 manca parse_qsl in urllib.parse ). Le correzioni gi\u00e0 presenti ripiegano su DocumentReady , ma in quel momento gli script della pagin"
+   },
+   {
+    "attempt": 0,
+    "change": "s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentReady)",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_dark_engine_detect.py: :test_a_dark_page_on_no_list_is_made_dark_and_readable - AssertionError: ['loading', 'rgb(255, 255, 255)']; FAILED tests/test_fingerprint_gpu.py: :test_the_same_card_everywhere[strict] - AssertionError: ('the real renderer reached the page', 'ANGLE (",
+    "files": [
+     "ike/darkengine.py"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "tests-failed",
+    "ph": "1798dd33e094b426",
+    "provider": "Z.AI",
+    "sig": "461ad9be6c6795a7",
+    "summary": "Il test dark_engine_detect fallisce perch\u00e9 lo script viene iniettato troppo presto (DocumentCreation), prima che il documento sia pronto, e quindi non pu\u00f2 applicare lo stile. La soluzione \u00e8 usare DocumentReady, che \u00e8 sempre disponibile. _(Una riserva (Z.AI / glm-4.7-flash) ha pre"
+   },
+   {
+    "attempt": 0,
+    "change": "def parse_qsl(qs, keep_blank_values=False):; if not qs:; return []; pairs = []; for pair in qs.split(\"&\"):; if not pair and not keep_blank_values:; continue; if",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_dark_engine_detect.py: :test_a_dark_page_on_no_list_is_made_dark_and_readable - AssertionError: ['loading', 'rgb(255, 255, 255)']; FAILED tests/test_fingerprint_gpu.py: :test_the_same_card_everywhere[strict] - AssertionError: ('the real renderer reached the page', 'ANGLE (",
+    "files": [
+     "ike/debounce.py",
+     "ike/mailto.py",
+     "ike/shields.py"
+    ],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "tests-failed",
+    "ph": "d291c60ba687b2f1",
+    "provider": "Kilo",
+    "sig": "461ad9be6c6795a7",
+    "summary": "Il controllo automatico ha trovato un errore in tre file: in Python 3.14 la vecchia funzione per leggere i parametri degli indirizzi non c'\u00e8 pi\u00f9. Avevano provato a sostituirla, ma la definizione finiva dentro un blocco che non serve e cos\u00ec non veniva vista. Ho spostato la definiz"
    }
   ],
   "automation/update/drill-sistema@476a513ec259f718": [
@@ -9692,9 +9735,9 @@
    "since": "2026-12-04"
   },
   "automation/update/drill-sistema": {
-   "at": "2026-12-06T19:57:16Z",
+   "at": "2026-12-06T22:44:02Z",
    "date": "2026-12-06",
-   "n": 5,
+   "n": 8,
    "sig": "461ad9be6c6795a7",
    "since": "2026-12-06"
   },
