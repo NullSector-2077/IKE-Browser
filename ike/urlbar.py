@@ -4,7 +4,16 @@ import json
 import re
 
 from PyQt6.QtCore import QCoreApplication, QEvent, QSize, QStringListModel, Qt, QTimer, QUrl
-from PyQt6.QtGui import QAction, QColor, QInputMethodEvent, QPalette, QResizeEvent, QTextCharFormat, QTextFormat
+from PyQt6.QtGui import (
+    QAction,
+    QColor,
+    QInputMethodEvent,
+    QPalette,
+    QRegion,
+    QResizeEvent,
+    QTextCharFormat,
+    QTextFormat,
+)
 from PyQt6.QtNetwork import QNetworkReply, QNetworkRequest
 from PyQt6.QtWidgets import QCompleter, QLabel, QLineEdit, QStyle
 
@@ -128,7 +137,9 @@ class UrlBar(QLineEdit):
         self.textChanged.connect(lambda _t: None if self.hasFocus() else self.highlight_domain())
 
     # --- the shield inside the field, at its right end (1.1.10) ---------------
-    END_MARGIN = int(polish.CHAMFER)     # 1.1.48: the shield stays inside the field's cut corner (was 6)
+    # 1.1.48 (the owner: "non proprio attaccato ma nemmeno così lontano"): the octagon's slanted sides run
+    # along the field's cut corners, about 4 px from them and from its right edge (tests/test_themes_art.py)
+    END_MARGIN = 5
     END_VERTICAL_MARGIN = 2
 
     def set_end_widget(self, widget):
@@ -145,6 +156,13 @@ class UrlBar(QLineEdit):
         return [w for w in self.children()
                 if w.isWidgetType() and w.metaObject().className() == "QLineEditIconButton"]
 
+    def _fit_end(self, w):
+        """The shield's button paints its own ground (shieldpanel.ShieldButton.showEvent): kept inside the
+        field's cut corners, a line in from its edge, so near the corner the field still paints its own
+        corner and edge round the octagon."""
+        inner = polish.field_outline(self, 3.0)[0].translated(-w.x(), -w.y())
+        w.setMask(QRegion(inner.toFillPolygon().toPolygon()))
+
     def place_end(self):
         w = self._end
         if w is None:
@@ -158,6 +176,7 @@ class UrlBar(QLineEdit):
         # the end of the field: the left one in a right-to-left language (1.1.20)
         x = self.END_MARGIN if self.isRightToLeft() else self.width() - self.END_MARGIN - width
         w.setGeometry(x, (self.height() - h) // 2, width, h)
+        self._fit_end(w)
         room = width + self.END_MARGIN
         if room != self._end_room:
             self._end_room = room

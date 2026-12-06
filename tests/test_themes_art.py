@@ -17,8 +17,8 @@ import pytest
 from conftest import APP
 
 sys.path.insert(0, str(APP))
-from PyQt6.QtCore import QPointF, QRectF  # noqa: E402
-from PyQt6.QtGui import QColor, QImage  # noqa: E402
+from PyQt6.QtCore import QRectF  # noqa: E402
+from PyQt6.QtGui import QColor, QImage, QPainterPath, QPolygonF  # noqa: E402
 
 from ike import config as ike_config  # noqa: E402
 from ike import polish, themeart  # noqa: E402
@@ -175,6 +175,12 @@ def steps(ike, qapp, out):
     dlg._take(QImage(sources[0]))
     dlg.name.setText("Holiday")
     out["editor"] = dlg.theme() is not None
+    # the veil: on its whole scale, and never under what reading needs
+    found = dlg.least
+    dlg.least = 30                         # a picture the text needs a veil of 30 % on
+    dlg.veil.setValue(10)
+    out["veil"] = [dlg.veil.minimum(), dlg.veil.value(), found]
+    dlg.least = found
     dlg._save()
     yield 300
     saved = ike.config["ui_themes"].get("Holiday", {})
@@ -196,6 +202,7 @@ def test_the_picture_copy_has_no_metadata_and_goes_with_its_theme(run_ike):
     assert out["copy_keys"] == [[], []]                        # I.K.E.'s copies carry none
     assert out["names"][0] == out["names"][1]                  # the same pixels: one copy
     assert out["editor"] is True
+    assert out["veil"][:2] == [0, 30] and 0 <= out["veil"][2] <= 100
     assert out["saved"][0] == "user:Holiday" and out["saved"][1] in out["files_saved"] and out["saved"][2] == "span"
     assert out["files_saved"] == [out["saved"][1]]             # copies no theme uses are gone
     assert out["painted"] == [True, True, True]
@@ -220,7 +227,6 @@ class _Field:
 
 @pytest.mark.parametrize("dpr", [1.0, 1.5, 2.0])
 def test_the_address_field_outline_stays_inside_and_sharp(dpr):
-    from ike.urlbar import UrlBar
     for w, h in ((120, 30), (517, 30), (900, 34), (1601, 44)):
         field = _Field(w, h, dpr)
         for pen in (0.0, 1.0, 1.6, 4.0):
@@ -231,11 +237,27 @@ def test_the_address_field_outline_stays_inside_and_sharp(dpr):
                 # the straight edges' outer sides on whole device pixels: a sharp line
                 for v in (box.left(), box.top(), box.right(), box.bottom()):
                     assert abs(v * dpr - round(v * dpr)) < 1e-6, (w, h, dpr, pen, v)
-        # the shield's corner (urlbar.place_end) is inside the field's cut corner
+        # the octagon (urlbar.place_end, shieldpanel.ShieldButton.icon_rect) sits in the field's cut corner
+        # neither touching it nor far: its outline 1.5 px or more from the field's, and under 6 px from it
         shape = polish.field_outline(field)[0]
-        x = w - UrlBar.END_MARGIN
-        assert shape.contains(QPointF(x - 0.5, UrlBar.END_VERTICAL_MARGIN + 0.5)), (w, h, dpr)
-        assert shape.contains(QPointF(x - 0.5, h - UrlBar.END_VERTICAL_MARGIN - 0.5)), (w, h, dpr)
+        near = QPainterPath()
+        near.addPolygon(_octagon_ring(w, h, 1.5))
+        assert shape.contains(near), (w, h, dpr)
+        far = _octagon_ring(w, h, 6.0)        # its right side or its slanted top right side, 6 px out
+        assert not (shape.contains((far[2] + far[3]) / 2) and shape.contains((far[1] + far[2]) / 2)), (w, h, dpr)
+
+
+def _octagon_ring(w, h, gap):
+    """The address bar's octagon grown by gap px all round, in a field w x h (its corners from the top left one's
+    right end, clockwise)."""
+    from ike.shieldpanel import TOOLBAR_SHIELD_GROW, octagon
+    from ike.urlbar import UrlBar
+    side = h - 2 * UrlBar.END_VERTICAL_MARGIN
+    rect = QRectF(w - UrlBar.END_MARGIN - side, (h - side) // 2, side, side)
+    polygon, size, stroke = octagon(rect, TOOLBAR_SHIELD_GROW)
+    centre, edge = rect.center(), (size - stroke) / 2
+    grow = (edge + stroke / 2 + gap) / edge
+    return QPolygonF([centre + (v - centre) * grow for v in polygon])
 
 
 def test_the_address_field_is_painted_in_every_theme(run_ike):
