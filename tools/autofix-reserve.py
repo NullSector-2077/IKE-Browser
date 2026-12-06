@@ -588,13 +588,13 @@ def error_words(said):
 
 
 def cloudflare_errors(said):
-    """The messages of Cloudflare's own form of an error ({"errors": [{"code": 3036, "message": ...}]}), each with its
+    """The messages of Cloudflare's own form of an error ({"errors": [{"code": 3036, "message": ...}]}), each after its
     code (the code tells a limit of the day from a busy model: tools/ai-quota.json "Cloudflare")."""
     try:
         errors = (json.loads(said or "{}") or {}).get("errors")
     except (ValueError, AttributeError, TypeError):
         return []
-    return ["%s (code %s)" % (e.get("message"), e.get("code")) for e in (errors if isinstance(errors, list) else [])
+    return ["code %s: %s" % (e.get("code"), e.get("message")) for e in (errors if isinstance(errors, list) else [])
             if isinstance(e, dict) and isinstance(e.get("message"), str)][:3]
 
 
@@ -732,8 +732,9 @@ def ask(url, key, model, messages, timeout=REQUEST_TIMEOUT, opener=urllib.reques
             # OpenRouter's account setting blocks the free endpoints (openrouter.ai/docs: "No endpoints found
             # matching your data policy"): an owner's setting, never a quota and never a model that is gone
             raise Stop("policy", "HTTP 404, the account's privacy setting", 0, 404)
-        # never the key, nor the account an address names (Cloudflare's 404 code 7003 repeats the path)
-        words = redact(error_words(said), [key] + re.findall(r"/accounts/([0-9a-f]{32})/", url))
+        # never the key, nor the account an address names (Cloudflare's 404 code 7003 repeats the path): taken out of
+        # the whole text, before it is cut short (a cut key would no longer be found)
+        words = error_words(redact(said, [key] + re.findall(r"/accounts/([0-9a-f]{32})/", url)))
         if e.code == 429 and "generativelanguage.googleapis.com/" in url and "PerModel" in said:
             # Gemini's quota is per model (2026-11-28): this model's day or minute, the next model at once
             raise Stop("quota", "HTTP 429, this model's own quota" + (": " + words if words else ""), 0, 429,
