@@ -380,7 +380,7 @@ body[data-logo="circuits"] .wm-base.on,body[data-logo="off"] .wm-base.on{animati
 @media (prefers-reduced-motion:reduce){.wm-glow,.wm-k{display:none!important}.wm-base.on{animation:none}}
 /* 1.1.34: the page's own layout (newtab.layout): an element moved sits on a point of the page's grid,
    kept inside the page; one resized grows or shrinks from that point; one removed is not drawn */
-.el-gone,.el-away,.corner:empty{display:none!important}
+.el-gone,.corner:empty{display:none!important}
 .el-free{position:fixed!important;margin:0!important;right:auto!important;bottom:auto!important;z-index:2}
 .el-sized{transform:scale(var(--s,1))}
 .el-room{flex:none;visibility:hidden;pointer-events:none}
@@ -619,18 +619,17 @@ function ikeIconLater(img) {
     var w = de.clientWidth;
     keep();
     if (de.clientWidth !== w) all();
-    if (window.ikeGlass) window.ikeGlass();   // the panes' glass where they now are (the greeting moves with the robot)
+    if (window.ikeGlass) window.ikeGlass();   // the panes' glass where they now are (the greeting follows the robot)
   }
   function keep() {
     if (E) return;                        // "Edit page" shows the page as it is
     var cl = body.classList, tall = function () { return de.scrollHeight > innerHeight + 1; }, bot = q("robot");
-    cl.remove("nt-tight", "nt-flow");
-    if (bot) bot.classList.remove("el-away");
+    cl.remove("nt-tight", "nt-flow", "nt-bot-small");
     if (!pad() || !tall()) return;
     cl.add("nt-tight");                   // not enough room: the logo and the gaps of the column smaller
     if (!pad() || !tall()) return;
-    if (bot && !bot.classList.contains("el-free")) {    // 1.1.48: still not: the robot steps away, its corner
-      bot.classList.add("el-away");                     // is as tall as a low window's column
+    if (bot && !bot.classList.contains("el-free")) {    // 1.1.48: still not: the robot smaller (never gone,
+      cl.add("nt-bot-small");                           // the owner), its corner as tall as the greeting's
       if (!pad() || !tall()) return;
     }
     var c = q("clock");
