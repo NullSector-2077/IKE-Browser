@@ -357,14 +357,6 @@ def worse(new, old):
     return ""
 
 
-def digest(path):
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for block in iter(lambda: f.read(1 << 20), b""):
-            h.update(block)
-    return h.hexdigest()
-
-
 def download(item, target):
     """A published file, checked against the catalog's sha256 and size."""
     data = fetch(item["url"], timeout=600)

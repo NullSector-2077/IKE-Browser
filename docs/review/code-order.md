@@ -77,6 +77,30 @@ warning), and a check of redirects that `ike/passwords.py` shares with the
 userscripts (that file is on the signing notice's red list and is not
 touched for a clean-up).
 
+### AUTOMAT's tools too (2026-12-06)
+
+At the owner's request the same test reads AUTOMAT's tools (`tools/*.py`, 61 modules, about 38,600
+lines; names may also be used by the workflows). When the rule reached them, every module said what it
+is; what it found:
+
+- **11 definitions nothing used**, removed. Seven constants: `MODEL_TIMEOUT`, `CLASS_IT`, `RETRY`,
+  `DAILY`, `COVERED_HOLDERS`, `STRICT_RESERVED`, `CI_COMMIT`. Four functions: `owner_of`,
+  `_py_root`, `parse_discovered`, and `translate-update.py`'s copy of `digest`. Nothing ran them, so
+  nothing changes. Two of them sat in the checkers that guard the AIs' fixes: `COVERED_HOLDERS` in
+  `fix-guard.py` and `STRICT_RESERVED` in `js-parse.py`. They are worth a look, in case a check
+  meant to use them was left out.
+- **Copied functions:**
+  - Some copies have a reason, written in the test. Each tool runs alone (`python3 -I`, which
+    imports nothing from `tools/`), so a tool that uses another needs a loader of its own. And
+    `tools/publish.py` signs on the owner's computer and loads no other tool.
+  - Five pairs were copied before the rule reached the tools: `gh_api` three times, a JSON reader
+    and a junit file name. They are listed too, to be shared when one of them next changes.
+- **23 functions longer than 100 lines.** The longest is `fix-guard.py`'s `page_tree_problems`, 802
+  lines: about forty inner functions sharing one state, the checker of I.K.E.'s page scripts. They
+  are listed with their length of that day, like those of `ike/`: none may grow by more than 10
+  lines, and none may be added. Each is split when it is next changed, with its tests first. None
+  was rewritten in one go, because they guard what the AIs write.
+
 ## Left for the owner
 
 These are not small, targeted changes: each is a restructuring of code that
