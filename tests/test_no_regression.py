@@ -752,6 +752,17 @@ def test_a_fixed_disguise_must_not_follow_the_real_machine():
     assert nr.OTHER_MACHINE["tz"] != "UTC" and not nr.OTHER_MACHINE["lang"].startswith(("C", "en"))
 
 
+def test_a_part_gone_as_on_the_real_machine_is_judged_not_a_crash():
+    """The other machine: main disguised a part, the candidate has none and neither has that machine's Off, so the
+    candidate shows what the real machine shows. It is judged worse and said in words (compare() stopped there
+    with a TypeError: a part that is not there has no JSON to print)."""
+    off = {"fingerprint2/off/screen": {"value": {"width": 1920}}}
+    verdict, why = nr._judge_machine2("fingerprint2/strict/screen", {"value": {"width": 1000, "depth": 24}},
+                                      {"value": {"width": 1000}}, off, off)
+    assert verdict == "worse" and "the other machine's real value here (missing)" in why
+    assert nr._short(nr.MISSING) == "missing" and nr._short(None) == "null" and nr._short("a" * 200, 5) == "aaaaa..."
+
+
 def test_what_cannot_be_judged_stays_worse():
     cases = {
         # main gave the real value: a change of it is at most "neutral", worse with no evidence

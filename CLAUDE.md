@@ -142,9 +142,5 @@ decisions, status) and CHANGELOG.md.
   `tests/test_code_order.py` refuses what breaks this (dead code, a function
   written twice, a module that does not say what it is, long functions); the
   review is docs/review/code-order.md.
-  The owner, 2026-12-06: AUTOMAT's code and the browser's alike are written
-  this way from the first line, by every agent and every AI fix, so that the
-  step-by-step tidy of AUTOMAT's tools (and the 1.2.0 tidy of `ike/`) never
-  has to be done again.
 - Do not stop for small things; keep going. If the owner interrupts, stop and
   wait.

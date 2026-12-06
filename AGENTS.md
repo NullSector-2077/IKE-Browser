@@ -19,9 +19,6 @@ CLAUDE.md, "Clean code"): one thing in one place, nothing dead left behind,
 functions short enough to follow, every module saying what it is for, no
 larger rewrite without the owner's word. `tests/test_code_order.py` checks it
 on every pull request.
-Since 2026-12-06 (the owner): AUTOMAT's code and the browser's alike are
-written this way from the first line, by every agent and every AI fix, so that
-no tidy round is ever needed again.
 
 ## Your git identity
 

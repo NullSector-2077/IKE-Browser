@@ -12,7 +12,7 @@ The interface, the protections, the password manager and the updater are
 I.K.E.'s own code (Python and Qt). Pages are drawn by Qt WebEngine, the
 Chromium engine, which Arch Linux provides and keeps up to date.
 
-**Version 1.1.48** - see [CHANGELOG.md](CHANGELOG.md).
+**Version 1.1.49** - see [CHANGELOG.md](CHANGELOG.md).
 
 ## What makes I.K.E. special
 
@@ -150,7 +150,7 @@ Install a ready-made package from the
 [releases page](https://github.com/NullSector-2077/IKE-Browser/releases):
 
 ```bash
-sudo pacman -U ike-browser-1.1.48-1-x86_64.pkg.tar.zst
+sudo pacman -U ike-browser-1.1.49-1-x86_64.pkg.tar.zst
 ```
 
 or build it from a clone of this repository:
@@ -341,7 +341,9 @@ sudo pacman -S --needed intel-media-driver
   keywords.
 - Email links opened in the web mail you choose (Gmail, Outlook.com, Proton
   Mail, Yahoo Mail) or in your mail program.
-- DRM video (Widevine) installed on request into I.K.E.'s own folder.
+- DRM video (Widevine): the system package `chromium-widevine`, installed from
+  Settings with the package manager after a notice and the user's consent;
+  I.K.E. neither ships nor downloads it (docs/THIRD-PARTY.md).
 - I.K.E. extensions (☰ → I.K.E. extensions): the features that come with
   I.K.E., each with its own on/off switch, grouped under Privacy and
   security, Browsing and appearance, Audio and video, Productivity, and
@@ -452,7 +454,6 @@ I.K.E. has no servers of its own and sends no telemetry. It contacts only:
 | The sites of the installed search engines | once per engine, until its icon is known | a plain request for the site's icon (favicon.ico), nothing else |
 | Encrypted DNS provider | only if you turn DNS over HTTPS on | the names of the sites you visit |
 | The project's GitHub releases (github.com and its download servers) | only when you ask to download a translation model or the engine | a plain download, checked against the SHA-256 hash in the signed update |
-| Google's update service for Chrome components (update.googleapis.com), then Google's download servers (dl.google.com, *.gvt1.com) | only if you ask I.K.E. to install Widevine or to check for a newer one | one request that says only "a Chromium on x64 Linux, engine version N, wants the Widevine component" (as if none were installed; no cookies, no user or installation id, no other component), then a plain download of the package it names; the old dl.google.com/widevine-cdm/ folder only if that offers nothing |
 | Open-Meteo (open-meteo.com), free, no account, no key | weather on the new tab page, only after you choose a city | finding the city: its name, once; then only the city's rounded coordinates, asking for the current weather (one request), at most every 30 minutes and only when a new tab is open. Your location is never asked. Can be switched off in Settings → New tab page |
 | The pages you chose to watch | at the interval you chose, only while I.K.E. is open | a normal page load, like a private window: without your cookies |
 | The sites of your user scripts | once a day, if automatic updates are on | a plain download of each script |

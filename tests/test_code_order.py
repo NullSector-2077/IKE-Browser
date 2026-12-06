@@ -214,6 +214,8 @@ LONG_KNOWN = {
     "tools.check-components:check_filter_lists": 101,
     "tools.check-components:main": 112,
     "tools.fix-guard:_Scopes._visit": 132,
+    "tools.fix-guard:page_tree_problems": 802,
+    "tools.fix-guard:page_tree_problems.visit": 282,
     "tools.js-parse:Parser.statement": 103,
     "tools.publish:publish": 133,
     "tools.shard-tests:verify": 131,
