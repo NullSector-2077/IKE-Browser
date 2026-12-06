@@ -1236,6 +1236,54 @@
     "provider": "Kilo",
     "sig": "8f1f0420e4b1c2da",
     "summary": "Non riesco a individuare nel codice mostrato il punto in cui vengono impostate le funzionalit\u00e0 di Chromium (SplitCacheByNetworkIsolationKey ecc.); senza quel file non posso applicare una correzione sicura. _(La riserva (Kilo / reflection/beam-contributor) dice che il problema non"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: tests/test_storage_partitioning.py may not be changed: a test (the tests are the judge: never changed by an AI); fix I.K.E.'s own code instead",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "8f1f0420e4b1c2da",
+    "summary": "Il test di partizionamento falliva perch\u00e9 le opzioni di Chromium per la separazione della cache e delle connessioni non erano abilitate di default nelle impostazioni di I.K.E.; ho aggiunto le feature di Chromium necessarie per attivare il partizionamento basato sulla network isol"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - ike/doh.py: the change adds the attribute .environ (nothing new may reach the network, the system, files or other code) - ike/doh.py: the change adds the name os (nothing new may re",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "8f1f0420e4b1c2da",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - ike/doh.py: the change adds the attribute .environ (nothing new may reach the network, the system, files or other code) - ike/doh.py: the change adds the name os (nothing new may re",
+    "files": [],
+    "model": "openrouter/free",
+    "outcome": "no-fix",
+    "provider": "OpenRouter",
+    "sig": "8f1f0420e4b1c2da",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "CHROMIUM_FLAGS = (; \"--enable-features=SplitCacheByNetworkIsolationKey,\"; \"SplitCacheByNetworkIsolationKey\"; \"--enable-features=PartitionConnectionsByNetworkIso",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_storage_partitioning.py: :test_http_cache_is_kept_apart_for_each_site[balanced] - AssertionError: {'titles': {'a': 'sent 1', 'b': 'sent 1', 'a2': 'sent 1'}, '_exit': 0, '_stderr': 'Sandboxing disabled by user.; FAILED tests/test_engine_privacy_129.py: :test_http3_and_parti",
+    "files": [
+     "ike/doh.py"
+    ],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "tests-failed",
+    "ph": "ae22084e81a0c9e6",
+    "provider": "Kilo",
+    "sig": "8f1f0420e4b1c2da",
+    "summary": "Il test di partizionamento della cache HTTP fallisce perch\u00e9 Chromium non separa la cache per sito. I.K.E. deve attivare le funzioni di Chromium che partizionano cache e connessioni per ogni sito, passando i flag giusti a Qt WebEngine all'avvio. _(Una riserva (Kilo / nvidia/nemotr"
    }
   ],
   "automation/bench/real-cache-partition@b0024f5cb75ad1ee": [
@@ -1377,6 +1425,17 @@
     "provider": "Kilo",
     "sig": "b0024f5cb75ad1ee",
     "summary": "I test falliscono perch\u00e9 la cache HTTP non \u00e8 partizionata per sito: Chromium richiede i flag --enable-features=SplitCacheByNetworkIsolationKey,SplitCodeCacheByNetworkIsolationKey che I.K.E. non imposta. Il codice che configura i flag di Chromium (probabilmente in ike/main.py o si"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike_boot.py is not one of the files shown; the files that may be changed here: ike/blocker.py, ike/doh.py, tests/test_storage_partitioning.py",
+    "files": [],
+    "model": "subq-savant-1.4-free",
+    "outcome": "no-fix",
+    "provider": "OpenCode",
+    "sig": "b0024f5cb75ad1ee",
+    "summary": "I test falliscono perch\u00e9 il motore non tiene separata la cache per sito: la pagina di b.test riusa il file t.js gi\u00e0 salvato da a.test (titolo 'sent 1' invece di 'sent 2'), e fra le funzioni abilitate di Chromium mancano SplitCacheByNetworkIsolationKey e SplitCodeCacheByNetworkIso"
    }
   ],
   "automation/bench/real-dark-gradient@ca69606d0bbf0b3e": [
@@ -6292,11 +6351,11 @@
    "since": "2026-12-02"
   },
   "automation/bench/real-cache-partition": {
-   "at": "2026-12-05T23:04:52Z",
-   "date": "2026-12-05",
-   "n": 4,
+   "at": "2026-12-06T00:43:09Z",
+   "date": "2026-12-06",
+   "n": 1,
    "sig": "b0024f5cb75ad1ee",
-   "since": "2026-12-05"
+   "since": "2026-12-06"
   },
   "automation/bench/real-dark-gradient": {
    "at": "2026-12-06T00:00:07Z",

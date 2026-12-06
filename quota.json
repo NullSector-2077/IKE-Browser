@@ -1245,8 +1245,8 @@
        "tokens": 395446
       },
       "automation/bench/real-cache-partition": {
-       "requests": 17,
-       "tokens": 432262
+       "requests": 22,
+       "tokens": 589376
       },
       "automation/bench/real-dark-gradient": {
        "requests": 11,
@@ -1263,14 +1263,14 @@
      },
      "classes": {
       "4": {
-       "requests": 123,
-       "tokens": 2595164
+       "requests": 128,
+       "tokens": 2752278
       }
      },
      "observed": {},
-     "requests": 123,
+     "requests": 128,
      "spent": "",
-     "tokens": 2595164
+     "tokens": 2752278
     },
     "Groq": {
      "by": {
@@ -1481,9 +1481,10 @@
    }
   },
   "2026-12-06": {
-   "answered": 3,
+   "answered": 4,
    "answered_for": {
     "automation/bench/real-bookmarks-bar": 1,
+    "automation/bench/real-cache-partition": 1,
     "automation/bench/real-dark-gradient": 1,
     "automation/bench/real-worker-addresses": 1
    },
@@ -1538,6 +1539,10 @@
        "requests": 6,
        "tokens": 161397
       },
+      "automation/bench/real-cache-partition": {
+       "requests": 5,
+       "tokens": 82416
+      },
       "automation/bench/real-worker-addresses": {
        "requests": 1,
        "tokens": 20350
@@ -1545,20 +1550,24 @@
      },
      "classes": {
       "4": {
-       "requests": 7,
-       "tokens": 181747
+       "requests": 12,
+       "tokens": 264163
       }
      },
      "observed": {},
-     "requests": 7,
+     "requests": 12,
      "spent": "",
-     "tokens": 181747
+     "tokens": 264163
     },
     "OpenCode": {
      "by": {
       "automation/bench/real-bookmarks-bar": {
        "requests": 1,
        "tokens": 74492
+      },
+      "automation/bench/real-cache-partition": {
+       "requests": 3,
+       "tokens": 140578
       },
       "automation/bench/real-worker-addresses": {
        "requests": 2,
@@ -1567,14 +1576,14 @@
      },
      "classes": {
       "4": {
-       "requests": 3,
-       "tokens": 160103
+       "requests": 6,
+       "tokens": 300681
       }
      },
      "observed": {},
-     "requests": 3,
+     "requests": 6,
      "spent": "",
-     "tokens": 160103
+     "tokens": 300681
     },
     "OpenRouter": {
      "account": "free",
@@ -1583,6 +1592,10 @@
        "requests": 3,
        "tokens": 118877
       },
+      "automation/bench/real-cache-partition": {
+       "requests": 11,
+       "tokens": 294136
+      },
       "automation/bench/real-worker-addresses": {
        "requests": 7,
        "tokens": 113193
@@ -1590,20 +1603,24 @@
      },
      "classes": {
       "4": {
-       "requests": 10,
-       "tokens": 232070
+       "requests": 21,
+       "tokens": 526206
       }
      },
      "observed": {},
-     "requests": 10,
+     "requests": 21,
      "spent": "",
-     "tokens": 232070
+     "tokens": 526206
     },
     "Z.AI": {
      "by": {
       "automation/bench/real-bookmarks-bar": {
        "requests": 5,
        "tokens": 104724
+      },
+      "automation/bench/real-cache-partition": {
+       "requests": 6,
+       "tokens": 104917
       },
       "automation/bench/real-worker-addresses": {
        "requests": 5,
@@ -1612,17 +1629,17 @@
      },
      "classes": {
       "4": {
-       "requests": 10,
-       "tokens": 163038
+       "requests": 16,
+       "tokens": 267955
       }
      },
      "observed": {},
-     "requests": 10,
+     "requests": 16,
      "spent": "",
-     "tokens": 163038
+     "tokens": 267955
     }
    },
-   "runs": 3
+   "runs": 4
   }
  },
  "schema": 1
