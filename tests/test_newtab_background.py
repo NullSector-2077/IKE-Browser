@@ -237,7 +237,9 @@ def steps(ike, qapp, out):
     # what the page really paints: the photo's red in the middle, veiled; the page colour outside "fit"
     shot = view.grab().toImage()
     mid = QColor(shot.pixel(int(shot.width() * 0.1), shot.height() // 2))
-    edge = QColor(shot.pixel(int(shot.width() * 0.1), int(shot.height() * 0.03)))
+    # (the top middle, above the column: the top left corner is the robot's since 1.1.48, and its idle moves
+    # brought its head onto the old point at x 10 %, now and then)
+    edge = QColor(shot.pixel(shot.width() // 2, int(shot.height() * 0.03)))
     out["pixel"] = [mid.red(), mid.green(), mid.blue()]
     out["pixel_outside"] = [edge.red(), edge.green(), edge.blue()]
     # fill, no veil
