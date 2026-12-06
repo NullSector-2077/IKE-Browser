@@ -2743,6 +2743,65 @@
     "provider": "OpenCode",
     "sig": "b8f6f70f6f48559c",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: it wrote again a patch that had already failed",
+    "files": [],
+    "model": "gemini-3.6-flash",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "b8f6f70f6f48559c",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: ike/blocker.py is not one of the files shown; the files that may be changed here: ike/app.py, ike/shields.py, tests/conftest.py",
+    "files": [],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "b8f6f70f6f48559c",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix: the answer could not be applied: ike/userscripts.py is not one of the files shown; the files that may be changed here: ike/app.py, ike/shields.py, tests/conftest.py",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "b8f6f70f6f48559c",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "def _random_hex(nbytes):; token_bytes = getattr(secrets, \"token_bytes\", None); if token_bytes is not None:; return token_bytes(nbytes).hex(); self.report_key = ",
+    "date": "2026-12-06",
+    "detail": "tests-new: with the new release: AttributeError: module 'secrets' has no attribute 'token_hex'; FAILED tests/test_font_hidden_names.py: :test_the_key_is_made_once_and_kept - AttributeError: module 'secrets' has no attribute 'token_hex'",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "tests-failed",
+    "ph": "5d6e61a59c2c95e0",
+    "provider": "Kilo",
+    "sig": "b8f6f70f6f48559c",
+    "summary": "Con l'aggiornamento di Python \u00e8 sparito il vecchio modo di creare i codici segreti. Il browser si fermava all'avvio perch\u00e9 cercava quel modo non pi\u00f9 presente. Ho aggiunto un piccolo aiuto che usa il nuovo modo, quando c'\u00e8, e altrimenti quello di prima. Cos\u00ec il browser riparte e i"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: ike/fontallow.py is not one of the files shown; the files that may be changed here: ike/app.py, ike/shields.py, tests/conftest.py",
+    "files": [],
+    "model": "hy4-flash-free",
+    "outcome": "no-fix",
+    "provider": "OpenCode",
+    "sig": "b8f6f70f6f48559c",
+    "summary": ""
    }
   ],
   "automation/bench/sistema-s2@cef2ee3ac29d76e0": [
@@ -7185,9 +7244,9 @@
    "since": "2026-12-04"
   },
   "automation/bench/sistema-s1": {
-   "at": "2026-12-06T03:03:17Z",
+   "at": "2026-12-06T03:52:50Z",
    "date": "2026-12-06",
-   "n": 10,
+   "n": 15,
    "sig": "b8f6f70f6f48559c",
    "since": "2026-12-06"
   },
