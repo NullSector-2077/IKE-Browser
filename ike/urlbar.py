@@ -162,9 +162,12 @@ class UrlBar(QLineEdit):
     def _fit_end(self, w):
         """The shield's button paints its own ground (shieldpanel.ShieldButton.showEvent): kept inside the
         field's cut corners and inside its focus ring (polish.paint_field: 3 px in), so the field still
-        paints its own corner, edge and ring round the octagon."""
+        paints its own corner, edge and ring round the octagon. The mask stays inside the button: the
+        button is opaque (it paints the field's ground), and Qt does not paint a sibling below it where the
+        mask is, even outside the button; a mask of the whole field left the lock and the search engine
+        unpainted until the mouse passed over them."""
         inner = polish.field_outline(self, 6.0)[0].translated(-w.x(), -w.y())
-        w.setMask(QRegion(inner.toFillPolygon().toPolygon()))
+        w.setMask(QRegion(inner.toFillPolygon().toPolygon()).intersected(w.rect()))
 
     def place_end(self):
         w = self._end

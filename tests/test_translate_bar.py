@@ -111,6 +111,9 @@ def steps(ike, qapp, out):
     out["rail_start"] = [round(edge_x - stroke / 2 - lines[0][0].x(), 2)]
     out["cells"] = [b.count_width("7"), b.count_width("1k"), b.cell()]
     out["octagon_end"] = [b.icon_rect().right(), b.width()]
+    # the shield paints itself opaque: its mask inside the button, or Qt leaves the lock and the search
+    # engine before it unpainted (1.1.50)
+    out["mask"] = [b.rect().contains(b.mask().boundingRect()), b.mask().isEmpty()]
     win.zoom(0)
     # Translate: fixed right after the bookmark button, outside the bar
     star = [w for w in win.nav.findChildren(QToolButton) if w.defaultAction() is win.act_tb_bookmark][0]
@@ -144,6 +147,7 @@ def test_the_octagon_stays_and_translate_is_fixed_beside_the_star(run_ike, site)
     assert len(set(widths)) == 1 and len(set(octagons)) == 1 and len(set(zooms)) == 1, out["places"]
     assert list(shown) == ["", "7", "42", "128", "999", "1k", "99k"], shown
     assert out["octagon_end"][0] == out["octagon_end"][1]
+    assert out["mask"] == [True, False], out["mask"]
     (end7, start7, num7, around7), (end128, start128, num128, around128), (end1k, _s, num1k, _a) = out["rails"]
     assert start7 == start128 and around7 and around128, out["rails"]       # from the octagon, above and below
     assert end128 < end7 and end1k > end128 and end7 < num7 and end128 < num128 and end128 >= 0, out["rails"]

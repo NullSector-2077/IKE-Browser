@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.50
+
+### Address bar: the lock and the search engine always drawn
+
+The lock (or the globe) and the search engine's button at the start of the
+address bar often stayed blank until the mouse passed over them. The
+shield's button at the other end paints its own ground (it is opaque, 1.1.37)
+and carries a mask that keeps it inside the field's cut corners; that mask
+was the whole field's outline, reaching far outside the button, and Qt does
+not paint a sibling below an opaque widget where its mask is. The mask now
+stays inside the button (`ike/urlbar.py`, `_fit_end`), and
+`tests/test_translate_bar.py` checks it. Seen on a virtual screen before and
+after: the lock missing from the first picture, then always there.
+
 ## 1.1.49
 
 ### Widevine: a system package, installed and updated by the package manager
