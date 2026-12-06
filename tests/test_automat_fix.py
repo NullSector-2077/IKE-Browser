@@ -201,6 +201,32 @@ CRASH = ('Traceback (most recent call last):\n'
          "FAILED tests/test_start.py::test_it_starts - AssertionError: the browser ended without results (exit 1)\n")
 
 
+def test_what_a_test_raises_in_its_own_code_is_no_new_error():
+    """The drill "sistema" (2026-12-06): a right answer took the error of a renamed name away; two tests then read a
+    result the next break (caught, in the watch's lines only) had left out, and their KeyError counted as the
+    answer's new error: "tests-new", for a right answer."""
+    before = fix.errors_in("E   AttributeError: type object 'InjectionPoint' has no attribute 'DocumentCreation'\n")
+    after = fix.errors_in(
+        ">       assert p[\"clipboard\"] == \"GM_setClipboard\"\n               ^^^^^^^^^^^^^^\n"
+        "E       KeyError: 'clipboard'\n\ntests/test_userscripts.py:227: KeyError\n"
+        "---------------------- AUTOMAT: where the error happened -----------------------\n"
+        '  File "ike/userscripts.py", line 722, in _token: AttributeError: module \'secrets\' has no attribute '
+        "'token_hex'\n"
+        "FAILED tests/test_userscripts.py::test_grants - KeyError: 'clipboard'\n")
+    assert before and after == set()         # nor the summary's line, which repeats it, nor the watch's line
+    assert after < before                    # so the error taken away is progress
+    # an assertion of the harness relays the browser's traceback: the cause it names stays an error
+    relayed = ("E       AssertionError: Traceback (most recent call last):\n"
+               "E         AttributeError: 'IkeApp' object has no attribute '_risk_box'\n\n"
+               "tests/conftest.py:195: AssertionError\n")
+    assert fix.errors_in(relayed) == {"AttributeError: 'IkeApp' object has no attribute '_risk_box'"}
+    # the same error raised in I.K.E.'s code is an error, with the summary's line or without
+    own = "E       KeyError: 'clipboard'\n\nike/userscripts.py:227: KeyError\n"
+    assert fix.errors_in(own) == {"KeyError: 'clipboard'"}
+    assert fix.errors_in(own + "FAILED tests/test_userscripts.py::test_grants - KeyError: 'clipboard'\n") == {
+        "KeyError: 'clipboard'"}
+
+
 def test_the_same_error_raised_further_on_is_progress(tmp_path):
     """The drill "sistema" (2026-12-06): secrets.token_hex was called in six places of four files. Every AI repaired
     the place it was shown, the tests stopped at the next one with the same words, the errors counted were the same
@@ -232,8 +258,9 @@ def test_the_same_error_raised_further_on_is_progress(tmp_path):
     # pytest's own form of a frame, and a place AUTOMAT's watch marked normal is nobody's error
     native = "ike/webview.py:4: in <module>\n    TOKEN = secrets.token_hex(8)\nE   AttributeError: module 'secrets' has no attribute 'token_hex'\n"
     assert fix.raised_at(native, tmp_path) == after
-    normal = '  File "/x/copy/ike/webview.py", line 4, in f  (normal)\nValueError: nothing\n'
-    assert fix.raised_at(normal, tmp_path) == set()
+    watch = ('  File "ike/webview.py", line 4, in f: ValueError: nothing  (normal)\n'
+             '  File "ike/webview.py", line 4, in f: AttributeError: caught somewhere\nValueError: later, elsewhere\n')
+    assert fix.raised_at(watch, tmp_path) == set()               # the watch's lines: caught ones too, never a place
     # prepare records the places and progress() reads them, after the errors that are gone and the hidden ones
     source = (ROOT / "tools" / "automat-fix.py").read_text()
     assert "(auto / RAISED_LIST).write_text" in source.split("def prepare(", 1)[1].split("\ndef ", 1)[0]
