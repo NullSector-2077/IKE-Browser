@@ -130,8 +130,17 @@ The steps, the least risky first. A guard that judges the AIs comes last, after 
    checks. Every ledger and every notice came out identical.
 3. **`autofix-reserve.main`** (236) and **`one_model`** (167): asking a provider, reading its answer,
    recording it.
-4. **`autofix-plan.decide`** (215) and **`main`** (151): which part failed, infrastructure or code, rerun
-   or fix.
+4. **`autofix-plan.decide`** (215) and **`main`** (151): done. `decide` keeps its first checks and then
+   three named steps: a failure the plan handles by itself (rerun, wait, skip), the branch a fix goes to,
+   and the fix's plan. `main` is the run read with what `decide` needs, the plan, the text the fixing
+   AI is given, and the two side entries (a refused fix, a builder's work); the plan's outputs are
+   written in one place (they were written three times) and the AdBlock engine's branch test is one
+   function (it was written twice). The old and new tools were compared on 129 real failed runs (Tests,
+   Arch Linux, Arch testing, Security, the daily candidate and check, with their jobs) and their
+   variants (branch, attempt, event, actor, tip, Tests' result, an open fix, the commit's message, open
+   reports): `decide` gave the same plan every time; `main`, with GitHub answering the same for both
+   (logs missing, an engine that did not compile, GitHub unreachable, earlier attempts, Arch versions),
+   wrote the same plan, outputs and failure text in 1,549 cases out of 1,549.
 5. **`no-regression.observations`** (220), **`compare`** (114), **`_judge_part`** (113) and
    **`run_browser`** (108). `observations` is done: what each level recorded is now four named steps
    (the requests, the pages' elements, the probe page, the engine's settings and headers) and the

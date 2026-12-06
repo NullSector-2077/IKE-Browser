@@ -1382,61 +1382,63 @@ def neutralise(text):
     return CLOSING.sub(lambda m: m.group(1) + m.group(2) + m.group(3) + ZWSP, text)
 
 
-def main(argv=None):
-    if argv is None:
-        argv = sys.argv[1:]
-    if argv[:1] == ["--neutralise"]:                 # autofix-plan.py --neutralise FILE...
-        for name in argv[1:]:
-            p = Path(name)
-            if p.is_file():
-                p.write_text(neutralise(p.read_text("utf-8", "replace")), "utf-8")
-        return 0
-    if argv[:1] == ["--refused-work"]:              # autofix-plan.py --refused-work refused/SHA --run-id ID --out-dir DIR
-        rp = argparse.ArgumentParser()
-        rp.add_argument("--refused-work", required=True)
-        rp.add_argument("--run-id", default="")
-        rp.add_argument("--out-dir", required=True)
-        rp.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", ""))
-        r = rp.parse_args(argv)
+def _emit(plan):
+    """The plan on the log and, in GitHub Actions, as the step's outputs."""
+    print(json.dumps(plan, indent=1))
+    out = os.environ.get("GITHUB_OUTPUT")
+    if out:
+        with open(out, "a", encoding="utf-8") as f:
+            for k, v in plan.items():
+                f.write("%s=%s\n" % (k, str(v).replace("\n", " ")))
 
-        def engine_of(branch):
-            return ((branch == MAINTENANCE or branch.startswith(SECURITY_PREFIX)) and engine_update(branch)) or \
-                (isolated(branch) and _tool("update-candidates").wrapper_allowed(branch))
-        plan = plan_refused(r.repo, r.refused_work, r.out_dir, engine_of=engine_of,
-                            shift=dt.datetime.now(dt.timezone.utc).toordinal())
-        if plan["action"] == "skip":
-            print("::notice::no automatic fix: %s" % plan["reason"].replace("::", ": "))
-        print(json.dumps(plan, indent=1))
-        out = os.environ.get("GITHUB_OUTPUT")
-        if out:
-            with open(out, "a", encoding="utf-8") as f:
-                for k, v in plan.items():
-                    f.write("%s=%s\n" % (k, str(v).replace("\n", " ")))
-        return 0
-    if argv[:1] == ["--builder-work"]:              # autofix-plan.py --builder-work WORK --run-id ID --out-dir DIR
-        bp = argparse.ArgumentParser()
-        bp.add_argument("--builder-work", required=True)
-        bp.add_argument("--run-id", required=True)
-        bp.add_argument("--out-dir", required=True)
-        bp.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", ""))
-        b = bp.parse_args(argv)
-        plan = plan_builder(b.repo, b.builder_work, b.run_id, b.out_dir)
-        print(json.dumps(plan, indent=1))
-        out = os.environ.get("GITHUB_OUTPUT")
-        if out:
-            with open(out, "a", encoding="utf-8") as f:
-                for k, v in plan.items():
-                    f.write("%s=%s\n" % (k, str(v).replace("\n", " ")))
-        return 0
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--run-id", required=True)
-    ap.add_argument("--logs", required=True)
-    ap.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", ""))
-    ap.add_argument("--event", default="", help="what started this plan: workflow_run or workflow_dispatch")
-    a = ap.parse_args(argv)
-    repo = a.repo
-    run = completed_run(repo, a.run_id)
-    jobs = gh_api("repos/%s/actions/runs/%s/jobs?per_page=100" % (repo, a.run_id))["jobs"]
+
+def _engine_branch(branch):
+    """Whether this branch updates the AdBlock engine (or a wrapper an update may change)."""
+    return ((branch == MAINTENANCE or branch.startswith(SECURITY_PREFIX)) and engine_update(branch)) or \
+        (isolated(branch) and _tool("update-candidates").wrapper_allowed(branch))
+
+
+def _neutralise_files(names):
+    """autofix-plan.py --neutralise FILE...: each file's text made harmless in place."""
+    for name in names:
+        p = Path(name)
+        if p.is_file():
+            p.write_text(neutralise(p.read_text("utf-8", "replace")), "utf-8")
+    return 0
+
+
+def _refused_main(argv):
+    """autofix-plan.py --refused-work refused/SHA --run-id ID --out-dir DIR"""
+    rp = argparse.ArgumentParser()
+    rp.add_argument("--refused-work", required=True)
+    rp.add_argument("--run-id", default="")
+    rp.add_argument("--out-dir", required=True)
+    rp.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", ""))
+    r = rp.parse_args(argv)
+    plan = plan_refused(r.repo, r.refused_work, r.out_dir, engine_of=_engine_branch,
+                        shift=dt.datetime.now(dt.timezone.utc).toordinal())
+    if plan["action"] == "skip":
+        print("::notice::no automatic fix: %s" % plan["reason"].replace("::", ": "))
+    _emit(plan)
+    return 0
+
+
+def _builder_main(argv):
+    """autofix-plan.py --builder-work WORK --run-id ID --out-dir DIR"""
+    bp = argparse.ArgumentParser()
+    bp.add_argument("--builder-work", required=True)
+    bp.add_argument("--run-id", required=True)
+    bp.add_argument("--out-dir", required=True)
+    bp.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", ""))
+    b = bp.parse_args(argv)
+    _emit(plan_builder(b.repo, b.builder_work, b.run_id, b.out_dir))
+    return 0
+
+
+def _failed_run(repo, run_id, event):
+    """The run with what decide() reads of it, and its failed jobs."""
+    run = completed_run(repo, run_id)
+    jobs = gh_api("repos/%s/actions/runs/%s/jobs?per_page=100" % (repo, run_id))["jobs"]
     if run.get("name") == ARCH_TESTING:
         # arch-testing.yml calls arch.yml: its jobs are "<caller> / Arch Linux", read as arch.yml's own
         for j in jobs:
@@ -1450,14 +1452,13 @@ def main(argv=None):
                      if j.get("name") != gate and j.get("name") not in reporting}
     branch = run.get("head_branch") or ""
     run["_repo"] = repo
-    run["_event"] = a.event
+    run["_event"] = event
     run["_tip"] = tip(branch) if branch else ""
     run["_main_tip"] = tip("main")
-    own_branch = branch in (MAINTENANCE, FIX_MAIN) or branch.startswith(SECURITY_PREFIX) or isolated(branch) or \
-        lists_branch(branch)
-    run["_attempts"] = autofix_commits(branch) if own_branch else 0
-    run["_engine_update"] = ((branch == MAINTENANCE or branch.startswith(SECURITY_PREFIX)) and engine_update(branch)) \
-        or (isolated(branch) and _tool("update-candidates").wrapper_allowed(branch))
+    run["_own_branch"] = branch in (MAINTENANCE, FIX_MAIN) or branch.startswith(SECURITY_PREFIX) or \
+        isolated(branch) or lists_branch(branch)
+    run["_attempts"] = autofix_commits(branch) if run["_own_branch"] else 0
+    run["_engine_update"] = _engine_branch(branch)
     if run["name"] == ARCH_TESTING and branch == "main":
         run["_arch_testing_open"] = {p["head"]["ref"]: p["number"]
                                      for p in gh_api("repos/%s/pulls?state=open&per_page=100" % repo)
@@ -1466,23 +1467,29 @@ def main(argv=None):
         run["_security_prs"] = security_prs(repo)
         advisories = [j for j in failed if j["name"] == "rust-advisories"]
         run["_advisories"] = advisories_in_log(repo, advisories[0]) if advisories else []
+    # the test environment failed alone: its log says whether the engine did not compile (the code's)
+    if env_only(run["name"], failed):
+        run["_engine_build_failed"] = any(engine_build_failed(job_log(repo, j)) for j in failed[:2])
+    return run, failed
+
+
+def _run_plan(repo, run_id, run, failed):
+    """decide() on the run; arch: the Arch versions it tested, when it is one that would be fixed."""
     prs = gh_api("repos/%s/pulls?state=open&head=%s:%s" % (repo, repo.split("/")[0], FIX_MAIN))
     open_fix_pr = str(prs[0]["number"]) if prs else ""
     reports = open_reports(repo, run["name"])
     # An Arch failure is decided as if Tests had passed first: only one that
     # would then be fixed reads what it tested against the last green run on
     # main, and waits for the result of Tests on the same commit
-    # the test environment failed alone: its log says whether the engine did not compile (the code's)
-    if env_only(run["name"], failed):
-        run["_engine_build_failed"] = any(engine_build_failed(job_log(repo, j)) for j in failed[:2])
     arch = None
     arch_like = run["name"] in (ARCH, ARCH_TESTING)
     plan = decide(dict(run, _tests="success") if arch_like else run, failed, open_fix_pr, reports)
     if arch_like and plan["action"] == "fix":
-        arch = arch_versions(repo, a.run_id)
+        arch = arch_versions(repo, run_id)
         run["_arch_changes"] = arch_change_lines(*arch)
         run["_tests"] = tests_result(repo, run.get("head_sha", ""))
         plan = decide(run, failed, open_fix_pr, reports)
+    branch = run.get("head_branch") or ""
     plan = quiet_drill(plan, branch)
     # the commit that failed: the issue's message for ChatGPT starts from it when
     # no automatic fix is tried (after two attempts, for instance)
@@ -1492,7 +1499,12 @@ def main(argv=None):
     plan["branch"] = branch                     # for the report's mark (audit of #65)
     if plan["action"] == "skip":
         print("::notice::no automatic fix: %s" % plan["reason"].replace("::", ": "))
+    return plan, arch
 
+
+def _failure_text(repo, run, failed, plan, arch):
+    """The plan after reading the failed jobs' logs, and the text the fixing AI is given."""
+    branch = run.get("head_branch") or ""
     parts = ["# Failure to fix\n",
              "- Workflow: %s\n- Branch: %s\n- Commit: %s\n- Run: %s\n" % (
                  run["name"], branch, run.get("head_sha", ""), run.get("html_url", ""))]
@@ -1517,21 +1529,36 @@ def main(argv=None):
     # where the fix branch was when this plan was made: publish pushes only if
     # it is still there (1.1.18: two plans of main side by side could each push)
     plan["push_tip"] = tip(plan["push_branch"]) if plan["push_branch"] else ""
-    if plan["action"] == "fix" and own_branch and run["_attempts"]:
+    if plan["action"] == "fix" and run["_own_branch"] and run["_attempts"]:
         parts.append(previous_fix(branch, repo))
         parts.append(refusal_notes(pr_comments(repo, branch)))
     if plan["security"] == "true" and plan["action"] == "fix":
         parts.insert(1, SECURITY_NOTE)
     if plan.get("mode") == "lists" and plan["action"] == "fix":
         parts.insert(1, LISTS_RETRY_NOTE)
-    Path(a.logs).write_text("".join(parts), "utf-8")
+    return plan, "".join(parts)
 
-    print(json.dumps(plan, indent=1))
-    out = os.environ.get("GITHUB_OUTPUT")
-    if out:
-        with open(out, "a", encoding="utf-8") as f:
-            for k, v in plan.items():
-                f.write("%s=%s\n" % (k, str(v).replace("\n", " ")))
+
+def main(argv=None):
+    if argv is None:
+        argv = sys.argv[1:]
+    if argv[:1] == ["--neutralise"]:
+        return _neutralise_files(argv[1:])
+    if argv[:1] == ["--refused-work"]:
+        return _refused_main(argv)
+    if argv[:1] == ["--builder-work"]:
+        return _builder_main(argv)
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--run-id", required=True)
+    ap.add_argument("--logs", required=True)
+    ap.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", ""))
+    ap.add_argument("--event", default="", help="what started this plan: workflow_run or workflow_dispatch")
+    a = ap.parse_args(argv)
+    run, failed = _failed_run(a.repo, a.run_id, a.event)
+    plan, arch = _run_plan(a.repo, a.run_id, run, failed)
+    plan, text = _failure_text(a.repo, run, failed, plan, arch)
+    Path(a.logs).write_text(text, "utf-8")
+    _emit(plan)
     return 0
 
 
