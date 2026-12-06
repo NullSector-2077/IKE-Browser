@@ -1996,6 +1996,73 @@
     "provider": "OpenCode",
     "sig": "ca69606d0bbf0b3e",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: no usable fix (error): Le riserve non sono riuscite a preparare una correzione applicabile.",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-06",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 0 times in ike/darkengine.js (must be exactly once, copied without the line numbers); it began with ' var ALPHA_VAR = /\\\\b(rgba?|hsla?)\\\\(\\\\s*([^()\\\\/\\\\,]+?(?:\\\\s*,\\\\s*[^()\\\\/\\\\,]",
+    "files": [],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "no-fix",
+    "provider": "Groq",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Non \u00e8 stato possibile individuare una correzione valida nel codice fornito. _(La riserva (Groq / openai/gpt-oss-20b) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.)_"
+   },
+   {
+    "attempt": 0,
+    "change": "r = v.replace(/(?:linear|radial|conic)-gradient\\(([^)]*)\\)/gi, function(match, inner) {; return match.replace(COLRE, function(x) {; var c = parse(x);; return c ",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255, 255)), none'}; FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255",
+    "files": [
+     "ike/darkengine.js"
+    ],
+    "model": "glm-4.5-flash",
+    "outcome": "tests-failed",
+    "ph": "43f154169b668b24",
+    "provider": "Z.AI",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Il test 'layers' falliva perch\u00e9 il motore di oscuramento non elaborava i colori all'interno delle funzioni gradiente. Ho modificato la funzione mapColors in ike/darkengine.js per prima cosa elaborare le funzioni gradiente, mappando ogni colore al suo equivalente scuro, e poi elab"
+   },
+   {
+    "attempt": 0,
+    "change": "if (r === v && v.indexOf('gradient(') = 0); r = v.replace(/(?:repeating-)?(?:linear|radial|conic)-gradient\\((?:[^()]|\\([^()]*\\))*\\)/gi, function (g) { return ma",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255, 255)), none'}; FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255",
+    "files": [
+     "ike/darkengine.js"
+    ],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "tests-failed",
+    "ph": "3f288bf14faea171",
+    "provider": "Kilo",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Il test dei casi difficili fallisce: in una pagina, un fondo fatto di un gradiente pi\u00f9 un colore non viene scurito, il gradiente resta bianco. Il motore riconosce quel valore come una cosa sola e non lo tocca. Ho aggiunto un controllo: se il valore non \u00e8 stato cambiato ma contien"
+   },
+   {
+    "attempt": 0,
+    "change": "var bg = st.backgroundImage;; if (bg && bg !== 'none' && /gradient\\(/i.test(bg) &&; !/text/i.test((st.backgroundClip || '') + ' ' + (st.webkitBackgroundClip || ",
+    "date": "2026-12-06",
+    "detail": "tests-new: FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255, 255)), none'}; FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255",
+    "files": [
+     "ike/darkengine.js"
+    ],
+    "model": "big-pickle",
+    "outcome": "tests-failed",
+    "ph": "9f51363eac9ac0c5",
+    "provider": "OpenCode",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Falliva il caso \"layers\": uno sfondo fatto da un gradiente pi\u00f9 un colore restava bianco, perch\u00e9 il motore scuro non trasformava i gradienti scritti senza variabili. Ho aggiunto in ike/darkengine.js una passata che scurisce i colori dei gradienti nelle regole, lasciando intatti qu"
    }
   ],
   "automation/bench/real-downloads-programs@b881e2dd9f28c38f": [
@@ -9050,9 +9117,9 @@
    "since": "2026-12-06"
   },
   "automation/bench/real-dark-gradient": {
-   "at": "2026-12-06T13:16:45Z",
+   "at": "2026-12-06T20:01:56Z",
    "date": "2026-12-06",
-   "n": 31,
+   "n": 36,
    "sig": "ca69606d0bbf0b3e",
    "since": "2026-12-02"
   },
