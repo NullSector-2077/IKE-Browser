@@ -161,11 +161,22 @@ class Flash(cardlight.Sheet):
         try:
             self.run(False)
             self.hide()
-            self.parentWidget().removeEventFilter(self)
+            window, room = self.parentWidget(), self.geometry()
+            window.removeEventFilter(self)
+            self.destroyed.connect(lambda _obj=None: QTimer.singleShot(0, lambda: _uncovered(window, room)))
             self.deleteLater()
             self.anchor.removeEventFilter(self)
         except RuntimeError:                  # the element, or the window, is gone already
             pass
+
+
+def _uncovered(window, room):
+    """The place a sheet covered, drawn again once the sheet is gone. 1.1.50 (the owner: the toolbar's
+    movable buttons, where the effects play, turned black until the mouse passed over them): a card
+    may keep showing the sheet's last empty picture there until the widgets below repaint."""
+    from PyQt6 import sip
+    if not sip.isdeleted(window):
+        window.update(room)
 
 
 def running(window):

@@ -1860,6 +1860,23 @@
 "Widevine %s, downloaded by an earlier I.K.E. into its own folder, is in use. I.K.E. no longer downloads or updates it: install the system package, which the package manager keeps up to date.": "S'està utilitzant Widevine %s, baixat per una versió anterior d'I.K.E. a la seva pròpia carpeta. I.K.E. ja no el baixa ni l'actualitza: instal·la el paquet del sistema, que el gestor de paquets manté actualitzat.",
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s ve d'AUR, que Arch Linux no revisa: llegeix el seu fitxer de compilació (PKGBUILD) quan l'assistent d'AUR el mostri.",
 "Press Enter to close this window.": "Prem Retorn per tancar aquesta finestra.",
-"old copy, no longer updated": "còpia antiga, ja no s'actualitza"
+"old copy, no longer updated": "còpia antiga, ja no s'actualitza",
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "L'autoritat que va emetre el certificat de %s l'ha revocat (pot haver estat robat o emès per error): aquesta connexió pot no ser privada.",
+"Synchronization": "Sincronització",
+"Choose a folder…": "Tria una carpeta…",
+"Stop synchronizing": "Deixa de sincronitzar",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "Manté iguals les adreces d'interès, les contrasenyes, la configuració i l'historial als teus ordinadors, mitjançant un sol fitxer xifrat en una carpeta que comparteixen (Nextcloud, Syncthing, un llapis USB…).",
+"Wrong password for this sync file.": "Contrasenya incorrecta per a aquest fitxer de sincronització.",
+"The folder cannot be reached: %s": "No es pot accedir a la carpeta: %s",
+"The folder could not be used: %s": "No s'ha pogut fer servir la carpeta: %s",
+"%d files of other computers could not be read.": "No s'han pogut llegir %d fitxers d'altres ordinadors.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "La caixa forta d'un altre ordinador té una contrasenya mestra diferent: les seves contrasenyes no se sincronitzen.",
+"On: %s": "Activada: %s",
+"Last synchronized: %s": "Última sincronització: %s",
+"Passwords are synchronized while the password vault is open.": "Les contrasenyes se sincronitzen mentre la caixa forta de contrasenyes està oberta.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Tria una contrasenya per al fitxer de sincronització. Fes servir la mateixa als altres ordinadors: no es pot recuperar.",
+"Password of the sync file in this folder:": "Contrasenya del fitxer de sincronització d'aquesta carpeta:",
+"The password must have at least 8 characters.": "La contrasenya ha de tenir almenys 8 caràcters.",
+"Repeat the password:": "Repeteix la contrasenya:"
 }
 }

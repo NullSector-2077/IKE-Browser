@@ -1860,6 +1860,23 @@
 "Widevine %s, downloaded by an earlier I.K.E. into its own folder, is in use. I.K.E. no longer downloads or updates it: install the system package, which the package manager keeps up to date.": "I.K.E. को अघिल्लो संस्करणले आफ्नै फोल्डरमा डाउनलोड गरेको Widevine %s प्रयोगमा छ। I.K.E. ले अब यसलाई डाउनलोड वा अद्यावधिक गर्दैन: प्रणाली प्याकेज स्थापना गर्नुहोस्, जसलाई प्याकेज प्रबन्धकले अद्यावधिक राख्छ।",
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s AUR बाट आउँछ, जसलाई Arch Linux ले जाँच गर्दैन: AUR सहायकले यसको बिल्ड फाइल (PKGBUILD) देखाउँदा त्यसलाई पढ्नुहोस्।",
 "Press Enter to close this window.": "यो सञ्झ्याल बन्द गर्न Enter थिच्नुहोस्।",
-"old copy, no longer updated": "पुरानो प्रति, अब अद्यावधिक हुँदैन"
+"old copy, no longer updated": "पुरानो प्रति, अब अद्यावधिक हुँदैन",
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "%s को प्रमाणपत्र यसलाई जारी गर्ने निकायले रद्द गरेको छ (यो चोरी भएको वा गल्तीले जारी भएको हुन सक्छ): यो जडान निजी नहुन सक्छ।",
+"Synchronization": "सिङ्क्रोनाइजेसन",
+"Choose a folder…": "फोल्डर छान्नुहोस्…",
+"Stop synchronizing": "सिङ्क्रोनाइज गर्न रोक्नुहोस्",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "तपाईंका कम्प्युटरहरूले साझा गर्ने फोल्डर (Nextcloud, Syncthing, USB स्टिक…) मा रहेको एउटा इन्क्रिप्ट गरिएको फाइलमार्फत बुकमार्क, पासवर्ड, सेटिङ र इतिहास सबै कम्प्युटरमा उस्तै राख्छ।",
+"Wrong password for this sync file.": "यो सिङ्क फाइलका लागि गलत पासवर्ड।",
+"The folder cannot be reached: %s": "फोल्डरसम्म पुग्न सकिँदैन: %s",
+"The folder could not be used: %s": "फोल्डर प्रयोग गर्न सकिएन: %s",
+"%d files of other computers could not be read.": "अन्य कम्प्युटरका %d फाइल पढ्न सकिएन।",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "अर्को कम्प्युटरको भल्टको मास्टर पासवर्ड फरक छ: त्यसका पासवर्डहरू सिङ्क हुँदैनन्।",
+"On: %s": "चालु: %s",
+"Last synchronized: %s": "पछिल्लो सिङ्क: %s",
+"Passwords are synchronized while the password vault is open.": "पासवर्ड भल्ट खुला रहँदा पासवर्डहरू सिङ्क हुन्छन्।",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "सिङ्क फाइलका लागि पासवर्ड छान्नुहोस्। आफ्ना अन्य कम्प्युटरमा पनि यही पासवर्ड प्रयोग गर्नुहोस्: यसलाई पुनः प्राप्त गर्न सकिँदैन।",
+"Password of the sync file in this folder:": "यो फोल्डरमा रहेको सिङ्क फाइलको पासवर्ड:",
+"The password must have at least 8 characters.": "पासवर्डमा कम्तीमा ८ अक्षर हुनुपर्छ।",
+"Repeat the password:": "पासवर्ड फेरि लेख्नुहोस्:"
 }
 }

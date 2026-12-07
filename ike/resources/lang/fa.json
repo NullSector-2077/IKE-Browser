@@ -1860,6 +1860,23 @@
 "Widevine %s, downloaded by an earlier I.K.E. into its own folder, is in use. I.K.E. no longer downloads or updates it: install the system package, which the package manager keeps up to date.": "Widevine %s، که نسخهٔ قبلی I.K.E. در پوشهٔ خودش بارگیری کرده بود، در حال استفاده است. I.K.E. دیگر آن را بارگیری یا به‌روز نمی‌کند: بستهٔ سامانه را نصب کنید، که مدیر بسته‌ها آن را به‌روز نگه می‌دارد.",
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s از AUR می‌آید که Arch Linux آن را بررسی نمی‌کند: وقتی دستیار AUR پروندهٔ ساخت آن (PKGBUILD) را نشان می‌دهد، آن را بخوانید.",
 "Press Enter to close this window.": "برای بستن این پنجره Enter را بزنید.",
-"old copy, no longer updated": "رونوشت قدیمی، دیگر به‌روز نمی‌شود"
+"old copy, no longer updated": "رونوشت قدیمی، دیگر به‌روز نمی‌شود",
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "گواهی %s توسط مرجعی که آن را صادر کرده باطل شده است (ممکن است دزدیده شده یا اشتباهی صادر شده باشد): این اتصال ممکن است خصوصی نباشد.",
+"Synchronization": "همگام‌سازی",
+"Choose a folder…": "انتخاب پوشه…",
+"Stop synchronizing": "توقف همگام‌سازی",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "نشانک‌ها، گذرواژه‌ها، تنظیمات و تاریخچه را در رایانه‌هایتان یکسان نگه می‌دارد، از راه یک پروندهٔ رمزگذاری‌شده در پوشه‌ای که میان آن‌ها مشترک است (Nextcloud، Syncthing، یک حافظهٔ USB…).",
+"Wrong password for this sync file.": "گذرواژهٔ این پروندهٔ همگام‌سازی اشتباه است.",
+"The folder cannot be reached: %s": "دسترسی به پوشه ممکن نیست: %s",
+"The folder could not be used: %s": "استفاده از پوشه ممکن نشد: %s",
+"%d files of other computers could not be read.": "%d پرونده از رایانه‌های دیگر خوانده نشد.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "گاوصندوق رایانه‌ای دیگر گذرواژهٔ اصلی متفاوتی دارد: گذرواژه‌های آن همگام‌سازی نمی‌شوند.",
+"On: %s": "روشن: %s",
+"Last synchronized: %s": "آخرین همگام‌سازی: %s",
+"Passwords are synchronized while the password vault is open.": "گذرواژه‌ها تا وقتی گاوصندوق گذرواژه باز است همگام‌سازی می‌شوند.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "برای پروندهٔ همگام‌سازی یک گذرواژه انتخاب کنید. همین گذرواژه را در رایانه‌های دیگرتان هم به کار ببرید: قابل بازیابی نیست.",
+"Password of the sync file in this folder:": "گذرواژهٔ پروندهٔ همگام‌سازی در این پوشه:",
+"The password must have at least 8 characters.": "گذرواژه باید دست‌کم ۸ نویسه باشد.",
+"Repeat the password:": "گذرواژه را دوباره وارد کنید:"
 }
 }

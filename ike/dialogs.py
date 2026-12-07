@@ -2283,8 +2283,34 @@ class SettingsDialog(QDialog):
         crow.addStretch(1)
         _row(g, "", crow, T("Choose what to delete now: history, cookies, cache, permissions."))
         lay.addWidget(box)
+        lay.addWidget(self._sync_box())
         lay.addStretch(1)
         return w
+
+    def _sync_box(self):
+        """Synchronization through an encrypted file (sync.py, 1.2.0): the folder and the state; the
+        buttons act at once, as "Clear browsing data…" does."""
+        box, g = self._group(T("Synchronization"))
+        sync = self.app.sync
+        state = QLabel()
+        state.setWordWrap(True)
+        choose, stop = QPushButton(T("Choose a folder…")), QPushButton(T("Stop synchronizing"))
+
+        def show():
+            state.setText(sync.describe())
+            stop.setVisible(sync.active())
+        choose.clicked.connect(lambda: (sync.choose(self), show()))
+        stop.clicked.connect(lambda: (sync.leave(), show()))
+        row = QHBoxLayout()
+        row.addWidget(choose)
+        row.addWidget(stop)
+        row.addStretch(1)
+        show()
+        _row(g, "", state, T("Keeps bookmarks, passwords, settings and history the same on your computers, "
+                             "through one encrypted file in a folder they share (Nextcloud, Syncthing, a "
+                             "USB stick…)."))
+        _row(g, "", row)
+        return box
 
     def _permissions(self):
         """Site permissions (1.1.30, from Privacy): what sites may use."""

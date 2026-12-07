@@ -1860,6 +1860,23 @@
 "Widevine %s, downloaded by an earlier I.K.E. into its own folder, is in use. I.K.E. no longer downloads or updates it: install the system package, which the package manager keeps up to date.": "Koristi se Widevine %s, koji je ranija verzija I.K.E.-a preuzela u vlastiti folder. I.K.E. ga više ne preuzima niti ažurira: instalirajte paket sistema, koji upravitelj paketa održava ažurnim.",
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s dolazi iz AUR-a, koji Arch Linux ne provjerava: pročitajte njegov fajl za izgradnju (PKGBUILD) kad ga AUR pomoćnik prikaže.",
 "Press Enter to close this window.": "Pritisnite Enter da zatvorite ovaj prozor.",
-"old copy, no longer updated": "stara kopija, više se ne ažurira"
+"old copy, no longer updated": "stara kopija, više se ne ažurira",
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Certifikat za %s opozvao je organ koji ga je izdao (možda je ukraden ili izdan greškom): ova veza možda nije privatna.",
+"Synchronization": "Sinhronizacija",
+"Choose a folder…": "Odaberi folder…",
+"Stop synchronizing": "Zaustavi sinhronizaciju",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "Održava oznake, lozinke, postavke i historiju istim na vašim računarima, preko jedne šifrovane datoteke u folderu koji dijele (Nextcloud, Syncthing, USB stick…).",
+"Wrong password for this sync file.": "Pogrešna lozinka za ovu datoteku sinhronizacije.",
+"The folder cannot be reached: %s": "Folder nije dostupan: %s",
+"The folder could not be used: %s": "Folder nije moguće koristiti: %s",
+"%d files of other computers could not be read.": "Datoteke drugih računara koje nije moguće pročitati: %d.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "Trezor drugog računara ima drugačiju glavnu lozinku: njegove lozinke se ne sinhronizuju.",
+"On: %s": "Uključeno: %s",
+"Last synchronized: %s": "Posljednja sinhronizacija: %s",
+"Passwords are synchronized while the password vault is open.": "Lozinke se sinhronizuju dok je trezor lozinki otvoren.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Odaberite lozinku za datoteku sinhronizacije. Koristite istu na drugim računarima: ne može se povratiti.",
+"Password of the sync file in this folder:": "Lozinka datoteke sinhronizacije u ovom folderu:",
+"The password must have at least 8 characters.": "Lozinka mora imati najmanje 8 znakova.",
+"Repeat the password:": "Ponovite lozinku:"
 }
 }

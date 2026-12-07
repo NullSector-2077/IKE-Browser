@@ -1860,6 +1860,23 @@
 "Widevine %s, downloaded by an earlier I.K.E. into its own folder, is in use. I.K.E. no longer downloads or updates it: install the system package, which the package manager keeps up to date.": "I.K.E. च्या मागील आवृत्तीने स्वतःच्या फोल्डरमध्ये डाउनलोड केलेले Widevine %s वापरात आहे. I.K.E. आता ते डाउनलोड किंवा अद्यतनित करत नाही: सिस्टम पॅकेज इन्स्टॉल करा, जे पॅकेज मॅनेजर अद्ययावत ठेवतो.",
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s AUR मधून येते, ज्याची तपासणी Arch Linux करत नाही: AUR हेल्पर त्याची बिल्ड फाइल (PKGBUILD) दाखवेल तेव्हा ती वाचा.",
 "Press Enter to close this window.": "ही विंडो बंद करण्यासाठी Enter दाबा.",
-"old copy, no longer updated": "जुनी प्रत, आता अद्यतनित होत नाही"
+"old copy, no longer updated": "जुनी प्रत, आता अद्यतनित होत नाही",
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "%s चे प्रमाणपत्र ते देणाऱ्या प्राधिकरणाने रद्द केले आहे (ते चोरीला गेले असेल किंवा चुकून दिले गेले असेल): हे कनेक्शन कदाचित खाजगी नसेल.",
+"Synchronization": "सिंक्रोनाइझेशन",
+"Choose a folder…": "फोल्डर निवडा…",
+"Stop synchronizing": "सिंक्रोनाइझ करणे थांबवा",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "तुमच्या संगणकांनी शेअर केलेल्या फोल्डरमधील (Nextcloud, Syncthing, USB स्टिक…) एका एन्क्रिप्ट केलेल्या फाइलद्वारे बुकमार्क, पासवर्ड, सेटिंग्ज आणि इतिहास सर्व संगणकांवर सारखे ठेवते.",
+"Wrong password for this sync file.": "या सिंक फाइलसाठी चुकीचा पासवर्ड.",
+"The folder cannot be reached: %s": "फोल्डरपर्यंत पोहोचता येत नाही: %s",
+"The folder could not be used: %s": "फोल्डर वापरता आले नाही: %s",
+"%d files of other computers could not be read.": "इतर संगणकांच्या %d फाइल्स वाचता आल्या नाहीत.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "दुसऱ्या संगणकाच्या व्हॉल्टचा मास्टर पासवर्ड वेगळा आहे: त्याचे पासवर्ड सिंक होत नाहीत.",
+"On: %s": "चालू: %s",
+"Last synchronized: %s": "शेवटचे सिंक: %s",
+"Passwords are synchronized while the password vault is open.": "पासवर्ड व्हॉल्ट उघडा असताना पासवर्ड सिंक होतात.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "सिंक फाइलसाठी पासवर्ड निवडा. तुमच्या इतर संगणकांवरही तोच पासवर्ड वापरा: तो परत मिळवता येत नाही.",
+"Password of the sync file in this folder:": "या फोल्डरमधील सिंक फाइलचा पासवर्ड:",
+"The password must have at least 8 characters.": "पासवर्डमध्ये किमान ८ अक्षरे असावीत.",
+"Repeat the password:": "पासवर्ड पुन्हा लिहा:"
 }
 }

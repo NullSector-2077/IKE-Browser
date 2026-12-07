@@ -267,7 +267,14 @@ sudo pacman -S --needed intel-media-driver
   plain http from an https page is stopped.
 - Bars above the page when something is not safe, each with its own way on:
   a site that could not be reached over HTTPS, a public page that asks for
-  the home network, a page on the protection lists.
+  the home network, a page on the protection lists, a site whose certificate
+  was revoked.
+- Revoked certificates: the web engine checks none, so I.K.E. checks them
+  itself with Mozilla's CRLite lists, the ones Firefox uses, fetched once a
+  day and checked against Mozilla's signature. The page opens at once and
+  is never slowed down; when its site's certificate was revoked (a stolen
+  key, a certificate issued by mistake), a red bar says so, with "Go back"
+  and "Continue anyway". The check is made on your computer.
 - Every site runs in its own sandboxed process, and public pages are kept
   away from your router and home network. What is protected and what is not:
   [docs/SECURITY.md](docs/SECURITY.md).
@@ -318,6 +325,10 @@ sudo pacman -S --needed intel-media-driver
   groups, workspaces, split view, suspension of inactive tabs, profiles.
 - Bookmarks bar, import of bookmarks and history from Firefox and
   Chromium-based browsers (passwords through CSV), local backup and restore.
+- Synchronization between your computers through one encrypted file
+  (Settings, Privacy and data): bookmarks, passwords, settings and history,
+  by itself, in a folder the computers share (Nextcloud, Syncthing, a USB
+  stick...). No server and no account: I.K.E. sends nothing anywhere.
 - Command bar (F2): menu commands, open tabs, bookmarks, history and settings
   in one search. Optional mouse gestures; touchpad swipes for back and
   forward and a pinch to zoom.
@@ -449,6 +460,8 @@ I.K.E. has no servers of its own and sends no telemetry. It contacts only:
 | Filter list sites (easylist.to, ublockorigin.github.io, malware-filter.gitlab.io, …) | once a day; urgent-fix lists every few hours | a plain download of the list |
 | Dark Reader's lists on GitHub (raw.githubusercontent.com/darkreader/darkreader) | once a day, if automatic updates are on | a plain download of its version number (package.json), then, when Dark Reader published a new release, its three list files of that release (site fixes, sites dark already, dark theme hints), checked before use; nothing about you |
 | Brave's debounce list on GitHub (raw.githubusercontent.com/brave/adblock-lists) | once a day, if automatic updates are on | a plain download of the list of links whose tracker's stop I.K.E. skips, checked before use; nothing about you |
+| Mozilla's revocation lists, CRLite (firefox.settings.services.mozilla.com, firefox-settings-attachments.cdn.mozilla.net, content-signature-2.cdn.mozilla.net) | once a day, if automatic updates are on | plain downloads (User-Agent "Mozilla/5.0") of the signed record list, its signature's certificates and the filter files not kept yet (about 7 MB every few weeks, about 250 kB a day): the same files for everyone, nothing about you or the sites you visit; the check is made on your computer |
+| The https sites you open | once per site a day, in the background | one encrypted connection of I.K.E.'s own, through the same proxy and encrypted DNS as the page, to read the site's certificate for the revocation check; nothing is sent and it is closed at once |
 | Google's Chrome version list (versionhistory.googleapis.com) | about once a day, also when I.K.E. updates are off | a plain request (User-Agent "I.K.E. version check"), no personal data; used only to show in Help → About how far behind the system's engine is and to warn when its security fixes are three Chrome versions behind; never for what sites are told |
 | The search engine you chose | when you search; suggestions while typing, if on | what you type in the address bar |
 | The sites of the installed search engines | once per engine, until its icon is known | a plain request for the site's icon (favicon.ico), nothing else |

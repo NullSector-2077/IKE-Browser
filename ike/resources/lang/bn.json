@@ -1860,6 +1860,23 @@
 "Widevine %s, downloaded by an earlier I.K.E. into its own folder, is in use. I.K.E. no longer downloads or updates it: install the system package, which the package manager keeps up to date.": "I.K.E. এর আগের একটি সংস্করণ নিজের ফোল্ডারে যে Widevine %s ডাউনলোড করেছিল, সেটি ব্যবহৃত হচ্ছে। I.K.E. আর এটি ডাউনলোড বা আপডেট করে না: সিস্টেম প্যাকেজ ইনস্টল করুন, যা প্যাকেজ ম্যানেজার হালনাগাদ রাখে।",
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s আসে AUR থেকে, যা Arch Linux যাচাই করে না: AUR হেল্পার এর বিল্ড ফাইল (PKGBUILD) দেখালে সেটি পড়ুন।",
 "Press Enter to close this window.": "এই উইন্ডো বন্ধ করতে Enter চাপুন।",
-"old copy, no longer updated": "পুরোনো কপি, আর আপডেট হয় না"
+"old copy, no longer updated": "পুরোনো কপি, আর আপডেট হয় না",
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "%s-এর সার্টিফিকেট যে কর্তৃপক্ষ দিয়েছিল তারা তা বাতিল করেছে (এটি চুরি হয়ে থাকতে পারে বা ভুল করে দেওয়া হয়ে থাকতে পারে): এই সংযোগটি ব্যক্তিগত নাও হতে পারে।",
+"Synchronization": "সিঙ্ক্রোনাইজেশন",
+"Choose a folder…": "একটি ফোল্ডার বেছে নিন…",
+"Stop synchronizing": "সিঙ্ক্রোনাইজেশন বন্ধ করুন",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "আপনার কম্পিউটারগুলোর শেয়ার করা একটি ফোল্ডারে (Nextcloud, Syncthing, একটি USB স্টিক…) একটি এনক্রিপ্ট করা ফাইলের মাধ্যমে বুকমার্ক, পাসওয়ার্ড, সেটিংস ও ইতিহাস সব কম্পিউটারে একই রাখে।",
+"Wrong password for this sync file.": "এই সিঙ্ক ফাইলের জন্য ভুল পাসওয়ার্ড।",
+"The folder cannot be reached: %s": "ফোল্ডারে পৌঁছানো যাচ্ছে না: %s",
+"The folder could not be used: %s": "ফোল্ডারটি ব্যবহার করা যায়নি: %s",
+"%d files of other computers could not be read.": "অন্য কম্পিউটারের %dটি ফাইল পড়া যায়নি।",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "অন্য একটি কম্পিউটারের ভল্টের মাস্টার পাসওয়ার্ড আলাদা: তার পাসওয়ার্ডগুলো সিঙ্ক হয় না।",
+"On: %s": "চালু: %s",
+"Last synchronized: %s": "শেষ সিঙ্ক: %s",
+"Passwords are synchronized while the password vault is open.": "পাসওয়ার্ড ভল্ট খোলা থাকলে পাসওয়ার্ডগুলো সিঙ্ক হয়।",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "সিঙ্ক ফাইলের জন্য একটি পাসওয়ার্ড বেছে নিন। আপনার অন্য কম্পিউটারগুলোতেও একই পাসওয়ার্ড ব্যবহার করুন: এটি পুনরুদ্ধার করা যায় না।",
+"Password of the sync file in this folder:": "এই ফোল্ডারের সিঙ্ক ফাইলের পাসওয়ার্ড:",
+"The password must have at least 8 characters.": "পাসওয়ার্ডে কমপক্ষে ৮টি অক্ষর থাকতে হবে।",
+"Repeat the password:": "পাসওয়ার্ড আবার লিখুন:"
 }
 }

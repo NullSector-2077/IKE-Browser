@@ -33,7 +33,6 @@ No Qt here except the background thread (made when a download starts).
 import json
 import re
 import time
-from urllib.parse import urlsplit
 
 REPO = "https://raw.githubusercontent.com/darkreader/darkreader/"
 # the version of Dark Reader's last release (its main branch's package.json is raised when it releases)
@@ -185,20 +184,10 @@ def _vtuple(version):
 
 
 def _get(opener, url, name):
-    """One download from raw.githubusercontent.com: https only, never redirected away, size bounded."""
-    import urllib.request
-
-    from . import osinfo
-    req = urllib.request.Request(url, headers={"User-Agent": osinfo.browser_user_agent()})
-    with opener(req, timeout=40) as r:
-        final = urlsplit(r.geturl())
-        if final.scheme != "https" or (final.hostname or "").lower() != HOST:
-            raise ValueError("%s: redirected away from %s" % (name, HOST))
-        length = r.headers.get("Content-Length")
-        if length and int(length) > MAX_BYTES:
-            raise ValueError("%s: too large" % name)
-        raw = r.read(MAX_BYTES + 1)
-    if len(raw) > MAX_BYTES or b"\x00" in raw:
+    """One download from raw.githubusercontent.com (ownfetch.py), as text."""
+    from . import ownfetch
+    raw = ownfetch.fetch(url, HOST, MAX_BYTES, opener, name)
+    if b"\x00" in raw:
         raise ValueError("%s: too large or not text" % name)
     return raw.decode("utf-8")
 

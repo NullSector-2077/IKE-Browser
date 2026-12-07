@@ -1860,6 +1860,23 @@
 "Widevine %s, downloaded by an earlier I.K.E. into its own folder, is in use. I.K.E. no longer downloads or updates it: install the system package, which the package manager keeps up to date.": "Widevine %s, yang dimuat turun oleh versi I.K.E. terdahulu ke dalam foldernya sendiri, sedang digunakan. I.K.E. tidak lagi memuat turun atau mengemas kininya: pasang pakej sistem, yang sentiasa dikemas kini oleh pengurus pakej.",
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s datang daripada AUR, yang tidak diperiksa oleh Arch Linux: baca fail binaannya (PKGBUILD) apabila pembantu AUR memaparkannya.",
 "Press Enter to close this window.": "Tekan Enter untuk menutup tetingkap ini.",
-"old copy, no longer updated": "salinan lama, tidak dikemas kini lagi"
+"old copy, no longer updated": "salinan lama, tidak dikemas kini lagi",
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Sijil %s telah dibatalkan oleh pihak berkuasa yang mengeluarkannya (mungkin dicuri atau dikeluarkan secara silap): sambungan ini mungkin tidak peribadi.",
+"Synchronization": "Penyegerakan",
+"Choose a folder…": "Pilih folder…",
+"Stop synchronizing": "Hentikan penyegerakan",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "Mengekalkan penanda halaman, kata laluan, tetapan dan sejarah yang sama pada komputer anda, melalui satu fail tersulit dalam folder yang dikongsi bersama (Nextcloud, Syncthing, pemacu USB…).",
+"Wrong password for this sync file.": "Kata laluan salah untuk fail penyegerakan ini.",
+"The folder cannot be reached: %s": "Folder tidak dapat dicapai: %s",
+"The folder could not be used: %s": "Folder tidak dapat digunakan: %s",
+"%d files of other computers could not be read.": "%d fail daripada komputer lain tidak dapat dibaca.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "Peti besi komputer lain mempunyai kata laluan induk yang berbeza: kata laluannya tidak disegerakkan.",
+"On: %s": "Hidup: %s",
+"Last synchronized: %s": "Kali terakhir disegerakkan: %s",
+"Passwords are synchronized while the password vault is open.": "Kata laluan disegerakkan semasa peti besi kata laluan dibuka.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Pilih kata laluan untuk fail penyegerakan. Gunakan kata laluan yang sama pada komputer anda yang lain: ia tidak boleh dipulihkan.",
+"Password of the sync file in this folder:": "Kata laluan fail penyegerakan dalam folder ini:",
+"The password must have at least 8 characters.": "Kata laluan mesti mempunyai sekurang-kurangnya 8 aksara.",
+"Repeat the password:": "Ulang kata laluan:"
 }
 }
