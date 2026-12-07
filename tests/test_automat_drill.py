@@ -8,7 +8,6 @@ The proofs, all offline (no AI, no network, fake providers and a fake GitHub):
   process started from a drill's checkout, and the normal test environment is untouched;
 - tools/automerge.py never merges a drill, even fully verified and reviewed; merge_it refuses one;
 - the signing notice and the maintenance ledger leave a drill out;
-- "DEVI AIUTARCI CON CHATGPT" fires for a drill only as an exercise, naming and assigning nobody;
 - the plan opens no security branch and no issue for a drill, and gives it its attempts per day;
 - what changed upstream is the drill's simulated release notes, read from main's copy only;
 - the report is produced, and the end mails the owner once.
@@ -46,7 +45,6 @@ drill = load("automat-drill")
 merge = load("automerge")
 uc = load("update-candidates")
 plan_tool = load("autofix-plan")
-helper = load("automat-help")
 notice = load("release-notice")
 ledger = load("maintenance-ledger")
 upstream = load("upstream-diff")
@@ -466,7 +464,7 @@ def _with_ledger(mod, body):
     return mod
 
 
-# --- the plan, the help notice, what changed upstream --------------------------------------------------
+# --- the plan, what changed upstream --------------------------------------------------
 
 def failed_run(**kw):
     run = {"name": "Tests", "head_branch": BRANCH, "conclusion": "failure", "_repo": REPO,
@@ -496,57 +494,6 @@ def test_the_plan_fixes_a_drill_like_a_candidate_and_tells_nobody():
     quiet = plan_tool.quiet_drill({"action": "issue", "reason": "GitHub failed"}, BRANCH)
     assert quiet["action"] == "retry" and "opens no issue" in quiet["reason"]
     assert plan_tool.quiet_drill({"action": "issue", "reason": "x"}, "main")["action"] == "issue"
-
-
-def test_devi_aiutarci_con_chatgpt_in_drill_mode_is_an_exercise(tmp_path):
-    mem = load("automat-memory")
-    memory = mem.empty()
-    failure = "FAILED tests/test_polish.py::test_touches_of_117 - AttributeError: no attribute 'findText'\n"
-    sig = mem.signature(failure)
-    for n in range(5):
-        mem.note(memory, BRANCH, sig, "tests-failed", provider="Groq", attempt=n + 1)
-    (tmp_path / "memory.json").write_text(json.dumps(memory))
-    (tmp_path / "failure.md").write_text(failure)
-    quota = {"schema": 1, "days": {}}
-    (tmp_path / "quota.json").write_text(json.dumps(quota))
-    calls = []
-
-    def api(path, method="GET", data=None):
-        calls.append((path, method, data))
-        if method == "POST" and path.endswith("/issues"):
-            return {"number": 77}
-        return []
-    args = ["check", "--repo", REPO, "--component", BRANCH, "--workflow", "Tests", "--checkout", "c" * 40,
-            "--failure", str(tmp_path / "failure.md"), "--memory", str(tmp_path / "memory.json"),
-            "--quota", str(tmp_path / "quota.json")]
-    assert helper.main(args, env={}, api=api) == 0
-    made = [d for p, m, d in calls if m == "POST" and p.endswith("/issues")]
-    assert len(made) == 1
-    issue = made[0]
-    assert issue["title"].startswith("DRILL (esercitazione) " + helper.PHRASE)
-    assert "assignees" not in issue and set(issue["labels"]) == {helper.LABEL, "automat-drill"}
-    assert "@NullSector-2077" not in issue["body"] and "ESERCITAZIONE" in issue["body"].split("\n", 1)[0]
-    assert "This is an AUTOMAT drill" in issue["body"] and helper.MARK % (sig, BRANCH) in issue["body"]
-    # a real branch still names and assigns the owner
-    calls.clear()
-    real = "automation/update/test-qt"
-    memory2 = mem.empty()
-    for n in range(5):
-        mem.note(memory2, real, sig, "tests-failed", provider="Groq", attempt=n + 1)
-    (tmp_path / "memory.json").write_text(json.dumps(memory2))
-    args[args.index(BRANCH)] = real
-    assert helper.main(args, env={}, api=api) == 0
-    made = [d for p, m, d in calls if m == "POST" and p.endswith("/issues")][0]
-    assert made["assignees"] == ["NullSector-2077"] and made["title"].startswith(helper.PHRASE)
-    # "no free provider at all" is never told by a drill
-    old = {"schema": 1, "days": {d: {"providers": {}, "runs": 2, "answered": 0, "no_provider": 2}
-                                 for d in ("2026-11-21", "2026-11-22", "2026-11-23")}}
-    (tmp_path / "quota.json").write_text(json.dumps(old))
-    (tmp_path / "memory.json").write_text(json.dumps(mem.empty()))
-    calls.clear()
-    args[args.index(real)] = BRANCH
-    assert helper.main(args, env={}, api=api) == 0
-    assert not [c for c in calls if c[1] == "POST"]
 
 
 def test_what_changed_upstream_is_the_drills_release_notes_from_main():
@@ -657,9 +604,6 @@ def test_the_report_says_what_was_fixed_by_whom_and_the_end_mails_the_owner_once
         m = re.search(r"actions/artifacts/(\d+)/zip", path)
         if m:
             return junits[int(m.group(1))]
-        if "/issues?state=open&labels=automat-help" in path:
-            return [{"number": 33, "user": {"login": "github-actions[bot]"}, "state": "open", "html_url": "u",
-                     "body": helper.MARK % ("abcd1234", BRANCH)}]
         if "/issues?state=open&labels=automat-drill" in path:
             return [{"number": 30, "user": {"login": "github-actions[bot]"}, "body": "x\n" + drill.ISSUE_MARK % "qt-1"}]
         if path.endswith("/issues/30/comments?per_page=100"):
@@ -688,17 +632,17 @@ def test_the_report_says_what_was_fixed_by_whom_and_the_end_mails_the_owner_once
     assert d["checks"]["no-regression"] == "passed" and d["complete"] is True
     assert [c["no_regression"] for c in d["commits"]] == ["passed", "passed"]      # green on every AI commit
     assert d["quota"] == {"Z.AI": {"requests": 7, "tokens": 51000}}
-    assert [r["verdict"] for r in d["reviews"]] == ["approve"] and d["help"] == [(33, "u", "open")]
+    assert [r["verdict"] for r in d["reviews"]] == ["approve"]
     assert drill.due(info) == (True, "every break fixed, every check green and both reviews approve: the drill is "
                                      "complete")
     text = drill.markdown(info, final=True, why="completa")
     for word in ("Esercitazione AUTOMAT (DRILL)", "**risolto**", "non risolto", "Recipe / renamed-symbol",
                  "Z.AI / glm", "rule 1: an old statement changed", "51000 token", "no-regression): passed",
                  "\"niente peggiora\": passed",
-                 "Le soluzioni attese", first["expected"]["summary"][:30], "#33"):
+                 "Le soluzioni attese", first["expected"]["summary"][:30]):
         assert word in text, word
     assert "@" not in text.replace("@​", "")
-    # the end: the owner is named once, on the drill's issue; the pull request and the help notice closed
+    # the end: the owner is named once, on the drill's issue; the pull request closed
     calls.clear()
     drill.finish(REPO, info, text, "NullSector-2077", api, "completa")
     posts = [(p, d) for p, m, d in calls if m == "POST"]
@@ -706,7 +650,6 @@ def test_the_report_says_what_was_fixed_by_whom_and_the_end_mails_the_owner_once
     assert named == ["repos/%s/issues/30/comments" % REPO]
     patches = {p: d for p, m, d in calls if m == "PATCH"}
     assert patches["repos/%s/pulls/9" % REPO] == {"state": "closed"}
-    assert patches["repos/%s/issues/33" % REPO]["state"] == "closed"
     assert drill.FINAL_MARK % "qt-1" in json.dumps(posts)
     assert not any("/merge" in p for p, _m, _d in calls)
     # the audit of 2026-11-29 (D): the last commit's tests still run (a new attempt is always on its way); the breaks

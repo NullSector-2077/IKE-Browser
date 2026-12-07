@@ -587,9 +587,10 @@ def test_autofix_workflow_permissions():
     text = (WORKFLOWS / "autofix.yml").read_text()
     jobs = jobs_of(text)
     # (the jobs fix, self-test and again left on 2026-12-02, and guard, try, publish, remember, adopt and
-    # adopt-refused on 2026-12-03: the AIs' fixes go through the simple chain, automat-fix.yml)
-    assert set(jobs) == {"plan", "rerun", "report", "security-update", "help", "simple"}
-    for name in ("help", "simple", "rerun"):
+    # adopt-refused on 2026-12-03, and help on 2026-12-07: the AIs' fixes go through the simple chain,
+    # automat-fix.yml)
+    assert set(jobs) == {"plan", "rerun", "report", "security-update", "simple"}
+    for name in ("simple", "rerun"):
         assert "secrets." not in jobs[name], name
     assert "permissions: {}" in text and "pull_request_target" not in text
     # WP6: the deterministic security update has no secret, no AI and pushes only its isolated branch
@@ -1349,11 +1350,8 @@ def test_the_reserves_never_promise_what_the_checker_refuses(repo, tmp_path):
             assert not applied, path
 
 
-def test_the_instructions_and_chatgpt_are_told_the_same():
-    # (the simple chain's own prompt says its rules once, from tools/automat-rules.py: test_automat_rules.py)
-    helper = (ROOT / "tools/automat-help.py").read_text()
+def test_chatgpts_guard_never_opens_the_ad_blocker():
     # ChatGPT gets stricter rules than the checker, never wider ones (its guard has no --allow-adblock)
-    assert "Never the ad blocker: ike-adblock/" in helper
     assert "--allow-adblock" not in (WORKFLOWS / "chatgpt-guard.yml").read_text()
 
 
@@ -1697,8 +1695,7 @@ def test_a_missing_name_comes_with_its_other_uses(repo):
 
 def test_after_two_attempts_the_issue_says_what_failed_and_whom_to_ask(tmp_path):
     """2026-11-19: when two automatic fixes did not pass, the issue said only "servono le tue mani". Since
-    2026-12-03 ChatGPT's message is the notice "DEVI AIUTARCI CON CHATGPT"'s (tools/automat-help.py,
-    tests/test_automat_part2.py); this issue says what failed and that Claude is asked."""
+    2026-12-03 this issue says what failed and that Claude is asked."""
     import os
     import subprocess
     script = step_script("Tell the owner")

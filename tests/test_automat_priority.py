@@ -703,7 +703,7 @@ def at(hour, minute=0, day=24):
 def test_a_long_lived_branch_is_never_closed_and_a_closed_row_is_marked_never_deleted():
     """H2: automation/autofix-main and automation/daily-maintenance had closed pull requests and none is open
     while their fix fails before it publishes: they stay pending; a row of another branch is only marked, so the
-    count of failures in a row (tools/automat-help.py) stays."""
+    row (its error signature and dates) stays."""
     memory = load("automat-memory")
     assert memory.LONG_LIVED == quota.LONG_LIVED
     long_lived = ("automation/autofix-main", "automation/daily-maintenance")
@@ -725,17 +725,17 @@ def test_a_long_lived_branch_is_never_closed_and_a_closed_row_is_marked_never_de
     # the memory: marked, never deleted; never a long-lived branch
     memory.closed(mem, list(long_lived) + ["automation/update/adblock"], now=NOW)
     for ref in long_lived + ("automation/update/adblock",):
-        assert memory.consecutive(mem, ref) == ("s", 3), ref
+        assert mem["streak"][ref]["sig"] == "s", ref
     assert mem["streak"]["automation/update/adblock"]["closed"] == TODAY + "T12:00:00Z"
     assert not any("closed" in mem["streak"][ref] for ref in long_lived)
     assert quota.pending_work(mem, None, NOW) == sorted(long_lived)
     # a long-lived row with a mark (by hand, an old file) is still pending
     mem["streak"]["automation/autofix-main"]["closed"] = TODAY + "T12:00:00Z"
     assert "automation/autofix-main" in quota.pending_work(mem, None, NOW)
-    # failing again after the close clears the mark: pending again, and the row goes on counting
+    # failing again after the close clears the mark: pending again, and the row goes on
     memory.note(mem, "automation/update/adblock", "s", "tests-failed", provider="Groq", now=NOW)
     assert "automation/update/adblock" in quota.pending_work(mem, None, NOW)
-    assert memory.consecutive(mem, "automation/update/adblock") == ("s", 4)
+    assert mem["streak"]["automation/update/adblock"]["sig"] == "s" and "closed" not in mem["streak"]["automation/update/adblock"]
     wf = (ROOT / ".github/workflows/automerge.yml").read_text("utf-8")
     assert "memory.pop" not in (ROOT / "tools/automat-memory.py").read_text("utf-8").split("def closed(", 1)[1][:900]
     assert " closed --memory memory.json --closed " in wf

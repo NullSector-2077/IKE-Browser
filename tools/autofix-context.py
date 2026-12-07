@@ -51,7 +51,7 @@ NOT_RECENT = {
     "tools/no-regression.py", "tests/test_full_auto.py", "tests/test_inventory_guard.py", "tools/js-parse.py",
     "tools/env-axes.py", "tools/engine-renames.json",
     "tools/ai-quota.py", "tools/ai-quota.json", "tools/automat-memory.py",
-    "tools/automat-help.py", "tools/automat-recipes.py", "tools/automat-route.py", "tools/autofix-inner.py",
+    "tools/automat-recipes.py", "tools/automat-route.py", "tools/autofix-inner.py",
     "tools/upstream-diff.py", "tests/test_automat_part2.py",
     "tests/test_automat_priority.py", "tools/branch-sweep.py", "tests/test_branch_sweep.py",
     "tests/test_automat_deadlock.py",
