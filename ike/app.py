@@ -2329,34 +2329,71 @@ def main(argv=None):
     tune_allocator()                     # before Qt and the engine allocate anything large (1.1.36)
     # Python's search for unreachable cycles waits until the application object is made (1.1.44):
     # the modules, classes and settings loaded until then stay for the whole session, and looking
-    # through all of them at every step of the start took about 10 ms of it (see below)
+    # through all of them at every step of the start took about 10 ms of it (see _make_application)
     import gc
     gc.disable()
+    args = _read_command_line(argv)
+    _wait_for_previous()
+    ensure_dirs()
+    from . import sitedata
+    sitedata.at_start()                  # site data the user asked to clear: before the engine opens it
+    if refuse_root():
+        return _refuse_as_root()
+    config = Config()
+    _prepare_engine(config)
+    qapp = _make_qapp()
+    urls = [_to_url(u) for u in args.urls]
+    # Single instance: hand the request to the running browser.
+    addresses = instance_addresses()
+    if not os.environ.get("IKE_NO_SINGLE") and _handed_over(addresses, urls, args.private):
+        return 0
+    _set_up_interface(qapp, config)
+    _keep_running_after_errors()
+    ike = _make_application(qapp, config)
+    server, server_name = _listen_for_others(qapp, addresses, ike)
+    _first_window(ike, config, urls, args.private)
+    _engine_notice(ike)
+    hook = os.environ.get("IKE_TEST_HOOK")
+    if hook:
+        import runpy
+        runpy.run_path(hook, init_globals={"ike": ike, "qapp": qapp})
+    _quit_on_signals(ike)
+    code = qapp.exec()
+    _after_the_end(ike, config)
+    if getattr(ike, "_restart", False):
+        _start_again(args, server, server_name)
+    return code
+
+
+def _read_command_line(argv):
+    """The arguments of the command line; an unknown option is said on stderr and goes no further."""
     args, unknown = parse_args(list(argv if argv is not None else sys.argv[1:]))
     if unknown:
         # not passed on to Qt: another program hands over its "address" as
         # an argument, and one that starts with "-" was read as an option of
         # Qt (review of 1.1.19, L11). The engine's switches never come this way.
         sys.stderr.write("I.K.E.: ignored: %s\n" % " ".join(unknown)[:300])
+    return args
 
-    _wait_for_previous()
-    ensure_dirs()
-    from . import sitedata
-    sitedata.at_start()                  # site data the user asked to clear: before the engine opens it
-    if refuse_root():
-        sys.stderr.write("I.K.E.: %s\n" % ROOT_MESSAGE)
-        if os.environ.get("QT_QPA_PLATFORM", "") == "offscreen" or not (
-                os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY")):
-            return 1                      # no desktop to show the message on: the terminal has it
-        try:
-            box_app = QApplication([sys.argv[0]])
-            from PyQt6.QtWidgets import QMessageBox
-            QMessageBox.critical(None, APP_NAME, ROOT_MESSAGE)
-            del box_app
-        except Exception:
-            pass
-        return 1
-    config = Config()
+
+def _refuse_as_root():
+    """Started as root: said on the terminal, and in a message box where there is a desktop for it."""
+    sys.stderr.write("I.K.E.: %s\n" % ROOT_MESSAGE)
+    if os.environ.get("QT_QPA_PLATFORM", "") == "offscreen" or not (
+            os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY")):
+        return 1                      # no desktop to show the message on: the terminal has it
+    try:
+        box_app = QApplication([sys.argv[0]])
+        from PyQt6.QtWidgets import QMessageBox
+        QMessageBox.critical(None, APP_NAME, ROOT_MESSAGE)
+        del box_app
+    except Exception:
+        pass
+    return 1
+
+
+def _prepare_engine(config):
+    """What the engine reads as it starts, before Qt is made: its switches, the card, fonts, I.K.E.'s scheme."""
     _chromium_flags(config)
     from . import cardlight
     cardlight.everything = config["gpu_all"]          # as this run starts: it holds until a restart
@@ -2367,7 +2404,11 @@ def main(argv=None):
     from .shields import register_scheme
     register_scheme()
 
+
+def _make_qapp():
+    """Qt's application, with I.K.E.'s names (the profile's too) and the system's proxy."""
     qapp = QApplication([sys.argv[0]])
+    from . import fontallow
     fontallow.keep_for_interface()
     qapp.setApplicationName(APP_ID)
     qapp.setApplicationDisplayName(APP_NAME if PROFILE == "default"
@@ -2376,23 +2417,26 @@ def main(argv=None):
     qapp.setDesktopFileName(APP_ID)
     qapp.setQuitOnLastWindowClosed(True)
     QNetworkProxyFactory.setUseSystemConfiguration(True)
+    return qapp
 
-    urls = [_to_url(u) for u in args.urls]
 
-    # Single instance: hand the request to the running browser.
-    addresses = instance_addresses()
-    if not os.environ.get("IKE_NO_SINGLE"):
-        for address, ours in addresses:
-            if not ours:
-                continue                  # nothing there, or a socket of somebody else
-            sock = QLocalSocket()
-            sock.connectToServer(address)
-            if sock.waitForConnected(300):
-                sock.write(json.dumps({"urls": urls, "private": args.private}).encode())
-                sock.waitForBytesWritten(1000)
-                sock.disconnectFromServer()
-                return 0
+def _handed_over(addresses, urls, private):
+    """True when a running I.K.E. of this user took the addresses."""
+    for address, ours in addresses:
+        if not ours:
+            continue                  # nothing there, or a socket of somebody else
+        sock = QLocalSocket()
+        sock.connectToServer(address)
+        if sock.waitForConnected(300):
+            sock.write(json.dumps({"urls": urls, "private": private}).encode())
+            sock.waitForBytesWritten(1000)
+            sock.disconnectFromServer()
+            return True
+    return False
 
+
+def _set_up_interface(qapp, config):
+    """The interface's language and its direction, its style, icons and theme, and Qt's own texts."""
     from . import i18n
     i18n.setup(config["language"])
     if i18n.right_to_left():
@@ -2419,7 +2463,12 @@ def main(argv=None):
                    QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)):
             qapp.installTranslator(tr)
             qapp._translators.append(tr)
-    _keep_running_after_errors()
+
+
+def _make_application(qapp, config):
+    """The application object, made in the protected time zone; then Python's search for cycles again."""
+    import gc
+
     # the protected time zone (1.1.24): the engine starts with it, I.K.E. keeps its own
     from . import timezone
     timezone.apply(config)
@@ -2433,7 +2482,11 @@ def main(argv=None):
         # and are looked after as before.
         gc.freeze()
         gc.enable()
+    return ike
 
+
+def _listen_for_others(qapp, addresses, ike):
+    """(server, its address): later starts of this user hand their addresses over to it."""
     server = QLocalServer(qapp)
     server_name = ""
     if not os.environ.get("IKE_NO_SINGLE"):
@@ -2456,36 +2509,46 @@ def main(argv=None):
                     ike.open_urls(*request)
             conn.readyRead.connect(read)
         server.newConnection.connect(incoming)
+    return server, server_name
 
+
+def _first_window(ike, config, urls, private):
+    """The first window, or at a first start the welcome before it."""
     if not config["welcome_done"]:
         # the first start (1.1.24): a short welcome, then the first window
         from . import welcome
-        welcome.show_first(ike, lambda: ike.start(urls, args.private))
+        welcome.show_first(ike, lambda: ike.start(urls, private))
     else:
-        ike.start(urls, args.private)
+        ike.start(urls, private)
+
+
+def _engine_notice(ike):
+    """Protections of the engine changed by switches: said in a notice shortly after the start."""
+    from . import i18n
     notice = engine_safety_lines(i18n.T)
     if notice and not os.environ.get("IKE_TEST_NOASK"):
         # protections of the engine changed by switches: the user sees it at once
         QTimer.singleShot(1500, lambda: ike._notify(" · ".join(notice)))
-    hook = os.environ.get("IKE_TEST_HOOK")
-    if hook:
-        import runpy
-        runpy.run_path(hook, init_globals={"ike": ike, "qapp": qapp})
-    _quit_on_signals(ike)
-    code = qapp.exec()
+
+
+def _after_the_end(ike, config):
+    """What the end of a run leaves done: the filter engine, the graphics trial, downloads, site data."""
     ike.blocker.close()                  # a filter engine still being built finishes first
     _gpu_trial_done(CONFIG_DIR)            # a normal exit: the graphics card for everything did no harm
     background.let_go()          # a download still waiting for its server must not be destroyed
+    from . import sitedata
     if config["clear_on_exit"] and sitedata.asked() and not getattr(ike, "_restart", False):
         sitedata.remove()        # "clear when closed": now, and once more at the next start
-    if getattr(ike, "_restart", False):
-        import subprocess
-        server.close()
-        if server_name:
-            QLocalServer.removeServer(server_name)
-        boot = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ike_boot.py")
-        from .fontallow import child_env
-        env = dict(child_env(os.environ), IKE_WAIT_PID=str(os.getpid()))
-        cmd = [sys.executable, boot] + (["--profile", args.profile] if args.profile else [])
-        subprocess.Popen(cmd, env=env, start_new_session=True, stdin=subprocess.DEVNULL)
-    return code
+
+
+def _start_again(args, server, server_name):
+    """I.K.E. started again, with its profile, once this one has let go of its address."""
+    import subprocess
+    server.close()
+    if server_name:
+        QLocalServer.removeServer(server_name)
+    boot = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ike_boot.py")
+    from .fontallow import child_env
+    env = dict(child_env(os.environ), IKE_WAIT_PID=str(os.getpid()))
+    cmd = [sys.executable, boot] + (["--profile", args.profile] if args.profile else [])
+    subprocess.Popen(cmd, env=env, start_new_session=True, stdin=subprocess.DEVNULL)

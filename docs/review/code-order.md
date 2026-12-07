@@ -453,6 +453,25 @@ to show that the comparison sees it. The comparisons run outside the repository.
    method statement for statement, but for the three imports of the protection's step, now next to the
    import of the effects, as the import order asks (the effects and the protection are already loaded by
    then); the same test, old and new, gives the same parts, order and links.
+17. **`main`** (161 lines), the start of the program and what it does after the end. Its tests first
+   (`tests/test_app_main.py`, three starts through a copy of the start that notes each step): the command
+   line read (an unknown option said, never handed to Qt), the folders, the site data cleared, the
+   engine's switches, card, fonts and scheme set before Qt, Qt's names, the language, its direction, the
+   style, icons and theme, Qt's own texts, the application made in the protected time zone with Python's
+   search for cycles held until then, the first window or the welcome, the notice of the engine's
+   protections, and after the end the filter engine closed, the graphics trial kept, the downloads let go,
+   the site data cleared only when chosen and not on a restart, and I.K.E. started again with its
+   profile; of 45 faults put in the old function on purpose, all are caught (five only once the tests
+   looked closer: the card for everything, the direction before Qt's own texts set it, the texts
+   installed, a private first window, the choice to clear). Starting as root and handing addresses to a
+   running I.K.E. keep their tests in `test_engine_switches.py` and `test_security.py`. Then the split:
+   `main` keeps the order and its returns, and the steps are the command line, the refusal as root, the
+   engine before Qt, Qt's application, the hand-over, the interface, the application object, listening
+   for later starts, the first window, the engine's notice, the end and the start again. Put back in
+   place, the steps give the old function statement for statement, but for the modules a step imports
+   again (the fonts, Python's collector, the languages, the site data) and the two steps whose answer
+   decides main's return (said as `return _refuse_as_root()` and `if ... _handed_over(...): return 0`),
+   compared by hand: the same lines.
 
 ## Left for the owner
 
