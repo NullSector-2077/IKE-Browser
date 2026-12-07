@@ -1200,14 +1200,24 @@ def test_the_security_workflows_are_wired():
     assert 'gh workflow run autofix.yml --ref main -f run_id="$RUN_ID"' in hand
     assert "python3 -I tools/security-fix.py check-ignores ike-adblock/deny.toml" in _jobs(sec)["rust-advisories"]
     assert set(plan_tool.REPORTING_JOBS["Security"]) >= {"hand-over", "advisories-issue", "sandbox-issue"}
-    jobs = _jobs((WORKFLOWS / "autofix.yml").read_text())
+    autofix = (WORKFLOWS / "autofix.yml").read_text()
+    jobs = _jobs(autofix)
     update = jobs["security-update"]
     assert "tools/security-fix.py apply" in update and "tools/security-fix.py verify" in update
-    assert 'if [ "$changed" != "ike-adblock/Cargo.lock " ]' in update
+    # only the engine's Cargo files, Cargo.toml when a requirement was raised; anything else undone, to the AI fix
+    assert 'allowed=" ike-adblock/Cargo.lock "' in update and "jq -e '.raised | length > 0'" in update
+    assert 'outcome ai "$ids: the update changed more than' in update and "exit 1" not in update.split("id: push")[0]
     assert 'gh workflow run tests.yml --ref "$PUSH_BRANCH"' in update
     assert 'gh workflow run security.yml --ref "$PUSH_BRANCH"' in update
     assert "gh pr merge" not in update and "--draft" in update
-    assert "needs.security-update.outputs.outcome != 'ready'" in jobs["report"]
+    # not cleared (2026-12-07): the simple chain takes the branch with cargo's reasons, never a person
+    assert "tools/security-fix.py handover" in update and "name: autofix-failure" in update
+    assert "gh workflow run automat-fix.yml --ref main" in update and "-f kind=security" in update
+    assert "owner decides" not in autofix and update.count("outcome blocked") == 1      # no fixed version only
+    assert "needs.security-update.outputs.outcome != 'ai'" in jobs["report"]
+    # a candidate's pull request run of Security reaches the plan by workflow_run, every other run by the hand-over
+    assert '"Arch Linux", "Security"]' in autofix
+    assert "github.event.workflow_run.event == 'pull_request'" in jobs["plan"]
     # the deterministic update writes its report (the old chain's publish job that wrote it for an AI's fix left
     # on 2026-12-03)
     assert "tools/security-fix.py report" in update
@@ -1218,7 +1228,7 @@ def test_the_security_workflows_are_wired():
     assert tests.count("startsWith((github.head_ref || github.ref_name), 'automation/update/security-')") == 1
 
 
-def test_no_safe_fix_is_blocked_and_the_owner_is_told(fixture_repo):
+def test_no_safe_fix_is_blocked_and_the_owner_is_told(fixture_repo, monkeypatch):
     found = security_fix.parse(CARGO_DENY_LOG)
     nofix = [f for f in found if not f["fix"]]
     plan = plan_tool.decide(security_run(_advisories=nofix), ADVISORY_JOB, "")
@@ -1227,9 +1237,19 @@ def test_no_safe_fix_is_blocked_and_the_owner_is_told(fixture_repo):
     # reported once: the next daily run finds the same open report
     report = [{"title": plan_tool.ISSUE_TITLE % "Security", "shas": ["abc123"]}]
     assert plan_tool.decide(security_run(_advisories=nofix), ADVISORY_JOB, "", report)["action"] == "skip"
-    # findings that cannot be read are a person's, never a clean result
-    assert plan_tool.decide(security_run(_advisories=None), ADVISORY_JOB, "")["action"] == "issue"
-    # the deterministic update: no fix, or cargo cannot take it -> blocked with the reason
+    # findings that cannot be read are tried again the next day, never a clean result; a job the plan does not know
+    # (a workflow's matter) the same
+    assert plan_tool.decide(security_run(_advisories=None), ADVISORY_JOB, "")["action"] == "retry"
+    assert plan_tool.decide(security_run(), [failed_job("new-job", "x")], "")["action"] == "retry"
+    # still reported on its own security branch (the update did not clear it): the AI fix there, no cap; with no
+    # fixed version anywhere: blocked
+    own = plan_tool.decide(security_run("automation/update/security-rustsec-2021-0003", _attempts=1,
+                                        _advisories=found), ADVISORY_JOB, "")
+    assert (own["action"], own["kind"], own["push_branch"], own["attempt"]) == (
+        "fix", "security", "automation/update/security-rustsec-2021-0003", "2")
+    own = plan_tool.decide(security_run("automation/update/security-x", _advisories=nofix), ADVISORY_JOB, "")
+    assert own["action"] == "issue" and "no fixed version upstream" in own["reason"]
+    # the deterministic update: no fixed version -> blocked; cargo cannot take it -> the AI fix (unresolved)
     lock_ = fixture_repo / "ike-adblock" / "Cargo.lock"
     lock_.write_text(lock(("adblock", "0.13.6"), ("smallvec", "1.6.0"), ("itoa", "1.0.0")))
 
@@ -1242,11 +1262,37 @@ def test_no_safe_fix_is_blocked_and_the_owner_is_told(fixture_repo):
                                   "url": "https://rustsec.org/advisories/RUSTSEC-2021-0003"}]
     assert [b["id"] for b in result["blocked"]] == ["RUSTSEC-2099-0001"]
     assert "no fixed version upstream" in result["blocked"][0]["reason"]
-    failing = security_fix.apply(found[:1], fixture_repo / "ike-adblock" / "Cargo.toml",
-                                 run=lambda cmd, **kw: subprocess.CompletedProcess(
-                                     cmd, 101, "", "error: failed to select a version for `smallvec`"))
-    assert failing["updates"] == [] and "a person" in failing["blocked"][0]["reason"]
-    assert "failed to select a version" in failing["blocked"][0]["reason"]
+    toml = fixture_repo / "ike-adblock" / "Cargo.toml"
+
+    def refuse(cmd, **kw):
+        return subprocess.CompletedProcess(cmd, 101, "", "error: failed to select a version for `smallvec`")
+    failing = security_fix.apply(found[:1], toml, run=refuse)
+    assert failing["updates"] == failing["blocked"] == [] and failing["raised"] == {}
+    assert "failed to select a version" in failing["unresolved"][0]["reason"]
+    assert "a person" not in failing["unresolved"][0]["reason"]
+    handover = security_fix.handover(failing, "error[vulnerability]: still\n", "automation/update/security-x")
+    assert "failed to select a version" in handover and "error[vulnerability]: still" in handover
+    assert handover.startswith("# Failure to fix") and plan_tool.SECURITY_NOTE in handover
+    # a direct crate fixed only in a newer release line: its requirement raised, as a crate-major candidate's
+    # (tools/check-components.py apply_requirement); cargo refusing even that leaves Cargo.toml as it was
+    comps = security_fix._tool("check-components")
+    major = [{"id": "RUSTSEC-2099-0002", "crate": "serde_json", "version": "1.0.1", "fix": "2.0.1", "title": "t"}]
+    monkeypatch.setattr(comps.shutil, "which", lambda name: "/usr/bin/" + name)
+
+    def cargo_refuses(cmd, **kw):
+        raise subprocess.CalledProcessError(101, cmd)
+    monkeypatch.setattr(comps, "run", cargo_refuses)
+    assert security_fix.apply(major, toml, run=refuse)["raised"] == {} and 'serde_json = "1"' in toml.read_text()
+
+    def cargo_major(cmd, **kw):
+        lock_.write_text(lock_.read_text().replace('"serde_json"\nversion = "1.0.1"', '"serde_json"\nversion = "2.0.1"'))
+        return ""
+    lock_.write_text(lock(("adblock", "0.13.6"), ("serde_json", "1.0.1")))
+    monkeypatch.setattr(comps, "run", cargo_major)
+    raised = security_fix.apply(major, toml, run=refuse)
+    assert raised["raised"] == {"serde_json": "2"} and 'serde_json = "2"' in toml.read_text()
+    assert [(u["crate"], u["to"]) for u in raised["updates"]] == [("serde_json", "2.0.1")] and not raised["unresolved"]
+    toml.write_text(CARGO_TOML)
     assert security_fix.verify(CARGO_DENY_LOG, ["RUSTSEC-2021-0003"]) == ["RUSTSEC-2021-0003"]
     assert security_fix.verify("advisories ok\n", ["RUSTSEC-2021-0003"]) == []
     # the ledger: the advisory with no fix is blocked, and the owner is told once, by name
@@ -1311,14 +1357,19 @@ def test_an_exception_needs_a_reason_a_person_wrote(tmp_path):
 def test_the_security_fix_pull_request_carries_the_report():
     found = security_fix.parse(CARGO_DENY_LOG)
     result = {"updates": [{"id": "RUSTSEC-2021-0003", "crate": "smallvec", "from": "1.6.0", "to": "1.6.1",
-                           "title": "Buffer overflow"}], "blocked": [dict(found[1], reason="no fixed version upstream")]}
+                           "title": "Buffer overflow"}], "blocked": [dict(found[1], reason="no fixed version upstream")],
+              "raised": {"serde_json": "2"}, "unresolved": [dict(found[0], reason="cargo could not take it")]}
     body = security_fix.report(found, result, "automation/update/security-rustsec-2021-0003", "https://x/runs/1",
                                commits="abc1234 security: RUSTSEC-2021-0003\n")
     for section in ("## Security finding", "## What this candidate changes", "## Changes of the automatic fix",
                     "## Problems found", "## Tests on this commit", "## Security checks", "## Licences", "## Limits"):
         assert section in body, section
     assert "smallvec 1.6.0 -> 1.6.1" in body and "no AI" in body and "**Blocked**: RUSTSEC-2099-0001" in body
-    assert "waits for the owner's order" in body and "Until then everything is **not verified**" in body
+    assert "requirement of serde_json in `ike-adblock/Cargo.toml` raised to 2" in body
+    assert "**Handed to the AI fix**: RUSTSEC-2021-0003" in body
+    # the verified merge takes it (2026-12-07: it said it waited for the owner's order)
+    assert "merges it by itself when it is fully verified" in body and "owner's order" not in body
+    assert "Until then everything is **not verified**" in body
     ai = security_fix.report(autofix_of="Security", branch="automation/update/security-sandbox", summary="Fatto.",
                              guard="Patch accepted")
     assert "tools/automat-rules.py" in ai and "### Summary of the agent" in ai and "Read its change before merging" in ai

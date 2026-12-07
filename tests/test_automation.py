@@ -2331,7 +2331,8 @@ def test_arch_reaches_the_automatic_fix_and_comes_back_tested_there():
     hand-over of the runs the automation started, the fix tested on Arch too,
     the merge asked for when it passes, main tested after a merge."""
     autofix = (WORKFLOWS / "autofix.yml").read_text()
-    assert 'workflows: ["Tests", "Daily maintenance candidate", "Daily component check", "Arch Linux"]' in autofix
+    assert 'workflows: ["Tests", "Daily maintenance candidate", "Daily component check", "Arch Linux", "Security"]' \
+        in autofix
     arch = (WORKFLOWS / "arch.yml").read_text()
     assert "name: %s\n" % plan_tool.ARCH in arch.split("\njobs:\n")[0]
     jobs = jobs_of(arch)
