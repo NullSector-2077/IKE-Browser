@@ -98,7 +98,14 @@ decisions, status) and CHANGELOG.md.
   conditions in docs/MAINTENANCE.md), what decides the tests,
   the signing and the release, the owner's own rules (`OWN_NEVER`), never
   a workflow; the reviewing AI must approve that very change and the
-  signing notice marks it among the reserved files.
+  signing notice marks it among the reserved files. Since 2026-12-07 (the
+  owner: "PROCEDI CON TUTTE LE PROPOSTE") a failing test broken by GitHub's
+  machines, not by the code, may be adapted the same way as rule 6 on any of
+  AUTOMAT's fix branches, `automation/autofix-main` included, only when it is
+  proven: the same test fails now on main's last commit whose tests had
+  passed there (read from GitHub's own runs; when it cannot be read the AI
+  fixes the code), never a protection's test (rule 9). Workflows stay
+  outside what an AI may change.
   The AIs repair everything else
   (the owner, 2026-12-03: "devono riparare tutto"; the reviewer checks):
   the sandbox and start (ike/app.py, ike_boot.py, launcher/) included, and

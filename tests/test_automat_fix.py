@@ -9,6 +9,8 @@ import json
 import re
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW = ROOT / ".github" / "workflows" / "automat-fix.yml"
 
@@ -450,11 +452,80 @@ def test_the_merge_takes_a_test_adapted_to_an_update_only_from_the_simple_chain_
     assert not merge.ai_adapted_test(dict(f, status="removed"), [_commit(said, ["tests/test_a.py"])], update)
     assert not merge.ai_adapted_test(dict(f, filename="tests/conftest.py"),
                                      [_commit(said.replace("test_a.py", "conftest.py"), ["tests/conftest.py"])], update)
+    # rule 9: on a fix branch, only with its tests GitHub's machines broke read again here, and the workflow's line
+    machines = SIMPLE + "Tests adapted to GitHub's machines: tests/test_a.py\n"
+    proven = dict(f, environment=["tests/test_a.py::test_a"])
+    for ref in ("automation/autofix-main", "automation/builder/ubo-scriptlets"):
+        assert merge.ai_adapted_test(proven, [_commit(machines, ["tests/test_a.py"])], ref), ref
+    assert not merge.ai_adapted_test(f, [_commit(machines, ["tests/test_a.py"])], "automation/autofix-main")
+    assert not merge.ai_adapted_test(proven, [_commit(SIMPLE, ["tests/test_a.py"])], "automation/autofix-main")
+    sandbox = dict(f, filename="tests/test_sandbox.py", environment=["tests/test_sandbox.py::t"])
+    assert not merge.ai_adapted_test(sandbox, [_commit(machines.replace("test_a", "test_sandbox"),
+                                                       ["tests/test_sandbox.py"])], "automation/autofix-main")
     pr = {"head": {"ref": update, "sha": "a" * 40}}
     got = merge.ai_requirements(pr, [_commit(said, ["tests/test_a.py"])], [f], None)
     assert "simple rules" not in got[1]                                   # the review and the tests decide
     got = merge.ai_requirements(pr, [_commit(SIMPLE, ["tests/test_a.py"])], [f], None)
     assert got[0] == "person" and "simple rules" in got[1]
+
+
+def _tests_run(sha, conclusion, n=0):
+    return {"id": n, "head_sha": sha, "conclusion": conclusion}
+
+
+@pytest.mark.parametrize("runs, earlier, proof", [
+    (["g failure 2", "g success 1"], {}, 2),                       # passed there, fails now
+    (["g failure 1"], {1: ["success"]}, 1),                        # its first attempt passed, the second fails
+    (["m failure 3", "g failure 2", "g success 1"], {}, 2),        # main moved on: its last green commit counts
+    (["g success 2", "g failure 1"], {}, None),                    # it passes again now
+    (["g failure 2", "f success 1"], {}, None),                    # another commit passed, not this one
+    (["g failure 1"], {}, None),                                   # it never passed
+    ([], {}, None),
+])
+def test_the_tests_githubs_machines_broke_are_read_on_mains_last_green_commit(runs, earlier, proof):
+    """tools/automat-rules.py rule 9 (the owner, 2026-12-07): the proof is the newest run of the tests on main's
+    last green commit failing where a run or an attempt of that very commit, so of the same code, passed."""
+    runs = [_tests_run(sha, conclusion, n=int(n)) for sha, conclusion, n in (r.split() for r in runs)]
+    got = merge.broken_on_green(runs, lambda r: [r["conclusion"]] + earlier.get(r["id"], []))
+    assert (got or {}).get("id") == proof
+
+
+def test_the_tests_githubs_machines_broke_are_their_failed_ids_and_none_when_unread(monkeypatch):
+    runs = {"workflow_runs": [dict(_tests_run("g", "failure", n=1), run_attempt=2)]}    # its first attempt passed
+    jobs = {"jobs": [{"id": 7, "conclusion": "failure"}, {"id": 8, "conclusion": "success"}]}
+    answers = {"/workflows/": runs, "/attempts/1": {"conclusion": "success"}, "/jobs?": jobs}
+    monkeypatch.setattr(merge, "api", lambda path: next(v for k, v in answers.items() if k in path))
+    log = ("2026-12-07T10:00:00.1Z FAILED tests/test_a.py::test_a[1] - assert 2 == 3\n"
+           "2026-12-07T10:00:00.2Z ERROR tests/test_b.py::test_b\nFAILED ike/x.py::t\n")
+    monkeypatch.setattr(merge, "gh", lambda *args: log if args[-1].endswith("/jobs/7/logs") else "")
+    assert merge.environment_tests("o/r") == {"tests/test_a.py::test_a[1]", "tests/test_b.py::test_b"}
+
+    def unread(path):
+        raise RuntimeError("HTTP 502")
+    monkeypatch.setattr(merge, "api", unread)
+    assert merge.environment_tests("o/r") == set()                        # fail closed: no test is adaptable
+
+
+@pytest.mark.parametrize("runs, started", [
+    (["m failure 3", "g success 2"], 2),                                    # started: same commit, same code
+    (["m failure 3", "g success 2", "f success 1 recent"], None),          # a run started again in the last 24h
+    (["m failure 3", "g failure 2"], None),                                 # no green run
+    (["g failure 3", "g success 2"], None),                                 # a newer run of that commit: read it
+    (None, None),                                                           # the runs could not be read
+])
+def test_the_proof_of_githubs_machines_is_asked_for_once_a_day(monkeypatch, runs, started):
+    """tools/automat-rules.py rule 9: main's last green run of Tests started once more, at most once in 24 hours, so
+    that a later round reads whether the machines broke a test there."""
+    import datetime
+    now = datetime.datetime(2026, 12, 7, 12, tzinfo=datetime.timezone.utc)
+    if runs is not None:
+        runs = [dict(_tests_run(sha, conclusion, n=int(n)), run_started_at="2026-12-07T%s:00:00Z" % (
+            "06" if rest else "01"), run_attempt=2 if rest else 1) for sha, conclusion, n, *rest in (
+            r.split() for r in runs)]
+    posted = []
+    monkeypatch.setattr(merge, "gh", lambda *args: posted.append(args[-1]) or "")
+    assert merge.ask_proof("o/r", runs, now) == started
+    assert posted == (["repos/o/r/actions/runs/%s/rerun" % started] if started else [])
 
 
 def test_the_merge_takes_a_repaired_tool_only_with_the_workflows_line_and_never_what_judges():
@@ -502,6 +573,26 @@ def test_the_merge_takes_a_repaired_tool_only_with_the_workflows_line_and_never_
     assert text.count('--component "$PUSH_BRANCH" | tee -a "$GITHUB_STEP_SUMMARY"') == 1
 
 
+@pytest.mark.parametrize("name, line", [
+    ("tools/autofix-context.py", "AUTOMAT's own tools: AUTOMAT found the error there"),          # rule 7
+    ("ike/resources/videoads.js", "YouTube: AUTOMAT found the error there"),                       # rule 2
+    ("tests/test_a.py", "Tests adapted to GitHub's machines: tests/test_a.py"),                   # rule 9
+])
+def test_the_merge_reads_each_commits_files_on_the_fix_of_main_too(monkeypatch, name, line):
+    """2026-12-07: on automation/autofix-main the merge did not read each commit's files, so a file that may change
+    only where AUTOMAT found the error, or a test it adapted, never passed the merge there."""
+    pr = {"number": 5, "head": {"ref": "automation/autofix-main", "sha": "a" * 40}, "base": {"sha": "b" * 40}}
+    listed = {"/commits": [{"sha": "c" * 40, "commit": {"message": SIMPLE + line + "\n"}}],
+              "/files": [{"filename": name, "status": "modified", "changes": 2}]}
+    monkeypatch.setattr(merge, "pages", lambda path: listed[path[path.rindex("/"):]])
+    monkeypatch.setattr(merge, "api", lambda path: {"files": [{"filename": name}]})
+    monkeypatch.setattr(merge, "file_at", lambda repo, path, ref: "x = %d;\n" % (ref == "a" * 40))
+    monkeypatch.setattr(merge, "environment_tests", lambda repo: {"tests/test_a.py::test_a"})
+    commits, files = merge._pr_contents("o/r", pr, "a" * 40)
+    assert commits[0]["files"] == [name]
+    assert "simple rules" not in merge.ai_requirements(pr, commits, files, None)[1]
+
+
 def test_the_round_lists_the_tests_an_answer_may_adapt(tmp_path):
     (tmp_path / ".autofix").mkdir()
     (tmp_path / ".autofix" / fix.ADAPT_LIST).write_text("tests/test_a.py\n")
@@ -509,9 +600,20 @@ def test_the_round_lists_the_tests_an_answer_may_adapt(tmp_path):
     jobs = _jobs(WORKFLOW.read_text())
     assert '--adapt "$copy/.autofix/adapt.txt"' in jobs["ask"]            # the AIs' own checks read the same list
     assert '--adapt "$RUNNER_TEMP/adapted"' in jobs["decide"]
-    # the commit says "Tests adapted" only when one was: the list of none is one empty line, not an empty file
-    assert 'grep -q . "$RUNNER_TEMP/adapted" && printf \'Tests adapted to the update: ' in jobs["decide"]
-    assert "'Tests adapted to the update: %s\\n'" in jobs["decide"]
+    # the commit says "Tests adapted" only when one was: the list of none is one empty line, not an empty file;
+    # to the update on its branch (rule 6), to GitHub's machines elsewhere (rule 9)
+    assert 'if grep -q . "$RUNNER_TEMP/adapted"; then' in jobs["decide"]
+    rules = fix._rules()
+    for line in (rules.ADAPTED, rules.ADAPTED_ENV):
+        assert line + "%s\\n" in jobs["decide"], line
+    # rule 9: decide asks for the proof (main's tools/automerge.py ask_proof) with github.token, no AI key there
+    assert "merge.ask_proof(sys.argv[3], merge.main_runs(sys.argv[3]), now)" in jobs["decide"]
+    assert "API_KEY" not in jobs["decide"] and "actions: write" in jobs["decide"]
+    # rule 9: the job prep reads the tests GitHub's machines broke (main's tools/automerge.py) beside the failure,
+    # where prepare reads them for the list (none when they could not be read)
+    assert 'm.environment_tests(sys.argv[1])' in jobs["prep"]
+    assert '"$RUNNER_TEMP/context/%s"' % fix.ENV_LIST in jobs["prep"] and "--failure \"$RUNNER_TEMP/context/failure.md\"" \
+        in jobs["ask"]
 
 
 def test_a_failure_that_names_only_its_test_brings_the_code_its_words_point_at(tmp_path):

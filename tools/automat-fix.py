@@ -14,7 +14,9 @@ writes the failure (failure.md). Then automat-fix.yml, a round at a time, every 
              that came back when its run was started again (both given as the log says it); otherwise .autofix/
              gets the failure, AUTOMAT's memory of what was already tried (never to be repeated) and the code at
              the error with the lines around it (tools/autofix-context.py); a failure that names no test (a build,
-             a compiler, a builder) is given as its log says it
+             a compiler, a builder) is given as its log says it. The tests an answer may adapt: those of a real
+             update (rule 6 of tools/automat-rules.py) and those GitHub's machines broke (rule 9: the list the
+             job prep read from GitHub's runs, beside the failure, ENV_LIST)
     ask      every provider at once, one job each (tools/autofix-reserve.py --simple)
     judge    each answer on its own copy, no key: AUTOMAT's simple rules (tools/automat-rules.py), ruff, the
              failing tests, I.K.E.'s start; the first one that passes is the fix (with no test named: those
@@ -65,7 +67,10 @@ TEST_RAISED = re.compile(r"^E\s+((?!AssertionError\b)\w+(?:Error|Exception))\b[^
 RUST_ERROR = re.compile(r"^\s*error(\[E\d{4}\])?: ([^\n]{1,200})\n\s*--> (src/[\w/.-]+\.rs):\d+", re.M)
 ENGINE = "ike-adblock/Cargo.toml"
 RAISED_LIST = "raised.txt"   # in .autofix/: where the errors are raised before any answer (raised_at)
-ADAPT_LIST = "adapt.txt"     # in .autofix/: the tests an answer may adapt (tools/automat-rules.py rule 6)
+ADAPT_LIST = "adapt.txt"     # in .autofix/: the tests an answer may adapt (tools/automat-rules.py rules 6 and 9)
+# beside the failure (automat-fix.yml, job prep): the tests GitHub's machines broke (tools/automerge.py
+# environment_tests); none when it could not be read, and then no test is adaptable by rule 9
+ENV_LIST = "environment.txt"
 
 
 def rust_errors(output):
@@ -245,8 +250,10 @@ def prepare(workdir, failure_path, component, memory, root=ROOT, wide=False):
                                      + mem.prompt_section(memory, component, sig), "utf-8")
     (auto / "tried.txt").write_text("\n".join(mem.tried_hashes(memory, component, sig)) + "\n", "utf-8")
     (auto / "tests.txt").write_text("\n".join(tests) + "\n", "utf-8")
-    # rule 6: the tests an answer may adapt, on the branch of a real update only
-    (auto / ADAPT_LIST).write_text("".join(t + "\n" for t in _rules(root).adaptable(component, tests)), "utf-8")
+    # the tests an answer may adapt: on the branch of a real update (rule 6), or proven broken by GitHub's machines
+    rules = _rules(root)
+    may = rules.adaptable(component, tests, rules.listed(Path(failure_path).with_name(ENV_LIST)))
+    (auto / ADAPT_LIST).write_text("".join(t + "\n" for t in may), "utf-8")
     # the errors these tests show now: an answer that removes one of them and adds none is progress (several errors
     # at once: one a round, each judged by what it takes away)
     (auto / "errors.txt").write_text("".join(e + "\n" for e in sorted(errors_in(whole))), "utf-8")

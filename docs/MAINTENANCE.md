@@ -135,7 +135,8 @@ its round and at the merge:
 1. *What may change* (`tools/automat-rules.py check()`): I.K.E.'s own code only, never tier B (the
    workflows, the tests, the tools but as its rule 7 says, never the ones of `OWN_NEVER`, the signing and
    update channel, what comes from others); the builder of uBlock Origin's scriptlets with nothing dangerous; a
-   test an update's branch adapts never weakened (rule 6, `weakened()`); a plain patch (no file renamed,
+   test an update's branch adapts, or one GitHub's machines are proven to have broken, never weakened (rules 6
+   and 9, `weakened()`); a plain patch (no file renamed,
    removed or named oddly, nothing binary, no key).
 2. *Nothing dangerous* (`tools/fix-guard.py danger_problems`): nothing new that reaches the network, the
    system, files or other code (Python by its imports and calls, page scripts and Rust by their new lines),
@@ -591,7 +592,7 @@ the danger checks judge every line of it as new, at the quick check and at the m
 **A failing test adapted to a real update** (the owner, 2026-12-05; rule 6). When a component's new version
 really changed what a test checks, no fix of I.K.E.'s code can make it pass, and the update waited for a person.
 Now, under four conditions: (1) only on the branch of an update (`ADAPT_ON`: one component's
-update), never on a fix of `main`; (2) only the tests that fail there (`adaptable`; the round writes
+update), never on a fix of `main` (but a test GitHub's machines broke, rule 9 below); (2) only the tests that fail there (`adaptable`; the round writes
 their list, `.autofix/adapt.txt`), never weakened (`tools/automat-rules.py weakened`: no skip, no
 assertion or test taken away, no assertion that cannot fail); (3) the workflow writes "Tests adapted to the
 update: ..." in the commit, the reviewing AI is told so and must approve that very change (`tools/ai-review.py
@@ -599,6 +600,29 @@ ADAPTED_NOTE`; only then a touched test is not a reject by itself), and the veri
 test only with that line on every commit that touches it (`tools/automerge.py ai_adapted_test`); (4) the signing
 notice lists it before everything else (`tools/release-notice.py`), and the traffic light is yellow as for any
 reserved file.
+
+**A failing test broken by GitHub's machines** (the owner, 2026-12-07: "PROCEDI CON TUTTE LE PROPOSTE"; rule 9).
+GitHub's runners change under the tests (a new image, a slower machine, a library of the system), and a test can
+fail with no change of the code; no fix of I.K.E.'s code can make it pass, and the fix of main went round after
+round. Now such a test may be adapted as in rule 6 on any of AUTOMAT's fix branches (`ENV_ON`:
+`automation/autofix-main`, `automation/update/*`, `automation/builder/*`), only when it is proven to be the
+machines: the same test (the same id) fails now in the newest run of "Tests" on main's last green commit, where a
+run or an attempt of that same commit, so of the same code, passed before (`tools/automerge.py broken_on_green`,
+`environment_tests`: its failed jobs' logs). The job prep of `automat-fix.yml` reads that list with main's own
+copy of the merge (no AI) and puts it beside the failure (`environment.txt`), where the round reads it for
+`.autofix/adapt.txt` (`tools/automat-fix.py prepare`, `adaptable`); the verified merge reads it again from GitHub
+at the merge (`_with_environment`, `ai_adapted_test`). When the proof cannot be read the list is empty: the test
+is not adaptable and the AI fixes the code. A round with a failing test not in that list asks for the proof: its job
+decide (`github.token`, no AI key, nothing an AI wrote read) starts main's last green run of "Tests" once more, the
+same commit (`tools/automerge.py ask_proof`), at most once in 24 hours and not when a newer run of that commit is
+there already; the round goes on as before, and a later round reads the result. Never a protection's test (`protection_test`: `JUDGE_TESTS`, the tests
+of the tools of `OWN_NEVER`, `tests/test_no_regression*.py`, and the areas of ad blocking, security and privacy and
+updates of `tools/test-categories.py AREAS`: YouTube's ad blocking, the sandbox, the fingerprinting, the signed
+updates), never `tests/data/`. The same judge as rule 6 (`weakened`; a tolerance only on a value that depends on
+the machine, as strict as before otherwise, is the reviewer's to judge), the workflow's own line "Tests adapted to
+GitHub's machines: ..." in the commit (`ADAPTED_ENV`), the reviewer of another provider must approve that very
+change (`ADAPTED_NOTE`), and the signing notice shows it before everything else. Workflows stay outside what an AI
+may change.
 
 **AUTOMAT's own tools, repaired by the AIs** (the owner, 2026-12-05; rule 7: "stiamo costruendo automat per
 essere indipendente", and: "non possono cambiare le regole di firma e le regole"). Until then a defect of
@@ -614,7 +638,8 @@ the danger checks refuse a new line that reads a key or reaches out, not one tha
 hand), and the owner's own rules (the free providers, the check of identities, what of the filter lists and of
 YouTube waits for a person, the security findings, the archive's branches, the workflows' pins, what the
 translation engine may download), and what the AIs are measured by (the drill with its simulated release, the
-bench). Never a workflow, never a new tool, and the tests of AUTOMAT are never changed (but as rule 6 says).
+bench). Never a workflow, never a new tool, and the tests of AUTOMAT are never changed (but as rules 6 and 9
+say).
 The danger checks hold for a tool as for the browser's code. The workflow writes "AUTOMAT's own tools: AUTOMAT
 found the error there" in the commit (`OWN_FOUND`); the reviewing AI is told so and judges that very change
 (`tools/ai-review.py OWN_NOTE`: a check, a limit or a refusal made easier is a reject), the verified merge

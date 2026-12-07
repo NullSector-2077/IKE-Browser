@@ -181,7 +181,8 @@ def test_a_test_adapted_to_an_update_is_judged_by_the_reviewer_and_shown_first_a
     told = rv.review("d", "f", "Groq", [], ENV, None, fake, adapted=["tests/test_a.py"])
     assert told["verdict"] == "approve"                                   # the reviewer's to judge, with its reason
     user = fake.asked[0][1][1]["content"]
-    assert "adapts these tests to a component's\nnew version: tests/test_a.py" in user
+    assert "adapts these tests to a component's\nnew version, or to GitHub's machines" in user and \
+        "passed\nbefore): tests/test_a.py" in user
     assert "A test made\nweaker" in user and user.index("# Tests adapted") > user.rindex("DATA")   # not in the data
     # the AI's one new test (rule 4), said the same way (2026-12-07: until then a yes on Q4 rejected it always)
     fake = FakeReserve({"Z.AI": touched})

@@ -47,6 +47,16 @@ No AI here. A patch from an AI is accepted when it keeps to these rules, and the
    The workflow writes it in the commit (PROOF_FOUND); the verified merge takes it only when the proof passed on that
    very commit and its tool still measures every key main's measures (tools/automerge.py), and the signing notice
    marks it among the reserved files.
+9. **A failing test broken by GitHub's machines** (the owner, 2026-12-07): on any of AUTOMAT's fix branches
+   (ENV_ON) a failing test may be adapted as in rule 6 only when it is proven to be the machines, not the code:
+   the same test (the same id) fails now on main's last commit whose run of the tests had passed there before, the
+   same commit and so the same code (tools/automerge.py environment_tests, read from GitHub's own runs; the fix
+   gets them as a list, --adapt). When the proof cannot be read the test is not adaptable and the AI fixes the
+   code. Never a protection's test (protection_test: the proofs of what judges the AIs, the tests of OWN_NEVER's
+   tools, "Nothing gets worse", the ad blocking with YouTube's, the security and privacy with the sandbox and the
+   fingerprinting, the signed updates). The same judge as rule 6 (weakened; a tolerance only on a value that
+   depends on the machine is the reviewer's to judge), the workflow's own line in the commit (ADAPTED_ENV), the
+   reviewer of another provider and the signing notice, first.
 
 And whatever it changes, **nothing dangerous** (the owner, 2026-12-02: lines of protected code may change too, "with
 the checks of danger"; tools/fix-guard.py danger_problems): nothing new that reaches the network, the system,
@@ -84,6 +94,11 @@ ADDED_TEST = re.compile(r"^tests/test_ai_[a-z0-9_]{1,60}\.py$")
 # line of the commit that names the tests adapted there (written by automat-fix.yml, never by an AI)
 ADAPT_ON = ("automation/update/",)
 ADAPTED = "Tests adapted to the update: "
+# rule 9: AUTOMAT's fix branches, where a test proven broken by GitHub's machines may be adapted, and its line
+ENV_ON = ("automation/autofix-main", "automation/update/", "automation/builder/")
+ADAPTED_ENV = "Tests adapted to GitHub's machines: "
+# the areas of tools/test-categories.py AREAS whose tests prove a protection: never adapted to the machines
+PROTECTION_AREAS = ("ad blocking", "security and privacy", "updates")
 # the proofs of what judges the AIs and of the full chain: never adapted (the verified merge's own list until 2026-12-07)
 JUDGE_TESTS = frozenset("tests/%s.py" % name for name in (
     "test_full_chain", "test_full_auto", "test_inventory_guard", "test_automat_part2", "test_automat_priority",
@@ -126,25 +141,42 @@ def own_tool(path):
     return bool(OWN_TOOL.match(path)) and path not in OWN_NEVER
 
 
-def adaptable(branch, failing):
-    """The test files a fix of this branch may adapt (rule 6): the files of its failing tests when a component
-    really changes there, but the proofs of what judges the AIs (JUDGE_TESTS), else none."""
-    if not str(branch).startswith(ADAPT_ON):
+def adaptable(branch, failing, environment=()):
+    """The test files a fix of this branch may adapt: the files of its failing tests when a component really
+    changes there (rule 6), and on any of AUTOMAT's fix branches those of its failing tests proven broken by
+    GitHub's machines (rule 9: their ids in environment), never a protection's (protection_test); but the proofs
+    of what judges the AIs (JUDGE_TESTS), else none."""
+    branch = str(branch)
+    if branch.startswith(ADAPT_ON):
+        files = {t.split("::", 1)[0] for t in failing}
+    elif branch == ENV_ON[0] or branch.startswith(ENV_ON[1:]):
+        proven = set(environment)
+        files = {t.split("::", 1)[0] for t in failing if t in proven}
+        files = {f for f in files if not protection_test(f)}
+    else:
         return []
-    files = {t.split("::", 1)[0] for t in failing}
     return sorted(f for f in files if re.fullmatch(r"tests/test_\w+\.py", f) and f not in JUDGE_TESTS)
 
 
+def protection_test(path):
+    """A test that proves a protection (rule 9): the proofs of what judges the AIs, the tests of the tools no AI
+    changes (OWN_NEVER), "Nothing gets worse", and the tests of PROTECTION_AREAS (tools/test-categories.py)."""
+    name = Path(path).name
+    never = tuple("test_%s" % Path(tool).stem.replace("-", "_") for tool in sorted(OWN_NEVER))
+    return path in JUDGE_TESTS or name.startswith(never + ("test_no_regression",)) or \
+        _tool("test-categories").area_of(path) in PROTECTION_AREAS
+
+
 def adapted_in(message):
-    """The tests a commit of the simple chain says it adapted (ADAPTED), as a set."""
-    found = re.findall(r"^%s(.+)$" % re.escape(ADAPTED), message or "", re.M)
+    """The tests a commit of the simple chain says it adapted (ADAPTED, ADAPTED_ENV), as a set."""
+    found = re.findall(r"^(?:%s|%s)(.+)$" % (re.escape(ADAPTED), re.escape(ADAPTED_ENV)), message or "", re.M)
     return {name.strip() for line in found for name in line.split(",") if name.strip()}
 
 
 def allowed_path(path, youtube=False, new=False, adapt=(), own=False, proof=False):
     """Why this file may not be changed by an AI ("" when it may). new: the file is added by the patch (a new
     test of ADDED_TEST, or code of NEW_CODE in a folder of NEW_IN: rules 4 and 5). adapt: the failing tests' files
-    of an update's branch (rule 6). own: AUTOMAT found the error in its own tools (rule 7). proof: the weekly
+    a fix may adapt (rules 6 and 9). own: AUTOMAT found the error in its own tools (rule 7). proof: the weekly
     fingerprinting proof found tools/no-regression.py blind, and this is its own fix branch (rule 8)."""
     if path.startswith("/") or ".." in Path(path).parts or Path(path).parts[:1] == (".git",):
         return "outside the repository"
@@ -185,12 +217,18 @@ def allowed_path(path, youtube=False, new=False, adapt=(), own=False, proof=Fals
 CHAIN_MARK = "Chain: AUTOMAT's simple chain"
 
 
-def _guard():
+def _tool(name):
+    """One of AUTOMAT's tools beside this file, loaded by its path."""
     import importlib.util
-    spec = importlib.util.spec_from_file_location("rules_guard", Path(__file__).resolve().parent / "fix-guard.py")
+    spec = importlib.util.spec_from_file_location("rules_" + name.replace("-", "_"),
+                                                  Path(__file__).resolve().parent / (name + ".py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+def _guard():
+    return _tool("fix-guard")
 
 
 # a key or token, and git run on a tree an AI wrote: one place, tools/fix-guard.py
@@ -226,11 +264,7 @@ def danger(repo, paths, base="HEAD"):
 
 
 def _anchor():
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("rules_anchor", Path(__file__).resolve().parent / "builder-anchor.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+    return _tool("builder-anchor")
 
 
 def git(repo, *args, stdin=None):
@@ -556,7 +590,7 @@ def emptied_parameters(repo, patch_text):
 
 def check(repo, patch_text, youtube=False, base=None, adapt=(), own=False, proof=False):
     """The reasons the patch is refused (empty: accepted). When the patch is already in the work tree, its danger
-    too (from base: the AI's whole change on the branch). adapt: the tests it may adapt (rule 6). own: AUTOMAT
+    too (from base: the AI's whole change on the branch). adapt: the tests it may adapt (rules 6, 9). own: AUTOMAT
     found the error in its own tools (rule 7). proof: the weekly proof's own fix branch (rule 8)."""
     reasons = []
     if re.search(r"\r(?!\n)", patch_text):
@@ -629,7 +663,7 @@ def main(argv=None):
     ap.add_argument("--own", action="store_true", help="AUTOMAT found the error in its own tools (rule 7)")
     ap.add_argument("--proof", action="store_true", help="the weekly fingerprinting proof's own fix branch (rule 8)")
     ap.add_argument("--base", help="the commit the AI's whole change is judged from (default: ai_base)")
-    ap.add_argument("--adapt", help="a file that lists the tests this fix may adapt (rule 6), one a line")
+    ap.add_argument("--adapt", help="a file that lists the tests this fix may adapt (rules 6 and 9), one a line")
     a, _rest = ap.parse_known_args(argv)        # the old checker's options (--related, --auto...) change nothing
     text = Path(a.patch).read_text("utf-8", errors="replace")
     if not text.strip():

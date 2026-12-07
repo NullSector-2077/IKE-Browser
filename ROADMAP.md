@@ -74,6 +74,20 @@ are agreed with the project owner; do not reopen them without asking.
 
 ## Owner's decisions
 
+- 2026-12-07, **A test broken by GitHub's machines is adapted, with the
+  proof** (the owner: "PROCEDI CON TUTTE LE PROPOSTE"). On any of AUTOMAT's
+  fix branches, `automation/autofix-main` included, an AI may adapt a failing
+  test as rule 6 allows on an update's branch, only when GitHub's own runs
+  prove it is the machines: the same test fails now on main's last commit
+  whose tests had passed there, the same code (`tools/automerge.py
+  environment_tests`, read again at the merge). Unread, the test is not
+  adaptable and the AI fixes the code. Never a protection's test (the ad
+  blocking with YouTube's, the security and privacy with the sandbox and the
+  fingerprinting, the signed updates, "Nothing gets worse", what judges the
+  AIs and the tests of the tools no AI changes); never weakened; the
+  reviewer of another provider approves that very change and the signing
+  notice shows it first (`tools/automat-rules.py` rule 9). Workflows stay
+  outside what an AI may change.
 - 2026-12-07, **The fingerprinting proof runs once a week, and "Nothing gets
   worse" may be repaired to see more** (the owner: "CONFERMO PUNTI 1, 2, 3").
   The proof that `tools/no-regression.py` catches every kind of weakened

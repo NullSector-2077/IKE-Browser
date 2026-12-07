@@ -145,15 +145,18 @@ def simple_rules():
 
 
 def _adapt_rule(tests):
-    """The rule of a test adapted to an update, as the AI reads it ("" where no test may change)."""
+    """The rule of a test adapted to an update or to GitHub's machines (tools/automat-rules.py rules 6 and 9), as
+    the AI reads it ("" where no test may change)."""
     if not tests:
         return ""
-    return ("- A component was updated on this branch. Fix I.K.E.'s own code whenever that can make the failing "
-            "tests pass. Only when the component's new version really changed what a failing test checks, so that "
-            "no fix of the code can be right, you may adapt that test (only %s): it must check the same thing as "
-            "before, with no skip, no assertion or test taken away and no assertion that cannot fail. Say in the "
-            "summary what changed in the component and why the test had to follow; another AI and the owner read "
-            "it.\n" % ", ".join(tests))
+    return ("- A component was updated on this branch, or GitHub's machines changed (these tests fail now on main's "
+            "last green commit too, where they passed before). Fix I.K.E.'s own code whenever that can make the "
+            "failing tests pass. Only when the component's new version or the machine really changed what a "
+            "failing test checks, so that no fix of the code can be right, you may adapt that test (only %s): it "
+            "must check the same thing as before, as strictly or more (a tolerance only on a value that depends on "
+            "the machine), with no skip, no assertion or test taken away and no assertion that cannot fail. Say in "
+            "the summary what changed and why the test had to follow; another AI and the owner read it.\n"
+            % ", ".join(tests))
 
 
 @functools.lru_cache(maxsize=1)

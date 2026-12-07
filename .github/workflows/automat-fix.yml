@@ -5,7 +5,8 @@
 # Started by the automatic fix's plan (autofix.yml, job simple) for a failure whose branch uses the simple chain
 # (tools/automat-chain.json), and by itself for the next round. A round:
 #
-# prep:    no AI: the plan's failure, AUTOMAT's memory, what real work is pending, who can be asked.
+# prep:    no AI: the plan's failure, AUTOMAT's memory, what real work is pending, who can be asked, the tests
+#          GitHub's machines broke (tools/automat-rules.py rule 9).
 # ask:     one job per free provider, at once: the branch's code, the failing tests run again (AUTOMAT's watch
 #          names where each error happened; tests that pass now were not the code's fault: no AI), the code at
 #          the error with the lines around it; that provider answers (tools/autofix-reserve.py --simple). The
@@ -281,6 +282,19 @@ jobs:
           if [ -n "$gone" ]; then echo "not asked (the weekly check found them not free): $gone"; fi
           echo "providers=$list" >> "$GITHUB_OUTPUT"
           echo "round ${{ github.event.inputs.round }}, asked at once: $list" | tee -a "$GITHUB_STEP_SUMMARY"
+      # rule 9 of tools/automat-rules.py (the owner, 2026-12-07): the tests GitHub's machines broke, read from GitHub's
+      # own runs by main's tools/automerge.py (no AI): they fail now on main's last green commit, where they passed
+      # before. Not read: an empty list, so no test is adaptable by it and the AIs fix the code
+      - name: The tests GitHub's machines broke
+        if: steps.behind.outputs.behind != 'yes' && steps.moved.outputs.moved != 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I -c 'import importlib.util,sys
+          s = importlib.util.spec_from_file_location("m", "tools/automerge.py"); m = importlib.util.module_from_spec(s)
+          s.loader.exec_module(m)
+          print("\n".join(sorted(m.environment_tests(sys.argv[1]))))' "$GITHUB_REPOSITORY" \
+              > "$RUNNER_TEMP/context/environment.txt" || : > "$RUNNER_TEMP/context/environment.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: fix-context
@@ -482,6 +496,35 @@ jobs:
         with:
           pattern: verdict-*
           path: ${{ runner.temp }}/verdicts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: fix-context
+          path: ${{ runner.temp }}/context
+      # rule 9 of tools/automat-rules.py: a failing test not proven to be GitHub's machines' asks for the proof, at
+      # most once a day: main's last green run of Tests started again (main's tools/automerge.py ask_proof; no AI, and
+      # nothing an AI wrote is read: the plan's failure and the job prep's list). This round goes on as before (the
+      # AI fixes the code); a later round reads the result
+      - name: The proof of GitHub's machines asked for
+        if: needs.prep.outputs.behind != 'yes' && needs.prep.outputs.moved != 'yes'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUSH_BRANCH: ${{ github.event.inputs.push_branch }}
+        run: |
+          case "$PUSH_BRANCH" in automation/autofix-main|automation/update/*|automation/builder/*) ;; *) exit 0 ;; esac
+          c="$RUNNER_TEMP/context"
+          [ -f "$c/failure.md" ] || exit 0
+          [ -f "$c/environment.txt" ] || : > "$c/environment.txt"
+          python3 -I -c 'import datetime,importlib.util,sys
+          def load(name):
+              s = importlib.util.spec_from_file_location(name.replace("-", "_"), "tools/%s.py" % name)
+              m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
+          fix, merge = load("automat-fix"), load("automerge")
+          if set(fix.failing(open(sys.argv[1]).read())) - set(open(sys.argv[2]).read().split()):
+              now = datetime.datetime.now(datetime.timezone.utc)
+              print("main'"'"'s last green run of Tests started again:", merge.ask_proof(sys.argv[3], merge.main_runs(sys.argv[3]), now))' \
+              "$c/failure.md" "$c/environment.txt" "$GITHUB_REPOSITORY" || true
       - name: Every answer in AUTOMAT's memory
         env:
           GH_TOKEN: ${{ github.token }}
@@ -625,7 +668,8 @@ jobs:
           git checkout -q --detach "$CHECKOUT"
           # the same rules once more, on the very change that is committed (the check job already judged where
           # the error was, for YouTube's ad blocking and for AUTOMAT's own tools: here only the rest); no AI runs here
-          # the tests the check job let this answer adapt (rule 6: a real update's failing tests, never weakened)
+          # the tests the check job let this answer adapt (rules 6 and 9: a real update's failing tests, or those
+          # GitHub's machines broke; never weakened)
           python3 -I -c 'import json,sys; print("\n".join(json.load(open(sys.argv[1])).get("adapted") or []))' \
               "$RUNNER_TEMP/verdicts/verdict-$winner/verdict.json" > "$RUNNER_TEMP/adapted" 2> /dev/null || true
           # rule 8: "Nothing gets worse" only on the weekly fingerprinting proof's own fix branch
@@ -678,8 +722,14 @@ jobs:
             [ -n "$youtube" ] && printf '%s\n' "$youtube"
             [ -n "$own" ] && printf '%s\n' "$own"
             [ -n "$blind" ] && printf '%s\n' "$blind"
-            # written here, never by an AI: the reviewer and the signing notice read it (tools/automat-rules.py ADAPTED)
-            grep -q . "$RUNNER_TEMP/adapted" && printf 'Tests adapted to the update: %s\n' "$(paste -sd, "$RUNNER_TEMP/adapted")"
+            # written here, never by an AI: the reviewer and the signing notice read it (tools/automat-rules.py
+            # ADAPTED on an update's branch, rule 6; ADAPTED_ENV elsewhere, rule 9: proven GitHub's machines)
+            if grep -q . "$RUNNER_TEMP/adapted"; then
+              case "$PUSH_BRANCH" in
+                automation/update/*) printf 'Tests adapted to the update: %s\n' "$(paste -sd, "$RUNNER_TEMP/adapted")" ;;
+                *) printf "Tests adapted to GitHub's machines: %s\n" "$(paste -sd, "$RUNNER_TEMP/adapted")" ;;
+              esac
+            fi
             printf 'Run: %s\n' "$RUN_URL"
             printf 'Author: %s\n' "$used"
           } > "$RUNNER_TEMP/message"

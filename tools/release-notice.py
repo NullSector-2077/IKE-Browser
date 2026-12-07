@@ -7,7 +7,8 @@ mails it) must let the owner judge before signing. For the version in main that 
 yet it lists every change merged since the last published version:
 
 0. before everything else, the **tests an AI adapted to an update** (tools/automat-rules.py rule 6; the owner,
-   2026-12-05): the tests the simple chain's commits name, with the reviewer's verdict and the diff link;
+   2026-12-05) **or to GitHub's machines** (rule 9, 2026-12-07): the tests the simple chain's commits name, with
+   the reviewer's verdict and the diff link;
 1. first, clearly marked, the changes merged by themselves that touch **reserved files** (tier B of
    tools/fix-guard.py: the workflows, the tools, the sandbox and start, the signing and update
    channel, the package): the automation's own deterministic tools change them (a pin of the
@@ -245,13 +246,14 @@ def _regression(change):
 
 
 def _adapted(changes, link):
-    """The notice's first section: the tests an AI adapted to an update (none: no lines)."""
+    """The notice's first section: the tests an AI adapted to an update or to GitHub's machines (none: no lines)."""
     found = [c for c in changes if c.get("self") and c.get("adapted")]
     if not found:
         return []
-    out = ["### ⚠ Prove adattate da un'AI a un aggiornamento", "",
-           "Guardale per prime. Un componente aggiornato ha cambiato quello che queste prove controllavano, e "
-           "un'AI ha adattato la prova. Le regole vietano di indebolirla (nessun salto, nessun controllo tolto) e "
+    out = ["### ⚠ Prove adattate da un'AI a un aggiornamento o alle macchine di GitHub", "",
+           "Guardale per prime. Un componente aggiornato, o le macchine di GitHub (la stessa prova fallisce ora "
+           "sull'ultimo `main` che la passava), hanno cambiato quello che queste prove controllavano, e un'AI ha "
+           "adattato la prova. Le regole vietano di indebolirla (nessun salto, nessun controllo tolto) e "
            "un'altra AI ha approvato proprio questa modifica; l'ultima parola è la tua firma.", ""]
     for c in found[:MAX_LISTED]:
         out.append("- **#%d** %s. Prove adattate: %s. %s. [Vedi le differenze](%s)" % (
