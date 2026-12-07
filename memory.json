@@ -68,17 +68,19 @@
     "attempt": 0,
     "change": "cmake -S \"$work/onednn\" -B \"$work/onednn-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\; cmake -S \"$work/ct2\" -B \"$work/ct2-bui",
     "date": "2026-12-07",
-    "detail": "untested: no test named the error; its failed job, the translation runtime's build, proves it",
+    "detail": "merged into main",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
+    "merged_at": "2026-12-07T22:08:29Z",
     "model": "gemini-3.5-flash-lite",
-    "outcome": "published",
+    "outcome": "merged",
     "ph": "edb3cd0c8931e8d7",
     "proof": "untested",
     "provider": "Antigravity",
     "sig": "0066a86fead4c54f",
     "summary": "CMake non supporta pi\u00f9 versioni precedenti alla 3.5 nelle vecchie dipendenze; ho aggiunto il flag -DCMAKE_POLICY_VERSION_MINIMUM=3.5 ai comandi di configurazione CMake in tools/build-translate-runtime.sh. _(Una riserva (Antigravity / gemini-3.5-flash-lite) ha preparato una correz",
+    "verified": "pending",
     "verify": [
      "daily-maintenance.yml|candidate (translate-runtime)"
     ]
@@ -148,15 +150,20 @@
   ]
  },
  "schema": 1,
- "solved": {},
+ "solved": {
+  "0066a86fead4c54f": [
+   {
+    "component": "automation/autofix-main",
+    "date": "2026-12-07",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "provider": "Antigravity",
+    "summary": "CMake non supporta pi\u00f9 versioni precedenti alla 3.5 nelle vecchie dipendenze; ho aggiunto il flag -DCMAKE_POLICY_VERSION_MINIMUM=3.5 ai comandi di configurazione CMake in tools/build-translate-runtime.sh. _(Una riserva (Antigravity / gemini-3.5-flash-lite) ha preparato una correz"
+   }
+  ]
+ },
  "streak": {
-  "automation/autofix-main": {
-   "at": "2026-12-07T18:42:26Z",
-   "date": "2026-12-07",
-   "n": 1,
-   "sig": "0066a86fead4c54f",
-   "since": "2026-12-07"
-  },
   "automation/update/lists-2026-11-22": {
    "at": "2026-11-27T10:44:28Z",
    "closed": "2026-11-27T12:08:06Z",
