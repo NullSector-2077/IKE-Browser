@@ -218,11 +218,11 @@ log 0.4.35
   source:     https://crates.io/api/v1/crates/log/0.4.35/download (sha256 5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c)
   texts:      [3] LICENSE-APACHE; [9] LICENSE-MIT
 
-memchr 2.8.3
+memchr 2.8.4
   licence:    Unlicense OR MIT
   copyright:  Copyright (c) 2015 Andrew Gallant
   repository: https://github.com/BurntSushi/memchr
-  source:     https://crates.io/api/v1/crates/memchr/2.8.3/download (sha256 cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98)
+  source:     https://crates.io/api/v1/crates/memchr/2.8.4/download (sha256 4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36)
   texts:      [4] COPYING; [5] LICENSE-MIT; [6] UNLICENSE
 
 new_debug_unreachable 1.0.6
@@ -274,11 +274,11 @@ precomputed-hash 0.1.1
   source:     https://crates.io/api/v1/crates/precomputed-hash/0.1.1/download (sha256 925383efa346730478fb4838dbe9137d2a47675ad789c546d150a6e1dd4ab31c)
   texts:      [23] LICENSE
 
-psl 2.1.268
+psl 2.1.274
   licence:    MIT OR Apache-2.0
   copyright:  Copyright (c) 2016 Rushmore Mushambi
   repository: https://github.com/addr-rs/psl
-  source:     https://crates.io/api/v1/crates/psl/2.1.268/download (sha256 41c5590d81b765c004bd1e082464d2b3a226b6d3777f345e57d9ef62c80d666c)
+  source:     https://crates.io/api/v1/crates/psl/2.1.274/download (sha256 e5c716a1e53bba6809c13c74b69c5961e56cdb7ae0213f6c079e16e2bf6ea9cc)
   texts:      [2] LICENSE
 
 psl-types 2.0.11
@@ -323,11 +323,11 @@ regex-syntax 0.8.12
   source:     https://crates.io/api/v1/crates/regex-syntax/0.8.12/download (sha256 d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6)
   texts:      [3] LICENSE-APACHE; [9] LICENSE-MIT; [27] src/unicode_tables/LICENSE-UNICODE
 
-rustc-hash 2.1.3
+rustc-hash 2.1.4
   licence:    Apache-2.0 OR MIT
   copyright:  not stated in its licence files; authors: The Rust Project Developers
   repository: https://github.com/rust-lang/rustc-hash
-  source:     https://crates.io/api/v1/crates/rustc-hash/2.1.3/download (sha256 6b1e7f9a428571be2dc5bc0505c13fb6bf936822b894ec87abf8a08a4e51742d)
+  source:     https://crates.io/api/v1/crates/rustc-hash/2.1.4/download (sha256 ca420ddf5554e546a707e0ecb8bd311d505ee00b40982a7064b8bdc48aa59336)
   texts:      [12] LICENSE-APACHE; [13] LICENSE-MIT
 
 seahash 4.1.0
@@ -358,11 +358,11 @@ serde_core 1.0.229
   source:     https://crates.io/api/v1/crates/serde_core/1.0.229/download (sha256 67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48)
   texts:      [12] LICENSE-APACHE; [13] LICENSE-MIT
 
-serde_json 1.0.154
+serde_json 1.0.157
   licence:    MIT OR Apache-2.0
   copyright:  not stated in its licence files; authors: not stated
   repository: https://github.com/serde-rs/json
-  source:     https://crates.io/api/v1/crates/serde_json/1.0.154/download (sha256 e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6)
+  source:     https://crates.io/api/v1/crates/serde_json/1.0.157/download (sha256 debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc)
   texts:      [12] LICENSE-APACHE; [13] LICENSE-MIT
 
 servo_arc 0.4.3
@@ -848,7 +848,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
 
 ===============================================================================
 [2] MIT
-Used by: addr 0.15.6 (LICENSE), psl 2.1.268 (LICENSE)
+Used by: addr 0.15.6 (LICENSE), psl 2.1.274 (LICENSE)
 ===============================================================================
 
 MIT License
@@ -1082,7 +1082,7 @@ limitations under the License.
 
 ===============================================================================
 [4] notice
-Used by: aho-corasick 1.1.5 (COPYING), memchr 2.8.3 (COPYING)
+Used by: aho-corasick 1.1.5 (COPYING), memchr 2.8.4 (COPYING)
 ===============================================================================
 
 This project is dual-licensed under the Unlicense and MIT licenses.
@@ -1091,7 +1091,7 @@ You may use this code under the terms of either license.
 
 ===============================================================================
 [5] MIT
-Used by: aho-corasick 1.1.5 (LICENSE-MIT), memchr 2.8.3 (LICENSE-MIT)
+Used by: aho-corasick 1.1.5 (LICENSE-MIT), memchr 2.8.4 (LICENSE-MIT)
 ===============================================================================
 
 The MIT License (MIT)
@@ -1118,7 +1118,7 @@ THE SOFTWARE.
 
 ===============================================================================
 [6] Unlicense
-Used by: aho-corasick 1.1.5 (UNLICENSE), memchr 2.8.3 (UNLICENSE)
+Used by: aho-corasick 1.1.5 (UNLICENSE), memchr 2.8.4 (UNLICENSE)
 ===============================================================================
 
 This is free and unencumbered software released into the public domain.
@@ -1643,7 +1643,7 @@ SOFTWARE.
 
 ===============================================================================
 [12] Apache-2.0
-Used by: dtoa 1.0.11 (LICENSE-APACHE), itoa 1.0.19 (LICENSE-APACHE), libc 0.2.191 (LICENSE-APACHE), rustc-hash 2.1.3 (LICENSE-APACHE), serde 1.0.229 (LICENSE-APACHE), serde_core 1.0.229 (LICENSE-APACHE), serde_json 1.0.154 (LICENSE-APACHE), thiserror 1.0.69 (LICENSE-APACHE)
+Used by: dtoa 1.0.11 (LICENSE-APACHE), itoa 1.0.19 (LICENSE-APACHE), libc 0.2.191 (LICENSE-APACHE), rustc-hash 2.1.4 (LICENSE-APACHE), serde 1.0.229 (LICENSE-APACHE), serde_core 1.0.229 (LICENSE-APACHE), serde_json 1.0.157 (LICENSE-APACHE), thiserror 1.0.69 (LICENSE-APACHE)
 ===============================================================================
 
                               Apache License
@@ -1825,7 +1825,7 @@ END OF TERMS AND CONDITIONS
 
 ===============================================================================
 [13] MIT
-Used by: dtoa 1.0.11 (LICENSE-MIT), itoa 1.0.19 (LICENSE-MIT), once_cell 1.21.4 (LICENSE-MIT), rustc-hash 2.1.3 (LICENSE-MIT), serde 1.0.229 (LICENSE-MIT), serde_core 1.0.229 (LICENSE-MIT), serde_json 1.0.154 (LICENSE-MIT), servo_arc 0.4.3 (LICENSE-MIT), thiserror 1.0.69 (LICENSE-MIT), zmij 1.0.23 (LICENSE-MIT)
+Used by: dtoa 1.0.11 (LICENSE-MIT), itoa 1.0.19 (LICENSE-MIT), once_cell 1.21.4 (LICENSE-MIT), rustc-hash 2.1.4 (LICENSE-MIT), serde 1.0.229 (LICENSE-MIT), serde_core 1.0.229 (LICENSE-MIT), serde_json 1.0.157 (LICENSE-MIT), servo_arc 0.4.3 (LICENSE-MIT), thiserror 1.0.69 (LICENSE-MIT), zmij 1.0.23 (LICENSE-MIT)
 ===============================================================================
 
 Permission is hereby granted, free of charge, to any
