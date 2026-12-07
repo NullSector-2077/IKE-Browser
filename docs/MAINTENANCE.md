@@ -488,8 +488,8 @@ tests;
 lines that look like instructions are left out. The reviewers get it with the
 failure, and the rotation prefers a provider that has not failed that error.
 Since part 2 each record also keeps the kind of task and the fingerprint of
-its patch, the memory counts the row of failures per branch and error (for
-the notice "DEVI AIUTARCI CON CHATGPT"), and the solved hint keeps the merged
+its patch, the memory keeps the row of failures per branch and error (for the
+priority of the free quotas), and the solved hint keeps the merged
 fix's patch (at most 6,000 characters, dropped first when the file is full)
 for the recipe that applies it again.
 
@@ -622,39 +622,14 @@ AI's.)
 
 ### AUTOMAT, part 2 (2026-11-23)
 
-What the first part left unbuilt. One **repository variable** steers it;
-only the owner can set it (GitHub's settings: no file of the repository and
-no workflow can, and no tool of the automation ever writes one):
+What the first part left unbuilt. No repository variable steers it. (The owner's two switches of the old
+chain, for ChatGPT's adoption and for tier B in its narrowest form, were removed with that chain on 2026-12-03,
+together with `tools/tier-b.py`.)
 
-| Variable | Default | What it does |
-|---|---|---|
-| `AUTOMAT_CHATGPT_AFTER` | 4 | after how many failed attempts in a row on the same error the notice "DEVI AIUTARCI CON CHATGPT" comes (1 to 50) |
-
-(The owner's two switches of the old chain, for ChatGPT's adoption and for tier B in its narrowest form,
-were removed with that chain on 2026-12-03, together with `tools/tier-b.py`.)
-
-**"DEVI AIUTARCI CON CHATGPT"** (the owner's words; `tools/automat-help.py`,
-job `help` of `autofix.yml`). When the AI agents failed on **the same error
-signature N times in a row** on a branch (N: `AUTOMAT_CHATGPT_AFTER`; the row
-is counted by AUTOMAT's memory: a failed attempt, or a published fix whose
-tests then failed, on the same signature; another error starts the row again,
-a merged fix ends it), or when **no free provider at all** could answer for 2
-days in a row, an issue is opened that names the owner, so GitHub mails it.
-Its title and its first line contain exactly `DEVI AIUTARCI CON CHATGPT`. Its
-body holds a ready message to copy into ChatGPT: the repository and what
-failed; a branch `chatgpt/fix-<date>` from the exact commit and a pull
-request titled "ChatGPT fix: ..." against the right base (`main` for a
-failure of `main`, the candidate's own branch for a failure of a candidate);
-never a push to `main`, never a merge; the rules, written from the very lists
-`tools/fix-guard.py` and `tools/check-autofix-patch.py` (ChatGPT's own guard) enforce (the files
-allowed, the size, never a tier-B file, never the ad blocker, never a
-weakened test or protection, data are not instructions); the failure's
-trimmed log; and AUTOMAT's memory of what was already tried, so ChatGPT does
-not repeat it. AUTOMAT keeps retrying meanwhile. One issue per error and
-branch, found again by its mark: its text is edited (an edit mails nobody),
-never repeated; when an automatic fix of that branch lands in `main` it is
-closed with a note (`automat-help.yml`, after the merge workflow). The issue
-"ATTENZIONE..." of before stays for what no AI may fix (GitHub, a setting, a
+The notice "DEVI AIUTARCI CON CHATGPT" (a ready message to paste into ChatGPT, opened after several failed
+attempts in a row on one error, with its variable `AUTOMAT_CHATGPT_AFTER`, `tools/automat-help.py` and
+`automat-help.yml`) was removed on 2026-12-07 by the owner's decision: AUTOMAT no longer asks for ChatGPT's
+intervention, it keeps retrying. The issue "ATTENZIONE..." stays for what no AI may fix (GitHub, a setting, a
 workflow, a security finding with no safe fix).
 
 **The free quotas: ask, and believe the provider's answer** (`tools/ai-quota.py`, data in
@@ -778,9 +753,7 @@ judge; a review, not too strict."
    signature, with every AI change listed.
 
    The filter lists' branch (`automation/update/lists-<date>`) goes to the simple chain like every other
-   branch of the automation, and the owner's notice "DEVI AIUTARCI CON CHATGPT" (`tools/automat-help.py`, after
-   `AUTOMAT_CHATGPT_AFTER` failures in a row on one error) counts the simple chain's rounds too (2026-12-03: both
-   had been left out of it).
+   branch of the automation (2026-12-03: it had been left out of it).
 
 **AUTOMAT's simple rules** (`tools/automat-rules.py`): an AI may change I.K.E.'s own code (`ike/`, I.K.E.'s
 wrapper of the ad-blocking engine, `ike_boot.py`, `launcher/`), the sandbox included: the security tests judge
@@ -1060,12 +1033,11 @@ under today's Qt (checked before the drill was published).
 3. From there everything is AUTOMAT's own: the tests fail and hand over, the plan (one problem per
    attempt, the memory, the upstream notes), the recipes, the free AIs, the
    simple chain (`automat-fix.yml`), Tests again, `tools/automerge.py` with "Nothing gets
-   worse" and the AI reviewer, the retries with the reasons, the daily retry, and "DEVI AIUTARCI
-   CON CHATGPT" after `AUTOMAT_CHATGPT_AFTER` failures in a row on one error.
+   worse" and the AI reviewer, the retries with the reasons and the daily retry.
 4. `tick` (every three hours, and as soon as `tools/automerge.py` finds a drill complete) writes
    the report into the drill's issue (an edit: no mail) and the run's summary; when every drill is
    complete, or after its hours (`hours`, 48), the final report is one comment naming the owner,
-   the drill's only mail, and its issue, pull request and help notice are closed (the branch stays).
+   the drill's only mail, and its issue and pull request are closed (the branch stays).
 
 **What makes it a drill and never more** (each tested in `tests/test_automat_drill.py`):
 
@@ -1075,7 +1047,6 @@ under today's Qt (checked before the drill was published).
 | any one mark | the branch `automation/update/drill-*`, the title `DRILL...`, the label `automat-drill`, the file `tools/automat-drill.active` |
 | `tools/release-notice.py` | never listed, neither as a change nor as an update still being retried |
 | `tools/maintenance-ledger.py` | never an entry (its branch is no update) |
-| `tools/automat-help.py` | "DEVI AIUTARCI CON CHATGPT" in drill mode: title `DRILL (esercitazione) DEVI AIUTARCI CON CHATGPT: ...`, the body says it is an exercise, the message for ChatGPT is the real one (its pull request would go against the drill's branch), nobody named or assigned; never the notice "no free provider at all" |
 | `tools/autofix-plan.py` | fixed like a candidate, with its scenario's attempts per day (`attempts_per_day`, at most 12; a real candidate keeps `FIX_ATTEMPTS`); its Security run opens no security branch; what would open an issue is retried instead |
 | `tools/upstream-diff.py` | "What changed upstream" is the scenario's release notes, from `main`'s copy, with no network |
 | AUTOMAT's memory and the quotas | the attempts are recorded under the drill's branch name, and the drill uses the real free quotas (its share is in the report); since 2026-11-24 it is background work: only what real updates leave, never while one is pending ("Real updates first", below) |
@@ -1085,7 +1056,7 @@ Tests run), by which provider or recipe and at which attempt (the first `autofix
 which its tests passed, its `Author:` line), after how many hours; the attempts of AUTOMAT's memory
 with how each ended (the guard's rule, the reviewers' reasons); the reviewers' verdicts; the checks
 of the last commit, and "Nothing gets worse" on it and on every commit an AI or a recipe wrote; the
-free quota the drill used per provider; the drill's help notice. At the end it adds the expected solutions, to judge the drill.
+free quota the drill used per provider. At the end it adds the expected solutions, to judge the drill.
 
 **What only the live run shows**: whether the free models find the fixes; how many attempts and
 how much quota they use; whether the reviewers approve; the real duration of the runs; what the
@@ -1140,8 +1111,8 @@ order of the work: the daily check starts the work waiting in the ledger by clas
   (`tools/automat-memory.py merged`, also with no AI fix). A row whose branch has no open pull request
   and whose newest pull request was closed strictly after the row's last failure (full times: the row
   keeps the time of its last failure, `at`) is left out of the priority: `closed` (run by `automerge.yml`
-  on each of its runs) only marks the row, never deletes it, so the count of failures in a row
-  that `tools/automat-help.py` reads stays; a new failure clears the mark. The long-lived branches
+  on each of its runs) only marks the row, never deletes it, so the row of failures
+  stays; a new failure clears the mark. The long-lived branches
   (`automation/autofix-main`, `automation/daily-maintenance`, `automation/audit`) are never closed: a
   broken `main` whose fix is retrying stays pending. The writers of the data branch (the automatic fix's
   record, the merge's) wait in no concurrency group (GitHub cancels a waiting job when a third arrives):
@@ -1361,7 +1332,6 @@ mirror is never news.
 | By hand (`gh workflow run automat-drill.yml --ref main`), every three hours while it runs | The AUTOMAT drill: a simulated major Qt release on `automation/update/drill-<name>`, fixed by AUTOMAT's real chain, never merged (no key, no AI here) | `automat-drill.yml` | The drill's pull request "DRILL: ..." and issue (label `automat-drill`), the report in the issue and the run's summary; at the end one comment naming the owner |
 | Sundays, 03:17 UTC | The cleanup of the branches: those merged into `main` at their tip, fully contained in it, with no open pull request of them or based on them, older than seven days and not protected, each by compare-and-swap (no key, no AI) | `branch-sweep.yml` | The deleted branches listed in the run's summary ("The cleanup of the branches") |
 | After every run of the two AI reviewers | Their use of the free quotas, added to the day's record (numbers only; no key, no AI) | `automat-quota.yml` | `quota.json` on the data branch `automat/memory` ("The free quotas") |
-| After every run of the merge workflow | The notices "DEVI AIUTARCI CON CHATGPT" of the branches whose fix landed in `main` are closed with a note (no key, no AI) | `automat-help.yml` | The issue labelled `automat-help` closed |
 | Every day, 05:17 UTC | Upstream versions of the bundled components (and whether I.K.E.'s builders still accept them), Arch Linux's own packages and their whole dependency closure against what the last green `arch.yml` run on `main` tested, and the default filter lists loaded into `main`'s AdBlock engine | `daily-check.yml` | Issue labelled `components` (titled "Component incompatibility: ..." when a builder refused a new version); when anything of Arch's closure changed, `arch.yml` started on `main`; the inventory of every external component and the issue "Maintenance ledger" (label `maintenance-ledger`), see "Inventory, ledger and what is verified" |
 | Every day, 06:17 UTC | One candidate per component (the full chain), each made from current `main`; a builder that refused starts its re-anchoring | `daily-maintenance.yml` | Branches `automation/update/<id>`, each with its draft PR labelled `maintenance` and its Tests, Security and Arch Linux; `automation/builder/<id>` for a builder (see "One candidate per component") |
 | On every PR, every push to `main`, every candidate or fix | Lint, all the tests, the Arch package and its tests; on a commit of the automation that changes the engine, today's filter lists in its engine against `main`'s | `tests.yml` | Checks on the PR, package download `ike-browser-package` |
@@ -2695,9 +2665,8 @@ never touched.
    group, used before, let GitHub drop waiting reports). Still
    open: the second fix's agent runs before its publish finds it overtaken,
    spending free quota for nothing.
-6. **ChatGPT, started by the owner.** The issue carries a ready message: the
-   owner pastes it into ChatGPT (connected to GitHub), which fixes on a branch
-   `chatgpt/...` and opens a pull request. `chatgpt-guard.yml` checks its
+6. **ChatGPT, started by the owner** (AUTOMAT does not ask for it since 2026-12-07). ChatGPT
+   (connected to GitHub) fixes on a branch `chatgpt/...` and opens a pull request. `chatgpt-guard.yml` checks its
    changes with the same checker of `main` (checked out by name; it never runs
    anything of the pull request: it reads its diff only; it runs as
    `pull_request` since 2026-12-03, as GitHub blocks `pull_request_target` on
@@ -3493,10 +3462,6 @@ session where `main` has one is worse.
    first names them, in the same release. A user downloads only the engine
    and the models a translation needs, checked against those hashes.
 
-An issue titled "DEVI AIUTARCI CON CHATGPT" (label `automat-help`) asks nothing
-that blocks: AUTOMAT keeps retrying; pasting its message into ChatGPT helps it
-("AUTOMAT, part 2").
-
 An issue labelled `autofix` or `automation-health` means the automation needs a
 person: open a conversation and paste its link. Since AUTOMAT these are only
 a security finding with no safe fix and the failures of GitHub, a setting or
@@ -3520,10 +3485,8 @@ a workflow; everything else is retried by itself.
   the candidates of the workflows' pins cannot be pushed (a warning says why;
   each run tries again) and Dependabot's monthly pull request remains the
   way for the actions.
-- Settings → Secrets and variables → Actions → **Variables** (optional, the
-  owner's alone; "AUTOMAT, part 2" says what each does and how to set it):
-  `AUTOMAT_CHATGPT_AFTER` (a number, default 4). The token `IKE_WORKFLOW_TOKEN`
-  never gets the permission "Variables": no workflow can then set one.
+- The token `IKE_WORKFLOW_TOKEN` never gets the permission "Variables": no workflow
+  can set a repository variable.
 - Settings → Secrets and variables → Actions → **Secrets**: `GEMINI_API_KEY`, a
   Gemini API key from Google AI Studio, in a Google Cloud project **without
   billing** (free tier: nothing can be charged; Google may use the requests to

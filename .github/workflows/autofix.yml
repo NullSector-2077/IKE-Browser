@@ -24,8 +24,6 @@
 #                      security finding with no safe fix, GitHub, a setting or
 #                      a workflow): one issue for the owner; anything else goes
 #                      to the maintenance ledger as "retrying", no issue
-#   help     (no AI)   the owner's notice "DEVI AIUTARCI CON CHATGPT" after
-#                      failures in a row on one error (tools/automat-help.py)
 #
 # The adoption of ChatGPT's fixes into the chain (adopt, guard, try, publish, remember, adopt-refused, and
 # the owner's switch for it) was removed on 2026-12-03 by the owner's decision: AUTOMAT finds the
@@ -439,8 +437,7 @@ jobs:
             fi
             echo
             echo "Run: $RUN_URL"
-            # what to do next (the owner's notice for ChatGPT, after failures in a row, is automat-help's:
-            # tools/automat-help.py writes its rules from AUTOMAT's own, so there is one text of them)
+            # what to do next
             if [ "$KIND" = "infra" ]; then
               echo
               echo "Niente da correggere nel codice: di solito il prossimo run passa. Se si ripete, apri una conversazione e incolla il link di questa issue."
@@ -502,56 +499,3 @@ jobs:
               issue="$first"
             fi
           fi
-
-  # AUTOMAT part 2: "DEVI AIUTARCI CON CHATGPT" (the owner's words, 2026-11-22). After the attempt is
-  # recorded: when the AIs failed AUTOMAT_CHATGPT_AFTER times in a row (a repository variable, default
-  # 4) on the same error of this branch, or no free provider at all could answer for two days, one
-  # issue names the owner with a ready message for ChatGPT (tools/automat-help.py). One issue per
-  # error: edited, never repeated; closed when an automatic fix lands (automat-help.yml). AUTOMAT keeps
-  # retrying meanwhile. No AI here and no key; the log and the memory go into the issue as fenced data.
-  # the simple chain's failures too (2026-12-03: "DEVI AIUTARCI CON CHATGPT", the owner's own notice, was left
-  # out of it; AUTOMAT's memory counts its rounds the same way)
-  help:
-    needs: [plan]
-    if: always() && needs.plan.outputs.action == 'fix' && needs.plan.outputs.push_branch != ''
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    continue-on-error: true
-    permissions:
-      contents: read
-      issues: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: main
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        continue-on-error: true
-        with:
-          name: autofix-failure
-          path: ${{ runner.temp }}/failure
-      - name: Ask for ChatGPT's help when it is due
-        env:
-          GH_TOKEN: ${{ github.token }}
-          COMPONENT: ${{ needs.plan.outputs.push_branch }}
-          WORKFLOW: ${{ needs.plan.outputs.workflow }}
-          BRANCH: ${{ needs.plan.outputs.branch }}
-          CHECKOUT: ${{ needs.plan.outputs.checkout }}
-          # the owner's setting (a repository variable): after how many failures in a row
-          AUTOMAT_CHATGPT_AFTER: ${{ vars.AUTOMAT_CHATGPT_AFTER }}
-        run: |
-          case "$COMPONENT" in automation/*) ;; *) echo "not a branch of the automation"; exit 0 ;; esac
-          # the data branch as the job remember just left it (read without a token: the repository is public)
-          data="$RUNNER_TEMP/memory-branch"
-          git init -q "$data"
-          git -C "$data" fetch -q --depth 1 "https://github.com/$GITHUB_REPOSITORY" refs/heads/automat/memory \
-            || { echo "no memory yet: nothing to count"; exit 0; }
-          for f in memory.json quota.json; do
-            git -C "$data" show "FETCH_HEAD:$f" > "$RUNNER_TEMP/$f" 2> /dev/null || rm -f "$RUNNER_TEMP/$f"
-          done
-          quota=""
-          if [ -s "$RUNNER_TEMP/quota.json" ]; then quota="--quota $RUNNER_TEMP/quota.json"; fi
-          python3 -I tools/automat-help.py check --repo "$GITHUB_REPOSITORY" --component "$COMPONENT" \
-            --workflow "$WORKFLOW" --branch "${BRANCH:-$COMPONENT}" --checkout "$CHECKOUT" \
-            --failure "$RUNNER_TEMP/failure/failure.md" --memory "$RUNNER_TEMP/memory.json" $quota
-

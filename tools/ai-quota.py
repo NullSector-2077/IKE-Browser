@@ -28,9 +28,8 @@ while they still had quota). The rule is now:
   that hold the keys only write a small file of numbers (delta), which a job without keys merges (merge), after
   checking it is numbers and known names.
 - **The signing notice** shows the use per provider and which are spent (summary).
-- **The watchdog**: a day when the automatic fix ran and no free provider at all could answer is counted (ran):
-  two such days in a row start the notice "DEVI AIUTARCI CON CHATGPT" (tools/automat-help.py), and a branch that
-  asked nobody for UNASKED_DAYS days in a row is named in the notices (stuck_text).
+- **The watchdog**: a branch that asked nobody for UNASKED_DAYS days in a row is named in the notices
+  (stuck_text); a day when the automatic fix ran and no free provider at all could answer is still counted (ran).
 - **OpenRouter's free models share one quota** of the account (the provider "OpenRouter", never a model).
   GET /api/v1/key is read (no redirect followed) only for is_free_tier: the signing notice says when the account
   is not on the free tier.
@@ -1203,23 +1202,6 @@ def stuck_text(state, now=None, days=UNASKED_DAYS):
     return ("ATTENZIONE (niente deve rimanere indietro): da %d o più giorni di fila nessun assistente AI è stato "
             "interpellato per: %s. AUTOMAT riprova ogni giorno; questo avviso resta finché qualcuno non viene "
             "interpellato." % (days, ", ".join("%s (%d giorni)" % (_text(n, 120), k) for n, k in rows[:8])))
-
-
-def days_without_provider(state, now=None):
-    """How many days in a row, ending today or yesterday, the automatic fix ran and no free provider
-    at all could answer (a day with no run breaks the row only when it is older than yesterday)."""
-    today = now_utc(now).date()
-    count = 0
-    for back in range(KEEP_DAYS):
-        d = state["days"].get((today - dt.timedelta(days=back)).isoformat())
-        if not d or not int(d.get("runs") or 0):
-            if back == 0:
-                continue                           # nothing ran yet today: yesterday decides
-            break
-        if int(d.get("answered") or 0) or not int(d.get("no_provider") or 0):
-            break
-        count += 1
-    return count
 
 
 def summary(limits, state, now=None):
