@@ -253,11 +253,14 @@ Answer with ONE JSON object and nothing else:
   no jargon: what failed, why, what you changed",
  "fixable": true,
  "edits": [{"file": "ike/example.py",
-            "find": "exact text copied from the file (several whole lines, enough to be unique)",
-            "replace": "the new text"}]}
+            "find": "exact text copied from the file (whole lines)",
+            "replace": "the new text",
+            "line": 43}]}
 
 - "find" must be copied exactly from the file text (without the line numbers
-  shown on the left of the excerpts) and appear exactly once in that file.
+  shown on the left of the excerpts). "line" is the number an excerpt shows on
+  the left of its first line; without it "find" must appear exactly once in
+  that file.
 - Comments can be wrong (the tests and docs decide); a comment next to your fix
   that says the opposite of it is corrected too.
 - Only files that are shown below, in full or in an excerpt of the code at
@@ -814,14 +817,17 @@ def _unnumbered(text):
     return text
 
 
-def _locate(current, find):
-    """(start, end) of find in current: exact, or line by line ignoring the
-    spaces at the end of lines. None when absent or not unique."""
-    if current.count(find) == 1:
-        start = current.index(find)
-        return start, start + len(find)
-    if current.count(find) > 1:
+def _locate(current, find, line=0):
+    """(start, end) of find in current: exact, or line by line ignoring the spaces at the end of lines. Found
+    several times, the one nearest `line` (the number an excerpt shows on the left of its first line; the same
+    line of code comes back in a file, and an excerpt of a few lines cannot show it). None when absent, or found
+    several times with no line."""
+    exact = [m.start() for m in re.finditer(re.escape(find), current)]
+    if len(exact) > 1 and not line:
         return None
+    if exact:
+        start = min(exact, key=lambda at: abs(current.count("\n", 0, at) + 1 - line))
+        return start, start + len(find)
     want = [ln.rstrip() for ln in find.strip("\n").split("\n")]
     if not want or not any(want):
         return None
@@ -838,9 +844,9 @@ def _locate(current, find):
         flat = [w.strip() for w in want]
         hits = [i for i in range(len(lines) - len(want) + 1)
                 if all(lines[i + k].strip() == flat[k] for k in range(len(want)))]
-    if len(hits) != 1:
+    if not hits or (len(hits) > 1 and not line):
         return None
-    i = hits[0]
+    i = min(hits, key=lambda hit: abs(hit + 1 - line))
     end_line = i + len(want) - 1
     return offsets[i], offsets[end_line] + len(lines[end_line])
 
@@ -907,11 +913,12 @@ def apply_edits(workdir, edits, shown):
                 raise ValueError("%s is a link" % path)
             current = (workdir / path).read_text("utf-8")
         find, repl = _unnumbered(find), _unnumbered(repl)
-        span = _locate(current, find)
+        line = e.get("line")
+        span = _locate(current, find, line if isinstance(line, int) and line > 0 else 0)
         if span is None:
             # what the model wrote is shown in the log (its first line, short): a mismatch is seen, not guessed
-            raise ValueError("the text to replace appears %d times in %s (must be exactly once, "
-                             "copied without the line numbers); it began with %r" % (
+            raise ValueError("the text to replace appears %d times in %s (must be exactly once, or say its "
+                             "\"line\"; copied without the line numbers); it began with %r" % (
                                  current.count(find), path, find.strip("\n").split("\n")[0][:120]))
         start, end = span
         repl = _reindent(repl, find, current[start:end])
@@ -1038,13 +1045,29 @@ def context_within(context, room, to_change=()):
     return text[:room]
 
 
+def _refusal(refused, most=2000):
+    """Why the checks refused an earlier answer of this run, for the next one ("" when none was)."""
+    return ("# A fix already refused\n\nThe automatic checks refused an earlier fix for this failure:\n\n%s\n"
+            "Do not repeat it.\n\n" % as_data(refused[:most])) if refused else ""
+
+
+JOB = "# The lines to repair"      # the first line of a precise job (tools/autofix-context.py job)
+JOB_SAYS = ("# The job\n\nAn update took away names that I.K.E.'s own code uses. AUTOMAT found the lines: each one "
+            "raises an error with the new version, or uses one of the same names. Repair these lines.\n\n")
+
+
+def job_message(job, room, refused=""):
+    """The user message when AUTOMAT knows the lines to repair: the job alone, with no log and no whole file (the
+    owner, 2026-12-07: a precise job, the AIs change the right part of the code), cut around its lines for a
+    provider whose limit is small."""
+    head = JOB_SAYS + _refusal(refused)
+    return head + as_data(context_within(job, room - len(head) - 300))
+
+
 def message_for(failure, context, shown, budget, refused=""):
     """The user message within the provider's budget (characters): the failure,
     the code at it, then whole files while they fit."""
-    head = "# The failure\n\n%s\n\n" % as_data(failure_within(failure, max(2000, budget // 3)))
-    if refused:
-        head += ("# A fix already refused\n\nThe automatic checks refused an earlier fix for this "
-                 "failure:\n\n%s\nDo not repeat it.\n\n" % as_data(refused[:2000]))
+    head = "# The failure\n\n%s\n\n" % as_data(failure_within(failure, max(2000, budget // 3))) + _refusal(refused)
     room = budget - len(head)
     body = context_within(context, room, shown)
     room -= len(body)
@@ -1065,8 +1088,7 @@ def compact_message(failure, context, shown, room, refused="", to_change=()):
     room = max(MIN_USER, int(room))
     names = [p for p in shown if p in to_change] or list(shown)
     listing = "# Files to change\n\n" + "".join("- %s\n" % p for p in names) + "\n" if names else ""
-    refusal = ("# A fix already refused\n\nThe automatic checks refused an earlier fix for this failure:\n\n%s\n"
-               "Do not repeat it.\n\n" % as_data(refused[:max(300, room // 6)])) if refused else ""
+    refusal = _refusal(refused, max(300, room // 6))
     head_room = max(400, room // 2 - len(refusal) - len(listing))
     parts = NOTES.split(failure)
     error, notes = parts[0], parts[1:]
@@ -1460,7 +1482,8 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
     SIMPLE.update(youtube=bool(a.youtube), own=bool(a.own), adapt=a.adapt or "")
     workdir = Path(a.workdir)
     failure, context, related = _failure_files(workdir / ".autofix")
-    shown = files_shown(workdir, related)
+    precise = context.startswith(JOB)
+    shown = {} if precise else files_shown(workdir, related)
     editable = editable_files(shown, context, related)
     rules = Path(a.prompt).read_text("utf-8") + simple_rules()
     keys = [env.get(p[2], "") for p in PROVIDERS] + [env.get(v, "") for v in REGISTRY.ACCOUNTS.values()]
@@ -1475,9 +1498,13 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
     loop = _tool("automat-route").Loop(_tried(a.tried)) if a.tried else None
     ch = _Chain(bool(listed.get("read")))
     _left_out(ch, spend, wanted - {p[0] for p in plan}, waiting)
-    asking = {"system": rules + "\n" + instructions(), "deadline": deadline, "opener": opener, "failure": failure,
-              "context": context, "shown": shown, "related": related, "workdir": workdir, "editable": editable,
-              "a": a, "spend": spend, "loop": loop}
+    asking = {"system": rules + "\n" + instructions(), "deadline": deadline, "opener": opener, "workdir": workdir,
+              "editable": editable, "a": a, "spend": spend, "loop": loop,
+              # what the AI reads, whole and fitted to a small limit: (room, refused) -> the user message
+              "message": functools.partial(job_message, context) if precise
+              else functools.partial(message_for, failure, context, shown),
+              "compact": functools.partial(job_message, context) if precise
+              else functools.partial(compact_message, failure, context, shown, to_change=related)}
     for entry in plan:      # the list may grow (free_models)
         provider, model = entry[0], entry[3]
         if provider in ch.skip:
@@ -1608,13 +1635,12 @@ def _ask_provider(ch, entry, asking):
     extra = {"provider": provider, "budget": spend, "loop": asking["loop"], "temperature": 0.1}
     outcome, said = "refit", ""
     while outcome == "refit":
-        user = message_for(asking["failure"], asking["context"], asking["shown"], budget, ch.refused)
+        user = asking["message"](budget, ch.refused)
         if spend is not None:
             # 2026-11-25: a request larger than the provider's limit per minute is fitted to it, never skipped
             # for its size (fitted)
-            user, tokens, note = fitted(spend, provider, asking["system"], user, tokens, functools.partial(
-                compact_message, asking["failure"], asking["context"], asking["shown"], refused=ch.refused,
-                to_change=asking["related"]))
+            user, tokens, note = fitted(spend, provider, asking["system"], user, tokens,
+                                        functools.partial(asking["compact"], refused=ch.refused))
             if user is None:
                 print("  not asked: %s" % for_log(note), flush=True)
                 spend.skipped[provider] = note

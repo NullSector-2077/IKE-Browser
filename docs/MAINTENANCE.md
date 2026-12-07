@@ -708,7 +708,15 @@ judge; a review, not too strict."
    `automat-fix.yml`. There the failing tests run again on the branch's copy, with its built AdBlock engine
    (`tools/automat-bench.py engine`: without it the tests that need it are skipped, and a skipped test counts
    as passed): when they pass now the failure was not the code's (the failed run starts again, no AI); otherwise AUTOMAT's watch names where each error happened,
-   and `tools/autofix-context.py` gives the code there with the lines around it. When the failure names no line
+   and `tools/autofix-context.py` gives the code there with the lines around it. **A precise job** (the owner,
+   2026-12-07: "le ia devono lavorare come robot, avere un lavoro preciso da fare e automat deve isolare
+   l'errore"): when the watch names the line where an error says a name is missing, and what changed upstream
+   speaks of that very name, the AIs of the first round get that alone (`job`): the lines to repair with every
+   other line that uses the name, what the update's authors wrote about it, a few lines of code around each
+   line and the newest answers that failed; no log and no whole file (the drill "sistema" sent 90,000 tokens
+   for one renamed name; the same round as a job is 3,500). An edit may say its `"line"`, so the same text
+   found twice in a file is no refusal. A later round of the same failure gets the whole failure and the code
+   around it as before (`--no-job`). When the failure names no line
    outside the tests (a page script's error: 2026-12-02, the AIs got the test alone and answered that the code
    was not there), the test's own distinctive words (names, strings, events found in few of I.K.E.'s files)
    point at the code: the file holding most of them, at up to three places apart (`words_places`; on the

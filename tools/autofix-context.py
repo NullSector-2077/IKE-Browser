@@ -139,11 +139,20 @@ def modules_named(test_text, repo):
     return found
 
 
-def excerpt(repo, path, line):
+def excerpt(repo, path, line, around=AROUND):
     lines = (repo / path).read_text("utf-8", errors="replace").splitlines()
-    start, end = max(1, line - AROUND), min(len(lines), line + AROUND)
+    start, end = max(1, line - around), min(len(lines), line + around)
     body = "\n".join("%5d  %s" % (n, lines[n - 1]) for n in range(start, end + 1))
     return start, end, body
+
+
+def name_lines(repo, name):
+    """(file, line, its text) of every line of I.K.E.'s own Python code that holds a name as a word."""
+    word = re.compile(r"\b%s\b" % re.escape(name))
+    for path in sorted(str(p.relative_to(repo)) for p in (repo / "ike").rglob("*.py")):
+        for i, text in enumerate((repo / path).read_text("utf-8", errors="replace").splitlines(), 1):
+            if word.search(text):
+                yield path, i, text
 
 
 def examples(repo, failure, found):
@@ -164,21 +173,16 @@ def examples(repo, failure, found):
     failing = {path for path, _line in found}     # the failing files may hold the same mistake elsewhere
     parts, files = [], []
     for name in names[:3]:
-        word = re.compile(r"\b%s\b" % re.escape(name))
-        for path in sorted(str(p.relative_to(repo)) for p in (repo / "ike").rglob("*.py")):
+        seen = set(failing)
+        for path, i, _text in name_lines(repo, name):
             if len(parts) >= MAX_EXAMPLES:
                 break
-            if path in failing:
+            if path in seen:
                 continue
-            lines = (repo / path).read_text("utf-8", errors="replace").splitlines()
-            for i, text in enumerate(lines, 1):
-                if not word.search(text):
-                    continue
-                start, end = max(1, i - EXAMPLE_AROUND), min(len(lines), i + EXAMPLE_AROUND)
-                body = "\n".join("%5d  %s" % (n, lines[n - 1]) for n in range(start, end + 1))
-                parts.append("### `%s` uses `%s` (line %d)\n\n```text\n%s\n```\n" % (path, name, i, body))
-                files.append(path)
-                break
+            seen.add(path)                        # the first line of each file
+            body = excerpt(repo, path, i, EXAMPLE_AROUND)[2]
+            parts.append("### `%s` uses `%s` (line %d)\n\n```text\n%s\n```\n" % (path, name, i, body))
+            files.append(path)
     if not parts:
         return "", []
     return ("\n# The same names elsewhere in I.K.E.\n\nThe error says a name is missing; here the same name "
@@ -426,6 +430,67 @@ def watched(failure, repo):
 
 _NORMAL_LINE = re.compile(r'^\s*File "[^"]*", line \d+, in .*\(normal\)\s*$', re.M)
 
+JOB = "# The lines to repair"       # the first line of a job (tools/autofix-reserve.py reads it; a test keeps both)
+JOB_AROUND = 6              # lines before and after a line of the job
+JOB_LINES = 16              # lines of the job at most
+JOB_TRIED = 3               # the newest failed answers the job recalls
+JOB_WORDS = 300             # characters of one line of outside words (an error, a release note, an answer)
+_RAISED = re.compile(r'^\s*(File "[^"\n]+", line \d+), in [^:\n]+: (.+?)\s*$', re.M)
+
+
+def _section(failure, title):
+    """The lines of one "## title" section of the failure, without its marks (none when it is not there)."""
+    m = re.search(r"\n## %s[^\n]*\n(.*?)(?=\n## |\Z)" % re.escape(title), failure, re.S)
+    return [x.strip() for x in m.group(1).splitlines() if x.strip() and not x.startswith("```")] if m else []
+
+
+def job_lines(repo, failure):
+    """([(file, line, why)], names): the lines of I.K.E.'s own code where AUTOMAT's watch saw an error that says a
+    name is missing, when what changed upstream speaks of that very name, then every other line that uses one of
+    those names. Two things AUTOMAT already knows, and they agree: the update took the name away."""
+    said = "\n".join(_section(failure, "What changed upstream"))
+    lines, names, imported = [], [], set()
+    for m in _RAISED.finditer(_NORMAL_LINE.sub("", failure)):
+        missing = _MISSING.search(m.group(2))
+        name = next(g for g in missing.groups() if g) if missing else ""
+        place = [p for p in places(m.group(1), repo) if not p[0].startswith("tests/")]
+        if place and name and re.search(r"\b%s\b" % re.escape(name), said):
+            lines.append(place[0] + (m.group(2)[:JOB_WORDS],))
+            names += [name] if name not in names else []
+            imported |= {name} if missing.group(3) else set()
+    # a name that could not be imported breaks where it is imported, not where the imported name is then called
+    lines += [(path, i, "uses `%s`" % n) for n in names for path, i, text in name_lines(repo, n)
+              if n not in imported or "import" in text]
+    kept = []
+    for path, line, why in lines:           # a line already in view of another is not listed twice
+        if len(kept) < JOB_LINES and not any(p == path and abs(n - line) <= JOB_AROUND for p, n, _ in kept):
+            kept.append((path, line, why))
+    return kept, names
+
+
+def job(repo, failure):
+    """(text, files) of the precise job, or None when AUTOMAT cannot name it (the owner, 2026-12-07: "le ia devono
+    lavorare come robot, avere un lavoro preciso da fare e automat deve isolare l'errore"; the drill "sistema" sent
+    90,000 tokens of logs and whole files for one renamed name). The lines to repair, what the update's authors
+    wrote about the missing names, the code at each line, the newest answers that failed: nothing else."""
+    lines, names = job_lines(repo, failure)
+    if not lines:
+        return None
+    words = re.compile(r"\b(?:%s)\b" % "|".join(map(re.escape, names)))
+    text = "%s\n\n%s\n" % (JOB, "\n".join("- `%s`, line %d: %s" % x for x in lines))
+    text += ("\nWhat the authors of the update wrote about these names:\n\n```text\n%s\n```\n\nThe code at each "
+             "line (line numbers on the left; they are not part of the files):\n\n"
+             % "\n".join(x[:JOB_WORDS] for x in _section(failure, "What changed upstream") if words.search(x)))
+    for path, line, _why in lines:
+        start, end, body = excerpt(repo, path, line, JOB_AROUND)
+        text += ("### `%s`, lines %d-%d (the failure points at line %d)\n\n```text\n%s\n```\n\n"
+                 % (path, start, end, line, body))
+    tried = [x[:JOB_WORDS] for x in _section(failure, "AUTOMAT's memory of this error")
+             if x.startswith(("FAILED", "NOT APPLIED"))][:JOB_TRIED]
+    if tried:
+        text += "## Earlier answers that failed (do not repeat them)\n\n```text\n%s\n```\n" % "\n".join(tried)
+    return text, list(dict.fromkeys(path for path, _line, _why in lines))
+
 
 def build(repo, failure, recent=True):
     first = watched(failure, repo)
@@ -517,6 +582,7 @@ def main(argv=None):
     ap.add_argument("--failure", help="default: REPO/.autofix/failure.md")
     ap.add_argument("--out-dir", help="default: REPO/.autofix")
     ap.add_argument("--no-recent", action="store_true", help="not the files of the latest commits")
+    ap.add_argument("--no-job", action="store_true", help="never the precise job: the code around the failure")
     a = ap.parse_args(argv)
     repo = Path(a.repo).resolve()
     failure_file = Path(a.failure) if a.failure else repo / ".autofix" / "failure.md"
@@ -525,7 +591,7 @@ def main(argv=None):
         failure = failure_file.read_text("utf-8", errors="replace")
     except OSError:
         failure = ""
-    text, related = build(repo, failure, recent=not a.no_recent)
+    text, related = (not a.no_job and job(repo, failure)) or build(repo, failure, recent=not a.no_recent)
     out.mkdir(parents=True, exist_ok=True)
     (out / "context.md").write_text(text, "utf-8")
     (out / "related.txt").write_text("".join(p + "\n" for p in related), "utf-8")
