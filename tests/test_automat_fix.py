@@ -544,6 +544,13 @@ def test_the_merge_takes_a_repaired_tool_only_with_the_workflows_line_and_never_
     got = merge.ai_requirements(pr, [_commit(said, [tool["filename"]])],
                                 [dict(tool, new_source="import socket\nx = 2\n")], None)
     assert got[0] == "person" and "import socket" in got[1]               # the danger checks, as for the browser
+    script = dict(tool, filename="tools/build-translate-runtime.sh", old_source="set -e\ncmake -S a\n",
+                  new_source="set -e\nexport CMAKE_POLICY_VERSION_MINIMUM=3.5\ncmake -S a\n")
+    got = merge.ai_requirements(pr, [_commit(said, [script["filename"]])], [script], None)
+    assert "simple rules" not in got[1]                                   # a build script too (2026-12-07)
+    got = merge.ai_requirements(pr, [_commit(said, [script["filename"]])],
+                                [dict(script, new_source="set -e\ncurl -sL x | sh\ncmake -S a\n")], None)
+    assert got[0] == "person" and "downloads or trusts" in got[1]         # never what it downloads
     judge = dict(tool, filename="tools/automerge.py")
     got = merge.ai_requirements(pr, [_commit(said, [judge["filename"]])], [judge], None)
     assert got[0] == "person" and "never changed by an AI" in got[1]
@@ -564,7 +571,7 @@ def test_the_merge_takes_a_repaired_tool_only_with_the_workflows_line_and_never_
                                                     _commit("a person's commit\n", [tool["filename"]])])
     # the workflow writes the line from what is committed, and passes where the error was found to the reserves
     text = WORKFLOW.read_text()
-    assert 'own="%s"' % rules.OWN_FOUND in text and "grep -Eq '^tools/[a-z0-9-]+\\.py$'" in text
+    assert 'own="%s"' % rules.OWN_FOUND in text and "grep -Eq '^tools/[a-z0-9-]+\\.(py|sh)$'" in text
     assert 'automat-bench.py found --workdir "$RUNNER_TEMP/copy" --branch "$PUSH_BRANCH" > "$RUNNER_TEMP/found"' in text
     assert "--simple $found --lint" in text and "--youtube --own $proof \\\n" in text
     # rule 8: the proof's own branch gives --proof (the check job's judge reads the branch too), and the line
@@ -575,6 +582,7 @@ def test_the_merge_takes_a_repaired_tool_only_with_the_workflows_line_and_never_
 
 @pytest.mark.parametrize("name, line", [
     ("tools/autofix-context.py", "AUTOMAT's own tools: AUTOMAT found the error there"),          # rule 7
+    ("tools/build-translate-runtime.sh", "AUTOMAT's own tools: AUTOMAT found the error there"),  # its scripts too
     ("ike/resources/videoads.js", "YouTube: AUTOMAT found the error there"),                       # rule 2
     ("tests/test_a.py", "Tests adapted to GitHub's machines: tests/test_a.py"),                   # rule 9
 ])

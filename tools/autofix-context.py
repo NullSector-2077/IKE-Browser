@@ -19,8 +19,10 @@ outside the tests, the code its own distinctive words point at (words_places,
 2026-12-02: a page script's error); and so do the files of
 I.K.E. the latest commits changed (autofix trial 4: the reserves, which cannot
 open files, were given only the failing tests and could not see the code that
-broke them). On a branch earlier rounds already changed, what their fixes
-changed in the files involved follows the code (kept_fixes).
+broke them). A program of AUTOMAT's that a failed command ran (a build script
+under tools/, 2026-12-07) comes first among the files involved (ran_tool). On a
+branch earlier rounds already changed, what their fixes changed in the files
+involved follows the code (kept_fixes).
 
     autofix-context.py --repo DIR [--failure FILE] [--out-dir DIR]
 """
@@ -113,6 +115,16 @@ def files_named(text, repo):
         if p.is_file() and not p.is_symlink():
             out.append(path)
     return out
+
+
+def ran_tool(failure, repo):
+    """[the program of AUTOMAT's a failed command ran] (tools/autofix-plan.py tool_ran: the command of a
+    CalledProcessError, a shell running tools/x.sh), when a fix may change it: first among the files involved, so
+    that it is shown whole and rule 7 holds for it (tools/automat-bench.py found_in reads the first ones). 2026-12-07:
+    tools/build-translate-runtime.sh failed under tools/translate-update.py, and only that one was shown."""
+    path = _tool("autofix-plan").tool_ran(failure)
+    p = repo / path
+    return [path] if path and not never_changed(path) and p.is_file() and not p.is_symlink() else []
 
 
 def modules_named(test_text, repo):
@@ -544,7 +556,7 @@ def build(repo, failure, recent=True):
     found = own + named + steps + [p for p in found if p[0].startswith("tests/")]
     # a failure that names no place at all but carries a diff (a refused fix): the code that fix changed
     found = found or diff_places(failure, repo)
-    related = []
+    related = ran_tool(failure, repo)
     for path, _line in found:
         if path not in related:
             related.append(path)

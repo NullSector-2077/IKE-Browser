@@ -331,6 +331,13 @@ def test_only_the_last_line_of_a_report_names_its_commit(monkeypatch):
 
 TOOL_TRACEBACK = ('Traceback (most recent call last):\n  File "/home/runner/work/r/r/tools/%s.py", line 12, in main\n'
                   "KeyError: 'x'\n##[error]Process completed with exit code 1.")
+# 2026-12-07, the daily candidate of the translation runtime: a build script failed under the tool that ran it
+SCRIPT_RAN = ("CMake Error at CMakeLists.txt:17 (cmake_minimum_required):\n  Compatibility with CMake < 3.5 has been "
+              "removed from CMake.\nTraceback (most recent call last):\n  File \"/home/runner/work/r/r/tools/"
+              "translate-update.py\", line 456, in build_runtime\nsubprocess.CalledProcessError: Command '['bash', "
+              "'/home/runner/work/r/r/tools/build-translate-runtime.sh', '/home/runner/work/_temp/translate/runtime', "
+              "'python3.14', 'python3.15']' returned non-zero exit status 1.\n##[error]Process completed with exit "
+              "code 1.")
 
 
 def test_a_daily_failure_is_made_again_and_fixed_when_it_repeats(monkeypatch):
@@ -357,18 +364,19 @@ def test_a_daily_failure_is_made_again_and_fixed_when_it_repeats(monkeypatch):
     assert "- name: " + plan_tool.SOURCES_STEP in (WORKFLOWS / "daily-maintenance.yml").read_text()
     # the same failure again: an AI fix of main only where the log shows code an AI may repair
     retry = plan_tool.decide(failed_run(name=name, _again=True), [made], "")
-    for log, run, fixed in ((TOOL_TRACEBACK % "check-components", {}, True),
-                            ("error[E0599]: no method\n  --> src/lib.rs:3:1\n", {}, True),
-                            (TOOL_TRACEBACK % "automerge", {}, False),            # what judges the AIs: never
-                            ("curl: (6) Could not resolve host", {}, False),
-                            (TOOL_TRACEBACK % "check-components", {"_again": False}, False),
-                            (TOOL_TRACEBACK % "check-components", {"head_branch": "trial/x"}, False)):
+    for log, run, at_fault in ((TOOL_TRACEBACK % "check-components", {}, "tools/check-components.py"),
+                               ("error[E0599]: no method\n  --> src/lib.rs:3:1\n", {}, "engine wrapper"),
+                               (TOOL_TRACEBACK % "automerge", {}, ""),            # what judges the AIs: never
+                               (SCRIPT_RAN, {}, "tools/build-translate-runtime.sh, tools/translate-update.py at"),
+                               ("Run bash tools/build-translate-runtime.sh out python3.14\n", {},
+                                "tools/build-translate-runtime.sh"),
+                               ("curl: (6) Could not resolve host", {}, ""),
+                               (TOOL_TRACEBACK % "check-components", {"_again": False}, ""),
+                               (TOOL_TRACEBACK % "check-components", {"head_branch": "trial/x"}, "")):
         p = plan_tool.repeat_fix(dict(retry), failed_run(**dict({"name": name, "_again": True}, **run)), [log])
-        assert (p["action"] == "fix") == fixed, (log, run, p)
-        if fixed:
+        assert (p["action"] == "fix") == bool(at_fault) and at_fault in p["reason"], (log, run, p)
+        if at_fault:
             assert (p["kind"], p["push_branch"], p["checkout"]) == ("main", plan_tool.FIX_MAIN, "main1"), p
-    assert "tools/check-components.py" in plan_tool.repeat_fix(
-        dict(retry), failed_run(name=name, _again=True), [TOOL_TRACEBACK % "check-components"])["reason"]
     # what the plan reads of the runs before: whether a newer one ended, and the jobs the one before failed in
     days = [{"id": n, "created_at": "2026-12-0%dT06:17:00Z" % n} for n in (3, 2, 1)]
 
@@ -809,6 +817,13 @@ def test_a_file_the_failure_names_in_quotes_is_shown(repo):
     assert "tests/test_other.py" not in related and "tools/fix-guard.py" not in related
     assert "ike/missing.py" not in related
     assert "`ike-adblock/src/lib.rs`" in text.split("Files involved")[1]
+    # a build script a failed command ran (tools/autofix-plan.py tool_ran): first, before the tool that ran it, so
+    # that it is shown whole and rule 7 holds for it (2026-12-07)
+    (repo / "tools/build-translate-runtime.sh").write_text("set -e\n")
+    (repo / "tools/translate-update.py").write_text("x = 1\n" * 500)
+    assert ctx.build(repo, SCRIPT_RAN, recent=False)[1] == ["tools/build-translate-runtime.sh",
+                                                            "tools/translate-update.py"]
+    assert ctx.ran_tool(SCRIPT_RAN.replace("build-translate-runtime.sh", "fix-guard.py"), repo) == []
 
 
 def test_the_place_of_a_missing_name_comes_before_the_others(repo):

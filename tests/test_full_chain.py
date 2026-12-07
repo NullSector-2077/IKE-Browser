@@ -919,7 +919,7 @@ def test_the_installed_suite_on_arch_skips_nothing_unexpected():
 
 def test_no_agent_may_change_the_chains_own_tools():
     ctx = load("autofix-context")
-    for path in ("tools/update-candidates.py", "tools/ci-pins.py", "tools/builder-anchor.py",
+    for path in ("tools/update-candidates.py", "tools/builder-anchor.py",
                  "tools/pkgbuild-sync.py", "tests/test_full_chain.py"):
         assert ctx.never_changed(path), path
         assert rules_tool.allowed_path(path), path

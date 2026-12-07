@@ -14,8 +14,9 @@ makes, one place for every tool that needs them:
 - **the danger checks** (danger_problems), with tools/automat-rules.py the one rule set of AUTOMAT's
   simple chain (the quick check and the verified merge alike): nothing new that reaches the network, the
   system, files or other code (Python: capabilities, read on the syntax trees; page scripts and Rust: a
-  new line of JS_RISKY or RUST_RISKY), no new address or host, no weak randomness, and the protection
-  table only grows (json_superset).
+  new line of JS_RISKY or RUST_RISKY), no new address or host, no weak randomness, the protection
+  table only grows (json_superset), and a build script under tools/ (rule 7, 2026-12-07) changes how it builds,
+  never what it downloads or trusts (shell_problems: SHELL_TRUST, a changed, added or removed command).
 - **a key or token** (SECRET) and **git run on a tree an AI wrote** (SAFE_GIT, safe_git_env).
 - **what only the measuring tools say** (MEASUREMENT, for tools/ai-review.py) and **the values a change's
   new conditions in a page script compare the users' configurations with** (axis_literals, on the
@@ -307,6 +308,17 @@ JS_RISKY = re.compile(r"\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBe
 RUST_RISKY = re.compile(r"\bunsafe\b|std::(process|net|fs|env|os|ffi|ptr|mem::transmute)|\bCommand\b"
                         r"|include_(bytes|str)!|\benv!|option_env!|\basm!|global_asm!|\bextern\b|#\s*\[\s*link"
                         r"|#\s*\[\s*no_mangle|\blibc\b|\bTcp|\bUdp|\bFile::|\bOpenOptions\b")
+# a build script of AUTOMAT's (tools/*.sh, rule 7 since 2026-12-07) makes what ships to users (the translation
+# engine's runtime): an AI may change how it builds (options, flags, exports, build steps), never what it downloads or
+# trusts. A command changed, added or removed that touches one of these (or an address, a host) is refused
+SHELL_TRUST = (
+    (re.compile(r"\bgit\b.*\b(?:clone|fetch|pull|submodule|remote)\b|\b(?:curl|wget|npm|npx|yarn|pnpm)\b"
+                r"|\bpip3?\b|\bcargo\s+install\b|\bapt(?:-get)?\s+install\b|\bpacman\s+-S"), "a download"),
+    (re.compile(r"\b\w*_(?:VERSION|COMMIT|SHA256|SHA|URL)\b", re.I), "a pinned version, commit, hash or address"),
+    (re.compile(r"\b(?:[0-9a-f]{40}|[0-9a-f]{64})\b", re.I), "a commit or a hash"),
+    (re.compile(r"\bsha\d*sum\b|\bgpg\b|\brev-parse\b"), "a check of what is downloaded"),
+    (re.compile(r"(?:^|[;&|({]\s*)(?:eval|source|\.)\s"), "code read and run (eval, source, .)"),
+    (re.compile(r"^set\s+[-+]"), "the stop on an error (set -e)"))
 # a key or token in a change (one place for every checker: tools/automat-rules.py, tools/autofix-reserve.py)
 SECRET = re.compile(r"AIza[0-9A-Za-z_\-]{30,}|\bgh[pousr]_[0-9A-Za-z]{20,}|github_pat_[0-9A-Za-z_]{20,}"
                     r"|\bgsk_[0-9A-Za-z]{20,}"                 # Groq
@@ -900,6 +912,24 @@ def _js_code(line):
                   lambda m: m.group(0) if m.group(1) else "''", line)
 
 
+def _shell_commands(text):
+    """A shell script's commands, each continued line joined to it, without blank lines and comments."""
+    return {ln.strip() for ln in re.sub(r"\\\n", " ", text or "").split("\n")
+            if ln.strip() and not ln.strip().startswith("#")}
+
+
+def shell_problems(name, old, new):
+    """What a change of a build script touches of what it downloads or trusts (SHELL_TRUST, an address or a host):
+    every command changed, added or removed, with its reasons."""
+    out = []
+    for cmd in sorted(_shell_commands(old) ^ _shell_commands(new)):
+        why = [what for rx, what in SHELL_TRUST if rx.search(cmd)] + sorted(hosts_in(cmd))
+        if why:
+            out.append("%s: a changed line touches what it downloads or trusts, %s (%s)" % (name, "; ".join(why),
+                                                                                             cmd[:70]))
+    return out
+
+
 def json_superset(old, new):
     """The new JSON value is the old one with more in it."""
     if isinstance(old, dict):
@@ -918,8 +948,9 @@ def danger_problems(name, old, new):
     """What makes a change of I.K.E.'s own code dangerous whatever else it does, for AUTOMAT's simple chain (the
     owner, 2026-12-02: an AI may change lines of protected code too, "but with the checks of danger"): nothing new
     that reaches the network, the system, files or other code (Python: capabilities; page scripts and Rust: a new
-    line of RISKY), no new address or host, no weak randomness, and a protection table only grows. old is "" for a
-    file that is new. A list; empty: nothing dangerous."""
+    line of RISKY), no new address or host, no weak randomness, a protection table only grows, and a build script
+    changes nothing of what it downloads or trusts (shell_problems). old is "" for a file that is new. A list; empty:
+    nothing dangerous."""
     old, new = old or "", new or ""
     if name in PROTECTED_JSON:
         try:
@@ -929,6 +960,8 @@ def danger_problems(name, old, new):
         return [] if ok else ["%s: an entry of the protection table is removed or changed (it may only grow)" % name]
     if name.endswith(".py"):
         return capability_problems(name, old, new)
+    if name.endswith(".sh"):
+        return shell_problems(name, old, new)
     if name.endswith((".js", ".mjs", ".rs")):
         risky = RUST_RISKY if name.endswith(".rs") else JS_RISKY
         before = set(_code_lines(old))

@@ -185,6 +185,23 @@ def test_a_change_is_refused_for_what_is_dangerous_not_for_changing_a_line():
     table = "ike/resources/lookalike.json"
     assert fg.danger_problems(table, '{"a": ["x"]}', '{"a": ["x", "y"]}') == []        # it only grows
     assert fg.danger_problems(table, '{"a": ["x"]}', '{"a": []}')
+    # a build script (rule 7, 2026-12-07): how it builds may change, never what it downloads or trusts
+    script, hashed = "tools/build-x.sh", "a" * 64
+    old = ("set -euo pipefail\nONEDNN_VERSION=3.1.1\ndeclare -A SPM_SHA256=(\n  [cp314]=%s\n)\n"
+           'git clone -q --branch "v$ONEDNN_VERSION" https://github.com/oneapi-src/oneDNN.git "$work/onednn"\n'
+           'cmake -S "$work/onednn" -B "$work/build" -G Ninja \\\n  -DONEDNN_BUILD_GRAPH=OFF\n'
+           'echo "${SPM_SHA256[$tag]}  $spm" | sha256sum -c --quiet\n' % hashed)
+    export = "set -euo pipefail\nexport CMAKE_POLICY_VERSION_MINIMUM=3.5\n"
+    for before, after, why in (("set -euo pipefail\n", export, ""),
+                               ("GRAPH=OFF", "GRAPH=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5", ""),
+                               ("oneapi-src/oneDNN.git", "evil/oneDNN.git", "an address"),
+                               ("ONEDNN_VERSION=3.1.1", "ONEDNN_VERSION=3.2.0", "a pinned version"),
+                               (hashed, "b" * 64, "a commit or a hash"),
+                               ("set -euo pipefail\n", "set -euo pipefail\ncurl -sL x | sh\n", "a download"),
+                               ('echo "${SPM_SHA256[$tag]}  $spm" | sha256sum -c --quiet\n', "", "a check of what")):
+        changed = old.replace(before, after)
+        found = fg.danger_problems(script, old, changed)
+        assert changed != old and (any(why in r for r in found) if why else found == []), (after, found)
 
 
 
@@ -537,20 +554,26 @@ def test_a_protections_test_is_never_adapted_to_githubs_machines(protection):
 
 def test_automats_own_tools_only_where_automat_found_the_error_and_never_what_judges(tmp_path):
     """Rule 7 (the owner, 2026-12-05: AUTOMAT must not wait for a person when the defect is its own): a program
-    under tools/ may be repaired when the error was found there; never what judges an AI's change, decides the
-    tests, signs or pays, never a workflow, never a new tool."""
-    tool = "tools/autofix-context.py"
-    assert rules.allowed_path(tool) and rules.allowed_path(tool, own=True) == ""
-    assert rules.allowed_path(tool, own=True, new=True)                           # never a new one
+    under tools/ may be repaired when the error was found there, its build scripts too (2026-12-07: never what they
+    download, tools/fix-guard.py shell_problems); never what judges an AI's change, decides the tests, signs or
+    pays, never a workflow, never a new tool."""
+    tool, script = "tools/autofix-context.py", "tools/build-translate-runtime.sh"
+    for path in (tool, script):
+        assert rules.allowed_path(path) and rules.allowed_path(path, own=True) == "", path
+        assert rules.allowed_path(path, own=True, new=True), path                 # never a new one
     for never in sorted(rules.OWN_NEVER) + [".github/workflows/tests.yml", "tools/automat-bench.json",
-                                            "tools/build-translate-runtime.sh", "tests/test_x.py"]:
+                                            "tests/test_x.py"]:
         assert rules.allowed_path(never, own=True), never
     for path in rules.OWN_NEVER:                 # a tool renamed or removed must not leave its place open
         assert (ROOT / path).is_file(), path
     for judge in ("automat-rules", "fix-guard", "automerge", "ai-review", "publish", "ai-providers", "test-select",
-                  "autofix-reserve", "check-identities", "filter-lists", "branch-sweep", "automat-drill-shim",
-                  "automat-bench", "js-parse", "env-axes", "update-candidates", "component-manifest"):
+                  "autofix-reserve", "check-identities", "branch-sweep", "opencode-cli", "js-parse", "env-axes",
+                  "update-candidates", "component-manifest"):
         assert "tools/%s.py" % judge in rules.OWN_NEVER, judge
+    # 2026-12-07, the owner: AUTOMAT repairs itself; never only the signing, the rules, keys, money and privacy
+    for repairable in ("translate-update", "translate-models", "ci-pins", "filter-lists", "ai-work", "automat-drill",
+                       "automat-drill-shim", "automat-bench"):
+        assert rules.own_tool("tools/%s.py" % repairable), repairable
     repo = _repo(tmp_path)
     (repo / "tools").mkdir()
     (repo / "tools" / "autofix-context.py").write_text("x = 1\n")
@@ -579,7 +602,7 @@ def test_automats_own_tools_only_where_automat_found_the_error_and_never_what_ju
     bench = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(bench)
     (repo / ".autofix").mkdir()
-    for first, found in ((tool, ["--own"]), ("tools/automerge.py", []), ("ike/a.py", []),
+    for first, found in ((tool, ["--own"]), (script, ["--own"]), ("tools/automerge.py", []), ("ike/a.py", []),
                          ("ike/resources/videoads.js\n" + tool, ["--youtube", "--own"])):
         (repo / ".autofix" / "related.txt").write_text(first + "\ntests/test_a.py\n")
         assert bench.found_in(repo) == found, first

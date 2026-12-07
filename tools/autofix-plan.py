@@ -1005,13 +1005,29 @@ def _fix_plan(run, name, branch, target, job_names, plan, open_fix_pr):
 
 # a frame of one of AUTOMAT's own tools in a Python traceback
 TOOL_FRAME = re.compile(r'File "(?:[^"\n]*/)?(tools/[a-z0-9-]+\.py)", line \d+')
+# one of AUTOMAT's own programs a command ran, by its path in the repository (an absolute path's tail): the command
+# of Python's CalledProcessError, a shell running a script. 2026-12-07: tools/build-translate-runtime.sh failed under
+# tools/translate-update.py, then out of the AIs' reach, and the plan said "retry" every day
+TOOL_RAN = (re.compile(r"""Command '\[[^\]\n]*?['"](?:[^'"\n]*/)?(tools/[a-z0-9-]+\.(?:py|sh))['"]"""),
+            re.compile(r"""\b(?:ba)?sh\s+['"]?(?:[^\s'"]*/)?(tools/[a-z0-9-]+\.sh)\b"""))
 
 
-def own_tool_at_fault(log):
-    """The tool a traceback of the log ends in, when it is one an AI may repair (rule 7 of tools/automat-rules.py:
-    never what judges the AIs), or ""."""
-    frames = TOOL_FRAME.findall(log or "")
-    return frames[-1] if frames and _tool("automat-rules").own_tool(frames[-1]) else ""
+def _last(log, patterns):
+    """The path the last match of these patterns in the log names, or ""."""
+    found = max((m for rx in patterns for m in rx.finditer(log or "")), key=lambda m: m.start(), default=None)
+    return found.group(1) if found else ""
+
+
+def tool_ran(log):
+    """The program of AUTOMAT's the last command of the log that names one ran (TOOL_RAN), or ""."""
+    return _last(log, TOOL_RAN)
+
+
+def own_tools_at_fault(log):
+    """AUTOMAT's own programs the log shows at fault, those an AI may repair (rule 7 of tools/automat-rules.py: never
+    what judges the AIs): the script a command ran first, then the tool a traceback ends in."""
+    own = _tool("automat-rules").own_tool
+    return [p for p in dict.fromkeys((tool_ran(log), _last(log, (TOOL_FRAME,)))) if p and own(p)]
 
 
 def repeat_fix(plan, run, logs):
@@ -1020,7 +1036,7 @@ def repeat_fix(plan, run, logs):
     simple chain's fix of main (2026-12-07); else the plan as it is (the next daily run tries again)."""
     if plan["action"] != "retry" or not run.get("_again") or run.get("head_branch") != "main":
         return plan
-    at_fault = sorted({own_tool_at_fault(log) for log in logs} - {""})
+    at_fault = list(dict.fromkeys(p for log in logs for p in own_tools_at_fault(log)))
     if any(engine_build_failed(log) for log in logs):
         at_fault.append("I.K.E.'s AdBlock engine wrapper")
     if not at_fault:

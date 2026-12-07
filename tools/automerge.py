@@ -1831,7 +1831,7 @@ def _pr_contents(repo, pr, sha):
     fg = _fix_guard()
     for f in files:                       # the whole files, before and after (N1)
         name = f.get("filename", "")
-        whole = name.endswith((".py", ".rs")) or name == "PKGBUILD" or name.startswith((".github/", "tools/build-")) \
+        whole = name.endswith((".py", ".rs", ".sh")) or name == "PKGBUILD" or name.startswith((".github/", "tools/build-")) \
             or fg.tier(name) == "A" \
             or name.startswith(("ike/", "launcher/", "ike_boot.py", "vendor/"))  # the danger checks
         if whole and f.get("status") in ("modified", "added"):

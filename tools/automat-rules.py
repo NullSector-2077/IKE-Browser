@@ -32,13 +32,15 @@ No AI here. A patch from an AI is accepted when it keeps to these rules, and the
    (tools/ai-review.py) and the signing notice shows it first (tools/release-notice.py).
 7. **AUTOMAT's own tools** (the owner, 2026-12-05: "stiamo costruendo automat per essere indipendente"; until then
    every defect of AUTOMAT itself waited for a person) may change when AUTOMAT found the error there (--own: a
-   place of its watch is in one of them), like YouTube's ad blocking: the programs under tools/ (OWN_TOOL). Never
-   the ones of OWN_NEVER: what judges an AI's change and lets it into main (these rules, the danger checks, the
-   merge, the review, "Nothing gets worse"), what decides which tests run, the signing, the release and the
-   package, what holds a key while it runs, and the owner's own rules (the free providers, the check of
-   identities, what of the filter lists waits for a person, the security findings, the archive's branches); and
-   never a workflow. So an AI can repair how AUTOMAT finds,
-   shows and tries, never loosen what judges it. The workflow writes it in the commit (OWN_FOUND), the
+   place of its watch is in one of them), like YouTube's ad blocking: the programs under tools/ (OWN_TOOL), its
+   build scripts too since 2026-12-07 (tools/*.sh: how they build, never what they download, tools/fix-guard.py
+   SHELL_TRUST). Since 2026-12-07 (the owner: AUTOMAT repairs itself with its AIs; "non possono cambiare le regole
+   di firma e le regole") only the ones of OWN_NEVER stay out of reach: what judges an AI's change and lets it
+   into main (these rules, the danger checks, the merge, the review, "Nothing gets worse", which tests run), the
+   signing, the release and the package, what holds a key or a token while it runs, and the owner's rules on money, privacy,
+   security verdicts and the archive (the free providers, the check of identities, the security findings, the
+   archive's branches); and never a workflow. So an AI can repair how AUTOMAT finds, builds, shows and tries,
+   never loosen what judges it. The workflow writes it in the commit (OWN_FOUND), the
    reviewing AI judges that very change (tools/ai-review.py) and the signing notice lists it with the reserved
    files, first.
 8. **"Nothing gets worse" made to see more** (the owner, 2026-12-07: the one exception to "never what judges the
@@ -104,31 +106,25 @@ JUDGE_TESTS = frozenset("tests/%s.py" % name for name in (
     "test_full_chain", "test_full_auto", "test_inventory_guard", "test_automat_part2", "test_automat_priority",
     "test_automat_deadlock", "test_automat_playbook", "test_branch_sweep", "test_lists_recorded"))
 NEW_IN = ("ike", "ike/resources", "ike-adblock/src")      # the folders a new file of I.K.E.'s own code may sit in
-NEW_CODE = (".py", ".js", ".rs")                          # what tools/fix-guard.py danger_problems reads
+NEW_CODE = (".py", ".js", ".rs")                          # a new file's kinds tools/fix-guard.py danger_problems reads
 # rule 7: AUTOMAT's own programs, and the ones no AI changes even then, each group with its reason
-OWN_TOOL = re.compile(r"^tools/[a-z0-9-]+\.py$")
+OWN_TOOL = re.compile(r"^tools/[a-z0-9-]+\.(?:py|sh)$")
 OWN_FOUND = "AUTOMAT's own tools: AUTOMAT found the error there"     # the commit's line (automat-fix.yml, no AI)
 OWN_NEVER = frozenset("tools/%s.py" % name for name in (
-    # what judges an AI's change and what lets it into main
-    "automat-rules", "fix-guard", "builder-anchor", "automerge", "ai-review", "no-regression",
-    "mutation-check",
-    # what the danger checks and "Nothing gets worse" read (the page scripts' parser, the users' configurations),
-    # and the merge's rules for an update's own commits (its files, the component manifest's entries)
+    # what judges an AI's change and lets it into main: the rules, the danger checks with what they read (the page
+    # scripts' parser, the users' configurations), the merge with its rules for an update's own commits, the review,
+    # "Nothing gets worse" (but rule 8), and which tests run, which a change needs and when a result counts
+    "automat-rules", "fix-guard", "builder-anchor", "automerge", "ai-review", "no-regression", "mutation-check",
     "js-parse", "env-axes", "update-candidates", "component-manifest",
-    # which tests run, which a change needs, and when a result of other code counts
     "test-select", "test-categories", "shard-tests", "same-tree",
     # the signing, the release and the package, and what the owner reads before signing
     "publish", "make-release", "release-gate", "release-round", "release-notice", "sign-light", "pkgbuild-sync",
     # what holds a key or a token in its own variables while it runs (the danger checks refuse a new line that
     # reads one or reaches out, not a line that passes on one already at hand)
-    "autofix-reserve", "ai-quota", "upstream-diff",
-    # the owner's rules that are not about code: only free providers, nothing personal, what of the filter lists
-    # and of YouTube waits for a person, what a security finding blocks, the archive's branches, the workflows'
-    # pins, what the translation engine may download
-    "ai-providers", "provider-check", "opencode-cli", "check-identities", "filter-lists", "ai-work",
-    "vulnerabilities", "security-fix", "branch-sweep", "ci-pins", "translate-update", "translate-models",
-    # what the AIs are measured by: the drill (its simulated release) and the bench
-    "automat-drill", "automat-drill-shim", "automat-bench"))
+    "autofix-reserve", "ai-quota", "upstream-diff", "opencode-cli",
+    # the owner's rules on money, privacy, security verdicts and the archive: only free providers, nothing
+    # personal, what a security finding blocks, the archive's branches
+    "ai-providers", "provider-check", "check-identities", "vulnerabilities", "security-fix", "branch-sweep"))
 # rule 8: the one judge an AI may repair, only on the weekly proof's own fix branch (tools/autofix-plan.py sends the
 # proof's failure there) and with the line the workflow writes in the commit (automat-fix.yml, no AI)
 PROOF_TOOL = "tools/no-regression.py"
@@ -137,7 +133,7 @@ PROOF_FOUND = "Nothing gets worse: the weekly fingerprinting proof found it blin
 
 
 def own_tool(path):
-    """One of AUTOMAT's own programs an AI may repair when the error is found there (rule 7)."""
+    """One of AUTOMAT's own programs or build scripts an AI may repair when the error is found there (rule 7)."""
     return bool(OWN_TOOL.match(path)) and path not in OWN_NEVER
 
 

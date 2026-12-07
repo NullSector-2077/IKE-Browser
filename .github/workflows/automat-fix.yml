@@ -704,10 +704,10 @@ jobs:
           if git diff --cached --name-only | grep -Eq '^ike/resources/(videoads|videorelay|mediahook)\.js$'; then
             youtube="YouTube: AUTOMAT found the error there"
           fi
-          # rule 7: one of AUTOMAT's own tools repaired (tools/automat-rules.py OWN_FOUND: the merge and the review
-          # read the line)
+          # rule 7: one of AUTOMAT's own tools or build scripts repaired (tools/automat-rules.py OWN_TOOL, OWN_FOUND:
+          # the merge and the review read the line)
           own=""
-          if git diff --cached --name-only | grep -Eq '^tools/[a-z0-9-]+\.py$'; then
+          if git diff --cached --name-only | grep -Eq '^tools/[a-z0-9-]+\.(py|sh)$'; then
             own="AUTOMAT's own tools: AUTOMAT found the error there"
           fi
           # rule 8: "Nothing gets worse" repaired on the weekly proof's own branch (PROOF_FOUND: the merge requires the

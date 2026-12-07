@@ -74,6 +74,18 @@ are agreed with the project owner; do not reopen them without asking.
 
 ## Owner's decisions
 
+- 2026-12-07, **AUTOMAT repairs itself, its build scripts too** (the owner's
+  decisions of that day). Rule 7 (`tools/automat-rules.py`) covers
+  `tools/*.sh` too: an AI may repair a build script where AUTOMAT found the
+  error (how it builds), never what it downloads or trusts
+  (`tools/fix-guard.py shell_problems`); a script a failed command ran is at
+  fault beside the traceback (`tools/autofix-plan.py own_tools_at_fault`) and
+  shown first (`tools/autofix-context.py ran_tool`). `OWN_NEVER` keeps only
+  what judges the AIs and lets a change into main, the signing, the release
+  and the package, what holds a key, and the owner's rules on money, privacy,
+  security verdicts and the archive; the translation engine's tools, the
+  workflows' pins, the filter lists' tool, `ai-work.py`, the drill and the
+  bench are repairable. Workflows stay outside.
 - 2026-12-07, **A very large update waits behind the others; a refused key and
   too few providers are said plainly** (the owner's decisions of that day,
   points 2, 4 and 5). An update whose row of failures reached many failed
