@@ -12,6 +12,7 @@ from .dialogs import _fmt_size
 from .i18n import T
 from .panelkit import MARGINS, WIDTH, dim, link_button, title_row, trim_left
 from .translatemodels import InstallCancelled, ModelStore
+from .uistyle import Switch
 
 # codes pages still declare for languages the catalog names otherwise
 _ALIASES = {"no": "nb", "nob": "nb", "tl": "fil", "iw": "he", "in": "id"}
@@ -143,8 +144,6 @@ class TranslatePanel(QWidget):
 
     def __init__(self, window):
         super().__init__(window)
-        from .uistyle import Switch
-
         self.win = window
         self._refreshing = False
         self._model_store = None
@@ -154,7 +153,17 @@ class TranslatePanel(QWidget):
         lay.setContentsMargins(*MARGINS)
         lay.setSpacing(8)
         self.setMinimumWidth(WIDTH)
+        self._head(lay)
+        self._language_card(lay)
+        self._go_button(lay)
+        self._engine_progress(lay)
+        self._download_card(lay)
+        self._site_switches(lay)
+        self._footer(lay)
+        self._connect()
 
+    def _head(self, lay):
+        """The title with its tinted icon, and the engine's state beside it."""
         self._title_icon = _icon(("translate", "crow-translate-tray", "preferences-desktop-locale"))
         head, self.head_icon, self.title = title_row(self, self._title_icon, T("Translate"))
         self.engine = self._note(0.82)
@@ -163,6 +172,8 @@ class TranslatePanel(QWidget):
         self._tint_title()
         lay.addLayout(head)
 
+    def _language_card(self, lay):
+        """The page's language, the two languages and the kind of models."""
         language, card = self._card()
         self.found = self._note(1.0)
         card.addWidget(self.found)
@@ -197,6 +208,8 @@ class TranslatePanel(QWidget):
         card.addLayout(tier)
         lay.addWidget(language)
 
+    def _go_button(self, lay):
+        """Translate, or show the original."""
         self.go = QPushButton(self._title_icon, "", self)
         self.go.setObjectName("ike_translate_go")
         self.go.setMinimumHeight(34)
@@ -206,6 +219,8 @@ class TranslatePanel(QWidget):
         self.go.setDefault(True)
         lay.addWidget(self.go)
 
+    def _engine_progress(self, lay):
+        """The blocks translated so far, and the engine's state read again each second."""
         self.translation_progress = QProgressBar(self)
         self.translation_progress.setTextVisible(False)
         self.translation_progress.setFixedHeight(6)
@@ -218,6 +233,8 @@ class TranslatePanel(QWidget):
         self._status_timer.timeout.connect(self._update_engine)
         QCoreApplication.instance().aboutToQuit.connect(self._status_timer.stop)
 
+    def _download_card(self, lay):
+        """The models a translation needs: their download, its progress and its result."""
         self.model_card, model = self._card()
         self.model_note = self._note()
         model.addWidget(self.model_note)
@@ -238,11 +255,16 @@ class TranslatePanel(QWidget):
         lay.addWidget(self.model_card)
         self.model_card.hide()
 
-        self.always_language, self.always_language_label = self._switch(lay, Switch, "")
-        self.always, self.always_label = self._switch(lay, Switch, T("Always translate this site"))
-        self.never, self.never_label = self._switch(lay, Switch, T("Never offer this site"))
+    def _site_switches(self, lay):
+        """This language and this site, always or never; then the Settings link."""
+        self.always_language, self.always_language_label = self._switch(lay, "")
+        self.always, self.always_label = self._switch(lay, T("Always translate this site"))
+        self.never, self.never_label = self._switch(lay, T("Never offer this site"))
         self.settings = link_button(self, _icon(("configure", "preferences-system")), T("Languages and models…"))
         lay.addWidget(self.settings, 0, Qt.AlignmentFlag.AlignLeft)
+
+    def _footer(self, lay):
+        """Everything stays on this computer; a private window saves nothing."""
         footer = QHBoxLayout()
         lock = QLabel(self)
         lock.setPixmap(_icon(("object-locked", "security-high")).pixmap(14, 14))
@@ -256,6 +278,8 @@ class TranslatePanel(QWidget):
             private.setText(T("Private window: nothing is saved"))
             lay.addWidget(private)
 
+    def _connect(self):
+        """What each control does."""
         self.go.clicked.connect(self._translate)
         self.download.clicked.connect(self._download_model)
         self.model_cancel.clicked.connect(self._cancel_download)
@@ -288,13 +312,13 @@ class TranslatePanel(QWidget):
         layout.setSpacing(6)
         return frame, layout
 
-    def _switch(self, layout, switch_type, text):
+    def _switch(self, layout, text):
         row = QHBoxLayout()
         row.setSpacing(8)
         label = QLabel(text, self)
         label.setTextFormat(Qt.TextFormat.PlainText)
         label.setWordWrap(True)
-        switch = switch_type(self)
+        switch = Switch(self)
         switch.setAccessibleName(text)
         label.setBuddy(switch)
         row.addWidget(label, 1)
