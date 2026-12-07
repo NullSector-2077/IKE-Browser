@@ -126,7 +126,7 @@ def allowed_path(path, youtube=False, new=False, adapt=(), own=False):
     """Why this file may not be changed by an AI ("" when it may). new: the file is added by the patch (a new
     test of ADDED_TEST, or code of NEW_CODE in a folder of NEW_IN: rules 4 and 5). adapt: the failing tests' files
     of an update's branch (rule 6). own: AUTOMAT found the error in its own tools (rule 7)."""
-    if path.startswith("/") or ".." in Path(path).parts or path.startswith(".git"):
+    if path.startswith("/") or ".." in Path(path).parts or Path(path).parts[:1] == (".git",):
         return "outside the repository"
     if new and ADDED_TEST.match(path):
         return ""
