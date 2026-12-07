@@ -54,7 +54,7 @@ concurrency:
 
 jobs:
   sandbox:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -96,7 +96,7 @@ jobs:
               tests/test_referrer.py
 
   rust-advisories:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     permissions:
       contents: read
@@ -133,7 +133,7 @@ jobs:
   advisories-issue:
     needs: rust-advisories
     if: failure() && github.event_name != 'pull_request'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       issues: write
@@ -171,7 +171,7 @@ jobs:
   sandbox-issue:
     needs: sandbox
     if: failure() && github.ref_name == 'main' && github.event_name != 'pull_request'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       issues: write
@@ -205,7 +205,7 @@ jobs:
       github.ref_name == 'main' || github.ref_name == 'automation/daily-maintenance' ||
       github.ref_name == 'automation/autofix-main' || startsWith(github.ref_name, 'automation/update/') ||
       startsWith(github.ref_name, 'automation/builder/'))
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       actions: write
@@ -233,7 +233,7 @@ jobs:
       success() && github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]' &&
       (github.ref_name == 'automation/autofix-main' || github.ref_name == 'main' ||
       github.ref_name == 'automation/daily-maintenance' || startsWith(github.ref_name, 'automation/update/'))
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       actions: write
