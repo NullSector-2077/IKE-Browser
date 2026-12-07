@@ -10,6 +10,8 @@ import json
 import re
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW = ROOT / ".github" / "workflows" / "automat-bench.yml"
 
@@ -97,6 +99,8 @@ def test_no_patch_is_told_apart_from_nobody_asked():
     said = bench.without_patch({"result": "error", "message": "Le riserve non sono riuscite",
                                 "why": "the answer could not be applied: the text to replace appears 0 times"})[1]
     assert "appears 0 times" in said and "riserve" not in said
+    # no answer ever read (the provider's service failed, its time ran out): the provider's trouble, no failed attempt
+    assert bench.without_patch({"result": "error", "message": "Le riserve non sono riuscite"})[0] == "not-asked"
     assert set(bench.OUTCOME) == set(bench.VERDICTS)
     assert all(o in mem.OUTCOMES for v, o in bench.OUTCOME.items() if v != "not-asked")
     assert bench.OUTCOME["solved"] == "published"                    # then "merged": the hint for the same error
@@ -247,6 +251,76 @@ def test_a_round_records_every_ai_and_starts_the_next_at_once(tmp_path):
         {"verdict": "solved", "outcome": "published", "detail": "", "files": ["ike/a.py"]}))
     assert bench.record_round(memory, None, "python-p1", answers, verdicts, ["Groq"])["next"] == "again"  # next case
     assert bench.solved(json.loads(memory.read_text()), "python-p1")
+
+
+def test_a_rounds_answers_never_close_each_other_and_the_chosen_one_is_credited(tmp_path):
+    """2026-12-07, PR #540: five answers passed the judge; noted one after another, each closed the one before it as
+    "tests-failed", the fix that was pushed included (its patch then refused as "already failed"), the row of
+    failures counted five, and the merge would have credited the last noted. The chosen answer is "published" and
+    noted last, the others that passed are "candidate", and each record keeps what the judge proved of it."""
+    memory = tmp_path / "memory.json"
+    memory.write_text(json.dumps(mem.empty()))
+    answers, verdicts = tmp_path / "answers", tmp_path / "verdicts"
+    for name, verdict, size in (("Antigravity", "untested", 4), ("Groq", "no-effect", 1), ("Kilo", "untested", 2),
+                                ("OpenCode", "untested", 2)):
+        (answers / ("bench-" + name)).mkdir(parents=True)
+        (answers / ("bench-" + name) / "failure-core.md").write_text("error: cmake 3.5\n")
+        (answers / ("bench-" + name) / "reserve.json").write_text(json.dumps({"model": name + " / m"}))
+        (answers / ("bench-" + name) / "fix.patch").write_text("+x = '%s'\n" % name)
+        (verdicts / ("verdict-" + name)).mkdir(parents=True)
+        (verdicts / ("verdict-" + name) / "verdict.json").write_text(json.dumps(
+            {"verdict": verdict, "outcome": bench.OUTCOME[verdict], "files": ["tools/b.sh"], "size": size,
+             "effect": "same" if name in ("Antigravity", "OpenCode") else name}))
+    names = ["Antigravity", "Groq", "Kilo", "OpenCode"]
+    bench.record_round(memory, None, "", answers, verdicts, names, component_="automation/autofix-main")
+    data = json.loads(memory.read_text())
+    rows = {r["provider"]: (r["outcome"], r.get("proof")) for v in data["attempts"].values() for r in v}
+    assert rows == {"Antigravity": ("candidate", "untested"), "Groq": ("ineffective", "no-effect"),
+                    "Kilo": ("candidate", "untested"), "OpenCode": ("published", "untested")}
+    assert data["streak"]["automation/autofix-main"]["n"] == 1             # Groq's useless answer alone failed
+    sig = next(iter(data["attempts"])).split("@", 1)[1]
+    assert mem.tried_hashes(data, "automation/autofix-main", sig) == [mem.patch_hash("+x = 'Groq'\n")]
+    mem.merged(data, "automation/autofix-main")
+    assert [r["provider"] for v in data["attempts"].values() for r in v if r["outcome"] == "merged"] == ["OpenCode"]
+
+
+@pytest.mark.parametrize("workflow, file", [("Daily maintenance candidate", "daily-maintenance.yml"),
+                                            ("Translation engine files", "translate-engine.yml")])
+def test_a_merged_fix_is_proven_by_what_ran_never_assumed(tmp_path, workflow, file):
+    """2026-12-07, PR #540: a fix no test can judge (a build) is neither a success nor a failure when it merges. Its
+    merge waits for the failed job on its own commit where that job can run there (tools/automerge.py); in the
+    memory it is "pending" until that job passes on main after the merge (settle), and "failed" when the same failure comes back:
+    its patch is never offered again and the next round repairs it. Nothing else proves it."""
+    memory = tmp_path / "memory.json"
+    memory.write_text(json.dumps(mem.empty()))
+    failure = "# Failure to fix\n- Workflow: %s\n\n## Job `candidate (x, y)` (failed step: Make)\n\nerror: cmake 3.5\n" % workflow
+    answers, verdicts = tmp_path / "answers" / "bench-Kilo", tmp_path / "verdicts" / "verdict-Kilo"
+    for folder in (answers, verdicts):
+        folder.mkdir(parents=True)
+    (answers / "failure-core.md").write_text(failure)
+    (answers / "fix.patch").write_text("+cmake 3.10\n")
+    (verdicts / "verdict.json").write_text(json.dumps({"verdict": "untested", "outcome": "published", "files": ["b.sh"]}))
+    component = "automation/update/x"
+    bench.record_round(memory, None, "", tmp_path / "answers", tmp_path / "verdicts", ["Kilo"], component_=component)
+    data = json.loads(memory.read_text())
+    mem.merged(data, component)
+    (record,) = [r for v in data["attempts"].values() for r in v]
+    assert record["verify"] == ["%s|candidate (x, y)" % file] and record["verified"] == "pending"
+    job, after = record["verify"][0], "9999-01-01T00:00:00Z"
+    assert mem.pending_jobs(data) == [job]
+    assert mem.settle(data, {}) == 0 and mem.settle(data, {job: ("failure", after)}) == 0
+    assert mem.settle(data, {job: ("success", "2000-01-01T00:00:00Z")}) == 0     # a run older than the merge
+    sig = mem.signature(failure)
+    proven = json.loads(json.dumps(data))
+    assert mem.settle(proven, {job: ("success", after)}) == 1 and record["verified"] == "pending"
+    assert [r["verified"] for v in proven["attempts"].values() for r in v] == ["proven"]
+    # the same error attempted again before any proof, on any branch (an exercise only replays it): it did not hold
+    mem.note(data, "automation/bench/real-x", sig, "tests-failed", provider="Groq", model="m")
+    assert record["verified"] == "pending"
+    mem.note(data, "automation/autofix-main", sig, "candidate", provider="Groq", model="m")
+    assert record["verified"] == "failed" and mem.pending_jobs(data) == []
+    assert mem.tried_hashes(data, component, sig) == [mem.patch_hash("+cmake 3.10\n")]
+    assert "came back after it was merged" in mem.prompt_section(data, component, sig)
 
 
 def test_an_exercises_solution_is_never_a_hint():
