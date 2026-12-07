@@ -128,10 +128,10 @@ FORBIDDEN_FILES = {
     # users' configurations the measurement covers and the guard's conditions may read
     "tools/js-parse.py", "tools/env-axes.py", "tools/engine-renames.json",
     # part 2 of AUTOMAT: the budget of the free quotas and its data, AUTOMAT's
-    # memory, the notice for ChatGPT, the recipes, the routing, the inner loop, the upstream change, and
+    # memory, the recipes, the routing, the inner loop, the upstream change, and
     # their proofs: an agent never changes what judges it, feeds it or counts it
     "tools/ai-quota.py", "tools/ai-quota.json", "tools/automat-memory.py",
-    "tools/automat-help.py", "tools/automat-recipes.py", "tools/automat-route.py", "tools/autofix-inner.py",
+    "tools/automat-recipes.py", "tools/automat-route.py", "tools/autofix-inner.py",
     "tools/upstream-diff.py", "tests/test_automat_part2.py",
     # 2026-11-24: the proofs of the priority of the free quotas; the cleanup of the branches and its proofs
     "tests/test_automat_priority.py", "tools/branch-sweep.py", "tests/test_branch_sweep.py",

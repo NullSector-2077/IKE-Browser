@@ -116,8 +116,7 @@ def test_a_refused_file_is_explained_by_the_simple_rules():
     spec2.loader.exec_module(reserve)
     reserve.SIMPLE.update(youtube=False)
     with pytest.raises(ValueError) as e:
-        reserve.apply_edits(ROOT, [{"file": "tests/test_startup.py", "find": "x", "replace": "y"}],
-                            ["tests/test_startup.py"])
+        reserve.apply_edits(ROOT, [{"file": "tests/test_startup.py", "find": "x", "replace": "y"}])
     assert "the tests are the judge" in str(e.value) and "ad blocker" not in str(e.value)
     assert "if left < 20:" in (ROOT / "tools" / "autofix-reserve.py").read_text()       # each request within the time
 
@@ -308,8 +307,7 @@ def test_a_failing_test_may_be_adapted_to_a_real_update_never_weakened(tmp_path)
     assert "you may adapt that test" not in reserve.simple_rules()
     reserve.SIMPLE.update(adapt=str(listed))
     assert "you may adapt that test (only tests/test_a.py)" in reserve.simple_rules()
-    done = reserve.apply_edits(repo, [{"file": "tests/test_a.py", "find": "assert True", "replace": "assert 1 + 1 == 2"}],
-                               ["tests/test_a.py"])
+    done = reserve.apply_edits(repo, [{"file": "tests/test_a.py", "find": "assert True", "replace": "assert 1 + 1 == 2"}])
     assert done == ["tests/test_a.py"] and reserve.checked(repo, str(ROOT / "tools" / "automat-rules.py"))[0] == 0
     reserve.undo(repo, done)
     reserve.SIMPLE.update(adapt="")
@@ -322,19 +320,19 @@ def test_the_ai_caller_creates_only_that_one_new_test(tmp_path):
     spec2.loader.exec_module(reserve)
     repo = _repo(tmp_path)
     reserve.SIMPLE.update(youtube=False)
-    done = reserve.apply_edits(repo, [{"file": "tests/test_ai_a.py", "create": "def test_a():\n    pass"}], [])
+    done = reserve.apply_edits(repo, [{"file": "tests/test_ai_a.py", "create": "def test_a():\n    pass"}])
     assert done == ["tests/test_ai_a.py"] and (repo / "tests" / "test_ai_a.py").read_text().endswith("pass\n")
     assert "tests/test_ai_a.py" in reserve.diff_of(repo)                  # in the patch that is judged
     reserve.undo(repo, done)
     assert not (repo / "tests" / "test_ai_a.py").exists() and "test_ai_a" not in reserve.diff_of(repo)
     for bad in ("tests/test_a.py", "ike/a.py", "tests/conftest.py", "ike/updater/__init__.py", "tools/a.py"):
         with pytest.raises(ValueError):                                   # a file that is there, or not I.K.E.'s code
-            reserve.apply_edits(repo, [{"file": bad, "create": "x = 1\n"}], [])
+            reserve.apply_edits(repo, [{"file": bad, "create": "x = 1\n"}])
     with pytest.raises(ValueError, match="only one new test"):
         reserve.apply_edits(repo, [{"file": "tests/test_ai_a.py", "create": "x = 1\n"},
-                                   {"file": "tests/test_ai_b.py", "create": "x = 1\n"}], [])
+                                   {"file": "tests/test_ai_b.py", "create": "x = 1\n"}])
     done = reserve.apply_edits(repo, [{"file": "ike/titles.py", "create": "X = 1\n"},
-                                      {"file": "ike/a.py", "find": "x = 1", "replace": "x = 2"}], ["ike/a.py"])
+                                      {"file": "ike/a.py", "find": "x = 1", "replace": "x = 2"}])
     assert done == ["ike/a.py", "ike/titles.py"] and "ike/titles.py" in reserve.diff_of(repo)   # rule 5
     reserve.undo(repo, done)
     assert not (repo / "ike" / "titles.py").exists() and reserve.diff_of(repo) == ""

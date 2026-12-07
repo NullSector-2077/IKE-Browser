@@ -370,7 +370,7 @@ def test_plan_one_fix_of_main_at_a_time_and_no_repeats():
 
 
 def test_an_old_issue_never_blocks_a_new_failure():
-    """1.1.18: issue #31 of the first trials ("ATTENZIONE E' RICHIESTO IL TUO INTERVENTO PER FARE INTERVENIRE CHAT GPT NELL' AUTOFIX!!! (Tests)",
+    """1.1.18: issue #31 of the first trials ("ATTENZIONE E' RICHIESTO IL TUO INTERVENTO!!! (Tests)",
     weeks old, another commit) kept every later failure of main from a fix."""
     run = failed_run(head_sha="abc1234def", _tip="abc1234def")
     for issues in ([report("Tests", hours=24 * 20)],                      # old, no commit named
@@ -505,13 +505,13 @@ def test_health_finds_what_waits_or_is_missing():
         now, ok, [], True,
         autofix_runs=[item(19, conclusion="failure"), item(18, conclusion="success"), item(1, conclusion="failure")],
         reserve_keys={"GROQ_API_KEY": False, "OPENROUTER_API_KEY": True},
-        autofix_issues=[item(2, title="ATTENZIONE E' RICHIESTO IL TUO INTERVENTO PER FARE INTERVENIRE CHAT GPT NELL' AUTOFIX!!! (Tests)"), item(18, title="new"),
+        autofix_issues=[item(2, title="ATTENZIONE E' RICHIESTO IL TUO INTERVENTO!!! (Tests)"), item(18, title="new"),
                         item(1, title="a pull request", pull_request={})],
         maintenance_prs=[item(3, title="Maintenance candidate: IKE 1.1.18"), item(19, title="fresh")],
         main_protected=False, unreadable=["the runs of the automatic fix"]))
     assert "automatic fix failed 1 time(s)" in found and "u19" in found
     assert "`GROQ_API_KEY` is missing" in found and "OPENROUTER_API_KEY" not in found
-    assert "ATTENZIONE E' RICHIESTO IL TUO INTERVENTO PER FARE INTERVENIRE CHAT GPT NELL' AUTOFIX!!! (Tests)" in found and "\"new\"" not in found and "a pull request" not in found
+    assert "ATTENZIONE E' RICHIESTO IL TUO INTERVENTO!!! (Tests)" in found and "\"new\"" not in found and "a pull request" not in found
     assert "Maintenance candidate: IKE 1.1.18" in found and "fresh" not in found
     assert "`main` has no branch protection" in found and "Could not check the runs" in found
     assert health.problems(now, ok, [], True, reserve_keys={"GROQ_API_KEY": True}, main_protected=True) == []
@@ -587,9 +587,10 @@ def test_autofix_workflow_permissions():
     text = (WORKFLOWS / "autofix.yml").read_text()
     jobs = jobs_of(text)
     # (the jobs fix, self-test and again left on 2026-12-02, and guard, try, publish, remember, adopt and
-    # adopt-refused on 2026-12-03: the AIs' fixes go through the simple chain, automat-fix.yml)
-    assert set(jobs) == {"plan", "rerun", "report", "security-update", "help", "simple"}
-    for name in ("help", "simple", "rerun"):
+    # adopt-refused on 2026-12-03, and help on 2026-12-07: the AIs' fixes go through the simple chain,
+    # automat-fix.yml)
+    assert set(jobs) == {"plan", "rerun", "report", "security-update", "simple"}
+    for name in ("simple", "rerun"):
         assert "secrets." not in jobs[name], name
     assert "permissions: {}" in text and "pull_request_target" not in text
     # WP6: the deterministic security update has no secret, no AI and pushes only its isolated branch
@@ -1332,11 +1333,10 @@ def test_the_reserves_never_promise_what_the_checker_refuses(repo, tmp_path):
     what the checker accepts."""
     reserve, rules = load("autofix-reserve"), load("automat-rules")
     for path in WRAPPER_PATHS + NEVER_PATHS + ["ike/window.py", "tests/test_x.py", "tools/x.py", "docs/x.md"]:
-        shown = {path: "x\n"}
         (repo / path).parent.mkdir(parents=True, exist_ok=True)
         (repo / path).write_text("x\n")
         try:
-            reserve.apply_edits(repo, [{"file": path, "find": "x\n", "replace": "y\n"}], shown)
+            reserve.apply_edits(repo, [{"file": path, "find": "x\n", "replace": "y\n"}])
             applied = True
         except ValueError:
             applied = False
@@ -1349,11 +1349,8 @@ def test_the_reserves_never_promise_what_the_checker_refuses(repo, tmp_path):
             assert not applied, path
 
 
-def test_the_instructions_and_chatgpt_are_told_the_same():
-    # (the simple chain's own prompt says its rules once, from tools/automat-rules.py: test_automat_rules.py)
-    helper = (ROOT / "tools/automat-help.py").read_text()
+def test_chatgpts_guard_never_opens_the_ad_blocker():
     # ChatGPT gets stricter rules than the checker, never wider ones (its guard has no --allow-adblock)
-    assert "Never the ad blocker: ike-adblock/" in helper
     assert "--allow-adblock" not in (WORKFLOWS / "chatgpt-guard.yml").read_text()
 
 
@@ -1448,16 +1445,15 @@ def test_edits_copied_with_line_numbers_or_trailing_spaces_still_apply(repo):
     """2026-11-19 (giro 2): Groq's edits were right but copied with the excerpts'
     line numbers, and nothing matched."""
     reserve = load("autofix-reserve")
-    shown = {"ike/window.py": ""}
     numbered = [{"file": "ike/window.py", "find": "    1  def width():\n    2      return 10\n",
                  "replace": "    1  def width():\n    2      return 11\n"}]
-    assert reserve.apply_edits(repo, numbered, shown) == ["ike/window.py"]
+    assert reserve.apply_edits(repo, numbered) == ["ike/window.py"]
     assert (repo / "ike/window.py").read_text() == "def width():\n    return 11\n"
     spaced = [{"file": "ike/window.py", "find": "    return 11   ", "replace": "    return 12"}]
-    reserve.apply_edits(repo, spaced, shown)
+    reserve.apply_edits(repo, spaced)
     assert (repo / "ike/window.py").read_text() == "def width():\n    return 12\n"
     with pytest.raises(ValueError):                     # still exactly once, still exact text
-        reserve.apply_edits(repo, [{"file": "ike/window.py", "find": "return 99", "replace": "x"}], shown)
+        reserve.apply_edits(repo, [{"file": "ike/window.py", "find": "return 99", "replace": "x"}])
 
 
 def test_an_answer_without_edits_is_asked_again_and_a_short_limit_is_waited_out(repo, tmp_path):
@@ -1697,8 +1693,7 @@ def test_a_missing_name_comes_with_its_other_uses(repo):
 
 def test_after_two_attempts_the_issue_says_what_failed_and_whom_to_ask(tmp_path):
     """2026-11-19: when two automatic fixes did not pass, the issue said only "servono le tue mani". Since
-    2026-12-03 ChatGPT's message is the notice "DEVI AIUTARCI CON CHATGPT"'s (tools/automat-help.py,
-    tests/test_automat_part2.py); this issue says what failed and that Claude is asked."""
+    2026-12-03 this issue says what failed and that Claude is asked."""
     import os
     import subprocess
     script = step_script("Tell the owner")
@@ -2393,7 +2388,7 @@ def test_reports_one_after_the_other_never_open_the_same_issue_twice(tmp_path):
     assert "concurrency:" not in report_job
     _report(tmp_path, [])
     issues = _report(tmp_path, [])
-    assert [(i["title"], i["comments"], i["closed"]) for i in issues] == [("ATTENZIONE E' RICHIESTO IL TUO INTERVENTO PER FARE INTERVENIRE CHAT GPT NELL' AUTOFIX!!! (Tests)", 1, False)]
+    assert [(i["title"], i["comments"], i["closed"]) for i in issues] == [("ATTENZIONE E' RICHIESTO IL TUO INTERVENTO!!! (Tests)", 1, False)]
     # two at the same moment: both saw no issue, both opened one; the newer closes itself
     race = tmp_path / "race"
     race.mkdir()
@@ -2401,7 +2396,7 @@ def test_reports_one_after_the_other_never_open_the_same_issue_twice(tmp_path):
     assert [(i["n"], i["comments"], i["closed"]) for i in issues] == [(1, 1, False), (2, 0, True)], issues
     # GitHub's failures have their own issue, apart from the code's
     issues = _report(tmp_path, [], KIND="infra", REASON="a step of GitHub or the runner failed")
-    assert [i["title"] for i in issues] == ["ATTENZIONE E' RICHIESTO IL TUO INTERVENTO PER FARE INTERVENIRE CHAT GPT NELL' AUTOFIX!!! (Tests)", "GitHub or the runner failed: Tests"]
+    assert [i["title"] for i in issues] == ["ATTENZIONE E' RICHIESTO IL TUO INTERVENTO!!! (Tests)", "GitHub or the runner failed: Tests"]
     assert "issue close" not in (WORKFLOWS / "autofix.yml").read_text().split("oldest()")[0]
 
 
@@ -2424,7 +2419,7 @@ def test_two_failures_close_together_never_write_the_same_branch_twice():
 
 def test_reports_about_other_branches_never_hold_back_a_fix_of_main(monkeypatch):
     """Audit of #65 (verified on issue #31): the trials on
-    automation/autofix-main commented on "ATTENZIONE E' RICHIESTO IL TUO INTERVENTO PER FARE INTERVENIRE CHAT GPT NELL' AUTOFIX!!! (Tests)" at
+    automation/autofix-main commented on "ATTENZIONE E' RICHIESTO IL TUO INTERVENTO!!! (Tests)" at
     06:09 and 07:14, and every failure of main for the next 24 hours would
     have been skipped as "already reported". The mark now names the branch;
     only reports about main count by their age. The same commit still does."""
