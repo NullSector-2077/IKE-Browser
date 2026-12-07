@@ -462,7 +462,10 @@ def changes_of(branch, show, failure=""):
         name, sc = drill.scenario_of(cid, data=drill.load_text(show(main, drill.DATA)))
         notes = drill.notes_for("automation/update/" + cid, data=drill.load_text(show(main, drill.DATA)))
         if sc and notes:
-            out.append({"name": (sc.get("component") or name).replace(" ", "-"), "old": sc.get("from_version", "0"),
+            # (its component's name as a NAME: "PyQt6 + Python" was refused below, and the drill "sistema" ran
+            # two days with no release notes for the AIs, 2026-12-07)
+            out.append({"name": re.sub(r"[^A-Za-z0-9_.]+", "-", sc.get("component") or name).strip("-"),
+                        "old": sc.get("from_version", "0"),
                         "new": sc.get("to_version", "0"), "kind": "drill", "repo": "(simulated)",
                         "data": {"notes": notes, "commits": [], "files": []}})
     return [c for c in out if NAME.match(c["name"].split(" ")[0])]
