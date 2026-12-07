@@ -35,10 +35,16 @@ Each answer gets one verdict:
 
 - `solved`: the failing tests pass.
 - `progress`: fewer tests or build errors fail, and none is new. The detail gives the count (`_gone`).
-- `untested`: no test names the failure. The failed job itself is the proof (see "Proof at the merge").
-- `no-effect`: only comments, blank lines or documents changed. Nothing that runs changed (`no_effect`, which
-  compares the Python syntax tree without docstrings, or the lines without whole-line comments). It is recorded
-  `ineffective` and never chosen.
+- `untested`: no test names the failure, or the tests that name it did not run here (skipped, or none found).
+  The failed job itself is the proof (see "Proof at the merge"). A skipped test never proves anything: the
+  judge reads pytest's own lines (`tools/automat-bench.py ran`: failed, not run, partial or passed), not its
+  exit code, which is 0 when every test was skipped. Only the documented environment skips
+  (`tools/test-categories.py EXPECTED_SKIPS`) leave a run whole.
+- `no-effect`: only comments or documents changed, and no test can judge the answer. Nothing that runs changed
+  (`no_effect`, which compares the Python syntax tree without docstrings but with the linters' directives, or
+  the other files' lines without the whole-line comments sure to be ones). When in doubt a line counts:
+  indentation, blank lines, a filter list's `##` rule, a CSS selector and a linter's directive all do. It is
+  recorded `ineffective` and never chosen.
 - `build`, `patch-refused`, `lint`, `tests-new`, `tests-today`, `start` and `no-patch` stay as before.
 
 For each answer the judge also writes its `effect` (a fingerprint of what it adds and removes, comments aside)
@@ -50,8 +56,11 @@ The answer is chosen by what was proved, never by who answered first. The order 
 
 1. The verdict: `solved` before `progress` before `untested`.
 2. For `progress`, the number of tests or errors gone.
-3. Agreement: how many other answers have the same effect. Two free models that reach the same change on their
-   own count as evidence.
+3. Agreement: how many other models wrote the same effect. Two free models that reach the same change on their
+   own count as evidence. One model served by two providers counts once (`model_identity` in
+   `tools/ai-providers.py`: the id without "Provider / ", its publisher's path and a free mark, so
+   "@cf/openai/gpt-oss-120b" and "openai/gpt-oss-120b" are one model). An id that says nothing more stays its
+   own model: no catalogue.
 4. The smaller change.
 
 The provider order only breaks a full tie.
@@ -66,6 +75,8 @@ keeps:
   - `candidate`: it passed the judge, but another answer was chosen. The model's ability is kept, and nothing of
     it is counted as failed.
   - `ineffective`: it changed nothing that runs.
+  - `partial`: the published fix took a part of the failure away, and the next round went on from it. It is no
+    failure, and its patch is not refused.
   - The other failures keep their own outcomes, as before.
 - `proof`: the verdict.
 - For the pushed fix of a real branch, `verify`: its failed jobs, as `workflow.yml|job`
@@ -99,13 +110,17 @@ A commit without such a line is judged as before, so PR #540 is neither blocked 
 
 When a fix merges, its record gets `merged_at` and `verified`:
 
-- `proven`: the judge saw the failure go (`solved` or `progress`).
-- `pending`, still to be verified: the failed job is known. The merge may have waited for it on the fix's
-  commit, but that commit is not `main`, so the record only says proven once the job passes on `main`. Every run of
+- `pending`, still to be verified: the failed job is known (for failing tests, their workflow's whole run: the
+  shards move tests between jobs from run to run). Whatever the judge saw on its copy, the failure was `main`'s:
+  the merge may have waited for the job on the fix's commit, but that commit is not `main`, so the record only
+  says proven once the job passes on `main`. Every run of
   `automerge.yml`'s memory step calls `settle`. It reads main's newest completed run of each pending job (GET
   calls only) and marks the fix `proven` once the job passed in a run that began after the merge. If that job
-  never runs again, the fix stays `pending`. It is never assumed proven.
-- `failed`: the same error was attempted again, on any real branch, before any proof. The fix did not hold. Its
+  never runs again, the fix stays `pending`. It is never assumed proven. Only then is it a "SOLVED BEFORE" hint
+  for the next rounds: a pending fix is never shown to the AIs as a solution.
+- `proven`: an exercise's fix at its merge (the bench's whole check is its proof), or a real fix after `settle`.
+- `failed`: the same error was attempted again before any proof, on the fix's component or in one of its jobs
+  (the same words in another build's job are a like error, not this one). The fix did not hold. Its
   patch joins the fingerprints "already failed", the next round's prompt lists it, and the normal plan repairs
   `main` again. An exercise (bench or drill) only replays an error, so it never marks a real fix failed.
 - `unverified`: nothing names a job that could prove it (older records).
@@ -119,13 +134,19 @@ No single reviewer decides alone, and the review is no vote:
 
 - **Unfounded reject.** A reject that names nothing in the change (no changed file, and no quote of 16
   characters of a changed line: `grounded`) is set aside, and the next reviewer is asked.
-- **Objection.** The first grounded reject is an objection. The next reviewer, of another provider, reads it as
-  data (`OBJECTION_NOTE`).
-- **Upheld.** A second grounded reject upholds it. The fix is refused, and both reasons go to the next attempt.
-- **Overruled.** Approves that answer it point by point (`Objection: ...`) overrule it. One is enough, or two of
-  two other providers when the objection says yes on a safety item (Q2, Q3, Q4, Q6, Q7) or the change is to a
-  workflow or a reserved part.
-- **Ignored objection.** An approve that ignores the objection does not count.
+- **Objection.** A grounded reject is an objection. The next reviewers, of other providers, read it as data
+  (`OBJECTION_NOTE`).
+- **Upheld.** A reject of the same point upholds it (`same_point`: a changed line both quote; in one file, when
+  either quotes no line of it or both say yes on the same item). The fix is refused, and both reasons go to the
+  next attempt. A reject of another point does not uphold it: it is one more objection.
+- **Overruled.** Approves that answer each objection on its point (`Objection: ...`, naming what it names)
+  overrule it. One is enough, or two of two other providers when the objection says yes on a safety item (Q2,
+  Q3, Q4, Q6, Q7) or the change is to a workflow or a reserved part. An overruled objection is shown at the
+  signature (`tools/release-notice.py`).
+- **Ignored objection.** An approve that leaves an objection unanswered, or answers it without naming its point,
+  does not count.
+- **Independence.** Never the author's provider, and never the author's model through another provider
+  (`model_identity`).
 - **No answer.** An objection nobody could answer yet leaves the review unanswered: it is asked again later,
   never approved.
 - **No bypass.** The deterministic checks ran before the review, and the merge still requires them. A reviewer
@@ -166,6 +187,41 @@ No other part of AUTOMAT reads an evaluation. `tools/automat-bench.py provider` 
 records, and those are removed. `tools/ai-quota.py long_retried` reads the rows of real failures. The weekly
 scoreboard counts requests, not merits.
 
+## The consolidation of 2026-12-07
+
+An independent audit of `main` at 50981d6 checked each point on the code. What it found, reproduced and fixed:
+
+- **A skipped test proved a fix.** pytest ends with 0 when every test was skipped. `prepare` then called the
+  failure flaky, the judge called an answer `solved`, and `progress` counted a skipped test as now passing.
+  Fixed with `ran` (above). The same flaw sat in `tools/autofix-inner.py try_verdict`, which nothing used any
+  more: removed.
+- **`no_effect` dropped lines that run**: YAML indentation, blank lines, filter rules (`##` in a `.txt`), CSS
+  selectors and linter directives. It also ran when tests could judge the answer. Fixed (above).
+- **The memory gave pending fixes as solutions.** `merged` added a hint at the merge, and `progress` counted as
+  proven. Fixed: only `settle` proves, and a hint follows only a proof. A failed fix is marked by its component
+  or job, never by its signature alone. `bound()` keeps every key that holds a published or pending fix.
+- **One model, two providers.** Agreement and reviewer independence now use the model's identity (above).
+- **A reject of another point upheld an objection**, and an approve that named nothing of it overruled it.
+  Fixed (`same_point`).
+- **`tools/same-tree.py` took an older passed run over a newer failed one.** Only the newest run of the head
+  counts now, and it must have finished. The other readers were checked: `tools/maintenance-ledger.py run_info`,
+  `tools/ai-quota.py`, `tools/automerge.py` and `tools/release-gate.py` read the newest run. The release gate's
+  fallback with no finishing times took any success; now every run must have passed.
+- **The signature did not require RustSec's advisories**, which the verified merge requires. The release gate's
+  `REQUIRED` are now the merge's `VERIFIED_CHECKS` (a test keeps them equal). The signing notice also lists the
+  merged fixes nothing proved yet, and the overruled objections.
+
+What remains uncertain:
+
+- A proven fix whose error later comes back keeps its hint: it was proven once, and the new attempt is recorded.
+- `model_identity` reads only what an id says. Two ids of one model that share no name (a provider's own alias)
+  still count as two models. No catalogue is kept on purpose.
+- `same_point` judges by what the reasons quote. Two reviewers who describe one problem by quoting different
+  lines of different files count as two points: the fix then waits ("no-answer") for a third reviewer, it is
+  never approved by that.
+- A pending fix whose job never runs again on `main` stays pending and is listed at every signature until it
+  does.
+
 ## Integration with the main conversation
 
 The main conversation agreed to keep away from these files until this change is merged:
@@ -176,6 +232,12 @@ The main conversation agreed to keep away from these files until this change is 
 - the comments on model orders in `tools/ai-providers.py`;
 - the decide step of `automat-fix.yml`;
 - the memory step of `automerge.yml`.
+
+The consolidation of 2026-12-07 touches, besides those: `model_identity` in `tools/ai-providers.py`,
+`tools/same-tree.py`, `REQUIRED` in `tools/release-gate.py` (and its names in `tools/publish.py` and
+`tools/mutation-check.py`), the signing notice's lists in `tools/release-notice.py`, the record step of
+`automat-fix.yml` (`--failure`), and `tools/autofix-inner.py` (`try_verdict` removed). It changes nothing of the
+translator's own fix, of the providers' order or of their quotas.
 
 ## Not done here (proposals)
 

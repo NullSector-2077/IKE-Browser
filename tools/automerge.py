@@ -347,11 +347,13 @@ def failed_job_unproven(commits, evidence):
     out = []
     proof = {j for j in proof_jobs(commits) if not gone(evidence, *j)}
     for jobs, said in ((workflow_jobs(commits), "whose step an AI repaired"),
-                       (proof, "which failed where no test named the error")):
+                       (proof, "which failed where no test could judge the fix")):
         for path, job in sorted(jobs):
-            result = step_result(evidence, (Path(path).name, job, None))
+            result = step_result(evidence, (Path(path).name, job, None)) if job else \
+                (((evidence or {}).get("runs") or {}).get(Path(path).name) or {}).get("conclusion") or ""
             if result != "success":
-                out.append('the job "%s" of %s, %s, %s on this commit' % (job, path, said, result or "has no result"))
+                out.append('%s of %s, %s, %s on this commit' % ('the job "%s"' % job if job else "the whole run", path,
+                                                                 said, result or "has no result"))
     return out
 
 
@@ -363,7 +365,7 @@ def gone(evidence, path, job):
     name = Path(path).name
     here = ((evidence or {}).get("runs") or {}).get(name) or {}
     main = ((evidence or {}).get("main") or {}).get(name)
-    if here.get("status") != "completed" or job in (here.get("jobs") or {}) or not isinstance(main, dict):
+    if not job or here.get("status") != "completed" or job in (here.get("jobs") or {}) or not isinstance(main, dict):
         return False
     return ((main.get("jobs") or {}).get(job) or {}).get("conclusion", "success") == "success"
 

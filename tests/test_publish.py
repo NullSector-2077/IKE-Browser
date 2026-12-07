@@ -55,8 +55,8 @@ def test_release_notes_are_the_version_section():
 
 @pytest.mark.parametrize("runs,state", [
     ([{"name": "tests", "status": "completed", "conclusion": "success"}], "ok"),
-    ([{"name": "tests", "status": "completed", "conclusion": "failure"},
-      {"name": "tests", "status": "completed", "conclusion": "success"}], "ok"),
+    ([{"name": "tests", "status": "completed", "conclusion": "failure", "completed_at": "2026-11-29T10:00:00Z"},
+      {"name": "tests", "status": "completed", "conclusion": "success", "completed_at": "2026-11-29T11:00:00Z"}], "ok"),
     ([{"name": "tests", "status": "in_progress", "conclusion": None}], "running"),
     ([{"name": "tests", "status": "completed", "conclusion": "failure"}], "failed"),
     ([{"name": "tests", "status": "completed", "conclusion": "cancelled"}], "failed"),
