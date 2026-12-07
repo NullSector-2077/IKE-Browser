@@ -1246,6 +1246,66 @@
     "provider": "Kilo",
     "sig": "8e7684314e782db6",
     "summary": "Il test dei segnalibri fallisce perch\u00e9 ogni aggiornamento della barra ricrea tutte le azioni e i widget figli, accumulandoli (410 in pi\u00f9) e sostituendo le azioni esistenti. La barra dei segnalibri ora riconosce quando i segnalibri sono uguali e li lascia com'erano, senza aggiunge"
+   },
+   {
+    "attempt": 0,
+    "change": "self._open_url = open_url; key = ([(title, url) for _icon, title, url in entries], \"\" if entries else hint); if key == getattr(self, \"_marks_key\", None):; retur",
+    "date": "2026-12-07",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [3, True, True]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [3, True, True]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "gemini-4-hydrogen",
+    "outcome": "tests-failed",
+    "ph": "c8416eb816a5d50d",
+    "provider": "Antigravity",
+    "sig": "8e7684314e782db6",
+    "summary": "Il test della barra dei segnalibri falliva perch\u00e9 ogni aggiornamento ricreava tutte le azioni e svuotava l'intera barra con clear(), accumulando widget e azioni figli e spostando il pulsante 'altro'. Ora set_marks() confronta i segnalibri con quelli gi\u00e0 presenti per evitare lavor"
+   },
+   {
+    "attempt": 0,
+    "change": "if (hasattr(self, '_marks_data') and self._marks_data == entries):; return; self._marks_data = entries # Store current entries for comparison",
+    "date": "2026-12-07",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [42, True, True]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [42, True, True]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "glm-4.5-flash",
+    "outcome": "tests-failed",
+    "ph": "db4102dc171dd065",
+    "provider": "Z.AI",
+    "sig": "8e7684314e782db6",
+    "summary": "Il test fallisce perch\u00e9 la barra dei segnalibri accumula elementi duplicati quando viene aggiornata con gli stessi segnalibri. Il problema \u00e8 che il metodo set_marks non gestisce correttamente il caso in cui i segnalibri sono gli stessi: cancella tutto e ricrea tutto invece di riu"
+   },
+   {
+    "attempt": 0,
+    "change": "if self._marks and len(entries) == len(self._marks):; same = True; for (icon, title, url), a in zip(entries, self._marks):; if a.data() != title or a.toolTip() ",
+    "date": "2026-12-07",
+    "detail": "tests-new: FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [42, True, True]; FAILED tests/test_part_b.py: :test_bookmarks_overflow_button - AssertionError: [42, True, True]",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "tests-failed",
+    "ph": "26e8d73c231d0f7c",
+    "provider": "OpenRouter",
+    "sig": "8e7684314e782db6",
+    "summary": "Il test fallisce perch\u00e9 BookmarksBar.set_marks() ricrea sempre tutte le azioni e i widget, anche quando i segnalibri sono identici. Ogni chiamata aggiunge ~41 figli (40 azioni + pulsante 'more') senza rimuovere i vecchi, accumulando 410 figli in 10 chiamate. Il fix confronta le n"
+   },
+   {
+    "attempt": 0,
+    "change": "new_sig = tuple((getattr(icon, \"cacheKey\", lambda: id(icon))(), title, url); for icon, title, url in entries); if getattr(self, \"_marks_sig\", None) == new_sig:;",
+    "date": "2026-12-07",
+    "detail": "tests-new: assert 'error' not in {'error': 'Traceback (most recent call last):\\n File \"/home/runner/work/_temp/copy/tests/harness.py\", line 43, in _st...() + gap\\n ~~~~~~~~~~~~~~~~^^\\nRuntimeError: wrapped C/C++ object of type _ArrowsButton has been deleted\\n'}; FAILED tests/test_part_b.",
+    "files": [
+     "ike/window.py"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "tests-failed",
+    "ph": "5f6229c94636f998",
+    "provider": "Kilo",
+    "sig": "8e7684314e782db6",
+    "summary": "La barra dei segnalibri ricreava tutte le azioni a ogni aggiornamento e lasciava le vecchie come figlie della barra; il pulsante \u00abaltri\u00bb veniva rimosso e riaggiunto. Ora un aggiornamento con gli stessi segnalibri non cambia nulla, mentre uno diverso elimina le vecchie azioni prim"
    }
   ],
   "automation/bench/real-cache-partition@7e1047899fcb8937": [
@@ -10003,9 +10063,9 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-bookmarks-bar": {
-   "at": "2026-12-06T22:22:55Z",
-   "date": "2026-12-06",
-   "n": 50,
+   "at": "2026-12-07T00:49:45Z",
+   "date": "2026-12-07",
+   "n": 54,
    "sig": "8e7684314e782db6",
    "since": "2026-12-02"
   },
