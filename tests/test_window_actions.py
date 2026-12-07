@@ -1,10 +1,11 @@
-"""Every entry of the window's menus and shortcuts, and what each one asks for (BrowserWindow._build_menus).
+"""Every entry of the window's menus, shortcuts and toolbar, and what each one asks for
+(BrowserWindow._build_menus and _build_toolbar_buttons).
 
 The menu bar, the ☰ menu and the toolbar's buttons share these actions. Each one is
 triggered in a window whose every target is a stand-in that records what it was asked,
 so the test reads what each entry does (the window's own steps, the program's, an
 extension switched), its keys, whether it can be ticked and which menu it carries.
-1.2.0: written before the method was split into named steps.
+1.2.0: written before the methods were split into named steps.
 """
 
 import sys
@@ -14,27 +15,12 @@ from conftest import APP
 sys.path.insert(0, str(APP))
 from ike import ikeextensions  # noqa: E402
 
-STEPS = r'''
+HELPERS = r'''
 import enum
 
 from PyQt6.QtGui import QAction
 from PyQt6.QtWidgets import QMenu, QMessageBox
 
-WINDOW = ["open_window", "save_pdf", "print_page", "screenshot", "check_for_updates", "show_about", "zoom",
-          "open_file", "_web", "close_tab", "close", "_toggle_vertical", "_toggle_menubar", "_toggle_titlebar",
-          "_toggle_bookbar", "_set_dark", "toggle_fullscreen", "view_source", "open_devtools", "reopen_tab",
-          "toggle_bookmark", "repair_site", "_set_global_level", "open_settings", "open_command_bar",
-          "toggle_mute", "show_shortcuts", "_focus_url", "_cycle", "_escape", "_goto_tab",
-          "_fill_dark_menu", "_fill_closed", "_fill_send_menu"]
-OWN = ["act_new_tab", "act_new_window", "act_new_private", "act_pdf", "act_print", "act_shot", "act_quit",
-       "act_settings", "act_check_updates", "act_about", "act_zoom_in", "act_zoom_out", "act_zoom_reset",
-       "act_open_file", "act_save_page", "act_close_tab", "act_close_window", "act_undo", "act_redo", "act_cut",
-       "act_copy", "act_paste", "act_select_all", "act_find", "act_vertical", "act_menubar", "act_titlebar",
-       "act_bookbar", "act_dark_all", "act_dark_site", "act_fullscreen", "act_source", "act_devtools",
-       "act_reopen", "act_history", "act_clear", "act_clear_recent", "act_bookmark", "act_bookmarks",
-       "act_repair", "act_update_lists", "act_protection_settings", "act_manage_ext", "act_command_bar",
-       "act_mute", "act_engines", "act_shortcuts", "act_about_qt", "act_escape"]
-PROGRAM = ["quit", "show_history", "show_clear_data", "show_clear_history", "show_bookmarks", "update_now"]
 CALLS = []
 
 
@@ -73,26 +59,53 @@ def look(m):
             m.toolTipsVisible(), [a.text() for a in m.actions()]]
 
 
+def patch(holder, names, prefix=""):
+    """Put recorders in place of `names` on a class (or the program); returns what puts them back."""
+    saved = {n: holder.__dict__.get(n) if isinstance(holder, type) else None for n in names}
+    for n in names:
+        setattr(holder, n, recorder(prefix + n, None if isinstance(holder, type) else holder))
+
+    def undo():
+        for n, f in saved.items():
+            if f is None:
+                delattr(holder, n)
+            else:
+                setattr(holder, n, f)
+    return undo
+
+
+'''
+
+MENUS = HELPERS + r'''
+WINDOW = ["open_window", "save_pdf", "print_page", "screenshot", "check_for_updates", "show_about", "zoom",
+          "open_file", "_web", "close_tab", "close", "_toggle_vertical", "_toggle_menubar", "_toggle_titlebar",
+          "_toggle_bookbar", "_set_dark", "toggle_fullscreen", "view_source", "open_devtools", "reopen_tab",
+          "toggle_bookmark", "repair_site", "_set_global_level", "open_settings", "open_command_bar",
+          "toggle_mute", "show_shortcuts", "_focus_url", "_cycle", "_escape", "_goto_tab",
+          "_fill_dark_menu", "_fill_closed", "_fill_send_menu"]
+OWN = ["act_new_tab", "act_new_window", "act_new_private", "act_pdf", "act_print", "act_shot", "act_quit",
+       "act_settings", "act_check_updates", "act_about", "act_zoom_in", "act_zoom_out", "act_zoom_reset",
+       "act_open_file", "act_save_page", "act_close_tab", "act_close_window", "act_undo", "act_redo", "act_cut",
+       "act_copy", "act_paste", "act_select_all", "act_find", "act_vertical", "act_menubar", "act_titlebar",
+       "act_bookbar", "act_dark_all", "act_dark_site", "act_fullscreen", "act_source", "act_devtools",
+       "act_reopen", "act_history", "act_clear", "act_clear_recent", "act_bookmark", "act_bookmarks",
+       "act_repair", "act_update_lists", "act_protection_settings", "act_manage_ext", "act_command_bar",
+       "act_mute", "act_engines", "act_shortcuts", "act_about_qt", "act_escape"]
+PROGRAM = ["quit", "show_history", "show_clear_data", "show_clear_history", "show_bookmarks", "update_now"]
+
+
 def steps(ike, qapp, out):
     from ike import ikeextensions
     from ike.window import BrowserWindow
     yield 600
-    first = ike.windows[0]
-    saved = {n: BrowserWindow.__dict__.get(n) for n in WINDOW}
-    for n in WINDOW:
-        setattr(BrowserWindow, n, recorder(n))
-    for n in PROGRAM:
-        setattr(ike, n, recorder("program." + n, ike))
-    bar = type(first.findbar)
-    open_bar = bar.__dict__.get("open_bar")
-    bar.open_bar = recorder("findbar.open_bar")
+    undo = [patch(BrowserWindow, WINDOW), patch(ike, PROGRAM, "program."),
+            patch(type(ike.windows[0].findbar), ["open_bar"], "findbar.")]
     win = ike.new_window()
     WIN[0] = win
     yield 800
     win.add_tab = recorder("add_tab", win)
     win.current_host = lambda: "site.example"
-    ike.new_window = recorder("program.new_window", ike)
-    ike.set_site_dark = recorder("program.set_site_dark", ike)
+    undo += [patch(ike, ["new_window", "set_site_dark"], "program.")]
     set_on = ikeextensions.set_on
     ikeextensions.set_on = recorder("extensions.set_on", ikeextensions)
     about_qt = QMessageBox.aboutQt
@@ -130,18 +143,9 @@ def steps(ike, qapp, out):
                       win.level_group.isExclusive(), [a.data() for a in win.level_group.actions()]]
     ikeextensions.set_on = set_on
     QMessageBox.aboutQt = about_qt
-    for n in PROGRAM + ["new_window", "set_site_dark"]:
-        delattr(ike, n)
     del win.add_tab, win.current_host
-    for n, f in saved.items():
-        if f is None:
-            delattr(BrowserWindow, n)
-        else:
-            setattr(BrowserWindow, n, f)
-    if open_bar is None:
-        delattr(bar, "open_bar")
-    else:
-        bar.open_bar = open_bar
+    for u in undo:
+        u()
     private = ike.new_window(private=True)
     yield 600
     out["private"] = [sorted(private.menu_skip), sorted(private.menubar_menus) == sorted(win.menubar_menus)]
@@ -213,7 +217,7 @@ LEVELS = ["off", "compatibility", "balanced", "strict", "maximum"]
 
 
 def test_every_entry_of_the_windows_menus_and_what_it_asks_for(run_ike):
-    out = run_ike(STEPS)
+    out = run_ike(MENUS)
     entries, asks = out["entries"], out["asks"]
     for name, (keys, tick, call) in ENTRIES.items():
         e = entries.pop(name)
@@ -257,3 +261,199 @@ def test_every_entry_of_the_windows_menus_and_what_it_asks_for(run_ike):
                       "tabs", "tools"]
     assert skip == [] and exclusive is True and levels == LEVELS
     assert out["private"] == [["m_containers"], True]
+
+
+TOOLBAR = HELPERS + r'''
+from PyQt6.QtCore import QPoint, QSize
+from PyQt6.QtWidgets import QWidgetAction
+
+WINDOW = ["_web", "reload_or_stop", "go_home", "navigate", "toggle_bookmark", "show_translate_panel",
+          "show_site_info", "_fill_engine_menu", "show_shield_menu", "fit_shield_menu", "sync_interference",
+          "install_store_extension", "show_reader_menu", "float_video", "toggle_split", "show_dark_panel",
+          "show_clean_panel", "show_downloads_panel", "show_zoom_panel", "_toolbar_menu"]
+BUTTONS = ["act_back", "act_fwd", "act_reload", "act_home", "act_tb_bookmark", "act_tb_translate",
+           "act_tb_reader", "act_tb_shot", "act_tb_pip", "act_tb_split", "act_dark", "act_tb_private",
+           "act_tb_clean", "act_downloads", "act_tb_zoom", "act_tb_bookmarks", "act_tb_print", "act_tb_send",
+           "act_tb_resources"]
+
+
+def label(tb, a):
+    if a.isSeparator():
+        return "|"
+    if isinstance(a, QWidgetAction):
+        return type(tb.widgetForAction(a)).__name__ + ("" if a.isVisible() else " (hidden)")
+    return a.text()
+
+
+def button(b):
+    return [type(b.parent()).__name__, b.autoRaise(), b.iconSize().width(), b.focusPolicy().name,
+            b.popupMode().name, b.toolButtonStyle().name, b.text(), b.toolTip(), b.accessibleName(),
+            b.property("ike_no_arrow"), b.menu() is not None]
+
+
+def asked(do):
+    CALLS.clear()
+    do()
+    return list(CALLS)
+
+
+def private_parts(win):
+    return [win.nav.private, win.bookbar.private, getattr(win.urlbar, "private", None), win.chrome_edge.private,
+            win.vtabs_edge.private, hasattr(win, "_private_tint"),
+            win.nav.widgetForAction(win.act_tb_private).objectName(), win.act_tb_private.property("ike_pink")]
+
+
+def steps(ike, qapp, out):
+    from ike import toolpress
+    from ike.shieldpanel import ShieldPanel
+    from ike.siteinfo import SiteInfoPanel
+    from ike.window import BookmarksBar, BrowserWindow
+    yield 600
+    undo = [patch(BrowserWindow, WINDOW), patch(SiteInfoPanel, ["refresh"], "site_info."),
+            patch(ShieldPanel, ["refresh"], "shield_panel."), patch(BookmarksBar, ["refresh_arrows"], "bookbar."),
+            patch(ike, ["show_bookmarks", "show_resources"], "program.")]
+    win = ike.new_window()
+    WIN[0] = win
+    yield 800
+    undo.append(patch(ike, ["new_window"], "program."))
+    win.shield_panel.kinds.grow = recorder("shield_panel.kinds.grow", win)
+    tb = win.nav
+    out["bar"] = [tb.objectName(), tb.isMovable(), tb.iconSize().width(), tb.contextMenuPolicy().name,
+                  win.toolBarArea(tb).name, [label(tb, a) for a in tb.actions()]]
+    out["entries"] = {k: entry(getattr(win, k)) for k in BUTTONS}
+    out["moves"] = {k: getattr(win, k).property(toolpress.KIND) for k in BUTTONS}
+    out["asks"] = {}
+    for k in BUTTONS:
+        a = getattr(win, k)
+        a.setEnabled(True)                      # Back and Forward wait for a page before
+        out["asks"][k] = asked(lambda: [a.trigger() for _ in range(2 if a.isCheckable() else 1)])
+    win.urlbar.setText("example.org")
+    out["parts_ask"] = {
+        "typed": asked(win.urlbar.returnPressed.emit),
+        "lock": asked(win.urlbar.lock.trigger),
+        "site info": asked(win.site_info_menu.aboutToShow.emit),
+        "engines": asked(win.engine_menu.aboutToShow.emit),
+        "shield": asked(win.shield_btn.click),
+        "shield menu": asked(win.shield_menu.aboutToShow.emit),
+        "store": asked(lambda: win.store_btn.clicked.emit(False)),     # shown on the Web Store only
+        "interference": asked(win.shield_btn.interference.confirm_ended.emit),
+        "diagnosis": asked(lambda: ike.diagnosis.changed.emit(win.current_view())),
+        "toolbar menu": asked(lambda: tb.customContextMenuRequested.emit(QPoint(3, 3))),
+        "icon size": asked(lambda: tb.iconSizeChanged.emit(QSize(24, 24)))}
+    out["buttons"] = {"engine": button(win.engine_btn), "shield": button(win.shield_btn),
+                      "store": button(win.store_btn), "menu": button(win.menu_btn), "more": button(win.more_btn)}
+    sc = win.shield_scroll
+    out["shield"] = [win.engine_btn.menu() is win.engine_menu, win.more_btn.menu() is win.more_menu,
+                     [a.defaultWidget() is win.site_info for a in win.site_info_menu.actions()],
+                     sc.objectName(), sc.frameShape().name, sc.horizontalScrollBarPolicy().name, sc.widgetResizable(),
+                     sc.widget() is win.shield_panel, sc.viewport().autoFillBackground(),
+                     win.shield_panel.autoFillBackground(), win.shield_wa.defaultWidget() is sc,
+                     win.shield_menu.actions() == [win.shield_wa], type(win.shield_pulse).__name__,
+                     type(win.shield_btn.interference).__name__, type(win.shield_count).__name__,
+                     type(win.site_tint).__name__, type(win.translate_pulse).__name__,
+                     win.store_act.isVisible(), win.more_act.isVisible(), win.dark_menu]
+    names = {id(getattr(win, k)): k for k in BUTTONS}
+    out["items"] = [[k, names[id(a)], r is win.win_sep_act] for k, a, r in win._nav_items]
+    out["menu_buttons"] = [names[id(a)] for a in win._menu_buttons]
+    bb = win.bookbar
+    out["bookbar"] = [bb.objectName(), bb.isMovable(), bb.iconSize().width(), bb.toolButtonStyle().name,
+                      win.toolBarArea(bb).name, win.toolBarBreak(bb), bb.windowTitle()]
+    out["normal"] = private_parts(win)
+    for u in undo:
+        u()
+    del win.shield_panel.kinds.grow
+    private = ike.new_window(private=True)
+    yield 800
+    out["private"] = private_parts(private)
+'''
+
+# each button: its keys, whether it can be ticked, what a click asks for
+BUTTONS = {
+    "act_back": (["Alt+Left"], False, [["_web", "Back"]]),
+    "act_fwd": (["Alt+Right"], False, [["_web", "Forward"]]),
+    "act_reload": (["F5", "Ctrl+R"], False, [["reload_or_stop", False]]),
+    "act_home": (["Alt+Home"], False, [["go_home", False]]),
+    "act_tb_bookmark": ([], False, [["toggle_bookmark", False]]),
+    "act_tb_translate": ([], True, [["show_translate_panel", True], ["show_translate_panel", False]]),
+    "act_tb_reader": ([], False, [["show_reader_menu", False]]),
+    "act_tb_shot": ([], False, []),                           # its menu does the work
+    "act_tb_pip": ([], False, [["float_video", False]]),
+    "act_tb_split": ([], False, [["toggle_split", False]]),
+    "act_dark": ([], False, [["show_dark_panel", False]]),
+    "act_tb_private": ([], False, [["program.new_window", "private=True"]]),
+    "act_tb_clean": ([], False, [["show_clean_panel", False]]),
+    "act_downloads": (["Ctrl+J"], False, [["show_downloads_panel", False]]),
+    "act_tb_zoom": ([], False, [["show_zoom_panel", False]]),
+    "act_tb_bookmarks": ([], False, [["program.show_bookmarks", False]]),
+    "act_tb_print": ([], False, []),
+    "act_tb_send": ([], False, []),
+    "act_tb_resources": ([], False, [["program.show_resources", False]]),
+}
+
+
+def test_every_button_of_the_toolbar_and_what_it_asks_for(run_ike):
+    """The navigation bar's buttons, the address bar's own (the lock, the search engine, the shield),
+    the bookmarks bar under it and a private window's look (1.2.0: written before
+    BrowserWindow._build_toolbar_buttons was split into named steps)."""
+    out = run_ike(TOOLBAR)
+    assert out["bar"] == ["nav", False, 24, "CustomContextMenu", "TopToolBarArea",
+                          ["Back", "Forward", "Reload", "Home", "|", "Dark mode for pages", "New private window",
+                           "Clear this site's data", "Screenshot", "Split view", "QWidget", "UrlBar", "_Gap",
+                           "Bookmark this page", "Translate", "QToolButton (hidden)", "QWidget", "Downloads",
+                           "Reader mode", "QToolButton (hidden)", "|", "QToolButton", "WindowButton (hidden)",
+                           "WindowButton (hidden)", "WindowCloseButton (hidden)"]]
+    entries, asks = out["entries"], out["asks"]
+    for name, (keys, tick, call) in BUTTONS.items():
+        e = entries[name]
+        assert [e["keys"], e["checkable"], asks[name], e["icon"]] == [keys, tick, call, True], name
+        if name not in ("act_tb_bookmark", "act_tb_shot"):     # (below)
+            assert e["tip"] in (e["status"], "%s (%s)" % (e["status"], keys[0]) if keys else None), name
+    assert [n for n, e in entries.items() if not e["enabled"]] == ["act_back", "act_fwd", "act_tb_translate"]
+    assert entries["act_tb_bookmark"]["tip"] == "Bookmark this page"           # its own tip, given later
+    assert entries["act_tb_shot"]["status"] == ""
+    assert {n: e["menu"] for n, e in entries.items() if e["menu"]} == {
+        "act_tb_shot": "Screenshot", "act_tb_print": "Print or save as PDF", "act_tb_send": "Send to device"}
+    assert out["moves"] == {"act_back": "left", "act_fwd": "right", "act_reload": None, "act_home": "hop",
+                            "act_tb_bookmark": None, "act_tb_translate": None, "act_tb_reader": "page",
+                            "act_tb_shot": "shutter", "act_tb_pip": "corner", "act_tb_split": "split",
+                            "act_dark": None, "act_tb_private": "hide", "act_tb_clean": "sweep",
+                            "act_downloads": None, "act_tb_zoom": "pulse", "act_tb_bookmarks": "tilt",
+                            "act_tb_print": "feed", "act_tb_send": "fly", "act_tb_resources": "pulse"}
+    assert out["parts_ask"] == {
+        "typed": [["navigate", "example.org", "typed=True"]],
+        "lock": [["show_site_info", False]],
+        "site info": [["site_info.refresh"]],
+        "engines": [["_fill_engine_menu"]],
+        "shield": [["show_shield_menu", False]],
+        "shield menu": [["shield_panel.refresh"], ["shield_panel.kinds.grow", "Config"],
+                        ["fit_shield_menu", "place=False"]],
+        "store": [["install_store_extension", False]],
+        "interference": [["sync_interference"]],
+        "diagnosis": [["sync_interference"]],
+        "toolbar menu": [["_toolbar_menu", "QPoint"]],
+        "icon size": [["bookbar.refresh_arrows", "QSize"]]}
+    assert out["buttons"] == {
+        "engine": ["UrlBar", True, 16, "NoFocus", "InstantPopup", "ToolButtonIconOnly", "",
+                   "Default search engine: Startpage", "", None, True],
+        "shield": ["UrlBar", True, 26, "NoFocus", "DelayedPopup", "ToolButtonTextBesideIcon", "",
+                   "I.K.E. Shield: choose the protection level — Balanced",
+                   "I.K.E. Shield: choose the protection level", None, False],
+        "store": ["NavBar", True, 16, "TabFocus", "DelayedPopup", "ToolButtonTextBesideIcon", "Install in I.K.E.",
+                  "Install this Chrome Web Store extension in I.K.E.", "", None, False],
+        "menu": ["NavBar", True, 16, "TabFocus", "InstantPopup", "ToolButtonIconOnly", "", "Menu", "", True, True],
+        "more": ["NavBar", True, 16, "TabFocus", "InstantPopup", "ToolButtonIconOnly", "", "More buttons",
+                 "More buttons", None, True]}
+    assert out["shield"] == [True, True, [True], "ike_shield_scroll", "NoFrame", "ScrollBarAlwaysOff", True, True,
+                             False, False, True, True, "ShieldPulse", "Interference", "ShieldCount", "SiteTint",
+                             "TranslatePulse", False, False, None]
+    assert out["items"] == [[k, n, True] for k, n in (
+        ("reader", "act_tb_reader"), ("screenshot", "act_tb_shot"), ("pip", "act_tb_pip"),
+        ("split", "act_tb_split"), ("dark", "act_dark"), ("private", "act_tb_private"),
+        ("cleansite", "act_tb_clean"), ("downloads", "act_downloads"), ("zoom", "act_tb_zoom"),
+        ("bookmarks", "act_tb_bookmarks"), ("print", "act_tb_print"), ("send", "act_tb_send"),
+        ("resources", "act_tb_resources"))]
+    assert out["menu_buttons"] == ["act_dark", "act_tb_zoom", "act_tb_print", "act_tb_send", "act_tb_shot"]
+    assert out["bookbar"] == ["bookmarks", False, 16, "ToolButtonTextBesideIcon", "TopToolBarArea", True,
+                              "Bookmarks bar"]
+    assert out["normal"] == [False, False, None, False, False, False, "", None]
+    assert out["private"] == [True, True, True, True, True, True, "privateWindowButton", True]
