@@ -200,6 +200,19 @@ def run_ike(tmp_path):
 
 
 @pytest.fixture
+def slower(request):
+    """A speed or memory measure that is reported, never a failure (the owner, 2026-12-07: an update is never
+    held back because it is slower or heavier). ``slower(what, value, limit)`` notes ``value`` over ``limit`` as
+    the junit property "slower", which tools/test-categories.py lists in the run's summary and the signing
+    notice shows; the test goes on with its checks of what I.K.E. does."""
+    def note(what, value, limit):
+        if value > limit:
+            request.node.user_properties.append(("slower", "%s: %.4g, limit %.4g" % (what, value, limit)))
+        return value <= limit
+    return note
+
+
+@pytest.fixture
 def desktop_bus(tmp_path):
     """A private D-Bus session bus with stand-ins for Plasma's services.
 

@@ -23,16 +23,19 @@ runtime is built for, with PyPI's sha256), and Arch Linux's Python (a new ABI is
 person or AUTOMAT's chain). A newer runtime is built, then run by the real worker in its sandbox on
 models already published (every kind the catalog has: a shared vocabulary, separate vocabularies, a
 target token), forced to the SSE4.1, AVX and AVX2 code paths (forced on GitHub's processor: the
-paths are those of an old processor, the processor is not), against the published runtime's speed
-and memory. The models are not converted again: a model the new runtime cannot read stops the
-candidate, and the published runtime stays.
+paths are those of an old processor, the processor is not), against the published runtime. On the
+AVX2 path a worse translation stops the candidate; the old processors' paths are tried and reported, never
+a reason to stop (the owner, 2026-12-07). Speed and memory are measured and reported, never a reason to
+stop either (the owner, 2026-12-07: an update is never held back because it is slower or heavier). The
+models are not converted again: a model the new runtime cannot read stops the candidate, and the
+published runtime stays.
 
 The models (tools/translate-models.py): the files that make a model (weights, tokenizer, vocabulary,
 configuration) at the pinned revision against Hugging Face's newest; a change of the model card or
 other documentation only is no update. The licence the card declares must stay the pinned one. A
 changed model: its revision raised, only it downloaded, converted and tried on sample sentences
 (tools/translate-models.py), then against the published model on the same sentences: quality
-(chrF), speed and memory must not get worse. Every other model keeps its address, version and hash.
+(chrF) must not get worse; speed and memory are measured and reported. Every other model keeps its address, version and hash.
 
 What fails stays as it is: no candidate, or a candidate whose build or tests fail (AUTOMAT's chain
 takes it, autofix.yml); the published files keep working.
@@ -77,7 +80,7 @@ MODEL_FILES = {
 ISAS = (("SSE4.1", {"CT2_FORCE_CPU_ISA": "GENERIC", "DNNL_MAX_CPU_ISA": "SSE41"}),
         ("AVX", {"CT2_FORCE_CPU_ISA": "AVX", "DNNL_MAX_CPU_ISA": "AVX"}),
         ("AVX2", {"CT2_FORCE_CPU_ISA": "AVX2", "DNNL_MAX_CPU_ISA": "AVX2"}))
-SLOWER, HEAVIER, QUALITY = 1.30, 1.25, 5.0       # the limits against the published file
+SLOWER, HEAVIER, QUALITY = 1.30, 1.25, 5.0       # against the published file; only QUALITY stops a candidate
 
 
 def fetch(url, timeout=60, headers=None):
@@ -347,14 +350,31 @@ def measured(folder, source, target, token, env=None, python=sys.executable, run
 
 
 def worse(new, old):
-    """Why the new file is worse than the published one, or ""."""
+    """Why the new file translates worse than the published one, or "": the one reason to stop a candidate."""
     if new["chrf"] < old["chrf"] - QUALITY:
         return "quality %.1f, published %.1f (chrF)" % (new["chrf"], old["chrf"])
-    if new["seconds"] > old["seconds"] * SLOWER:
-        return "%.3f s, published %.3f s" % (new["seconds"], old["seconds"])
-    if new["rss_mb"] > old["rss_mb"] * HEAVIER:
-        return "%.0f MB of memory, published %.0f MB" % (new["rss_mb"], old["rss_mb"])
     return ""
+
+
+def slower(new, old):
+    """How much slower or heavier the new file is than the published one, or "": reported, never a reason to
+    stop a candidate (the owner, 2026-12-07)."""
+    notes = []
+    if new["seconds"] > old["seconds"] * SLOWER:
+        notes.append("%.3f s, published %.3f s" % (new["seconds"], old["seconds"]))
+    if new["rss_mb"] > old["rss_mb"] * HEAVIER:
+        notes.append("%.0f MB of memory, published %.0f MB" % (new["rss_mb"], old["rss_mb"]))
+    return ", ".join(notes)
+
+
+def judge(report, what, now, before, blocking):
+    """One measure against the published one: a worse translation stops the candidate when ``blocking``, else
+    it is reported; slower or heavier is always only reported."""
+    why = worse(now, before)
+    if why and blocking:
+        raise SystemExit("%s: worse than the published one: %s" % (what, why))
+    for note in filter(None, (why, slower(now, before))):
+        report["measured"].append("%s: %s" % (what, note))
 
 
 def download(item, target):
@@ -401,7 +421,7 @@ def sample_models(catalog):
 def build_runtime(root, out, release, keep, python_versions=("python3.14", "python3.15")):
     """The new runtime, tried on published models of every kind against the published runtime; the
     models are not converted again."""
-    report = {"verified": [], "not verified": []}
+    report = {"verified": [], "not verified": [], "measured": []}
     catalog = json.loads(Path(keep).read_text("utf-8"))
     licence = models_tool(root).RUNTIME_LICENCE
     if all(item.get("licence") == licence and "/%s/" % release in item["url"] for item in catalog["runtime"].values()):
@@ -438,13 +458,7 @@ def build_runtime(root, out, release, keep, python_versions=("python3.14", "pyth
         for isa, env in ISAS:
             now = measured(folder, entry["source"], entry["target"], entry.get("target_token"), env=env,
                            runtime=work / "new")
-            if now["chrf"] < before["chrf"] - QUALITY:
-                raise SystemExit("%s on %s (%s): the new runtime translates worse: %s"
-                                 % (kind, isa, entry["id"], now["output"]))
-            if isa == "AVX2":
-                why = worse(now, before)
-                if why:
-                    raise SystemExit("%s (%s): the new runtime is worse: %s" % (kind, entry["id"], why))
+            judge(report, "the new runtime, %s on %s (%s)" % (kind, isa, entry["id"]), now, before, isa == "AVX2")
             report["verified"].append("%s (%s) on the %s code path (forced on GitHub's processor)"
                                       % (kind, entry["id"], isa))
     # the worker itself, in its sandbox, with the new runtime (tests/test_local_translate_worker.py)
@@ -477,7 +491,7 @@ def build_runtime(root, out, release, keep, python_versions=("python3.14", "pyth
 
 def build_models(root, out, release, keep):
     """Only the models whose revision changed, each against its published self."""
-    report = {"verified": [], "not verified": []}
+    report = {"verified": [], "not verified": [], "measured": []}
     before = json.loads((Path(root) / CATALOG).read_text("utf-8"))
     subprocess.run([sys.executable, str(Path(root) / MODELS_TOOL), str(out / "files"), "--release", release,
                     "--keep", str(keep)], check=True)
@@ -503,9 +517,7 @@ def build_models(root, out, release, keep):
                 report["not verified"].append("%s against the published model: %s" % (entry["id"], e))
                 continue
             then = measured(published, entry["source"], entry["target"], entry.get("target_token"))
-            why = worse(now, then)
-            if why:
-                raise SystemExit("%s: the new revision is worse than the published one: %s" % (entry["id"], why))
+            judge(report, "%s, the new revision" % entry["id"], now, then, True)
             report["verified"].append("%s: chrF %.1f (published %.1f), %.3f s, %.0f MB"
                                       % (entry["id"], now["chrf"], then["chrf"], now["seconds"], now["rss_mb"]))
         else:
@@ -670,6 +682,10 @@ def markdown(report):
     if report.get("not verified"):
         out += ["", "Not verified (said plainly, not counted as passed):", ""]
         out += ["- %s" % line for line in report["not verified"]]
+    if report.get("measured"):
+        out += ["", "Slower, heavier or worse on an old processor's path (measured and reported, never a reason "
+                "to hold the update back):", ""]
+        out += ["- %s" % line for line in report["measured"]]
     out += ["", "The SSE4.1 and AVX code paths are forced on GitHub's processor (CTranslate2's and oneDNN's own "
             "switches): the code of an old processor, not an old processor. The files are this run's artifacts "
             "(`translate-engine`, `translate-catalog`, 90 days); they reach users only with the next signed "

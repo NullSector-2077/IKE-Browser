@@ -1210,12 +1210,14 @@ AI, no person, the owner only signs:
   address, version and hash). A new runtime: built (`tools/build-translate-runtime.sh`), then run on a published
   model of every kind of the catalog (shared vocabulary, separate vocabularies, a target token), forced on the
   SSE4.1, AVX and AVX2 code paths (`CT2_FORCE_CPU_ISA`, `DNNL_MAX_CPU_ISA`: the code of an old processor on
-  GitHub's processor, said as such), against the published runtime: quality (chrF on I.K.E.'s samples, at most 5
-  points lower), speed (at most 30% slower, the fastest of eight rounds) and memory (at most 25% more); then the
-  real worker in its sandbox (`tests/test_local_translate_worker.py`) for each Python; no model is converted
-  again. A changed model: converted and tried on sample sentences (`tools/translate-models.py`), then measured
-  against the published model on the same sentences with the same limits. A failure stops the candidate: the
-  published files keep working, and the next day tries again. The candidate made on an earlier day (its branch's
+  GitHub's processor, said as such), against the published runtime: quality on the AVX2 path (chrF on I.K.E.'s
+  samples, at most 5 points lower) stops the candidate; the old processors' paths, speed (30% slower, the fastest
+  of eight rounds) and memory (25% more) are measured and listed in the candidate's pull request, never a reason
+  to stop it (the owner, 2026-12-07); then the real worker in its sandbox (`tests/test_local_translate_worker.py`)
+  for each Python; no model is converted again. A changed model: converted and tried on sample sentences
+  (`tools/translate-models.py`), then measured against the published model on the same sentences, its quality
+  stopping it, its speed and memory reported. A failure stops the candidate: the published files keep working,
+  and the next day tries again. The candidate made on an earlier day (its branch's
   catalog, every new file on the same release) is kept, not built again: the same candidate is not pushed and
   tested every day.
 - The new files and the catalog are the run's artifacts `translate-engine` and `translate-catalog` (90 days);

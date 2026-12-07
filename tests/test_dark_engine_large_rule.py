@@ -217,7 +217,7 @@ def light(css):
     return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
 
 
-def test_a_large_rule_read_again_for_its_pictures(run_ike, site):
+def test_a_large_rule_read_again_for_its_pictures(run_ike, site, slower):
     out = run_ike(STEPS.replace("__SITE__", site), settings={"dark_mode": "on", "dark_engine": "ike"}, timeout=240)
     assert out["swapped_one_by_one"] == 1 and out["swapped_skips_all"] == 1, out      # each engine is the one meant
     for order in ("between", "early"):
@@ -238,4 +238,5 @@ def test_a_large_rule_read_again_for_its_pictures(run_ike, site):
     assert out["skips_all_between"]["rules"] != out["now_between"]["rules"]
     assert out["skips_all_early"]["rules"] != out["now_early"]["rules"]
     # and the reason for it: the engine's own time (two rules of 370 variables, read four times each)
-    assert out["now_between_stats"]["ms"] < out["one_by_one_between_stats"]["ms"], out
+    slower("two rules of 370 variables, ms against one by one", out["now_between_stats"]["ms"],
+           out["one_by_one_between_stats"]["ms"])

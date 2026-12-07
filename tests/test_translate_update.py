@@ -142,10 +142,19 @@ def test_chrf_and_the_limits_against_the_published_file():
     assert m.chrf(["Il gatto dorme."], ["Il gatto dorme."]) == pytest.approx(100)
     assert m.chrf(["Xyz qwk."], ["Il gatto dorme."]) < 20
     old = {"chrf": 60.0, "seconds": 1.0, "rss_mb": 200.0}
-    assert m.worse(dict(old), old) == ""
+    assert m.worse(dict(old), old) == "" and m.slower(dict(old), old) == ""
     assert "quality" in m.worse(dict(old, chrf=50.0), old)
-    assert " s, published" in m.worse(dict(old, seconds=1.5), old)
-    assert "memory" in m.worse(dict(old, rss_mb=300.0), old)
+    # slower or heavier is reported, never a reason to stop the candidate (the owner, 2026-12-07)
+    heavy = dict(old, seconds=1.5, rss_mb=300.0)
+    assert m.worse(heavy, old) == ""
+    assert " s, published" in m.slower(heavy, old) and "memory" in m.slower(heavy, old)
+    report = {"measured": []}
+    m.judge(report, "slow", heavy, old, True)
+    m.judge(report, "an old path", dict(old, chrf=50.0), old, False)
+    assert [line.split(":")[0] for line in report["measured"]] == ["slow", "an old path"]
+    with pytest.raises(SystemExit, match="quality"):
+        m.judge(report, "worse", dict(old, chrf=50.0), old, True)
+    assert "never a reason" in m.markdown(dict(report, verified=["x"]))
 
 
 def test_a_new_runtime_is_tried_on_every_kind_of_published_model():

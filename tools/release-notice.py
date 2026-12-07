@@ -259,6 +259,57 @@ def _adapted(changes, link):
     return out + [""]
 
 
+def _still_running(info):
+    """The updates still being retried, the free quotas and what could not be read: the notice's last part."""
+    pending = info.get("pending") or []
+    out = ["### Aggiornamenti ancora in corso", ""]
+    if info.get("stuck"):
+        out += ["**%s**" % plain(info["stuck"], 900), ""]
+    if pending:
+        out.append("Non sono in questa versione. Non devi fare niente: AUTOMAT (la manutenzione automatica) li riprova ogni "
+                   "giorno "
+                   "(quelli **bloccati** sono avvisi di sicurezza senza una correzione sicura).")
+        out.append("")
+        out += ["- %s" % p for p in pending[:MAX_LISTED]]
+        if len(pending) > MAX_LISTED:
+            out.append("- ... e altri %d (nel registro della manutenzione)" % (len(pending) - MAX_LISTED))
+    else:
+        out.append("Nessuno: tutto quello che è stato trovato è in questa versione.")
+    out.append("")
+    if info.get("quota"):
+        out += ["### Quota gratuita degli assistenti AI", "",
+                "Solo fornitori gratuiti. Quanto è stato usato oggi. AUTOMAT chiede a un fornitore finché questo non "
+                "risponde che la sua quota è finita; allora passa al successivo, fino al suo azzeramento:", ""]
+        out += quota_lines(info["quota"])
+        out.append("")
+    if info.get("unread"):
+        out += ["**Non letto** (GitHub non ha risposto): %s." % ", ".join(info["unread"]), ""]
+    return out
+
+
+def _measured(slower):
+    """Main's speed and memory measures over their limits (tests/conftest.py ``slower``): reported, never a reason
+    to hold the version back (the owner, 2026-12-07); None when main's test results could not be read."""
+    if slower is None:
+        return ["**Non letto**: le misure di velocità e memoria dei test di `main`.", ""]
+    if not slower:
+        return []
+    out = ["### Più lento o più pesante (solo misurato)", "",
+           "Queste misure dei test di `main` hanno superato il loro limite. Non fermano mai un aggiornamento: "
+           "le vedi qui per decidere tu.", ""]
+    out += ["- `%s`: %s" % (plain(s.get("test"), 120), plain(s.get("note"), 200)) for s in slower[:MAX_LISTED]]
+    return out + [""]
+
+
+def read_slower(path):
+    """The "slower" list of main's test summary, or None when it cannot be read."""
+    try:
+        slower = json.loads(Path(path).read_text("utf-8")).get("slower")
+    except (TypeError, OSError, ValueError, AttributeError):
+        return None
+    return slower if isinstance(slower, list) else None
+
+
 def body(version, repo, owner, info, light=None):
     """The notice's text; light: the findings of tools/sign-light.py (its traffic light first)."""
     link = "https://github.com/%s/pull/%%d/files" % repo
@@ -329,29 +380,7 @@ def body(version, repo, owner, info, light=None):
     if not changes:
         out += ["Nessuna modifica entrata con una pull request dall'ultima versione pubblicata (o non è stato "
                 "possibile leggerle).", ""]
-    pending = info.get("pending") or []
-    out += ["### Aggiornamenti ancora in corso", ""]
-    if info.get("stuck"):
-        out += ["**%s**" % plain(info["stuck"], 900), ""]
-    if pending:
-        out.append("Non sono in questa versione. Non devi fare niente: AUTOMAT (la manutenzione automatica) li riprova ogni "
-                   "giorno "
-                   "(quelli **bloccati** sono avvisi di sicurezza senza una correzione sicura).")
-        out.append("")
-        out += ["- %s" % p for p in pending[:MAX_LISTED]]
-        if len(pending) > MAX_LISTED:
-            out.append("- ... e altri %d (nel registro della manutenzione)" % (len(pending) - MAX_LISTED))
-    else:
-        out.append("Nessuno: tutto quello che è stato trovato è in questa versione.")
-    out.append("")
-    if info.get("quota"):
-        out += ["### Quota gratuita degli assistenti AI", "",
-                "Solo fornitori gratuiti. Quanto è stato usato oggi. AUTOMAT chiede a un fornitore finché questo non "
-                "risponde che la sua quota è finita; allora passa al successivo, fino al suo azzeramento:", ""]
-        out += quota_lines(info["quota"])
-        out.append("")
-    if info.get("unread"):
-        out += ["**Non letto** (GitHub non ha risposto): %s." % ", ".join(info["unread"]), ""]
+    out += _still_running(info) + _measured(info.get("slower"))
     out += ["Ti chiederà la password della tua chiave di firma. Se si ferma, dice perché e non cambia niente su "
             "GitHub.",
             "Per una prova a vuoto (tutto tranne la pubblicazione), cambia la fine in `python3 tools/publish.py "
@@ -370,11 +399,14 @@ def main(argv=None):
     ap.add_argument("--repo-dir", help="main's checkout with its history and tags: the traffic light compares it "
                                        "with the last published release (tools/sign-light.py)")
     ap.add_argument("--title-out", help="where the title goes (the mail's subject), with the traffic light's dot")
+    ap.add_argument("--measured", help="the summary.json of main's test results (tools/test-categories.py): its "
+                                       "speed and memory measures over their limits are listed, never a block")
     a = ap.parse_args(argv)
     if not re.fullmatch(r"\d+\.\d+\.\d+", a.version):
         print("::error::not a version")
         return 1
     info = gather(a.repo)
+    info["slower"] = read_slower(a.measured)
     light = None
     if a.repo_dir:
         sl = _tool("sign-light")
