@@ -552,7 +552,7 @@ class WebPage(QWebEnginePage):
 
             from . import tabmemory
             tabmemory.opened(QWebEngineView.forPage(page), self.window_ref.view_of(self))
-        except Exception:
+        except Exception:    # inside the engine's call: a failing note must never lose the new window
             pass
         # a user script opened in a new tab by the user's click can still be
         # offered there (the click happened on this page)
@@ -902,7 +902,7 @@ class WebPage(QWebEnginePage):
             else:
                 request.selectWindow(index)
             self._ike_screen_shared = True     # never suspended while hidden (ike/tabmemory.py)
-        except Exception:
+        except Exception:    # the engine's request, failing in any way, is refused: nothing shared unasked
             request.cancel()
 
     def visible_tab(self):
