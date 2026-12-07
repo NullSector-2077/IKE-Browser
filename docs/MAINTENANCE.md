@@ -960,6 +960,11 @@ installabili, per vedere se le IA riescono a risolvere il problema". The drill i
 runs AUTOMAT's real chain, end to end, on a realistic emergency, and it can never reach `main` or a
 user.
 
+**When** (the owner, 2026-12-07: fewer runs, "meno regole e più efficienza"): a drill is started after a
+change of what AUTOMAT shows the AIs or of how it judges their answers, and once for each release, after its
+signature; never one after another for its own sake. The bench needs no start: it asks only when the free
+quotas and the machines are left over (below).
+
 The scenarios (`tools/automat-drill.json`): `qt`, a major release of Qt, PyQt and jeepney; `python`
 (2026-12-01, the second family of the owner's list), a release of Python that removes three functions
 of the standard library I.K.E. uses (`platform.python_version`, `colorsys.hls_to_rgb`, and
