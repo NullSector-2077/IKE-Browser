@@ -178,13 +178,16 @@ def test_one_effect_at_a_time_in_a_window(card):
     assert trial.play(a, cfg, "S")
 
 
-def test_the_place_of_an_effect_is_drawn_again_by_the_widgets_under_it(ui):
-    """1.2.0's repaint of the window alone left the toolbar and its buttons black: Qt leaves out of it
-    what an opaque child paints. Each widget under the place repaints it, none elsewhere."""
-    from PyQt6.QtCore import QEvent, QObject, QRect, Qt
+def test_the_window_is_drawn_again_whole_when_a_sheet_of_the_card_comes_or_goes(ui):
+    """The owner (1.2.x): the toolbar's buttons turned black until the mouse passed over each one or another
+    program was opened, after three tries that repainted only round an effect. When a sheet of the card is
+    shown or hidden, every widget of its window paints again (the opaque toolbar's buttons far from the
+    sheet too), once for the sheets that come and go together."""
+    from PyQt6.QtCore import QEvent, QObject, Qt
+    from PyQt6.QtTest import QTest
     from PyQt6.QtWidgets import QPushButton, QWidget
 
-    from ike import cybereffects as trial
+    from ike import cardlight
 
     qt, stage = ui
     bar = QWidget(stage)                              # opaque, as the toolbar
@@ -195,7 +198,10 @@ def test_the_place_of_an_effect_is_drawn_again_by_the_widgets_under_it(ui):
     far.setGeometry(290, 6, 60, 28)
     for w in (bar, under, far):
         w.show()
-    from PyQt6.QtTest import QTest
+    host = QWidget(bar)
+    host.setGeometry(10, 6, 60, 28)
+    host.show()
+    sheets = [cardlight.Sheet(host, "line", dict), cardlight.Sheet(host, "line", dict)]
     QTest.qWait(100)                                  # their first pictures, before the watch
     painted = []
 
@@ -207,9 +213,10 @@ def test_the_place_of_an_effect_is_drawn_again_by_the_widgets_under_it(ui):
     spy = Spy()
     for w in (bar, under, far):
         w.installEventFilter(spy)
-    trial._uncovered(stage, QRect(0, 0, 120, 60))
+    for sheet in sheets:
+        sheet.hide()
     QTest.qWait(100)
-    assert bar in painted and under in painted and far not in painted
+    assert painted.count(far) == 1 and under in painted and bar in painted, painted
 
 
 def test_stopped_by_the_settings_reduced_motion_and_the_battery(card, monkeypatch):
