@@ -366,10 +366,16 @@ def steps(ike, qapp, out):
     ce.play = play
     win = ike.windows[0]
     view = win.current_view()
+    # the window painted again whole as a page loads (cardlight.redraw_later; the owner: the toolbar
+    # turned black as pages loaded)
+    from ike import cardlight
+    redraws = []
+    cardlight.redraw_later = lambda w: redraws.append(w is win)
     # Secure Channel: a page in view loaded over HTTPS
     view.setHtml("<p>x</p>", QUrl("https://example.org/"))
     yield 900
     out["secure"] = [c for c in calls if c[0] == "S"]
+    out["redraws"] = redraws[:]
     # round the padlock as drawn, wherever its icon set puts it in its square (the owner, 1.2.x: centred by
     # measure): here one drawn in its square's top left corner, to the fraction of a pixel
     from PyQt6.QtCore import Qt
@@ -418,6 +424,7 @@ def steps(ike, qapp, out):
                "cyber_S": True, "cyber_T": True, "cyber_U": True, "cyber_I": True, "cyber_V": True, "cyber_F": True},
         env={"IKE_REDUCED_MOTION": "0"}, timeout=90)
     assert out["secure"] == [["S", ["area"]]], out
+    assert len(out["redraws"]) >= 2 and all(out["redraws"]), out["redraws"]       # as it starts and ends
     width, height, across, up = out["padlock"]
     assert (width, height) == (5, 6) and across < -3 and up < -2, out["padlock"]     # the drawing, not its button
     assert out["plain"] == 1, out
