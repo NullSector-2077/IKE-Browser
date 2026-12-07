@@ -199,7 +199,7 @@ class IkeApp(QObject):
         profile.downloadRequested.connect(lambda item, off=profile.isOffTheRecord(): self._download(item, off))
         try:
             profile.setNotificationPresenter(notify)
-        except Exception:
+        except Exception:  # the engine's notification call: a profile must work without desktop notices
             pass
 
     def private_profile(self):
@@ -232,7 +232,7 @@ class IkeApp(QObject):
     def extension_manager(self):
         try:
             return self.profile.extensionManager()
-        except Exception:
+        except Exception:  # extensions are missing in older Qt: the browser goes on without them
             return None
 
     def _guard_extensions(self):
@@ -790,7 +790,7 @@ class IkeApp(QObject):
         from . import desktopicons
         try:
             desktopicons.sync()
-        except Exception:
+        except Exception:  # the desktop's icon folder: on any failure the menu keeps its old icon
             pass
 
     def _update_dark_lists(self):
@@ -1559,7 +1559,7 @@ class IkeApp(QObject):
         try:
             self.storage.db.close()
             restore_backup(path)
-        except Exception as exc:
+        except Exception as exc:  # whatever goes wrong, the user is told and I.K.E. stays open
             QMessageBox.warning(win, "I.K.E.", T("Restore failed: %s") % exc)
             return
         self._restored = True
@@ -1616,7 +1616,7 @@ class IkeApp(QObject):
         before = (time.time() if now is None else now) - days * 86400
         try:
             urls = self.storage.expire_history(before)
-        except Exception:
+        except Exception:  # the history database: on any failure nothing goes now, it is tried again later
             return 0
         log = self.__dict__.get("_download_log")
         if log is not None:
@@ -1646,7 +1646,7 @@ class IkeApp(QObject):
                 for prof in self.all_profiles():
                     for p in prof.listAllPermissions():
                         p.reset()
-            except Exception:
+            except Exception:  # the engine's permissions: a failure must not stop the clearing chosen above
                 pass
 
 
@@ -2387,7 +2387,7 @@ def _refuse_as_root():
         from PyQt6.QtWidgets import QMessageBox
         QMessageBox.critical(None, APP_NAME, ROOT_MESSAGE)
         del box_app
-    except Exception:
+    except Exception:  # the message box is extra: the terminal already has the message
         pass
     return 1
 
