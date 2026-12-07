@@ -392,10 +392,17 @@ jobs:
       - name: The package runs on an old processor
         id: old-cpu
         # an emulated Intel Ivy Bridge (no AVX2, no AVX-512):
-        # the AdBlock engine matches and the launcher starts, no "illegal instruction"
+        # the AdBlock engine matches and the launcher starts, no "illegal instruction".
+        # The system under the emulated processor is Arch's own (plain x86-64, what the users run), not the
+        # runner's: ubuntu-26.04 installs x86-64-v3 libraries, and its glibc stops at once without AVX2 (PR #527)
         run: |
           sudo apt-get install -y -qq qemu-user > /dev/null
           root="$RUNNER_TEMP/pkgroot"
+          old="$RUNNER_TEMP/oldroot"
+          mkdir -p "$old"
+          docker run -q --name ike-oldroot archlinux:latest pacman -Sy --noconfirm --needed python > /dev/null
+          docker export ike-oldroot | tar -x -C "$old" --exclude='dev/*' --exclude='proc/*' --exclude='sys/*'
+          docker rm ike-oldroot > /dev/null
           cat > "$RUNNER_TEMP/old-cpu.py" <<'PY'
           import sys
           sys.path.insert(0, sys.argv[1])
@@ -411,8 +418,9 @@ jobs:
           assert r.matched, "the engine did not block"
           print("engine ok on the old processor")
           PY
-          qemu-x86_64 -cpu IvyBridge /usr/bin/python3 -I "$RUNNER_TEMP/old-cpu.py" "$root/usr/lib/ike-browser/vendor"
-          IKE_LIBDIR="$root/usr/lib/ike-browser" qemu-x86_64 -cpu IvyBridge "$root/usr/bin/ike-browser" --version
+          qemu-x86_64 -L "$old" -cpu IvyBridge "$old/usr/bin/python3" -I "$RUNNER_TEMP/old-cpu.py" \
+            "$root/usr/lib/ike-browser/vendor"
+          IKE_LIBDIR="$root/usr/lib/ike-browser" qemu-x86_64 -L "$old" -cpu IvyBridge "$root/usr/bin/ike-browser" --version
 
   # The suite on the sources, one part per job (tools/shard-tests.py run:
   # collect, take this shard's whole files, run them with junit)
