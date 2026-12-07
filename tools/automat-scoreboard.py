@@ -29,7 +29,7 @@ TITLE = "AUTOMAT: tabellone settimanale"
 LABEL = "automat-scoreboard"
 DAYS = 7
 # the automation's own pull requests (what the verified merge may merge by itself), not Claude's working branches
-AUTOMATION = ("automation/update/", "automation/builder/", "automation/daily-maintenance", "automation/autofix-main")
+AUTOMATION = ("automation/update/", "automation/builder/", "automation/autofix-main")
 MERGED_BY_ITSELF = "merged by itself"
 CHECKED = ("tests.yml", "arch.yml")
 

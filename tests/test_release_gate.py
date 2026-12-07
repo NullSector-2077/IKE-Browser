@@ -50,5 +50,3 @@ def test_the_notice_and_the_signature_use_the_same_rule():
     assert 'workflows: ["Tests", "Security", "Arch Linux"]' in rr
     pub = (ROOT / "tools" / "publish.py").read_text()
     assert "for name in _gate().REQUIRED:" in pub and '"Arch Linux": "i test su Arch Linux"' in pub
-    arch = (ROOT / ".github" / "workflows" / "arch.yml").read_text().split("\n  merge-ready:\n", 1)[1]
-    assert "github.ref_name == 'main'" in arch and "gh workflow run release-ready.yml --ref main" in arch

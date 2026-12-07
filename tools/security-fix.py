@@ -6,11 +6,15 @@ and isolation test, becomes a ledger entry and an AutoFix plan whose target is
 an isolated branch ``automation/update/security-<id>`` made from main
 (tools/autofix-plan.py). For an advisory the first step is deterministic: this
 tool runs ``cargo update`` for the crate, to the first version the advisory
-says is fixed, and checks that cargo-deny no longer reports it. An AI may then
-adapt only I.K.E.'s wrapper, under the guard's security rules
-(tools/check-autofix-patch.py --security), if the new crate breaks the build.
-An advisory with no fixed version upstream is **blocked** with its reason and
-the owner is told: it is never silenced. An exception goes only in
+says is fixed; when cargo cannot take it, a direct crate's requirement in
+Cargo.toml is raised to the fixed release line, as a crate-major candidate's is.
+cargo-deny then says whether the advisory is gone. When it is not, the branch
+goes to the AI fix (AUTOMAT's simple chain, kind security; the owner,
+2026-12-07: an update found is integrated, the AIs step in when it fails), as
+when the new crate breaks the build: an AI adapts only I.K.E.'s wrapper, under
+AUTOMAT's rules (tools/automat-rules.py and the danger checks of tools/fix-guard.py).
+Only an advisory with no fixed version upstream is **blocked** with its reason
+and the owner is told: it is never silenced. An exception goes only in
 ike-adblock/deny.toml, written by a person with its reason (check-ignores).
 
     security-fix.py parse LOG [--json OUT]
@@ -18,8 +22,11 @@ ike-adblock/deny.toml, written by a person with its reason (check-ignores).
         a GitHub job log) as findings: id, kind, crate, version, title,
         solution, the first fixed version ("" when there is none).
     security-fix.py apply --findings FILE --manifest ike-adblock/Cargo.toml --out FILE
-        cargo update for each finding that has a fixed version; what was
-        updated and what is blocked (with the reason).
+        cargo update for each finding that has a fixed version (its requirement
+        raised when only a newer release line is fixed); what was updated, the
+        requirements raised, what goes to the AI fix and what is blocked.
+    security-fix.py handover --result FILE [--after LOG] [--branch B] [--run URL]
+        the failure description the AI fix gets when the update did not clear an advisory.
     security-fix.py verify LOG --ids ID[,ID...]
         exit 1 while cargo-deny's new output still names one of the ids.
     security-fix.py report --out FILE [--findings FILE] [--result FILE] [--branch B]
@@ -29,10 +36,11 @@ ike-adblock/deny.toml, written by a person with its reason (check-ignores).
         exit 1 when an exception of [advisories] ignore has no reason.
 
 Never changes ike-adblock/deny.toml, the sandbox or any test. The automatic fix
-may never change this file (tools/check-autofix-patch.py, FORBIDDEN_FILES).
+may never change this file (tools/automat-rules.py OWN_NEVER).
 """
 
 import argparse
+import functools
 import importlib.util
 import json
 import re
@@ -152,6 +160,16 @@ def branch_for(finding_id):
     return SECURITY_PREFIX + slug(finding_id)
 
 
+@functools.cache
+def _tool(name):
+    """Another tool of tools/, loaded once by its file name."""
+    spec = importlib.util.spec_from_file_location(name.replace("-", "_"), Path(__file__).resolve().parent /
+                                                  (name + ".py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 # --- the deterministic update (cargo, no AI) -------------------------------------------------------
 
 _LOCK = re.compile(r'^\[\[package\]\]\nname = "([^"]+)"\nversion = "([^"]+)"', re.M)
@@ -170,50 +188,114 @@ def _cargo(args, run):
 
 
 def apply(findings, manifest, run=subprocess.run):
-    """cargo update for each finding with a fixed version. {"updates": [...], "blocked": [...]}:
-    an update names the crate and from -> to; a blocked finding its reason (no fixed version
-    upstream, or cargo could not take it: a requirement of the crate that uses it must change)."""
+    """cargo update for each finding with a fixed version. {"updates", "raised", "unresolved", "blocked"}: an
+    update names the crate and from -> to; raised: {crate: requirement} written in Cargo.toml when only a newer
+    release line is fixed (raise_requirement); unresolved: a fixed version exists but neither could take it, and
+    the AI fix takes the branch (the owner, 2026-12-07: an update found is integrated, never left to a person);
+    blocked: no fixed version upstream, the one finding that waits."""
     lock = Path(manifest).with_name("Cargo.lock")
-    result = {"updates": [], "blocked": []}
+    result = {"updates": [], "raised": {}, "unresolved": [], "blocked": []}
     for f in findings:
-        crate, version, fix = f.get("crate"), f.get("version"), f.get("fix")
-        if not crate or not version:
-            result["blocked"].append(dict(f, reason="the advisory names no crate of Cargo.lock"))
-            continue
-        if not fix:
+        if not f.get("fix"):
             result["blocked"].append(dict(f, reason="no fixed version upstream (%s): blocked, never ignored; an "
                                           "exception needs a reason a person writes in ike-adblock/deny.toml"
                                           % (f.get("solution") or "the advisory gives no solution")))
-            continue
-        before = lock_versions(lock.read_text("utf-8")) if lock.is_file() else {}
-        spec = "%s@%s" % (crate, version)
-        args = ["update", "--manifest-path", str(manifest), "-p", spec]
-        code, log = _cargo(args + (["--precise", fix] if fix != "newest compatible" else []), run)
-        if code and fix != "newest compatible":
-            # the first fixed version may be gone (yanked): the newest compatible one, if it is fixed too
-            code, log = _cargo(args, run)
-        after = lock_versions(lock.read_text("utf-8")) if lock.is_file() else {}
-        new = sorted(set(after.get(crate, [])) - set(before.get(crate, [])), key=vkey)
-        target = new[-1] if new else ""
-        if code or not target:
-            lines = log.strip().splitlines()
-            said = next((ln for ln in lines if ln.lstrip().startswith("error")), lines[-1] if lines else "")
-            result["blocked"].append(dict(f, reason="cargo update could not take %s %s to %s (a requirement of "
-                                          "the crate that uses it must change: a person): %s"
-                                          % (crate, version, fix, said.strip()[:200] or "no newer version")))
-        elif fix != "newest compatible" and vkey(target) < vkey(fix):
-            result["blocked"].append(dict(f, reason="the newest version cargo can take (%s) is not fixed (%s)"
-                                          % (target, fix)))
+        elif not f.get("crate") or not f.get("version"):
+            result["unresolved"].append(dict(f, reason="the advisory names no crate of Cargo.lock"))
         else:
-            result["updates"].append({"id": f["id"], "crate": crate, "from": version, "to": target,
-                                      "title": f.get("title", ""), "url": f.get("url", "")})
+            _apply_one(f, manifest, lock, run, result)
     return result
+
+
+def _apply_one(f, manifest, lock, run, result):
+    """One finding with a fixed version: cargo update, then its requirement raised when cargo cannot take it."""
+    crate, version, fix = f["crate"], f["version"], f["fix"]
+    before = _locked(lock)
+    code, log = _cargo_update(manifest, crate, version, fix, run)
+    target = _newest_new(before, _locked(lock), crate)
+    if code or not _is_fixed(target, fix):
+        requirement = raise_requirement(manifest, crate, fix)
+        if requirement:
+            result["raised"][crate] = requirement
+            target = _newest_new(before, _locked(lock), crate)
+    if _is_fixed(target, fix):
+        result["updates"].append({"id": f["id"], "crate": crate, "from": version, "to": target,
+                                  "title": f.get("title", ""), "url": f.get("url", "")})
+        return
+    lines = log.strip().splitlines()
+    said = next((ln for ln in lines if ln.lstrip().startswith("error")), lines[-1] if lines else "")
+    raised = " (its requirement raised to %s)" % result["raised"][crate] if crate in result["raised"] else ""
+    result["unresolved"].append(dict(f, reason="cargo could not take %s %s to %s%s: %s" % (
+        crate, version, fix, raised, said.strip()[:200] or "no newer version")))
+
+
+def _locked(lock):
+    return lock_versions(lock.read_text("utf-8")) if lock.is_file() else {}
+
+
+def _cargo_update(manifest, crate, version, fix, run):
+    """cargo update of the crate to its first fixed version, or to the newest compatible one when that is gone
+    (yanked) or the finding asks for it."""
+    args = ["update", "--manifest-path", str(manifest), "-p", "%s@%s" % (crate, version)]
+    if fix == "newest compatible":
+        return _cargo(args, run)
+    code, log = _cargo(args + ["--precise", fix], run)
+    return _cargo(args, run) if code else (code, log)
+
+
+def _newest_new(before, after, crate):
+    new = sorted(set(after.get(crate, [])) - set(before.get(crate, [])), key=vkey)
+    return new[-1] if new else ""
+
+
+def _is_fixed(target, fix):
+    return bool(target) and (fix == "newest compatible" or vkey(target) >= vkey(fix))
+
+
+def raise_requirement(manifest, crate, fix):
+    """A direct crate of the engine fixed only in a newer release line: its requirement in Cargo.toml raised to that
+    line, then cargo update, as a crate-major candidate does (tools/check-components.py apply_requirement). The new
+    requirement, or "" with Cargo.toml as it was when the crate is no direct one (adblock brings it), is pinned
+    exactly, is on that line already or cargo refuses."""
+    comps = _tool("check-components")
+    root = Path(manifest).resolve().parent.parent
+    current = comps.direct_requirements(root).get(crate, "")
+    if not current or current.startswith("="):
+        return ""
+    requirement = comps.pyo3_requirement(current, fix)
+    if requirement == current:
+        return ""
+    text = Path(manifest).read_text("utf-8")
+    try:
+        comps.apply_requirement(root, crate, requirement)
+    except (subprocess.CalledProcessError, ValueError):
+        Path(manifest).write_text(text, "utf-8")
+        return ""
+    return requirement
 
 
 def verify(text, ids):
     """The ids cargo-deny still reports in its new output."""
     still = {f["id"] for f in parse(text)}
     return sorted(i for i in ids if i in still)
+
+
+def handover(result, after="", branch="", run_url=""):
+    """The failure description the AI fix gets (automat-fix.yml, its artifact autofix-failure) when the update did
+    not clear an advisory: what cargo could not take and why, the requirements raised, cargo-deny's output after
+    the update and the security rules every security fix keeps (tools/autofix-plan.py SECURITY_NOTE)."""
+    out = ["# Failure to fix", "", "- Workflow: Security (rust-advisories)", "- Branch: %s" % (branch or "?"),
+           "- Run: %s" % (run_url or "?"), "", "## The deterministic update did not clear the advisory", "",
+           "cargo update ran on this branch (no AI). Adapt I.K.E.'s wrapper of the engine so that the fixed version "
+           "builds and the advisory is gone, or change nothing and say why: the Cargo files and "
+           "`ike-adblock/deny.toml` are never an AI's.", ""]
+    out += ["- %s: %s" % (u.get("id"), u.get("reason")) for u in result.get("unresolved") or ()]
+    out += ["- the requirement of %s in `ike-adblock/Cargo.toml` raised to %s" % kv
+            for kv in sorted((result.get("raised") or {}).items())]
+    if after.strip():
+        out += ["", "cargo-deny after the update:", "", "```text", "\n".join(clean(after)[-80:]).replace("```", "'''"),
+                "```"]
+    return "\n".join(out) + "\n" + _tool("autofix-plan").SECURITY_NOTE
 
 
 # --- exceptions: only a person's, each with its reason ----------------------------------------------
@@ -240,14 +322,6 @@ def check_ignores(text):
 
 # --- the pull request's body (the candidate report's format, WP13) -------------------------------------
 
-def _report_tool():
-    spec = importlib.util.spec_from_file_location("maintenance_report", Path(__file__).resolve().parent /
-                                                  "maintenance-report.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
 def report(findings=(), result=None, branch="", run_url="", autofix_of="", summary="", guard="", commits=""):
     """The body of a security fix's pull request: the finding, then the sections of the
     candidate's report (what changes, AutoFix, problems, tests: not verified until they run,
@@ -260,10 +334,10 @@ def report(findings=(), result=None, branch="", run_url="", autofix_of="", summa
               "note": "%s: %s" % (u["id"], u.get("title") or "RustSec advisory")} for u in updates]
     out = ["## Security finding", ""]
     if autofix_of:
-        out.append("- **%s** failed on this isolated branch%s. The automatic fix (an AI) worked here under the "
-                   "guard's security rules (`tools/check-autofix-patch.py --security`): it may not touch the "
-                   "sandbox and isolation switches, `ENGINE_SAFETY`, the security tests, `ike-adblock/deny.toml` "
-                   "or name a RustSec advisory. Read its change before merging." % (
+        out.append("- **%s** failed on this isolated branch%s. The automatic fix (an AI) worked here under "
+                   "AUTOMAT's rules (`tools/automat-rules.py`, the danger checks of `tools/fix-guard.py`): it may "
+                   "not touch the tests, `ike-adblock/deny.toml` or a workflow, nor add anything that reaches out. "
+                   "Read its change before merging." % (
                        autofix_of, " (%s)" % run_url if run_url else ""))
     for f in findings:
         out.append("- **%s**: %s %s: %s%s" % (f.get("id"), f.get("crate") or "?", f.get("version") or "?",
@@ -272,17 +346,22 @@ def report(findings=(), result=None, branch="", run_url="", autofix_of="", summa
     for u in updates:
         out.append("- Fixed by `cargo update` alone (no AI), on this branch made from `main`: %s %s -> %s."
                    % (u["crate"], u["from"], u["to"]))
-    for b in result.get("blocked") or []:
-        out.append("- **Blocked**: %s %s %s: %s" % (b.get("id"), b.get("crate") or "", b.get("version") or "",
-                                                     b.get("reason")))
-    out += ["- Branch `%s`. Nothing merges by itself: this pull request waits for the owner's order." % (
-        branch or "?"), "- An exception to an advisory is never written by the automation: only a person, in "
+    for crate, requirement in sorted((result.get("raised") or {}).items()):
+        out.append("- The requirement of %s in `ike-adblock/Cargo.toml` raised to %s: only that release line is "
+                   "fixed." % (crate, requirement))
+    for title, key in (("Handed to the AI fix", "unresolved"), ("Blocked", "blocked")):
+        for b in result.get(key) or []:
+            out.append("- **%s**: %s %s %s: %s" % (title, b.get("id"), b.get("crate") or "", b.get("version") or "",
+                                                   b.get("reason")))
+    out += ["- Branch `%s`. The verified merge (`tools/automerge.py`) merges it by itself when it is fully verified; "
+            "the owner's signature comes before any user gets it." % (branch or "?"),
+            "- An exception to an advisory is never written by the automation: only a person, in "
             "`ike-adblock/deny.toml`, with its reason.", ""]
     if summary.strip():
         out += ["### Summary of the agent", "", summary.strip(), ""]
     if guard.strip():
         out += ["### Automatic checks", "", guard.strip(), ""]
-    body = _report_tool().compose({"components": comps}, "", None, commits, "", None, "", pushed=True)
+    body = _tool("maintenance-report").compose({"components": comps}, None, commits, pushed=True)
     return "\n".join(out) + "\n" + body
 
 
@@ -316,6 +395,11 @@ def main(argv=None):
     v = sub.add_parser("verify")
     v.add_argument("log")
     v.add_argument("--ids", required=True)
+    h = sub.add_parser("handover")
+    h.add_argument("--result", required=True)
+    h.add_argument("--after")
+    h.add_argument("--branch", default="")
+    h.add_argument("--run", default="")
     r = sub.add_parser("report")
     r.add_argument("--out", required=True)
     r.add_argument("--findings")
@@ -341,8 +425,14 @@ def main(argv=None):
         Path(args.out).write_text(json.dumps(result, indent=1) + "\n", "utf-8")
         for u in result["updates"]:
             print("updated: %s %s -> %s (%s)" % (u["crate"], u["from"], u["to"], u["id"]))
-        for b in result["blocked"]:
-            print("blocked: %s %s: %s" % (b.get("id"), b.get("crate"), b.get("reason")))
+        for crate, requirement in result["raised"].items():
+            print("requirement raised: %s %s" % (crate, requirement))
+        for key in ("unresolved", "blocked"):
+            for b in result[key]:
+                print("%s: %s %s: %s" % (key, b.get("id"), b.get("crate"), b.get("reason")))
+        return 0
+    if args.cmd == "handover":
+        print(handover(_read(args.result) or {}, _read(args.after, False), args.branch, args.run))
         return 0
     if args.cmd == "verify":
         still = verify(_read(args.log, False), [i for i in args.ids.split(",") if i])

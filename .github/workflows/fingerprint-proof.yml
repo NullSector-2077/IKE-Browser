@@ -1,0 +1,145 @@
+# The fingerprinting proof (the owner's decision of 2026-12-07): "Nothing gets worse" (tools/no-regression.py) must
+# catch each kind of weakened ike/resources/fingerprint.js (tests/test_no_regression_weakened.py, one case per kind).
+# It measures the real engine for a long while, so it runs only here, never in the shards (tests/conftest.py): once a
+# week, and when the page scripts or the tool change.
+#
+# It never holds anything back: it is no required check of main or of the verified merge (tools/automerge.py), and a
+# failure on main is one informational issue, edited, never repeated, closed when the proof passes again. That
+# failure goes to AUTOMAT's simple chain (autofix.yml, tools/autofix-plan.py), which repairs tools/no-regression.py on
+# its own branch automation/autofix-proof (tools/automat-rules.py rule 8): only there the merge needs this job, and
+# needs "Nothing gets worse sees all main's": the commit's tool measures every key main's copy measures, so a repair
+# may only see more.
+name: Fingerprinting proof
+
+on:
+  schedule:
+    - cron: "37 2 * * 0"
+  push:
+    branches: [main]
+    paths: ["ike/resources/*.js", "tools/no-regression.py"]
+  pull_request:
+    paths: ["ike/resources/*.js", "tools/no-regression.py"]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: fingerprint-proof-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  proof:
+    name: fingerprinting proof
+    runs-on: ubuntu-26.04
+    # about 20 minutes of the proof and, when the tool changed, two whole snapshots
+    timeout-minutes: 100
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test environment
+        uses: ./.github/actions/ike-test-env
+      - name: Every weakened copy is caught
+        run: |
+          set -o pipefail
+          python -m pytest -o addopts= -q -rs -p no:cacheprovider tests/test_no_regression_weakened.py \
+              | tee "$RUNNER_TEMP/proof.log"
+          # a case skipped (no engine here) proves nothing: only every case passed counts
+          last=$(tail -n 1 "$RUNNER_TEMP/proof.log")
+          echo "$last" | grep -Eq '^[0-9]+ passed' && ! echo "$last" | grep -Eq 'skipped|xfailed|xpassed'
+      # rule 8 of tools/automat-rules.py: a repair of the tool may only see more. main's copy and this commit's both
+      # measure this commit; every key main's copy measures must be measured here too
+      - name: Nothing gets worse sees all main's
+        run: |
+          git fetch -q --no-tags --depth 1 origin main
+          if git diff --quiet FETCH_HEAD HEAD -- tools/no-regression.py; then
+            echo "tools/no-regression.py is main's: it measures what main's measures"
+            exit 0
+          fi
+          where="$RUNNER_TEMP/nr-main"
+          git worktree add -q --detach "$where" FETCH_HEAD
+          python3 "$where/tools/no-regression.py" snapshot --repo . --out "$RUNNER_TEMP/main-tool.json"
+          python3 tools/no-regression.py snapshot --repo . --out "$RUNNER_TEMP/this-tool.json"
+          python3 -I - "$RUNNER_TEMP/main-tool.json" "$RUNNER_TEMP/this-tool.json" <<'PY'
+          import json, sys
+          main, this = (json.load(open(path)) for path in sys.argv[1:3])
+          seen, kept = set(main.get("observations") or {}), set(this.get("observations") or {})
+          lost = sorted(seen - kept)
+          errors = (main.get("errors") or []) + (this.get("errors") or [])
+          for e in errors:
+              print("::error::a part could not be measured: %s" % json.dumps(e)[:300])
+          for key in lost[:50]:
+              print("::error::measured by main's copy, no longer by this one: %s" % key[:200])
+          print("main's copy measures %d keys, this one %d; %d of main's no longer" % (len(seen), len(kept), len(lost)))
+          sys.exit(1 if lost or errors or not seen else 0)
+          PY
+
+  # A failure on main (its week, or a change of the page scripts or of the tool): one informational issue, edited
+  # when the proof fails again, closed when it passes; the repair is AUTOMAT's (autofix.yml)
+  tell:
+    needs: proof
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: One notice, edited, never repeated
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULT: ${{ needs.proof.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Fingerprinting proof: Nothing gets worse missed a weakened copy"
+          open=$(gh issue list --state open --search "$title in:title" --json number,title \
+              --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
+          if [ "$RESULT" = success ] && [ -n "$open" ]; then
+            gh issue close "$open" --comment "La prova passa di nuovo: $RUN_URL"
+          elif [ "$RESULT" = failure ]; then
+            body=$(printf '%s\n\n%s\n\n%s\n' \
+              "Solo un avviso, non serve fare niente: la prova settimanale ha trovato una copia indebolita della protezione dell'impronta digitale che \"Niente peggiora\" (tools/no-regression.py) non riconosce più." \
+              "AUTOMAT lo ripara da solo sul ramo automation/autofix-proof (tools/automat-rules.py, regola 8): la riparazione entra solo se la prova passa e misura tutto ciò che misurava prima. Non blocca nessun aggiornamento." \
+              "Ultima esecuzione: $RUN_URL")
+            if [ -n "$open" ]; then gh issue edit "$open" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
+          fi
+
+  # The runs the automation starts with its own token on the proof's fix branch send no "workflow_run": their
+  # failure is handed to the automatic fix, their success to the verified merge (.github/actions/automat-dispatch)
+  hand-over:
+    needs: proof
+    if: failure() && !cancelled() && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read       # the dispatch's action, read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/actions/automat-dispatch
+      - name: Hand the failure to the automatic fix
+        uses: ./.github/actions/automat-dispatch
+        with:
+          ask: fix
+
+  merge-ready:
+    needs: proof
+    if: success() && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read       # the dispatch's action, read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/actions/automat-dispatch
+      - name: Ask for the merge
+        uses: ./.github/actions/automat-dispatch
+        with:
+          ask: merge

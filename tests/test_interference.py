@@ -304,7 +304,7 @@ def steps(ike, qapp, out):
 '''
 
 
-def test_the_octagon_in_the_window(run_ike, site):
+def test_the_octagon_in_the_window(run_ike, site, slower):
     out = run_ike(WINDOW % (site, site, site), settings={"shield_level": "maximum", "https_only": False},
                   timeout=150)
     assert out["idle_timer"] is False, out
@@ -318,7 +318,7 @@ def test_the_octagon_in_the_window(run_ike, site):
     assert out["back"] == "serious", out
     assert out["hidden_timer"] is False and out["phase_kept"] is True, out
     assert out["shown_timer"] is True, out
-    assert out["frame_ms"] < 4, out                       # a few tenths of a millisecond on a PC
+    slower("one frame of the octagon, ms", out["frame_ms"], 4)    # a few tenths of a millisecond on a PC
     assert out["danger"][0] == "danger" and "Repair" not in out["danger"][1], out
     assert out["danger_anim"] == "danger", out
     assert out["danger_panel"]["note"].startswith("⛔") and "Repair" not in out["danger_panel"]["note"], out
