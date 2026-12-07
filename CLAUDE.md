@@ -185,5 +185,13 @@ decisions, status) and CHANGELOG.md.
   the old one is removed in the same change. A test is never weakened to make
   it shorter, and AUTOMAT's AIs still never remove a test (tier B): cutting
   duplicates is the agents' work in their own pull requests.
+- **When AUTOMAT cannot integrate an update** (the owner's procedure of
+  2026-12-07, for every Claude session that follows AUTOMAT): pause the
+  drill and the bench at once (disable `automat-drill.yml` and
+  `automat-bench.yml`) so the machines and the free quotas stay for the real
+  work; let AUTOMAT try to repair it by itself; where it jams, refine only
+  AUTOMAT's own code (never hints to its AIs, never the repair done by hand),
+  until AUTOMAT integrates the update by itself; then enable the drill and
+  the bench again. The same round every time it happens again.
 - Do not stop for small things; keep going. If the owner interrupts, stop and
   wait.
