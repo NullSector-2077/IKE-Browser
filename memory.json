@@ -4770,6 +4770,65 @@
     "provider": "Kilo",
     "sig": "44c5653433844446",
     "summary": "L'aggiornamento a PyQt6 7.1 (Qt 7.1) ha rinominato QWebEngineScript.InjectionPoint.DocumentCreation in DocumentCreated. L'errore AttributeError si verifica in 5 file dove si usa ancora il vecchio nome. Ho corretto tutte le occorrenze sostituendo DocumentCreation con DocumentCreat"
+   },
+   {
+    "attempt": 0,
+    "change": "s.setInjectionPoint(getattr(QWebEngineScript.InjectionPoint, \"DocumentCreated\", None) or getattr(QWebEngineScript.InjectionPoint, \"DocumentCreation\"))",
+    "date": "2026-12-07",
+    "detail": "tests-new: with the new release: AttributeError: type object 'InjectionPoint' has no attribute 'DocumentCreation'; FAILED tests/test_userscripts.py: :test_common_patterns - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "gemini-3.6-flash",
+    "outcome": "tests-failed",
+    "ph": "331dfa4cb80035cd",
+    "provider": "Antigravity",
+    "sig": "44c5653433844446",
+    "summary": "Corretto il riferimento al punto d'iniezione di QWebEngineScript in seguito alle modifiche nelle API di PyQt6/Qt WebEngine (dove DocumentCreation \u00e8 stato rinominato in DocumentCreated). Usando getattr vengono supportate sia la versione precedente che quella nuova. _(Una riserva ("
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-07",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 2 times in ike/shields.py (must be exactly once, copied without the line numbers); it began with 's.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)'",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "44c5653433844446",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "m.setInjectionPoint(getattr(QWebEngineScript.InjectionPoint, \"DocumentCreated\", QWebEngineScript.InjectionPoint.DocumentCreation))",
+    "date": "2026-12-07",
+    "detail": "tests-new: with the new release: AttributeError: type object 'InjectionPoint' has no attribute 'DocumentCreation'; FAILED tests/test_search_theme_browser.py: :test_off_by_default_then_light - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/shields.py"
+    ],
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "outcome": "tests-failed",
+    "ph": "9c13328ed9f675b9",
+    "provider": "OpenRouter",
+    "sig": "44c5653433844446",
+    "summary": "The Qt 7.1 port renamed QWebEngineScript.InjectionPoint.DocumentCreation to DocumentCreated. The code in ike/shields.py uses the old name at two locations (lines 1947 and 1843), causing AttributeError. The fix is to use getattr with the new name as fallback, which is the pattern "
+   },
+   {
+    "attempt": 0,
+    "change": "s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreated if hasattr(QWebEngineScript.InjectionPoint, \"DocumentCreated\") else QWebEngineScript.Injecti",
+    "date": "2026-12-07",
+    "detail": "tests-new: with the new release: AttributeError: type object 'InjectionPoint' has no attribute 'DocumentCreation'; FAILED tests/test_userscripts.py: :test_common_patterns - AssertionError: the browser ended without results (exit 1)",
+    "files": [
+     "ike/darkengine.py",
+     "ike/searchtheme.py",
+     "ike/shields.py",
+     "ike/tabmemory.py"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "tests-failed",
+    "ph": "bfae3d5e3edb0233",
+    "provider": "Kilo",
+    "sig": "44c5653433844446",
+    "summary": "L'aggiornamento ha rinominato alcune API di Qt e Python. I.K.E. usava ancora i vecchi nomi (DocumentCreation, parse_qsl, token_hex), quindi il browser si fermava all'avvio. Ho reso il codice compatibile con entrambe le versioni: usa DocumentCreated se esiste, altrimenti DocumentC"
    }
   ],
   "automation/update/crates@12c104ff9231a16b": [
@@ -10028,9 +10087,9 @@
    "since": "2026-12-06"
   },
   "automation/bench/sistema-s4": {
-   "at": "2026-12-06T22:15:46Z",
-   "date": "2026-12-06",
-   "n": 41,
+   "at": "2026-12-07T00:35:49Z",
+   "date": "2026-12-07",
+   "n": 45,
    "sig": "44c5653433844446",
    "since": "2026-12-06"
   },
