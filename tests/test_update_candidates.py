@@ -21,7 +21,7 @@ def load(name):
 uc, ci, inv = load("update-candidates"), load("ci-pins"), load("inventory")
 # the kinds with no version written in this repository (candidate_for's docstring says why)
 NO_VERSION_HERE = ("arch-package", "arch-optional", "arch-build", "build-tool", "runtime-tool", "python-module",
-                   "pyqt-module", "filter-list", "ci-package", "vendored", "pypi-ci", "npm-ci")
+                   "pyqt-module", "filter-list", "ci-package", "vendored", "pypi-ci")
 MAJOR = "major update: needs a requirement change"
 
 
@@ -48,7 +48,7 @@ MAJOR = "major update: needs a requirement change"
     ({"kind": "ci-runtime", "name": "ubuntu-24.04"}, "ci-runner"),
     ({"kind": "ci-runtime", "name": "archlinux:latest"}, ""),                # a container at its tag "latest"
     ({"kind": "arch-package", "name": "qt6-webengine"}, ""),
-    ({"kind": "npm-ci", "name": "@opencode/cli"}, ""),
+    ({"kind": "npm-ci", "name": "@opencode/cli"}, "ci-opencode-cli"),
 ])
 def test_each_kind_has_its_candidate(rec, cid):
     assert uc.candidate_for(rec) == cid

@@ -8,7 +8,8 @@ the workflows call them, with GitHub's and the upstreams' answers stood in:
   candidate, its tests fail, the AI adapts I.K.E.'s wrapper, the tests pass, the
   verified merge happens, main's checks start and the release notice follows;
 - a change in the full dependency closure of I.K.E.'s Arch packages starts arch.yml;
-- a GitHub Action's pin is updated by the tool (never an AI) and merges;
+- a GitHub Action's pin is updated by the tool (never an AI) and merges, and so is the
+  program an action installs with npm (OpenCode's);
 - a builder that refused a new upstream version is re-anchored and merges;
 - a major version of a crate of the engine is taken, and the AI adapts the wrapper.
 
@@ -467,6 +468,54 @@ def test_the_ubuntu_runner_follows_githubs_latest(tmp_path):
     rows = {r["id"]: r for r in ci.check(root, tags=tags, get=lambda url: readme)}
     assert rows["ci-runner"]["to"] == ""
     assert "ci-runner" in ci.scan(ROOT)
+
+
+def test_the_program_an_action_installs_is_moved_by_its_own_pin(tmp_path):
+    """OpenCode's program like every component (2026-12-07): its newest release on npm, package.json's line
+    rewritten and package-lock.json written again by npm (no script run); the verified merge accepts exactly
+    that: the version line, and a lock of that program from npm's registry by its checksums."""
+    room = tmp_path / ".github" / "actions" / "cli"
+    room.mkdir(parents=True)
+    old = '{\n  "private": true,\n  "dependencies": {\n    "@x/cli": "2.4.5"\n  }\n}\n'
+    (room / "package.json").write_text(old)
+
+    def lock(version, extra=None):
+        pkg = {"version": version, "resolved": "https://registry.npmjs.org/@x/cli/-/cli-%s.tgz" % version,
+               "integrity": "sha512-" + version}
+        return json.dumps({"packages": {"": {"dependencies": {"@x/cli": version}}, "node_modules/@x/cli": pkg,
+                                        **(extra or {})}})
+    (room / "package-lock.json").write_text(lock("2.4.5"))
+    asked = []
+    rows = {r["id"]: r for r in ci.check(tmp_path, get=lambda url: asked.append(url) or '{"version": "2.5.0"}')}
+    assert asked == [ci.NPM_LATEST % "@x%2Fcli"] and rows["ci-x-cli"]["to"] == "2.5.0"
+    ran = []
+    assert ci.apply(tmp_path, "ci-x-cli", "2.5.0", run=lambda cmd, **kw: ran.append((cmd, kw["cwd"]))) == 1
+    new = (room / "package.json").read_text()
+    assert new == old.replace("2.4.5", "2.5.0")
+    assert ran == [(["npm", "install", "--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund"], room)]
+    path = ".github/actions/cli/package.json"
+    assert ci.verify_change("ci-x-cli", old, new, path=path) == ""
+    assert ci.verify_change("ci-x-cli", old, new.replace('"private": true', '"private": false'), path=path)
+    lock_path = ".github/actions/cli/package-lock.json"
+    assert ci.verify_change("ci-x-cli", lock("2.4.5"), lock("2.5.0"), path=lock_path) == ""
+    # anything more: another package, another registry, the lock of another version, another pin
+    other = {"node_modules/evil": {"version": "1.0.0", "resolved": "https://registry.npmjs.org/evil/-/evil-1.0.0.tgz",
+                                   "integrity": "sha512-e"}}
+    assert "evil" in ci.verify_change("ci-x-cli", lock("2.4.5"), lock("2.5.0", other), path=lock_path)
+    elsewhere = lock("2.5.0").replace("registry.npmjs.org", "example.org")
+    assert ci.verify_change("ci-x-cli", lock("2.4.5"), elsewhere, path=lock_path)
+    stale = json.loads(lock("2.5.0"))
+    stale["packages"]["node_modules/@x/cli"]["version"] = "2.4.5"
+    assert "not locked" in ci.verify_change("ci-x-cli", lock("2.4.5"), json.dumps(stale), path=lock_path)
+    assert ci.verify_change("ci-node", lock("2.4.5"), lock("2.5.0"), path=lock_path)
+    # the verified merge: the tool's own commit on the pin's own branch, those two files, nothing else
+    msg = "ci: ci-x-cli 2.4.5 -> 2.5.0 (tools/ci-pins.py, no AI)"
+    files = [change(path, "@@", old, new), change(lock_path, "@@", lock("2.4.5"), lock("2.5.0"))]
+    ref = "automation/update/ci-x-cli"
+    assert decide(ref, [commit(msg, [path, lock_path])], files) == ("merge", "")
+    files[1] = change(lock_path, "@@", lock("2.4.5"), elsewhere)
+    kind, why = decide(ref, [commit(msg, [path, lock_path])], files)
+    assert kind == "person" and "registry" in why
 
 
 def test_the_tools_pins_and_dependabot_are_decided_and_documented():

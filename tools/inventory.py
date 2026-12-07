@@ -132,9 +132,8 @@ UPDATE_MODES = {
     "pypi-test": "candidate: tools/check-components.py --apply (tools/test-requirements.txt)",
     "pypi-ci": "follows tools/test-requirements.txt",
     "npm": "imported by a tool (tools/*.mjs) when it runs: no lockfile pins it",
-    "npm-ci": "a person's change: the action's package.json and package-lock.json (npm install "
-              "--package-lock-only --ignore-scripts), after the program's own checks run again "
-              "(docs/automat/OPENCODE.md); never an AI's, never a candidate",
+    "npm-ci": "candidate: tools/ci-pins.py (the action's package.json, its package-lock.json written again by "
+              "npm install --package-lock-only --ignore-scripts; automation/update/ci-<name>)",
     "node": "candidate: tools/ci-pins.py (setup-node, automation/update/ci-<name>)",
     "integrated": "candidate: tools/check-components.py --apply (rebuilt by I.K.E.'s builder)",
     "filter-list": "runtime: each browser downloads it (ike/blocker.py); checked daily in the bundled engine",
@@ -278,8 +277,8 @@ def undeclared_files(root=ROOT, files=None):
 
 
 # kinds whose update comes through a candidate of its own (tools/update-candidates.py candidate_for)
-CANDIDATE_KINDS = ("adblock-engine", "crate", "integrated", "npm", "pypi-test", "github-action", "translation-runtime",
-                   "translation-model")
+CANDIDATE_KINDS = ("adblock-engine", "crate", "integrated", "npm", "pypi-test", "github-action", "npm-ci",
+                   "translation-runtime", "translation-model")
 
 
 def update_path(rec):

@@ -65,12 +65,14 @@ This is the program's own refusal plus a clean room, not a sandbox of the operat
 ask are given no token of GitHub, as before.
 
 The program is installed by `.github/actions/opencode-cli` at one exact version, with the checksum of every
-package fixed in `package-lock.json` (`npm ci`), and only its own install script is run. A new version is a
-person's change: before it, the three checks above are run again (the refusal of actions, one request for a
-question, the tools declared), because they rest on the program's behaviour. Since 2026-12-06 the daily
-inventory follows it (`tools/inventory.py` `action_packages`): a newer version on npm is reported for a
-person in the maintenance ledger, and an OSV advisory of the version in use blocks the verified merges and
-tells the owner until a person moves the pin.
+package fixed in `package-lock.json` (`npm ci`), and only its own install script is run. Since 2026-12-07 a
+new version comes like every other component's: the daily inventory finds it on npm (`tools/inventory.py`
+`action_packages`; an OSV advisory too), and `tools/ci-pins.py` makes its candidate
+`automation/update/ci-opencode-cli`, no AI: the version in `package.json`, and `package-lock.json` written
+again by `npm install --package-lock-only --ignore-scripts`. Its tests run on it like on every candidate
+(`tests/test_opencode_provider.py`: the actions refused, one request for a question, the tools declared, every
+package by its checksum), and the verified merge takes it when it accepts exactly that change: the version
+line, and a lock of the program alone from npm's registry by its sha512 checksums.
 
 ## The free models of 2026-12-05
 

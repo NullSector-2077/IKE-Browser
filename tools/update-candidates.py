@@ -185,10 +185,10 @@ TEST_TOOLS = ("pytest", "ruff", "pluggy", "iniconfig", "packaging", "pygments", 
 # the kinds one candidate carries
 KIND_CANDIDATE = {"adblock-engine": "adblock", "translation-runtime": "translate-runtime",
                   "translation-model": "translate-models"}
-# the inventory's records of the workflows (tools/inventory.py), each one pin of tools/ci-pins.py: an action or
-# a tool installed with cargo by its own name; Node.js, Python, the Rust toolchain and the runner by the first
-# word of their name
-WORKFLOW_KINDS = ("github-action", "ci-tool", "node", "ci-runtime")
+# the inventory's records of the workflows (tools/inventory.py), each one pin of tools/ci-pins.py: an action, a
+# tool installed with cargo or a program an action installs with npm by its own name; Node.js, Python, the Rust
+# toolchain and the runner by the first word of their name
+WORKFLOW_KINDS = ("github-action", "ci-tool", "npm-ci", "node", "ci-runtime")
 CI_PIN_WORDS = (("node", "node"), ("python", "python"), ("rust", "rust"), ("ubuntu", "runner"))
 
 
@@ -201,8 +201,7 @@ def candidate_for(rec):
     candidate pkgbuild), the lists the browser fetches, the runner's apt packages, a container at its tag
     "latest", what every build makes again (vendored), what follows another record (pypi-ci follows
     tools/test-requirements.txt; a major version of a crate only adblock brings needs adblock's own
-    requirement, so it comes with a new adblock), and npm-ci, a person's change (tools/inventory.py
-    UPDATE_MODES)."""
+    requirement, so it comes with a new adblock)."""
     kind, name = rec.get("kind", ""), str(rec.get("name", ""))
     compat = str(rec.get("compatibility", ""))
     if rec.get("candidate") and spec(rec["candidate"]):
@@ -228,7 +227,7 @@ def candidate_for(rec):
 
 def ci_pin(kind, name):
     """The pin of tools/ci-pins.py that holds a workflow record's version, or "" (a container image)."""
-    if kind in ("github-action", "ci-tool"):
+    if kind in ("github-action", "ci-tool", "npm-ci"):
         key = "/".join(name.split("/")[:2])
     else:
         key = next((pin for word, pin in CI_PIN_WORDS if name.lower().startswith(word)), "")
@@ -455,7 +454,8 @@ def check_tool_range(cid, base, head):
         old = subprocess.run(["git", "show", "%s:%s" % (base, name)], capture_output=True, text=True).stdout
         new = subprocess.run(["git", "show", "%s:%s" % (head, name)], capture_output=True, text=True).stdout
         if cid.startswith("ci-"):
-            why = tool.verify_change(cid, old, new) if name.startswith((".github/workflows/", ".github/actions/")) \
+            why = tool.verify_change(cid, old, new, path=name) \
+                if name.startswith((".github/workflows/", ".github/actions/")) \
                 else "not a workflow"
         elif name == "PKGBUILD":
             why = tool.problem(old, new)
