@@ -237,7 +237,7 @@ def urlopen(req, timeout, handlers=()):
     from .userscripts import _pinned_handlers
     try:
         return urllib.request.build_opener(*handlers, *_pinned_handlers(True)).open(req, timeout=timeout)
-    except Exception:
+    except Exception:    # any failure of the network or the provider is told, then raised unchanged
         _tell_problem()
         raise
 
@@ -278,7 +278,7 @@ def lookup_async(name, done):
     def work():
         try:
             result = lookup(name)
-        except Exception:                      # never a request left waiting (N10)
+        except Exception:                      # network, any failure: never a request left waiting (N10)
             result = None
         bridge.ready.emit(done, result)
         if result is None:
