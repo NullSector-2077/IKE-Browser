@@ -660,11 +660,6 @@
    "accepted": "the owner asked for these changes on 2026-11-27 (1.1.27: Google's sites see a current Firefox with the protections on, Cover Your Tracks' randomized canvas, Dark Reader's lists fetched by the browser); entry written by Claude"
   },
   {
-   "key": "network/fresh-profile",
-   "why": "Dark Reader's lists are fetched by the browser itself once a day (1.1.27, the owner's decision: no new version every day for simple lists): a fresh profile with automatic updates on contacts raw.githubusercontent.com (darkreader/darkreader, three list files, documented in README.md).",
-   "accepted": "the owner asked for these changes on 2026-11-27 (1.1.27: Google's sites see a current Firefox with the protections on, Cover Your Tracks' randomized canvas, Dark Reader's lists fetched by the browser); entry written by Claude"
-  },
-  {
    "key": "fingerprint/*/intl.locale",
    "why": "One language everywhere (1.1.29): the engine is given the first language sites are told (--lang) at every level, so dates, numbers and workers say what the page says (main's engine said en-u-va-posix / the bare language under the system's locale).",
    "accepted": "the owner asked for these changes on 2026-11-26/28 (1.1.29: the Engine Privacy Layer study, and \"randomized\" on Cover Your Tracks); entry written by Claude",
