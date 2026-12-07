@@ -454,3 +454,51 @@ def test_without_desktop_bus(run_ike, site):
             out["file"] = os.path.exists(os.path.join(os.environ["XDG_DATA_HOME"], "krunner"))
     """ % (site + "/song"))
     assert out["bus"] and out["file"] is False
+
+
+# What plasma.py reads failing (1.2.0 tidy), called on a stand-in of the integration, without a bus.
+class _DeletedPage:
+    def profile(self):
+        raise RuntimeError("wrapped C/C++ object of type QWebEnginePage has been deleted")
+
+
+def test_a_deleted_page_gives_an_empty_media_token():
+    from types import SimpleNamespace
+
+    from ike.plasma import DesktopIntegration
+    me = SimpleNamespace(app=SimpleNamespace(shields=SimpleNamespace(media_token=lambda profile: "m-secret")))
+    assert DesktopIntegration._token(me, _DeletedPage()) == ""
+    assert DesktopIntegration._token(me, SimpleNamespace(profile=lambda: object())) == "m-secret"
+
+
+def test_krunner_finds_nothing_rather_than_failing_on_a_closed_database(tmp_path):
+    from types import SimpleNamespace
+
+    from ike.plasma import DesktopIntegration
+    from ike.storage import Storage
+    storage = Storage(tmp_path / "ike.sqlite")
+    storage.add_bookmark("https://zebra.example/stripes", "Zebra stripes")
+    me = SimpleNamespace(app=SimpleNamespace(windows=[], storage=storage))
+    assert [m[0] for m in DesktopIntegration.matches(me, "zebra")] == ["bm:https://zebra.example/stripes"]
+    storage.db.close()                  # as before a backup's restore
+    assert DesktopIntegration.matches(me, "zebra") == []
+
+
+def test_krunner_run_without_an_action():
+    """test_krunner always sends an action ("" or "close"); KRunner may send the match alone."""
+    from types import SimpleNamespace
+
+    from jeepney import HeaderFields
+    from PyQt6.QtCore import QCoreApplication
+
+    from ike.plasma import DesktopIntegration
+    app = QCoreApplication.instance() or QCoreApplication(["plasma-test"])
+    ran = []
+    me = SimpleNamespace(_run_match=lambda m, a: ran.append((m, a)))
+    fields = {HeaderFields.interface: "org.kde.krunner1", HeaderFields.member: "Run"}
+    for body in (("bm:https://a.example/",), ("tab:0:7", "close")):
+        msg = SimpleNamespace(header=SimpleNamespace(fields=fields), body=body)
+        assert DesktopIntegration._runner_call(me, msg) == ("", ())
+    assert ran == []                    # run after the reply, from the event loop
+    app.processEvents()
+    assert ran == [("bm:https://a.example/", ""), ("tab:0:7", "close")]
