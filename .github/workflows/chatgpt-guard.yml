@@ -9,8 +9,8 @@
 # request that changes it shows that change in its diff; it never merges without
 # the owner's order anyway.
 #
-# AUTOMAT part 2 (2026-11-23): the notice "DEVI AIUTARCI CON CHATGPT" asks for a pull request against
-# the branch that failed: main, or a candidate's own branch (automation/...). Against a candidate the
+# AUTOMAT part 2 (2026-11-23): a pull request may go against the branch that failed: main, or a
+# candidate's own branch (automation/...). Against a candidate the
 # changes checked are still ChatGPT's own only (from where its branch leaves that candidate): the
 # candidate's own update is judged by the candidate's own checks. The rules are the same ones, never
 # wider (the ad blocker stays closed to ChatGPT on every branch). Against main nothing changes. A

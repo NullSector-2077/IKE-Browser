@@ -1,8 +1,9 @@
 """A file too large to be shown whole can be fixed from its excerpt at the failure (the drill, 2026-11-28).
 
 ike/window.py (175 KB) never fits the reserves' budget of whole files; the reserves' fix of it was refused as
-"not one of the files shown" every time. The files whose code at the failure is shown may be edited now; a file
-neither shown nor excerpted still may not, and the text to replace must still appear exactly once."""
+"not one of the files shown" every time. Since 2026-12-07 no answer is refused for the file it names (49 answers in
+three days were: the owner, "elimina tutte le regole che le ostacolano a parte quelle basilari sulla sicurezza"):
+AUTOMAT's rules say which files may change, and the text to replace must be found in the file."""
 
 import importlib.util
 from pathlib import Path
@@ -19,7 +20,7 @@ def load(name):
     return mod
 
 
-def test_the_excerpted_file_is_editable_and_nothing_else(tmp_path):
+def test_a_file_is_fixed_from_its_excerpt_and_no_answer_is_refused_for_the_file_it_names(tmp_path):
     reserve, context = load("autofix-reserve"), load("autofix-context")
     (tmp_path / "ike").mkdir()
     lines = 60000                                             # larger than the whole files any provider gets
@@ -30,22 +31,23 @@ def test_the_excerpted_file_is_editable_and_nothing_else(tmp_path):
     failure = ('Traceback (most recent call last):\n  File "/srv/ike/window.py", line %d, in tab\n'
                "AttributeError: 'QWebEnginePage' object has no attribute 'recentlyAudible'\n") % (lines + 1)
     text, related = context.build(tmp_path, failure, recent=False)
-    assert related[0] == "ike/window.py"
-    shown = reserve.files_shown(tmp_path, related)
-    assert "ike/window.py" not in shown                       # too large to be shown whole
-    editable = reserve.editable_files(shown, text, related)
-    assert "ike/window.py" in editable and "ike/other.py" not in editable
+    assert related[0] == "ike/window.py" and "%d  page.recentlyAudible()" % (lines + 1) in text
+    assert "ike/window.py" not in reserve.files_shown(tmp_path, related)     # too large to be shown whole
     edit = {"file": "ike/window.py", "find": "%d  page.recentlyAudible()" % (lines + 1),
             "replace": "page.isRecentlyAudible()"}
-    assert reserve.apply_edits(tmp_path, [edit], editable) == ["ike/window.py"]
+    assert reserve.apply_edits(tmp_path, [edit]) == ["ike/window.py"]
     assert (tmp_path / "ike" / "window.py").read_text().endswith("page.isRecentlyAudible()\n")
-    # and the answer hears which files may be changed (2026-12-05: it used to hear only which one may not)
-    with pytest.raises(ValueError, match="ike/other.py is not one of the files shown; the files that may be "
-                                         "changed here: ike/window.py$"):
-        reserve.apply_edits(tmp_path, [{"file": "ike/other.py", "find": "y = 1", "replace": "y = 2"}], editable)
-    # an excerpt heading of a file that is not among the files involved gives nothing
-    assert "ike/other.py" not in reserve.editable_files({}, "### `ike/other.py`, lines 1-1 (the failure points at "
-                                                         "line 1)\n", related)
+    # a file of I.K.E.'s own code the failure did not name: its line was in the logs, and the fix is there
+    assert reserve.apply_edits(tmp_path, [{"file": "ike/other.py", "find": "y = 1", "replace": "y = 2"}]) \
+        == ["ike/other.py"]
+    # what AUTOMAT's rules refuse stays refused, and so does a file that is not there or not in the repository
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_x.py").write_text("y = 1\n")
+    for path, why in (("tests/test_x.py", "may not be changed"), ("ike/none.py", "not a file of the repository"),
+                      ("../ike/other.py", "not a file of the repository"),
+                      (str(tmp_path / "ike" / "other.py"), "not a file of the repository")):
+        with pytest.raises(ValueError, match=why):
+            reserve.apply_edits(tmp_path, [{"file": path, "find": "y = 1", "replace": "y = 3"}])
 
 
 def test_a_line_break_written_inside_a_string_is_read_as_meant():
