@@ -1,14 +1,16 @@
 """What Settings does with a language pack, a list of packs or a default
-browser that cannot be used (ike/dialogs.py): the user is told, and the
-error never leaves the window as an internal one.
+browser that cannot be used (ike/dialogs.py, ike/settingslanguage.py,
+ike/settingsgeneral.py): the user is told, and the error never leaves the
+window as an internal one.
 
 The windows' own methods are called with a stand-in for the window: no
 window is shown, and the message boxes are noted instead of opened."""
 
 import pytest
 
-from ike import dialogs, i18n
+from ike import dialogs, i18n, settingsgeneral, settingslanguage
 from ike.i18n import T
+from ike.settingsdialog import SettingsDialog
 
 DEEP = b"[" * 100000                     # JSON nested deeper than Python reads
 BAD_PACKS = {
@@ -48,7 +50,8 @@ class Noted:
 @pytest.fixture
 def boxes(monkeypatch, tmp_path):
     out = Boxes()
-    monkeypatch.setattr(dialogs, "QMessageBox", out)
+    for module in (dialogs, settingslanguage, settingsgeneral):
+        monkeypatch.setattr(module, "QMessageBox", out)
     monkeypatch.setattr(i18n, "pack_dir", lambda: tmp_path / "lang")
     return out
 
@@ -77,9 +80,9 @@ def test_a_bad_pack_from_a_file_is_refused(boxes, monkeypatch, tmp_path, name):
 
         def _fill_languages(self):
             self.filled += 1
-    monkeypatch.setattr(dialogs, "QFileDialog", Chooser)
+    monkeypatch.setattr(settingslanguage, "QFileDialog", Chooser)
     window = Settings()
-    dialogs.SettingsDialog._lang_from_file(window)
+    SettingsDialog._lang_from_file(window)
     assert _not_valid(boxes), boxes.shown
     assert window.filled == 0 and not (tmp_path / "lang").exists()
 
@@ -123,6 +126,6 @@ def test_a_default_browser_that_cannot_be_set_is_reported(boxes, monkeypatch, tm
         (home / "mimeapps.list").write_bytes(listed)
     else:
         home.write_text("")                          # a file where the folder should be
-    dialogs.SettingsDialog._make_default(None)
+    SettingsDialog._make_default(None)
     assert [kind for kind, _text in boxes.shown] == ["warning"], boxes.shown
     assert not damaged or (home / "mimeapps.list").read_bytes() == listed       # left as it was

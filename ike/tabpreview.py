@@ -31,7 +31,7 @@ def capture(view):
     """Remember a small picture of what the tab shows.
 
     1.1.23: taken when the mouse comes to the tabs or once a page has loaded
-    (window.py), not at every change of tab: a picture of the page is a
+    (windowtabs.py), not at every change of tab: a picture of the page is a
     read-back of the graphics card's memory, about half the time of a
     change of tab (8 ms of 15 with OpenGL). Only the part the card shows is
     grabbed and scaled: a quick halving down to twice the card's size, then
