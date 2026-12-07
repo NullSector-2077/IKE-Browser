@@ -277,3 +277,119 @@ def test_vertical_tabs_with_only_their_icons(run_ike):
     assert painted and rows == 3
     off, wide, text_back, kept = out["off"]
     assert off is False and wide >= 200 and text_back and kept == 260
+
+
+CENTRAL = r'''
+from PyQt6.QtCore import QModelIndex, QPoint
+from PyQt6.QtWidgets import QToolButton
+
+
+def kinds(lay):
+    return [type(lay.itemAt(i).widget()).__name__ if lay.itemAt(i).widget() else "stretch"
+            for i in range(lay.count())]
+
+
+def margins(lay):
+    m = lay.contentsMargins()
+    return [m.left(), m.top(), m.right(), m.bottom(), lay.spacing()]
+
+
+def order(win):
+    return [win.views.index(v) for v in ORIGINAL]
+
+
+def steps(ike, qapp, out):
+    global ORIGINAL
+    win = ike.windows[0]
+    win.showNormal()
+    win.resize(1200, 800)
+    yield 600
+    for i in range(3):
+        win.add_tab("data:text/html,<title>t%d</title>" % i)
+    yield 1200
+    ORIGINAL = list(win.views)
+    tb, vt = win.tabbar, win.vtabs
+    out["tabbar"] = [tb.tabsClosable(), tb.isMovable(), tb.expanding(), tb.documentMode(), tb.usesScrollButtons(),
+                     tb.iconSize().width(), tb.contextMenuPolicy().name, tb.acceptDrops(),
+                     tb.tear_off == win._tear_off, tb.take_tab == win._take_tab, tb.restoring()]
+    row = win.htab_row.layout()
+    out["row"] = [kinds(row), margins(row), row.stretch(1), row.itemAt(0).widget() is win.ws_btn_h]
+    out["vtabs"] = [vt.dragDropMode().name, vt.iconSize().width(), vt.frameShape().name, vt.hasMouseTracking(),
+                    vt.textElideMode().name, vt.horizontalScrollBarPolicy().name, vt.contextMenuPolicy().name,
+                    vt.picture == win._drag_picture]
+    panel = win.vtab_panel.layout()
+    out["panel"] = [kinds(panel), margins(panel), panel.stretch(2), kinds(win._vhead), margins(win._vhead),
+                    win._vhead.itemAt(0).widget() is win.ws_btn_v, win.vplus.isFlat(), win.vplus.toolTip(),
+                    win.vtab_panel.autoFillBackground(), win.vtabs_edge.parent() is win.vtab_panel]
+    right = win.htab_row.parentWidget().layout()
+    out["right"] = [kinds(right), margins(right), right.stretch(4), [type(win.content.widget(i)).__name__
+                    for i in range(win.content.count())], win.content.childrenCollapsible(),
+                    win.splitter.widget(0) is win.vtab_panel, win.splitter.childrenCollapsible(),
+                    [type(w).__name__ for w in (win.chrome_edge, win.toast_pill, win.link_preview,
+                                                win.loading_line)],
+                    win.loading_line.config is ike.config, win.loading_line.quiet == win._own_page_loading]
+    # what each part asks of the window
+    calls = []
+    win.close_tab = lambda v: calls.append(["close", win.views.index(v)])
+    win.toggle_mute = lambda v: calls.append(["mute", win.views.index(v)])
+    win.add_tab = lambda *a, **k: calls.append(["add", list(a)])
+    win._tab_menu = lambda i, pos: calls.append(["menu", i])
+    win._torn = lambda v: calls.append(["torn", win.views.index(v)])
+    win._tab_key = lambda v: ["key", win.views.index(v)]
+    tb.tabCloseRequested.emit(2)
+    d = vt.itemDelegate()
+    for r in (1, 9, -1):
+        d.close_requested.emit(r)
+        d.mute_requested.emit(r)
+    [b for b in win.htab_row.findChildren(QToolButton) if b.toolTip() == "New tab"][0].click()
+    win.vplus.click()
+    tb.customContextMenuRequested.emit(tb.tabRect(1).center())
+    vt.customContextMenuRequested.emit(vt.visualItemRect(vt.item(2)).center())
+    vt.customContextMenuRequested.emit(QPoint(5, 5000))
+    vt.tear_off(3)
+    vt.tear_off(8)
+    out["key"] = vt.key(1)
+    out["calls"] = calls
+    for name in ("close_tab", "toggle_mute", "add_tab", "_tab_menu", "_torn", "_tab_key"):
+        delattr(win, name)
+    # what the window does itself
+    tb.setCurrentIndex(2)
+    out["current"] = [win.views.index(win.current_view())]
+    vt.setCurrentRow(1)
+    out["current"].append(win.views.index(win.current_view()))
+    tb.moveTab(0, 2)
+    out["moved"] = [order(win)]
+    vt.model().moveRow(QModelIndex(), 0, QModelIndex(), 4)
+    out["moved"].append(order(win))
+    win.splitter.setSizes([300, 900])
+    yield 100
+    win.splitter.splitterMoved.emit(300, 1)
+    out["width"] = [win.vtab_panel.width(), ike.config["vtabs_width"]]
+    win.vhide_btn.click()
+    yield 300
+    out["autohide"] = ike.config["vtabs_autohide"]
+'''
+
+
+def test_the_window_parts_under_the_toolbar_and_what_each_one_does(run_ike):
+    """The tabs across and down the side, the side panel and the page's area (1.2.0: written before
+    BrowserWindow._build_central was split into named steps)."""
+    out = run_ike(CENTRAL, settings={"tabs_position": "vertical", "vtabs_width": 260})
+    assert out["tabbar"] == [True, True, False, True, True, 16, "CustomContextMenu", True, True, True, False]
+    assert out["row"] == [["QToolButton", "TabBar", "QToolButton"], [4, 2, 4, 0, 4], 1, True]
+    assert out["vtabs"] == ["InternalMove", 16, "NoFrame", True, "ElideRight", "ScrollBarAlwaysOff",
+                            "CustomContextMenu", True]
+    assert out["panel"] == [["QWidget", "QPushButton", "VTabList"], [0, 0, 0, 0, 0], 1,
+                            ["QToolButton", "stretch", "QToolButton", "QToolButton"], [4, 4, 4, 4, 4],
+                            True, True, "New tab", True, True]
+    assert out["right"] == [["QWidget", "RepairBar", "LookalikeBar", "SecureBar", "QSplitter", "FindBar"],
+                            [0, 0, 0, 0, 0], 1, ["QStackedWidget", "QWidget"], False, True, False,
+                            ["ChromeEdge", "Toast", "LinkPreview", "LoadingLine"], True, True]
+    assert out["calls"] == [["close", 2], ["close", 1], ["mute", 1], ["add", []], ["add", []],
+                            ["menu", 1], ["menu", 2], ["menu", -1], ["torn", 3]]
+    assert out["key"] == ["key", 1]
+    assert out["current"] == [2, 1]
+    assert out["moved"][0] == [2, 0, 1, 3]                 # the first tab dragged to the third place
+    assert out["moved"][1] == [1, 3, 0, 2]                 # then the first row down the side to the end
+    assert out["width"][1] == out["width"][0] != 260
+    assert out["autohide"] is True
