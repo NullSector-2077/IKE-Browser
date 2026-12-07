@@ -473,6 +473,29 @@ to show that the comparison sees it. The comparisons run outside the repository.
    decides main's return (said as `return _refuse_as_root()` and `if ... _handed_over(...): return 0`),
    compared by hand: the same lines.
 
+### Errors caught by name, and the stricter lint (step 4)
+
+Where a module was touched anyway, each `except Exception` was read with the code it guards. When
+the step can fail in one known way, the clause names it, a test makes that failure happen, and a fault
+(the clause narrowed further, or the failure's handling changed) is caught by the test; when it guards
+a call into the engine, the desktop, the network or a native library, or a thread whose signal must
+always come back, it stays and a comment says why. Comments alone leave each file's parse tree
+identical, checked file by file.
+
+- **Named, with tests**: the downloads list and bounce tracking (`sqlite3.Error`, and a bookmark that is
+  not text), the welcome's default browser (`OSError`, `ValueError`), the store's commit
+  (`ImportError`, `RuntimeError`: no Qt or no application), the system language (`ValueError`,
+  `locale.Error`), the greeting's country (`ImportError`, `AttributeError`); 22 faults, all caught.
+- **Kept, with a comment saying why**: the filter engine's adapter (17), the user's scripts (5), the
+  passwords' library (1), encrypted DNS (2), the page view (2), the redirect check, the revocation lists'
+  download, the engine's version check and the desktop's notice (1 each), the window (3), the
+  protection (7, one more already explained), the application (7), and others in Settings' styles,
+  translation, downloads, the look-alike bar and the site permissions. YouTube's ad blocking is not
+  touched, not even by a comment; the updater is the update channel and stays as it is.
+- **Lint** (`ruff`'s bug rules, B and C4): the findings in `ike/` are fixed where the code was: a call
+  in a default argument (a download's private flag, read once before the connection), an unused loop
+  index, a port read only for its check, a list copied with `list()`, a set built in one expression.
+
 ## Left for the owner
 
 These are not small, targeted changes: each is a restructuring of code that
@@ -487,15 +510,15 @@ works and is covered by tests, so none was done.
 2. **Settings is one class of 84 methods** (`SettingsDialog`, 1,905 lines),
    its `apply()` 164 lines: one object for each page, each knowing how to
    show and how to save its own settings.
-3. **The 18 long functions**: ten build an interface line by line
-   (`_build_toolbar_buttons` 258 lines, `_build_menus` 235,
-   `PrintPreview.__init__` 205) and read well as they are; the request
-   interceptor (`Interceptor._intercept`, 220 lines) is the one where named
-   steps would help most, and it is the heart of the protection: to be split
-   only with its tests extended first (done for 1.2.0, above).
-4. **`except Exception` 109 times**: most guard a call into the desktop or
-   the engine that may fail in ways nobody listed; each could name what it
-   expects. Worth doing a module at a time, when the module is touched.
+3. **The 18 long functions**: done for 1.2.0 (above, "I.K.E.'s long
+   functions, one at a time"): each split into named steps with its tests
+   first; none is left in `ike/`, and `Settings.apply` too is now a list of
+   steps (the one object per page of point 2 is still the owner's to choose).
+4. **`except Exception` 109 times**: done a module at a time for 1.2.0. Where
+   the step can fail in one known way the clause names it, with a test of it;
+   where it guards a call into the desktop, the engine, the network or a
+   native library, or a thread whose signal must come back, it is kept and a
+   comment says why.
 5. **Stricter lint** (`ruff` B and C4): 14 findings in `ike/`, 153 with the
    tests and tools, all of style; not turned on.
 
