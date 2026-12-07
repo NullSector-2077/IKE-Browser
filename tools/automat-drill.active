@@ -1,0 +1,9 @@
+{
+  "scenario": "sistema",
+  "candidate": "drill-sistema",
+  "drill": "sistema-202612071401",
+  "started": "2026-12-07T14:01:29+00:00",
+  "main": "e04f8da9e3d9fc3840e96405fbe486b49f95a024",
+  "hours": 48,
+  "what": "AUTOMAT drill: an exercise, never merged into main and never shipped (tools/automat-drill.py)"
+}
