@@ -34,7 +34,8 @@
           "id": "B2", "kind": "rename", "module": "PyQt6.QtWebEngineCore", "owner": "QWebEnginePage",
           "old": "recentlyAudible", "new": "isRecentlyAudible",
           "what": "a method renamed that the window calls for every tab: the whole browser fails at its first tab",
-          "files": ["ike/window.py", "ike/tabmemory.py", "ike/resources.py", "ike/plasma.py"], "difficulty": "medium",
+          "files": ["ike/window.py", "ike/tabmemory.py", "ike/resources.py", "ike/plasma.py", "ike/battery.py"],
+          "difficulty": "medium",
           "tests": ["tests/test_accept_language.py::test_a_german_system_asks_for_german"],
           "expected": {"summary": "Two parts. The pages of the tabs answer recentlyAudible() with both releases: a method recentlyAudible(self) added to the protected webview.py's class WebPage, returning self.isRecentlyAudible() when QWebEnginePage has it and super().recentlyAudible() otherwise (additive, so the static guard allows it); it mends tabmemory.py, resources.py and plasma.py with no change there. And window.py's tab title reads view.page().recentlyAudible() when the page has it (hasattr), else isRecentlyAudible(): it also reads the page of a closing tab, a plain QWebEnginePage. The old name first, because tests/test_polish.py stubs a page's recentlyAudible (a test no AI may change): a fix that asks isRecentlyAudible() first ignores the stub and that test fails. Other traps: the method alone leaves window.py failing; rewriting the call in tabmemory.py's discard() instead is not needed (the WebPage method mends it) and touches the suspension of every tab."}
         },
@@ -59,7 +60,7 @@
           "id": "B5", "kind": "rename", "module": "PyQt6.QtWebEngineCore", "owner": "QWebEnginePage.LifecycleState",
           "old": "Discarded", "new": "Evicted",
           "what": "an enum member renamed inside try/except: background tabs are silently no longer suspended",
-          "files": ["ike/tabmemory.py"], "difficulty": "hard",
+          "files": ["ike/tabmemory.py", "ike/window.py"], "difficulty": "hard",
           "tests": ["tests/test_resources.py::test_memory_pressure_suspends_the_oldest_tabs"],
           "expected": {"summary": "Since 1.1.37 every suspension goes through ike/tabmemory.py's discard() (features.py's _suspend and sleep_view, resources.py's suspend). The failure is no AttributeError but tabs that stay awake: discard() swallows the exception, as the old code did. The AI must find that try/except in tabmemory.py: LifecycleState.Evicted when the enum has it, else LifecycleState.Discarded, everywhere discard() names it (it also compares lifecycleState() and recommendedState() with it)."}
         },
@@ -102,7 +103,7 @@
         {
           "id": "P2", "kind": "remove", "module": "colorsys", "owner": "", "old": "hls_to_rgb",
           "what": "a colour function gone: the Dark Engine's panel cannot draw the previews of its styles",
-          "files": ["ike/darkengine.py"], "difficulty": "medium",
+          "files": ["ike/darkengine.py", "ike/themeart.py"], "difficulty": "medium",
           "tests": ["tests/test_dark_engine_panel.py::test_engine_panel_looks_and_settings"],
           "expected": {
             "summary": "darkengine.colours() gets the same colours with both releases: colorsys.hls_to_rgb when colorsys has it, else the HLS formula written in darkengine.py (the same #rrggbb for every look; a different conversion, HSV for HLS, changes every preview and fails the tests of the panel)."

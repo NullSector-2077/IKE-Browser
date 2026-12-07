@@ -66,7 +66,7 @@ order (CLAUDE.md): this file never judges it. A fix of the
 automatic fix (and every file it touches on a candidate) must also change only
 existing Python modules of the interface under ike/ (and docs/), with no added
 line that reaches the environment, the network, the system or the test run,
-no module that decides the user's safety (PERSON_FILES), and the version
+no module that decides the user's safety (tools/fix-guard.py PROTECTED_PY), and the version
 files exactly as the automation raises the version (hunks read by their
 counts).
 
