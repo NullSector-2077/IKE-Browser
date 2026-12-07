@@ -14,8 +14,8 @@ R = "o/r"
 
 
 def _api(merge_parents=("main0", "head1"), merge_tree="T", head_tree="T", runs=None, jobs=None):
-    runs = [{"id": 7, "head_sha": "head1", "conclusion": "success", "created_at": "2026-11-29T10:00:00Z",
-             "updated_at": "2026-11-29T10:20:00Z"}] if runs is None else runs
+    runs = [{"id": 7, "head_sha": "head1", "status": "completed", "conclusion": "success",
+             "created_at": "2026-11-29T10:00:00Z", "updated_at": "2026-11-29T10:20:00Z"}] if runs is None else runs
     jobs = {7: [{"name": "tests", "conclusion": "success"}]} if jobs is None else jobs
 
     def api(path):
@@ -23,8 +23,8 @@ def _api(merge_parents=("main0", "head1"), merge_tree="T", head_tree="T", runs=N
             return {"parents": [{"sha": s} for s in merge_parents], "commit": {"tree": {"sha": merge_tree}}}
         if path == "repos/o/r/commits/head1":
             return {"parents": [{"sha": "x"}], "commit": {"tree": {"sha": head_tree}}}
-        if path.startswith(("repos/o/r/actions/workflows/tests.yml/runs?head_sha=head1&status=completed",
-                            "repos/o/r/actions/workflows/arch.yml/runs?head_sha=head1&status=completed")):
+        if path.startswith(("repos/o/r/actions/workflows/tests.yml/runs?head_sha=head1&",
+                            "repos/o/r/actions/workflows/arch.yml/runs?head_sha=head1&")):
             return {"workflow_runs": runs}
         if path.startswith("repos/o/r/actions/runs/"):
             return {"jobs": jobs.get(int(path.split("/")[5]), [])}
@@ -50,22 +50,28 @@ def test_a_merge_of_the_tested_head_takes_its_run():
     (_api(merge_parents=("main0", "head1", "x")), "main0"),    # an octopus
     (_api(), ""),                                              # no "before" (a new branch)
     (_api(runs=[]), "main0"),                                  # the head never passed
-    (_api(runs=[{"id": 7, "head_sha": "head1", "conclusion": "failure"}]), "main0"),
+    (_api(runs=[{"id": 7, "head_sha": "head1", "status": "completed", "conclusion": "failure"}]), "main0"),
     (_api(jobs={7: [{"name": "tests", "conclusion": "skipped"}]}), "main0"),   # a draft round only
     (_api(jobs={7: [{"name": "tests", "conclusion": "failure"}]}), "main0"),
-    (_api(runs=[{"id": 7, "head_sha": "other", "conclusion": "success"}]), "main0"),
+    (_api(runs=[{"id": 7, "head_sha": "other", "status": "completed", "conclusion": "success"}]), "main0"),
 ])
 def test_anything_else_runs_everything(api, before):
     assert _take(api, before) == ""
 
 
-def test_the_newest_passed_run_is_taken():
-    runs = [{"id": 5, "head_sha": "head1", "conclusion": "success", "created_at": "2026-11-29T09:00:00Z",
-             "updated_at": "2026-11-29T09:20:00Z"},
-            {"id": 9, "head_sha": "head1", "conclusion": "success", "created_at": "2026-11-29T11:00:00Z",
-             "updated_at": "2026-11-29T11:20:00Z"}]
+@pytest.mark.parametrize("newest, taken", [
+    ({"status": "completed", "conclusion": "success"}, "9"),
+    # the audit of 2026-12-07: an older passed run was taken over a newer one that failed
+    ({"status": "completed", "conclusion": "failure"}, ""),
+    ({"status": "completed", "conclusion": "cancelled"}, ""),
+    ({"status": "in_progress", "conclusion": None}, ""),             # still running: its result is not known
+])
+def test_only_the_newest_run_counts(newest, taken):
+    runs = [{"id": 5, "head_sha": "head1", "status": "completed", "conclusion": "success",
+             "created_at": "2026-11-29T09:00:00Z", "updated_at": "2026-11-29T09:20:00Z"},
+            dict(newest, id=9, head_sha="head1", created_at="2026-11-29T11:00:00Z", updated_at="2026-11-29T11:20:00Z")]
     jobs = {5: [{"name": "tests", "conclusion": "success"}], 9: [{"name": "tests", "conclusion": "success"}]}
-    assert _take(_api(runs=runs, jobs=jobs)) == "9"
+    assert _take(_api(runs=runs, jobs=jobs)) == taken
 
 
 def test_an_error_of_the_api_runs_everything(monkeypatch, capsys):
@@ -115,7 +121,7 @@ def test_results_older_than_two_days_run_everything_again():
     import datetime as dt
     assert _take(_api(), now=NOW + dt.timedelta(hours=46)) == "7"
     assert _take(_api(), now=NOW + dt.timedelta(hours=47)) == ""
-    assert _take(_api(runs=[{"id": 7, "head_sha": "head1", "conclusion": "success"}])) == ""   # no time: no
+    assert _take(_api(runs=[{"id": 7, "head_sha": "head1", "status": "completed", "conclusion": "success"}])) == ""
 
 
 def test_a_run_of_automats_tests_only_is_no_whole_round():

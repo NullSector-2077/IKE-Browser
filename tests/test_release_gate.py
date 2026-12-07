@@ -24,6 +24,9 @@ def run(conclusion, at, status="completed", rid=1, name="tests"):
     ([run("success", "2026-11-29T10:00:00Z"), run(None, None, status="in_progress", rid=2)], "running"),
     ([run("cancelled", "2026-11-29T10:00:00Z")], "failed"),
     ([run("success", "2026-11-29T10:00:00Z", name="other")], "missing"),
+    # no finishing times to order them: a failure among them is never outweighed (the audit of 2026-12-07)
+    ([run("failure", None), run("success", None, rid=2)], "failed"),
+    ([run("success", None), run("success", None, rid=2)], "ok"),
     ([], "missing"),
 ])
 def test_the_last_finished_run_of_each_check_counts(runs, want):
@@ -31,7 +34,12 @@ def test_the_last_finished_run_of_each_check_counts(runs, want):
 
 
 def test_every_required_check_and_arch_linux_too():
-    assert gate.REQUIRED == ("tests", "sandbox", "Arch Linux")
+    # the verified merge's own checks: what it would refuse is never signed (the audit of 2026-12-07: RustSec's
+    # advisories held a merge but not the signature)
+    spec = importlib.util.spec_from_file_location("automerge", ROOT / "tools" / "automerge.py")
+    merge = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(merge)
+    assert set(gate.REQUIRED) == set(merge.VERIFIED_CHECKS) and gate.REQUIRED[-1] == "Arch Linux"
     asked = []
 
     def api(path):
@@ -39,7 +47,8 @@ def test_every_required_check_and_arch_linux_too():
         name = path.split("check_name=")[1].split("&")[0].replace("%20", " ")
         conclusion = "failure" if name == "Arch Linux" else "success"
         return {"check_runs": [run(conclusion, "2026-11-29T10:00:00Z", name=name)]}
-    assert gate.verdict("o/r", "a" * 40, api) == [("tests", "ok"), ("sandbox", "ok"), ("Arch Linux", "failed")]
+    assert gate.verdict("o/r", "a" * 40, api) == [("tests", "ok"), ("sandbox", "ok"), ("rust-advisories", "ok"),
+                                                  ("Arch Linux", "failed")]
     assert all("/commits/%s/check-runs?check_name=" % ("a" * 40) in p and "filter=all" in p for p in asked)
     assert gate.main(["--repo", "o/r", "--sha", "a" * 40], api=api) == 1
 

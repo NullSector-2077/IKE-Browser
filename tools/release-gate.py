@@ -5,7 +5,11 @@
 A commit is ready when each REQUIRED check on exactly that commit has finished and its LAST finished run
 passed: a run still going is "running"; a later failed run (a re-run, the daily check's Arch run on main)
 overrides an earlier success, and a later success overrides an earlier failure (a re-run that passed). With
-no finishing times to order them (an old answer of the API), any success counts, as before.
+no finishing times to order them (an old answer of the API), every run must have passed: a doubt is no pass (the
+audit of 2026-12-07).
+
+REQUIRED are the verified merge's own checks (tools/automerge.py VERIFIED_CHECKS), RustSec's advisories included
+since 2026-12-07: a commit the merge would refuse is never signed.
 
 Usage: release-gate.py --repo OWNER/NAME --sha SHA   (prints ok, or the first check that is not, and why)
 """
@@ -15,7 +19,7 @@ import subprocess
 import sys
 from urllib.parse import quote
 
-REQUIRED = ("tests", "sandbox", "Arch Linux")
+REQUIRED = ("tests", "sandbox", "rust-advisories", "Arch Linux")
 
 
 def check_runs_path(repo, sha, name):
@@ -33,7 +37,7 @@ def state(check_runs, name):
     if all(r.get("completed_at") for r in runs):
         last = max(runs, key=lambda r: (r["completed_at"], r.get("id") or 0))
         return "ok" if last.get("conclusion") == "success" else "failed"
-    return "ok" if any(r.get("conclusion") == "success" for r in runs) else "failed"
+    return "ok" if all(r.get("conclusion") == "success" for r in runs) else "failed"
 
 
 def verdict(repo, sha, api):
