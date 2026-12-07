@@ -140,7 +140,7 @@ BAD_CONCLUSIONS = {"failure", "cancelled", "timed_out", "startup_failure", "stal
 # what the automatic fix writes (autofix.yml); anything else on its branch
 # (a trial, by any spelling) is never merged
 AUTOFIX_COMMIT = re.compile(r"^autofix: attempt \d+ after a failure of ")
-TRIAL = re.compile(r"trial", re.I)
+TRIAL = re.compile(r"\btrials?\b", re.I)          # the word, not a part of another ("industrial")
 VERSION = re.compile(r"\d+\.\d+\.\d+(?:-\d+)?")
 VERSION_LINES = {
     "ike/__init__.py": re.compile(r'^__version__ = "\d+\.\d+\.\d+"$'),
@@ -882,8 +882,7 @@ def decide(repo, pr, commits, files, checks, published=False, evidence=None,
                 c.get("refresh") or "not checked")
     commits = [c for c in commits if c not in refreshes]
     messages = [((c.get("commit") or {}).get("message") or "") for c in commits]
-    why = _messages_problem(ref, messages) or ("no files, or too many to read" if not files or len(files) >= 100
-                                                else "")
+    why = _messages_problem(ref, messages) or ("no files" if not files else "")
     if why:
         return "person", why
     if protected is None:
@@ -1252,7 +1251,7 @@ VERSION_WHY = ("a second version raise", "CHANGELOG.md: a heading of another ver
 RAISE_WHY = "main's version is published already"
 FOREIGN_WHY = ("a trial", "a commit the automation did not write", "a commit the automatic fix did not write",
                "not an open pull request", "not a branch of this repository", "not a pull request of the automation",
-               "no commits", "no files, or too many to read")
+               "no commits", "no files")
 CHECK_WHY = ("not fully verified", "the check ", NO_REGRESSION)
 
 
@@ -1287,6 +1286,18 @@ def gh(*args, data=None):
 
 def api(path):
     return json.loads(gh("api", path))
+
+
+def pages(path):
+    """Every item of a list GitHub gives a hundred at a time (a pull request's files or commits): an update
+    that changes more than a hundred files is read whole, never left waiting (2026-12-07)."""
+    items = []
+    for page in range(1, 31):                       # GitHub lists at most 3000 files of a pull request
+        got = api("%s%sper_page=100&page=%d" % (path, "&" if "?" in path else "?", page)) or []
+        items += got
+        if len(got) < 100:
+            break
+    return items
 
 
 def version_of_main():
@@ -1537,7 +1548,7 @@ def merge_it(repo, pr, sha):
     import os
     n = pr["number"]
     try:
-        files = api("repos/%s/pulls/%d/files?per_page=100" % (repo, n))
+        files = pages("repos/%s/pulls/%d/files" % (repo, n))
     except (RuntimeError, ValueError):
         files = []
     if drill(pr, files):
@@ -1778,10 +1789,10 @@ def _pr_contents(repo, pr, sha):
     """The pull request's commits (with their files, but for the automatic fix of main's) and files, with the
     whole files the danger checks read, before and after (N1)."""
     n, ref = pr["number"], pr["head"]["ref"]
-    commits = api("repos/%s/pulls/%d/commits?per_page=100" % (repo, n))
+    commits = pages("repos/%s/pulls/%d/commits" % (repo, n))
     if ref != FIX_MAIN:
         commit_files(repo, commits)
-    files = api("repos/%s/pulls/%d/files?per_page=100" % (repo, n))
+    files = pages("repos/%s/pulls/%d/files" % (repo, n))
     base = (pr.get("base") or {}).get("sha", "")
     fg = _fix_guard()
     for f in files:                       # the whole files, before and after (N1)

@@ -389,7 +389,7 @@ def test_a_drill_after_a_signature_is_complete_only_with_every_check_passed():
 
 def test_merge_it_refuses_a_drill_before_any_call_that_writes(monkeypatch):
     calls = []
-    monkeypatch.setattr(merge, "api", lambda path: DRILL_FILES if path.endswith("/files?per_page=100") else {})
+    monkeypatch.setattr(merge, "api", lambda path: DRILL_FILES if "/files?" in path else {})
     monkeypatch.setattr(merge, "gh", lambda *a, **k: calls.append(a) or "")
     for p in (drill_pr(), dict(mm.pr("automation/update/test-qt"), title="x")):
         with pytest.raises(RuntimeError, match="AUTOMAT drill"):

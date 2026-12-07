@@ -230,6 +230,15 @@ def test_everything_else_waits_for_a_person():
     }
     wrong = {k: v for k, v in cases.items() if v[0] != "person"}
     assert not wrong, wrong
+    # 2026-12-07: a trial is the word, never a part of another ("industrial")
+    assert not merge.TRIAL.search("update: industrial-icons 2 -> 3") and merge.TRIAL.search("Trials 6")
+
+
+def test_a_pull_request_of_many_files_is_read_whole(monkeypatch):
+    """2026-12-07: an update that changes more than a hundred files is read page by page, never left waiting."""
+    sizes = {1: 100, 2: 100, 3: 5}
+    monkeypatch.setattr(merge, "api", lambda path: [{"filename": "f"}] * sizes[int(path.rsplit("=", 1)[1])])
+    assert len(merge.pages("repos/o/r/pulls/7/files")) == 205
 
 
 def test_the_workflows_are_wired():
@@ -547,9 +556,9 @@ def _main_world(monkeypatch, p, commits, files, checks, arch_runs=1, behind=0):
         calls.append(("api", path))
         if path.startswith("repos/o/r/pulls?"):
             return [p]
-        if path.endswith("/pulls/7/commits?per_page=100"):
+        if "/pulls/7/commits?" in path:
             return [{k: v for k, v in c.items() if k != "files"} for c in commits]
-        if path.endswith("/pulls/7/files?per_page=100"):
+        if "/pulls/7/files?" in path:
             return [dict(x) for x in files]
         for c in commits:
             if path == "repos/o/r/commits/%s" % c["sha"]:

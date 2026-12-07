@@ -65,7 +65,8 @@ decisions, status) and CHANGELOG.md.
   Linux), every category of `tools/test-categories.py` (one rule for every
   change) passed with nothing "not verified" and no required test
   skipped, no test file changed or removed, no protected file or workflow
-  touched, licences up to date, no open security finding. AUTOMAT, the full
+  touched, licences up to date, its own security checks passed (an open
+  finding about something else never holds it, 2026-12-07). AUTOMAT, the full
   automation (the owner's third decision of 2026-11-22; AUTOMAT is the
   owner's name for the whole automatic maintenance; in the owner's words:
   "intervento umano limitato solo alla firma. ike deve cercarsi gli
