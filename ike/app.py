@@ -232,7 +232,7 @@ class IkeApp(QObject):
     def extension_manager(self):
         try:
             return self.profile.extensionManager()
-        except Exception:  # extensions are missing in older Qt: the browser goes on without them
+        except Exception:  # the engine's extensions, absent or failing: the browser goes on without them
             return None
 
     def _guard_extensions(self):
