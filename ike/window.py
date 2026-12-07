@@ -2619,7 +2619,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         again = False
         if turning:
             self._spin_angle = (self._spin_angle + effects.SPIN_STEP) % 360
-        for i, view in enumerate(self.views):
+        for view in self.views:
             since = getattr(view, "loading_since", None)
             if since is None or not getattr(view, "loading", False):
                 continue

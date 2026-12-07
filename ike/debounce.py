@@ -439,7 +439,7 @@ def _usable(address):
     try:
         parts = urlsplit(address)
         host = (parts.hostname or "").lower()
-        parts.port                                   # a bad port raises ValueError
+        _port = parts.port                           # read for its check: a bad port raises ValueError
     except ValueError:
         return None
     if parts.scheme.lower() not in ("http", "https") or not host or parts.username is not None \
