@@ -255,7 +255,7 @@ itoa v1.0.19 — MIT OR Apache-2.0 — https://github.com/dtolnay/itoa
 libc v0.2.191 — MIT OR Apache-2.0 — https://github.com/rust-lang/libc
 litemap v0.8.3 — Unicode-3.0 — https://github.com/unicode-org/icu4x
 log v0.4.35 — MIT OR Apache-2.0 — https://github.com/rust-lang/log
-memchr v2.8.3 — Unlicense OR MIT — https://github.com/BurntSushi/memchr
+memchr v2.8.4 — Unlicense OR MIT — https://github.com/BurntSushi/memchr
 new_debug_unreachable v1.0.6 — MIT — https://github.com/mbrubeck/rust-debug-unreachable
 once_cell v1.21.4 — MIT OR Apache-2.0 — https://github.com/matklad/once_cell
 percent-encoding v2.3.2 — MIT OR Apache-2.0 — https://github.com/servo/rust-url
@@ -263,19 +263,19 @@ phf v0.11.3 — MIT — https://github.com/rust-phf/rust-phf
 phf_shared v0.11.3 — MIT — https://github.com/rust-phf/rust-phf
 potential_utf v0.1.6 — Unicode-3.0 — https://github.com/unicode-org/icu4x
 precomputed-hash v0.1.1 — MIT — https://github.com/emilio/precomputed-hash
-psl v2.1.268 — MIT OR Apache-2.0 — https://github.com/addr-rs/psl
+psl v2.1.274 — MIT OR Apache-2.0 — https://github.com/addr-rs/psl
 psl-types v2.0.11 — MIT OR Apache-2.0 — https://github.com/addr-rs/psl-types
 pyo3 v0.30.1 — MIT OR Apache-2.0 — https://github.com/pyo3/pyo3
 pyo3-ffi v0.30.1 — MIT OR Apache-2.0 — https://github.com/pyo3/pyo3
 regex v1.13.2 — MIT OR Apache-2.0 — https://github.com/rust-lang/regex
 regex-automata v0.4.19 — MIT OR Apache-2.0 — https://github.com/rust-lang/regex
 regex-syntax v0.8.12 — MIT OR Apache-2.0 — https://github.com/rust-lang/regex
-rustc-hash v2.1.3 — Apache-2.0 OR MIT — https://github.com/rust-lang/rustc-hash
+rustc-hash v2.1.4 — Apache-2.0 OR MIT — https://github.com/rust-lang/rustc-hash
 seahash v4.1.0 — MIT — https://gitlab.redox-os.org/redox-os/seahash
 selectors v0.32.0 — MPL-2.0 — https://github.com/servo/stylo
 serde v1.0.229 — MIT OR Apache-2.0 — https://github.com/serde-rs/serde
 serde_core v1.0.229 — MIT OR Apache-2.0 — https://github.com/serde-rs/serde
-serde_json v1.0.154 — MIT OR Apache-2.0 — https://github.com/serde-rs/json
+serde_json v1.0.157 — MIT OR Apache-2.0 — https://github.com/serde-rs/json
 servo_arc v0.4.3 — MIT OR Apache-2.0 — https://github.com/servo/stylo
 siphasher v1.0.4 — MIT OR Apache-2.0 — https://github.com/jedisct1/rust-siphash
 smallvec v1.16.6 — MIT OR Apache-2.0 — https://github.com/smallvec/smallvec
