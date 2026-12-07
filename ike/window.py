@@ -824,7 +824,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         engines with their own icons, the one chosen becomes the default (1.1.10)."""
         self.engine_btn = QToolButton(self.urlbar)
         self.engine_btn.setAutoRaise(True)
-        self.engine_btn.setIconSize(QSize(16, 16))
+        self.engine_btn.setIconSize(QSize(UrlBar.ICON, UrlBar.ICON))
         self.engine_btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.engine_btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self.engine_menu = QMenu(self)
