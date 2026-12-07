@@ -214,6 +214,7 @@ Landlock TCP restrictions.
 | `test_arch_testing_daily.py` | AUTOMAT block 2 (2026-11-27): Arch's [testing] checked every day. A package of the closure I.K.E. was tested with that entered [core-testing] or [extra-testing] in the last day starts "Arch Linux (testing)" on main. Offline: Arch's databases made here. |
 | `test_automat_deadlock.py` | AUTOMAT's deadlock of 2026-11-25, reproduced and proved gone (offline: fake providers, no key, no network). |
 | `test_automat_drill.py` | AUTOMAT's drill (tools/automat-drill.py): a realistic emergency rehearsed live, never in main. |
+| `test_automat_job.py` | A precise job for the AIs (2026-12-07): when AUTOMAT's watch and what changed upstream agree on a missing name, the first round's AIs get the lines to repair alone, and an edit may say its line. |
 | `test_automat_part2.py` | AUTOMAT, part 2 (2026-11-23): what PR #116 left unbuilt, proved offline. |
 | `test_automat_playbook.py` | AUTOMAT's playbook (tools/automat-playbook.py, 2026-11-27): the AIs are told what a failure of an updated component means in I.K.E., where its fix goes and how to write it so the checks accept it. |
 | `test_automat_priority.py` | Real updates first (the owner's decision of 2026-11-24): every day's free quota used, above all for real updates. |
