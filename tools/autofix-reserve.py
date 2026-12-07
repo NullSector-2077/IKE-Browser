@@ -313,17 +313,20 @@ def unavailable(env=os.environ):
     return {n.strip() for n in (env.get("AUTOFIX_UNAVAILABLE") or "").split(",") if n.strip()}
 
 
-# the providers whose models take turns as the first one asked, round by round (GITHUB_RUN_NUMBER): Kilo's and
-# OpenCode's are all on trial (the owner, 2026-12-04: "li dobbiamo provare tutti", the ones that do badly removed
-# later)
-TAKE_TURNS = ("Kilo", "OpenCode")
-
-
 def _run_number(env):
     try:
         return max(0, int(env.get("GITHUB_RUN_NUMBER") or 0))
     except ValueError:
         return 0
+
+
+def _in_turn(models, env):
+    """The models, each round (GITHUB_RUN_NUMBER) starting from the next one: a model is asked only when the one
+    before it gave no fix, so a fixed order would only ever try the first. Every provider's models take turns (the
+    owner, 2026-12-04, Kilo's and OpenCode's: "li dobbiamo provare tutti"; 2026-12-07, every model: "tutti i modelli
+    partono alla pari"): no order judged by an older bench decides who is asked first."""
+    turn = _run_number(env) % len(models) if models else 0
+    return models[turn:] + models[:turn]
 
 
 def chain(env=os.environ):
@@ -344,7 +347,7 @@ def chain(env=os.environ):
                 ids.append(mid)
         ids += [m for m in REGISTRY.discovered(env, "Antigravity") if m not in ids]
         out += [("Antigravity", REGISTRY.GEMINI_OPENAI, gemini, m, REGISTRY.GEMINI_BUDGET, REGISTRY.GEMINI_TOKENS)
-                for m in ids]
+                for m in _in_turn(ids, env)]
     for name, url, key_var, models_var, default, budget, tokens in PROVIDERS:
         key = env.get(key_var, "").strip()
         url = REGISTRY.endpoint(name, url, env)
@@ -356,12 +359,7 @@ def chain(env=os.environ):
         models = [m.strip() for m in (env.get(models_var) or "").split(",") if m.strip()] or list(default)
         # the provider's new free models the weekly check found (AUTOFIX_DISCOVERED), after the configured ones
         models += [m for m in REGISTRY.discovered(env, name) if m not in models]
-        if name in TAKE_TURNS and models:
-            # each round starts from the next model, so every admitted one is really tried (a model is asked only
-            # when the one before it gave no fix, and a patch that fails the tests still counts as given)
-            turn = _run_number(env) % len(models)
-            models = models[turn:] + models[:turn]
-        for m in models:
+        for m in _in_turn(models, env):
             if not REGISTRY.is_free_model(name, m):
                 print("%s: %s is not a free model (%s): refused" % (
                     name, for_log(m), REGISTRY.FREE_SUFFIX.get(name) or "a router that picks its own model"),
