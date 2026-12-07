@@ -20,12 +20,13 @@ programs (Sheet.source) and clock (Sheet.seconds); what they say on the standard
 """
 
 import ctypes
+import math
 import os
 import re
 import sys
 import time
 
-from PyQt6.QtCore import QByteArray, QEvent, Qt, QTimer
+from PyQt6.QtCore import QByteArray, QEvent, QPoint, QPointF, Qt, QTimer
 from PyQt6.QtGui import QSurface, QSurfaceFormat, QVector2D, QVector3D, QVector4D
 from PyQt6.QtOpenGLWidgets import QOpenGLWidget
 
@@ -43,9 +44,13 @@ HEAD = """
 precision highp float;
 #endif
 uniform vec3 uSize;              // the sheet's width and height, and the screen's pixels in one of its own
+uniform vec2 uShift;             // how far Qt moved the sheet to put it on whole screen pixels (screen pixels)
 uniform float uT;                // seconds
 vec4 lit;
-vec2 here() { return vec2(gl_FragCoord.x, uSize.y * uSize.z - gl_FragCoord.y) / uSize.z; }
+// in the window's own pixels, as Qt shows the sheet: at a scale of 125 % or 150 % its place and height are
+// not whole screen pixels and Qt rounds them; the effects were up to two thirds of a pixel off the middle
+// of what they round
+vec2 here() { return (vec2(gl_FragCoord.x, floor(uSize.y * uSize.z + .5) - gl_FragCoord.y) + uShift) / uSize.z; }
 void light(vec3 c, float a) { a = clamp(a, 0., 1.); lit = vec4(lit.rgb * (1. - a) + c * a, lit.a * (1. - a) + a); }
 void shown() { gl_FragColor = vec4(lit.rgb / max(lit.a, .0001), lit.a); }
 float edge(float d, float w) { return smoothstep(w + .6, w - .6, d); }
@@ -460,7 +465,12 @@ class Sheet(QOpenGLWidget):
         gl.glClearColor(0, 0, 0, 0)
         gl.glClear(GL_COLOR_BUFFER_BIT)
         program.bind()
-        program.setUniformValue("uSize", QVector3D(self.width(), self.height(), self.devicePixelRatioF()))
+        dpr = self.devicePixelRatioF()
+        program.setUniformValue("uSize", QVector3D(self.width(), self.height(), dpr))
+        place = QPointF(self.mapTo(self.window(), QPoint(0, 0))) * dpr
+        # Qt puts the sheet on the screen's pixel nearest its place (qRound)
+        program.setUniformValue("uShift", QVector2D(math.floor(place.x() + .5) - place.x(),
+                                                    math.floor(place.y() + .5) - place.y()))
         program.setUniformValue("uT", float(self.seconds()))
         for name, value in self._values().items():
             _hand(program, name, value)

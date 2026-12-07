@@ -363,6 +363,21 @@ def steps(ike, qapp, out):
     view.setHtml("<p>x</p>", QUrl("https://example.org/"))
     yield 900
     out["secure"] = [c for c in calls if c[0] == "S"]
+    # round the padlock as drawn, wherever its icon set puts it in its square (the owner, 1.2.x: centred by
+    # measure): here one drawn in its square's top left corner, to the fraction of a pixel
+    from PyQt6.QtCore import Qt
+    from PyQt6.QtGui import QColor, QIcon, QPainter, QPixmap
+    corner = QPixmap(36, 36)
+    corner.fill(Qt.GlobalColor.transparent)
+    p = QPainter(corner)
+    p.fillRect(4, 6, 10, 12, QColor("white"))
+    p.end()
+    lock = win.urlbar.lock_button()
+    win.urlbar.lock.setIcon(QIcon(corner))
+    yield 200
+    box = ce._drawn(lock)
+    out["padlock"] = [round(box.width(), 2), round(box.height(), 2),
+                      round(box.center().x() - lock.width() / 2, 2), round(box.center().y() - lock.height() / 2, 2)]
     view.setHtml("<p>x</p>", QUrl("http://example.org/"))
     yield 900
     out["plain"] = len([c for c in calls if c[0] == "S"])
@@ -395,7 +410,9 @@ def steps(ike, qapp, out):
 ''', settings={"welcome_done": True, "ui_effects": True, "language": "en", "https_only": False,
                "cyber_S": True, "cyber_T": True, "cyber_U": True, "cyber_I": True, "cyber_V": True, "cyber_F": True},
         env={"IKE_REDUCED_MOTION": "0"}, timeout=90)
-    assert out["secure"] == [["S", []]], out
+    assert out["secure"] == [["S", ["area"]]], out
+    width, height, across, up = out["padlock"]
+    assert (width, height) == (5, 6) and across < -3 and up < -2, out["padlock"]     # the drawing, not its button
     assert out["plain"] == 1, out
     assert out["closed"] == [["T", ["area"]]], out
     assert out["window"] == [1, [["U", []]]], out
