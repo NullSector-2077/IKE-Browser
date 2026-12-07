@@ -751,7 +751,7 @@ def decide(repo, pr, commits, files, checks, published=False, evidence=None,
     # danger_problems), never by a second list here (2026-12-07: it refused a test adapted to an update)
     simple = bool(ai_commits(commits)) and all(
         SIMPLE_CHAIN in ((c.get("commit") or {}).get("message") or "") for c in ai_commits(commits))
-    why = _files_problem(files, commits, messages, ref)
+    why = _files_problem(files, commits, ref)
     if not why and ref == FIX_MAIN:
         why = _fix_main_problem(files, repo, simple, published)
     elif not why:
@@ -802,19 +802,28 @@ def _simple_file(name, simple, ref, whose, commits):
     return found_there(name, commits)
 
 
-def _files_problem(files, commits, messages, ref):
+def _files_problem(files, commits, ref):
     """No test file changed or removed, no workflow (the owner's rule): why not, or ""."""
-    cid = candidate_id(ref)
-    # the CI pins' candidate: its workflow edits are judged below, line by line (tools/ci-pins.py)
-    ci_branch = cid.startswith("ci-") and ref.startswith(UPDATE_PREFIX) and all(
-        _tool("ci-pins").COMMIT.match(m.split("\n", 1)[0]) for m in messages)
     for f in files:
         for n in (f.get("filename", ""), f.get("previous_filename") or ""):
             if n and TEST_FILE.search(n) and not recorded_evidence(f) and not ai_test(f, commits, ref):
                 return "%s: a test file changed or removed" % n
-            if n.startswith(".github/") and not ci_branch:
+            if n.startswith(".github/") and not _pins_only(n, commits, ref):
                 return "%s: a workflow" % n
     return ""
+
+
+def _pins_only(name, commits, ref):
+    """Whether a workflow file of the CI pins' candidate was changed by tools/ci-pins.py's commits alone (its edits
+    are judged line by line, verified_file_problem); an AI's fix of I.K.E.'s code on that branch (2026-12-07) may sit
+    beside them, never in a workflow."""
+    if not (ref.startswith(UPDATE_PREFIX) and candidate_id(ref).startswith("ci-")):
+        return False
+    pins = _tool("ci-pins").COMMIT
+    touching = [c for c in commits if c.get("files") is None or name in c["files"]]
+    return bool(touching) and all(c.get("files") is not None and
+                                  pins.match(((c.get("commit") or {}).get("message") or "").split("\n", 1)[0])
+                                  for c in touching)
 
 
 def _fix_main_problem(files, repo, simple, published):
