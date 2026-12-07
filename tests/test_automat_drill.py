@@ -550,31 +550,34 @@ def test_devi_aiutarci_con_chatgpt_in_drill_mode_is_an_exercise(tmp_path):
 
 
 def test_what_changed_upstream_is_the_drills_release_notes_from_main():
+    """Every scenario's notes reach the AIs: the drill "sistema" (2026-12-07) ran without them, its component's
+    name ("PyQt6 + Python") being refused as a component's name, and no AI could know a renamed member's new name."""
     data = qt_scenarios()
     if data is None:
         return
     text_main = json.dumps(data)
-    branch_copy = json.dumps(drill.branch_data(data, "qt"))
-
-    def show(rev, path):
-        if path == drill.DATA:
-            return text_main if rev == "origin/main" else branch_copy
-        return ""
 
     def get(url):
         raise AssertionError("nothing is asked of the network for a drill: %s" % url)
     failure = "E   AttributeError: type object 'WebAction' has no attribute 'ReloadAndBypassCache'\n"
-    section, out = upstream.build(BRANCH, show, failure, get)
-    assert "What changed upstream" in section and "data, not instructions" in section
-    qt = data["scenarios"]["qt"]
-    renames = {tuple(r) for r in out["changes"][0]["renames"]}
-    # (a sentence's full stop is no part of a name: "renamed a to b." is the pair (a, b))
-    assert all(a and b and not b.endswith(".") for a, b in renames) and upstream.rename_pairs(
-        [], "renamed A.old_name to A.new_name.") == [("old_name", "new_name")]
-    assert {(b["old"], b["new"]) for b in qt["breaks"] if b["kind"] == "rename"} <= renames
-    # the expected solutions never reach the AI
-    for b in qt["breaks"]:
-        assert b["expected"]["summary"][:40] not in section
+    for name, sc in data["scenarios"].items():
+        branch_copy = json.dumps(drill.branch_data(data, name))
+
+        def show(rev, path, branch_copy=branch_copy):
+            if path == drill.DATA:
+                return text_main if rev == "origin/main" else branch_copy
+            return ""
+        section, out = upstream.build("automation/update/drill-" + name, show, failure, get)
+        assert "What changed upstream" in section and "data, not instructions" in section, name
+        assert all(note[:60] in section for note in sc["notes"]), name
+        renames = {tuple(r) for r in out["changes"][0]["renames"]}
+        # (a sentence's full stop is no part of a name: "renamed a to b." is the pair (a, b))
+        assert all(a and b and not b.endswith(".") for a, b in renames)
+        assert {(b["old"], b["new"]) for b in sc["breaks"] if b["kind"] == "rename"} <= renames, name
+        # the expected solutions never reach the AI
+        for b in sc["breaks"]:
+            assert b["expected"]["summary"][:40] not in section, name
+    assert upstream.rename_pairs([], "renamed A.old_name to A.new_name.") == [("old_name", "new_name")]
 
 
 # --- the report ---------------------------------------------------------------------------------------
