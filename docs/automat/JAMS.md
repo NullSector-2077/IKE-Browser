@@ -354,6 +354,20 @@ next to the code it guards.
   `tests/test_merge_and_mail.py`, `test_the_token_rights_are_the_least_needed`.
 - **Rule**: a step that waits for an event also has a slower path that finds the work by itself.
 
+### 27. A merged repair of main waited for the next day to run (2026-12-07, #540)
+
+- **Sign**: #540 repaired the build of the translation runtime that made the daily maintenance fail; the judge
+  merged it at 22:08 UTC and started main's Tests, Security and Arch Linux, but not the daily maintenance. The
+  failed job, the candidate it held and the proof that the fix worked all waited for the next schedule, 06:17
+  UTC the next day.
+- **Cause**: after a merge the judge started only the checks every commit runs (`RUNS`), never the workflow
+  whose failure the fix answered.
+- **Done**: after merging a fix of main (`automation/autofix-main`) the judge also starts on main each workflow
+  its commits name ("autofix: attempt N after a failure of "<name>""), other than those it starts anyway
+  (`tools/automerge.py failed_on_main`); when they cannot be read nothing more starts and the schedule runs them.
+- **Guard**: `tests/test_branch_sweep.py`, `test_merge_it_starts_main_again_and_deletes_the_branch_as_its_last_step`.
+- **Rule**: a repair is proven where the failure was, as soon as it is merged.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
