@@ -74,6 +74,11 @@ are agreed with the project owner; do not reopen them without asking.
 
 ## Owner's decisions
 
+- 2026-12-07, **AUTOMAT no longer asks for ChatGPT's intervention** (the owner's
+  decision): the notice "DEVI AIUTARCI CON CHATGPT", its repository variable
+  `AUTOMAT_CHATGPT_AFTER`, `tools/automat-help.py` and `automat-help.yml` were
+  removed. AUTOMAT keeps retrying; a pull request from ChatGPT is still a
+  person's and is still checked by its guard.
 - 2026-12-06, **Widevine is a system package** (the owner's order, to lower
   the legal exposure and the upkeep): I.K.E. neither ships nor downloads
   Widevine. Settings keeps its button, shows a notice (a proprietary
@@ -95,7 +100,7 @@ are agreed with the project owner; do not reopen them without asking.
   switches (`tools/tier-b.py` deleted). ChatGPT's pull request is a person's
   and waits for the owner's order, as CLAUDE.md always said. Kept: the
   verified merge, the refresh and conflicts, the drills, the version rules,
-  the evidence and findings, the help notice, the release round, AUTOMAT's
+  the evidence and findings, the release round, AUTOMAT's
   memory and the quotas.
 - 2026-11-29, **the independent audit of AUTOMAT** (by ChatGPT, given by the owner as input, not as an
   order; the owner's earlier directives come first; the owner's manual signature stays as it is). Points
@@ -273,10 +278,8 @@ are agreed with the project owner; do not reopen them without asking.
   (`tools/automat-drill.py`, docs/MAINTENANCE.md "The AUTOMAT drill").
 - 2026-11-23, **AUTOMAT, part 2** (what the first part left unbuilt; the
   owner wants nothing left behind). Built, all inert towards `main` until a
-  check passes: the notice "DEVI AIUTARCI CON CHATGPT" after
-  `AUTOMAT_CHATGPT_AFTER` (default 4) failed attempts in a row on one error,
-  or two days without any free provider, with a ready message for ChatGPT
-  (`tools/automat-help.py`); the budget of each provider's free quota, its
+  check passes: (the notice "DEVI AIUTARCI CON CHATGPT", with a ready
+  message for ChatGPT, was removed on 2026-12-07, above); the budget of each provider's free quota, its
   limits as data (`tools/ai-quota.json`, unverified ones marked) corrected by
   the live headers, a reserve kept for the reviewers (`tools/ai-quota.py`);
   deterministic recipes before any AI (`tools/automat-recipes.py`); the

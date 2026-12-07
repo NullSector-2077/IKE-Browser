@@ -129,8 +129,9 @@ ISOLATED_ATTEMPTS = _registry_value("FIX_ATTEMPTS", 4)
 MAINTENANCE = "automation/daily-maintenance"
 FIX_MAIN = "automation/autofix-main"
 FIXABLE_BRANCHES = ("main", MAINTENANCE, FIX_MAIN)
-# 1.1.19, the owner's words: GitHub mails the owner the issue with this title
-ISSUE_TITLE = "ATTENZIONE E' RICHIESTO IL TUO INTERVENTO PER FARE INTERVENIRE CHAT GPT NELL' AUTOFIX!!! (%s)"
+# 1.1.19, the owner's words: GitHub mails the owner the issue with this title (2026-12-07, the owner: without
+# ChatGPT's name, whose intervention AUTOMAT no longer asks for)
+ISSUE_TITLE = "ATTENZIONE E' RICHIESTO IL TUO INTERVENTO!!! (%s)"
 # The report (autofix.yml, job report) ends each issue and comment with the
 # failed commit in this form, so the plan can tell a repeat of the same failure
 # from a new one (1.1.18).
@@ -1491,8 +1492,7 @@ def _run_plan(repo, run_id, run, failed):
         plan = decide(run, failed, open_fix_pr, reports)
     branch = run.get("head_branch") or ""
     plan = quiet_drill(plan, branch)
-    # the commit that failed: the issue's message for ChatGPT starts from it when
-    # no automatic fix is tried (after two attempts, for instance)
+    # the commit that failed (the report names it when no automatic fix is tried)
     plan["head_sha"] = run.get("head_sha", "")
     # the full chain's candidates: attempt n starts with the n-th free provider (tools/ai-providers.py)
     plan["first"] = first_provider(plan, dt.datetime.now(dt.timezone.utc).toordinal())

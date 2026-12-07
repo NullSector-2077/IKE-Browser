@@ -307,6 +307,9 @@ jobs:
         env:
           CHECKOUT: ${{ github.event.inputs.checkout }}
           PUSH_BRANCH: ${{ github.event.inputs.push_branch }}
+          # the first round of a failure gets the precise job when AUTOMAT can name it; a later one the whole
+          # failure and the code around it (checked to be a number by the job prep)
+          ROUND: ${{ github.event.inputs.round }}
           PROVIDER: ${{ matrix.provider }}
         run: |
           b="$RUNNER_TEMP/answer"
@@ -314,7 +317,8 @@ jobs:
           git fetch -q --depth 30 origin "$CHECKOUT"   # the AI's earlier fixes on the branch: its whole change is judged
           git worktree add -q --detach "$RUNNER_TEMP/copy" "$CHECKOUT"
           if python3 tools/automat-fix.py prepare --workdir "$RUNNER_TEMP/copy" --failure "$RUNNER_TEMP/context/failure.md" \
-              --component "$PUSH_BRANCH" --memory "$RUNNER_TEMP/context/memory.json" --out "$b/prepare.json"; then
+              --component "$PUSH_BRANCH" --memory "$RUNNER_TEMP/context/memory.json" --round "$ROUND" \
+              --out "$b/prepare.json"; then
             cp "$RUNNER_TEMP/copy/.autofix/failure-core.md" "$b/"
             # and the whole of what the AIs read (the failure with what changed upstream and the memory, the code
             # shown), kept with the answer: who checks a round afterwards sees what the AI saw (2026-12-07: the

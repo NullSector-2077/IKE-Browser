@@ -30,8 +30,6 @@ Qt) tells a fix that forgot the fallback.
   worse" and the two reviewers really run), but where it would merge it never does: it notes the
   drill complete on the pull request and asks this tool for the report (kind "drill");
 - the signing notice (tools/release-notice.py) and the maintenance ledger leave the drill out;
-- "DEVI AIUTARCI CON CHATGPT" fires for a drill only into an issue marked as an exercise, with no
-  owner named or assigned (tools/automat-help.py);
 - a Security failure of the drill's branch opens no security branch, and a failure of GitHub
   there opens no issue (tools/autofix-plan.py);
 - no mail to the owner but one: the final summary, a comment naming the owner on the drill's issue;
@@ -377,7 +375,7 @@ def _tool(name):
 
 
 def drill_issues(repo, api, state="open"):
-    """The drills' own issues (not the help notices): [(issue, drill id)]."""
+    """The drills' own issues: [(issue, drill id)]."""
     out = []
     for issue in api("repos/%s/issues?state=%s&labels=%s&per_page=100" % (repo, state, LABEL)) or []:
         if "pull_request" in issue or (issue.get("user") or {}).get("login") != BOT:
@@ -489,7 +487,7 @@ def _newest_drill_prs(repo, api):
 
 def _drill(repo, api, tools, name, sc, ref, p, memory, quota):
     """One drill's row of the report: its pull request, the AIs' commits and reviews, its checks, each break's
-    state, AUTOMAT's attempts, the quota it used and the notices for the owner."""
+    state, AUTOMAT's attempts and the quota it used."""
     d = {"scenario": name, "title": sc.get("title", name), "branch": ref, "pr": None, "breaks": [],
          "commits": [], "reviews": [], "checks": {}, "attempts": [], "quota": {}, "verdict": "", "complete": False,
          "started": "", "head": "", "hours": int(sc.get("hours") or DEFAULT_HOURS)}
@@ -522,13 +520,6 @@ def _drill(repo, api, tools, name, sc, ref, p, memory, quota):
         d["checks"]["no-regression"] = "not read"
     _drill_breaks(d, sc, _Junits(repo, api, tools["led"]), sha, tools["am"])
     _drill_memory(d, ref, memory, quota)
-    try:
-        notices = [(i["number"], i.get("html_url", ""), i.get("state")) for i, _s, comp in
-                   _tool("automat-help").notices(repo, lambda path, *a: api(path))
-                   if comp == ref]
-    except Exception:
-        notices = []
-    d["help"] = notices
     return d
 
 
@@ -797,9 +788,6 @@ def markdown(info, final=False, why=""):
             out += ["Quota gratuita usata dall'esercitazione: " + "; ".join(
                 "%s %d richieste, %d token" % (p, q["requests"], q["tokens"]) for p, q in sorted(d["quota"].items())),
                 ""]
-        if d.get("help"):
-            out += ["Avviso \"DEVI AIUTARCI CON CHATGPT\" (in modalità esercitazione): " + ", ".join(
-                "#%s (%s)" % (n, s) for n, _u, s in d["help"]), ""]
         if final:
             out += ["<details><summary>Le soluzioni attese, per giudicare</summary>", ""]
             for b in d["breaks"]:
@@ -848,7 +836,7 @@ def summary_out(text):
 
 def finish(repo, info, report, owner, api=gh_api, why=""):
     """The end: one comment naming the owner on the drill's issue (the only mail of the drill), the
-    drill's issue (with its last report), pull requests and help notices closed; the branches stay (the
+    drill's issue (with its last report), pull requests closed; the branches stay (the
     record)."""
     done = []
     for issue, drill_id in drill_issues(repo, api):
@@ -868,16 +856,6 @@ def finish(repo, info, report, owner, api=gh_api, why=""):
             "Esercitazione finita (%s): questa pull request si chiude da sola e non entra in `main`. Il ramo resta, "
             "come traccia. Il risultato è nell'issue dell'esercitazione." % (why or "fine"))})
         api("repos/%s/pulls/%s" % (repo, p["number"]), "PATCH", {"state": "closed"})
-    try:
-        helper = _tool("automat-help")
-        for issue, _sig, comp in helper.notices(repo, lambda path, *a: api(path, *a)):
-            if is_drill_branch(comp):
-                api("repos/%s/issues/%s/comments" % (repo, issue["number"]), "POST", {"body": (
-                    "Esercitazione finita: questo avviso di prova si chiude da solo.")})
-                api("repos/%s/issues/%s" % (repo, issue["number"]), "PATCH", {"state": "closed",
-                                                                             "state_reason": "completed"})
-    except Exception as e:
-        print("::warning::the drill's help notices could not be closed: %s" % str(e)[:200])
     return done
 
 
