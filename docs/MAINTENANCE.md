@@ -88,7 +88,7 @@ covers. Where an older paragraph below still says "waits for a person" or
 | Tier | Files | An AI |
 |---|---|---|
 | B | the workflows (`.github/`), the tests, every tool (`tools/`: the guard, the merge, the reviewers, the plan, "Nothing gets worse"), the engine's sandbox and start (`ike/app.py`, `ike_boot.py`, `launcher/`), the signing and update channel (`ike/updater.py`, `ike/__init__.py`, `ike/extensions.py`), the translation engine's sandbox and the checks of what it downloads (`ike/translateworker.py`, `ike/translatemodels.py`, `ike/translatehw.py`, `ike/resources/translate-catalog.json`), the package recipe, what comes from others or is generated (Dark Reader, uBlock Origin's scriptlets, Brave's debounce list `ike/resources/brave-debounce.json`, the icon sets, the Cargo files, `vendor/`), YouTube's ad blocking (`videoads.js`, `videorelay.js`, `mediahook.js`, `Scriptlets.host_scripts`), and any file the guard does not know | never changes them. An update that needs one stays open as "retrying" with a note; the deterministic tools (the CI pins, the builders' re-anchoring rule) keep their own paths. |
-| A | I.K.E.'s ad-blocking adapter (`ike/blocker.py`, `ike/scriptlets.py`, `ike-adblock/src/*.rs`, `vendor/adblock/__init__.py`), the modules that decide the user's safety (`PROTECTED_PY`: shields, passwords, webview, config, DoH, the translation bridge...), I.K.E.'s own page scripts (`fingerprint.js`, `translate.js` and the others), the look-alike table, a new entry of `components.json` | may fix them; the fix merges by itself only with everything below |
+| A | I.K.E.'s ad-blocking adapter (`ike/blocker.py`, `ike/scriptlets.py`, `ike-adblock/src/*.rs`, `vendor/adblock/__init__.py`), the modules that decide the user's safety (`PROTECTED_PY`: shields, passwords, webview, config, DoH, the translation bridge, and since 1.2.0 the revoked certificates, I.K.E.'s own downloads and the encrypted sync file...), I.K.E.'s own page scripts (`fingerprint.js`, `translate.js` and the others), the look-alike table, a new entry of `components.json` | may fix them; the fix merges by itself only with everything below |
 | (none) | the other interface modules under `ike/` and `docs/` | as before (the 1.1.19 rules) |
 
 **The static guard** (a program, not an AI; `tools/check-autofix-patch.py
@@ -715,7 +715,10 @@ judge; a review, not too strict."
    other line that uses the name, what the update's authors wrote about it, a few lines of code around each
    line and the newest answers that failed, and with them every line that still uses a name a program saw
    renamed upstream, raised or not (an earlier fix had hidden a renamed call behind `hasattr()`: nothing was
-   raised there any more and the AIs were never shown that line); no log and no whole file (the drill "sistema" sent 90,000 tokens
+   raised there any more and the AIs were never shown that line). A line counts only when it uses the name as
+   code does (an attribute, a call, an import, a quoted name; `choice`, removed from `secrets`, named 134
+   lines of I.K.E. and four call it), and a module that cannot even be imported, where no test runs and the
+   watch sees nothing, gets its line from pytest's own traceback; no log and no whole file (the drill "sistema" sent 90,000 tokens
    for one renamed name; the same round as a job is about 6,000). An edit may say its `"line"`, so the same text
    found twice in a file is no refusal; and no answer is refused for the file it names ("not one of the files
    shown", 49 answers in three days): AUTOMAT's rules say which files may change. A later round of the same failure gets the whole failure and the code
