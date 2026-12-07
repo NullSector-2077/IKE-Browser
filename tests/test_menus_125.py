@@ -191,7 +191,7 @@ HISTORY = r'''
 import time
 
 def steps(ike, qapp, out):
-    import ike.window as W
+    import ike.windowlibrary as W
     from PyQt6.QtCore import Qt
     win = ike.windows[0]
     yield 400
@@ -296,7 +296,7 @@ def test_history_menu_by_day_with_the_site(run_ike):
 def test_history_days():
     import time
 
-    from ike.window import history_day, site_name
+    from ike.windowparts import history_day, site_name
     now = time.mktime((2026, 11, 24, 0, 5, 0, 0, 0, -1))        # five minutes after midnight
     def day(d, h, m):
         return time.mktime((2026, 11, d, h, m, 0, 0, 0, -1))
@@ -379,7 +379,7 @@ from PyQt6.QtGui import QColor, QFontMetrics, QImage
 
 def steps(ike, qapp, out):
     import time
-    import ike.window as W
+    import ike.windowlibrary as W
     from ike import uistyle
     win = ike.windows[0]
     win.resize(1300, 900)

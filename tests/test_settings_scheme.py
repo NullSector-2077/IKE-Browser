@@ -33,7 +33,7 @@ REAL_EXTENSIONS = ["dark", "consent", "userscripts"]          # the cards of the
 
 def test_the_structure_is_the_owners_scheme():
     from ike import ikeextensions
-    from ike.dialogs import SettingsDialog as S
+    from ike.settingsdialog import SettingsDialog as S
     assert [(k, list(e)) for k, e in S.AREAS] == AREAS
     assert S.ENTRIES == [e for _k, entries in AREAS for e in entries]
     assert S.SECTIONS == {"protection": tuple(PROTECTION)}

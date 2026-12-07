@@ -22,7 +22,7 @@ def steps(ike, qapp, out):
     out["midway"] = win.act_dark.icon().cacheKey() not in (first,)
     yield 500
     out["after"] = win.__dict__.get("_ike_icon_fades", {}).get("dark") is None
-    from ike.window import icon
+    from ike.windowparts import icon
     out["moon"] = win.act_dark.icon().cacheKey() == icon(("weather-clear-night", "weather-clear-night-symbolic")).cacheKey()
     # the same mode again (a new page of the same site): nothing moves
     win.sync_dark_icon()

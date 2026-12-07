@@ -90,7 +90,7 @@ class CommandBar(QDialog):
             marks = []
         for url, title, _folder in marks:
             out.append((T("Bookmark"), title or url, url, None, lambda u=url: win.navigate(u)))
-        from .dialogs import SettingsDialog
+        from .settingsdialog import SettingsDialog
         names = SettingsDialog.page_names()
         for key in SettingsDialog.ENTRIES:
             out.append((T("Settings"), names[key], "", None, lambda k=key: win.open_settings(k)))

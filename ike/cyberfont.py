@@ -93,17 +93,15 @@ def outline(text, pixel_size):
     return path, x, raw.capHeight()
 
 
-def paint(p, left, centre_y, text, pixel_size, colour):
-    """Draw `text` from `left`, its capitals centred on `centre_y`; the width drawn (0: not drawn)."""
+def paint(p, centre_x, centre_y, text, pixel_size, colour):
+    """Draw `text`, what it draws centred on `centre_x` and its capitals on `centre_y`; the width drawn
+    (0: not drawn). Exactly centred, not snapped to device pixels (the owner: centred by measure, not by
+    eye): the figures' edges are not on the pixel grid at any size anyway, so a snap only moved them."""
     out = outline(text, pixel_size)
     if out is None:
         return 0.0
     path, w, cap = out
-    dev = p.device()
-    dpr = dev.devicePixelRatioF() if dev is not None else 1.0
-    # the baseline on a whole device pixel: the figures stay sharp
-    base = round((centre_y + cap / 2) * dpr) / dpr
-    path.translate(round(left * dpr) / dpr, base)
+    path.translate(centre_x - path.boundingRect().center().x(), centre_y + cap / 2)
     from PyQt6.QtCore import Qt
     from PyQt6.QtGui import QPainter
     p.save()

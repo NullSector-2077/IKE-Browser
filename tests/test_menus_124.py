@@ -120,7 +120,7 @@ def steps(ike, qapp, out):
 
 def test_menu_titles_without_accelerators():
     """The ☰ menu's copies drop the menu bar's "&" (Latin or in brackets, CJK style)."""
-    from ike.window import plain_title
+    from ike.windowparts import plain_title
     assert plain_title("&File") == "File" and plain_title("S&trumenti") == "Strumenti"
     assert plain_title("ファイル(&F)") == "ファイル" and plain_title("ملف (&F)") == "ملف"
     assert plain_title("A && B") == "A & B"

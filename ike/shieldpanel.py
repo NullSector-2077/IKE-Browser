@@ -322,7 +322,7 @@ class ShieldButton(QToolButton):
         ends cut at 45 degrees as the logo's letters. Each rail starts RAIL_SPACE pixels
         from where the octagon's slanted edge crosses the rail's height, following its rim.
         Returns ([top points, bottom points], the rail's width)."""
-        from math import floor, sqrt
+        from math import sqrt
         r = self.icon_rect()
         _poly, side, stroke = octagon(r, TOOLBAR_SHIELD_GROW)
         edge = (side - stroke) / 2                  # as octagon() draws it
@@ -332,9 +332,10 @@ class ShieldButton(QToolButton):
         cx, cy = r.center().x(), self.height() / 2
         half = self.count_pixels() * 0.5             # half the figures' height
         d = min(half + 3.5, edge)                    # how far from the middle the rails run
-        # on whole device pixels, so a thin line stays sharp
-        top = floor((cy - d) * dpr) / dpr + width / 2
-        bottom = floor((cy + d) * dpr) / dpr + width / 2
+        # on whole device pixels, so a thin line stays sharp, and the lower one the mirror of the upper
+        # about the middle (the owner: symmetric by measure; each snapped on its own was up to a pixel off)
+        top = round((cy - d - width / 2) * dpr) / dpr + width / 2
+        bottom = self.height() - top
         rtl = self.isRightToLeft()
         start, end = self.count_span()
         cut = self.RAIL_CUT
@@ -780,11 +781,32 @@ class ShieldButton(QToolButton):
             self._draw_count(p, text, px, cell, left, colour, cyber, wheels, t)
         p.end()
 
+    def _ink(self, text, px, cyber):
+        """What text draws, its box on its own origin and baseline (the typeface's, or the button's font)."""
+        from . import cyberfont
+        if cyber and cyberfont.usable(text, px):
+            return cyberfont.outline(text, px)[0].boundingRect()
+        return QFontMetricsF(self.font()).tightBoundingRect(text)
+
+    def _figures_shift(self, text, px, cyber):
+        """How far the cells' figures go so that the number, as drawn, is centred between the rails'
+        two ends (the owner, 1.2.x: centred by measure, not by eye). Each figure is centred in its
+        cell, so the number's own middle is the cells' middle plus a quarter of what its last figure
+        is wider than its first."""
+        from math import copysign, sqrt
+        lines, width = self.rails()
+        inner, tip = lines[0][0].x(), lines[0][-1].x()
+        # the cut end's stroke reaches half its width past its point, across the 45 degrees
+        tip += copysign(width / 2 / sqrt(2), tip - inner)
+        rails_middle = (inner + tip) / 2
+        start, end = self.count_span()
+        first, last = self._ink(text[0], px, cyber).width(), self._ink(text[-1], px, cyber).width()
+        return rails_middle - (start + end) / 2 - (last - first) / 4
+
     def _draw_count(self, p, text, px, cell, left, colour, cyber, wheels, t):
         """The number: its figures, the turning wheels' figures when they turn."""
         if text:
             from . import cyberfont
-            fm = p.fontMetrics()
             if not cyber:
                 p.setPen(self.palette().color(QPalette.ColorRole.ButtonText))
                 baseline = self.height() / 2 - QFontMetricsF(p.font()).tightBoundingRect(text).center().y()
@@ -804,18 +826,23 @@ class ShieldButton(QToolButton):
                     p.scale(1.0, squash)
                     p.translate(0, -mid)
                 if cyber and cyberfont.usable(ch, px):
-                    cyberfont.paint(p, centre - cyberfont.width(ch, px) / 2, mid, ch, px, colour)
+                    cyberfont.paint(p, centre, mid, ch, px, colour)
                 else:
-                    p.drawText(QPointF(centre - fm.horizontalAdvance(ch) / 2, baseline + dy), ch)
+                    p.drawText(QPointF(centre - self._ink(ch, px, False).center().x(), baseline + dy), ch)
                 if squash < 1.0:
                     p.restore()
             import math
             radius = px * 0.95                    # the drum: a figure 60 degrees round sits 0.8 figure away
             turn = self._wheel_ease(t)
             right = self.count_end() if not self.isRightToLeft() else left + cell * len(text)
+            old = getattr(self, "_roll_from", None) if wheels else None
+            shift = self._figures_shift(text, px, cyber)
+            if old and old.strip():           # the number slides to its new place as its wheels turn
+                shift += (self._figures_shift(old.strip(), px, cyber) - shift) * (1.0 - turn)
             for k in range(max(len(text), max(wheels, default=-1) + 1)):
                 # each sign centred in its cell, counted from the octagon: a narrow "1" moves nothing
-                centre = (right - cell * (k + 0.5)) if not self.isRightToLeft() else (left + cell * (len(text) - k - 0.5))
+                centre = shift + ((right - cell * (k + 0.5)) if not self.isRightToLeft()
+                                  else (left + cell * (len(text) - k - 0.5)))
                 seq = wheels.get(k)
                 if seq is None:
                     if k < len(text):

@@ -1,5 +1,58 @@
 # Changelog
 
+## 1.2.1
+
+### The Cyber Effects exactly in the middle
+
+The padlock's effect is centred on what the padlock really draws, measured
+from its own pixels, and the card's sheets sit on the window's real pixels on
+a screen scaled by a fraction (125 %, 150 %). The shield's count is centred
+between its rails, the two rails are the mirror of each other and the figures
+are centred by their own outline, while they turn too.
+
+### A taller address bar
+
+The address bar is 32 px tall (30 before), with the lock and the search
+engine's button at 18 px (16 before); the shield's octagon and the effects on
+it grow with it.
+
+### The toolbar no longer turns black as pages load
+
+The toolbar's buttons could disappear behind a black background after the
+Cyber Effects or while pages loaded, and came back only when another program
+came to the front. Qt draws again only the changed part of a window while the
+card's sheets and the page come and go, and the card could keep an old
+picture of the rest. Now the whole window is drawn again, once, whenever a
+sheet of the card comes or goes, the page's surface changes or a page starts
+or ends loading: what a window losing focus did by hand
+(`ike/cardlight.py`, `redraw_later`).
+
+### New tab page: put each element where you want it
+
+- **A finer grid.** "Edit page" has four points between two of the grid's,
+  drawn smaller. An element goes where it is dropped, to within half a point;
+  before, a move of less than a step of the grid (about 60 x 75 px) sent it
+  back to its place. Places kept by earlier versions do not move.
+- **Resized where it is.** An element made larger or smaller stays where it
+  is: one in a corner grows from its corner, one of the column from its
+  middle, and the round handle follows the pointer. Before, it jumped to the
+  nearest point of the grid.
+- **Each element back to its place, its size too.** "Back to its place" in
+  an element's own menu (right click) puts back its place and its size, and
+  is there also for an element only resized; in "Edit page" the same button
+  is beside the element, with Configure and Remove. Dropped by its place, an
+  element goes back there and keeps its size.
+
+### Code that is easier to read and to change (nothing you see changes)
+
+The browser window and Settings, the two largest parts of I.K.E.'s code,
+are split into small modules: the window's parts in `ike/window*.py` (how it
+is built, menus, layout, tabs, navigation, panels, bookmarks and history,
+About, a site's data cleaned) and each page of Settings in its own
+`ike/settings*.py`. Every method kept its text: both classes, as Python
+sees them, were compared before and after the move and are the same
+(docs/review/code-order.md).
+
 ## 1.2.0
 
 ### Revoked certificates recognised

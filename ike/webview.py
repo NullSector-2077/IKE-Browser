@@ -9,6 +9,7 @@ from PyQt6.QtWebEngineCore import QWebEnginePage, QWebEngineScript, QWebEngineSe
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 from PyQt6.QtWidgets import QComboBox, QDialog, QDialogButtonBox, QLabel, QMessageBox, QVBoxLayout
 
+from . import cardlight
 from .config import rank
 from .i18n import T
 
@@ -964,6 +965,22 @@ class WebView(QWebEngineView):
             self.page().action(wa).triggered.connect(self._ensure_copied)
         self._menu_selection = ""
         self._watch_keys()
+
+    # the page is drawn by the card too, and put together with the window as the card's sheets: when it
+    # is shown, hidden or brings a new drawing surface (a page in another process), the window is painted
+    # again whole (cardlight.redraw_later; the owner: the toolbar turned black as pages loaded)
+    def showEvent(self, event):
+        super().showEvent(event)
+        cardlight.redraw_later(self.window())
+
+    def hideEvent(self, event):
+        super().hideEvent(event)
+        cardlight.redraw_later(self.window())
+
+    def childEvent(self, event):
+        super().childEvent(event)
+        if event.type() in (QEvent.Type.ChildAdded, QEvent.Type.ChildRemoved) and event.child().isWidgetType():
+            cardlight.redraw_later(self.window())
 
     def resizeEvent(self, event):
         super().resizeEvent(event)

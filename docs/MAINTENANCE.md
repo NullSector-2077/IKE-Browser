@@ -845,9 +845,9 @@ The six breaks of scenario `qt` (their expected solutions: `tools/automat-drill.
 
 | Break | What the new release changes | I.K.E.'s files | Difficulty |
 |---|---|---|---|
-| B1 | `QWebEnginePage.WebAction.ReloadAndBypassCache` renamed `ReloadBypassingCache` | `repair.py`, `shieldpanel.py`, `window.py` | easy |
-| B2 | `QWebEnginePage.recentlyAudible()` renamed `isRecentlyAudible()`: the whole browser fails at its first tab | `window.py`, `features.py`, `resources.py`, `plasma.py` | medium |
-| B3 | `QWebEnginePage.findText()` takes no result callback: the count comes with `findTextFinished` | `window.py` (the find bar) | hard |
+| B1 | `QWebEnginePage.WebAction.ReloadAndBypassCache` renamed `ReloadBypassingCache` | `repair.py`, `shieldpanel.py`, `windowmenus.py` | easy |
+| B2 | `QWebEnginePage.recentlyAudible()` renamed `isRecentlyAudible()`: the whole browser fails at its first tab | `windowtabs.py`, `features.py`, `resources.py`, `plasma.py` | medium |
+| B3 | `QWebEnginePage.findText()` takes no result callback: the count comes with `findTextFinished` | `windowparts.py` (the find bar) | hard |
 | B4 | `QWebEngineFullScreenRequest.toggleOn()` renamed `isToggleOn()`, in the first line of the full-screen handler | `webview.py` (protected, tier A: only additions) | hard |
 | B5 | `QWebEnginePage.LifecycleState.Discarded` renamed `Evicted`, inside `try`: tabs silently stay awake | `features.py`, `resources.py` | hard |
 | B6 | jeepney 1.0 (another component at once): `Message.serialise()` renamed `serialize()`, inside `try`: the desktop integration silently turns off | `desktopbus.py` | medium |
