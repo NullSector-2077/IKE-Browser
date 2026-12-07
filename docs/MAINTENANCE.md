@@ -187,6 +187,20 @@ and what happens now:
 | An advisory with no fixed version upstream | blocked and the owner told: there is nothing to install |
 | A failure of GitHub, a setting or a workflow | unchanged: an issue (no AI may fix a workflow) |
 
+**Nothing gives up, and nothing waits for a person** (the owner, 2026-12-07: "Quando Automat trova degli
+aggiornamenti devono essere integrati nel browser. Punto."; "deve riprovare tutti i giorni finché non lo trova,
+deve essere tutto automatico, non si deve arrendere"). No plan of `tools/autofix-plan.py` ends with "a person
+looks"; what the update itself may have broken goes to an AI fix, retried every day:
+
+| What failed | What happens (2026-12-07) |
+|---|---|
+| A step of GitHub's or the runner's, Arch's packages, the engine's crates' download, the gate of the tests alone (a part cancelled or out of time, results missing), git not reaching GitHub in the tests' bookkeeping | the run once more (`not_the_code_yet`); on a candidate's branch (`automation/update/*`, `automation/builder/*`, `automation/daily-maintenance`) once more again, then an AI fix on that branch, as the update may be what broke pip, pacman or a download; on `main` an informational issue, and its next run tries again |
+| A daily workflow's job (a candidate per component not made or published, the maintenance's engine step, the filter lists' check, the components issue) | its next daily run makes it again (`retry`, a newer run counts instead); the same jobs failing in the run before too is an AI fix of `main` where the log shows code to fix: a traceback in one of AUTOMAT's own tools (rule 7 of `tools/automat-rules.py`, never `OWN_NEVER`) or the engine's wrapper not compiling (`repeat_fix`) |
+| The failed run's logs cannot be read | read again tomorrow (`retry`: the ledger starts the plan again), never a fix that guesses |
+| A job of "Security" no rule names | the simple chain's AI fix on that branch (on `main` on `automation/update/security-<job>`); only an advisory with no fixed version anywhere stays blocked |
+| A test that fails on Arch Linux and passes when run again on the simple chain's machine | not flaky: an incompatibility with Arch, given to the AIs as Arch's log says it (`tools/automat-fix.py`) |
+| A round of the simple chain stopped short of a fix: the branch not brought up to date with `main`, the failed run not started again, the answer refused by the last check of AUTOMAT's rules | the next round waits (`automat-waiting`) and starts again within the hour, in any round |
+
 The maintenance ledger shows these as **retrying** (with the number of tries
 or days); `tools/automerge.py --daily` (job `judge-again` of the daily check)
 judges every open pull request of the automation again once a day and starts
@@ -439,7 +453,8 @@ judge; a review, not too strict."
    failure). On a branch of the simple chain (`tools/automat-chain.json`) the plan hands it to
    `automat-fix.yml`. There the failing tests run again on the branch's copy, with its built AdBlock engine
    (`tools/automat-bench.py engine`: without it the tests that need it are skipped, and a skipped test counts
-   as passed): when they pass now the failure was not the code's (the failed run starts again, no AI); otherwise AUTOMAT's watch names where each error happened,
+   as passed): when they pass now the failure was not the code's (the failed run starts again, no AI), but for a
+   failure on Arch Linux, whose packages this machine has not (2026-12-07); otherwise AUTOMAT's watch names where each error happened,
    and `tools/autofix-context.py` gives the code there with the lines around it. **A precise job** (the owner,
    2026-12-07: "le ia devono lavorare come robot, avere un lavoro preciso da fare e automat deve isolare
    l'errore"): when the watch names the line where an error says a name is missing, and what changed upstream
@@ -484,7 +499,9 @@ judge; a review, not too strict."
 4. **Decide.** Every answer goes to AUTOMAT's memory. The first answer that passed is committed
    (`autofix: attempt ...`, with the line "Chain: AUTOMAT's simple chain") and pushed to the branch, whose whole
    tests then run. Nobody solved it: the next round starts at once, and the AIs read what the others got wrong.
-   Nobody could be asked (the free quotas, real work first): the next round waits (`automat-waiting`), and every
+   Nobody could be asked (the free quotas, real work first), or the round stopped short of a fix (the branch not
+   brought up to date, the failed run not started again, the answer refused by the last check; 2026-12-07: these
+   used to leave nothing pending): the next round waits (`automat-waiting`), and every
    hour the job `resume` starts it again when nothing newer happened on its branch (2026-12-02: at the quotas'
    reset nobody had started the drill's rounds again). Nothing ends a branch's rounds but a fix or a newer
    failure (2026-12-05): a waiting round is started again whatever its age, and after 60 rounds in a row the
@@ -1156,12 +1173,12 @@ parallel jobs, with no test lost and no gate weakened:
   `gate_alone`): when a part failed, the gate's failure only says so again and
   is set aside; the plan reads the part's failed steps and log, so a test that
   failed once in a shard runs once more before any AI, and a runner's or
-  pacman's failure in a part is an issue, as with the one job of before. When
-  the gate failed alone (a part cancelled or out of time, results missing, a
-  test that did not run exactly once, the Arch parts on different packages) it
-  is never an AI's: the whole run once more (`gh run rerun` of every job), then
-  an issue. A cancelled run is not handed over (`!cancelled()`) and the plan
-  skips it.
+  pacman's failure in a part runs once more too. When the gate failed alone (a
+  part cancelled or out of time, results missing, a test that did not run
+  exactly once, the Arch parts on different packages) the whole run runs once
+  more (`gh run rerun` of every job); what follows is the rule of 2026-12-07
+  ("Nothing gives up"). A cancelled run is not handed over (`!cancelled()`)
+  and the plan skips it.
 - Refreshing the durations (they only balance the shards; the gate checks
   completeness whatever they say): download `test-results` of a green run and
   `python3 tools/shard-tests.py timings --junit junit.xml --junit junit-installed.xml`.
@@ -1494,13 +1511,13 @@ does, once).
   - pacman, Arch's mirrors or keyring, a package not found, a conflict
     (steps "Git (for the checkout)", "Arch's packages"), the container, or
     the engine's crates that cannot be downloaded ("AdBlock engine's
-    crates"): the issue "GitHub or the runner failed: Arch Linux", no AI;
+    crates"): run once more, then as "Nothing gives up" says (2026-12-07);
   - a test step that failed runs once more first, as in `Tests`;
   - a failure of the engine's build or of the tests is the code's. It is
     fixed only when `Tests` passed on the same commit (the plan waits for
     its result, at most 50 minutes): then it is an incompatibility with Arch
     alone. When `Tests` failed too, its own fix handles it; when `Tests` has
-    no result on that commit, an issue asks a person to look;
+    no result on that commit, it is looked at again tomorrow;
   - the failure description given to the fix names the packages that changed
     since the last green run on `main` (old -> new, from the two records, and
     Python, Qt, PyQt and Chromium), the failed tests, the files the logs name
@@ -2206,13 +2223,13 @@ never touched.
    and the log of the failed step only (from its command to its error, without
    package installs and the runner's cleanup: in the first real trial the end
    of the job's log was 23 KB of noise around two lines of ruff). A setting or
-   workflow problem becomes an issue directly, and so (1.1.18) does a daily
-   maintenance whose step "Check and apply component updates" failed (an
-   unreachable source no longer fails it since 2026-12-07: only its component
-   waits for the next daily run) or whose engine step stopped (crates not
-   downloaded, or an unchanged engine that does not build; a new engine that
-   does not build is published and fixed on its branch, see "The maintenance
-   candidate").
+   workflow problem becomes an issue directly. A daily maintenance whose step
+   "Check and apply component updates" failed (an unreachable source no longer
+   fails it since 2026-12-07: only its component waits for the next daily run)
+   or whose engine step stopped (crates not downloaded, or an unchanged engine
+   that does not build; a new engine that does not build is published and fixed
+   on its branch, see "The maintenance candidate") is made again by its next
+   daily run, and fixed when it comes again ("Nothing gives up", 2026-12-07).
    **GitHub's own failures are not the code's** (final review of 1.1.18): when
    every failed step is one of the runner's own (set up, check out, the
    set-up actions, the Rust toolchain, an artifact kept or fetched) or only a
@@ -2225,7 +2242,7 @@ never touched.
    `main`): when every failed step is one of them and each failed job's log
    ends with git's own network or server error and exit code 128 (run
    44990600858: `git fetch` got HTTP 403, and an AI fix was planned), the
-   failed jobs run once more, and a second failure is that issue, no AI
+   failed jobs run once more, and then as "Nothing gives up" says
    (`infra_in_logs` in `tools/autofix-plan.py`; tests lost for real, or any
    other failure, stay the code's). For
    `arch.yml`, pacman, Arch's mirrors and keyring, the container and the
@@ -2233,8 +2250,8 @@ never touched.
    the build or the tests is fixed only when `Tests` passed on the same
    commit (see "Arch Linux's own packages"). The log
    of a failed job is asked three times (GitHub may answer 404 for a few
-   seconds after a run closes); when no log can be read, that issue too,
-   instead of a fix that could only guess. A job that failed without a failed
+   seconds after a run closes); when no log can be read, it is read again
+   tomorrow, instead of a fix that could only guess. A job that failed without a failed
    step (a time limit) still counts as a real failure.
    **No rule keeps an update out** (the owner, 2026-12-07: "Quando Automat trova degli aggiornamenti
    devono essere integrati nel browser. Punto."). Every failure of the tests on a branch of the

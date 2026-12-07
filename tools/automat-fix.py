@@ -10,7 +10,8 @@ writes the failure (failure.md). Then automat-fix.yml, a round at a time, every 
 
     prepare  the failing tests run again on the branch (AUTOMAT's watch, tests/conftest.py, names where each error
              happened, caught or not): when they pass the failure was not the code's (flaky: the run is started
-             again, no AI); otherwise .autofix/ gets the failure, AUTOMAT's memory of what was already tried (never
+             again, no AI), but for a failure on Arch Linux's own packages, which this machine has not (given as
+             its log says it); otherwise .autofix/ gets the failure, AUTOMAT's memory of what was already tried (never
              to be repeated) and the code at the error with the lines around it (tools/autofix-context.py); a
              failure that names no test (a build, a compiler, a builder) is given as its log says it
     ask      every provider at once, one job each (tools/autofix-reserve.py --simple)
@@ -27,8 +28,10 @@ writes the failure (failure.md). Then automat-fix.yml, a round at a time, every 
                           --out FILE
     automat-fix.py resume --runs FILE --waiting DIR --tips FILE [--now ISO]   (the rounds to start again, JSON)
 
-A round where nobody could be asked (the free quotas spent, real work first) leaves its next round waiting
-(automat-waiting.json); every hour resume starts it again when nothing newer happened on its branch.
+A round where nobody could be asked (the free quotas spent, real work first), or that stopped short of a fix (the
+branch not brought up to date, the failed run not started again, the answer refused by the last check), leaves its
+next round waiting (automat-waiting.json); every hour resume starts it again when nothing newer happened on its
+branch.
 """
 
 import argparse
@@ -197,7 +200,6 @@ def prepare(workdir, failure_path, component, memory, root=ROOT, wide=False):
     tests = [t for t in failing(original, root) if (workdir / t.split("::", 1)[0]).is_file()]
     auto = workdir / ".autofix"
     auto.mkdir(exist_ok=True)
-    mem = _tool("automat-memory", root)
     if not tests and rust_errors(original) and (workdir / ENGINE).is_file():
         # the engine did not build: its errors as they are now on the branch (an earlier round may have taken some
         # away), so the AIs read today's errors and an answer that takes one away is progress
@@ -207,18 +209,9 @@ def prepare(workdir, failure_path, component, memory, root=ROOT, wide=False):
                         "the branch as it is now (run again by AUTOMAT) follow.\n\n```text\n%s\n```\n"
                         % out.strip()[-bench.OUTPUT_TAIL:])
     if not tests:
-        # a failure that names no test (a build, a compiler, a builder that refused a new upstream version): the
-        # AIs get its log as it is; the quick checks judge their answers, then the whole run on the branch
-        sig = mem.signature(original)
-        (auto / "failure-core.md").write_text(original, "utf-8")
-        (auto / "failure.md").write_text(original + upstream(workdir, component, original, root)
-                                         + mem.prompt_section(memory, component, sig), "utf-8")
-        (auto / "tried.txt").write_text("\n".join(mem.tried_hashes(memory, component, sig)) + "\n", "utf-8")
-        (auto / "tests.txt").write_text("", "utf-8")
-        (auto / "errors.txt").write_text("".join(e + "\n" for e in sorted(errors_in(original)) + rust_errors(original)),
-                                         "utf-8")
-        return _context(workdir, auto, root, wide, {"ok": True, "flaky": False, "tests": [], "signature": sig,
-                                                    "untested": True, "why": ""})
+        # a failure that names no test (a build, a compiler, a builder that refused a new upstream version)
+        return _as_logged(workdir, original, component, memory, root, wide)
+    mem = _tool("automat-memory", root)
     # what is normal for these tests: the same tests on main's code first (root, where they pass), so AUTOMAT's
     # watch marks the exceptions that come there too as normal and names the others first (tests/conftest.py).
     # With them the start-up test: when the fault is main's own these tests fail there too and teach nothing,
@@ -231,6 +224,10 @@ def prepare(workdir, failure_path, component, memory, root=ROOT, wide=False):
     _tool("automat-drill", root).install_shim(workdir)
     passed, whole = bench.run_tests(workdir, tests, dict(os.environ, AUTOMAT_RAISED_NORMAL=str(normal)), full=True)
     output = whole[-bench.OUTPUT_TAIL:]          # what the AIs read; the errors are counted on the whole
+    if passed and ARCH_RUN.search(original):
+        # 2026-12-07: Arch Linux's own packages failed these tests and this machine's pass them: no chance but an
+        # incompatibility with Arch, for the AIs as Arch's log says it (the whole run on Arch then judges)
+        return _as_logged(workdir, original, component, memory, root, wide)
     if passed:
         return {"ok": False, "flaky": True, "tests": tests,
                 "why": "the failing tests pass when run again: not a fault of the code (the run starts again)"}
@@ -255,6 +252,27 @@ def prepare(workdir, failure_path, component, memory, root=ROOT, wide=False):
     (auto / "failed.txt").write_text("".join(t + "\n" for t in sorted(tests_failed(whole))), "utf-8")
     return _context(workdir, auto, root, wide,
                     {"ok": True, "flaky": False, "tests": tests, "signature": sig, "why": ""})
+
+
+# the failure of a run on Arch Linux's own packages, as tools/autofix-plan.py writes it ("Arch Linux (testing)" too)
+ARCH_RUN = re.compile(r"^- Workflow: Arch Linux\b", re.M)
+
+
+def _as_logged(workdir, failure, component, memory, root, wide):
+    """prepare() of a failure no test shows here (a build, a compiler, a builder that refused a new upstream version,
+    a test that fails on Arch Linux only): the AIs get its log as it is; the quick checks judge their answers, then
+    the whole run on the branch."""
+    auto, mem = Path(workdir) / ".autofix", _tool("automat-memory", root)
+    sig = mem.signature(failure)
+    (auto / "failure-core.md").write_text(failure, "utf-8")
+    (auto / "failure.md").write_text(failure + upstream(workdir, component, failure, root)
+                                     + mem.prompt_section(memory, component, sig), "utf-8")
+    (auto / "tried.txt").write_text("\n".join(mem.tried_hashes(memory, component, sig)) + "\n", "utf-8")
+    (auto / "tests.txt").write_text("", "utf-8")
+    (auto / "errors.txt").write_text("".join(e + "\n" for e in sorted(errors_in(failure)) + rust_errors(failure)),
+                                     "utf-8")
+    return _context(workdir, auto, root, wide, {"ok": True, "flaky": False, "tests": [], "signature": sig,
+                                                "untested": True, "why": ""})
 
 
 _CODE_PLACE = re.compile(r'File "(?:[^"\n]*/)?((?:ike|launcher|vendor)/[^"\n]+|ike_boot\.py)", line \d+, in [^\n]*')
