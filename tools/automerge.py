@@ -151,6 +151,7 @@ BAD_CONCLUSIONS = {"failure", "cancelled", "timed_out", "startup_failure", "stal
 # what the automatic fix writes (autofix.yml); anything else on its branch
 # (a trial, by any spelling) is never merged
 AUTOFIX_COMMIT = re.compile(r"^autofix: attempt \d+ after a failure of ")
+FAILED_IN = re.compile(r'^autofix: attempt \d+ after a failure of "([^"]+)"')   # the workflow it answered
 TRIAL = re.compile(r"\btrials?\b", re.I)          # the word, not a part of another ("industrial")
 VERSION = re.compile(r"\d+\.\d+\.\d+(?:-\d+)?")
 VERSION_LINES = {
@@ -1747,7 +1748,27 @@ def merge_it(repo, pr, sha):
     # tests and Arch tests start here; tests.yml and security.yml then ask release-ready.yml
     for workflow in RUNS:
         gh("workflow", "run", workflow, "--repo", repo, "--ref", "main")
+    for workflow in failed_on_main(repo, pr):
+        start(repo, workflow, "main")
     delete_head(repo, pr, sha)
+
+
+def failed_on_main(repo, pr):
+    """The workflows of main whose failure a merged fix of main answered (its commits "autofix: attempt N after a
+    failure of "<name>""), other than RUNS, which start anyway: started again at once (2026-12-07), so the fix is
+    proven and what the failure held (a component's candidate, a daily check) goes on the same day, not at the
+    next schedule. Nothing when they cannot be read: the schedule still runs them."""
+    if (pr.get("head") or {}).get("ref") != FIX_MAIN:
+        return []
+    try:
+        said = (FAILED_IN.match((c.get("commit") or {}).get("message") or "")
+                for c in pages("repos/%s/pulls/%d/commits" % (repo, pr["number"])))
+        names = {m.group(1) for m in said if m}
+        flows = (api("repos/%s/actions/workflows?per_page=100" % repo) or {}).get("workflows") or [] if names else []
+    except (RuntimeError, ValueError, AttributeError) as e:
+        print("::warning::the workflows the fix answered could not be read: %s" % str(e)[:200])
+        return []
+    return sorted({w.get("path", "").rsplit("/", 1)[-1] for w in flows if w.get("name") in names} - set(RUNS))
 
 
 def delete_head(repo, pr, sha, push=None):
