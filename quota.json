@@ -2185,8 +2185,8 @@
      },
      "classes": {
       "2": {
-       "requests": 5,
-       "tokens": 52050
+       "requests": 6,
+       "tokens": 55576
       },
       "4": {
        "requests": 49,
@@ -2194,9 +2194,9 @@
       }
      },
      "observed": {},
-     "requests": 54,
+     "requests": 55,
      "spent": "",
-     "tokens": 879807
+     "tokens": 883333
     }
    },
    "runs": 16,
