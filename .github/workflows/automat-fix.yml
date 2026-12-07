@@ -316,6 +316,10 @@ jobs:
           if python3 tools/automat-fix.py prepare --workdir "$RUNNER_TEMP/copy" --failure "$RUNNER_TEMP/context/failure.md" \
               --component "$PUSH_BRANCH" --memory "$RUNNER_TEMP/context/memory.json" --out "$b/prepare.json"; then
             cp "$RUNNER_TEMP/copy/.autofix/failure-core.md" "$b/"
+            # and the whole of what the AIs read (the failure with what changed upstream and the memory, the code
+            # shown), kept with the answer: who checks a round afterwards sees what the AI saw (2026-12-07: the
+            # drill "sistema" ran a day without its release notes, and no artifact could show it)
+            cp "$RUNNER_TEMP/copy/.autofix/failure.md" "$RUNNER_TEMP/copy/.autofix/context.md" "$b/" || true
             echo "ready=yes" >> "$GITHUB_OUTPUT"
           fi
           cat "$b/prepare.json" >> "$GITHUB_STEP_SUMMARY"
