@@ -486,11 +486,18 @@ identical, checked file by file.
   not text), the welcome's default browser (`OSError`, `ValueError`), the store's commit
   (`ImportError`, `RuntimeError`: no Qt or no application), the system language (`ValueError`,
   `locale.Error`), the greeting's country (`ImportError`, `AttributeError`); 22 faults, all caught.
+  Then 19 more: the spell checker and the hand-over's images (`ImportError`), a tab whose page is gone
+  (`RuntimeError`, in the resources per site, the memory of tabs and the desktop's search), the command
+  bar and the desktop's bookmarks (`sqlite3.Error`), a language pack or file of the wrong shape and an
+  extension's texts (the errors of reading and parsing, named once and shared); two calls in default
+  arguments taken out (`resources`, `plasma`); 51 faults, all caught, with the tests added to each
+  module's own test file (`test_dialogs.py` and `test_extensions.py` new, those modules had none).
 - **Kept, with a comment saying why**: the filter engine's adapter (17), the user's scripts (5), the
   passwords' library (1), encrypted DNS (2), the page view (2), the redirect check, the revocation lists'
   download, the engine's version check and the desktop's notice (1 each), the window (3), the
   protection (7, one more already explained), the application (7), and others in Settings' styles,
-  translation, downloads, the look-alike bar and the site permissions. YouTube's ad blocking is not
+  translation, downloads, the look-alike bar and the site permissions, the desktop's message bus (6),
+  importing another browser's data (2), an extension's package and a note of the hand-over. YouTube's ad blocking is not
   touched, not even by a comment; the updater is the update channel and stays as it is.
 - **Lint** (`ruff`'s bug rules, B and C4): the findings in `ike/` are fixed where the code was: a call
   in a default argument (a download's private flag, read once before the connection), an unused loop
