@@ -49,9 +49,8 @@ OPENCODE_CLI = "opencode-cli:"
 CLOUDFLARE_AI = "https://api.cloudflare.com/client/v4/accounts/{account}/ai"
 ACCOUNTS = {"Cloudflare": "CLOUDFLARE_ACCOUNT_ID"}
 # Cloudflare's text models of its free allocation fit for code (the four withdrawn on 2026-11-20 and those its list
-# marks for the paid plan are not here), in the order of the bench of 2026-12-06 (docs/automat/CLOUDFLARE.md): GLM 4.7
-# Flash fixed three cases of three and costs fewest neurons; gpt-oss-120b, Qwen 3.8 and Gemma 4 one each; the others
-# none yet, Qwen 2.5 Coder not tried (the smallest context)
+# marks for the paid plan are not here). Like every provider's, they take turns as the first one asked
+# (tools/autofix-reserve.py _in_turn): no older bench's ranking decides who is asked first (2026-12-07)
 CLOUDFLARE_MODELS = ("@cf/zai-org/glm-4.7-flash", "@cf/openai/gpt-oss-120b", "@cf/qwen/qwen3.8-27b",
                      "@cf/google/gemma-4-26b-a4b-it", "@cf/meta/llama-4-scout-17b-16e-instruct",
                      "@cf/openai/gpt-oss-20b", "@cf/mistralai/mistral-small-3.1-24b-instruct",
@@ -86,7 +85,7 @@ RESERVES = (
     # no Kilo). Its free models are rate-limited "by IP address", 200 requests an hour, keyed or not. Admitted
     # on the owner's order of 2026-12-03 ("put it in our chain with the others; if it does not do well we remove
     # it"; "put them all in, we try them all and remove the ones that do not do well"): every candidate
-    # (KILO_CANDIDATES), the four that fixed the real test task first (docs/automat/KILO.md)
+    # (KILO_CANDIDATES), taking turns as the first one asked (docs/automat/KILO.md)
     ("Kilo", "https://ai-gateway.kilo.ai/api/v1/chat/completions", "KILO_API_KEY",
      "AUTOFIX_KILO_MODELS", ("reflection/beam-contributor", "nvidia/nemotron-3-ultra-550b-a55b:free",
                              "nvidia/nemotron-3.5-super-vl:free", "recursive/flint-v1.1:free",
@@ -96,8 +95,8 @@ RESERVES = (
     # They are served to OpenCode's own program only (opencode.ai/docs: "Free-tier chat models require OpenCode"):
     # no HTTP endpoint here but OPENCODE_CLI, and tools/opencode-cli.py runs the program for each question. Asked
     # only while OpenCode's public list of the run shows them at price zero (CATALOGS; no list, no OpenCode), and
-    # every free chat model that list gains is asked too, after these (ALL_FREE). The order is a first guess, the
-    # largest and the reasoning ones first; all eleven answered on GitHub at cost zero on 2026-12-05
+    # every free chat model that list gains is asked too, after these (ALL_FREE). They take turns as the first one
+    # asked, as every provider's do; all eleven answered on GitHub at cost zero on 2026-12-05
     # (docs/automat/OPENCODE.md)
     ("OpenCode", OPENCODE_CLI, "OPENCODE_API_KEY",
      "AUTOFIX_OPENCODE_MODELS", ("big-pickle", "deepseek-v4.1-flash-free", "nemotron-3.5-super-vl-free",

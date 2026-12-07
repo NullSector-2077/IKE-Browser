@@ -1341,7 +1341,8 @@ def test_github_actions_are_pinned_by_commit_hash():
     for name, ref, rest in uses:
         if ref.startswith("./"):
             continue                       # this repository's own action
-        assert re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}", ref), (name, ref)
+        # an action may live in a folder of its repository (actions/cache/restore): the commit is pinned alike
+        assert re.fullmatch(r"[\w.-]+/[\w.-]+(/[\w.-]+)*@[0-9a-f]{40}", ref), (name, ref)
         assert re.fullmatch(r"\s+# v\d+(\.\d+)*", rest), (name, ref, rest)
 
 

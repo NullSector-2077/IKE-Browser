@@ -1,0 +1,48 @@
+# Rust (the runner's own rustup, no third-party action) and the AdBlock engine built into vendor/adblock, for
+# the test environment (.github/actions/ike-test-env) and the daily check of the filter lists (daily-check.yml).
+# The build is kept in GitHub's cache under the name of everything that makes it (2026-12-07, the audit of the
+# caches, docs/review/ci-cache-audit-2026-12-07.md): the system, the compiler, Python, the Cargo files and the
+# sources. A new compiler or system gives a new name by itself, so a cache is never found and then built over
+# again at every run, and nobody has to rename it by hand.
+name: I.K.E. AdBlock engine
+description: Rust and the AdBlock engine built into vendor/adblock, kept between runs
+runs:
+  using: composite
+  steps:
+    - name: Rust
+      id: rust
+      shell: bash
+      run: |
+        rustup toolchain install stable --profile minimal --no-self-update
+        rustup default stable
+        rustc --version
+        made_by=$( (. /etc/os-release; echo "$ID $VERSION_ID"); uname -m; rustc -V; python3 -V)
+        echo "made-by=$(sha256sum <<< "$made_by" | cut -c1-16)" >> "$GITHUB_OUTPUT"
+    - id: cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.cargo/registry
+          ike-adblock/target
+        key: adblock-${{ steps.rust.outputs.made-by }}-${{ hashFiles('ike-adblock/Cargo.lock', 'ike-adblock/Cargo.toml', 'ike-adblock/src/**') }}
+    - name: AdBlock engine
+      shell: bash
+      run: |
+        # cargo takes a source for changed when its file is newer than the build, and a checkout writes every
+        # file anew: the engine was compiled again at every run, cache or not (30 s on each machine). The cache
+        # found is the build of these very files (its name holds their content), so their age says nothing
+        git ls-files -z ike-adblock | xargs -0 touch -d 2000-01-01T00:00:00Z
+        start=$SECONDS
+        cargo build --release --locked --manifest-path ike-adblock/Cargo.toml
+        install -m755 ike-adblock/target/release/libike_adblock.so vendor/adblock/ike_adblock.abi3.so
+        echo "AdBlock engine: built in $((SECONDS - start)) s (found in the cache: ${FOUND:-false})" | tee -a "$GITHUB_STEP_SUMMARY"
+      env:
+        FOUND: ${{ steps.cache.outputs.cache-hit }}
+    # kept at once, not at the end of the job: the jobs of a round that start later find it
+    - if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.cargo/registry
+          ike-adblock/target
+        key: ${{ steps.cache.outputs.cache-primary-key }}

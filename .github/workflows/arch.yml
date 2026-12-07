@@ -454,13 +454,17 @@ jobs:
           path: |
             ~/.cargo/registry
             ike-adblock/target
-          key: arch-adblock-${{ steps.packages.outputs.rust }}-${{ hashFiles('ike-adblock/Cargo.lock', 'ike-adblock/src/**') }}
+          key: arch-adblock-${{ steps.packages.outputs.rust }}-${{ hashFiles('ike-adblock/Cargo.lock', 'ike-adblock/Cargo.toml', 'ike-adblock/src/**') }}
       # downloaded apart from the build: a crate that cannot be downloaded is
       # crates.io's or the network's matter, not the code's (autofix-plan.py)
       - name: AdBlock engine's crates
         run: cargo fetch --locked --manifest-path ike-adblock/Cargo.toml
       - name: AdBlock engine
         run: |
+          # cargo takes a source for changed when its file is newer than the build, and a checkout writes every
+          # file anew: the engine was compiled again in every part, cache or not (30 s each). The cache found is
+          # the build of these very files (its name holds their content), so their age says nothing
+          git ls-files -z ike-adblock | xargs -0 touch -d 2000-01-01T00:00:00Z
           cargo build --release --frozen --manifest-path ike-adblock/Cargo.toml
           install -m755 ike-adblock/target/release/libike_adblock.so vendor/adblock/ike_adblock.abi3.so
       - name: Engine versions
