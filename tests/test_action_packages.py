@@ -71,10 +71,10 @@ def test_a_newer_version_on_npm_is_reported_for_a_person(tmp_path):
     assert ledger._first_state(rec) == "detected"
 
 
-def test_an_advisory_blocks_and_tells_the_owner(tmp_path):
+def test_an_advisory_tells_the_owner(tmp_path):
     action(tmp_path, "a", {"x": "1.0.0"}, {"node_modules/x": {"version": "1.0.0"}})
     rec = inv.action_packages(tmp_path)["npm-ci:x"]
     state, why, _ = ledger._advisory_plan(rec, {"id": "GHSA-1", "fixed": ["1.0.1"], "source": "OSV"}, {})
-    assert state == "blocked" and "1.0.1" in why and "owner" in why and rec["update_mode"] in why
-    # no fixed version: blocked as for every component
+    assert state == "retrying" and "1.0.1" in why and "owner" in why and rec["update_mode"] in why
+    # no fixed version: blocked as for every component (nothing to install)
     assert ledger._advisory_plan(rec, {"id": "GHSA-2", "fixed": [], "source": "OSV"}, {})[0] == "blocked"

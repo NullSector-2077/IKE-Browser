@@ -7,29 +7,29 @@ No AI here. Two kinds of work live in the maintenance ledger
 - "filter-list": each finding of the filter lists, classified by
   tools/filter-lists.py, becomes one entry, once (key
   ``lists/<rule>/<detail>@<class>``). Supported and harmless
-  ones are "passed" at once; "needs a person" ones (YouTube, uBlock Origin's
-  own resources, a list that is not a list) and those no AI may touch are
-  "needs-person"; breaking and security findings about the syntax of rules or
-  an unknown scriptlet are queued ("detected") for an AI analysis on an
-  isolated branch, automation/update/lists-<date>: one at a time, the most
-  severe first;
+  ones are "passed" at once; breaking and security findings about the syntax
+  of rules or an unknown scriptlet are queued ("detected") for an AI analysis
+  on an isolated branch, automation/update/lists-<date>: one at a time, the
+  most severe first; every other one (YouTube, uBlock Origin's own resources,
+  a list that is not a list included) is "retrying": the lists check looks
+  again every day and the AIs fix it under AUTOMAT's rules;
 - "ai-work": an automatic fix (autofix.yml) that found no free provider at
   all (every one busy, out of quota or not free): it waits here.
 
-Work that found no free provider is "retry-later": its branch and its
+Work that could not be done today is "retrying": its branch and its
 attempts are kept, and the daily check starts it again after RETRY_HOURS
-(tools/ai-providers.py). After RETRY_CAP such tries it is "needs-person" and
-the owner is told once (a comment naming the owner on the ledger issue);
-before that, nobody is asked.
+(tools/ai-providers.py), with no cap (the owner, 2026-12-07: nothing waits
+for a person). After RETRY_NOTE_TRIES such tries the owner gets one informational
+note (a comment naming the owner on the ledger issue); the work goes on.
 
 What each run of autofix.yml did comes back as a small artifact
 (``ai-work-outcome-<job>``: work, outcome, url): published (a branch and a
-pull request: "testing"), deferred (no provider: "retry-later"), person (the
-AI could not, or a guard refused: "needs-person"), skipped (nothing to do any
-more: "passed"). A fix of a lists branch after its tests failed (work
-``run/<id>``, planned by tools/autofix-plan.py) counts for that finding's
-entry, by its branch: published keeps it "testing" from the new change,
-person makes it "needs-person".
+pull request: "testing"), deferred (no provider) and person (the AI could
+not, or a guard refused): "retrying", skipped (nothing to do any more:
+"passed"). A fix of a lists branch after its tests failed (work ``run/<id>``,
+planned by tools/autofix-plan.py) counts for that finding's entry, by its
+branch: published keeps it "testing" from the new change, person makes it
+"retrying".
 
     ai-work.py gather --repo OWNER/NAME --out work.json [--lists lists.json] [--run-id ID]
         GET calls only: the outcomes of the last days' autofix runs, and today's lists report
@@ -37,7 +37,8 @@ person makes it "needs-person".
         starts autofix.yml for each work the ledger made due today (job ai-work of daily-check.yml,
         whose only permission starts workflows)
     ai-work.py notify --ledger ledger.json [--repo OWNER/NAME] [--dry-run]
-        tells the owner once about work that reached the cap (one comment on the ledger issue)
+        one informational note to the owner about work retried RETRY_NOTE_TRIES times (a comment on the
+        ledger issue)
 """
 
 import argparse
@@ -59,7 +60,7 @@ OUTCOME_ARTIFACTS = ("ai-work-outcome-plan", "ai-work-outcome-fix", "ai-work-out
                      "ai-work-outcome-report")
 OUTCOME_DAYS = 3               # autofix runs looked at
 STUCK_HOURS = 30               # a started work that never reported back is started again (counts as a try)
-TESTING_DAYS = 7               # a published lists branch whose finding is still there after this: a person
+TESTING_DAYS = 7               # a published lists branch whose finding is still there after this: retrying
 SEEN_DAYS = 14                 # a finding not reported for this long is forgotten (it may come back as new)
 MAX_LIST_WORK = 0              # lists analyses running at the same time: none (the owner, 2026-12-01: I.K.E.
                                # downloads the lists by itself; an AI analysis of them is of no use)
@@ -103,7 +104,7 @@ def _entry(key, name, kind, now, run_url=""):
 
 CLASS_SHORT = {"supported": "supported", "harmless": "unsupported but harmless",
                "breaking": "breaking incompatibility", "security": "possible security regression",
-               "person": "needs a person"}
+               "person": "outside the lists' AI analysis"}
 
 
 def _first_state(f):
@@ -111,12 +112,11 @@ def _first_state(f):
     cls = CLASS_SHORT[f["class"]]
     if f["class"] in ("supported", "harmless"):
         return "passed", cls
-    if f["class"] == "person" or f["youtube"]:
-        return "needs-person", "%s (rule %s)" % (cls, f["rule"])
     if f["ai"]:
         return "detected", "%s: queued for an AI analysis" % cls
-    return "retrying", ("%s (rule %s): the engine drops the rule as today; it goes with a new engine (its own "
-                        "candidate), and the lists check looks again every day" % (cls, f["rule"]))
+    return "retrying", ("%s (rule %s): the engine drops the rule as today; the lists check looks again every day, "
+                        "a new engine comes as its own candidate and the AIs fix it under AUTOMAT's rules"
+                        % (cls, f["rule"]))
 
 
 def _short_list(name):
@@ -135,10 +135,10 @@ def _dispatch(e, work_id, run_id, now, set_state, why):
     return {"key": e["key"], "run_id": str(run_id), "work": work_id}
 
 
-def _defer(e, now, set_state, why, cap, notify, what="no free AI provider"):
+def _defer(e, now, set_state, why, note_after, notify, what="no free AI provider"):
     """The work could not be done today (no free provider, or the AI could not, or a check refused its
     change): "retrying", started again after RETRY_HOURS with another provider first, as many times
-    as it takes (2026-11-22: nothing is given up). After `cap` tries the owner gets one informational
+    as it takes (2026-11-22: nothing is given up). After `note_after` tries the owner gets one informational
     note; the work goes on all the same."""
     w = _work(e)
     w["retries"] = w.get("retries", 0) + 1
@@ -146,7 +146,7 @@ def _defer(e, now, set_state, why, cap, notify, what="no free AI provider"):
         what, why, REGISTRY.RETRY_HOURS, w["retries"]), now)
     e["retries"] = w["retries"]
     e["next_retry"] = stamp(now + dt.timedelta(hours=REGISTRY.RETRY_HOURS))
-    if w["retries"] >= cap and not e.get("told"):
+    if w["retries"] >= note_after and not e.get("told"):
         e["told"] = stamp(now)
         notify.append(e["key"])
 
@@ -164,8 +164,7 @@ def _lists_entries(entries, branch):
 
 def _retry_outcome(e, out, what, now, set_state):
     """A fix of the lists branch after its tests failed: still "testing" with the new change (the days
-    of TESTING_DAYS count again from it), or "needs-person" (the cap, or the AI or the checks could
-    not; the report's issue tells the owner)."""
+    of TESTING_DAYS count again from it), or "retrying" (the AI or the checks could not today)."""
     e["last_seen"] = stamp(now)
     if out.get("url"):
         e["last_run"] = out["url"]
@@ -181,14 +180,14 @@ def _retry_outcome(e, out, what, now, set_state):
                   % (branch, ": " + reason if reason else ""), now)
 
 
-def merge(ledger, work, now, set_state, cap=None):
+def merge(ledger, work, now, set_state, note_after=None):
     """Today's AI work into the ledger (returns it). Pure: no network.
 
     work: {"run_id", "run_url", "lists": the lists report or None, "outcomes":
     [{"work", "outcome", "url", "created", "run", "reason", "pr"}]}. Writes
     ledger["dispatch"] (work to start today) and ledger["notify"] (keys the
     owner is told about today)."""
-    cap = REGISTRY.RETRY_CAP if cap is None else cap
+    note_after = REGISTRY.RETRY_NOTE_TRIES if note_after is None else note_after
     work = work or {}
     entries = ledger.setdefault("entries", {})
     seen = ledger.setdefault("lists_seen", {})          # finding -> day last reported (once: never added again)
@@ -196,13 +195,13 @@ def merge(ledger, work, now, set_state, cap=None):
     done = done if isinstance(done, dict) else {}       # outcome -> day read
     dispatch, notify = [], []
     run_id = str(work.get("run_id") or "")
-    _merge_outcomes(entries, done, work.get("outcomes") or [], now, set_state, cap, notify)
+    _merge_outcomes(entries, done, work.get("outcomes") or [], now, set_state, note_after, notify)
     old = (now - dt.timedelta(days=OUTCOME_DAYS + 1)).strftime("%Y-%m-%d")
     ledger["outcomes_seen"] = {k: d for k, d in done.items() if d >= old}
     lists = work.get("lists")
     if lists is not None and any(r.get("state") == "ok" for r in lists.get("lists", [])):
         _merge_findings(ledger, entries, seen, lists, now, set_state)
-    _work_in_flight(ledger, entries, run_id, now, set_state, cap, notify, dispatch)
+    _work_in_flight(ledger, entries, run_id, now, set_state, note_after, notify, dispatch)
     if run_id:
         _new_lists_work(ledger, entries, run_id, now, set_state, dispatch)
     # real updates first (the owner's decision of 2026-11-24): security fixes, then the updates of what
@@ -216,7 +215,7 @@ def merge(ledger, work, now, set_state, cap=None):
     return ledger
 
 
-def _merge_outcomes(entries, done, outcomes, now, set_state, cap, notify):
+def _merge_outcomes(entries, done, outcomes, now, set_state, note_after, notify):
     """What the autofix runs did, each run's outcome once (done), the oldest first."""
     for out in sorted(outcomes, key=lambda o: o.get("created", "")):
         wid, what = out.get("work", ""), out.get("outcome")
@@ -249,14 +248,15 @@ def _merge_outcomes(entries, done, outcomes, now, set_state, cap, notify):
             e["last_run"] = out["url"]
         reason = str(out.get("reason") or "")[:160]
         if what == "deferred":
-            _defer(e, now, set_state, reason or "every provider busy, out of quota or not free", cap, notify)
+            _defer(e, now, set_state, reason or "every provider busy, out of quota or not free", note_after,
+                   notify)
         elif what == "published":
             _work(e)["branch"] = out.get("branch") or _work(e).get("branch", "")
             set_state(e, "testing" if e["kind"] == "filter-list" else "passed",
                       "the AI's change is on %s%s: its tests decide, then the owner" % (
                           out.get("branch") or "its branch", " (PR #%s)" % out["pr"] if out.get("pr") else ""), now)
         elif what == "person":
-            _defer(e, now, set_state, reason or "see its run", cap, notify,
+            _defer(e, now, set_state, reason or "see its run", note_after, notify,
                    what="the AI could not do it today, or the checks refused its change")
         else:
             set_state(e, "passed", "nothing to do any more: %s" % (reason or "the plan skipped it"), now)
@@ -280,8 +280,6 @@ def _merge_findings(ledger, entries, seen, lists, now, set_state):
             e = entries[key] = _entry(key, "Filter lists: %s (%s)" % (str(f["detail"])[:60], f["rule"]),
                                       "filter-list", now)
             e["ai"] = f["ai"]                 # the class is the entry's "to" (its key ends in it)
-            if f["youtube"]:
-                e["youtube"] = True
             set_state(e, *_first_state(f), now)
         # one entry per group: its count, the lists concerned and at most three
         # sample rules (all the rules: the artifact filter-lists of the run)
@@ -303,7 +301,7 @@ def _merge_findings(ledger, entries, seen, lists, now, set_state):
         del seen[key]
 
 
-def _work_in_flight(ledger, entries, run_id, now, set_state, cap, notify, dispatch):
+def _work_in_flight(ledger, entries, run_id, now, set_state, note_after, notify, dispatch):
     """Work started but silent, published but still found, or waiting for a provider whose time has come."""
     for e in entries.values():
         if e.get("kind") not in WORK_KINDS:
@@ -313,7 +311,7 @@ def _work_in_flight(ledger, entries, run_id, now, set_state, cap, notify, dispat
         w = e.get("work") or {}
         started = parse_time(w.get("started") or "")
         if e["state"] == "fixing" and started and now - started > dt.timedelta(hours=STUCK_HOURS):
-            _defer(e, now, set_state, "the run did not report back", cap, notify)
+            _defer(e, now, set_state, "the run did not report back", note_after, notify)
         elif e["state"] == "testing" and now - (parse_time(e.get("changed") or "") or now) > \
                 dt.timedelta(days=TESTING_DAYS):
             set_state(e, "retrying", "the AI's change on %s is not in main after %d days: its branch keeps being "
@@ -324,14 +322,14 @@ def _work_in_flight(ledger, entries, run_id, now, set_state, cap, notify, dispat
             wid = w.get("id") or ""
             if e["kind"] == "ai-work" and wid.startswith("run/"):
                 dispatch.append(_dispatch(e, wid, wid.split("/", 1)[1], now, set_state,
-                                          "started again: a free provider may answer now (try %d of %d)"
-                                          % (w.get("retries", 0) + 1, cap)))
+                                          "started again: a free provider may answer now (try %d)"
+                                          % (w.get("retries", 0) + 1)))
             elif e["kind"] == "filter-list" and MAX_LIST_WORK and run_id and wid.startswith("lists/") and \
                     ledger.get("lists_started") != stamp(now)[:10]:
                 ledger["lists_started"] = stamp(now)[:10]
                 dispatch.append(_dispatch(e, wid, run_id, now, set_state,
-                                          "AI analysis started again on %s (try %d of %d)"
-                                          % (w.get("branch"), w.get("retries", 0) + 1, cap)))
+                                          "AI analysis started again on %s (try %d)"
+                                          % (w.get("branch"), w.get("retries", 0) + 1)))
 
 
 def _new_lists_work(ledger, entries, run_id, now, set_state, dispatch):
@@ -340,7 +338,7 @@ def _new_lists_work(ledger, entries, run_id, now, set_state, dispatch):
     busy = sum(1 for e in entries.values() if e.get("kind") == "filter-list"
                and e["state"] in ("fixing", "testing", "retry-later"))
     queued = sorted((e for e in entries.values() if e.get("kind") == "filter-list" and e["state"] == "detected"
-                     and e.get("ai") and not e.get("youtube")),
+                     and e.get("ai")),
                     key=lambda e: (SEVERITY.get(e["to"], 9), e["first_seen"], e["key"]))
     if ledger.get("lists_started") == stamp(now)[:10]:
         busy = MAX_LIST_WORK                  # at most one analysis started a day
@@ -423,12 +421,12 @@ def notify_text(ledger, owner):
     entries = ledger.get("entries", {})
     lines = ["@%s: nota informativa, non serve fare niente. Questi lavori non sono riusciti per %d volte (nessun "
              "assistente AI gratuito libero, oppure la correzione non ha superato i controlli) e AUTOMAT (la "
-             "manutenzione automatica) continua a riprovarli ogni giorno:" % (owner, REGISTRY.RETRY_CAP), ""]
+             "manutenzione automatica) continua a riprovarli ogni giorno:" % (owner, REGISTRY.RETRY_NOTE_TRIES), ""]
     for k in keys:
         e = entries.get(k) or {}
         lines.append("- %s: %s" % (e.get("name", k), e.get("reason", "")))
     lines += ["", "Nothing is given up: each work is started again every %d hours. This note comes once, after "
-              "RETRY_CAP tries (tools/ai-providers.py); the providers' weekly check is in the issue "
+              "RETRY_NOTE_TRIES tries (tools/ai-providers.py); the providers' weekly check is in the issue "
               "\"Automation health\"." % REGISTRY.RETRY_HOURS]
     return "\n".join(lines) + "\n"
 

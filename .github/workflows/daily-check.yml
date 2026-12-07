@@ -268,7 +268,8 @@ jobs:
           cat inventory.md >> "$GITHUB_STEP_SUMMARY"
       # WP8, WP9 (tools/ai-work.py): first what the AI work of the last days
       # became (GET only) and today's filter lists, for the ledger; last, the
-      # owner is told once about work that found no free provider RETRY_CAP times
+      # owner gets one informational note about work that found no free provider
+      # RETRY_NOTE_TRIES times (it is retried every day all the same)
       - name: The maintenance ledger
         env:
           GH_TOKEN: ${{ github.token }}

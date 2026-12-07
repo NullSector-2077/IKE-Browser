@@ -338,8 +338,8 @@ are agreed with the project owner; do not reopen them without asking.
   category of tools/test-categories.py passed (one rule for every change since 2026-12-07; nothing "not verified", no required
   test skipped), no test file changed or removed, no protected file or
   workflow touched, licences up to date and no open security finding.
-  Anything less stays a PR, one comment naming the owner, needs-person or
-  blocked in the ledger. ChatGPT's and people's PRs keep waiting for the
+  Anything less stays a PR, one comment naming the owner, "retrying" in the
+  ledger (2026-12-07: retried every day, never blocked). ChatGPT's and people's PRs keep waiting for the
   owner's order. The owner's standing order to Claude: Claude merges the PRs
   the owner asked for when all checks are green.
 - 2026-11-21, for 1.1.21 (obsolete since Dark Reader's engine left I.K.E.;
