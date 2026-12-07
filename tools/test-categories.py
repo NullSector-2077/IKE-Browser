@@ -99,9 +99,9 @@ DEFAULT_AREA = "interface and features"
 MAX_LISTED = 200
 
 
-# A skipped test is a required test not run, and keeps the merge for the
-# owner, unless another check of the same commit runs it or it only runs on
-# purpose. (reason, as pytest writes it) -> where it is verified instead.
+# A skipped test is a required test not run, and holds the merge back (AUTOMAT's AI fix then makes it run,
+# tools/automerge.py next_step), unless another check of the same commit runs it or it only runs on purpose.
+# (reason, as pytest writes it) -> where it is verified instead.
 EXPECTED_SKIPS = (
     (r"^IKE_TEST_SANDBOX=1 only", "security.yml's sandbox job runs it with the sandbox on (and fails if it skips)"),
     (r"^this run has every protection on", "the sandbox run of security.yml"),
@@ -197,10 +197,11 @@ def _file_of(case):
 
 def read_junit(paths):
     """{"files": [...], "tests", "passed", "failed", "skipped", "errors", "skips": [{"test", "area", "reason"}],
-    "failures": [test ids], "unreadable": [path: why]} over every junit file; a missing or broken file is
-    listed as unreadable, never counted as passed."""
+    "failures": [test ids], "unreadable": [path: why], "slower": [{"test", "note"}]} over every junit file; a
+    missing or broken file is listed as unreadable, never counted as passed. "slower" holds the speed and memory
+    measures over their limits (tests/conftest.py ``slower``): reported, never a failure (the owner, 2026-12-07)."""
     out = {"files": [], "tests": 0, "passed": 0, "failed": 0, "skipped": 0, "errors": 0, "skips": [],
-           "failures": [], "unreadable": []}
+           "failures": [], "unreadable": [], "slower": []}
     for path in paths:
         try:
             root = ET.parse(path).getroot()
@@ -211,6 +212,8 @@ def read_junit(paths):
         for case in root.iter("testcase"):
             out["tests"] += 1
             test = "%s::%s" % (_file_of(case), case.get("name") or "?")
+            out["slower"] += [{"test": test, "note": p.get("value") or ""} for p in case.iter("property")
+                              if p.get("name") == "slower"]
             skipped = case.find("skipped")
             if case.find("failure") is not None:
                 out["failed"] += 1
@@ -247,6 +250,9 @@ def junit_markdown(info):
         info["tests"], info["passed"], info["failed"], info["errors"], info["skipped"]))
     if info["unreadable"]:
         out.append("Results not read (not verified): %s." % "; ".join(info["unreadable"]))
+    if info.get("slower"):
+        out += ["", "Slower or heavier than their limits (measured and reported, never a failure):", ""]
+        out += ["- `%s`: %s" % (s["test"], s["note"]) for s in info["slower"][:MAX_LISTED]]
     if info["skipped"]:
         out += ["", "A skipped test is **not verified**, never passed:", "",
                 "| Area | Reason | Tests |", "|---|---|---|"]

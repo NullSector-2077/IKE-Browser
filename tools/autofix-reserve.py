@@ -23,7 +23,7 @@ For each model in turn:
     request too large (413)              -> the next provider
     an answer that cannot be applied     -> once more, told what was wrong, then the next model
     a fix the checks refuse (--checker)  -> undone; the next model is told why
-    a fix refused for safety (exit 3)    -> undone; stop: no other model is asked
+    the same patch twice (--tried)       -> undone; the next model
     "no fix possible in the code"        -> the next model; stop when models of two
                                             providers say so (1.1.19: two of one provider
                                             stopped the chain before the last one)
@@ -49,17 +49,19 @@ What a model writes reaches the log only through for_log(): one line, and no
                    - the watchdog: a branch that asked nobody for UNASKED_DAYS days in a row is
                      said in the message (tools/ai-quota.py stuck_text).
 --tried FILE       the fingerprints of the patches that already failed for this error
-                   (tools/automat-route.py Loop): the same patch twice stops the attempt
-                   (result "loop").
+                   (tools/automat-route.py Loop): a model is told once; the same patch twice
+                   is undone and the next model is asked.
 --youtube          AUTOMAT found the error in YouTube's ad blocking: its files may change.
 --own              AUTOMAT found the error in its own tools: they may change (tools/automat-rules.py
                    rule 7).
+--proof            the weekly fingerprinting proof's own fix branch: tools/no-regression.py may change,
+                   only to see more (rule 8).
 
 The outcome goes to --status (JSON: result, model, message in Italian) and the
 Italian summary to .autofix/summary.md. Keys never reach a file or the log.
 
     autofix-reserve.py --workdir DIR --prompt FILE --status FILE --checker tools/automat-rules.py
-                       [--simple] [--youtube] [--own] [--lint] [--related FILE] [--tried FILE] [quota options]
+                       [--simple] [--youtube] [--own] [--proof] [--lint] [--related FILE] [--tried FILE] [quota options]
     autofix-reserve.py ping OUT.json
 """
 
@@ -102,9 +104,9 @@ SHOWN_ROOTS = ("ike/", "ike-adblock/src/", "vendor/adblock/__init__.py", "ike_bo
 # tools/automat-rules.py): only I.K.E.'s own code, never the tests, the workflows and tools, the signing and
 # update channel or what comes from others; YouTube's ad blocking only when AUTOMAT found the error there
 # (--youtube)
-# own: AUTOMAT found the error in its own tools (rule 7); adapt: the file that lists the tests this fix may adapt
-# (rule 6)
-SIMPLE = {"youtube": False, "own": False, "adapt": ""}
+# own: AUTOMAT found the error in its own tools (rule 7); proof: the weekly fingerprinting proof's own fix branch
+# (rule 8); adapt: the file that lists the tests this fix may adapt (rule 6)
+SIMPLE = {"youtube": False, "own": False, "proof": False, "adapt": ""}
 
 
 def simple_rules():
@@ -117,6 +119,9 @@ def simple_rules():
     tools = ("never a tool under tools/" if not SIMPLE["own"] else
              "a program under tools/ that is there may change in this run (the error is there), never %s"
              % ", ".join(sorted(n.split("/", 1)[1] for n in r.OWN_NEVER)))
+    if SIMPLE["proof"]:
+        tools += ("; %s may change in this run, only so that it sees more: the weekly fingerprinting proof found it "
+                  "blind, and it must still measure everything it measures now" % r.PROOF_TOOL)
     return (
         "\n\n## The rules (tools/automat-rules.py checks each of them)\n\n"
         "- Only I.K.E.'s own code may change: %s. Never a test or a workflow; %s (of %s only the "
@@ -140,15 +145,18 @@ def simple_rules():
 
 
 def _adapt_rule(tests):
-    """The rule of a test adapted to an update, as the AI reads it ("" where no test may change)."""
+    """The rule of a test adapted to an update or to GitHub's machines (tools/automat-rules.py rules 6 and 9), as
+    the AI reads it ("" where no test may change)."""
     if not tests:
         return ""
-    return ("- A component was updated on this branch. Fix I.K.E.'s own code whenever that can make the failing "
-            "tests pass. Only when the component's new version really changed what a failing test checks, so that "
-            "no fix of the code can be right, you may adapt that test (only %s): it must check the same thing as "
-            "before, with no skip, no assertion or test taken away and no assertion that cannot fail. Say in the "
-            "summary what changed in the component and why the test had to follow; another AI and the owner read "
-            "it.\n" % ", ".join(tests))
+    return ("- A component was updated on this branch, or GitHub's machines changed (these tests fail now on main's "
+            "last green commit too, where they passed before). Fix I.K.E.'s own code whenever that can make the "
+            "failing tests pass. Only when the component's new version or the machine really changed what a "
+            "failing test checks, so that no fix of the code can be right, you may adapt that test (only %s): it "
+            "must check the same thing as before, as strictly or more (a tolerance only on a value that depends on "
+            "the machine), with no skip, no assertion or test taken away and no assertion that cannot fail. Say in "
+            "the summary what changed and why the test had to follow; another AI and the owner read it.\n"
+            % ", ".join(tests))
 
 
 @functools.lru_cache(maxsize=1)
@@ -164,7 +172,7 @@ def _simple():
 
 def _why_not(path, **more):
     """Why AUTOMAT's simple rules do not let this run's fix change the file ("" when they do)."""
-    return _simple().allowed_path(path, youtube=SIMPLE["youtube"], own=SIMPLE["own"], **more)
+    return _simple().allowed_path(path, youtube=SIMPLE["youtube"], own=SIMPLE["own"], proof=SIMPLE["proof"], **more)
 
 
 def editable(path):
@@ -230,16 +238,12 @@ MESSAGES = {
     "nokey": "Nessuna riserva configurata: mancano le chiavi GROQ_API_KEY, ZAI_API_KEY, OPENROUTER_API_KEY e "
              "KILO_API_KEY.",
     "error": "Le riserve non sono riuscite a preparare una correzione applicabile.",
-    "refused": "La correzione della riserva (%s) è stata respinta dai controlli di sicurezza: "
-               "nessun'altra riserva è stata interpellata.",
     "unavailable": "Nessuna riserva gratuita disponibile (a pagamento, senza credito o segnata non "
                    "disponibile dal controllo settimanale): il lavoro riprova più tardi.",
     # part 2 of AUTOMAT
     "budget": "Le AI gratuite hanno risposto che la loro quota di oggi è finita (si riprova dopo il loro "
               "azzeramento), oppure è lavoro di fondo che aspetta (prima gli aggiornamenti veri e le nuove "
               "versioni): la correzione aspetta, nessuna quota è stata sprecata. Riprova da sola.",
-    "loop": "La riserva (%s) ha proposto due volte la stessa modifica: il tentativo si ferma qui e viene "
-            "registrato, il prossimo parte da un altro assistente.",
 }
 
 INSTRUCTIONS = """
@@ -266,6 +270,12 @@ Answer with ONE JSON object and nothing else:
 - Which files may change is said in "The rules" above. "find" is copied from
   the text you were shown of that file: the whole file, an excerpt, or its
   lines of code in the failure.
+- Write the code as I.K.E.'s rules say (the owner, 2026-12-04 and 2026-12-06):
+  the smallest change that fixes the failure, tidy and easy to change; before
+  writing a function, use the one that already does it instead of a copy; leave
+  nothing unused; a new function is short (under 100 lines), does one thing and
+  has a name that says it; a long function is never made longer; a comment says
+  why, not what. tests/test_code_order.py checks this: a fix that breaks it fails.
 - If the failure cannot be fixed in the code, answer {"summary": "...",
   "fixable": false, "edits": []}.
 """
@@ -1173,7 +1183,7 @@ def checked(workdir, checker):
         f.write(diff_of(workdir))
         patch = f.name
     cmd = [sys.executable, "-I", checker, "--repo", str(workdir), "--patch", patch, "--check-only"]
-    cmd += [option for option in ("--youtube", "--own") if SIMPLE[option[2:]]]
+    cmd += [option for option in ("--youtube", "--own", "--proof") if SIMPLE[option[2:]]]
     if SIMPLE["adapt"]:
         cmd += ["--adapt", SIMPLE["adapt"]]
     run = subprocess.run(cmd, capture_output=True, text=True, check=False)
@@ -1218,9 +1228,8 @@ class Feedback(ValueError):
 
 
 def one_model(url, key, model, base, tokens, deadline, opener, workdir, a, refused, applied, run=None):
-    """Ask one model, at most twice. Returns (outcome, text, refused): outcome is ok | none | refused | error |
-    quota | auth | toolarge | budget | loop, text its summary (or the checker's reasons for "refused"), refused why
-    the checks refused its fix (for the next model). The files it changed stay listed in `applied` until they are
+    """Ask one model, at most twice. Returns (outcome, text, refused): outcome is ok | none | error | quota |
+    auth | toolarge | budget, text its summary, refused why the checks refused its fix (for the next model). The files it changed stay listed in `applied` until they are
     undone, so the caller can undo them after any error. run: {"provider", "budget", "loop", "temperature"}, or
     None. a: the options (checker, lint)."""
     run = run or {}
@@ -1383,24 +1392,21 @@ def _use_answer(answer, workdir, a, loop, applied, refused):
     summary = str(obj.get("summary") or "")
     print("  edits applied: %s" % for_log(", ".join(applied)), flush=True)
     if loop is not None:
-        # going in circles: the same patch twice stops the attempt (tools/automat-route.py)
+        # going in circles (tools/automat-route.py): the same patch twice is an answer not kept, the next model
+        # goes on (the memory records the attempt's ending, never its other models lost)
         seen_before = loop.check(_tool("automat-memory").patch_hash(diff_of(workdir)))
         if seen_before == "twice":
             undo(workdir, applied)
             applied.clear()
-            print("  the same patch twice: the attempt stops here", flush=True)
-            return "loop", summary, refused
+            print("  the same patch twice: the next model", flush=True)
+            LAST["why"] = "it wrote again a patch that had already failed"
+            return "error", summary, refused
         if seen_before == "tried":
             raise Feedback("this exact change was already tried for this error and its tests failed "
                            "(AUTOMAT's memory): find another way, do not send it again")
     if a.checker:
         status, reasons = checked(workdir, a.checker)
-        if status == 3:
-            undo(workdir, applied)
-            applied.clear()
-            print("  refused for safety: no other model is asked", flush=True)
-            return "refused", reasons, refused
-        if status in (1, 2):         # refused, or the edits changed nothing
+        if status:                   # refused (tools/automat-rules.py exits 1), or the checker did not run
             undo(workdir, applied)
             applied.clear()
             print("  refused by the checks: the next model is told why", flush=True)
@@ -1461,7 +1467,7 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
         Path(argv[1]).write_text(json.dumps(ping(env, opener)) + "\n", "utf-8")
         return 0
     a = _options(argv)
-    SIMPLE.update(youtube=bool(a.youtube), own=bool(a.own), adapt=a.adapt or "")
+    SIMPLE.update(youtube=bool(a.youtube), own=bool(a.own), proof=bool(a.proof), adapt=a.adapt or "")
     workdir = Path(a.workdir)
     failure, context, related = _failure_files(workdir / ".autofix")
     precise = context.startswith(JOB)
@@ -1499,7 +1505,7 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
         # a model OpenRouter offers now is asked with the size this one was fitted to
         if _after_outcome(ch, outcome, said, entry[:5] + (tokens,), plan, spend, opener):
             break
-    status = _final_status(ch, a, keys, spend, loop, workdir / ".autofix")
+    status = _final_status(ch, a, keys, spend, workdir / ".autofix")
     Path(a.status).write_text(json.dumps(status, ensure_ascii=False), "utf-8")
     print("Reserves: %s (%s)" % (ch.result, for_log(ch.used or "none")), flush=True)
     return 0
@@ -1520,13 +1526,15 @@ def _options(argv):
     ap.add_argument("--quota-usage", help="where this run's use is written (numbers only)")
     ap.add_argument("--candidate", default="", help="the branch being fixed (its share of the quota)")
     ap.add_argument("--quota-memory", help="AUTOMAT's memory.json: the real updates still pending (background "
-                                           "work waits for them, tools/ai-quota.py)")
+                                           "work waits for them, and an update with many failed rounds asks after "
+                                           "the others, tools/ai-quota.py)")
     ap.add_argument("--quota-pending", help="the plan's list of the real updates still pending (open pull requests "
                                             "whose checks are not green, and the memory's rows)")
     ap.add_argument("--tried", help="the fingerprints of the patches that already failed for this error")
     ap.add_argument("--simple", action="store_true", help="accepted: AUTOMAT's simple rules are the only ones")
     ap.add_argument("--youtube", action="store_true", help="AUTOMAT found the error in YouTube's ad blocking")
     ap.add_argument("--own", action="store_true", help="AUTOMAT found the error in its own tools (rule 7)")
+    ap.add_argument("--proof", action="store_true", help="the weekly fingerprinting proof's own fix branch (rule 8)")
     ap.add_argument("--adapt", help="a file that lists the tests this fix may adapt (tools/automat-rules.py rule 6)")
     return ap.parse_args(argv)
 
@@ -1567,7 +1575,8 @@ def _quota_budget(a, env, opener):
     named = [n.strip() for n in (env.get("AUTOFIX_REVIEWERS") or "").split(",") if n.strip() in quota.NAMES]
     spend = quota.Budget(limits, quota.load_state(a.quota_state) if a.quota_state else None, a.candidate,
                          available=named or has_key,
-                         pending=quota.pending_for_run(a.quota_memory, a.quota_pending, limits))
+                         pending=quota.pending_for_run(a.quota_memory, a.quota_pending, limits),
+                         behind=quota.long_retried(quota.read_json(a.quota_memory), limits))
     # OpenRouter's account: whether it is on the free tier (GET /api/v1/key, no model asked), for the signing
     # notice; its daily cap is never predicted (its own 429 says when it is over)
     key = env.get(next(p[2] for p in PROVIDERS if p[0] == "OpenRouter"), "").strip()
@@ -1600,7 +1609,7 @@ class _Chain:
     def __init__(self, discovered):
         self.result, self.used, self.summary, self.refused = "nokey", "", "", ""
         self.said_none, self.none_summary = [], ""          # the models that answered "fixable": false
-        self.skip, self.looped, self.discovered, self.refused_keys = set(), "", discovered, []
+        self.skip, self.discovered, self.refused_keys = set(), discovered, []
         # WP9: whether any model really answered; a chain where each model was busy,
         # out of quota or not free ends "no provider available" (the work waits:
         # tools/ai-work.py), not a question for the owner
@@ -1647,11 +1656,11 @@ def _ask_provider(ch, entry, asking):
 
 
 def _after_outcome(ch, outcome, said, entry, plan, spend, opener):
-    """The chain after one model's outcome: True when it stops here (a fix, a refusal for safety, a loop, two
-    providers that say it cannot be fixed)."""
+    """The chain after one model's outcome: True when it stops here (a fix, or two providers that say it cannot
+    be fixed)."""
     provider, url, key, _model, budget, tokens = entry
     ch.outcomes.append(outcome)
-    if outcome in ("ok", "refused"):
+    if outcome == "ok":
         ch.result, ch.summary = outcome, said
         return True
     if outcome == "unavailable":
@@ -1670,11 +1679,6 @@ def _after_outcome(ch, outcome, said, entry, plan, spend, opener):
         # the provider said its quota is over (spent until its reset), real work comes first, or even the
         # smallest request is larger than its limit per minute: none of its models is asked in this run
         ch.skip.add(provider)
-    if outcome == "loop":
-        # the same patch twice: the attempt stops and is recorded (tools/automat-route.py)
-        ch.looped = ch.used
-        ch.result = "loop"
-        return True
     if outcome == "none":
         # 1.1.18: one model's word is not enough (a weak free model gives up on
         # a plain fix); the chain stops when two different models agree
@@ -1708,24 +1712,22 @@ def _after_outcome(ch, outcome, said, entry, plan, spend, opener):
     return False
 
 
-def _final_status(ch, a, keys, spend, loop, auto):
+def _final_status(ch, a, keys, spend, auto):
     """The reserves' status (result, model, message for the owner, quota use), with the summary written for a
-    fix, a refusal or a "cannot be fixed"."""
+    fix or a "cannot be fixed"."""
     no_provider = bool(ch.outcomes) and all(o in ("quota", "unavailable", "budget", "policy") for o in ch.outcomes)
     if no_provider and ch.not_free and ch.result != "quota":
         ch.result = "unavailable"
     if no_provider and ch.outcomes and all(o == "budget" for o in ch.outcomes):
         ch.result = "budget"
-    if ch.looped:
-        ch.result, ch.used = "loop", ch.looped
-    if ch.result != "ok" and ch.result != "refused" and ch.said_none:
+    if ch.result != "ok" and ch.said_none:
         # nobody fixed it, and at least one model said it cannot be fixed in the code
         ch.result, ch.used, ch.summary = "none", ch.said_none[-1], ch.none_summary
     result = ch.result
     message = MESSAGES[result] % ch.used if "%s" in MESSAGES[result] else MESSAGES[result]
     if ch.refused_keys:
         message += " Chiave rifiutata (401/403), va controllata: %s." % ", ".join(ch.refused_keys)
-    if result in ("ok", "none", "refused"):
+    if result in ("ok", "none"):
         text = redact(ch.summary.strip()[:3000], keys) or "La riserva non ha scritto un riassunto."
         (auto / "summary.md").write_text("%s\n\n_(%s)_\n" % (text, message), "utf-8")
     if ch.policy_blocked:
@@ -1734,12 +1736,10 @@ def _final_status(ch, a, keys, spend, loop, auto):
         message += " Non gratuite in questo run (fatturazione o costo nella risposta): %s." % ", ".join(
             sorted(set(ch.not_free)))
     status = {"result": result, "model": ch.used, "message": message, "why": LAST["why"],
-              "no_provider": no_provider and result not in ("ok", "refused", "none", "loop"),
+              "no_provider": no_provider and result not in ("ok", "none"),
               "not_free": sorted(set(ch.not_free))}
     if spend is not None:
         _quota_status(status, spend, a, bool(ch.outcomes))
-    if loop is not None and loop.stopped:
-        status["loop"] = loop.stopped
     return status
 
 

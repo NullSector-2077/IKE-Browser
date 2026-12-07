@@ -1,4 +1,4 @@
 {
-  "about": "AUTOMAT's simple chain (the owner, 2026-12-01; tools/automat-fix.py, automat-fix.yml): the branches whose failures it takes (prefixes). Since 2026-12-02, the owner's decision: every branch of the automation, main's fix (automation/autofix-main) and the security fixes included; the old automatic fix never repaired anything by itself, the simple chain did on its first night. Only the builders' re-anchoring stays out (it changes a tool, which AUTOMAT's rules never let an AI change).",
+  "about": "AUTOMAT's simple chain (the owner, 2026-12-01; tools/automat-fix.py, automat-fix.yml): the branches whose failures it takes (prefixes). Since 2026-12-02, the owner's decision: every branch of the automation, main's fix (automation/autofix-main) and the security fixes included; the old automatic fix never repaired anything by itself, the simple chain did on its first night. Since 2026-12-07 every builder's repair too (automation/builder/<id>, under AUTOMAT's rules and the danger checks).",
   "simple": ["automation/"]
 }

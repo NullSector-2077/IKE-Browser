@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """One isolated candidate per component (WP5 of the maintenance; no AI here).
 
-The daily maintenance (daily-maintenance.yml) no longer puts every update into
-one combined candidate: each component, or small coherent group, gets its own
-branch ``automation/update/<id>`` made from main, with its own tests, Arch run,
-automatic fix, ledger entry and verified merge (tools/automerge.py).
+The daily maintenance (daily-maintenance.yml) gives each component, or small
+coherent group, its own branch ``automation/update/<id>`` made from main, with
+its own tests, Arch run, automatic fix, ledger entry and verified merge
+(tools/automerge.py).
 
     id                 what it updates (tools/check-components.py --only ID --apply)
     adblock            the AdBlock engine library (exact pin, ENGINE_VERSION, Cargo.lock)
@@ -18,26 +18,36 @@ automatic fix, ledger entry and verified merge (tools/automerge.py).
     test-tools         pytest, ruff and what they bring
     test-libs          the other libraries of the automatic tests
     pkgbuild           the PKGBUILD's depends, optdepends and minima (tools/pkgbuild-sync.py)
-    ci-<name>          a pin of the workflows (tools/ci-pins.py: actions, cargo-deny, Python, Node.js, Rust)
+    ci-<name>          a pin of the workflows (tools/ci-pins.py: actions, cargo tools, Python, Node.js, Rust, the runner)
     drill-<name>       an AUTOMAT drill (tools/automat-drill.py): never in a daily plan, never merged; its
                        commit only adds the drill's marker and the scenario's breaks
 
 Rules (the plan below; the workflow follows them):
 
-- idempotent: an open candidate is rebuilt from main and pushed only when its
-  files differ from the published branch, so the same update is never opened
-  twice and a candidate whose update is already open is not duplicated;
-- serialised: candidates that change the same file one at a time (SERIAL: the
-  engine's Cargo.lock, with the security fixes' branches; the test packages'
-  pins): while one of a group is open the others wait ("queued"), the first
-  by PRIORITY goes first;
-- a builder that refuses the new upstream version starts the builder's own
-  path instead (``automation/builder/<id>``, WP11: an AI may only re-anchor
-  I.K.E.'s existing changes, tools/builder-anchor.py; uBlock Origin's
-  scriptlets only since 1.1.30), or, for a builder with nothing to re-anchor
-  (KDE's Breeze icons), stays at the version in use: the daily report says
-  why and the daily check tries every new release again;
-- a source unreachable today makes nothing (the next run tries again).
+- idempotent: an open candidate is rebuilt from main, at the newest version found today, and pushed only
+  when its files differ from the published branch, so the same update is never opened twice and a
+  candidate whose update is already open is not duplicated;
+- nothing waits for another candidate (the owner, 2026-12-07: no rule keeps an update out): every
+  candidate is made from main and published the day it is found, on its own branch, even when two
+  change the same file (the engine's Cargo.lock, the test packages' pins). When one of them merges the
+  other is behind main: tools/automerge.py merges main into it, and where that conflicts the daily
+  maintenance makes it again from main;
+- an open candidate whose update main already holds (another candidate brought it, or its source, read
+  today, has nothing newer) is superseded: the daily maintenance closes its pull request with one comment
+  (nothing is lost: a newer version makes a new candidate from main), instead of a rebuild asked every day
+  that never comes;
+- a builder that refuses the new upstream version, any builder, starts the
+  builder's own path instead (``automation/builder/<id>``): AUTOMAT's simple
+  chain repairs the builder there (a Python builder as one of AUTOMAT's own
+  tools, rule 7 of tools/automat-rules.py; uBlock Origin's Node builder under
+  tools/builder-anchor.py; the danger checks for both), and the refusal is
+  tried again every day until the update is integrated (the owner,
+  2026-12-07);
+- every kind of component whose version is written in this repository has a
+  candidate that rewrites it (candidate_for), made the day its new version is
+  found; a source unreachable today makes nothing of its own component, and
+  every other candidate goes on (the owner, 2026-12-07: an update found is
+  integrated; the AIs step in only when its tests fail).
 
 Each candidate's own commit is ``update: <id> <from> -> <to> (no AI)`` and may
 change only FILES of its id, the licence files and, when it ships, the version
@@ -56,6 +66,7 @@ before it pushes and what tools/automerge.py checks before it merges.
 """
 
 import argparse
+import functools
 import json
 import re
 import subprocess
@@ -65,98 +76,72 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PREFIX = "automation/update/"
 BUILDER_PREFIX = "automation/builder/"
-SECURITY_PREFIX = PREFIX + "security-"
 ID = re.compile(r"^(adblock|crates|pyo3|crate-major-[a-z0-9_-]{1,40}|ubo-scriptlets|darkreader|test-qt|test-tools"
                 r"|test-libs|pkgbuild|ci-[a-z0-9-]{1,60}|arch-testing-\d{4}-\d\d-\d\d|drill-[a-z0-9]{1,30}"
                 r"|translate-runtime|translate-models)$")
 ENGINE_FILES = ("ike-adblock/Cargo.toml", "ike-adblock/Cargo.lock")
 LICENCE_FILES = ("docs/THIRD-PARTY.md", "licenses/")
 VERSION_FILES = ("ike/__init__.py", "PKGBUILD", "README.md", "CHANGELOG.md")
-# id (or prefix ending in "-") -> what its own commit may change, its serial group, whether it
-# ships to users (then the version is raised), and whether the automatic fix may adapt I.K.E.'s
-# wrapper of the engine on its branch (allow_adblock)
+# id (or prefix ending in "-") -> what its own commit may change, whether it ships to users (then the version
+# is raised), and whether the automatic fix may adapt I.K.E.'s wrapper of the engine on its branch
+# (wrapper_allowed, read by the verified merge)
 SPECS = {
-    "adblock": {"files": ENGINE_FILES + ("ike-adblock/src/lib.rs",), "serial": "cargo", "ships": True,
-                "wrapper": True, "kinds": ("adblock-engine", "crate")},
-    "crates": {"files": ("ike-adblock/Cargo.lock",), "serial": "cargo", "ships": True, "wrapper": True,
-               "kinds": ("crate",)},
-    "pyo3": {"files": ENGINE_FILES, "serial": "cargo", "ships": True, "wrapper": True,
-             "kinds": ("adblock-engine", "crate")},
-    "crate-major-": {"files": ENGINE_FILES, "serial": "cargo", "ships": True, "wrapper": True,
-                     "kinds": ("adblock-engine", "crate")},
+    "adblock": {"files": ENGINE_FILES + ("ike-adblock/src/lib.rs",), "ships": True, "wrapper": True,
+                "kinds": ("adblock-engine", "crate")},
+    "crates": {"files": ("ike-adblock/Cargo.lock",), "ships": True, "wrapper": True, "kinds": ("crate",)},
+    "pyo3": {"files": ENGINE_FILES, "ships": True, "wrapper": True, "kinds": ("adblock-engine", "crate")},
+    "crate-major-": {"files": ENGINE_FILES, "ships": True, "wrapper": True, "kinds": ("adblock-engine", "crate")},
     # Dark Reader, uBlock Origin's scriptlets and every component added later: components.json, the
     # component manifest (tools/component-manifest.py); see spec() and manifest_specs() below
-    "test-qt": {"files": ("tools/test-requirements.txt",), "serial": "test-requirements", "ships": False,
-                "wrapper": False, "kinds": ("pypi-test",)},
-    "test-tools": {"files": ("tools/test-requirements.txt",), "serial": "test-requirements", "ships": False,
-                   "wrapper": False, "kinds": ("pypi-test",)},
-    "test-libs": {"files": ("tools/test-requirements.txt",), "serial": "test-requirements", "ships": False,
-                  "wrapper": False, "kinds": ("pypi-test",)},
-    "pkgbuild": {"files": (), "serial": "", "ships": True, "wrapper": False, "kinds": ("arch-package",)},
+    "test-qt": {"files": ("tools/test-requirements.txt",), "ships": False, "wrapper": False, "kinds": ("pypi-test",)},
+    "test-tools": {"files": ("tools/test-requirements.txt",), "ships": False, "wrapper": False,
+                   "kinds": ("pypi-test",)},
+    "test-libs": {"files": ("tools/test-requirements.txt",), "ships": False, "wrapper": False,
+                  "kinds": ("pypi-test",)},
+    "pkgbuild": {"files": (), "ships": True, "wrapper": False, "kinds": ("arch-package",)},
     # 1.1.41: the Translation Engine (tools/translate-update.py): its pins, and the catalog its build writes
     # (only what changed is built; the files go with the next signed version, tools/publish.py)
     "translate-runtime": {"files": ("tools/build-translate-runtime.sh", "tools/translate-models.py",
-                                    "ike/resources/translate-catalog.json"), "serial": "translate", "ships": True,
-                          "wrapper": False, "kinds": ("translation-runtime",)},
+                                    "ike/resources/translate-catalog.json", "ike/translatehw.py"), "ships": True, "wrapper": False,
+                          "kinds": ("translation-runtime",)},
     "translate-models": {"files": ("tools/translate-models.py", "ike/resources/translate-catalog.json"),
-                         "serial": "translate", "ships": True, "wrapper": False, "kinds": ("translation-model",)},
-    "ci-": {"files": (".github/workflows/", ".github/actions/"), "serial": "", "ships": False, "wrapper": False,
+                         "ships": True, "wrapper": False, "kinds": ("translation-model",)},
+    "ci-": {"files": (".github/workflows/", ".github/actions/"), "ships": False, "wrapper": False,
             "kinds": ("github-action",)},
     # WP10 (b): a fix of main's code for Arch's next packages (only the automatic fix's commits)
-    "arch-testing-": {"files": (), "serial": "", "ships": True, "wrapper": False, "kinds": ("arch-package",)},
+    "arch-testing-": {"files": (), "ships": True, "wrapper": False, "kinds": ("arch-package",)},
     # the Rust drill (2026-12-03): its commit also writes the simulated release of the engine's crate and asks
     # for it (tools/automat-drill.py crate_release); the AI may adapt the engine's wrapper, as on a new engine
     "drill-rust": {"files": ("tools/automat-drill.active", "tools/automat-drill.json", "tools/automat-drill-crates/",
-                             "ike-adblock/Cargo.toml", "ike-adblock/Cargo.lock"), "serial": "", "ships": False,
+                             "ike-adblock/Cargo.toml", "ike-adblock/Cargo.lock"), "ships": False,
                    "wrapper": True, "kinds": ("pypi-test",), "drill": True},
     # an AUTOMAT drill (tools/automat-drill.py): its own commit only adds the drill's marker and writes the
-    # scenario's breaks; no serial group (it never holds back a real candidate); tools/automerge.py never merges it
-    "drill-": {"files": ("tools/automat-drill.active", "tools/automat-drill.json"), "serial": "", "ships": False,
+    # scenario's breaks; tools/automerge.py never merges it
+    "drill-": {"files": ("tools/automat-drill.active", "tools/automat-drill.json"), "ships": False,
                "wrapper": False, "kinds": ("pypi-test",), "drill": True},
 }
-# the order in which candidates of one serial group go (the security fixes' branches always count as open)
-PRIORITY = ("adblock", "pyo3", "crates", "crate-major-", "test-qt", "test-tools", "test-libs", "translate-runtime",
-            "translate-models")
-# AUTOMAT made simpler (2026-11-27, the owner's approval): the low-risk candidates are made once a week, on
-# WEEKLY_DAY (UTC), not every day. In the week of 2026-11-20 crates and ci-cargo-deny alone started 26 runs of
-# Tests and 25 of Arch Linux, each rebuilt as an upstream moved by a patch release. What ships to users and
-# changes their protection stays daily: the AdBlock engine, pyo3, a crate's new major version, uBlock Origin's
-# scriptlets, Breeze, the PKGBUILD, and test-qt (the early warning of a Qt release). Security fixes
-# are their own branches (automation/update/security-*) and never wait. An open weekly candidate is left as it
-# is between Mondays: it still merges by itself when verified.
-# 1.1.30: Dark Reader's engine left I.K.E.; its lists are fetched by the browser itself once a day
-# (ike/darklists.py, 1.1.27: no new version for simple lists), so a change of them makes no candidate at all,
-# daily or weekly (tools/check-components.py check_darkreader: "update" is always False, the change only
-# noted). The copy I.K.E. comes with (for a new profile, or one that could not fetch them) is only the first
-# start's fallback.
-WEEKLY = ("crates", "test-tools", "test-libs", "ci-", "translate-models")
-WEEKLY_DAY = 0                  # Monday
+# 1.1.30: Dark Reader's lists are fetched by the browser itself once a day (ike/darklists.py), so a change of
+# them makes no candidate (tools/check-components.py check_darkreader: "update" is always False, the change
+# only noted). The copy I.K.E. comes with (for a new profile, or one that could not fetch them) is only the
+# first start's fallback.
 UPDATE_COMMIT = re.compile(r"^update: ([a-z0-9_-]+) (.{1,300}) -> (.{1,300}) \(no AI\)$")
 
 
-def _manifest():
+@functools.lru_cache(maxsize=None)
+def _tool(name):
+    """A tool beside this file (tools/<name>.py), loaded once."""
     import importlib.util
-    path = Path(__file__).resolve().parent / "component-manifest.py"
-    sp = importlib.util.spec_from_file_location("component_manifest", path)
+    path = Path(__file__).resolve().parent / (name + ".py")
+    sp = importlib.util.spec_from_file_location(name.replace("-", "_"), path)
     mod = importlib.util.module_from_spec(sp)
     sp.loader.exec_module(mod)
     return mod
 
 
-def _anchor_builders():
-    """The ids whose builder an AI may re-anchor on automation/builder/<id> (tools/builder-anchor.py)."""
-    import importlib.util
-    path = Path(__file__).resolve().parent / "builder-anchor.py"
-    sp = importlib.util.spec_from_file_location("builder_anchor", path)
-    mod = importlib.util.module_from_spec(sp)
-    sp.loader.exec_module(mod)
-    return tuple(mod.BUILDERS)
-
-
 def manifest_specs(root=ROOT):
     """{id: its candidate's rules} of every entry of the component manifest (components.json): its
     files, its builder, its kinds. A new entry gets its candidate with no change here."""
-    mf = _manifest()
+    mf = _tool("component-manifest")
     return {cid: mf.spec(cid, root) for cid in mf.components(root)}
 
 
@@ -193,21 +178,34 @@ def id_of_branch(ref):
 
 TEST_TOOLS = ("pytest", "ruff", "pluggy", "iniconfig", "packaging", "pygments", "colorama", "exceptiongroup",
               "tomli")                 # as tools/check-components.py's groups of the test packages
+# the kinds one candidate carries
+KIND_CANDIDATE = {"adblock-engine": "adblock", "translation-runtime": "translate-runtime",
+                  "translation-model": "translate-models"}
+# the inventory's records of the workflows (tools/inventory.py), each one pin of tools/ci-pins.py: an action, a
+# tool installed with cargo or a program an action installs with npm by its own name; Node.js, Python, the Rust
+# toolchain and the runner by the first word of their name
+WORKFLOW_KINDS = ("github-action", "ci-tool", "npm-ci", "node", "ci-runtime")
+CI_PIN_WORDS = (("node", "node"), ("python", "python"), ("rust", "rust"), ("ubuntu", "runner"))
 
 
 def candidate_for(rec):
-    """The candidate id that carries an inventory record's update (tools/inventory.py), or "" when no
-    candidate can (a major version of a crate only adblock brings: it comes with a new adblock)."""
+    """The candidate id that rewrites the version of an inventory record (tools/inventory.py), or "".
+
+    One rule for every kind (the owner, 2026-12-07): a version written in this repository has a candidate
+    that rewrites it. "" only where none is written here: Arch's packages and the modules and programs they
+    provide (users get them with pacman -Syu, arch.yml tests them; the PKGBUILD's minima move with the
+    candidate pkgbuild), the lists the browser fetches, the runner's apt packages, a container at its tag
+    "latest", what every build makes again (vendored), what follows another record (pypi-ci follows
+    tools/test-requirements.txt; a major version of a crate only adblock brings needs adblock's own
+    requirement, so it comes with a new adblock)."""
     kind, name = rec.get("kind", ""), str(rec.get("name", ""))
     compat = str(rec.get("compatibility", ""))
     if rec.get("candidate") and spec(rec["candidate"]):
         return rec["candidate"]              # a component of the manifest: the inventory names its entry
-    if kind == "adblock-engine":
-        return "adblock"
-    if kind == "translation-runtime":
-        return "translate-runtime"
-    if kind == "translation-model":
-        return "translate-models"
+    if kind in KIND_CANDIDATE:
+        return KIND_CANDIDATE[kind]
+    if kind in WORKFLOW_KINDS:
+        return ci_pin(kind, name)
     if kind == "crate":
         if name == "pyo3":
             return "pyo3" if compat.startswith("major") else "crates"
@@ -220,20 +218,16 @@ def candidate_for(rec):
     if kind == "pypi-test":
         low = re.sub(r"[-_.]+", "-", name).lower()
         return "test-qt" if low.startswith("pyqt6") else "test-tools" if low in TEST_TOOLS else "test-libs"
-    if kind == "github-action":
-        return "ci-" + re.sub(r"[^a-z0-9]+", "-", "/".join(name.split("/")[:2]).lower()).strip("-")
-    if kind == "ci-tool" and name == "cargo-deny":
-        return "ci-cargo-deny"
-    if kind in ("ci-runtime", "node"):
-        return "ci-node" if "node" in name.lower() else "ci-python" if "python" in name.lower() else ""
     return ""
 
 
-def priority(cid):
-    for n, key in enumerate(PRIORITY):
-        if cid == key or (key.endswith("-") and cid.startswith(key)):
-            return n
-    return len(PRIORITY)
+def ci_pin(kind, name):
+    """The pin of tools/ci-pins.py that holds a workflow record's version, or "" (a container image)."""
+    if kind in ("github-action", "ci-tool", "npm-ci"):
+        key = "/".join(name.split("/")[:2])
+    else:
+        key = next((pin for word, pin in CI_PIN_WORDS if name.lower().startswith(word)), "")
+    return "ci-" + _tool("ci-pins").slug(key) if key else ""
 
 
 def wrapper_allowed(ref):
@@ -272,100 +266,80 @@ def commit_problem(cid, first_line, files):
     return ""
 
 
-def weekly(cid):
-    """True for a low-risk candidate made only on WEEKLY_DAY."""
-    return any(cid == w or (w.endswith("-") and cid.startswith(w)) for w in WEEKLY)
+UNREACHABLE = "its source could not be read today (tried again tomorrow; the other candidates go on)"
+TOOL_ERROR = ("AUTOMAT's own tool failed while checking it (the daily component check fails on it, so AUTOMAT's "
+              "simple chain repairs the tool; tried again tomorrow, the other candidates go on)")
 
 
-def plan(report, branches=None, builder_apply=(), today=None):
+def plan(report, branches=None, builder_apply=()):
     """What today's run does with each candidate (pure): [{"id", "action", "branch", "reason", ...}].
 
-    report: tools/check-components.py --json (its "candidates"); branches: {branch: {"pr", "sha",
-    "subject"}} of the open pull requests of automation/update/* and automation/builder/*.
-    action: make (rebuilt from main, pushed when it differs), queued (another candidate of its serial
-    group is open), builder (the builder refused: the builder's path), weekly (a low-risk candidate, made on
-    WEEKLY_DAY only), unreachable, skip. today: the day of the run (UTC), for WEEKLY."""
-    import datetime as dt
-    today = today or dt.datetime.now(dt.timezone.utc).date()
+    report: tools/check-components.py --json (its "candidates"); branches: {branch: {"pr", "sha", "title"}} of
+    the open pull requests of automation/update/* and automation/builder/*.
+    action: make (rebuilt from main, pushed when it differs), builder (the builder refused: the builder's
+    path), unreachable (its own source only: tried again tomorrow), tool-error (AUTOMAT's own tool failed on
+    it: repaired by the simple chain, tried again tomorrow), skip (nothing newer, or the builder's repair
+    already goes on on its own branch), superseded (an open candidate main already holds: superseded()).
+    No candidate waits for another (2026-12-07)."""
     branches = branches or {}
-    out, taken = [], {}
-    open_serial = {}
-    for ref in branches:
-        cid = id_of_branch(ref)
-        s = spec(cid)
-        if ref.startswith(SECURITY_PREFIX):
-            open_serial.setdefault("cargo", ref)
-        elif s and s["serial"] and ref.startswith(PREFIX):
-            open_serial.setdefault(s["serial"], ref)
-    cands = sorted((c for c in (report or {}).get("candidates") or () if spec(c.get("id"))),
-                   key=lambda c: (priority(c["id"]), c["id"]))
-    for c in cands:
-        cid, s = c["id"], spec(c["id"])
-        row = {"id": cid, "branch": branch_for(cid), "from": c.get("from", ""), "to": c.get("to", ""),
-               "component": c.get("component", ""), "wrapper": s["wrapper"], "ships": s["ships"],
-               "sha": c.get("sha", ""), "base": "main"}
-        on_builder = cid in (builder_apply or ()) and bool(s.get("builder"))
-        if c.get("error"):
-            out.append(dict(row, action="unreachable", reason="its source could not be read today: %s"
-                            % c["error"][:200]))
+    cands = sorted((c for c in (report or {}).get("candidates") or () if spec(c.get("id"))), key=lambda c: c["id"])
+    rows = [plan_row(c, branches, builder_apply) for c in cands]
+    return rows + superseded(report, branches, {r["id"] for r in rows})
+
+
+def superseded(report, branches, planned):
+    """The open pull requests of automation/update/<id> whose update main already holds: no candidate of
+    that id today (planned: the ids of today's rows) although its source was read today without an error
+    (report["checked"], gather). A source not read today (unreachable, a run of one builder, the pins' tool
+    failing), a security fix, a fix of Arch's next packages and a drill are never superseded."""
+    checked = set((report or {}).get("checked") or ())
+    rows = []
+    for ref, info in sorted(branches.items()):
+        cid = id_of_branch(ref) if ref.startswith(PREFIX) else ""
+        if not cid or cid in planned or (_tool("check-components").family_of(cid) or cid) not in checked:
             continue
-        if on_builder and not c.get("refused") and c.get("to"):
-            # WP11: the re-anchored builder accepts the new version: the update goes onto its branch
-            b = builder_branch(cid)
-            out.append(dict(row, action="make", branch=b, base=b, message=message(c),
-                            reason="the re-anchored builder on %s accepts the new version: the update is applied "
-                                   "there" % b))
-            continue
-        if c.get("refused"):
-            b = builder_branch(cid)
-            if not s.get("builder"):
-                out.append(dict(row, action="skip", reason="refused, and no builder of I.K.E.'s for it"))
-            elif cid not in _anchor_builders():
-                # 1.1.24 (KDE's Breeze icons): a builder with no patches to re-anchor; the component stays
-                # at the version in use, the daily check tries every new release again
-                out.append(dict(row, action="skip", reason="refused by its builder (%s); it has no patches an AI "
-                                "may re-anchor (tools/builder-anchor.py): the component stays at the version in "
-                                "use and the daily report says why" % c.get("step", "?")))
-            elif b in branches and not on_builder:
-                out.append(dict(row, action="skip", branch=b, reason="the builder's re-anchoring already waits on "
-                                "%s (PR #%s)" % (b, branches[b].get("pr", "?"))))
-            else:
-                out.append(dict(row, action="builder", branch=b, reason="the builder refused the new version "
-                                "(%s): an AI may re-anchor I.K.E.'s existing patches on %s" % (c.get("step", "?"), b)))
-            continue
-        if not c.get("to"):
-            out.append(dict(row, action="skip", reason="nothing newer"))
-            continue
-        if weekly(cid) and today.weekday() != WEEKLY_DAY:
-            known = branches.get(row["branch"]) or {}
-            out.append(dict(row, action="weekly", reason="a low-risk update: made on Mondays only%s" % (
-                " (the open candidate, PR #%s, stays as it is and still merges by itself)" % known["pr"]
-                if known else "")))
-            continue
-        group = s["serial"]
-        mine = row["branch"]
-        holder = open_serial.get(group) if group else None
-        what = "the engine's Cargo.lock" if group == "cargo" else "the test packages' pins"
-        if group and holder and holder != mine:
-            out.append(dict(row, action="queued", reason="waits for %s (one change of %s at a time)" % (
-                holder, what)))
-            continue
-        if group and taken.get(group) and taken[group] != mine:
-            out.append(dict(row, action="queued", reason="waits for %s, made first today (one change of %s at "
-                            "a time)" % (taken[group], what)))
-            continue
-        if group:
-            taken[group] = mine
-        known = branches.get(mine) or {}
-        why = "rebuilt from main; pushed only when it differs from the open candidate (PR #%s)" % known["pr"] \
-            if known else "a new candidate from main"
-        out.append(dict(row, action="make", reason=why, message=message(c)))
-    return out
+        rows.append({"id": cid, "branch": ref, "pr": info.get("pr"), "from": "", "to": "", "action": "superseded",
+                     "reason": "main already holds its update (nothing newer today): PR #%s is closed"
+                     % info.get("pr", "?")})
+    return rows
+
+
+def plan_row(c, branches, builder_apply):
+    """Today's action of one candidate (plan)."""
+    cid, s = c["id"], spec(c["id"])
+    row = {"id": cid, "branch": branch_for(cid), "from": c.get("from", ""), "to": c.get("to", ""),
+           "component": c.get("component", ""), "wrapper": s["wrapper"], "ships": s["ships"],
+           "sha": c.get("sha", ""), "base": "main"}
+    on_builder = cid in (builder_apply or ()) and bool(s.get("builder"))
+    if c.get("error"):
+        return dict(row, action="tool-error" if c.get("tool_error") else "unreachable",
+                    reason="%s: %s" % (TOOL_ERROR if c.get("tool_error") else UNREACHABLE, c["error"][:200]))
+    if on_builder and not c.get("refused") and c.get("to"):
+        # WP11: the re-anchored builder accepts the new version: the update goes onto its branch
+        b = builder_branch(cid)
+        return dict(row, action="make", branch=b, base=b, message=message(c),
+                    reason="the re-anchored builder on %s accepts the new version: the update is applied there" % b)
+    if c.get("refused"):
+        # every builder (the owner, 2026-12-07: an update found is integrated): its repair goes to AUTOMAT's
+        # simple chain on its own branch, and today's refusal starts it again until the builder accepts it
+        b = builder_branch(cid)
+        if b in branches and not on_builder:
+            return dict(row, action="skip", branch=b, reason="the builder's repair already goes on on %s (PR #%s, "
+                        "its own runs)" % (b, branches[b].get("pr", "?")))
+        return dict(row, action="builder", branch=b, reason="the builder refused the new version (%s): AUTOMAT's "
+                    "simple chain repairs the builder on %s" % (c.get("step", "?"), b))
+    if not c.get("to"):
+        return dict(row, action="skip", reason="nothing newer")
+    known = branches.get(row["branch"]) or {}
+    why = "rebuilt from main at today's version; pushed only when it differs from the open candidate (PR #%s)" \
+        % known["pr"] if known else "a new candidate from main"
+    return dict(row, action="make", reason=why, message=message(c))
 
 
 def gather(report, pins=None, pkgbuild=None):
     """Every candidate of today: the components' (tools/check-components.py), the workflows' pins
-    (tools/ci-pins.py check) and the PKGBUILD's dependencies (tools/pkgbuild-sync.py plan)."""
+    (tools/ci-pins.py check) and the PKGBUILD's dependencies (tools/pkgbuild-sync.py plan); and "checked",
+    the sources read today without an error (a check of tools/check-components.py, a pin, "pkgbuild")."""
     cands = list((report or {}).get("candidates") or ())
     cands += [dict(c) for c in (pins or {}).get("candidates") or () if spec(c.get("id"))]
     p = pkgbuild or {}
@@ -377,7 +351,9 @@ def gather(report, pins=None, pkgbuild=None):
             if p.get("minima") else []
         cands.append({"id": "pkgbuild", "component": "PKGBUILD dependencies", "from": "the PKGBUILD of main",
                       "to": "; ".join(what), "note": "what the code needs (tools/inventory.py, # needs: markers)"})
-    return {"candidates": cands}
+    checked = [r["id"] for part in ((report or {}).get("components"), (pins or {}).get("pins")) for r in part or ()
+               if r.get("id") and not r.get("error")]
+    return {"candidates": cands, "checked": checked + (["pkgbuild"] if pkgbuild else [])}
 
 
 def bullet(cand):
@@ -422,15 +398,6 @@ def git(*args):
     return subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout
 
 
-def _tool(name):
-    import importlib.util
-    path = Path(__file__).resolve().parent / (name + ".py")
-    sp = importlib.util.spec_from_file_location(name.replace("-", "_"), path)
-    mod = importlib.util.module_from_spec(sp)
-    sp.loader.exec_module(mod)
-    return mod
-
-
 def check_range(cid, base, head):
     """The problems of the commits base..head of candidate cid: each one its own update commit
     (commit_problem) or a commit of the automatic fix (carried over from the open candidate); for a
@@ -466,7 +433,8 @@ def check_tool_range(cid, base, head):
         old = subprocess.run(["git", "show", "%s:%s" % (base, name)], capture_output=True, text=True).stdout
         new = subprocess.run(["git", "show", "%s:%s" % (head, name)], capture_output=True, text=True).stdout
         if cid.startswith("ci-"):
-            why = tool.verify_change(cid, old, new) if name.startswith((".github/workflows/", ".github/actions/")) \
+            why = tool.verify_change(cid, old, new, path=name) \
+                if name.startswith((".github/workflows/", ".github/actions/")) \
                 else "not a workflow"
         elif name == "PKGBUILD":
             why = tool.problem(old, new)
@@ -487,7 +455,7 @@ def gh_api(path):
 
 
 def open_branches(repo, api=gh_api):
-    """{branch: {"pr", "sha", "subject"}} of the open pull requests of this repository's own
+    """{branch: {"pr", "sha", "title"}} of the open pull requests of this repository's own
     automation/update/* and automation/builder/* branches (GET only)."""
     out = {}
     for pr in api("repos/%s/pulls?state=open&per_page=100" % repo) or []:
@@ -566,7 +534,9 @@ def main(argv=None):
     if a.candidates_out:
         Path(a.candidates_out).write_text(json.dumps(everything, indent=1) + "\n", "utf-8")
     rows = plan(everything, branches, builder_apply=[a.builder_apply] if a.builder_apply else ())
-    Path(a.out).write_text(json.dumps({"rows": rows, "matrix": matrix(rows)}, indent=1) + "\n", "utf-8")
+    closing = [{"branch": r["branch"], "pr": r["pr"]} for r in rows if r["action"] == "superseded"]
+    Path(a.out).write_text(json.dumps({"rows": rows, "matrix": matrix(rows), "superseded": closing}, indent=1) + "\n",
+                           "utf-8")
     if a.markdown:
         Path(a.markdown).write_text(markdown(rows), "utf-8")
     print(markdown(rows), end="")

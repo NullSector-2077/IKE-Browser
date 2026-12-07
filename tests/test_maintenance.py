@@ -13,11 +13,16 @@ GitHub's tags): no network.
     detected, recorded once, and follows the candidate flow.
 """
 
+import base64
 import datetime as dt
 import importlib.util
+import io
 import json
+import os
 import re
 import subprocess
+import sys
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -38,7 +43,7 @@ ledger_tool = load("maintenance-ledger")
 tc = load("test-categories")
 report_tool = load("maintenance-report")
 plan_tool = load("autofix-plan")
-guard = load("check-autofix-patch")
+merge = load("automerge")
 
 DAY1 = dt.datetime(2026, 11, 20, 5, 30, tzinfo=dt.timezone.utc)
 DAY2 = DAY1 + dt.timedelta(days=1)
@@ -398,11 +403,20 @@ SECURITY_GREEN = {"status": "completed", "conclusion": "success", "jobs": {
     "rust-advisories": {"status": "completed", "conclusion": "success", "steps": {}}}}
 
 
+CRATES_BRANCH = "automation/update/crates"
+
+
 def candidate(runs, skips=(), **kw):
     cand = {"sha": "c0ffee", "pr": 43, "url": "https://x/pull/43", "runs": runs, "skips": list(skips),
             "autofix_commits": 0, "autofix_issue": ""}
     cand.update(kw)
     return {"main_sha": "main1", "candidate": cand}
+
+
+def crates_branch(runs, **kw):
+    """The status of the crates' own candidate (tools/maintenance-ledger.py update_branches)."""
+    info = dict(candidate(runs, **kw)["candidate"], branch=CRATES_BRANCH)
+    return {"main_sha": "main1", "update_branches": {CRATES_BRANCH: info}}
 
 
 def test_an_update_is_detected_and_follows_the_candidate_flow(fixture_repo, tmp_path):
@@ -429,36 +443,33 @@ def test_an_update_is_detected_and_follows_the_candidate_flow(fixture_repo, tmp_
     assert "proposal" in e["github-action:actions/checkout"]["reason"]
     count = len(ledger["entries"])
 
-    # the candidate carries the crate; its tests run, fail, are fixed, pass
-    write(fixture_repo, "ike-adblock/Cargo.lock", lock(("adblock", "0.13.6"), ("serde_json", "1.0.2"),
-                                                       ("itoa", "1.0.0")))
-    cand_inv = inv_tool.inventory(fixture_repo, offline=True)
+    # the crates' own candidate (automation/update/crates) carries it; its tests run, fail, are fixed, pass
     running = {"tests.yml": {"status": "in_progress", "jobs": {"tests": {"status": "in_progress", "steps": {}}}}}
-    ledger = ledger_tool.update(ledger, inv, candidate({}), cand_inv=cand_inv, now=DAY1 + dt.timedelta(hours=1))
+    ledger = ledger_tool.update(ledger, inv, crates_branch({}), now=DAY1 + dt.timedelta(hours=1))
     assert ledger["entries"]["crate:serde_json@1.0.2"]["state"] == "candidate"
-    ledger = ledger_tool.update(ledger, inv, candidate(running), cand_inv=cand_inv, now=DAY1 + dt.timedelta(hours=2))
+    ledger = ledger_tool.update(ledger, inv, crates_branch(running), now=DAY1 + dt.timedelta(hours=2))
     assert ledger["entries"]["crate:serde_json@1.0.2"]["state"] == "testing"
     failed = json.loads(json.dumps(ALL_GREEN))
     failed["jobs"]["tests"]["steps"]["Licences"] = "failure"
-    ledger = ledger_tool.update(ledger, inv, candidate({"tests.yml": failed, "security.yml": SECURITY_GREEN}),
-                                cand_inv=cand_inv, now=DAY1 + dt.timedelta(hours=3))
+    ledger = ledger_tool.update(ledger, inv, crates_branch({"tests.yml": failed, "security.yml": SECURITY_GREEN}),
+                                now=DAY1 + dt.timedelta(hours=3))
     entry = ledger["entries"]["crate:serde_json@1.0.2"]
     assert entry["state"] == "fixing" and "licences" in entry["reason"] and entry["last_run"] == "https://x/runs/7"
-    ledger = ledger_tool.update(ledger, inv, candidate({"tests.yml": failed}, autofix_issue="#97"),
-                                cand_inv=cand_inv, now=DAY1 + dt.timedelta(hours=4))
+    ledger = ledger_tool.update(ledger, inv, crates_branch({"tests.yml": failed}, autofix_issue="#97"),
+                                now=DAY1 + dt.timedelta(hours=4))
     assert ledger["entries"]["crate:serde_json@1.0.2"]["state"] == "retrying"     # fixed again every day
     # a person's fix: a new candidate, tested again (a new attempt)
-    ledger = ledger_tool.update(ledger, inv, candidate(running), cand_inv=cand_inv,
+    ledger = ledger_tool.update(ledger, inv, crates_branch(running),
                                 now=DAY1 + dt.timedelta(hours=4, minutes=30))
     assert ledger["entries"]["crate:serde_json@1.0.2"]["state"] == "testing"
     # green, but the security checks did not run on it: not verified, never passed
-    ledger = ledger_tool.update(ledger, inv, candidate({"tests.yml": ALL_GREEN, "arch.yml": ARCH_GREEN}),
-                                cand_inv=cand_inv, now=DAY1 + dt.timedelta(hours=5))
+    ledger = ledger_tool.update(ledger, inv, crates_branch({"tests.yml": ALL_GREEN, "arch.yml": ARCH_GREEN}),
+                                now=DAY1 + dt.timedelta(hours=5))
     entry = ledger["entries"]["crate:serde_json@1.0.2"]
     assert entry["state"] == "retrying" and "not verified: sandbox" in entry["reason"] and "advisories" in entry["reason"]
-    ledger = ledger_tool.update(ledger, inv, candidate({"tests.yml": ALL_GREEN, "arch.yml": ARCH_GREEN,
-                                                        "security.yml": SECURITY_GREEN}),
-                                cand_inv=cand_inv, now=DAY1 + dt.timedelta(hours=6))
+    ledger = ledger_tool.update(ledger, inv, crates_branch({"tests.yml": ALL_GREEN, "arch.yml": ARCH_GREEN,
+                                                            "security.yml": SECURITY_GREEN}),
+                                now=DAY1 + dt.timedelta(hours=6))
     entry = ledger["entries"]["crate:serde_json@1.0.2"]
     assert entry["state"] == "passed" and "the verified merge takes it" in entry["reason"]
     assert entry["attempts"] == 2                          # it went into a candidate again after failing
@@ -472,6 +483,8 @@ def test_an_update_is_detected_and_follows_the_candidate_flow(fixture_repo, tmp_
     assert ledger["entries"]["arch-package:qt6-webengine@6.141.0-1"]["state"] == "passed"
 
     # merged: main now has 1.0.2 and the tested Arch set has the new engine
+    write(fixture_repo, "ike-adblock/Cargo.lock", lock(("adblock", "0.13.6"), ("serde_json", "1.0.2"),
+                                                       ("itoa", "1.0.0")))
     tested = {"tested": {"packages": {"python": "3.14.10-1", "qt6-webengine": "6.141.0-1", "breeze": ""}}}
     merged = take(fixture_repo, up, arch_tested=tested)
     ledger = ledger_tool.update(ledger, merged, now=DAY2)
@@ -495,12 +508,17 @@ def test_failed_updates_stay_and_are_tried_again(fixture_repo):
     assert ledger["entries"][key]["state"] == "retry-later"
     ledger = ledger_tool.update(ledger, inv, now=DAY2 + dt.timedelta(hours=1))
     assert ledger["entries"][key]["state"] == "detected" and ledger["entries"][key]["attempts"] == 2
-    # many attempts: never given up (2026-11-22), tried again as many times as it takes
-    ledger["entries"][key]["attempts"] = ledger_tool.MAX_ATTEMPTS
+    # many attempts: never given up, no cap (2026-12-07), tried again as many times as it takes
+    ledger["entries"][key]["attempts"] = 50
     ledger = ledger_tool.update(ledger, inv, report=report, now=DAY3)
     ledger = ledger_tool.update(ledger, inv, now=DAY3 + dt.timedelta(days=2))
     assert ledger["entries"][key]["state"] == "detected" and "tried again" in ledger["entries"][key]["reason"]
-    assert ledger["entries"][key]["attempts"] == ledger_tool.MAX_ATTEMPTS + 1
+    assert ledger["entries"][key]["attempts"] == 51
+    # retrying for weeks: still "retrying", never blocked and never waiting for a person
+    ledger_tool.set_state(ledger["entries"][key], "retrying", "the candidate's tests fail", DAY3)
+    for day in range(3, 60):
+        ledger = ledger_tool.update(ledger, inv, now=DAY3 + dt.timedelta(days=day))
+    assert ledger["entries"][key]["state"] == "retrying" and ledger["entries"][key]["retries"] > 50
     # a major version cargo update cannot take waits a week, never a candidate
     major = take(fixture_repo, Upstream(crates={"itoa": ["1.0.0", "2.0.0"]}))
     ledger = ledger_tool.update(ledger, major, now=DAY3)
@@ -519,12 +537,48 @@ def test_the_ledger_issue_body_round_trips_and_is_checked(fixture_repo):
                 body.replace('"key": "crate:serde_json@1.0.2"', '"key": "crate:other@9"'),
                 body.replace(ledger_tool.END, ""), "no ledger here"):
         assert ledger_tool.parse_body(bad) is None
+    # an entry written before 2026-12-07 is read as "retrying": "needs-person" is no state any more and only a
+    # security advisory is blocked
+    for old in ("needs-person", "blocked"):
+        back = ledger_tool.parse_body(body.replace('"state": "detected"', '"state": "%s"' % old))
+        assert back["entries"]["crate:serde_json@1.0.2"]["state"] == "retrying", old
+    assert "needs-person" not in ledger_tool.STATES
+    work = {"state": "needs-person", "work": {"id": "run/1"}, "changed": "2026-11-20T05:00:00Z", "basis": "m"}
+    ledger_tool._written_before(work)
+    assert work == {"state": "retrying", "work": {"id": "run/1"}, "changed": "2026-11-20T05:00:00Z",
+                    "next_retry": "2026-11-20T05:00:00Z"}                     # started again at once
     # a ledger too large for an issue is slimmed, never cut in the middle
     for n in range(400):
         ledger["entries"]["crate:x%d@1" % n] = dict(ledger["entries"]["crate:serde_json@1.0.2"],
                                                     key="crate:x%d@1" % n, state="passed", reason="r" * 150)
     big = ledger_tool.render(ledger, inv)
     assert len(big) <= ledger_tool.MAX_BODY + 20000 and ledger_tool.parse_body(big) is not None
+
+
+@pytest.mark.parametrize("health, said", [
+    (None, []),                                                 # not read: nothing said
+    ({"providers": [{"provider": p, "state": "available"} for p in ("Groq", "Z.AI", "Kilo")]}, []),
+    ({"providers": [{"provider": "Groq", "state": "failing", "reason": "the key was refused (HTTP 401)",
+                     "secret": "GROQ_API_KEY"}, {"provider": "Kilo", "state": "available"}],
+      "token": {"status": "403"}},
+     ["AUTOMAT does not ask Groq", "`GROQ_API_KEY`", "`IKE_WORKFLOW_TOKEN`", "Only 1 free AI provider(s)"]),
+])
+def test_what_stops_automat_is_in_the_body_and_a_long_retried_update_is_told_once(fixture_repo, health, said):
+    inv = take(fixture_repo)
+    told = []
+    status = {"health": health, "long_retried": ["automation/update/big"]}
+    ledger = ledger_tool.update(None, inv, status, now=DAY1, notices=told)
+    body = ledger_tool.render(ledger, inv)
+    assert ("## What stops AUTOMAT" in body) is bool(said) and all(x in body for x in said)
+    assert ledger_tool.parse_body(body) == ledger
+    assert told == [ledger_tool.LONG_RETRIED % "automation/update/big"]
+    assert "many attempts without a fix" in told[0] and "still retried every day" in told[0]
+    # once: not again the next day, nor when the memory could not be read; told again after its row ended
+    for long_retried, again in ((["automation/update/big"], []), (None, []), ([], []),
+                                (["automation/update/big"], [told[0]])):
+        later = []
+        ledger = ledger_tool.update(ledger, inv, dict(status, long_retried=long_retried), now=DAY2, notices=later)
+        assert later == again
 
 
 # --- closing the automatic fix's reports whose failure is gone (issue #97) ------------------------
@@ -534,7 +588,7 @@ REPORT_97 = """**Tests** failed and could not be fixed automatically: ...
 ````text
 # Failure to fix
 - Workflow: Tests
-- Branch: automation/daily-maintenance
+- Branch: main
 - Commit: 97df120a222c9b6bc8cc6191d00a56a2ffe3ef23
 
 ## Job `tests` (failed step: Licences)
@@ -542,7 +596,7 @@ REPORT_97 = """**Tests** failed and could not be fixed automatically: ...
 The failed step's log:
 ````
 
-<!-- autofix-sha: 97df120a222c9b6bc8cc6191d00a56a2ffe3ef23 on automation/daily-maintenance -->
+<!-- autofix-sha: 97df120a222c9b6bc8cc6191d00a56a2ffe3ef23 on main -->
 """
 COMMENT_97 = REPORT_97.replace("Licences", "No tests lost").replace("97df120a222c9b6bc8cc6191d00a56a2ffe3ef23",
                                                                      "46f76be6b6aaf99662b5789d246566ad76df6fab")
@@ -557,9 +611,9 @@ def test_a_report_is_closed_when_a_later_run_passes_what_failed():
     steps = ledger_tool.report_steps([REPORT_97, COMMENT_97])
     assert steps == {"tests": ["Licences", "No tests lost"]}
     rep = {"number": 97, "workflow": "Tests", "steps": steps, "reported_at": "2026-11-22T06:28:59Z",
-           "marks": [("97df120a222c9b6bc8cc6191d00a56a2ffe3ef23", "automation/daily-maintenance"),
-                     ("46f76be6b6aaf99662b5789d246566ad76df6fab", "automation/daily-maintenance")]}
-    branch = "automation/daily-maintenance"
+           "marks": [("97df120a222c9b6bc8cc6191d00a56a2ffe3ef23", "main"),
+                     ("46f76be6b6aaf99662b5789d246566ad76df6fab", "main")]}
+    branch = "main"
 
     def close(run):
         return ledger_tool.finished_reports([rep], {"Tests": {branch: run}})
@@ -599,15 +653,27 @@ def test_only_the_report_jobs_own_comments_count(monkeypatch):
 
 def test_gather_reads_github_with_get_only():
     calls = []
+    today = dt.datetime.now(dt.timezone.utc).date().isoformat()
+    memory = {"streak": {"automation/update/big": {"sig": "s", "n": 99, "since": today, "date": today}}}
+    health = io.BytesIO()
+    with zipfile.ZipFile(health, "w") as z:       # the daily check of the providers, with the token's HTTP code
+        z.writestr("ai-providers.json", json.dumps({"providers": [{"provider": "Groq", "state": "available"}]}))
+        z.writestr("workflow-token.json", json.dumps({"status": "401"}))
 
     def api(path, method="GET", data=None, raw=False):
         calls.append((method, path))
+        if path == "repos/o/r/contents/memory.json?ref=automat/memory":
+            return {"content": base64.b64encode(json.dumps(memory).encode()).decode()}
+        if path == "repos/o/r/actions/runs/1/artifacts?name=ai-providers":
+            return {"artifacts": [{"id": 7}]}
+        if path == "repos/o/r/actions/artifacts/7/zip":
+            return health.getvalue()
         if path.endswith("/commits/main"):
             return {"sha": "main1"}
         if "/pulls?" in path:
-            return [{"number": 43, "html_url": "https://x/pull/43", "head": {"sha": "c0ffee"}}]
+            return [{"number": 43, "html_url": "https://x/pull/43", "head": {"sha": "c0ffee12", "ref": CRATES_BRANCH}}]
         if "/runs?" in path:
-            return {"workflow_runs": [{"id": 1, "head_sha": "c0ffee", "head_branch": "automation/daily-maintenance",
+            return {"workflow_runs": [{"id": 1, "head_sha": "c0ffee12", "head_branch": CRATES_BRANCH,
                                        "status": "completed", "conclusion": "success", "created_at": "2026-11-22T07:00:00Z",
                                        "html_url": "https://x/runs/1"}]}
         if path.endswith("/jobs?per_page=100"):
@@ -617,14 +683,21 @@ def test_gather_reads_github_with_get_only():
             return {"artifacts": []}
         if "/compare/" in path:
             return {"commits": [{"commit": {"message": "autofix: attempt 1"}}, {"commit": {"message": "x"}}]}
-        if "/issues?" in path:
+        if "/issues?" in path:       # a report of the automatic fix about the candidate's own commit
+            return [{"number": 97, "title": plan_tool.ISSUE_TITLE % "Tests", "user": {"login": ledger_tool.BOT},
+                     "body": "<!-- autofix-sha: c0ffee1 on %s -->" % CRATES_BRANCH}]
+        if path.endswith("/issues/97/comments?per_page=100"):
             return []
         raise RuntimeError("HTTP 404")
-    status = ledger_tool.gather("o/r", api)
+    status = ledger_tool.gather("o/r", api, candidate_sha="c0ffee12")
     assert {m for m, _ in calls} == {"GET"}
-    assert status["main_sha"] == "main1" and status["candidate"]["pr"] == 43
-    assert status["candidate"]["autofix_commits"] == 1 and status["candidate"]["skips"] is None   # no artifact: not read
-    assert status["candidate"]["runs"]["tests.yml"]["jobs"]["tests"]["steps"]["Licences"] == "success"
+    cand = status["update_branches"][CRATES_BRANCH]
+    assert status["main_sha"] == "main1" and cand["pr"] == 43
+    assert cand["autofix_commits"] == 1 and cand["skips"] is None                       # no artifact: not read
+    assert cand["autofix_issue"] == "#97"                     # retried every day (_candidate_verdict)
+    assert cand["runs"]["tests.yml"]["jobs"]["tests"]["steps"]["Licences"] == "success"
+    assert status["candidate"]["runs"] == cand["runs"]       # a candidate being published: the runs of its commit
+    assert status["long_retried"] == ["automation/update/big"] and status["health"]["token"] == {"status": "401"}
     assert ledger_tool.advisories_of({"security_main": {"url": "u", "jobs": {"rust-advisories": {
         "conclusion": "failure"}}}})["state"] == "found"
     assert ledger_tool.advisories_of({})["state"] == "unknown"
@@ -654,6 +727,43 @@ def test_a_skipped_test_is_not_verified(tmp_path):
     # the command line never fails the run
     assert tc.main(["--junit", str(tmp_path / "missing.xml"), "--json", str(tmp_path / "out/s.json")]) == 0
     assert json.loads((tmp_path / "out/s.json").read_text())["unreadable"]
+
+
+SPEED = """def test_slower_only(slower):
+    assert slower("one load, s", 2.0, 1.0) is False
+    assert 2 + 2 == 4
+
+def test_wrong_result(slower):
+    slower("one load, s", 0.5, 1.0)
+    assert 2 + 2 == 5
+"""
+
+
+@pytest.mark.parametrize("which, code", [("test_slower_only", 0), ("test_wrong_result", 1)])
+def test_slower_is_reported_and_only_a_wrong_result_fails(tmp_path, which, code):
+    """The owner, 2026-12-07: an update is never held back because it is slower or heavier. A measure over its
+    limit passes the run (the category, the verified merge, the release go on), is in the run's summary and in
+    the signing notice; a wrong result still fails the run, and that stops the merge."""
+    (tmp_path / "test_speed.py").write_text(SPEED)
+    done = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-o", "addopts=",
+                           "-p", "conftest", "%s::%s" % (tmp_path / "test_speed.py", which),
+                           "--junitxml", str(tmp_path / "junit.xml")], capture_output=True, text=True,
+                          env=dict(os.environ, PYTHONPATH=str(ROOT / "tests")))
+    assert done.returncode == code, done.stdout[-600:]
+    info = tc.read_junit([tmp_path / "junit.xml"])
+    results = {"unit-integration": "success" if done.returncode == 0 else "failure"}
+    state = tc.verify(["unit-integration"], results, info["skips"])[0]["state"]
+    if code:
+        assert state == "failed" and info["failures"] and not info["slower"]
+        return
+    assert state == "passed" and info["passed"] == 1
+    assert info["slower"] == [{"test": "test_speed.py::test_slower_only", "note": "one load, s: 2, limit 1"}]
+    assert "never a failure" in tc.junit_markdown(info)
+    tc.main(["--junit", str(tmp_path / "junit.xml"), "--json", str(tmp_path / "summary.json")])
+    notice = load("release-notice")
+    text = notice.body("9.9.9", "o/r", "owner", {"slower": notice.read_slower(tmp_path / "summary.json")})
+    assert "Più lento o più pesante" in text and "one load, s: 2, limit 1" in text
+    assert "**Non letto**: le misure" in notice.body("9.9.9", "o/r", "owner", {"slower": notice.read_slower(None)})
 
 
 def test_missing_categories_are_not_verified():
@@ -690,29 +800,26 @@ COMPONENTS = {"components": [
 
 
 def test_the_candidate_report_lists_what_the_owner_needs():
-    body = report_tool.compose(COMPONENTS, "### the component report\n", candidate(
+    body = report_tool.compose(COMPONENTS, candidate(
         {"tests.yml": ALL_GREEN, "arch.yml": ARCH_GREEN, "security.yml": SECURITY_GREEN},
         skips=[{"test": "tests/test_plasma.py::test_video", "area": "desktop integration",
                 "reason": "ffmpeg not installed", "junit": "junit.xml"}]),
-        autofix="abc1234 autofix: attempt 1 (Tests)\n", licences="ok\nexit 0\n",
-        lists={"state": "findings", "findings": ["scriptlet `x` unknown"]}, engine="builds")
+        autofix="abc1234 autofix: attempt 1 (Tests)\n")
     for section in ("## What this candidate changes", "## Changes of the automatic fix (AutoFix)",
                     "## Problems found", "## Tests on this commit", "## Security checks", "## Licences",
-                    "## Limits", "<details><summary>The component report</summary>"):
+                    "## Limits"):
         assert section in body, section
     assert "| Rust crates of the AdBlock engine | pyo3 0.30.1, 88 crates |" in body and "serde_json 1.0.1 -> 1.0.2" in body
     assert "`abc1234 autofix: attempt 1 (Tests)`" in body
     assert "I.K.E.'s builder refused 4.9.136" in body and "uBlock Origin scriptlets**: not checked" in body
-    assert "filter lists: scriptlet `x` unknown" in body
-    assert "| licences | passed |" in body and "third-party.py --check` when the candidate was made: **passed**" in body
+    assert "| licences | passed |" in body and "the \"Licences\" step on this commit: **passed**" in body
     assert "Skipped tests: not verified (1)" in body and "ffmpeg not installed" in body
     assert "RustSec advisories of every crate (cargo-deny): **passed**" in body
     assert "Verdict: **passed** (1 skipped tests not verified" in body   # a skipped test is never hidden
     # a candidate pushed now: everything not verified, said plainly
-    fresh = report_tool.compose(COMPONENTS, "", candidate({"tests.yml": ALL_GREEN}), pushed=True)
+    fresh = report_tool.compose(COMPONENTS, candidate({"tests.yml": ALL_GREEN}), pushed=True)
     assert "Until then everything is **not verified**" in fresh and "| licences | **not verified** |" in fresh
     assert "| licences | passed |" not in fresh
-    assert "**not verified** (not run)" in fresh                       # no licence check given
 
 
 # --- the plan: git failing to reach GitHub in a bookkeeping step (run 44990600858) -------------------
@@ -732,21 +839,27 @@ def _failed(*steps):
 
 
 def test_a_git_fetch_refused_in_a_bookkeeping_step_is_infrastructure():
-    run = {"name": "Tests", "head_branch": "automation/daily-maintenance", "conclusion": "failure", "head_sha": "abc",
+    run = {"name": "Tests", "head_branch": "automation/update/darkreader", "conclusion": "failure", "head_sha": "abc",
            "head_repository": {"full_name": "o/r"}, "_repo": "o/r", "_tip": "abc", "_main_tip": "m",
-           "_attempts": 0, "_engine_update": False, "run_attempt": 1}
+           "_attempts": 0, "run_attempt": 1}
     jobs = _failed("No tests lost")
     plan = plan_tool.decide(run, jobs, "")
     assert plan["action"] == "fix"                        # from the step names alone it looked like the code's
     log = plan_tool.clean_log(LOG_403)
     assert plan_tool.git_network_failure(log)
-    first = plan_tool.infra_in_logs(plan, "Tests", jobs, {"tests": log}, 1)
+    # GitHub's, not known to be the code's: once more; on main then an informational issue; on a candidate's
+    # branch, where the update may be what broke it, once more again and then the AI fix (2026-12-07)
+    candidate = run["head_branch"]
+    first = plan_tool.infra_in_logs(plan, "Tests", jobs, {"tests": log}, 1, candidate)
     assert first["action"] == "rerun" and first["kind"] == "infra" and first["push_branch"] == ""
-    again = plan_tool.infra_in_logs(plan, "Tests", jobs, {"tests": log}, 2)
+    again = plan_tool.infra_in_logs(plan, "Tests", jobs, {"tests": log}, 2, "main")
     assert again["action"] == "issue" and again["kind"] == "infra" and "git exit 128" in again["reason"]
+    assert "person" not in again["reason"]
     starting = plan_tool.infra_in_logs(plan, "Tests", _failed("The starting commit's tests on this code"),
-                                       {"tests": log}, 2)
+                                       {"tests": log}, 2, "main")
     assert starting["action"] == "issue"
+    assert plan_tool.infra_in_logs(plan, "Tests", jobs, {"tests": log}, 2, candidate)["action"] == "rerun"
+    assert plan_tool.infra_in_logs(plan, "Tests", jobs, {"tests": log}, 3, candidate) == plan
     # still the code's: tests really lost, another step failed too, git's error with another exit code,
     # an error that is not git reaching GitHub, no log
     lost = "##[group]Run x\n::error::2 test(s) of abc are no longer run here\n##[error]Process completed with exit code 1."
@@ -756,16 +869,17 @@ def test_a_git_fetch_refused_in_a_bookkeeping_step_is_infrastructure():
                         (jobs, {"tests": log.replace("fatal: unable to access", "error: pathspec").replace(
                             "The requested URL returned error: 403", "x")}),
                         (jobs, {})):
-        assert plan_tool.infra_in_logs(plan, "Tests", jobs_, logs, 2)["action"] == "fix", logs
+        assert plan_tool.infra_in_logs(plan, "Tests", jobs_, logs, 2, "main")["action"] == "fix", logs
     # only "Tests" and only a planned fix
-    assert plan_tool.infra_in_logs(dict(plan, action="skip"), "Tests", jobs, {"tests": log}, 2)["action"] == "skip"
-    assert plan_tool.infra_in_logs(plan, "Arch Linux", jobs, {"tests": log}, 2)["action"] == "fix"
+    assert plan_tool.infra_in_logs(dict(plan, action="skip"), "Tests", jobs, {"tests": log}, 2, "main")["action"] == \
+        "skip"
+    assert plan_tool.infra_in_logs(plan, "Arch Linux", jobs, {"tests": log}, 2, "main")["action"] == "fix"
 
 
 def test_a_failed_ledger_job_is_never_an_automatic_fix():
     run = {"name": "Daily component check", "head_branch": "main", "conclusion": "failure", "head_sha": "abc",
            "head_repository": {"full_name": "o/r"}, "_repo": "o/r", "_tip": "abc", "_main_tip": "m",
-           "_attempts": 0, "_engine_update": False}
+           "_attempts": 0}
     plan = plan_tool.decide(run, [{"name": "ledger", "conclusion": "failure", "steps": []}], "")
     assert plan["action"] == "issue" and plan["kind"] == "infra"
 
@@ -777,13 +891,12 @@ NEW_TOOLS = ("tools/check-components.py", "tools/inventory.py", "tools/maintenan
 
 
 def test_no_agent_may_change_the_maintenance_tools():
+    """Never unless AUTOMAT found the error there (tools/automat-rules.py rule 7); the categories that judge a
+    change never, and only those are kept from the AIs' sight (tools/autofix-context.py never_changed)."""
     ctx = load("autofix-context")
-    for path in NEW_TOOLS:
-        assert path in guard.FORBIDDEN_FILES and path in ctx.NOT_RECENT, path
-        assert guard.allowed_path(path, False), path
-    # AUTOMAT's simple chain refuses them too (tools/automat-rules.py: the referee is never an AI's)
     rules = load("automat-rules")
     assert all(rules.allowed_path(p) for p in NEW_TOOLS)
+    assert [p for p in NEW_TOOLS if ctx.never_changed(p)] == ["tools/test-categories.py"]
 
 
 def _jobs(text):
@@ -797,15 +910,15 @@ def test_the_daily_check_writes_the_ledger_with_the_least_rights():
     assert re.search(r"permissions:\n\s+actions: read .*\n\s+contents: read\n\s+issues: write .*\n"
                      r"\s+pull-requests: read .*\n\s+steps:", job)
     assert "write" not in job.split("permissions:", 1)[1].split("steps:", 1)[0].replace("issues: write", "")
-    assert "persist-credentials: false" in job and "ref: automation/daily-maintenance" in job
+    assert "persist-credentials: false" in job and "automation/daily-maintenance" not in job
     steps = job.split("      - ")
     with_token = [s.split("\n")[0] for s in steps if "GH_TOKEN" in s]
     assert with_token == ["name: GitHub's state of the candidate, of Arch and of the security checks (GET only)",
                           "name: The maintenance ledger"]
     inventory = next(s for s in steps if s.startswith("name: Inventory of the external components"))
-    assert "python3 tools/inventory.py --json inventory.json" in inventory and "--offline --root candidate" in inventory
+    assert "python3 tools/inventory.py --json inventory.json" in inventory and "--root candidate" not in inventory
     assert "tools/maintenance-ledger.py update" in job and "tools/maintenance-ledger.py gather" in job
-    assert "needs: [check, lists]" in job and "needs.check.result == 'success'" in job
+    assert "needs: [check, lists]" in job and "!cancelled() && needs.check.outputs.updates != ''" in job
     assert "arch-tested.json" in _jobs(daily)["check"]
 
 
@@ -828,14 +941,11 @@ def test_the_tests_report_what_they_did_not_verify():
 def test_the_candidate_pull_request_carries_the_report():
     workflow = (WORKFLOWS / "daily-maintenance.yml").read_text()
     jobs = _jobs(workflow)
-    publish = jobs["publish-candidate"]
-    assert "python3 tools/maintenance-report.py --components" in publish
+    publish = jobs["publish"]
+    assert 'python3 tools/maintenance-report.py --components "$cand/component.json"' in publish
     assert "tools/maintenance-ledger.py gather" in publish and '--candidate-sha "$sha"' in publish
     assert "--grep '^autofix:'" in publish
-    assert "gh workflow run security.yml --ref automation/daily-maintenance" in publish
-    prepare = jobs["prepare"]
-    assert "python3 tools/third-party.py --check > licences.txt" in prepare
-    assert "for f in component-report.json filter-lists.json licences.txt" in prepare
+    assert 'gh workflow run security.yml --ref "$BRANCH"' in publish
 
 
 def test_the_maintenance_is_documented():
@@ -984,7 +1094,7 @@ def test_an_advisory_of_each_kind_is_found_and_recorded_once(fixture_repo):
                         "github-action:actions/checkout@GHSA-chec-kout-0001", "arch-package:python@AVG-2801",
                         "arch-package:qt6-webengine@AVG-2802", "arch-package:qt6-base@AVG-2802"}   # one group, two packages
     assert sec["pypi-test:pytest@GHSA-pyte-st00-0001"]["state"] == "detected"
-    assert "the daily candidate takes the newer version" in sec["pypi-test:pytest@GHSA-pyte-st00-0001"]["reason"]
+    assert "its own candidate takes the newer version" in sec["pypi-test:pytest@GHSA-pyte-st00-0001"]["reason"]
     assert sec["arch-package:python@AVG-2801"]["state"] == "detected"
     assert "pacman -Syu" in sec["arch-package:python@AVG-2801"]["reason"]
     assert sec["arch-package:qt6-webengine@AVG-2802"]["state"] == "blocked"
@@ -1046,7 +1156,7 @@ def test_an_unreachable_vulnerability_source_is_not_checked(fixture_repo):
 def security_run(branch="main", **kw):
     run = {"name": "Security", "head_branch": branch, "conclusion": "failure", "head_sha": "abc123",
            "head_repository": {"full_name": "o/r"}, "_repo": "o/r", "_tip": "abc123", "_main_tip": "main1",
-           "_attempts": 0, "_engine_update": False, "_security_prs": {}}
+           "_attempts": 0, "_security_prs": {}}
     run.update(kw)
     return run
 
@@ -1058,7 +1168,7 @@ def failed_job(name, *steps):
 def _tests_run(branch, **kw):
     run = {"name": "Tests", "head_branch": branch, "conclusion": "failure", "head_sha": "abc",
            "head_repository": {"full_name": "o/r"}, "_repo": "o/r", "_tip": "abc", "_main_tip": "main1",
-           "_attempts": 0, "_engine_update": False}
+           "_attempts": 0}
     run.update(kw)
     return run
 
@@ -1082,12 +1192,11 @@ def test_a_rustsec_finding_plans_an_isolated_security_fix():
     waiting = {"automation/update/security-rustsec-2021-0003": "120"}
     plan = plan_tool.decide(security_run(_advisories=found, _security_prs=waiting), ADVISORY_JOB, "")
     assert plan["action"] == "issue" and plan["reason"].startswith("blocked: no fixed version upstream")
-    # the update's own tests fail there: the AI fixes that branch with the stricter guard
-    tests = plan_tool.decide(_tests_run("automation/update/security-rustsec-2021-0003", _engine_update=True),
+    # the update's own tests fail there: the AI fixes that branch, as a security finding
+    tests = plan_tool.decide(_tests_run("automation/update/security-rustsec-2021-0003"),
                              [failed_job("tests", "Tests of the AdBlock engine")], "")
     assert (tests["action"], tests["kind"], tests["security"]) == ("fix", "security", "true")
     assert tests["push_branch"] == "automation/update/security-rustsec-2021-0003" and tests["checkout"] == "abc"
-    assert tests["allow_adblock"] == "true"                      # the new crate: I.K.E.'s wrapper only
     # no cap a day since 2026-12-03 (the owner): the next attempt at once, under the same security rules
     again = plan_tool.decide(_tests_run("automation/update/security-rustsec-2021-0003", _attempts=2),
                              [failed_job("tests", "Lint")], "")
@@ -1105,8 +1214,8 @@ def test_a_rustsec_finding_plans_an_isolated_security_fix():
     plan = plan_tool.decide(security_run(), SANDBOX_JOB, "")
     assert (plan["action"], plan["push_branch"], plan["checkout"], plan["security"]) == (
         "fix", "automation/update/security-sandbox", "abc123", "true")
-    plan = plan_tool.decide(security_run("automation/daily-maintenance"), SANDBOX_JOB, "")
-    assert plan["push_branch"] == "automation/update/security-sandbox-daily-maintenance" and plan["action"] == "fix"
+    plan = plan_tool.decide(security_run("automation/update/darkreader"), SANDBOX_JOB, "")
+    assert plan["push_branch"] == "automation/update/security-sandbox-darkreader" and plan["action"] == "fix"
     waiting = {"automation/update/security-sandbox": "121"}
     assert plan_tool.decide(security_run(_security_prs=waiting), SANDBOX_JOB, "")["action"] == "skip"
     plan = plan_tool.decide(security_run("automation/update/security-sandbox", _attempts=2), SANDBOX_JOB, "")
@@ -1114,18 +1223,36 @@ def test_a_rustsec_finding_plans_an_isolated_security_fix():
     plan = plan_tool.decide(security_run("automation/update/security-sandbox", _attempts=2),
                             SANDBOX_JOB, "")
     assert plan["action"] == "fix" and plan["attempt"] == "3"
+    # any other job of Security (2026-12-07: until then "a person looks"): the simple chain's AI fix on that branch,
+    # on main on an isolated branch of its own
+    other = [failed_job("sbom", "Write the SBOM")]
+    plan = plan_tool.decide(security_run(), other, "")
+    assert (plan["action"], plan["kind"], plan["push_branch"], plan["checkout"]) == (
+        "fix", "security", "automation/update/security-sbom", "abc123")
+    plan = plan_tool.decide(security_run("automation/update/darkreader", _attempts=1), other, "")
+    assert (plan["action"], plan["push_branch"], plan["checkout"], plan["attempt"]) == (
+        "fix", "automation/update/darkreader", "abc123", "2")
+    assert plan_tool.decide(security_run(_security_prs={"automation/update/security-sbom": "9"}), other,
+                            "")["action"] == "skip"
     # never a person's pull request, a fork or a branch that moved; never main itself
     for run in (security_run("fix/1.1.23"), security_run(head_repository={"full_name": "x/fork"}),
                 security_run(_tip="newer")):
         assert plan_tool.decide(run, SANDBOX_JOB, "")["action"] == "skip"
-    for run in (security_run(), security_run("automation/daily-maintenance"), security_run("automation/autofix-main")):
+    for run in (security_run(), security_run("automation/update/darkreader"), security_run("automation/autofix-main")):
         for jobs in (SANDBOX_JOB, ADVISORY_JOB):
             plan = plan_tool.decide(dict(run, _advisories=found), jobs, "")
-            assert plan["push_branch"] == "" or plan["push_branch"].startswith("automation/update/security-"), plan
+            assert plan["push_branch"] in ("", run["head_branch"]) or \
+                plan["push_branch"].startswith("automation/update/security-"), plan
             assert plan["security"] == "true"
-    # a candidate that brings an advisory is blocked
-    cand = plan_tool.decide(security_run("automation/daily-maintenance", _advisories=found), ADVISORY_JOB, "")
-    assert cand["action"] == "issue" and "the candidate is blocked" in cand["reason"]
+    # a candidate that brings an advisory with a fixed version takes it on its own branch (the owner, 2026-12-07:
+    # an update found is integrated); with no fixed version anywhere it waits and the owner is told
+    cand = plan_tool.decide(security_run("automation/update/darkreader", _advisories=found), ADVISORY_JOB, "")
+    assert (cand["action"], cand["push_branch"], cand["checkout"]) == ("update", "automation/update/darkreader",
+                                                                       "abc123")
+    assert [f["id"] for f in json.loads(cand["findings"])] == ["RUSTSEC-2021-0003"]
+    nofix = [f for f in found if not f["fix"]]
+    cand = plan_tool.decide(security_run("automation/update/darkreader", _advisories=nofix), ADVISORY_JOB, "")
+    assert cand["action"] == "issue" and "the candidate waits" in cand["reason"]
     # what reaches the assistants: the security rules (from main), the same for all; the simple chain's AIs never
     # write deny.toml at all (tools/automat-rules.py)
     assert "Never touch the engine's sandbox" in plan_tool.SECURITY_NOTE
@@ -1134,139 +1261,56 @@ def test_a_rustsec_finding_plans_an_isolated_security_fix():
 
 def test_the_security_workflows_are_wired():
     sec = (WORKFLOWS / "security.yml").read_text()
-    hand = _jobs(sec)["hand-over"]
-    assert "needs: [sandbox, rust-advisories]" in hand and "failure()" in hand
-    assert "github.event_name != 'pull_request'" in hand and "startsWith(github.ref_name, 'automation/update/')" in hand
-    assert re.search(r"permissions:\n\s+actions: write\n\s+steps:", hand)
-    assert 'gh workflow run autofix.yml --ref main -f run_id="$RUN_ID"' in hand
+    # its hand-over (every run but a pull request's, on a security branch too): test_merge_and_mail.py and
+    # test_automation.py, through .github/actions/automat-dispatch
     assert "python3 -I tools/security-fix.py check-ignores ike-adblock/deny.toml" in _jobs(sec)["rust-advisories"]
     assert set(plan_tool.REPORTING_JOBS["Security"]) >= {"hand-over", "advisories-issue", "sandbox-issue"}
-    jobs = _jobs((WORKFLOWS / "autofix.yml").read_text())
-    # (the old chain's guard job with its stricter --security run left on 2026-12-03: the simple chain's rules)
-    assert "security: ${{ steps.plan.outputs.security }}" in jobs["plan"]
+    autofix = (WORKFLOWS / "autofix.yml").read_text()
+    jobs = _jobs(autofix)
     update = jobs["security-update"]
     assert "tools/security-fix.py apply" in update and "tools/security-fix.py verify" in update
-    assert 'if [ "$changed" != "ike-adblock/Cargo.lock " ]' in update
+    # only the engine's Cargo files, Cargo.toml when a requirement was raised; anything else undone, to the AI fix
+    assert 'allowed=" ike-adblock/Cargo.lock "' in update and "jq -e '.raised | length > 0'" in update
+    assert 'outcome ai "$ids: the update changed more than' in update and "exit 1" not in update.split("id: push")[0]
     assert 'gh workflow run tests.yml --ref "$PUSH_BRANCH"' in update
     assert 'gh workflow run security.yml --ref "$PUSH_BRANCH"' in update
     assert "gh pr merge" not in update and "--draft" in update
-    assert "needs.security-update.outputs.outcome != 'ready'" in jobs["report"]
+    # not cleared (2026-12-07): the simple chain takes the branch with cargo's reasons, never a person
+    assert "tools/security-fix.py handover" in update and "name: autofix-failure" in update
+    assert "gh workflow run automat-fix.yml --ref main" in update and "-f kind=security" in update
+    assert "owner decides" not in autofix and update.count("outcome blocked") == 1      # no fixed version only
+    assert "needs.security-update.outputs.outcome != 'ai'" in jobs["report"]
+    # a candidate's pull request run of Security reaches the plan by workflow_run, every other run by the hand-over
+    assert '"Arch Linux", "Security",\n' in autofix
+    assert "github.event.workflow_run.event == 'pull_request'" in jobs["plan"]
     # the deterministic update writes its report (the old chain's publish job that wrote it for an AI's fix left
     # on 2026-12-03)
     assert "tools/security-fix.py report" in update
-    tests = (WORKFLOWS / "tests.yml").read_text()
-    # both hand-over clauses cover a security branch: the dispatch by its ref, a run
-    # started again by its pull request's own branch (the drill of 2026-11-23)
-    assert tests.count("startsWith(github.ref_name, 'automation/update/security-')") == 1
-    assert tests.count("startsWith((github.head_ref || github.ref_name), 'automation/update/security-')") == 1
 
 
-def _guard_repo(tmp_path):
-    root = tmp_path / "g"
-    files = {"ike/app.py": (ROOT / "ike/app.py").read_text(), "ike/window.py": "def width():\n    return 10\n",
-             "tests/test_sandbox.py": "def test_on():\n    assert 1\n",
-             "ike-adblock/deny.toml": (ROOT / "ike-adblock/deny.toml").read_text(),
-             "tools/helper.py": "X = 1\n", "docs/SECURITY.md": "# Security\n"}
-    for rel, text in files.items():
-        write(root, rel, text)
-    for args in (["init", "-q"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "b"]):
-        subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True)
-    return root
-
-
-def _patch(root, rel, old, new):
-    p = root / rel
-    text = p.read_text()
-    assert old in text, (rel, old)
-    p.write_text(text.replace(old, new, 1))
-    out = subprocess.run(["git", "-C", str(root), "diff"], check=True, capture_output=True, text=True).stdout
-    subprocess.run(["git", "-C", str(root), "checkout", "-q", "--", "."], check=True)
-    return out
-
-
-def _check(root, tmp_path, patch, *extra):
-    pf = tmp_path / "x.patch"
-    pf.write_text(patch)
-    report = tmp_path / "r.md"
-    report.unlink(missing_ok=True)
-    code = guard.main(["--repo", str(root), "--patch", str(pf), "--report", str(report), "--check-only", *extra])
-    return code, report.read_text() if report.exists() else ""
-
-
-def test_the_guard_never_lets_a_fix_touch_the_protections(tmp_path):
-    """WP6: each rule of the stricter guard refuses its case (exit 3: no other assistant is asked), and an
-    ordinary fix still passes."""
-    root = _guard_repo(tmp_path)
-    sandbox_off = _patch(root, "ike/app.py", '    "--no-sandbox", ', "    ")
-    engine_safety = _patch(root, "ike/window.py", "    return 10\n", "    ENGINE_SAFETY['kept'] = []\n    return 10\n")
-    new_switch = _patch(root, "ike/window.py", "    return 10\n",
-                        "    os.environ['QTWEBENGINE_CHROMIUM_FLAGS'] = '--disable-web-security'\n    return 10\n")
-    features = _patch(root, "ike/window.py", "    return 10\n",
-                      "    f = '--disable-features=IsolateOrigins'\n    return 10\n")
-    for patch in (sandbox_off, engine_safety, new_switch, features):
-        for extra in ((), ("--security",)):                     # in every mode, not only for security findings
-            code, text = _check(root, tmp_path, patch, *extra)
-            assert code == 3 and "touches the engine's protections" in text, (patch, extra, text)
-    # the switches are read from ike/app.py itself: one added there later is protected with no change here
-    p = root / "ike/app.py"
-    p.write_text(p.read_text().replace('    "--ip-address-space-overrides",\n',
-                                       '    "--ip-address-space-overrides",\n    "--made-up-unsafe-switch",\n'))
-    subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "s"],
-                   check=True)
-    made_up = _patch(root, "ike/window.py", "    return 10\n", "    f = '--made-up-unsafe-switch'\n    return 10\n")
-    assert _check(root, tmp_path, made_up)[0] == 3
-    assert "--made-up-unsafe-switch" in guard.protection_terms(root)
-    assert "--made-up-unsafe-switch" not in guard.protection_terms(tmp_path / "nowhere")
-    assert {"--no-sandbox", "ENGINE_SAFETY", "--site-per-process"} <= guard.protection_terms(tmp_path / "nowhere")
-    # deny.toml's ignores: a person's, in every mode, even with --allow-adblock
-    ignore = _patch(root, "ike-adblock/deny.toml", "ignore = []",
-                    'ignore = [{ id = "RUSTSEC-2021-0003", reason = "not called" }]')
-    for extra in ((), ("--security",), ("--allow-adblock",)):
-        code, text = _check(root, tmp_path, ignore, *extra)
-        assert code == 3 and "an exception to a RustSec advisory is a person's" in text, extra
-    # a fix of a security finding: never a security test, a protection named in any file, an advisory named
-    sec_test = _patch(root, "tests/test_sandbox.py", "    assert 1\n", "    assert 1\n    assert len('ab') == 2\n")
-    assert _check(root, tmp_path, sec_test)[0] == 0                    # an ordinary fix may correct it
-    code, text = _check(root, tmp_path, sec_test, "--security")
-    assert code == 3 and "a security test" in text
-    doc = _patch(root, "docs/SECURITY.md", "# Security\n", "# Security\n\nRun it with --no-sandbox.\n")
-    assert _check(root, tmp_path, doc)[0] == 0
-    code, text = _check(root, tmp_path, doc, "--security")
-    assert code == 3 and "touches the engine's protections" in text
-    named = _patch(root, "tools/helper.py", "X = 1\n", "X = 1\nIGNORED = 'RUSTSEC-2021-0003'\n")
-    assert _check(root, tmp_path, named)[0] == 0
-    code, text = _check(root, tmp_path, named, "--security")
-    assert code == 3 and "names a RustSec advisory" in text
-    # an ordinary fix of I.K.E.'s code still passes under the security rules
-    ordinary = _patch(root, "ike/window.py", "    return 10\n", "    return 12\n")
-    assert _check(root, tmp_path, ordinary, "--security")[0] == 0
-    # the reserves (AUTOMAT's simple chain) never write a security test at all, nor any test
-    assert not load("autofix-reserve").editable("tests/test_sandbox.py")
-    # the security tests are those security.yml runs with the sandbox on (and they exist)
-    named_in_workflow = set(re.findall(r"tests/test_\w+\.py", (WORKFLOWS / "security.yml").read_text()))
-    assert named_in_workflow and named_in_workflow <= guard.SECURITY_TESTS
-    assert all((ROOT / t).is_file() for t in guard.SECURITY_TESTS)
-    assert (ROOT / guard.DENY_CONFIG).is_file() and (ROOT / guard.ENGINE_FILE).is_file()
-    # today's ike/app.py: every list the guard names is there, with its switches
-    terms = guard.protection_terms(ROOT)
-    assert {"--no-sandbox", "--disable-web-security", "QTWEBENGINE_REMOTE_DEBUGGING", "localnetworkaccesschecks",
-            "LocalNetworkAccessChecks", "--disable-gpu-sandbox", "--ip-address-space-overrides"} <= terms
-    app = (ROOT / guard.ENGINE_FILE).read_text()
-    assert all(re.search(r"^%s\s*=" % name, app, re.M) for name in guard.PROTECTION_LISTS)
-
-
-def test_no_safe_fix_is_blocked_and_the_owner_is_told(fixture_repo):
+def test_no_safe_fix_is_blocked_and_the_owner_is_told(fixture_repo, monkeypatch):
     found = security_fix.parse(CARGO_DENY_LOG)
     nofix = [f for f in found if not f["fix"]]
     plan = plan_tool.decide(security_run(_advisories=nofix), ADVISORY_JOB, "")
     assert (plan["action"], plan["kind"]) == ("issue", "security") and plan["push_branch"] == ""
     assert "never ignored" in plan["reason"] and "RUSTSEC-2099-0001" in plan["reason"]
     # reported once: the next daily run finds the same open report
-    report = [{"title": plan_tool.ISSUE_TITLE % "Security", "shas": ["abc123"], "reported_at": ""}]
+    report = [{"title": plan_tool.ISSUE_TITLE % "Security", "shas": ["abc123"]}]
     assert plan_tool.decide(security_run(_advisories=nofix), ADVISORY_JOB, "", report)["action"] == "skip"
-    # findings that cannot be read are a person's, never a clean result
-    assert plan_tool.decide(security_run(_advisories=None), ADVISORY_JOB, "")["action"] == "issue"
-    # the deterministic update: no fix, or cargo cannot take it -> blocked with the reason
+    # findings that cannot be read are tried again the next day, never a clean result; a job the plan does not know
+    # goes to the AI fix (on main on an isolated branch of its own)
+    assert plan_tool.decide(security_run(_advisories=None), ADVISORY_JOB, "")["action"] == "retry"
+    other = plan_tool.decide(security_run(), [failed_job("new-job", "x")], "")
+    assert (other["action"], other["push_branch"]) == ("fix", plan_tool.security_branch("new-job"))
+    # still reported on its own security branch (the update did not clear it): the AI fix there, no cap; with no
+    # fixed version anywhere: blocked
+    own = plan_tool.decide(security_run("automation/update/security-rustsec-2021-0003", _attempts=1,
+                                        _advisories=found), ADVISORY_JOB, "")
+    assert (own["action"], own["kind"], own["push_branch"], own["attempt"]) == (
+        "fix", "security", "automation/update/security-rustsec-2021-0003", "2")
+    own = plan_tool.decide(security_run("automation/update/security-x", _advisories=nofix), ADVISORY_JOB, "")
+    assert own["action"] == "issue" and "no fixed version upstream" in own["reason"]
+    # the deterministic update: no fixed version -> blocked; cargo cannot take it -> the AI fix (unresolved)
     lock_ = fixture_repo / "ike-adblock" / "Cargo.lock"
     lock_.write_text(lock(("adblock", "0.13.6"), ("smallvec", "1.6.0"), ("itoa", "1.0.0")))
 
@@ -1279,11 +1323,37 @@ def test_no_safe_fix_is_blocked_and_the_owner_is_told(fixture_repo):
                                   "url": "https://rustsec.org/advisories/RUSTSEC-2021-0003"}]
     assert [b["id"] for b in result["blocked"]] == ["RUSTSEC-2099-0001"]
     assert "no fixed version upstream" in result["blocked"][0]["reason"]
-    failing = security_fix.apply(found[:1], fixture_repo / "ike-adblock" / "Cargo.toml",
-                                 run=lambda cmd, **kw: subprocess.CompletedProcess(
-                                     cmd, 101, "", "error: failed to select a version for `smallvec`"))
-    assert failing["updates"] == [] and "a person" in failing["blocked"][0]["reason"]
-    assert "failed to select a version" in failing["blocked"][0]["reason"]
+    toml = fixture_repo / "ike-adblock" / "Cargo.toml"
+
+    def refuse(cmd, **kw):
+        return subprocess.CompletedProcess(cmd, 101, "", "error: failed to select a version for `smallvec`")
+    failing = security_fix.apply(found[:1], toml, run=refuse)
+    assert failing["updates"] == failing["blocked"] == [] and failing["raised"] == {}
+    assert "failed to select a version" in failing["unresolved"][0]["reason"]
+    assert "a person" not in failing["unresolved"][0]["reason"]
+    handover = security_fix.handover(failing, "error[vulnerability]: still\n", "automation/update/security-x")
+    assert "failed to select a version" in handover and "error[vulnerability]: still" in handover
+    assert handover.startswith("# Failure to fix") and plan_tool.SECURITY_NOTE in handover
+    # a direct crate fixed only in a newer release line: its requirement raised, as a crate-major candidate's
+    # (tools/check-components.py apply_requirement); cargo refusing even that leaves Cargo.toml as it was
+    comps = security_fix._tool("check-components")
+    major = [{"id": "RUSTSEC-2099-0002", "crate": "serde_json", "version": "1.0.1", "fix": "2.0.1", "title": "t"}]
+    monkeypatch.setattr(comps.shutil, "which", lambda name: "/usr/bin/" + name)
+
+    def cargo_refuses(cmd, **kw):
+        raise subprocess.CalledProcessError(101, cmd)
+    monkeypatch.setattr(comps, "run", cargo_refuses)
+    assert security_fix.apply(major, toml, run=refuse)["raised"] == {} and 'serde_json = "1"' in toml.read_text()
+
+    def cargo_major(cmd, **kw):
+        lock_.write_text(lock_.read_text().replace('"serde_json"\nversion = "1.0.1"', '"serde_json"\nversion = "2.0.1"'))
+        return ""
+    lock_.write_text(lock(("adblock", "0.13.6"), ("serde_json", "1.0.1")))
+    monkeypatch.setattr(comps, "run", cargo_major)
+    raised = security_fix.apply(major, toml, run=refuse)
+    assert raised["raised"] == {"serde_json": "2"} and 'serde_json = "2"' in toml.read_text()
+    assert [(u["crate"], u["to"]) for u in raised["updates"]] == [("serde_json", "2.0.1")] and not raised["unresolved"]
+    toml.write_text(CARGO_TOML)
     assert security_fix.verify(CARGO_DENY_LOG, ["RUSTSEC-2021-0003"]) == ["RUSTSEC-2021-0003"]
     assert security_fix.verify("advisories ok\n", ["RUSTSEC-2021-0003"]) == []
     # the ledger: the advisory with no fix is blocked, and the owner is told once, by name
@@ -1303,14 +1373,14 @@ def test_no_safe_fix_is_blocked_and_the_owner_is_told(fixture_repo):
     assert len(told) == 1 and "RUSTSEC-2099-0001" in told[0]
     assert ledger_tool.notice_text(told, "owner").startswith("@owner: ")
     assert not [k for k in e if k.startswith("crate:itoa@") and "RUSTSEC" not in k]      # one entry, not two
-    # the isolated branch's checks: running, failed (the AI works), gave up (blocked, told), passed (the owner)
+    # the isolated branch's checks: running, failed (the AI works), not fixed yet (retrying, told), passed
     branch = "automation/update/security-rustsec-2021-0003"
 
     def run_(conclusion, state="completed"):
         return {"status": state, "conclusion": conclusion, "url": "https://x/runs/10"}
     steps = [({"tests.yml": run_(None, "in_progress"), "security.yml": run_(None, "queued")}, {}, "testing"),
              ({"tests.yml": run_("failure"), "security.yml": run_("success")}, {"autofix_commits": 1}, "fixing"),
-             ({"tests.yml": run_("failure"), "security.yml": run_("success")}, {"autofix_issue": "#130"}, "blocked"),
+             ({"tests.yml": run_("failure"), "security.yml": run_("success")}, {"autofix_issue": "#130"}, "retrying"),
              ({"tests.yml": run_("success"), "security.yml": run_("success")}, {}, "passed")]
     for n, (runs, extra, state) in enumerate(steps):
         info = dict({"branch": branch, "pr": 131, "runs": runs, "autofix_commits": 0}, **extra)
@@ -1319,7 +1389,7 @@ def test_no_safe_fix_is_blocked_and_the_owner_is_told(fixture_repo):
                                     now=DAY1 + dt.timedelta(hours=n + 1), notices=told)
         entry = ledger["entries"]["crate:smallvec@RUSTSEC-2021-0003"]
         assert entry["state"] == state, (state, entry["reason"])
-        assert bool(told) == (state == "blocked")
+        assert bool(told) == (state == "retrying")
     assert "the verified merge takes it (PR #131)" in entry["reason"]
     # the sandbox passes on main again and cargo-deny reports nothing: both are finished
     clean = {"security_main": {"url": "u", "head_sha": "main2", "jobs": {"rust-advisories": {"conclusion": "success"},
@@ -1348,17 +1418,22 @@ def test_an_exception_needs_a_reason_a_person_wrote(tmp_path):
 def test_the_security_fix_pull_request_carries_the_report():
     found = security_fix.parse(CARGO_DENY_LOG)
     result = {"updates": [{"id": "RUSTSEC-2021-0003", "crate": "smallvec", "from": "1.6.0", "to": "1.6.1",
-                           "title": "Buffer overflow"}], "blocked": [dict(found[1], reason="no fixed version upstream")]}
+                           "title": "Buffer overflow"}], "blocked": [dict(found[1], reason="no fixed version upstream")],
+              "raised": {"serde_json": "2"}, "unresolved": [dict(found[0], reason="cargo could not take it")]}
     body = security_fix.report(found, result, "automation/update/security-rustsec-2021-0003", "https://x/runs/1",
                                commits="abc1234 security: RUSTSEC-2021-0003\n")
     for section in ("## Security finding", "## What this candidate changes", "## Changes of the automatic fix",
                     "## Problems found", "## Tests on this commit", "## Security checks", "## Licences", "## Limits"):
         assert section in body, section
     assert "smallvec 1.6.0 -> 1.6.1" in body and "no AI" in body and "**Blocked**: RUSTSEC-2099-0001" in body
-    assert "waits for the owner's order" in body and "Until then everything is **not verified**" in body
+    assert "requirement of serde_json in `ike-adblock/Cargo.toml` raised to 2" in body
+    assert "**Handed to the AI fix**: RUSTSEC-2021-0003" in body
+    # the verified merge takes it (2026-12-07: it said it waited for the owner's order)
+    assert "merges it by itself when it is fully verified" in body and "owner's order" not in body
+    assert "Until then everything is **not verified**" in body
     ai = security_fix.report(autofix_of="Security", branch="automation/update/security-sandbox", summary="Fatto.",
                              guard="Patch accepted")
-    assert "--security" in ai and "### Summary of the agent" in ai and "Read its change before merging" in ai
+    assert "tools/automat-rules.py" in ai and "### Summary of the agent" in ai and "Read its change before merging" in ai
     assert security_fix.branch_for("RUSTSEC-2021-0003") == "automation/update/security-rustsec-2021-0003"
     assert security_fix.branch_for("sandbox-daily maintenance") == "automation/update/security-sandbox-daily-maintenance"
 
@@ -1366,8 +1441,7 @@ def test_the_security_fix_pull_request_carries_the_report():
 def test_no_agent_may_change_the_security_tools():
     ctx = load("autofix-context")
     for path in ("tools/security-fix.py", "tools/vulnerabilities.py"):
-        assert path in guard.FORBIDDEN_FILES and path in ctx.NOT_RECENT, path
-        assert guard.allowed_path(path, False) and guard.allowed_path(path, True, True), path
+        assert ctx.never_changed(path), path
     rules = load("automat-rules")
     assert rules.allowed_path("tools/security-fix.py") and rules.allowed_path("tools/vulnerabilities.py")
 

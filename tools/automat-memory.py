@@ -28,28 +28,20 @@ in a fence that says it may hold text from untrusted sources, at most BUDGET_WOR
 relevant first: the approaches already tried for this error that failed (not to be repeated, each
 with its reason) and the similar errors solved before. Lines that look like instructions (to change
 guards, tests, workflows or secrets, to ignore rules, to approve) are left out (INJECTION). The
-reviewers get the same text with the failure. The rotation of the providers prefers one that has
-not failed this signature yet (first_provider).
-
-One problem per attempt (focus_section): when the tests fail for several different errors, the
-failure description asks the attempt to fix only the first group.
+reviewers get the same text with the failure.
 
 Part 2 of AUTOMAT adds, still written only by the workflow:
 
-- **the row of failures** (streak): per component, the error signature the attempts in a row failed on, and
-  when; a merged fix ends the row. tools/ai-quota.py reads it for the priority of the free quotas;
-- **the kind of task and the patch's fingerprint** of each record (``task``, ``ph``: patch_hash, the
-  added and removed lines without what changes between runs): tools/automat-route.py learns from the
-  success rate per provider and kind of task (rates), and a patch that was already tried and failed
-  for this error is recognised before it is tried again (tried_hashes);
-- **the patch of a merged fix** (at most PATCH_CHARS, in the solved hint): a deterministic recipe
-  (tools/automat-recipes.py) applies it again, with no AI, when the very same error comes back (a
-  candidate rebuilt from main, another component). It goes through every check again.
+- **the row of failures** (streak): per component, the error signature the attempts in a row failed on, when,
+  and how many rounds failed since the row began ("n", on any signature); a merged fix ends the row.
+  tools/ai-quota.py reads it for the priority of the free quotas (an update with many failed rounds asks after
+  the others, long_retried);
+- **the patch's fingerprint** of each record (``ph``: patch_hash, the added and removed lines without what
+  changes between runs): a patch that was already tried and failed for this error is recognised before it is
+  tried again (tried_hashes, tools/automat-route.py).
 
-    automat-memory.py focus --failure FILE [--out FILE]
     automat-memory.py signature --failure FILE
     automat-memory.py prompt --memory FILE --component ID --failure FILE [--out FILE]
-    automat-memory.py first --memory FILE --component ID --failure FILE --default NAME --names A,B,C
     automat-memory.py note --memory FILE --component ID --failure FILE --outcome OUTCOME [--provider P]
                            [--model M] [--files a,b] [--summary FILE] [--detail TEXT] [--attempt N]
     automat-memory.py merged --memory FILE --component ID       (any merge: the row of failures ends)
@@ -83,12 +75,11 @@ BUDGET_WORDS = 1500
 LINE_WORDS = 14
 SUMMARY_CHARS = 280
 CHANGE_CHARS = 160
-PATCH_CHARS = 6000            # a merged fix's patch kept for the recipe that applies it again
+PATCH_CHARS = 6000            # a published fix's patch, kept until it ends: a refusal keeps it (REFUSED_CHARS)
 REFUSED = ("guard-refused", "merge-refused")   # refused by a rule: what it changed may be right
 REFUSED_CHARS = 3000          # the newest such answer's patch, shown to the next attempt (kept progress)
 # the long-lived branches of the maintenance (the same as tools/ai-quota.py LONG_LIVED): never marked closed
-LONG_LIVED = ("automation/autofix-main", "automation/daily-maintenance", "automation/audit")
-TASKS = ("rust", "multi-file", "python", "page-script", "builder", "lists", "manifest", "other")
+LONG_LIVED = ("automation/autofix-main", "automation/audit")
 OUTCOMES = ("published", "tests-failed", "guard-refused", "review-rejected", "merge-refused", "no-fix", "merged")
 FAILED = ("tests-failed", "guard-refused", "review-rejected", "merge-refused", "no-fix")
 TEST_LINE = re.compile(r"^(?:FAILED|ERROR) ((?:tests/)?[\w./-]+\.py(?:::[\w\[\]., -]+)?)")
@@ -133,43 +124,6 @@ def signature(failure):
     if not basis:
         basis = [normalise(x) for x in (failure or "").splitlines() if x.strip()][-12:]
     return hashlib.sha256("\n".join(basis).encode("utf-8")).hexdigest()[:16]
-
-
-SUMMARY_LINE = re.compile(r"^(?:FAILED|ERROR) ((?:tests/)?[\w./-]+\.py(?:::[\w\[\]., -]+)?)(?: - (.*))?$")
-
-
-def groups(failure):
-    """The failing tests grouped by their error (pytest's summary lines, the error normalised as in
-    signature()), in the order they appear: [(error, [tests])]. Weak free models do better with one
-    problem at a time."""
-    out, where = [], {}
-    for raw in (failure or "").splitlines():
-        m = SUMMARY_LINE.match(raw.strip())
-        if not m:
-            continue
-        error = normalise(m.group(2) or "")[:160] or "(no message)"
-        if error not in where:
-            where[error] = len(out)
-            out.append((error, []))
-        if m.group(1) not in out[where[error]][1]:
-            out[where[error]][1].append(m.group(1))
-    return out
-
-
-def focus_section(failure, shown=12):
-    """One problem per attempt: when the tests fail for several different errors, the attempt is asked
-    to fix only the first group; the next attempt takes the next one ("" for a single group)."""
-    found = groups(failure)
-    if len(found) < 2:
-        return ""
-    error, tests = found[0]
-    rest = sum(len(t) for _e, t in found[1:])
-    return ("\n## One problem per attempt\n\nThe tests fail for %d different errors. In this attempt fix ONLY "
-            "the first group below and leave the others as they are (the next attempt takes the next group; a "
-            "small fix of one error is checked and merged more easily than a large one):\n\n%s\n\nError of this "
-            "group: %s\n\n(%d more failing tests in %d other groups, for later attempts.)\n" % (
-                len(found), "\n".join("- %s" % re.sub(r"[^\w./:\[\], -]", "", t)[:200] for t in tests[:shown]), clean(error, 200), rest,
-                len(found) - 1))
 
 
 def empty():
@@ -249,7 +203,8 @@ def bound(memory):
     for key, records in memory["attempts"].items():
         memory["attempts"][key] = records[-PER_KEY:]
     for sig, hints in memory["solved"].items():
-        memory["solved"][sig] = hints[-SOLVED_PER_SIG:]
+        # (an older file's hints may still hold the patch kept for the recipes removed on 2026-12-02: dropped)
+        memory["solved"][sig] = [{k: v for k, v in h.items() if k != "patch"} for h in hints[-SOLVED_PER_SIG:]]
 
     def newest(records):
         return max((r.get("date", "") for r in records), default="")
@@ -260,11 +215,6 @@ def bound(memory):
         del old["patch"]
     while len(memory["attempts"]) > MAX_KEYS or (len(json.dumps(memory)) > MAX_BYTES and memory["attempts"]):
         del memory["attempts"][min(memory["attempts"], key=lambda k: newest(memory["attempts"][k]))]
-    while len(json.dumps(memory)) > MAX_BYTES and any(h.get("patch") for hs in memory["solved"].values() for h in hs):
-        # the patches kept for the recipes go first, the oldest first; the hints stay
-        old = min((h for hs in memory["solved"].values() for h in hs if h.get("patch")),
-                  key=lambda h: h.get("date", ""))
-        del old["patch"]
     while len(json.dumps(memory)) > MAX_BYTES and memory["solved"]:
         del memory["solved"][min(memory["solved"], key=lambda k: newest(memory["solved"][k]))]
     streak = memory.setdefault("streak", {})
@@ -279,26 +229,34 @@ def _stamp(now=None):
     return (now or dt.datetime.now(dt.timezone.utc)).astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _failed(memory, component, sig, when, at=""):
-    """One more failed attempt of the component on this signature: the row of failures is renewed, or
-    starts again when the signature is another one."""
+def _row(memory, component, sig, when):
+    """The component's row of failures on this signature: the same row, or one that starts again on another
+    signature and keeps the count of failed rounds ("n": a very large update fails on one error after another)."""
     row = memory.setdefault("streak", {}).get(component)
+    n = row.get("n") if isinstance(row, dict) and isinstance(row.get("n"), int) else 0
     if not isinstance(row, dict) or row.get("sig") != sig:
-        row = {"sig": sig, "since": when}
+        row = memory["streak"][component] = {"sig": sig, "since": when}
+    row["n"] = n
+    return row
+
+
+def _failed(memory, component, sig, when, at=""):
+    """One more failed attempt of the component on this signature: the row of failures is renewed and counts one
+    more failed round (_row)."""
+    row = _row(memory, component, sig, when)
+    row["n"] += 1
     row["date"] = when
     if at:
         row["at"] = at
     row.pop("closed", None)                      # failing again: the work goes on
-    memory["streak"][component] = row
 
 
 def note(memory, component, sig, outcome, provider="", model="", files=(), summary="", detail="", attempt=0,
-         now=None, task="", patch=""):
+         now=None, patch=""):
     """One attempt's record. An earlier record of the component still "published" (its tests were to
     decide) is closed first: a new failure after it means its tests failed (with this signature), a
-    refusal that it was refused. task: the kind of task (TASKS); patch: the attempt's patch (its
-    fingerprint is kept; the patch itself only while the attempt is "published", for the recipe that
-    applies a merged fix again)."""
+    refusal that it was refused. patch: the attempt's patch (its fingerprint is kept; the patch itself
+    while the attempt is "published", and after a refusal by a rule for the next attempt to start from)."""
     assert outcome in OUTCOMES, outcome
     when = (now or dt.datetime.now(dt.timezone.utc)).strftime("%Y-%m-%d")
     at = _stamp(now)
@@ -320,8 +278,6 @@ def note(memory, component, sig, outcome, provider="", model="", files=(), summa
     record = {"provider": clean(provider, 40), "model": clean(model, 80), "files": [clean(f, 120) for f in files][:8],
               "summary": clean(summary), "outcome": outcome, "detail": clean(detail, 400), "date": when,
               "attempt": int(attempt or 0), "sig": sig}
-    if task in TASKS:
-        record["task"] = task
     if patch_hash(patch):
         record["ph"] = patch_hash(patch)
     if change(patch):
@@ -338,12 +294,10 @@ def note(memory, component, sig, outcome, provider="", model="", files=(), summa
     if outcome in FAILED:
         _failed(memory, component, sig, when, at)
     elif outcome == "published":
-        row = memory.setdefault("streak", {}).get(component)
-        if not isinstance(row, dict) or row.get("sig") != sig:
-            memory["streak"][component] = {"sig": sig, "since": when, "date": when, "at": at}
-        else:
-            row.pop("closed", None)              # a new fix published: the work goes on
-            row["at"] = at
+        row = _row(memory, component, sig, when)
+        row.setdefault("date", when)
+        row.pop("closed", None)                  # a new fix published: the work goes on
+        row["at"] = at
     return bound(memory)
 
 
@@ -367,11 +321,7 @@ def merged(memory, component, now=None):
     last.update(outcome="merged", detail="merged into main")
     hint = {"component": component, "files": last.get("files", []), "summary": last.get("summary", ""),
             "provider": last.get("provider", ""), "date": when}
-    for key in ("task", "ph"):
-        if last.get(key):
-            hint[key] = last[key]
-    if last.get("patch"):
-        hint["patch"] = last.pop("patch")
+    last.pop("patch", None)
     # an exercise's solution (the replay bench, a drill) is never a hint: the exercises measure what the AIs do
     # alone, and share their breaks, so one exercise's answer would be the next one's (2026-12-02: a bench round's
     # fix came back to the AIs as "SOLVED BEFORE")
@@ -398,41 +348,6 @@ def tried_hashes(memory, component, sig):
     """The fingerprints of the patches that already failed for this error of this component."""
     return sorted({r["ph"] for r in memory["attempts"].get(_key(component, sig), [])
                    if r.get("outcome") in FAILED and r.get("ph")})
-
-
-def rates(memory):
-    """{(provider, task): [merged, failed]} over every record with a kind of task."""
-    out = {}
-    for records in memory["attempts"].values():
-        for r in records:
-            if not r.get("provider") or r.get("task") not in TASKS:
-                continue
-            row = out.setdefault((r["provider"], r["task"]), [0, 0])
-            if r.get("outcome") == "merged":
-                row[0] += 1
-            elif r.get("outcome") in FAILED:
-                row[1] += 1
-    return out
-
-
-def failed_providers(memory, component, sig):
-    """The providers whose attempt at this error of this component failed."""
-    return {r.get("provider") for r in memory["attempts"].get(_key(component, sig), [])
-            if r.get("outcome") in FAILED and r.get("provider")}
-
-
-def first_provider(memory, component, sig, default, names):
-    """The provider the attempt starts with: the rotation's own (default), unless it already failed
-    this error and another one has not."""
-    failed = failed_providers(memory, component, sig)
-    names = [n for n in names if n]
-    if default not in failed or not names:
-        return default
-    start = names.index(default) if default in names else 0
-    for n in names[start:] + names[:start]:
-        if n not in failed:
-            return n
-    return default
 
 
 def prompt_section(memory, component, sig, budget=BUDGET_WORDS):
@@ -474,13 +389,11 @@ def prompt_section(memory, component, sig, budget=BUDGET_WORDS):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("cmd", choices=("signature", "prompt", "first", "note", "merged", "closed", "focus", "tried", "hash"))
+    ap.add_argument("cmd", choices=("signature", "prompt", "note", "merged", "closed", "tried", "hash"))
     ap.add_argument("--memory")
     ap.add_argument("--component", default="")
     ap.add_argument("--failure")
     ap.add_argument("--out")
-    ap.add_argument("--default", default="")
-    ap.add_argument("--names", default="")
     ap.add_argument("--outcome", default="published", choices=OUTCOMES)
     ap.add_argument("--provider", default="")
     ap.add_argument("--model", default="")
@@ -488,7 +401,6 @@ def main(argv=None):
     ap.add_argument("--summary")
     ap.add_argument("--detail", default="")
     ap.add_argument("--attempt", default="0")
-    ap.add_argument("--task", default="")
     ap.add_argument("--patch")
     ap.add_argument("--closed", help="closed: tools/ai-quota.py pending --out's JSON (its \"closed\" branches)")
     a = ap.parse_args(argv)
@@ -503,12 +415,6 @@ def main(argv=None):
     if a.cmd == "signature":
         print(sig)
         return 0
-    if a.cmd == "focus":
-        section = "" if "\n## One problem per attempt" in failure else focus_section(failure)
-        if a.out:
-            Path(a.out).write_text(section, "utf-8")
-        print("one problem per attempt: %d groups of failing tests" % len(groups(failure)))
-        return 0
     if a.cmd == "hash":
         print(patch_hash(text_of(a.patch)))
         return 0
@@ -522,13 +428,10 @@ def main(argv=None):
             Path(a.out).write_text(section, "utf-8")
         print("AUTOMAT's memory for %s@%s: %d words" % (a.component, sig, len(section.split())))
         return 0
-    if a.cmd == "first":
-        print(first_provider(memory, a.component, sig, a.default, a.names.split(",")))
-        return 0
     if a.cmd == "note":
         attempt = int(a.attempt) if a.attempt.isdigit() else 0
         note(memory, a.component, sig, a.outcome, a.provider, a.model, [f for f in a.files.split(",") if f],
-             text_of(a.summary), a.detail, attempt, task=a.task, patch=text_of(a.patch))
+             text_of(a.summary), a.detail, attempt, patch=text_of(a.patch))
     elif a.cmd == "closed":
         try:
             names = json.loads(text_of(a.closed) or "{}").get("closed") or []

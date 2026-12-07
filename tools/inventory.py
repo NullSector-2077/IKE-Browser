@@ -126,27 +126,27 @@ UPDATE_MODES = {
     "arch-build": "system: the owner's makepkg uses the installed one",
     "python-module": "through its Arch package (pacman -Syu)",
     "pyqt-module": "through its Arch packages (pacman -Syu)",
-    "crate": "candidate: tools/check-components.py --apply (cargo update) on automation/daily-maintenance",
-    "adblock-engine": "candidate: tools/check-components.py --apply on automation/daily-maintenance",
+    "crate": "candidate: tools/check-components.py --apply (cargo update; automation/update/crates, pyo3, "
+             "crate-major-<name>)",
+    "adblock-engine": "candidate: tools/check-components.py --apply (automation/update/adblock)",
     "vendored": "rebuilt from ike-adblock/ (crates) in every build and in the signed self-update",
     "pypi-test": "candidate: tools/check-components.py --apply (tools/test-requirements.txt)",
     "pypi-ci": "follows tools/test-requirements.txt",
     "npm": "imported by a tool (tools/*.mjs) when it runs: no lockfile pins it",
-    "npm-ci": "a person's change: the action's package.json and package-lock.json (npm install "
-              "--package-lock-only --ignore-scripts), after the program's own checks run again "
-              "(docs/automat/OPENCODE.md); never an AI's, never a candidate",
-    "node": "workflow file (setup-node): a proposal for a person",
+    "npm-ci": "candidate: tools/ci-pins.py (the action's package.json, its package-lock.json written again by "
+              "npm install --package-lock-only --ignore-scripts; automation/update/ci-<name>)",
+    "node": "candidate: tools/ci-pins.py (setup-node, automation/update/ci-<name>)",
     "integrated": "candidate: tools/check-components.py --apply (rebuilt by I.K.E.'s builder)",
     "filter-list": "runtime: each browser downloads it (ike/blocker.py); checked daily in the bundled engine",
-    "github-action": "workflow file: Dependabot's monthly proposal, merged by a person",
-    "ci-tool": "workflow file: a proposal for a person (version pinned in the workflow)",
-    "ci-runtime": "workflow file: a proposal for a person",
+    "github-action": "candidate: tools/ci-pins.py (automation/update/ci-<name>); Dependabot's monthly check too",
+    "ci-tool": "candidate: tools/ci-pins.py (version pinned in the workflow, automation/update/ci-<name>)",
+    "ci-runtime": "candidate: tools/ci-pins.py (automation/update/ci-<name>)",
     "ci-package": "the runner's apt archive (unpinned)",
     "runtime-tool": "system: its Arch package (pacman -Syu)",
     "translation-runtime": "candidate: tools/translate-update.py (daily; tools/build-translate-runtime.sh "
                            "pins the version): built, tried on the published models, published with the next "
                            "signed version; ike/resources/translate-catalog.json names the archive and its sha256",
-    "translation-model": "candidate: tools/translate-update.py (weekly, Mondays): only a model whose weights, "
+    "translation-model": "candidate: tools/translate-update.py (daily): only a model whose weights, "
                          "tokenizer or configuration changed upstream is converted again, tried and published "
                          "with the next signed version; the others keep their files",
     "build-tool": "system: its Arch package (makedepends)",
@@ -278,8 +278,8 @@ def undeclared_files(root=ROOT, files=None):
 
 
 # kinds whose update comes through a candidate of its own (tools/update-candidates.py candidate_for)
-CANDIDATE_KINDS = ("adblock-engine", "crate", "integrated", "npm", "pypi-test", "github-action", "translation-runtime",
-                   "translation-model")
+CANDIDATE_KINDS = ("adblock-engine", "crate", "integrated", "npm", "pypi-test", "github-action", "npm-ci",
+                   "translation-runtime", "translation-model")
 
 
 def update_path(rec):

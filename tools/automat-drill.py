@@ -819,10 +819,8 @@ def with_report(body, report):
 
 def read_data_branch(repo, name):
     """memory.json or quota.json of AUTOMAT's data branch, or None."""
-    import base64
     try:
-        got = gh_api("repos/%s/contents/%s?ref=automat/memory" % (repo, name))
-        return json.loads(base64.b64decode(got["content"]).decode("utf-8"))
+        return _tool("ai-quota").read_data(repo, gh_api, name)
     except (RuntimeError, ValueError, KeyError, TypeError):
         return None
 

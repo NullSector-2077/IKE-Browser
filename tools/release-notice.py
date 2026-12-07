@@ -7,13 +7,15 @@ mails it) must let the owner judge before signing. For the version in main that 
 yet it lists every change merged since the last published version:
 
 0. before everything else, the **tests an AI adapted to an update** (tools/automat-rules.py rule 6; the owner,
-   2026-12-05): the tests the simple chain's commits name, with the reviewer's verdict and the diff link;
+   2026-12-05) **or to GitHub's machines** (rule 9, 2026-12-07): the tests the simple chain's commits name, with
+   the reviewer's verdict and the diff link;
 1. first, clearly marked, the changes merged by themselves that touch **reserved files** (tier B of
    tools/fix-guard.py: the workflows, the tools, the sandbox and start, the signing and update
    channel, the package): the automation's own deterministic tools change them (a pin of the
    workflows, a builder re-anchored under tools/builder-anchor.py) and, since 2026-12-05, an AI that
-   repaired one of AUTOMAT's own tools (tools/automat-rules.py rule 7: marked, with its reviewer),
-   each with its diff link;
+   repaired one of AUTOMAT's own tools (tools/automat-rules.py rule 7: marked, with its reviewer) and,
+   since 2026-12-07, an AI that repaired "Nothing gets worse" after the weekly fingerprinting proof found it
+   blind (rule 8: marked on its own), each with its diff link;
 2. each **change an AI wrote on protected code** (tier A): its files, a one-line summary, the AI
    reviewer with its verdict, and the result of "Nothing gets worse" (no-regression) on the merged commit;
 3. the other changes merged by themselves (updates, fixes of ordinary code) and the pull requests
@@ -192,10 +194,8 @@ def gather(repo, api=gh_api):
         info["unread"].append("il registro della manutenzione")
     try:
         # the use of the free quotas, from the data branch (tools/ai-quota.py); the limits from this checkout
-        import base64
         quota = _tool("ai-quota")
-        data = api("repos/%s/contents/%s?ref=%s" % (repo, quota.FILE, quota.BRANCH))
-        state = json.loads(base64.b64decode(data["content"]).decode("utf-8"))
+        state = quota.read_data(repo, api, quota.FILE)
         if not isinstance(state, dict) or not isinstance(state.get("days"), dict):
             raise ValueError("not the quota's record")
         info["quota"] = quota.summary(quota.load_limits(), state)
@@ -244,19 +244,82 @@ def _regression(change):
 
 
 def _adapted(changes, link):
-    """The notice's first section: the tests an AI adapted to an update (none: no lines)."""
+    """The notice's first section: the tests an AI adapted to an update or to GitHub's machines (none: no lines)."""
     found = [c for c in changes if c.get("self") and c.get("adapted")]
     if not found:
         return []
-    out = ["### ⚠ Prove adattate da un'AI a un aggiornamento", "",
-           "Guardale per prime. Un componente aggiornato ha cambiato quello che queste prove controllavano, e "
-           "un'AI ha adattato la prova. Le regole vietano di indebolirla (nessun salto, nessun controllo tolto) e "
+    out = ["### ⚠ Prove adattate da un'AI a un aggiornamento o alle macchine di GitHub", "",
+           "Guardale per prime. Un componente aggiornato, o le macchine di GitHub (la stessa prova fallisce ora "
+           "sull'ultimo `main` che la passava), hanno cambiato quello che queste prove controllavano, e un'AI ha "
+           "adattato la prova. Le regole vietano di indebolirla (nessun salto, nessun controllo tolto) e "
            "un'altra AI ha approvato proprio questa modifica; l'ultima parola è la tua firma.", ""]
     for c in found[:MAX_LISTED]:
         out.append("- **#%d** %s. Prove adattate: %s. %s. [Vedi le differenze](%s)" % (
             c["n"], c.get("summary") or c["title"], ", ".join("`%s`" % f for f in c["adapted"][:8]), _verdicts(c),
             link % c["n"]))
     return out + [""]
+
+
+def _still_running(info):
+    """The updates still being retried, the free quotas and what could not be read: the notice's last part."""
+    pending = info.get("pending") or []
+    out = ["### Aggiornamenti ancora in corso", ""]
+    if info.get("stuck"):
+        out += ["**%s**" % plain(info["stuck"], 900), ""]
+    if pending:
+        out.append("Non sono in questa versione. Non devi fare niente: AUTOMAT (la manutenzione automatica) li riprova ogni "
+                   "giorno "
+                   "(quelli **bloccati** sono avvisi di sicurezza senza una correzione sicura).")
+        out.append("")
+        out += ["- %s" % p for p in pending[:MAX_LISTED]]
+        if len(pending) > MAX_LISTED:
+            out.append("- ... e altri %d (nel registro della manutenzione)" % (len(pending) - MAX_LISTED))
+    else:
+        out.append("Nessuno: tutto quello che è stato trovato è in questa versione.")
+    out.append("")
+    if info.get("quota"):
+        out += ["### Quota gratuita degli assistenti AI", "",
+                "Solo fornitori gratuiti. Quanto è stato usato oggi. AUTOMAT chiede a un fornitore finché questo non "
+                "risponde che la sua quota è finita; allora passa al successivo, fino al suo azzeramento:", ""]
+        out += quota_lines(info["quota"])
+        out.append("")
+    if info.get("unread"):
+        out += ["**Non letto** (GitHub non ha risposto): %s." % ", ".join(info["unread"]), ""]
+    return out
+
+
+def _measured(slower):
+    """Main's speed and memory measures over their limits (tests/conftest.py ``slower``): reported, never a reason
+    to hold the version back (the owner, 2026-12-07); None when main's test results could not be read."""
+    if slower is None:
+        return ["**Non letto**: le misure di velocità e memoria dei test di `main`.", ""]
+    if not slower:
+        return []
+    out = ["### Più lento o più pesante (solo misurato)", "",
+           "Queste misure dei test di `main` hanno superato il loro limite. Non fermano mai un aggiornamento: "
+           "le vedi qui per decidere tu.", ""]
+    out += ["- `%s`: %s" % (plain(s.get("test"), 120), plain(s.get("note"), 200)) for s in slower[:MAX_LISTED]]
+    return out + [""]
+
+
+def read_slower(path):
+    """The "slower" list of main's test summary, or None when it cannot be read."""
+    try:
+        slower = json.loads(Path(path).read_text("utf-8")).get("slower")
+    except (TypeError, OSError, ValueError, AttributeError):
+        return None
+    return slower if isinstance(slower, list) else None
+
+
+def _reserved_line(c, link):
+    """One change of reserved files: an AI's repair marked with its reviewer, and "Nothing gets worse" repaired after
+    the weekly fingerprinting proof marked on its own (tools/automat-rules.py rule 8)."""
+    ai = " **Riparazione di un'AI**: %s." % _verdicts(c) if c.get("ai") else ""
+    if c.get("ai") and _tool("automat-rules").PROOF_TOOL in c["tier_b"]:
+        ai += (" **\"Niente peggiora\" riparato dopo la prova settimanale dell'impronta digitale**, che l'aveva "
+               "trovato cieco: la prova è passata e la riparazione misura tutto ciò che misurava prima.")
+    return "- **#%d** %s. File riservati: %s.%s [Vedi le differenze](%s)" % (
+        c["n"], c["title"], ", ".join("`%s`" % f for f in c["tier_b"][:8]), ai, link % c["n"])
 
 
 def body(version, repo, owner, info, light=None):
@@ -285,12 +348,9 @@ def body(version, repo, owner, info, light=None):
                 "Guardale per prime. Qui arrivano dagli strumenti automatici senza AI (i pin dei workflow), dal "
                 "riancoraggio controllato di un costruttore e, dal 5 dicembre 2026, da un'AI che ha riparato uno "
                 "strumento di AUTOMAT dove AUTOMAT aveva trovato l'errore (segnata \"riparazione di un'AI\", con il "
-                "suo revisore). Nessuna AI può cambiare le regole che giudicano le AI, la firma o i workflow.", ""]
-        for c in reserved[:MAX_LISTED]:
-            ai = " **Riparazione di un'AI**: %s." % _verdicts(c) if c.get("ai") else ""
-            out.append("- **#%d** %s. File riservati: %s.%s [Vedi le differenze](%s)" % (
-                c["n"], c["title"], ", ".join("`%s`" % f for f in c["tier_b"][:8]), ai, link % c["n"]))
-        out.append("")
+                "suo revisore). Nessuna AI può cambiare le regole che giudicano le AI (solo \"Niente peggiora\", "
+                "per vedere di più, se la prova settimanale lo trova cieco), la firma o i workflow.", ""]
+        out += [_reserved_line(c, link) for c in reserved[:MAX_LISTED]] + [""]
     if protected:
         out += ["### Correzioni scritte da un'AI su codice protetto", "",
                 "Blocco pubblicità, privacy, impronta digitale e script delle pagine. Ognuna è passata da: tutti i "
@@ -329,29 +389,7 @@ def body(version, repo, owner, info, light=None):
     if not changes:
         out += ["Nessuna modifica entrata con una pull request dall'ultima versione pubblicata (o non è stato "
                 "possibile leggerle).", ""]
-    pending = info.get("pending") or []
-    out += ["### Aggiornamenti ancora in corso", ""]
-    if info.get("stuck"):
-        out += ["**%s**" % plain(info["stuck"], 900), ""]
-    if pending:
-        out.append("Non sono in questa versione. Non devi fare niente: AUTOMAT (la manutenzione automatica) li riprova ogni "
-                   "giorno "
-                   "(quelli **bloccati** sono avvisi di sicurezza senza una correzione sicura).")
-        out.append("")
-        out += ["- %s" % p for p in pending[:MAX_LISTED]]
-        if len(pending) > MAX_LISTED:
-            out.append("- ... e altri %d (nel registro della manutenzione)" % (len(pending) - MAX_LISTED))
-    else:
-        out.append("Nessuno: tutto quello che è stato trovato è in questa versione.")
-    out.append("")
-    if info.get("quota"):
-        out += ["### Quota gratuita degli assistenti AI", "",
-                "Solo fornitori gratuiti. Quanto è stato usato oggi. AUTOMAT chiede a un fornitore finché questo non "
-                "risponde che la sua quota è finita; allora passa al successivo, fino al suo azzeramento:", ""]
-        out += quota_lines(info["quota"])
-        out.append("")
-    if info.get("unread"):
-        out += ["**Non letto** (GitHub non ha risposto): %s." % ", ".join(info["unread"]), ""]
+    out += _still_running(info) + _measured(info.get("slower"))
     out += ["Ti chiederà la password della tua chiave di firma. Se si ferma, dice perché e non cambia niente su "
             "GitHub.",
             "Per una prova a vuoto (tutto tranne la pubblicazione), cambia la fine in `python3 tools/publish.py "
@@ -370,11 +408,14 @@ def main(argv=None):
     ap.add_argument("--repo-dir", help="main's checkout with its history and tags: the traffic light compares it "
                                        "with the last published release (tools/sign-light.py)")
     ap.add_argument("--title-out", help="where the title goes (the mail's subject), with the traffic light's dot")
+    ap.add_argument("--measured", help="the summary.json of main's test results (tools/test-categories.py): its "
+                                       "speed and memory measures over their limits are listed, never a block")
     a = ap.parse_args(argv)
     if not re.fullmatch(r"\d+\.\d+\.\d+", a.version):
         print("::error::not a version")
         return 1
     info = gather(a.repo)
+    info["slower"] = read_slower(a.measured)
     light = None
     if a.repo_dir:
         sl = _tool("sign-light")

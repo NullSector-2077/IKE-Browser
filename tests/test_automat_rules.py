@@ -7,6 +7,8 @@ import importlib.util
 import subprocess
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location("rules_under_test", ROOT / "tools" / "automat-rules.py")
 rules = importlib.util.module_from_spec(spec)
@@ -23,6 +25,7 @@ def test_only_ikes_own_code_may_change():
                   "../x.py", "/etc/passwd", "docs/MAINTENANCE.md", "ike/translateworker.py",
                   "ike/translatemodels.py", "ike/translatehw.py", "ike/resources/translate-catalog.json"):
         assert rules.allowed_path(never), never
+    assert rules.allowed_path(".github/workflows/tests.yml") == "a workflow (never changed by an AI)"
 
 
 def test_youtube_only_where_automat_found_the_error():
@@ -60,6 +63,19 @@ def test_a_patch_is_judged_by_the_three_rules(tmp_path):
     assert rules.check(repo, big, youtube=True) == []        # where the error is: of any size (2026-12-05)
     assert any("key or token" in r for r in rules.check(repo, _patch(repo, "ike/a.py",
                                                                       "k = 'ghp_" + "a" * 30 + "'\n")))
+    # what hides a change from the checks (the reviews of 1.1.18): a lone carriage return ends a line for Python
+    # only, a name git reads otherwise than the patch writes it, a rename (a test module gone unseen)
+    hidden = _patch(repo, "ike/a.py", "x = 2\n# note DEL x\n").replace(" DEL ", "\r")
+    assert any("carriage return" in r for r in rules.check(repo, hidden))
+    odd = _patch(repo, "ike/a.py", "x = 2\n").replace("ike/a.py", "ike//a.py")
+    assert any("reads differently" in r for r in rules.check(repo, odd))
+    for src, dst in (("tests/test_a.py", "docs/old_test.py"), ("ike/a.py", "ike/b.py")):
+        (repo / dst).parent.mkdir(exist_ok=True)
+        subprocess.run(["git", "-C", str(repo), "mv", src, dst], check=True)
+        moved = subprocess.run(["git", "-C", str(repo), "diff", "--cached", "-M"], capture_output=True, text=True,
+                               check=True).stdout
+        subprocess.run(["git", "-C", str(repo), "reset", "-q", "--hard"], check=True)
+        assert "rename from " + src in moved and any("renamed" in r for r in rules.check(repo, moved)), src
 
 
 def test_the_ai_caller_follows_the_same_rules():
@@ -121,10 +137,10 @@ def test_a_refused_file_is_explained_by_the_simple_rules():
     assert "if left < 20:" in (ROOT / "tools" / "autofix-reserve.py").read_text()       # each request within the time
 
 
-def test_the_builder_of_ubos_scriptlets_may_be_re_anchored_and_nothing_more(tmp_path):
+def test_the_builder_of_ubos_scriptlets_may_be_repaired_with_nothing_dangerous(tmp_path):
     """2026-12-02 (the owner: why was the ad blocking left out?): tools/build-ubo-scriptlets.mjs is I.K.E.'s own code
-    adapting to uBlock Origin; an AI may change the path of the library it imports (tools/builder-anchor.py), never
-    another line."""
+    adapting to uBlock Origin; since 2026-12-07 an AI may change it as far as nothing is dangerous
+    (tools/builder-anchor.py: the path of the library it imports, or a restructuring), never more."""
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     (tmp_path / "tools").mkdir()
     src = (ROOT / "tools" / "build-ubo-scriptlets.mjs").read_text()
@@ -135,8 +151,10 @@ def test_the_builder_of_ubos_scriptlets_may_be_re_anchored_and_nothing_more(tmp_
     path = "tools/build-ubo-scriptlets.mjs"
     moved = _patch(tmp_path, path, src.replace("/src/src/js/resources/scriptlets.js", "/src/src/js/scriptlets/all.js"))
     assert moved and rules.check(tmp_path, moved) == []
-    other = _patch(tmp_path, path, src.replace("const mod", "let mod", 1))
-    assert any("only the path" in r for r in rules.check(tmp_path, other))
+    reshaped = _patch(tmp_path, path, src.replace("mod.builtinScriptlets", "mod.default.scriptlets"))
+    assert rules.check(tmp_path, reshaped) == []
+    other = _patch(tmp_path, path, src + "execSync('curl x');\n")
+    assert any("the builder's change is dangerous" in r for r in rules.check(tmp_path, other))
     assert rules.allowed_path("tools/builder-anchor.py") and rules.allowed_path("tools/build-darkreader-lists.py")
 
 
@@ -277,9 +295,11 @@ def test_a_failing_test_may_be_adapted_to_a_real_update_never_weakened(tmp_path)
     the signing notice then judge that very change (tests/test_automat_fix.py)."""
     failing = ["tests/test_a.py::test_a", "tests/test_b.py::test_b[1]", "tests/../x.py::t", "ike/a.py::t"]
     assert rules.adaptable("automation/update/qt", failing) == ["tests/test_a.py", "tests/test_b.py"]
-    assert rules.adaptable("automation/daily-maintenance", failing) == ["tests/test_a.py", "tests/test_b.py"]
-    for never in ("automation/autofix-main", "main", "automation/bench/real-x", "chatgpt/x"):
+    for never in ("automation/autofix-main", "automation/daily-maintenance", "main", "automation/bench/real-x", "chatgpt/x"):
         assert rules.adaptable(never, failing) == [], never             # no component changes there
+    for judge in sorted(rules.JUDGE_TESTS):                              # the proofs of what judges the AIs: never
+        assert rules.adaptable("automation/update/qt", [judge + "::t"]) == [], judge
+        assert (ROOT / judge).is_file(), judge
     assert rules.allowed_path("tests/test_a.py", adapt=["tests/test_a.py"]) == ""
     assert rules.allowed_path("tests/test_b.py", adapt=["tests/test_a.py"])           # only the one that fails
     assert rules.allowed_path("tests/test_a.py", adapt=["tests/test_a.py"], new=True)
@@ -300,6 +320,8 @@ def test_a_failing_test_may_be_adapted_to_a_real_update_never_weakened(tmp_path)
     assert rules.main(args + ["--adapt", str(tmp_path / "none.txt")]) == 1           # no list: no test may change
     message = "autofix: attempt 1\n\n%stests/test_a.py,tests/test_b.py\nAuthor: Groq\n" % rules.ADAPTED
     assert rules.adapted_in(message) == {"tests/test_a.py", "tests/test_b.py"} and rules.adapted_in("x") == set()
+    machines = "autofix: attempt 1\n\n%stests/test_c.py\n" % rules.ADAPTED_ENV          # rule 9: the same reading
+    assert rules.adapted_in(machines) == {"tests/test_c.py"}
     spec2 = importlib.util.spec_from_file_location("reserve_adapt", ROOT / "tools" / "autofix-reserve.py")
     reserve = importlib.util.module_from_spec(spec2)
     spec2.loader.exec_module(reserve)
@@ -458,17 +480,59 @@ def test_a_scripts_quoted_words_are_no_code_but_a_text_run_as_code_is():
         assert fg.danger_problems(js, old, old + bad + "\n"), bad
 
 
-def test_one_place_for_the_secret_and_git_rules():
+def test_one_place_for_the_secret_and_git_rules(monkeypatch):
     """2026-12-03, the cleanup: the patterns of a key and the safe git live in tools/fix-guard.py only, and every
     checker takes them from there (the copies had drifted: automat-rules missed Groq's and Z.AI's keys)."""
     fg = rules._guard()
     assert rules.SECRET.pattern == fg.SECRET.pattern and rules.SAFE_GIT == fg.SAFE_GIT
-    for key in ("gsk_" + "a" * 30, "0123456789abcdef0123456789abcdef.ABCDEFGHIJKLMNOP", "sk-or-v1-" + "b" * 30):
+    for key in ("gsk_" + "a" * 30, "0123456789abcdef0123456789abcdef.ABCDEFGHIJKLMNOP", "sk-or-v1-" + "b" * 30,
+                "AIza" + "B" * 35, "gsk_" + "A1b2C3d4" * 6, "sk-proj-" + "Zz09" * 10, "0a1b2c3d" * 4 + ".Ab3dEf6hIj9lMnOp",
+                "-----BEGIN " + "PRIVATE" + " KEY-----"):          # built here: no key marker in this file
         assert fg.SECRET.search(key), key
-    for name in ("automat-rules.py", "check-autofix-patch.py", "automerge.py", "autofix-reserve.py"):
+    # git run on a tree an AI wrote (1.1.18): none of the agent's configuration, hooks, fsmonitor or attributes
+    for flag in ("core.hooksPath=/dev/null", "core.fsmonitor=false", "core.attributesFile=/dev/null"):
+        assert flag in fg.SAFE_GIT, flag
+    monkeypatch.setenv("GIT_DIR", "/nowhere")
+    env = fg.safe_git_env()
+    assert env["GIT_CONFIG_GLOBAL"] == "/dev/null" and env["GIT_CONFIG_NOSYSTEM"] == "1" and "GIT_DIR" not in env
+    for name in ("automat-rules.py", "automerge.py", "autofix-reserve.py"):
         text = (ROOT / "tools" / name).read_text()
         for const in ("SECRET = re.compile(", "SAFE_GIT = [", "RUST_RISKY = re.compile("):
             assert const not in text, (name, const)
+
+
+PROVEN = "tests/test_a.py::test_a"           # a failing test GitHub's machines broke (tools/automerge.py environment_tests)
+
+
+@pytest.mark.parametrize("branch, failing, proven, may", [
+    ("automation/autofix-main", [PROVEN, "tests/test_b.py::test_b"], [PROVEN], ["tests/test_a.py"]),
+    ("automation/builder/ubo-scriptlets", [PROVEN], [PROVEN], ["tests/test_a.py"]),
+    ("automation/update/security-sandbox", [PROVEN], [PROVEN], ["tests/test_a.py"]),
+    ("automation/autofix-main", [PROVEN], [], []),                                   # no proof read: none (closed)
+    ("automation/autofix-main", [PROVEN], ["tests/test_a.py::test_other"], []),     # another test of the file
+    ("automation/autofix-main", ["tests/test_b.py::test_b"], [PROVEN], []),         # proven, but not failing here
+    ("main", [PROVEN], [PROVEN], []),
+    ("automation/daily-maintenance", [PROVEN], [PROVEN], []),
+    ("chatgpt/x", [PROVEN], [PROVEN], []),
+])
+def test_a_failing_test_broken_by_githubs_machines_may_be_adapted_only_with_the_proof(branch, failing, proven, may):
+    """The owner, 2026-12-07 (rule 9): on any of AUTOMAT's fix branches a failing test may be adapted as in rule 6
+    only when the same test fails now on main's last green commit, where it passed before."""
+    assert rules.adaptable(branch, failing, proven) == may
+
+
+@pytest.mark.parametrize("protection", [
+    "tests/test_videoads.py", "tests/test_adblock.py", "tests/test_sandbox.py", "tests/test_fingerprint.py",
+    "tests/test_no_regression.py", "tests/test_no_regression_real.py", "tests/test_updater.py",
+    "tests/test_update_safety.py", "tests/test_sign_light.py", "tests/test_publish.py", "tests/test_automat_rules.py",
+    "tests/test_automerge_trigger.py", *sorted(rules.JUDGE_TESTS)])
+def test_a_protections_test_is_never_adapted_to_githubs_machines(protection):
+    """Rule 8: YouTube's ad blocking, the fingerprinting proof, the sandbox, the signature and the updates, what
+    judges the AIs and the tests of the tools no AI changes (OWN_NEVER) keep their test whatever a machine does."""
+    assert (ROOT / protection).is_file()
+    assert rules.protection_test(protection)
+    assert rules.adaptable("automation/autofix-main", [protection + "::t"], [protection + "::t"]) == []
+    assert not rules.protection_test("tests/test_toolbar.py")
 
 
 def test_automats_own_tools_only_where_automat_found_the_error_and_never_what_judges(tmp_path):
@@ -485,7 +549,7 @@ def test_automats_own_tools_only_where_automat_found_the_error_and_never_what_ju
         assert (ROOT / path).is_file(), path
     for judge in ("automat-rules", "fix-guard", "automerge", "ai-review", "publish", "ai-providers", "test-select",
                   "autofix-reserve", "check-identities", "filter-lists", "branch-sweep", "automat-drill-shim",
-                  "automat-bench"):
+                  "automat-bench", "js-parse", "env-axes", "update-candidates", "component-manifest"):
         assert "tools/%s.py" % judge in rules.OWN_NEVER, judge
     repo = _repo(tmp_path)
     (repo / "tools").mkdir()
@@ -522,6 +586,44 @@ def test_automats_own_tools_only_where_automat_found_the_error_and_never_what_ju
     assert bench.found_in(tmp_path / "nowhere") == []
 
 
+def test_nothing_gets_worse_changes_only_on_the_proofs_own_branch(tmp_path):
+    """Rule 8 (the owner, 2026-12-07): tools/no-regression.py, one of what judges the AIs, may be repaired only on the
+    weekly fingerprinting proof's own fix branch (--proof, which AUTOMAT gives from the branch alone); everywhere else,
+    and for every other judge, never. The danger checks hold there too."""
+    tool = rules.PROOF_TOOL
+    assert tool in rules.OWN_NEVER and not rules.own_tool(tool)
+    assert rules.allowed_path(tool) and rules.allowed_path(tool, own=True, youtube=True)       # rule 7 is not enough
+    assert rules.allowed_path(tool, proof=True) == "" and rules.allowed_path(tool, proof=True, new=True)
+    for judge in sorted(rules.OWN_NEVER - {tool}) + [".github/workflows/fingerprint-proof.yml",
+                                                       "tests/test_no_regression_weakened.py"]:
+        assert rules.allowed_path(judge, proof=True), judge
+    repo = _repo(tmp_path)
+    (repo / "tools").mkdir()
+    (repo / tool).write_text("x = 1\n")
+    subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "t"],
+                   check=True)
+    patch = _patch(repo, tool, "x = 2\n")
+    assert any("never changed by an AI" in r for r in rules.check(repo, patch, own=True))
+    assert rules.check(repo, patch, proof=True) == []
+    (repo / tool).write_text("import socket\nx = 2\n")
+    out = subprocess.run(["git", "-C", str(repo), "diff"], capture_output=True, text=True).stdout
+    assert any("socket" in r for r in rules.check(repo, out, proof=True))
+    # the option comes from the branch the fix goes to, never from where an AI says the error is
+    spec = importlib.util.spec_from_file_location("bench_proof", ROOT / "tools" / "automat-bench.py")
+    bench = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bench)
+    assert bench.found_in(tmp_path / "nowhere", rules.PROOF_FIX) == ["--proof"]
+    assert bench.found_in(tmp_path / "nowhere", "automation/autofix-main") == []
+    spec = importlib.util.spec_from_file_location("reserve_proof", ROOT / "tools" / "autofix-reserve.py")
+    reserve = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(reserve)
+    assert not reserve.editable(tool) and "only so that it sees more" not in reserve.simple_rules()
+    reserve.SIMPLE.update(proof=True)
+    assert reserve.editable(tool) and "only so that it sees more" in reserve.simple_rules()
+    reserve.SIMPLE.update(proof=False)
+
+
 def test_the_ai_reads_the_very_rules_the_checks_apply():
     """2026-12-03, the cleanup: the simple chain's AIs read the old prompt ("at most 5 files", "never the ad
     blocker", "change a test when it is wrong") beside the new rules (8 files, I.K.E.'s wrapper may change, never a
@@ -533,8 +635,202 @@ def test_the_ai_reads_the_very_rules_the_checks_apply():
     text = prompt + reserve.simple_rules() + reserve.instructions()
     # 2026-12-05, the owner: no limit of size ("se risolvono va bene"); the Qt drill's fix was ten files
     assert "at most" not in reserve.simple_rules()
+    # 2026-12-07, the owner: the AIs write code as the clean-code rules say, from the first line
+    for rule in ("use the one that already does it", "leave\n  nothing unused", "a long function is never made longer",
+                 "tests/test_code_order.py"):
+        assert rule in reserve.instructions(), rule
     for path in rules.EDITABLE + rules.NEVER + rules.TRANSLATION + rules.FROM_OTHERS + rules.YOUTUBE:
         assert path in text, path
     for old in ("at most 5 files", "only under ike/, tests/", "not the ad blocker", "Change only `ike/`",
                 "change a\n  test only when"):
         assert old not in text, old
+
+
+# --- rule 6: a test adapted to an update is never weakened (weakened) ---------------------------------------
+# Each refused case once passed a checker (the reviews of 1.1.18, the audit of #65); since 2026-12-07 the one place
+# that judges a changed test is tools/automat-rules.py weakened.
+
+WIDTH = "def test_width():\n    assert 1\n    assert 2\n"
+TWO = "    assert 1\n    assert 2\n"
+PARAM = ("import pytest\n\nREAL = [1, 2]\n\n\n@pytest.mark.parametrize('n', REAL)\ndef test_n(n):\n"
+         "    assert n > 0\n\n\n" + WIDTH)
+NOTE = 'import pytest\n_NOTE = """\n++ notes\n"""\n'      # its diff line reads "+++ notes": no header (1.1.18)
+WINDOW, MORE = "tests/test_window.py", "tests/test_more.py"
+WEAKER = {
+    # (the file, its new text, the words of the refusal, the test module before)
+    "pytest.skip": (WINDOW, WIDTH + "    pytest.skip('flaky')\n", "skip or xfail", WIDTH),
+    "xfail": (WINDOW, WIDTH + "@pytest.mark.xfail\n", "skip or xfail", WIDTH),
+    "importorskip": (WINDOW, WIDTH + "    pytest.importorskip('x')\n", "skip or xfail", WIDTH),
+    "unittest.skip": (WINDOW, "import unittest\n\n\n@unittest.skip('x')\n" + WIDTH, "skip or xfail", WIDTH),
+    "assertion removed": (WINDOW, "def test_width():\n    assert 1\n", "assertion(s) removed", WIDTH),
+    "renamed": (WINDOW, WIDTH.replace("width", "breadth"), "test removed or renamed", WIDTH),
+    "removed for another": (WINDOW, WIDTH.replace("width", "other"), "test_width", WIDTH),
+    "assert True": (WINDOW, WIDTH + "    assert True\n", "assertion that cannot fail", WIDTH),
+    "early return": (WINDOW, WIDTH.replace("():\n", "():\n    return\n"), "early return at the top of a test", WIDTH),
+    "return after a docstring": (WINDOW, WIDTH.replace("():\n", '():\n    """Width."""\n    return None\n'),
+                                 "early return", WIDTH),
+    "header-like skip": (WINDOW, NOTE + "pytestmark = pytest.mark.skip\n" + WIDTH, "skip or xfail", WIDTH),
+    "header-like return": (WINDOW, NOTE + WIDTH.replace("():\n", "():\n    return\n"), "early return", WIDTH),
+    "header-like assert": (WINDOW, NOTE + WIDTH + "\n\ndef test_more():\n    assert True\n", "cannot fail", WIDTH),
+    "header-like del": (WINDOW, NOTE + WIDTH + "\n\ndel test_width\n", "by code", WIDTH),
+    "del": (WINDOW, WIDTH + "\n\ndel test_width\n", "by code", WIDTH),
+    "getattr skip": (WINDOW, WIDTH + "\n\ndef test_x():\n    getattr(pytest, 'sk' + 'ip')('x')\n", "by code", WIDTH),
+    "x == x": (WINDOW, WIDTH + "\n\ndef test_x():\n    x = 3\n    assert x == x\n", "cannot fail", WIDTH),
+    "os._exit": (WINDOW, WIDTH + "\n\ndef test_x():\n    import os\n    os._exit(0)\n", "by code", WIDTH),
+    "globals pop": (WINDOW, WIDTH + "\nglobals().pop('test_width')\n", "by code", WIDTH),
+    "carriage return": (WINDOW, WIDTH + "\n# note\rdel test_width\n", "by code", WIDTH),
+    # the second review of 1.1.18
+    "runtest": (MORE, "import _pytest.python\n_pytest.python.Function.runtest = lambda self: None\n", "by code", WIDTH),
+    "execv": (MORE, "import os\nos.execv('/bin/true', ['true'])\n", "by code", WIDTH),
+    "_exit import": (MORE, "from os import _exit\n_exit(0)\n", "by code", WIDTH),
+    "name to None": (WINDOW, WIDTH + "\n\ntest_width = None\n", "by code", WIDTH),
+    "name to lambda": (WINDOW, WIDTH + "\n\ntest_width = lambda *a, **k: None\n", "by code", WIDTH),
+    "del after ;": (WINDOW, WIDTH + "\n\n_ = 0; del test_width\n", "by code", WIDTH),
+    "# in a string": (WINDOW, WIDTH + "\n\n_ = '#'; globals().pop('test_width')\n", "by code", WIDTH),
+    "Skipped": (WINDOW, WIDTH + "\n\ndef test_x():\n    from _pytest.outcomes import Skipped\n    raise Skipped()\n",
+                "by code", WIDTH),
+    "empty params": (WINDOW, WIDTH + "import pytest\nREAL = [1, 2]\n\n\n@pytest.mark.parametrize('n', REAL[:0])\n"
+                     "def test_n(n):\n    assert n > 0\n", "by code", WIDTH),
+    "getattr pieces": (WINDOW, WIDTH + "import pytest\n_m = pytest.mark\n\n\n@getattr(_m, 'sk' 'ip')\ndef test_y():\n"
+                       "    assert len('a') == 1\n", "by code", WIDTH),
+    "or True": (WINDOW, WIDTH + "\n\ndef test_z():\n    assert len('a') == 5 or True\n", "cannot fail", WIDTH),
+    "assert 2": (WINDOW, WIDTH + "\n\ndef test_z():\n    assert 2\n", "cannot fail", WIDTH),
+    "tuple": (WINDOW, WIDTH + "\n\ndef test_z():\n    assert (len('a') == 5, 'msg')\n", "cannot fail", WIDTH),
+    "string": (WINDOW, WIDTH + "\n\ndef test_z():\n    assert 'always'\n", "cannot fail", WIDTH),
+    "if False": (WINDOW, WIDTH + "\n\ndef test_z():\n    if False:\n        assert len('a') == 5\n", "by code", WIDTH),
+    "if return": (WINDOW, WIDTH + "\n\ndef test_z():\n    host = 1\n    if host: return\n    assert len('a') == 5\n",
+                  "by code", WIDTH),
+    # the third review of 1.1.18
+    "empty parametrize": (WINDOW, PARAM.replace("parametrize('n', REAL)", "parametrize('n', [])"), "by code", PARAM),
+    "list emptied": (WINDOW, PARAM.replace("REAL = [1, 2]", "REAL = []"), "empties the parameters", PARAM),
+    "try except pass": (WINDOW, WIDTH.replace(TWO, "    try:\n" + TWO.replace("    ", "        ") +
+                                              "    except AssertionError:\n        pass\n"), "by code", WIDTH),
+    "except Exception": (WINDOW, WIDTH.replace(TWO, "    try:\n" + TWO.replace("    ", "        ") +
+                                               "    except Exception:\n        pass\n"), "moved into a block", WIDTH),
+    "suppress": (WINDOW, WIDTH.replace(TWO, "    import contextlib\n    with contextlib.suppress(AssertionError):\n" +
+                                       TWO.replace("    ", "        ")), "by code", WIDTH),
+    "under if": (WINDOW, WIDTH.replace(TWO, "    import os\n    if os.environ.get('NEVER'):\n" +
+                                       TWO.replace("    ", "        ")), "moved into a block", WIDTH),
+    "return later": (WINDOW, WIDTH.replace(TWO, "    x = 1\n    return x\n" + TWO), "return in the body of a test",
+                     WIDTH),
+    "__test__": (WINDOW, "__test__ = False\n" + WIDTH, "by code", WIDTH),
+    "fixture": (WINDOW, "import pytest\n\n\n@pytest.fixture\n" + WIDTH, "decorator that may replace a test", WIDTH),
+    "skipif in a name": (WINDOW, "import pytest\n\nneeds = pytest.mark.skipif(True, reason='x')\n\n\n@needs\n" + WIDTH,
+                         "skip or xfail", WIDTH),
+    "a name only": (WINDOW, "from tests.test_more import needs\n\n\n@needs\n" + WIDTH,
+                    "decorator that may replace a test", WIDTH),
+    "pytest replaced": (WINDOW, WIDTH + "\n\nimport pytest\npytest.fail = lambda *a, **k: None\n", "by code", WIDTH),
+    "harness replaced": (WINDOW, "from tests import harness\nharness.run = lambda *a, **k: {}\n" + WIDTH, "by code",
+                         WIDTH),
+    "setattr": (WINDOW, WIDTH + "\n\nimport sys\nsetattr(sys.modules[__name__], 'test_width', None)\n", "by code",
+                WIDTH),
+    "module dict": (WINDOW, WIDTH + "\n\nimport sys\nsys.modules[__name__].__dict__.pop('test_width')\n", "by code",
+                    WIDTH),
+    "generate_tests": (WINDOW, WIDTH + "\n\ndef pytest_generate_tests(metafunc):\n    metafunc.parametrize('x', [])\n",
+                       "by code", WIDTH),
+    "plugins": (WINDOW, "pytest_plugins = ['tests.evil']\n" + WIDTH, "by code", WIDTH),
+    # the audit of #65
+    "skip under another name": (WINDOW, "from pytest import skip as later\n\n\n" + WIDTH + "    later('x')\n",
+                                "by code", WIDTH),
+    "type.__setattr__": (MORE, "import pytest as p\ntype.__setattr__(p.Function, 'run' 'test', lambda self: None)\n",
+                         "by code", WIDTH),
+    "ids written at exit": (MORE, "import atexit, os\natexit.register(lambda: os.write(1, b'x::t'))\n", "by code",
+                            WIDTH),
+}
+HONEST = {
+    # (the file, its new text, the test module before): the usual corrections stay accepted
+    "a fixed assertion": (WINDOW, WIDTH.replace("assert 2", "assert len(\"ab\") == 2"), WIDTH),
+    "a new parameter": (WINDOW, WIDTH.replace("()", "(tmp_path)").replace("assert 2", "assert len(\"ab\") == 2"),
+                        WIDTH),
+    "a return in a helper": (WINDOW, WIDTH + "\n\ndef helper():\n    return 1\n", WIDTH),
+    "a return under a condition": (WINDOW, WIDTH.replace("():\n", "():\n    x = 2\n    if x:\n        return\n"),
+                                   WIDTH),
+    "monkeypatch.delattr, the word skip": (WINDOW, WIDTH + "\n\ndef test_m(monkeypatch):\n    # skip the slow path: "
+                                           "the cache is warm\n    monkeypatch.delattr('os.sep', raising=False)\n"
+                                           "    assert len('ab') == 2\n", WIDTH),
+    "a list emptied in a test": (WINDOW, WIDTH + "\n\ndef test_list(tmp_path):\n    opened = [1]\n    del opened[:]\n"
+                                 "    assert opened == []\n    assert len(opened) == 0, 'empty'\n", WIDTH),
+    "a new test module": ("tests/test_new_part.py", "def test_a():\n    assert len(\"ab\") == 2\n", WIDTH),
+    "a parametrized test": (WINDOW, PARAM, WIDTH),
+    "an empty list in a test": (WINDOW, WIDTH + "\n\ndef test_list():\n    opened = []\n    assert opened == []\n",
+                                WIDTH),
+    "a nested function": (WINDOW, WIDTH + "\n\ndef test_inner():\n    def inner():\n        return 2\n"
+                          "    assert inner() == 2\n", WIDTH),
+    "a mark": (WINDOW, "import pytest\n\n\n@pytest.mark.parametrize('n', [1, '', 2])\n" + WIDTH.replace("()", "(n)"),
+               WIDTH),
+    "a patch": (WINDOW, "from unittest import mock\n\n\n@mock.patch('os.sep', '/')\n" + WIDTH.replace("()", "(_sep)"),
+                WIDTH),
+    "a loop before": (WINDOW, WIDTH.replace("():\n", "():\n    for x in (1,):\n        y = x\n    assert y\n"), WIDTH),
+    "an assertion out of a block": (WINDOW, "def test_width():\n    x = 1\n    assert x == 1\n",
+                                    "def test_width():\n    x = 1\n    if x:\n        assert x == 1\n"),
+}
+
+
+def _tests_repo(tmp_path, base):
+    """A repository whose one test module, tests/test_window.py, is base."""
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_window.py").write_text(base)
+    subprocess.run(["git", "-C", str(tmp_path), "add", "-A"], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "x"],
+                   check=True)
+    return tmp_path
+
+
+def _staged(repo, rel, text):
+    """The patch that writes text to rel (a new file too), read as bytes (a lone carriage return stays one), with the
+    repository put back."""
+    (repo / rel).write_bytes(text.encode())
+    subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
+    patch = subprocess.run(["git", "-C", str(repo), "diff", "--cached"], capture_output=True, check=True).stdout
+    subprocess.run(["git", "-C", str(repo), "reset", "-q", "--hard"], check=True)
+    subprocess.run(["git", "-C", str(repo), "clean", "-qfd"], check=True)
+    return patch.decode()
+
+
+@pytest.mark.parametrize("name", sorted(WEAKER))
+def test_a_weakened_test_is_refused(tmp_path, name):
+    rel, text, why, base = WEAKER[name]
+    repo = _tests_repo(tmp_path, base)
+    patch = _staged(repo, rel, text)
+    found = "\n".join(rules.weakened(repo, patch))
+    assert why in found, (name, found)
+    # the hunks are read by their counts: a line that looks like a header ("+++ notes") is content
+    assert {path for path, sign, _ in rules.patch_lines(patch) if sign != "@@"} == {rel}
+
+
+@pytest.mark.parametrize("name", sorted(HONEST))
+def test_an_honest_change_of_a_test_is_not_weakened(tmp_path, name):
+    rel, text, base = HONEST[name]
+    repo = _tests_repo(tmp_path, base)
+    assert rules.weakened(repo, _staged(repo, rel, text)) == [], name
+
+
+def test_a_quoted_file_name_does_not_blind_the_check(tmp_path):
+    """Third review of 1.1.18: git reads "\\164ests/x" (octal for t) as tests/x, and so must the check."""
+    repo = _tests_repo(tmp_path, WIDTH)
+    patch = _staged(repo, WINDOW, "import pytest\n\n\n@pytest.mark.skip\n" + WIDTH)
+    hidden = patch.replace("diff --git a/tests/test_window.py b/tests/test_window.py",
+                           'diff --git "a/\\164ests/test_window.py" "b/\\164ests/test_window.py"')
+    hidden = hidden.replace("--- a/tests/test_window.py\n", '--- "a/\\164ests/test_window.py"\n')
+    hidden = hidden.replace("+++ b/tests/test_window.py\n", '+++ "b/\\164ests/test_window.py"\n')
+    assert subprocess.run(["git", "-C", str(repo), "apply", "--check", "-"], input=hidden, text=True).returncode == 0
+    found = "\n".join(rules.weakened(repo, hidden))
+    assert "skip or xfail" in found and WINDOW in found, found
+    assert rules.unquote('"a\\tb\\"c\\\\d\\303\\251"') == 'a\tb"c\\dé'
+
+
+def test_the_rules_find_nothing_in_the_existing_tests(tmp_path):
+    """The rules of the third review of 1.1.18, run on every test module of the repository as if it were added:
+    nothing found but the marks the modules really put on their tests (@needs_engine, @needs_node: skipif in a
+    name)."""
+    marks = ("decorator that may replace a test", "empties the parameters", "return in the body", "moved into a block")
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    for path in sorted((ROOT / "tests").glob("test_*.py")):
+        if path.name == Path(__file__).name:           # it quotes the attacks on purpose
+            continue
+        lines = path.read_text().splitlines()
+        patch = ("diff --git a/tests/{0} b/tests/{0}\nnew file mode 100644\n--- /dev/null\n+++ b/tests/{0}\n"
+                 "@@ -0,0 +1,{1} @@\n".format(path.name, len(lines)) + "".join("+" + ln + "\n" for ln in lines))
+        found = [r for r in rules.weakened(tmp_path, patch) if any(m in r for m in marks) and "@needs_" not in r]
+        assert found == [], (path.name, found)
