@@ -150,7 +150,7 @@ def test_nothing_reachable_was_lost(run_ike):
 STEPS = r'''
 def steps(ike, qapp, out):
     from ike import ikeextensions, menus
-    from ike.dialogs import SettingsDialog
+    from ike.settingsdialog import SettingsDialog
     win = ike.windows[0]
     yield 400
     # the extensions' headings: the same in the menu bar, the ☰ menu and Settings

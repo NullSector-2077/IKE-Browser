@@ -178,6 +178,47 @@ def test_one_effect_at_a_time_in_a_window(card):
     assert trial.play(a, cfg, "S")
 
 
+def test_the_window_is_drawn_again_whole_when_a_sheet_of_the_card_comes_or_goes(ui):
+    """The owner (1.2.x): the toolbar's buttons turned black until the mouse passed over each one or another
+    program was opened, after three tries that repainted only round an effect. When a sheet of the card is
+    shown or hidden, every widget of its window paints again (the opaque toolbar's buttons far from the
+    sheet too), once for the sheets that come and go together."""
+    from PyQt6.QtCore import QEvent, QObject, Qt
+    from PyQt6.QtTest import QTest
+    from PyQt6.QtWidgets import QPushButton, QWidget
+
+    from ike import cardlight
+
+    qt, stage = ui
+    bar = QWidget(stage)                              # opaque, as the toolbar
+    bar.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent)
+    bar.setGeometry(0, 0, 370, 40)
+    under, far = QPushButton("under", bar), QPushButton("far", bar)
+    under.setGeometry(10, 6, 60, 28)
+    far.setGeometry(290, 6, 60, 28)
+    for w in (bar, under, far):
+        w.show()
+    host = QWidget(bar)
+    host.setGeometry(10, 6, 60, 28)
+    host.show()
+    sheets = [cardlight.Sheet(host, "line", dict), cardlight.Sheet(host, "line", dict)]
+    QTest.qWait(100)                                  # their first pictures, before the watch
+    painted = []
+
+    class Spy(QObject):
+        def eventFilter(self, obj, event):
+            if event.type() == QEvent.Type.Paint:
+                painted.append(obj)
+            return False
+    spy = Spy()
+    for w in (bar, under, far):
+        w.installEventFilter(spy)
+    for sheet in sheets:
+        sheet.hide()
+    QTest.qWait(100)
+    assert painted.count(far) == 1 and under in painted and bar in painted, painted
+
+
 def test_stopped_by_the_settings_reduced_motion_and_the_battery(card, monkeypatch):
     from ike import battery
     from ike import cybereffects as trial
@@ -325,10 +366,31 @@ def steps(ike, qapp, out):
     ce.play = play
     win = ike.windows[0]
     view = win.current_view()
+    # the window painted again whole as a page loads (cardlight.redraw_later; the owner: the toolbar
+    # turned black as pages loaded)
+    from ike import cardlight
+    redraws = []
+    cardlight.redraw_later = lambda w: redraws.append(w is win)
     # Secure Channel: a page in view loaded over HTTPS
     view.setHtml("<p>x</p>", QUrl("https://example.org/"))
     yield 900
     out["secure"] = [c for c in calls if c[0] == "S"]
+    out["redraws"] = redraws[:]
+    # round the padlock as drawn, wherever its icon set puts it in its square (the owner, 1.2.x: centred by
+    # measure): here one drawn in its square's top left corner, to the fraction of a pixel
+    from PyQt6.QtCore import Qt
+    from PyQt6.QtGui import QColor, QIcon, QPainter, QPixmap
+    corner = QPixmap(36, 36)
+    corner.fill(Qt.GlobalColor.transparent)
+    p = QPainter(corner)
+    p.fillRect(4, 6, 10, 12, QColor("white"))
+    p.end()
+    lock = win.urlbar.lock_button()
+    win.urlbar.lock.setIcon(QIcon(corner))
+    yield 200
+    box = ce._drawn(lock)
+    out["padlock"] = [round(box.width(), 2), round(box.height(), 2),
+                      round(box.center().x() - lock.width() / 2, 2), round(box.center().y() - lock.height() / 2, 2)]
     view.setHtml("<p>x</p>", QUrl("http://example.org/"))
     yield 900
     out["plain"] = len([c for c in calls if c[0] == "S"])
@@ -361,7 +423,10 @@ def steps(ike, qapp, out):
 ''', settings={"welcome_done": True, "ui_effects": True, "language": "en", "https_only": False,
                "cyber_S": True, "cyber_T": True, "cyber_U": True, "cyber_I": True, "cyber_V": True, "cyber_F": True},
         env={"IKE_REDUCED_MOTION": "0"}, timeout=90)
-    assert out["secure"] == [["S", []]], out
+    assert out["secure"] == [["S", ["area"]]], out
+    assert len(out["redraws"]) >= 2 and all(out["redraws"]), out["redraws"]       # as it starts and ends
+    width, height, across, up = out["padlock"]
+    assert (width, height) == (5, 6) and across < -3 and up < -2, out["padlock"]     # the drawing, not its button
     assert out["plain"] == 1, out
     assert out["closed"] == [["T", ["area"]]], out
     assert out["window"] == [1, [["U", []]]], out
@@ -520,7 +585,8 @@ def step():
         QTimer.singleShot(round(flash.long * 1000) + 300, gone)
     def gone():
         seen["gone"] = ce.running(win) is None
-        seen["uncovered"] = seen.pop("room") in repainted       # its place drawn again (the black buttons)
+        room = seen.pop("room")                    # its place drawn again (the black buttons): the whole window
+        seen["uncovered"] = any(r.contains(room) for r in repainted)
         step()
     if flash is None:
         QTimer.singleShot(10, step)

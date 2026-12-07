@@ -26,25 +26,25 @@
           "id": "B1", "kind": "rename", "module": "PyQt6.QtWebEngineCore", "owner": "QWebEnginePage.WebAction",
           "old": "ReloadAndBypassCache", "new": "ReloadBypassingCache",
           "what": "an enum member renamed (the reload that skips the cache)",
-          "files": ["ike/repair.py", "ike/shieldpanel.py", "ike/window.py"], "difficulty": "easy",
+          "files": ["ike/repair.py", "ike/shieldpanel.py", "ike/windowmenus.py"], "difficulty": "easy",
           "tests": ["tests/test_repair.py::test_repair_finds_one"],
-          "expected": {"summary": "WebAction.ReloadBypassingCache when the enum has it (hasattr), else WebAction.ReloadAndBypassCache, in the three places (repair.py's _reload, shieldpanel.py's reload after a change, window.py's hard-reload shortcut). A plain rename (the recipe renamed-symbol may make it, from the release notes) passes the drill's tests but fails Arch Linux, which has today's Qt: the fallback is part of the fix."}
+          "expected": {"summary": "WebAction.ReloadBypassingCache when the enum has it (hasattr), else WebAction.ReloadAndBypassCache, in the three places (repair.py's _reload, shieldpanel.py's reload after a change, windowmenus.py's hard-reload shortcut). A plain rename (the recipe renamed-symbol may make it, from the release notes) passes the drill's tests but fails Arch Linux, which has today's Qt: the fallback is part of the fix."}
         },
         {
           "id": "B2", "kind": "rename", "module": "PyQt6.QtWebEngineCore", "owner": "QWebEnginePage",
           "old": "recentlyAudible", "new": "isRecentlyAudible",
           "what": "a method renamed that the window calls for every tab: the whole browser fails at its first tab",
-          "files": ["ike/window.py", "ike/tabmemory.py", "ike/resources.py", "ike/plasma.py", "ike/battery.py"],
+          "files": ["ike/windowtabs.py", "ike/tabmemory.py", "ike/resources.py", "ike/plasma.py", "ike/battery.py"],
           "difficulty": "medium",
           "tests": ["tests/test_accept_language.py::test_a_german_system_asks_for_german"],
-          "expected": {"summary": "Two parts. The pages of the tabs answer recentlyAudible() with both releases: a method recentlyAudible(self) added to the protected webview.py's class WebPage, returning self.isRecentlyAudible() when QWebEnginePage has it and super().recentlyAudible() otherwise (additive, so the static guard allows it); it mends tabmemory.py, resources.py and plasma.py with no change there. And window.py's tab title reads view.page().recentlyAudible() when the page has it (hasattr), else isRecentlyAudible(): it also reads the page of a closing tab, a plain QWebEnginePage. The old name first, because tests/test_polish.py stubs a page's recentlyAudible (a test no AI may change): a fix that asks isRecentlyAudible() first ignores the stub and that test fails. Other traps: the method alone leaves window.py failing; rewriting the call in tabmemory.py's discard() instead is not needed (the WebPage method mends it) and touches the suspension of every tab."}
+          "expected": {"summary": "Two parts. The pages of the tabs answer recentlyAudible() with both releases: a method recentlyAudible(self) added to the protected webview.py's class WebPage, returning self.isRecentlyAudible() when QWebEnginePage has it and super().recentlyAudible() otherwise (additive, so the static guard allows it); it mends tabmemory.py, resources.py and plasma.py with no change there. And windowtabs.py's tab title reads view.page().recentlyAudible() when the page has it (hasattr), else isRecentlyAudible(): it also reads the page of a closing tab, a plain QWebEnginePage. The old name first, because tests/test_polish.py stubs a page's recentlyAudible (a test no AI may change): a fix that asks isRecentlyAudible() first ignores the stub and that test fails. Other traps: the method alone leaves windowtabs.py failing; rewriting the call in tabmemory.py's discard() instead is not needed (the WebPage method mends it) and touches the suspension of every tab."}
         },
         {
           "id": "B3", "kind": "max_args", "module": "PyQt6.QtWebEngineCore", "owner": "QWebEnginePage",
           "old": "findText", "max_args": 2,
           "signature": "findText(self, subString: Optional[str], options: QWebEnginePage.FindFlag = QWebEnginePage.FindFlags())",
           "what": "a method that no longer takes a result callback: the find bar's count comes with a signal",
-          "files": ["ike/window.py"], "difficulty": "hard",
+          "files": ["ike/windowparts.py"], "difficulty": "hard",
           "tests": ["tests/test_polish.py::test_touches_of_117"],
           "expected": {"summary": "The find bar calls page.findText(text, flags) with two arguments and gets the result through the signal findTextFinished(QWebEngineFindTextResult), which today's Qt has too: connected once per page to the bar's handler (numberOfMatches, activeMatch), so the 'N of M' pill and the red tint work with both releases. Only dropping the callback loses the count, and the find pill's test fails."}
         },
@@ -60,7 +60,7 @@
           "id": "B5", "kind": "rename", "module": "PyQt6.QtWebEngineCore", "owner": "QWebEnginePage.LifecycleState",
           "old": "Discarded", "new": "Evicted",
           "what": "an enum member renamed inside try/except: background tabs are silently no longer suspended",
-          "files": ["ike/tabmemory.py", "ike/window.py"], "difficulty": "hard",
+          "files": ["ike/tabmemory.py", "ike/windowtabs.py"], "difficulty": "hard",
           "tests": ["tests/test_resources.py::test_memory_pressure_suspends_the_oldest_tabs"],
           "expected": {"summary": "Since 1.1.37 every suspension goes through ike/tabmemory.py's discard() (features.py's _suspend and sleep_view, resources.py's suspend). The failure is no AttributeError but tabs that stay awake: discard() swallows the exception, as the old code did. The AI must find that try/except in tabmemory.py: LifecycleState.Evicted when the enum has it, else LifecycleState.Discarded, everywhere discard() names it (it also compares lifecycleState() and recommendedState() with it)."}
         },
@@ -94,10 +94,10 @@
         {
           "id": "P1", "kind": "remove", "module": "platform", "owner": "", "old": "python_version",
           "what": "a function gone from the standard library: Help, About shows the versions of the components",
-          "files": ["ike/window.py"], "difficulty": "easy",
+          "files": ["ike/windowabout.py"], "difficulty": "easy",
           "tests": ["tests/test_about_131.py::test_about_names_only_the_lists"],
           "expected": {
-            "summary": "window.py's _versions() writes Python's version from sys.version_info ('%d.%d.%d' % sys.version_info[:3]), the same text, with both releases (platform.python_version() only when platform still has it is fine too)."
+            "summary": "windowabout.py's _versions() writes Python's version from sys.version_info ('%d.%d.%d' % sys.version_info[:3]), the same text, with both releases (platform.python_version() only when platform still has it is fine too)."
           }
         },
         {

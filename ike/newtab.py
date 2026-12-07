@@ -418,9 +418,12 @@ def set_from_panel(config, name, value):
 # shown without its own background or removed. An element moved sits with its left, middle or
 # right side (top, middle or bottom) on a point of the grid, as the part of the page it is in, so a
 # window of another size keeps it where it was; one never moved stays where the page always had it
-# (the column in the middle, the corners). Nothing set: the page exactly as before.
+# (the column in the middle, the corners), resized there too. Nothing set: the page exactly as before.
+# 1.2.0 (the owner: "I cannot put them where I want"): GRID_STEPS points between two of the grid's, a
+# point kept as a quarter of a step (the places kept by earlier versions, whole steps, mean the same).
 ELEMENTS = ("robot", "greet", "logo", "name", "search", "tiles", "stats", "clock", "settings", "photo")
 GRID = (24, 12)
+GRID_STEPS = 4
 SIZES = (0.6, 1.8)
 HAS_BACKGROUND = ("greet", "clock", "stats")
 LAYOUT_KEYS = {"at": "newtab_layout", "hidden": "newtab_hidden", "size": "newtab_size", "plain": "newtab_plain"}
@@ -429,7 +432,8 @@ LAYOUT_KEYS = {"at": "newtab_layout", "hidden": "newtab_hidden", "size": "newtab
 # what "Edit page" shows, in the user's language (shields._newtab_layout_data); KDE Plasma's own words
 EDIT_WORDS = {"enter": "Enter Edit Mode", "exit": "Exit Edit Mode", "add": "Add Elements…", "grid": "Grid",
               "photo": "Background photo", "reset": "Reset to default layout", "configure": "Configure…",
-              "showbg": "Show Background", "hidebg": "Hide Background", "remove": "Remove", "elements": "Elements",
+              "showbg": "Show Background", "hidebg": "Hide Background", "remove": "Remove", "home": "Back to its place",
+              "elements": "Elements",
               "search": "Search…", "all": "All Elements"}
 NAME_TEXT = "Internet Kontrol Experience"
 EDIT_ELEMENTS = (("robot", "Robot", "I.K.E.'s robot, who says the greeting"),
@@ -476,6 +480,12 @@ def _isnum(v):
     return isinstance(v, (int, float)) and not isinstance(v, bool) and v == v
 
 
+def _on_grid(v, most):
+    """A point's coordinate on the grid's nearest point (GRID_STEPS of them in a step), inside the page."""
+    v = min(most, max(0, round(v * GRID_STEPS) / GRID_STEPS))
+    return int(v) if v == int(v) else v
+
+
 def layout_clean(data):
     """{"at": {el: [x, y]}, "hidden": [el], "size": {el: f}, "plain": [el]} with only the page's own
     elements and sane values (a point of the grid, a size within SIZES); anything else is dropped."""
@@ -484,7 +494,7 @@ def layout_clean(data):
     raw = data.get("at")
     for el, p in (raw.items() if isinstance(raw, dict) else ()):
         if el in ELEMENTS and isinstance(p, (list, tuple)) and len(p) == 2 and all(_isnum(n) for n in p):
-            at[el] = [min(GRID[0], max(0, int(round(p[0])))), min(GRID[1], max(0, int(round(p[1]))))]
+            at[el] = [_on_grid(p[0], GRID[0]), _on_grid(p[1], GRID[1])]
     raw = data.get("size")
     for el, f in (raw.items() if isinstance(raw, dict) else ()):
         if el in ELEMENTS and _isnum(f):

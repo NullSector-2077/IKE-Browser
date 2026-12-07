@@ -38,12 +38,13 @@ def test_a_panel_changes_only_its_own_settings():
 
 def test_the_layout_keeps_only_the_pages_elements_and_sane_values():
     from ike import newtab
-    clean = newtab.layout_clean({"at": {"clock": [12.4, -3], "logo": [99, 5], "evil": [1, 1], "name": ["1", 2],
+    # a point on the grid's nearest quarter of a step (1.2.0), whole steps kept as they were
+    clean = newtab.layout_clean({"at": {"clock": [12.4, -3], "logo": [99, 5.1], "greet": [3, 2], "evil": [1, 1], "name": ["1", 2],
                                         "search": [True, 2], "stats": [1, 2, 3], "tiles": [float("nan"), 1]},
                                  "hidden": ["greet", "nope", "greet"], "size": {"logo": 9, "name": 0.1, "x": 1.2,
                                                                                 "search": 1},
                                  "plain": ["clock", "logo"], "other": 1})
-    assert clean == {"at": {"clock": [12, 0], "logo": [24, 5]}, "hidden": ["greet"],
+    assert clean == {"at": {"greet": [3, 2], "logo": [24, 5], "clock": [12.5, 0]}, "hidden": ["greet"],
                      "size": {"logo": 1.8, "name": 0.6}, "plain": ["clock"]}, clean
     assert newtab.layout_clean("x") == {"at": {}, "hidden": [], "size": {}, "plain": []}
     cfg = Cfg()

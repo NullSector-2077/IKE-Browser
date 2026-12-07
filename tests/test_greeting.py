@@ -99,7 +99,7 @@ def test_the_pool_is_small_enough_to_fit_and_nothing_leaves_the_computer():
 
 
 def test_the_switches_are_in_settings():
-    src = (ROOT / "ike" / "dialogs.py").read_text("utf-8")
+    src = (ROOT / "ike" / "settingsnewtab.py").read_text("utf-8")
     assert 'T("Greeting on the new tab page")' in src and 'cfg["newtab_greeting"] = self.nt_greeting.isChecked()' in src
     assert 'T("Holidays to remember")' in src and 'cfg["greeting_holidays"]' in src and 'T("Tone")' in src
 

@@ -7,7 +7,7 @@ by Settings, so both always show the same thing. In Settings (1.1.45, the
 owner: each feature on its own page, no option twice; 1.1.48, the owner's
 scheme) each switch is on the page where its feature is used, and the page
 Extensions holds only the real extensions, each with a card
-(dialogs.SettingsDialog.EXTENSION_CARDS).
+(settingsextensions.SettingsExtensions.EXTENSION_CARDS).
 
 Each switch is one setting. Where a feature already had its own setting, that
 setting is the switch (its saved value keeps its meaning); a feature that had
@@ -21,7 +21,7 @@ from collections import namedtuple
 
 # name, description: English, translated with T() where shown.
 # options: the method of the app that opens the extension's own window, or "" (the options of
-# the others are on a page of Settings, with their switch: dialogs.SettingsDialog._ext_row).
+# the others are on a page of Settings, with their switch: settingsextensions.SettingsExtensions._ext_row).
 # actions: attributes of the window (QAction or QMenu) hidden while the
 # extension is off; toolbar: keys of toolbar buttons hidden while it is off.
 # hook: what has to be done again when it is switched (see changed()).
