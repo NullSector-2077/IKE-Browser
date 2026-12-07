@@ -15,10 +15,12 @@
 # Idempotent: an open candidate is rebuilt from main and pushed only when it
 # differs; candidates that change the same file (the engine's Cargo.lock, the
 # test packages' pins) go one at a time. A builder that refuses a new upstream
-# version starts the builders' path instead (automation/builder/<id>: an AI may
-# only re-anchor I.K.E.'s existing patches); started again with mode "builder"
-# once re-anchored, the update is applied on that branch. It never publishes a
-# release and never writes to main.
+# version, any builder, starts the builders' path instead (automation/builder/<id>:
+# AUTOMAT's simple chain repairs the builder, every day until it accepts the
+# version); started again with mode "builder" once repaired, the update is
+# applied on that branch. A candidate that cannot be pushed fails its job (the
+# next day's run tries again, the automation's health sees it). It never
+# publishes a release and never writes to main.
 #
 # The single combined candidate (automation/daily-maintenance, the jobs prepare
 # and publish-candidate, below) is kept: started by hand with mode "combined"
@@ -28,8 +30,8 @@
 # The combined candidate is rebuilt from the current main every time; the automatic
 # fixes made on the previous candidate (commits "autofix: ...") are carried over.
 # Started by hand on another branch than main, it is a rehearsal: the candidate
-# is built from that branch (its tools, say uBlock Origin's builder adapted by a
-# person, or a trial's deliberate fault), nothing is pushed, no pull request is
+# is built from that branch (its tools, say a builder adapted on its branch,
+# or a trial's deliberate fault), nothing is pushed, no pull request is
 # opened and no tests are started; the run's summary and its artifacts show
 # what the candidate would be (docs/MAINTENANCE.md, "Rehearsing the
 # maintenance on a branch").
@@ -41,11 +43,11 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "per-component (one candidate per component, the default), combined (the single candidate), builder (a re-anchored builder's update)"
+        description: "per-component (one candidate per component, the default), combined (the single candidate), builder (a repaired builder's update)"
         required: false
         default: "per-component"
       id:
-        description: "mode builder: the component whose builder was re-anchored (ubo-scriptlets)"
+        description: "mode builder: the component whose builder was repaired (its id: ubo-scriptlets, darkreader, breeze-icons...)"
         required: false
         default: ""
 
@@ -71,7 +73,7 @@ jobs:
       matrix: ${{ steps.plan.outputs.matrix }}
       any: ${{ steps.plan.outputs.any }}
     steps:
-      # a rehearsal: that branch's commit; mode builder: the builder's branch, re-anchored
+      # a rehearsal: that branch's commit; mode builder: the builder's branch, repaired
       - name: Check out main (all branches and tags, no credentials)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -101,8 +103,10 @@ jobs:
           ID: ${{ github.event.inputs.id }}
         run: |
           only=""
+          # every builder (2026-12-07); the tools refuse an id that is no component's (check-components --only)
+          # or has no builder (update-candidates --builder-apply)
           if [ "$MODE" = "builder" ]; then
-            case "$ID" in ubo-scriptlets) only="--only $ID" ;; *) echo "::error::not a builder: $ID"; exit 1 ;; esac
+            case "$ID" in ""|*[!a-z0-9-]*) echo "::error::not a builder: $ID"; exit 1 ;; *) only="--only $ID" ;; esac
           fi
           python3 tools/check-components.py --json report.json --markdown report.md $only
           cat report.md >> "$GITHUB_STEP_SUMMARY"
@@ -359,7 +363,7 @@ jobs:
           ref: main
           fetch-depth: 0
           persist-credentials: false
-      # WP11: the builder refused: an AI may re-anchor I.K.E.'s existing patches on
+      # the builder refused (any builder, 2026-12-07): AUTOMAT's simple chain repairs it on
       # automation/builder/<id> (autofix.yml reads the refusal from this run's report)
       - name: The builders' path
         if: matrix.action == 'builder'
@@ -368,9 +372,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
           ID: ${{ matrix.id }}
         run: |
-          case "$ID" in ubo-scriptlets) ;; *) echo "::error::not a builder: $ID"; exit 1 ;; esac
+          case "$ID" in ""|*[!a-z0-9-]*) echo "::error::not a builder: $ID"; exit 1 ;; esac
           gh workflow run autofix.yml --ref main -f run_id="$GITHUB_RUN_ID" -f work="builder/$ID/$(date -u +%F)"
-          echo "The builder of $ID refused the new version: its re-anchoring starts (autofix.yml, automation/builder/$ID)" >> "$GITHUB_STEP_SUMMARY"
+          echo "The builder of $ID refused the new version: its repair starts (autofix.yml, automation/builder/$ID)" >> "$GITHUB_STEP_SUMMARY"
       - name: Download the candidate
         id: get
         if: matrix.action == 'make'
@@ -410,10 +414,11 @@ jobs:
             auth=$(printf 'x-access-token:%s' "$token" | base64 -w0)
             if ! git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" \
                 push --force-with-lease="refs/heads/$BRANCH:$seen" origin "refs/ike/candidate:refs/heads/$BRANCH"; then
-              if [ "${ID#ci-}" != "$ID" ]; then
-                echo "::warning::$ID could not be pushed: a change of the workflows needs the repository secret IKE_WORKFLOW_TOKEN (a token with the workflows permission, docs/MAINTENANCE.md); Dependabot's monthly proposal stays as the double check"
-                exit 0
-              fi
+              # a visible failure, never a silent drop (2026-12-07): the next day's run makes it again and the
+              # automation's health sees the failed run
+              why=""
+              if [ "${ID#ci-}" != "$ID" ]; then why=": a change of the workflows needs the repository secret IKE_WORKFLOW_TOKEN (a token with the workflows permission, docs/MAINTENANCE.md)"; fi
+              echo "::error::$ID could not be pushed$why; the next daily run tries again"
               exit 1
             fi
           fi

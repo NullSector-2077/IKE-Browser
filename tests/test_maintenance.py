@@ -865,7 +865,7 @@ def test_the_daily_check_writes_the_ledger_with_the_least_rights():
     inventory = next(s for s in steps if s.startswith("name: Inventory of the external components"))
     assert "python3 tools/inventory.py --json inventory.json" in inventory and "--offline --root candidate" in inventory
     assert "tools/maintenance-ledger.py update" in job and "tools/maintenance-ledger.py gather" in job
-    assert "needs: [check, lists]" in job and "needs.check.result == 'success'" in job
+    assert "needs: [check, lists]" in job and "!cancelled() && needs.check.outputs.updates != ''" in job
     assert "arch-tested.json" in _jobs(daily)["check"]
 
 

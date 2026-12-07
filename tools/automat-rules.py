@@ -8,9 +8,9 @@ No AI here. A patch from an AI is accepted when it keeps to these rules, and the
    workflows, AUTOMAT's own tools (but as rule 7 says), the signing and update channel (ike/updater.py,
    ike/__init__.py, ike/extensions.py), and never what comes from others or is generated (the lists, the bundled
    scriptlets and icons, the engine's Cargo files): those are updated whole, and I.K.E.'s code adapts to them.
-   The one tool that is I.K.E.'s own code adapting to others' code, the builder of uBlock Origin's scriptlets
-   (tools/build-ubo-scriptlets.mjs), may change only as tools/builder-anchor.py allows: the path of the library
-   it imports, nothing else.
+   The one tool that is I.K.E.'s own code adapting to others' code in Node, the builder of uBlock Origin's
+   scriptlets (tools/build-ubo-scriptlets.mjs), may change as tools/builder-anchor.py allows: nothing dangerous,
+   an import of the upstream checkout's library included (the Python builders are AUTOMAT's own tools, rule 7).
 2. **YouTube's ad blocking** (ike/resources/videoads.js, videorelay.js, mediahook.js) only when AUTOMAT found the
    error there (--youtube: a place of its watch is in one of those files).
 3. **A plain patch**: it applies; no file removed, renamed or made a link (a new one only as rules 4 and 5 say);
@@ -196,7 +196,7 @@ def danger(repo, paths, base="HEAD"):
     fg, out = _guard(), []
     for path in sorted(paths):
         if path.startswith("tests/") or path in BUILDERS:
-            continue                  # a new test never ships; the builder's re-anchoring has its own, stricter rule
+            continue                  # a new test never ships; the Node builder has its own rule (builder-anchor)
         p = Path(repo) / path
         if not p.is_file() or p.is_symlink():
             continue
@@ -584,7 +584,7 @@ def check(repo, patch_text, youtube=False, base=None, adapt=(), own=False):
             why = _anchor().problem(BUILDERS[path], "\n".join(t for s, t in rows if s == "-"),
                                     "\n".join(t for s, t in rows if s == "+"))
             if why:
-                reasons.append("%s: only the path of the library it imports may change (%s)" % (path, why))
+                reasons.append("%s: the builder's change is dangerous (%s)" % (path, why))
         if any(sign == "+" and SECRET.search(text) for sign, text in rows):
             reasons.append("%s: a key or token in the added lines" % path)
     if applied and not reasons:

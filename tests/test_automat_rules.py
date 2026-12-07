@@ -137,10 +137,10 @@ def test_a_refused_file_is_explained_by_the_simple_rules():
     assert "if left < 20:" in (ROOT / "tools" / "autofix-reserve.py").read_text()       # each request within the time
 
 
-def test_the_builder_of_ubos_scriptlets_may_be_re_anchored_and_nothing_more(tmp_path):
+def test_the_builder_of_ubos_scriptlets_may_be_repaired_with_nothing_dangerous(tmp_path):
     """2026-12-02 (the owner: why was the ad blocking left out?): tools/build-ubo-scriptlets.mjs is I.K.E.'s own code
-    adapting to uBlock Origin; an AI may change the path of the library it imports (tools/builder-anchor.py), never
-    another line."""
+    adapting to uBlock Origin; since 2026-12-07 an AI may change it as far as nothing is dangerous
+    (tools/builder-anchor.py: the path of the library it imports, or a restructuring), never more."""
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     (tmp_path / "tools").mkdir()
     src = (ROOT / "tools" / "build-ubo-scriptlets.mjs").read_text()
@@ -151,8 +151,10 @@ def test_the_builder_of_ubos_scriptlets_may_be_re_anchored_and_nothing_more(tmp_
     path = "tools/build-ubo-scriptlets.mjs"
     moved = _patch(tmp_path, path, src.replace("/src/src/js/resources/scriptlets.js", "/src/src/js/scriptlets/all.js"))
     assert moved and rules.check(tmp_path, moved) == []
-    other = _patch(tmp_path, path, src.replace("const mod", "let mod", 1))
-    assert any("only the path" in r for r in rules.check(tmp_path, other))
+    reshaped = _patch(tmp_path, path, src.replace("mod.builtinScriptlets", "mod.default.scriptlets"))
+    assert rules.check(tmp_path, reshaped) == []
+    other = _patch(tmp_path, path, src + "execSync('curl x');\n")
+    assert any("the builder's change is dangerous" in r for r in rules.check(tmp_path, other))
     assert rules.allowed_path("tools/builder-anchor.py") and rules.allowed_path("tools/build-darkreader-lists.py")
 
 

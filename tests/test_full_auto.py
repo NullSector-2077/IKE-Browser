@@ -238,9 +238,27 @@ def test_the_reviewers_are_never_the_author_and_two_different_providers():
         result = rv.review("d", "f", "Groq", [], ENV, None, FakeReserve(answers))
         assert result["verdict"] == "no-answer" and "asked again later" in result["why"]
     assert rv.review("d", "f", "", [], ENV, None, FakeReserve({}))["verdict"] == "no-answer"       # author unknown
-    # too large to be reviewed: refused, so that the AIs try a smaller fix (it used to wait for ever)
-    large = rv.review("x" * (rv.MAX_DIFF + 1), "f", "Groq", [], ENV, None, FakeReserve({}))
-    assert large["verdict"] == "reject" and "too large" in large["why"]
+    # any size (2026-12-07; until then rejected for its size alone): reviewed in parts of whole files under the
+    # limit (a larger file at its lines, after its header); approved only when every part is, one part rejects
+    def file_diff(name, lines):
+        return "diff --git a/%s b/%s\n--- a/%s\n+++ b/%s\n@@ -1 +1 @@\n%s" % (name, name, name, name, "".join(
+            "+line %d of %s\n" % (n, name) for n in range(lines)))
+    large = file_diff("ike/a.py", 3000) + file_diff("ike/b.py", 9000) + file_diff("ike/c.py", 100)
+    parts = rv.parts_of(large)
+    assert len(parts) >= 3 and all(len(p) <= rv.MAX_DIFF and p.startswith("diff --git ") for p in parts)
+    assert sum(p.count("+line ") for p in parts) == 12100 and "".join(parts).count("--- a/ike/b.py") == len(parts) - 1
+    fake = FakeReserve({"Z.AI": OK})
+    result = rv.review(large, "f", "Groq", [], ENV, None, fake, needed=rv.LIGHT, floor=rv.LIGHT)
+    assert result["verdict"] == "approve" and len(fake.asked) == len(parts)
+    assert "part 2 of %d" % len(parts) in fake.asked[1][1][1]["content"]
+    assert result["reviews"][0]["reasons"][0] == "part 1 of %d: Q1 no" % len(parts)
+
+    class OnePartRejected(FakeReserve):
+        def ask(self, url, key, model, messages, opener=None, max_tokens=0):
+            self.asked.append((model, messages))
+            return NO if "line 0 of ike/c.py" in messages[1]["content"] else OK
+    result = rv.review(large, "f", "Groq", [], ENV, None, OnePartRejected({}), needed=rv.LIGHT, floor=rv.LIGHT)
+    assert result["verdict"] == "reject" and result["reviews"][0]["reasons"][0].startswith("part %d of" % len(parts))
 
 
 @pytest.mark.parametrize("text, good", [

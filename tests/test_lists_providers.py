@@ -487,6 +487,12 @@ def test_the_registry_is_the_one_place():
     assert text.count("${{ secrets.GEMINI_API_KEY }}") == 1
     assert "PROVIDER_CHECK: ${{ runner.temp }}/providers/ai-providers.json" in text
     assert "name: ai-providers" in text
+    # every day (2026-12-07): a provider marked unavailable is asked again the next day, never a week later; the
+    # rest of the check stays weekly
+    daily = '- cron: "41 7 * * 0,2-6"'
+    assert '- cron: "41 7 * * 1"' in text and daily in text
+    assert "WEEKLY: ${{ github.event.schedule != '41 7 * * 0,2-6' }}" in text and "if:" not in step
+    assert "if: env.WEEKLY == 'true'" in text.split("- name: Check the automation", 1)[1].split("run:", 1)[0]
 
 
 # --- WP9: no free provider: retry-later, resume, cap, the owner told ------------------------

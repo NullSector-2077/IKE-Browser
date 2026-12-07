@@ -29,14 +29,15 @@ Rules (the plan below; the workflow follows them):
   twice and a candidate whose update is already open is not duplicated;
 - serialised: candidates that change the same file one at a time (SERIAL: the
   engine's Cargo.lock, with a security fix's branch on the day its pull request
-  opened; the test packages' pins): while one of a group is open the others wait
-  ("queued"), the first by PRIORITY goes first;
-- a builder that refuses the new upstream version starts the builder's own
-  path instead (``automation/builder/<id>``, WP11: an AI may only re-anchor
-  I.K.E.'s existing changes, tools/builder-anchor.py; uBlock Origin's
-  scriptlets only since 1.1.30), or, for a builder with nothing to re-anchor
-  (KDE's Breeze icons), stays at the version in use: the daily report says
-  why and the daily check tries every new release again;
+  opened; the test packages' pins): while one of a group is open the others wait ("queued"), the first
+  by PRIORITY goes first;
+- a builder that refuses the new upstream version, any builder, starts the
+  builder's own path instead (``automation/builder/<id>``): AUTOMAT's simple
+  chain repairs the builder there (a Python builder as one of AUTOMAT's own
+  tools, rule 7 of tools/automat-rules.py; uBlock Origin's Node builder under
+  tools/builder-anchor.py; the danger checks for both), and the refusal is
+  tried again every day until the update is integrated (the owner,
+  2026-12-07);
 - every kind of component whose version is written in this repository has a
   candidate that rewrites it (candidate_for), made the day its new version is
   found; a source unreachable today makes nothing of its own component, and
@@ -277,6 +278,11 @@ def commit_problem(cid, first_line, files):
     return ""
 
 
+UNREACHABLE = "its source could not be read today (tried again tomorrow; the other candidates go on)"
+TOOL_ERROR = ("AUTOMAT's own tool failed while checking it (the daily component check fails on it, so AUTOMAT's "
+              "simple chain repairs the tool; tried again tomorrow, the other candidates go on)")
+
+
 def plan(report, branches=None, builder_apply=(), today=None):
     """What today's run does with each candidate (pure): [{"id", "action", "branch", "reason", ...}].
 
@@ -285,7 +291,8 @@ def plan(report, branches=None, builder_apply=(), today=None):
     (YYYY-MM-DD), now by default.
     action: make (rebuilt from main, pushed when it differs), queued (another candidate of its serial
     group is open), builder (the builder refused: the builder's path), unreachable (its own source only:
-    tried again tomorrow), skip."""
+    tried again tomorrow), tool-error (AUTOMAT's own tool failed on it: repaired by the simple chain, tried
+    again tomorrow), skip."""
     branches = branches or {}
     today = today or dt.datetime.now(dt.timezone.utc).date().isoformat()
     out, taken = [], {}
@@ -309,8 +316,8 @@ def plan(report, branches=None, builder_apply=(), today=None):
                "sha": c.get("sha", ""), "base": "main"}
         on_builder = cid in (builder_apply or ()) and bool(s.get("builder"))
         if c.get("error"):
-            out.append(dict(row, action="unreachable", reason="its source could not be read today (tried again "
-                            "tomorrow; the other candidates go on): %s" % c["error"][:200]))
+            out.append(dict(row, action="tool-error" if c.get("tool_error") else "unreachable",
+                            reason="%s: %s" % (TOOL_ERROR if c.get("tool_error") else UNREACHABLE, c["error"][:200])))
             continue
         if on_builder and not c.get("refused") and c.get("to"):
             # WP11: the re-anchored builder accepts the new version: the update goes onto its branch
@@ -320,21 +327,15 @@ def plan(report, branches=None, builder_apply=(), today=None):
                                    "there" % b))
             continue
         if c.get("refused"):
+            # every builder (the owner, 2026-12-07: an update found is integrated): its repair goes to AUTOMAT's
+            # simple chain on its own branch, and today's refusal starts it again until the builder accepts it
             b = builder_branch(cid)
-            if not s.get("builder"):
-                out.append(dict(row, action="skip", reason="refused, and no builder of I.K.E.'s for it"))
-            elif cid not in _tool("builder-anchor").BUILDERS:
-                # 1.1.24 (KDE's Breeze icons): a builder with no patches to re-anchor; the component stays
-                # at the version in use, the daily check tries every new release again
-                out.append(dict(row, action="skip", reason="refused by its builder (%s); it has no patches an AI "
-                                "may re-anchor (tools/builder-anchor.py): the component stays at the version in "
-                                "use and the daily report says why" % c.get("step", "?")))
-            elif b in branches and not on_builder:
-                out.append(dict(row, action="skip", branch=b, reason="the builder's re-anchoring already waits on "
-                                "%s (PR #%s)" % (b, branches[b].get("pr", "?"))))
+            if b in branches and not on_builder:
+                out.append(dict(row, action="skip", branch=b, reason="the builder's repair already goes on on "
+                                "%s (PR #%s, its own runs)" % (b, branches[b].get("pr", "?"))))
             else:
                 out.append(dict(row, action="builder", branch=b, reason="the builder refused the new version "
-                                "(%s): an AI may re-anchor I.K.E.'s existing patches on %s" % (c.get("step", "?"), b)))
+                                "(%s): AUTOMAT's simple chain repairs the builder on %s" % (c.get("step", "?"), b)))
             continue
         if not c.get("to"):
             out.append(dict(row, action="skip", reason="nothing newer"))

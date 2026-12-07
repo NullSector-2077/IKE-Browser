@@ -46,21 +46,29 @@ With --apply the files above are rewritten with the newest versions (and
 ``cargo update`` is run for a new engine); adapting I.K.E.'s code, building
 and testing are handled by the daily GitHub Actions maintenance workflow.
 
-Two kinds of trouble are kept apart (1.1.20, the owner's decision):
+Three kinds of trouble are kept apart (1.1.20; the owner, 2026-12-07: an
+update found is integrated, nothing holds it back, the AIs repair what it
+breaks):
 
 - "source unreachable": an upstream source could not be read (the network,
   the site, git, a download's hash). Only that component waits: --apply
-  applies every other one and exits 0, and the next daily run tries it again
-  (the owner, 2026-12-07: an update found is integrated, nothing holds it back);
+  applies every other one and exits 0, and the next daily run tries it again;
 - "builder refused": I.K.E.'s builder of a customised component
   (tools/build-ubo-scriptlets.mjs, tools/build-darkreader-lists.py,
   tools/build-breeze-icons.py) does not accept the new upstream version (the
-  library is laid out differently, the lists hold what could be a script). A
-  component incompatibility for a person, never the automatic fix's: that
-  component stays at the version in use, with I.K.E.'s changes, and the report
-  says which step refused, the versions, the upstream lines it concerns and
-  the builder's log; the other components are
-  still applied (security updates of the crates included) and tested.
+  library is laid out differently, the lists hold what could be a script).
+  Until the update is integrated the component stays at the version in use,
+  with I.K.E.'s changes; the report says which step refused, the versions,
+  the upstream lines it concerns and the builder's log, and the daily
+  maintenance has AUTOMAT's simple chain repair the builder on
+  automation/builder/<id>, every day until it accepts the new version;
+- an error of the check itself (any other exception: a traceback in tools/):
+  AUTOMAT's own tool is wrong. The report marks it ("tool_error"), the daily
+  component check fails on it and AUTOMAT's simple chain repairs the tool
+  (rule 7 of tools/automat-rules.py), never "unreachable" for ever.
+
+In each case the other components are still applied (security updates of
+the crates included) and tested.
 
 With --filter-lists FILE, only the filter lists I.K.E. turns on by default
 (ike/config.py DEFAULT_LISTS) are downloaded as I.K.E. downloads them, loaded
@@ -84,6 +92,8 @@ import subprocess
 import sys
 import tempfile
 import time
+import traceback
+import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
@@ -154,7 +164,7 @@ class SourceUnreachable(Exception):
 
 class BuilderRefused(Exception):
     """I.K.E.'s builder of a customised component refused the new upstream
-    version: a component incompatibility for a person (1.1.20). `report` holds
+    version (1.1.20): AUTOMAT's simple chain repairs the builder. `report` holds
     component, current, latest, step, reason, context (the upstream lines
     around the anchor) and log."""
 
@@ -657,8 +667,9 @@ def breeze_tool(root):
     return mod
 
 
-def breeze_refused(cur, latest, reason, step="tools/build-breeze-icons.py"):
-    return BuilderRefused({"component": "Breeze icons (KDE)", "current": cur, "latest": latest, "step": step,
+def breeze_refused(cur, latest, reason):
+    return BuilderRefused({"component": "Breeze icons (KDE)", "current": cur, "latest": latest,
+                           "step": "tools/build-breeze-icons.py",
                            "reason": reason, "context": "", "log": ""})
 
 
@@ -701,8 +712,8 @@ def check_breeze_icons(root, work, src=None, tags=None):
     if lost:
         raise breeze_refused(current, latest,
                              "icons the set has are not in the new release (renamed or removed upstream): %s; a "
-                             "Breeze name for each goes into ALIASES" % ", ".join(lost[:12]),
-                             "tools/build-breeze-icons.py, the icons' names (ALIASES)")
+                             "Breeze name for each goes into ALIASES of tools/build-breeze-icons.py"
+                             % ", ".join(lost[:12]))
     old_icons = {p.name: p.read_text("utf-8") for p in (root / BREEZE_RECORD).parent.glob("*.svg")}
     new_icons = {Path(rel).name: text for rel, text in files.items() if rel.endswith(".svg")}
     changed = sorted(n for n in new_icons if n in old_icons and new_icons[n] != old_icons[n])
@@ -1682,13 +1693,14 @@ def family_of(cid, root=ROOT):
 def candidates_of(results):
     """One record per candidate of today's results (WP5): {"id", "component", "from", "to", "note"},
     with "refused" (a builder refused the new version: kept, for the builder's path) or "error" (its
-    source could not be read today: nothing to make)."""
+    source could not be read today, or with "tool_error" AUTOMAT's own tool failed: nothing to make)."""
     out = []
     for r in results:
         fam = r.get("id", "")
         base = {"component": r.get("name", "")}
         if r.get("error"):
-            out.append(dict(base, id=fam, error=r["error"][:300], **{"from": r.get("current", ""), "to": ""}))
+            out.append(dict(base, id=fam, error=r["error"][:300], tool_error=bool(r.get("tool_error")),
+                            **{"from": r.get("current", ""), "to": ""}))
             continue
         if r.get("refused"):
             out.append(dict(base, id=fam, refused=True, step=r["refused"].get("step", ""),
@@ -1752,16 +1764,43 @@ def check_all(root, ubo_src=None, work=None, dr_src=None, only=None, get=None, t
             info = {"current": e.report.get("current", ""), "latest": e.report.get("latest", ""), "update": False,
                     "note": "", "also": "", "error": "", "refused": dict(e.report, component=name)}
         except Exception as e:   # one failing source must not hide the others
-            kind = "source unreachable: " if isinstance(e, (SourceUnreachable, OSError)) else ""
-            info = {"current": "", "latest": "", "update": False, "note": "", "also": "",
-                    "error": "%s%s: %s" % (kind, type(e).__name__,
-                                           (getattr(e, "stderr", "") or str(e)).strip()[:300])}
+            info = failed_check(e)
         info.setdefault("refused", None)
         info["name"] = name
         info["id"] = fam
         info["_apply"] = apply
         results.append(info)
     return results
+
+
+# what a failed command says when the network or the site is at fault (git, cargo, pip, npm)
+NETWORK_WORDS = re.compile(r"could not resolve|couldn't resolve|resolve host|name or service not known|temporary "
+                           r"failure|timed out|timeout|connection (?:refused|reset|closed|timed)|network|unable to "
+                           r"access|failed to (?:download|connect|fetch)|\bssl\b|\btls\b|http (?:error )?5\d\d"
+                           r"|\b50[234]\b|rate limit", re.I)
+
+
+def unreachable(e):
+    """Whether an exception of a check is the network's or the source's (tried again tomorrow), not a fault of
+    AUTOMAT's own tool: SourceUnreachable, a network error, a plain OSError (the tools' word for a source that did
+    not answer: an HTTP status, git ls-remote), or a command or file error with words of the network."""
+    if isinstance(e, (SourceUnreachable, urllib.error.URLError, ConnectionError, TimeoutError,
+                      subprocess.TimeoutExpired)) or type(e) is OSError:
+        return True
+    said = "%s %s" % (getattr(e, "stderr", "") or "", e)
+    return isinstance(e, (subprocess.CalledProcessError, OSError)) and bool(NETWORK_WORDS.search(said))
+
+
+def failed_check(e):
+    """The result of a check that raised: "source unreachable" (tried again tomorrow), or an error of AUTOMAT's own
+    tool with its traceback ("tool_error": the daily component check fails on it and the simple chain repairs the
+    tool; until 2026-12-07 every exception was "unreachable", and a tool's own error came back every day)."""
+    said = (getattr(e, "stderr", "") or str(e)).strip()[:300]
+    info = {"current": "", "latest": "", "update": False, "note": "", "also": ""}
+    if unreachable(e):
+        return dict(info, error="source unreachable: %s: %s" % (type(e).__name__, said))
+    trace = "".join(traceback.format_exception(type(e), e, e.__traceback__))
+    return dict(info, error="AUTOMAT's own tool failed: %s: %s" % (type(e).__name__, said), tool_error=trace[-6000:])
 
 
 def public(results):
@@ -1774,11 +1813,10 @@ def refused_markdown(results):
     if not refused:
         return ""
     out = ["", "### Component incompatibility: a builder refused the new upstream version", "",
-           "Not a failure of GitHub or of the network, and not a matter for the automatic fix (the builders, "
-           "`tools/build-*`, and the components' files are a person's). The component below **stays at the version "
-           "in use, with I.K.E.'s changes**; every other component is still updated and tested. A person adapts "
-           "the builder to the new upstream version (for uBlock Origin: the library's path in "
-           "`tools/build-ubo-scriptlets.mjs`); the next daily run then takes it.", ""]
+           "Not a failure of GitHub or of the network. Until the new version is integrated the component below "
+           "**stays at the version in use, with I.K.E.'s changes**; every other component is still updated and "
+           "tested. The daily maintenance has AUTOMAT's simple chain repair the builder on "
+           "`automation/builder/<id>`, and tries again every day until the builder accepts the new version.", ""]
     for rep in refused:
         out.append("**%s**: %s → %s. Refused at: %s." % (rep["component"], _v(rep.get("current")),
                                                         _v(rep.get("latest")), rep.get("step", "?")))
@@ -1794,8 +1832,9 @@ def to_markdown(results):
     n = sum(r["update"] for r in results)
     out = []
     if any(r.get("refused") for r in results):
-        out.append("Un componente non accetta più le modifiche di I.K.E.: resta alla versione in uso, serve una "
-                   "persona (dettagli sotto).\n")
+        out.append("Un componente non accetta più le modifiche di I.K.E.: le AI di AUTOMAT adattano il suo "
+                   "costruttore e riprovano ogni giorno finché la nuova versione entra (solo informazione, dettagli "
+                   "sotto).\n")
     if n:
         out.append("Nuove versioni trovate: GitHub Actions prepara un candidato da testare e sottoporre al proprietario.\n")
     out.append("New versions of bundled components: **%d**. Checked %s UTC by "
@@ -1828,6 +1867,26 @@ def refresh_licences(root):
     if done.returncode != 0:
         print("!! the licence files were not updated: run tools/third-party.py (%s)"
               % (done.stderr.strip()[-300:] or "exit %d" % done.returncode))
+
+
+def tell_the_workflow(results, arch, counts):
+    """The step's outputs (GITHUB_OUTPUT: updates, errors, refused, tool_errors, Arch's state) and a line for each
+    check that failed: a source unreachable is tried again tomorrow; an error of AUTOMAT's own tool fails the daily
+    component check (daily-check.yml), and the simple chain repairs the tool."""
+    tool = sum(bool(r.get("tool_error")) for r in results)
+    out = os.environ.get("GITHUB_OUTPUT")
+    if out:
+        with open(out, "a", encoding="utf-8") as f:
+            f.write("updates=%d\nerrors=%d\nrefused=%d\ntool_errors=%d\n" % (*counts, tool))
+            if arch:
+                f.write("arch=%s\n" % arch["state"])
+                f.write("arch_testing=%s\n" % ("new" if arch.get("testing_news") else "none"))
+    for r in results:
+        if r.get("tool_error"):
+            print("::error::%s: AUTOMAT's own tool failed (%s): the daily component check fails on it and the "
+                  "simple chain repairs the tool" % (r["name"], r["error"][:200]))
+        elif r["error"]:
+            print("::notice::%s: source unreachable today, tried again tomorrow (the others go on)" % r["name"])
 
 
 def main(argv=None):
@@ -1907,16 +1966,7 @@ def main(argv=None):
         Path(args.json).write_text(json.dumps(data, indent=1) + "\n", "utf-8")
     if args.markdown:
         Path(args.markdown).write_text(to_markdown(results) + (arch_markdown(arch) if arch else ""), "utf-8")
-    out = os.environ.get("GITHUB_OUTPUT")
-    if out:
-        with open(out, "a", encoding="utf-8") as f:
-            f.write("updates=%d\nerrors=%d\nrefused=%d\n" % (updates, errors, refused))
-            if arch:
-                f.write("arch=%s\n" % arch["state"])
-                f.write("arch_testing=%s\n" % ("new" if arch.get("testing_news") else "none"))
-    for r in results:
-        if r["error"]:
-            print("::notice::%s: source unreachable today, tried again tomorrow (the others go on)" % r["name"])
+    tell_the_workflow(results, arch, (updates, errors, refused))
     if args.apply and args.only:
         try:
             cand = apply_candidate(root, results, args.only)

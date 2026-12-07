@@ -439,19 +439,21 @@ def test_the_daily_check_follows_a_new_release_and_refuses_a_lost_icon(repo, tmp
     plan = candidates.plan({"candidates": components.candidates_of(res)}, {})
     assert [(r["id"], r["action"], r["branch"]) for r in plan] == [
         ("breeze-icons", "make", "automation/update/breeze-icons")]
-    # a release that lost an icon the set has: refused, the set stays as it is, and no AI path for it
+    # a release that lost an icon the set has: refused, the set stays as it is until AUTOMAT's simple chain has
+    # repaired the builder (its ALIASES) on its own branch (2026-12-07: every builder, never "skip")
     before = {p.name: p.read_text() for p in (repo / builder.SET_DIR).iterdir()}
     upstream_like_the_set(checkout, "v6.100.0", drop=("configure",))
     res = components.check_all(repo, work=work, only="breeze-icons",
                                tags=lambda url, timeout=120: ["v6.99.0", "v6.100.0"])
     assert res[0]["refused"] and not res[0]["update"] and not res[0]["error"]
-    assert "configure" in res[0]["refused"]["reason"] and "ALIASES" in res[0]["refused"]["step"]
+    assert "configure" in res[0]["refused"]["reason"] and "ALIASES" in res[0]["refused"]["reason"]
+    assert res[0]["refused"]["step"] == "tools/build-breeze-icons.py"
     with pytest.raises(LookupError):
         components.apply_candidate(repo, res, "breeze-icons")
     assert {p.name: p.read_text() for p in (repo / builder.SET_DIR).iterdir()} == before
     plan = candidates.plan({"candidates": components.candidates_of(res)}, {})
-    assert [(r["id"], r["action"]) for r in plan] == [("breeze-icons", "skip")]
-    assert "no patches an AI may re-anchor" in plan[0]["reason"]
+    assert [(r["id"], r["action"], r["branch"]) for r in plan] == [
+        ("breeze-icons", "builder", "automation/builder/breeze-icons")]
     # an upstream that cannot be read is tried again tomorrow
     def unreachable(url, timeout=120):
         raise OSError("no network")
