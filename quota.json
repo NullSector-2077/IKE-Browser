@@ -1938,8 +1938,8 @@
      },
      "classes": {
       "2": {
-       "requests": 2,
-       "tokens": 17379
+       "requests": 4,
+       "tokens": 24110
       },
       "4": {
        "requests": 3,
@@ -1947,11 +1947,11 @@
       }
      },
      "observed": {},
-     "requests": 5,
+     "requests": 7,
      "spent": "",
      "spent_low": "429: the quota of the day (it says so)",
      "spent_low_at": 1796602150,
-     "tokens": 60331
+     "tokens": 67062
     },
     "Groq": {
      "by": {
