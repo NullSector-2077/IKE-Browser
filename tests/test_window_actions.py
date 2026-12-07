@@ -307,7 +307,8 @@ def steps(ike, qapp, out):
     from ike import toolpress
     from ike.shieldpanel import ShieldPanel
     from ike.siteinfo import SiteInfoPanel
-    from ike.window import BookmarksBar, BrowserWindow
+    from ike.window import BrowserWindow
+    from ike.windowparts import BookmarksBar
     yield 600
     undo = [patch(BrowserWindow, WINDOW), patch(SiteInfoPanel, ["refresh"], "site_info."),
             patch(ShieldPanel, ["refresh"], "shield_panel."), patch(BookmarksBar, ["refresh_arrows"], "bookbar."),
