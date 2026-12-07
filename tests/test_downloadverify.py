@@ -39,6 +39,7 @@ SCRIPT = b"#!/bin/sh\n# inert download test\n"
     (b"[Desktop Entry]\nHeader example only.\n", "notes.txt", "text/plain", ()),
     (b"MZ is a pair of letters.\n", "notes.txt", "text/plain", ()),
     (PNG, "عکس\u200cخانواده.png", "image/png", ()),
+    (PNG, "report\u2028photo.png", "image/png", ("name",)),
 ])
 def test_content_and_name_independent_of_reported_type(data, name, mime, reasons):
     findings = downloadverify.check_content(io.BytesIO(data), (name, name), mime)
