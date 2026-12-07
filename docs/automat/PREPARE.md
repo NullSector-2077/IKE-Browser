@@ -40,8 +40,8 @@ environment and runs `tools/automat-fix.py prepare --keep`. Its result goes into
   and what is normal;
 - `prepare.json`;
 - `basis.json`: what the preparation was made from (`tools/automat-bench.py basis`):
-  - code: the branch's commit, the round's tools (the run's own commit: `base`, `ask` and `check` all check out
-    `github.sha`), the failure, the list beside it, AUTOMAT's memory, the branch and the round's width;
+  - code: the branch's commit, the round's tools (the run's own commit of `main`: `base`, `ask` and `check`
+    all check it out), the failure, the list beside it, AUTOMAT's memory, the branch and the round's width;
   - machine: Python's version, the digest of every installed Python package, the digest of every system package,
     the runner's image and the AdBlock engine built.
 

@@ -210,6 +210,9 @@ def test_the_keys_never_meet_the_ais_code_and_main_is_never_pushed():
     assert "ike-test-env" not in jobs["ask"] and "pytest" not in jobs["ask"] and "--shown" in jobs["ask"]
     assert '--reuse "$RUNNER_TEMP/base"' in jobs["check"] and "--shown" not in jobs["check"]
     assert '"$RUNNER_TEMP/base/prepare.json"' in jobs["decide"]           # a flaky failure, found once by base
+    # one set of tools a round: the run's own commit (checkout's default, which also keeps origin/main, read by
+    # tools/autofix-context.py kept_fixes; a commit given as ref would leave it out)
+    assert all("\n          ref: " not in jobs[name] for name in ("base", "ask", "check"))
     assert "automat-fix.py judge" in jobs["check"] and "contents: read" in jobs["check"]
     assert "refs/heads/main" not in jobs["decide"].replace("github.ref == 'refs/heads/main'", "")
     assert "Chain: AUTOMAT" in jobs["decide"] and "automerge.yml" in jobs["decide"]
