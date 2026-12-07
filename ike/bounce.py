@@ -29,6 +29,7 @@ address but loads nothing (setHtml with that base address): the engine has no
 call to remove one site's storage while it runs.
 """
 
+import sqlite3
 import time
 
 from PyQt6.QtCore import QObject, QTimer, QUrl
@@ -189,7 +190,7 @@ class BounceGuard(QObject):
         try:
             rows = self.app.storage.db.execute(
                 "SELECT url FROM history ORDER BY last DESC LIMIT ?", (HISTORY_SEED,)).fetchall()
-        except Exception:
+        except sqlite3.Error:            # a damaged or closed database: nothing is seeded
             rows = []
         for (u,) in rows:
             site = _site(QUrl(u).host())
@@ -212,7 +213,7 @@ class BounceGuard(QObject):
                 u = QUrl(row[0] if isinstance(row, (tuple, list)) else str(row))
                 if _web(u):
                     out.add(_site(u.host()))
-        except Exception:
+        except (sqlite3.Error, TypeError):   # TypeError: a bookmark that is not text, from a damaged table
             pass
         return out
 

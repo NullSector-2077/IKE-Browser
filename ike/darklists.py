@@ -256,7 +256,7 @@ def make_thread(bundled, parent=None):
             try:
                 save(fetch(bundled, have=load_fetched()))
                 self.done.emit(True, "")
-            except Exception as e:          # the lists in use stay as they are
+            except Exception as e:   # network, HTTP, data: unlisted failures; done comes back, the lists stay
                 self.done.emit(False, str(e)[:300])
 
     return Fetch(parent)

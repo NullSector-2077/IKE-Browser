@@ -205,7 +205,7 @@ def make_thread(parent=None):
             try:
                 save(fetch(bundled_data))
                 self.done.emit(True, "")
-            except Exception as e:          # the list in use stays as it is
+            except Exception as e:          # network or disk, any failure: the list in use stays, done comes back
                 self.done.emit(False, str(e)[:300])
 
     return Fetch(parent)
@@ -439,7 +439,7 @@ def _usable(address):
     try:
         parts = urlsplit(address)
         host = (parts.hostname or "").lower()
-        parts.port                                   # a bad port raises ValueError
+        _port = parts.port                           # read for its check: a bad port raises ValueError
     except ValueError:
         return None
     if parts.scheme.lower() not in ("http", "https") or not host or parts.username is not None \

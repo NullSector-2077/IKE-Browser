@@ -464,7 +464,7 @@ def system_country():
         loc = QLocale.system()
         code = QLocale.territoryToCode(loc.territory())
         return code if re.fullmatch(r"[A-Z]{2}", code or "") else ""
-    except Exception:
+    except (ImportError, AttributeError):        # no Qt, or a Qt before 6.2 (no territoryToCode)
         return ""
 
 

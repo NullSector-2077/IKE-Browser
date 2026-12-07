@@ -78,7 +78,7 @@ def crypto_available():
     try:
         import cryptography  # noqa: F401
         return True
-    except Exception:
+    except Exception:    # a library with native parts can be broken in more ways than missing: no vault
         return False
 
 

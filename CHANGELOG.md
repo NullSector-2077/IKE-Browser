@@ -1,5 +1,76 @@
 # Changelog
 
+## 1.2.0
+
+### Revoked certificates recognised
+
+Sites whose certificate was revoked are recognised, with Mozilla's revocation
+lists (CRLite, downloaded once a day and checked against Mozilla's
+signature). The page opens as always; if its certificate was revoked, the
+safety bar says so, with "Go back" and "Continue anyway". Nothing waits for
+it. The engine has no revocation check of its own on Linux: for each https
+site opened, I.K.E. reads its certificate once a day, in the background.
+Three new hosts of Mozilla's, approved by the owner on 2026-12-06:
+`firefox.settings.services.mozilla.com` (the lists' index),
+`firefox-settings-attachments.cdn.mozilla.net` (the lists) and
+`content-signature-2.cdn.mozilla.net` (their signature).
+
+### Synchronization through an encrypted file
+
+Settings, Privacy and data: bookmarks, passwords, settings and history stay
+the same on your computers through a folder they share (Nextcloud,
+Syncthing, a USB stick). No server, no account. Each computer writes its own
+sealed file (AES-256-GCM, the key made from the sync password with scrypt)
+and reads the others': the last change wins and deletions travel too.
+Passwords are sealed with the vault's master password as well; the settings
+that belong to one computer stay on it. In every language.
+
+### The toolbar's buttons no longer stay black after a Cyber Effect
+
+With "Use the graphics card for everything possible" and the Cyber Effects
+on, the buttons that can be moved (Downloads, Bookmarks, Workspaces, the
+private window's...) sometimes turned black and came back only when the
+mouse passed over them or another program came to the front. The card draws
+each effect on a see-through sheet laid over the button, and when the sheet
+went the card could keep its last empty picture there. Now, once an
+effect's sheet is gone, I.K.E. asks for the place it covered to be drawn
+again, once: one small rectangle at the end of each effect, nothing at every
+picture (`ike/cybereffects.py`).
+
+### Address bar
+
+- **The lock and the search engine's button are always drawn.** The
+  shield's button covered the whole field's outline, far outside the button,
+  and Qt left the lock and the search engine unpainted until the mouse passed
+  over them.
+- **The selected address is on Qt's own rectangle again**, without the cut
+  corners of 1.1.48, and the field has no focus frame of the desktop's style
+  round it.
+
+### Code that is easier to read and to change (nothing you see changes)
+
+I.K.E.'s own code was tidied so that people and AI agents can read and change
+it safely, one step at a time, each with its tests first and the old and new
+code compared on the same inputs (docs/review/code-order.md, "I.K.E.'s long
+functions, one at a time").
+
+- **No long functions left in `ike/`.** The 17 longest, the request
+  interceptor, the start of the program and the application object, the
+  window's toolbar, menus and parts, Settings' "Apply", the settings of an
+  older version, the right-click menu, the welcome and the panels among them,
+  are each a short list of named steps. Before each split, tests were written
+  for what it does and faults were put in the old code on purpose, until the
+  tests caught every one; after it, the steps put back in place give the old
+  code statement for statement.
+- **Errors caught by name.** Where I.K.E. caught every error around a step
+  that can fail in one known way (a damaged database, a file that cannot be
+  written, an unreadable system language), it now catches that one, with a
+  test of it; where it must catch everything (the engine, the network, a
+  native library, a thread whose answer must come back), a comment says why.
+- **More tests**: the page scripts each choice gives a profile, every entry
+  of the menus and every button of the toolbar, the start step by step, the
+  settings of a profile of before.
+
 ## 1.1.49
 
 ### Widevine: a system package, installed and updated by the package manager

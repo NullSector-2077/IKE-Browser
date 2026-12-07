@@ -403,6 +403,75 @@ to show that the comparison sees it. The comparisons run outside the repository.
    bar and the tabs down the side, with extensions on and another level): 122 actions of the window
    itself, the menu bar and the ☰ menu with their submenus, all 84 parts identical, twice the same with
    the same code; a key added on purpose to one entry was seen.
+14. **`BrowserWindow._build_toolbar_buttons`** (258 lines), the navigation bar. Its test first (in
+   `tests/test_window_actions.py`, sharing the menus' stand-ins): each button triggered, with its keys,
+   tick, icon, tips, menu and the movement it makes when clicked; the address bar's lock, search engine
+   and shield, each with what it asks; the bar's order, the shield's panel and scrolling, the ☰ menu's and
+   "more" buttons, the arranged buttons by their names, the bookmarks bar under it and a private window's
+   purple; of 50 faults put in the old method on purpose, 44 are caught and 6 change nothing (each value
+   is set again by the code that lays out the window: the shield's icon size, the engine's tip, the store
+   button and "more" hidden, the private window's button, the bookmarks bar's own row). Then the split:
+   the bar, the fixed buttons, the address bar, the site information, the search engine, the shield, the
+   store button, the buttons the user arranges, the ☰ menu's and "more" buttons, the arranged buttons by
+   name, the bookmarks bar, in the old order. Put back in place, the steps give the old method statement
+   for statement, but for the short name of the style's pixmaps, taken again in each step that uses it.
+   The whole window (the six set-ups of step 12) and every action and menu (step 13), old and new, were
+   compared: all identical (one more thing Qt settles on its own time was seen between two runs of the
+   same code and left out: an animation alive only while it plays, and the thin line under the bars
+   raised over its neighbours a moment later); a search engine button 2 pixels larger, put in on
+   purpose, was seen.
+15. **`Shields.apply_settings`** (120 lines), the engine settings and I.K.E.'s own page scripts of each
+   profile. Its test first (`tests/test_page_scripts.py`): each choice that adds, drops or shapes one of
+   the scripts is changed in turn and the profile's scripts are read in their order, with their world,
+   injection point and frames, the protection's settings (the level, each site's own, the signal not to
+   be tracked, Firefox's identity for signing in, the sites without the noise, the workers kept out), the
+   cookie notices' sites, the languages asked of sites, WebRTC, the steps asked and a private window's
+   profile; of 35 faults put in the old method on purpose, all are caught. Then the split, as agreed with
+   AUTOMAT (each block of a script moved as it is, with its own lines): `apply_settings` keeps its name and
+   arguments and gives each profile to `_apply_to`, which calls the steps in the old order (the engine
+   settings, I.K.E.'s scripts taken out, then the media controls', automatic scrolling, the passwords',
+   the backdrop, the user's scripts, the protection's with its settings and sites, the cookie notices').
+   The protection tables stay where they were, at the module's level. Put back in place, the steps give
+   the old loop statement for statement, but for the short name of the settings and the import of the
+   extensions, taken again in each step that uses them, and the cookie notices' step ending with a return
+   where the loop went on to the next profile. Old and new were run on the same shields and profiles (a
+   window's and a private one's) in 2,000 random settings (each level, each switch, sites' own levels and
+   options among the sign-in sites, the sensitive services and others, the media sites, the languages):
+   all 25,917 scripts (name, world, injection point, frames, source) and the engine settings identical; a
+   site of a strong level put by mistake among the cookie notices' exceptions was seen.
+16. **`IkeApp.__init__`** (111 lines), the application object made at the start. Its test first
+   (`tests/test_app_setup.py`, started through a copy of the start that watches it): each part made in
+   its order with what it is given, the steps it calls (the protection prepared, the font check and the
+   battery saver started, the program's icon, the encrypted DNS, the profile, the extensions guarded),
+   the attributes in the order they are set, the protection's links (the diagnosis, the user's scripts,
+   the passwords' script), each part's owner, the icon of every size there is, the cookies refused on
+   I.K.E.'s own network access, each timer's interval and state, and each signal of a part reaching the
+   step that answers it (the new tab page's at the next turn of the event loop); of 44 faults put in the
+   old method on purpose, all are caught. Then the split: the protection, the user's own data and the
+   updater, the services (site icons, the store, the network, the weather), the icon, the profile, the
+   timers and the parts idle until used, in the old order. Put back in place, the steps give the old
+   method statement for statement, but for the three imports of the protection's step, now next to the
+   import of the effects, as the import order asks (the effects and the protection are already loaded by
+   then); the same test, old and new, gives the same parts, order and links.
+17. **`main`** (161 lines), the start of the program and what it does after the end. Its tests first
+   (`tests/test_app_main.py`, three starts through a copy of the start that notes each step): the command
+   line read (an unknown option said, never handed to Qt), the folders, the site data cleared, the
+   engine's switches, card, fonts and scheme set before Qt, Qt's names, the language, its direction, the
+   style, icons and theme, Qt's own texts, the application made in the protected time zone with Python's
+   search for cycles held until then, the first window or the welcome, the notice of the engine's
+   protections, and after the end the filter engine closed, the graphics trial kept, the downloads let go,
+   the site data cleared only when chosen and not on a restart, and I.K.E. started again with its
+   profile; of 45 faults put in the old function on purpose, all are caught (five only once the tests
+   looked closer: the card for everything, the direction before Qt's own texts set it, the texts
+   installed, a private first window, the choice to clear). Starting as root and handing addresses to a
+   running I.K.E. keep their tests in `test_engine_switches.py` and `test_security.py`. Then the split:
+   `main` keeps the order and its returns, and the steps are the command line, the refusal as root, the
+   engine before Qt, Qt's application, the hand-over, the interface, the application object, listening
+   for later starts, the first window, the engine's notice, the end and the start again. Put back in
+   place, the steps give the old function statement for statement, but for the modules a step imports
+   again (the fonts, Python's collector, the languages, the site data) and the two steps whose answer
+   decides main's return (said as `return _refuse_as_root()` and `if ... _handed_over(...): return 0`),
+   compared by hand: the same lines.
 
 ## Left for the owner
 

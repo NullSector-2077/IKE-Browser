@@ -121,3 +121,40 @@ def test_the_welcome_shows_its_four_steps_and_keeps_only_what_was_chosen(run_ike
     assert res["done_changed"] == [1, True, "strict", ["default"], ["applied", "applied"], True]
     assert res["level_kept"] == "strict"
     assert res["done_same_level"] == [1, "strict", ["applied", "applied"]]
+
+
+REFUSED = r'''
+import os
+from pathlib import Path
+
+
+def steps(ike, qapp, out):
+    from ike import welcome
+    warned = []
+    welcome.QMessageBox.warning = lambda parent, title, text: warned.append(text)
+    main = Path(os.environ["XDG_CONFIG_HOME"]) / "mimeapps.list"
+    out["after"] = []
+    for damage in ("not utf-8", "a folder"):
+        main.parent.mkdir(parents=True, exist_ok=True)
+        if damage == "a folder":
+            main.unlink()
+            main.mkdir()
+        else:
+            main.write_bytes(b"[Default Applications]\nx=\xff\xfe\n")
+        dlg = welcome.WelcomeDialog(ike)
+        dlg.default.setChecked(True)
+        dlg.go(3)
+        dlg.next.click()
+        out["after"].append([damage, dlg.result(), dlg.chosen, len(warned)])
+    out["warned"] = warned[:1]
+    yield 50
+'''
+
+
+def test_a_default_browser_that_cannot_be_written_is_told_and_the_welcome_ends(run_ike):
+    """The list of default apps cannot be read (not UTF-8) or written (a folder in its
+    place): the welcome says so and ends as usual, with what was chosen kept."""
+    res = run_ike(REFUSED)
+    assert res["after"] == [["not utf-8", 1, True, 1], ["a folder", 1, True, 2]]
+    assert res["warned"] == ["Could not change the default browser. "
+                             "Set it in System Settings → Default Applications."]
