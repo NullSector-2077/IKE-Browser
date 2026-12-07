@@ -86,6 +86,31 @@ def test_only_web_addresses_become_tiles():
         assert newtab.web_address(text) == "", text
 
 
+def test_a_port_that_is_not_a_port_is_no_tile():
+    from ike import newtab
+
+    assert newtab.web_address("a.example:8080/x") == "https://a.example:8080/x"
+    assert newtab.web_address("https://a.example:443/") == "https://a.example:443/"
+    for text in ("a.example:99999", "https://a.example:99999/", "https://a.example:8x/", "http://a.example:-1/"):
+        assert newtab.web_address(text) == "", text
+
+
+def test_hidden_tiles_stay_hidden_whatever_else_the_list_holds():
+    """The hidden tiles' list read from the settings: only its addresses count,
+    anything else in it (a number, nothing) is passed over; not a list, nothing is hidden."""
+    from ike import newtab
+
+    class Bookmarks:
+        def bookmarks(self):
+            return [("https://a.example/", "A", ""), ("https://b.example/", "B", "")]
+
+    for hidden, shown in ((["https://a.example/", 5, None], ["https://b.example/"]),
+                          ("https://a.example/", ["https://a.example/", "https://b.example/"]),
+                          (None, ["https://a.example/", "https://b.example/"])):
+        cfg = Cfg(newtab_tiles="bookmarks", newtab_tiles_hidden=hidden)
+        assert [u for u, _t in newtab.tiles(cfg, Bookmarks())] == shown, hidden
+
+
 def test_tiles_from_bookmarks_and_from_history(run_ike):
     out = run_ike(JS + r'''
 def steps(ike, qapp, out):

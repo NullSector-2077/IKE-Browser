@@ -118,8 +118,7 @@ def web_address(text):
         text = "https://" + text
     try:
         parts = urlsplit(text)
-        host = parts.hostname or ""
-        parts.port                                # a port that is not a number raises
+        host, _port = parts.hostname or "", parts.port     # a port that is not a number raises
     except ValueError:
         return ""
     if parts.scheme not in ("http", "https") or len(text) > 2000:
@@ -146,7 +145,7 @@ def tiles(config, storage):
     if mode not in ("bookmarks", "visited") or storage is None:
         return []
     hidden = config.data.get("newtab_tiles_hidden")
-    hidden = set(h for h in hidden if isinstance(h, str)) if isinstance(hidden, list) else set()
+    hidden = {h for h in hidden if isinstance(h, str)} if isinstance(hidden, list) else set()
     found, seen = [], set()
     if mode == "bookmarks":
         rows = list(storage.bookmarks())
