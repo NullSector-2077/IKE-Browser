@@ -190,8 +190,9 @@ class IkeApp(QObject):
         self.watcher = Watcher(self)         # watched pages (idle unless there are some)
         from .plasma import DesktopIntegration
         self.desktop = DesktopIntegration(self)   # media keys, downloads, KRunner, KDE Connect
-        from .downloadflow import DownloadFlow
-        self.download_flow = DownloadFlow(self, CACHE_DIR / "downloads-tmp")
+        from .downloadfiles import DownloadStorage
+        self._download_storage = DownloadStorage(CACHE_DIR / "downloads-tmp")
+        self._download_flow = None
 
     # --- profiles ----------------------------------------------------
     def _wire_profile(self, profile):
@@ -561,8 +562,8 @@ class IkeApp(QObject):
             self.windows.remove(win)
         if not getattr(self, "_restored", False):
             self.config.save()
-        if win.private and not any(w.private for w in self.windows):
-            self.download_flow.cancel_private()
+        if self._download_flow is not None and win.private and not any(w.private for w in self.windows):
+            self._download_flow.cancel_private()
         if not self.windows:
             self._shutdown()
 
@@ -680,7 +681,8 @@ class IkeApp(QObject):
 
     def _shutdown(self):
         from . import updater
-        self.download_flow.close()
+        if self._download_flow is not None:
+            self._download_flow.close()
         self.desktop.shutdown()
         for db in (getattr(self, "storage", None), getattr(self, "favicons", None)):
             if db is not None:
@@ -962,6 +964,14 @@ class IkeApp(QObject):
         d = self.config["download_dir"] or QStandardPaths.writableLocation(
             QStandardPaths.StandardLocation.DownloadLocation) or str(Path.home())
         return Path(d)
+
+    @property
+    def download_flow(self):
+        """Load the scanner and worker only when a download needs them."""
+        if self._download_flow is None:
+            from .downloadflow import DownloadFlow
+            self._download_flow = DownloadFlow(self, self._download_storage)
+        return self._download_flow
 
     def _download(self, item, private=False):
         """Keep preflight checks before accepting a download into private staging."""

@@ -109,10 +109,10 @@ def hash_file(path, expected):
 
 
 class DownloadFlow(QObject):
-    def __init__(self, app, root):
+    def __init__(self, app, storage):
         super().__init__(app)
         self.app = app
-        self.storage = downloadfiles.DownloadStorage(root)
+        self.storage = storage
         self.worker = DownloadWorker(self)
         self.pending = {}
         self.reviewing = None

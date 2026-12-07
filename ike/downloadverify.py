@@ -32,10 +32,14 @@ class Finding:
     detail: str = ""
 
 
+def name_control(char):
+    return char in BIDI or unicodedata.category(char) in ("Cc", "Zl", "Zp")
+
+
 def display_name(name):
     """Keep filename controls from changing the appearance of surrounding text."""
     extension = name.rfind(".")
-    return "".join("\\u%04x" % ord(char) if char in BIDI or unicodedata.category(char) == "Cc"
+    return "".join("\\u%04x" % ord(char) if name_control(char)
                    or index > extension >= 0 and unicodedata.category(char) == "Cf" else char
                    for index, char in enumerate(name))
 
@@ -49,7 +53,7 @@ def name_finding(name):
     name = safedownload.clean_name(name)
     canonical = safedownload.clean_name(normalized)
     pieces = canonical.split(".")
-    if (any(char in BIDI or unicodedata.category(char) == "Cc" for char in name)
+    if (any(name_control(char) for char in name)
             or any(unicodedata.category(char) == "Cf" for char in name.rsplit(".", 1)[-1])
             or (canonical != name and (canonical.count(".") != name.count(".")
                                       or program_name(canonical) != program_name(name)))):
