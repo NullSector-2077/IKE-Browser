@@ -263,9 +263,9 @@ Answer with ONE JSON object and nothing else:
   that file.
 - Comments can be wrong (the tests and docs decide); a comment next to your fix
   that says the opposite of it is corrected too.
-- Only files that are shown below, in full or in an excerpt of the code at
-  the failure (then "find" is copied from that excerpt); which of them may
-  change is said in "The rules" above.
+- Which files may change is said in "The rules" above. "find" is copied from
+  the text you were shown of that file: the whole file, an excerpt, or its
+  lines of code in the failure.
 - If the failure cannot be fixed in the code, answer {"summary": "...",
   "fixable": false, "edits": []}.
 """
@@ -871,7 +871,7 @@ def _reindent(repl, find, found):
     return "\n".join(out)
 
 
-def apply_edits(workdir, edits, shown):
+def apply_edits(workdir, edits):
     """Apply the edits (all or none). Returns the changed files; raises ValueError."""
     if not isinstance(edits, list):
         raise ValueError("the edits are not a list")
@@ -899,11 +899,8 @@ def apply_edits(workdir, edits, shown):
         path = path.strip()
         if path.startswith("./"):
             path = path[2:]
-        if ".." in Path(path).parts or path not in shown:
-            # which ones may be: the Qt drill, 2026-12-05, where answer after answer named a file that was not
-            # among them and heard only that
-            raise ValueError("%s is not one of the files shown; the files that may be changed here: %s" % (
-                path, ", ".join(sorted(shown)) or "none (a new file may still be created)"))
+        if ".." in Path(path).parts or Path(path).is_absolute() or not (workdir / path).is_file():
+            raise ValueError("%s is not a file of the repository (a new file is made with \"create\")" % path)
         why = _why_not(path, adapt=_simple().listed(SIMPLE["adapt"]))
         if why:                             # AUTOMAT's simple rules say why, as the next answer must hear it
             raise ValueError("%s may not be changed: %s; fix I.K.E.'s own code instead" % (path, why))
@@ -946,21 +943,6 @@ def files_shown(workdir, related):
             continue
         out[path] = text
         used += len(text)
-    return out
-
-
-EXCERPT = re.compile(r"^### `([\w./-]+)`, lines \d+-\d+ \(the failure points at line \d+\)$", re.M)
-
-
-def editable_files(shown, context, related):
-    """The files an edit may change: the ones shown in full and the ones whose code at the failure is shown in an
-    excerpt (tools/autofix-context.py). A large file (ike/window.py, 175 KB) never fits whole, and its fix was
-    refused as "not one of the files shown" (the drill, 2026-11-28); the text to replace must still be copied
-    exactly and appear once in the file, and the checks after it are the same."""
-    out = dict(shown)
-    for path in EXCERPT.findall(context or ""):
-        if path in related and path not in out:
-            out[path] = ""
     return out
 
 
@@ -1235,7 +1217,7 @@ class Feedback(ValueError):
     """What the model is told before it answers again (a patch that already failed for this error)."""
 
 
-def one_model(url, key, model, base, tokens, deadline, opener, workdir, shown, a, refused, applied, run=None):
+def one_model(url, key, model, base, tokens, deadline, opener, workdir, a, refused, applied, run=None):
     """Ask one model, at most twice. Returns (outcome, text, refused): outcome is ok | none | refused | error |
     quota | auth | toolarge | budget | loop, text its summary (or the checker's reasons for "refused"), refused why
     the checks refused its fix (for the next model). The files it changed stay listed in `applied` until they are
@@ -1279,7 +1261,7 @@ def one_model(url, key, model, base, tokens, deadline, opener, workdir, shown, a
             return outcome, "", refused
         st.answers += 1
         try:
-            return _use_answer(answer, workdir, shown, a, run.get("loop"), applied, refused)
+            return _use_answer(answer, workdir, a, run.get("loop"), applied, refused)
         except Feedback as e:
             # undone, and the same model is told why (a patch that already failed for this error)
             if applied:
@@ -1386,7 +1368,7 @@ def _after_stop(s, st, url, model, budget, provider, deadline, run):
     return "quota" if kind in ("quota", "temporary") else "error"
 
 
-def _use_answer(answer, workdir, shown, a, loop, applied, refused):
+def _use_answer(answer, workdir, a, loop, applied, refused):
     """The model's answer applied and checked: (outcome, summary, refused). Raises Feedback (the same model is
     told why) or ValueError/OSError (an answer that could not be applied)."""
     obj = parse(answer)
@@ -1397,7 +1379,7 @@ def _use_answer(answer, workdir, shown, a, loop, applied, refused):
         # explicit "fixable": false counts as "cannot be fixed"
         raise ValueError("the answer has no edits: give the exact edits of the fix, "
                          "or \"fixable\": false if it cannot be fixed in the code")
-    applied[:] = apply_edits(workdir, obj["edits"], shown)
+    applied[:] = apply_edits(workdir, obj["edits"])
     summary = str(obj.get("summary") or "")
     print("  edits applied: %s" % for_log(", ".join(applied)), flush=True)
     if loop is not None:
@@ -1484,7 +1466,6 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
     failure, context, related = _failure_files(workdir / ".autofix")
     precise = context.startswith(JOB)
     shown = {} if precise else files_shown(workdir, related)
-    editable = editable_files(shown, context, related)
     rules = Path(a.prompt).read_text("utf-8") + simple_rules()
     keys = [env.get(p[2], "") for p in PROVIDERS] + [env.get(v, "") for v in REGISTRY.ACCOUNTS.values()]
     deadline = time.monotonic() + a.total_timeout
@@ -1499,7 +1480,7 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
     ch = _Chain(bool(listed.get("read")))
     _left_out(ch, spend, wanted - {p[0] for p in plan}, waiting)
     asking = {"system": rules + "\n" + instructions(), "deadline": deadline, "opener": opener, "workdir": workdir,
-              "editable": editable, "a": a, "spend": spend, "loop": loop,
+              "a": a, "spend": spend, "loop": loop,
               # what the AI reads, whole and fitted to a small limit: (room, refused) -> the user message
               "message": functools.partial(job_message, context) if precise
               else functools.partial(message_for, failure, context, shown),
@@ -1650,8 +1631,7 @@ def _ask_provider(ch, entry, asking):
         base = [{"role": "system", "content": asking["system"]}, {"role": "user", "content": user}]
         try:
             outcome, said, ch.refused = one_model(url, key, model, base, tokens, asking["deadline"],
-                                                  asking["opener"], workdir, asking["editable"], asking["a"],
-                                                  ch.refused, applied, extra)
+                                                  asking["opener"], workdir, asking["a"], ch.refused, applied, extra)
         except Exception as e:                    # 1.1.18: a malformed answer never ends the chain
             if applied:
                 undo(workdir, applied)

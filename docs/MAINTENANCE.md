@@ -715,7 +715,8 @@ judge; a review, not too strict."
    other line that uses the name, what the update's authors wrote about it, a few lines of code around each
    line and the newest answers that failed; no log and no whole file (the drill "sistema" sent 90,000 tokens
    for one renamed name; the same round as a job is 3,500). An edit may say its `"line"`, so the same text
-   found twice in a file is no refusal. A later round of the same failure gets the whole failure and the code
+   found twice in a file is no refusal; and no answer is refused for the file it names ("not one of the files
+   shown", 49 answers in three days): AUTOMAT's rules say which files may change. A later round of the same failure gets the whole failure and the code
    around it as before (`--no-job`). When the failure names no line
    outside the tests (a page script's error: 2026-12-02, the AIs got the test alone and answered that the code
    was not there), the test's own distinctive words (names, strings, events found in few of I.K.E.'s files)
@@ -1343,7 +1344,7 @@ mirror is never news.
 | Every day, 05:17 UTC | Upstream versions of the bundled components (and whether I.K.E.'s builders still accept them), Arch Linux's own packages and their whole dependency closure against what the last green `arch.yml` run on `main` tested, and the default filter lists loaded into `main`'s AdBlock engine | `daily-check.yml` | Issue labelled `components` (titled "Component incompatibility: ..." when a builder refused a new version); when anything of Arch's closure changed, `arch.yml` started on `main`; the inventory of every external component and the issue "Maintenance ledger" (label `maintenance-ledger`), see "Inventory, ledger and what is verified" |
 | Every day, 06:17 UTC | One candidate per component (the full chain), each made from current `main`; a builder that refused starts its re-anchoring | `daily-maintenance.yml` | Branches `automation/update/<id>`, each with its draft PR labelled `maintenance` and its Tests, Security and Arch Linux; `automation/builder/<id>` for a builder (see "One candidate per component") |
 | On every PR, every push to `main`, every candidate or fix | Lint, all the tests, the Arch package and its tests; on a commit of the automation that changes the engine, today's filter lists in its engine against `main`'s | `tests.yml` | Checks on the PR, package download `ike-browser-package` |
-| When one of the three above fails, or `arch.yml` fails on `main`, on the fix branch or on a candidate | An automatic fix (for `arch.yml` only when `Tests` passed on the same commit) | `autofix.yml` | A fix on the failed branch (a candidate's own) or a draft PR labelled `autofix`, or an issue "ATTENZIONE E' RICHIESTO IL TUO INTERVENTO PER FARE INTERVENIRE CHAT GPT NELL' AUTOFIX!!! (<workflow>)" assigned to the owner, which GitHub mails |
+| When one of the three above fails, or `arch.yml` fails on `main`, on the fix branch or on a candidate | An automatic fix (for `arch.yml` only when `Tests` passed on the same commit) | `autofix.yml` | A fix on the failed branch (a candidate's own) or a draft PR labelled `autofix`, or an issue "ATTENZIONE E' RICHIESTO IL TUO INTERVENTO!!! (<workflow>)" assigned to the owner, which GitHub mails |
 | Every push to `main`, when the daily check finds Arch's closure changed, after a merge made by itself, on every candidate and fix, and Mondays at 03:41 UTC | The whole suite and the package on Arch Linux's own Python, Qt and Qt WebEngine (`archlinux:latest`), the optional dependencies installed, and a record of the versions it tested (the whole closure) | `arch.yml` | Artifact `arch-versions` and the run's summary; a failure goes to the automatic fix (see "Arch Linux's own packages"); not a required check of the release |
 | Wednesdays, 04:23 UTC, and whenever the daily check finds a package of the tested closure new in Arch's `[testing]` (job `start-arch-testing` of `daily-check.yml`, `arch_testing_news`, the last `ARCH_TESTING_HOURS`) | `arch.yml` with Arch's `[core-testing]` and `[extra-testing]` on | `arch-testing.yml` | A failure on `main` is fixed on `automation/update/arch-testing-<date>`, merged only when it passes on stable and testing |
 | Every day, 04:23 UTC, and on every PR and push to `main` | The security tests with the engine's sandbox really on (as a normal user), and the RustSec advisories of every crate of the AdBlock engine | `security.yml` | Checks on the PR; on `main` the issue "Rust advisories" when one is found; since 2026-11-22 a finding goes to an analysis and a fix on an isolated branch `automation/update/security-<id>`, never on `main`, or is blocked and the owner told (see "Security findings and vulnerability sources") |
@@ -2502,7 +2503,7 @@ never touched.
    seconds after a run closes); when no log can be read, that issue too,
    instead of a fix that could only guess. A job that failed without a failed
    step (a time limit) still counts as a real failure.
-   An open issue "ATTENZIONE E' RICHIESTO IL TUO INTERVENTO PER FARE INTERVENIRE CHAT GPT NELL' AUTOFIX!!! (<workflow>)" stops a new fix of
+   An open issue "ATTENZIONE E' RICHIESTO IL TUO INTERVENTO!!! (<workflow>)" stops a new fix of
    `main` only when it names the same failed commit (the report job ends each
    issue and comment with a hidden `<!-- autofix-sha: ... -->` mark) or was
    reported in the last 24 hours (1.1.18: an old issue of the first trials
@@ -2611,7 +2612,7 @@ never touched.
    automation itself send no `workflow_run` to GitHub, so `tests.yml` hands
    their failure over with a dispatch, job `hand-over`, on the automation's own
    branches only; the plan waits for that run to close.) After two, or when nothing
-   could be fixed, the issue **"ATTENZIONE E' RICHIESTO IL TUO INTERVENTO PER FARE INTERVENIRE CHAT GPT NELL' AUTOFIX!!! (<workflow>)"** is opened (1.1.19: that title, in the owner's words, assigned to the owner and naming the owner, so GitHub mails it). Its
+   could be fixed, the issue **"ATTENZIONE E' RICHIESTO IL TUO INTERVENTO!!! (<workflow>)"** is opened (1.1.19: that title, in the owner's words, assigned to the owner and naming the owner, so GitHub mails it). Its
    reason is plain: quota, chiave, modello, tempo, rifiutata or sicurezza
    (and, 1.1.18, "una riserva ha preparato una correzione, ma i controlli
    automatici l'hanno respinta" when that is what happened).
