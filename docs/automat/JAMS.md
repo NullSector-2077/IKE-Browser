@@ -316,6 +316,19 @@ next to the code it guards.
 - **Rule**: what is stored must keep how it was known; a fix of the learning is not finished until the memory that
   holds the old learning is read with it.
 
+### 24. A repair of main asked no AI: its fix branch was still at a pull request closed long ago (2026-12-07)
+
+- **Sign**: the translation runtime's candidate failed twice the same way on GitHub's new machines; the plan said
+  "an AI fix of main" with `tools/build-translate-runtime.sh` at fault, and the AUTOMAT fix round ended at once:
+  "the pull request of automation/autofix-main was closed at this commit: that work ended, no AI is asked".
+- **Cause**: the check that ends the rounds of work closed by hand (jam of 2026-12-05, the Qt drill) also matched
+  the fix branch's tip. For a failure of main that tip is only where the fix goes, and it was still the commit of a
+  pull request closed on 2026-11-28.
+- **Done**: the check applies only to a failure of the branch's own commit; a failure of a commit `main` holds goes
+  on (`automat-fix.yml`, "The branch still where the failure was", GitHub's compare of `main` and the commit).
+- **Guard**: `tests/test_automat_fix.py`, `test_a_round_on_a_branch_whose_pull_request_was_closed_asks_no_ai`.
+- **Rule**: a guard that stops AI work must say whose work it stops; a fix branch's leftovers are never the work.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |

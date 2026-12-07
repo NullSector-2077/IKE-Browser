@@ -220,12 +220,17 @@ jobs:
           fi
           # the work ended: the branch's pull request was closed at this very commit, not merged, and none is open
           # (2026-12-05: the Qt drill's rounds went on for hours after the drill was complete and its pull request
-          # closed, every free AI asked each time). Only what is read counts: unread, the round goes on
+          # closed, every free AI asked each time). Only what is read counts: unread, the round goes on. A failure
+          # of main's own commit is no work of the branch's: the branch is only where its fix goes, and its tip may
+          # be a pull request closed long ago (2026-12-07: the translation runtime's repair of main asked no AI,
+          # automation/autofix-main still at a commit of a pull request closed on 2026-11-28)
+          in_main=$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$CHECKOUT" --jq '.status' 2> /dev/null || true)
           pulls="repos/$GITHUB_REPOSITORY/pulls?head=$GITHUB_REPOSITORY_OWNER:$PUSH_BRANCH&per_page=30"
           open=$(gh api "$pulls&state=open" --jq 'length' 2> /dev/null || echo unread)
           closed=$(gh api "$pulls&state=closed" --jq '[.[] | select(.merged_at == null) | .head.sha] | join(" ")' \
               2> /dev/null || true)
-          if [ "$open" = "0" ] && printf ' %s ' "$closed" | grep -Eq " ($CHECKOUT|${PUSH_TIP:-$CHECKOUT}) "; then
+          if [ "$in_main" != identical ] && [ "$in_main" != behind ] && [ "$open" = "0" ] \
+              && printf ' %s ' "$closed" | grep -Eq " ($CHECKOUT|${PUSH_TIP:-$CHECKOUT}) "; then
             echo "moved=yes" >> "$GITHUB_OUTPUT"
             printf 'the pull request of %s was closed at this commit: that work ended, no AI is asked\n' \
                 "$PUSH_BRANCH" | tee -a "$GITHUB_STEP_SUMMARY"
