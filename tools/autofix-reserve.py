@@ -23,7 +23,7 @@ For each model in turn:
     request too large (413)              -> the next provider
     an answer that cannot be applied     -> once more, told what was wrong, then the next model
     a fix the checks refuse (--checker)  -> undone; the next model is told why
-    a fix refused for safety (exit 3)    -> undone; stop: no other model is asked
+    the same patch twice (--tried)       -> undone; the next model
     "no fix possible in the code"        -> the next model; stop when models of two
                                             providers say so (1.1.19: two of one provider
                                             stopped the chain before the last one)
@@ -49,8 +49,8 @@ What a model writes reaches the log only through for_log(): one line, and no
                    - the watchdog: a branch that asked nobody for UNASKED_DAYS days in a row is
                      said in the message (tools/ai-quota.py stuck_text).
 --tried FILE       the fingerprints of the patches that already failed for this error
-                   (tools/automat-route.py Loop): the same patch twice stops the attempt
-                   (result "loop").
+                   (tools/automat-route.py Loop): a model is told once; the same patch twice
+                   is undone and the next model is asked.
 --youtube          AUTOMAT found the error in YouTube's ad blocking: its files may change.
 --own              AUTOMAT found the error in its own tools: they may change (tools/automat-rules.py
                    rule 7).
@@ -230,16 +230,12 @@ MESSAGES = {
     "nokey": "Nessuna riserva configurata: mancano le chiavi GROQ_API_KEY, ZAI_API_KEY, OPENROUTER_API_KEY e "
              "KILO_API_KEY.",
     "error": "Le riserve non sono riuscite a preparare una correzione applicabile.",
-    "refused": "La correzione della riserva (%s) è stata respinta dai controlli di sicurezza: "
-               "nessun'altra riserva è stata interpellata.",
     "unavailable": "Nessuna riserva gratuita disponibile (a pagamento, senza credito o segnata non "
                    "disponibile dal controllo settimanale): il lavoro riprova più tardi.",
     # part 2 of AUTOMAT
     "budget": "Le AI gratuite hanno risposto che la loro quota di oggi è finita (si riprova dopo il loro "
               "azzeramento), oppure è lavoro di fondo che aspetta (prima gli aggiornamenti veri e le nuove "
               "versioni): la correzione aspetta, nessuna quota è stata sprecata. Riprova da sola.",
-    "loop": "La riserva (%s) ha proposto due volte la stessa modifica: il tentativo si ferma qui e viene "
-            "registrato, il prossimo parte da un altro assistente.",
 }
 
 INSTRUCTIONS = """
@@ -1218,9 +1214,8 @@ class Feedback(ValueError):
 
 
 def one_model(url, key, model, base, tokens, deadline, opener, workdir, a, refused, applied, run=None):
-    """Ask one model, at most twice. Returns (outcome, text, refused): outcome is ok | none | refused | error |
-    quota | auth | toolarge | budget | loop, text its summary (or the checker's reasons for "refused"), refused why
-    the checks refused its fix (for the next model). The files it changed stay listed in `applied` until they are
+    """Ask one model, at most twice. Returns (outcome, text, refused): outcome is ok | none | error | quota |
+    auth | toolarge | budget, text its summary, refused why the checks refused its fix (for the next model). The files it changed stay listed in `applied` until they are
     undone, so the caller can undo them after any error. run: {"provider", "budget", "loop", "temperature"}, or
     None. a: the options (checker, lint)."""
     run = run or {}
@@ -1383,24 +1378,21 @@ def _use_answer(answer, workdir, a, loop, applied, refused):
     summary = str(obj.get("summary") or "")
     print("  edits applied: %s" % for_log(", ".join(applied)), flush=True)
     if loop is not None:
-        # going in circles: the same patch twice stops the attempt (tools/automat-route.py)
+        # going in circles (tools/automat-route.py): the same patch twice is an answer not kept, the next model
+        # goes on (the memory records the attempt's ending, never its other models lost)
         seen_before = loop.check(_tool("automat-memory").patch_hash(diff_of(workdir)))
         if seen_before == "twice":
             undo(workdir, applied)
             applied.clear()
-            print("  the same patch twice: the attempt stops here", flush=True)
-            return "loop", summary, refused
+            print("  the same patch twice: the next model", flush=True)
+            LAST["why"] = "it wrote again a patch that had already failed"
+            return "error", summary, refused
         if seen_before == "tried":
             raise Feedback("this exact change was already tried for this error and its tests failed "
                            "(AUTOMAT's memory): find another way, do not send it again")
     if a.checker:
         status, reasons = checked(workdir, a.checker)
-        if status == 3:
-            undo(workdir, applied)
-            applied.clear()
-            print("  refused for safety: no other model is asked", flush=True)
-            return "refused", reasons, refused
-        if status in (1, 2):         # refused, or the edits changed nothing
+        if status:                   # refused (tools/automat-rules.py exits 1), or the checker did not run
             undo(workdir, applied)
             applied.clear()
             print("  refused by the checks: the next model is told why", flush=True)
@@ -1499,7 +1491,7 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
         # a model OpenRouter offers now is asked with the size this one was fitted to
         if _after_outcome(ch, outcome, said, entry[:5] + (tokens,), plan, spend, opener):
             break
-    status = _final_status(ch, a, keys, spend, loop, workdir / ".autofix")
+    status = _final_status(ch, a, keys, spend, workdir / ".autofix")
     Path(a.status).write_text(json.dumps(status, ensure_ascii=False), "utf-8")
     print("Reserves: %s (%s)" % (ch.result, for_log(ch.used or "none")), flush=True)
     return 0
@@ -1600,7 +1592,7 @@ class _Chain:
     def __init__(self, discovered):
         self.result, self.used, self.summary, self.refused = "nokey", "", "", ""
         self.said_none, self.none_summary = [], ""          # the models that answered "fixable": false
-        self.skip, self.looped, self.discovered, self.refused_keys = set(), "", discovered, []
+        self.skip, self.discovered, self.refused_keys = set(), discovered, []
         # WP9: whether any model really answered; a chain where each model was busy,
         # out of quota or not free ends "no provider available" (the work waits:
         # tools/ai-work.py), not a question for the owner
@@ -1647,11 +1639,11 @@ def _ask_provider(ch, entry, asking):
 
 
 def _after_outcome(ch, outcome, said, entry, plan, spend, opener):
-    """The chain after one model's outcome: True when it stops here (a fix, a refusal for safety, a loop, two
-    providers that say it cannot be fixed)."""
+    """The chain after one model's outcome: True when it stops here (a fix, or two providers that say it cannot
+    be fixed)."""
     provider, url, key, _model, budget, tokens = entry
     ch.outcomes.append(outcome)
-    if outcome in ("ok", "refused"):
+    if outcome == "ok":
         ch.result, ch.summary = outcome, said
         return True
     if outcome == "unavailable":
@@ -1670,11 +1662,6 @@ def _after_outcome(ch, outcome, said, entry, plan, spend, opener):
         # the provider said its quota is over (spent until its reset), real work comes first, or even the
         # smallest request is larger than its limit per minute: none of its models is asked in this run
         ch.skip.add(provider)
-    if outcome == "loop":
-        # the same patch twice: the attempt stops and is recorded (tools/automat-route.py)
-        ch.looped = ch.used
-        ch.result = "loop"
-        return True
     if outcome == "none":
         # 1.1.18: one model's word is not enough (a weak free model gives up on
         # a plain fix); the chain stops when two different models agree
@@ -1708,24 +1695,22 @@ def _after_outcome(ch, outcome, said, entry, plan, spend, opener):
     return False
 
 
-def _final_status(ch, a, keys, spend, loop, auto):
+def _final_status(ch, a, keys, spend, auto):
     """The reserves' status (result, model, message for the owner, quota use), with the summary written for a
-    fix, a refusal or a "cannot be fixed"."""
+    fix or a "cannot be fixed"."""
     no_provider = bool(ch.outcomes) and all(o in ("quota", "unavailable", "budget", "policy") for o in ch.outcomes)
     if no_provider and ch.not_free and ch.result != "quota":
         ch.result = "unavailable"
     if no_provider and ch.outcomes and all(o == "budget" for o in ch.outcomes):
         ch.result = "budget"
-    if ch.looped:
-        ch.result, ch.used = "loop", ch.looped
-    if ch.result != "ok" and ch.result != "refused" and ch.said_none:
+    if ch.result != "ok" and ch.said_none:
         # nobody fixed it, and at least one model said it cannot be fixed in the code
         ch.result, ch.used, ch.summary = "none", ch.said_none[-1], ch.none_summary
     result = ch.result
     message = MESSAGES[result] % ch.used if "%s" in MESSAGES[result] else MESSAGES[result]
     if ch.refused_keys:
         message += " Chiave rifiutata (401/403), va controllata: %s." % ", ".join(ch.refused_keys)
-    if result in ("ok", "none", "refused"):
+    if result in ("ok", "none"):
         text = redact(ch.summary.strip()[:3000], keys) or "La riserva non ha scritto un riassunto."
         (auto / "summary.md").write_text("%s\n\n_(%s)_\n" % (text, message), "utf-8")
     if ch.policy_blocked:
@@ -1734,12 +1719,10 @@ def _final_status(ch, a, keys, spend, loop, auto):
         message += " Non gratuite in questo run (fatturazione o costo nella risposta): %s." % ", ".join(
             sorted(set(ch.not_free)))
     status = {"result": result, "model": ch.used, "message": message, "why": LAST["why"],
-              "no_provider": no_provider and result not in ("ok", "refused", "none", "loop"),
+              "no_provider": no_provider and result not in ("ok", "none"),
               "not_free": sorted(set(ch.not_free))}
     if spend is not None:
         _quota_status(status, spend, a, bool(ch.outcomes))
-    if loop is not None and loop.stopped:
-        status["loop"] = loop.stopped
     return status
 
 

@@ -92,14 +92,11 @@ def test_no_patch_is_told_apart_from_nobody_asked():
     # tried and refused, then out of quota: an attempt all the same, its error kept (2026-12-02)
     tried = bench.without_patch({"result": "quota", "why": "the answer could not be applied: x"})
     assert tried[0] == "no-patch" and "could not be applied" in tried[1]
-    assert bench.without_patch({"result": "refused", "message": "the guard said no"}) == (
-        "patch-refused", "the guard said no")
     assert bench.without_patch({"result": "none"})[0] == "no-patch"
     # the memory keeps the real reason of the last answer not kept, not the reserve's general message (2026-12-01)
     said = bench.without_patch({"result": "error", "message": "Le riserve non sono riuscite",
                                 "why": "the answer could not be applied: the text to replace appears 0 times"})[1]
     assert "appears 0 times" in said and "riserve" not in said
-    assert bench.without_patch({"result": "loop"})[0] == "no-patch"
     assert set(bench.OUTCOME) == set(bench.VERDICTS)
     assert all(o in mem.OUTCOMES for v, o in bench.OUTCOME.items() if v != "not-asked")
     assert bench.OUTCOME["solved"] == "published"                    # then "merged": the hint for the same error

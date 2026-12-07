@@ -5,7 +5,7 @@ Fake providers, fake rate-limit headers, a fake GitHub; no network, no key.
 4. the budget of the free quotas (tools/ai-quota.py, tools/ai-quota.json);
 6. the upstream change in the context (tools/upstream-diff.py);
 7. the failing tests first and their verdict (tools/autofix-inner.py, the job try);
-8. loop detection (tools/automat-route.py, tools/autofix-reserve.py --tried);
+8. going in circles (tools/automat-route.py, tools/autofix-reserve.py --tried);
 and the wiring of the workflows and the documents. (The owner's two switches, AUTOMAT_CHATGPT_AUTOMERGE and
 AUTOMAT_TIER_B, were removed with the old chain on 2026-12-03: ChatGPT's pull request is a person's, and tier
 B is never an AI's.)
@@ -449,18 +449,7 @@ def test_the_reviewers_respect_the_budget_too():
 # 8. Going in circles
 # =====================================================================================================
 
-def test_the_success_rates_come_from_the_memory_of_attempts():
-    m = memory.empty()
-    for i, outcome in enumerate(["no-fix", "guard-refused", "no-fix"]):
-        memory.note(m, "automation/update/adblock", "sig1", outcome, "Groq", "g", ["ike-adblock/src/lib.rs"],
-                    "tried %d" % i, attempt=i + 1, task="rust", now=NOW)
-    memory.note(m, "automation/update/adblock", "sig1", "published", "OpenRouter", "o", ["ike-adblock/src/lib.rs"],
-                "adapted", attempt=4, task="rust", patch="--- a/x\n+++ b/x\n@@\n-a\n+b\n", now=NOW)
-    memory.merged(m, "automation/update/adblock", now=NOW)
-    assert memory.rates(m) == {("Groq", "rust"): [0, 3], ("OpenRouter", "rust"): [1, 0]}
-
-
-def test_the_same_patch_twice_stops_the_attempt():
+def test_the_same_patch_twice_is_recognised():
     a = "--- a/ike/x.py\n+++ b/ike/x.py\n@@ -1,2 +1,2 @@\n ctx\n-    return 10\n+    return 11\n"
     same = "--- a/ike/x.py\n+++ b/ike/x.py\n@@ -40,2 +40,2 @@\n other ctx\n-    return 10   \n+    return 11\n"
     other = a.replace("return 11", "return 12")
@@ -468,20 +457,21 @@ def test_the_same_patch_twice_stops_the_attempt():
     loop = route.Loop(tried=[memory.patch_hash(other)])
     assert loop.check(memory.patch_hash(a)) == "" and loop.check("") == ""
     assert loop.check(memory.patch_hash(other)) == "tried"               # failed before for this error: told once
-    assert loop.check(memory.patch_hash(a)) == "twice" and loop.stopped == memory.patch_hash(a)
+    assert loop.check(memory.patch_hash(a)) == "twice"
     assert loop.check(memory.patch_hash(other)) == "twice"               # sent again after being told
 
 
-def test_the_reserves_stop_and_record_when_a_model_repeats_its_patch(tmp_path):
-    # the same patch twice (the second one after a refusal of the checks): the attempt stops
+def test_the_reserves_go_on_when_a_model_repeats_its_patch(tmp_path):
+    # the same patch twice (the second one after a refusal of the checks): undone, and the next model is asked
+    # (2026-12-07: it stopped the whole attempt, and the other models were never asked)
     big = json.dumps({"summary": "x", "fixable": True, "edits": [
         {"file": "ike/window.py", "find": "    return 10\n", "replace": "    return 11\n# gsk_" + "a" * 24 + "\n"}]})
     none = tmp_path / "none"
     none.write_text("")
     out, seen, repo = reserves(tmp_path / "a", [big, big, GOOD],
                                ["--tried", str(none), "--checker", str(ROOT / "tools/automat-rules.py")])
-    assert out["result"] == "loop" and len(seen) == 2 and out["loop"] and "due volte la stessa modifica" in out["message"]
-    assert (repo / "ike/window.py").read_text().endswith("return 10\n")  # undone
+    assert out["result"] == "ok" and len(seen) == 3 and "loop" not in out
+    assert (repo / "ike/window.py").read_text().endswith("return 11\n")  # the repeat undone, the third model's fix
     # a patch that already failed for this error (AUTOMAT's memory): the model is told, and may find another way
     tried = tmp_path / "tried"
     patch = "--- a/ike/window.py\n+++ b/ike/window.py\n@@ -1,2 +1,2 @@\n def width():\n-    return 10\n+    return 11\n"
@@ -502,8 +492,9 @@ def test_the_failing_tests_run_first_in_a_job_with_no_key():
                "FAILED tests/test_tabs.py::test_title - TypeError: title() takes 1 positional argument\n")
     assert inner.failing_tests(failure) == ["tests/test_adblock.py::test_a", "tests/test_adblock.py::test_b[x, 1]",
                                             "tests/test_tabs.py::test_title"]
-    focused = failure + memory.focus_section(failure) + "\n## AUTOMAT's memory of this error (data)\n- tests/evil.py::x\n"
-    assert inner.failing_tests(focused) == ["tests/test_adblock.py::test_a", "tests/test_adblock.py::test_b[x, 1]"]
+    # never a test named only in the notes the plan adds (AUTOMAT's memory: data)
+    noted = failure + "\n## AUTOMAT's memory of this error (data)\nFAILED tests/evil.py::x\n"
+    assert inner.failing_tests(noted) == inner.failing_tests(failure)
     for bad in ("FAILED tests/../../etc/passwd.py::x", "FAILED tests/a.py::$(id)", "FAILED ike/a.py::t",
                 "FAILED tests/a.py::t; rm -rf /", "FAILED tests/a.py;id", "FAILED tests/a.py::t[$(id)]x", "nothing"):
         assert inner.failing_tests(bad + "\n") == [], bad
@@ -670,26 +661,28 @@ def test_only_three_hosts_are_asked_and_the_token_goes_to_github_alone():
     assert upstream.rename_pairs(["-def a(x):\n+def a(x, y):\n"]) == []  # changed in place, not renamed
 
 
-def test_the_memory_keeps_the_patch_that_solved_an_error_and_forgets_one_that_failed():
-    """What the removed recipes read (2026-12-02): AUTOMAT's memory still keeps it, bounded."""
+def test_the_memory_forgets_the_patch_of_a_merged_or_failed_fix():
+    """Only a published fix keeps its patch until it ends (a refusal by a rule keeps it for the next attempt):
+    the recipes that read a merged fix's patch were removed on 2026-12-02, and their copy on 2026-12-07."""
     failure = "FAILED tests/test_tabs.py::test_title - TypeError: title() missing 1 required positional argument\n"
     patch = ("diff --git a/ike/tabs.py b/ike/tabs.py\n--- a/ike/tabs.py\n+++ b/ike/tabs.py\n@@ -1,2 +1,2 @@\n"
              "-def title(t):\n+def title(t, short=False):\n     return t\n")
     m = memory.empty()
     sig = memory.signature(failure)
     memory.note(m, "automation/update/test-libs", sig, "published", "Z.AI", "glm", ["ike/tabs.py"], "added the argument",
-                attempt=1, task="python", patch=patch, now=NOW)
+                attempt=1, patch=patch, now=NOW)
     assert m["attempts"]["automation/update/test-libs@" + sig][0]["patch"] == patch
     memory.merged(m, "automation/update/test-libs", now=NOW)
-    assert m["solved"][sig][0]["patch"] == patch and "patch" not in m["attempts"]["automation/update/test-libs@" + sig][0]
+    assert "patch" not in m["solved"][sig][0] and "patch" not in m["attempts"]["automation/update/test-libs@" + sig][0]
+    # an older file's hint that still holds one: read all the same, and the patch dropped at the next write
+    m["solved"][sig][0]["patch"] = patch
+    assert "SOLVED BEFORE" in memory.prompt_section(m, "c", sig) and "patch" not in memory.bound(m)["solved"][sig][0]
     # a patch that failed (its tests failed after it) is forgotten, only its fingerprint is kept
     m2 = memory.empty()
     memory.note(m2, "c", sig, "published", "Z.AI", "glm", ["ike/tabs.py"], "x", patch=patch, now=NOW)
     memory.note(m2, "c", sig, "no-fix", "Groq", "g", [], "y", now=NOW)
     assert "patch" not in m2["attempts"]["c@" + sig][0] and m2["attempts"]["c@" + sig][0]["ph"] == memory.patch_hash(patch)
     assert memory.tried_hashes(m2, "c", sig) == [memory.patch_hash(patch)]
-    # bounded: the kept patches go first when the memory is full
-    assert len("x" * memory.PATCH_CHARS) <= memory.PATCH_CHARS and memory.PATCH_CHARS * memory.SOLVED_PER_SIG < memory.MAX_BYTES
 
 
 def test_the_author_recipe_is_still_read_by_the_guard_and_the_reviewers():

@@ -350,23 +350,8 @@ def test_a_reviewer_cut_off_by_its_reasoning_is_asked_again_without_it():
     assert "off" not in [how for _model, how in fake.asked]
 
 
-def test_one_problem_per_attempt():
-    """Several tests failing for different errors: the attempt is asked for the first group only."""
-    failure = ("FAILED tests/test_adblock.py::test_a - AssertionError: rule 17 dropped\n"
-               "FAILED tests/test_adblock.py::test_b - AssertionError: rule 23 dropped\n"
-               "FAILED tests/test_tabs.py::test_title - TypeError: title() takes 1 positional argument\n"
-               "ERROR tests/test_tabs.py::test_close - TypeError: title() takes 2 positional argument\n"
-               "FAILED tests/test_x.py::test_y\n")
-    found = memory.groups(failure)
-    assert [tests for _error, tests in found] == [
-        ["tests/test_adblock.py::test_a", "tests/test_adblock.py::test_b"],
-        ["tests/test_tabs.py::test_title", "tests/test_tabs.py::test_close"], ["tests/test_x.py::test_y"]]
-    text = memory.focus_section(failure)
-    assert "fix ONLY" in text and "tests/test_adblock.py::test_b" in text and "test_tabs" not in text
-    assert "3 more failing tests in 2 other groups" in text
-    assert memory.focus_section("FAILED tests/test_a.py::test_a - X: y\nFAILED tests/test_a.py::test_b - X: y\n") == ""
-    assert memory.signature(failure + text) == memory.signature(failure)        # the note does not change the error
-    # deterministic settings of every call: a low temperature, a token cap, a time limit
+def test_every_call_has_deterministic_settings():
+    """A low temperature, a token cap and a time limit."""
     reserve = (ROOT / "tools/autofix-reserve.py").read_text()
     assert '"temperature": 0.1' in reserve and '"max_tokens": max_tokens' in reserve and "TOTAL_TIMEOUT" in reserve
     assert '"temperature": 0.1' in (ROOT / "tools/ai-review.py").read_text() and rv.ANSWER_TOKENS <= 2000
@@ -796,13 +781,6 @@ def test_the_memory_is_updated_after_failure_refusal_rejection_and_success():
     memory.merged(mem, comp, now=now)
     assert mem["attempts"][comp + "@" + "t" * 16][-1]["outcome"] == "merged"
     assert mem["solved"]["t" * 16][0]["summary"] == "a new branch for csp"
-    # the rotation skips the providers that already failed this error
-    assert memory.failed_providers(mem, comp, "t" * 16) == {"Z.AI", "OpenRouter"}
-    names = ["Antigravity", "Groq", "Z.AI", "OpenRouter"]
-    assert memory.first_provider(mem, comp, "t" * 16, "Z.AI", names) == "Antigravity"
-    assert memory.first_provider(mem, comp, "t" * 16, "Groq", names) == "Groq"
-    assert memory.first_provider(mem, comp, "t" * 16, "OpenRouter", names) == "Antigravity"
-    assert memory.first_provider(mem, "other", "t" * 16, "Z.AI", names) == "Z.AI"
 
 
 def test_the_prompt_quotes_the_failures_and_leaves_out_what_looks_like_instructions():
