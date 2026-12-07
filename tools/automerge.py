@@ -17,8 +17,8 @@ Only the automation's own pull requests, and only when FULLY VERIFIED:
   AI)" commits and the automatic fix's), in this repository, into main;
 - every check of its last commit ended and passed, and "tests", "sandbox",
   "rust-advisories" (Security) and "Arch Linux" are among them;
-- every category tools/test-categories.py requires for the kinds of the
-  components it changes (merge_required) passed on that commit: nothing "not
+- every category tools/test-categories.py requires (every one of its CATEGORIES, one rule for every change) passed on
+  that commit: nothing "not
   verified", the licences included (the "Licences" step: cargo-deny and the
   licence files), and no skipped test that no other check of the commit runs
   (unexpected_skips);
@@ -445,51 +445,7 @@ def _tool(name):
     return mod
 
 
-def lock_moves(patch, names=("adblock", "pyo3")):
-    """True when a Cargo.lock patch moves one of these crates (or cannot be read: fail closed)."""
-    if patch is None:
-        return True
-    current = ""
-    for line in patch.split("\n"):
-        text = line[1:] if line[:1] in ("+", "-", " ") else line
-        if text.startswith("[[package]]"):
-            current = ""
-        m = re.match(r'^name = "([^"]+)"$', text)
-        if m:
-            current = m.group(1)
-        elif line[:1] in ("+", "-") and text.startswith("version = ") and current in names:
-            return True
-    return False
-
-
-def kinds_of(files, ref=""):
-    """The kinds of components (tools/inventory.py) a pull request changes, read from its files (and,
-    for a candidate of the full chain, the kinds its id updates)."""
-    kinds = set()
-    cid = candidate_id(ref)
-    if cid:
-        kinds.update(_candidates().spec(cid).get("kinds") or ())
-    for f in files:
-        name = f.get("filename", "")
-        if name in VERSION_FILES or name.startswith("licenses/") or name == "docs/THIRD-PARTY.md":
-            continue
-        if name.startswith(".github/"):
-            kinds.add("github-action")
-            continue
-        if name == "ike-adblock/Cargo.toml" or name.startswith(("ike-adblock/src/", "vendor/adblock/")):
-            kinds.add("adblock-engine")
-        elif name == "ike-adblock/Cargo.lock":
-            kinds.add("crate")
-            if lock_moves(f.get("patch")):
-                kinds.add("adblock-engine")
-        elif name == "tools/test-requirements.txt":
-            kinds.add("pypi-test")
-        else:
-            kinds.add("integrated")
-    return sorted(kinds) or ["integrated"]
-
-
-def verification_problems(evidence, kinds):
+def verification_problems(evidence):
     """What keeps the commit from being fully verified (a list; empty: fully verified).
 
     evidence: {"runs": {"tests.yml", "arch.yml", "security.yml": run or None} (as
@@ -498,7 +454,7 @@ def verification_problems(evidence, kinds):
     tc = _tool("test-categories")
     runs = evidence.get("runs") or {}
     skips = evidence.get("skips")
-    rows = tc.verify(tc.merge_required(kinds), tc.results_from_runs(runs), skips)
+    rows = tc.verify(tc.CATEGORIES, tc.results_from_runs(runs), skips)
     out = ["%s %s (%s)" % (r["category"], r["state"], r["detail"]) for r in rows if r["state"] != "passed"]
     for s in tc.unexpected_skips(skips):
         out.append("a required test was skipped: %s (%s)" % (s.get("test", "?"), (s.get("reason") or "")[:120]))
@@ -936,7 +892,7 @@ def decide(repo, pr, commits, files, checks, published=False, evidence=None,
         return found
     if evidence is None:
         return "wait", NO_EVIDENCE
-    problems = verification_problems(evidence, kinds_of(files, ref))
+    problems = verification_problems(evidence)
     if problems:
         return "person", "not fully verified: %s" % "; ".join(problems[:6])
     if findings:

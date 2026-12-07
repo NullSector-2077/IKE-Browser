@@ -239,9 +239,6 @@ def test_the_allowlist_and_the_corpus_are_protected_and_sound():
 
 def test_the_check_is_a_required_category():
     assert tc.CATEGORIES["no-regression"][1] == ("tests.yml", "tests", "Nothing gets worse")
-    for kind in ("integrated", "adblock-engine", "crate", "npm", "filter-list", "arch-package", "vendored"):
-        assert "no-regression" in tc.required_for([kind]), kind
-        assert "no-regression" in tc.merge_required([kind]), kind
     rows = tc.verify(["no-regression"], {"no-regression": ""})
     assert rows[0]["state"] == "not verified"
 

@@ -455,7 +455,7 @@ def test_an_update_is_detected_and_follows_the_candidate_flow(fixture_repo, tmp_
     ledger = ledger_tool.update(ledger, inv, candidate({"tests.yml": ALL_GREEN, "arch.yml": ARCH_GREEN}),
                                 cand_inv=cand_inv, now=DAY1 + dt.timedelta(hours=5))
     entry = ledger["entries"]["crate:serde_json@1.0.2"]
-    assert entry["state"] == "retrying" and "not verified: advisories" in entry["reason"]
+    assert entry["state"] == "retrying" and "not verified: sandbox" in entry["reason"] and "advisories" in entry["reason"]
     ledger = ledger_tool.update(ledger, inv, candidate({"tests.yml": ALL_GREEN, "arch.yml": ARCH_GREEN,
                                                         "security.yml": SECURITY_GREEN}),
                                 cand_inv=cand_inv, now=DAY1 + dt.timedelta(hours=6))
@@ -656,18 +656,11 @@ def test_a_skipped_test_is_not_verified(tmp_path):
     assert json.loads((tmp_path / "out/s.json").read_text())["unreadable"]
 
 
-def test_each_kind_has_its_required_tests_and_missing_ones_are_not_verified():
-    for kind in ("crate", "adblock-engine", "arch-package", "pypi-test", "integrated", "github-action",
-                 "filter-list", "runtime-tool", "build-tool", "python-module", "pyqt-module"):
-        need = tc.required_for([kind])
-        assert need and set(need) <= set(tc.CATEGORIES), kind
-    assert {"licences", "advisories", "build", "installed"} <= set(tc.required_for(["crate"]))
-    assert "arch-packaging" in tc.required_for(["arch-package"])
-    assert "filter-lists" in tc.required_for(["adblock-engine"])
+def test_missing_categories_are_not_verified():
     runs = {"tests.yml": ALL_GREEN}
     results = tc.results_from_runs(runs)
     assert results["licences"] == "success" and results["advisories"] == "" and results["arch-packaging"] == ""
-    rows = tc.verify(tc.required_for(["crate"]), results, [{"test": "t", "junit": "junit.xml"}])
+    rows = tc.verify(tc.CATEGORIES, results, [{"test": "t", "junit": "junit.xml"}])
     state = {r["category"]: r for r in rows}
     assert state["licences"]["state"] == "passed"
     assert state["advisories"]["state"] == "not verified" and "not run" in state["advisories"]["detail"]
@@ -676,7 +669,6 @@ def test_each_kind_has_its_required_tests_and_missing_ones_are_not_verified():
     # results unreadable: the suite is not verified even when its step passed
     assert {r["category"]: r["state"] for r in tc.verify(["unit-integration"], results, None)} == {
         "unit-integration": "not verified"}
-    assert tc.verify(["desktop"], {"desktop": "success"})[0]["state"] == "not verified"
     assert tc.verdict(tc.verify(["licences"], {"licences": "failure"})) == "failed"
     assert tc.verdict(tc.verify(["licences"], {"licences": "success"})) == "passed"
     running = tc.results_from_runs({"tests.yml": {"status": "in_progress", "jobs": {"tests": {

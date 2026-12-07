@@ -76,13 +76,9 @@ tc = load("test-categories")
 
 def runs(**changes):
     """The runs of a commit as tools/maintenance-ledger.py's run_info reads them, every job and step of
-    every category passed; changes: {category: result} (None: that workflow did not run). The filter
-    lists' step runs only on a commit that changes the engine (the full chain, item 4): it is there
-    only when a change names it (filter_lists="success")."""
+    every category passed; changes: {category: result} (None: that workflow did not run)."""
     out = {}
     for _cat, (_desc, (workflow, job, step)) in tc.CATEGORIES.items():
-        if not workflow or workflow == "daily-maintenance.yml" or _cat == "filter-lists":
-            continue
         run = out.setdefault(workflow, {"id": 1, "status": "completed", "conclusion": "success", "jobs": {}})
         j = run["jobs"].setdefault(job, {"status": "completed", "conclusion": "success", "steps": {}})
         if step:
@@ -228,7 +224,6 @@ def test_everything_else_waits_for_a_person():
         # as before
         "tests": decide(files=CODE + [f("tests/test_x.py")]),
         "workflow": decide(files=[f(".github/workflows/tests.yml")]),
-        "engine": decide(files=[f("ike-adblock/Cargo.toml")]),
         "failed": decide(checks=OK_CHECKS + [{"name": "Arch Linux", "status": "completed", "conclusion": "failure"}]),
         "person": decide(pr("fix/1.1.20-something")),
         "maintenance": decide(pr("automation/daily-maintenance")),
@@ -240,7 +235,7 @@ def test_everything_else_waits_for_a_person():
 
 def test_the_workflows_are_wired():
     am = (WORKFLOWS / "automerge.yml").read_text()
-    assert 'workflows: ["Tests", "Security", "ChatGPT fix guard", "Arch Linux"]' in am
+    assert 'workflows: ["Tests", "Security", "Arch Linux"]' in am
     assert "ref: main" in am and "tools/automerge.py" in am and "persist-credentials: false" in am
     # H1: the automation's own runs start it with a dispatch; M8: a queue per commit
     assert "workflow_dispatch:" in am and "github.event.inputs.sha || github.event.workflow_run.head_sha" in am
@@ -458,12 +453,8 @@ def test_a_fully_verified_candidate_merges():
              "files": ["tools/test-requirements.txt"]}
     assert cand(commits=[tools], files=[f("tools/test-requirements.txt", "@@ -1 +1 @@\n-ruff==0.9\n+ruff==1.0")],
                 published=True) == ("merge", "")
-    # the full chain, item 4: a new engine, its filter lists checked on its own commit, merges by itself
-    assert cand(files=[f("ike-adblock/Cargo.lock", ENGINE_LOCK)] + CAND_FILES[1:],
-                evidence={"runs": runs(filter_lists="success"), "skips": EXPECTED}) == ("merge", "")
-    assert merge.kinds_of(CAND_FILES) == ["crate", "integrated"]
-    assert merge.kinds_of([f("ike-adblock/Cargo.lock", ENGINE_LOCK)]) == ["adblock-engine", "crate"]
-    assert merge.kinds_of([{"filename": "ike-adblock/Cargo.lock"}]) == ["adblock-engine", "crate"]   # unread
+    # a new engine, its filter lists checked on its own commit, merges by the same one rule
+    assert cand(files=[f("ike-adblock/Cargo.lock", ENGINE_LOCK)] + CAND_FILES[1:]) == ("merge", "")
 
 
 def _with(name, **change):
@@ -488,9 +479,9 @@ SKIPPED_FFMPEG = {"test": "tests/test_plasma.py::test_video", "area": "desktop i
      "person", "arch-packaging not verified (not run (yet) on this commit)"),
     ("a required category not run", lambda: cand(evidence={"runs": runs(**{"tests-kept": ""}), "skips": EXPECTED}),
      "person", "tests-kept not verified"),
-    ("a required category skipped", lambda: cand(evidence={"runs": runs(**{"old-cpu": "skipped"}),
+    ("a required category skipped", lambda: cand(evidence={"runs": runs(**{"build": "skipped"}),
                                                            "skips": EXPECTED}),
-     "person", "old-cpu not verified (the step was skipped)"),
+     "person", "build not verified (the step was skipped)"),
     ("licences not up to date", lambda: cand(evidence={"runs": runs(licences="failure"), "skips": EXPECTED}),
      "person", "licences failed"),
     ("the sandbox job not run", lambda: cand(evidence={"runs": runs(sandbox=None), "skips": EXPECTED}),
@@ -499,9 +490,6 @@ SKIPPED_FFMPEG = {"test": "tests/test_plasma.py::test_video", "area": "desktop i
      "person", "a required test was skipped: tests/test_plasma.py::test_video (ffmpeg not installed)"),
     ("skips not readable", lambda: cand(evidence={"runs": runs(), "skips": None}),
      "person", "unit-integration not verified (the step passed, but its test results could not be read)"),
-    ("an engine update: filter lists not verified on the commit",
-     lambda: cand(files=[f("ike-adblock/Cargo.lock", ENGINE_LOCK)] + CAND_FILES[1:]),
-     "person", "filter-lists not verified"),
     ("an engine update: the lists' step skipped (a list not downloaded)",
      lambda: cand(files=[f("ike-adblock/Cargo.lock", ENGINE_LOCK)] + CAND_FILES[1:],
                   evidence={"runs": runs(filter_lists="skipped"), "skips": EXPECTED}),
@@ -678,7 +666,7 @@ def test_the_one_comment_is_edited_not_repeated(monkeypatch):
     calls.clear()
     merge.tell_person("o/r", 7, "the check tests did not pass", "owner", "c" * 40)
     assert len(calls) == 1                                               # the same: nothing written
-    merge.tell_person("o/r", 7, "not fully verified: old-cpu failed", "owner", "d" * 40)
+    merge.tell_person("o/r", 7, "not fully verified: build failed", "owner", "d" * 40)
     assert calls[-1][:4] == ("api", "-X", "PATCH", "repos/o/r/issues/comments/55")
     assert merge.VERDICT % ("d" * 40, "retrying") in calls[-1][-1]
     assert not any(c[:2] == ("pr", "comment") for c in calls[1:])
@@ -689,18 +677,18 @@ def test_the_ledger_shows_why_it_waits():
     ledger = load("maintenance-ledger")
     sha = "c" * 40
     base = {"sha": sha, "pr": 43, "runs": runs(), "skips": []}
-    assert ledger._candidate_verdict({"candidate": base}, ["crate"])[0] == "passed"
-    held = dict(base, merge={"sha": sha, "verdict": "person", "why": "not fully verified: old-cpu failed"})
-    state, reason, _url = ledger._candidate_verdict({"candidate": held}, ["crate"])
-    assert state == "retrying" and "old-cpu failed" in reason and "#43" in reason
-    held = dict(base, merge={"sha": sha, "verdict": "retrying", "why": "not fully verified: old-cpu failed"})
-    assert ledger._candidate_verdict({"candidate": held}, ["crate"])[0] == "retrying"
+    assert ledger._candidate_verdict({"candidate": base})[0] == "passed"
+    held = dict(base, merge={"sha": sha, "verdict": "person", "why": "not fully verified: build failed"})
+    state, reason, _url = ledger._candidate_verdict({"candidate": held})
+    assert state == "retrying" and "build failed" in reason and "#43" in reason
+    held = dict(base, merge={"sha": sha, "verdict": "retrying", "why": "not fully verified: build failed"})
+    assert ledger._candidate_verdict({"candidate": held})[0] == "retrying"
     blocked = dict(base, merge={"sha": sha, "verdict": "security", "why": "x"})
-    assert ledger._candidate_verdict({"candidate": blocked}, ["crate"])[0] == "blocked"
+    assert ledger._candidate_verdict({"candidate": blocked})[0] == "blocked"
     older = dict(base, merge={"sha": "d" * 40, "verdict": "person", "why": "x"})      # an older commit's verdict
-    assert ledger._candidate_verdict({"candidate": older}, ["crate"])[0] == "passed"
+    assert ledger._candidate_verdict({"candidate": older})[0] == "passed"
     # read back from the one comment (GET calls only)
-    body = merge.person_text(43, "not fully verified: old-cpu failed", "o", sha)
+    body = merge.person_text(43, "not fully verified: build failed", "o", sha)
 
     def api(path, method="GET", data=None, raw=False):
         assert method == "GET"
@@ -717,7 +705,7 @@ def test_the_ledger_shows_why_it_waits():
             return []
         raise RuntimeError("HTTP 404")
     cand_ = ledger.gather("o/r", api)["candidate"]
-    assert cand_["merge"] == {"sha": sha, "verdict": "retrying", "why": "not fully verified: old-cpu failed"}
+    assert cand_["merge"] == {"sha": sha, "verdict": "retrying", "why": "not fully verified: build failed"}
 
 
 def test_arch_linux_runs_on_the_candidate(monkeypatch):
@@ -751,14 +739,12 @@ def test_the_update_may_change_what_the_candidate_check_allows():
 
 
 def test_what_a_merge_needs_from_the_test_categories():
-    for kind in ("crate", "pypi-test", "integrated", "npm"):
-        need = tc.merge_required([kind])
-        assert set(tc.MERGE_ALWAYS) <= set(need) and "arch-packaging" in need and "sandbox" in need
-        assert "licences" in need and "advisories" in need and "tests-kept" in need
-    assert "filter-lists" in tc.merge_required(["adblock-engine"])
-    assert "desktop" in tc.merge_required(["arch-optional"])            # never run by GitHub: never by itself
-    rows = tc.verify(tc.merge_required(["arch-optional"]), tc.results_from_runs(runs()), [])
-    assert tc.verdict(rows) == "not verified"
+    """One rule for every change (the owner, 2026-12-07): the owner's checks (tests, sandbox, Security,
+    Arch Linux), the licences, no test lost and "Nothing gets worse", whatever the change touches."""
+    assert set(tc.CATEGORIES) == {"lint", "unit-integration", "rust", "licences", "tests-kept", "build", "installed",
+                                "arch-packaging", "sandbox", "advisories", "filter-lists", "no-regression"}
+    assert tc.verdict(tc.verify(tc.CATEGORIES, tc.results_from_runs(runs()), [])) == "passed"
+    assert tc.verdict(tc.verify(tc.CATEGORIES, tc.results_from_runs(runs(sandbox=None)), [])) == "not verified"
     assert tc.unexpected_skips(EXPECTED) == [] and tc.unexpected_skips(EXPECTED + [SKIPPED_FFMPEG]) == [SKIPPED_FFMPEG]
     assert tc.unexpected_skips([{"reason": "desktop gnome: GTK 3 is not installed"}]) == []
     assert tc.unexpected_skips([{"reason": ""}]) == [{"reason": ""}]
