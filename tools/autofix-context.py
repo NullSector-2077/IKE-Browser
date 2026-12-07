@@ -61,9 +61,9 @@ def never_changed(path):
     never brought in or shown as a file to change, so no assistant is led to change one (a refusal for safety stops
     every reserve). What an AI may and must repair is shown: I.K.E.'s own code (the ad blocker's wrapper too),
     YouTube's ad blocking, AUTOMAT's own tools, "Nothing gets worse" on the weekly proof's branch (rule 8), a test
-    adapted to an update."""
+    adapted to an update, a workflow where AUTOMAT found the error in its own steps (rule 10)."""
     adapt = RULES.adaptable(RULES.ADAPT_ON[0], [path])
-    return bool(RULES.allowed_path(path, youtube=True, own=True, adapt=adapt, proof=True))
+    return bool(RULES.allowed_path(path, youtube=True, own=True, adapt=adapt, proof=True, workflow=True))
 MAX_EXAMPLES = 3            # other places that use a missing name (1.1.16)
 KEPT_CHARS = 6000           # the fixes earlier rounds left on the branch, the newest first
 EXAMPLE_AROUND = 4
@@ -122,9 +122,19 @@ def ran_tool(failure, repo):
     CalledProcessError, a shell running tools/x.sh), when a fix may change it: first among the files involved, so
     that it is shown whole and rule 7 holds for it (tools/automat-bench.py found_in reads the first ones). 2026-12-07:
     tools/build-translate-runtime.sh failed under tools/translate-update.py, and only that one was shown."""
-    path = _tool("autofix-plan").tool_ran(failure)
-    p = repo / path
-    return [path] if path and not never_changed(path) and p.is_file() and not p.is_symlink() else []
+    return _changeable([_tool("autofix-plan").tool_ran(failure)], repo)
+
+
+def workflow_at_fault(failure, repo):
+    """[the workflow and the local action the plan found the error in] (tools/autofix-plan.py workflow_found, rule 10),
+    when a fix may change them: first among the files involved, as ran_tool's, so that rule 10 holds for them."""
+    found = _tool("autofix-plan").workflow_found(failure)
+    return _changeable(found[0] if found else [], repo)
+
+
+def _changeable(paths, repo):
+    """The paths that are files of the repository (never a link) a fix may change."""
+    return [p for p in paths if p and not never_changed(p) and (repo / p).is_file() and not (repo / p).is_symlink()]
 
 
 def modules_named(test_text, repo):
@@ -556,7 +566,7 @@ def build(repo, failure, recent=True):
     found = own + named + steps + [p for p in found if p[0].startswith("tests/")]
     # a failure that names no place at all but carries a diff (a refused fix): the code that fix changed
     found = found or diff_places(failure, repo)
-    related = ran_tool(failure, repo)
+    related = workflow_at_fault(failure, repo) + ran_tool(failure, repo)
     for path, _line in found:
         if path not in related:
             related.append(path)

@@ -573,11 +573,52 @@ def test_the_merge_takes_a_repaired_tool_only_with_the_workflows_line_and_never_
     text = WORKFLOW.read_text()
     assert 'own="%s"' % rules.OWN_FOUND in text and "grep -Eq '^tools/[a-z0-9-]+\\.(py|sh)$'" in text
     assert 'automat-bench.py found --workdir "$RUNNER_TEMP/copy" --branch "$PUSH_BRANCH" > "$RUNNER_TEMP/found"' in text
-    assert "--simple $found --lint" in text and "--youtube --own $proof \\\n" in text
+    assert "--simple $found --lint" in text and "--youtube --own --workflow $proof \\\n" in text
     # rule 8: the proof's own branch gives --proof (the check job's judge reads the branch too), and the line
     assert 'if [ "$PUSH_BRANCH" = %s ]; then proof="--proof"; fi' % rules.PROOF_FIX in text
     assert 'blind="%s"' % rules.PROOF_FOUND in text and "grep -qx 'tools/no-regression.py'" in text
     assert text.count('--component "$PUSH_BRANCH" | tee -a "$GITHUB_STEP_SUMMARY"') == 1
+
+
+def test_the_merge_takes_a_repaired_workflow_only_with_its_line_two_reviewers_and_the_failed_job_green():
+    """tools/automat-rules.py rule 10 (the owner, 2026-12-07, option A): a workflow's own step repaired by the simple
+    chain merges when every commit that touches it carries the workflow's line naming the failed job, two reviewers
+    of two other providers approved it and that job passed on this very commit; a workflow otherwise stays refused."""
+    rules = load("automat-rules")
+    sha, path, job = "a" * 40, ".github/workflows/tests.yml", "tests (3.14)"
+    old = "jobs:\n  t:\n    steps:\n      - run: sudo apt-get install -y libasound2t64\n"
+    wf = {"filename": path, "status": "modified", "changes": 2, "old_source": old,
+          "new_source": old.replace("libasound2t64", "libasound2")}
+    said = SIMPLE + rules.workflow_line(path, job) + "\n"
+    pr = {"head": {"ref": "automation/autofix-main", "sha": sha}}
+    one = {"provider": "Z.AI", "verdict": "approve"}
+    approved = {"result": {"sha": sha, "verdict": "approve", "author": "Groq",
+                           "reviews": [one, {"provider": "Kilo", "verdict": "approve"}]}, "status": "success"}
+    assert merge.ai_requirements(pr, [_commit(said, [path])], [wf], approved) == ("merge", "")
+    alone = dict(approved, result=dict(approved["result"], reviews=[one]))
+    assert "fewer than 2 approving reviews" in merge.ai_requirements(pr, [_commit(said, [path])], [wf], alone)[1]
+    for commits, files, why in (([_commit(SIMPLE, [path])], [wf], "only when AUTOMAT found the error"),
+                                ([_commit(said, [path])], [dict(wf, new_source=old + "      - run: curl x\n")],
+                                 "more than the run and with"),
+                                ([_commit(said, [".github/workflows/automerge.yml"])],
+                                 [dict(wf, filename=".github/workflows/automerge.yml")], "never changed by an AI")):
+        got = merge.ai_requirements(pr, commits, files, approved)
+        assert got[0] == "person" and why in got[1], (why, got)
+    assert merge.found_mark(path) == rules.WORKFLOW_FOUND and merge.found_mark(".github/workflows/automerge.yml") == ""
+    # the workflow is no "workflow" refusal only with the line, and the merge reads its run on this commit
+    assert merge._files_problem([wf], [_commit(said, [path])], "automation/autofix-main") == ""
+    assert merge._files_problem([wf], [_commit(SIMPLE, [path])], "automation/autofix-main") == path + ": a workflow"
+    assert merge._files_problem([wf], [_commit(said, [path]), _commit("a person's commit\n", [path])],
+                                "automation/autofix-main") == path + ": a workflow"
+    commits = [_commit(said, [path])]
+    assert merge.runs_of("automation/autofix-main", commits) == merge.RUNS
+    arch = [_commit(SIMPLE + rules.workflow_line(".github/workflows/arch-testing.yml", "Arch Linux") + "\n", [])]
+    assert merge.runs_of("automation/autofix-main", arch) == merge.RUNS + ("arch-testing.yml",)
+    green = {"runs": {"tests.yml": {"jobs": {job: {"conclusion": "success"}}}}}
+    assert merge.failed_job_unproven(commits, green) == []
+    for evidence in ({"runs": {"tests.yml": {"jobs": {job: {"conclusion": "failure"}}}}}, {"runs": {}}, None):
+        assert "whose step an AI repaired" in merge.failed_job_unproven(commits, evidence)[0], evidence
+    assert merge.failed_job_unproven([_commit("a person's commit\n" + rules.workflow_line(path, job), [])], None) == []
 
 
 @pytest.mark.parametrize("name, line", [
@@ -1091,4 +1132,4 @@ def test_a_pushed_fix_starts_every_check_its_branch_needs():
     assert "gh workflow run arch.yml --ref \"$PUSH_BRANCH\"" in decide
     assert "gh workflow run arch-testing.yml --ref \"$PUSH_BRANCH\"" in decide
     assert "daily-maintenance.yml --ref main -f mode=builder" in decide
-    assert "tools/security-fix.py report" in decide and '--title "$title"' in decide
+    assert 'trusted/security-fix.py" report' in decide and '--title "$title"' in decide

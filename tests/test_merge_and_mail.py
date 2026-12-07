@@ -504,7 +504,7 @@ def _main_world(monkeypatch, p, commits, files, checks, ran=1, behind=0):
     # main's 1.1.19 is published and the candidate raises it to 1.1.20 (the version rule)
     monkeypatch.setattr(merge, "released", lambda *a: True)
     monkeypatch.setattr(merge, "version_of_main", lambda: "1.1.19")
-    monkeypatch.setattr(merge, "gather_evidence", lambda repo, sha, ref="": with_no_regression(VERIFIED))
+    monkeypatch.setattr(merge, "gather_evidence", lambda repo, sha, ref="", commits=(): with_no_regression(VERIFIED))
     # the full automation: the AI reviewer approved this commit (tools/ai-review.py)
     monkeypatch.setattr(merge, "gather_review", lambda repo, n, sha: approved(sha))
     return calls

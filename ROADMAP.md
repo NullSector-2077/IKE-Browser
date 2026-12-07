@@ -74,6 +74,21 @@ are agreed with the project owner; do not reopen them without asking.
 
 ## Owner's decisions
 
+- 2026-12-07, **A workflow's own step may be repaired by an AI, only when it is
+  really necessary** (the owner's decision of that day, option A). Rule 10 of
+  `tools/automat-rules.py`: when the same job failed twice in a row the same
+  way, its log shows the error in the step itself (a package or a command not
+  found, an action's input) and nothing else is at fault, the simple chain
+  repairs that workflow (and the local action of the step), only the `run`
+  and `with` values of its existing steps, with nothing that reaches out,
+  calls GitHub, reads a key or changes what later steps run
+  (`tools/fix-guard.py workflow_problems`). Never the workflows of
+  `WORKFLOW_NEVER` (what publishes, signs, judges, merges, holds a key or a
+  token, keeps the archive or tells the owner). It merges by itself with the
+  workflow's own line in the commit, two reviewers of two other providers,
+  and the failed job green on that very commit; the signing notice shows it
+  first. The owner's `IKE_WORKFLOW_TOKEN` is in `automat-fix.yml`'s push step
+  alone, only for such a commit. The conditions are in docs/MAINTENANCE.md.
 - 2026-12-07, **AUTOMAT repairs itself, its build scripts too** (the owner's
   decisions of that day). Rule 7 (`tools/automat-rules.py`) covers
   `tools/*.sh` too: an AI may repair a build script where AUTOMAT found the

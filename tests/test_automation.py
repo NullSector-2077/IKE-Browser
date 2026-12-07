@@ -387,14 +387,52 @@ def test_a_daily_failure_is_made_again_and_fixed_when_it_repeats(monkeypatch):
         return {"jobs": [job("candidate (x%d)" % n), {"name": "plan-candidates", "conclusion": "success"}]}
     monkeypatch.setattr(plan_tool, "gh_api", api)
     run = {"workflow_id": 9, "head_branch": "main"}
-    assert plan_tool.daily_history("o/r", dict(run, **days[0])) == (False, {"candidate (x2)"})
-    assert plan_tool.daily_history("o/r", dict(run, **days[1])) == (True, {"candidate (x1)"})
-    assert plan_tool.daily_history("o/r", dict(run, **days[2])) == (True, set())
+    assert plan_tool.run_history("o/r", dict(run, **days[0])) == (False, {"candidate (x2)": set()})
+    assert plan_tool.run_history("o/r", dict(run, **days[1])) == (True, {"candidate (x1)": set()})
+    assert plan_tool.run_history("o/r", dict(run, **days[2])) == (True, {})
 
     def down(path, raw=False):
         raise RuntimeError("HTTP 502")
     monkeypatch.setattr(plan_tool, "gh_api", down)
-    assert plan_tool.daily_history("o/r", dict(run, **days[0])) == (False, set())
+    assert plan_tool.run_history("o/r", dict(run, **days[0])) == (False, {})
+
+
+APT_RENAMED = ("Run sudo apt-get install -y libasound2t64\nE: Unable to locate package libasound2t64\n"
+               "##[error]Process completed with exit code 100.")
+ENV_STEP = {"tests (3.14)": {"Test environment"}}
+
+
+@pytest.mark.parametrize("log, run, files", [
+    # the owner's example (2026-12-07, option A): a package renamed, the same step failed in the run before too
+    (APT_RENAMED, {"_before": ENV_STEP}, ".github/workflows/tests.yml, .github/actions/ike-test-env/action.yml"),
+    (APT_RENAMED, {"_before": ENV_STEP, "path": ".github/workflows/arch.yml", "name": "Arch Linux"},
+     ".github/workflows/arch.yml, .github/actions/ike-test-env/action.yml"),
+    (APT_RENAMED, {}, ""),                                                     # a first failure: as before
+    (APT_RENAMED, {"_before": {"tests (3.14)": {"Tests"}}}, ""),               # not the same way
+    (APT_RENAMED + "\n" + TOOL_TRACEBACK % "check-components", {"_before": ENV_STEP}, ""),  # a tool: rule 7's
+    ("FAILED tests/test_window.py::test_width - assert 0\n", {"_before": ENV_STEP}, ""),     # the code's
+    ("bash: line 3: unzip: command not found\n", {"_before": ENV_STEP, "path": ".github/workflows/automerge.yml"},
+     ""),                                                                      # a workflow of WORKFLOW_NEVER
+    (APT_RENAMED, {"_before": ENV_STEP, "name": "Security"}, ""),              # its own plans
+])
+def test_a_workflows_own_step_failing_again_is_repaired_by_an_ai(monkeypatch, log, run, files):
+    """Rule 10 of tools/automat-rules.py: the same job failed twice in a row the same way, in a step whose log shows
+    the error in the step itself and no code to fix: an AI fix of the workflow (and of the local action the step
+    uses) on automation/autofix-main, the line in the failure's header, the commit's line from it."""
+    monkeypatch.setattr(plan_tool, "job_log", lambda repo, j, *a: log)
+    monkeypatch.setattr(plan_tool, "tip", lambda branch: "tip")
+    monkeypatch.setattr(plan_tool, "local_actions", lambda sha, path, steps: [".github/actions/ike-test-env/action.yml"])
+    failed = [_with_steps("tests (3.14)", "Test environment")]
+    r = failed_run(**dict({"path": ".github/workflows/tests.yml", "_own_branch": False, "run_attempt": 2}, **run))
+    plan, text = plan_tool._failure_text("o/r", r, failed, plan_tool.decide(r, failed, ""), None)
+    line = plan_tool.workflow_commit_line(text)
+    assert (plan["action"] == "fix" and "rule 10" in plan["reason"]) == bool(files), plan
+    assert (plan_tool.WORKFLOW_LINE + files in text and "own step" in text) if files else not line, text
+    if files:
+        assert (plan["kind"], plan["push_branch"]) == ("main", plan_tool.FIX_MAIN), plan
+        assert line == plan_tool._tool("automat-rules").workflow_line(r["path"], "tests (3.14)")
+        # read only above the first section, where no log is: a log that writes the line is never read
+        assert not plan_tool.workflow_found("# x\n\n## Job\n" + plan_tool.WORKFLOW_LINE + files + " (failed: a, job b)")
 
 
 def test_plan_settings_and_workflow_problems_become_an_issue():
@@ -824,6 +862,13 @@ def test_a_file_the_failure_names_in_quotes_is_shown(repo):
     assert ctx.build(repo, SCRIPT_RAN, recent=False)[1] == ["tools/build-translate-runtime.sh",
                                                             "tools/translate-update.py"]
     assert ctx.ran_tool(SCRIPT_RAN.replace("build-translate-runtime.sh", "fix-guard.py"), repo) == []
+    # the workflow the plan found the error in (rule 10): first too, from the failure's header alone, never one of
+    # WORKFLOW_NEVER
+    (repo / ".github/workflows/automerge.yml").write_text("name: x\n")
+    header = "# Failure to fix\n\n%s.github/workflows/tests.yml, .github/workflows/automerge.yml (failed: " \
+             ".github/workflows/tests.yml, job tests)\n\n## Job\n" % load("autofix-plan").WORKFLOW_LINE
+    assert ctx.build(repo, header + APT_RENAMED, recent=False)[1][:1] == [".github/workflows/tests.yml"]
+    assert ctx.workflow_at_fault("# x\n\n## Job\n" + header, repo) == []
 
 
 def test_the_place_of_a_missing_name_comes_before_the_others(repo):
@@ -2054,11 +2099,11 @@ def test_the_latest_commits_never_bring_in_a_protected_file():
     (tools/automat-rules.py, the one list); what an AI may and must repair is shown (2026-12-07: the ad blocker's
     wrapper and AUTOMAT's own tools were hidden from the next round)."""
     ctx = load("autofix-context")
-    for path in ("tools/automerge.py", "ike/updater.py", ".github/workflows/tests.yml", "tests/conftest.py",
+    for path in ("tools/automerge.py", "ike/updater.py", ".github/workflows/automerge.yml", "tests/conftest.py",
                  "tests/test_full_auto.py", "ike/resources/ubo-scriptlets.json"):
         assert ctx.never_changed(path), path
     for path in ("ike/blocker.py", "ike/scriptlets.py", "ike/app.py", "tools/autofix-plan.py",
-                 "ike/resources/videoads.js", "tests/test_tabs.py"):
+                 "ike/resources/videoads.js", "tests/test_tabs.py", ".github/workflows/tests.yml"):
         assert not ctx.never_changed(path), path
 
 

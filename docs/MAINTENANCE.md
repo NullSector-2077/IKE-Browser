@@ -229,7 +229,7 @@ and what happens now:
 | An advisory with a fixed version that `cargo update` cannot take, or that the update did not clear | its requirement raised in `Cargo.toml`, then the AI fix on its branch, every day until it is fixed (2026-12-07; it was blocked, "the owner decides") |
 | A filter lists' finding about YouTube or uBlock Origin's own resources | "retrying", as every other finding (2026-12-07); the AIs fix it under AUTOMAT's rules |
 | An advisory with no fixed version upstream | blocked and the owner told: there is nothing to install |
-| A failure of GitHub, a setting or a workflow | unchanged: an issue (no AI may fix a workflow) |
+| A failure of GitHub, a setting or a workflow | unchanged: an issue; the same job failing twice in a row in its own step (a package or a command not found, an action's input): an AI fix of that workflow under rule 10 (2026-12-07) |
 
 **Nothing gives up, and nothing waits for a person** (the owner, 2026-12-07: "Quando Automat trova degli
 aggiornamenti devono essere integrati nel browser. Punto."; "deve riprovare tutti i giorni finché non lo trova,
@@ -623,7 +623,7 @@ updates), never `tests/data/`. The same judge as rule 6 (`weakened`; a tolerance
 the machine, as strict as before otherwise, is the reviewer's to judge), the workflow's own line "Tests adapted to
 GitHub's machines: ..." in the commit (`ADAPTED_ENV`), the reviewer of another provider must approve that very
 change (`ADAPTED_NOTE`), and the signing notice shows it before everything else. Workflows stay outside what an AI
-may change.
+may change, but as rule 10 says.
 
 **AUTOMAT's own tools, repaired by the AIs** (the owner, 2026-12-05; rule 7: "stiamo costruendo automat per
 essere indipendente", and: "non possono cambiare le regole di firma e le regole"). Until then a defect of
@@ -662,6 +662,62 @@ works from the moment it is merged, before any signature: so the list of what ne
 is left to a person is the rules that judge the AIs, the keys, the signing and the workflows. The one exception,
 `no-regression.py` repaired to see more after the weekly fingerprinting proof found it blind (rule 8), is under
 "Nothing gets worse" below.
+
+**A workflow's own step, repaired by the AIs** (the owner, 2026-12-07, option A: only when it is really necessary,
+and it merges by itself when every condition holds; rule 10). A workflow's step can break with no change of the
+code: Ubuntu renames a package (`E: Unable to locate package`), a command leaves the runner, an action renames an
+input. Until then that was an issue for a person. Now, when all three hold (`tools/autofix-plan.py
+workflow_at_fault`, `workflow_fix`): (a) the same job failed twice in a row in the same steps (`run_history`, the
+run before, as the daily retry reads it); (b) every failed job's log shows the error in the step itself
+(`WORKFLOW_ERROR`: a command or a package not found, an action's input, the shell of a run block), never in a
+runner's phase (`RUNNER_STEP`); (c) nothing elsewhere is at fault (`CODE_AT_FAULT`: no traceback, no failed test,
+no engine that does not compile, no line of a script of the repository; no own tool, `own_tools_at_fault`). The
+plan is then the simple chain's fix of `main` (`automation/autofix-main`), or of the automation's own branch where
+it failed, and the failure's header names the workflow, the local action of the failed step
+(`.github/actions/*/action.yml`, `local_actions`) and the failed job (`- Workflow at fault: ...`, read only above
+the first section, where no log is). The context shows those files first (`tools/autofix-context.py
+workflow_at_fault`), the bench passes `--workflow` when they are among the first files involved (`found_in`), and
+only then may they change (`tools/automat-rules.py own_workflow`, `allowed_path(..., workflow=True)`).
+
+Never the workflows of `WORKFLOW_NEVER`, each with its reason: what publishes, signs or makes a release
+(`release-ready.yml`, `translate-engine.yml`, `daily-maintenance.yml`), what judges or merges (`automerge.yml`,
+`ai-review.yml`, `security.yml`, `fingerprint-proof.yml`, the actions `automat-scope` and `automat-dispatch`),
+AUTOMAT's own fix chain and what holds the AI keys (`autofix.yml`, `automat-fix.yml`, `automat-bench.yml`, the
+action `opencode-cli`), what holds the owner's token (`health.yml` with its check of the token,
+`automat-drill.yml`), the archive (`branch-sweep.yml`) and what tells the owner and starts the others
+(`daily-check.yml`). A test keeps that every workflow that holds a secret, makes a release or writes the repository
+or the issues is on that list. What may change (`tools/fix-guard.py workflow_problems`, read by a small YAML reader
+of its own, `read_yaml`, as no runner has PyYAML): only the values of `run` and `with` of the steps that are there.
+The triggers, permissions, environment, concurrency, jobs, runners, conditions, needs, timeouts, outputs,
+strategies, containers, services, defaults and each step's name, id, action, condition, environment, shell and
+working directory stay identical, and so do a checkout's token, ref, repository and `persist-credentials` and every
+input of an artifact's action or of an action of `WORKFLOW_NEVER` (`WITH_KEPT`, `_inputs_kept`). A changed command
+adds no expression `${{ }}`, names no key or token (`secrets`, `GITHUB_TOKEN`, `github.token`, `GH_TOKEN`,
+`ACTIONS_*`), no address or host, no download (but the runner's own packages, the owner's example), no call of `gh`
+and no `git push`, `config`, `credential` or `tag`, no source of packages, nothing that changes what the later steps
+run or reads the environment (`GITHUB_ENV`, `GITHUB_PATH`, `BASH_ENV`, `LD_PRELOAD`, `sitecustomize`, `.pth`,
+`/proc/`), nothing that reaches out, and never touches a step that runs the tests or a tool of `OWN_NEVER`
+(`WORKFLOW_TRUST` beside `SHELL_TRUST`, through `shell_problems`).
+
+`automat-fix.yml` writes "A workflow: AUTOMAT found the error in its own steps: <workflow>, job <job>" in the commit
+(`WORKFLOW_FOUND`, from the plan's failure with main's own `tools/autofix-plan.py workflow_commit_line`, never the
+AI; a workflow changed without that finding is not pushed). Two reviewers of two providers, neither the author's,
+must approve that very change (`tools/ai-review.py WORKFLOW_REVIEWS`, `WORKFLOW_NOTE`; `tools/automerge.py
+simple_requirements`). The verified merge takes the workflow only with that line on every commit that touches it
+(`ai_workflow`, `found_there`), starts the repaired workflow on the branch when it has not run there (`runs_of`,
+`ensure_runs`) and requires the job that failed green on that very commit (`failed_job_unproven`): a workflow that
+cannot be started by hand is never proven, so its repair never merges. Every other change of a workflow is refused
+as before. The signing notice shows it first among the reserved files ("Workflow riparato da un'AI",
+`tools/release-notice.py workflow_repair`).
+
+GitHub refuses a push that changes a workflow without the owner's `IKE_WORKFLOW_TOKEN`. In `automat-fix.yml` the
+token is in one step alone, "The push": only for a commit that changes a workflow
+(`steps.fix.outputs.workflow == 'yes'`, else the workflow's own token), in the header of that one `git push` of
+the commit the step before built (`http.https://github.com/.extraheader`), never in an environment other steps
+see; the checkout keeps `persist-credentials: false`. The job decide holds no AI key and runs no code of the
+branch (main's own copies of the tools, the security report's included). The pull request and the runs of the fix
+are made with the workflow's own token; a pushed workflow's own pull request runs come from the owner's token, and
+the verified merge starts the pull request's own required checks as before (`retrigger`).
 
 **Nothing dangerous, and the same rules at the quick check and at the merge** (the owner, 2026-12-02). In the
 Python drill a working fix of the password generator passed the quick check, the whole tests and the review,
