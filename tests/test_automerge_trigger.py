@@ -22,7 +22,7 @@ PREFIX = "automation/"
 
 def test_the_merge_job_starts_for_a_dispatch_or_an_automation_branch_only():
     wf = (ROOT / ".github/workflows/automerge.yml").read_text("utf-8")
-    job = wf.split("\njobs:\n  merge:\n", 1)[1].split("    runs-on:", 1)[0]
+    job = wf.split("\njobs:\n", 1)[1].split("\n  merge:\n", 1)[1].split("    runs-on:", 1)[0]
     cond = re.sub(r"\s+", " ", job.split("if: >-", 1)[1]).strip()
     assert cond == ("github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' "
                     "&& startsWith(github.event.workflow_run.head_branch, '%s'))" % PREFIX)
