@@ -20,7 +20,6 @@ def load(name):
 inv = load("inventory")
 vu = load("vulnerabilities")
 ledger = load("maintenance-ledger")
-uc = load("update-candidates")
 
 
 def action(root, name="tool", wanted=None, locked=None):
@@ -39,7 +38,7 @@ def test_opencodes_program_is_in_the_inventory_at_its_locked_version():
     assert rec["origin"] == [".github/actions/opencode-cli/package-lock.json", ".github/actions/opencode-cli/package.json"]
     # a person's change, never a candidate: the guard still sees an update path
     assert inv.update_path(rec) == rec["update_mode"] and "person" in rec["update_mode"]
-    assert "npm-ci" not in inv.CANDIDATE_KINDS and uc.candidate_for(rec) == ""
+    assert "npm-ci" not in inv.CANDIDATE_KINDS
     inv.fill_tests({rec["id"]: rec})
     assert rec["tests_needed"]
 

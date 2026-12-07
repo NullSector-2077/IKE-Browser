@@ -198,12 +198,15 @@ def test_failing_source_is_reported_alone(tool, repo, tmp_path, monkeypatch):
     r = by_name(tool.check_all(repo, tool.ubo, tmp_path / "w"))
     assert "network unreachable" in r["adblock-rust"]["error"] and not r["adblock-rust"]["update"]
     assert r["Qt"]["update"] and not r["Qt"]["error"]
-    # --apply fails closed: no component is changed when any source failed.
+    # 2026-12-07: the unreachable source waits for tomorrow alone; every other component is applied,
+    # together (--apply) or as its own candidate (--only)
     before_adblock = (repo / "ike-adblock/Cargo.toml").read_text()
     before_requirements = (repo / "tools/test-requirements.txt").read_text()
-    assert tool.main(["--root", str(repo), "--ubo-src", str(tool.ubo), "--apply"]) == 1
-    assert (repo / "ike-adblock/Cargo.toml").read_text() == before_adblock
-    assert (repo / "tools/test-requirements.txt").read_text() == before_requirements
+    for only, qt_applied in ((["--only", "adblock"], False), (["--only", "test-qt"], True), ([], True)):
+        (repo / "tools/test-requirements.txt").write_text(before_requirements)
+        assert tool.main(["--root", str(repo), "--ubo-src", str(tool.ubo), "--apply", *only]) == 0
+        assert (repo / "ike-adblock/Cargo.toml").read_text() == before_adblock
+        assert ("6.141.0" in (repo / "tools/test-requirements.txt").read_text()) == qt_applied, only
 
 
 @needs_node
@@ -278,10 +281,12 @@ def test_prepare_maintenance_bumps_candidate_version(tmp_path):
         shutil.copy(ROOT / rel, dest)
     (root / "CHANGELOG.md").write_text("# Changelog\n\n## 1.0.0\n\n- First release.\n", "utf-8")
     report = tmp_path / "report.json"
-    report.write_text(json.dumps({"errors": 0, "components": [{
+    # a source unreachable today holds back only its own component (2026-12-07)
+    report.write_text(json.dumps({"errors": 1, "components": [{
         "name": "adblock-rust (AdBlock engine)", "current": "0.13.5",
         "latest": "0.14.0", "update": True, "note": "system API update", "also": ""
-    }]}), "utf-8")
+    }, {"name": "uBlock Origin scriptlets", "current": "", "latest": "", "update": False, "note": "", "also": "",
+        "error": "source unreachable: OSError: timed out"}]}), "utf-8")
     script = ROOT / "tools" / "prepare-maintenance.py"
     subprocess.run(["python3", str(script), "--root", str(root), "--report", str(report),
                     "--base-version", "1.0.0"], check=True)
@@ -783,11 +788,11 @@ def test_dark_readers_lists_are_built_and_anything_like_a_script_is_refused(repo
 
 
 def test_the_maintenance_and_the_plan_tell_refused_from_unreachable():
-    """The maintenance's check step fails only when a source is unreachable
-    (infrastructure); a refused builder does not stop it, and its report
-    reaches a person through the components issue and the candidate's PR."""
+    """Neither an unreachable source nor a refused builder stops the maintenance's check step (2026-12-07):
+    each keeps only its own component, and the report reaches a person through the components issue and
+    the candidate's PR."""
     maint = (ROOT / ".github/workflows/daily-maintenance.yml").read_text()
-    assert "- name: Check and apply component updates (an unreachable source stops all" in maint
+    assert "- name: Check and apply component updates (an unreachable source or a refused builder keeps only" in maint
     plan = (ROOT / "tools/autofix-plan.py").read_text()
     assert 'SOURCES_STEP = "Check and apply component updates"' in plan
     assert "a component source could not be reached" in plan

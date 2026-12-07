@@ -33,9 +33,9 @@ def main():
     root = Path(args.root).resolve()
     changed = []
     if args.report:
+        # a component whose source could not be read today has no update here: it waits for tomorrow alone
+        # (the owner, 2026-12-07), the others make the candidate
         report = json.loads(Path(args.report).read_text("utf-8"))
-        if report.get("errors"):
-            raise SystemExit("refusing to prepare a candidate: component checks contain errors")
         changed = [c for c in report["components"] if c.get("update") or c.get("also")]
     if not changed and not args.bullet:
         print("No component changes; no candidate version needed.")

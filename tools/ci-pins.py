@@ -2,7 +2,7 @@
 """The pins of the workflows, kept current by a deterministic tool (no AI here).
 
 The workflows pin what they run: every GitHub Action by the commit of a
-release (with the release as a comment, 1.1.17), cargo-deny's version, the
+release (with the release as a comment, 1.1.17), every cargo tool's version, the
 Python and Node.js versions of setup-python and setup-node, and the Rust
 toolchain. Since 2026-11-22 this tool, NOT an AI, updates them, each pin on
 its own isolated branch ``automation/update/ci-<name>`` (daily-maintenance.yml):
@@ -10,7 +10,8 @@ its own isolated branch ``automation/update/ci-<name>`` (daily-maintenance.yml):
 - an Action only to the commit of an official release tag of the SAME
   action (vX.Y.Z, read with `git ls-remote` from github.com/<owner>/<repo>,
   the annotated tag peeled to its commit), and the comment to that tag;
-- cargo-deny to its newest release on crates.io;
+- a cargo tool (cargo-<name>: cargo-deny today; every one since 2026-12-07)
+  to its newest release on crates.io;
 - Python to the version Arch Linux ships (users run Arch's Python), when
   setup-python offers it; Node.js to the newest LTS line;
 - the Rust toolchain: "stable" follows Rust's releases by itself (nothing to
@@ -50,7 +51,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ACTION = re.compile(r"^(?P<lead>\s*-?\s*uses:\s*)(?P<action>[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_./-]+)?)"
                     r"@(?P<sha>[0-9a-f]{40})(?P<gap>\s*#\s*)(?P<tag>v?\d+(?:\.\d+){0,2})\s*$")
 RELEASE_TAG = re.compile(r"^v?\d+\.\d+\.\d+$")
-CARGO_DENY = re.compile(r"cargo-deny(?P<sep>@|-| )(?P<version>\d+\.\d+\.\d+)")
+CARGO_TOOL = re.compile(r"(?P<name>cargo-[a-z][a-z0-9]*(?:-[a-z][a-z0-9]*)*)(?P<sep>@|-| )(?P<version>\d+\.\d+\.\d+)")
 PYTHON = re.compile(r"^(?P<lead>\s*python-version:\s*)(?P<q>[\"']?)(?P<version>3\.\d+)(?P=q)\s*$")
 NODE = re.compile(r"^(?P<lead>\s*node-version:\s*)(?P<q>[\"']?)(?P<version>\d+)(?P=q)\s*$")
 RUST = re.compile(r"rustup toolchain install (?P<version>stable|\d+\.\d+(?:\.\d+)?)\b")
@@ -75,9 +76,9 @@ def pin_of_line(line):
     if m:
         repo = "/".join(m.group("action").split("/")[:2])
         return ("ci-" + slug(repo), "action", repo, m.group("tag"), m.group("sha"))
-    m = CARGO_DENY.search(line)
+    m = CARGO_TOOL.search(line)
     if m:
-        return ("ci-cargo-deny", "cargo-deny", "cargo-deny", m.group("version"), "")
+        return ("ci-" + slug(m.group("name")), "cargo-tool", m.group("name"), m.group("version"), "")
     m = PYTHON.match(line)
     if m:
         return ("ci-python", "python", "Python", m.group("version"), "")
@@ -156,8 +157,9 @@ def fetch_json(url, get=None):
         return json.loads(r.read().decode("utf-8"))
 
 
-def newest_cargo_deny(get=None):
-    data = (get or _get)("https://index.crates.io/ca/rg/cargo-deny")
+def newest_crate(name, get=None):
+    """The newest release of a crate (its name 4 characters or more, as every cargo-<name>) on crates.io."""
+    data = (get or _get)("https://index.crates.io/%s/%s/%s" % (name[:2], name[2:4], name))
     versions = [json.loads(x)["vers"] for x in data.splitlines() if x.strip()]
     versions = [v for v in versions if re.fullmatch(r"\d+\.\d+\.\d+", v)]
     return max(versions, key=vkey) if versions else ""
@@ -219,8 +221,8 @@ def check(root=ROOT, tags=ls_remote_tags, get=None):
                 if best and (vkey(best[0]) > vkey(current) or len(rec["versions"]) > 1 or len(rec["shas"]) > 1):
                     if best[1] not in rec["shas"] or len(rec["shas"]) > 1:
                         row.update(to=best[0], sha=best[1])
-            elif rec["kind"] == "cargo-deny":
-                new = newest_cargo_deny(get)
+            elif rec["kind"] == "cargo-tool":
+                new = newest_crate(rec["name"], get)
                 if new and vkey(new) > vkey(current):
                     row["to"] = new
             elif rec["kind"] == "python":
@@ -269,8 +271,9 @@ def apply(root, pid, to, sha=""):
                         raise ValueError("an action needs the release's commit")
                     m = ACTION.match(line)
                     line = "%s%s@%s%s%s" % (m.group("lead"), m.group("action"), sha, m.group("gap"), to)
-                elif pin[1] == "cargo-deny":
-                    line = CARGO_DENY.sub(lambda m: "cargo-deny%s%s" % (m.group("sep"), to), line)
+                elif pin[1] == "cargo-tool":
+                    line = CARGO_TOOL.sub(lambda m: m.group("name") + m.group("sep") + to
+                                          if m.group("name") == pin[2] else m.group(0), line)
                 elif pin[1] in ("python", "node"):
                     rx = PYTHON if pin[1] == "python" else NODE
                     m = rx.match(line)
