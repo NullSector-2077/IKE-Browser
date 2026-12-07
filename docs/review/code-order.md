@@ -516,14 +516,33 @@ These are not small, targeted changes: each is a restructuring of code that
 works and is covered by tests, so none was done.
 
 1. **The window is one class of 185 methods** (`BrowserWindow`, 3,568 lines
-   in `ike/window.py`, with 102 more in `WindowFeatures`). Its natural
-   parts (the tabs, the panels of the toolbar's buttons, the title bar and
-   window buttons, the session) could each be a module of their own, as
-   `features.py` already is. Gain: a change to the tabs no longer scrolls
-   through the panels. Risk: every test of the interface touches it.
-2. **Settings is one class of 84 methods** (`SettingsDialog`, 1,905 lines),
-   its `apply()` 164 lines: one object for each page, each knowing how to
-   show and how to save its own settings.
+   in `ike/window.py`, with 102 more in `WindowFeatures`): done for 1.2.1
+   (the owner's order). Its parts are modules of their own, as `features.py`
+   already was, each a plain class `BrowserWindow` inherits: `windowbuild.py`
+   (how the window is built), `windowmenus.py`, `windowlayout.py`,
+   `windowtabs.py`, `windownav.py` (navigation and page state),
+   `windowpanels.py`, `windowlibrary.py` (bookmarks and history menus),
+   `windowabout.py` (files, settings, updates, About), `windowclean.py`
+   (a site's data cleaned) and `windowparts.py` (the find bar, the navigation
+   and bookmarks bars, icons, the history's day names). `window.py` keeps the
+   class, its constructor and Qt's events (245 lines).
+2. **Settings is one class of 84 methods** (`SettingsDialog`, 1,905 lines):
+   done for 1.2.1. The dialog is `settingsdialog.py` (its constructor,
+   closing and the search box's keys); its frame (`settingsframe.py`: the
+   list, the tabs, the search, `apply`) and its pages (`settingsgeneral.py`,
+   `settingslanguage.py`, `settingsappearance.py`, `settingsnewtab.py`,
+   `settingssearch.py`, `settingssites.py`, `settingsprotection.py`,
+   `settingsextensions.py`) are plain classes it inherits; each page builds
+   and saves its own settings. `dialogs.py` keeps the other windows and the
+   helpers they share.
+
+   Both were pure moves: every method kept its text. The proof: every
+   member of both classes, as Python resolves it, compared before and after
+   (its instructions, constants, names and what each global name it reads
+   is bound to): 356 members of `BrowserWindow` and 17 names of its module,
+   123 of `SettingsDialog` and 32 of `dialogs.py`, all the same. Tests
+   changed only where they import a moved name or patch a moved module's
+   global.
 3. **The 18 long functions**: done for 1.2.0 (above, "I.K.E.'s long
    functions, one at a time"): each split into named steps with its tests
    first; none is left in `ike/`, and `Settings.apply` too is now a list of

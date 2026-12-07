@@ -39,7 +39,7 @@ SITE = %r
 
 def steps(ike, qapp, out):
     from PyQt6.QtWidgets import QMessageBox
-    from ike import window
+    from ike import windowclean
     win = ike.windows[0]
     view = win.current_view()
     yield from load(view, SITE)
@@ -58,7 +58,7 @@ def steps(ike, qapp, out):
     seen = []
     real = win.site_cleaned
     win.site_cleaned = lambda *a: (seen.append(list(a)), real(*a))
-    window.QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.StandardButton.Yes)
+    windowclean.QMessageBox.question = staticmethod(lambda *a, **k: QMessageBox.StandardButton.Yes)
     win.clear_site_data()
     for _ in range(60):
         yield 100

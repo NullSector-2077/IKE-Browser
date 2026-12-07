@@ -276,7 +276,8 @@ class IkeApp(QObject):
 
     # --- windows -----------------------------------------------------
     def new_window(self, private=False, urls=None, open_default=True, popup=False, first=None):
-        from .window import NEWTAB, BrowserWindow
+        from .window import BrowserWindow
+        from .windowparts import NEWTAB
         # the first page is asked for while the window is built (1.1.23); first: the one a
         # restored session shows (1.1.44)
         first = urls[0] if urls else (NEWTAB if open_default else first)
@@ -389,7 +390,8 @@ class IkeApp(QObject):
 
     def start(self, urls=None, private=False):
         from .mailto import is_mailto
-        from .window import NEWTAB, BrowserWindow
+        from .window import BrowserWindow
+        from .windowparts import NEWTAB
         self.blocker.load()
         cfg = self.config
         mails = [u for u in urls or () if is_mailto(u)]
@@ -1468,7 +1470,7 @@ class IkeApp(QObject):
         return dlg
 
     def show_settings(self, parent=None, page=None):
-        from .dialogs import SettingsDialog
+        from .settingsdialog import SettingsDialog
         return self._show("settings", lambda: SettingsDialog(self, parent or self.active_window(), page))
 
     def show_userscripts(self):

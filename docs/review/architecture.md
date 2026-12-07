@@ -41,7 +41,7 @@ ike-browser (C launcher, /usr/bin)
 |---|---|---|
 | Start | `launcher/ike-browser.c`, `ike_boot.py`, `ike/app.py` | Start Python, choose the copy, build the engine's command line (site isolation, `--lang`, the privacy switches), one instance per user and profile, keep running after an error in a handler |
 | Settings and profiles | `ike/config.py`, `ike/i18n.py`, `ike/osinfo.py`, `ike/background.py`, `ike/sitedata.py` | Settings (JSON, kinds checked on reading), profiles, translations, folders, background threads, removal of site data at the next start |
-| Windows | `ike/window.py`, `ike/features.py`, `ike/menus.py`, `ike/toolbar.py`, `ike/tabs.py`, `ike/urlbar.py`, `ike/dialogs.py`, `ike/polish.py`, `ike/uistyle.py`, `ike/effects.py`, `ike/motion.py`, `ike/cardlight.py`, `ike/themes.py`, `ike/icons.py`, the panels (`shieldpanel.py`, `downloadpanel.py`, `zoompanel.py`, `darkenginepanel.py`, `translatepanel.py`, `cleanpanel.py`, `siteinfo.py`) and the smaller widgets | The interface: Qt Widgets with the system's style and colours; menus described in one place (`menus.py`); the toolbar layout stored once for every window (`toolbar.py`) |
+| Windows | `ike/window.py` and its parts (`ike/window*.py`), `ike/features.py`, `ike/menus.py`, `ike/toolbar.py`, `ike/tabs.py`, `ike/urlbar.py`, `ike/dialogs.py`, Settings (`ike/settings*.py`), `ike/polish.py`, `ike/uistyle.py`, `ike/effects.py`, `ike/motion.py`, `ike/cardlight.py`, `ike/themes.py`, `ike/icons.py`, the panels (`shieldpanel.py`, `downloadpanel.py`, `zoompanel.py`, `darkenginepanel.py`, `translatepanel.py`, `cleanpanel.py`, `siteinfo.py`) and the smaller widgets | The interface: Qt Widgets with the system's style and colours; menus described in one place (`menus.py`); the toolbar layout stored once for every window (`toolbar.py`) |
 | Pages | `ike/webview.py`, `ike/contextmenu.py`, `ike/errorpage.py`, `ike/newtab.py`, `ike/newtabbg.py`, `ike/printpreview.py`, `ike/screenshot.py` | `QWebEnginePage` / `QWebEngineView`: navigation rules, permissions, certificate errors, new windows, I.K.E.'s own pages |
 | Protection | `ike/shields.py`, `ike/blocker.py`, `ike/scriptlets.py`, `ike/debounce.py`, `ike/bounce.py`, `ike/doh.py`, `ike/chromever.py`, `ike/fontallow.py`, `ike/fontcheck.py`, `ike/timezone.py`, `ike/lookalike.py`, `ike/securebar.py`, `ike/safedownload.py`, `ike/quietperms.py`, `ike/repair.py`, `ike/incompat.py`, `ike/interference.py`, `ike/advisory.py` | The request interceptor and cookie filter, the protection levels, the identity presented to sites, encrypted DNS for I.K.E.'s own requests, the `ike:` scheme, "Repair this site" and its diagnosis, warnings |
 | Page scripts | `ike/resources/fingerprint.js`, `consent.js`, `mediahook.js`, `videoads.js`, `videorelay.js`, `passwords.js`, `userscript.js`, `reader.js`, `ubo-scriptlets.json` | Scripts I.K.E. puts into pages: anti-fingerprinting (pages, frames and the workers it can reach), cookie banners, media controls, video ads, the login menu's bridge, user scripts, reader mode, uBlock Origin's scriptlets |
@@ -84,12 +84,12 @@ ike-browser (C launcher, /usr/bin)
 
 ## Notes for later work
 
-- `ike/window.py` (about 3,900 lines), `ike/dialogs.py` (3,000),
-  `ike/polish.py` (2,400), `ike/app.py` (2,100) and `ike/shields.py` (2,000)
-  carry a lot. Splitting them by area (toolbar and menus; settings pages;
-  workspaces and groups) has no visible gain for users and touches many
-  tests; if it is done, one pull request per file, no change of behaviour,
-  the existing tests as the safety net.
+- `ike/window.py` and `ike/dialogs.py` were split by area in 1.2.1 (the
+  window's parts in `ike/window*.py`, Settings' pages in `ike/settings*.py`;
+  docs/review/code-order.md). `ike/polish.py` (2,600 lines), `ike/app.py`
+  (2,550) and `ike/shields.py` (2,350) still carry a lot; if one is split,
+  one pull request per file, no change of behaviour, the existing tests as
+  the safety net.
 - New code is written as small modules with a narrow surface and their own
   tests (the panels, `menus.py`, `toolbar.py`, `background.py`).
 - The toolbar moves a button only once, when the mouse is released:
