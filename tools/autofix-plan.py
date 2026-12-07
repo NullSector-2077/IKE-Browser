@@ -645,6 +645,24 @@ def fixable(branch):
         lists_branch(branch)
 
 
+def _candidate_advisories(plan, run, branch, findings):
+    """A candidate that brings a crate with a RustSec advisory (the owner, 2026-12-07: an update found is
+    integrated): cargo update on the candidate's own branch takes the fixed version (no AI), and its checks run
+    again; only an advisory with no fixed version anywhere keeps the candidate waiting, and the owner is told."""
+    fixed = [f for f in findings if f.get("fix")]
+    if not fixed:
+        plan.update(action="issue", kind="security", reason="blocked: %s brings a crate with a RustSec advisory "
+                    "and no fixed version upstream (%s): the candidate waits for one and the owner is told"
+                    % (branch, ", ".join(sorted({f["id"] for f in findings}))))
+        return plan
+    plan.update(action="update", kind="security", checkout=run.get("head_sha") or "", push_branch=branch,
+                attempt="1", findings=json.dumps(fixed, separators=(",", ":"), sort_keys=True),
+                reason="%s brings %s: a fixed version exists, cargo update on the candidate's own branch (no AI)"
+                       % (branch, ", ".join("%s (%s %s -> %s)" % (f["id"], f.get("crate"), f.get("version"),
+                                                                   f["fix"]) for f in fixed)))
+    return plan
+
+
 def decide_security(run, failed_jobs, plan, open_issues=()):
     """The plan for a failed run of "Security" (WP6): a fix on an isolated branch, never on main,
     under the guard's security rules; blocked when there is no safe fix."""
@@ -697,10 +715,7 @@ def decide_security(run, failed_jobs, plan, open_issues=()):
                         "cannot take a fixed version): the owner decides; nothing is ignored" % (branch, ids))
             return plan
         if branch != "main":
-            plan.update(action="issue", kind="security", reason="blocked: %s brings a crate with a RustSec advisory "
-                        "(%s): the candidate is blocked and the owner is told; main's own advisories get their "
-                        "isolated branch" % (branch, ids))
-            return plan
+            return _candidate_advisories(plan, run, branch, findings)
         blocked = [f for f in findings if not f.get("fix")]
         todo = [f for f in findings if f.get("fix") and security_branch(f["id"]) not in waiting]
         also = ("; blocked, no fixed version upstream: %s" % ", ".join(f["id"] for f in blocked)) if blocked else ""

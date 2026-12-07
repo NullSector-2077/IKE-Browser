@@ -1158,11 +1158,18 @@ def test_a_rustsec_finding_plans_an_isolated_security_fix():
     for run in (security_run(), security_run("automation/daily-maintenance"), security_run("automation/autofix-main")):
         for jobs in (SANDBOX_JOB, ADVISORY_JOB):
             plan = plan_tool.decide(dict(run, _advisories=found), jobs, "")
-            assert plan["push_branch"] == "" or plan["push_branch"].startswith("automation/update/security-"), plan
+            assert plan["push_branch"] in ("", run["head_branch"]) or \
+                plan["push_branch"].startswith("automation/update/security-"), plan
             assert plan["security"] == "true"
-    # a candidate that brings an advisory is blocked
+    # a candidate that brings an advisory with a fixed version takes it on its own branch (the owner, 2026-12-07:
+    # an update found is integrated); with no fixed version anywhere it waits and the owner is told
     cand = plan_tool.decide(security_run("automation/daily-maintenance", _advisories=found), ADVISORY_JOB, "")
-    assert cand["action"] == "issue" and "the candidate is blocked" in cand["reason"]
+    assert (cand["action"], cand["push_branch"], cand["checkout"]) == ("update", "automation/daily-maintenance",
+                                                                       "abc123")
+    assert [f["id"] for f in json.loads(cand["findings"])] == ["RUSTSEC-2021-0003"]
+    nofix = [f for f in found if not f["fix"]]
+    cand = plan_tool.decide(security_run("automation/daily-maintenance", _advisories=nofix), ADVISORY_JOB, "")
+    assert cand["action"] == "issue" and "the candidate waits" in cand["reason"]
     # what reaches the assistants: the security rules (from main), the same for all; the simple chain's AIs never
     # write deny.toml at all (tools/automat-rules.py)
     assert "Never touch the engine's sandbox" in plan_tool.SECURITY_NOTE
