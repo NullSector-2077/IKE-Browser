@@ -81,11 +81,24 @@ def test_the_answer_is_chosen_by_what_was_proved_never_by_who_answered_first(tmp
               Cloudflare={"verdict": "no-effect", "size": 1})
     assert fix.choose(tmp_path, ["Cloudflare", "Groq", "Kilo", "OpenCode"]) == "OpenCode"     # agreed, smaller
     assert fix.choose(tmp_path, ["Cloudflare"]) == ""                                         # nothing that runs
+    # the audit of 2026-12-07: one model served by two providers is one model, and agrees with nobody but itself
+    _verdicts(tmp_path, Groq={"verdict": "untested", "effect": "one", "size": 1, "model": "Groq / openai/gpt-oss-120b"},
+              Cloudflare={"verdict": "untested", "effect": "one", "size": 1, "model": "Cloudflare / @cf/openai/gpt-oss-120b"},
+              Kilo={"verdict": "untested", "effect": "two", "size": 4, "model": "Kilo / nvidia/nemotron-3.5-super-vl:free"},
+              OpenCode={"verdict": "untested", "effect": "two", "size": 4, "model": "OpenCode / glm-4.7-flash"})
+    assert fix.choose(tmp_path, ["Groq", "Cloudflare", "Kilo", "OpenCode"]) == "Kilo"         # two models agree
+    _verdicts(tmp_path, OpenCode={"verdict": "untested", "effect": "two", "size": 4,
+                                  "model": "OpenCode / nemotron-3.5-super-vl-free"})
+    assert fix.choose(tmp_path, ["Groq", "Cloudflare", "Kilo", "OpenCode"]) == "Groq"         # no agreement: smaller
+    _verdicts(tmp_path, Groq={"verdict": "untested", "effect": "one", "size": 1})             # a model not recorded
+    assert fix.choose(tmp_path, ["Groq", "Cloudflare", "Kilo", "OpenCode"]) == "Groq"
 
 
 def test_an_answer_that_changes_nothing_that_runs_is_never_taken(tmp_path):
     """PR #540: Groq's answer changed one comment of the failing build script. What runs is compared with the branch's
-    own: a Python module's syntax tree without docstrings, other files without their whole-line comments."""
+    own: a Python module's syntax tree without docstrings, other files without the whole-line comments sure to be
+    ones. 2026-12-07, the audit: when in doubt a line counts (YAML's indentation, a filter list's "##" rule, a CSS
+    selector, a linter's directive, a blank line a heredoc writes)."""
     import subprocess
     git = ["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t"]
     subprocess.run(git[:3] + ["init", "-q"], check=True)
@@ -95,12 +108,26 @@ def test_an_answer_that_changes_nothing_that_runs_is_never_taken(tmp_path):
     py.write_text('"""A module."""\n\ndef f():\n    return 1  # one\n')
     subprocess.run(git + ["add", "-A"], check=True)
     subprocess.run(git + ["commit", "-qm", "x"], check=True)
-    sh.write_text("#!/bin/sh\n# Needs: cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5\n\ncmake -S a -B b \\\n  -G Ninja\n")
+    sh.write_text("#!/bin/sh\n# Needs: cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5\ncmake -S a -B b \\\n  -G Ninja\n")
     py.write_text('"""Another word."""\n\n\ndef f():\n    return 1  # two\n')
     assert fix.no_effect(tmp_path, ["tools/build.sh", "tools/m.py"])
     sh.write_text("#!/bin/sh\ncmake -S a -B b -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\\n  -G Ninja\n")
     assert not fix.no_effect(tmp_path, ["tools/build.sh", "tools/m.py"])
     assert not fix.no_effect(tmp_path, ["tools/new.py"]) and not fix.no_effect(tmp_path, [])
+    for name, old, new in (("w.yml", "a:\n  b: 1\n", "a:\nb: 1\n"),                  # indentation is structure
+                           ("w.yml", "run: |\n  x\n  y\n", "run: |\n  x\n\n  y\n"),     # a blank line of a script
+                           ("lists.txt", "||ads.example^\n", "||ads.example^\n##.banner\n"),  # a filter rule
+                           ("s.css", "a { color: red }\n", "a { color: red }\n* { margin: 0 }\n"),
+                           ("m.py", "x = 1\n", "x = 1  # noqa: E501\n"),             # what a linter reads
+                           ("s.sh", "echo $x\n", "# shellcheck disable=SC2086\necho $x\n"),
+                           ("s.sh", "a \\\n b\n", "a \\ \n b\n")):                        # a space after "\\"
+        (tmp_path / name).write_text(old)
+        subprocess.run(git + ["add", "-A"], check=True)
+        subprocess.run(git + ["commit", "-qm", name], check=True)
+        (tmp_path / name).write_text(new)
+        assert not fix.no_effect(tmp_path, [name]), (name, new)
+    (tmp_path / "w.yml").write_text("run: |\n  x\n  # why\n\n  y\n")
+    assert fix.no_effect(tmp_path, ["w.yml"])                                            # a comment only
     # the same change written two ways has one effect; another value another
     one = "diff --git a/s.sh b/s.sh\n--- a/s.sh\n+++ b/s.sh\n@@ -1 +1 @@\n-cmake -S a \\\n+cmake -S a -DX=3.5 \\\n"
     two = "diff --git a/s.sh b/s.sh\n--- a/s.sh\n+++ b/s.sh\n@@ -1 +1,2 @@\n cmake -S a \\\n+  -DX=3.5 \\\n"
@@ -696,7 +723,7 @@ def test_an_untested_fix_merges_only_when_the_job_that_failed_passed_on_its_comm
     for run in ({"status": "completed", "jobs": {job: {"conclusion": "failure"}}}, {"status": "completed", "jobs": {}},
                 None):
         said = merge.failed_job_unproven(commits, {"runs": {"daily-maintenance.yml": run}})
-        assert said and "no test named the error" in said[0], run
+        assert said and "no test could judge the fix" in said[0], run
     # the rehearsal no longer does that work: no block for ever when the job passes on main, or is no longer there;
     # while it still fails on main, a fix that only left it out proves nothing
     absent = {"daily-maintenance.yml": {"status": "completed", "jobs": {}}}
@@ -866,6 +893,27 @@ def test_the_errors_are_counted_on_the_whole_output_not_its_tail(tmp_path):
     assert any("colorsys" in e for e in fix.errors_in(whole))       # the tail may or may not hold it: pytest's own
     text = (ROOT / "tools" / "automat-fix.py").read_text()
     assert text.count("full=True") >= 2 and "errors_in(whole)" in text
+
+
+@pytest.mark.parametrize("body, state", [
+    ("def test_a():\n    pytest.skip('needs a thing')\n", "not-run"),                 # pytest ends with 0 here
+    ("def test_a():\n    pytest.importorskip('not_a_module_here')\n", "not-run"),
+    ("def test_a():\n    pass\n\ndef test_b():\n    pytest.skip('needs a thing')\n", "partial"),
+    ("def test_a():\n    pass\n\ndef test_b():\n    pytest.skip(\"Qt's kde platform theme is not installed\")\n",
+     "passed"),                                                                         # an expected skip (Arch runs it)
+    ("@pytest.mark.xfail(reason='known')\ndef test_a():\n    assert 0\n\ndef test_b():\n    pass\n", "partial"),
+    ("def test_a():\n    pass\n", "passed"),
+    ("def test_a():\n    assert 0\n", "failed"),
+])
+def test_a_test_that_did_not_run_is_never_a_proof(tmp_path, body, state):
+    """2026-12-07, the audit of the judge: pytest ends with 0 when every test was skipped, and the judge read 0 as
+    passed: a failure that could not be shown here was "flaky" (its run started again), and an answer after which
+    the failing tests were skipped was "solved". What a run proves is read from its own output."""
+    bench = load("automat-bench")
+    (tmp_path / "test_s.py").write_text("import pytest\n\n\n" + body)
+    passed, whole = bench.run_tests(tmp_path, ["test_s.py"], full=True)
+    assert bench.ran(whole) == state and passed is (state == "passed"), whole[-300:]
+    assert "PASSED test" not in bench.tail("PASSED tests/test_s.py::test_a\n" + whole)
 
 
 def test_the_failing_tests_run_once_more_before_an_answer_is_judged_failed():
@@ -1124,9 +1172,11 @@ def test_an_answer_that_makes_failing_tests_pass_and_breaks_none_is_progress(tmp
     patch = tmp_path / "fix.patch"
     patch.write_text("diff --git a/ike/desktopbus.py b/ike/desktopbus.py\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b\n")
     out = {"tests": "", "start": True}
+    real = load("automat-bench")
 
     class Bench:
         OUTPUT_TAIL = 4000
+        ran, tail, NOT_RUN = staticmethod(real.ran), staticmethod(real.tail), real.NOT_RUN
         def _run(self, cmd, cwd):
             return 0, ""
         def found_in(self, workdir, branch=""):
@@ -1141,7 +1191,8 @@ def test_an_answer_that_makes_failing_tests_pass_and_breaks_none_is_progress(tmp
             return False, out["tests"]
     monkeypatch.setattr(fix, "_bench", lambda root=None: Bench())
     still = ("E   AttributeError: 'FindBar' object has no attribute 'tint_level'\n"
-             "FAILED tests/test_tab_memory.py::test_c - AssertionError: {'advice': 1}\n")
+             "FAILED tests/test_tab_memory.py::test_c - AssertionError: {'advice': 1}\n"
+             "PASSED tests/test_handoff.py::test_a\nPASSED tests/test_handoff.py::test_b\n")
     out["tests"] = still
     verdict, detail, files = fix.judge(work, patch)
     assert verdict == "progress" and "test_handoff.py::test_a" in detail and files == ["ike/desktopbus.py"]
@@ -1168,6 +1219,14 @@ def test_an_answer_that_makes_failing_tests_pass_and_breaks_none_is_progress(tmp
     (work / ".autofix" / "failed.txt").write_text("tests/test_handoff.py::test_a\ntests/test_tab_memory.py::test_c\n")
     verdict, detail, _files = fix.judge(work, patch)
     assert verdict == "progress" and "test_handoff.py::test_a" in detail and "test_b" not in detail
+    # 2026-12-07: a failing test that is skipped now is no longer failing, and proves nothing: never "now passing"
+    out["tests"] = still.replace("PASSED tests/test_handoff.py::test_a\n", "")
+    assert fix.judge(work, patch)[0] == "tests-new"
+    # and failing tests that did not run at all with an answer (skipped, none found) prove nothing either way
+    for said in ("ss\nSKIPPED [1] tests/test_handoff.py:3: needs a module\n2 skipped in 0.1s\n",
+                 ".s\nSKIPPED [2] tests/test_handoff.py:3: no such module\n1 passed, 1 skipped in 0.1s\n"):
+        out["tests"] = said
+        assert fix.judge(work, patch)[0] == "untested", said
 
 
 def test_an_answer_that_takes_build_errors_away_and_adds_none_is_progress(tmp_path, monkeypatch):

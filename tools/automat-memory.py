@@ -19,15 +19,18 @@ dropped), SOLVED_PER_SIG solved hints per signature, MAX_KEYS keys and MAX_BYTES
 - **Record**: provider and model, the files touched, what the patch adds (change()) and a short summary
   of the approach in its author's words (truncated),
   the outcome (published: the round's chosen answer, its tests decide; candidate: it passed the judge, another
-  answer was chosen; tests-failed with the next signature; ineffective: nothing that runs changed; guard-refused
-  with the rule; review-rejected or merge-refused with the reasons; no-fix; merged), what the judge proved of it
-  (proof: solved, progress, untested...), the date, the attempt. A provider that could not answer (its quota, an
-  error of its service, its time) leaves no record: that is no failure of the model.
-- **Verified**: a merged fix says what is known of it: proven (the judge saw its failure gone), pending (still to be verified: the failed job's next completed run on main
-  proves it, settle, read by automerge.yml), failed (the same failure came back: its patch is never offered again
-  and the plan's next round repairs it), unverified (nothing names the job). Proven and unverified never mix.
-- **Solved**: when a fix is merged, its signature gets "solved by <summary> in <files>": a later
-  error with the same signature, on any component, gets it as a hint.
+  answer was chosen; partial: a published fix that took a part of the failure away, the next round went on from
+  it; tests-failed with the next signature; ineffective: nothing that runs changed; guard-refused with the rule;
+  review-rejected or merge-refused with the reasons; no-fix; merged), what the judge proved of it (proof: solved,
+  progress, untested...), the date, the attempt. A provider that could not answer (its quota, an error of its
+  service, its time) leaves no record: that is no failure of the model.
+- **Verified**: a merged real fix is pending until its failed jobs (verify) pass on main in a run begun after the
+  merge (settle, read by automerge.yml): then proven; failed when the same error is attempted again first (its
+  patch is never offered again and the plan's next round repairs it); unverified when nothing names the jobs. What
+  the judge saw on its copy is its proof, never the verification. An open record (is_open) is never dropped for
+  size while another can be.
+- **Solved**: a proven fix's signature gets "solved by <summary> in <files>": a later error with the same
+  signature, on any component, gets it as a hint. A fix still to be verified, or a partial one, never is one.
 
 Use (prompt_section): before each attempt the plan adds to the failure description, as quoted data
 in a fence that says it may hold text from untrusted sources, at most BUDGET_WORDS words, the most
@@ -50,7 +53,7 @@ Part 2 of AUTOMAT adds, still written only by the workflow:
     automat-memory.py prompt --memory FILE --component ID --failure FILE [--out FILE]
     automat-memory.py note --memory FILE --component ID --failure FILE --outcome OUTCOME [--provider P]
                            [--model M] [--files a,b] [--summary FILE] [--detail TEXT] [--attempt N]
-                           [--proof VERDICT] [--verify wf.yml|job]...
+                           [--proof VERDICT] [--job wf.yml|job]...
     automat-memory.py merged --memory FILE --component ID       (any merge: the row of failures ends)
     automat-memory.py settle --memory FILE --repo OWNER/NAME    (merged fixes whose failed job passed on main since)
     automat-memory.py closed --memory FILE --closed PENDING.json      (closed pull requests: marked, never deleted)
@@ -90,8 +93,10 @@ REFUSED_CHARS = 3000          # the newest such answer's patch, shown to the nex
 LONG_LIVED = ("automation/autofix-main", "automation/audit")
 # candidate: an answer that passed AUTOMAT's judge in a round where another answer was chosen (2026-12-07, PR #540: every
 # passing answer of a round was "published", and each note turned the one before it into "tests-failed", the fix that
-# was pushed included). ineffective: an answer that changes nothing that runs (only comments, blank lines, documents)
-OUTCOMES = ("published", "candidate", "tests-failed", "ineffective", "guard-refused", "review-rejected",
+# was pushed included). ineffective: an answer that changes nothing that runs (only comments, documents). partial: a
+# pushed fix that took a part of the failure away (proof "progress") and the next round went on from it: kept on its
+# branch, never a failure, never a solution
+OUTCOMES = ("published", "candidate", "partial", "tests-failed", "ineffective", "guard-refused", "review-rejected",
             "merge-refused", "no-fix", "merged")
 FAILED = ("tests-failed", "ineffective", "guard-refused", "review-rejected", "merge-refused", "no-fix")
 TEST_LINE = re.compile(r"^(?:FAILED|ERROR) ((?:tests/)?[\w./-]+\.py(?:::[\w\[\]., -]+)?)")
@@ -210,10 +215,17 @@ def _key(component, sig):
     return "%s@%s" % (component, sig)
 
 
+def is_open(record):
+    """A record a repair or a verification still needs: the fix published on its branch (its merge marks it), or a
+    merged fix still to be verified (settle)."""
+    return record.get("outcome") == "published" or record.get("verified") == PENDING
+
+
 def bound(memory):
-    """The size limits: the oldest records, then the oldest keys, are dropped."""
+    """The size limits: the oldest records, then the oldest keys, are dropped; never a key with an open record
+    (is_open) while another can go."""
     for key, records in memory["attempts"].items():
-        memory["attempts"][key] = records[-PER_KEY:]
+        memory["attempts"][key] = records[-PER_KEY:]             # an open record is its key's newest (note)
     for sig, hints in memory["solved"].items():
         # (an older file's hints may still hold the patch kept for the recipes removed on 2026-12-02: dropped)
         memory["solved"][sig] = [{k: v for k, v in h.items() if k != "patch"} for h in hints[-SOLVED_PER_SIG:]]
@@ -226,7 +238,9 @@ def bound(memory):
                    in REFUSED), key=lambda r: r.get("date", ""))
         del old["patch"]
     while len(memory["attempts"]) > MAX_KEYS or (len(json.dumps(memory)) > MAX_BYTES and memory["attempts"]):
-        del memory["attempts"][min(memory["attempts"], key=lambda k: newest(memory["attempts"][k]))]
+        keys = [k for k in memory["attempts"] if not any(is_open(r) for r in memory["attempts"][k])] or \
+            list(memory["attempts"])
+        del memory["attempts"][min(keys, key=lambda k: newest(memory["attempts"][k]))]
     while len(json.dumps(memory)) > MAX_BYTES and memory["solved"]:
         del memory["solved"][min(memory["solved"], key=lambda k: newest(memory["solved"][k]))]
     streak = memory.setdefault("streak", {})
@@ -264,28 +278,37 @@ def _failed(memory, component, sig, when, at=""):
 
 
 def note(memory, component, sig, outcome, provider="", model="", files=(), summary="", detail="", attempt=0,
-         now=None, patch="", proof="", verify=()):
+         now=None, patch="", proof="", jobs=()):
     """One attempt's record. An earlier record of the component still "published" (its tests were to
     decide) is closed first: a new failure after it means its tests failed (with this signature), a
     refusal that it was refused; a round's own answers are noted with the chosen one last
     (tools/automat-bench.py record_round), so none of them closes another. patch: the attempt's patch (its
     fingerprint is kept; the patch itself while the attempt is "published", and after a refusal by a rule for the
     next attempt to start from). proof: what AUTOMAT's judge proved of it (tools/automat-fix.py judge: solved,
-    progress, untested...), the model's demonstrated ability whichever answer was chosen. verify: the failed jobs
-    ("workflow.yml|job") whose next success on main after the merge proves it (settle). Any attempt at the error of a merged fix still to be verified shows that
-    fix did not hold (verified "failed", whatever its component; an exercise only replays an error)."""
+    progress, untested...), the model's demonstrated ability whichever answer was chosen. jobs: the failure's
+    failed jobs ("workflow.yml|job", job "" for the whole run: tools/automat-rules.py failed_jobs), kept as the
+    published fix's "verify" (their next success on main after its merge proves it, settle). An attempt at the same
+    error of a merged fix still to be verified, on its component or in one of its jobs, shows that fix did not hold
+    (verified "failed"; a signature alone may be shared by like errors of other builds; an exercise only replays)."""
     assert outcome in OUTCOMES, outcome
     when = (now or dt.datetime.now(dt.timezone.utc)).strftime("%Y-%m-%d")
     at = _stamp(now)
     if not str(component).startswith(EXERCISES):
-        for r in (r for rs in memory["attempts"].values() for r in rs):
-            if r.get("outcome") == "merged" and r.get("verified") == PENDING and r.get("sig") == sig:
-                r.update(verified="failed", detail="the same failure came back after it was merged")
+        for key, records in memory["attempts"].items():
+            for r in records:
+                if r.get("verified") == PENDING and r.get("sig") == sig and (
+                        key.split("@", 1)[0] == component or set(jobs) & set(r.get("verify") or ())):
+                    r.update(verified="failed", detail="the same failure came back after it was merged")
     for key, records in memory["attempts"].items():
         if key.split("@", 1)[0] != component:
             continue
         for r in records:
-            if r.get("outcome") == "published":
+            if r.get("outcome") == "published" and r.get("proof") == "progress" and \
+                    outcome not in ("review-rejected", "merge-refused"):
+                # a part of the failure gone and kept on the branch, the next round going on from it: no failure
+                r.update(outcome="partial", detail="a part of the failure gone; the next round went on (error %s)" % sig)
+                r.pop("patch", None)
+            elif r.get("outcome") == "published":
                 r["outcome"] = outcome if outcome in ("review-rejected", "merge-refused") else "tests-failed"
                 r["detail"] = clean(detail, 400) if outcome in ("review-rejected", "merge-refused") else \
                     "its tests failed after it (error %s)" % sig
@@ -301,8 +324,8 @@ def note(memory, component, sig, outcome, provider="", model="", files=(), summa
               "attempt": int(attempt or 0), "sig": sig}
     if proof:
         record["proof"] = clean(proof, 20)
-    if verify:
-        record["verify"] = [clean(v, 160) for v in verify][:6]
+    if jobs and outcome == "published":
+        record["verify"] = [clean(v, 160) for v in jobs][:6]
     if patch_hash(patch):
         record["ph"] = patch_hash(patch)
     if change(patch):
@@ -334,29 +357,51 @@ EXERCISES = ("automation/bench/", "automation/update/drill-")
 PROVEN, PENDING = "proven", "pending"
 
 
-def verified_at_merge(record):
-    """Whether a fix was proven when it merged: the judge saw its failing tests or build errors go (solved,
-    progress); else pending when its failed jobs are known (the merge may have waited for them on its own commit,
-    or found them no longer planned there: main's next run decides, settle), "unverified" when nothing can tell."""
-    if record.get("proof") in ("solved", "progress"):
+def verified_at_merge(record, component):
+    """What a merge proves of a real fix: nothing yet. Whatever the judge saw on its copy (solved, a part of the
+    failure gone) and whatever ran on its branch, the failure was main's: pending while its failed jobs are known,
+    proven only when they passed on main after the merge (settle); "unverified" when nothing names them. An
+    exercise is solved by the bench's whole check (tools/automat-bench.py check), the only proof it has."""
+    if str(component).startswith(EXERCISES):
         return PROVEN
     return PENDING if record.get("verify") else "unverified"
 
 
-def settle(memory, results):
+def _solved(memory, component, record, when):
+    """A proven fix of a real failure as a hint for the same error anywhere (prompt_section's "SOLVED BEFORE"): only
+    a proof makes a solution; an exercise's never is one (the exercises share their breaks: one's answer would be
+    the next's, 2026-12-02)."""
+    if str(component).startswith(EXERCISES):
+        return
+    memory["solved"].setdefault(record["sig"], []).append(
+        {"component": component, "files": record.get("files", []), "summary": record.get("summary", ""),
+         "provider": record.get("provider", ""), "date": when})
+
+
+def settle(memory, results, now=None):
     """The merged fixes still to be verified that their failed jobs now prove: results {"workflow.yml|job":
-    (conclusion, created_at)} of the newest completed run of each on main (settle_results). Proven when every job
-    passed in a run that began after the merge; a failure leaves it pending (the plan's fix of main, and its
-    note, decide). Returns how many were proven."""
-    done = 0
-    for r in (r for rs in memory["attempts"].values() for r in rs):
-        if r.get("outcome") != "merged" or r.get("verified") != PENDING or not r.get("verify"):
-            continue
-        seen = [results.get(job) for job in r["verify"]]
-        if all(s and s[0] == "success" and str(s[1]) > str(r.get("merged_at") or "") for s in seen):
-            r.update(verified=PROVEN, detail="merged into main; its failed job passed there since")
-            done += 1
+    (conclusion, created_at)} of the newest completed run of each on main (settle_results; job "" the whole run).
+    Proven when every one passed in a run that began after the merge, and only then a hint for the same error
+    (_solved); a newer failure leaves it pending (the plan's fix of main, and its note, decide). Returns how many."""
+    when, done = (now or dt.datetime.now(dt.timezone.utc)).strftime("%Y-%m-%d"), 0
+    for key, records in memory["attempts"].items():
+        for r in records:
+            if r.get("outcome") != "merged" or r.get("verified") != PENDING or not r.get("verify"):
+                continue
+            seen = [results.get(job) for job in r["verify"]]
+            if all(s and s[0] == "success" and str(s[1]) > str(r.get("merged_at") or "") for s in seen):
+                r.update(verified=PROVEN, detail="merged into main; its failed job passed there since")
+                _solved(memory, key.split("@", 1)[0], r, when)
+                done += 1
     return done
+
+
+def unproven(memory, since=""):
+    """The fixes merged since `since` (a time, "" for all) that nothing proved yet: [(component, record)], still to be
+    verified (pending) or whose error came back (failed); shown at the signature (tools/release-notice.py)."""
+    return [(key.split("@", 1)[0], r) for key, rs in sorted(memory["attempts"].items()) for r in rs
+            if r.get("outcome") == "merged" and r.get("verified") in (PENDING, "failed")
+            and str(r.get("merged_at") or "") >= str(since or "")]
 
 
 def pending_jobs(memory):
@@ -379,15 +424,17 @@ def settle_results(repo, jobs, read=None):
         except (RuntimeError, ValueError, KeyError):
             continue
         for job in (j for j in jobs if j.startswith(workflow + "|")):
-            conclusion = ((run or {}).get("jobs") or {}).get(job.split("|", 1)[1], {}).get("conclusion")
+            name = job.split("|", 1)[1]
+            conclusion = (run or {}).get("conclusion") if not name else \
+                ((run or {}).get("jobs") or {}).get(name, {}).get("conclusion")
             if conclusion:
                 out[job] = (conclusion, (run or {}).get("created_at") or "")
     return out
 
 
 def merged(memory, component, now=None):
-    """The component's fix went into main: its last published attempt is "merged", and the error it
-    answered is solved by it (a hint for the same error anywhere)."""
+    """The component's fix went into main: its last published attempt is "merged", verified as the merge proves it
+    (verified_at_merge: a real fix pending until its failed jobs pass on main, settle, which then makes it a hint)."""
     when = (now or dt.datetime.now(dt.timezone.utc)).strftime("%Y-%m-%d")
     last = None
     for key, records in memory["attempts"].items():
@@ -399,15 +446,11 @@ def merged(memory, component, now=None):
         # merged without a fix of an AI (or its record is gone): the row of failures ends all the same
         memory.setdefault("streak", {}).pop(component, None)
         return memory
-    last.update(outcome="merged", detail="merged into main", merged_at=_stamp(now), verified=verified_at_merge(last))
-    hint = {"component": component, "files": last.get("files", []), "summary": last.get("summary", ""),
-            "provider": last.get("provider", ""), "date": when}
+    last.update(outcome="merged", detail="merged into main", merged_at=_stamp(now),
+                verified=verified_at_merge(last, component))
     last.pop("patch", None)
-    # an exercise's solution (the replay bench, a drill) is never a hint: the exercises measure what the AIs do
-    # alone, and share their breaks, so one exercise's answer would be the next one's (2026-12-02: a bench round's
-    # fix came back to the AIs as "SOLVED BEFORE")
-    if not str(component).startswith(EXERCISES):
-        memory["solved"].setdefault(last["sig"], []).append(hint)
+    if last["verified"] == PROVEN:
+        _solved(memory, component, last, when)
     memory.setdefault("streak", {}).pop(component, None)          # the row of failures ends
     return bound(memory)
 
@@ -488,7 +531,7 @@ def main(argv=None):
     ap.add_argument("--attempt", default="0")
     ap.add_argument("--patch")
     ap.add_argument("--proof", default="", help="note: what AUTOMAT's judge proved of the answer (its verdict)")
-    ap.add_argument("--verify", action="append", default=[], help="note: a failed job, workflow.yml|job (repeated)")
+    ap.add_argument("--job", action="append", default=[], help="note: a failed job, workflow.yml|job (repeated)")
     ap.add_argument("--repo", default="", help="settle: OWNER/NAME, whose runs on main are read (GET calls)")
     ap.add_argument("--closed", help="closed: tools/ai-quota.py pending --out's JSON (its \"closed\" branches)")
     a = ap.parse_args(argv)
@@ -520,7 +563,7 @@ def main(argv=None):
         attempt = int(a.attempt) if a.attempt.isdigit() else 0
         note(memory, a.component, sig, a.outcome, a.provider, a.model, [f for f in a.files.split(",") if f],
              text_of(a.summary), a.detail, attempt, patch=text_of(a.patch), proof=a.proof,
-             verify=a.verify)
+             jobs=a.job)
     elif a.cmd == "settle":
         jobs = pending_jobs(memory)
         print("merged fixes proven since: %d" % settle(memory, settle_results(a.repo, jobs) if jobs else {}))

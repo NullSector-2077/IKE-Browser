@@ -39,7 +39,7 @@ MUTATIONS = (
      "",
      ["tests/test_release_gate.py"], "a check still running counts as ready to sign"),
     ("gate-arch", "tools/release-gate.py",
-     'REQUIRED = ("tests", "sandbox", "Arch Linux")', 'REQUIRED = ("tests", "sandbox")',
+     'REQUIRED = ("tests", "sandbox", "rust-advisories", "Arch Linux")', 'REQUIRED = ("tests", "sandbox", "rust-advisories")',
      ["tests/test_release_gate.py"], "the signature no longer needs Arch Linux"),
     ("same-tree-tree", "tools/same-tree.py",
      '    if not tree or ((head.get("commit") or {}).get("tree") or {}).get("sha") != tree:\n        return ""\n',

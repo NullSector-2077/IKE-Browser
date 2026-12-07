@@ -556,7 +556,7 @@ jobs:
           fi
           python3 -I "$GITHUB_WORKSPACE/tools/automat-fix.py" record --memory memory.json --quota quota.json \
               --component "$PUSH_BRANCH" --answers "$RUNNER_TEMP/answers" --verdicts "$RUNNER_TEMP/verdicts" \
-              --names "$NAMES" --out "$RUNNER_TEMP/round.json" || return 1
+              --names "$NAMES" --failure "$RUNNER_TEMP/context/failure.md" --out "$RUNNER_TEMP/round.json" || return 1
           git add memory.json quota.json 2> /dev/null || git add memory.json || return 1
           git -c core.hooksPath=/dev/null commit -q -m "AUTOMAT's simple chain: $PUSH_BRANCH, a round" || return 0
           git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" push -q "$remote" HEAD:refs/heads/automat/memory

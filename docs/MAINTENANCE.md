@@ -179,12 +179,15 @@ answers one JSON object, `{"verdict": "approve" | "reject", "reasons":
 `ai-review` and a comment with the verdicts, and the merge is judged again.
 A reject is never one reviewer's alone (since 2026-12-07, `review` in `tools/ai-review.py`, docs/automat/JUDGE.md):
 a reject that names nothing of the change (no changed file, no quoted changed line) is set aside and the next
-reviewer asked; a grounded reject is an objection that the next reviewer of another provider reads as data.
-A second grounded reject upholds it: the fix is refused and the next attempt starts with the reasons
-(`work=refused/<sha>`). Approves that answer it point by point (`Objection:`) overrule it: one, or two of
-two other providers when the objection is about safety (checklist Q2, Q3, Q4, Q6, Q7) or the change is a
-workflow's or a reserved part's. An approve that ignores the objection does not count, and an objection
-nobody answered leaves the review unanswered (asked again later), never approved. No vote replaces the
+reviewer asked; a grounded reject is an objection that the next reviewers of other providers read as data.
+A reject of the same point (the same changed line quoted, or the same file and checklist item: `same_point`)
+upholds it: the fix is refused and the next attempt starts with the reasons (`work=refused/<sha>`); a reject
+of another point is one more objection. Approves that answer each objection on its point (`Objection:`,
+quoting what it names) overrule it: one, or two of two other providers when the objection is about safety
+(checklist Q2, Q3, Q4, Q6, Q7) or the change is a workflow's or a reserved part's. An approve that leaves an
+objection unanswered does not count, and an objection nobody answered leaves the review unanswered (asked
+again later), never approved. The model that wrote the fix is never asked, through any provider
+(`model_identity` in `tools/ai-providers.py`: "@cf/openai/gpt-oss-120b" and "openai/gpt-oss-120b" are one model). No vote replaces the
 deterministic checks: a reviewer only adds a condition. The reviewers' order turns with the commit. Fewer than two answers: nobody
 is asked; the review is started again later. The job with the providers' keys
 has no GitHub token and runs nothing a model wrote. Since 2026-12-03 a commit
@@ -291,7 +294,12 @@ chosen one last (before, each note closed the one before it as failed, the fix p
 keeps what the judge proved of it (`proof`), the answers that passed and were not chosen are `candidate`, one
 that changes nothing that runs is `ineffective`, and a provider that could not answer leaves no record. A merged
 fix is `verified` proven, pending (its failed job's next run on `main` proves it: `settle`, run by
-`automerge.yml`) or failed (the same error came back: its patch is never offered again). (The kind of task, the success rates, the
+`automerge.yml`; a fix of failing tests by its workflow's whole run, as the shards move tests between jobs) or
+failed (the same error came back, on its component or in one of its jobs: its patch is never offered again).
+Since the consolidation of 2026-12-07 only a proof makes a "SOLVED BEFORE" hint (never a merge alone, never an
+exercise), a published fix that took a part of the failure away is `partial` when the next round goes on from it
+(never `tests-failed`), the size limits never drop a key that holds a published or pending fix, and the signing
+notice lists the fixes merged since the last version that nothing proved yet (`unproven`). (The kind of task, the success rates, the
 provider order from the memory, "one problem per attempt" and the merged
 fix's patch for the recipes were no longer used and were removed on 2026-12-07.)
 
@@ -478,11 +486,13 @@ fences defused. The renames a program is sure of go to the recipes.
 
 **The tests that failed, first** (`tools/autofix-inner.py`). The ids of the
 failing tests of the group an attempt was asked to fix (`failing_tests`, only
-ids of a safe shape), run first on each fix, and their verdict read from
-pytest's own output as data (`try_verdict`: passed, failed with the same
-error or another of the code's own, or not-run). The job `try` runs them with
-no key, as a user of its own with no sudo and no network but the machine's
-own, on a copy of the tree.
+ids of a safe shape), run first on each fix by the check job, with no key.
+What a run proves is read from pytest's own output (`tools/automat-bench.py`
+`ran`, since 2026-12-07): passed only when the tests ran and passed; a test
+skipped for a reason `EXPECTED_SKIPS` does not explain, or a run where none
+passed, proves nothing either way (the answer is "untested": the whole run on
+the branch judges it). The old `try_verdict`, unused since the job `try` was
+removed, was removed on 2026-12-07.
 
 **Going in circles** (`tools/automat-route.py` Loop, `tools/autofix-reserve.py
 --tried`). The fingerprint of each patch (its added and removed lines) is

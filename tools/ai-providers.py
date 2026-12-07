@@ -211,6 +211,16 @@ def is_free_model(provider, model):
     return bool(model) and (not suffix or model.endswith(suffix))
 
 
+def model_identity(model):
+    """The model behind a provider's id, as the id itself says it, so that one model served by two providers counts
+    once (the choice's agreement, the reviewer's independence): "Provider / " and the publisher's path dropped, a
+    Gemini name written as its API id (gemini_api_id), and a free mark (":free", "-free"). "@cf/openai/gpt-oss-120b"
+    and "openai/gpt-oss-120b" are one model. No catalogue: an id that says nothing more stays its own model; "" for
+    none."""
+    m = gemini_api_id(str(model or "").rpartition(" / ")[2].rsplit("/", 1)[-1])
+    return __import__("re").sub(r"[:-]free$", "", m)
+
+
 # The providers' new free models, found each week by tools/provider-check.py (discover) and passed to the automatic
 # fix as AUTOFIX_DISCOVERED ("Provider:model|model;Provider:model"): asked after the configured models, so a model
 # a provider adds (a new Gemini, a new Groq model) is used without a change here, and one it retires costs one

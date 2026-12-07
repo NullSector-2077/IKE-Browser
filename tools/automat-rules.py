@@ -337,7 +337,9 @@ _NOTES = re.compile(r"\n## (?:One problem per attempt|AUTOMAT's memory of this e
 
 def failed_jobs(failure, workflows=Path(".github/workflows")):
     """[(the workflow's file, its failed job)] the plan's failure names, the workflow found by its name; [] when
-    none (the jobs a fix's verification waits for, tools/automat-memory.py settle)."""
+    none (the jobs a fix's verification waits for, tools/automat-memory.py settle). A failure that names failing
+    tests is the whole run's, job "": the job that runs a test is not the same from run to run (Tests' shards are
+    balanced by their durations, tools/shard-tests.py)."""
     head = _NOTES.split(failure or "", 1)[0]
     name = re.search(r"^- Workflow: (.{1,120})$", head, re.M)
     if not name:
@@ -345,20 +347,27 @@ def failed_jobs(failure, workflows=Path(".github/workflows")):
     for path in sorted(Path(workflows).glob("*.yml")):
         own = re.search(r"^name: (.+)$", path.read_text("utf-8", "replace"), re.M)
         if own and own.group(1).strip() == name.group(1).strip():
+            if _tool("autofix-inner").failing_tests(head):
+                return [(path.name, "")]
             return [(path.name, job) for job in dict.fromkeys(_JOB.findall(head))]
     return []
 
 
+WHOLE_RUN = "the whole run"
+
+
 def proof_lines(failure, workflows=Path(".github/workflows")):
-    """The commit's lines of an untested fix (PROOF_NEEDED): each failed job of a REPLAYABLE workflow."""
-    return ["%s: .github/workflows/%s, job %s" % (PROOF_NEEDED, name, job)
+    """The commit's lines of an untested fix (PROOF_NEEDED): each failed job of a REPLAYABLE workflow, or its whole
+    run (job "", failed_jobs)."""
+    return ["%s: .github/workflows/%s, %s" % (PROOF_NEEDED, name, "job " + job if job else WHOLE_RUN)
             for name, job in failed_jobs(failure, workflows) if name in REPLAYABLE]
 
 
 def proof_jobs(message):
-    """{(the failed workflow, its job)} a commit's proof lines name (proof_lines)."""
-    return set(re.findall(r"^%s: (\.github/workflows/[a-z0-9-]+\.yml), job (.+)$" % re.escape(PROOF_NEEDED),
-                          message or "", re.M))
+    """{(the failed workflow, its job)} a commit's proof lines name (proof_lines; job "" for the whole run)."""
+    found = re.findall(r"^%s: (\.github/workflows/[a-z0-9-]+\.yml), (?:job (.+)|%s)$" % (
+        re.escape(PROOF_NEEDED), re.escape(WHOLE_RUN)), message or "", re.M)
+    return {(path, job) for path, job in found}
 
 
 def adapted_in(message):
